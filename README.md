@@ -14,6 +14,8 @@
 </p>
 
 <p align="center">
+  <a href="https://crates.io/crates/proj-rs"><img alt="crates.io" src="https://img.shields.io/crates/v/proj-rs"></a>
+  <a href="https://docs.rs/proj-rs"><img alt="docs.rs" src="https://img.shields.io/docsrs/proj-rs"></a>
   <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.0" src="https://img.shields.io/badge/PROJ-9.9.0-2b7bb9"></a>
   <a href="https://www.rust-lang.org"><img alt="Rust 1.83+" src="https://img.shields.io/badge/rust-1.83%2B-orange"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
@@ -428,12 +430,23 @@ the ledger committed in the repository; a fresh Linux checkout without grids mat
 
 ## Quick start
 
-PROJ-RS is not on crates.io yet ([`docs/PUBLISHING.md`](docs/PUBLISHING.md)). Use it from git:
+The engine and the native API are published on [crates.io](https://crates.io/crates/proj-rs)
+as `proj-rs`, with the API reference on [docs.rs](https://docs.rs/proj-rs):
+
+```sh
+cargo add proj-rs
+```
+
+To follow the repository instead of a release, use it from git:
 
 ```toml
 [dependencies]
 proj-rs = { git = "https://github.com/RandazzoMaxime/proj-rs", tag = "v1.2.6" }
 ```
+
+`proj-rs-georust` and `proj-rs-capi` are not on crates.io yet
+([`docs/PUBLISHING.md`](docs/PUBLISHING.md)): the drop-in is used from git (below), and the C
+library comes in the release archives.
 
 To use the tools or the C library without Rust, each [release](https://github.com/RandazzoMaxime/proj-rs/releases)
 has two archives per platform (Linux x86-64, macOS arm64 and x86-64, Windows x86-64): the
