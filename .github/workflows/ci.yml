@@ -167,11 +167,8 @@ jobs:
           "proj-rs/geo-types,proj-rs/network,proj-rs/unstable,proj-rs-georust/geo-types,proj-rs-georust/network,proj-rs-georust/tiff,proj-rs-georust/bundled_proj,proj-rs-georust/pkg_config,proj-rs-capi/network"
 
   # Breaking changes of the stable surface against the last published version.
-  # Disabled: 1.0.0 of proj-rs and proj-rs-georust is ready to publish (docs/PUBLISHING.md) but is
-  # not on crates.io yet, so there is nothing to compare with. Once it is, delete the `if: false`
-  # line: `cargo-semver-checks` then compares each crate with the latest release of the registry.
+  # `cargo-semver-checks` compares each crate with the latest release of the registry (1.2.7).
   semver:
-    if: false
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
