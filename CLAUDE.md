@@ -66,7 +66,7 @@ cette règle dans leur consigne.
   type à états internes) se résout autrement, **sans rien perdre** (ni fonctionnalité, ni
   vitesse mesurée, ni mémoire) : API sûre de la bibliothèque standard, structure de données sûre
   (atomiques, `Mutex`, `OnceLock`), ou crate tierce dont l'API est sûre. Une crate tierce se
-  justifie dans la PR (licence compatible, MSRV 1.83, maintenance, chiffres avant/après), c'est la
+  justifie dans la PR (licence compatible, MSRV 1.89, maintenance, chiffres avant/après), c'est la
   sienne qui porte alors le `unsafe`, pas le dépôt. Ne jamais ajouter `unsafe impl Send/Sync`.
 - Le `unsafe` qui existait hors de `capi/` quand la règle a été posée est une dette, listée par
   fichier dans `tools/unsafe-debt.txt`. `cargo test --test no_unsafe` échoue (CI rouge, PR non

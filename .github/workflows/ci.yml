@@ -159,9 +159,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ steps.declared.outputs.version }}
-      # Every feature but `avx512`: the AVX-512 batch path uses the `std::arch` AVX-512 types,
-      # stable since Rust 1.89, so its cargo feature (which enables `pulp/x86-v4`) cannot build on
-      # the MSRV toolchain. Keep this list in sync with the `[features]` of the workspace manifests.
+      # Every feature but `avx512`, the opt-in AVX-512 path (`pulp/x86-v4`), built by its own jobs.
+      # Keep this list in sync with the `[features]` of the workspace manifests.
       - run: >-
           cargo check --workspace --lib --bins --features
           "proj-rs/geo-types,proj-rs/network,proj-rs/unstable,proj-rs-georust/geo-types,proj-rs-georust/network,proj-rs-georust/tiff,proj-rs-georust/bundled_proj,proj-rs-georust/pkg_config,proj-rs-capi/network"

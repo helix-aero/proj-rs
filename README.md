@@ -17,7 +17,7 @@
   <a href="https://crates.io/crates/proj-rs"><img alt="crates.io" src="https://img.shields.io/crates/v/proj-rs"></a>
   <a href="https://docs.rs/proj-rs"><img alt="docs.rs" src="https://img.shields.io/docsrs/proj-rs"></a>
   <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.0" src="https://img.shields.io/badge/PROJ-9.9.0-2b7bb9"></a>
-  <a href="https://www.rust-lang.org"><img alt="Rust 1.83+" src="https://img.shields.io/badge/rust-1.83%2B-orange"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust 1.89+" src="https://img.shields.io/badge/rust-1.89%2B-orange"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
   <img alt="Version 1.2.7" src="https://img.shields.io/badge/version-1.2.7-green">
 </p>
@@ -576,7 +576,7 @@ As in PROJ, `EPSG:4326` on the command line reads latitude first. Use a
 
 ## Requirements and platforms
 
-- **Rust 1.83 or newer.** The release binaries are built with 1.100.
+- **Rust 1.89 or newer.** The release binaries are built with 1.100.
 - **A C compiler.** `cargo build` compiles one small vendored C library: SQLite (through
   `rusqlite`). The geodesics (Charles Karney's algorithms) are Rust. There is no libproj, no
   CMake, and no system SQLite.
@@ -694,10 +694,11 @@ model, the engine (`Operation`, `Xyzt`, `CrsPipeline`), the named projections, `
 `projinfo`, `projsync` and the rest. The `unstable` feature shows them in the
 documentation under `proj_rs::unstable`, for whoever accepts that they change.
 
-The minimum supported Rust version is **1.83**, declared as `rust-version` and checked by
-the `msrv` job of the CI with a 1.83 toolchain. It is a measured floor, lower than the
+The minimum supported Rust version is **1.89**, declared as `rust-version` and checked by
+the `msrv` job of the CI with a 1.89 toolchain. It is the floor of the dependencies (`rusqlite`
+0.43 needs 1.89), lower than the
 toolchain the release is built and tested with (1.100): a project on an older Rust compiles the
-crate without `--ignore-rust-version`. The few standard-library methods newer than 1.83 that the
+crate without `--ignore-rust-version`. The few standard-library methods newer than 1.89 that the
 code wants live in `src/compat.rs` as equivalents; use one of them rather than the newer method,
 or the `msrv` job fails. A change of the minimum is a minor version.
 `cargo-semver-checks` runs in the CI against the last published version once there is one.
