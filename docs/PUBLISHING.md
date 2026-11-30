@@ -1,8 +1,9 @@
 # Publishing to crates.io
 
-Nothing is published yet. The crates are ready: versions `1.0.0`, `publish` allowed for
-`proj-rs` and `proj-rs-georust`. This page is the procedure for the maintainer, who alone holds
-the token. The GitHub release (archives, checksums) is separate: it is made by
+`proj-rs` and `proj-rs-georust` are published (1.2.7 is the first AGPL version; `proj-rs` 1.2.6,
+MIT, is yanked). `proj-rs` accepts new versions only through Trusted Publishing: the `crates-io`
+job of `release.yml`, approved by the maintainer. `proj-rs-georust` is published by hand with a
+token. This page is the procedure for the maintainer, who alone holds the token. The GitHub release (archives, checksums) is separate: it is made by
 `.github/workflows/release.yml` when a `v*` tag is pushed.
 
 ## Which crates

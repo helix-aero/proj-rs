@@ -437,6 +437,11 @@ as `proj-rs`, with the API reference on [docs.rs](https://docs.rs/proj-rs):
 cargo add proj-rs
 ```
 
+```toml
+[dependencies]
+proj-rs = "1"
+```
+
 To follow the repository instead of a release, use it from git:
 
 ```toml
@@ -444,9 +449,10 @@ To follow the repository instead of a release, use it from git:
 proj-rs = { git = "https://github.com/RandazzoMaxime/proj-rs", tag = "v1.2.7" }
 ```
 
-`proj-rs-georust` and `proj-rs-capi` are not on crates.io yet
-([`docs/PUBLISHING.md`](docs/PUBLISHING.md)): the drop-in is used from git (below), and the C
-library comes in the release archives.
+The georust drop-in is on crates.io too, as
+[`proj-rs-georust`](https://crates.io/crates/proj-rs-georust) ([docs.rs](https://docs.rs/proj-rs-georust)).
+`proj-rs-capi` is not ([`docs/PUBLISHING.md`](docs/PUBLISHING.md)): the C library comes in the
+release archives. Versions up to 1.2.6 were MIT; 1.2.6 is yanked on crates.io.
 
 To use the tools or the C library without Rust, each [release](https://github.com/RandazzoMaxime/proj-rs/releases)
 has two archives per platform (Linux x86-64, macOS arm64 and x86-64, Windows x86-64): the
@@ -502,7 +508,7 @@ Already using the `proj` crate? Swap it without touching your Rust code. The
 the `geo-types` feature):
 
 ```toml
-proj = { package = "proj-rs-georust", git = "https://github.com/RandazzoMaxime/proj-rs" }
+proj = { package = "proj-rs-georust", version = "1" }
 ```
 
 The examples of the `proj` 0.31 documentation compile and run as tests of that crate
