@@ -19,7 +19,7 @@
   <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.0" src="https://img.shields.io/badge/PROJ-9.9.0-2b7bb9"></a>
   <a href="https://www.rust-lang.org"><img alt="Rust 1.83+" src="https://img.shields.io/badge/rust-1.83%2B-orange"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-  <img alt="Version 1.2.6" src="https://img.shields.io/badge/version-1.2.6-green">
+  <img alt="Version 1.2.7" src="https://img.shields.io/badge/version-1.2.7-green">
 </p>
 
 PROJ-RS is a Rust port of [PROJ](https://github.com/OSGeo/PROJ), the
@@ -441,7 +441,7 @@ To follow the repository instead of a release, use it from git:
 
 ```toml
 [dependencies]
-proj-rs = { git = "https://github.com/RandazzoMaxime/proj-rs", tag = "v1.2.6" }
+proj-rs = { git = "https://github.com/RandazzoMaxime/proj-rs", tag = "v1.2.7" }
 ```
 
 `proj-rs-georust` and `proj-rs-capi` are not on crates.io yet
