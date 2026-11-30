@@ -1,6 +1,6 @@
 [package]
 name = "proj-rs-georust"
-version = "1.2.6"
+version = "1.2.7"
 edition = "2021"
 rust-version = "1.83"
 license = "AGPL-3.0-only"
@@ -28,7 +28,7 @@ bundled_proj = []
 pkg_config = []
 
 [dependencies]
-proj-rs = { path = "..", version = "1.2.6" }
+proj-rs = { path = "..", version = "1.2.7" }
 
 [dev-dependencies]
 approx = "0.5"

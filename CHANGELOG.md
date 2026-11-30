@@ -6,6 +6,9 @@ rest is outside semver.
 
 ## Unreleased
 
+## 1.2.7
+
+- `proj-rs-georust` is published on crates.io, with `proj-rs`, as `1.2.7`.
 - License: the crates are released under AGPL-3.0-only, with a commercial license on request
   ([COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). Versions up to 1.2.6 stay under the MIT
   license they were published with.
