@@ -11,7 +11,7 @@ set -uo pipefail
 
 tag=$1 current=$2 dir=$3 update_status=$4 tests_log=$5 branch=${6:-}
 root=$(cd "$(dirname "$0")/../.." && pwd)
-repo=${GITHUB_REPOSITORY:-RandazzoMaxime/proj-rs}
+repo=${GITHUB_REPOSITORY:-helix-aero/proj-rs}
 server=${GITHUB_SERVER_URL:-https://github.com}
 
 echo "PROJ **$tag** est publiée ; \`data/proj.db\` vient de PROJ **$current**."

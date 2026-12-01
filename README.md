@@ -446,7 +446,7 @@ To follow the repository instead of a release, use it from git:
 
 ```toml
 [dependencies]
-proj-rs = { git = "https://github.com/RandazzoMaxime/proj-rs", tag = "v1.2.7" }
+proj-rs = { git = "https://github.com/helix-aero/proj-rs", tag = "v1.2.7" }
 ```
 
 The georust drop-in is on crates.io too, as
@@ -454,7 +454,7 @@ The georust drop-in is on crates.io too, as
 `proj-rs-capi` is not ([`docs/PUBLISHING.md`](docs/PUBLISHING.md)): the C library comes in the
 release archives. Versions up to 1.2.6 were MIT; 1.2.6 is yanked on crates.io.
 
-To use the tools or the C library without Rust, each [release](https://github.com/RandazzoMaxime/proj-rs/releases)
+To use the tools or the C library without Rust, each [release](https://github.com/helix-aero/proj-rs/releases)
 has two archives per platform (Linux x86-64, macOS arm64 and x86-64, Windows x86-64): the
 command-line tools, and the C library under the names of libproj 9.9.0 with its headers. They are
 built with the default features (no network), and listed in `SHA256SUMS`.

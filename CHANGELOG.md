@@ -6,6 +6,9 @@ rest is outside semver.
 
 ## Unreleased
 
+- The repository of the crates is `https://github.com/helix-aero/proj-rs` (transferred to the
+  organization): `repository` in the three manifests, the README and the tool archives. Links in
+  earlier release notes keep working through GitHub's redirect.
 - Minimum supported Rust version raised from 1.83 to 1.89, in the three crates. `rusqlite` 0.43
   needs 1.89 (edition 2024); it carries the fix of RUSTSEC-2026-0459. A project on Rust 1.83 to
   1.88 must stay on proj-rs 1.2.7 or older.

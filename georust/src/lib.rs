@@ -1,6 +1,6 @@
 #![deny(missing_docs)]
 //! A drop-in replacement for the georust [`proj`](https://crates.io/crates/proj) 0.31 crate, on
-//! the [proj-rs](https://github.com/RandazzoMaxime/proj-rs) engine.
+//! the [proj-rs](https://github.com/helix-aero/proj-rs) engine.
 //!
 //! The library is named `proj` and has the names and signatures of `proj` 0.31, so a project
 //! changes one line of its `Cargo.toml` and no line of code:

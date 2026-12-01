@@ -43,7 +43,7 @@ By hand:
 proj.dll must be next to the program or in a folder of PATH when the program runs.
 
 Calls that differ from PROJ, if any, are listed in docs/API-v1.md of the source tree
-(https://github.com/RandazzoMaxime/proj-rs). A pair of CRS made by proj_create_crs_to_crs
+(https://github.com/helix-aero/proj-rs). A pair of CRS made by proj_create_crs_to_crs
 transforms in the axis order of its CRS, as in PROJ: EPSG:4326 is latitude, longitude until
 proj_normalize_for_visualization.
 
@@ -84,5 +84,5 @@ their terms, among them the EPSG Geodetic Parameter Dataset, whose Terms of Use 
 whoever passes this software on (https://epsg.org/terms-of-use.html), and the ESRI, IGNF and
 NKG registries (copies of the licences in data\licenses\).
 
-Source and issues: https://github.com/RandazzoMaxime/proj-rs
+Source and issues: https://github.com/helix-aero/proj-rs
 Checksums of the archives: SHA256SUMS, on the page of the release.

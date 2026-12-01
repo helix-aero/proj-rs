@@ -7,7 +7,7 @@ license = "AGPL-3.0-only"
 publish = false
 description = "C API of proj-rs: the proj.h of PROJ 9.9.0 on the proj-rs engine (292 functions)."
 readme = "README.md"
-repository = "https://github.com/RandazzoMaxime/proj-rs"
+repository = "https://github.com/helix-aero/proj-rs"
 build = "build.rs"
 
 # The artifacts are `libproj_rs_capi.so` / `.dylib` / `.dll` and `.a`. `tests/dist.sh`
