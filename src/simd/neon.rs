@@ -656,7 +656,7 @@ mod tests {
     fn exponent_helpers() {
         let tok = token();
         let values = [0.75, 1.0, 3.0e-5, 6.02e23, 1.0e-200, 12.5, 9.999, 2.0];
-        for pair in values.chunks_exact(4) {
+        for pair in values.as_chunks::<4>().0 {
             let lanes: [f64; 4] = std::array::from_fn(|l| pair[l]);
             let (mantissa, exponent) = V4::load(tok, &lanes).split_exponent();
             let (m, e) = (mantissa.to_array(), exponent.to_array());

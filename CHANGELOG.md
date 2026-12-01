@@ -6,6 +6,10 @@ rest is outside semver.
 
 ## Unreleased
 
+- Minimum supported Rust version raised from 1.83 to 1.89, in the three crates. `rusqlite` 0.43
+  needs 1.89 (edition 2024); it carries the fix of RUSTSEC-2026-0459. A project on Rust 1.83 to
+  1.88 must stay on proj-rs 1.2.7 or older.
+
 ## 1.2.7
 
 - `proj-rs-georust` is published on crates.io, with `proj-rs`, as `1.2.7`.

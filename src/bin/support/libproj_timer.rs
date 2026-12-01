@@ -70,7 +70,9 @@ impl Timer {
             .expect("read the timer points");
         let value = |chunk: &[u8]| f64::from_ne_bytes(chunk.try_into().expect("eight bytes"));
         bytes
-            .chunks_exact(16)
+            .as_chunks::<16>()
+            .0
+            .iter()
             .map(|pair| (value(&pair[..8]), value(&pair[8..])))
             .collect()
     }

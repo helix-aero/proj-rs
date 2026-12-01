@@ -431,8 +431,8 @@ mod tests {
 
         assert_eq!(out.len(), inputs.len() * 8);
         let mut checked = 0_usize;
-        for (x, chunk) in inputs.iter().zip(out.chunks_exact(8)) {
-            let c = f64::from_ne_bytes(chunk.try_into().expect("eight bytes"));
+        for (x, chunk) in inputs.iter().zip(out.as_chunks::<8>().0) {
+            let c = f64::from_ne_bytes(*chunk);
             let rust = atanh_libm(*x);
             assert!(
                 rust.to_bits() == c.to_bits(),

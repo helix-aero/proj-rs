@@ -23,14 +23,6 @@ pub(crate) fn next_down(x: f64) -> f64 {
     -next_up(-x)
 }
 
-/// Whether `n` is a multiple of `of` (`usize::is_multiple_of`, Rust 1.91). `of` is not zero at any
-/// call: the standard method answers `n == 0` for a zero, this one would panic.
-// Clippy suggests the standard method only above the minimum Rust version, which this crate
-// does not declare: no lint to expect.
-pub(crate) fn is_multiple_of(n: usize, of: usize) -> bool {
-    n % of == 0
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,12 +41,5 @@ mod tests {
         assert_eq!(next_up(f64::INFINITY), f64::INFINITY);
         assert_eq!(next_down(f64::NEG_INFINITY), f64::NEG_INFINITY);
         assert!(next_up(f64::NAN).is_nan());
-    }
-
-    #[test]
-    fn a_multiple_of_is_the_remainder_test() {
-        assert!(is_multiple_of(0, 3));
-        assert!(is_multiple_of(12, 4));
-        assert!(!is_multiple_of(13, 4));
     }
 }
