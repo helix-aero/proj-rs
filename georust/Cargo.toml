@@ -6,7 +6,7 @@ rust-version = "1.89"
 license = "AGPL-3.0-only"
 description = "Drop-in replacement for the georust `proj` 0.31 crate, on the proj-rs engine."
 readme = "README.md"
-repository = "https://github.com/RandazzoMaxime/proj-rs"
+repository = "https://github.com/helix-aero/proj-rs"
 
 # The library is named `proj`, so `use proj::Proj;` keeps working after
 # `proj = { package = "proj-rs-georust", version = "1" }`.

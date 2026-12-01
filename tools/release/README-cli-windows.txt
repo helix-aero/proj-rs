@@ -64,5 +64,5 @@ their terms, among them the EPSG Geodetic Parameter Dataset, whose Terms of Use 
 whoever passes this software on (https://epsg.org/terms-of-use.html), and the ESRI, IGNF and
 NKG registries (copies of the licences in data\licenses\).
 
-Source and issues: https://github.com/RandazzoMaxime/proj-rs
+Source and issues: https://github.com/helix-aero/proj-rs
 Checksums of the archives: SHA256SUMS, on the page of the release.

@@ -11,7 +11,7 @@ rust-version = "1.89"
 license = "AGPL-3.0-only"
 description = "Rust port of PROJ 9.9: projections, pipelines, and an embedded proj.db."
 readme = "README.md"
-repository = "https://github.com/RandazzoMaxime/proj-rs"
+repository = "https://github.com/helix-aero/proj-rs"
 # Under the 10 MiB limit of crates.io. The parity corpus (24 MB, written by PROJ 9.9.0) and the
 # repository tooling stay in git: the test suite runs from a checkout, not from the packaged
 # crate. `tests/gie/passing.txt` stays because `proj-rs-bench` includes it.

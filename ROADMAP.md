@@ -74,7 +74,7 @@ libproj bindings) switches by changing one line of `Cargo.toml`, and no Rust
 code:
 
 ```toml
-proj = { package = "proj-rs", git = "https://github.com/RandazzoMaxime/proj-rs" }
+proj = { package = "proj-rs", git = "https://github.com/helix-aero/proj-rs" }
 ```
 
 The crate exposes the same surface as `proj` 0.31 (built on libproj 9.6;
