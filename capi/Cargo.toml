@@ -1,9 +1,9 @@
 [package]
 name = "proj-rs-capi"
-version = "1.2.6"
+version = "1.2.7"
 edition = "2021"
-rust-version = "1.83"
-license = "MIT"
+rust-version = "1.89"
+license = "AGPL-3.0-only"
 publish = false
 description = "C API of proj-rs: the proj.h of PROJ 9.9.0 on the proj-rs engine (292 functions)."
 readme = "README.md"
@@ -25,7 +25,7 @@ doc = false
 network = ["proj-rs/network"]
 
 [dependencies]
-proj-rs = { path = "..", version = "1.2.6" }
+proj-rs = { path = "..", version = "1.2.7" }
 
 [lints]
 workspace = true
