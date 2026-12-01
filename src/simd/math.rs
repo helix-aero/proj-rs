@@ -866,9 +866,8 @@ mod tests {
                 }
             }
             let mut out = Vec::with_capacity(xs.len());
-            for chunk in xs.chunks_exact(N) {
-                let lanes: [f64; N] = chunk.try_into().expect("groups * 4 is a multiple of N");
-                out.extend(f(V::load(tok, &lanes)).to_array());
+            for lanes in xs.as_chunks::<N>().0 {
+                out.extend(f(V::load(tok, lanes)).to_array());
             }
             digest(&out)
         };
@@ -920,10 +919,8 @@ mod tests {
                 }
             }
             let mut out = Vec::with_capacity(xs.len());
-            for (x_chunk, y_chunk) in xs.chunks_exact(N).zip(ys.chunks_exact(N)) {
-                let xa: [f64; N] = x_chunk.try_into().expect("groups * 4 is a multiple of N");
-                let ya: [f64; N] = y_chunk.try_into().expect("groups * 4 is a multiple of N");
-                let (x, y) = (V::load(tok, &xa), V::load(tok, &ya));
+            for (xa, ya) in xs.as_chunks::<N>().0.iter().zip(ys.as_chunks::<N>().0) {
+                let (x, y) = (V::load(tok, xa), V::load(tok, ya));
                 let r = match f {
                     0 => y.atan2(x),
                     1 => x.hypot(y * y.splat_like(1e140)),

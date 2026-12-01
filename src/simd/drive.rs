@@ -65,18 +65,10 @@ fn groups<V: Vector<N>, K: Lanes, const N: usize>(
     let (b_head, b_tail) = in_b.split_at(head);
     let (oa_head, oa_tail) = out_a.split_at_mut(head);
     let (ob_head, ob_tail) = out_b.split_at_mut(head);
-    let a4 = a_head
-        .chunks_exact(N)
-        .map(|chunk| <&[f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let b4 = b_head
-        .chunks_exact(N)
-        .map(|chunk| <&[f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let oa4 = oa_head
-        .chunks_exact_mut(N)
-        .map(|chunk| <&mut [f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let ob4 = ob_head
-        .chunks_exact_mut(N)
-        .map(|chunk| <&mut [f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
+    let a4 = a_head.as_chunks::<N>().0.iter();
+    let b4 = b_head.as_chunks::<N>().0.iter();
+    let oa4 = oa_head.as_chunks_mut::<N>().0.iter_mut();
+    let ob4 = ob_head.as_chunks_mut::<N>().0.iter_mut();
     for (((a, b), oa), ob) in a4.zip(b4).zip(oa4).zip(ob4) {
         if let Some((x, y)) = kernel.lanes::<V, N>(tok, V::load(tok, a), V::load(tok, b)) {
             x.store(oa);
@@ -147,24 +139,12 @@ fn groups3<V: Vector<N>, K: Lanes3, const N: usize>(
         ob.split_at_mut(head),
         oc.split_at_mut(head),
     );
-    let ia4 = ia_head
-        .chunks_exact(N)
-        .map(|chunk| <&[f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let ib4 = ib_head
-        .chunks_exact(N)
-        .map(|chunk| <&[f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let ic4 = ic_head
-        .chunks_exact(N)
-        .map(|chunk| <&[f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let oa4 = oa_head
-        .chunks_exact_mut(N)
-        .map(|chunk| <&mut [f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let ob4 = ob_head
-        .chunks_exact_mut(N)
-        .map(|chunk| <&mut [f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
-    let oc4 = oc_head
-        .chunks_exact_mut(N)
-        .map(|chunk| <&mut [f64; N]>::try_from(chunk).expect("a chunk of exactly N"));
+    let ia4 = ia_head.as_chunks::<N>().0.iter();
+    let ib4 = ib_head.as_chunks::<N>().0.iter();
+    let ic4 = ic_head.as_chunks::<N>().0.iter();
+    let oa4 = oa_head.as_chunks_mut::<N>().0.iter_mut();
+    let ob4 = ob_head.as_chunks_mut::<N>().0.iter_mut();
+    let oc4 = oc_head.as_chunks_mut::<N>().0.iter_mut();
     for (((((a, b), c), oa), ob), oc) in ia4.zip(ib4).zip(ic4).zip(oa4).zip(ob4).zip(oc4) {
         let loaded = (V::load(tok, a), V::load(tok, b), V::load(tok, c));
         if let Some((x, y, z)) = kernel.lanes::<V, N>(tok, loaded.0, loaded.1, loaded.2) {
