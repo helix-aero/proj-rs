@@ -18,7 +18,6 @@ repository = "https://github.com/RandazzoMaxime/proj-rs"
 exclude = [
     "/CLAUDE.md",
     "/.github",
-    "/.grok",
     "/bench",
     "/tools",
     "/tests/parity",
