@@ -3,11 +3,6 @@ all-features = true
 
 [advisories]
 version = 2
-# The fix needs rusqlite 0.41 (libsqlite3-sys 0.39, SQLite 3.54), Rust 1.89, above the rust-version
-# of the crate (1.83). Exposure: a database file with a sibling -wal written by an untrusted party.
-ignore = [
-    { id = "RUSTSEC-2026-0459", reason = "fix needs rusqlite 0.41, Rust 1.89 > MSRV 1.83; to decide" },
-]
 
 [licenses]
 version = 2
