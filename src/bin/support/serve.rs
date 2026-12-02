@@ -598,8 +598,8 @@ fn angle(text: &str) -> Option<f64> {
             .iter()
             .zip(["d", "'", "\""])
             .map(|(p, m)| format!("{p}{m}"))
-            .collect::<String>()
-            + &hemisphere;
+            .collect::<String>();
+        s.push_str(&hemisphere);
     }
     let s = s.replace(' ', "");
     let (radians, end) = proj_rs::dms::dmstor_with_end(s.as_bytes());
