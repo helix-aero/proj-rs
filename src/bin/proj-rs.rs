@@ -31,6 +31,8 @@ mod projinfo;
 #[cfg(feature = "network")]
 #[path = "projsync.rs"]
 mod projsync;
+#[path = "support/serve.rs"]
+mod serve;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -92,6 +94,8 @@ fn usage() -> String {
          \n\
          tools: {}\n\
          \n\
+         proj-rs serve [--port N] [--open] serves a local page that converts between two CRS.\n\
+         \n\
          Linked or copied under a tool's name, proj-rs runs that tool.\n\
          proj-rs <tool> --help prints the usage of a tool; proj-rs --list prints the tool names,\n\
          one per line, for the install scripts (tools/dist-cli.sh, tools/dist-cli.ps1).",
@@ -122,6 +126,7 @@ fn main() -> ExitCode {
             println!("proj-rs: {RELEASE}");
             ExitCode::SUCCESS
         }
+        "serve" => serve::run(&args[2..]),
         tool if TOOLS.contains(&tool) => {
             run_tool(tool, Some(args.iter().skip(1).cloned().collect()))
         }

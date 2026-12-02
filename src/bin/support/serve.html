@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proj-rs · conversion de coordonnées</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f3f4f1; --fg:#111111; --fg2:#585959; --fg3:#8c8c8c;
+  --line:rgba(0,0,0,.09); --line2:rgba(0,0,0,.16);
+  --accent:#03a132; --accent-text:#027a26; --accent-soft:rgba(3,161,50,.10);
+  --cat2:#2f80c0; --ok:#027a26; --info:#1f6f9e; --wait:#946c00; --alert:#c23d08;
+  --glass:rgba(255,255,255,.58); --field:rgba(255,255,255,.72);
+  --display:"Rubik",ui-sans-serif,system-ui,sans-serif; --body:"Manrope",ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--page);color:var(--fg);font:400 14px/1.5 var(--body)}
+#paper{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(520px 420px at 12% 8%,rgba(3,161,50,.08),transparent 70%),
+             radial-gradient(620px 520px at 92% 30%,rgba(47,128,192,.07),transparent 70%),
+             radial-gradient(520px 520px at 40% 100%,rgba(184,123,30,.06),transparent 70%)}
+#paper svg{position:absolute;inset:0;width:100%;height:100%}
+#paper path{fill:none;stroke:rgba(0,0,0,.045);stroke-width:1}
+.wrap{max-width:1360px;margin:0 auto;padding:22px 22px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font:500 24px/1.1 var(--display);letter-spacing:-.015em;margin:0}
+header h1 b{color:var(--accent-text);font-weight:500}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--display);color:var(--fg2);
+  padding:6px 10px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.8);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--fg3);flex:none}
+.pill.ok{color:var(--ok)} .pill.ok i{background:var(--accent)}
+.pill.info{color:var(--info)} .pill.info i{background:#2f80c0}
+.pill.wait{color:var(--wait)} .pill.wait i{background:#c79a1f}
+.pill.alert{color:var(--alert)} .pill.alert i{background:#e8601c}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+  border:1px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 10px 30px -18px rgba(0,0,0,.25);padding:16px 18px;min-width:0}
+.card h2{font:600 12px/1.3 var(--display);letter-spacing:.10em;text-transform:uppercase;color:var(--fg2);margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
+label.l{display:block;font:500 11.5px/1.3 var(--display);color:var(--fg2);margin:10px 0 5px}
+input[type=text],input[type=search]{width:100%;font:500 14px/1.3 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
+  background:var(--field);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[readonly]{background:rgba(255,255,255,.45)}
+.picker{position:relative}
+.menu{position:absolute;z-index:1000;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 18px 40px -20px rgba(0,0,0,.35);max-height:320px;overflow:auto;display:none}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;cursor:pointer;font:inherit;color:inherit;border-bottom:1px solid var(--line)}
+.menu button:hover,.menu button.hl{background:var(--accent-soft)}
+.menu .c{font:600 13px/1.3 var(--display);color:var(--accent-text)}
+.menu .n{font-weight:600}
+.menu .m{font-size:12px;color:var(--fg2)}
+.menu .empty{padding:10px 12px;color:var(--fg2)}
+.sel{margin-top:6px;font-size:12.5px;color:var(--fg2);min-height:18px}
+.sel b{color:var(--fg);font-weight:600}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row .l{margin-top:12px}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px;color:var(--fg2)}
+.opts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent)}
+.btn{font:500 12.5px/1 var(--display);border:1px solid var(--line2);background:rgba(255,255,255,.75);color:var(--fg);border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent-text)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:#028a2b;color:#fff}
+.btn.sm{padding:5px 9px;font-size:11.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.swap{display:flex;justify-content:center;margin:-4px 0}
+.mini{font-size:11.5px;color:var(--fg3);margin-top:4px}
+.err{margin-top:10px}
+.op{font:600 15px/1.35 var(--display)}
+.kv{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12.5px;color:var(--fg2)}
+.kv b{color:var(--fg);font:500 13px/1.3 var(--display);font-variant-numeric:tabular-nums}
+pre{margin:8px 0 0;padding:10px 12px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:10px;
+  font:500 12px/1.5 var(--display);white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto}
+details{margin-top:10px} summary{cursor:pointer;font:500 12.5px/1.3 var(--display);color:var(--fg2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chips b{font:500 12.5px/1.3 var(--display)}
+.tw{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font:500 11px/1.3 var(--display);color:var(--fg2);padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.used td{background:var(--accent-soft)}
+td.name{font-weight:600;word-break:break-word}
+.mapcard{padding:0;overflow:hidden;position:sticky;top:16px}
+#map{height:min(72vh,640px);min-height:360px}
+.mapbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;padding:10px 14px;font-size:12.5px;color:var(--fg2);border-top:1px solid var(--line)}
+.mapbar b{font:500 13px/1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
+.legend{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:0;border-top:2px dashed var(--accent)}
+.legend i.b{border-color:var(--cat2)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs .btn[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:#fff}
+.full{grid-column:1/-1}
+.hidden{display:none!important}
+.path{font:500 12px/1.4 var(--display);color:var(--fg2);word-break:break-all}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.mapcard{position:static}#map{height:52vh}}
+@media (max-width:560px){.wrap{padding:14px 12px 30px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .z{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div id="paper"></div>
+<div class="wrap">
+<header>
+  <h1>proj-rs <b>·</b> conversion</h1>
+  <div class="tags" id="tags"></div>
+</header>
+
+<div class="grid">
+  <div class="col">
+    <section class="card">
+      <h2>Entrée <span class="sp" id="src-kind"></span></h2>
+      <label class="l" for="src-h">Système de coordonnées</label>
+      <div class="picker"><input type="search" id="src-h" placeholder="EPSG:4326, Lambert 93, UTM 31N…" autocomplete="off"><div class="menu"></div></div>
+      <div class="sel" id="src-h-sel"></div>
+      <label class="l" for="src-v">Hauteurs (géoïde, facultatif)</label>
+      <div class="picker"><input type="search" id="src-v" placeholder="Aucune : la hauteur reste celle saisie" autocomplete="off"><div class="menu"></div></div>
+      <div class="sel" id="src-v-sel"></div>
+      <div class="row">
+        <div><label class="l" for="x" id="lx">X</label><input type="text" id="x" inputmode="decimal"></div>
+        <div><label class="l" for="y" id="ly">Y</label><input type="text" id="y" inputmode="decimal"></div>
+        <div class="z"><label class="l" for="z" id="lz">Hauteur (m)</label><input type="text" id="z" inputmode="decimal" value="0"></div>
+      </div>
+      <div class="mini">Un clic sur la carte place le point d'entrée. Pour des hauteurs ellipsoïdales, choisir un SCR géographique 3D.</div>
+    </section>
+
+    <div class="swap"><button class="btn" id="swap" title="Inverser entrée et sortie">⇅ Inverser</button></div>
+
+    <section class="card">
+      <h2>Sortie <span class="sp" id="dst-kind"></span></h2>
+      <label class="l" for="dst-h">Système de coordonnées</label>
+      <div class="picker"><input type="search" id="dst-h" placeholder="Rechercher un SCR" autocomplete="off"><div class="menu"></div></div>
+      <div class="sel" id="dst-h-sel"></div>
+      <label class="l" for="dst-v">Hauteurs (géoïde, facultatif)</label>
+      <div class="picker"><input type="search" id="dst-v" placeholder="Aucune : hauteur ellipsoïdale ou inchangée" autocomplete="off"><div class="menu"></div></div>
+      <div class="sel" id="dst-v-sel"></div>
+      <div class="row">
+        <div><label class="l" for="ox" id="lox">X</label><input type="text" id="ox" readonly></div>
+        <div><label class="l" for="oy" id="loy">Y</label><input type="text" id="oy" readonly></div>
+        <div class="z"><label class="l" for="oz" id="loz">Hauteur (m)</label><input type="text" id="oz" readonly></div>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="compat" checked> Ne proposer que les SCR qui couvrent la zone de l'entrée</label>
+        <button class="btn sm" id="copy-out">Copier X Y Z</button>
+      </div>
+      <div class="err" id="err"></div>
+    </section>
+
+    <section class="card">
+      <h2>Opération <span class="sp"><label class="opts" style="margin:0"><input type="checkbox" id="net"> <span id="net-label">Grilles distantes (réseau)</span></label></span></h2>
+      <div id="op"><div class="mini">Choisir deux systèmes et saisir un point.</div></div>
+      <details id="cands-box" class="hidden"><summary id="cands-sum">Candidats</summary><div class="tw"><table id="cands"></table></div></details>
+      <details><summary>Définitions des deux SCR (PROJ, WKT2, PROJJSON)</summary><div id="defs" class="mini">—</div></details>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card mapcard">
+      <div id="map"></div>
+      <div class="mapbar">
+        <span>Point : <b id="ll">—</b></span>
+        <span class="legend"><i></i>zone de l'entrée</span>
+        <span class="legend"><i class="b"></i>zone de la sortie</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card full">
+    <h2>Grilles <span class="sp path" id="userdir"></span></h2>
+    <div class="tabs">
+      <button class="btn" id="tab-local" aria-pressed="true">Sur ce poste</button>
+      <button class="btn" id="tab-remote" aria-pressed="false">Disponibles en ligne</button>
+      <button class="btn sm" id="grids-refresh">Actualiser</button>
+    </div>
+    <div id="pane-local"></div>
+    <div id="pane-remote" class="hidden">
+      <div class="opts" style="margin:0 0 6px">
+        <input type="search" id="rq" placeholder="Nom, organisme, pays…" style="max-width:320px">
+        <label><input type="checkbox" id="rview" checked> Seulement la zone affichée sur la carte</label>
+      </div>
+      <div id="remote-list"></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fr = (v, d) => v == null ? "—" : Number(v).toLocaleString("fr-FR", {maximumFractionDigits: d});
+const size = b => b >= 1e9 ? fr(b / 1e9, 1) + " Go" : b >= 1e6 ? fr(b / 1e6, 1) + " Mo" : b >= 1e3 ? fr(b / 1e3, 0) + " ko" : b + " o";
+const pill = (cls, word) => `<span class="pill ${cls}"><i></i>${esc(word)}</span>`;
+const api = async (path, params) => {
+  const r = await fetch(path + "?" + new URLSearchParams(params || {}));
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+
+/* papier : courbes de niveau générées une fois */
+(() => {
+  const paths = [];
+  for (const [cx, cy, n] of [[260, 220, 9], [1250, 640, 11], [820, 120, 6]]) {
+    for (let k = 1; k <= n; k++) {
+      const pts = [];
+      for (let i = 0; i <= 64; i++) {
+        const a = i / 64 * Math.PI * 2;
+        const r = 26 * k * (1 + 0.16 * Math.sin(3 * a + k * .7) + 0.08 * Math.cos(5 * a - k));
+        pts.push(`${(cx + r * Math.cos(a) * 1.35).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+      }
+      paths.push(`<path d="M${pts.join("L")}Z"/>`);
+    }
+  }
+  $("paper").insertAdjacentHTML("beforeend", `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${paths.join("")}</svg>`);
+})();
+
+const st = { src: null, srcV: null, dst: null, dstV: null, status: null, last: null };
+const code = (h, v) => !h ? null : !v ? h.code : (h.code.split(":")[0] === v.code.split(":")[0] ? `${h.code}+${v.code.split(":")[1]}` : `${h.code}+${v.code}`);
+const geographic = c => c && /géographique/.test(c.kind);
+
+/* carte */
+const map = L.map("map", {worldCopyJump: true}).setView([46.6, 2.4], 5);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; contributeurs OpenStreetMap"}).addTo(map);
+const marker = L.circleMarker([0, 0], {radius: 8, color: "#03a132", weight: 3, fillColor: "#fff", fillOpacity: 1});
+const areas = {src: null, dst: null};
+const drawArea = (key, crs, color) => {
+  if (areas[key]) { map.removeLayer(areas[key]); areas[key] = null; }
+  if (!crs || !crs.bbox) return;
+  const [w, s, e, n] = crs.bbox;
+  areas[key] = L.rectangle([[s, w], [n, e < w ? e + 360 : e]], {color, weight: 2, dashArray: "6 5", fill: false, interactive: false}).addTo(map);
+};
+const dms = (lon, lat) => `${fr(Math.abs(lat), 6)}° ${lat >= 0 ? "N" : "S"} · ${fr(Math.abs(lon), 6)}° ${lon >= 0 ? "E" : "O"}`;
+
+/* sélecteurs de SCR */
+function picker(id, scope, areaOf, onPick) {
+  const input = $(id), menu = input.nextElementSibling, sel = $(id + "-sel");
+  let items = [], hl = -1;
+  const render = () => {
+    menu.innerHTML = items.length ? items.map((c, i) => `<button type="button" data-i="${i}" class="${i === hl ? "hl" : ""}">
+      <span class="c">${esc(c.code)}</span> <span class="n">${esc(c.name)}</span><div class="m">${esc(c.kind)}${c.area ? " · " + esc(c.area.length > 110 ? c.area.slice(0, 110) + "…" : c.area) : ""}</div></button>`).join("")
+      : `<div class="empty">Aucun SCR trouvé${areaOf() ? " dans la zone de l'entrée" : ""}.</div>`;
+    menu.classList.add("on");
+  };
+  const search = debounce(async () => {
+    const params = {q: input.value, scope, limit: 60};
+    const a = areaOf();
+    if (a) Object.assign(params, {west: a[0], south: a[1], east: a[2], north: a[3]});
+    try { items = await api("/api/crs", params); hl = -1; render(); } catch (e) { menu.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }, 140);
+  const show = c => {
+    sel.innerHTML = c ? `<b>${esc(c.code)}</b> · ${esc(c.name)} <button type="button" class="btn sm" data-clear>×</button>` : "";
+    input.placeholder = c ? `${c.code} · ${c.name}` : input.dataset.ph;
+    const x = sel.querySelector("[data-clear]");
+    if (x) x.onclick = () => { show(null); onPick(null); };
+  };
+  const choose = c => { input.value = ""; menu.classList.remove("on"); show(c); onPick(c); };
+  input.dataset.ph = input.placeholder;
+  input.addEventListener("input", search);
+  input.addEventListener("focus", search);
+  input.addEventListener("keydown", e => {
+    if (!menu.classList.contains("on")) return;
+    if (e.key === "ArrowDown") { hl = Math.min(items.length - 1, hl + 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { hl = Math.max(0, hl - 1); render(); e.preventDefault(); }
+    else if (e.key === "Enter" && items[Math.max(hl, 0)]) { choose(items[Math.max(hl, 0)]); e.preventDefault(); }
+    else if (e.key === "Escape") menu.classList.remove("on");
+  });
+  menu.addEventListener("mousedown", e => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); choose(items[+b.dataset.i]); } });
+  input.addEventListener("blur", () => setTimeout(() => menu.classList.remove("on"), 120));
+  return {set: show};
+}
+
+const srcArea = () => st.src && st.src.bbox;
+const pSrc = picker("src-h", "horizontal", () => null, c => { st.src = c; labels(); drawArea("src", c, "#03a132"); fit(); convert(); defs(); });
+const pSrcV = picker("src-v", "vertical", srcArea, c => { st.srcV = c; convert(); defs(); });
+const pDst = picker("dst-h", "horizontal", () => $("compat").checked ? srcArea() : null, c => { st.dst = c; labels(); drawArea("dst", c, "#2f80c0"); convert(); defs(); });
+const pDstV = picker("dst-v", "vertical", () => (st.dst && st.dst.bbox) || srcArea(), c => { st.dstV = c; convert(); defs(); });
+
+function fit() {
+  const b = st.src && st.src.bbox;
+  if (!b) return;
+  const [w, s, e, n] = b;
+  map.fitBounds([[s, w], [n, e < w ? e + 360 : e]], {padding: [20, 20]});
+}
+
+function labels() {
+  const set = (c, ids) => {
+    const g = geographic(c), geoc = c && /géocentrique/.test(c.kind);
+    $(ids[0]).textContent = g ? "Longitude (°)" : geoc ? "X (m)" : "X · Est (m)";
+    $(ids[1]).textContent = g ? "Latitude (°)" : geoc ? "Y (m)" : "Y · Nord (m)";
+    $(ids[2]).textContent = geoc ? "Z (m)" : "Hauteur (m)";
+  };
+  set(st.src, ["lx", "ly", "lz"]);
+  set(st.dst, ["lox", "loy", "loz"]);
+  $("src-kind").textContent = st.src ? st.src.kind : "";
+  $("dst-kind").textContent = st.dst ? st.dst.kind : "";
+}
+
+/* conversion */
+const digits = c => geographic(c) ? 9 : 4;
+const showErr = m => { $("err").innerHTML = m ? `${pill("alert", "Erreur")} <span class="mini" style="color:var(--alert)">${esc(m)}</span>` : ""; };
+const convert = debounce(async () => {
+  const s = code(st.src, st.srcV), d = code(st.dst, st.dstV);
+  if (!s || !d || $("x").value.trim() === "" || $("y").value.trim() === "") return;
+  try {
+    const r = await api("/api/transform", {src: s, dst: d, x: $("x").value, y: $("y").value, z: $("z").value, network: $("net").checked ? 1 : 0});
+    st.last = r;
+    showErr(null);
+    $("ox").value = r.x == null ? "" : r.x.toFixed(digits(st.dst));
+    $("oy").value = r.y == null ? "" : r.y.toFixed(digits(st.dst));
+    $("oz").value = r.z == null ? "" : r.z.toFixed(4);
+    if (r.src_lonlat) {
+      const [lon, lat] = r.src_lonlat;
+      marker.setLatLng([lat, lon]).addTo(map);
+      $("ll").textContent = dms(lon, lat);
+      if (!map.getBounds().contains([lat, lon])) map.panTo([lat, lon]);
+    }
+    operation(r);
+  } catch (e) {
+    st.last = null;
+    ["ox", "oy", "oz"].forEach(i => $(i).value = "");
+    showErr(e.message);
+    $("op").innerHTML = `<div class="mini">Aucune opération construite.</div>`;
+    $("cands-box").classList.add("hidden");
+  }
+}, 120);
+["x", "y", "z"].forEach(i => $(i).addEventListener("input", convert));
+$("net").addEventListener("change", convert);
+
+const gridChips = grids => grids.map(g => {
+  const state = g.local ? pill("ok", "sur le poste") : $("net").checked ? pill("info", "lue en ligne") : g.optional ? pill("wait", "absente, facultative") : pill("alert", "absente");
+  const dl = !g.local && st.status && st.status.network_feature ? `<button class="btn sm" data-dl="${esc(g.name)}">Télécharger</button>` : "";
+  return `<div class="chips"><b>${esc(g.name)}</b>${state}${dl}</div>`;
+}).join("");
+
+function operation(r) {
+  const op = r.used;
+  if (!op) { $("op").innerHTML = `<div class="mini">Opération inconnue.</div>`; return; }
+  const acc = op.accuracy == null ? "inconnue" : fr(op.accuracy, 3) + " m";
+  const cct = op.proj ? `echo "${$("x").value} ${$("y").value} ${$("z").value || 0}" | cct -d 9 ${op.proj}` : "";
+  const n = r.candidates.length;
+  $("op").innerHTML = `<div class="op">${esc(op.name || "Opération sans nom")}</div>
+    <div class="kv"><span>Exactitude <b>${acc}</b></span>${op.ballpark ? pill("wait", "approchée") : pill("ok", "précise")}<span>${n} candidat${n > 1 ? "s" : ""}</span></div>
+    ${op.ballpark ? `<div class="mini" style="color:var(--wait)">Opération approchée : aucune transformation précise n'a pu être construite (grille absente ou paire sans opération connue). Les datums ou les hauteurs peuvent ne pas être convertis.</div>` : ""}
+    ${gridChips(op.grids)}
+    ${op.proj ? `<pre>${esc(op.proj)}</pre><div class="opts"><button class="btn sm" data-copy="${esc(op.proj)}">Copier le pipeline</button><button class="btn sm" data-copy="${esc(cct)}">Copier la commande cct</button></div>` : ""}`;
+  $("cands-box").classList.toggle("hidden", n < 2);
+  $("cands-sum").textContent = `Les ${n} candidats, dans l'ordre de PROJ`;
+  $("cands").innerHTML = `<tr><th>Opération</th><th class="n">Exactitude</th><th>Grilles</th></tr>` + r.candidates.map(c => `
+    <tr class="${c.proj === op.proj ? "used" : ""}"><td class="name">${esc(c.name || "—")}${c.proj === op.proj ? " " + pill("ok", "utilisée") : ""}${c.ballpark ? " " + pill("wait", "approchée") : ""}</td>
+    <td class="n">${c.accuracy == null ? "—" : fr(c.accuracy, 3) + " m"}</td>
+    <td>${c.grids.length ? c.grids.map(g => `${esc(g.name)} ${g.local ? pill("ok", "poste") : pill("alert", "absente")}`).join("<br>") : "—"}</td></tr>`).join("");
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-copy]");
+  if (c) { const t = c.textContent; navigator.clipboard.writeText(c.dataset.copy); c.textContent = "Copié"; setTimeout(() => c.textContent = t, 1200); return; }
+  const d = e.target.closest("[data-dl]");
+  if (d) download(d, d.dataset.dl);
+});
+$("copy-out").onclick = () => navigator.clipboard.writeText(`${$("ox").value} ${$("oy").value} ${$("oz").value}`);
+
+async function download(btn, name) {
+  btn.disabled = true; btn.textContent = "Téléchargement…";
+  try { await api("/api/grids/download", {name}); btn.textContent = "Téléchargée"; localGrids(); remoteGrids(); convert(); }
+  catch (e) { btn.disabled = false; btn.textContent = "Réessayer"; showErr(e.message); }
+}
+
+$("swap").onclick = () => {
+  [st.src, st.dst] = [st.dst, st.src];
+  [st.srcV, st.dstV] = [st.dstV, st.srcV];
+  if (st.last) { $("x").value = $("ox").value; $("y").value = $("oy").value; $("z").value = $("oz").value; }
+  pSrc.set(st.src); pDst.set(st.dst); pSrcV.set(st.srcV); pDstV.set(st.dstV);
+  labels(); drawArea("src", st.src, "#03a132"); drawArea("dst", st.dst, "#2f80c0");
+  convert(); defs();
+};
+
+map.on("click", async e => {
+  if (!st.src) return;
+  const lon = ((e.latlng.lng + 540) % 360) - 180;
+  try {
+    const r = await api("/api/transform", {src: "EPSG:4326", dst: st.src.code, x: lon, y: e.latlng.lat, z: 0});
+    $("x").value = r.x.toFixed(digits(st.src)); $("y").value = r.y.toFixed(digits(st.src));
+    convert();
+  } catch (err) { showErr(err.message); }
+});
+
+/* définitions */
+const defs = debounce(async () => {
+  const out = [];
+  for (const [label, c] of [["Entrée", code(st.src, st.srcV)], ["Sortie", code(st.dst, st.dstV)]]) {
+    if (!c) continue;
+    try {
+      const i = await api("/api/crs/info", {code: c});
+      out.push(`<div style="margin-top:10px"><b>${label} · ${esc(c)}</b> ${esc(i.name)}<pre>${esc(i.proj || "(pas de chaîne PROJ)")}</pre>
+        <details><summary>WKT2:2019</summary><pre>${esc(i.wkt)}</pre></details><details><summary>PROJJSON</summary><pre>${esc(i.projjson)}</pre></details></div>`);
+    } catch (e) { out.push(`<div class="mini">${label} : ${esc(e.message)}</div>`); }
+  }
+  $("defs").innerHTML = out.join("") || "—";
+}, 200);
+
+/* grilles */
+const tab = which => {
+  $("tab-local").setAttribute("aria-pressed", which === "local");
+  $("tab-remote").setAttribute("aria-pressed", which === "remote");
+  $("pane-local").classList.toggle("hidden", which !== "local");
+  $("pane-remote").classList.toggle("hidden", which !== "remote");
+  if (which === "remote") remoteGrids();
+};
+$("tab-local").onclick = () => tab("local");
+$("tab-remote").onclick = () => tab("remote");
+$("grids-refresh").onclick = () => { localGrids(); if (!$("pane-remote").classList.contains("hidden")) remoteGrids(); };
+
+async function localGrids() {
+  try {
+    const g = await api("/api/grids");
+    const total = g.reduce((a, x) => a + x.size, 0);
+    const date = s => { const d = new Date(s * 1000); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; };
+    $("pane-local").innerHTML = g.length ? `<div class="mini">${g.length} fichier${g.length > 1 ? "s" : ""}, ${size(total)} au total.</div><div class="tw"><table>
+      <tr><th>Fichier</th><th>Format</th><th class="n">Taille</th><th class="n">Modifié</th><th class="n">Emprise (O · S · E · N)</th><th>Dossier</th></tr>
+      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${esc(x.format)}</td><td class="n">${size(x.size)}</td>
+        <td class="n">${x.modified ? date(x.modified) : "—"}</td>
+        <td class="n">${x.extent ? x.extent.map(v => fr(v, 2)).join(" · ") : "—"}</td><td class="path">${esc(x.dir)}</td></tr>`).join("")}</table></div>`
+      : `<div class="mini">Aucune grille dans les dossiers de recherche ni dans le dossier utilisateur.</div>`;
+  } catch (e) { $("pane-local").innerHTML = `<div class="mini">${esc(e.message)}</div>`; }
+}
+
+const remoteGrids = debounce(async () => {
+  if (!st.status || !st.status.network_feature) {
+    $("remote-list").innerHTML = `<div class="mini">${pill("wait", "indisponible")} proj-rs a été compilé sans la fonctionnalité <b>network</b> : <code>cargo build --release --features network</code>.</div>`;
+    return;
+  }
+  $("remote-list").innerHTML = `<div class="mini">Lecture de l'index de ${esc(st.status.endpoint)}…</div>`;
+  const params = {q: $("rq").value};
+  if ($("rview").checked) { const b = map.getBounds(); Object.assign(params, {west: Math.max(-180, b.getWest()), south: b.getSouth(), east: Math.min(180, b.getEast()), north: b.getNorth()}); }
+  try {
+    const g = await api("/api/grids/remote", params);
+    $("remote-list").innerHTML = g.length ? `<div class="tw"><table><tr><th>Fichier</th><th>Source</th><th>Zone</th><th class="n">Taille</th><th></th></tr>
+      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${esc(x.source)}</td><td>${esc(x.area)}</td><td class="n">${size(x.size)}</td>
+      <td>${x.local ? pill("ok", "sur le poste") : `<button class="btn sm pri" data-dl="${esc(x.name)}">Télécharger</button>`}</td></tr>`).join("")}</table></div>`
+      : `<div class="mini">Aucune grille ne correspond.</div>`;
+  } catch (e) { $("remote-list").innerHTML = `<div class="mini">${pill("alert", "erreur")} ${esc(e.message)}</div>`; }
+}, 200);
+$("rq").addEventListener("input", remoteGrids);
+$("rview").addEventListener("change", remoteGrids);
+map.on("moveend", () => { if (!$("pane-remote").classList.contains("hidden") && $("rview").checked) remoteGrids(); });
+
+/* démarrage */
+(async () => {
+  try {
+    const s = await api("/api/status");
+    st.status = s;
+    $("tags").innerHTML = pill("ok", `PROJ ${s.proj}`) + pill("info", `proj-rs ${s.version}`) + pill("", `${fr(s.crs_count, 0)} SCR`) +
+      (s.network_feature ? pill("ok", "réseau disponible") : pill("wait", "sans réseau"));
+    $("userdir").textContent = s.user_directory;
+    if (!s.network_feature) { $("net").disabled = true; $("net-label").textContent = "Réseau indisponible (compilé sans network)"; }
+  } catch (e) { showErr(e.message); }
+  const first = async (q, p) => { const l = await api("/api/crs", {q, scope: "horizontal", limit: 1}); if (l[0]) p.set(l[0]); return l[0] || null; };
+  st.src = await first("EPSG:4326", pSrc);
+  st.dst = await first("EPSG:2154", pDst);
+  labels(); drawArea("src", st.src, "#03a132"); drawArea("dst", st.dst, "#2f80c0");
+  $("x").value = "2.3522"; $("y").value = "48.8566";
+  convert(); defs(); localGrids();
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,662 @@
+//! `proj-rs serve`: a page on the loopback to convert coordinates between two CRS, with a map,
+//! the operation chosen and its grids, and the grids on disk. Bound to 127.0.0.1 only.
+
+use std::collections::{BTreeSet, HashMap};
+use std::fmt::Write as _;
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+use proj_rs::{
+    BBox, Cache, CatalogKind, Context, Crs, CrsEntry, CrsFilter, Network, Point, Transformer,
+    WktVersion,
+};
+
+const PAGE: &str = include_str!("serve.html");
+const DEFAULT_PORT: u16 = 8765;
+const GRID_EXTENSIONS: &[&str] = &["tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb"];
+
+struct State {
+    offline: Context,
+    online: Context,
+    catalog: Vec<CrsEntry>,
+    transformers: Mutex<HashMap<(String, String, Network), Arc<Transformer>>>,
+}
+
+fn context_like(env: &Context, network: Network) -> Context {
+    let mut builder = Context::builder()
+        .network(network)
+        .endpoint(env.endpoint())
+        .user_directory(env.user_directory());
+    for path in env.search_paths() {
+        builder = builder.search_path(path);
+    }
+    if network == Network::Enabled {
+        builder = builder.cache(Cache::Enabled);
+    }
+    builder.build()
+}
+
+impl State {
+    fn new() -> Self {
+        let env = Context::from_environment();
+        let catalog = env.crs_catalog().list(&CrsFilter::new()).unwrap_or_default();
+        Self {
+            offline: context_like(&env, Network::Disabled),
+            online: context_like(&env, Network::Enabled),
+            catalog,
+            transformers: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn context(&self, network: Network) -> &Context {
+        match network {
+            Network::Enabled => &self.online,
+            _ => &self.offline,
+        }
+    }
+
+    fn transformer(&self, src: &str, dst: &str, network: Network) -> Result<Arc<Transformer>, String> {
+        let key = (src.to_owned(), dst.to_owned(), network);
+        if let Some(t) = self.transformers.lock().ok().and_then(|m| m.get(&key).cloned()) {
+            return Ok(t);
+        }
+        let ctx = self.context(network);
+        let source = Crs::from_user_input(ctx, src).map_err(|e| format!("{src} : {e}"))?;
+        let target = Crs::from_user_input(ctx, dst).map_err(|e| format!("{dst} : {e}"))?;
+        let built = Transformer::builder(&source, &target)
+            .normalize_axis_order()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let built = Arc::new(built);
+        if let Ok(mut map) = self.transformers.lock() {
+            map.insert(key, Arc::clone(&built));
+        }
+        Ok(built)
+    }
+}
+
+pub(crate) fn run(args: &[String]) -> ExitCode {
+    let mut port = DEFAULT_PORT;
+    let mut open = false;
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--port" => match it.next().and_then(|p| p.parse().ok()) {
+                Some(p) => port = p,
+                None => {
+                    eprintln!("proj-rs serve: --port takes a number");
+                    return ExitCode::from(1);
+                }
+            },
+            "--open" => open = true,
+            "-h" | "--help" => {
+                println!("usage: proj-rs serve [--port N] [--open]\n\nServes a conversion page on http://localhost:N/ (default {DEFAULT_PORT}).");
+                return ExitCode::SUCCESS;
+            }
+            other => {
+                eprintln!("proj-rs serve: unknown argument '{other}'");
+                return ExitCode::from(1);
+            }
+        }
+    }
+    let listener = match TcpListener::bind(("127.0.0.1", port)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("proj-rs serve: cannot listen on 127.0.0.1:{port}: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let url = format!("http://localhost:{port}/");
+    println!("proj-rs serve: {url} (Ctrl+C to stop)");
+    if open {
+        open_browser(&url);
+    }
+    let state = Arc::new(State::new());
+    for stream in listener.incoming().flatten() {
+        let state = Arc::clone(&state);
+        std::thread::spawn(move || handle(&state, &stream));
+    }
+    ExitCode::SUCCESS
+}
+
+fn open_browser(url: &str) {
+    let mut cmd = if cfg!(windows) {
+        let mut c = std::process::Command::new("cmd");
+        c.args(["/C", "start", "", url]);
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = std::process::Command::new("open");
+        c.arg(url);
+        c
+    } else {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(url);
+        c
+    };
+    if cmd.spawn().is_err() {
+        eprintln!("proj-rs serve: open {url} in a browser");
+    }
+}
+
+struct Reply {
+    status: &'static str,
+    content_type: &'static str,
+    body: String,
+}
+
+fn json(body: String) -> Reply {
+    Reply { status: "200 OK", content_type: "application/json; charset=utf-8", body }
+}
+
+fn error(message: &str) -> Reply {
+    Reply {
+        status: "400 Bad Request",
+        content_type: "application/json; charset=utf-8",
+        body: format!("{{\"error\":{}}}", js(message)),
+    }
+}
+
+fn handle(state: &State, stream: &TcpStream) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let mut reader = BufReader::new(stream);
+    let mut first = String::new();
+    if reader.read_line(&mut first).is_err() {
+        return;
+    }
+    let mut line = String::new();
+    while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
+        line.clear();
+    }
+    let mut parts = first.split_whitespace();
+    let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let params = parse_query(query);
+    let reply = if method == "GET" { route(state, path, &params) } else { error("only GET is served") };
+    let head = format!(
+        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        reply.status,
+        reply.content_type,
+        reply.body.len()
+    );
+    let mut out = stream;
+    let _ = out.write_all(head.as_bytes()).and_then(|()| out.write_all(reply.body.as_bytes()));
+}
+
+fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
+    match path {
+        "/" | "/index.html" => Reply { status: "200 OK", content_type: "text/html; charset=utf-8", body: PAGE.to_owned() },
+        "/api/status" => json(status(state)),
+        "/api/crs" => json(crs_list(state, p)),
+        "/api/crs/info" => crs_info(state, p),
+        "/api/transform" => transform(state, p),
+        "/api/grids" => json(local_grids(state)),
+        "/api/grids/remote" => remote_grids(state, p),
+        "/api/grids/download" => download_grid(state, p),
+        _ => Reply { status: "404 Not Found", content_type: "text/plain; charset=utf-8", body: "not found".to_owned() },
+    }
+}
+
+fn status(state: &State) -> String {
+    let paths: Vec<String> = state.offline.search_paths().iter().map(|p| js(&p.display().to_string())).collect();
+    format!(
+        "{{\"proj\":{},\"version\":{},\"network_feature\":{},\"user_directory\":{},\"search_paths\":[{}],\"endpoint\":{},\"crs_count\":{}}}",
+        js(&proj_rs::proj_version().to_string()),
+        js(env!("CARGO_PKG_VERSION")),
+        cfg!(feature = "network"),
+        js(&state.offline.user_directory().display().to_string()),
+        paths.join(","),
+        js(state.offline.endpoint()),
+        state.catalog.len()
+    )
+}
+
+fn is_horizontal(kind: CatalogKind) -> bool {
+    matches!(
+        kind,
+        CatalogKind::Geographic2D
+            | CatalogKind::Geographic3D
+            | CatalogKind::Projected
+            | CatalogKind::DerivedProjected
+            | CatalogKind::Geocentric
+            | CatalogKind::Compound
+    )
+}
+
+fn kind_name(kind: CatalogKind) -> &'static str {
+    match kind {
+        CatalogKind::Geographic2D => "géographique 2D",
+        CatalogKind::Geographic3D => "géographique 3D",
+        CatalogKind::Geocentric => "géocentrique",
+        CatalogKind::Projected => "projeté",
+        CatalogKind::DerivedProjected => "projeté dérivé",
+        CatalogKind::Vertical => "vertical",
+        CatalogKind::Compound => "composé",
+        CatalogKind::Engineering => "local",
+        _ => "autre",
+    }
+}
+
+fn bbox_param(p: &HashMap<String, String>) -> Option<BBox> {
+    let f = |k: &str| p.get(k).and_then(|v| v.parse::<f64>().ok());
+    Some(BBox::new(f("west")?, f("south")?, f("east")?, f("north")?))
+}
+
+/// Longitude intervals of a box, split in two when it crosses the antimeridian.
+fn spans(b: &BBox) -> Vec<(f64, f64)> {
+    if b.west <= b.east {
+        vec![(b.west, b.east)]
+    } else {
+        vec![(b.west, 180.0), (-180.0, b.east)]
+    }
+}
+
+fn intersects(a: &BBox, b: &BBox) -> bool {
+    a.south <= b.north
+        && b.south <= a.north
+        && spans(a).iter().any(|(w1, e1)| spans(b).iter().any(|(w2, e2)| w1 <= e2 && w2 <= e1))
+}
+
+fn bbox_json(b: Option<BBox>) -> String {
+    b.map_or_else(|| "null".to_owned(), |b| format!("[{},{},{},{}]", num(b.west), num(b.south), num(b.east), num(b.north)))
+}
+
+fn words_of(p: &HashMap<String, String>) -> Vec<String> {
+    p.get("q").map(|q| q.to_lowercase()).unwrap_or_default().split_whitespace().map(str::to_owned).collect()
+}
+
+fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
+    let words = words_of(p);
+    let vertical = p.get("scope").is_some_and(|s| s == "vertical");
+    let area = bbox_param(p);
+    let limit = p.get("limit").and_then(|l| l.parse().ok()).unwrap_or(60_usize);
+    let mut seen = BTreeSet::new();
+    let mut exact = Vec::new();
+    let mut rest = Vec::new();
+    for e in &state.catalog {
+        let wanted = if vertical { e.kind == CatalogKind::Vertical } else { is_horizontal(e.kind) };
+        if !wanted || e.deprecated {
+            continue;
+        }
+        if let (Some(a), Some(b)) = (&area, &e.area_of_use) {
+            if !intersects(a, b) {
+                continue;
+            }
+        }
+        let code = format!("{}:{}", e.authority, e.code);
+        let hay = format!("{} {}", code, e.name).to_lowercase();
+        if !words.iter().all(|w| hay.contains(w.as_str())) || !seen.insert(code.clone()) {
+            continue;
+        }
+        let item = format!(
+            "{{\"code\":{},\"name\":{},\"kind\":{},\"area\":{},\"bbox\":{}}}",
+            js(&code),
+            js(&e.name),
+            js(kind_name(e.kind)),
+            js(e.area_name.as_deref().unwrap_or("")),
+            bbox_json(e.area_of_use)
+        );
+        let is_exact = words.len() == 1 && (code.to_lowercase() == words[0] || e.code == words[0]);
+        if is_exact {
+            exact.push(item);
+        } else {
+            rest.push(item);
+        }
+    }
+    exact.extend(rest);
+    exact.truncate(limit);
+    format!("[{}]", exact.join(","))
+}
+
+fn crs_info(state: &State, p: &HashMap<String, String>) -> Reply {
+    let Some(code) = p.get("code") else { return error("code is missing") };
+    let crs = match Crs::from_user_input(&state.offline, code) {
+        Ok(c) => c,
+        Err(e) => return error(&format!("{code} : {e}")),
+    };
+    json(format!(
+        "{{\"code\":{},\"name\":{},\"kind\":{},\"area\":{},\"bbox\":{},\"proj\":{},\"wkt\":{},\"projjson\":{}}}",
+        js(code),
+        js(crs.name()),
+        js(&format!("{:?}", crs.kind())),
+        js(crs.area_name().unwrap_or("")),
+        bbox_json(crs.area_of_use()),
+        js(&crs.to_proj_string().unwrap_or_default()),
+        js(&crs.to_wkt(WktVersion::Wkt2019).unwrap_or_default()),
+        js(&crs.to_projjson().unwrap_or_default())
+    ))
+}
+
+/// The grid names of a PROJ string: the values of `+grids=`, `+geoidgrids=`, `+file=` and the
+/// other `*grids=` keys, with whether the `@` of an optional grid was there.
+fn grids_of(proj: &str) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
+    for token in proj.split_whitespace() {
+        let Some((key, value)) = token.trim_start_matches('+').split_once('=') else { continue };
+        if !key.ends_with("grids") && key != "file" {
+            continue;
+        }
+        for name in value.split(',') {
+            let optional = name.starts_with('@');
+            let name = name.trim_start_matches('@');
+            if !name.is_empty() && !out.iter().any(|(n, _)| n == name) {
+                out.push((name.to_owned(), optional));
+            }
+        }
+    }
+    out
+}
+
+fn grid_dirs(state: &State) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = vec![state.offline.user_directory()];
+    for p in state.offline.search_paths() {
+        if !dirs.contains(p) {
+            dirs.push(p.clone());
+        }
+    }
+    dirs
+}
+
+fn grid_is_local(state: &State, name: &str) -> bool {
+    proj_rs::info::grid_info(name).is_some_and(|g| g.filename.is_some())
+        || grid_dirs(state).iter().any(|d| d.join(name).is_file())
+}
+
+fn operation_json(state: &State, op: &proj_rs::OperationInfo) -> String {
+    let grids: Vec<String> = grids_of(op.proj_string().unwrap_or(""))
+        .into_iter()
+        .map(|(g, optional)| format!("{{\"name\":{},\"optional\":{},\"local\":{}}}", js(&g), optional, grid_is_local(state, &g)))
+        .collect();
+    format!(
+        "{{\"name\":{},\"accuracy\":{},\"proj\":{},\"ballpark\":{},\"grids\":[{}]}}",
+        op.name().map_or_else(|| "null".to_owned(), js),
+        op.accuracy().map_or_else(|| "null".to_owned(), num),
+        op.proj_string().map_or_else(|| "null".to_owned(), js),
+        op.is_ballpark(),
+        grids.join(",")
+    )
+}
+
+fn lonlat(state: &State, crs: &str, point: Point, network: Network) -> String {
+    let to_wgs84 = state
+        .transformer(crs, "EPSG:4326", network)
+        .and_then(|t| t.forward(point).map_err(|e| e.to_string()));
+    match to_wgs84 {
+        Ok(q) if q.x.is_finite() && q.y.is_finite() => format!("[{},{}]", num(q.x), num(q.y)),
+        _ => "null".to_owned(),
+    }
+}
+
+fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
+    let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else { return error("src and dst are required") };
+    let coord = |k: &str| {
+        p.get(k)
+            .map(|v| v.trim().replace(',', "."))
+            .filter(|v| !v.is_empty())
+            .map(|v| v.parse::<f64>())
+    };
+    let (x, y) = match (coord("x"), coord("y")) {
+        (Some(Ok(x)), Some(Ok(y))) => (x, y),
+        _ => return error("x and y must be numbers"),
+    };
+    let z = match coord("z") {
+        Some(Ok(z)) => z,
+        None => 0.0,
+        Some(Err(_)) => return error("z must be a number"),
+    };
+    let network = if p.get("network").is_some_and(|n| n == "1") { Network::Enabled } else { Network::Disabled };
+    let t = match state.transformer(src, dst, network) {
+        Ok(t) => t,
+        Err(e) => return error(&e),
+    };
+    let input = Point::xyz(x, y, z);
+    let out = match t.forward(input) {
+        Ok(q) => q,
+        Err(e) => return error(&e.to_string()),
+    };
+    let used = t.last_used_operation().map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
+    let candidates: Vec<String> = t.operations().unwrap_or_default().iter().map(|op| operation_json(state, op)).collect();
+    json(format!(
+        "{{\"x\":{},\"y\":{},\"z\":{},\"used\":{},\"candidates\":[{}],\"src_lonlat\":{},\"dst_lonlat\":{}}}",
+        num(out.x),
+        num(out.y),
+        num(out.z),
+        used,
+        candidates.join(","),
+        lonlat(state, src, input, network),
+        lonlat(state, dst, out, network)
+    ))
+}
+
+fn local_grids(state: &State) -> String {
+    let mut items = Vec::new();
+    for dir in grid_dirs(state) {
+        let Ok(read) = std::fs::read_dir(&dir) else { continue };
+        let mut files: Vec<_> = read.flatten().filter(|e| e.path().is_file()).collect();
+        files.sort_by_key(std::fs::DirEntry::file_name);
+        for entry in files {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let ext = entry.path().extension().and_then(|e| e.to_str()).map(str::to_lowercase).unwrap_or_default();
+            if !GRID_EXTENSIONS.contains(&ext.as_str()) || name == "files.geojson" {
+                continue;
+            }
+            let meta = entry.metadata().ok();
+            let size = meta.as_ref().map_or(0, std::fs::Metadata::len);
+            let modified = meta
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_secs());
+            let (format_name, extent) = match proj_rs::info::grid_info(&name) {
+                Some(g) => {
+                    let deg = |v: f64| if v.abs() <= std::f64::consts::TAU { v.to_degrees() } else { v };
+                    let extent = format!(
+                        "[{},{},{},{}]",
+                        num(deg(g.lower_left.lon)),
+                        num(deg(g.lower_left.lat)),
+                        num(deg(g.upper_right.lon)),
+                        num(deg(g.upper_right.lat))
+                    );
+                    (g.format, extent)
+                }
+                None => (ext, "null".to_owned()),
+            };
+            items.push(format!(
+                "{{\"name\":{},\"dir\":{},\"size\":{},\"modified\":{},\"format\":{},\"extent\":{}}}",
+                js(&name),
+                js(&dir.display().to_string()),
+                size,
+                modified,
+                js(&format_name),
+                extent
+            ));
+        }
+    }
+    format!("[{}]", items.join(","))
+}
+
+#[cfg(feature = "network")]
+fn index(state: &State) -> Result<proj_rs::projsync::Index, String> {
+    let dir = state.offline.user_directory();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let path = dir.join(proj_rs::projsync::INDEX_FILE_NAME);
+    let fresh = std::fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age < Duration::from_secs(86_400));
+    if !fresh {
+        let url = format!("{}/{}", state.offline.endpoint().trim_end_matches('/'), proj_rs::projsync::INDEX_FILE_NAME);
+        proj_rs::projsync::download(&dir, &url).map_err(|e| format!("download of {} failed", e.url()))?;
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    proj_rs::projsync::Index::parse(&text).map_err(|e| format!("{e:?}"))
+}
+
+#[cfg(feature = "network")]
+fn remote_grids(state: &State, p: &HashMap<String, String>) -> Reply {
+    use proj_rs::projsync::Geometry;
+    let index = match index(state) {
+        Ok(i) => i,
+        Err(e) => return error(&e),
+    };
+    let words = words_of(p);
+    let area = bbox_param(p);
+    let dirs = grid_dirs(state);
+    let mut items = Vec::new();
+    for e in index.entries() {
+        if e.version_removed.is_some() {
+            continue;
+        }
+        let bbox = match e.geometry {
+            Geometry::Bounds { west, south, east, north } => Some(BBox::new(west, south, east, north)),
+            Geometry::World { south, north } => Some(BBox::new(-180.0, south, 180.0, north)),
+            _ => None,
+        };
+        if let (Some(a), Some(b)) = (&area, &bbox) {
+            if !intersects(a, b) {
+                continue;
+            }
+        }
+        let hay = format!("{} {} {}", e.name, e.source_id.as_deref().unwrap_or(""), e.area_of_use.as_deref().unwrap_or(""))
+            .to_lowercase();
+        if !words.iter().all(|w| hay.contains(w.as_str())) {
+            continue;
+        }
+        items.push(format!(
+            "{{\"name\":{},\"source\":{},\"area\":{},\"size\":{},\"bbox\":{},\"local\":{}}}",
+            js(&e.name),
+            js(e.source_id.as_deref().unwrap_or("")),
+            js(e.area_of_use.as_deref().unwrap_or("")),
+            e.file_size,
+            bbox_json(bbox),
+            dirs.iter().any(|d| d.join(&e.name).is_file())
+        ));
+        if items.len() >= 300 {
+            break;
+        }
+    }
+    json(format!("[{}]", items.join(",")))
+}
+
+#[cfg(feature = "network")]
+fn download_grid(state: &State, p: &HashMap<String, String>) -> Reply {
+    let name = p.get("name").filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && !n.contains(".."));
+    let Some(name) = name else { return error("a grid file name is required") };
+    let dir = state.offline.user_directory();
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return error(&format!("{}: {e}", dir.display()));
+    }
+    let url = format!("{}/{name}", state.offline.endpoint().trim_end_matches('/'));
+    match proj_rs::projsync::download(&dir, &url) {
+        Ok(path) => {
+            if let Ok(mut map) = state.transformers.lock() {
+                map.clear();
+            }
+            json(format!("{{\"path\":{}}}", js(&path.display().to_string())))
+        }
+        Err(e) => error(&format!("download of {} failed", e.url())),
+    }
+}
+
+#[cfg(not(feature = "network"))]
+fn remote_grids(_: &State, _: &HashMap<String, String>) -> Reply {
+    error("proj-rs was built without the `network` feature")
+}
+
+#[cfg(not(feature = "network"))]
+fn download_grid(_: &State, _: &HashMap<String, String>) -> Reply {
+    error("proj-rs was built without the `network` feature")
+}
+
+fn parse_query(query: &str) -> HashMap<String, String> {
+    query
+        .split('&')
+        .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
+        .filter(|(k, _)| !k.is_empty())
+        .map(|(k, v)| (percent_decode(k), percent_decode(v)))
+        .collect()
+}
+
+fn percent_decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = (bytes[i] == b'%' && i + 2 < bytes.len())
+            .then(|| std::str::from_utf8(&bytes[i + 1..i + 3]).ok())
+            .flatten()
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (bytes[i], hex) {
+            (_, Some(b)) => {
+                out.push(b);
+                i += 2;
+            }
+            (b'+', None) => out.push(b' '),
+            (b, None) => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn js(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if u32::from(c) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn num(v: f64) -> String {
+    if v.is_finite() {
+        format!("{v}")
+    } else {
+        "null".to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn query_values_are_decoded() {
+        let q = parse_query("src=EPSG%3A2154%2B5720&q=lambert+93&x=1,5&flag");
+        assert_eq!(q["src"], "EPSG:2154+5720");
+        assert_eq!(q["q"], "lambert 93");
+        assert_eq!(q["x"], "1,5");
+        assert_eq!(q["flag"], "");
+    }
+
+    #[test]
+    fn grids_are_read_from_a_proj_string() {
+        let g = grids_of("+proj=pipeline +step +proj=vgridshift +grids=@us_nga_egm08_25.tif,fr_ign_RAF20.tif +multiplier=1");
+        assert_eq!(g, vec![("us_nga_egm08_25.tif".to_owned(), true), ("fr_ign_RAF20.tif".to_owned(), false)]);
+    }
+
+    #[test]
+    fn boxes_across_the_antimeridian_intersect() {
+        assert!(intersects(&BBox::new(170.0, -50.0, -170.0, -30.0), &BBox::new(175.0, -45.0, 178.0, -40.0)));
+        assert!(!intersects(&BBox::new(-5.0, 41.0, 10.0, 52.0), &BBox::new(100.0, 0.0, 120.0, 20.0)));
+    }
+
+    #[test]
+    fn strings_are_escaped_for_json() {
+        assert_eq!(js("a\"b\\c\n"), "\"a\\\"b\\\\c\\n\"");
+    }
+}
