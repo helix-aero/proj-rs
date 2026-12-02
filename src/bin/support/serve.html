@@ -27,6 +27,9 @@ body{background:#fff;color:var(--fg);font:400 14px/1.5 var(--body)}
 .topbar a svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .topbar a:hover{color:var(--fg)}
 .topbar a[aria-current=page]{color:var(--accent-text);border-bottom-color:var(--accent)}
+.topbar a.brand{margin-left:auto;padding:10px 4px 10px 12px;border-bottom:0}
+.topbar a.brand svg{width:auto;height:20px;fill:initial;stroke:none}
+.topbar a.brand:hover{opacity:.8}
 .wrap{max-width:1360px;margin:0 auto;padding:18px 20px 40px}
 .view{display:none}
 .view.on{display:block}
@@ -150,6 +153,27 @@ td.name{font-weight:600;word-break:break-word}
     <a href="#batch" data-tab="batch"><svg viewBox="0 0 24 24"><path d="M8 3h7l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v5h5M9.5 13h7M9.5 17h7"/></svg>Batch</a>
     <a href="#projinfo" data-tab="projinfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"/></svg>projinfo</a>
     <a href="#grids" data-tab="grids"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Grids and CRS</a>
+    <a class="brand" href="https://helix.aero" target="_blank" rel="noopener" aria-label="Helix Aero" title="helix.aero"><svg viewBox="20.18 51.5 211.75 47" role="img" aria-label="Helix">
+      <defs>
+        <linearGradient id="hx-a" x1="25.42433" y1="-1295.47411" x2="66.11452" y2="-1331.20038" gradientTransform="translate(0 1385.07086)" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#163056"/><stop offset=".23" stop-color="#14525b"/><stop offset=".31" stop-color="#137161"/><stop offset=".42" stop-color="#139168"/>
+          <stop offset=".47" stop-color="#139d6b"/><stop offset=".74" stop-color="#0eb65c"/><stop offset=".95" stop-color="#07da66"/><stop offset="1" stop-color="#06e569"/>
+        </linearGradient>
+        <linearGradient id="hx-b" x1="22.84072" y1="-1290.33816" x2="61.4981" y2="-1324.28252" gradientTransform="translate(0 1385.07086)" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#163a65"/><stop offset=".31" stop-color="#215659"/><stop offset=".36" stop-color="#235e5f"/><stop offset=".43" stop-color="#297671"/>
+          <stop offset=".53" stop-color="#349c8d"/><stop offset=".57" stop-color="#39ae9b"/>
+        </linearGradient>
+      </defs>
+      <rect fill="url(#hx-a)" x="43.68179" y="51.5" width="23.5" height="23.5"/>
+      <rect fill="url(#hx-b)" x="20.18179" y="75" width="23.5" height="23.5"/>
+      <path fill="#111214" d="M83.22122,91.91714v-33.83447h3.4541v15.24902h18.70312v-15.24902h3.43066v33.83447h-3.43066v-15.27246h-18.70312v15.27246h-3.4541Z"/>
+      <path fill="#111214" d="M157.68118,91.91714v-33.83447h3.45312v30.52148h16.07227v3.31299h-19.52539Z"/>
+      <path fill="#111214" d="M189.18899,91.91714v-33.83447h3.45312v33.83447h-3.45312Z"/>
+      <path fill="#111214" d="M204.39017,91.91714l11.72461-17.12891-11.41895-16.70557h4.18262l9.28027,13.81543,9.28125-13.81543h4.20605l-11.41895,16.70557,11.70117,17.12891h-4.18262l-9.58691-14.21533-9.5625,14.21533h-4.20605Z"/>
+      <rect fill="#111214" x="122.90579" y="58.08267" width="21.14746" height="3.31299"/>
+      <rect fill="#111214" x="122.90579" y="73.09683" width="18.32715" height="3.31299"/>
+      <rect fill="#111214" x="122.90579" y="88.60415" width="21.14746" height="3.31299"/>
+    </svg></a>
   </nav>
 </header>
 
@@ -165,11 +189,13 @@ td.name{font-weight:600;word-break:break-word}
       <label class="l" for="src-v">Heights (geoid, optional)</label>
       <div class="picker" id="src-v"></div>
       <div class="row" id="row-src">
-        <div><label class="l" for="x" id="lx">X</label><input type="text" id="x" inputmode="decimal"></div>
-        <div><label class="l" for="y" id="ly">Y</label><input type="text" id="y" inputmode="decimal"></div>
+        <div><label class="l" for="x" id="lx">X</label><input type="text" id="x" spellcheck="false"></div>
+        <div><label class="l" for="y" id="ly">Y</label><input type="text" id="y" spellcheck="false"></div>
         <div><label class="l" for="z" id="lz">Height (m)</label><input type="text" id="z" inputmode="decimal" value="0"></div>
       </div>
-      <div class="mini">Click the map to place the input point. For ellipsoidal heights, pick a geographic 3D CRS.</div>
+      <label class="l" for="t">Epoch (decimal year, optional)</label>
+      <input type="text" id="t" inputmode="decimal" placeholder="2024.5 for a dynamic datum (ITRF, recent WGS 84)">
+      <div class="mini">Decimal degrees or degrees, minutes and seconds: 48.8566, 48°51'24"N, 48 51 24 N. Click the map to place the input point. For ellipsoidal heights, pick a geographic 3D CRS.</div>
     </section>
 
     <div class="swap"><button class="btn" id="swap" title="Swap input and output" aria-label="Swap input and output">⇄</button></div>
@@ -217,10 +243,10 @@ td.name{font-weight:600;word-break:break-word}
     <h2>File</h2>
     <div class="drop" id="drop" role="button" tabindex="0">
       <svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
-      <strong>Drop a CSV or KML file</strong>
+      <strong>Drop a CSV, KML, GeoJSON or GPX file</strong>
       <span>or click to choose one</span>
     </div>
-    <input type="file" id="file" accept=".csv,.txt,.tsv,.kml" hidden>
+    <input type="file" id="file" accept=".csv,.txt,.tsv,.kml,.geojson,.json,.gpx" hidden>
     <div id="file-info" class="mini"></div>
     <div id="csv-opts" class="hidden">
       <div class="cols">
@@ -231,7 +257,12 @@ td.name{font-weight:600;word-break:break-word}
       <div class="opts"><label><input type="checkbox" id="header" checked> First line is a header</label></div>
     </div>
     <label class="l" for="out-format">Output format</label>
-    <select id="out-format"><option value="csv">CSV (converted columns appended)</option><option value="kml">KML (output in WGS 84)</option></select>
+    <select id="out-format">
+      <option value="csv">CSV (converted columns appended)</option>
+      <option value="geojson">GeoJSON</option>
+      <option value="kml">KML (geographic output CRS)</option>
+      <option value="gpx">GPX (geographic output CRS)</option>
+    </select>
     <div class="opts"><button class="btn pri" id="run" disabled>Convert</button><button class="btn" id="save" disabled>Download</button><span id="run-info"></span></div>
   </section>
 
@@ -245,7 +276,9 @@ td.name{font-weight:600;word-break:break-word}
     <div class="picker" id="b-dst-h"></div>
     <label class="l" for="b-dst-v">Output heights (optional)</label>
     <div class="picker" id="b-dst-v"></div>
-    <div class="mini">A KML file is always WGS 84, with altitudes above the EGM96 geoid: the input is set to EPSG:4326 + 5773 when one is dropped.</div>
+    <label class="l" for="b-t">Epoch (decimal year, optional)</label>
+    <input type="text" id="b-t" inputmode="decimal" placeholder="2024.5">
+    <div class="mini">Coordinates may be decimal or degrees, minutes and seconds. Dropping a KML or GPX file sets the input to WGS 84 with altitudes above the EGM96 geoid (EPSG:4326 + 5773); a GeoJSON file sets WGS 84 (EPSG:4979 when it has heights), or the CRS its legacy <code>crs</code> member names.</div>
   </section>
 
   <section class="card full">
@@ -424,7 +457,7 @@ const convert = debounce(async () => {
   const s = code(st.src, st.srcV), d = code(st.dst, st.dstV);
   if (!s || !d || $("x").value.trim() === "" || $("y").value.trim() === "") return;
   try {
-    const r = await api("/api/transform", {src: s, dst: d, x: $("x").value, y: $("y").value, z: $("z").value, network: $("net").checked ? 1 : 0});
+    const r = await api("/api/transform", {src: s, dst: d, x: $("x").value, y: $("y").value, z: $("z").value, t: $("t").value, network: $("net").checked ? 1 : 0});
     st.last = r;
     showErr(null);
     $("ox").value = r.x == null ? "" : r.x.toFixed(digits(st.dst));
@@ -445,7 +478,7 @@ const convert = debounce(async () => {
     $("cands-box").classList.add("hidden");
   }
 }, 120);
-["x", "y", "z"].forEach(i => $(i).addEventListener("input", convert));
+["x", "y", "z", "t"].forEach(i => $(i).addEventListener("input", convert));
 $("net").addEventListener("change", convert);
 
 const gridState = g => g.local ? word("ok", "on this machine") : $("net").checked ? word("info", "read online") : g.optional ? word("wait", "missing, optional") : word("alert", "missing");
@@ -525,7 +558,7 @@ const defs = debounce(async () => {
 }, 200);
 
 /* ───────── Batch ───────── */
-const bt = { src: null, srcV: null, dst: null, dstV: null, kind: null, name: "", rows: [], lines: [], header: null, delim: ",", kml: null, coords: [], out: null };
+const bt = { src: null, srcV: null, dst: null, dstV: null, kind: null, name: "", raw: "", rows: [], lines: [], header: null, delim: ",", doc: null, json: null, pts: [], out: null };
 const bSrc = picker("b-src-h", "horizontal", () => null, c => { bt.src = c; batchReady(); }, "CRS of the file's coordinates");
 const bSrcV = picker("b-src-v", "vertical", () => bt.src && bt.src.bbox, c => { bt.srcV = c; batchReady(); }, "None");
 const bDst = picker("b-dst-h", "horizontal", () => bt.src && bt.src.bbox, c => { bt.dst = c; batchReady(); }, "Target CRS");
@@ -556,24 +589,52 @@ function splitCsv(line, d) {
 const csvCell = (v, d) => /["\n\r]/.test(v) || v.includes(d) ? `"${v.replace(/"/g, '""')}"` : v;
 const num = v => { const t = String(v ?? "").trim().replace(",", "."); return t === "" ? NaN : Number(t); };
 
+const kmlEls = doc => [...doc.getElementsByTagNameNS("*", "coordinates")];
+const gpxEls = doc => [...doc.getElementsByTagNameNS("*", "*")].filter(e => /^(wpt|rtept|trkpt)$/.test(e.localName));
+const childNamed = (el, n) => el && [...el.children].find(c => c.localName === n);
+function geoPositions(obj, visit) {
+  const geom = (g, name) => {
+    if (!g) return;
+    if (g.type === "GeometryCollection") { (g.geometries || []).forEach(x => geom(x, name)); return; }
+    const walk = c => typeof c[0] === "number" ? visit(c, name) : c.forEach(walk);
+    if (Array.isArray(g.coordinates)) walk(g.coordinates);
+  };
+  const feat = f => geom(f.geometry, String((f.properties && (f.properties.name ?? f.properties.id)) ?? ""));
+  if (obj.type === "FeatureCollection") (obj.features || []).forEach(feat);
+  else if (obj.type === "Feature") feat(obj);
+  else geom(obj, "");
+}
+const fileFail = msg => { bt.kind = null; $("file-info").textContent = msg; batchReady(); };
+
 async function readFile(f) {
   bt.name = f.name; bt.out = null; $("save").disabled = true; $("run-info").textContent = "";
-  const text = await f.text();
-  if (/\.kml$/i.test(f.name) || /<kml[\s>]/i.test(text.slice(0, 600))) {
+  const text = await f.text(), head = text.slice(0, 600);
+  bt.raw = text; bt.pts = [];
+  if (/\.(kml|gpx)$/i.test(f.name) || /<(kml|gpx)[\s>]/i.test(head)) {
+    const kind = /\.gpx$/i.test(f.name) || /<gpx[\s>]/i.test(head) ? "gpx" : "kml";
     const doc = new DOMParser().parseFromString(text, "application/xml");
-    if (doc.querySelector("parsererror")) { $("file-info").textContent = `${f.name}: not a readable KML file.`; return; }
-    bt.kind = "kml"; bt.kml = doc; bt.coords = [];
-    [...doc.getElementsByTagNameNS("*", "coordinates")].forEach((el, k) => {
-      const pm = el.closest("Placemark"), name = pm && pm.getElementsByTagNameNS("*", "name")[0];
+    if (doc.querySelector("parsererror")) { fileFail(`${f.name}: not a readable ${kind.toUpperCase()} file.`); return; }
+    bt.kind = kind; bt.doc = doc;
+    if (kind === "kml") kmlEls(doc).forEach((el, k) => {
+      const name = childNamed(el.closest("Placemark"), "name");
       el.textContent.trim().split(/\s+/).filter(Boolean).forEach(t => {
-        const parts = t.split(",");
-        bt.coords.push({k, lon: Number(parts[0]), lat: Number(parts[1]), alt: Number(parts[2] || 0), has: parts.length > 2, name: name ? name.textContent : ""});
+        const p = t.split(",");
+        bt.pts.push({k, x: Number(p[0]), y: Number(p[1]), z: Number(p[2] || 0), has: p.length > 2, name: name ? name.textContent : ""});
       });
     });
-    $("csv-opts").classList.add("hidden");
-    $("file-info").textContent = `${f.name} · ${bt.coords.length} ${bt.coords.length > 1 ? "vertices" : "vertex"}`;
+    else gpxEls(doc).forEach(el => {
+      const ele = childNamed(el, "ele"), name = childNamed(el, "name");
+      bt.pts.push({x: Number(el.getAttribute("lon")), y: Number(el.getAttribute("lat")), z: ele ? Number(ele.textContent) : 0, has: !!ele, name: name ? name.textContent : ""});
+    });
     bSrc.pick(await firstCrs("EPSG:4326")); bSrcV.pick(await firstCrs("EPSG:5773", "vertical"));
-    $("out-format").value = "csv";
+  } else if (/\.(geo)?json$/i.test(f.name) || /^\s*\{/.test(head)) {
+    try { bt.json = JSON.parse(text); } catch { fileFail(`${f.name}: not a readable GeoJSON file.`); return; }
+    bt.kind = "geojson";
+    geoPositions(bt.json, (p, name) => bt.pts.push({x: p[0], y: p[1], z: p[2] ?? 0, has: p.length > 2, name}));
+    const named = bt.json.crs && bt.json.crs.properties && bt.json.crs.properties.name;
+    const epsg = named && /EPSG:+(\d+)/i.exec(named);
+    bSrc.pick(await firstCrs(epsg ? "EPSG:" + epsg[1] : bt.pts.some(p => p.has) ? "EPSG:4979" : "EPSG:4326") || await firstCrs("EPSG:4326"));
+    bSrcV.pick(null);
   } else {
     bt.lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
     const sample = bt.lines[0] || "";
@@ -584,6 +645,12 @@ async function readFile(f) {
     $("csv-opts").classList.remove("hidden");
     setColumns();
     $("file-info").textContent = `${f.name} · separator “${bt.delim === "\t" ? "tab" : bt.delim}”`;
+    $("out-format").value = "csv";
+  }
+  if (bt.kind !== "csv") {
+    $("csv-opts").classList.add("hidden");
+    $("file-info").textContent = `${f.name} · ${bt.pts.length} ${bt.pts.length === 1 ? "position" : "positions"}`;
+    $("out-format").value = bt.kind;
   }
   batchReady(); preview();
 }
@@ -607,21 +674,24 @@ function batchReady() {
   $("lcx").textContent = g ? "Longitude column" : "X · Easting column"; $("lcy").textContent = g ? "Latitude column" : "Y · Northing column";
 }
 const fmt = v => v == null ? "" : Number(v).toFixed(geographic(bt.dst) ? 9 : 4);
+const fz = v => Number(v).toFixed(3);
+const outAt = k => { const x = bt.out[3 * k]; return Number.isNaN(x) ? null : [x, bt.out[3 * k + 1], bt.out[3 * k + 2]]; };
 
 function preview() {
   const max = 200;
   const outHead = bt.out ? (geographic(bt.dst) ? `<th class="n">lat_out</th><th class="n">lon_out</th>` : `<th class="n">x_out</th><th class="n">y_out</th>`) + `<th class="n">z_out</th>` : "";
-  const outCells = o => !bt.out ? "" : !o ? `<td colspan="3" class="alert">failed</td>` :
-    (geographic(bt.dst) ? `<td class="n">${fmt(o[1])}</td><td class="n">${fmt(o[0])}</td>` : `<td class="n">${fmt(o[0])}</td><td class="n">${fmt(o[1])}</td>`) + `<td class="n">${fmt(o[2])}</td>`;
-  if (bt.kind === "kml") {
-    const rows = bt.coords.slice(0, max).map((c, k) => `<tr><td>${esc(c.name)}</td><td class="n">${c.lat}</td><td class="n">${c.lon}</td><td class="n">${c.alt}</td>${outCells(bt.out && bt.out[k])}</tr>`).join("");
-    $("preview").innerHTML = `<table><tr><th>Placemark</th><th class="n">Latitude</th><th class="n">Longitude</th><th class="n">Altitude</th>${outHead}</tr>${rows}</table>`;
-    $("preview-info").textContent = `${bt.coords.length} vertices${bt.coords.length > max ? `, ${max} shown` : ""}`;
+  const outCells = k => { if (!bt.out) return ""; const o = outAt(k); return !o ? `<td colspan="3" class="alert">failed</td>` :
+    (geographic(bt.dst) ? `<td class="n">${fmt(o[1])}</td><td class="n">${fmt(o[0])}</td>` : `<td class="n">${fmt(o[0])}</td><td class="n">${fmt(o[1])}</td>`) + `<td class="n">${fz(o[2])}</td>`; };
+  if (bt.kind && bt.kind !== "csv") {
+    const g = geographic(bt.src);
+    const rows = bt.pts.slice(0, max).map((p, k) => `<tr><td>${esc(p.name)}</td>${g ? `<td class="n">${p.y}</td><td class="n">${p.x}</td>` : `<td class="n">${p.x}</td><td class="n">${p.y}</td>`}<td class="n">${p.has ? p.z : ""}</td>${outCells(k)}</tr>`).join("");
+    $("preview").innerHTML = `<table><tr><th>Name</th>${g ? `<th class="n">Latitude</th><th class="n">Longitude</th>` : `<th class="n">X</th><th class="n">Y</th>`}<th class="n">Height</th>${outHead}</tr>${rows}</table>`;
+    $("preview-info").textContent = `${bt.pts.length} positions${bt.pts.length > max ? `, ${max} shown` : ""}`;
     return;
   }
   if (bt.kind !== "csv") return;
   const head = bt.header.map(h => `<th>${esc(h)}</th>`).join("");
-  const rows = bt.rows.slice(0, max).map((r, k) => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}${outCells(bt.out && bt.out[k])}</tr>`).join("");
+  const rows = bt.rows.slice(0, max).map((r, k) => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}${outCells(k)}</tr>`).join("");
   $("preview").innerHTML = `<table><tr>${head}${outHead}</tr>${rows}</table>`;
   $("preview-info").textContent = `${bt.rows.length} rows${bt.rows.length > max ? `, ${max} shown` : ""}`;
 }
@@ -629,19 +699,27 @@ function preview() {
 $("run").onclick = async () => {
   const src = code(bt.src, bt.srcV), dst = code(bt.dst, bt.dstV);
   let body;
-  if (bt.kind === "kml") body = bt.coords.map(c => `${c.lon} ${c.lat} ${c.alt}`).join("\n");
-  else {
+  if (bt.kind === "csv") {
     const cx = +$("col-x").value, cy = +$("col-y").value, cz = +$("col-z").value;
-    body = bt.rows.map(r => `${num(r[cx])} ${num(r[cy])} ${cz >= 0 ? num(r[cz]) : 0}`).join("\n");
-  }
+    const cell = v => String(v ?? "").replace(/[\t\r\n]/g, " ");
+    body = bt.rows.map(r => cell(r[cx]) + "\t" + cell(r[cy]) + (cz >= 0 ? "\t" + cell(r[cz]) : "")).join("\n");
+  } else body = bt.pts.map(p => `${p.x}\t${p.y}\t${p.z}`).join("\n");
+  const params = {src, dst, network: $("net").checked ? 1 : 0};
+  if ($("b-t").value.trim()) params.t = $("b-t").value.trim();
   $("run").disabled = true; $("run-info").textContent = "Converting…";
   const t0 = performance.now();
   try {
-    const r = await api("/api/transform/batch", {src, dst, network: $("net").checked ? 1 : 0}, body);
-    bt.out = r.points;
-    const bad = r.points.filter(p => !p).length;
-    $("run-info").innerHTML = `${r.points.length - bad} converted in ${fmtn(performance.now() - t0, 0)} ms` + (bad ? ` · ${word("alert", bad + " failed")}` : "") +
-      (r.used && r.used.ballpark ? ` · ${word("wait", "ballpark operation")}` : "");
+    const r = await fetch("/api/transform/batch?" + new URLSearchParams(params), {method: "POST", body});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || r.statusText); }
+    bt.out = new Float64Array(await r.arrayBuffer());
+    const meta = JSON.parse(decodeURIComponent(r.headers.get("X-Proj-Batch") || "%7B%7D"));
+    const n = bt.out.length / 3;
+    let bad = 0;
+    for (let k = 0; k < n; k++) if (Number.isNaN(bt.out[3 * k])) bad++;
+    const tm = meta.timing || {};
+    $("run-info").innerHTML = `${fmtn(n - bad, 0)} converted in ${fmtn(performance.now() - t0, 0)} ms (server ${fmtn((tm.parse_ms || 0) + (tm.transform_ms || 0) + (tm.serialize_ms || 0), 0)} ms)` +
+      (bad ? ` · ${word("alert", fmtn(bad, 0) + " failed")}` : "") +
+      (meta.used && meta.used.ballpark ? ` · ${word("wait", "ballpark operation")}` : "");
     $("save").disabled = false;
     preview();
   } catch (e) { $("run-info").innerHTML = word("alert", "Error: " + e.message); }
@@ -650,34 +728,63 @@ $("run").onclick = async () => {
 
 $("save").onclick = () => {
   const base = bt.name.replace(/\.[^.]+$/, "");
-  let text, type, ext;
-  if ($("out-format").value === "kml") {
-    if (!geographic(bt.dst)) { $("run-info").innerHTML = word("wait", "A KML output needs a geographic output CRS (WGS 84)."); return; }
-    if (bt.kind === "kml") {
-      const doc = bt.kml.cloneNode(true), els = [...doc.getElementsByTagNameNS("*", "coordinates")], byEl = new Map();
-      bt.coords.forEach((c, k) => { const o = bt.out[k]; if (!byEl.has(c.k)) byEl.set(c.k, []); byEl.get(c.k).push(o ? `${o[0]},${o[1]}${c.has ? "," + o[2] : ""}` : `${c.lon},${c.lat}${c.has ? "," + c.alt : ""}`); });
+  const fmtOut = $("out-format").value, same = fmtOut === bt.kind, g = geographic(bt.dst);
+  if ((fmtOut === "kml" || fmtOut === "gpx") && !g) { $("run-info").innerHTML = word("wait", `A ${fmtOut.toUpperCase()} output needs a geographic output CRS (WGS 84).`); return; }
+  const nameCol = bt.kind === "csv" ? bt.header.findIndex(h => /^(name|nom|id)$/i.test(h.trim())) : -1;
+  const nameOf = k => bt.kind === "csv" ? (nameCol >= 0 ? bt.rows[k][nameCol] : String(k + 1)) : bt.pts[k].name || String(k + 1);
+  const count = bt.kind === "csv" ? bt.rows.length : bt.pts.length;
+  const done = [];
+  for (let k = 0; k < count; k++) { const o = outAt(k); if (o) done.push({name: nameOf(k), o}); }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+  let text, type, ext = fmtOut;
+  if (fmtOut === "geojson") {
+    let obj;
+    if (same) {
+      obj = JSON.parse(bt.raw); let k = 0;
+      geoPositions(obj, p => { const o = outAt(k++); if (o) { p[0] = +fmt(o[0]); p[1] = +fmt(o[1]); if (p.length > 2) p[2] = +fz(o[2]); } });
+    } else obj = {type: "FeatureCollection", features: done.map(d => ({type: "Feature", properties: {name: d.name}, geometry: {type: "Point", coordinates: [+fmt(d.o[0]), +fmt(d.o[1]), +fz(d.o[2])]}}))};
+    if (/^EPSG:(4326|4979)$/.test(bt.dst.code)) delete obj.crs;
+    else obj.crs = {type: "name", properties: {name: `urn:ogc:def:crs:${bt.dst.code.replace(":", "::")}`}};
+    text = JSON.stringify(obj); type = "application/geo+json";
+  } else if (fmtOut === "kml") {
+    if (same) {
+      const doc = bt.doc.cloneNode(true), els = kmlEls(doc), byEl = new Map();
+      bt.pts.forEach((p, k) => { const o = outAt(k); if (!byEl.has(p.k)) byEl.set(p.k, []); byEl.get(p.k).push(o ? `${fmt(o[0])},${fmt(o[1])}${p.has ? "," + fz(o[2]) : ""}` : `${p.x},${p.y}${p.has ? "," + p.z : ""}`); });
       byEl.forEach((v, k) => { els[k].textContent = v.join(" "); });
       text = new XMLSerializer().serializeToString(doc);
     } else {
-      const nameCol = bt.header.findIndex(h => /^(name|nom|id)$/i.test(h.trim()));
-      const pms = bt.rows.map((r, k) => { const o = bt.out[k]; return o ? `<Placemark><name>${esc(nameCol >= 0 ? r[nameCol] : String(k + 1))}</name><Point><coordinates>${o[0]},${o[1]},${o[2]}</coordinates></Point></Placemark>` : ""; }).join("\n");
-      text = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(base)}</name>\n${pms}\n</Document></kml>\n`;
+      const pms = done.map(d => `<Placemark><name>${esc(d.name)}</name><Point><altitudeMode>absolute</altitudeMode><coordinates>${fmt(d.o[0])},${fmt(d.o[1])},${fz(d.o[2])}</coordinates></Point></Placemark>`).join("\n");
+      text = `${xml}<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(base)}</name>\n${pms}\n</Document></kml>\n`;
     }
-    type = "application/vnd.google-earth.kml+xml"; ext = "kml";
-  } else {
-    const g = geographic(bt.dst), outNames = g ? ["lat_out", "lon_out", "z_out"] : ["x_out", "y_out", "z_out"];
-    const outVals = o => !o ? ["", "", ""] : g ? [fmt(o[1]), fmt(o[0]), fmt(o[2])] : [fmt(o[0]), fmt(o[1]), fmt(o[2])];
-    if (bt.kind === "kml") {
-      const lines = [["placemark", "latitude", "longitude", "altitude", ...outNames].join(",")];
-      bt.coords.forEach((c, k) => lines.push([csvCell(c.name, ","), c.lat, c.lon, c.alt, ...outVals(bt.out[k])].join(",")));
-      text = lines.join("\n") + "\n";
+    type = "application/vnd.google-earth.kml+xml";
+  } else if (fmtOut === "gpx") {
+    if (same) {
+      const doc = bt.doc.cloneNode(true);
+      gpxEls(doc).forEach((el, k) => {
+        const o = outAt(k); if (!o) return;
+        el.setAttribute("lat", fmt(o[1])); el.setAttribute("lon", fmt(o[0]));
+        const ele = childNamed(el, "ele"); if (ele) ele.textContent = fz(o[2]);
+      });
+      text = new XMLSerializer().serializeToString(doc);
     } else {
+      const wpts = done.map(d => `<wpt lat="${fmt(d.o[1])}" lon="${fmt(d.o[0])}"><ele>${fz(d.o[2])}</ele><name>${esc(d.name)}</name></wpt>`).join("\n");
+      text = `${xml}<gpx version="1.1" creator="proj-rs" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n</gpx>\n`;
+    }
+    type = "application/gpx+xml";
+  } else {
+    const outNames = g ? ["lat_out", "lon_out", "z_out"] : ["x_out", "y_out", "z_out"];
+    const outVals = k => { const o = outAt(k); return !o ? ["", "", ""] : g ? [fmt(o[1]), fmt(o[0]), fz(o[2])] : [fmt(o[0]), fmt(o[1]), fz(o[2])]; };
+    if (bt.kind === "csv") {
       const d = bt.delim, lines = [];
       if ($("header").checked) lines.push([...bt.header, ...outNames].map(v => csvCell(v, d)).join(d));
-      bt.rows.forEach((r, k) => lines.push([...r.map(v => csvCell(v, d)), ...outVals(bt.out[k])].join(d)));
+      bt.rows.forEach((r, k) => lines.push([...r.map(v => csvCell(v, d)), ...outVals(k)].join(d)));
+      text = lines.join("\n") + "\n";
+    } else {
+      const gi = geographic(bt.src), lines = [["name", ...(gi ? ["latitude", "longitude"] : ["x", "y"]), "height", ...outNames].join(",")];
+      bt.pts.forEach((p, k) => lines.push([csvCell(p.name, ","), ...(gi ? [p.y, p.x] : [p.x, p.y]), p.has ? p.z : "", ...outVals(k)].join(",")));
       text = lines.join("\n") + "\n";
     }
-    type = "text/csv"; ext = "csv";
+    type = "text/csv";
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type}));

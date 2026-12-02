@@ -162,23 +162,30 @@ fn open_browser(url: &str) {
 struct Reply {
     status: &'static str,
     content_type: &'static str,
-    body: String,
+    body: Vec<u8>,
+    /// Header lines added after the standard ones, each ending in `\r\n`.
+    extra: String,
+}
+
+fn reply(status: &'static str, content_type: &'static str, body: impl Into<Vec<u8>>) -> Reply {
+    Reply {
+        status,
+        content_type,
+        body: body.into(),
+        extra: String::new(),
+    }
 }
 
 fn json(body: String) -> Reply {
-    Reply {
-        status: "200 OK",
-        content_type: "application/json; charset=utf-8",
-        body,
-    }
+    reply("200 OK", "application/json; charset=utf-8", body)
 }
 
 fn error(message: &str) -> Reply {
-    Reply {
-        status: "400 Bad Request",
-        content_type: "application/json; charset=utf-8",
-        body: format!("{{\"error\":{}}}", js(message)),
-    }
+    reply(
+        "400 Bad Request",
+        "application/json; charset=utf-8",
+        format!("{{\"error\":{}}}", js(message)),
+    )
 }
 
 fn handle(state: &State, stream: &TcpStream) {
@@ -221,24 +228,21 @@ fn handle(state: &State, stream: &TcpStream) {
         _ => error("unsupported request"),
     };
     let head = format!(
-        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n{}\r\n",
         reply.status,
         reply.content_type,
-        reply.body.len()
+        reply.body.len(),
+        reply.extra
     );
     let mut out = stream;
     let _ = out
         .write_all(head.as_bytes())
-        .and_then(|()| out.write_all(reply.body.as_bytes()));
+        .and_then(|()| out.write_all(&reply.body));
 }
 
 fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
     match path {
-        "/" | "/index.html" => Reply {
-            status: "200 OK",
-            content_type: "text/html; charset=utf-8",
-            body: PAGE.to_owned(),
-        },
+        "/" | "/index.html" => reply("200 OK", "text/html; charset=utf-8", PAGE),
         "/api/status" => json(status(state)),
         "/api/crs" => json(crs_list(state, p)),
         "/api/crs/info" => crs_info(state, p),
@@ -246,11 +250,7 @@ fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
         "/api/grids" => json(local_grids(state)),
         "/api/grids/remote" => remote_grids(state, p),
         "/api/grids/download" => download_grid(state, p),
-        _ => Reply {
-            status: "404 Not Found",
-            content_type: "text/plain; charset=utf-8",
-            body: "not found".to_owned(),
-        },
+        _ => reply("404 Not Found", "text/plain; charset=utf-8", "not found"),
     }
 }
 
@@ -606,22 +606,73 @@ fn angle(text: &str) -> Option<f64> {
     (end == s.len() && radians.is_finite()).then(|| radians.to_degrees())
 }
 
-fn push_num(out: &mut String, v: f64) {
-    if v.is_finite() {
-        let _ = write!(out, "{v}");
-    } else {
-        out.push_str("null");
-    }
-}
-
 fn millis(d: Duration) -> String {
     num(d.as_secs_f64() * 1e3)
 }
 
-/// Converts the points of `body`, one per line: `x`, `y` and an optional `z`, separated by tabs, or
-/// by blanks when the line has no tab. `x` and `y` read as [`angle`]. The whole set goes through
-/// `forward_slice` (the vector path); if a point has no image, the lines are converted one by one
-/// so that each failure stays on its line. `mode=scalar` forces the one-by-one loop, to compare.
+/// The first three fields of a line: split on tabs, or on blanks when the line has no tab.
+fn fields3(line: &str) -> [Option<&str>; 3] {
+    let mut out = [None; 3];
+    if line.contains('\t') {
+        for (slot, field) in out.iter_mut().zip(line.split('\t')) {
+            *slot = Some(field);
+        }
+    } else {
+        for (slot, field) in out.iter_mut().zip(line.split_whitespace()) {
+            *slot = Some(field);
+        }
+    }
+    out
+}
+
+/// The points of a batch body, densely, and for each line whether it held one.
+fn parse_batch(
+    body: &str,
+    epoch: Option<f64>,
+    errors: &mut Vec<String>,
+) -> (Vec<Point>, Vec<bool>) {
+    let mut points = Vec::new();
+    let mut valid = Vec::new();
+    for (i, line) in body.lines().enumerate() {
+        let [x, y, z] = fields3(line);
+        if let (Some(x), Some(y)) = (x.and_then(angle), y.and_then(angle)) {
+            let mut pt = Point::xyz(x, y, z.and_then(number).unwrap_or(0.0));
+            if let Some(epoch) = epoch {
+                pt.t = epoch;
+            }
+            points.push(pt);
+            valid.push(true);
+        } else {
+            valid.push(false);
+            if errors.len() < 50 {
+                errors.push(format!("{{\"line\":{},\"error\":\"not a point\"}}", i + 1));
+            }
+        }
+    }
+    (points, valid)
+}
+
+/// Percent-encodes `text` for a header value: the page reads it back with `decodeURIComponent`.
+fn header_value(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            out.push(char::from(b));
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+/// Converts the points of `body`, one per line: `x`, `y` and an optional `z` (see [`fields3`]),
+/// `x` and `y` read as [`angle`]. The whole set goes through `forward_slice` (the vector path); if a
+/// point has no image, the lines are converted one by one so that each failure stays on its line.
+/// `mode=scalar` forces the one-by-one loop, to compare.
+///
+/// The reply is binary: three little-endian `f64` per line (`x`, `y`, `z`, NaN where the line has
+/// no image), and the operation, errors and timings in the `X-Proj-Batch` header. 1,000,000 points
+/// as JSON took 190 ms to write and as long to parse in the page; as bytes, a few milliseconds.
 fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
     let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else {
         return error("src and dst are required");
@@ -638,99 +689,66 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
     };
     let started = Instant::now();
     let mut errors = Vec::new();
-    let input: Vec<Option<Point>> = body
-        .lines()
-        .enumerate()
-        .map(|(i, line)| {
-            let mut fields: Box<dyn Iterator<Item = &str>> = if line.contains('\t') {
-                Box::new(line.split('\t'))
-            } else {
-                Box::new(line.split_whitespace())
-            };
-            let x = fields.next().and_then(angle);
-            let y = fields.next().and_then(angle);
-            let z = fields.next().and_then(number).unwrap_or(0.0);
-            if let (Some(x), Some(y)) = (x, y) {
-                let mut pt = Point::xyz(x, y, z);
-                if let Some(epoch) = epoch {
-                    pt.t = epoch;
-                }
-                Some(pt)
-            } else {
-                if errors.len() < 50 {
-                    errors.push(format!("{{\"line\":{},\"error\":\"not a point\"}}", i + 1));
-                }
-                None
-            }
-        })
-        .collect();
+    let (mut points, valid) = parse_batch(body, epoch, &mut errors);
     let parsed = started.elapsed();
 
     let scalar = p.get("mode").is_some_and(|m| m == "scalar");
-    let mut dense: Vec<Point> = input.iter().flatten().copied().collect();
-    let sliced = !scalar && t.forward_slice(&mut dense).is_ok();
-    let output: Vec<Option<Point>> = if sliced {
-        let mut it = dense.into_iter();
-        input.iter().map(|pt| pt.and_then(|_| it.next())).collect()
-    } else {
-        input
+    let sliced = !scalar && t.forward_slice(&mut points).is_ok();
+    if !sliced {
+        // `forward_slice` may have changed the points before the one that failed: read them again.
+        if !scalar {
+            errors.clear();
+            points = parse_batch(body, epoch, &mut errors).0;
+        }
+        let lines = valid
             .iter()
             .enumerate()
-            .map(|(i, pt)| {
-                let pt = (*pt)?;
-                match t.forward(pt) {
-                    Ok(q) => Some(q),
-                    Err(e) => {
-                        if errors.len() < 50 {
-                            errors.push(format!(
-                                "{{\"line\":{},\"error\":{}}}",
-                                i + 1,
-                                js(&e.to_string())
-                            ));
-                        }
-                        None
+            .filter(|(_, ok)| **ok)
+            .map(|(i, _)| i);
+        for (pt, line) in points.iter_mut().zip(lines) {
+            match t.forward(*pt) {
+                Ok(q) => *pt = q,
+                Err(e) => {
+                    *pt = Point::xyz(f64::NAN, f64::NAN, f64::NAN);
+                    if errors.len() < 50 {
+                        errors.push(format!(
+                            "{{\"line\":{},\"error\":{}}}",
+                            line + 1,
+                            js(&e.to_string())
+                        ));
                     }
                 }
-            })
-            .collect()
-    };
+            }
+        }
+    }
     let transformed = started.elapsed();
 
-    let mut out = String::with_capacity(output.len() * 48 + 256);
-    out.push_str("{\"points\":[");
-    for (i, pt) in output.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        match pt {
-            Some(q) => {
-                out.push('[');
-                push_num(&mut out, q.x);
-                out.push(',');
-                push_num(&mut out, q.y);
-                out.push(',');
-                push_num(&mut out, q.z);
-                out.push(']');
-            }
-            None => out.push_str("null"),
+    let mut out = Vec::with_capacity(valid.len() * 24);
+    let mut dense = points.iter();
+    for ok in &valid {
+        let q = if *ok { dense.next().copied() } else { None };
+        let q = q.unwrap_or(Point::xyz(f64::NAN, f64::NAN, f64::NAN));
+        for v in [q.x, q.y, q.z] {
+            out.extend_from_slice(&v.to_le_bytes());
         }
     }
     let used = t
         .last_used_operation()
         .map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
     let serialized = started.elapsed();
-    let _ = write!(
-        out,
-        "],\"errors\":[{}],\"used\":{},\"timing\":{{\"path\":\"{}\",\"points\":{},\"parse_ms\":{},\"transform_ms\":{},\"serialize_ms\":{}}}}}",
+    let meta = format!(
+        "{{\"errors\":[{}],\"used\":{},\"timing\":{{\"path\":\"{}\",\"points\":{},\"parse_ms\":{},\"transform_ms\":{},\"serialize_ms\":{}}}}}",
         errors.join(","),
         used,
         if sliced { "slice" } else { "scalar" },
-        output.len(),
+        valid.len(),
         millis(parsed),
         millis(transformed - parsed),
         millis(serialized - transformed)
     );
-    json(out)
+    let mut r = reply("200 OK", "application/octet-stream", out);
+    r.extra = format!("X-Proj-Batch: {}\r\n", header_value(&meta));
+    r
 }
 
 fn local_grids(state: &State) -> String {
