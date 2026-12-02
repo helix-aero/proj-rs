@@ -17,7 +17,9 @@ use proj_rs::{
 
 const PAGE: &str = include_str!("serve.html");
 const DEFAULT_PORT: u16 = 8765;
-const GRID_EXTENSIONS: &[&str] = &["tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb"];
+const GRID_EXTENSIONS: &[&str] = &[
+    "tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb",
+];
 
 struct State {
     offline: Context,
@@ -43,7 +45,10 @@ fn context_like(env: &Context, network: Network) -> Context {
 impl State {
     fn new() -> Self {
         let env = Context::from_environment();
-        let catalog = env.crs_catalog().list(&CrsFilter::new()).unwrap_or_default();
+        let catalog = env
+            .crs_catalog()
+            .list(&CrsFilter::new())
+            .unwrap_or_default();
         Self {
             offline: context_like(&env, Network::Disabled),
             online: context_like(&env, Network::Enabled),
@@ -59,9 +64,19 @@ impl State {
         }
     }
 
-    fn transformer(&self, src: &str, dst: &str, network: Network) -> Result<Arc<Transformer>, String> {
+    fn transformer(
+        &self,
+        src: &str,
+        dst: &str,
+        network: Network,
+    ) -> Result<Arc<Transformer>, String> {
         let key = (src.to_owned(), dst.to_owned(), network);
-        if let Some(t) = self.transformers.lock().ok().and_then(|m| m.get(&key).cloned()) {
+        if let Some(t) = self
+            .transformers
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&key).cloned())
+        {
             return Ok(t);
         }
         let ctx = self.context(network);
@@ -149,7 +164,11 @@ struct Reply {
 }
 
 fn json(body: String) -> Reply {
-    Reply { status: "200 OK", content_type: "application/json; charset=utf-8", body }
+    Reply {
+        status: "200 OK",
+        content_type: "application/json; charset=utf-8",
+        body,
+    }
 }
 
 fn error(message: &str) -> Reply {
@@ -175,7 +194,11 @@ fn handle(state: &State, stream: &TcpStream) {
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let params = parse_query(query);
-    let reply = if method == "GET" { route(state, path, &params) } else { error("only GET is served") };
+    let reply = if method == "GET" {
+        route(state, path, &params)
+    } else {
+        error("only GET is served")
+    };
     let head = format!(
         "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
         reply.status,
@@ -183,12 +206,18 @@ fn handle(state: &State, stream: &TcpStream) {
         reply.body.len()
     );
     let mut out = stream;
-    let _ = out.write_all(head.as_bytes()).and_then(|()| out.write_all(reply.body.as_bytes()));
+    let _ = out
+        .write_all(head.as_bytes())
+        .and_then(|()| out.write_all(reply.body.as_bytes()));
 }
 
 fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
     match path {
-        "/" | "/index.html" => Reply { status: "200 OK", content_type: "text/html; charset=utf-8", body: PAGE.to_owned() },
+        "/" | "/index.html" => Reply {
+            status: "200 OK",
+            content_type: "text/html; charset=utf-8",
+            body: PAGE.to_owned(),
+        },
         "/api/status" => json(status(state)),
         "/api/crs" => json(crs_list(state, p)),
         "/api/crs/info" => crs_info(state, p),
@@ -196,12 +225,21 @@ fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
         "/api/grids" => json(local_grids(state)),
         "/api/grids/remote" => remote_grids(state, p),
         "/api/grids/download" => download_grid(state, p),
-        _ => Reply { status: "404 Not Found", content_type: "text/plain; charset=utf-8", body: "not found".to_owned() },
+        _ => Reply {
+            status: "404 Not Found",
+            content_type: "text/plain; charset=utf-8",
+            body: "not found".to_owned(),
+        },
     }
 }
 
 fn status(state: &State) -> String {
-    let paths: Vec<String> = state.offline.search_paths().iter().map(|p| js(&p.display().to_string())).collect();
+    let paths: Vec<String> = state
+        .offline
+        .search_paths()
+        .iter()
+        .map(|p| js(&p.display().to_string()))
+        .collect();
     format!(
         "{{\"proj\":{},\"version\":{},\"network_feature\":{},\"user_directory\":{},\"search_paths\":[{}],\"endpoint\":{},\"crs_count\":{}}}",
         js(&proj_rs::proj_version().to_string()),
@@ -257,27 +295,52 @@ fn spans(b: &BBox) -> Vec<(f64, f64)> {
 fn intersects(a: &BBox, b: &BBox) -> bool {
     a.south <= b.north
         && b.south <= a.north
-        && spans(a).iter().any(|(w1, e1)| spans(b).iter().any(|(w2, e2)| w1 <= e2 && w2 <= e1))
+        && spans(a)
+            .iter()
+            .any(|(w1, e1)| spans(b).iter().any(|(w2, e2)| w1 <= e2 && w2 <= e1))
 }
 
 fn bbox_json(b: Option<BBox>) -> String {
-    b.map_or_else(|| "null".to_owned(), |b| format!("[{},{},{},{}]", num(b.west), num(b.south), num(b.east), num(b.north)))
+    b.map_or_else(
+        || "null".to_owned(),
+        |b| {
+            format!(
+                "[{},{},{},{}]",
+                num(b.west),
+                num(b.south),
+                num(b.east),
+                num(b.north)
+            )
+        },
+    )
 }
 
 fn words_of(p: &HashMap<String, String>) -> Vec<String> {
-    p.get("q").map(|q| q.to_lowercase()).unwrap_or_default().split_whitespace().map(str::to_owned).collect()
+    p.get("q")
+        .map(|q| q.to_lowercase())
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect()
 }
 
 fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
     let words = words_of(p);
     let vertical = p.get("scope").is_some_and(|s| s == "vertical");
     let area = bbox_param(p);
-    let limit = p.get("limit").and_then(|l| l.parse().ok()).unwrap_or(60_usize);
+    let limit = p
+        .get("limit")
+        .and_then(|l| l.parse().ok())
+        .unwrap_or(60_usize);
     let mut seen = BTreeSet::new();
     let mut exact = Vec::new();
     let mut rest = Vec::new();
     for e in &state.catalog {
-        let wanted = if vertical { e.kind == CatalogKind::Vertical } else { is_horizontal(e.kind) };
+        let wanted = if vertical {
+            e.kind == CatalogKind::Vertical
+        } else {
+            is_horizontal(e.kind)
+        };
         if !wanted || e.deprecated {
             continue;
         }
@@ -312,7 +375,9 @@ fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
 }
 
 fn crs_info(state: &State, p: &HashMap<String, String>) -> Reply {
-    let Some(code) = p.get("code") else { return error("code is missing") };
+    let Some(code) = p.get("code") else {
+        return error("code is missing");
+    };
     let crs = match Crs::from_user_input(&state.offline, code) {
         Ok(c) => c,
         Err(e) => return error(&format!("{code} : {e}")),
@@ -335,7 +400,9 @@ fn crs_info(state: &State, p: &HashMap<String, String>) -> Reply {
 fn grids_of(proj: &str) -> Vec<(String, bool)> {
     let mut out: Vec<(String, bool)> = Vec::new();
     for token in proj.split_whitespace() {
-        let Some((key, value)) = token.trim_start_matches('+').split_once('=') else { continue };
+        let Some((key, value)) = token.trim_start_matches('+').split_once('=') else {
+            continue;
+        };
         if !key.ends_with("grids") && key != "file" {
             continue;
         }
@@ -368,7 +435,14 @@ fn grid_is_local(state: &State, name: &str) -> bool {
 fn operation_json(state: &State, op: &proj_rs::OperationInfo) -> String {
     let grids: Vec<String> = grids_of(op.proj_string().unwrap_or(""))
         .into_iter()
-        .map(|(g, optional)| format!("{{\"name\":{},\"optional\":{},\"local\":{}}}", js(&g), optional, grid_is_local(state, &g)))
+        .map(|(g, optional)| {
+            format!(
+                "{{\"name\":{},\"optional\":{},\"local\":{}}}",
+                js(&g),
+                optional,
+                grid_is_local(state, &g)
+            )
+        })
         .collect();
     format!(
         "{{\"name\":{},\"accuracy\":{},\"proj\":{},\"ballpark\":{},\"grids\":[{}]}}",
@@ -391,7 +465,9 @@ fn lonlat(state: &State, crs: &str, point: Point, network: Network) -> String {
 }
 
 fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
-    let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else { return error("src and dst are required") };
+    let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else {
+        return error("src and dst are required");
+    };
     let coord = |k: &str| {
         p.get(k)
             .map(|v| v.trim().replace(',', "."))
@@ -407,7 +483,11 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
         None => 0.0,
         Some(Err(_)) => return error("z must be a number"),
     };
-    let network = if p.get("network").is_some_and(|n| n == "1") { Network::Enabled } else { Network::Disabled };
+    let network = if p.get("network").is_some_and(|n| n == "1") {
+        Network::Enabled
+    } else {
+        Network::Disabled
+    };
     let t = match state.transformer(src, dst, network) {
         Ok(t) => t,
         Err(e) => return error(&e),
@@ -417,8 +497,15 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
         Ok(q) => q,
         Err(e) => return error(&e.to_string()),
     };
-    let used = t.last_used_operation().map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
-    let candidates: Vec<String> = t.operations().unwrap_or_default().iter().map(|op| operation_json(state, op)).collect();
+    let used = t
+        .last_used_operation()
+        .map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
+    let candidates: Vec<String> = t
+        .operations()
+        .unwrap_or_default()
+        .iter()
+        .map(|op| operation_json(state, op))
+        .collect();
     json(format!(
         "{{\"x\":{},\"y\":{},\"z\":{},\"used\":{},\"candidates\":[{}],\"src_lonlat\":{},\"dst_lonlat\":{}}}",
         num(out.x),
@@ -434,12 +521,19 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
 fn local_grids(state: &State) -> String {
     let mut items = Vec::new();
     for dir in grid_dirs(state) {
-        let Ok(read) = std::fs::read_dir(&dir) else { continue };
+        let Ok(read) = std::fs::read_dir(&dir) else {
+            continue;
+        };
         let mut files: Vec<_> = read.flatten().filter(|e| e.path().is_file()).collect();
         files.sort_by_key(std::fs::DirEntry::file_name);
         for entry in files {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let ext = entry.path().extension().and_then(|e| e.to_str()).map(str::to_lowercase).unwrap_or_default();
+            let ext = entry
+                .path()
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(str::to_lowercase)
+                .unwrap_or_default();
             if !GRID_EXTENSIONS.contains(&ext.as_str()) || name == "files.geojson" {
                 continue;
             }
@@ -451,7 +545,13 @@ fn local_grids(state: &State) -> String {
                 .map_or(0, |d| d.as_secs());
             let (format_name, extent) = match proj_rs::info::grid_info(&name) {
                 Some(g) => {
-                    let deg = |v: f64| if v.abs() <= std::f64::consts::TAU { v.to_degrees() } else { v };
+                    let deg = |v: f64| {
+                        if v.abs() <= std::f64::consts::TAU {
+                            v.to_degrees()
+                        } else {
+                            v
+                        }
+                    };
                     let extent = format!(
                         "[{},{},{},{}]",
                         num(deg(g.lower_left.lon)),
@@ -488,8 +588,13 @@ fn index(state: &State) -> Result<proj_rs::projsync::Index, String> {
         .and_then(|t| t.elapsed().ok())
         .is_some_and(|age| age < Duration::from_secs(86_400));
     if !fresh {
-        let url = format!("{}/{}", state.offline.endpoint().trim_end_matches('/'), proj_rs::projsync::INDEX_FILE_NAME);
-        proj_rs::projsync::download(&dir, &url).map_err(|e| format!("download of {} failed", e.url()))?;
+        let url = format!(
+            "{}/{}",
+            state.offline.endpoint().trim_end_matches('/'),
+            proj_rs::projsync::INDEX_FILE_NAME
+        );
+        proj_rs::projsync::download(&dir, &url)
+            .map_err(|e| format!("download of {} failed", e.url()))?;
     }
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     proj_rs::projsync::Index::parse(&text).map_err(|e| format!("{e:?}"))
@@ -511,7 +616,12 @@ fn remote_grids(state: &State, p: &HashMap<String, String>) -> Reply {
             continue;
         }
         let bbox = match e.geometry {
-            Geometry::Bounds { west, south, east, north } => Some(BBox::new(west, south, east, north)),
+            Geometry::Bounds {
+                west,
+                south,
+                east,
+                north,
+            } => Some(BBox::new(west, south, east, north)),
             Geometry::World { south, north } => Some(BBox::new(-180.0, south, 180.0, north)),
             _ => None,
         };
@@ -520,8 +630,13 @@ fn remote_grids(state: &State, p: &HashMap<String, String>) -> Reply {
                 continue;
             }
         }
-        let hay = format!("{} {} {}", e.name, e.source_id.as_deref().unwrap_or(""), e.area_of_use.as_deref().unwrap_or(""))
-            .to_lowercase();
+        let hay = format!(
+            "{} {} {}",
+            e.name,
+            e.source_id.as_deref().unwrap_or(""),
+            e.area_of_use.as_deref().unwrap_or("")
+        )
+        .to_lowercase();
         if !words.iter().all(|w| hay.contains(w.as_str())) {
             continue;
         }
@@ -543,8 +658,12 @@ fn remote_grids(state: &State, p: &HashMap<String, String>) -> Reply {
 
 #[cfg(feature = "network")]
 fn download_grid(state: &State, p: &HashMap<String, String>) -> Reply {
-    let name = p.get("name").filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && !n.contains(".."));
-    let Some(name) = name else { return error("a grid file name is required") };
+    let name = p
+        .get("name")
+        .filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && !n.contains(".."));
+    let Some(name) = name else {
+        return error("a grid file name is required");
+    };
     let dir = state.offline.user_directory();
     if let Err(e) = std::fs::create_dir_all(&dir) {
         return error(&format!("{}: {e}", dir.display()));
@@ -646,13 +765,25 @@ mod tests {
     #[test]
     fn grids_are_read_from_a_proj_string() {
         let g = grids_of("+proj=pipeline +step +proj=vgridshift +grids=@us_nga_egm08_25.tif,fr_ign_RAF20.tif +multiplier=1");
-        assert_eq!(g, vec![("us_nga_egm08_25.tif".to_owned(), true), ("fr_ign_RAF20.tif".to_owned(), false)]);
+        assert_eq!(
+            g,
+            vec![
+                ("us_nga_egm08_25.tif".to_owned(), true),
+                ("fr_ign_RAF20.tif".to_owned(), false)
+            ]
+        );
     }
 
     #[test]
     fn boxes_across_the_antimeridian_intersect() {
-        assert!(intersects(&BBox::new(170.0, -50.0, -170.0, -30.0), &BBox::new(175.0, -45.0, 178.0, -40.0)));
-        assert!(!intersects(&BBox::new(-5.0, 41.0, 10.0, 52.0), &BBox::new(100.0, 0.0, 120.0, 20.0)));
+        assert!(intersects(
+            &BBox::new(170.0, -50.0, -170.0, -30.0),
+            &BBox::new(175.0, -45.0, 178.0, -40.0)
+        ));
+        assert!(!intersects(
+            &BBox::new(-5.0, 41.0, 10.0, 52.0),
+            &BBox::new(100.0, 0.0, 120.0, 20.0)
+        ));
     }
 
     #[test]
