@@ -20,20 +20,10 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:hidden}
-body{background:var(--page);color:var(--fg);font:400 14px/1.5 var(--body)}
-#paper{position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(520px 420px at 12% 8%,rgba(3,161,50,.08),transparent 70%),
-             radial-gradient(620px 520px at 92% 30%,rgba(47,128,192,.07),transparent 70%),
-             radial-gradient(520px 520px at 40% 100%,rgba(184,123,30,.06),transparent 70%)}
-#paper svg{position:absolute;inset:0;width:100%;height:100%}
-#paper path{fill:none;stroke:rgba(0,0,0,.045);stroke-width:1}
-.wrap{max-width:1360px;margin:0 auto;padding:22px 22px 40px}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-header h1{font:500 24px/1.1 var(--display);letter-spacing:-.015em;margin:0}
-header h1 b{color:var(--accent-text);font-weight:500}
-.tags{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+body{background:#fff;color:var(--fg);font:400 14px/1.5 var(--body)}
+.wrap{max-width:1360px;margin:0 auto;padding:20px 20px 40px}
 .pill{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--display);color:var(--fg2);
-  padding:6px 10px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.8);white-space:nowrap}
+  padding:5px 9px;border-radius:999px;background:#f6f6f4;border:1px solid var(--line);white-space:nowrap}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--fg3);flex:none}
 .pill.ok{color:var(--ok)} .pill.ok i{background:var(--accent)}
 .pill.info{color:var(--info)} .pill.info i{background:#2f80c0}
@@ -41,8 +31,7 @@ header h1 b{color:var(--accent-text);font-weight:500}
 .pill.alert{color:var(--alert)} .pill.alert i{background:#e8601c}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
-.card{background:var(--glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
-  border:1px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 10px 30px -18px rgba(0,0,0,.25);padding:16px 18px;min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px -16px rgba(0,0,0,.18);padding:16px 18px;min-width:0}
 .card h2{font:600 12px/1.3 var(--display);letter-spacing:.10em;text-transform:uppercase;color:var(--fg2);margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card h2 .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
 label.l{display:block;font:500 11.5px/1.3 var(--display);color:var(--fg2);margin:10px 0 5px}
@@ -103,18 +92,32 @@ td.name{font-weight:600;word-break:break-word}
 .full{grid-column:1/-1}
 .hidden{display:none!important}
 .path{font:500 12px/1.4 var(--display);color:var(--fg2);word-break:break-all}
-@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.mapcard{position:static}#map{height:52vh}}
-@media (max-width:560px){.wrap{padding:14px 12px 30px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .z{grid-column:1/-1}}
+@media (max-width:980px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .mapcard{position:static}
+  #map{height:42vh;min-height:260px}
+}
+@media (max-width:640px){
+  .wrap{padding:10px 10px 28px}
+  .grid,.col{gap:12px}
+  .card{padding:14px 12px;border-radius:14px}
+  .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .row .z{grid-column:1/-1}
+  input[type=text],input[type=search]{font-size:16px}
+  .card h2{font-size:11px}
+  .card h2 .sp{margin-left:0;width:100%}
+  .opts{gap:8px 12px}
+  #rq{max-width:none!important}
+  table{font-size:12px}
+  th,td{padding:6px 5px}
+  .hide-m{display:none}
+  .mapbar{gap:6px 12px;padding:8px 10px}
+  .menu{max-height:55vh}
+}
 </style>
 </head>
 <body>
-<div id="paper"></div>
 <div class="wrap">
-<header>
-  <h1>proj-rs <b>·</b> conversion</h1>
-  <div class="tags" id="tags"></div>
-</header>
-
 <div class="grid">
   <div class="col">
     <section class="card">
@@ -209,23 +212,6 @@ const api = async (path, params) => {
   return j;
 };
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
-
-/* papier : courbes de niveau générées une fois */
-(() => {
-  const paths = [];
-  for (const [cx, cy, n] of [[260, 220, 9], [1250, 640, 11], [820, 120, 6]]) {
-    for (let k = 1; k <= n; k++) {
-      const pts = [];
-      for (let i = 0; i <= 64; i++) {
-        const a = i / 64 * Math.PI * 2;
-        const r = 26 * k * (1 + 0.16 * Math.sin(3 * a + k * .7) + 0.08 * Math.cos(5 * a - k));
-        pts.push(`${(cx + r * Math.cos(a) * 1.35).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
-      }
-      paths.push(`<path d="M${pts.join("L")}Z"/>`);
-    }
-  }
-  $("paper").insertAdjacentHTML("beforeend", `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${paths.join("")}</svg>`);
-})();
 
 const st = { src: null, srcV: null, dst: null, dstV: null, status: null, last: null };
 const code = (h, v) => !h ? null : !v ? h.code : (h.code.split(":")[0] === v.code.split(":")[0] ? `${h.code}+${v.code.split(":")[1]}` : `${h.code}+${v.code}`);
@@ -430,10 +416,10 @@ async function localGrids() {
     const total = g.reduce((a, x) => a + x.size, 0);
     const date = s => { const d = new Date(s * 1000); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; };
     $("pane-local").innerHTML = g.length ? `<div class="mini">${g.length} fichier${g.length > 1 ? "s" : ""}, ${size(total)} au total.</div><div class="tw"><table>
-      <tr><th>Fichier</th><th>Format</th><th class="n">Taille</th><th class="n">Modifié</th><th class="n">Emprise (O · S · E · N)</th><th>Dossier</th></tr>
+      <tr><th>Fichier</th><th>Format</th><th class="n">Taille</th><th class="n hide-m">Modifié</th><th class="n hide-m">Emprise (O · S · E · N)</th><th class="hide-m">Dossier</th></tr>
       ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${esc(x.format)}</td><td class="n">${size(x.size)}</td>
-        <td class="n">${x.modified ? date(x.modified) : "—"}</td>
-        <td class="n">${x.extent ? x.extent.map(v => fr(v, 2)).join(" · ") : "—"}</td><td class="path">${esc(x.dir)}</td></tr>`).join("")}</table></div>`
+        <td class="n hide-m">${x.modified ? date(x.modified) : "—"}</td>
+        <td class="n hide-m">${x.extent ? x.extent.map(v => fr(v, 2)).join(" · ") : "—"}</td><td class="path hide-m">${esc(x.dir)}</td></tr>`).join("")}</table></div>`
       : `<div class="mini">Aucune grille dans les dossiers de recherche ni dans le dossier utilisateur.</div>`;
   } catch (e) { $("pane-local").innerHTML = `<div class="mini">${esc(e.message)}</div>`; }
 }
@@ -448,8 +434,8 @@ const remoteGrids = debounce(async () => {
   if ($("rview").checked) { const b = map.getBounds(); Object.assign(params, {west: Math.max(-180, b.getWest()), south: b.getSouth(), east: Math.min(180, b.getEast()), north: b.getNorth()}); }
   try {
     const g = await api("/api/grids/remote", params);
-    $("remote-list").innerHTML = g.length ? `<div class="tw"><table><tr><th>Fichier</th><th>Source</th><th>Zone</th><th class="n">Taille</th><th></th></tr>
-      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${esc(x.source)}</td><td>${esc(x.area)}</td><td class="n">${size(x.size)}</td>
+    $("remote-list").innerHTML = g.length ? `<div class="tw"><table><tr><th>Fichier</th><th class="hide-m">Source</th><th>Zone</th><th class="n">Taille</th><th></th></tr>
+      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td class="hide-m">${esc(x.source)}</td><td>${esc(x.area)}</td><td class="n">${size(x.size)}</td>
       <td>${x.local ? pill("ok", "sur le poste") : `<button class="btn sm pri" data-dl="${esc(x.name)}">Télécharger</button>`}</td></tr>`).join("")}</table></div>`
       : `<div class="mini">Aucune grille ne correspond.</div>`;
   } catch (e) { $("remote-list").innerHTML = `<div class="mini">${pill("alert", "erreur")} ${esc(e.message)}</div>`; }
@@ -463,8 +449,6 @@ map.on("moveend", () => { if (!$("pane-remote").classList.contains("hidden") && 
   try {
     const s = await api("/api/status");
     st.status = s;
-    $("tags").innerHTML = pill("ok", `PROJ ${s.proj}`) + pill("info", `proj-rs ${s.version}`) + pill("", `${fr(s.crs_count, 0)} SCR`) +
-      (s.network_feature ? pill("ok", "réseau disponible") : pill("wait", "sans réseau"));
     $("userdir").textContent = s.user_directory;
     if (!s.network_feature) { $("net").disabled = true; $("net-label").textContent = "Réseau indisponible (compilé sans network)"; }
   } catch (e) { showErr(e.message); }
