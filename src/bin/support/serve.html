@@ -29,8 +29,7 @@ body{background:#fff;color:var(--fg);font:400 14px/1.5 var(--body)}
 .pill.info{color:var(--info)} .pill.info i{background:#2f80c0}
 .pill.wait{color:var(--wait)} .pill.wait i{background:#c79a1f}
 .pill.alert{color:var(--alert)} .pill.alert i{background:#e8601c}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
-.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px -16px rgba(0,0,0,.18);padding:16px 18px;min-width:0}
 .card h2{font:600 12px/1.3 var(--display);letter-spacing:.10em;text-transform:uppercase;color:var(--fg2);margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card h2 .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
@@ -80,8 +79,8 @@ td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.used td{background:var(--accent-soft)}
 td.name{font-weight:600;word-break:break-word}
-.mapcard{padding:0;overflow:hidden;position:sticky;top:16px}
-#map{height:min(72vh,640px);min-height:360px}
+.mapcard{padding:0;overflow:hidden;display:flex;flex-direction:column}
+#map{flex:1;min-height:420px}
 .mapbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;padding:10px 14px;font-size:12.5px;color:var(--fg2);border-top:1px solid var(--line)}
 .mapbar b{font:500 13px/1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
 .legend{display:inline-flex;align-items:center;gap:6px}
@@ -94,12 +93,11 @@ td.name{font-weight:600;word-break:break-word}
 .path{font:500 12px/1.4 var(--display);color:var(--fg2);word-break:break-all}
 @media (max-width:980px){
   .grid{grid-template-columns:minmax(0,1fr)}
-  .mapcard{position:static}
-  #map{height:42vh;min-height:260px}
+  #map{flex:none;height:42vh;min-height:260px}
 }
 @media (max-width:640px){
   .wrap{padding:10px 10px 28px}
-  .grid,.col{gap:12px}
+  .grid{gap:12px}
   .card{padding:14px 12px;border-radius:14px}
   .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .row .z{grid-column:1/-1}
@@ -119,7 +117,6 @@ td.name{font-weight:600;word-break:break-word}
 <body>
 <div class="wrap">
 <div class="grid">
-  <div class="col">
     <section class="card">
       <h2>Entrée <span class="sp" id="src-kind"></span></h2>
       <label class="l" for="src-h">Système de coordonnées</label>
@@ -136,10 +133,8 @@ td.name{font-weight:600;word-break:break-word}
       <div class="mini">Un clic sur la carte place le point d'entrée. Pour des hauteurs ellipsoïdales, choisir un SCR géographique 3D.</div>
     </section>
 
-    <div class="swap"><button class="btn" id="swap" title="Inverser entrée et sortie">⇅ Inverser</button></div>
-
     <section class="card">
-      <h2>Sortie <span class="sp" id="dst-kind"></span></h2>
+      <h2>Sortie <button class="btn sm" id="swap" title="Inverser entrée et sortie">⇄ Inverser</button><span class="sp" id="dst-kind"></span></h2>
       <label class="l" for="dst-h">Système de coordonnées</label>
       <div class="picker"><input type="search" id="dst-h" placeholder="Rechercher un SCR" autocomplete="off"><div class="menu"></div></div>
       <div class="sel" id="dst-h-sel"></div>
@@ -158,15 +153,6 @@ td.name{font-weight:600;word-break:break-word}
       <div class="err" id="err"></div>
     </section>
 
-    <section class="card">
-      <h2>Opération <span class="sp"><label class="opts" style="margin:0"><input type="checkbox" id="net"> <span id="net-label">Grilles distantes (réseau)</span></label></span></h2>
-      <div id="op"><div class="mini">Choisir deux systèmes et saisir un point.</div></div>
-      <details id="cands-box" class="hidden"><summary id="cands-sum">Candidats</summary><div class="tw"><table id="cands"></table></div></details>
-      <details><summary>Définitions des deux SCR (PROJ, WKT2, PROJJSON)</summary><div id="defs" class="mini">—</div></details>
-    </section>
-  </div>
-
-  <div class="col">
     <section class="card mapcard">
       <div id="map"></div>
       <div class="mapbar">
@@ -175,7 +161,13 @@ td.name{font-weight:600;word-break:break-word}
         <span class="legend"><i class="b"></i>zone de la sortie</span>
       </div>
     </section>
-  </div>
+
+    <section class="card">
+      <h2>Opération <span class="sp"><label class="opts" style="margin:0"><input type="checkbox" id="net"> <span id="net-label">Grilles distantes (réseau)</span></label></span></h2>
+      <div id="op"><div class="mini">Choisir deux systèmes et saisir un point.</div></div>
+      <details id="cands-box" class="hidden"><summary id="cands-sum">Candidats</summary><div class="tw"><table id="cands"></table></div></details>
+      <details><summary>Définitions des deux SCR (PROJ, WKT2, PROJJSON)</summary><div id="defs" class="mini">—</div></details>
+    </section>
 
   <section class="card full">
     <h2>Grilles <span class="sp path" id="userdir"></span></h2>
@@ -339,7 +331,7 @@ function operation(r) {
   const cct = op.proj ? `echo "${$("x").value} ${$("y").value} ${$("z").value || 0}" | cct -d 9 ${op.proj}` : "";
   const n = r.candidates.length;
   $("op").innerHTML = `<div class="op">${esc(op.name || "Opération sans nom")}</div>
-    <div class="kv"><span>Exactitude <b>${acc}</b></span>${op.ballpark ? pill("wait", "approchée") : pill("ok", "précise")}<span>${n} candidat${n > 1 ? "s" : ""}</span></div>
+    <div class="kv"><span>Exactitude <b>${acc}</b></span>${op.ballpark ? pill("wait", "approchée") : ""}<span>${n} candidat${n > 1 ? "s" : ""}</span></div>
     ${op.ballpark ? `<div class="mini" style="color:var(--wait)">Opération approchée : aucune transformation précise n'a pu être construite (grille absente ou paire sans opération connue). Les datums ou les hauteurs peuvent ne pas être convertis.</div>` : ""}
     ${gridChips(op.grids)}
     ${op.proj ? `<pre>${esc(op.proj)}</pre><div class="opts"><button class="btn sm" data-copy="${esc(op.proj)}">Copier le pipeline</button><button class="btn sm" data-copy="${esc(cct)}">Copier la commande cct</button></div>` : ""}`;
