@@ -11,17 +11,26 @@
 <style>
 :root{
   color-scheme:light;
-  --page:#f3f4f1; --fg:#111111; --fg2:#585959; --fg3:#8c8c8c;
+  --fg:#111111; --fg2:#585959; --fg3:#8c8c8c;
   --line:rgba(0,0,0,.09); --line2:rgba(0,0,0,.16);
   --accent:#03a132; --accent-text:#027a26; --accent-soft:rgba(3,161,50,.10);
   --cat2:#2f80c0; --ok:#027a26; --info:#1f6f9e; --wait:#946c00; --alert:#c23d08;
-  --glass:rgba(255,255,255,.58); --field:rgba(255,255,255,.72);
+  --field:#fff;
   --display:"Rubik",ui-sans-serif,system-ui,sans-serif; --body:"Manrope",ui-sans-serif,system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:hidden}
 body{background:#fff;color:var(--fg);font:400 14px/1.5 var(--body)}
-.wrap{max-width:1360px;margin:0 auto;padding:20px 20px 40px}
+.topbar{position:sticky;top:0;z-index:2000;background:#fff;border-bottom:1px solid var(--line)}
+.topbar nav{max-width:1360px;margin:0 auto;padding:0 14px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.topbar a{display:inline-flex;align-items:center;gap:8px;padding:13px 12px 11px;font:500 13.5px/1 var(--display);color:var(--fg2);
+  text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.topbar a svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar a:hover{color:var(--fg)}
+.topbar a[aria-current=page]{color:var(--accent-text);border-bottom-color:var(--accent)}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 20px 40px}
+.view{display:none}
+.view.on{display:block}
 .pill{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--display);color:var(--fg2);
   padding:5px 9px;border-radius:999px;background:#f6f6f4;border:1px solid var(--line);white-space:nowrap}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--fg3);flex:none}
@@ -30,16 +39,20 @@ body{background:#fff;color:var(--fg);font:400 14px/1.5 var(--body)}
 .pill.wait{color:var(--wait)} .pill.wait i{background:#c79a1f}
 .pill.alert{color:var(--alert)} .pill.alert i{background:#e8601c}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.pair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;position:relative}
+.swap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5}
+.swap .btn{width:42px;height:42px;padding:0;border-radius:50%;font-size:18px;background:#fff;box-shadow:0 6px 16px -8px rgba(0,0,0,.3)}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px -16px rgba(0,0,0,.18);padding:16px 18px;min-width:0}
 .card h2{font:600 12px/1.3 var(--display);letter-spacing:.10em;text-transform:uppercase;color:var(--fg2);margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card h2 .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
 label.l{display:block;font:500 11.5px/1.3 var(--display);color:var(--fg2);margin:10px 0 5px}
-input[type=text],input[type=search]{width:100%;font:500 14px/1.3 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
+input[type=text],input[type=search],textarea,select{width:100%;font:500 14px/1.3 var(--display);font-variant-numeric:tabular-nums;color:var(--fg);
   background:var(--field);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;outline:none}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-input[readonly]{background:rgba(255,255,255,.45)}
+textarea{min-height:92px;resize:vertical;font-size:13px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[readonly]{background:#f6f6f4}
 .picker{position:relative}
-.menu{position:absolute;z-index:1000;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line2);border-radius:12px;
+.menu{position:absolute;z-index:1500;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line2);border-radius:12px;
   box-shadow:0 18px 40px -20px rgba(0,0,0,.35);max-height:320px;overflow:auto;display:none}
 .menu.on{display:block}
 .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;cursor:pointer;font:inherit;color:inherit;border-bottom:1px solid var(--line)}
@@ -52,75 +65,100 @@ input[readonly]{background:rgba(255,255,255,.45)}
 .sel b{color:var(--fg);font-weight:600}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .row .l{margin-top:12px}
+.row.geo > div:first-child{order:2}
+.row.geo > div:nth-child(2){order:1}
+.row.geo > div:nth-child(3){order:3}
 .opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px;color:var(--fg2)}
 .opts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 input[type=checkbox]{accent-color:var(--accent)}
-.btn{font:500 12.5px/1 var(--display);border:1px solid var(--line2);background:rgba(255,255,255,.75);color:var(--fg);border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.btn{font:500 12.5px/1 var(--display);border:1px solid var(--line2);background:#fff;color:var(--fg);border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent);color:var(--accent-text)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.pri:hover{background:#028a2b;color:#fff}
 .btn.sm{padding:5px 9px;font-size:11.5px}
 .btn:disabled{opacity:.45;cursor:default}
-.pair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;position:relative}
-.swap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5}
-.swap .btn{width:42px;height:42px;padding:0;border-radius:50%;font-size:18px;background:#fff;box-shadow:0 6px 16px -8px rgba(0,0,0,.3)}
 .mini{font-size:11.5px;color:var(--fg3);margin-top:4px}
 .err{margin-top:10px}
 .op{font:600 15px/1.35 var(--display)}
 .kv{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12.5px;color:var(--fg2)}
 .kv b{color:var(--fg);font:500 13px/1.3 var(--display);font-variant-numeric:tabular-nums}
-pre{margin:8px 0 0;padding:10px 12px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:10px;
-  font:500 12px/1.5 var(--display);white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto}
+pre{margin:8px 0 0;padding:10px 12px;background:#f8f8f6;border:1px solid var(--line);border-radius:10px;
+  font:500 12px/1.5 var(--display);white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
 details{margin-top:10px} summary{cursor:pointer;font:500 12.5px/1.3 var(--display);color:var(--fg2)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .chips b{font:500 12.5px/1.3 var(--display)}
-.tw{overflow-x:auto;margin-top:8px}
+.tw{overflow:auto;margin-top:8px}
+.tw.tall{max-height:440px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{text-align:left;font:500 11px/1.3 var(--display);color:var(--fg2);padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{text-align:left;font:500 11px/1.3 var(--display);color:var(--fg2);padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap;background:#fff;position:sticky;top:0}
 td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;font-family:var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.used td{background:var(--accent-soft)}
+tr.used td,tr.on td{background:var(--accent-soft)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f6f6f4}
 td.name{font-weight:600;word-break:break-word}
 .mapcard{padding:0;overflow:hidden;display:flex;flex-direction:column}
-#map{flex:1;min-height:420px}
+.map{flex:1;min-height:420px}
 .mapbar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;padding:10px 14px;font-size:12.5px;color:var(--fg2);border-top:1px solid var(--line)}
 .mapbar b{font:500 13px/1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
 .legend{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:16px;height:0;border-top:2px dashed var(--accent)}
 .legend i.b{border-color:var(--cat2)}
+.legend i.c{border-color:#b87b1e}
 .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .tabs .btn[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:#fff}
 .full{grid-column:1/-1}
 .hidden{display:none!important}
 .path{font:500 12px/1.4 var(--display);color:var(--fg2);word-break:break-all}
+.drop{border:1.5px dashed var(--line2);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;color:var(--fg2);transition:border-color .15s,background .15s}
+.drop.over,.drop:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+.drop b{display:block;font:500 15px/1.4 var(--display);color:var(--fg);margin-bottom:4px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.params td:first-child{color:var(--fg2);white-space:nowrap}
+.params td{font-variant-numeric:tabular-nums}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (max-width:980px){
   .grid,.pair{grid-template-columns:minmax(0,1fr)}
   .pair{gap:0}
   .swap{position:static;transform:none;display:flex;justify-content:center;margin:-8px 0}
   .swap .btn{transform:rotate(90deg)}
-  #map{flex:none;height:42vh;min-height:260px}
+  .map{flex:none;height:42vh;min-height:260px}
 }
 @media (max-width:640px){
   .wrap{padding:10px 10px 28px}
-  .grid{gap:12px}
+  .grid,.stack{gap:12px}
   .card{padding:14px 12px;border-radius:14px}
   .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-  .row .z{grid-column:1/-1}
-  input[type=text],input[type=search]{font-size:16px}
+  .row > div:nth-child(3){grid-column:1/-1}
+  .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  input[type=text],input[type=search],select{font-size:16px}
   .card h2{font-size:11px}
   .card h2 .sp{margin-left:0;width:100%}
   .opts{gap:8px 12px}
-  #rq{max-width:none!important}
   table{font-size:12px}
   th,td{padding:6px 5px}
   .hide-m{display:none}
   .mapbar{gap:6px 12px;padding:8px 10px}
   .menu{max-height:55vh}
+  .topbar a{padding:12px 9px 10px;gap:6px;font-size:12.5px}
 }
 </style>
 </head>
 <body>
+<header class="topbar">
+  <nav>
+    <a href="#transformer" data-tab="transformer"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>Transformer</a>
+    <a href="#lot" data-tab="lot"><svg viewBox="0 0 24 24"><path d="M8 3h7l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v5h5M9.5 13h7M9.5 17h7"/></svg>Lot</a>
+    <a href="#projinfo" data-tab="projinfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"/></svg>projinfo</a>
+    <a href="#grilles" data-tab="grilles"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Grilles et SCR</a>
+  </nav>
+</header>
+
 <div class="wrap">
+
+<!-- ───────────── Transformer ───────────── -->
+<div class="view" id="view-transformer">
 <div class="grid">
   <div class="pair">
     <section class="card">
@@ -131,10 +169,10 @@ td.name{font-weight:600;word-break:break-word}
       <label class="l" for="src-v">Hauteurs (géoïde, facultatif)</label>
       <div class="picker"><input type="search" id="src-v" placeholder="Aucune : la hauteur reste celle saisie" autocomplete="off"><div class="menu"></div></div>
       <div class="sel" id="src-v-sel"></div>
-      <div class="row">
+      <div class="row" id="row-src">
         <div><label class="l" for="x" id="lx">X</label><input type="text" id="x" inputmode="decimal"></div>
         <div><label class="l" for="y" id="ly">Y</label><input type="text" id="y" inputmode="decimal"></div>
-        <div class="z"><label class="l" for="z" id="lz">Hauteur (m)</label><input type="text" id="z" inputmode="decimal" value="0"></div>
+        <div><label class="l" for="z" id="lz">Hauteur (m)</label><input type="text" id="z" inputmode="decimal" value="0"></div>
       </div>
       <div class="mini">Un clic sur la carte place le point d'entrée. Pour des hauteurs ellipsoïdales, choisir un SCR géographique 3D.</div>
     </section>
@@ -149,34 +187,112 @@ td.name{font-weight:600;word-break:break-word}
       <label class="l" for="dst-v">Hauteurs (géoïde, facultatif)</label>
       <div class="picker"><input type="search" id="dst-v" placeholder="Aucune : hauteur ellipsoïdale ou inchangée" autocomplete="off"><div class="menu"></div></div>
       <div class="sel" id="dst-v-sel"></div>
-      <div class="row">
+      <div class="row" id="row-dst">
         <div><label class="l" for="ox" id="lox">X</label><input type="text" id="ox" readonly></div>
         <div><label class="l" for="oy" id="loy">Y</label><input type="text" id="oy" readonly></div>
-        <div class="z"><label class="l" for="oz" id="loz">Hauteur (m)</label><input type="text" id="oz" readonly></div>
+        <div><label class="l" for="oz" id="loz">Hauteur (m)</label><input type="text" id="oz" readonly></div>
       </div>
       <div class="opts">
         <label><input type="checkbox" id="compat" checked> Ne proposer que les SCR qui couvrent la zone de l'entrée</label>
-        <button class="btn sm" id="copy-out">Copier X Y Z</button>
+        <button class="btn sm" id="copy-out">Copier</button>
       </div>
       <div class="err" id="err"></div>
     </section>
   </div>
 
-    <section class="card mapcard">
-      <div id="map"></div>
-      <div class="mapbar">
-        <span>Point : <b id="ll">—</b></span>
-        <span class="legend"><i></i>zone de l'entrée</span>
-        <span class="legend"><i class="b"></i>zone de la sortie</span>
-      </div>
-    </section>
+  <section class="card mapcard">
+    <div class="map" id="map"></div>
+    <div class="mapbar">
+      <span>Point : <b id="ll">—</b></span>
+      <span class="legend"><i></i>zone de l'entrée</span>
+      <span class="legend"><i class="b"></i>zone de la sortie</span>
+    </div>
+  </section>
 
-    <section class="card">
-      <h2>Opération <span class="sp"><label class="opts" style="margin:0"><input type="checkbox" id="net"> <span id="net-label">Grilles distantes (réseau)</span></label></span></h2>
-      <div id="op"><div class="mini">Choisir deux systèmes et saisir un point.</div></div>
-      <details id="cands-box" class="hidden"><summary id="cands-sum">Candidats</summary><div class="tw"><table id="cands"></table></div></details>
-      <details><summary>Définitions des deux SCR (PROJ, WKT2, PROJJSON)</summary><div id="defs" class="mini">—</div></details>
-    </section>
+  <section class="card">
+    <h2>Opération <span class="sp"><label class="opts" style="margin:0"><input type="checkbox" id="net"> <span id="net-label">Grilles distantes (réseau)</span></label></span></h2>
+    <div id="op"><div class="mini">Choisir deux systèmes et saisir un point.</div></div>
+    <details id="cands-box" class="hidden"><summary id="cands-sum">Candidats</summary><div class="tw"><table id="cands"></table></div></details>
+    <details><summary>Définitions des deux SCR (PROJ, WKT2, PROJJSON)</summary><div id="defs" class="mini">—</div></details>
+  </section>
+</div>
+</div>
+
+<!-- ───────────── Lot ───────────── -->
+<div class="view" id="view-lot">
+<div class="grid">
+  <section class="card">
+    <h2>Fichier</h2>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.tsv,.kml" hidden>
+      <b>Déposer un CSV ou un KML</b>ou cliquer pour choisir un fichier</label>
+    <div id="file-info" class="mini"></div>
+    <div id="csv-opts" class="hidden">
+      <div class="cols">
+        <div><label class="l" for="col-x" id="lcx">Colonne X</label><select id="col-x"></select></div>
+        <div><label class="l" for="col-y" id="lcy">Colonne Y</label><select id="col-y"></select></div>
+        <div><label class="l" for="col-z">Colonne hauteur</label><select id="col-z"></select></div>
+      </div>
+      <div class="opts"><label><input type="checkbox" id="header" checked> Première ligne = en-tête</label></div>
+    </div>
+    <label class="l" for="out-format">Format de sortie</label>
+    <select id="out-format"><option value="csv">CSV (colonnes converties ajoutées)</option><option value="kml">KML (sortie en WGS 84)</option></select>
+    <div class="opts"><button class="btn pri" id="run" disabled>Convertir</button><button class="btn" id="save" disabled>Télécharger</button><span id="run-info"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Systèmes</h2>
+    <label class="l" for="b-src-h">Entrée</label>
+    <div class="picker"><input type="search" id="b-src-h" placeholder="SCR des coordonnées du fichier" autocomplete="off"><div class="menu"></div></div>
+    <div class="sel" id="b-src-h-sel"></div>
+    <div class="picker"><input type="search" id="b-src-v" placeholder="Hauteurs : aucune" autocomplete="off"><div class="menu"></div></div>
+    <div class="sel" id="b-src-v-sel"></div>
+    <label class="l" for="b-dst-h">Sortie</label>
+    <div class="picker"><input type="search" id="b-dst-h" placeholder="SCR de destination" autocomplete="off"><div class="menu"></div></div>
+    <div class="sel" id="b-dst-h-sel"></div>
+    <div class="picker"><input type="search" id="b-dst-v" placeholder="Hauteurs : aucune" autocomplete="off"><div class="menu"></div></div>
+    <div class="sel" id="b-dst-v-sel"></div>
+    <div class="mini">Un KML est toujours en WGS 84, ses altitudes au-dessus du géoïde EGM96 : l'entrée se règle seule sur EPSG:4326 + 5773.</div>
+  </section>
+
+  <section class="card full">
+    <h2>Aperçu <span class="sp" id="preview-info"></span></h2>
+    <div id="preview" class="tw tall"><div class="mini">Aucun fichier.</div></div>
+  </section>
+</div>
+</div>
+
+<!-- ───────────── projinfo ───────────── -->
+<div class="view" id="view-projinfo">
+<div class="grid">
+  <section class="card full">
+    <h2>SCR à décrire</h2>
+    <textarea id="pi-input" placeholder="EPSG:2154, une chaîne +proj=…, du WKT ou du PROJJSON"></textarea>
+    <div class="examples" id="pi-examples"></div>
+  </section>
+  <section class="card mapcard">
+    <div class="map" id="pi-map"></div>
+    <div class="mapbar"><span class="legend"><i></i>zone d'usage</span><span id="pi-area"></span></div>
+  </section>
+  <section class="card" id="pi-out"><div class="mini">Saisir un SCR.</div></section>
+</div>
+</div>
+
+<!-- ───────────── Grilles et SCR ───────────── -->
+<div class="view" id="view-grilles">
+<div class="grid">
+  <section class="card mapcard">
+    <div class="map" id="g-map"></div>
+    <div class="mapbar"><span>Clic : <b id="g-ll">—</b></span><span class="legend"><i class="c"></i>grilles du poste</span><span class="legend"><i></i>SCR choisi</span></div>
+  </section>
+  <section class="card">
+    <h2>SCR <span class="sp" id="g-count"></span></h2>
+    <div class="cols" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+      <input type="search" id="g-q" placeholder="Code ou nom">
+      <select id="g-kind"><option value="all">Tous</option><option value="horizontal">Horizontaux</option><option value="vertical">Verticaux</option></select>
+    </div>
+    <div class="opts" style="margin-top:6px"><span id="g-where">Un clic sur la carte ne garde que les SCR qui couvrent ce point.</span><button class="btn sm hidden" id="g-clear">Toute la Terre</button></div>
+    <div class="tw tall" id="g-list"></div>
+  </section>
 
   <section class="card full">
     <h2>Grilles <span class="sp path" id="userdir"></span></h2>
@@ -184,6 +300,7 @@ td.name{font-weight:600;word-break:break-word}
       <button class="btn" id="tab-local" aria-pressed="true">Sur ce poste</button>
       <button class="btn" id="tab-remote" aria-pressed="false">Disponibles en ligne</button>
       <button class="btn sm" id="grids-refresh">Actualiser</button>
+      <label class="opts" style="margin:0 0 0 6px"><input type="checkbox" id="geoid-only"> Géoïdes seulement</label>
     </div>
     <div id="pane-local"></div>
     <div id="pane-remote" class="hidden">
@@ -197,6 +314,8 @@ td.name{font-weight:600;word-break:break-word}
 </div>
 </div>
 
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (() => {
@@ -206,31 +325,38 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const fr = (v, d) => v == null ? "—" : Number(v).toLocaleString("fr-FR", {maximumFractionDigits: d});
 const size = b => b >= 1e9 ? fr(b / 1e9, 1) + " Go" : b >= 1e6 ? fr(b / 1e6, 1) + " Mo" : b >= 1e3 ? fr(b / 1e3, 0) + " ko" : b + " o";
 const pill = (cls, word) => `<span class="pill ${cls}"><i></i>${esc(word)}</span>`;
-const api = async (path, params) => {
-  const r = await fetch(path + "?" + new URLSearchParams(params || {}));
+const api = async (path, params, body) => {
+  const r = await fetch(path + "?" + new URLSearchParams(params || {}), body == null ? {} : {method: "POST", body});
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 };
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
-
-const st = { src: null, srcV: null, dst: null, dstV: null, status: null, last: null };
 const code = (h, v) => !h ? null : !v ? h.code : (h.code.split(":")[0] === v.code.split(":")[0] ? `${h.code}+${v.code.split(":")[1]}` : `${h.code}+${v.code}`);
 const geographic = c => c && /géographique/.test(c.kind);
-
-/* carte */
-const map = L.map("map", {worldCopyJump: true}).setView([46.6, 2.4], 5);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; contributeurs OpenStreetMap"}).addTo(map);
-new ResizeObserver(() => map.invalidateSize()).observe($("map"));
-const marker = L.circleMarker([0, 0], {radius: 8, color: "#03a132", weight: 3, fillColor: "#fff", fillOpacity: 1});
-const areas = {src: null, dst: null};
-const drawArea = (key, crs, color) => {
-  if (areas[key]) { map.removeLayer(areas[key]); areas[key] = null; }
-  if (!crs || !crs.bbox) return;
-  const [w, s, e, n] = crs.bbox;
-  areas[key] = L.rectangle([[s, w], [n, e < w ? e + 360 : e]], {color, weight: 2, dashArray: "6 5", fill: false, interactive: false}).addTo(map);
-};
 const dms = (lon, lat) => `${fr(Math.abs(lat), 6)}° ${lat >= 0 ? "N" : "S"} · ${fr(Math.abs(lon), 6)}° ${lon >= 0 ? "E" : "O"}`;
+const st = { src: null, srcV: null, dst: null, dstV: null, status: null, last: null };
+const firstCrs = async (q, scope) => (await api("/api/crs", {q, scope: scope || "horizontal", limit: 1}))[0] || null;
+
+/* cartes */
+const tiles = m => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; contributeurs OpenStreetMap"}).addTo(m);
+const newMap = id => { const m = L.map(id, {worldCopyJump: true}).setView([46.6, 2.4], 5); tiles(m); new ResizeObserver(() => m.invalidateSize()).observe($(id)); return m; };
+const rect = (m, bbox, color, dash) => { const [w, s, e, n] = bbox; return L.rectangle([[s, w], [n, e < w ? e + 360 : e]], {color, weight: 2, dashArray: dash || "6 5", fill: false, interactive: false}).addTo(m); };
+const fitBox = (m, b) => { if (!b || (b[2] >= b[0] && b[2] - b[0] > 300)) { if (b) m.setView([20, 0], 2); return; } const [w, s, e, n] = b; m.fitBounds([[s, w], [n, e < w ? e + 360 : e]], {padding: [20, 20]}); };
+
+/* onglets */
+const maps = {};
+const tabs = ["transformer", "lot", "projinfo", "grilles"];
+function show(tab) {
+  if (!tabs.includes(tab)) tab = "transformer";
+  for (const t of tabs) {
+    $("view-" + t).classList.toggle("on", t === tab);
+    document.querySelector(`[data-tab=${t}]`).setAttribute("aria-current", t === tab ? "page" : "false");
+  }
+  if (tab === "projinfo" && !maps.pi) { maps.pi = newMap("pi-map"); describe(); }
+  if (tab === "grilles" && !maps.g) { initGrids(); }
+}
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
 /* sélecteurs de SCR */
 function picker(id, scope, areaOf, onPick) {
@@ -248,13 +374,13 @@ function picker(id, scope, areaOf, onPick) {
     if (a) Object.assign(params, {west: a[0], south: a[1], east: a[2], north: a[3]});
     try { items = await api("/api/crs", params); hl = -1; render(); } catch (e) { menu.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }, 140);
-  const show = c => {
+  const showSel = c => {
     sel.innerHTML = c ? `<b>${esc(c.code)}</b> · ${esc(c.name)} <button type="button" class="btn sm" data-clear>×</button>` : "";
     input.placeholder = c ? "Changer de système…" : input.dataset.ph;
     const x = sel.querySelector("[data-clear]");
-    if (x) x.onclick = () => { show(null); onPick(null); };
+    if (x) x.onclick = () => { showSel(null); onPick(null); };
   };
-  const choose = c => { input.value = ""; menu.classList.remove("on"); show(c); onPick(c); };
+  const choose = c => { input.value = ""; menu.classList.remove("on"); showSel(c); onPick(c); };
   input.dataset.ph = input.placeholder;
   input.addEventListener("input", search);
   input.addEventListener("focus", search);
@@ -267,36 +393,37 @@ function picker(id, scope, areaOf, onPick) {
   });
   menu.addEventListener("mousedown", e => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); choose(items[+b.dataset.i]); } });
   input.addEventListener("blur", () => setTimeout(() => menu.classList.remove("on"), 120));
-  return {set: show};
+  return {set: showSel, pick: c => { showSel(c); onPick(c); }};
 }
 
+/* ───────────── Transformer ───────────── */
+const map = newMap("map");
+const marker = L.circleMarker([0, 0], {radius: 8, color: "#03a132", weight: 3, fillColor: "#fff", fillOpacity: 1});
+const areas = {src: null, dst: null};
+const drawArea = (key, crs, color) => {
+  if (areas[key]) { map.removeLayer(areas[key]); areas[key] = null; }
+  if (crs && crs.bbox) areas[key] = rect(map, crs.bbox, color);
+};
 const srcArea = () => st.src && st.src.bbox;
-const pSrc = picker("src-h", "horizontal", () => null, c => { st.src = c; labels(); drawArea("src", c, "#03a132"); fit(); convert(); defs(); });
+const pSrc = picker("src-h", "horizontal", () => null, c => { st.src = c; labels(); drawArea("src", c, "#03a132"); if (c) fitBox(map, c.bbox); convert(); defs(); });
 const pSrcV = picker("src-v", "vertical", srcArea, c => { st.srcV = c; convert(); defs(); });
 const pDst = picker("dst-h", "horizontal", () => $("compat").checked ? srcArea() : null, c => { st.dst = c; labels(); drawArea("dst", c, "#2f80c0"); convert(); defs(); });
 const pDstV = picker("dst-v", "vertical", () => (st.dst && st.dst.bbox) || srcArea(), c => { st.dstV = c; convert(); defs(); });
 
-function fit() {
-  const b = st.src && st.src.bbox;
-  if (!b || (b[2] >= b[0] && b[2] - b[0] > 300)) return;
-  const [w, s, e, n] = b;
-  map.fitBounds([[s, w], [n, e < w ? e + 360 : e]], {padding: [20, 20]});
-}
-
 function labels() {
-  const set = (c, ids) => {
+  const set = (c, ids, row) => {
     const g = geographic(c), geoc = c && /géocentrique/.test(c.kind);
     $(ids[0]).textContent = g ? "Longitude (°)" : geoc ? "X (m)" : "X · Est (m)";
     $(ids[1]).textContent = g ? "Latitude (°)" : geoc ? "Y (m)" : "Y · Nord (m)";
     $(ids[2]).textContent = geoc ? "Z (m)" : "Hauteur (m)";
+    $(row).classList.toggle("geo", !!g);
   };
-  set(st.src, ["lx", "ly", "lz"]);
-  set(st.dst, ["lox", "loy", "loz"]);
+  set(st.src, ["lx", "ly", "lz"], "row-src");
+  set(st.dst, ["lox", "loy", "loz"], "row-dst");
   $("src-kind").textContent = st.src ? st.src.kind : "";
   $("dst-kind").textContent = st.dst ? st.dst.kind : "";
 }
 
-/* conversion */
 const digits = c => geographic(c) ? 9 : 4;
 const showErr = m => { $("err").innerHTML = m ? `${pill("alert", "Erreur")} <span class="mini" style="color:var(--alert)">${esc(m)}</span>` : ""; };
 const convert = debounce(async () => {
@@ -358,7 +485,10 @@ document.addEventListener("click", e => {
   const d = e.target.closest("[data-dl]");
   if (d) download(d, d.dataset.dl);
 });
-$("copy-out").onclick = () => navigator.clipboard.writeText(`${$("ox").value} ${$("oy").value} ${$("oz").value}`);
+$("copy-out").onclick = () => {
+  const v = geographic(st.dst) ? [$("oy").value, $("ox").value, $("oz").value] : [$("ox").value, $("oy").value, $("oz").value];
+  navigator.clipboard.writeText(v.join(" "));
+};
 
 async function download(btn, name) {
   btn.disabled = true; btn.textContent = "Téléchargement…";
@@ -385,21 +515,288 @@ map.on("click", async e => {
   } catch (err) { showErr(err.message); }
 });
 
-/* définitions */
 const defs = debounce(async () => {
   const out = [];
   for (const [label, c] of [["Entrée", code(st.src, st.srcV)], ["Sortie", code(st.dst, st.dstV)]]) {
     if (!c) continue;
     try {
       const i = await api("/api/crs/info", {code: c});
-      out.push(`<div style="margin-top:10px"><b>${label} · ${esc(c)}</b> ${esc(i.name)}<pre>${esc(i.proj || "(pas de chaîne PROJ)")}</pre>
+      out.push(`<div style="margin-top:10px"><b>${label} · ${esc(c)}</b> ${esc(i.name)} <a href="#projinfo" data-pi="${esc(c)}">Ouvrir dans projinfo</a><pre>${esc(i.proj || "(pas de chaîne PROJ)")}</pre>
         <details><summary>WKT2:2019</summary><pre>${esc(i.wkt)}</pre></details><details><summary>PROJJSON</summary><pre>${esc(i.projjson)}</pre></details></div>`);
     } catch (e) { out.push(`<div class="mini">${label} : ${esc(e.message)}</div>`); }
   }
   $("defs").innerHTML = out.join("") || "—";
 }, 200);
+document.addEventListener("click", e => { const a = e.target.closest("[data-pi]"); if (a) { $("pi-input").value = a.dataset.pi; describe(); } });
 
-/* grilles */
+/* ───────────── Lot ───────────── */
+const bt = { src: null, srcV: null, dst: null, dstV: null, kind: null, name: "", rows: [], header: null, delim: ",", kml: null, coords: [], out: null };
+const bSrc = picker("b-src-h", "horizontal", () => null, c => { bt.src = c; batchReady(); });
+const bSrcV = picker("b-src-v", "vertical", () => bt.src && bt.src.bbox, c => { bt.srcV = c; batchReady(); });
+const bDst = picker("b-dst-h", "horizontal", () => bt.src && bt.src.bbox, c => { bt.dst = c; batchReady(); });
+const bDstV = picker("b-dst-v", "vertical", () => (bt.dst && bt.dst.bbox) || (bt.src && bt.src.bbox), c => { bt.dstV = c; batchReady(); });
+
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+$("file").addEventListener("change", e => { if (e.target.files[0]) readFile(e.target.files[0]); });
+
+function splitCsv(line, d) {
+  const out = []; let cur = "", q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === d) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+const csvCell = (v, d) => /["\n\r]/.test(v) || v.includes(d) ? `"${v.replace(/"/g, '""')}"` : v;
+const num = v => { const t = String(v ?? "").trim().replace(",", "."); return t === "" ? NaN : Number(t); };
+
+async function readFile(f) {
+  bt.name = f.name; bt.out = null; $("save").disabled = true; $("run-info").textContent = "";
+  const text = await f.text();
+  if (/\.kml$/i.test(f.name) || /^\s*<\?xml|<kml[\s>]/i.test(text.slice(0, 400))) {
+    const doc = new DOMParser().parseFromString(text, "application/xml");
+    if (doc.querySelector("parsererror")) { $("file-info").textContent = "KML illisible."; return; }
+    bt.kind = "kml"; bt.kml = doc; bt.coords = [];
+    for (const el of doc.getElementsByTagNameNS("*", "coordinates")) {
+      const pm = el.closest("Placemark"), name = pm && pm.getElementsByTagNameNS("*", "name")[0];
+      el.textContent.trim().split(/\s+/).filter(Boolean).forEach((t, i) => {
+        const [lon, lat, alt] = t.split(",").map(Number);
+        bt.coords.push({el, i, lon, lat, alt: alt || 0, has: t.split(",").length > 2, name: name ? name.textContent : ""});
+      });
+    }
+    $("csv-opts").classList.add("hidden");
+    $("file-info").innerHTML = `${pill("info", "KML")} ${esc(f.name)} · ${bt.coords.length} sommet${bt.coords.length > 1 ? "s" : ""}`;
+    bSrc.pick(await firstCrs("EPSG:4326")); bSrcV.pick(await firstCrs("EPSG:5773", "vertical"));
+    $("out-format").value = "csv";
+  } else {
+    const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+    const sample = lines[0] || "";
+    bt.delim = ["\t", ";", ","].map(d => [d, sample.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const first = splitCsv(sample, bt.delim);
+    const numeric = first.filter(v => !isNaN(num(v))).length;
+    $("header").checked = numeric < first.length / 2;
+    bt.kind = "csv"; bt.lines = lines;
+    $("csv-opts").classList.remove("hidden");
+    setColumns();
+    $("file-info").innerHTML = `${pill("info", "CSV")} ${esc(f.name)} · séparateur « ${bt.delim === "\t" ? "tabulation" : bt.delim} »`;
+  }
+  batchReady(); preview();
+}
+
+function setColumns() {
+  const rows = bt.lines.map(l => splitCsv(l, bt.delim));
+  bt.header = $("header").checked ? rows[0] : rows[0].map((_, i) => `colonne ${i + 1}`);
+  bt.rows = $("header").checked ? rows.slice(1) : rows;
+  const opts = bt.header.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join("");
+  $("col-x").innerHTML = opts; $("col-y").innerHTML = opts; $("col-z").innerHTML = `<option value="-1">aucune</option>` + opts;
+  const find = re => bt.header.findIndex(h => re.test(h.trim()));
+  const gx = find(/^(x|lon|lng|long|longitude|e|est|east|easting)$/i), gy = find(/^(y|lat|latitude|n|nord|north|northing)$/i), gz = find(/^(z|h|alt|altitude|height|hauteur|elev|elevation)$/i);
+  $("col-x").value = gx >= 0 ? gx : 0; $("col-y").value = gy >= 0 ? gy : Math.min(1, bt.header.length - 1); $("col-z").value = gz;
+  $("preview-info").textContent = `${bt.rows.length} ligne${bt.rows.length > 1 ? "s" : ""}`;
+}
+$("header").addEventListener("change", () => { setColumns(); preview(); });
+["col-x", "col-y", "col-z"].forEach(i => $(i).addEventListener("change", preview));
+
+function batchReady() {
+  $("run").disabled = !(bt.kind && code(bt.src, bt.srcV) && code(bt.dst, bt.dstV));
+  const g = geographic(bt.src);
+  $("lcx").textContent = g ? "Colonne longitude" : "Colonne X · Est"; $("lcy").textContent = g ? "Colonne latitude" : "Colonne Y · Nord";
+}
+
+function preview() {
+  const max = 200;
+  if (bt.kind === "kml") {
+    const rows = bt.coords.slice(0, max).map((c, k) => {
+      const o = bt.out && bt.out[k];
+      return `<tr><td>${esc(c.name)}</td><td class="n">${c.lat}</td><td class="n">${c.lon}</td><td class="n">${c.alt}</td>${o ? `<td class="n">${fmt(o[0])}</td><td class="n">${fmt(o[1])}</td><td class="n">${fmt(o[2])}</td>` : bt.out ? `<td colspan="3">${pill("alert", "échec")}</td>` : ""}</tr>`;
+    }).join("");
+    $("preview").innerHTML = `<table><tr><th>Placemark</th><th class="n">Latitude</th><th class="n">Longitude</th><th class="n">Altitude</th>${bt.out ? `<th class="n">X</th><th class="n">Y</th><th class="n">Z</th>` : ""}</tr>${rows}</table>`;
+    $("preview-info").textContent = `${bt.coords.length} sommets${bt.coords.length > max ? `, ${max} affichés` : ""}`;
+    return;
+  }
+  if (bt.kind !== "csv") return;
+  const head = bt.header.map(h => `<th>${esc(h)}</th>`).join("");
+  const rows = bt.rows.slice(0, max).map((r, k) => {
+    const o = bt.out && bt.out[k];
+    return `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}${bt.out ? (o ? `<td class="n">${fmt(o[0])}</td><td class="n">${fmt(o[1])}</td><td class="n">${fmt(o[2])}</td>` : `<td colspan="3">${pill("alert", "échec")}</td>`) : ""}</tr>`;
+  }).join("");
+  $("preview").innerHTML = `<table><tr>${head}${bt.out ? `<th class="n">x_sortie</th><th class="n">y_sortie</th><th class="n">z_sortie</th>` : ""}</tr>${rows}</table>`;
+  $("preview-info").textContent = `${bt.rows.length} lignes${bt.rows.length > max ? `, ${max} affichées` : ""}`;
+}
+const fmt = v => v == null ? "" : Number(v).toFixed(geographic(bt.dst) ? 9 : 4);
+
+$("run").onclick = async () => {
+  const src = code(bt.src, bt.srcV), dst = code(bt.dst, bt.dstV);
+  let body;
+  if (bt.kind === "kml") body = bt.coords.map(c => `${c.lon} ${c.lat} ${c.alt}`).join("\n");
+  else {
+    const cx = +$("col-x").value, cy = +$("col-y").value, cz = +$("col-z").value;
+    body = bt.rows.map(r => `${num(r[cx])} ${num(r[cy])} ${cz >= 0 ? num(r[cz]) : 0}`).join("\n");
+  }
+  $("run").disabled = true; $("run-info").textContent = "Conversion…";
+  const t0 = performance.now();
+  try {
+    const r = await api("/api/transform/batch", {src, dst, network: $("net").checked ? 1 : 0}, body);
+    bt.out = r.points;
+    const bad = r.points.filter(p => !p).length;
+    $("run-info").innerHTML = `${r.points.length - bad} converti${r.points.length - bad > 1 ? "s" : ""} en ${fr(performance.now() - t0, 0)} ms` + (bad ? ` · ${pill("alert", bad + " en échec")}` : "") +
+      (r.used && r.used.ballpark ? " " + pill("wait", "opération approchée") : "");
+    $("save").disabled = false;
+    preview();
+  } catch (e) { $("run-info").innerHTML = `${pill("alert", "Erreur")} ${esc(e.message)}`; }
+  $("run").disabled = false;
+};
+
+$("save").onclick = () => {
+  const base = bt.name.replace(/\.[^.]+$/, "");
+  const fmtOut = $("out-format").value;
+  let text, type, ext;
+  if (fmtOut === "kml") {
+    if (!geographic(bt.dst)) { $("run-info").innerHTML = pill("wait", "Pour un KML, la sortie doit être un SCR géographique (WGS 84)."); return; }
+    if (bt.kind === "kml") {
+      const doc = bt.kml.cloneNode(true), els = [...doc.getElementsByTagNameNS("*", "coordinates")], src = [...bt.kml.getElementsByTagNameNS("*", "coordinates")];
+      const byEl = new Map();
+      bt.coords.forEach((c, k) => { const o = bt.out[k], idx = src.indexOf(c.el); if (!byEl.has(idx)) byEl.set(idx, []); byEl.get(idx).push(o ? `${o[0]},${o[1]}${c.has ? "," + o[2] : ""}` : `${c.lon},${c.lat}${c.has ? "," + c.alt : ""}`); });
+      byEl.forEach((v, idx) => { els[idx].textContent = v.join(" "); });
+      text = new XMLSerializer().serializeToString(doc);
+    } else {
+      const nameCol = bt.header.findIndex(h => /^(name|nom|id)$/i.test(h.trim()));
+      const pms = bt.rows.map((r, k) => { const o = bt.out[k]; return o ? `<Placemark><name>${esc(nameCol >= 0 ? r[nameCol] : String(k + 1))}</name><Point><coordinates>${o[0]},${o[1]},${o[2]}</coordinates></Point></Placemark>` : ""; }).join("\n");
+      text = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(base)}</name>\n${pms}\n</Document></kml>\n`;
+    }
+    type = "application/vnd.google-earth.kml+xml"; ext = "kml";
+  } else if (bt.kind === "kml") {
+    const lines = ["placemark,latitude,longitude,altitude,x_sortie,y_sortie,z_sortie"];
+    bt.coords.forEach((c, k) => { const o = bt.out[k]; lines.push([csvCell(c.name, ","), c.lat, c.lon, c.alt, o ? fmt(o[0]) : "", o ? fmt(o[1]) : "", o ? fmt(o[2]) : ""].join(",")); });
+    text = lines.join("\n") + "\n"; type = "text/csv"; ext = "csv";
+  } else {
+    const d = bt.delim, lines = [];
+    if ($("header").checked) lines.push([...bt.header, "x_sortie", "y_sortie", "z_sortie"].map(v => csvCell(v, d)).join(d));
+    bt.rows.forEach((r, k) => { const o = bt.out[k]; lines.push([...r.map(v => csvCell(v, d)), o ? fmt(o[0]) : "", o ? fmt(o[1]) : "", o ? fmt(o[2]) : ""].join(d)); });
+    text = lines.join("\n") + "\n"; type = "text/csv"; ext = "csv";
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = `${base}_${(bt.dst.code + (bt.dstV ? "+" + bt.dstV.code.split(":")[1] : "")).replace(/[:+]/g, "-")}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+/* ───────────── projinfo ───────────── */
+let piRect = null;
+const examples = ["EPSG:2154", "EPSG:32631", "EPSG:4326+5773", "EPSG:3857", "+proj=tmerc +lat_0=0 +lon_0=9 +k=0.9996 +x_0=500000 +ellps=GRS80"];
+$("pi-examples").innerHTML = examples.map(x => `<button class="btn sm" data-ex="${esc(x)}">${esc(x.length > 28 ? x.slice(0, 28) + "…" : x)}</button>`).join("");
+$("pi-examples").addEventListener("click", e => { const b = e.target.closest("[data-ex]"); if (b) { $("pi-input").value = b.dataset.ex; describe(); } });
+$("pi-input").addEventListener("input", debounce(() => describe(), 300));
+
+const unitOf = u => !u ? "" : typeof u === "string" ? u : u.name || "";
+const val = p => p.value === undefined ? "" : `${fr(p.value, 10)} ${esc(unitOf(p.unit))}`;
+function describe() {
+  const q = $("pi-input").value.trim();
+  if (!q) { $("pi-input").value = "EPSG:2154"; return describe(); }
+  if (!maps.pi) return;
+  api("/api/crs/info", {code: q}).then(i => {
+    if (piRect) { maps.pi.removeLayer(piRect); piRect = null; }
+    if (i.bbox) { piRect = rect(maps.pi, i.bbox, "#03a132"); fitBox(maps.pi, i.bbox); }
+    $("pi-area").textContent = i.area || "";
+    let j = null; try { j = JSON.parse(i.projjson); } catch (_) {}
+    const rows = [];
+    const add = (k, v) => { if (v !== undefined && v !== null && v !== "") rows.push(`<tr><td>${esc(k)}</td><td>${v}</td></tr>`); };
+    const walk = (o, prefix) => {
+      if (!o) return;
+      if (o.id) add(prefix + "Identifiant", esc(`${o.id.authority}:${o.id.code}`));
+      if (o.type) add(prefix + "Type", esc(o.type));
+      const datum = o.datum || o.datum_ensemble;
+      if (datum) {
+        add(prefix + "Datum", esc(datum.name));
+        if (datum.members) add(prefix + "Membres", esc(datum.members.map(m => m.name).join(", ")));
+        if (datum.ensemble_accuracy) add(prefix + "Exactitude de l'ensemble", `${fr(datum.ensemble_accuracy, 3)} m`);
+        const el = datum.ellipsoid;
+        if (el) { add(prefix + "Ellipsoïde", esc(el.name)); add(prefix + "Demi-grand axe", el.semi_major_axis !== undefined ? `${fr(typeof el.semi_major_axis === "object" ? el.semi_major_axis.value : el.semi_major_axis, 4)} m` : ""); add(prefix + "Aplatissement inverse", el.inverse_flattening !== undefined ? fr(el.inverse_flattening, 9) : ""); }
+        if (datum.prime_meridian) add(prefix + "Méridien origine", esc(datum.prime_meridian.name));
+      }
+      if (o.base_crs) { add(prefix + "SCR de base", esc(o.base_crs.name)); walk(o.base_crs, "Base · "); }
+      if (o.conversion) {
+        add(prefix + "Conversion", esc(o.conversion.name));
+        add(prefix + "Méthode", esc(o.conversion.method && o.conversion.method.name));
+        (o.conversion.parameters || []).forEach(p => add(prefix + p.name, val(p)));
+      }
+      if (o.coordinate_system && o.coordinate_system.axis) add(prefix + "Axes", esc(o.coordinate_system.axis.map(a => `${a.name} (${a.abbreviation}, ${a.direction}, ${unitOf(a.unit)})`).join(" · ")));
+      if (o.components) o.components.forEach((c, k) => { add(`${prefix}Composant ${k + 1}`, esc(c.name)); walk(c, `Composant ${k + 1} · `); });
+    };
+    walk(j, "");
+    $("pi-out").innerHTML = `<h2>${esc(i.kind)}</h2><div class="op">${esc(i.name)}</div>
+      <div class="kv"><span>${esc(i.area || "zone inconnue")}</span>${i.bbox ? `<span>Emprise <b>${i.bbox.map(v => fr(v, 2)).join(" · ")}</b></span>` : ""}</div>
+      <div class="tw"><table class="params">${rows.join("")}</table></div>
+      <details open><summary>Chaîne PROJ</summary><pre>${esc(i.proj || "(aucune)")}</pre></details>
+      <details><summary>WKT2:2019</summary><pre>${esc(i.wkt)}</pre></details>
+      <details><summary>PROJJSON</summary><pre>${esc(j ? JSON.stringify(j, null, 2) : i.projjson)}</pre></details>
+      <div class="opts"><button class="btn sm" data-use="src">Utiliser en entrée</button><button class="btn sm" data-use="dst">Utiliser en sortie</button></div>`;
+    $("pi-out").dataset.code = /^[A-Za-z]+:\S+$/.test(q) ? q : "";
+  }).catch(e => { $("pi-out").innerHTML = `${pill("alert", "Erreur")} <span class="mini">${esc(e.message)}</span>`; });
+}
+$("pi-out").addEventListener("click", async e => {
+  const b = e.target.closest("[data-use]"); if (!b) return;
+  const c = $("pi-out").dataset.code.split("+")[0];
+  const crs = c ? await firstCrs(c) : null;
+  if (!crs) { b.textContent = "Code d'autorité seulement"; return; }
+  (b.dataset.use === "src" ? pSrc : pDst).pick(crs);
+  location.hash = "#transformer";
+});
+
+/* ───────────── Grilles et SCR ───────────── */
+let gPoint = null, gMarker = null, gSel = null, gridRects = [];
+function initGrids() {
+  maps.g = newMap("g-map");
+  maps.g.on("click", e => {
+    const lon = ((e.latlng.lng + 540) % 360) - 180, lat = e.latlng.lat;
+    gPoint = [lon, lat];
+    if (gMarker) gMarker.remove();
+    gMarker = L.circleMarker([lat, lon], {radius: 7, color: "#03a132", weight: 3, fillColor: "#fff", fillOpacity: 1}).addTo(maps.g);
+    $("g-ll").textContent = dms(lon, lat);
+    $("g-clear").classList.remove("hidden");
+    crsList();
+  });
+  maps.g.on("moveend", () => { if ($("rview").checked) remoteGrids(); });
+  crsList(); localGrids();
+}
+$("g-clear").onclick = () => { gPoint = null; if (gMarker) gMarker.remove(); $("g-ll").textContent = "—"; $("g-clear").classList.add("hidden"); crsList(); };
+const crsList = debounce(async () => {
+  const params = {q: $("g-q").value, scope: $("g-kind").value, limit: 1000};
+  if (gPoint) Object.assign(params, {lon: gPoint[0], lat: gPoint[1]});
+  try {
+    const l = await api("/api/crs", params);
+    $("g-count").textContent = `${fr(l.length, 0)}${l.length >= 1000 ? "+" : ""} SCR${gPoint ? " sur ce point" : ""}`;
+    $("g-where").textContent = gPoint ? `SCR dont la zone d'usage couvre ${dms(gPoint[0], gPoint[1])}.` : "Un clic sur la carte ne garde que les SCR qui couvrent ce point.";
+    $("g-list").innerHTML = `<table><tr><th>Code</th><th>Nom</th><th class="hide-m">Type</th></tr>${l.map((c, k) => `<tr class="click" data-k="${k}"><td class="name">${esc(c.code)}</td><td>${esc(c.name)}</td><td class="hide-m">${esc(c.kind)}</td></tr>`).join("")}</table>`;
+    $("g-list").onclick = e => {
+      const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+      const c = l[+tr.dataset.k];
+      $("g-list").querySelectorAll("tr.on").forEach(x => x.classList.remove("on")); tr.classList.add("on");
+      if (gSel) gSel.remove();
+      gSel = c.bbox ? rect(maps.g, c.bbox, "#03a132", "4 4") : null;
+      if (c.bbox && !gPoint) fitBox(maps.g, c.bbox);
+      $("pi-input").value = c.code;
+      showCrsActions(tr, c);
+    };
+  } catch (e) { $("g-list").innerHTML = `<div class="mini">${esc(e.message)}</div>`; }
+}, 160);
+function showCrsActions(tr, c) {
+  document.querySelectorAll(".crs-actions").forEach(x => x.remove());
+  tr.insertAdjacentHTML("afterend", `<tr class="crs-actions"><td colspan="3"><div class="opts" style="margin:0">${esc(c.area || "")}
+    <a class="btn sm" href="#projinfo" data-pi="${esc(c.code)}">projinfo</a>${/vertical/.test(c.kind) ? "" : `<button class="btn sm" data-set="src">En entrée</button><button class="btn sm" data-set="dst">En sortie</button>`}</div></td></tr>`);
+  tr.nextElementSibling.onclick = ev => { const b = ev.target.closest("[data-set]"); if (b) { (b.dataset.set === "src" ? pSrc : pDst).pick(c); location.hash = "#transformer"; } };
+}
+$("g-q").addEventListener("input", crsList);
+$("g-kind").addEventListener("change", crsList);
+
 const tab = which => {
   $("tab-local").setAttribute("aria-pressed", which === "local");
   $("tab-remote").setAttribute("aria-pressed", which === "remote");
@@ -410,29 +807,33 @@ const tab = which => {
 $("tab-local").onclick = () => tab("local");
 $("tab-remote").onclick = () => tab("remote");
 $("grids-refresh").onclick = () => { localGrids(); if (!$("pane-remote").classList.contains("hidden")) remoteGrids(); };
+$("geoid-only").addEventListener("change", () => { localGrids(); remoteGrids(); });
 
 async function localGrids() {
   try {
-    const g = await api("/api/grids");
+    let g = await api("/api/grids");
+    if ($("geoid-only").checked) g = g.filter(x => x.vertical);
     const total = g.reduce((a, x) => a + x.size, 0);
     const date = s => { const d = new Date(s * 1000); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; };
+    if (maps.g) { gridRects.forEach(r => r.remove()); gridRects = g.filter(x => x.extent).map(x => rect(maps.g, x.extent, "#b87b1e", "3 4")); }
     $("pane-local").innerHTML = g.length ? `<div class="mini">${g.length} fichier${g.length > 1 ? "s" : ""}, ${size(total)} au total.</div><div class="tw"><table>
-      <tr><th>Fichier</th><th>Format</th><th class="n">Taille</th><th class="n hide-m">Modifié</th><th class="n hide-m">Emprise (O · S · E · N)</th><th class="hide-m">Dossier</th></tr>
-      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${esc(x.format)}</td><td class="n">${size(x.size)}</td>
+      <tr><th>Fichier</th><th>Type</th><th class="hide-m">Format</th><th class="n">Taille</th><th class="n hide-m">Modifié</th><th class="n hide-m">Emprise (O · S · E · N)</th><th class="hide-m">Dossier</th></tr>
+      ${g.map(x => `<tr><td class="name">${esc(x.name)}</td><td>${x.vertical ? pill("ok", "géoïde") : pill("info", "horizontale")}</td><td class="hide-m">${esc(x.format)}</td><td class="n">${size(x.size)}</td>
         <td class="n hide-m">${x.modified ? date(x.modified) : "—"}</td>
         <td class="n hide-m">${x.extent ? x.extent.map(v => fr(v, 2)).join(" · ") : "—"}</td><td class="path hide-m">${esc(x.dir)}</td></tr>`).join("")}</table></div>`
-      : `<div class="mini">Aucune grille dans les dossiers de recherche ni dans le dossier utilisateur.</div>`;
+      : `<div class="mini">Aucune grille${$("geoid-only").checked ? " de géoïde" : ""} dans les dossiers de recherche ni dans le dossier utilisateur.</div>`;
   } catch (e) { $("pane-local").innerHTML = `<div class="mini">${esc(e.message)}</div>`; }
 }
 
 const remoteGrids = debounce(async () => {
+  if ($("pane-remote").classList.contains("hidden")) return;
   if (!st.status || !st.status.network_feature) {
     $("remote-list").innerHTML = `<div class="mini">${pill("wait", "indisponible")} proj-rs a été compilé sans la fonctionnalité <b>network</b> : <code>cargo build --release --features network</code>.</div>`;
     return;
   }
   $("remote-list").innerHTML = `<div class="mini">Lecture de l'index de ${esc(st.status.endpoint)}…</div>`;
-  const params = {q: $("rq").value};
-  if ($("rview").checked) { const b = map.getBounds(); Object.assign(params, {west: Math.max(-180, b.getWest()), south: b.getSouth(), east: Math.min(180, b.getEast()), north: b.getNorth()}); }
+  const params = {q: [$("rq").value, $("geoid-only").checked ? "geoid" : ""].join(" ").trim()};
+  if ($("rview").checked && maps.g) { const b = maps.g.getBounds(); Object.assign(params, {west: Math.max(-180, b.getWest()), south: b.getSouth(), east: Math.min(180, b.getEast()), north: b.getNorth()}); }
   try {
     const g = await api("/api/grids/remote", params);
     $("remote-list").innerHTML = g.length ? `<div class="tw"><table><tr><th>Fichier</th><th class="hide-m">Source</th><th>Zone</th><th class="n">Taille</th><th></th></tr>
@@ -443,22 +844,22 @@ const remoteGrids = debounce(async () => {
 }, 200);
 $("rq").addEventListener("input", remoteGrids);
 $("rview").addEventListener("change", remoteGrids);
-map.on("moveend", () => { if (!$("pane-remote").classList.contains("hidden") && $("rview").checked) remoteGrids(); });
 
 /* démarrage */
 (async () => {
+  show(location.hash.slice(1));
   try {
     const s = await api("/api/status");
     st.status = s;
     $("userdir").textContent = s.user_directory;
     if (!s.network_feature) { $("net").disabled = true; $("net-label").textContent = "Réseau indisponible (compilé sans network)"; }
   } catch (e) { showErr(e.message); }
-  const first = async (q, p) => { const l = await api("/api/crs", {q, scope: "horizontal", limit: 1}); if (l[0]) p.set(l[0]); return l[0] || null; };
-  st.src = await first("EPSG:4326", pSrc);
-  st.dst = await first("EPSG:2154", pDst);
+  st.src = await firstCrs("EPSG:4326"); pSrc.set(st.src);
+  st.dst = await firstCrs("EPSG:2154"); pDst.set(st.dst);
   labels(); drawArea("src", st.src, "#03a132"); drawArea("dst", st.dst, "#2f80c0");
   $("x").value = "2.3522"; $("y").value = "48.8566";
-  convert(); defs(); localGrids();
+  convert(); defs();
+  bDst.pick(st.dst);
 })();
 })();
 </script>

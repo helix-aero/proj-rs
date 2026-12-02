@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -17,6 +17,8 @@ use proj_rs::{
 
 const PAGE: &str = include_str!("serve.html");
 const DEFAULT_PORT: u16 = 8765;
+/// A batch body: 1,000,000 lines of `x y z` fit in it.
+const MAX_BODY: usize = 64 << 20;
 const GRID_EXTENSIONS: &[&str] = &[
     "tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb",
 ];
@@ -187,17 +189,29 @@ fn handle(state: &State, stream: &TcpStream) {
         return;
     }
     let mut line = String::new();
+    let mut length = 0_usize;
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse().unwrap_or(0);
+            }
+        }
         line.clear();
     }
     let mut parts = first.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let params = parse_query(query);
-    let reply = if method == "GET" {
-        route(state, path, &params)
-    } else {
-        error("only GET is served")
+    let reply = match method {
+        "GET" => route(state, path, &params),
+        "POST" if path == "/api/transform/batch" && length <= MAX_BODY => {
+            let mut body = vec![0_u8; length];
+            match reader.read_exact(&mut body) {
+                Ok(()) => batch(state, &params, &String::from_utf8_lossy(&body)),
+                Err(e) => error(&e.to_string()),
+            }
+        }
+        _ => error("unsupported request"),
     };
     let head = format!(
         "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
@@ -326,8 +340,12 @@ fn words_of(p: &HashMap<String, String>) -> Vec<String> {
 
 fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
     let words = words_of(p);
-    let vertical = p.get("scope").is_some_and(|s| s == "vertical");
-    let area = bbox_param(p);
+    let scope = p.get("scope").map_or("horizontal", String::as_str);
+    let area = bbox_param(p).or_else(|| {
+        let f = |k: &str| p.get(k).and_then(|v| v.parse::<f64>().ok());
+        Some(BBox::new(f("lon")?, f("lat")?, f("lon")?, f("lat")?))
+    });
+    let at_point = p.contains_key("lon");
     let limit = p
         .get("limit")
         .and_then(|l| l.parse().ok())
@@ -336,18 +354,18 @@ fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
     let mut exact = Vec::new();
     let mut rest = Vec::new();
     for e in &state.catalog {
-        let wanted = if vertical {
-            e.kind == CatalogKind::Vertical
-        } else {
-            is_horizontal(e.kind)
+        let wanted = match scope {
+            "vertical" => e.kind == CatalogKind::Vertical,
+            "all" => true,
+            _ => is_horizontal(e.kind),
         };
         if !wanted || e.deprecated {
             continue;
         }
-        if let (Some(a), Some(b)) = (&area, &e.area_of_use) {
-            if !intersects(a, b) {
-                continue;
-            }
+        match (&area, &e.area_of_use) {
+            (Some(a), Some(b)) if !intersects(a, b) => continue,
+            (Some(_), None) if at_point => continue,
+            _ => {}
         }
         let code = format!("{}:{}", e.authority, e.code);
         let hay = format!("{} {}", code, e.name).to_lowercase();
@@ -518,6 +536,53 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
     ))
 }
 
+/// Converts the points of `body`, one `x y z` per line (`z` optional), in the order of the lines.
+/// A line that does not convert gives `null` and its message, so the caller keeps its rows aligned.
+fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
+    let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else {
+        return error("src and dst are required");
+    };
+    let network = if p.get("network").is_some_and(|n| n == "1") {
+        Network::Enabled
+    } else {
+        Network::Disabled
+    };
+    let t = match state.transformer(src, dst, network) {
+        Ok(t) => t,
+        Err(e) => return error(&e),
+    };
+    let mut points = Vec::new();
+    let mut errors = Vec::new();
+    for (i, line) in body.lines().enumerate() {
+        let v: Vec<Option<f64>> = line.split_whitespace().map(|s| s.parse().ok()).collect();
+        let result = match (v.first().copied().flatten(), v.get(1).copied().flatten()) {
+            (Some(x), Some(y)) => {
+                let z = v.get(2).copied().flatten().unwrap_or(0.0);
+                t.forward(Point::xyz(x, y, z)).map_err(|e| e.to_string())
+            }
+            _ => Err("not a point".to_owned()),
+        };
+        match result {
+            Ok(q) => points.push(format!("[{},{},{}]", num(q.x), num(q.y), num(q.z))),
+            Err(e) => {
+                points.push("null".to_owned());
+                if errors.len() < 50 {
+                    errors.push(format!("{{\"line\":{},\"error\":{}}}", i + 1, js(&e)));
+                }
+            }
+        }
+    }
+    let used = t
+        .last_used_operation()
+        .map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
+    json(format!(
+        "{{\"points\":[{}],\"errors\":[{}],\"used\":{}}}",
+        points.join(","),
+        errors.join(","),
+        used
+    ))
+}
+
 fn local_grids(state: &State) -> String {
     let mut items = Vec::new();
     for dir in grid_dirs(state) {
@@ -563,14 +628,16 @@ fn local_grids(state: &State) -> String {
                 }
                 None => (ext, "null".to_owned()),
             };
+            let vertical = proj_rs::grids::VerticalShiftGridSet::open(&name).is_ok();
             items.push(format!(
-                "{{\"name\":{},\"dir\":{},\"size\":{},\"modified\":{},\"format\":{},\"extent\":{}}}",
+                "{{\"name\":{},\"dir\":{},\"size\":{},\"modified\":{},\"format\":{},\"extent\":{},\"vertical\":{}}}",
                 js(&name),
                 js(&dir.display().to_string()),
                 size,
                 modified,
                 js(&format_name),
-                extent
+                extent,
+                vertical
             ));
         }
     }
