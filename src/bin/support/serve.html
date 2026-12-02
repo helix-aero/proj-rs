@@ -736,6 +736,7 @@ $("save").onclick = () => {
   const done = [];
   for (let k = 0; k < count; k++) { const o = outAt(k); if (o) done.push({name: nameOf(k), o}); }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+  const serialize = doc => xml + new XMLSerializer().serializeToString(doc);
   let text, type, ext = fmtOut;
   if (fmtOut === "geojson") {
     let obj;
@@ -751,7 +752,7 @@ $("save").onclick = () => {
       const doc = bt.doc.cloneNode(true), els = kmlEls(doc), byEl = new Map();
       bt.pts.forEach((p, k) => { const o = outAt(k); if (!byEl.has(p.k)) byEl.set(p.k, []); byEl.get(p.k).push(o ? `${fmt(o[0])},${fmt(o[1])}${p.has ? "," + fz(o[2]) : ""}` : `${p.x},${p.y}${p.has ? "," + p.z : ""}`); });
       byEl.forEach((v, k) => { els[k].textContent = v.join(" "); });
-      text = new XMLSerializer().serializeToString(doc);
+      text = serialize(doc);
     } else {
       const pms = done.map(d => `<Placemark><name>${esc(d.name)}</name><Point><altitudeMode>absolute</altitudeMode><coordinates>${fmt(d.o[0])},${fmt(d.o[1])},${fz(d.o[2])}</coordinates></Point></Placemark>`).join("\n");
       text = `${xml}<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(base)}</name>\n${pms}\n</Document></kml>\n`;
@@ -765,7 +766,7 @@ $("save").onclick = () => {
         el.setAttribute("lat", fmt(o[1])); el.setAttribute("lon", fmt(o[0]));
         const ele = childNamed(el, "ele"); if (ele) ele.textContent = fz(o[2]);
       });
-      text = new XMLSerializer().serializeToString(doc);
+      text = serialize(doc);
     } else {
       const wpts = done.map(d => `<wpt lat="${fmt(d.o[1])}" lon="${fmt(d.o[0])}"><ele>${fz(d.o[2])}</ele><name>${esc(d.name)}</name></wpt>`).join("\n");
       text = `${xml}<gpx version="1.1" creator="proj-rs" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n</gpx>\n`;
