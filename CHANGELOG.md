@@ -4,8 +4,14 @@ Versions follow [semver](https://semver.org). The stable surface is the one of
 [docs/API-v1.md](docs/API-v1.md): the native facade, `proj-rs-georust` and the C API. The
 rest is outside semver.
 
-## Unreleased
+## 1.3.0
 
+- `proj-rs serve`: a local web page to convert coordinates between any two CRS of `proj.db`
+  (vertical CRS and geoid grids included, input in decimal degrees or degrees, minutes and
+  seconds, optional epoch), convert whole files (CSV, KML, GeoJSON, GPX), read a CRS as
+  `projinfo` does, list the CRS that cover a point, and see, fetch or download the grids. It
+  listens on 127.0.0.1 only and uses the standard library alone; the map loads Leaflet and
+  OpenStreetMap tiles. A file of 1,000,000 points converts in 0.12 s on the server.
 - The repository of the crates is `https://github.com/helix-aero/proj-rs` (transferred to the
   organization): `repository` in the three manifests, the README and the tool archives. Links in
   earlier release notes keep working through GitHub's redirect.

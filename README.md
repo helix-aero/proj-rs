@@ -19,7 +19,7 @@
   <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.0" src="https://img.shields.io/badge/PROJ-9.9.0-2b7bb9"></a>
   <a href="https://www.rust-lang.org"><img alt="Rust 1.89+" src="https://img.shields.io/badge/rust-1.89%2B-orange"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-  <img alt="Version 1.2.7" src="https://img.shields.io/badge/version-1.2.7-green">
+  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-green">
 </p>
 
 PROJ-RS is a Rust port of [PROJ](https://github.com/OSGeo/PROJ), the
@@ -446,7 +446,7 @@ To follow the repository instead of a release, use it from git:
 
 ```toml
 [dependencies]
-proj-rs = { git = "https://github.com/helix-aero/proj-rs", tag = "v1.2.7" }
+proj-rs = { git = "https://github.com/helix-aero/proj-rs", tag = "v1.3.0" }
 ```
 
 The georust drop-in is on crates.io too, as
