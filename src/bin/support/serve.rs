@@ -612,7 +612,7 @@ fn remote_grids(state: &State, p: &HashMap<String, String>) -> Reply {
     let dirs = grid_dirs(state);
     let mut items = Vec::new();
     for e in index.entries() {
-        if e.version_removed.is_some() {
+        if e.version_removed.is_some() || e.name.ends_with(".txt") {
             continue;
         }
         let bbox = match e.geometry {

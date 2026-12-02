@@ -291,7 +291,7 @@ const pDstV = picker("dst-v", "vertical", () => (st.dst && st.dst.bbox) || srcAr
 
 function fit() {
   const b = st.src && st.src.bbox;
-  if (!b) return;
+  if (!b || (b[2] >= b[0] && b[2] - b[0] > 300)) return;
   const [w, s, e, n] = b;
   map.fitBounds([[s, w], [n, e < w ? e + 360 : e]], {padding: [20, 20]});
 }

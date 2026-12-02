@@ -574,6 +574,13 @@ a separate binary of its own, which is what the tests run; they behave the same.
 As in PROJ, `EPSG:4326` on the command line reads latitude first. Use a
 `+proj=longlat` string, as above, for longitude first.
 
+`proj-rs serve [--port N] [--open]` serves a page on `http://127.0.0.1:8765/` (this machine only)
+to convert a point between two CRS of the embedded `proj.db`, heights included through a vertical
+CRS (geoid), with the operation chosen, its candidates and grids, a map (OpenStreetMap tiles and
+Leaflet, loaded from the web), and the grids on disk. With the `network` feature it also lists the
+grids of `cdn.proj.org` and downloads them into the user directory. Axis order on the page is
+longitude first.
+
 ## Requirements and platforms
 
 - **Rust 1.89 or newer.** The release binaries are built with 1.100.
