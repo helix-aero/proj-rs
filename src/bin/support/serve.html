@@ -571,7 +571,7 @@ async function readFile(f) {
       });
     });
     $("csv-opts").classList.add("hidden");
-    $("file-info").textContent = `${f.name} · ${bt.coords.length} vertex${bt.coords.length > 1 ? "es" : ""}`;
+    $("file-info").textContent = `${f.name} · ${bt.coords.length} ${bt.coords.length > 1 ? "vertices" : "vertex"}`;
     bSrc.pick(await firstCrs("EPSG:4326")); bSrcV.pick(await firstCrs("EPSG:5773", "vertical"));
     $("out-format").value = "csv";
   } else {
@@ -714,7 +714,7 @@ function describe() {
       const datum = o.datum || o.datum_ensemble;
       if (datum) {
         add(prefix + "Datum", esc(datum.name));
-        if (datum.members) add(prefix + "Members", esc(datum.members.map(m => m.name).join(", ")));
+        if (datum.members) add(prefix + "Members", `<details style="margin:0"><summary>${datum.members.length} realizations</summary>${esc(datum.members.map(m => m.name).join(", "))}</details>`);
         if (datum.accuracy) add(prefix + "Ensemble accuracy", `${esc(datum.accuracy)} m`);
         const el = datum.ellipsoid;
         if (el) {
