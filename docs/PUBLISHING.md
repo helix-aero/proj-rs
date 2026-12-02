@@ -1,10 +1,13 @@
 # Publishing to crates.io
 
 `proj-rs` and `proj-rs-georust` are published (1.2.7 is the first AGPL version; `proj-rs` 1.2.6,
-MIT, is yanked). `proj-rs` accepts new versions only through Trusted Publishing: the `crates-io`
-job of `release.yml`, approved by the maintainer. `proj-rs-georust` is published by hand with a
-token. This page is the procedure for the maintainer, who alone holds the token. The GitHub release (archives, checksums) is separate: it is made by
-`.github/workflows/release.yml` when a `v*` tag is pushed.
+MIT, is yanked). Both accept new versions only through Trusted Publishing: the `crates-io` job of
+`.github/workflows/release.yml`, approved by the maintainer, publishes `proj-rs` then
+`proj-rs-georust` after the GitHub release (archives, checksums). Each crate has its own Trusted
+Publishing entry on crates.io (crate settings: repository `helix-aero/proj-rs`, workflow
+`release.yml`, environment `release`); a crate without it makes the job fail on its
+`cargo publish`. The sections below are the checks before a release and the procedure by hand with
+a token, for the maintainer alone, which a new crate needs for its first version.
 
 ## Which crates
 
@@ -43,7 +46,7 @@ The first publication claims a name; check again just before.
    up on crates.io and does not find it. Check its contents with
    `cargo package -p proj-rs-georust --list` and dry-run it after step 2 of the next section.
 
-## Publishing
+## Publishing by hand
 
 1. Log in with a token made on <https://crates.io/settings/tokens>, with the scopes `publish-new` and
    `publish-update`, limited to these crates once they exist. `cargo login` stores it in
