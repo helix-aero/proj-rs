@@ -125,7 +125,7 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let url = format!("http://localhost:{port}/");
+    let url = format!("http://127.0.0.1:{port}/");
     println!("proj-rs serve: {url} (Ctrl+C to stop)");
     if open {
         open_browser(&url);

@@ -234,6 +234,7 @@ const geographic = c => c && /géographique/.test(c.kind);
 /* carte */
 const map = L.map("map", {worldCopyJump: true}).setView([46.6, 2.4], 5);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; contributeurs OpenStreetMap"}).addTo(map);
+new ResizeObserver(() => map.invalidateSize()).observe($("map"));
 const marker = L.circleMarker([0, 0], {radius: 8, color: "#03a132", weight: 3, fillColor: "#fff", fillOpacity: 1});
 const areas = {src: null, dst: null};
 const drawArea = (key, crs, color) => {
@@ -262,7 +263,7 @@ function picker(id, scope, areaOf, onPick) {
   }, 140);
   const show = c => {
     sel.innerHTML = c ? `<b>${esc(c.code)}</b> · ${esc(c.name)} <button type="button" class="btn sm" data-clear>×</button>` : "";
-    input.placeholder = c ? `${c.code} · ${c.name}` : input.dataset.ph;
+    input.placeholder = c ? "Changer de système…" : input.dataset.ph;
     const x = sel.querySelector("[data-clear]");
     if (x) x.onclick = () => { show(null); onPick(null); };
   };
