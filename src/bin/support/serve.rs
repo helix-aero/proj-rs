@@ -280,15 +280,15 @@ fn is_horizontal(kind: CatalogKind) -> bool {
 
 fn kind_name(kind: CatalogKind) -> &'static str {
     match kind {
-        CatalogKind::Geographic2D => "géographique 2D",
-        CatalogKind::Geographic3D => "géographique 3D",
-        CatalogKind::Geocentric => "géocentrique",
-        CatalogKind::Projected => "projeté",
-        CatalogKind::DerivedProjected => "projeté dérivé",
+        CatalogKind::Geographic2D => "geographic 2D",
+        CatalogKind::Geographic3D => "geographic 3D",
+        CatalogKind::Geocentric => "geocentric",
+        CatalogKind::Projected => "projected",
+        CatalogKind::DerivedProjected => "derived projected",
         CatalogKind::Vertical => "vertical",
-        CatalogKind::Compound => "composé",
-        CatalogKind::Engineering => "local",
-        _ => "autre",
+        CatalogKind::Compound => "compound",
+        CatalogKind::Engineering => "engineering",
+        _ => "other",
     }
 }
 
