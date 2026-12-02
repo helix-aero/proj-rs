@@ -8,7 +8,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use proj_rs::{
     BBox, Cache, CatalogKind, Context, Crs, CrsEntry, CrsFilter, Network, Point, Transformer,
@@ -190,13 +190,20 @@ fn handle(state: &State, stream: &TcpStream) {
     }
     let mut line = String::new();
     let mut length = 0_usize;
+    let mut expects_continue = false;
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
                 length = value.trim().parse().unwrap_or(0);
+            } else if name.eq_ignore_ascii_case("expect") {
+                expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }
         }
         line.clear();
+    }
+    if expects_continue {
+        let mut out = stream;
+        let _ = out.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
     }
     let mut parts = first.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
@@ -486,20 +493,26 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
     let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else {
         return error("src and dst are required");
     };
-    let coord = |k: &str| {
-        p.get(k)
-            .map(|v| v.trim().replace(',', "."))
-            .filter(|v| !v.is_empty())
-            .map(|v| v.parse::<f64>())
+    let (x, y) = match (
+        p.get("x").and_then(|v| angle(v)),
+        p.get("y").and_then(|v| angle(v)),
+    ) {
+        (Some(x), Some(y)) => (x, y),
+        _ => return error("x and y must be numbers, or angles such as 48°51'24\"N"),
     };
-    let (x, y) = match (coord("x"), coord("y")) {
-        (Some(Ok(x)), Some(Ok(y))) => (x, y),
-        _ => return error("x and y must be numbers"),
-    };
-    let z = match coord("z") {
-        Some(Ok(z)) => z,
+    let z = match p.get("z").filter(|v| !v.trim().is_empty()) {
         None => 0.0,
-        Some(Err(_)) => return error("z must be a number"),
+        Some(v) => match number(v) {
+            Some(z) => z,
+            None => return error("the height must be a number"),
+        },
+    };
+    let epoch = match p.get("t").filter(|v| !v.trim().is_empty()) {
+        None => None,
+        Some(v) => match number(v) {
+            Some(t) => Some(t),
+            None => return error("the epoch must be a decimal year, such as 2024.5"),
+        },
     };
     let network = if p.get("network").is_some_and(|n| n == "1") {
         Network::Enabled
@@ -510,7 +523,10 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
         Ok(t) => t,
         Err(e) => return error(&e),
     };
-    let input = Point::xyz(x, y, z);
+    let mut input = Point::xyz(x, y, z);
+    if let Some(epoch) = epoch {
+        input.t = epoch;
+    }
     let out = match t.forward(input) {
         Ok(q) => q,
         Err(e) => return error(&e.to_string()),
@@ -536,8 +552,76 @@ fn transform(state: &State, p: &HashMap<String, String>) -> Reply {
     ))
 }
 
-/// Converts the points of `body`, one `x y z` per line (`z` optional), in the order of the lines.
-/// A line that does not convert gives `null` and its message, so the caller keeps its rows aligned.
+/// A number as a person types it: `48.8566` or `48,8566`.
+fn number(text: &str) -> Option<f64> {
+    let t = text.trim();
+    t.parse()
+        .ok()
+        .or_else(|| t.replace(',', ".").parse().ok())
+        .filter(|v: &f64| v.is_finite())
+}
+
+const HEMISPHERES: &str = "NSEWnsew";
+
+/// A coordinate as a person types it, in degrees: a decimal number, or degrees, minutes and
+/// seconds read by PROJ's `dmstor` (`48°51'24"N`, `48d51'24.5"N`, `48 51 24 N`, `W 1 33 13`).
+fn angle(text: &str) -> Option<f64> {
+    if let Some(v) = number(text) {
+        return Some(v);
+    }
+    let mut s: String = text
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '°' | 'º' => 'd',
+            '′' | '’' | '‘' | '´' => '\'',
+            '″' | '”' | '“' => '"',
+            ',' => '.',
+            c => c,
+        })
+        .collect();
+    if let Some(first) = s.chars().next().filter(|c| HEMISPHERES.contains(*c)) {
+        s = format!("{}{first}", s[1..].trim());
+    }
+    if !s.contains(['d', 'D', '\'', '"']) {
+        let (groups, hemisphere) = match s.chars().last() {
+            Some(c) if HEMISPHERES.contains(c) => {
+                (s[..s.len() - 1].trim().to_owned(), c.to_string())
+            }
+            _ => (s.clone(), String::new()),
+        };
+        let parts: Vec<&str> = groups.split_whitespace().collect();
+        if parts.is_empty() || parts.len() > 3 {
+            return None;
+        }
+        s = parts
+            .iter()
+            .zip(["d", "'", "\""])
+            .map(|(p, m)| format!("{p}{m}"))
+            .collect::<String>()
+            + &hemisphere;
+    }
+    let s = s.replace(' ', "");
+    let (radians, end) = proj_rs::dms::dmstor_with_end(s.as_bytes());
+    (end == s.len() && radians.is_finite()).then(|| radians.to_degrees())
+}
+
+fn push_num(out: &mut String, v: f64) {
+    if v.is_finite() {
+        let _ = write!(out, "{v}");
+    } else {
+        out.push_str("null");
+    }
+}
+
+fn millis(d: Duration) -> String {
+    num(d.as_secs_f64() * 1e3)
+}
+
+/// Converts the points of `body`, one per line: `x`, `y` and an optional `z`, separated by tabs, or
+/// by blanks when the line has no tab. `x` and `y` read as [`angle`]. The whole set goes through
+/// `forward_slice` (the vector path); if a point has no image, the lines are converted one by one
+/// so that each failure stays on its line. `mode=scalar` forces the one-by-one loop, to compare.
 fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
     let (Some(src), Some(dst)) = (p.get("src"), p.get("dst")) else {
         return error("src and dst are required");
@@ -547,40 +631,106 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
     } else {
         Network::Disabled
     };
+    let epoch = p.get("t").and_then(|v| number(v));
     let t = match state.transformer(src, dst, network) {
         Ok(t) => t,
         Err(e) => return error(&e),
     };
-    let mut points = Vec::new();
+    let started = Instant::now();
     let mut errors = Vec::new();
-    for (i, line) in body.lines().enumerate() {
-        let v: Vec<Option<f64>> = line.split_whitespace().map(|s| s.parse().ok()).collect();
-        let result = match (v.first().copied().flatten(), v.get(1).copied().flatten()) {
-            (Some(x), Some(y)) => {
-                let z = v.get(2).copied().flatten().unwrap_or(0.0);
-                t.forward(Point::xyz(x, y, z)).map_err(|e| e.to_string())
-            }
-            _ => Err("not a point".to_owned()),
-        };
-        match result {
-            Ok(q) => points.push(format!("[{},{},{}]", num(q.x), num(q.y), num(q.z))),
-            Err(e) => {
-                points.push("null".to_owned());
-                if errors.len() < 50 {
-                    errors.push(format!("{{\"line\":{},\"error\":{}}}", i + 1, js(&e)));
+    let input: Vec<Option<Point>> = body
+        .lines()
+        .enumerate()
+        .map(|(i, line)| {
+            let mut fields: Box<dyn Iterator<Item = &str>> = if line.contains('\t') {
+                Box::new(line.split('\t'))
+            } else {
+                Box::new(line.split_whitespace())
+            };
+            let x = fields.next().and_then(angle);
+            let y = fields.next().and_then(angle);
+            let z = fields.next().and_then(number).unwrap_or(0.0);
+            if let (Some(x), Some(y)) = (x, y) {
+                let mut pt = Point::xyz(x, y, z);
+                if let Some(epoch) = epoch {
+                    pt.t = epoch;
                 }
+                Some(pt)
+            } else {
+                if errors.len() < 50 {
+                    errors.push(format!("{{\"line\":{},\"error\":\"not a point\"}}", i + 1));
+                }
+                None
             }
+        })
+        .collect();
+    let parsed = started.elapsed();
+
+    let scalar = p.get("mode").is_some_and(|m| m == "scalar");
+    let mut dense: Vec<Point> = input.iter().flatten().copied().collect();
+    let sliced = !scalar && t.forward_slice(&mut dense).is_ok();
+    let output: Vec<Option<Point>> = if sliced {
+        let mut it = dense.into_iter();
+        input.iter().map(|pt| pt.and_then(|_| it.next())).collect()
+    } else {
+        input
+            .iter()
+            .enumerate()
+            .map(|(i, pt)| {
+                let pt = (*pt)?;
+                match t.forward(pt) {
+                    Ok(q) => Some(q),
+                    Err(e) => {
+                        if errors.len() < 50 {
+                            errors.push(format!(
+                                "{{\"line\":{},\"error\":{}}}",
+                                i + 1,
+                                js(&e.to_string())
+                            ));
+                        }
+                        None
+                    }
+                }
+            })
+            .collect()
+    };
+    let transformed = started.elapsed();
+
+    let mut out = String::with_capacity(output.len() * 48 + 256);
+    out.push_str("{\"points\":[");
+    for (i, pt) in output.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        match pt {
+            Some(q) => {
+                out.push('[');
+                push_num(&mut out, q.x);
+                out.push(',');
+                push_num(&mut out, q.y);
+                out.push(',');
+                push_num(&mut out, q.z);
+                out.push(']');
+            }
+            None => out.push_str("null"),
         }
     }
     let used = t
         .last_used_operation()
         .map_or_else(|| "null".to_owned(), |op| operation_json(state, &op));
-    json(format!(
-        "{{\"points\":[{}],\"errors\":[{}],\"used\":{}}}",
-        points.join(","),
+    let serialized = started.elapsed();
+    let _ = write!(
+        out,
+        "],\"errors\":[{}],\"used\":{},\"timing\":{{\"path\":\"{}\",\"points\":{},\"parse_ms\":{},\"transform_ms\":{},\"serialize_ms\":{}}}}}",
         errors.join(","),
-        used
-    ))
+        used,
+        if sliced { "slice" } else { "scalar" },
+        output.len(),
+        millis(parsed),
+        millis(transformed - parsed),
+        millis(serialized - transformed)
+    );
+    json(out)
 }
 
 fn local_grids(state: &State) -> String {
@@ -851,6 +1001,29 @@ mod tests {
             &BBox::new(-5.0, 41.0, 10.0, 52.0),
             &BBox::new(100.0, 0.0, 120.0, 20.0)
         ));
+    }
+
+    #[test]
+    fn angles_read_as_decimal_or_degrees_minutes_seconds() {
+        let close = |text: &str, want: f64| {
+            let got = angle(text).unwrap_or_else(|| panic!("{text} does not read"));
+            assert!((got - want).abs() < 1e-9, "{text}: {got} != {want}");
+        };
+        let paris = 48.0 + 51.0 / 60.0 + 24.0 / 3600.0;
+        close("48.8566", 48.8566);
+        close("48,8566", 48.8566);
+        close("48°51'24\"N", paris);
+        close("48°51′24″ N", paris);
+        close("48d51'24\"", paris);
+        close("48 51 24 N", paris);
+        close("48 51 24", paris);
+        close("N 48 51 24", paris);
+        close("48 51 24 S", -paris);
+        close("W 1 33 13", -(1.0 + 33.0 / 60.0 + 13.0 / 3600.0));
+        close("2°21'7,92\"E", 2.0 + 21.0 / 60.0 + 7.92 / 3600.0);
+        assert_eq!(angle("Paris"), None);
+        assert_eq!(angle(""), None);
+        assert_eq!(angle("1 2 3 4"), None);
     }
 
     #[test]
