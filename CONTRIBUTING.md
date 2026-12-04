@@ -130,7 +130,16 @@ crates.io is a separate step: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 ## License of your contribution
 
 The repository is released under the AGPL-3.0-only, and the maintainer also offers it under a
-commercial license ([COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). By opening a pull request you
-agree that your contribution is released under the AGPL-3.0-only, and you grant the maintainer the
-right to also license it under commercial terms. If you cannot agree to that, say so in the pull
-request before it is merged.
+commercial license ([COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)). Every contributor signs the
+[Contributor License Agreement](CLA.md) once, before their first pull request is merged: it grants
+the maintainer the right to license the contribution under both, and you keep its copyright.
+
+To sign, post this comment on your pull request, exactly:
+
+```
+I have read the CLA Document and I hereby sign the CLA
+```
+
+The `CLA` check stays red until every author of the pull request's commits has signed, and a pull
+request with a red `CLA` check is not merged. Comment `recheck` to run it again. Signatures are
+kept in `signatures/cla.json` on the `cla-signatures` branch.
