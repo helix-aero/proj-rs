@@ -1,6 +1,7 @@
 # Extensions : des API que PROJ n'a pas
 
-Statut : **proposé** (2026-12-02). Rien n'est implémenté. Ce document fixe où vont les API qui
+Statut : **accepté** (2026-12-07, décision de l'administrateur ; proposé le 2026-12-02). Rien n'est
+implémenté : les lots en fin de note restent à faire. Ce document fixe où vont les API qui
 s'écartent du port fidèle, et à quelles règles elles obéissent, avant d'en écrire une.
 
 ## Le problème
