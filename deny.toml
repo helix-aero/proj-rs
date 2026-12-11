@@ -21,6 +21,9 @@ allow = [
     "0BSD",
     "Zlib",
     "Unicode-3.0",
+    # `libloading`, which `wgpu-hal` loads Vulkan and DX12 with (feature `gpu`). Permissive, the
+    # terms of BSD-2-Clause in other words.
+    "ISC",
 ]
 
 [bans]
