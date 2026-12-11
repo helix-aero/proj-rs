@@ -24,7 +24,8 @@ use ifd::{read_ifd, IfdFail, Mode};
 
 use super::tiles::Samples;
 use super::Extent;
-use crate::network_chunks::{RemoteFile, RemoteReader};
+use crate::grid_file::GridFile;
+use crate::network_chunks::RemoteReader;
 use crate::projections::tiff_codec::ByteOrder;
 
 pub(super) struct RawIfd {
@@ -96,11 +97,11 @@ fn load_images(bytes: &[u8]) -> Result<Vec<RawIfd>, ()> {
 /// The images of a TIFF read through `file`, with their tiles left in the file until a sample of
 /// them is needed. `Ok(None)` when an image is one this does not read by tile: the caller then
 /// reads the whole file and calls [`load`]. `Err` when the file is not a TIFF it can read.
-pub(super) fn load_remote(file: &Arc<Mutex<RemoteFile>>) -> Result<Option<Vec<RawIfd>>, ()> {
-    contained(|| load_remote_images(file))
+pub(super) fn load_lazy(file: &Arc<Mutex<GridFile>>) -> Result<Option<Vec<RawIfd>>, ()> {
+    contained(|| load_lazy_images(file))
 }
 
-fn load_remote_images(file: &Arc<Mutex<RemoteFile>>) -> Result<Option<Vec<RawIfd>>, ()> {
+fn load_lazy_images(file: &Arc<Mutex<GridFile>>) -> Result<Option<Vec<RawIfd>>, ()> {
     // The byte order is the first two bytes of the file, which the decoder reads too.
     let head = file
         .lock()

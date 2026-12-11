@@ -1,5 +1,5 @@
-//! Grid samples read chunk by chunk (tile by tile, or strip by strip) from a remote GeoTIFF, as PROJ
-//! reads them (`GTiffGrid`): a chunk is read when one of its samples is needed, not when the grid is
+//! Grid samples read chunk by chunk (tile by tile, or strip by strip) from a GeoTIFF, remote or on
+//! disk, as PROJ reads them (`GTiffGrid`): a chunk is read when one of its samples is needed, not when the grid is
 //! opened.
 //!
 //! An uncompressed chunk without predictor is read as its bytes: its `TileByteCounts` (or
@@ -19,11 +19,12 @@ use tiff::decoder::Decoder;
 
 use super::geotiff;
 use crate::engine::TransformError;
-use crate::network_chunks::{RemoteFile, RemoteReader};
+use crate::grid_file::GridFile;
+use crate::network_chunks::RemoteReader;
 use crate::projections::tiff_codec::predictor::{self, Predictor};
 use crate::projections::tiff_codec::{lzw, packbits, ByteOrder};
 
-/// The samples of one image: in memory, in the remote file by chunk, or not read at all (JPEG and
+/// The samples of one image: in memory, in the file by chunk, or not read at all (JPEG and
 /// CCITT, see `is_undecoded`), where every value is `inf` as libproj 9.9.0 gives it.
 pub(super) enum Samples {
     Flat(Vec<f32>),
@@ -132,6 +133,9 @@ pub(super) struct Geometry {
     /// The chunk size: a tile, or a strip of the image width.
     pub(super) tile_w: usize,
     pub(super) tile_h: usize,
+    /// The base-2 logarithms of the chunk size, when both are powers of two, as tiles are: a
+    /// sample is then located with shifts, without a division.
+    shifts: Option<(u32, u32)>,
     /// Chunks per row of a plane.
     pub(super) across: usize,
     /// Chunks per plane: `across` times the chunk rows.
@@ -177,11 +181,14 @@ impl Geometry {
             .checked_mul(tile_h)
             .and_then(|pixels| pixels.checked_mul(chunk_spp))
             .ok_or(())?;
+        let shifts = (tile_w.is_power_of_two() && tile_h.is_power_of_two())
+            .then(|| (tile_w.trailing_zeros(), tile_h.trailing_zeros()));
         Ok(Self {
             width,
             height,
             tile_w,
             tile_h,
+            shifts,
             across,
             per_plane,
             layout,
@@ -206,12 +213,21 @@ impl Geometry {
         if sample >= self.spp {
             return None;
         }
-        let col = x / self.tile_w;
-        let row = y / self.tile_h;
+        let (col, row, in_x, in_y) = match self.shifts {
+            Some((across, down)) => (
+                x >> across,
+                y >> down,
+                x & (self.tile_w - 1),
+                y & (self.tile_h - 1),
+            ),
+            None => {
+                let col = x / self.tile_w;
+                let row = y / self.tile_h;
+                (col, row, x - col * self.tile_w, y - row * self.tile_h)
+            }
+        };
         let tile = row.checked_mul(self.across)?.checked_add(col)?;
-        let within = (y - row * self.tile_h)
-            .checked_mul(self.tile_w)?
-            .checked_add(x - col * self.tile_w)?;
+        let within = in_y.checked_mul(self.tile_w)?.checked_add(in_x)?;
         match self.storage {
             Storage::Chunky => Some((tile, within.checked_mul(self.spp)?.checked_add(sample)?)),
             Storage::Separate => Some((
@@ -294,9 +310,9 @@ pub(super) fn decode_coded(bytes: &[u8], coded: Coded, chunk: Chunk) -> Result<V
     Ok(values)
 }
 
-/// One image of a remote TIFF, whose chunks are read on first need.
+/// One image of a TIFF, whose chunks are read on first need.
 pub(super) struct LazyIfd {
-    file: Arc<Mutex<RemoteFile>>,
+    file: Arc<Mutex<GridFile>>,
     geo: Geometry,
     reading: Reading,
     ifd: usize,
@@ -310,7 +326,7 @@ pub(super) struct LazyIfd {
 }
 
 impl LazyIfd {
-    pub(super) fn new(file: Arc<Mutex<RemoteFile>>, image: ImageTiles) -> Result<Self, ()> {
+    pub(super) fn new(file: Arc<Mutex<GridFile>>, image: ImageTiles) -> Result<Self, ()> {
         let image = chop_single_strip(image)?;
         let geo = Geometry::new(
             image.size,
@@ -336,31 +352,24 @@ impl LazyIfd {
         })
     }
 
-    /// Whether the file of this image changed while it was open (see `RemoteFile::has_changed`).
+    /// Whether the file of this image changed while it was open (see `GridFile::has_changed`).
     fn has_changed(&self) -> bool {
-        self.file
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .has_changed()
+        self.lock().has_changed()
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, GridFile> {
+        self.file.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Closes the file of this image, if it is open. A chunk read after this opens it again.
     pub(super) fn release(&self) {
-        self.file
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .release();
+        self.lock().release();
     }
 
     /// Reads `size` bytes at `offset` of the file: a chunk's bytes, one read of the file for the
     /// chunk, as PROJ's measured reads are.
     fn read_file(&self, offset: u64, size: usize) -> Result<Vec<u8>, ()> {
-        let bytes = self
-            .file
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .read_at(offset, size)
-            .map_err(|_| ())?;
+        let bytes = self.lock().read_at(offset, size).map_err(|_| ())?;
         if bytes.len() != size {
             return Err(());
         }
@@ -381,6 +390,7 @@ impl LazyIfd {
         };
         // A concurrent load of the same chunk gives the same samples: either set is kept.
         let _ = cell.set(values.into_boxed_slice());
+        self.lock().chunk_read();
         Ok(())
     }
 

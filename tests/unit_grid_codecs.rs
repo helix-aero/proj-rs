@@ -1,5 +1,5 @@
-//! GeoTIFF grids compressed with LZW or PackBits, read from a local file (no callbacks): the
-//! whole-file path, as `proj=vgridshift grids=<file>` reads them.
+//! GeoTIFF grids compressed with LZW or PackBits, read from a local file (no callbacks), chunk by
+//! chunk, as `proj=vgridshift grids=<file>` reads them.
 //!
 //! The fixtures are written by `tools/make-lzw-grid.py` (see its docstring). The values are
 //! libproj 9.9.0 linked to libtiff (`proj-reference-net`): `cct` with `+proj=vgridshift
@@ -36,7 +36,7 @@ fn assert_value(actual: f64, expected: f64, at: &str) {
 }
 
 #[test]
-fn an_lzw_strip_grid_is_read_whole_from_a_local_file() {
+fn an_lzw_strip_grid_is_read_from_a_local_file() {
     let grid = "lzw_predictor3_planar.tif";
     assert_value(
         vertical_offset(grid, 20.0, 50.0),
@@ -51,7 +51,7 @@ fn an_lzw_strip_grid_is_read_whole_from_a_local_file() {
 }
 
 #[test]
-fn an_lzw_tiled_grid_is_read_whole_from_a_local_file() {
+fn an_lzw_tiled_grid_is_read_from_a_local_file() {
     let grid = "lzw_predictor3_planar_tiled.tif";
     assert_value(
         vertical_offset(grid, 20.0, 50.0),
@@ -66,7 +66,7 @@ fn an_lzw_tiled_grid_is_read_whole_from_a_local_file() {
 }
 
 #[test]
-fn a_big_endian_lzw_strip_grid_is_read_whole_from_a_local_file() {
+fn a_big_endian_lzw_strip_grid_is_read_from_a_local_file() {
     let grid = "lzw_be_predictor3_planar.tif";
     assert_value(
         vertical_offset(grid, 20.0, 50.0),
@@ -81,7 +81,7 @@ fn a_big_endian_lzw_strip_grid_is_read_whole_from_a_local_file() {
 }
 
 #[test]
-fn a_big_endian_lzw_tiled_grid_is_read_whole_from_a_local_file() {
+fn a_big_endian_lzw_tiled_grid_is_read_from_a_local_file() {
     let grid = "lzw_be_predictor3_planar_tiled.tif";
     assert_value(
         vertical_offset(grid, 20.0, 50.0),
@@ -96,7 +96,7 @@ fn a_big_endian_lzw_tiled_grid_is_read_whole_from_a_local_file() {
 }
 
 #[test]
-fn a_packbits_grid_without_predictor_is_read_whole_from_a_local_file() {
+fn a_packbits_grid_without_predictor_is_read_from_a_local_file() {
     let grid = "packbits_planar_tiled.tif";
     assert_value(
         vertical_offset(grid, 20.0, 50.0),

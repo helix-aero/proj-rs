@@ -4,6 +4,15 @@ Versions follow [semver](https://semver.org). The stable surface is the one of
 [docs/API-v1.md](docs/API-v1.md): the native facade, `proj-rs-georust` and the C API. The
 rest is outside semver.
 
+## Unreleased
+
+- A GeoTIFF grid of the search path is read tile by tile (or strip by strip), as a remote one
+  already was and as PROJ reads it (`GTiffGrid`): opening it reads its directory, and a point
+  reads the chunks it needs. Before, the file was read and decoded whole when the operation was
+  created. With `us_nga_egm08_25.tif` (EPSG:4979 to EPSG:3855): creation 260 ms to 11 ms, memory
+  160 MiB to 5 MiB for points in one region, same values to the bit. Other formats (NTv2, GTX),
+  and the TIFF compressions the chunk reader does not undo, are read whole as before.
+
 ## 1.3.0
 
 - `proj-rs serve`: a local web page to convert coordinates between any two CRS of `proj.db`
