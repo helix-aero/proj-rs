@@ -78,6 +78,8 @@ pub mod geodesic;
 pub mod gie;
 mod gie_api;
 mod grid_info;
+#[cfg(feature = "gpu")]
+pub mod gpu;
 mod gridpath;
 mod helmert;
 #[doc(hidden)]
