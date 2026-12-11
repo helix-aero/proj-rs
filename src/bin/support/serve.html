@@ -118,9 +118,20 @@ td.name{font-weight:600;word-break:break-word}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .params td:first-child{color:var(--fg2);white-space:nowrap}
 .params td{font-variant-numeric:tabular-nums}
+.gv{position:relative;background:#f6f6f4;touch-action:none;cursor:grab;height:min(62vh,560px);min-height:300px}
+.gv:active{cursor:grabbing}
+.gv canvas{display:block;width:100%;height:100%}
+.gv .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--fg2);pointer-events:none}
+.ramp{height:10px;border-radius:5px;width:min(320px,100%);background:linear-gradient(90deg,#2f6db5,#8fb4d9 25%,#f2efe6 50%,#e0a56a 75%,#c0541e)}
+.rampbox{display:flex;flex-direction:column;gap:3px}
+.rampbox .lab{display:flex;justify-content:space-between;width:min(320px,100%);font:500 11.5px/1 var(--display);color:var(--fg2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,2fr);gap:12px}
 .examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 @media (max-width:980px){
   .grid,.pair{grid-template-columns:minmax(0,1fr)}
+  .ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ctl > div:last-child{grid-column:1/-1}
   .pair{gap:0}
   .swap{position:static;transform:none;display:flex;justify-content:center;margin:-8px 0}
   .swap .btn{transform:rotate(90deg)}
@@ -153,6 +164,7 @@ td.name{font-weight:600;word-break:break-word}
     <a href="#batch" data-tab="batch"><svg viewBox="0 0 24 24"><path d="M8 3h7l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v5h5M9.5 13h7M9.5 17h7"/></svg>Batch</a>
     <a href="#projinfo" data-tab="projinfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"/></svg>projinfo</a>
     <a href="#grids" data-tab="grids"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Grids and CRS</a>
+    <a href="#geoid" data-tab="geoid"><svg viewBox="0 0 24 24"><path d="M12 3.5c4.8 0 8.5 3.4 8.5 8.2 0 3.4-1.4 5.6-3.6 7.1-2.5 1.7-6.1 1.9-8.8.5C5.3 17.8 3.5 15 3.5 12 3.5 7.3 7.2 3.5 12 3.5z"/><path d="M4 11c3 1.5 6-1 8 1s5 .5 8-1"/></svg>Geoid</a>
     <a class="brand" href="https://helix.aero" target="_blank" rel="noopener" aria-label="Helix Aero" title="helix.aero"><svg viewBox="0 -0.1 43.8667 10.2" role="img" aria-label="AERO"><defs><linearGradient id="hx-aero" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="43.8667" y2="0"><stop offset="0" stop-color="#163056"/><stop offset="0.5" stop-color="#139168"/><stop offset="1" stop-color="#03A132"/></linearGradient></defs><path d="M 0 10 L 4 0 L 5 0 L 9 10 L 8 10 L 4.5 1.25 L 1 10 Z" fill="url(#hx-aero)"/><path d="M 12.5556 0 H 19.5556 V 0.92 H 12.5556 Z M 12.5556 4.44 H 18.5556 V 5.36 H 12.5556 Z M 12.5556 9.08 H 19.5556 V 10 H 12.5556 Z" fill="url(#hx-aero)"/><path d="M 23.1111 0 H 27.2551 A 2.68 2.68 0 0 1 28.188 5.1924 L 30.1111 10 H 29.1111 L 26.8871 4.44 H 27.2551 A 1.68 1.76 0 0 0 28.9351 2.68 A 1.68 1.76 0 0 0 27.2551 0.92 H 23.1111 Z" fill="url(#hx-aero)"/><path d="M 33.6667 7.1 V 2.4 A 2.5 2.5 0 0 1 36.1667 -0.1 H 41.3667 A 2.5 2.5 0 0 1 43.8667 2.4 V 7.6 A 2.5 2.5 0 0 1 41.3667 10.1 H 36.6667 V 9.18 H 41.3667 A 1.5 1.58 0 0 0 42.8667 7.6 V 2.4 A 1.5 1.58 0 0 0 41.3667 0.82 H 36.1667 A 1.5 1.58 0 0 0 34.6667 2.4 V 7.1 Z" fill="url(#hx-aero)"/></svg></a>
   </nav>
 </header>
@@ -322,6 +334,21 @@ td.name{font-weight:600;word-break:break-word}
 </div>
 </div>
 
+<div class="view" id="view-geoid">
+  <section class="card">
+    <h2>Geoid <span class="sp" id="ge-stat"></span></h2>
+    <div class="ctl">
+      <div><label class="l" for="ge-grid">Geoid grid</label><select id="ge-grid"></select></div>
+      <div><label class="l" for="ge-step">Step</label><select id="ge-step"><option value="2">2°</option><option value="1">1°</option><option value="0.5" selected>0.5°</option><option value="0.25">0.25°</option></select></div>
+      <div><label class="l" for="ge-ex">Vertical exaggeration <b id="ge-exv" style="font-family:var(--display)"></b></label><input type="range" id="ge-ex" min="0" max="30000" step="100" value="10000"></div>
+    </div>
+    <div class="gv" id="ge-view" style="margin-top:12px;border-radius:12px;overflow:hidden"><div class="msg" id="ge-msg">Loading…</div></div>
+    <div class="kv"><span id="ge-hover">Drag to turn the globe, scroll or pinch to zoom, point at it to read N.</span></div>
+    <div class="rampbox"><div class="ramp"></div><div class="lab"><span id="ge-l0"></span><span>0</span><span id="ge-l1"></span></div></div>
+    <div class="mini" id="ge-note">N: height of the geoid above the WGS 84 ellipsoid, in metres. Grey: no value in the grid.</div>
+  </section>
+</div>
+
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -354,7 +381,7 @@ const fitBox = (m, b) => { if (!b || (b[2] >= b[0] && b[2] - b[0] > 300)) { if (
 
 /* tabs */
 const maps = {};
-const tabs = ["transform", "batch", "projinfo", "grids"];
+const tabs = ["transform", "batch", "projinfo", "grids", "geoid"];
 function show(tab) {
   if (!tabs.includes(tab)) tab = "transform";
   for (const t of tabs) {
@@ -363,6 +390,7 @@ function show(tab) {
   }
   if (tab === "projinfo" && !maps.pi) { maps.pi = newMap("pi-map"); describe(); }
   if (tab === "grids" && !maps.g) initGrids();
+  if (tab === "geoid") initGeoid();
 }
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
@@ -933,6 +961,212 @@ const remoteGrids = debounce(async () => {
 }, 200);
 $("rq").addEventListener("input", remoteGrids);
 $("rview").addEventListener("change", remoteGrids);
+
+/* geoid: three.js globe, N from /api/geoid, shifted along the normal by N x exaggeration */
+const EARTH_R = 6371000;
+const ge = {three: null, grids: null, data: null, meta: null, view: null, tok: 0};
+const loadThree = () => window.THREE ? Promise.resolve() : new Promise((ok, ko) => {
+  const s = document.createElement("script");
+  s.src = "https://unpkg.com/three@0.149.0/build/three.min.js";
+  s.integrity = "sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R";
+  s.crossOrigin = "anonymous";
+  s.onload = ok;
+  s.onerror = () => ko(new Error("three.js did not load from unpkg.com (no network?)"));
+  document.head.append(s);
+});
+const geMsg = t => { $("ge-msg").textContent = t || ""; $("ge-msg").classList.toggle("hidden", !t); };
+const geExag = () => Number($("ge-ex").value);
+const geShow = () => { $("ge-exv").textContent = "×" + geExag().toLocaleString("en-US"); };
+const sgn = v => (v < 0 ? "−" : "+") + fmtn(Math.abs(v), 2);
+
+/* diverging ramp, as the legend: blue, neutral at 0, ochre to red */
+const RAMP = [[-1, 0x2f, 0x6d, 0xb5], [-.5, 0x8f, 0xb4, 0xd9], [0, 0xf2, 0xef, 0xe6], [.5, 0xe0, 0xa5, 0x6a], [1, 0xc0, 0x54, 0x1e]];
+function rampColor(t, out, o) {
+  t = Math.max(-1, Math.min(1, t));
+  let k = 0;
+  while (k < 3 && t > RAMP[k + 1][0]) k++;
+  const a = RAMP[k], b = RAMP[k + 1], u = (t - a[0]) / (b[0] - a[0]);
+  for (let i = 0; i < 3; i++) out[o + i] = (a[i + 1] + (b[i + 1] - a[i + 1]) * u) / 255;
+}
+const VERT = `uniform float ex; uniform float lift; attribute float n; attribute vec3 color; varying vec3 vC; varying vec3 vP;
+void main(){ vC = color; vec3 p = position * (1.0 + n * ex + lift); vec4 mv = modelViewMatrix * vec4(p, 1.0); vP = mv.xyz; gl_Position = projectionMatrix * mv; }`;
+const FRAG = `varying vec3 vC; varying vec3 vP;
+void main(){ vec3 nr = normalize(cross(dFdx(vP), dFdy(vP))); if (nr.z < 0.0) nr = -nr;
+  float l = 0.42 + 0.58 * max(dot(nr, normalize(vec3(0.35, 0.5, 0.8))), 0.0); gl_FragColor = vec4(vC * l, 1.0); }`;
+const LFRAG = `varying vec3 vC; varying vec3 vP; void main(){ gl_FragColor = vec4(vC, 0.45); }`;
+
+function geEnsureView() {
+  if (ge.view) return ge.view;
+  const T = window.THREE, el = $("ge-view");
+  const renderer = new T.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  el.append(renderer.domElement);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, 0.1, 100);
+  const globe = new T.Group();
+  scene.add(globe);
+  const v = ge.view = {renderer, scene, camera, globe, yaw: -10 * Math.PI / 180, pitch: 25 * Math.PI / 180, dist: 4.2, mesh: null, lines: null, dirty: false,
+    uniforms: {ex: {value: 0}, lift: {value: 0}}, lineUniforms: {ex: {value: 0}, lift: {value: 0.004}}};
+  const draw = () => {
+    v.dirty = false;
+    v.globe.quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), v.pitch).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), v.yaw));
+    v.camera.position.set(0, 0, v.dist * Math.max(1, 0.95 / v.camera.aspect)); /* a narrow canvas backs off */
+    v.renderer.render(v.scene, v.camera);
+  };
+  v.render = () => { if (!v.dirty) { v.dirty = true; requestAnimationFrame(draw); } };
+  new ResizeObserver(() => {
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    v.renderer.setSize(w, h, false);
+    v.camera.aspect = w / h;
+    v.camera.updateProjectionMatrix();
+    v.render();
+  }).observe(el);
+
+  /* drag turns, wheel and pinch zoom, a tap or a hover reads N */
+  const pts = new Map();
+  let pinch = 0, moved = 0;
+  const clampDist = d => Math.max(1.9, Math.min(9, d));
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); moved = 0; pinch = 0; });
+  el.addEventListener("pointerup", e => { if (pts.has(e.pointerId) && pts.size === 1 && moved < 5) geRead(e); pts.delete(e.pointerId); });
+  el.addEventListener("pointercancel", e => pts.delete(e.pointerId));
+  el.addEventListener("pointermove", e => {
+    const prev = pts.get(e.pointerId);
+    if (!prev) { geRead(e); return; }
+    if (pts.size === 1) {
+      const k = 0.0055 * v.dist / 4.2;
+      moved += Math.abs(e.clientX - prev.clientX) + Math.abs(e.clientY - prev.clientY);
+      v.yaw += (e.clientX - prev.clientX) * k;
+      v.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, v.pitch + (e.clientY - prev.clientY) * k));
+    } else if (pts.size === 2) {
+      pts.set(e.pointerId, e);
+      const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (pinch) v.dist = clampDist(v.dist * pinch / d);
+      pinch = d;
+    }
+    pts.set(e.pointerId, e);
+    v.render();
+  });
+  el.addEventListener("wheel", e => { e.preventDefault(); v.dist = clampDist(v.dist * Math.exp(e.deltaY * 0.001)); v.render(); }, {passive: false});
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") $("ge-hover").textContent = "Point at the globe to read N."; });
+  return v;
+}
+
+/* the cell of the grid under the pointer: the ray meets the sphere that carries the local N, found by a few passes */
+function geRead(e) {
+  const v = ge.view, d = ge.data, m = ge.meta;
+  if (!v || !d) return;
+  const T = window.THREE, r = $("ge-view").getBoundingClientRect();
+  const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = 1 - ((e.clientY - r.top) / r.height) * 2;
+  const th = Math.tan(v.camera.fov * Math.PI / 360);
+  const inv = v.globe.quaternion.clone().invert();
+  const o = new T.Vector3(0, 0, v.dist).applyQuaternion(inv), dir = new T.Vector3(nx * th * v.camera.aspect, ny * th, -1).normalize().applyQuaternion(inv);
+  let rho = 1, hit = null, val = 0;
+  for (let i = 0; i < 4; i++) {
+    const b = o.dot(dir), c = o.lengthSq() - rho * rho, disc = b * b - c;
+    if (disc < 0) { hit = null; break; }
+    hit = o.clone().addScaledVector(dir, -b - Math.sqrt(disc));
+    const lat = Math.asin(hit.y / hit.length()) * 180 / Math.PI, lon = Math.atan2(hit.x, hit.z) * 180 / Math.PI;
+    const row = Math.min(m.h - 1, Math.max(0, Math.round((lat + 90) / m.step))), col = Math.round((lon + 180) / m.step) % m.w;
+    val = d[row * m.w + col];
+    rho = 1 + (Number.isFinite(val) ? val : 0) * geExag() / EARTH_R;
+    hit.lat = lat; hit.lon = lon;
+  }
+  $("ge-hover").innerHTML = hit ? `${esc(dms(hit.lon, hit.lat))} · N = <b>${Number.isFinite(val) ? sgn(val) + " m" : "no value"}</b>` : "Point at the globe to read N.";
+}
+
+function geBuild() {
+  const T = window.THREE, v = geEnsureView(), {data, meta} = ge;
+  const {w, h, step, min, max} = meta;
+  let sx = Math.max(1, Math.ceil(w / 720));
+  while ((h - 1) % sx) sx++;
+  const cw = w / sx, rh = (h - 1) / sx, nv = (cw + 1) * (rh + 1);
+  const dirs = new Float32Array(nv * 3), ns = new Float32Array(nv), cols = new Float32Array(nv * 3);
+  const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
+  const idx = new Uint32Array(cw * rh * 6);
+  for (let r = 0, i = 0, q = 0; r <= rh; r++) {
+    const lat = (-90 + r * sx * step) * Math.PI / 180, cl = Math.cos(lat), sl = Math.sin(lat);
+    for (let c = 0; c <= cw; c++, i++) {
+      const lon = (-180 + c * sx * step) * Math.PI / 180, val = data[r * sx * w + (c * sx) % w];
+      dirs[i * 3] = cl * Math.sin(lon); dirs[i * 3 + 1] = sl; dirs[i * 3 + 2] = cl * Math.cos(lon);
+      if (Number.isFinite(val)) { ns[i] = val / EARTH_R; rampColor(val / m, cols, i * 3); }
+      else cols.set([0.79, 0.79, 0.77], i * 3);
+      if (r < rh && c < cw) { const a = i, b = i + 1, d2 = i + cw + 1, e2 = d2 + 1; idx.set([a, b, d2, b, e2, d2], q); q += 6; }
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.BufferAttribute(dirs, 3));
+  geo.setAttribute("n", new T.BufferAttribute(ns, 1));
+  geo.setAttribute("color", new T.BufferAttribute(cols, 3));
+  geo.setIndex(new T.BufferAttribute(idx, 1));
+  geo.boundingSphere = new T.Sphere(new T.Vector3(), 3);
+  /* graticule every 30 degrees, on the same deformation */
+  const lp = [], ln = [], at = (lon, lat) => {
+    const la = lat * Math.PI / 180, lo = lon * Math.PI / 180, row = Math.round((lat + 90) / step), col = Math.round((lon + 180) / step) % w, val = data[row * w + col];
+    lp.push(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo));
+    ln.push(Number.isFinite(val) ? val / EARTH_R : 0);
+  };
+  for (let lat = -60; lat <= 60; lat += 30) for (let lon = -180; lon < 180; lon += 2) { at(lon, lat); at(lon + 2, lat); }
+  for (let lon = -180; lon < 180; lon += 30) for (let lat = -90; lat < 90; lat += 2) { at(lon, lat); at(lon, lat + 2); }
+  const lg = new T.BufferGeometry();
+  lg.setAttribute("position", new T.BufferAttribute(new Float32Array(lp), 3));
+  lg.setAttribute("n", new T.BufferAttribute(new Float32Array(ln), 1));
+  lg.setAttribute("color", new T.BufferAttribute(new Float32Array(lp.length).fill(0.07), 3));
+  lg.boundingSphere = new T.Sphere(new T.Vector3(), 3);
+  for (const o of [v.mesh, v.lines]) if (o) { v.globe.remove(o); o.geometry.dispose(); }
+  v.mesh = new T.Mesh(geo, new T.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, uniforms: v.uniforms}));
+  v.lines = new T.LineSegments(lg, new T.ShaderMaterial({vertexShader: VERT, fragmentShader: LFRAG, uniforms: v.lineUniforms, transparent: true}));
+  v.globe.add(v.mesh, v.lines);
+  geApply();
+  $("ge-l0").textContent = "−" + fmtn(m, 1) + " m";
+  $("ge-l1").textContent = "+" + fmtn(m, 1) + " m";
+  $("ge-stat").textContent = `${$("ge-grid").value} · ${fmtn(w * h, 0)} points · min ${sgn(min)} m · max ${sgn(max)} m`;
+}
+/* the slider moves one uniform: no request, no rebuild */
+function geApply() {
+  const v = ge.view;
+  geShow();
+  if (!v) return;
+  v.uniforms.ex.value = v.lineUniforms.ex.value = geExag(); /* n is already N / R */
+  v.render();
+}
+
+async function geLoad() {
+  const tok = ++ge.tok, grid = $("ge-grid").value;
+  if (!grid) return;
+  geMsg("Sampling the grid…");
+  try {
+    await loadThree();
+    const r = await fetch("/api/geoid?" + new URLSearchParams({grid, step: $("ge-step").value}));
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    const meta = JSON.parse(decodeURIComponent(r.headers.get("X-Geoid")));
+    const data = new Float32Array(await r.arrayBuffer());
+    if (tok !== ge.tok) return;
+    ge.data = data; ge.meta = meta;
+    geBuild();
+    geMsg("");
+  } catch (e) { if (tok === ge.tok) geMsg(e.message); }
+}
+
+async function initGeoid() {
+  if (ge.grids) return;
+  ge.grids = [];
+  geShow();
+  try {
+    ge.grids = (await api("/api/grids")).filter(x => x.vertical);
+  } catch (e) { geMsg(e.message); return; }
+  if (!ge.grids.length) {
+    geMsg("No vertical grid (geoid) in the search paths or the user directory. Put one there, such as us_nga_egm08_25.tif, or fetch it in Grids and CRS.");
+    for (const id of ["ge-grid", "ge-step", "ge-ex"]) $(id).disabled = true;
+    return;
+  }
+  $("ge-grid").innerHTML = ge.grids.map(x => `<option>${esc(x.name)}</option>`).join("");
+  const egm = ge.grids.find(x => /egm08/i.test(x.name)) || ge.grids[0];
+  $("ge-grid").value = egm.name;
+  geLoad();
+}
+$("ge-grid").addEventListener("change", geLoad);
+$("ge-step").addEventListener("change", geLoad);
+$("ge-ex").addEventListener("input", geApply);
 
 /* start */
 (async () => {

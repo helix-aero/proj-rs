@@ -4,6 +4,17 @@ Versions follow [semver](https://semver.org). The stable surface is the one of
 [docs/API-v1.md](docs/API-v1.md): the native facade, `proj-rs-georust` and the C API. The
 rest is outside semver.
 
+## Unreleased
+
+- `proj-rs serve`: a Geoid tab shows a geoid grid as a 3D globe: the undulation `N` colours the
+  globe (blue below the ellipsoid, ochre to red above, symmetric around 0) and moves each point
+  along its normal by `N` times an exaggeration (x0 to x30,000, x10,000 by default; the slider
+  does not ask the server again). The route `GET /api/geoid?grid=<name>&step=<degrees>` samples a
+  local vertical grid on the whole Earth (step 0.1 to 2 degrees, 0.5 by default) and answers
+  little-endian `f32` metres, NaN outside the grid, with the size in the `X-Geoid` header. Grids
+  of `PROJ_DATA` (or `PROJ_LIB`) are now listed in the Grids tab. three.js is loaded from unpkg
+  (pinned version, SRI) when the tab is opened.
+
 ## 1.3.0
 
 - `proj-rs serve`: a local web page to convert coordinates between any two CRS of `proj.db`
