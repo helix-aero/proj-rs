@@ -23,8 +23,9 @@ fn split(a: f32) -> DF {
     let h = bar(t - bar(t - a));
     return DF(h, bar(a - h));
 }
-// Produit exact sans fma (WGSL ne garantit pas que fma soit fusionnée) : Veltkamp-Dekker.
-fn two_prod(a: f32, b: f32) -> DF {
+// Produit exact sans fma : Veltkamp-Dekker. `two_prod` est générée par `shader.rs` : `fma` quand
+// le pilote la fusionne vraiment (le contrôle `canary` le vérifie), cette version sinon.
+fn two_prod_dekker(a: f32, b: f32) -> DF {
     let p = bar(a * b);
     let sa = split(a);
     let sb_ = split(b);

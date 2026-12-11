@@ -170,7 +170,17 @@ fn generated(precision: Precision) -> String {
 }
 
 /// The whole source of one precision. `canary` is only in the double-float one.
-pub(crate) fn source(precision: Precision) -> String {
+/// How the double-float gets the error of a product of two `f32`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Product {
+    /// One fused multiply-add. Exact only where the driver really fuses it: WGSL lets `fma` be a
+    /// product then a sum, and the self-check of the context tells.
+    Fma,
+    /// Veltkamp-Dekker, seventeen operations, exact everywhere.
+    Dekker,
+}
+
+pub(crate) fn source(precision: Precision, product: Product) -> String {
     let mut s = String::new();
     s += match precision {
         Precision::DoubleFloat => include_str!("wgsl/bindings_df.wgsl"),
@@ -181,6 +191,16 @@ pub(crate) fn source(precision: Precision) -> String {
         Precision::Float64 => include_str!("wgsl/prelude_f64.wgsl"),
     };
     s += &generated(precision);
+    if precision == Precision::DoubleFloat {
+        s += match product {
+            Product::Fma => {
+                "fn two_prod(a: f32, b: f32) -> DF { let p = bar(a * b); return DF(p, fma(a, b, -p)); }\n"
+            }
+            Product::Dekker => {
+                "fn two_prod(a: f32, b: f32) -> DF { return two_prod_dekker(a, b); }\n"
+            }
+        };
+    }
     s += precision_io(precision);
     s += include_str!("wgsl/interpreter.wgsl");
     if precision == Precision::DoubleFloat {

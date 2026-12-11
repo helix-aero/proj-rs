@@ -2,7 +2,7 @@
 //! conversion.
 
 use super::program::Encoded;
-use super::shader;
+use super::shader::{self, Product};
 use std::fmt;
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 
@@ -383,6 +383,7 @@ impl GpuContext {
                 Some(at) => kept.swap_remove(at),
                 None => Slot::new(&self.link, &self.pipeline, need)?,
             };
+            let mut slot = slot;
             slot.load(&self.link, program);
             taken.push(slot);
         }
@@ -432,34 +433,46 @@ impl Link {
 }
 
 /// The interpreter pipeline of the precision of `link`. Double-float must first prove it still
-/// does exact arithmetic on this driver.
+/// does exact arithmetic on this driver, with the fused product when the driver has a real one.
 fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
-    let module = link
-        .device
-        .create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("proj-rs interpreter"),
-            source: wgpu::ShaderSource::Wgsl(shader::source(link.precision).into()),
-        });
-    let make = |entry: &str| {
-        link.device
-            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some(entry),
-                layout: None,
-                module: &module,
-                entry_point: Some(entry),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                cache: None,
-            })
+    let products: &[Product] = match link.precision {
+        Precision::DoubleFloat => &[Product::Fma, Product::Dekker],
+        Precision::Float64 => &[Product::Dekker],
     };
-    let pipeline = make("main");
-    let canary = (link.precision == Precision::DoubleFloat).then(|| make("canary"));
-    link.failed()?;
-    if let Some(canary) = canary {
-        if !double_float_exact(link, &canary)? {
-            return Err("two_sum or two_prod is not exact: the driver reassociates".to_owned());
+    let mut refused = String::new();
+    for &product in products {
+        let module = link
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("proj-rs interpreter"),
+                source: wgpu::ShaderSource::Wgsl(shader::source(link.precision, product).into()),
+            });
+        let make = |entry: &str| {
+            link.device
+                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                    label: Some(entry),
+                    layout: None,
+                    module: &module,
+                    entry_point: Some(entry),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    cache: None,
+                })
+        };
+        if link.precision == Precision::DoubleFloat {
+            // The self-check first: the interpreter is compiled once, with the product that
+            // passed.
+            let canary = make("canary");
+            link.failed()?;
+            if !double_float_exact(link, &canary)? {
+                refused = format!("two_sum or two_prod ({product:?}) is not exact: the driver reassociates");
+                continue;
+            }
         }
+        let pipeline = make("main");
+        link.failed()?;
+        return Ok(pipeline);
     }
-    Ok(pipeline)
+    Err(refused)
 }
 
 /// The self-check of the double-float: `two_sum(1, 2^-30)` must be `(1, 2^-30)` and
@@ -470,7 +483,7 @@ fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<boo
         instructions: vec![[u32::MAX, 0, 0, 0]],
         constants: vec![0.0],
     };
-    let slot = Slot::new(link, canary, Room::of(&program, 2))?;
+    let mut slot = Slot::new(link, canary, Room::of(&program, 2))?;
     slot.load(link, &program);
     let tiny = 2f64.powi(-30);
     let step = 1.0 + 2f64.powi(-12);
@@ -522,6 +535,20 @@ struct Slot {
     remap: Option<mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>>,
     /// The block in the device format, written by the threads before it is copied to the device.
     scratch: Vec<u8>,
+    /// Sixteen zero bytes on the device: the status word is cleared by a copy in the command
+    /// buffer of the dispatch, not by an upload of its own.
+    zero: wgpu::Buffer,
+    /// What `params`, `instructions` and `count` hold: a call that repeats the last one uploads
+    /// none of them.
+    loaded: Loaded,
+}
+
+/// The small buffers of a slot as they are on the device.
+#[derive(Default)]
+struct Loaded {
+    constants: Vec<u8>,
+    instructions: Vec<[u32; 4]>,
+    header: [u32; 4],
 }
 
 fn entry(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
@@ -659,6 +686,7 @@ impl Slot {
         let count = buffer(device, 16, U::UNIFORM | U::COPY_DST, false);
         let read = (!direct).then(|| buffer(device, bytes, U::MAP_READ | U::COPY_DST, false));
         let status_read = buffer(device, 16, U::MAP_READ | U::COPY_DST, false);
+        let zero = buffer(device, 16, U::COPY_SRC, false);
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &pipeline.get_bind_group_layout(0),
@@ -686,6 +714,8 @@ impl Slot {
             pipeline: pipeline.clone(),
             remap: None,
             scratch: Vec::new(),
+            zero,
+            loaded: Loaded::default(),
         })
     }
 
@@ -699,7 +729,7 @@ impl Slot {
     }
 
     /// The constants and the instructions of `program`.
-    fn load(&self, link: &Link, program: &Encoded) {
+    fn load(&mut self, link: &Link, program: &Encoded) {
         let constants: Vec<u8> = match link.precision {
             Precision::Float64 => bytemuck::cast_slice::<f64, u8>(&program.constants).to_vec(),
             Precision::DoubleFloat => program
@@ -714,12 +744,18 @@ impl Slot {
                 })
                 .collect(),
         };
-        link.queue.write_buffer(&self.params, 0, &constants);
-        link.queue.write_buffer(
-            &self.instructions,
-            0,
-            bytemuck::cast_slice(&program.instructions),
-        );
+        if self.loaded.constants != constants {
+            link.queue.write_buffer(&self.params, 0, &constants);
+            self.loaded.constants = constants;
+        }
+        if self.loaded.instructions != program.instructions {
+            link.queue.write_buffer(
+                &self.instructions,
+                0,
+                bytemuck::cast_slice(&program.instructions),
+            );
+            self.loaded.instructions.clone_from(&program.instructions);
+        }
     }
 
     /// Writes `count` points where the shader reads them: point `i` is `source(i)`.
@@ -771,11 +807,13 @@ impl Slot {
     ) -> Result<wgpu::SubmissionIndex, String> {
         let points = u32::try_from(count).map_err(|e| e.to_string())?;
         let header = [points, u32::MAX, instructions, 0];
-        link.queue
-            .write_buffer(&self.count, 0, bytemuck::cast_slice(&header));
-        link.queue
-            .write_buffer(&self.status, 0, bytemuck::cast_slice(&[0u32; 4]));
+        if self.loaded.header != header {
+            link.queue
+                .write_buffer(&self.count, 0, bytemuck::cast_slice(&header));
+            self.loaded.header = header;
+        }
         let mut encoder = link.device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&self.zero, 0, &self.status, 0, 16);
         {
             let mut pass = encoder.begin_compute_pass(&Default::default());
             pass.set_pipeline(&self.pipeline);
