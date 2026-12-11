@@ -4,7 +4,7 @@
 use super::program::Encoded;
 use super::shader::{self, Product};
 use std::fmt;
-use std::sync::{mpsc, Arc, Mutex, PoisonError};
+use std::sync::{mpsc, Arc, Mutex, OnceLock, PoisonError};
 
 /// The number format the shaders compute in.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -45,9 +45,10 @@ pub struct GpuOptions {
     pub precision: Option<Precision>,
     /// Adapter preference.
     pub power: Power,
-    /// A call with fewer points than this runs on the CPU: sending a few thousand points to a
-    /// GPU costs more than computing them. The default is a conservative guess; the right value
-    /// depends on the device and the transform, measure it with `proj-rs-bench`.
+    /// A call with fewer points than this runs on the CPU: a trip to the device has a floor, 0.4
+    /// ms on an Apple M1 Max, which is what one core takes for about ten thousand UTM points.
+    /// The right value depends on the device and the transform, measure it with
+    /// `proj-rs-gpu-bench`.
     pub min_points: usize,
     /// Points per dispatch. Two dispatches are in flight during a call, each with an input and an
     /// output buffer of `16 * chunk_points` bytes. The context keeps them for the next call
@@ -66,7 +67,7 @@ impl Default for GpuOptions {
         Self {
             precision: None,
             power: Power::default(),
-            min_points: 1 << 18,
+            min_points: 1 << 16,
             chunk_points: 1 << 19,
             transfer: None,
             threads: 0,
@@ -193,6 +194,17 @@ impl GpuContext {
     /// [`GpuError`] when no adapter, device or precision works.
     pub fn new() -> Result<Self, GpuError> {
         Self::with_options(GpuOptions::default())
+    }
+
+    /// The context of the process, [`GpuOptions::default`], made at the first call and kept:
+    /// the adapter, the device and the compiled shader are paid once, whoever asks.
+    ///
+    /// # Errors
+    ///
+    /// The [`GpuError`] of the first call, kept as the context would be.
+    pub fn shared() -> Result<&'static Self, &'static GpuError> {
+        static SHARED: OnceLock<Result<GpuContext, GpuError>> = OnceLock::new();
+        SHARED.get_or_init(Self::new).as_ref()
     }
 
     /// A context with `options`.
@@ -464,7 +476,9 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             let canary = make("canary");
             link.failed()?;
             if !double_float_exact(link, &canary)? {
-                refused = format!("two_sum or two_prod ({product:?}) is not exact: the driver reassociates");
+                refused = format!(
+                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
+                );
                 continue;
             }
         }
@@ -488,9 +502,13 @@ fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<boo
     let tiny = 2f64.powi(-30);
     let step = 1.0 + 2f64.powi(-12);
     let flight = slot.send(link, 1, &|_| [1.0 + tiny, step], 1)?;
-    let (_, got) = flight.receive(link, |bytes| decode(link.precision, bytes))?;
+    let (_, got) = flight.receive(link, |bytes| {
+        bytes
+            .first_chunk()
+            .map(|point| decode(link.precision, point))
+    })?;
     let want = [1.0 + tiny, 1.0 + 2f64.powi(-11) + 2f64.powi(-24)];
-    Ok(got == Some(want))
+    Ok(got.flatten() == Some(want))
 }
 
 /// What a slot has room for.
@@ -558,12 +576,13 @@ fn entry(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
     }
 }
 
-fn buffer(device: &wgpu::Device, size: usize, usage: wgpu::BufferUsages, mapped: bool) -> wgpu::Buffer {
+fn buffer(device: &wgpu::Device, size: usize, usage: wgpu::BufferUsages) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
         size: u64::try_from(size).unwrap_or(u64::MAX),
         usage,
-        mapped_at_creation: mapped,
+        // A buffer the CPU writes first is born mapped: no request, no wait.
+        mapped_at_creation: usage.contains(wgpu::BufferUsages::MAP_WRITE),
     })
 }
 
@@ -598,7 +617,12 @@ fn encode(precision: Precision, [a, b]: [f64; 2]) -> [u8; POINT] {
         }
         Precision::DoubleFloat => {
             let (a, b) = (shader::split(a), shader::split(b));
-            for (slot, part) in bytes.chunks_exact_mut(4).zip([a.0, a.1, b.0, b.1]) {
+            for (slot, part) in bytes
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip([a.0, a.1, b.0, b.1])
+            {
                 slot.copy_from_slice(&part.to_le_bytes());
             }
         }
@@ -608,23 +632,19 @@ fn encode(precision: Precision, [a, b]: [f64; 2]) -> [u8; POINT] {
 
 /// The point of 16 bytes of the device.
 #[inline]
-pub(crate) fn decode(precision: Precision, bytes: &[u8]) -> [f64; 2] {
-    let word = |at: usize| -> [u8; 4] {
-        [bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]
-    };
+pub(crate) fn decode(precision: Precision, bytes: &[u8; POINT]) -> [f64; 2] {
+    let (words, _) = bytes.as_chunks::<4>();
     match precision {
         Precision::Float64 => {
-            let double = |at: usize| {
-                let (low, high) = (word(at), word(at + 4));
-                f64::from_le_bytes([
-                    low[0], low[1], low[2], low[3], high[0], high[1], high[2], high[3],
-                ])
-            };
-            [double(0), double(8)]
+            let (doubles, _) = bytes.as_chunks::<8>();
+            [
+                f64::from_le_bytes(doubles[0]),
+                f64::from_le_bytes(doubles[1]),
+            ]
         }
         Precision::DoubleFloat => {
-            let part = |at: usize| f64::from(f32::from_le_bytes(word(at)));
-            [part(0) + part(4), part(8) + part(12)]
+            let part = |at: usize| f64::from(f32::from_le_bytes(words[at]));
+            [part(0) + part(1), part(2) + part(3)]
         }
     }
 }
@@ -635,20 +655,17 @@ pub(crate) const THREAD_POINTS: usize = 1 << 15;
 
 /// The parts a block of `count` points is cut into for the threads of `link`.
 pub(crate) fn share(threads: usize, count: usize) -> usize {
-    count.div_ceil(threads.min(count / THREAD_POINTS).max(1)).max(1)
+    count
+        .div_ceil(threads.min(count / THREAD_POINTS).max(1))
+        .max(1)
 }
 
 /// `source(i)` for each of `count` points, in the device format, into `bytes`, on the threads of
 /// `link`. The threads write plain memory: a view of device memory does not cross threads.
-fn fill(
-    link: &Link,
-    bytes: &mut [u8],
-    source: &(impl Fn(usize) -> [f64; 2] + Sync),
-    count: usize,
-) {
+fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sync), count: usize) {
     let precision = link.precision;
     let write = |part: &mut [u8], from: usize| {
-        for (i, slot) in part.chunks_exact_mut(POINT).enumerate() {
+        for (i, slot) in part.as_chunks_mut::<POINT>().0.iter_mut().enumerate() {
             slot.copy_from_slice(&encode(precision, source(from + i)));
         }
     };
@@ -670,23 +687,23 @@ impl Slot {
         let device = &link.device;
         let bytes = room.points * POINT;
         let direct = link.transfer == Transfer::Mapped;
-        let params = buffer(device, room.params, U::STORAGE | U::COPY_DST, false);
-        let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST, false);
+        let params = buffer(device, room.params, U::STORAGE | U::COPY_DST);
+        let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST);
         let input = if direct {
-            buffer(device, bytes, U::STORAGE | U::MAP_WRITE, true)
+            buffer(device, bytes, U::STORAGE | U::MAP_WRITE)
         } else {
-            buffer(device, bytes, U::STORAGE | U::COPY_DST, false)
+            buffer(device, bytes, U::STORAGE | U::COPY_DST)
         };
         let output = if direct {
-            buffer(device, bytes, U::STORAGE | U::MAP_READ, false)
+            buffer(device, bytes, U::STORAGE | U::MAP_READ)
         } else {
-            buffer(device, bytes, U::STORAGE | U::COPY_SRC, false)
+            buffer(device, bytes, U::STORAGE | U::COPY_SRC)
         };
-        let status = buffer(device, 16, U::STORAGE | U::COPY_DST | U::COPY_SRC, false);
-        let count = buffer(device, 16, U::UNIFORM | U::COPY_DST, false);
-        let read = (!direct).then(|| buffer(device, bytes, U::MAP_READ | U::COPY_DST, false));
-        let status_read = buffer(device, 16, U::MAP_READ | U::COPY_DST, false);
-        let zero = buffer(device, 16, U::COPY_SRC, false);
+        let status = buffer(device, 16, U::STORAGE | U::COPY_DST | U::COPY_SRC);
+        let count = buffer(device, 16, U::UNIFORM | U::COPY_DST);
+        let read = (!direct).then(|| buffer(device, bytes, U::MAP_READ | U::COPY_DST));
+        let status_read = buffer(device, 16, U::MAP_READ | U::COPY_DST);
+        let zero = buffer(device, 16, U::COPY_SRC);
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &pipeline.get_bind_group_layout(0),
@@ -848,7 +865,11 @@ impl Slot {
         self.write(link, source, count)?;
         let submission = self.dispatch(link, instructions, count, 1)?;
         let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
-        let data = map(self.read.as_ref().unwrap_or(&self.output), wgpu::MapMode::Read, size);
+        let data = map(
+            self.read.as_ref().unwrap_or(&self.output),
+            wgpu::MapMode::Read,
+            size,
+        );
         let flag = map(&self.status_read, wgpu::MapMode::Read, 16);
         Ok(Flight {
             slot: self,

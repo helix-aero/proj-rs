@@ -213,14 +213,19 @@ impl Proj {
 
 /// The points of `bytes`, in the device format, into `window`, `share` points per thread. The
 /// first value that does not fit the slice type is returned; its point stays as it was.
-fn land<C, F>(window: &mut [C], bytes: &[u8], precision: Precision, share: usize) -> Option<ProjError>
+fn land<C, F>(
+    window: &mut [C],
+    bytes: &[u8],
+    precision: Precision,
+    share: usize,
+) -> Option<ProjError>
 where
     C: Coord<F> + Send,
     F: CoordinateType,
 {
     let read = |points: &mut [C], bytes: &[u8]| {
         let mut narrowing = None;
-        for (point, bytes) in points.iter_mut().zip(bytes.chunks_exact(POINT)) {
+        for (point, bytes) in points.iter_mut().zip(bytes.as_chunks::<POINT>().0) {
             let value = decode(precision, bytes);
             match (F::from_f64(value[0]), F::from_f64(value[1])) {
                 (Ok(x), Ok(y)) => *point = C::from_xy(x, y),

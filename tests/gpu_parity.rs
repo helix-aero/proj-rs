@@ -12,7 +12,7 @@
 mod common;
 
 use common::tolerance::{DEGREES, METRES};
-use proj_rs::gpu::{Fallback, GpuContext, GpuError, GpuOptions, Precision};
+use proj_rs::gpu::{Fallback, GpuContext, GpuError, GpuOptions, Precision, Transfer};
 use proj_rs::{Direction, Proj};
 
 // The tolerance is the parity rule of `docs/PARITY.md`, 1e-6 m and 1e-11 degree: the GPU meets
@@ -367,7 +367,7 @@ fn a_small_call_stays_on_the_cpu() {
     let Ok(gpu) = GpuContext::new() else {
         return;
     };
-    assert_eq!(gpu.options().min_points, 1 << 18);
+    assert_eq!(gpu.options().min_points, 1 << 16);
     let mut out = points;
     let (_, report) = proj.convert_array_gpu(&mut out, &gpu).expect("small");
     assert_eq!(report.fallback, Some(Fallback::TooFewPoints));
@@ -507,4 +507,110 @@ fn the_default_picks_the_best_precision() {
         Precision::Float64 | Precision::DoubleFloat
     ));
     assert!(gpu.chunk_points() >= 64);
+}
+
+/// A context with `options`, or `None` on a machine that cannot make it.
+fn context(options: GpuOptions) -> Option<GpuContext> {
+    match GpuContext::with_options(options.with_min_points(0)) {
+        Ok(context) => Some(context),
+        Err(error) => {
+            eprintln!("no context: {error}");
+            None
+        }
+    }
+}
+
+#[test]
+fn both_transfers_give_the_same_points() {
+    let proj = proj("EPSG:4326", "EPSG:32631");
+    let points = scatter(5500, (0.5, 5.5, 40.0, 60.0), 11);
+    let results: Vec<_> = [Transfer::Mapped, Transfer::Staged]
+        .into_iter()
+        .filter_map(|transfer| {
+            let options = GpuOptions::default()
+                .with_transfer(transfer)
+                .with_chunk_points(1000);
+            let gpu = context(options)?;
+            assert_eq!(gpu.transfer(), transfer);
+            Some(on_gpu(&proj, &gpu, &points))
+        })
+        .collect();
+    for pair in results.windows(2) {
+        assert_eq!(
+            pair[0], pair[1],
+            "the shader is the same, only the road differs"
+        );
+    }
+}
+
+#[test]
+fn the_threads_do_not_change_a_point() {
+    let proj = proj("EPSG:4326", "EPSG:3857");
+    // Enough points for a block to be cut between threads, and a last block that is not full.
+    let points = scatter(300_001, (-179.0, 179.0, -80.0, 80.0), 12);
+    let results: Vec<_> = [1, 4]
+        .into_iter()
+        .filter_map(|threads| {
+            let options = GpuOptions::default()
+                .with_threads(threads)
+                .with_chunk_points(1 << 17);
+            let gpu = context(options)?;
+            assert_eq!(gpu.threads(), threads);
+            Some(on_gpu(&proj, &gpu, &points))
+        })
+        .collect();
+    for pair in results.windows(2) {
+        assert_eq!(pair[0], pair[1]);
+    }
+    if let Some(result) = results.first() {
+        let cpu = on_cpu(&proj, &points, Direction::Forward);
+        for (got, want) in result.iter().zip(&cpu) {
+            assert_close(*got, *want, METRES, "300 001 points");
+        }
+    }
+}
+
+#[test]
+fn the_buffers_of_a_call_serve_the_next_one() {
+    let Some(gpu) = context(GpuOptions::default().with_chunk_points(1000)) else {
+        return;
+    };
+    assert_eq!(gpu.held_bytes(), 0, "nothing before the first call");
+    let proj = proj("EPSG:4326", "EPSG:2154");
+    let points = scatter(4000, (-4.0, 8.0, 42.0, 51.0), 13);
+    let first = on_gpu(&proj, &gpu, &points);
+    let held = gpu.held_bytes();
+    assert!(held > 0);
+    // Another transform, a shorter slice: the same buffers, the other program.
+    let other = self::proj("EPSG:4326", "EPSG:3857");
+    let short = &points[..1500];
+    let cpu = on_cpu(&other, short, Direction::Forward);
+    for (got, want) in on_gpu(&other, &gpu, short).iter().zip(&cpu) {
+        assert_close(*got, *want, METRES, "second transform in the same buffers");
+    }
+    assert_eq!(
+        on_gpu(&proj, &gpu, &points),
+        first,
+        "the first program again"
+    );
+    assert_eq!(gpu.held_bytes(), held, "no buffer was added");
+    gpu.release_buffers();
+    assert_eq!(gpu.held_bytes(), 0);
+    assert_eq!(
+        on_gpu(&proj, &gpu, &points),
+        first,
+        "new buffers after the release"
+    );
+}
+
+#[test]
+fn the_shared_context_is_made_once() {
+    let (Ok(first), Ok(second)) = (GpuContext::shared(), GpuContext::shared()) else {
+        assert!(
+            GpuContext::shared().is_err(),
+            "the refusal is kept as the context is"
+        );
+        return;
+    };
+    assert!(std::ptr::eq(first, second));
 }

@@ -4,6 +4,18 @@ Versions follow [semver](https://semver.org). The stable surface is the one of
 [docs/API-v1.md](docs/API-v1.md): the native facade, `proj-rs-georust` and the C API. The
 rest is outside semver.
 
+## Unreleased
+
+- GPU back end for slices, feature `gpu` (off by default, `wgpu`: Metal, Vulkan, DX12):
+  `Proj::convert_array_gpu` runs on the GPU every transform whose steps all have a kernel (axis
+  swaps and units, exact transverse Mercator, Lambert conformal conic, spherical Mercator) and
+  sends any other to the CPU path; the `GpuReport` says which. Results agree with the CPU within
+  the parity rule (1 µm, 1e-11 degree). On an Apple M1 Max, 4,000,000 points take 2.2 ns per
+  point for EPSG:4326 to EPSG:3857 and 3.6 for EPSG:4326 to EPSG:32631, 9.5 and 8.6 times one
+  core; a call has a floor of 0.4 ms, so calls under 65,536 points stay on the CPU. The context
+  keeps the buffers of a call for the next one (48 MiB with the default blocks,
+  `GpuContext::release_buffers` frees them). No `unsafe`. See `docs/PORTING-gpu.md`.
+
 ## 1.3.0
 
 - `proj-rs serve`: a local web page to convert coordinates between any two CRS of `proj.db`

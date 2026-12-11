@@ -218,11 +218,13 @@ fn cycle(points: &[(f64, f64)], count: usize) -> Vec<(f64, f64)> {
 
 fn describe(gpu: &GpuContext) -> String {
     format!(
-        "{} ({}), {:?}, {} points per dispatch",
+        "{} ({}), {:?}, {:?}, {} points per dispatch, {} threads",
         gpu.adapter_name(),
         gpu.backend(),
         gpu.precision(),
-        gpu.chunk_points()
+        gpu.transfer(),
+        gpu.chunk_points(),
+        gpu.threads()
     )
 }
 

@@ -72,16 +72,27 @@ exacte), `asinh`, `sinh` et `atanh` par `exp` et `log`.
 
 **Fast-math.** Un pilote qui réassocie replie `(a+b)-a` en `b` et détruit les termes d'erreur du
 double-float. Mesa (lavapipe) le fait, Metal le fait par défaut, et `wgpu` 30 n'a aucun réglage pour
-l'éviter. Deux parades :
+l'éviter. Le premier jet de ce lot contournait Metal par un shader MSL en « passthrough », une API
+`unsafe` de `wgpu` : la règle du dépôt l'interdit, il n'en reste rien. Le shader est le même WGSL
+partout, et il tient en fast-math par trois moyens :
 
-1. `bar` (`prelude_df.wgsl`) : un `bitcast` suivi d'un ET avec un masque lu à l'exécution rend la
-   somme opaque au compilateur. Elle entoure chaque somme et chaque produit exacts.
-2. Au démarrage, `GpuContext` fait tourner un contrôle (`canary`) : `two_sum(1, 2^-30)` doit rendre
+1. `bar` (`prelude_df.wgsl`) : un `bitcast` suivi d'un ET avec un masque lu à l'exécution rend une
+   valeur opaque au compilateur. **Chaque** résultat intermédiaire des transformations sans erreur
+   (`two_sum`, `quick_two_sum`, `split`, le produit de Dekker) passe par elle, pas seulement la
+   somme : avec la seule somme protégée, Metal annule encore `s - (s - a)`.
+2. Le logarithme ne part plus du `log` du pilote : en fast-math celui de Metal ne tient que quelques
+   millièmes, et une correction de Halley n'en tire alors que 1e-8 (2 cm en Mercator, mesuré).
+   `log_estimate` (`interpreter.wgsl`) sort l'exposant par les bits et calcule
+   `2 atanh((m - 1) / (m + 1))` en `f32`, à 2e-7 près sur tout pilote.
+3. Au démarrage, `GpuContext` fait tourner un contrôle (`canary`) : `two_sum(1, 2^-30)` doit rendre
    `(1, 2^-30)` et `two_prod(1+2^-12, 1+2^-12)` doit rendre `(1+2^-11, 2^-24)`. S'il échoue, le
    double-float est refusé sur ce périphérique (`GpuError::Unusable`) et, quand `f64` manque aussi,
    aucun contexte n'est rendu : l'appelant reste sur le CPU.
 
-Le produit exact passe par Veltkamp-Dekker : WGSL ne garantit pas que `fma` soit fusionnée.
+**Le produit exact.** WGSL ne garantit pas que `fma` soit fusionnée. Le contrôle est donc lancé
+d'abord avec `two_prod` écrit par `fma` (une opération) : s'il passe, le pilote fusionne et
+l'interpréteur est compilé ainsi ; sinon il est relancé avec Veltkamp-Dekker (dix-sept opérations),
+exact partout. Sur un Apple M1 Max `fma` passe, et le calcul seul y gagne 25 à 35 %.
 
 **Ce que le double-float ne tient pas : Mercator près du pôle.** Une latitude en double-float est
 connue à 48 bits, soit 5e-15 rad, et Mercator multiplie cela par `R / cos φ` : 4e-7 m à 85°, bien
@@ -106,20 +117,76 @@ tient pas dans le type de la tranche (`f32`) est signalée à la fin.
 
 ## Mesures
 
-Elles viennent de lavapipe (rendu logiciel de Mesa, `f64` natif disponible), la seule chose
-disponible ici. **Aucune mesure de vitesse sur un vrai GPU n'a été faite.**
+### Parité
 
 Écart contre PROJ 9.9.0 (`cs2cs`, 5 points par paire) : au plus 9,5e-8 m en double-float et 3,7e-9 m
-en `f64` ; 4e-13 degré au plus au retour. Écart contre le chemin CPU sur 200 000 points par conversion
-(monde entier en Web Mercator, zone entière en UTM, France entière en Lambert) :
+en `f64` ; 4e-13 degré au plus au retour (lavapipe). Écart contre le chemin CPU sur 200 000 points
+par conversion (monde entier en Web Mercator, zone entière en UTM, France entière en Lambert) :
 
-| | double-float | `f64` |
-|---|---:|---:|
-| aller, mètres, au plus | 9,4e-7 (Mercator à 85°), 1,5e-7 pour les autres | 4,7e-9 |
-| retour, degrés, au plus | 2,0e-12 | 6,8e-14 |
+| | double-float, Apple M1 Max (Metal) | double-float, lavapipe | `f64`, lavapipe |
+|---|---:|---:|---:|
+| aller, mètres, au plus | 6,2e-7 (Mercator à 85°), 1,2e-7 pour les autres | 9,4e-7, 1,5e-7 | 4,7e-9 |
+| retour, degrés, au plus | 2,4e-12 | 2,0e-12 | 6,8e-14 |
 
-La règle de parité du dépôt (1 µm, 1e-11 degré, `docs/PARITY.md`) tient dans les deux cas, sans
-tolérance propre au GPU. Le double-float de Mercator n'a presque pas de marge à 85°.
+La règle de parité du dépôt (1 µm, 1e-11 degré, `docs/PARITY.md`) tient dans les trois cas, sans
+tolérance propre au GPU. Les colonnes lavapipe datent du premier jet (`log` du pilote, barrière sur la
+seule somme) : elles n'ont pas été refaites avec le shader actuel, faute de lavapipe sur la machine de
+mesure. Le `f64` n'a été mesuré sur aucun vrai GPU.
+
+### Vitesse, Apple M1 Max (Metal, double-float, 10 cœurs)
+
+`proj-rs-gpu-bench`, blocs de 524 288 points, 4 fils. Appel entier, en ns par point, et ce que le
+GPU vaut contre le CPU (au-dessus de 1 il gagne) :
+
+| conversion | points | calcul seul | appel entier | contre 1 cœur | contre 10 cœurs |
+|---|---:|---:|---:|---:|---:|
+| 4326 vers 3857 | 100 000 | 2,04 | 7,41 | 2,8 | 0,48 |
+| 4326 vers 3857 | 1 000 000 | 0,93 | 3,32 | 6,3 | 1,06 |
+| 4326 vers 3857 | 4 000 000 | 0,88 | 2,18 | 9,5 | 1,62 |
+| 4326 vers 32631 | 100 000 | 3,43 | 9,34 | 3,3 | 0,60 |
+| 4326 vers 32631 | 1 000 000 | 2,83 | 5,43 | 5,7 | 1,03 |
+| 4326 vers 32631 | 4 000 000 | 2,82 | 3,60 | 8,6 | 1,56 |
+| 32631 vers 4326 | 4 000 000 | 3,23 | 4,24 | 8,2 | 1,45 |
+| 4326 vers 2154 | 4 000 000 | 2,04 | 3,26 | 10,4 | 1,79 |
+| 2154 vers 4326 | 4 000 000 | 7,86 | 9,38 | 6,5 | 1,24 |
+
+Le premier jet, sur la même machine et le même banc, donnait 11,2 ns par point pour 4326 vers 3857
+à 1 000 000 de points (calcul seul 1,05) et 12,8 pour 4326 vers 32631 (calcul seul 3,02) : neuf
+dixièmes de l'appel étaient des copies. Ce qui a changé est décrit dans « Le chemin d'un bloc ».
+
+Coût fixe. Un contexte : 19 ms à la première création dans un processus (cache de shaders de Metal
+chaud ; 240 ms juste après un changement du shader), 4,5 ms pour les suivantes ;
+`GpuContext::shared` ne le paie qu'une fois par processus. Un appel : 0,4 ms au moins, même pour
+mille points, c'est l'aller-retour d'un tampon de commandes Metal. Un cœur fait dix mille points UTM
+dans ce temps, d'où `min_points` à 65 536.
+
+Aucune mesure sur un GPU à mémoire séparée (NVIDIA, AMD) ni sur un GPU intégré Intel.
+
+## Le chemin d'un bloc
+
+Le calcul ne fait qu'un dixième à un tiers d'un appel ; le reste est le trajet des points. Il est
+réduit ainsi :
+
+- **Une écriture, une lecture.** Les fils du contexte (`GpuOptions::threads`, quatre au plus par
+  défaut) écrivent le bloc au format du périphérique dans un tampon de l'hôte, qui part en une copie.
+  Au retour ils lisent la mémoire mappée et écrivent directement dans la tranche de l'appelant. Le
+  premier jet copiait le bloc quatre fois à l'aller et deux fois au retour, sur un fil. La copie de
+  l'hôte reste : une vue `WriteOnly` de `wgpu` sur une tranche n'est pas `Send`, donc les fils ne
+  peuvent pas écrire dans la mémoire du périphérique.
+- **`Transfer::Mapped`** quand le GPU partage la mémoire du CPU (GPU intégré, Apple silicon) et que
+  l'adaptateur a `MAPPABLE_PRIMARY_BUFFERS` : le shader lit et écrit les tampons que le CPU mappe,
+  sans tampon de transit ni copie sur le périphérique. Mesuré à 16 000 000 de points : 2,10 ns par
+  point contre 3,90 en `Transfer::Staged` (4326 vers 3857), 3,40 contre 4,44 (4326 vers 32631).
+  `Staged` (tampon de transit dans chaque sens, comme WebGPU) est pris ailleurs ;
+  `GpuOptions::with_transfer` force l'un ou l'autre.
+- **Deux blocs en vol** (`IN_FLIGHT`) : le bloc suivant est écrit pendant que le périphérique calcule
+  celui-ci. Les blocs sont rendus dans l'ordre, donc le contrat d'erreur ne change pas.
+- **Des tampons gardés.** Le contexte garde les tampons d'un appel pour le suivant (deux jeux au
+  plus, les plus grands). Un appel qui reprend la transformation et le nombre de points du précédent
+  n'envoie ni constantes, ni programme, ni en-tête ; le mot de drapeau est remis à zéro par une copie
+  dans le tampon de commandes, pas par un envoi.
+- **Un interpréteur, compilé une fois.** Changer de transformation n'est qu'un envoi de quelques
+  centaines d'octets : aucun shader n'est compilé après la création du contexte.
 
 ## Le banc
 
@@ -140,10 +207,16 @@ l'historique (`bench/history.jsonl`) ; le banc GPU, lui, produit un rapport, pas
 
 ## Mémoire
 
-Un appel alloue, sur le périphérique, trois tampons de `16 × chunk_points` octets (entrée, sortie,
-lecture) plus quelques octets, et les libère au retour : rien n'est gardé entre deux appels. Défaut :
-1 048 576 points par bloc, soit 48 Mio pendant l'appel, borné par les limites du périphérique.
-Côté hôte, par bloc : le bloc lui-même (`Vec<[f64; 2]>`), la copie de lecture, et en double-float la copie en `f32` à l'envoi, chacune de 16 octets par point.
+Par jeu de tampons, pour des blocs de `n` points : `16 n` octets d'entrée et `16 n` de sortie sur le
+périphérique (plus `16 n` de lecture en `Transfer::Staged`), et `16 n` sur l'hôte pour le bloc au
+format du périphérique. Un appel de plus d'un bloc tient deux jeux. Défaut : 524 288 points par
+bloc, soit 48 Mio en `Mapped` et 64 Mio en `Staged`, bornés par les limites du périphérique. Un
+appel plus court que le bloc ne prend que sa taille (4 Mio pour 100 000 points).
+
+**Ces tampons restent au contexte après l'appel**, c'est le prix d'un appel suivant sans
+allocation. `GpuContext::held_bytes` dit combien, `GpuContext::release_buffers` les rend. Des blocs
+de 1 048 576 points gagnent 0 à 0,5 ns par point à 16 000 000 de points et coûtent 96 Mio ; des
+blocs de 131 072 points tiennent dans 12 Mio et coûtent 1,3 à 2 ns par point.
 
 ## Écarts et limites
 
@@ -153,12 +226,13 @@ Côté hôte, par bloc : le bloc lui-même (`Vec<[f64; 2]>`), la copie de lectur
   accepté par le front WGSL de naga 30 et fonctionne sur lavapipe ; Metal et DX12 n'ont pas la
   feature et passent par le double-float. Un changement de naga peut le casser : les tests le
   verraient.
-- **Un seuil, `min_points`.** Sous 262 144 points un appel reste au CPU (un envoi coûte plus que le
-  calcul). C'est une estimation, pas une mesure : à régler avec `proj-rs-bench` sur la machine.
-- **Pas de recouvrement.** Les blocs passent l'un après l'autre (envoi, calcul, lecture) ; un
-  double tampon cacherait la latence du transfert.
-- **MSRV.** `wgpu` 30 demande Rust 1.87, la crate déclare 1.83. Le job `msrv` de la CI compile
-  `--all-features` : il ne passe qu'avec la bascule de la version minimale.
+- **Un seuil, `min_points`.** Sous 65 536 points un appel reste au CPU. Mesuré sur un Apple M1 Max
+  seulement ; un GPU à mémoire séparée a un autre plancher : à régler avec `proj-rs-gpu-bench`.
+- **Des fils dans l'appel.** L'écriture et la lecture d'un bloc de plus de 65 536 points lancent
+  jusqu'à `threads` fils (`std::thread::scope`), d'où `C: Send + Sync` sur `convert_array_gpu`.
+  `with_threads(1)` garde l'appel sur son fil.
+- **Un point signalé coûte son bloc.** Un bloc signalé repasse en entier par le CPU : un seul point hors domaine coûte 524 288 points au CPU avec les blocs par défaut.
+- **MSRV.** `wgpu` 30 demande Rust 1.87 ; la crate est à 1.89.
 - **Les machines sans GPU** (la CI Linux) n'exécutent pas les tests d'intégration : ils rendent la
   main sans adaptateur. `PROJ_GPU_REQUIRED=1` en fait un échec. Les tests de lowering
   (`src/gpu/array.rs`) tournent partout. Sur Windows et macOS la CI peut trouver un adaptateur
@@ -176,6 +250,10 @@ Côté hôte, par bloc : le bloc lui-même (`Vec<[f64; 2]>`), la copie de lectur
 | `mercator_near_the_pole_stays_within_the_rule` | Mercator au-delà de 85° : le double-float passe au CPU, le `f64` reste sur le GPU, la règle tient |
 | `a_block_with_a_point_the_gpu_does_not_decide_goes_to_the_cpu`, `an_error_is_the_cpu_error`, `a_longitude_wraps_as_on_the_cpu` | les points hors décision et les erreurs |
 | `single_precision_slices` | une tranche `f32` |
+| `both_transfers_give_the_same_points` | `Mapped` et `Staged` rendent les mêmes bits |
+| `the_threads_do_not_change_a_point` | un fil ou quatre, un bloc coupé entre fils, un dernier bloc incomplet |
+| `the_buffers_of_a_call_serve_the_next_one` | les tampons gardés, un autre programme dans les mêmes, `release_buffers` |
+| `the_shared_context_is_made_once` | `GpuContext::shared` |
 | `src/gpu/array.rs::tests`, `src/gpu/program.rs::tests` | ce que chaque transformation devient, sans périphérique |
 
 ## Commandes
