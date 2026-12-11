@@ -9,26 +9,26 @@ fn bar(x: f32) -> f32 { return bitcast<f32>(bitcast<u32>(x) & CNT.y); }
 
 fn two_sum(a: f32, b: f32) -> DF {
     let s = bar(a + b);
-    let bb = s - a;
-    let e = (a - (s - bb)) + (b - bb);
+    let bb = bar(s - a);
+    let e = bar(a - bar(s - bb)) + bar(b - bb);
     return DF(s, e);
 }
 fn quick_two_sum(a: f32, b: f32) -> DF {
     let s = bar(a + b);
-    let e = b - (s - a);
+    let e = b - bar(s - a);
     return DF(s, e);
 }
 fn split(a: f32) -> DF {
     let t = bar(4097.0 * a);
-    let h = t - (t - a);
-    return DF(h, a - h);
+    let h = bar(t - bar(t - a));
+    return DF(h, bar(a - h));
 }
 // Produit exact sans fma (WGSL ne garantit pas que fma soit fusionnée) : Veltkamp-Dekker.
 fn two_prod(a: f32, b: f32) -> DF {
     let p = bar(a * b);
     let sa = split(a);
     let sb_ = split(b);
-    let e = ((sa.hi * sb_.hi - p) + sa.hi * sb_.lo + sa.lo * sb_.hi) + sa.lo * sb_.lo;
+    let e = bar(bar(bar(bar(sa.hi * sb_.hi) - p) + bar(sa.hi * sb_.lo)) + bar(sa.lo * sb_.hi)) + bar(sa.lo * sb_.lo);
     return DF(p, e);
 }
 

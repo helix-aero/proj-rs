@@ -1,8 +1,10 @@
 //! `Proj::convert_array_gpu`: a slice through the GPU, block by block, with the CPU path as the
 //! fallback of every block the GPU cannot guarantee.
 
-use super::device::Block;
-use super::GpuContext;
+use std::collections::VecDeque;
+
+use super::device::{decode, share, Block, Flight, IN_FLIGHT, POINT};
+use super::{GpuContext, Precision};
 use crate::proj::{Coord, CoordinateType, Direction, ProjError};
 use crate::Proj;
 
@@ -78,7 +80,7 @@ impl Proj {
         gpu: &GpuContext,
     ) -> Result<(&'a mut [C], GpuReport), ProjError>
     where
-        C: Coord<F>,
+        C: Coord<F> + Send + Sync,
         F: CoordinateType,
     {
         self.convert_array_gpu_in(points, Direction::Forward, gpu)
@@ -99,7 +101,7 @@ impl Proj {
         let program = self.gpu_program(direction)?;
         let count = points.len().min(gpu.chunk_points());
         let block: Vec<[f64; 2]> = points[..count].iter().map(|&(x, y)| [x, y]).collect();
-        let mut session = gpu.session(&program.encode(), count).ok()?;
+        let mut session = gpu.session(&program.encode(), count, 1).ok()?;
         // One dispatch to warm the pipeline, then the measure.
         session.time_dispatches(&block, 1).ok()?;
         let seconds = session.time_dispatches(&block, repeats).ok()?;
@@ -118,7 +120,7 @@ impl Proj {
         gpu: &GpuContext,
     ) -> Result<(&'a mut [C], GpuReport), ProjError>
     where
-        C: Coord<F>,
+        C: Coord<F> + Send + Sync,
         F: CoordinateType,
     {
         let total = points.len();
@@ -136,60 +138,112 @@ impl Proj {
             point.y().into_f64()?;
         }
         let encoded = program.encode();
-        let chunk = gpu.chunk_points().min(total);
-        let mut session = match gpu.session(&encoded, chunk) {
+        let blocks = total.div_ceil(gpu.chunk_points());
+        let mut session = match gpu.session(&encoded, total, blocks.min(IN_FLIGHT)) {
             Ok(session) => session,
             Err(why) => {
                 return all_on_cpu(self, points, direction, report, Fallback::Device(why));
             }
         };
-        let mut block: Vec<[f64; 2]> = Vec::with_capacity(chunk);
+        let chunk = session.capacity();
+        // Blocks on the device, oldest first, with where each starts. The next one is written
+        // while the device computes these.
+        let mut flights: VecDeque<(usize, Flight)> = VecDeque::with_capacity(IN_FLIGHT);
         let mut narrowing = None;
-        let mut start = 0;
-        while start < total {
+        // Where the points nobody answered for yet start.
+        let mut settled = 0;
+        let mut next = 0;
+        let failed = loop {
+            if next < total && session.has_room() {
+                let end = (next + chunk).min(total);
+                let block = &points[next..end];
+                // Checked above: every coordinate is an `f64`.
+                let source = |i: usize| {
+                    let point = &block[i];
+                    [
+                        point.x().into_f64().unwrap_or(f64::NAN),
+                        point.y().into_f64().unwrap_or(f64::NAN),
+                    ]
+                };
+                match session.send(&source, end - next) {
+                    Ok(flight) => flights.push_back((next, flight)),
+                    Err(why) => break Some(why),
+                }
+                next = end;
+                continue;
+            }
+            let Some((start, flight)) = flights.pop_front() else {
+                break None;
+            };
             let end = (start + chunk).min(total);
             let window = &mut points[start..end];
-            block.clear();
-            for point in &*window {
-                block.push([point.x().into_f64()?, point.y().into_f64()?]);
-            }
-            match session.run(&mut block) {
-                Ok(Block::Done) => {
-                    for (point, value) in window.iter_mut().zip(&block) {
-                        match (F::from_f64(value[0]), F::from_f64(value[1])) {
-                            (Ok(x), Ok(y)) => *point = C::from_xy(x, y),
-                            (Err(error), _) | (_, Err(error)) => {
-                                narrowing.get_or_insert(error);
-                            }
-                        }
-                    }
-                    report.gpu_points += window.len();
+            let precision = session.precision();
+            let share = share(gpu.threads(), window.len());
+            let landed = session.receive(flight, |bytes| {
+                if let Some(error) = land(window, bytes, precision, share) {
+                    narrowing.get_or_insert(error);
                 }
+            });
+            match landed {
+                Ok(Block::Done) => report.gpu_points += end - start,
                 Ok(Block::Flagged) => {
-                    cpu_block(self, window, direction, &mut narrowing)?;
+                    cpu_block(self, &mut points[start..end], direction, &mut narrowing)?;
                     report.cpu_points += end - start;
                     report.fallback.get_or_insert(Fallback::Flagged);
                 }
-                Err(why) => {
-                    // The device is not trusted for the rest of the call.
-                    drop(session);
-                    let rest = &mut points[start..];
-                    cpu_block(self, rest, direction, &mut narrowing)?;
-                    report.cpu_points += total - start;
-                    report.fallback.get_or_insert(Fallback::Device(why));
-                    return match narrowing {
-                        Some(error) => Err(error),
-                        None => Ok((points, report)),
-                    };
-                }
+                Err(why) => break Some(why),
             }
-            start = end;
+            settled = end;
+        };
+        if let Some(why) = failed {
+            // The device is not trusted for the rest of the call. The blocks still on it were
+            // not written back: their points are as the caller gave them.
+            drop(flights);
+            drop(session);
+            cpu_block(self, &mut points[settled..], direction, &mut narrowing)?;
+            report.cpu_points += total - settled;
+            report.fallback.get_or_insert(Fallback::Device(why));
         }
         match narrowing {
             Some(error) => Err(error),
             None => Ok((points, report)),
         }
     }
+}
+
+/// The points of `bytes`, in the device format, into `window`, `share` points per thread. The
+/// first value that does not fit the slice type is returned; its point stays as it was.
+fn land<C, F>(window: &mut [C], bytes: &[u8], precision: Precision, share: usize) -> Option<ProjError>
+where
+    C: Coord<F> + Send,
+    F: CoordinateType,
+{
+    let read = |points: &mut [C], bytes: &[u8]| {
+        let mut narrowing = None;
+        for (point, bytes) in points.iter_mut().zip(bytes.chunks_exact(POINT)) {
+            let value = decode(precision, bytes);
+            match (F::from_f64(value[0]), F::from_f64(value[1])) {
+                (Ok(x), Ok(y)) => *point = C::from_xy(x, y),
+                (Err(error), _) | (_, Err(error)) => {
+                    narrowing.get_or_insert(error);
+                }
+            }
+        }
+        narrowing
+    };
+    if share >= window.len() {
+        return read(window, bytes);
+    }
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = window
+            .chunks_mut(share)
+            .zip(bytes.chunks(share * POINT))
+            .map(|(points, bytes)| scope.spawn(move || read(points, bytes)))
+            .collect();
+        parts
+            .into_iter()
+            .find_map(|part| part.join().unwrap_or(Some(ProjError::FloatConversion)))
+    })
 }
 
 /// The whole slice on the CPU path.

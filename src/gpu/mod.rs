@@ -27,10 +27,9 @@
 
 mod array;
 mod device;
-mod metal;
 mod program;
 mod shader;
 
 pub use array::{Fallback, GpuReport};
-pub use device::{GpuContext, GpuError, GpuOptions, Power, Precision};
+pub use device::{GpuContext, GpuError, GpuOptions, Power, Precision, Transfer};
 pub(crate) use program::{GpuOp, GpuProgram, Opcode, Swap};

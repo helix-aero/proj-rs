@@ -724,7 +724,6 @@ dependencies = [
  "cc",
  "geo-types",
  "miniz_oxide",
- "naga",
  "native-tls",
  "pollster",
  "pulp",

@@ -27,9 +27,23 @@ fn exp_(x: R) -> R {
     return scale2(poly_exp(r), i32(kf));
 }
 
-// log : estimation f32 du matériel, puis une correction de Halley (convergence cubique).
+// Estimation f32 de ln x, à 2e-7 près en relatif, sans le `log` du pilote : en fast-math celui de
+// Metal ne tient que quelques millièmes, trop peu pour une seule correction de Halley.
+// x = m 2^k avec m dans [sqrt(1/2), sqrt(2)), ln m = 2 atanh((m - 1) / (m + 1)).
+fn log_estimate(x: f32) -> f32 {
+    let bits = bitcast<u32>(x);
+    var k = i32((bits >> 23u) & 0xffu) - 127;
+    var m = bitcast<f32>((bits & 0x007fffffu) | 0x3f800000u);
+    if (m > 1.4142135) { m = m * 0.5; k = k + 1; }
+    let f = (m - 1.0) / (m + 1.0);
+    let f2 = f * f;
+    let series = f * (2.0 + f2 * (0.6666667 + f2 * (0.4 + f2 * (0.2857143 + f2 * 0.2222222))));
+    return f32(k) * 0.6931472 + series;
+}
+
+// log : estimation f32, puis une correction de Halley (convergence cubique).
 fn log_(x: R) -> R {
-    let y0 = c(log(hi(x)));
+    let y0 = c(log_estimate(hi(x)));
     let e = exp_(y0);
     let t = dv(sb(x, e), ad(x, e));
     return ad(y0, ml(c(2.0), t));

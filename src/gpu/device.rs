@@ -4,7 +4,7 @@
 use super::program::Encoded;
 use super::shader;
 use std::fmt;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 
 /// The number format the shaders compute in.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -26,6 +26,17 @@ pub enum Power {
     LowPower,
 }
 
+/// How a block of points travels to the device and back.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum Transfer {
+    /// The buffers the shader reads and writes are mapped: a point is written once, into the
+    /// memory the shader reads, and read once from the memory it wrote. Needs
+    /// `MAPPABLE_PRIMARY_BUFFERS`; right when the GPU shares the memory of the CPU.
+    Mapped,
+    /// Through a staging buffer each way, as WebGPU does: every device.
+    Staged,
+}
+
 /// How a [`GpuContext`] is made and when it is worth using.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
@@ -38,9 +49,16 @@ pub struct GpuOptions {
     /// GPU costs more than computing them. The default is a conservative guess; the right value
     /// depends on the device and the transform, measure it with `proj-rs-bench`.
     pub min_points: usize,
-    /// Points per dispatch. A call holds about `3 * 16 * chunk_points` bytes of device memory
-    /// while it runs, and none after. Capped by the limits of the device.
+    /// Points per dispatch. Two dispatches are in flight during a call, each with an input and an
+    /// output buffer of `16 * chunk_points` bytes. The context keeps them for the next call
+    /// ([`GpuContext::release_buffers`] frees them). Capped by the limits of the device.
     pub chunk_points: usize,
+    /// `None` takes [`Transfer::Mapped`] on a device that shares its memory with the CPU
+    /// (integrated GPU, Apple silicon) and [`Transfer::Staged`] on any other.
+    pub transfer: Option<Transfer>,
+    /// Threads that write a block to the device format and read it back, the part of a call the
+    /// CPU does. `0` takes up to four of the cores of the machine.
+    pub threads: usize,
 }
 
 impl Default for GpuOptions {
@@ -49,7 +67,9 @@ impl Default for GpuOptions {
             precision: None,
             power: Power::default(),
             min_points: 1 << 18,
-            chunk_points: 1 << 20,
+            chunk_points: 1 << 19,
+            transfer: None,
+            threads: 0,
         }
     }
 }
@@ -82,6 +102,20 @@ impl GpuOptions {
         self.chunk_points = chunk_points;
         self
     }
+
+    /// Write and read the blocks on `threads` threads. `1` keeps the call on its own thread.
+    #[must_use]
+    pub fn with_threads(mut self, threads: usize) -> Self {
+        self.threads = threads;
+        self
+    }
+
+    /// Move the blocks by `transfer` instead of the one the device suggests.
+    #[must_use]
+    pub fn with_transfer(mut self, transfer: Transfer) -> Self {
+        self.transfer = Some(transfer);
+        self
+    }
 }
 
 /// Why a [`GpuContext`] could not be made.
@@ -112,17 +146,17 @@ impl std::error::Error for GpuError {}
 
 /// A GPU device with the interpreter compiled for one precision.
 ///
-/// Make one and keep it: creating it compiles the shader, which costs up to a second. It is
-/// `Send + Sync`; calls from several threads share the device.
+/// Make one and keep it: creating it compiles the shader, and it keeps the buffers of a call for
+/// the next one. It is `Send + Sync`; calls from several threads share the device.
 pub struct GpuContext {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
+    link: Link,
     pipeline: wgpu::ComputePipeline,
-    precision: Precision,
     options: GpuOptions,
     chunk_points: usize,
     adapter: String,
     backend: String,
+    /// The buffers of the last calls, at most [`IN_FLIGHT`] sets.
+    pool: Mutex<Vec<Slot>>,
 }
 
 impl fmt::Debug for GpuContext {
@@ -130,7 +164,8 @@ impl fmt::Debug for GpuContext {
         f.debug_struct("GpuContext")
             .field("adapter", &self.adapter)
             .field("backend", &self.backend)
-            .field("precision", &self.precision)
+            .field("precision", &self.link.precision)
+            .field("transfer", &self.link.transfer)
             .field("chunk_points", &self.chunk_points)
             .finish_non_exhaustive()
     }
@@ -139,14 +174,16 @@ impl fmt::Debug for GpuContext {
 /// Workgroup size of the interpreter, `@workgroup_size(64)`.
 const GROUP: usize = 64;
 
-/// What a block of points came to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Block {
-    /// The block holds the results.
-    Done,
-    /// A point the GPU cannot guarantee: the block is untouched and the CPU takes it.
-    Flagged,
-}
+/// Blocks on the device at once: the next block is written while the device computes this one.
+pub(crate) const IN_FLIGHT: usize = 2;
+
+/// Bytes of one point on the device, in either precision.
+pub(crate) const POINT: usize = 16;
+
+/// Room for the constants and the instructions of a program in a slot. A longer program gets a
+/// slot of its own size.
+const PARAMS_BYTES: usize = 4096;
+const PROGRAM_BYTES: usize = 1024;
 
 impl GpuContext {
     /// The default adapter, [`GpuOptions::default`].
@@ -174,28 +211,35 @@ impl GpuContext {
             ..Default::default()
         }))
         .map_err(|error| GpuError::NoAdapter(error.to_string()))?;
+        let info = adapter.get_info();
         let has_f64 = adapter.features().contains(wgpu::Features::SHADER_F64);
         if options.precision == Some(Precision::Float64) && !has_f64 {
             return Err(GpuError::Float64Unavailable);
         }
         let want_f64 = has_f64 && options.precision != Some(Precision::DoubleFloat);
-        // Metal compiles WGSL with fast-math, which wrecks the double-float: take the MSL route.
-        let route = if adapter.get_info().backend == wgpu::Backend::Metal
-            && adapter
-                .features()
-                .contains(wgpu::Features::PASSTHROUGH_SHADERS)
-        {
-            Route::Msl
-        } else {
-            Route::Wgsl
+        let can_map = adapter
+            .features()
+            .contains(wgpu::Features::MAPPABLE_PRIMARY_BUFFERS);
+        let shared_memory = matches!(
+            info.device_type,
+            wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::Cpu
+        );
+        let transfer = match options.transfer {
+            Some(Transfer::Mapped) if !can_map => {
+                return Err(GpuError::Device(
+                    "the adapter cannot map the buffers a shader uses".to_owned(),
+                ));
+            }
+            Some(transfer) => transfer,
+            None if can_map && shared_memory => Transfer::Mapped,
+            None => Transfer::Staged,
         };
-        let mut required_features = if want_f64 {
-            wgpu::Features::SHADER_F64
-        } else {
-            wgpu::Features::empty()
-        };
-        if route == Route::Msl {
-            required_features |= wgpu::Features::PASSTHROUGH_SHADERS;
+        let mut required_features = wgpu::Features::empty();
+        if want_f64 {
+            required_features |= wgpu::Features::SHADER_F64;
+        }
+        if transfer == Transfer::Mapped {
+            required_features |= wgpu::Features::MAPPABLE_PRIMARY_BUFFERS;
         }
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("proj-rs"),
@@ -203,11 +247,22 @@ impl GpuContext {
             ..Default::default()
         }))
         .map_err(|error| GpuError::Device(error.to_string()))?;
-        let info = adapter.get_info();
+        // An error no scope catches lands here, not in a panic: the call that finds it sends
+        // its points to the CPU.
+        let failure = Arc::new(Mutex::new(None));
+        let sink = Arc::clone(&failure);
+        device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
+            sink.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .get_or_insert(error.to_string());
+        }));
         let limits = device.limits();
         let chunk_points = options
             .chunk_points
-            .min(usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX) / 16)
+            .min(
+                usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX)
+                    / POINT,
+            )
             .min(
                 usize::try_from(limits.max_compute_workgroups_per_dimension).unwrap_or(usize::MAX)
                     * GROUP,
@@ -218,22 +273,33 @@ impl GpuContext {
         } else {
             &[Precision::DoubleFloat]
         };
+        let mut link = Link {
+            device,
+            queue,
+            precision: Precision::DoubleFloat,
+            transfer,
+            threads: match options.threads {
+                0 => std::thread::available_parallelism().map_or(1, |cores| cores.get().min(4)),
+                threads => threads,
+            },
+            failure,
+        };
         let mut refused = Vec::new();
         for &precision in order {
             if options.precision.is_some_and(|asked| asked != precision) {
                 continue;
             }
-            match build(&device, &queue, precision, route) {
+            link.precision = precision;
+            match build(&link) {
                 Ok(pipeline) => {
                     return Ok(Self {
-                        device,
-                        queue,
+                        link,
                         pipeline,
-                        precision,
                         options,
                         chunk_points,
                         adapter: info.name,
                         backend: format!("{:?}", info.backend),
+                        pool: Mutex::new(Vec::new()),
                     });
                 }
                 Err(why) => refused.push(format!("{precision:?}: {why}")),
@@ -245,7 +311,13 @@ impl GpuContext {
     /// The precision the shaders compute in.
     #[must_use]
     pub fn precision(&self) -> Precision {
-        self.precision
+        self.link.precision
+    }
+
+    /// How the blocks travel to the device and back.
+    #[must_use]
+    pub fn transfer(&self) -> Transfer {
+        self.link.transfer
     }
 
     /// The adapter name the driver reports.
@@ -266,86 +338,124 @@ impl GpuContext {
         &self.options
     }
 
+    /// Threads that write and read a block.
+    #[must_use]
+    pub fn threads(&self) -> usize {
+        self.link.threads
+    }
+
     /// Points per dispatch after the limits of the device.
     #[must_use]
     pub fn chunk_points(&self) -> usize {
         self.chunk_points
     }
 
-    /// The buffers and bindings of one conversion, for blocks of up to `capacity` points.
+    /// Bytes the context keeps between calls: buffers of the device, and one copy of a block in
+    /// the device format per buffer set.
+    #[must_use]
+    pub fn held_bytes(&self) -> usize {
+        self.pool().iter().map(Slot::bytes).sum()
+    }
+
+    /// Frees the buffers kept for the next call. The next call makes its own again.
+    pub fn release_buffers(&self) {
+        self.pool().clear();
+    }
+
+    fn pool(&self) -> std::sync::MutexGuard<'_, Vec<Slot>> {
+        self.pool.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// One conversion: `program` loaded in up to [`IN_FLIGHT`] slots of `capacity` points, taken
+    /// from the buffers the context kept when they are large enough.
     pub(crate) fn session(
         &self,
         program: &Encoded,
         capacity: usize,
+        slots: usize,
     ) -> Result<Session<'_>, String> {
-        Session::new(self, program, capacity.min(self.chunk_points))
-    }
-}
-
-/// How the shader reaches the driver: WGSL through wgpu, or MSL passthrough (Metal).
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum Route {
-    Wgsl,
-    Msl,
-}
-
-/// The interpreter pipeline of `precision`. Double-float must first prove it still does exact
-/// arithmetic on this driver.
-fn build(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    precision: Precision,
-    route: Route,
-) -> Result<wgpu::ComputePipeline, String> {
-    let source = shader::source(precision);
-    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let (module, layout, names) = if route == Route::Msl {
-        let (msl, names) = super::metal::msl(&source)?;
-        let entries = [
-            (names[0].as_str(), super::metal::GROUP_SIZE),
-            (names[1].as_str(), 1),
-        ];
-        // SAFETY: the MSL comes from naga for this very shader, and the entry points and
-        // workgroup sizes match it; wgpu has no way to check the MSL itself.
-        let module = unsafe {
-            device.create_shader_module_passthrough(wgpu::ShaderModuleDescriptorPassthrough {
-                label: Some("proj-rs interpreter (msl)"),
-                entry_points: entries
-                    .iter()
-                    .map(|&(name, x)| wgpu::PassthroughShaderEntryPoint {
-                        name: name.into(),
-                        workgroup_size: (x, 1, 1),
-                    })
-                    .collect(),
-                msl: Some(msl.into()),
-                ..Default::default()
-            })
-        };
-        (module, Some(super::metal::layout(device)), names)
-    } else {
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("proj-rs interpreter"),
-            source: wgpu::ShaderSource::Wgsl(source.into()),
-        });
-        (module, None, ["main".to_owned(), "canary".to_owned()])
-    };
-    let make = |entry: &str| {
-        device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some(entry),
-            layout: layout.as_ref(),
-            module: &module,
-            entry_point: Some(entry),
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-            cache: None,
+        let capacity = capacity.clamp(1, self.chunk_points);
+        let need = Room::of(program, capacity);
+        let mut kept = std::mem::take(&mut *self.pool());
+        let mut taken = Vec::with_capacity(slots);
+        while taken.len() < slots {
+            let slot = match kept.iter().position(|slot| slot.room.holds(need)) {
+                Some(at) => kept.swap_remove(at),
+                None => Slot::new(&self.link, &self.pipeline, need)?,
+            };
+            slot.load(&self.link, program);
+            taken.push(slot);
+        }
+        Ok(Session {
+            context: self,
+            instructions: u32::try_from(program.instructions.len()).map_err(|e| e.to_string())?,
+            capacity,
+            free: taken,
         })
-    };
-    let pipeline = make(&names[0]);
-    let canary = (precision == Precision::DoubleFloat).then(|| make(&names[1]));
-    if let Some(error) = pollster::block_on(scope.pop()) {
-        return Err(error.to_string());
     }
+}
+
+/// The device and what every transfer needs to know about it.
+struct Link {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    precision: Precision,
+    transfer: Transfer,
+    threads: usize,
+    /// The first error no scope caught, see [`GpuContext::with_options`].
+    failure: Arc<Mutex<Option<String>>>,
+}
+
+impl Link {
+    /// The error the device reported since the last call of this, if any.
+    fn failed(&self) -> Result<(), String> {
+        match self
+            .failure
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            Some(why) => Err(why),
+            None => Ok(()),
+        }
+    }
+
+    fn wait(&self, submission: Option<wgpu::SubmissionIndex>) -> Result<(), String> {
+        self.device
+            .poll(wgpu::PollType::Wait {
+                submission_index: submission,
+                timeout: None,
+            })
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+}
+
+/// The interpreter pipeline of the precision of `link`. Double-float must first prove it still
+/// does exact arithmetic on this driver.
+fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
+    let module = link
+        .device
+        .create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("proj-rs interpreter"),
+            source: wgpu::ShaderSource::Wgsl(shader::source(link.precision).into()),
+        });
+    let make = |entry: &str| {
+        link.device
+            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module: &module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+    };
+    let pipeline = make("main");
+    let canary = (link.precision == Precision::DoubleFloat).then(|| make("canary"));
+    link.failed()?;
     if let Some(canary) = canary {
-        if !double_float_exact(device, queue, &canary)? {
+        if !double_float_exact(link, &canary)? {
             return Err("two_sum or two_prod is not exact: the driver reassociates".to_owned());
         }
     }
@@ -355,40 +465,63 @@ fn build(
 /// The self-check of the double-float: `two_sum(1, 2^-30)` must be `(1, 2^-30)` and
 /// `two_prod(1 + 2^-12, 1 + 2^-12)` must be `(1 + 2^-11, 2^-24)`. A driver that reassociates
 /// floating-point operations (fast-math) returns zero for the error terms.
-fn double_float_exact(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    canary: &wgpu::ComputePipeline,
-) -> Result<bool, String> {
+fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<bool, String> {
     let program = Encoded {
         instructions: vec![[u32::MAX, 0, 0, 0]],
         constants: vec![0.0],
     };
-    let session = Session::raw(device, queue, canary, Precision::DoubleFloat, &program, 2)?;
-    let input: [[f32; 4]; 2] = [[1.0, 2f32.powi(-30), 1.0 + 2f32.powi(-12), 0.0], [0.0; 4]];
-    let words: &[u8] = bytemuck::cast_slice(&input);
-    let out = session.dispatch_raw(words, 1, 2)?;
-    let got: &[[f32; 4]] = bytemuck::cast_slice(&out[..32]);
-    let want = [1.0, 2f32.powi(-30), 1.0 + 2f32.powi(-11), 2f32.powi(-24)];
-    Ok(got[0] == want)
+    let slot = Slot::new(link, canary, Room::of(&program, 2))?;
+    slot.load(link, &program);
+    let tiny = 2f64.powi(-30);
+    let step = 1.0 + 2f64.powi(-12);
+    let flight = slot.send(link, 1, &|_| [1.0 + tiny, step], 1)?;
+    let (_, got) = flight.receive(link, |bytes| decode(link.precision, bytes))?;
+    let want = [1.0 + tiny, 1.0 + 2f64.powi(-11) + 2f64.powi(-24)];
+    Ok(got == Some(want))
 }
 
-/// The buffers and the bind group of one conversion.
-pub(crate) struct Session<'a> {
-    device: &'a wgpu::Device,
-    queue: &'a wgpu::Queue,
-    pipeline: &'a wgpu::ComputePipeline,
-    precision: Precision,
-    instructions: u32,
-    capacity: usize,
+/// What a slot has room for.
+#[derive(Clone, Copy)]
+struct Room {
+    points: usize,
+    params: usize,
+    program: usize,
+}
+
+impl Room {
+    fn of(program: &Encoded, points: usize) -> Self {
+        // A constant is 8 bytes in either precision: an `f64`, or two `f32`.
+        Self {
+            points,
+            params: (program.constants.len() * 8).max(PARAMS_BYTES),
+            program: (program.instructions.len() * 16).max(PROGRAM_BYTES),
+        }
+    }
+
+    fn holds(self, need: Self) -> bool {
+        self.points >= need.points && self.params >= need.params && self.program >= need.program
+    }
+}
+
+/// The buffers and the bind group of one block on the device.
+struct Slot {
+    room: Room,
+    params: wgpu::Buffer,
+    instructions: wgpu::Buffer,
     input: wgpu::Buffer,
     output: wgpu::Buffer,
     status: wgpu::Buffer,
     count: wgpu::Buffer,
-    staging: wgpu::Buffer,
-    status_staging: wgpu::Buffer,
+    /// [`Transfer::Staged`]: the copy of the output the CPU reads.
+    read: Option<wgpu::Buffer>,
+    status_read: wgpu::Buffer,
     bind: wgpu::BindGroup,
-    scratch: Vec<[f32; 4]>,
+    pipeline: wgpu::ComputePipeline,
+    /// [`Transfer::Mapped`]: the answer to the request to map `input` again, sent with the
+    /// dispatch that reads it. `None` when no request is out.
+    remap: Option<mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>>,
+    /// The block in the device format, written by the threads before it is copied to the device.
+    scratch: Vec<u8>,
 }
 
 fn entry(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
@@ -398,82 +531,134 @@ fn entry(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
     }
 }
 
-fn buffer(device: &wgpu::Device, size: usize, usage: wgpu::BufferUsages) -> wgpu::Buffer {
+fn buffer(device: &wgpu::Device, size: usize, usage: wgpu::BufferUsages, mapped: bool) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
         size: u64::try_from(size).unwrap_or(u64::MAX),
         usage,
-        mapped_at_creation: false,
+        mapped_at_creation: mapped,
     })
 }
 
-impl<'a> Session<'a> {
-    fn new(context: &'a GpuContext, program: &Encoded, capacity: usize) -> Result<Self, String> {
-        Self::raw(
-            &context.device,
-            &context.queue,
-            &context.pipeline,
-            context.precision,
-            program,
-            capacity,
-        )
-    }
+/// A map request and the channel its answer comes on.
+fn map(
+    buffer: &wgpu::Buffer,
+    mode: wgpu::MapMode,
+    bytes: u64,
+) -> mpsc::Receiver<Result<(), wgpu::BufferAsyncError>> {
+    let (tx, rx) = mpsc::channel();
+    buffer.slice(..bytes).map_async(mode, move |result| {
+        let _ = tx.send(result);
+    });
+    rx
+}
 
-    fn raw(
-        device: &'a wgpu::Device,
-        queue: &'a wgpu::Queue,
-        pipeline: &'a wgpu::ComputePipeline,
-        precision: Precision,
-        program: &Encoded,
-        capacity: usize,
-    ) -> Result<Self, String> {
-        let memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let storage = wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST;
-        let bytes = capacity.max(1) * 16;
-        let constants = match precision {
-            Precision::Float64 => bytemuck::cast_slice::<f64, u8>(&program.constants).to_vec(),
-            Precision::DoubleFloat => {
-                let pairs: Vec<[f32; 2]> = program
-                    .constants
-                    .iter()
-                    .map(|&value| {
-                        let (hi, lo) = shader::split(value);
-                        [hi, lo]
-                    })
-                    .collect();
-                bytemuck::cast_slice::<[f32; 2], u8>(&pairs).to_vec()
+fn mapped(answer: &mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>) -> Result<(), String> {
+    answer
+        .recv()
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+
+/// The 16 bytes of a point on the device.
+#[inline]
+fn encode(precision: Precision, [a, b]: [f64; 2]) -> [u8; POINT] {
+    let mut bytes = [0; POINT];
+    match precision {
+        Precision::Float64 => {
+            bytes[..8].copy_from_slice(&a.to_le_bytes());
+            bytes[8..].copy_from_slice(&b.to_le_bytes());
+        }
+        Precision::DoubleFloat => {
+            let (a, b) = (shader::split(a), shader::split(b));
+            for (slot, part) in bytes.chunks_exact_mut(4).zip([a.0, a.1, b.0, b.1]) {
+                slot.copy_from_slice(&part.to_le_bytes());
             }
+        }
+    }
+    bytes
+}
+
+/// The point of 16 bytes of the device.
+#[inline]
+pub(crate) fn decode(precision: Precision, bytes: &[u8]) -> [f64; 2] {
+    let word = |at: usize| -> [u8; 4] {
+        [bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]
+    };
+    match precision {
+        Precision::Float64 => {
+            let double = |at: usize| {
+                let (low, high) = (word(at), word(at + 4));
+                f64::from_le_bytes([
+                    low[0], low[1], low[2], low[3], high[0], high[1], high[2], high[3],
+                ])
+            };
+            [double(0), double(8)]
+        }
+        Precision::DoubleFloat => {
+            let part = |at: usize| f64::from(f32::from_le_bytes(word(at)));
+            [part(0) + part(4), part(8) + part(12)]
+        }
+    }
+}
+
+/// Points under which a block is written and read on the calling thread: starting a thread costs
+/// more than it saves.
+pub(crate) const THREAD_POINTS: usize = 1 << 15;
+
+/// The parts a block of `count` points is cut into for the threads of `link`.
+pub(crate) fn share(threads: usize, count: usize) -> usize {
+    count.div_ceil(threads.min(count / THREAD_POINTS).max(1)).max(1)
+}
+
+/// `source(i)` for each of `count` points, in the device format, into `bytes`, on the threads of
+/// `link`. The threads write plain memory: a view of device memory does not cross threads.
+fn fill(
+    link: &Link,
+    bytes: &mut [u8],
+    source: &(impl Fn(usize) -> [f64; 2] + Sync),
+    count: usize,
+) {
+    let precision = link.precision;
+    let write = |part: &mut [u8], from: usize| {
+        for (i, slot) in part.chunks_exact_mut(POINT).enumerate() {
+            slot.copy_from_slice(&encode(precision, source(from + i)));
+        }
+    };
+    let share = share(link.threads, count);
+    if share >= count {
+        return write(bytes, 0);
+    }
+    std::thread::scope(|scope| {
+        let write = &write;
+        for (part, bytes) in bytes.chunks_mut(share * POINT).enumerate() {
+            scope.spawn(move || write(bytes, part * share));
+        }
+    });
+}
+
+impl Slot {
+    fn new(link: &Link, pipeline: &wgpu::ComputePipeline, room: Room) -> Result<Self, String> {
+        use wgpu::BufferUsages as U;
+        let device = &link.device;
+        let bytes = room.points * POINT;
+        let direct = link.transfer == Transfer::Mapped;
+        let params = buffer(device, room.params, U::STORAGE | U::COPY_DST, false);
+        let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST, false);
+        let input = if direct {
+            buffer(device, bytes, U::STORAGE | U::MAP_WRITE, true)
+        } else {
+            buffer(device, bytes, U::STORAGE | U::COPY_DST, false)
         };
-        let params = buffer(device, constants.len().max(16), storage);
-        queue.write_buffer(&params, 0, &constants);
-        let instructions = buffer(device, program.instructions.len().max(1) * 16, storage);
-        queue.write_buffer(
-            &instructions,
-            0,
-            bytemuck::cast_slice(&program.instructions),
-        );
-        let input = buffer(device, bytes, storage);
-        let output = buffer(
-            device,
-            bytes,
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-        );
-        let status = buffer(
-            device,
-            16,
-            wgpu::BufferUsages::STORAGE
-                | wgpu::BufferUsages::COPY_DST
-                | wgpu::BufferUsages::COPY_SRC,
-        );
-        let count = buffer(
-            device,
-            16,
-            wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        );
-        let read = wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST;
-        let staging = buffer(device, bytes, read);
-        let status_staging = buffer(device, 16, read);
+        let output = if direct {
+            buffer(device, bytes, U::STORAGE | U::MAP_READ, false)
+        } else {
+            buffer(device, bytes, U::STORAGE | U::COPY_SRC, false)
+        };
+        let status = buffer(device, 16, U::STORAGE | U::COPY_DST | U::COPY_SRC, false);
+        let count = buffer(device, 16, U::UNIFORM | U::COPY_DST, false);
+        let read = (!direct).then(|| buffer(device, bytes, U::MAP_READ | U::COPY_DST, false));
+        let status_read = buffer(device, 16, U::MAP_READ | U::COPY_DST, false);
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
             layout: &pipeline.get_bind_group_layout(0),
@@ -486,203 +671,296 @@ impl<'a> Session<'a> {
                 entry(5, &status),
             ],
         });
-        let validation_error = pollster::block_on(validation.pop());
-        let memory_error = pollster::block_on(memory.pop());
-        if let Some(error) = validation_error.or(memory_error) {
-            return Err(error.to_string());
-        }
+        link.failed()?;
         Ok(Self {
-            device,
-            queue,
-            pipeline,
-            precision,
-            instructions: u32::try_from(program.instructions.len()).map_err(|e| e.to_string())?,
-            capacity,
+            room,
+            params,
+            instructions,
             input,
             output,
             status,
             count,
-            staging,
-            status_staging,
+            read,
+            status_read,
             bind,
+            pipeline: pipeline.clone(),
+            remap: None,
             scratch: Vec::new(),
         })
     }
 
-    /// The block through the program. [`Block::Flagged`] leaves `block` as it was.
-    pub(crate) fn run(&mut self, block: &mut [[f64; 2]]) -> Result<Block, String> {
-        if block.len() > self.capacity {
-            return Err("block larger than the session".to_owned());
-        }
-        if self.precision == Precision::DoubleFloat {
-            self.scratch.clear();
-            self.scratch.extend(block.iter().map(|&[a, b]| {
-                let (a, b) = (shader::split(a), shader::split(b));
-                [a.0, a.1, b.0, b.1]
-            }));
-        }
-        let input: &[u8] = match self.precision {
-            Precision::Float64 => bytemuck::cast_slice(block),
-            Precision::DoubleFloat => bytemuck::cast_slice(&self.scratch),
-        };
-        let raw = self.dispatch_raw(input, self.instructions, block.len())?;
-        let Some(raw) = raw_if_clean(&raw) else {
-            return Ok(Block::Flagged);
-        };
-        match self.precision {
-            Precision::Float64 => {
-                let results: &[[f64; 2]] = bytemuck::cast_slice(raw);
-                block.copy_from_slice(&results[..block.len()]);
-            }
-            Precision::DoubleFloat => {
-                let results: &[[f32; 4]] = bytemuck::cast_slice(raw);
-                for (slot, result) in block.iter_mut().zip(results) {
-                    *slot = [
-                        f64::from(result[0]) + f64::from(result[1]),
-                        f64::from(result[2]) + f64::from(result[3]),
-                    ];
-                }
-            }
-        }
-        Ok(Block::Done)
+    /// Memory of the slot: the buffers of the device, and the block in the device format.
+    fn bytes(&self) -> usize {
+        let copies = if self.read.is_some() { 3 } else { 2 };
+        self.room.points * POINT * copies
+            + self.room.params
+            + self.room.program
+            + self.scratch.capacity()
     }
 
-    /// Seconds for `repeats` dispatches of the program over `block`, which is uploaded once: the
-    /// compute alone, with no transfer back. For the benchmark, not for conversion.
-    pub(crate) fn time_dispatches(
-        &mut self,
-        block: &[[f64; 2]],
-        repeats: u32,
-    ) -> Result<f64, String> {
-        if block.len() > self.capacity {
-            return Err("block larger than the session".to_owned());
-        }
-        if self.precision == Precision::DoubleFloat {
-            self.scratch.clear();
-            self.scratch.extend(block.iter().map(|&[a, b]| {
-                let (a, b) = (shader::split(a), shader::split(b));
-                [a.0, a.1, b.0, b.1]
-            }));
-        }
-        let input: &[u8] = match self.precision {
-            Precision::Float64 => bytemuck::cast_slice(block),
-            Precision::DoubleFloat => bytemuck::cast_slice(&self.scratch),
+    /// The constants and the instructions of `program`.
+    fn load(&self, link: &Link, program: &Encoded) {
+        let constants: Vec<u8> = match link.precision {
+            Precision::Float64 => bytemuck::cast_slice::<f64, u8>(&program.constants).to_vec(),
+            Precision::DoubleFloat => program
+                .constants
+                .iter()
+                .flat_map(|&value| {
+                    let (hi, lo) = shader::split(value);
+                    let mut pair = [0; 8];
+                    pair[..4].copy_from_slice(&hi.to_le_bytes());
+                    pair[4..].copy_from_slice(&lo.to_le_bytes());
+                    pair
+                })
+                .collect(),
         };
-        let points = u32::try_from(block.len()).map_err(|e| e.to_string())?;
-        self.queue.write_buffer(&self.input, 0, input);
-        let header = [points, u32::MAX, self.instructions, 0];
-        self.queue
+        link.queue.write_buffer(&self.params, 0, &constants);
+        link.queue.write_buffer(
+            &self.instructions,
+            0,
+            bytemuck::cast_slice(&program.instructions),
+        );
+    }
+
+    /// Writes `count` points where the shader reads them: point `i` is `source(i)`.
+    fn write(
+        &mut self,
+        link: &Link,
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<(), String> {
+        let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+        self.scratch.resize(count * POINT, 0);
+        fill(link, &mut self.scratch, source, count);
+        if link.transfer == Transfer::Mapped {
+            if let Some(answer) = self.remap.take() {
+                // The request went out with the last dispatch of this slot, which is over.
+                link.device
+                    .poll(wgpu::PollType::Poll)
+                    .map_err(|error| error.to_string())?;
+                mapped(&answer)?;
+            }
+            {
+                let mut view = self
+                    .input
+                    .slice(..size)
+                    .get_mapped_range_mut()
+                    .map_err(|error| error.to_string())?;
+                view.copy_from_slice(&self.scratch);
+            }
+            self.input.unmap();
+        } else {
+            let size = wgpu::BufferSize::new(size).ok_or("an empty block")?;
+            let mut view = link
+                .queue
+                .write_buffer_with(&self.input, 0, size)
+                .ok_or("the device refused the upload")?;
+            view.copy_from_slice(&self.scratch);
+        }
+        Ok(())
+    }
+
+    /// `repeats` dispatches of `instructions` operations over `count` points, and what reads the
+    /// result back.
+    fn dispatch(
+        &mut self,
+        link: &Link,
+        instructions: u32,
+        count: usize,
+        repeats: u32,
+    ) -> Result<wgpu::SubmissionIndex, String> {
+        let points = u32::try_from(count).map_err(|e| e.to_string())?;
+        let header = [points, u32::MAX, instructions, 0];
+        link.queue
             .write_buffer(&self.count, 0, bytemuck::cast_slice(&header));
-        self.queue
+        link.queue
             .write_buffer(&self.status, 0, bytemuck::cast_slice(&[0u32; 4]));
-        let groups = points.div_ceil(u32::try_from(GROUP).map_err(|e| e.to_string())?);
-        let start = std::time::Instant::now();
-        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let mut encoder = link.device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_compute_pass(&Default::default());
-            pass.set_pipeline(self.pipeline);
+            pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.bind, &[]);
+            let groups = u32::try_from(count.div_ceil(GROUP)).map_err(|e| e.to_string())?;
             for _ in 0..repeats {
                 pass.dispatch_workgroups(groups, 1, 1);
             }
         }
-        self.queue.submit([encoder.finish()]);
-        self.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|error| error.to_string())?;
-        Ok(start.elapsed().as_secs_f64())
+        if let Some(read) = &self.read {
+            let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+            encoder.copy_buffer_to_buffer(&self.output, 0, read, 0, size);
+        }
+        encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_read, 0, 16);
+        let submission = link.queue.submit([encoder.finish()]);
+        if link.transfer == Transfer::Mapped {
+            // Answered when this dispatch is over: the input is then ready for the next block.
+            let whole = u64::try_from(self.room.points * POINT).map_err(|e| e.to_string())?;
+            self.remap = Some(map(&self.input, wgpu::MapMode::Write, whole));
+        }
+        Ok(submission)
     }
 
-    /// Upload `input` (16 bytes per point), run the program on `points` points, and read the
-    /// output back with the status word appended: the first `16 * points` bytes are the
-    /// output, the last 4 are the failure flag.
-    fn dispatch_raw(
-        &self,
-        input: &[u8],
+    /// The block on its way: written, dispatched, and its read-back asked for.
+    fn send(
+        mut self,
+        link: &Link,
         instructions: u32,
-        points: usize,
-    ) -> Result<Vec<u8>, String> {
-        let bytes = points * 16;
-        let memory = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        self.queue.write_buffer(&self.input, 0, input);
-        let header = [
-            u32::try_from(points).map_err(|e| e.to_string())?,
-            u32::MAX,
-            instructions,
-            0,
-        ];
-        self.queue
-            .write_buffer(&self.count, 0, bytemuck::cast_slice(&header));
-        self.queue
-            .write_buffer(&self.status, 0, bytemuck::cast_slice(&[0u32; 4]));
-        let mut encoder = self.device.create_command_encoder(&Default::default());
-        {
-            let mut pass = encoder.begin_compute_pass(&Default::default());
-            pass.set_pipeline(self.pipeline);
-            pass.set_bind_group(0, &self.bind, &[]);
-            let groups = u32::try_from(points.div_ceil(GROUP)).map_err(|e| e.to_string())?;
-            pass.dispatch_workgroups(groups, 1, 1);
-        }
-        let byte_count = u64::try_from(bytes).map_err(|e| e.to_string())?;
-        encoder.copy_buffer_to_buffer(&self.output, 0, &self.staging, 0, byte_count);
-        encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_staging, 0, 16);
-        self.queue.submit([encoder.finish()]);
-        let (data_tx, data_rx) = mpsc::channel();
-        let (flag_tx, flag_rx) = mpsc::channel();
-        self.staging
-            .slice(..byte_count)
-            .map_async(wgpu::MapMode::Read, move |result| {
-                let _ = data_tx.send(result);
-            });
-        self.status_staging
-            .slice(..)
-            .map_async(wgpu::MapMode::Read, move |result| {
-                let _ = flag_tx.send(result);
-            });
-        self.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|error| error.to_string())?;
-        let validation_error = pollster::block_on(validation.pop());
-        let memory_error = pollster::block_on(memory.pop());
-        if let Some(error) = validation_error.or(memory_error) {
-            return Err(error.to_string());
-        }
-        data_rx
-            .recv()
-            .map_err(|error| error.to_string())?
-            .map_err(|error| error.to_string())?;
-        flag_rx
-            .recv()
-            .map_err(|error| error.to_string())?
-            .map_err(|error| error.to_string())?;
-        let mut out = Vec::with_capacity(bytes + 4);
-        {
-            let view = self
-                .staging
-                .slice(..byte_count)
-                .get_mapped_range()
-                .map_err(|error| error.to_string())?;
-            out.extend_from_slice(&view);
-        }
-        self.staging.unmap();
-        {
-            let view = self
-                .status_staging
-                .slice(..)
-                .get_mapped_range()
-                .map_err(|error| error.to_string())?;
-            out.extend_from_slice(&view[..4]);
-        }
-        self.status_staging.unmap();
-        Ok(out)
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<Flight, String> {
+        self.write(link, source, count)?;
+        let submission = self.dispatch(link, instructions, count, 1)?;
+        let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+        let data = map(self.read.as_ref().unwrap_or(&self.output), wgpu::MapMode::Read, size);
+        let flag = map(&self.status_read, wgpu::MapMode::Read, 16);
+        Ok(Flight {
+            slot: self,
+            submission,
+            data,
+            flag,
+            size,
+        })
     }
 }
 
-/// The output bytes of [`Session::dispatch_raw`] without the status word, or `None` when the
-/// status says a point was flagged.
-fn raw_if_clean(raw: &[u8]) -> Option<&[u8]> {
-    let (data, status) = raw.split_at(raw.len() - 4);
-    let flag = u32::from_le_bytes(status.try_into().ok()?);
-    (flag == 0).then_some(data)
+/// A block on the device.
+pub(crate) struct Flight {
+    slot: Slot,
+    submission: wgpu::SubmissionIndex,
+    data: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    flag: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    size: u64,
+}
+
+impl Flight {
+    /// Waits for the block and gives its points to `read`, or `None` when the shader flagged a
+    /// point it does not decide. The slot comes back for the next block.
+    fn receive<T>(
+        self,
+        link: &Link,
+        read: impl FnOnce(&[u8]) -> T,
+    ) -> Result<(Slot, Option<T>), String> {
+        link.wait(Some(self.submission))?;
+        link.failed()?;
+        mapped(&self.data)?;
+        mapped(&self.flag)?;
+        let slot = self.slot;
+        let flagged = {
+            let view = slot
+                .status_read
+                .slice(..)
+                .get_mapped_range()
+                .map_err(|error| error.to_string())?;
+            view[..4] != [0; 4]
+        };
+        slot.status_read.unmap();
+        let source = slot.read.as_ref().unwrap_or(&slot.output);
+        let result = if flagged {
+            None
+        } else {
+            let view = source
+                .slice(..self.size)
+                .get_mapped_range()
+                .map_err(|error| error.to_string())?;
+            Some(read(&view))
+        };
+        source.unmap();
+        Ok((slot, result))
+    }
+}
+
+/// What a block of points came to.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Block {
+    /// The results were handed over.
+    Done,
+    /// A point the GPU cannot guarantee: nothing was handed over and the CPU takes the block.
+    Flagged,
+}
+
+/// One conversion: its program, and the slots its blocks travel in.
+pub(crate) struct Session<'a> {
+    context: &'a GpuContext,
+    instructions: u32,
+    capacity: usize,
+    free: Vec<Slot>,
+}
+
+impl Session<'_> {
+    /// Points per block.
+    pub(crate) fn capacity(&self) -> usize {
+        self.capacity
+    }
+
+    /// A slot is free for [`Self::send`].
+    pub(crate) fn has_room(&self) -> bool {
+        !self.free.is_empty()
+    }
+
+    /// The precision of the device: how [`decode`] reads the bytes of [`Self::receive`].
+    pub(crate) fn precision(&self) -> Precision {
+        self.context.link.precision
+    }
+
+    /// Sends `count` points to the device, point `i` being `source(i)`. Needs
+    /// [`Self::has_room`].
+    pub(crate) fn send(
+        &mut self,
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<Flight, String> {
+        if count > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let slot = self.free.pop().ok_or("no free slot")?;
+        slot.send(&self.context.link, self.instructions, source, count)
+    }
+
+    /// Waits for `flight` and hands its bytes, [`POINT`] per point, to `read` when the shader
+    /// decided every point.
+    pub(crate) fn receive(
+        &mut self,
+        flight: Flight,
+        read: impl FnOnce(&[u8]),
+    ) -> Result<Block, String> {
+        let (slot, done) = flight.receive(&self.context.link, read)?;
+        self.free.push(slot);
+        Ok(match done {
+            Some(()) => Block::Done,
+            None => Block::Flagged,
+        })
+    }
+
+    /// Seconds for `repeats` dispatches of the program over `points`, which are uploaded once:
+    /// the compute alone, with no transfer back. For the benchmark, not for conversion.
+    pub(crate) fn time_dispatches(
+        &mut self,
+        points: &[[f64; 2]],
+        repeats: u32,
+    ) -> Result<f64, String> {
+        if points.len() > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let link = &self.context.link;
+        let mut slot = self.free.pop().ok_or("no free slot")?;
+        slot.write(link, &|i| points[i], points.len())?;
+        let start = std::time::Instant::now();
+        let submission = slot.dispatch(link, self.instructions, points.len(), repeats)?;
+        link.wait(Some(submission))?;
+        let seconds = start.elapsed().as_secs_f64();
+        link.failed()?;
+        self.free.push(slot);
+        Ok(seconds)
+    }
+}
+
+impl Drop for Session<'_> {
+    /// The slots that came back go to the context for the next call. One still in flight, after
+    /// a failure, is dropped with its buffers.
+    fn drop(&mut self) {
+        let mut pool = self.context.pool();
+        pool.append(&mut self.free);
+        // The largest ones stay.
+        pool.sort_by_key(|slot| std::cmp::Reverse(slot.room.points));
+        pool.truncate(IN_FLIGHT);
+    }
 }
