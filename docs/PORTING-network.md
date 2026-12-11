@@ -483,6 +483,33 @@ Fixtures : `tools/make-lzw-grid.py` (`--tiled`, `--big-endian`, `--codec packbit
 `--predictor 1`). Test local : `tests/unit_grid_codecs.rs` ; réseau :
 `tests/unit_network_compressed_grid.rs` (`a_big_endian_lzw_*`, `a_packbits_grid_*`).
 
+## Grilles GeoTIFF locales lues par morceau
+
+PROJ lit une grille GeoTIFF bloc par bloc, que le fichier soit local ou distant (`GTiffGrid` sur un
+`File`, `src/grids.cpp`). Le crate ne le faisait que pour les fichiers servis par les callbacks : un
+fichier du chemin de recherche était lu et décodé en entier à la création (`us_nga_egm08_25.tif`,
+14,9 Mo sur disque, 8640 par 4321 échantillons : 142 Mio en `f32`). `read_grid` ouvre maintenant un
+fichier local par le même lecteur (`GridFile::Local`, `src/grid_file.rs`), par l'API de fichiers du
+contexte quand il en a une. Un TIFF que le lecteur par morceau ne prend pas (JPEG, CCITT), et les
+autres formats, restent lus en entier.
+
+Mesures (M1 Max, EPSG:4979 vers EPSG:3855, 1 M de points, mêmes sommes au bit) : création 260 ms
+puis 11 ms ; premier point 0,001 ms puis 0,8 ms (la tuile est lue là) ; empreinte 160,7 Mio puis
+4,7 Mio (points sur 1,5°), 9,5 Mio (40° par 25°), 149,6 Mio (Terre entière, toutes les tuiles) ;
+199 ns puis 206 ns par point sur 1,5°, égal sur la Terre entière.
+
+Écarts volontaires :
+
+- Une tuile lue reste en mémoire tant que l'opération vit. PROJ n'en garde que 12 par fichier
+  (`BlockCache`, LRU) et redécode les autres ; des points sur toute la grille finissent donc par
+  occuper ici ce que la lecture entière occupait.
+- Aucun descripteur ne reste ouvert entre deux tuiles (PROJ garde le fichier ouvert) : le fichier
+  est rouvert pour chaque tuile lue, et fermé après.
+- Une tuile locale illisible à la transformation (fichier tronqué ou retiré depuis l'ouverture)
+  rend `TransformError::NetworkUnavailable`, comme une tuile distante. Non mesuré contre PROJ.
+
+Test : `tests/grid_local_by_tile.rs` (octets de tuiles lus par point, valeurs de libproj 9.9.0).
+
 ## GeoTIFF JPEG et CCITT
 
 Fixtures : `data/tests/planar_deflate_predictor3_jpeg.tif` (`Compression` 7) et

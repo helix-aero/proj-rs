@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use crate::grid_file::GridFile;
 use crate::network::{content_range_total, Callbacks, NetworkError, NetworkHandle};
 
 /// Bytes of one chunk, `DOWNLOAD_CHUNK_SIZE` in PROJ 9.9.0.
@@ -435,7 +436,7 @@ fn len_u64(bytes: &[u8]) -> u64 {
     u64::try_from(bytes.len()).unwrap_or(u64::MAX)
 }
 
-/// `Read` and `Seek` over a [`RemoteFile`] shared with the grid that reads it, so that the TIFF
+/// `Read` and `Seek` over a [`GridFile`] shared with the grid that reads it, so that the TIFF
 /// decoder reads only the ranges it asks for.
 ///
 /// A window (`set_window`) replaces the file for one range that the caller has read already: a
@@ -444,14 +445,14 @@ fn len_u64(bytes: &[u8]) -> u64 {
 /// PROJ's measured reads are.
 #[derive(Clone, Debug)]
 pub(crate) struct RemoteReader {
-    file: Arc<Mutex<RemoteFile>>,
+    file: Arc<Mutex<GridFile>>,
     position: u64,
     /// The file offset of `bytes[0]`, and the bytes of the window.
     window: Option<(u64, Vec<u8>)>,
 }
 
 impl RemoteReader {
-    pub(crate) fn new(file: Arc<Mutex<RemoteFile>>) -> Self {
+    pub(crate) fn new(file: Arc<Mutex<GridFile>>) -> Self {
         Self {
             file,
             position: 0,
@@ -464,7 +465,7 @@ impl RemoteReader {
         self.window = Some((start, bytes));
     }
 
-    fn file(&self) -> MutexGuard<'_, RemoteFile> {
+    fn file(&self) -> MutexGuard<'_, GridFile> {
         self.file.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -495,10 +496,7 @@ impl Read for RemoteReader {
             self.position = self.position.saturating_add(len_u64(&served));
             return Ok(count);
         }
-        let bytes = self
-            .file()
-            .read_at(self.position, buf.len())
-            .map_err(io::Error::other)?;
+        let bytes = self.file().read_at(self.position, buf.len())?;
         let count = bytes.len().min(buf.len());
         buf[..count].copy_from_slice(&bytes[..count]);
         self.position = self.position.saturating_add(len_u64(&bytes[..count]));
@@ -515,7 +513,7 @@ impl Seek for RemoteReader {
                 let size = self
                     .file()
                     .size()
-                    .ok_or_else(|| io::Error::other("the size of the remote file is unknown"))?;
+                    .ok_or_else(|| io::Error::other("the size of the grid file is unknown"))?;
                 size.checked_add_signed(delta)
             }
         };

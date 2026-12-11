@@ -15,7 +15,7 @@ use super::lazy::lazy_layout;
 use super::samples::decode_samples;
 use super::tags::{first_unsigned, optional_string, optional_u32, required_u32};
 use super::RawIfd;
-use crate::network_chunks::RemoteFile;
+use crate::grid_file::GridFile;
 use crate::projections::gridshift::tiles::{ImageTiles, Layout, LazyIfd, Samples, Storage};
 use crate::projections::tiff_codec::ByteOrder;
 
@@ -27,7 +27,7 @@ pub(super) enum Mode<'a> {
     /// The chunks stay in `file`, read by [`LazyIfd::load`], in the file's byte `order`. `ifd` is
     /// the index of the image in the file.
     Lazy {
-        file: &'a Arc<Mutex<RemoteFile>>,
+        file: &'a Arc<Mutex<GridFile>>,
         order: ByteOrder,
         ifd: usize,
     },
