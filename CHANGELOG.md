@@ -14,6 +14,12 @@ rest is outside semver.
   little-endian `f32` metres, NaN outside the grid, with the size in the `X-Geoid` header. Grids
   of `PROJ_DATA` (or `PROJ_LIB`) are now listed in the Grids tab. three.js is loaded from unpkg
   (pinned version, SRI) when the tab is opened.
+- A GeoTIFF grid of the search path is read tile by tile (or strip by strip), as a remote one
+  already was and as PROJ reads it (`GTiffGrid`): opening it reads its directory, and a point
+  reads the chunks it needs. Before, the file was read and decoded whole when the operation was
+  created. With `us_nga_egm08_25.tif` (EPSG:4979 to EPSG:3855): creation 260 ms to 11 ms, memory
+  160 MiB to 5 MiB for points in one region, same values to the bit. Other formats (NTv2, GTX),
+  and the TIFF compressions the chunk reader does not undo, are read whole as before.
 
 ## 1.3.0
 
