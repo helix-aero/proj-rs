@@ -6,6 +6,14 @@ rest is outside semver.
 
 ## Unreleased
 
+- `proj-rs serve`: a Geoid tab shows a geoid grid as a 3D globe: the undulation `N` colours the
+  globe (blue below the ellipsoid, ochre to red above, symmetric around 0) and moves each point
+  along its normal by `N` times an exaggeration (x0 to x30,000, x10,000 by default; the slider
+  does not ask the server again). The route `GET /api/geoid?grid=<name>&step=<degrees>` samples a
+  local vertical grid on the whole Earth (step 0.1 to 2 degrees, 0.5 by default) and answers
+  little-endian `f32` metres, NaN outside the grid, with the size in the `X-Geoid` header. Grids
+  of `PROJ_DATA` (or `PROJ_LIB`) are now listed in the Grids tab. three.js is loaded from unpkg
+  (pinned version, SRI) when the tab is opened.
 - A GeoTIFF grid of the search path is read tile by tile (or strip by strip), as a remote one
   already was and as PROJ reads it (`GTiffGrid`): opening it reads its directory, and a point
   reads the chunks it needs. Before, the file was read and decoded whole when the operation was
