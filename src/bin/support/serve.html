@@ -1160,7 +1160,9 @@ async function initGeoid() {
     return;
   }
   $("ge-grid").innerHTML = ge.grids.map(x => `<option>${esc(x.name)}</option>`).join("");
-  const egm = ge.grids.find(x => /egm08/i.test(x.name)) || ge.grids[0];
+  /* a grid of the whole Earth first: regional ones are also named after EGM2008 */
+  const world = ge.grids.filter(x => x.extent && x.extent[2] - x.extent[0] >= 359 && x.extent[3] - x.extent[1] >= 179);
+  const egm = world.find(x => /egm08/i.test(x.name)) || world[0] || ge.grids.find(x => /egm08/i.test(x.name)) || ge.grids[0];
   $("ge-grid").value = egm.name;
   geLoad();
 }
