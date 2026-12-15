@@ -355,7 +355,9 @@ impl Resident {
         self.bytes += bytes;
         let mut dropped = Vec::new();
         while self.bytes > budget && self.order.len() > 1 {
-            let Some((old, size)) = self.order.pop_front() else { break };
+            let Some((old, size)) = self.order.pop_front() else {
+                break;
+            };
             self.bytes -= size;
             dropped.push(old);
         }
@@ -419,7 +421,11 @@ impl LazyIfd {
     /// byte count, from its offset. Past [`CHUNK_BUDGET`], the oldest chunks read are dropped.
     pub(super) fn load(&self, chunk: usize) -> Result<(), ()> {
         let cell = self.tiles.get(chunk).ok_or(())?;
-        if cell.lock().unwrap_or_else(PoisonError::into_inner).is_some() {
+        if cell
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+        {
             return Ok(());
         }
         let values = match self.reading {
