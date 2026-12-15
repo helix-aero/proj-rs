@@ -13,7 +13,7 @@
 //! whole would give: an interpolation never sees a sample that is not there.
 
 use std::cell::RefCell;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tiff::decoder::Decoder;
 
@@ -55,8 +55,15 @@ impl Samples {
             }
             Self::Lazy(lazy) => {
                 let (chunk, inside) = lazy.geo.locate(x, y, sample)?;
-                match lazy.tiles.get(chunk)?.get() {
-                    Some(values) => values.get(inside).copied(),
+                let read = lazy
+                    .tiles
+                    .get(chunk)?
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .as_deref()
+                    .map(|values| values.get(inside).copied());
+                match read {
+                    Some(value) => value,
                     None => {
                         note_missing(lazy, chunk);
                         None
@@ -320,9 +327,40 @@ pub(super) struct LazyIfd {
     format: u32,
     order: ByteOrder,
     places: Vec<(u64, u64)>,
-    /// The decoded samples of each chunk, once read. A chunk holds its rows `tile_w` pixels
+    /// The decoded samples of each chunk, while it is held. A chunk holds its rows `tile_w` pixels
     /// apart, `chunk_spp` samples per pixel.
-    tiles: Vec<OnceLock<Box<[f32]>>>,
+    tiles: Vec<Mutex<Option<Box<[f32]>>>>,
+    /// The chunks held, oldest read first, within [`CHUNK_BUDGET`].
+    resident: Mutex<Resident>,
+}
+
+/// The decoded samples one image holds at most. A grid read chunk by chunk used to keep every chunk
+/// it read: a world-wide geoid (EGM2008 2.5', 142 MB of `f32`) ended up whole in memory as soon as an
+/// application sampled it over the globe. Past this budget the oldest chunk read is dropped, and read
+/// again if a point needs it.
+pub(super) const CHUNK_BUDGET: usize = 24 << 20;
+
+/// The chunks an image holds, in the order they were read, and their decoded bytes.
+#[derive(Default)]
+pub(super) struct Resident {
+    order: std::collections::VecDeque<(usize, usize)>,
+    bytes: usize,
+}
+
+impl Resident {
+    /// Notes `chunk`, just read, of `bytes` decoded bytes, and gives the chunks to drop so that the
+    /// image stays within `budget`. The chunk just read is never dropped: a point needs it.
+    pub(super) fn admit(&mut self, chunk: usize, bytes: usize, budget: usize) -> Vec<usize> {
+        self.order.push_back((chunk, bytes));
+        self.bytes += bytes;
+        let mut dropped = Vec::new();
+        while self.bytes > budget && self.order.len() > 1 {
+            let Some((old, size)) = self.order.pop_front() else { break };
+            self.bytes -= size;
+            dropped.push(old);
+        }
+        dropped
+    }
 }
 
 impl LazyIfd {
@@ -348,7 +386,8 @@ impl LazyIfd {
             format: image.format,
             order: image.order,
             places: image.places,
-            tiles: (0..count).map(|_| OnceLock::new()).collect(),
+            tiles: (0..count).map(|_| Mutex::new(None)).collect(),
+            resident: Mutex::new(Resident::default()),
         })
     }
 
@@ -376,11 +415,11 @@ impl LazyIfd {
         Ok(bytes)
     }
 
-    /// Reads chunk `chunk` from the file, unless it is read already. The read is the chunk's whole
-    /// byte count, from its offset.
+    /// Reads chunk `chunk` from the file, unless it is held already. The read is the chunk's whole
+    /// byte count, from its offset. Past [`CHUNK_BUDGET`], the oldest chunks read are dropped.
     pub(super) fn load(&self, chunk: usize) -> Result<(), ()> {
         let cell = self.tiles.get(chunk).ok_or(())?;
-        if cell.get().is_some() {
+        if cell.lock().unwrap_or_else(PoisonError::into_inner).is_some() {
             return Ok(());
         }
         let values = match self.reading {
@@ -388,9 +427,26 @@ impl LazyIfd {
             Reading::Decoded => self.read_decoded(chunk)?,
             Reading::Coded(coded) => self.read_coded(chunk, coded)?,
         };
-        // A concurrent load of the same chunk gives the same samples: either set is kept.
-        let _ = cell.set(values.into_boxed_slice());
+        let bytes = values.len() * std::mem::size_of::<f32>();
+        {
+            let mut held = cell.lock().unwrap_or_else(PoisonError::into_inner);
+            // A concurrent load of the same chunk gives the same samples: the first one is kept.
+            if held.is_some() {
+                return Ok(());
+            }
+            *held = Some(values.into_boxed_slice());
+        }
         self.lock().chunk_read();
+        let dropped = self
+            .resident
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .admit(chunk, bytes, CHUNK_BUDGET);
+        for old in dropped {
+            if let Some(cell) = self.tiles.get(old) {
+                *cell.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            }
+        }
         Ok(())
     }
 
@@ -598,4 +654,19 @@ fn passes_watch<T>(
         }
     }
     (Err(TransformError::NetworkUnavailable), false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Resident;
+
+    #[test]
+    fn the_oldest_chunks_go_past_the_budget_and_the_last_read_stays() {
+        let mut resident = Resident::default();
+        assert!(resident.admit(0, 40, 100).is_empty());
+        assert!(resident.admit(1, 40, 100).is_empty());
+        assert_eq!(resident.admit(2, 40, 100), vec![0]);
+        assert_eq!(resident.admit(3, 250, 100), vec![1, 2]);
+        assert_eq!(resident.bytes, 250);
+    }
 }
