@@ -7,9 +7,11 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
+use proj_rs::unstable::ProjBuilder;
 use proj_rs::{
     BBox, Cache, CatalogKind, Context, Crs, CrsEntry, CrsFilter, Network, Point, Transformer,
     WktVersion,
@@ -28,6 +30,8 @@ struct State {
     online: Context,
     catalog: Vec<CrsEntry>,
     transformers: Mutex<HashMap<(String, String, Network), Arc<Transformer>>>,
+    /// Size, modification time and JSON of each grid file already described.
+    grids: Mutex<HashMap<PathBuf, (u64, u64, String)>>,
 }
 
 fn context_like(env: &Context, network: Network) -> Context {
@@ -56,6 +60,7 @@ impl State {
             online: context_like(&env, Network::Enabled),
             catalog,
             transformers: Mutex::new(HashMap::new()),
+            grids: Mutex::default(),
         }
     }
 
@@ -111,7 +116,9 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
             },
             "--open" => open = true,
             "-h" | "--help" => {
-                println!("usage: proj-rs serve [--port N] [--open]\n\nServes a conversion page on http://localhost:N/ (default {DEFAULT_PORT}).");
+                println!(
+                    "usage: proj-rs serve [--port N] [--open]\n\nServes a conversion page on http://localhost:N/ (default {DEFAULT_PORT})."
+                );
                 return ExitCode::SUCCESS;
             }
             other => {
@@ -248,6 +255,7 @@ fn route(state: &State, path: &str, p: &HashMap<String, String>) -> Reply {
         "/api/crs/info" => crs_info(state, p),
         "/api/transform" => transform(state, p),
         "/api/grids" => json(local_grids(state)),
+        "/api/geoid" => geoid(state, p),
         "/api/grids/remote" => remote_grids(state, p),
         "/api/grids/download" => download_grid(state, p),
         _ => reply("404 Not Found", "text/plain; charset=utf-8", "not found"),
@@ -447,6 +455,13 @@ fn grid_dirs(state: &State) -> Vec<PathBuf> {
     for p in state.offline.search_paths() {
         if !dirs.contains(p) {
             dirs.push(p.clone());
+        }
+    }
+    // The directories of `PROJ_DATA` (else `PROJ_LIB`), where PROJ looks for a grid by name.
+    let env = std::env::var_os("PROJ_DATA").or_else(|| std::env::var_os("PROJ_LIB"));
+    for p in env.iter().flat_map(std::env::split_paths) {
+        if !p.as_os_str().is_empty() && !dirs.contains(&p) {
+            dirs.push(p);
         }
     }
     dirs
@@ -752,7 +767,7 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
 }
 
 fn local_grids(state: &State) -> String {
-    let mut items = Vec::new();
+    let mut found = Vec::new();
     for dir in grid_dirs(state) {
         let Ok(read) = std::fs::read_dir(&dir) else {
             continue;
@@ -776,40 +791,171 @@ fn local_grids(state: &State) -> String {
                 .and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs());
-            let (format_name, extent) = match proj_rs::info::grid_info(&name) {
-                Some(g) => {
-                    let deg = |v: f64| {
-                        if v.abs() <= std::f64::consts::TAU {
-                            v.to_degrees()
-                        } else {
-                            v
-                        }
-                    };
-                    let extent = format!(
-                        "[{},{},{},{}]",
-                        num(deg(g.lower_left.lon)),
-                        num(deg(g.lower_left.lat)),
-                        num(deg(g.upper_right.lon)),
-                        num(deg(g.upper_right.lat))
-                    );
-                    (g.format, extent)
-                }
-                None => (ext, "null".to_owned()),
-            };
-            let vertical = proj_rs::grids::VerticalShiftGridSet::open(&name).is_ok();
-            items.push(format!(
-                "{{\"name\":{},\"dir\":{},\"size\":{},\"modified\":{},\"format\":{},\"extent\":{},\"vertical\":{}}}",
-                js(&name),
-                js(&dir.display().to_string()),
+            found.push(GridFile {
+                path: entry.path(),
+                dir: dir.clone(),
+                name,
+                ext,
                 size,
                 modified,
-                js(&format_name),
-                extent,
-                vertical
-            ));
+            });
         }
     }
+    // Describing a grid reads the whole file: one worker per core, and only for new or changed files.
+    let cached = |f: &GridFile| {
+        let cache = state.grids.lock().unwrap_or_else(PoisonError::into_inner);
+        cache
+            .get(&f.path)
+            .filter(|c| (c.0, c.1) == (f.size, f.modified))
+            .map(|c| c.2.clone())
+    };
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, std::num::NonZero::get) {
+            scope.spawn(|| {
+                while let Some(f) = found.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    if cached(f).is_none() {
+                        let item = grid_item(f);
+                        let mut cache = state.grids.lock().unwrap_or_else(PoisonError::into_inner);
+                        cache.insert(f.path.clone(), (f.size, f.modified, item));
+                    }
+                }
+            });
+        }
+    });
+    let items: Vec<String> = found.iter().filter_map(cached).collect();
     format!("[{}]", items.join(","))
+}
+
+struct GridFile {
+    path: PathBuf,
+    dir: PathBuf,
+    name: String,
+    ext: String,
+    size: u64,
+    modified: u64,
+}
+
+fn grid_item(f: &GridFile) -> String {
+    let (format_name, extent) = match proj_rs::info::grid_info(&f.name) {
+        Some(g) => {
+            let deg = |v: f64| {
+                if v.abs() <= std::f64::consts::TAU {
+                    v.to_degrees()
+                } else {
+                    v
+                }
+            };
+            let extent = format!(
+                "[{},{},{},{}]",
+                num(deg(g.lower_left.lon)),
+                num(deg(g.lower_left.lat)),
+                num(deg(g.upper_right.lon)),
+                num(deg(g.upper_right.lat))
+            );
+            (g.format, extent)
+        }
+        None => (f.ext.clone(), "null".to_owned()),
+    };
+    let vertical = proj_rs::grids::VerticalShiftGridSet::open(&f.name).is_ok();
+    format!(
+        "{{\"name\":{},\"dir\":{},\"size\":{},\"modified\":{},\"format\":{},\"extent\":{},\"vertical\":{}}}",
+        js(&f.name),
+        js(&f.dir.display().to_string()),
+        f.size,
+        f.modified,
+        js(&format_name),
+        extent,
+        vertical
+    )
+}
+
+/// The undulation `N` of a local vertical grid on a lon/lat grid of the whole Earth, for the
+/// Geoid tab. `step` is in degrees, 0.1 to 2 (default 0.5): `h = round(180 / step)` rows from
+/// the south pole to the north pole, `2h` columns from lon -180 (the 180th meridian is not
+/// repeated), so the step is `180 / h`. The reply is binary: `w * h` little-endian `f32` in metres,
+/// row by row from the south, NaN where the grid has no value; `X-Geoid` holds the
+/// percent-encoded JSON `{w,h,lon0,lat0,step,min,max}` (`min` and `max` over the finite values).
+fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
+    let Some(name) = p.get("grid") else {
+        return error("grid is required");
+    };
+    if name.contains(['/', '\\']) || name.contains("..") || !grid_is_local(state, name) {
+        return error("unknown grid");
+    }
+    let step = p
+        .get("step")
+        .and_then(|s| number(s))
+        .filter(|s| s.is_finite())
+        .unwrap_or(0.5)
+        .clamp(0.1, 2.0);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::as_conversions,
+        reason = "180 / step is between 90 and 1800"
+    )]
+    let h = (180.0 / step).round() as usize;
+    let (w, rows) = (2 * h, h + 1);
+    let step = 180.0 / num_f64(h);
+    let mut builder = ProjBuilder::new();
+    let _ = builder.enable_network(false);
+    for path in state.offline.search_paths() {
+        if builder.set_search_paths(path).is_err() {
+            return error("a search path is not valid UTF-8");
+        }
+    }
+    let op = match builder.proj(&format!("+proj=vgridshift +grids={name} +multiplier=1")) {
+        Ok(op) => op,
+        Err(e) => return error(&format!("{name} is not a vertical grid: {e}")),
+    };
+    // `vgridshift` forward on a height 0 gives the shift of the grid, `N` in metres.
+    let values: Vec<f32> = (0..rows * w)
+        .map(|i| {
+            let lon = (-180.0 + step * num_f64(i % w)).to_radians();
+            let lat = (-90.0 + step * num_f64(i / w)).to_radians();
+            op.convert_xyz(lon, lat, 0.0)
+                .map_or(f32::NAN, |(_, _, z)| undulation(z))
+        })
+        .collect();
+    let finite = || values.iter().copied().filter(|v| v.is_finite());
+    let min = finite().fold(f32::INFINITY, f32::min);
+    let max = finite().fold(f32::NEG_INFINITY, f32::max);
+    if !min.is_finite() {
+        return error(&format!("{name} has no value on the Earth grid"));
+    }
+    let mut r = reply(
+        "200 OK",
+        "application/octet-stream",
+        values
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<u8>>(),
+    );
+    let meta = format!(
+        "{{\"w\":{w},\"h\":{rows},\"lon0\":-180,\"lat0\":-90,\"step\":{},\"min\":{min},\"max\":{max}}}",
+        num(step)
+    );
+    r.extra = format!("X-Geoid: {}\r\n", header_value(&meta));
+    r
+}
+
+/// `z`, the undulation in metres, as the `f32` of the reply; NaN when the point has no value.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::as_conversions,
+    reason = "centimetres are well inside f32"
+)]
+fn undulation(z: f64) -> f32 {
+    if z.is_finite() {
+        ((z * 100.0).round() / 100.0) as f32
+    } else {
+        f32::NAN
+    }
+}
+
+fn num_f64(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
 #[cfg(feature = "network")]
@@ -999,7 +1145,9 @@ mod tests {
 
     #[test]
     fn grids_are_read_from_a_proj_string() {
-        let g = grids_of("+proj=pipeline +step +proj=vgridshift +grids=@us_nga_egm08_25.tif,fr_ign_RAF20.tif +multiplier=1");
+        let g = grids_of(
+            "+proj=pipeline +step +proj=vgridshift +grids=@us_nga_egm08_25.tif,fr_ign_RAF20.tif +multiplier=1",
+        );
         assert_eq!(
             g,
             vec![
@@ -1042,6 +1190,42 @@ mod tests {
         assert_eq!(angle("Paris"), None);
         assert_eq!(angle(""), None);
         assert_eq!(angle("1 2 3 4"), None);
+    }
+
+    /// A 1-degree Earth grid of the small vertical test grid: the route answers a binary body
+    /// whose size and `X-Geoid` header agree, and refuses names that are not grid names.
+    #[test]
+    fn geoid_route_samples_a_vertical_grid() {
+        let dir = std::env::temp_dir().join(format!("proj-rs-serve-geoid-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("scratch directory");
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("data/tests/test_vgrid_pixelisarea.tif");
+        std::fs::copy(src, dir.join("vgrid.tif")).expect("copy the grid");
+        let ctx = Context::builder()
+            .network(Network::Disabled)
+            .search_path(&dir)
+            .build();
+        let state = State {
+            offline: context_like(&ctx, Network::Disabled),
+            online: context_like(&ctx, Network::Disabled),
+            catalog: Vec::new(),
+            transformers: Mutex::new(HashMap::new()),
+            grids: Mutex::default(),
+        };
+        let q = |g: &str| parse_query(&format!("grid={g}&step=1"));
+        let ok = route(&state, "/api/geoid", &q("vgrid.tif"));
+        assert_eq!(ok.status, "200 OK", "{}", String::from_utf8_lossy(&ok.body));
+        assert_eq!(ok.body.len(), 360 * 181 * 4);
+        assert!(ok
+            .extra
+            .starts_with("X-Geoid: %7B%22w%22%3A360%2C%22h%22%3A181"));
+        for bad in ["..%2Fvgrid.tif", "nothere.tif", "a%5Cb.tif"] {
+            assert_eq!(
+                route(&state, "/api/geoid", &q(bad)).status,
+                "400 Bad Request"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

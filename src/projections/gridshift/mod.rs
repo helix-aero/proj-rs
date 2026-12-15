@@ -20,6 +20,7 @@ use crate::angle::adjlon;
 use crate::engine::{
     cartesian_to_geodetic, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
 };
+use crate::grid_file::{GridFile, LocalFile};
 use tiles::{with_tiles_watch, Samples};
 
 const REL: f64 = 1e-5;
@@ -609,7 +610,7 @@ fn load_all(
     let sets = load_names(text, open)?;
     if !KEEP_OPEN.with(std::cell::Cell::get) {
         for set in &sets {
-            set.release_remote();
+            set.release_files();
         }
     }
     Ok(sets)
@@ -743,37 +744,34 @@ fn open_generic(name: &str) -> Result<GridSet, Fail> {
     Err(Fail::Invalid)
 }
 
-/// A grid as it is read: its bytes, or the images of a TIFF served by the callbacks, read tile
-/// by tile when they are needed.
+/// A grid as it is read: its bytes, or the images of a TIFF, read tile by tile when they are
+/// needed.
 enum Source {
     Bytes(Vec<u8>),
     Tiles(Vec<geotiff::RawIfd>),
 }
 
-/// The grid `name`. A grid the callbacks serve is opened with its first chunk: when that is a
-/// TIFF whose tiles or strips are read chunk by chunk (Deflate or uncompressed, with or without a
-/// predictor, chunky or planar), its chunks stay in the file (`Source::Tiles`). Any other grid is
-/// read whole, as before.
+/// The grid `name`: one the callbacks serve, opened with its first chunk, or else a file of the
+/// search path. When it is a TIFF whose tiles or strips are read chunk by chunk (Deflate, LZW,
+/// PackBits or uncompressed, with or without a predictor, chunky or planar), its chunks stay in
+/// the file (`Source::Tiles`). Any other grid is read whole.
 fn read_grid(name: &str) -> Result<Source, Fail> {
-    let Some(file) = crate::network_chunks::callback_file(name) else {
-        return crate::gridpath::read(name)
-            .map(Source::Bytes)
-            .ok_or(Fail::Missing);
+    let Some(mut remote) = crate::network_chunks::callback_file(name) else {
+        return read_local(name);
     };
-    let file = Arc::new(Mutex::new(file));
-    let opened = lock_file(&file).read_at(0, crate::network_chunks::CHUNK_SIZE);
-    let head = match opened {
+    let head = match remote.read_at(0, crate::network_chunks::CHUNK_SIZE) {
         Ok(head) => head,
         Err(error) => {
             // The read of a grid the callbacks should serve opens it as `NetworkFile::open`
             // does: a network off or unavailable answers `Cannot open <url>: <error>` before
             // the transform fails.
-            crate::network::not_opened(lock_file(&file).url(), &error);
+            crate::network::not_opened(remote.url(), &error);
             return Err(Fail::Missing);
         }
     };
+    let file = Arc::new(Mutex::new(GridFile::Remote(remote)));
     if geotiff::is_tiff(&head) {
-        if let Ok(Some(ifds)) = geotiff::load_remote(&file) {
+        if let Ok(Some(ifds)) = geotiff::load_lazy(&file) {
             return Ok(Source::Tiles(ifds));
         }
     }
@@ -783,9 +781,24 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
     Ok(Source::Bytes(bytes))
 }
 
-fn lock_file(
-    file: &Mutex<crate::network_chunks::RemoteFile>,
-) -> std::sync::MutexGuard<'_, crate::network_chunks::RemoteFile> {
+/// The grid `name` of the search path, or one fetched whole when it is not there. PROJ reads the
+/// blocks of a GeoTIFF on disk as it reads those of a remote one (`GTiffGrid`, `grids.cpp`).
+fn read_local(name: &str) -> Result<Source, Fail> {
+    let opened = crate::gridpath::resolve(name).and_then(|path| LocalFile::open(&path).ok());
+    if let Some(local) = opened {
+        let file = Arc::new(Mutex::new(GridFile::Local(local)));
+        let images = geotiff::load_lazy(&file);
+        lock_file(&file).release();
+        if let Ok(Some(ifds)) = images {
+            return Ok(Source::Tiles(ifds));
+        }
+    }
+    crate::gridpath::read(name)
+        .map(Source::Bytes)
+        .ok_or(Fail::Missing)
+}
+
+fn lock_file(file: &Mutex<GridFile>) -> std::sync::MutexGuard<'_, GridFile> {
     file.lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
@@ -809,8 +822,8 @@ impl GridSet {
         }
     }
 
-    /// Closes the remote files of the tiles of this set, if they are open.
-    fn release_remote(&self) {
+    /// Closes the files of the tiles of this set, if they are open.
+    fn release_files(&self) {
         for node in &self.nodes {
             if let Samples::Lazy(lazy) = &node.samples {
                 lazy.release();

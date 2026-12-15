@@ -79,6 +79,7 @@ pub mod gie;
 mod gie_api;
 #[cfg(feature = "gpu")]
 pub mod gpu;
+mod grid_file;
 mod grid_info;
 mod gridpath;
 mod helmert;
