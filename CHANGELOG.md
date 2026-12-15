@@ -6,6 +6,8 @@ rest is outside semver.
 
 ## Unreleased
 
+## 1.4.0
+
 - GPU back end for slices, feature `gpu` (off by default, `wgpu`: Metal, Vulkan, DX12):
   `Proj::convert_array_gpu` runs on the GPU every transform whose steps all have a kernel (axis
   swaps and units, exact transverse Mercator, Lambert conformal conic, spherical Mercator) and
