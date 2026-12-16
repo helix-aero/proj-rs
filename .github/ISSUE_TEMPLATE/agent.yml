@@ -1,0 +1,25 @@
+name: Tâche pour un agent
+description: Une tâche que le flux d'agents peut spécifier puis implémenter (docs/AGENTS.md).
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+      description: Ce qui doit changer, vu de l'utilisateur de proj-rs.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Cas d'entrée et référence PROJ 9.9.0
+      description: CRS, points, commande cs2cs ou projinfo qui montre le comportement attendu.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Hors périmètre
+      description: Ce que l'agent ne doit pas toucher.
+    validations:
+      required: false
