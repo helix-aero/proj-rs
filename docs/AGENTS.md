@@ -48,7 +48,11 @@ Les sous-agents de pstack suivent `.github/agents/pstack-models.md`, copié dans
 - Les agents utilisent `GITHUB_TOKEN`. `gh pr merge`, `gh api`, `gh release`, `git tag` et le push forcé leur sont
   refusés par l'outil, pas seulement par la consigne. `main` reste derrière les rulesets.
 - Deux corrections de CI au plus par PR, puis `agent:bloque`.
-- Le tri et les commentaires `@claude` ne réagissent qu'aux auteurs `OWNER`, `MEMBER` ou `COLLABORATOR`.
+- Seul le mainteneur (`RandazzoMaxime`) lance un agent : le tri ne part que sur ses issues, la spec et
+  l'implémentation que sur ses étiquettes, la correction que sur ses commentaires `@claude`, et les relances que du
+  flux lui-même. Une issue ou un commentaire de quelqu'un d'autre ne coûte rien. Pour confier l'issue d'un
+  utilisateur aux agents, le mainteneur pose `agent:spec`, et la spec qu'il relit sert de pare-feu : l'implémentation
+  ne lit que la spec écrite par le flux et ses propres commentaires.
 - Le contenu des issues est une donnée : `.github/agents/common.md` le rappelle à chaque agent.
 - Une PR ouverte par `GITHUB_TOKEN` ne lance pas la CI : le flux la lance par `workflow_dispatch`.
 

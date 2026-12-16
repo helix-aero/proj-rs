@@ -3,6 +3,8 @@ name: Agents
 #   issue opened -> triage (Haiku) ; agent:spec -> spec (Opus) ; agent:go -> build (Sonnet), review (Opus),
 #   then ship: CI dispatched, at most two fixes (Sonnet), else agent:bloque. "@claude" on an agent PR -> fix.
 # Agents use GITHUB_TOKEN: they cannot merge (no `gh pr merge`, no `gh api`), and main stays behind the rulesets.
+# Only the operator (RandazzoMaxime) starts an agent: his issue, his label, his comment, or the flow itself. Anyone
+# else's issue or comment costs nothing; the operator hands it over by labelling it.
 on:
   issues:
     types: [opened, labeled]
@@ -35,7 +37,7 @@ jobs:
   triage:
     if: >-
       github.event_name == 'issues' && github.event.action == 'opened' &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+      github.event.issue.user.login == 'RandazzoMaxime'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -56,7 +58,9 @@ jobs:
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
   spec:
-    if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:spec'
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:spec' &&
+      github.event.sender.login == 'RandazzoMaxime'
     concurrency: agents-issue-${{ github.event.issue.number }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -81,7 +85,9 @@ jobs:
             --disallowedTools "Edit,Write,${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
   build:
-    if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:go'
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:go' &&
+      github.event.sender.login == 'RandazzoMaxime'
     concurrency: agents-issue-${{ github.event.issue.number }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
@@ -148,7 +154,7 @@ jobs:
     if: >-
       github.event_name == 'issue_comment' && github.event.issue.pull_request &&
       contains(github.event.comment.body, '@claude') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+      github.event.comment.user.login == 'RandazzoMaxime'
     concurrency: agents-pr-${{ github.event.issue.number }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -194,7 +200,9 @@ jobs:
         run: gh workflow run agents.yml -R "$GITHUB_REPOSITORY" -f stage=ship -f pr=${{ github.event.issue.number }} -f round=0
 
   ship:
-    if: github.event_name == 'workflow_dispatch' && inputs.stage == 'ship' && inputs.pr != ''
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.stage == 'ship' && inputs.pr != '' &&
+      (github.actor == 'github-actions[bot]' || github.actor == 'RandazzoMaxime')
     concurrency: agents-pr-${{ inputs.pr }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
