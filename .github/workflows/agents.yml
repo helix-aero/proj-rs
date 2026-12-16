@@ -324,7 +324,7 @@ jobs:
   correct:
     if: >-
       github.event.schedule == '41 6 * * 1' ||
-      (github.event_name == 'workflow_dispatch' && inputs.stage == 'correct')
+      (github.event_name == 'workflow_dispatch' && inputs.stage == 'correct' && github.actor == 'RandazzoMaxime')
     concurrency: agents-correct
     runs-on: ubuntu-24.04
     timeout-minutes: 120
