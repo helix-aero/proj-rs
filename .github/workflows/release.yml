@@ -27,6 +27,10 @@ on:
         description: "Tag to create and publish, v<version> of the manifests (empty: build only)"
         required: false
         default: ""
+      crates_only:
+        description: "Publish to crates.io only, from the existing `tag`, the crates not yet published"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,10 +53,17 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.crates_only && inputs.tag || '' }}
       - id: check
         env:
           DISPATCH_TAG: ${{ github.event.inputs.tag }}
+          CRATES_ONLY: ${{ inputs.crates_only }}
         run: |
+          if [ "$CRATES_ONLY" = true ] && [ -z "$DISPATCH_TAG" ]; then
+            echo "crates_only needs the tag of an existing release" >&2
+            exit 1
+          fi
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           for manifest in georust/Cargo.toml capi/Cargo.toml; do
             other=$(grep -m1 '^version = ' "$manifest" | cut -d'"' -f2)
@@ -89,6 +100,7 @@ jobs:
 
   build:
     needs: prepare
+    if: ${{ !inputs.crates_only }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -247,21 +259,36 @@ jobs:
   # Trusted Publishing: crates.io exchanges the OIDC token of this run for a token valid 30 minutes,
   # no secret stored. Configured once on crates.io (crate settings, repository helix-aero/proj-rs,
   # workflow release.yml, environment release) for each of the two crates.
+  # A version already on crates.io is skipped, so a failed publication can be rerun, or finished
+  # by a manual run with `crates_only` and the tag.
   crates-io:
     needs: [prepare, release]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.crates_only))
     runs-on: ubuntu-22.04
     environment: release
     permissions:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.crates_only && inputs.tag || '' }}
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_VERSION }}
       - id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
       - run: |
-          cargo publish -p proj-rs
-          cargo publish -p proj-rs-georust
+          for crate in proj-rs proj-rs-georust; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -A "helix-aero/proj-rs release" \
+              "https://crates.io/api/v1/crates/$crate/$VERSION")
+            case "$status" in
+              200) echo "$crate $VERSION is already on crates.io, skipped" ;;
+              404) cargo publish -p "$crate" ;;
+              *) echo "crates.io answered $status for $crate $VERSION" >&2; exit 1 ;;
+            esac
+          done
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
