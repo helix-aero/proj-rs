@@ -14,11 +14,13 @@ flowchart TD
   D -->|le mainteneur pose agent:go| E[Implémentation, Sonnet, poteto-mode]
   E --> F[PR ouverte]
   F --> G[Relecture à froid, Opus]
-  G --> H{CI}
+  G --> P{Preuve automatique}
+  P -->|tenue| H{CI}
   H -->|verte| I[agent:pr-prete]
-  H -->|rouge, moins de 2 corrections| J[Correction, Sonnet]
-  J --> H
-  H -->|rouge après 2 corrections| K[agent:bloque]
+  P -->|manquante| J[Correction, Sonnet]
+  H -->|rouge| J
+  J -->|moins de 2 corrections| P
+  J -->|après 2 corrections| K[agent:bloque]
   I -->|le mainteneur fusionne| L[main]
   F -.->|commentaire @claude du mainteneur| J
 ```
@@ -32,6 +34,31 @@ flowchart TD
 | `agent:bloque` | l'agent | l'agent s'arrête et dit pourquoi |
 | `agent:tableau` | le flux | l'issue épinglée qui montre le graphe de toutes les tâches en cours |
 
+## La preuve vient de la machine
+
+L'agent ne décide pas qu'il a fini. Avant la CI, `.github/scripts/agent-proof.sh` vérifie sur la PR :
+
+1. si le code de production change, un test est ajouté ou modifié ;
+2. un commit ne contient que les tests, avant le code ;
+3. ces tests échouent (ou ne compilent pas) sur ce commit : un test qui passe déjà ne voit pas le changement ;
+4. ils passent sur la tête de la PR, et au moins autant de tests ont tourné que de noms nouveaux (pas de vert creux).
+
+Le rapport est posté sur la PR et le statut `agents/preuve` posé sur le commit. Ensuite la CI complète compare au
+vrai PROJ 9.9.0. Le journal de décisions de l'agent (skill `show-me-your-work`) est posté en commentaire, pour
+relire le raisonnement sans relire tout le code.
+
+## Une correction devient un contrôle
+
+- Quand le mainteneur corrige un agent (`@claude` sur la PR), l'agent ajoute dans la même PR le contrôle qui rend
+  l'erreur impossible (structure, type, lint, test), et montre qu'il échoue sur la version fautive.
+- Chaque lundi, la passe `correct` (Opus, skill `correct` de pstack) relit les erreurs de la semaine. Pour chaque
+  erreur arrivée au moins deux fois, elle propose en PR le contrôle qui l'empêche. Elle ne fusionne rien.
+
+## Déclencheurs automatiques
+
+Le fuzzing de nuit ouvre une issue `fuzz` quand il trouve un crash, sans poser `agent:spec`. Le déclenchement
+automatique de l'agent vient plus tard, une fois qu'il a prouvé qu'il traite bien ces cas.
+
 ## Modèles
 
 | Étape | Modèle | Raison |
@@ -40,6 +67,7 @@ flowchart TD
 | Spec | Opus 5.5 | une spec fausse fait échouer tout le reste |
 | Implémentation et corrections | Sonnet 5.5 | le chemin est tracé par la spec et les tests |
 | Relecture | Opus 5.5 | un autre modèle que l'auteur |
+| Passe hebdomadaire `correct` | Opus 5.5 | du jugement sur des erreurs répétées |
 
 Les sous-agents de pstack suivent `.github/agents/pstack-models.md`, copié dans `~/.claude/rules/` à chaque run.
 
@@ -77,6 +105,8 @@ Le dépôt active pstack (`.claude/settings.json`). Équivalents des commandes d
 `/loop` vit dans la session ouverte : il s'arrête quand Claude Code se ferme. Le flux GitHub, lui, n'en dépend pas.
 
 ## Ce qu'on mesure pendant l'essai
+
+Le tableau calcule sur 30 jours : PR d'agents fusionnées, vertes du premier coup (une seule preuve, tenue), reverts.
 
 Pour chaque issue passée par le flux : spec acceptée sans retouche ou non, PR verte du premier coup ou nombre de
 corrections, verdict de la relecture, défauts trouvés par le mainteneur après coup, revert éventuel, durée de

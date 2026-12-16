@@ -35,3 +35,25 @@ jobs:
           path: |
             fuzz/artifacts/${{ matrix.target }}
             fuzz/logs/${{ matrix.target }}.log
+
+  # A nightly crash opens one issue (docs/AGENTS.md), without `agent:spec`: the maintainer hands it to the agents.
+  report:
+    needs: fuzz
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --label fuzz --state open --json number --jq 'length')
+          if [ "$open" != 0 ]; then
+            gh issue comment "$(gh issue list -R "$GITHUB_REPOSITORY" --label fuzz --state open --json number --jq '.[0].number')" \
+              -R "$GITHUB_REPOSITORY" --body "Nouveau crash de fuzzing : $RUN"
+            exit 0
+          fi
+          gh issue create -R "$GITHUB_REPOSITORY" --label fuzz --label bug \
+            --title "Fuzz : crash trouvé par la passe de nuit" \
+            --body "La passe de fuzzing de nuit a trouvé un crash : $RUN (artefacts fuzz-<cible> : entrée qui casse et journal). Poser \`agent:spec\` pour confier la reproduction et la correction aux agents."
