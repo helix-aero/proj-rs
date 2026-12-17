@@ -10,9 +10,11 @@ prefix="claude/issue-$ISSUE-"
 cd "$GITHUB_WORKSPACE"
 git fetch -q origin main "+refs/heads/$prefix*:refs/remotes/origin/$prefix*" || true
 errors=""
+heads=$(gh pr list -R "$GITHUB_REPOSITORY" --state all --limit 300 --json headRefOid --jq '.[].headRefOid')
 for ref in $(git for-each-ref --format='%(refname:strip=2)' "refs/remotes/origin/$prefix*"); do
   branch=${ref#origin/}
   [ "$(git rev-list --count "origin/main..$ref")" -gt 0 ] || continue
+  if grep -qx "$(git rev-parse "$ref")" <<< "$heads"; then continue; fi
   known=$(gh pr list -R "$GITHUB_REPOSITORY" --state all --head "$branch" --json number --jq 'length')
   [ "$known" -eq 0 ] || continue
   body=$(printf "Partie de #%s.\n\nPR ouverte par le flux : l'agent a poussé \`%s\` puis s'est arrêté sans ouvrir de PR (run %s). La preuve automatique et la CI suivent ; la relecture dira ce qui manque.\n" "$ISSUE" "$branch" "$run_url")
