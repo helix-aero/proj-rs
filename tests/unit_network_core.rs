@@ -577,6 +577,122 @@ fn simul_read_range_error() {
     exchange.reached(after_destroy);
 }
 
+/// `networking.simul_short_range_response`: the grid is the uncompressed `egm96_15` of `custom`,
+/// and the `read_range` of its second tile answers 100 bytes where 278528 were asked, inside a
+/// file that `Content-Range` gives as 10000000 bytes.
+///
+/// PROJ 9.9.1 refuses the short reply: the transform is a network error (`PROJ_ERR_OTHER_NETWORK_ERROR`)
+/// and the short chunk is not cached, so the next transform of the same point asks the callbacks
+/// again and gets the tile.
+#[test]
+fn simul_short_range_response() {
+    let url = "https://foo/short_range_response.tif";
+    let fixture = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/data/tests/egm96_15_uncompressed_truncated.tif"
+    ))
+    .expect("the truncated egm96 fixture");
+    assert_eq!(fixture.len(), 956);
+    let mut head = fixture;
+    head.resize(16384, 0);
+    let tile = |value: f32| -> Vec<u8> {
+        std::iter::repeat_n(value.to_le_bytes(), 278528 / 4)
+            .flatten()
+            .collect()
+    };
+    let headers = |file: usize| {
+        [
+            Call::Header {
+                file,
+                key: "Content-Range",
+                value: "bytes=0-16383/10000000",
+            },
+            Call::Header {
+                file,
+                key: "Last-Modified",
+                value: "some_date",
+            },
+            Call::Header {
+                file,
+                key: "ETag",
+                value: "some_etag",
+            },
+        ]
+    };
+    let mut calls = vec![Call::Open {
+        file: 1,
+        url,
+        offset: 0,
+        size: 16384,
+        response: head,
+    }];
+    calls.extend(headers(1));
+    calls.push(Call::Close { file: 1 });
+    let after_creation = calls.len();
+    calls.push(Call::Open {
+        file: 2,
+        url,
+        offset: 524288,
+        size: 278528,
+        response: tile(1.25),
+    });
+    calls.extend(headers(2));
+    let after_first_transform = calls.len();
+    calls.push(Call::ReadRange {
+        file: 2,
+        offset: 3670016,
+        size: 278528,
+        response: vec![0; 100],
+    });
+    let after_short_transform = calls.len();
+    calls.push(Call::ReadRange {
+        file: 2,
+        offset: 3670016,
+        size: 278528,
+        response: tile(2.25),
+    });
+    calls.extend(headers(2));
+    let after_retry = calls.len();
+    calls.push(Call::Close { file: 2 });
+    let after_destroy = calls.len();
+
+    let exchange = Arc::new(Exchange::new(calls));
+    let mut builder = ProjBuilder::new();
+    builder.grid_cache_enable(false).expect("cache off");
+    builder.enable_network(true).expect("network on");
+    let callbacks: Arc<dyn NetworkCallbacks> = Arc::<Exchange>::clone(&exchange);
+    builder.set_network_callbacks(callbacks);
+    let definition = format!("+proj=vgridshift +grids={url} +multiplier=1");
+
+    let proj = builder
+        .proj(&definition)
+        .expect("the grid is read at creation");
+    exchange.reached(after_creation);
+
+    let longitude = 2.0 / 180.0 * PI;
+    let (_, _, z) = proj
+        .convert_xyz(longitude, 49.0 / 180.0 * PI, 0.0)
+        .expect("lat 49 is in the grid");
+    assert_eq!(z, 1.25);
+    exchange.reached(after_first_transform);
+
+    let result = proj.convert_xyz(longitude, -49.0 / 180.0 * PI, 0.0);
+    assert!(
+        matches!(result, Err(ProjError::Network)),
+        "a short range reply is a network error, not {result:?}"
+    );
+    exchange.reached(after_short_transform);
+
+    let (_, _, z) = proj
+        .convert_xyz(longitude, -49.0 / 180.0 * PI, 0.0)
+        .expect("the short chunk is not cached: the tile is asked again");
+    assert_eq!(z, 2.25);
+    exchange.reached(after_retry);
+
+    drop(proj);
+    exchange.reached(after_destroy);
+}
+
 /// `networking.simul_file_change_while_opened`: the grid is the `egm96_15` GeoTIFF of `custom`, and
 /// its file changes while it is open. The first tile read (lat 49) reads the tile as the aligned
 /// cover `(524288, 278528)`, and that reply has a `Last-Modified` other than the one of the
