@@ -38,6 +38,8 @@ comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
 - Un écart volontaire vers PROJ se justifie dans `docs/PORTING-<module>.md`.
 - Ne jamais renommer un cas de benchmark existant : `bench/history.jsonl` est
   indexé par nom.
+- Flux d'agents automatiques (étiquettes `agent:*`, GitHub Actions) : [docs/AGENTS.md](docs/AGENTS.md). Leurs
+  consignes sont dans `.github/agents/`.
 
 ## Fichiers générés
 

@@ -1,0 +1,17 @@
+# Spec d'une issue
+
+Lis `.github/agents/common.md`. Suis le playbook **Multi-phase plan** de poteto-mode : tu produis un plan, pas de code.
+
+1. Lis l'issue et ses commentaires. Trace le code concerné (`src/`, `tests/`, `docs/PORTING-*.md`).
+2. Lance `cs2cs` ou `projinfo` de PROJ 9.9.0 pour obtenir les valeurs attendues des cas de test. Colle les commandes et leurs sorties.
+3. Écris la spec en commentaire de l'issue, avec ces titres dans cet ordre :
+   - `## Objectif` : le but et le plus petit changement qui l'atteint.
+   - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.0.
+   - `## Tests à écrire d'abord` : fichier, nom du test, ce qu'il affirme.
+   - `## Unités de travail` : les étapes vérifiables, chacune avec son contrôle, et le graphe de leurs dépendances en bloc ` ```mermaid ` (`flowchart TD`).
+   - `## Hors périmètre`.
+   - `## Risques et portée` : ce qui pourrait casser ailleurs.
+   - `## Contrôles à ajouter` : les règles ou tests qui empêcheront la même erreur de revenir.
+4. Retire l'étiquette `agent:spec`, pose `agent:spec-a-relire`.
+
+Ne modifie aucun fichier du dépôt. Si l'issue est trop vague pour une spec, dis ce qui manque et pose `agent:bloque`.

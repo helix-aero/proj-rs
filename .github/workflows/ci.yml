@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The agent flow (agents.yml) starts it on its branches: GITHUB_TOKEN pushes start no run.
+  workflow_dispatch:
 
 jobs:
   check:
