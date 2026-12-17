@@ -11,8 +11,10 @@ flowchart TD
   A[Issue ouverte] -->|Haiku| B[Tri : nature, doublons, ce qui manque]
   B -->|le mainteneur pose agent:spec| C[Spec, Opus, poteto-mode]
   C --> D[agent:spec-a-relire]
-  D -->|le mainteneur pose agent:go| E[Implémentation, Sonnet, poteto-mode]
-  E --> F[PR ouverte]
+  D -->|le mainteneur pose agent:go| E[Implémentation d'un lot, Sonnet, poteto-mode]
+  E --> F[PR du lot ouverte]
+  E -.->|branche poussée sans PR| F
+  E -->|ni PR ni branche| K
   F --> G[Relecture à froid, Opus]
   G --> P{Preuve automatique}
   P -->|tenue| H{CI}
@@ -22,6 +24,7 @@ flowchart TD
   J -->|moins de 2 corrections| P
   J -->|après 2 corrections| K[agent:bloque]
   I -->|le mainteneur fusionne| L[main]
+  L -->|lot suivant, tant que l'issue est ouverte| E
   F -.->|commentaire @claude du mainteneur| J
 ```
 
@@ -29,10 +32,19 @@ flowchart TD
 |---|---|---|
 | `agent:spec` | le mainteneur | Opus écrit la spec en commentaire, avec le graphe des unités de travail |
 | `agent:spec-a-relire` | l'agent | la spec attend le mainteneur |
-| `agent:go` | le mainteneur | Sonnet implémente, Opus relit, la CI tourne |
+| `agent:go` | le mainteneur | Sonnet implémente un lot (une PR), Opus relit, la CI tourne ; chaque fusion lance le lot suivant |
 | `agent:pr-prete` | l'agent | CI verte, la fusion revient au mainteneur |
 | `agent:bloque` | l'agent | l'agent s'arrête et dit pourquoi |
 | `agent:tableau` | le flux | l'issue épinglée qui montre le graphe de toutes les tâches en cours |
+
+## Un lot par passage, jusqu'au bout
+
+La spec numérote ses lots `U1`, `U2`… L'agent en fait un par passage, sur la branche `claude/issue-<n>-u<k>-<sujet>`,
+et ouvre sa PR (`Partie de #<n>`, ou `Closes #<n>` pour le dernier lot). Quand le mainteneur fusionne une PR
+`claude/issue-*`, le flux relance l'agent sur le lot suivant, tant que l'issue reste ouverte.
+
+S'il s'arrête avant `gh pr create`, `.github/scripts/agent-build-finish.sh` ouvre la PR de la branche poussée, et la
+relecture, la preuve et la CI suivent. Sans branche ni raison écrite, il commente l'issue et pose `agent:bloque`.
 
 ## La preuve vient de la machine
 
