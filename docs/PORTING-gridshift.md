@@ -29,6 +29,7 @@ Grids are the small files already under `PROJ-9.9.0/data/tests`, copied to `test
 - Longitudes with `π < |λ| ≤ 10` are wrapped with `adjlon` before a geographic shift, matching `fwd_prepare` for `PJ_IO_UNITS_RADIANS`. The gie runner does not do that wrap itself. `|λ| > 10` rad is `InvalidCoord`.
 - `@grid` is optional. A required name that is not on disk is `Unsupported` (the case stays skipped). A file that exists but is not a readable shift grid is `IllegalValue("grids")`, so `expect failure errno invalid_op_…` still passes. Missing `+grids` is `MissingArgument`.
 - `tests/test_vgrid.tif` is named by `geotiff_grids.gie` and is **not** in the PROJ 9.9.0 tree. `egm96_15.gtx` and `alaska` are not either. Those cases stay skipped. `+proj=xyzgridshift` is not this family.
+- NTv1: a header whose `columns * rows` exceeds `i32::MAX` is refused, and the byte size `192 + records * 16` is computed with checked arithmetic (PROJ 9.9.1, PR #4907). PROJ 9.9.0 opens such a file; proj-rs already refused the original PROJ fixture but panicked on a header whose product overflowed `usize`. This follows 9.9.1 on purpose, the CI reference stays 9.9.0.
 
 ## Registration
 

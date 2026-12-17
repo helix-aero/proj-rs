@@ -36,13 +36,18 @@ pub(super) fn load(bytes: &[u8]) -> Result<NtvGrid, ()> {
     let extent = Extent::try_new(Domain::Geographic, west, south, east, north, res_x, res_y)?;
     let columns = trunc_positive(((east - west) * extent.inv_x + 0.5).abs() + 1.0)?;
     let rows = trunc_positive(((north - south) * extent.inv_y + 0.5).abs() + 1.0)?;
+    if i64::from(columns) * i64::from(rows) > i64::from(i32::MAX) {
+        return Err(());
+    }
     let cols = usize::try_from(columns).map_err(|_| ())?;
     let rows_us = usize::try_from(rows).map_err(|_| ())?;
     let records = cols.checked_mul(rows_us).ok_or(())?;
-    if bytes.len() < HEADER + records * RECORD {
+    let data_len = records.checked_mul(RECORD).ok_or(())?;
+    let end = HEADER.checked_add(data_len).ok_or(())?;
+    if bytes.len() < end {
         return Err(());
     }
-    let data = &bytes[HEADER..HEADER + records * RECORD];
+    let data = &bytes[HEADER..end];
     let mut samples = vec![0.0_f32; records * 2];
     for row in 0..rows_us {
         for col in 0..cols {
