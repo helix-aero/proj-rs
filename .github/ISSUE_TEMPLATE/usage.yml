@@ -1,0 +1,12 @@
+name: I use proj-rs
+description: Tell us in one line what you use proj-rs for. No agent runs on it.
+title: "Usage: "
+labels: ["usage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you convert, with which API, and what is missing?
+      placeholder: "GPS to UTM in a drone app, Rust API; missing: EPSG:xxxx"
+    validations:
+      required: true

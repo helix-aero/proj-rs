@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use proj-rs in your work, please cite it as below."
+type: software
+title: "proj-rs: PROJ in Rust"
+abstract: >-
+  Coordinate conversion, map projections and coordinate reference system (CRS)
+  transformations in Rust: EPSG codes, datum shifts, grids, WKT and PROJJSON,
+  with an embedded EPSG database. Results match PROJ 9.9, checked against
+  PROJ's own test suite. Rust, georust and C APIs.
+authors:
+  - given-names: Maxime
+    family-names: Randazzo
+  - name: Helix Aero
+version: 1.4.0
+date-released: 2026-12-15
+license: AGPL-3.0-only
+repository-code: "https://github.com/helix-aero/proj-rs"
+url: "https://crates.io/crates/proj-rs"
+keywords:
+  - PROJ
+  - Rust
+  - GIS
+  - geospatial
+  - coordinate conversion
+  - coordinate transformation
+  - map projections
+  - CRS
+  - EPSG
+  - geodesy
+references:
+  - type: software
+    title: PROJ
+    authors:
+      - name: PROJ contributors
+    url: "https://proj.org"
+    repository-code: "https://github.com/OSGeo/PROJ"
