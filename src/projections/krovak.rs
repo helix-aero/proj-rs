@@ -132,8 +132,8 @@ impl Kernel for Krovak {
         // replaces `a` with Bessel. The forward path multiplies by the new
         // `a`. The kernel therefore sees different units in the two directions.
         if self.easting_northing {
-            y = -y - 2.0 * self.x0 / BESSEL_A;
-            x = -x - 2.0 * self.y0 / BESSEL_A;
+            x = -x - 2.0 * self.x0 / BESSEL_A;
+            y = -y - 2.0 * self.y0 / BESSEL_A;
         }
         std::mem::swap(&mut x, &mut y);
         if self.modified {

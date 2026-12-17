@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "ship, correct or board"
+        description: "ship, build, correct or board"
         required: true
         default: board
       pr:
@@ -26,6 +26,10 @@ on:
         description: "Fix rounds already spent (ship)"
         required: false
         default: "0"
+      issue:
+        description: "Issue number (build of its next lot)"
+        required: false
+        default: ""
   schedule:
     - cron: "17 */6 * * *"
     - cron: "41 6 * * 1"
@@ -89,15 +93,32 @@ jobs:
             --allowedTools "Read,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(gh issue:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(cargo:*),Bash(git log:*),Bash(git show:*),Bash(rg:*)"
             --disallowedTools "Edit,Write,${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
+  next-lot:
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'claude/issue-') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.sender.login == 'RandazzoMaxime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          issue=$(echo "$HEAD_REF" | cut -d- -f2)
+          case "$issue" in ''|*[!0-9]*) echo "no issue number in $HEAD_REF" >&2; exit 1 ;; esac
+          gh workflow run agents.yml -R "$GITHUB_REPOSITORY" -f stage=build -f issue="$issue"
+
   build:
     if: >-
       (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:go' &&
       github.event.sender.login == 'RandazzoMaxime') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.merged &&
-      startsWith(github.event.pull_request.head.ref, 'claude/issue-') &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.sender.login == 'RandazzoMaxime')
-    concurrency: agents-issue-${{ github.event.issue.number || github.event.pull_request.number }}
+      (github.event_name == 'workflow_dispatch' && inputs.stage == 'build' && inputs.issue != '' &&
+      (github.actor == 'github-actions[bot]' || github.actor == 'RandazzoMaxime'))
+    concurrency: agents-issue-${{ github.event.issue.number || inputs.issue }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -110,15 +131,15 @@ jobs:
       - id: ctx
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FROM_ISSUE: ${{ github.event.issue.number }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TARGET_ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          NEXT_LOT: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          issue=${FROM_ISSUE:-$(echo "$HEAD_REF" | cut -d- -f2)}
+          issue=$TARGET_ISSUE
           case "$issue" in ''|*[!0-9]*) echo "no issue number" >&2; exit 1 ;; esac
           state=$(gh issue view "$issue" -R "$GITHUB_REPOSITORY" --json state --jq .state)
           go=true
           [ "$state" = OPEN ] || go=false
-          if [ "$go" = true ] && [ -n "$HEAD_REF" ]; then
+          if [ "$go" = true ] && [ "$NEXT_LOT" = true ]; then
             gh issue edit "$issue" -R "$GITHUB_REPOSITORY" --remove-label agent:pr-prete || true
           fi
           if [ "$go" = true ]; then
@@ -133,12 +154,14 @@ jobs:
           fetch-depth: 0
       - if: steps.ctx.outputs.go == 'true'
         uses: ./.github/actions/proj-env
-      - if: steps.ctx.outputs.go == 'true'
+      - id: agent
+        if: steps.ctx.outputs.go == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          allowed_bots: github-actions[bot],github-actions
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
           prompt: |
@@ -153,6 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ steps.ctx.outputs.issue }}
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
         run: git -C "$GITHUB_WORKSPACE" show origin/main:.github/scripts/agent-build-finish.sh | bash
 
   review:
@@ -389,7 +413,7 @@ jobs:
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
   board:
-    needs: [triage, spec, build, review, fix-on-comment, ship, correct]
+    needs: [triage, spec, next-lot, build, review, fix-on-comment, ship, correct]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

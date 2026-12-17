@@ -75,3 +75,22 @@ cargo clippy --all-targets --all-features -- -D warnings
 
 Les valeurs de référence viennent de `cs2cs` (PROJ 9.4.0 à l'origine ; remesurées avec 9.9.0, identiques à tous les chiffres affichés),
 tolérance 1e-6 m. L'écart réel observé sur ces points est bien en dessous.
+
+## Écart avec PROJ 9.9.0 : tmerc sphérique (PROJ 9.9.1)
+
+Les formules sphériques (`+proj=tmerc +R=...`, `sphere_tmerc_forward` et
+`sphere_tmerc_inverse` dans `src/engine.rs`, aussi utilisées par
+`src/projections/interrupted.rs`) suivent PROJ 9.9.1 (PR 4945) et non 9.9.0 :
+
+- direct : `x = k0 * asinh(sin λ / hypot(tan φ, cos λ))` et `y = atan2(sin φ, cos φ cos λ)`,
+  au lieu de `atanh(b)` et de `acos(...)`, qui perdaient la précision près de l'équateur ;
+- inverse : `g = sinh(x / k0)`, erreur de domaine si `g` est infini,
+  `φ = atan2(sin D, hypot(g, cos D))`, `λ = atan2(g, cos D)`.
+
+`fmath::asinh`, `fmath::sinh` et `fmath::hypot` gardent la parité glibc. Les sorties
+sphériques changent de quelques ulp partout, et de plusieurs mètres à l'équateur sur
+une sphère lunaire. La référence de la CI reste 9.9.0 : `tests/gie/builtins.gie` est celui
+de 9.9.1 (36 cas tmerc ajoutés).
+
+Mesure (`cct +proj=tmerc +R=6371000`, 10^6 points, `main` puis branche) : direct 0,80 s
+puis 0,87 s, inverse 0,79 s puis 0,83 s.
