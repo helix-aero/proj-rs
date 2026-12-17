@@ -154,12 +154,14 @@ jobs:
           fetch-depth: 0
       - if: steps.ctx.outputs.go == 'true'
         uses: ./.github/actions/proj-env
-      - if: steps.ctx.outputs.go == 'true'
+      - id: agent
+        if: steps.ctx.outputs.go == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          allowed_bots: github-actions[bot],github-actions
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
           prompt: |
@@ -174,6 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ steps.ctx.outputs.issue }}
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
         run: git -C "$GITHUB_WORKSPACE" show origin/main:.github/scripts/agent-build-finish.sh | bash
 
   review:

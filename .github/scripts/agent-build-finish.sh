@@ -32,6 +32,9 @@ echo "number=$number" >> "$GITHUB_OUTPUT"
 if [ -n "$errors" ]; then
   gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "$(printf "Le flux n'a pas pu ouvrir la PR de la branche poussée par l'agent (run %s) :\n\n%s" "$run_url" "$errors")"
   gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --add-label agent:bloque
+elif [ "${AGENT_OUTCOME:-}" = failure ]; then
+  gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "L'action de l'agent d'implémentation a échoué avant ou pendant le travail (run $run_url : l'erreur est dans le journal de l'étape de l'agent). À reprendre par le mainteneur."
+  gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --add-label agent:bloque
 elif ! gh issue view "$ISSUE" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx agent:bloque; then
   gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "L'agent d'implémentation s'est arrêté sans nouvelle PR ni raison écrite (run $run_url, résumé dans l'onglet Summary). À reprendre par le mainteneur."
   gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --add-label agent:bloque
