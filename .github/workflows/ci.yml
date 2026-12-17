@@ -16,12 +16,26 @@ jobs:
         os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-latest]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    # Tests build `proj-rs` at opt-level 1 (dependencies at 2, Cargo.toml) with line tables only:
+    # the suite runs 3.2 times faster than in plain debug, measured on 4 cores (13 min 28 to 4 min 10).
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
           components: clippy, rustfmt
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: nextest
+      # The GPU tests (tests/gpu_parity.rs) run on a real device or on lavapipe, Mesa's software Vulkan:
+      # a missing adapter fails them instead of letting them return early. Windows has only WARP, an
+      # emulation that took 85 of its 117 minutes: it skips them.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
       # The reference is PROJ 9.9.0 itself, the version every port is checked
       # against. Ubuntu's apt ships 9.4, so the binaries come from conda-forge,
       # on macOS too.
@@ -59,10 +73,16 @@ jobs:
       # against the reference cs2cs must run here, so a missing binary fails.
       # PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY is what PROJ's test setup sets:
       # no grid left in a user cache can change an offline result.
-      - run: cargo test --workspace --all-features
+      # nextest runs every test in its own process, all binaries at once; doctests stay with cargo.
+      - shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then filter='not binary(gpu_parity)'; else filter='all()'; fi
+          cargo nextest run --workspace --all-features --profile ci -E "$filter"
+          cargo test --workspace --all-features --doc
         env:
           PROJ_CS2CS_REQUIRED: "1"
           PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY: YES
+          PROJ_GPU_REQUIRED: ${{ runner.os != 'Windows' && '1' || '' }}
       # PROJ runs the gie files that fetch grids only with PROJ_NETWORK=ON
       # (test/CMakeLists.txt). The same files run here. Fetched grids are
       # cached in the user writable directory, which the engine searches first.
@@ -75,8 +95,9 @@ jobs:
           PROJ_NETWORK: ON
           PROJ_USER_WRITABLE_DIRECTORY: ${{ runner.temp }}/proj
       # The bench is not timed in CI (shared runners are noisy), only built, and
-      # linked against the reference libproj (PROJ_RS_LIBPROJ_DIR) so that code builds.
-      - run: cargo build --release --bin proj-rs-bench
+      # linked against the reference libproj (PROJ_RS_LIBPROJ_DIR) so that code builds. The test
+      # profile reuses what the tests compiled; a release build took 3.5 minutes on Windows.
+      - run: cargo build --bin proj-rs-bench
 
   # The C library: the C tests of PROJ 9.9.0, compiled against libproj of proj-rs and run
   # (capi/tests/README.md). The reference tree gives the test sources and the data directory.
