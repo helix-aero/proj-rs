@@ -121,6 +121,36 @@ fn ctable2_with_huge_dimensions_is_an_error() {
     assert!(result.is_err());
 }
 
+/// An NTv1 header of 2^30 by 2^30 nodes: `records * 16` overflowed in the size check.
+#[test]
+fn ntv1_with_huge_dimensions_is_an_error() {
+    common::use_fixture_search_path();
+    let mut bytes = vec![0_u8; 192];
+    bytes[..6].copy_from_slice(b"HEADER");
+    bytes[8..12].copy_from_slice(&12_i32.to_be_bytes());
+    let step = 100.0_f64 / f64::from((1_u32 << 30) - 1);
+    for (offset, value) in [
+        (24, 0.0),
+        (40, 100.0),
+        (56, 0.0),
+        (72, 100.0),
+        (88, step),
+        (104, step),
+    ] {
+        bytes[offset..offset + 8].copy_from_slice(&f64::to_be_bytes(value));
+    }
+    bytes[96..102].copy_from_slice(b"W GRID");
+    bytes[144..160].copy_from_slice(b"TO      NAD83   ");
+    let path = std::env::temp_dir().join(format!("proj-rs-fuzz-ntv1-{}.dat", std::process::id()));
+    std::fs::write(&path, &bytes).expect("write the fixture");
+    let result = within_ten_seconds({
+        let name = path.display().to_string();
+        move || proj_rs::grids::HorizontalShiftGridSet::open(&name).is_err()
+    });
+    let _ = std::fs::remove_file(&path);
+    assert!(result);
+}
+
 /// Found by `tools/parity/fuzz_diff.py --seed 1`: the `proj` application applied `+axis`, which
 /// PROJ's `pj_fwd` and `pj_inv` do not (the pipeline path, `Operation::create`, does).
 #[test]

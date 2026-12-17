@@ -73,3 +73,10 @@ fn generic_shift_grid_set_null() {
     set.reopen().expect("reopen");
     assert!(set.grid_at(0.0, 0.0).is_some());
 }
+
+/// PROJ `horizontal_shift_grid_set_ntv1_oversized_dimensions`: a header of 2^30 by 2^30 nodes is refused.
+#[test]
+fn horizontal_shift_grid_set_ntv1_oversized_dimensions() {
+    common::use_fixture_search_path();
+    assert!(HorizontalShiftGridSet::open("tests/test_ntv1_grid_dimensions_overflow.dat").is_err());
+}
