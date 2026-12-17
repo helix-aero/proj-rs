@@ -13,6 +13,7 @@
 use crate::angle::adjlon;
 use crate::context::Context;
 use crate::ellipsoid::PJ_ELLPS;
+use crate::fmath;
 use crate::proj::{Direction, ForceOver};
 
 use crate::tmerc_approx::ApproxTmerc;
@@ -1844,28 +1845,9 @@ fn sphere_tmerc_forward(
     if (b.abs() - 1.0).abs() <= EPS10 {
         return Err(ProjectionError::OutsideDomain);
     }
-    let x = 0.5 * k0 * ((1.0 + b) / (1.0 - b)).ln();
-    let mut angle = if cosphi == 1.0 {
-        if lam < -FRAC_PI_2 || lam > FRAC_PI_2 {
-            PI
-        } else {
-            0.0
-        }
-    } else {
-        let y = cosphi * lam.cos() / (1.0 - b * b).sqrt();
-        if y.abs() >= 1.0 {
-            if y.abs() - 1.0 > EPS10 {
-                return Err(ProjectionError::OutsideDomain);
-            }
-            0.0
-        } else {
-            y.acos()
-        }
-    };
-    if phi < 0.0 {
-        angle = -angle;
-    }
-    angle = k0 * (angle - phi0);
+    let x = k0 * fmath::asinh(lam.sin() / fmath::hypot(phi.tan(), lam.cos()));
+    let angle = phi.sin().atan2(cosphi * lam.cos());
+    let angle = k0 * (angle - phi0);
     Ok(Projected {
         east: a * x + x0,
         north: a * angle + y0,
@@ -1886,20 +1868,14 @@ fn sphere_tmerc_inverse(
     } = *sphere;
     let x = (xy.east - x0) / a;
     let y = (xy.north - y0) / a;
-    let h = (x / k0).exp();
-    if h == 0.0 {
+    let g = fmath::sinh(x / k0);
+    if g.is_infinite() {
         return Err(ProjectionError::OutsideDomain);
     }
-    let g = 0.5 * (h - 1.0 / h);
     let d = phi0 + y / k0;
-    let h = d.cos();
-    let mut phi = ((1.0 - h * h) / (1.0 + g * g)).sqrt().asin();
-    phi = phi.copysign(d);
-    let lam = if g != 0.0 || h != 0.0 {
-        g.atan2(h)
-    } else {
-        0.0
-    };
+    let cos_d = d.cos();
+    let phi = d.sin().atan2(fmath::hypot(g, cos_d));
+    let lam = g.atan2(cos_d);
     Ok(Geographic {
         lon_deg: adjlon(lam + lam0).to_degrees(),
         lat_deg: phi.to_degrees(),
