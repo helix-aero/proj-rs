@@ -41,7 +41,8 @@ flowchart TD
 
 La spec numérote ses lots `U1`, `U2`… L'agent en fait un par passage, sur la branche `claude/issue-<n>-u<k>-<sujet>`,
 et ouvre sa PR (`Partie de #<n>`, ou `Closes #<n>` pour le dernier lot). Quand le mainteneur fusionne une PR
-`claude/issue-*`, le flux relance l'agent sur le lot suivant, tant que l'issue reste ouverte.
+`claude/issue-*`, le job `next-lot` relance l'agent sur le lot suivant, tant que l'issue reste ouverte. Il passe par le même
+verrou que `agent:go` (`agents-issue-<n>`) : un seul agent à la fois par issue, le suivant attend son tour.
 
 S'il s'arrête avant `gh pr create`, `.github/scripts/agent-build-finish.sh` ouvre la PR de la branche poussée, et la
 relecture, la preuve et la CI suivent. Sans branche ni raison écrite, il commente l'issue et pose `agent:bloque`.
