@@ -49,6 +49,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             Dépôt ${{ github.repository }}, issue #${{ github.event.issue.number }}.
@@ -74,6 +75,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
@@ -106,6 +108,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
@@ -124,6 +127,10 @@ jobs:
           n=$(gh pr list --state open --json number,headRefName \
             --jq "[.[] | select(.headRefName | startswith(\"claude/issue-$ISSUE-\"))][0].number // empty")
           echo "number=$n" >> "$GITHUB_OUTPUT"
+          if [ -z "$n" ] && ! gh issue view "$ISSUE" --json labels --jq '.labels[].name' | grep -qx agent:bloque; then
+            gh issue comment "$ISSUE" --body "L'agent d'implémentation s'est arrêté sans ouvrir de PR ni dire pourquoi (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, résumé dans l'onglet Summary). À reprendre par le mainteneur."
+            gh issue edit "$ISSUE" --add-label agent:bloque
+          fi
 
   review:
     needs: build
@@ -139,6 +146,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             Dépôt ${{ github.repository }}, PR #${{ needs.build.outputs.pr }}.
@@ -183,6 +191,7 @@ jobs:
           COMMENT: ${{ github.event.comment.body }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
@@ -302,6 +311,7 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: github-actions[bot],github-actions
           plugin_marketplaces: https://github.com/cursor/plugins.git
@@ -343,6 +353,7 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          display_report: true
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: github-actions[bot],github-actions
           plugin_marketplaces: https://github.com/cursor/plugins.git
