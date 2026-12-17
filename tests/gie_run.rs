@@ -129,3 +129,28 @@ fn vendored_gie_ratchet() {
     assert_eq!(builtins.1.failed, 0);
     assert_eq!(builtins.1.skipped, 0, "builtins.gie still skips operations");
 }
+
+#[test]
+fn vendored_9_9_1_cases_all_pass() {
+    common::use_fixture_search_path();
+    let readme =
+        fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gie/README.md"))
+            .expect("README.md");
+    assert!(
+        readme.contains("(tag `9.9.1`)"),
+        "tests/gie/README.md must name tag 9.9.1"
+    );
+    let (_, per_file, _) = main_counts();
+    for (file, cases) in [("builtins.gie", 2639), ("gridshift.gie", 60)] {
+        let counts = &per_file
+            .iter()
+            .find(|(name, _)| name == file)
+            .expect(file)
+            .1;
+        assert_eq!(
+            (counts.passed, counts.failed, counts.skipped),
+            (cases, 0, 0),
+            "{file}"
+        );
+    }
+}

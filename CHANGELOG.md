@@ -6,6 +6,10 @@ rest is outside semver.
 
 ## Unreleased
 
+- Aligned with PROJ 9.9.1: `krovak` inverse with `x_0` different from `y_0`, `ortho` ellipsoidal
+  inverse with `alpha` or `k`, and spherical `tmerc` (`+R=...`) accurate near the equator. Spherical
+  `tmerc` results change by a few ulp everywhere. The vendored `test/gie` files are now those of 9.9.1.
+
 ## 1.4.0
 
 - GPU back end for slices, feature `gpu` (off by default, `wgpu`: Metal, Vulkan, DX12):
