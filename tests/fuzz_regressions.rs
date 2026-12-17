@@ -121,7 +121,6 @@ fn ctable2_with_huge_dimensions_is_an_error() {
     assert!(result.is_err());
 }
 
-/// An NTv1 header of 2^30 by 2^30 nodes: `records * 16` overflowed in the size check.
 #[test]
 fn ntv1_with_huge_dimensions_is_an_error() {
     common::use_fixture_search_path();
