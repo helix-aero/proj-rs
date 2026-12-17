@@ -130,8 +130,6 @@ fn vendored_gie_ratchet() {
     assert_eq!(builtins.1.skipped, 0, "builtins.gie still skips operations");
 }
 
-/// PROJ 9.9.1 added 42 cases to `builtins.gie` (krovak, ortho, spherical tmerc) and one NTv2 case to
-/// `gridshift.gie`. Every one of them must pass, and the vendored tag must be the one announced.
 #[test]
 fn vendored_9_9_1_cases_all_pass() {
     common::use_fixture_search_path();

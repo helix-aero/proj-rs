@@ -89,7 +89,6 @@ impl Ortho {
         self.sphere_inverse_unrotated(x, y)
     }
 
-    /// Spherical inverse of coordinates from which `alpha` and `k` are already removed.
     fn sphere_inverse_unrotated(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let rh = x.hypot(y);
         let mut sinc = rh;
