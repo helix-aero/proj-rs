@@ -82,7 +82,7 @@ jobs:
             Lis .github/agents/spec.md et suis-le. Tu ne modifies aucun fichier du dépôt.
           claude_args: >-
             --model claude-opus-5-5 --max-turns 60
-            --allowedTools "Read,Glob,Grep,Agent,TodoWrite,Bash(gh issue:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(cargo:*),Bash(git log:*),Bash(git show:*),Bash(rg:*)"
+            --allowedTools "Read,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(gh issue:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(cargo:*),Bash(git log:*),Bash(git show:*),Bash(rg:*)"
             --disallowedTools "Edit,Write,${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
   build:
@@ -114,7 +114,7 @@ jobs:
             Lis .github/agents/build.md et suis-le jusqu'à l'ouverture de la PR.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 200
-            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,Bash(cargo:*),Bash(git:*),Bash(gh issue:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(mkdir:*),Bash(bash .github/scripts/agent-proof.sh:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(cargo:*),Bash(git:*),Bash(gh issue:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(mkdir:*),Bash(bash .github/scripts/agent-proof.sh:*)"
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
       - id: pr
         env:
@@ -193,7 +193,7 @@ jobs:
             Lis .github/agents/fix.md et suis-le.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 120
-            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,Bash(cargo:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(gh issue:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(bash .github/scripts/agent-proof.sh:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(cargo:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(gh issue:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(bash .github/scripts/agent-proof.sh:*)"
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
       - if: startsWith(steps.head.outputs.ref, 'claude/issue-')
         env:
@@ -313,7 +313,7 @@ jobs:
             Correction ${{ inputs.round }} sur 2 au plus. Lis .github/agents/fix.md et suis-le.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 120
-            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,Bash(cargo:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(bash .github/scripts/agent-proof.sh:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(cargo:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh run view:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(bash .github/scripts/agent-proof.sh:*)"
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
       - if: steps.verdict.outputs.ok != 'true' && inputs.round < 2
         env:
@@ -351,7 +351,7 @@ jobs:
             /pstack:poteto-mode Dépôt ${{ github.repository }}. Lis .github/agents/correct.md et suis-le.
           claude_args: >-
             --model claude-opus-5-5 --max-turns 150
-            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,Bash(cargo:*),Bash(git:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh run view:*),Bash(gh run list:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(cargo:*),Bash(git:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh run view:*),Bash(gh run list:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*)"
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
 
   board:
