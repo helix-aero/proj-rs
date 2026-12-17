@@ -577,13 +577,7 @@ fn simul_read_range_error() {
     exchange.reached(after_destroy);
 }
 
-/// `networking.simul_short_range_response`: the grid is the uncompressed `egm96_15` of `custom`,
-/// and the `read_range` of its second tile answers 100 bytes where 278528 were asked, inside a
-/// file that `Content-Range` gives as 10000000 bytes.
-///
-/// PROJ 9.9.1 refuses the short reply: the transform is a network error (`PROJ_ERR_OTHER_NETWORK_ERROR`)
-/// and the short chunk is not cached, so the next transform of the same point asks the callbacks
-/// again and gets the tile.
+/// `networking.simul_short_range_response` of PROJ 9.9.1.
 #[test]
 fn simul_short_range_response() {
     let url = "https://foo/short_range_response.tif";
