@@ -740,6 +740,22 @@ pour `hgridshift` et `gridshift` ; `xyzgridshift`).
 - Volume mesuré sur le corpus réseau : le port prend le fichier entier à chaque grille (416 requêtes
   sans `Range`, 1,50 Go), PROJ lit des plages (1155 requêtes, 86 Mo). Non corrigé, lot de lecture paresseuse.
 
+## Réponse de plage trop courte (PROJ 9.9.1, issue #405 lot U3)
+
+PROJ 9.9.1 (#4861) refuse un `read_range` ou un `open` qui répond moins d'octets que
+`min(taille demandée, taille du fichier - début)` : la lecture échoue (`PROJ_ERR_OTHER_NETWORK_ERROR`,
+4099) et le morceau court n'entre ni dans le cache mémoire ni dans `cache.db`. proj-rs suit
+9.9.1, la CI garde 9.9.0 pour référence : c'est un écart voulu.
+
+- `GridFile::fetch` (`src/network_chunks.rs`) rend `NetworkError::ReadRange` avant `observe` et
+  avant tout stockage. Aucun en-tête n'est demandé après la réponse refusée (inféré de
+  `simul_read_range_error`, non mesuré sur `libproj` 9.9.1).
+- Le contrôle ne vaut qu'une fois la taille connue. L'ouverture initiale d'une grille, sans taille,
+  garde son comportement : `getfilesize` (réponse de 550 octets sous un `Content-Range` de 4153510)
+  réussit encore, comme dans PROJ.
+- `read_at` borne la longueur à `taille - offset` et rend vide au-delà de la fin.
+- Test : `tests/unit_network_core.rs::simul_short_range_response`.
+
 ## Commandes
 
 ```

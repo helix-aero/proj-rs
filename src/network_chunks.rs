@@ -229,11 +229,17 @@ impl RemoteFile {
         if len == 0 {
             return Ok(Vec::new());
         }
+        let mut left = u64::try_from(len).unwrap_or(u64::MAX);
+        if let Some(total) = self.total {
+            if offset >= total {
+                return Ok(Vec::new());
+            }
+            left = left.min(total - offset);
+        }
         self.cache().trim();
         let chunk = chunk_bytes();
         let mut out = Vec::new();
         let mut at = offset;
-        let mut left = u64::try_from(len).unwrap_or(u64::MAX);
         while left > 0 {
             let index = at / chunk;
             self.load_from_disk(index, index);
@@ -312,6 +318,12 @@ impl RemoteFile {
             }
         };
         let first_open = self.total.is_none();
+        if let Some(total) = self.total {
+            let wanted = (stop - start).min(total.saturating_sub(start));
+            if len_u64(&data) < wanted {
+                return Err(short_reply(&self.url, start));
+            }
+        }
         self.observe(handle);
         if first_open && self.total.is_none() {
             // `NetworkFile::open`: a file whose first reply gives no `Content-Range` size is not
@@ -430,6 +442,10 @@ impl Drop for RemoteFile {
 /// [`CHUNK_SIZE`] as a file offset.
 fn chunk_bytes() -> u64 {
     u64::try_from(CHUNK_SIZE).unwrap_or(u64::MAX)
+}
+
+fn short_reply(url: &str, offset: u64) -> NetworkError {
+    NetworkError::ReadRange(format!("{url}: short range reply at offset {offset}"))
 }
 
 fn len_u64(bytes: &[u8]) -> u64 {

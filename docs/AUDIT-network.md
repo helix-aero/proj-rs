@@ -313,6 +313,14 @@ Le cas local `tests/unit_network_local.rs::basic_network_is_off_by_default_and_m
 place, hors liste : il vérifie qu'un état « off » n'envoie aucune requête, ce que le CDN réel ne permet pas
 d'observer.
 
+## simul_short_range_response (PROJ 9.9.1, lot U3 de #405)
+
+Test ajouté par PROJ 9.9.1, absent des 26 TEST() de 9.9.0. Porté dans
+`tests/unit_network_core.rs::simul_short_range_response` : le second `read_range` répond 100
+octets au lieu de 278528, la transformation rend `Err(ProjError::Network)`, et la transformation
+suivante du même point refait un `read_range` (le morceau court n'est pas en cache). Détails et
+écart avec la référence 9.9.0 de la CI : `docs/PORTING-network.md`.
+
 ## Commandes
 
 ```

@@ -10,6 +10,7 @@ rest is outside semver.
   inverse with `alpha` or `k`, and spherical `tmerc` (`+R=...`) accurate near the equator. Spherical
   `tmerc` results change by a few ulp everywhere. The vendored `test/gie` files are now those of 9.9.1.
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
+- Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 
 ## 1.4.0
 
