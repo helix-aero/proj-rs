@@ -152,6 +152,11 @@ cc = "1.2"
 # YAML CLI cases. 0.9.34 is already in the offline registry.
 serde_yaml = "=0.9.34"
 
+# Dependencies optimized in debug and test builds: SQLite and the other crates in plain debug made the
+# database-bound tests 3 to 5 times slower (non_ascii_names 110 s to 22 s).
+[profile.dev.package."*"]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 lto = "thin"
