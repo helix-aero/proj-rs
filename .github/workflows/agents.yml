@@ -1,7 +1,7 @@
 name: Agents
 # Agent flow, docs/AGENTS.md. A maintainer drives it with labels:
-#   issue opened -> triage (Haiku) ; agent:spec -> spec (Opus) ; agent:go -> build (Sonnet), review (Opus),
-#   then ship: CI dispatched, at most two fixes (Sonnet), else agent:bloque. "@claude" on an agent PR -> fix.
+#   issue opened -> triage (Haiku) ; agent:spec -> spec (Opus) ; agent:go -> build (Sonnet) of one lot, review
+#   (Opus), then ship: CI dispatched, at most two fixes (Sonnet), else agent:bloque. "@claude" on an agent PR -> fix.
 # Agents use GITHUB_TOKEN: they cannot merge (no `gh pr merge`, no `gh api`), and main stays behind the rulesets.
 # Only the operator (RandazzoMaxime) starts an agent: his issue, his label, his comment, or the flow itself. Anyone
 # else's issue or comment costs nothing; the operator hands it over by labelling it.
@@ -10,6 +10,8 @@ on:
     types: [opened, labeled]
   issue_comment:
     types: [created]
+  pull_request:
+    types: [closed]
   workflow_dispatch:
     inputs:
       stage:
@@ -89,9 +91,13 @@ jobs:
 
   build:
     if: >-
-      github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:go' &&
-      github.event.sender.login == 'RandazzoMaxime'
-    concurrency: agents-issue-${{ github.event.issue.number }}
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'agent:go' &&
+      github.event.sender.login == 'RandazzoMaxime') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'claude/issue-') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.sender.login == 'RandazzoMaxime')
+    concurrency: agents-issue-${{ github.event.issue.number || github.event.pull_request.number }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -101,11 +107,34 @@ jobs:
     outputs:
       pr: ${{ steps.pr.outputs.number }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: ctx
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FROM_ISSUE: ${{ github.event.issue.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          issue=${FROM_ISSUE:-$(echo "$HEAD_REF" | cut -d- -f2)}
+          case "$issue" in ''|*[!0-9]*) echo "no issue number" >&2; exit 1 ;; esac
+          state=$(gh issue view "$issue" -R "$GITHUB_REPOSITORY" --json state --jq .state)
+          go=true
+          [ "$state" = OPEN ] || go=false
+          if [ "$go" = true ] && [ -n "$HEAD_REF" ]; then
+            gh issue edit "$issue" -R "$GITHUB_REPOSITORY" --remove-label agent:pr-prete || true
+          fi
+          if [ "$go" = true ]; then
+            gh issue edit "$issue" -R "$GITHUB_REPOSITORY" --remove-label agent:bloque || true
+          fi
+          gh pr list -R "$GITHUB_REPOSITORY" --state all --limit 300 --json number --jq '.[].number' > "$RUNNER_TEMP/prs-before"
+          { echo "issue=$issue"; echo "go=$go"; } >> "$GITHUB_OUTPUT"
+      - if: steps.ctx.outputs.go == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
-      - uses: ./.github/actions/proj-env
-      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+      - if: steps.ctx.outputs.go == 'true'
+        uses: ./.github/actions/proj-env
+      - if: steps.ctx.outputs.go == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           display_report: true
@@ -113,24 +142,18 @@ jobs:
           plugin_marketplaces: https://github.com/cursor/plugins.git
           plugins: pstack@cursor-plugins
           prompt: |
-            /pstack:poteto-mode Dépôt ${{ github.repository }}, issue #${{ github.event.issue.number }}.
-            Lis .github/agents/build.md et suis-le jusqu'à l'ouverture de la PR.
+            /pstack:poteto-mode Dépôt ${{ github.repository }}, issue #${{ steps.ctx.outputs.issue }}.
+            Lis .github/agents/build.md et suis-le : un seul lot, jusqu'à l'ouverture de sa PR.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 200
             --allowedTools "Read,Edit,Write,Glob,Grep,Agent,TodoWrite,WebFetch,WebSearch,Bash(cargo:*),Bash(git:*),Bash(gh issue:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(cs2cs:*),Bash(projinfo:*),Bash(rg:*),Bash(ls:*),Bash(wc:*),Bash(mkdir:*),Bash(bash .github/scripts/agent-proof.sh:*)"
             --disallowedTools "${{ env.CLAUDE_ACTION_TOOLS_DENY }}"
       - id: pr
+        if: always() && steps.ctx.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE: ${{ github.event.issue.number }}
-        run: |
-          n=$(gh pr list --state open --json number,headRefName \
-            --jq "[.[] | select(.headRefName | startswith(\"claude/issue-$ISSUE-\"))][0].number // empty")
-          echo "number=$n" >> "$GITHUB_OUTPUT"
-          if [ -z "$n" ] && ! gh issue view "$ISSUE" --json labels --jq '.labels[].name' | grep -qx agent:bloque; then
-            gh issue comment "$ISSUE" --body "L'agent d'implémentation s'est arrêté sans ouvrir de PR ni dire pourquoi (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID, résumé dans l'onglet Summary). À reprendre par le mainteneur."
-            gh issue edit "$ISSUE" --add-label agent:bloque
-          fi
+          ISSUE: ${{ steps.ctx.outputs.issue }}
+        run: git -C "$GITHUB_WORKSPACE" show origin/main:.github/scripts/agent-build-finish.sh | bash
 
   review:
     needs: build

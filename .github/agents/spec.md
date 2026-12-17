@@ -12,7 +12,7 @@ Lis `.github/agents/common.md`. Suis le playbook **Multi-phase plan** de poteto-
    - `## Objectif` : le but et le plus petit changement qui l'atteint.
    - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.0.
    - `## Tests à écrire d'abord` : fichier, nom du test, ce qu'il affirme.
-   - `## Unités de travail` : les étapes vérifiables, chacune avec son contrôle, et le graphe de leurs dépendances en bloc ` ```mermaid ` (`flowchart TD`).
+   - `## Unités de travail` : les lots numérotés `U1`, `U2`…, un lot = une PR, chacun avec son contrôle, et le graphe de leurs dépendances en bloc ` ```mermaid ` (`flowchart TD`). Ne nomme pas les branches : l'implémentation les nomme `claude/issue-<n>-u<k>-<sujet>`.
    - `## Hors périmètre`.
    - `## Risques et portée` : ce qui pourrait casser ailleurs.
    - `## Contrôles à ajouter` : les règles ou tests qui empêcheront la même erreur de revenir.
