@@ -86,6 +86,11 @@ impl Ortho {
 
     fn sphere_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let (x, y) = self.rotate_inv(x, y);
+        self.sphere_inverse_unrotated(x, y)
+    }
+
+    /// Spherical inverse of coordinates from which `alpha` and `k` are already removed.
+    fn sphere_inverse_unrotated(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let rh = x.hypot(y);
         let mut sinc = rh;
         if sinc > 1.0 {
@@ -213,7 +218,7 @@ impl Kernel for Ortho {
                 if x * x + yy * yy > 1.0 + 1e-11 {
                     return Err(TransformError::OutsideDomain);
                 }
-                let mut guess = self.sphere_inverse(x, yy)?;
+                let mut guess = self.sphere_inverse_unrotated(x, yy)?;
                 for _ in 0..20 {
                     let cosphi = guess.1.cos();
                     let sinphi = guess.1.sin();
