@@ -1,0 +1,42 @@
+name: GPU timing (experiment)
+on:
+  pull_request:
+    paths: [.github/workflows/gpu-timing.yml]
+permissions:
+  contents: read
+jobs:
+  time:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: cargo test -p proj-rs --features gpu --test gpu_parity --no-run
+      - shell: bash
+        env:
+          PROJ_GPU_REQUIRED: "1"
+          RUST_LOG: wgpu_core=info,wgpu_hal=info
+        run: |
+          names=$(cargo test -p proj-rs --features gpu --test gpu_parity -- --list 2>/dev/null | sed -n 's/: test$//p')
+          for n in $names; do
+            start=$EPOCHREALTIME
+            cargo test -q -p proj-rs --features gpu --test gpu_parity -- --exact "$n" --nocapture > "log-$n.txt" 2>&1; rc=$?
+            end=$EPOCHREALTIME
+            printf '%8.1f s  rc=%s  %s\n' "$(awk -v a="$start" -v b="$end" 'BEGIN { print b - a }')" "$rc" "$n" | tee -a timing.txt
+          done
+          echo "== sorted"; sort -rn timing.txt
+          echo "== adapter"; grep -ihE "adapter|warp|llvmpipe|lavapipe|context" log-*.txt | sort | uniq -c | head -20
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gpu-timing-${{ matrix.os }}
+          path: |
+            timing.txt
+            log-*.txt
