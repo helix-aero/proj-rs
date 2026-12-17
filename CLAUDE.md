@@ -28,7 +28,10 @@ comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
   le mainteneur est seul à fusionner. Exception : quand l'administrateur le demande
   explicitement, Claude fusionne la PR dont la CI est verte (squash). Claude ne pousse
   jamais sur `main` lui-même et ne contourne aucun ruleset : un push direct refusé se
-  règle par une PR.
+  règle par une PR. Seconde exception, décidée par l'administrateur : le flux d'agents fusionne
+  seul une PR `claude/issue-*` à risque faible (preuve tenue, CI verte, relecture OK, diff
+  sans fichier sensible ni test retiré), selon [docs/AGENTS.md](docs/AGENTS.md). Un agent ne
+  fusionne jamais lui-même.
 - Claude travaille sur des branches `claude/<sujet>` (une par lot ou par test) et peut les
   créer sans demander.
 - Un lot = une PR, un seul sujet. Ne pas mélanger deux lots dans une branche.

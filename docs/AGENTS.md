@@ -1,7 +1,7 @@
 # Flux d'agents
 
 Essai lancé le 2026-12-16 : des agents Claude Code spécifient puis implémentent les issues, sur la méthode de Lauren
-Tan (pstack, plugin `pstack@cursor-plugins`). Le mainteneur décide à deux endroits : il valide la spec, et il fusionne.
+Tan (pstack, plugin `pstack@cursor-plugins`). Le mainteneur décide à deux endroits : il valide la spec, et il fusionne ce qui n'est pas à risque faible.
 Tout le reste tourne dans GitHub Actions (`.github/workflows/agents.yml`), sans machine du mainteneur.
 
 ## Le parcours
@@ -18,7 +18,10 @@ flowchart TD
   F --> G[Relecture à froid, Opus]
   G --> P{Preuve automatique}
   P -->|tenue| H{CI}
-  H -->|verte| I[agent:pr-prete]
+  H -->|verte| R{Risque faible et relecture OK}
+  R -->|oui| M[Fusion automatique]
+  R -->|non| I[agent:pr-prete]
+  M --> L
   P -->|manquante| J[Correction, Sonnet]
   H -->|rouge| J
   J -->|moins de 2 corrections| P
@@ -35,6 +38,7 @@ flowchart TD
 | `agent:go` | le mainteneur | Sonnet implémente un lot (une PR), Opus relit, la CI tourne ; chaque fusion lance le lot suivant |
 | `agent:pr-prete` | l'agent | CI verte, la fusion revient au mainteneur |
 | `agent:bloque` | l'agent | l'agent s'arrête et dit pourquoi |
+| `agent:sans-fusion-auto` | le mainteneur | pas de fusion automatique pour les PR de cette issue |
 | `agent:tableau` | le flux | l'issue épinglée qui montre le graphe de toutes les tâches en cours |
 
 ## Un lot par passage, jusqu'au bout
@@ -46,6 +50,23 @@ verrou que `agent:go` (`agents-issue-<n>`) : un seul agent à la fois par issue,
 
 S'il s'arrête avant `gh pr create`, `.github/scripts/agent-build-finish.sh` ouvre la PR de la branche poussée, et la
 relecture, la preuve et la CI suivent. Sans branche ni raison écrite, il commente l'issue et pose `agent:bloque`.
+
+## Fusion automatique, à risque faible seulement
+
+Comme chez Lauren Tan, la machine fusionne ce qu'elle a entièrement prouvé. Le job `ship` fusionne seul (squash) une
+PR `claude/issue-*` quand tout tient ; sinon il pose `agent:pr-prete` et la fusion revient au mainteneur. Le
+contrôle (`.github/scripts/agent-automerge-check.sh`, lu depuis `main`) est commenté sur la PR à chaque fois.
+
+- Preuve tenue et CI verte, sur le même commit.
+- Dernière relecture Opus `Verdict : OK`, postérieure au dernier commit.
+- Aucun fichier sensible : `.github/`, `capi/`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `CLAUDE.md`,
+  `CONTRIBUTING.md`, `deny.toml`, `clippy.toml`, `tools/unsafe-debt.txt`.
+- Au plus 400 lignes changées (`docs/progress.svg` exclu) ; aucun `#[test]` ni `#[ignore]` retiré.
+- Moins de 2 commits `Revert` sur `main` en 30 jours : au-delà, la fusion automatique se coupe toute seule.
+- L'issue ne porte pas `agent:sans-fusion-auto` (le mainteneur la pose pour tout relire lui-même).
+
+Après une fusion automatique, le flux relance le lot suivant. L'agent lui-même ne fusionne jamais : `gh pr merge` lui
+reste interdit, c'est le workflow qui fusionne.
 
 ## La preuve vient de la machine
 
