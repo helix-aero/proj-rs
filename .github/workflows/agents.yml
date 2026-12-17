@@ -339,7 +339,54 @@ jobs:
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.verdict.outputs.ok == 'true'
+      - id: risk
+        if: steps.verdict.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ inputs.pr }}
+          ISSUE: ${{ steps.head.outputs.issue }}
+        run: |
+          git fetch -q origin main
+          git show origin/main:.github/scripts/agent-automerge-check.sh > "$RUNNER_TEMP/risk.sh"
+          ok=true
+          bash "$RUNNER_TEMP/risk.sh" origin/main HEAD "$RUNNER_TEMP/risk.md" || ok=false
+          head_date=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json commits --jq '.commits[-1].committedDate')
+          review=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json comments --jq \
+            '[.comments[] | select(.author.login == "github-actions" and (.body | test("Verdict :")))] | last // {}')
+          if [ "$(jq -r '.createdAt // ""' <<< "$review")" \> "$head_date" ] &&
+             jq -e '.body | test("Verdict : OK")' <<< "$review" > /dev/null; then
+            echo "- Relecture Opus sur le dernier commit : Verdict : OK." >> "$RUNNER_TEMP/risk.md"
+          else
+            ok=false
+            echo "- Relecture Opus : pas de « Verdict : OK » postérieur au dernier commit : non." >> "$RUNNER_TEMP/risk.md"
+          fi
+          if gh issue view "$ISSUE" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx agent:sans-fusion-auto; then
+            ok=false
+            echo "- L'issue porte \`agent:sans-fusion-auto\` : non." >> "$RUNNER_TEMP/risk.md"
+          fi
+          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/risk.md"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      - id: automerge
+        if: steps.risk.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ steps.head.outputs.sha }}
+          ISSUE: ${{ steps.head.outputs.issue }}
+        run: |
+          if out=$(gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA" 2>&1); then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "Fusionnée automatiquement : preuve tenue, CI verte (run ${{ steps.ci.outputs.run }}), relecture OK, risque faible."
+            gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent:go || true
+            if [ "$(gh issue view "$ISSUE" -R "$GITHUB_REPOSITORY" --json state --jq .state)" = OPEN ]; then
+              gh workflow run agents.yml -R "$GITHUB_REPOSITORY" -f stage=build -f issue="$ISSUE"
+            fi
+          else
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            fence=$(printf '\140\140\140')
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$(printf 'La fusion automatique a été refusée par GitHub, elle revient au mainteneur :\n\n%s\n%s\n%s' "$fence" "$out" "$fence")"
+          fi
+      - if: steps.verdict.outputs.ok == 'true' && steps.automerge.outputs.merged != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ steps.head.outputs.issue }}
