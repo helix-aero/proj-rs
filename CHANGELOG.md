@@ -6,6 +6,8 @@ rest is outside semver.
 
 ## Unreleased
 
+- NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
+
 ## 1.4.0
 
 - GPU back end for slices, feature `gpu` (off by default, `wgpu`: Metal, Vulkan, DX12):
