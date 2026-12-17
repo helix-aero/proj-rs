@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="assets/banner-terminal.svg" alt="$ cargo add proj-rs: PROJ 9.9, ported to Rust, with real conversions scrolling by" width="100%">
+  <img src="assets/banner-terminal.svg" alt="$ cargo add proj-rs: PROJ in Rust, coordinate conversions between EPSG codes scrolling by" width="100%">
 </p>
 
-<h1 align="center">PROJ-RS</h1>
+<h1 align="center">PROJ-RS: PROJ in Rust</h1>
 
 <p align="center">
-  <img src="assets/banner-globe.svg" alt="Same numbers. Faster, lighter. A globe with its graticule and a pulsing point at 48.8566°N 2.3522°E" width="100%">
+  <img src="assets/banner-globe.svg" alt="Coordinate conversion in pure Rust: a globe with its graticule and a pulsing point at 48.8566°N 2.3522°E" width="100%">
 </p>
 
 <p align="center">
-  <b>PROJ 9.9, ported to Rust.</b><br>
-  The same numbers as PROJ, a Rust API, and no libproj to install.
+  <b>Coordinate conversion, map projections and CRS transformations in pure Rust.</b><br>
+  EPSG codes, datum shifts, grids and pipelines, with the same numbers as PROJ and no libproj to install.
 </p>
 
 <p align="center">
@@ -22,11 +22,29 @@
   <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-green">
 </p>
 
-PROJ-RS is a Rust port of [PROJ](https://github.com/OSGeo/PROJ), the
-reference library for map projections and coordinate transformations. The goal
-is the **same observable behavior as PROJ 9.9** on every ported operation,
-checked against PROJ's own test suite, behind an API that uses `Result` and
-enums instead of error codes and `NaN` sentinels.
+PROJ-RS is [PROJ](https://github.com/OSGeo/PROJ) in Rust: the reference library for
+**coordinate conversion and transformation**, rewritten in Rust. It converts coordinates
+between any two **coordinate reference systems (CRS)**: GPS latitude and longitude (WGS 84),
+UTM, Lambert, Web Mercator, national grids, geocentric (ECEF) and vertical systems. It is for
+GIS, geospatial, mapping, surveying and drone software.
+
+What it does:
+
+- **Reprojection between EPSG codes**: `EPSG:4326` to `EPSG:2154`, UTM zones, Web Mercator
+  (`EPSG:3857`), any CRS of the embedded EPSG database (`proj.db`).
+- **Map projections**: transverse Mercator, Lambert conformal conic, stereographic,
+  orthographic, equal-area and the rest of PROJ's catalogue.
+- **Datum shifts and geodesy**: Helmert, NTv1, NTv2, CTable2 and GeoTIFF grids, geoid heights,
+  ellipsoidal and orthometric altitudes, time-dependent (epoch) transformations, geodesic
+  distances.
+- **CRS formats**: EPSG codes, PROJ strings, WKT 1 and 2, ESRI WKT, PROJJSON, in and out.
+- **Pipelines** and the command-line tools of PROJ: `cs2cs`, `cct`, `projinfo`, `proj`, `geod`.
+- **Three ways in**: a native Rust API, a drop-in replacement for the georust
+  [`proj`](https://github.com/georust/proj) crate, and a C API compatible with `libproj`.
+- **Batches on the GPU** (optional `gpu` feature, `wgpu`): Metal, Vulkan, DX12.
+
+The results match PROJ 9.9 on every ported operation, checked against PROJ's own test suite,
+behind an API that uses `Result` and enums instead of error codes and `NaN` sentinels.
 
 PROJ-RS is an independent project. It is not affiliated with, endorsed by or maintained by the
 PROJ project, its developers or OSGeo.

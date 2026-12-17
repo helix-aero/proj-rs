@@ -18,7 +18,8 @@
     reason = "two doc comments of the hidden ISO 19111 internals (factory.rs, wkt_import.rs) predate the façade and are not edited by it"
 )]
 #![deny(missing_docs)]
-//! PROJ-RS — a Rust port of [PROJ](https://github.com/OSGeo/PROJ) 9.9.
+//! PROJ-RS — [PROJ](https://github.com/OSGeo/PROJ) in Rust: coordinate conversion, map projections and
+//! CRS transformations (EPSG codes, WGS 84, UTM, datum shifts, grids), with no libproj to install.
 //!
 //! The result of a transformation is the one PROJ 9.9.0 gives, to the tolerance of
 //! `docs/PARITY.md`. EPSG codes resolve from the `proj.db` built into the crate. An unknown
