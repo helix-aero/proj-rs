@@ -54,9 +54,10 @@ skill:
    The counts in `README.md` and `ROADMAP.md` and the `docs/UNIT-TRIAGE.md`
    triage are computed from them, and the test fails if they drift.
 
-There is no pull request template: the PR description covers the sections
-above (behavior against PROJ, cases closed and reopened, deviations, commands
-run).
+The pull request template (`.github/pull_request_template.md`) asks for the
+sections above (behavior against PROJ, cases closed and reopened, deviations,
+commands run). Conduct is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md);
+vulnerabilities go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## Working a lot without regressions
 
