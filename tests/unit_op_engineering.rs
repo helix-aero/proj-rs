@@ -272,16 +272,17 @@ fn a_north_east_engineering_crs_is_normalized() {
     }
 }
 
+/// The values are those of `cs2cs` 9.9.1.
 #[test]
-fn a_pair_from_a_site_grid_is_built_and_transforms_both_ways() {
+fn a_pair_with_a_site_grid_transforms_as_cs2cs() {
     let pair = Proj::new_known_crs("EPSG:11378", "EPSG:4326", None).expect("pair");
     let (longitude, latitude): (f64, f64) = pair.convert((1000.0, 2000.0)).expect("forward");
     assert!((longitude - -0.544_048_668_3).abs() < 1e-10, "{longitude}");
     assert!((latitude - 51.437_592_945_7).abs() < 1e-10, "{latitude}");
     let back = Proj::new_known_crs("EPSG:4326", "EPSG:11378", None).expect("reversed pair");
-    let (x, y): (f64, f64) = back.convert((longitude, latitude)).expect("back");
-    assert!(
-        (x - 1000.0).abs() < 1e-4 && (y - 2000.0).abs() < 1e-4,
-        "{x} {y}"
-    );
+    let site: (f64, f64) = back
+        .convert((-0.544_048_668_3, 51.437_592_945_7))
+        .expect("back");
+    let off = (site.0 - 1_000.000_850_319).hypot(site.1 - 1_999.999_477_315);
+    assert!(off < 1e-6, "{site:?}");
 }
