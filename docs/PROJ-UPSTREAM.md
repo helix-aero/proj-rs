@@ -1,6 +1,6 @@
 # Suivre les versions de PROJ
 
-proj-rs embarque la base `proj.db` de PROJ 9.9.0. Cette base porte le registre EPSG : les CRS, les
+proj-rs embarque la base `proj.db` de PROJ 9.9.1. Cette base porte le registre EPSG : les CRS, les
 datums, les transformations et leurs zones d'usage. L'EPSG publie des corrections plusieurs fois
 par an, et PROJ les livre dans ses versions (une mineure par semestre, des correctifs entre les
 deux). Une base qui ne bouge plus se périme : une transformation corrigée ou ajoutée par l'EPSG

@@ -15,16 +15,16 @@ use crate::version;
 /// use proj_rs::Context;
 ///
 /// let meta = Context::default().database_metadata().unwrap();
-/// assert_eq!(meta.epsg_version.as_deref(), Some("v13.102"));
+/// assert_eq!(meta.epsg_version.as_deref(), Some("v13.108"));
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct DatabaseMetadata {
     /// The layout of the tables, `DATABASE.LAYOUT.VERSION.MAJOR` then `.MINOR`: `(1, 7)`.
     pub layout_version: Option<(u32, u32)>,
-    /// The version of the EPSG dataset, `EPSG.VERSION`: `v13.102`.
+    /// The version of the EPSG dataset, `EPSG.VERSION`: `v13.108`.
     pub epsg_version: Option<String>,
-    /// The PROJ version that wrote the database, `PROJ.VERSION`: `9.9.0`.
+    /// The PROJ version that wrote the database, `PROJ.VERSION`: `9.9.1`.
     pub proj_version: Option<String>,
     /// The version of the PROJ data files, `PROJ_DATA.VERSION`: `1.25`.
     pub proj_data_version: Option<String>,
@@ -36,7 +36,7 @@ pub struct DatabaseMetadata {
 /// use proj_rs::proj_version;
 ///
 /// let version = proj_version();
-/// assert_eq!(version.to_string(), "9.9.0");
+/// assert_eq!(version.to_string(), "9.9.1");
 /// assert!(version.major == 9 && version.minor >= 9);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -56,12 +56,12 @@ impl fmt::Display for ProjVersion {
     }
 }
 
-/// The version of PROJ this crate ports: `9.9.0`.
+/// The version of PROJ this crate ports: `9.9.1`.
 ///
 /// ```
 /// use proj_rs::proj_version;
 ///
-/// assert_eq!(proj_version().to_string(), "9.9.0");
+/// assert_eq!(proj_version().to_string(), "9.9.1");
 /// ```
 #[must_use]
 pub const fn proj_version() -> ProjVersion {
@@ -85,7 +85,7 @@ impl Context {
     /// use proj_rs::Context;
     ///
     /// let meta = Context::default().database_metadata().unwrap();
-    /// assert_eq!(meta.proj_version.as_deref(), Some("9.9.0"));
+    /// assert_eq!(meta.proj_version.as_deref(), Some("9.9.1"));
     /// ```
     pub fn database_metadata(&self) -> Result<DatabaseMetadata, Error> {
         let db = self.legacy.database().map_err(database_error)?;

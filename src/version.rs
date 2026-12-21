@@ -7,7 +7,7 @@ pub const MAJOR: u32 = 9;
 /// Minor version of PROJ this crate ports.
 pub const MINOR: u32 = 9;
 /// Patch version of PROJ this crate ports.
-pub const PATCH: u32 = 0;
+pub const PATCH: u32 = 1;
 
 /// `PROJ_COMPUTE_VERSION(maj, min, patch)`.
 #[must_use]

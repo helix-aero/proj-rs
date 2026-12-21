@@ -78,7 +78,7 @@ L'agent ne décide pas qu'il a fini. Avant la CI, `.github/scripts/agent-proof.s
 4. ils passent sur la tête de la PR, et au moins autant de tests ont tourné que de noms nouveaux (pas de vert creux).
 
 Le rapport est posté sur la PR et le statut `agents/preuve` posé sur le commit. Ensuite la CI complète compare au
-vrai PROJ 9.9.0. Le journal de décisions de l'agent (skill `show-me-your-work`) est posté en commentaire, pour
+vrai PROJ 9.9.1. Le journal de décisions de l'agent (skill `show-me-your-work`) est posté en commentaire, pour
 relire le raisonnement sans relire tout le code.
 
 ## Une correction devient un contrôle

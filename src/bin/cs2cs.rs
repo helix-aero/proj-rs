@@ -27,7 +27,7 @@ use proj_rs::iso19111::{
 use proj_rs::{Area, CrsPipeline, Operation, Proj, Xyzt};
 use rusqlite::Connection;
 
-const RELEASE: &str = "Rel. 9.9.0, September 15th, 2026";
+const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// Stack of the thread that runs the command, as in `projinfo`: the unoptimized frames of the
 /// operation factory outgrow the 1 MiB main thread of Windows on some pairs

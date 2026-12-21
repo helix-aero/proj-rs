@@ -1,5 +1,5 @@
 name: proj-env
-description: Rust stable with clippy and rustfmt, PROJ 9.9.0 from conda-forge as the reference (cs2cs, projinfo), as the CI sets them up on Linux.
+description: Rust stable with clippy and rustfmt, PROJ 9.9.1 from conda-forge as the reference (cs2cs, projinfo), as the CI sets them up on Linux.
 runs:
   using: composite
   steps:
@@ -10,7 +10,7 @@ runs:
     - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
       with:
         environment-name: proj-ref
-        create-args: proj=9.9.0 --channel conda-forge
+        create-args: proj=9.9.1 --channel conda-forge
         init-shell: bash
     - shell: bash -el {0}
       run: |

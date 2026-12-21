@@ -2,7 +2,7 @@
 //! its grids on disk or on the network, as terra's `proj_pipelines` asks for it, and what a point
 //! does when the grid of its operation does not open.
 //!
-//! The expected values were measured with the libproj of PROJ 9.9.0 built by
+//! The expected values were measured with the libproj of PROJ 9.9.1 built by
 //! `tools/build-reference.sh` (no libcurl: every network open answers
 //! `Network functionality not available`, `no_op_network_open`), `PROJ_DATA` its `build/data`
 //! (no grid), through `capi/tests/network_listing.c`, which `capi/tests/run.sh network_listing`
@@ -111,8 +111,8 @@ fn short_names(operations: &[CoordinateOperation]) -> Vec<String> {
 
 const SMALLEST: [&str; 48] = [
     "1", "38", "39", "18", "19", "41", "26", "6", "43", "48", "14", "30", "32", "31", "54", "15",
-    "34", "42", "16", "20", "44", "55", "28", "50", "40", "52", "17", "36", "23", "47", "22", "33",
-    "13", "27", "21", "12", "51", "25", "49", "56", "57", "29", "37", "46", "24", "53", "8", "7",
+    "34", "42", "16", "20", "55", "44", "28", "40", "50", "52", "36", "23", "17", "47", "22", "33",
+    "13", "21", "27", "12", "25", "51", "56", "49", "57", "29", "37", "46", "24", "53", "8", "7",
 ];
 
 /// terra's default (`use = "NONE"`): the operations of Hawaii and Alaska are kept.
@@ -141,27 +141,27 @@ const NONE: [&str; 53] = [
     "42",
     "16",
     "20",
-    "44",
     "55",
+    "44",
     "28",
-    "50",
     "40",
+    "50",
     "52",
-    "17",
     "36",
     "23",
+    "17",
     "45",
     "47",
     "22",
     "33",
     "13",
-    "27",
     "21",
+    "27",
     "12",
-    "51",
     "25",
-    "49",
+    "51",
     "56",
+    "49",
     "57",
     "29",
     "37",
@@ -195,26 +195,26 @@ const TRIED: [&str; 47] = [
     "us_noaa_WI.tif",
     "us_noaa_cohpgn.tif",
     "us_noaa_wmhpgn.tif",
-    "us_noaa_wyhpgn.tif",
     "us_noaa_nchpgn.tif",
+    "us_noaa_wyhpgn.tif",
     "us_noaa_nbhpgn.tif",
-    "us_noaa_uthpgn.tif",
     "us_noaa_vahpgn.tif",
+    "us_noaa_uthpgn.tif",
     "us_noaa_ilhpgn.tif",
-    "us_noaa_gahpgn.tif",
     "us_noaa_sdhpgn.tif",
     "us_noaa_lahpgn.tif",
+    "us_noaa_gahpgn.tif",
     "us_noaa_kshpgn.tif",
     "us_noaa_kyhpgn.tif",
     "us_noaa_ndhpgn.tif",
     "us_noaa_iahpgn.tif",
-    "us_noaa_mshpgn.tif",
     "us_noaa_alhpgn.tif",
+    "us_noaa_mshpgn.tif",
     "us_noaa_arhpgn.tif",
-    "us_noaa_wvhpgn.tif",
     "us_noaa_mehpgn.tif",
-    "us_noaa_ohhpgn.tif",
+    "us_noaa_wvhpgn.tif",
     "us_noaa_schpgn.tif",
+    "us_noaa_ohhpgn.tif",
     "us_noaa_pahpgn.tif",
     "us_noaa_nehpgn.tif",
     "us_noaa_TN.tif",

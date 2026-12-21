@@ -7,7 +7,7 @@
 //! of `classify_dialect`; `WKT_ALL` and the `_SIMPLIFIED` forms are an error. A
 //! source/target operation is not a CRS export.
 
-const RELEASE: &str = "Rel. 9.9.0, September 15th, 2026";
+const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// Stack of the thread that runs the command. The operation factory nests a dozen calls whose
 /// unoptimized frames take up to 170 KiB each (the CRS values they hold), which outgrows the

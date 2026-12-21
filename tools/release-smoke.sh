@@ -54,11 +54,11 @@ check "proj-rs --list" "cct cs2cs geod gie invgeod invproj proj projinfo " "$too
 for tool in $tools; do
   check "bin/$tool is a link to proj-rs" "proj-rs" "$(readlink "$cli/bin/$tool" || echo none)"
 done
-check "proj-rs --version" "proj-rs: Rel. 9.9.0, September 15th, 2026" "$("$cli/bin/proj-rs" --version 2>&1)"
+check "proj-rs --version" "proj-rs: Rel. 9.9.1, December 15th, 2026" "$("$cli/bin/proj-rs" --version 2>&1)"
 # cs2cs prints its version on stderr, as PROJ does.
-check "cs2cs --version" "Rel. 9.9.0, September 15th, 2026" "$("$cli/bin/cs2cs" --version 2>&1 | head -1)"
-check "projinfo --version" "projinfo: Rel. 9.9.0, September 15th, 2026" "$("$cli/bin/projinfo" --version 2>&1)"
-check "cct --version" "cct: Rel. 9.9.0, September 15th, 2026" "$("$cli/bin/cct" --version 2>&1)"
+check "cs2cs --version" "Rel. 9.9.1, December 15th, 2026" "$("$cli/bin/cs2cs" --version 2>&1 | head -1)"
+check "projinfo --version" "projinfo: Rel. 9.9.1, December 15th, 2026" "$("$cli/bin/projinfo" --version 2>&1)"
+check "cct --version" "cct: Rel. 9.9.1, December 15th, 2026" "$("$cli/bin/cct" --version 2>&1)"
 
 # The same cases, by the name of each tool and by `proj-rs <tool>`; `bin` is copied to
 # another place first, to check that the relative links survive a move.
@@ -144,7 +144,7 @@ else
 fi
 check "exported functions of proj.h (293 = 292 and pj_release)" "ok" "$([ "$exported" -ge 293 ] && echo ok || echo "$exported")"
 
-expected_c="version 9.9.0
+expected_c="version 9.9.1
 lambert93 648237.302 6862271.682
 inverse 48.858400 2.294500
 utm31 426857.988 5427937.523"
@@ -166,7 +166,7 @@ cp -a "$lib" "$work/moved-lib"
 moved=$work/moved-lib
 if command -v pkg-config > /dev/null; then
   export PKG_CONFIG_PATH=$moved/lib/pkgconfig
-  check "pkg-config --modversion proj" "9.9.0" "$(pkg-config --modversion proj)"
+  check "pkg-config --modversion proj" "9.9.1" "$(pkg-config --modversion proj)"
   check "pkg-config --atleast-version 9.9 proj" "ok" "$(pkg-config --atleast-version 9.9 proj && echo ok)"
   # shellcheck disable=SC2046
   cc "$root/tools/release/smoke.c" $(pkg-config --cflags --libs proj) -Wl,-rpath,"$moved/lib" \
@@ -184,7 +184,7 @@ if command -v cmake > /dev/null; then
     -DCMAKE_BUILD_TYPE=Release > "$work/cmake.log" 2>&1 \
     && cmake --build "$work/cmake" >> "$work/cmake.log" 2>&1 \
     || { cat "$work/cmake.log"; failures=$((failures + 1)); }
-  check "find_package(PROJ 9.9 CONFIG) reports the version" "-- PROJ_VERSION=9.9.0" \
+  check "find_package(PROJ 9.9 CONFIG) reports the version" "-- PROJ_VERSION=9.9.1" \
     "$(grep -- '-- PROJ_VERSION=' "$work/cmake.log" | head -1)"
   check "C program built with CMake, PROJ::proj" "$expected_c" "$("$work/cmake/smoke" 2>&1)"
   # A request for another major version is refused, as PROJ's package refuses it.

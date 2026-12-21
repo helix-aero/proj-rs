@@ -297,8 +297,8 @@ impl Crs {
         }
     }
 
-    /// `normalizeForVisualization` for a geographic, projected, compound, or bound CRS. A compound
-    /// CRS reverses its first component when that one needs it. A bound CRS normalizes its base
+    /// `normalizeForVisualization` for a geographic, projected, engineering, compound, or bound CRS. A
+    /// compound CRS reverses its first component when that one needs it. A bound CRS normalizes its base
     /// and keeps its hub and transformation.
     #[must_use]
     pub fn normalize_for_visualization(&self) -> Self {
@@ -313,7 +313,7 @@ impl Crs {
                 crs.target_crs().clone(),
                 crs.transformation().clone(),
             )),
-            Self::Compound(_) if must_axis_order_be_switched(self) => {
+            Self::Compound(_) | Self::Engineering(_) if must_axis_order_be_switched(self) => {
                 reversed(self).unwrap_or_else(|| self.clone())
             }
             other => other.clone(),

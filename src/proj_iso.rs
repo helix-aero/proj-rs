@@ -9,7 +9,7 @@
 //! first.
 //!
 //! A pair that the selection cannot write (no operation, a missing grid, a CRS that
-//! is neither geographic nor projected) returns `None`, and the creation fails.
+//! is neither geographic, projected nor engineering) returns `None`, and the creation fails.
 
 use std::sync::OnceLock;
 
@@ -340,8 +340,8 @@ fn horizontal_part(crs: &Crs) -> Option<&Crs> {
     }
 }
 
-/// A geographic or projected CRS: the kinds whose two horizontal axes the facade
-/// boundary covers.
+/// A geographic, projected or Cartesian engineering CRS: the kinds whose two horizontal axes the
+/// facade boundary covers.
 fn is_horizontal(crs: &Crs) -> bool {
     is_geographic(crs)
         || matches!(
@@ -350,6 +350,17 @@ fn is_horizontal(crs: &Crs) -> bool {
                 | Crs::DerivedProjected(_)
                 | Crs::Geodetic(GeodeticCRS::Geocentric(_))
         )
+        || engineering_axes(crs).is_some()
+}
+
+fn engineering_axes(crs: &Crs) -> Option<&[Axis]> {
+    match crs {
+        Crs::Engineering(engineering) => match engineering.coordinate_system() {
+            CoordinateSystem::Cartesian(cartesian) => Some(cartesian.axes()),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// Whether `proj_normalize_for_visualization` reverses the two horizontal axes of a CRS, so that
@@ -369,7 +380,10 @@ fn must_switch_for_visualization(crs: &Crs) -> bool {
             CoordinateSystem::Cartesian(cartesian) => cartesian.axes(),
             _ => return false,
         },
-        _ => return false,
+        _ => match engineering_axes(crs) {
+            Some(axes) => axes,
+            None => return false,
+        },
     };
     let [first, second, ..] = axes else {
         return false;

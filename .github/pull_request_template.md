@@ -2,7 +2,7 @@
 
 <!-- The topic of this PR, and the ROADMAP.md entry or issue it closes. -->
 
-## Behavior against PROJ 9.9.0
+## Behavior against PROJ 9.9.1
 
 <!-- What PROJ does, observable behavior and failures included. Where the expected values come from (sources, tests, CLI yaml). -->
 

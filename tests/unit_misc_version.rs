@@ -1,6 +1,6 @@
 //! PROJ `test/unit/test_misc.cpp` (`misc.version`) through `proj_rs::version`:
 //! the version constants and the `PROJ_COMPUTE_VERSION` / `PROJ_AT_LEAST_VERSION`
-//! macros of `proj.h` as `const fn`s. Expected values are PROJ 9.9.0's.
+//! macros of `proj.h` as `const fn`s. Expected values are PROJ 9.9.1's.
 
 use proj_rs::version::{at_least, compute, MAJOR, MINOR, NUMBER, PATCH};
 
@@ -14,7 +14,7 @@ fn misc_version() {
 }
 
 #[test]
-fn version_constants_are_proj_9_9_0() {
-    assert_eq!((MAJOR, MINOR, PATCH), (9, 9, 0));
-    assert_eq!(NUMBER, 90_900);
+fn version_constants_are_proj_9_9_1() {
+    assert_eq!((MAJOR, MINOR, PATCH), (9, 9, 1));
+    assert_eq!(NUMBER, 90_901);
 }

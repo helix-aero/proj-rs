@@ -39,7 +39,7 @@ skill:
 1. Read the PROJ source and list the observable behavior, failures and edge
    cases included.
 2. Write the tests that characterize that behavior first. Expected values come
-   from PROJ 9.9.0 (its sources, its tests, its CLI yaml files), never from the
+   from PROJ 9.9.1 (its sources, its tests, its CLI yaml files), never from the
    code under test.
 3. Design the Rust API (`Result`, `Option`, enums). Do not transliterate error
    codes, `NULL`s or boolean parameters.
@@ -70,7 +70,7 @@ Several attempts failed for the same reasons. These rules come from them.
   compares with the ledger file on disk, so restore it (`git checkout
   docs/UNPORTED-CLI.md`) before measuring after an experiment.
 - **Compare with the real PROJ.** `tools/build-reference.sh` builds `cs2cs` and
-  `projinfo` 9.9.0 from the tagged sources in about two minutes. Check the
+  `projinfo` 9.9.1 from the tagged sources in about two minutes. Check the
   pair you change and a few neighbours against it, not only the yaml cases;
   when an existing test disagrees with it, say so in the PR instead of
   changing the test silently.

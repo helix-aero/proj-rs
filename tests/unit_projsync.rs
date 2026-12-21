@@ -122,8 +122,8 @@ Would download https://cdn.proj.org/au_ga_GDA2020_to_AVWS.tif... (4 / 4)
 
 /// `--source-id au_ga --verbose --dry-run --local-geojson-file dummy.geojson`.
 const VERBOSE_DUMMY: &str = "\
-Skipping removed_in_1.7 as it is no longer useful starting with PROJ-data 1.7 and we are targeting 1.25
-Skipping added_in_99_99.tif as it is only useful starting with PROJ-data 99.99 and we are targeting 1.25
+Skipping removed_in_1.7 as it is no longer useful starting with PROJ-data 1.7 and we are targeting 1.26
+Skipping added_in_99_99.tif as it is only useful starting with PROJ-data 99.99 and we are targeting 1.26
 Total size to download: 58 MB
 Would download https://cdn.proj.org/without_version.tif... (1 / 1)
 ";

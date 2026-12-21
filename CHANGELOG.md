@@ -6,9 +6,19 @@ rest is outside semver.
 
 ## Unreleased
 
+- Embedded `proj.db` of PROJ 9.9.1: EPSG v13.108 (was v13.102), PROJ-data 1.26. 1,451 more projected
+  CRS, and areas of use corrected by the EPSG. The candidate operations and their order change with
+  them for some pairs, as in PROJ 9.9.1: `EPSG:2225+6360` to `EPSG:4269` in 3D now leads with the
+  NADCON5 grid instead of the California HARN grid. `proj_version()`, `proj.h` and the `--version` of
+  the tools say 9.9.1. The fixes of 9.9.1 not ported yet are listed in `ROADMAP.md`.
 - Aligned with PROJ 9.9.1: `krovak` inverse with `x_0` different from `y_0`, `ortho` ellipsoidal
   inverse with `alpha` or `k`, and spherical `tmerc` (`+R=...`) accurate near the equator. Spherical
   `tmerc` results change by a few ulp everywhere. The vendored `test/gie` files are now those of 9.9.1.
+- Engineering CRS, as in PROJ 9.9.1: a north/east one is normalized to east/north for visualization,
+  `Cartesian Grid Offsets` follow its axis order (a north/east or north/west grid gave swapped
+  results), and an operation to any CRS is found through the CRS its registered operation starts
+  from (`EPSG:11378`, Heathrow Airport Grid, to `EPSG:4326`). `Proj::new_known_crs` and
+  `proj_create_crs_to_crs` refused every engineering CRS before.
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
 - Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 

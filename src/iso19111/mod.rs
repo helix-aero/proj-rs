@@ -19,6 +19,7 @@ pub(crate) use coordinate_metadata::has_point_motion;
 mod crs_ops;
 mod ctor;
 mod derived;
+mod engineering;
 mod equiv;
 mod esri_parammap;
 mod factory;

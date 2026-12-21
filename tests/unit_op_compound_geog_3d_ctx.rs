@@ -1,4 +1,4 @@
-//! PROJ 9.9.0 `test/unit/test_operationfactory.cpp`: three `TEST()`s of the compound to geographic
+//! PROJ 9.9.1 `test/unit/test_operationfactory.cpp`: three `TEST()`s of the compound to geographic
 //! 3D family, with the database context. The expected counts, names and PROJ strings are copied
 //! from the C++ file. The reference commands are in `docs/PORTING-unit-op-compound-geog-3d-ctx.md`.
 
@@ -81,7 +81,8 @@ fn operation_compound_of_proj_crs_to_geog_crs_3d_context() {
          +step +inv +proj=lcc +lat_0=39.3333333333333 +lon_0=-122 \
          +lat_1=41.6666666666667 +lat_2=40 +x_0=2000000.0001016 \
          +y_0=500000.0001016 +ellps=GRS80 \
-         +step +proj=hgridshift +grids=us_noaa_cnhpgn.tif \
+         +step +proj=gridshift \
+         +grids=us_noaa_nadcon5_nad83_1986_nad83_harn_conus.tif \
          +step +proj=gridshift +no_z_transform \
          +grids=us_noaa_nadcon5_nad83_harn_nad83_fbn_conus.tif \
          +step +proj=unitconvert +z_in=us-ft +z_out=m \
@@ -89,7 +90,8 @@ fn operation_compound_of_proj_crs_to_geog_crs_3d_context() {
          +multiplier=1 \
          +step +inv +proj=gridshift \
          +grids=us_noaa_nadcon5_nad83_harn_nad83_fbn_conus.tif \
-         +step +inv +proj=hgridshift +grids=us_noaa_cnhpgn.tif \
+         +step +inv +proj=gridshift \
+         +grids=us_noaa_nadcon5_nad83_1986_nad83_harn_conus.tif \
          +step +proj=unitconvert +xy_in=rad +xy_out=deg \
          +step +proj=axisswap +order=2,1"
     );

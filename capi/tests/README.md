@@ -1,11 +1,11 @@
 # C tests of proj-rs
 
-The proof of the C library is the C tests of PROJ 9.9.0, compiled against `libproj` of proj-rs
-and run. The tests are not copied and not changed: they are read from a PROJ 9.9.0 tree, and
+The proof of the C library is the C tests of PROJ 9.9.1, compiled against `libproj` of proj-rs
+and run. The tests are not copied and not changed: they are read from a PROJ 9.9.1 tree, and
 `test_c_api.cpp` only loses the cases listed in `excluded.txt`.
 
 ```bash
-tools/build-reference.sh                 # PROJ 9.9.0 in target/proj-reference (2 minutes)
+tools/build-reference.sh                 # PROJ 9.9.1 in target/proj-reference (2 minutes)
 capi/tests/run.sh                        # everything below, on the debug build
 capi/tests/run.sh --release c_api        # one test, release build
 GTEST_FILTER='CApi.proj_trans_bounds*' capi/tests/run.sh c_api
@@ -55,7 +55,7 @@ difference). `dist.sh` installs the library under the names of libproj: `libproj
 | `errno_parity` | `errno_parity.c` on `errno_parity.txt`: `proj_create` of 72 definitions (codes, URN, names, WKT, PROJJSON, PROJ strings with and without `+type=crs`, `init=`, missing grids), on a fresh context and after a refused PROJ string, then `proj_trans` and `proj_pj_info`, and `proj_create_crs_to_crs` after a refusal: object, type, errno and last error line identical to the reference libproj, except the log line of the two operations of `errno_parity.deviations` (see `docs/PORTING-creation-refusal.md`) |
 | `crs_proj_strings` | `crs_proj_strings.c`: `proj_create` of the PROJ strings the reference libproj exports for every EPSG, ESRI and IGNF CRS, with and without `+type=crs`, after a refused PROJ string: object, type and errno identical to the reference libproj |
 | `wkt_warnings` | `wkt_warnings.c`: `proj_create_from_wkt` of the WKT2:2019 and WKT1 GDAL the reference libproj writes for every EPSG CRS and coordinate operation (about 21,000 texts): object, warnings (`validateParameters` included) and grammar errors identical to the reference libproj. Then a malformed corpus generated from every 211th of these texts (a `,`, `]`, `[`, `FOO`, `1`, `"x"`, ` 5`, `(` or `"` inserted after each `[`, `]` and `,`, about 70,000 texts): `grammar_errors.py` requires the `pj_wkt1_parse` / `pj_wkt2_parse` errors of libproj on every text where the object and the other messages agree, and counts the others apart (builder messages for malformed input, out of this check; see `docs/PORTING-wkt-grammar.md`) |
-| `c_api` | `test_c_api.cpp`: 152 `TEST`, 32 excluded, 120 pass |
+| `c_api` | `test_c_api.cpp`: 155 `TEST`, 32 excluded, 123 pass |
 
 ## Excluded: `excluded.txt`
 

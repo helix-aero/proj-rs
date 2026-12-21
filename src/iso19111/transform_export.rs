@@ -2035,29 +2035,25 @@ fn cartesian_grid_offsets(
 ) -> Result<(), FactoryError> {
     let easting = numeric(operation, 8728, 1.0);
     let northing = numeric(operation, 8729, 1.0);
-    let source_projected = grid_offset_endpoint(source)?;
-    let target_projected = grid_offset_endpoint(target)?;
-    if let Some(projected) = source_projected {
-        formatter.start_inversion();
-        projected_unit_and_axis_swap(projected, formatter);
-        formatter.stop_inversion();
-    }
+    let source_axes = grid_offset_axes(source)?;
+    let target_axes = grid_offset_axes(target)?;
+    formatter.start_inversion();
+    cartesian_unit_and_axis_swap(source_axes, formatter);
+    formatter.stop_inversion();
     if easting != 0.0 || northing != 0.0 {
         formatter.add_step("affine");
         formatter.add_number("xoff", easting);
         formatter.add_number("yoff", northing);
     }
-    if let Some(projected) = target_projected {
-        projected_unit_and_axis_swap(projected, formatter);
-    }
+    cartesian_unit_and_axis_swap(target_axes, formatter);
     Ok(())
 }
 
-/// The projected CRS of a Cartesian grid offset endpoint, or `None` for an
-/// engineering CRS, which must be Cartesian with metre axes.
-fn grid_offset_endpoint(crs: Option<&Crs>) -> Result<Option<&ProjectedCRS>, FactoryError> {
+/// The axes of a Cartesian grid offset endpoint: a projected CRS, or an engineering CRS, which
+/// must be Cartesian with metre axes.
+fn grid_offset_axes(crs: Option<&Crs>) -> Result<&[Axis], FactoryError> {
     match crs {
-        Some(Crs::Projected(projected)) => Ok(Some(projected)),
+        Some(Crs::Projected(projected)) => Ok(projected.coordinate_system().axes()),
         Some(Crs::Engineering(engineering)) => {
             let CoordinateSystem::Cartesian(cartesian) = engineering.coordinate_system() else {
                 return Err(FactoryError::Format(
@@ -2075,7 +2071,7 @@ fn grid_offset_endpoint(crs: Option<&Crs>) -> Result<Option<&ProjectedCRS>, Fact
                         .to_owned(),
                 ));
             }
-            Ok(None)
+            Ok(cartesian.axes())
         }
         _ => Err(FactoryError::Format(
             "Can apply Cartesian grid offsets only to ProjectedCRS or EngineeringCRS".to_owned(),

@@ -1,7 +1,7 @@
-proj-rs @VERSION@ - C library, a replacement for libproj 9.9.0, @TARGET@
+proj-rs @VERSION@ - C library, a replacement for libproj 9.9.1, @TARGET@
 =====================================================================
 
-The proj.h of PROJ 9.9.0 on the proj-rs engine: the same header, the same 292 function
+The proj.h of PROJ 9.9.1 on the proj-rs engine: the same header, the same 292 function
 names and signatures, the same structures. A program written for libproj links against it
 without a change. The PROJ database is inside the library; no proj.db file is needed.
 
@@ -14,11 +14,11 @@ Contents
   lib/cmake/proj/proj-config.cmake, proj-config-version.cmake
                                   for CMake's find_package(PROJ), target PROJ::proj
   include/proj.h, proj_constants.h, proj_experimental.h, proj_symbol_rename.h
-                                  (the headers of PROJ 9.9.0, byte for byte)
+                                  (the headers of PROJ 9.9.1, byte for byte)
 
-The library has the name and the version of libproj 9.9.0 (@SONAME@), so a program built
+The library has the name and the version of libproj 9.9.1 (@SONAME@), so a program built
 against the PROJ library finds it. pkg-config and CMake report the version of PROJ whose
-proj.h it implements, 9.9.0. Both files follow the folder they are in: the archive works
+proj.h it implements, 9.9.1. Both files follow the folder they are in: the archive works
 wherever it is unpacked, and after a copy to /usr/local.
 
 Use

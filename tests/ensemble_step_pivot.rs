@@ -1,7 +1,7 @@
-//! ITRF2020 (EPSG:9988) to WGS 84 (EPSG:4978): PROJ 9.9.0 leads with the datum pivot (2,01 m),
+//! ITRF2020 (EPSG:9988) to WGS 84 (EPSG:4978): PROJ 9.9.1 leads with the datum pivot (2,01 m),
 //! not EPSG:10608 alone (0,01 m), because the ensemble step is skipped after the intermediate
 //! search (`bTriedThroughIntermediateCRS`, `coordinateoperationfactory.cpp:4502`, `:4524`).
-//! Expected values: PROJ 9.9.0 `projinfo --summary` and `cs2cs`, not this port.
+//! Expected values: PROJ 9.9.1 `projinfo --summary` and `cs2cs`, not this port.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -16,7 +16,7 @@ const PIVOT_NAME: &str =
      (geocentric) to WGS 84 (G2296) (geog2D) + Inverse of WGS 84 to WGS 84 (G2296) + \
      Conversion from WGS 84 (geog2D) to WGS 84 (geocentric)";
 
-/// `cs2cs -d 10 EPSG:9988 +to EPSG:4978` (PROJ 9.9.0) for `4200985 168325 4780236`.
+/// `cs2cs -d 10 EPSG:9988 +to EPSG:4978` (PROJ 9.9.1) for `4200985 168325 4780236`.
 const PROJ_OUTPUT: [f64; 3] = [4200985.3753091125, 168324.5839754438, 4780235.670799215];
 const TOLERANCE: f64 = 1e-6;
 
@@ -30,7 +30,7 @@ fn itrf2020_to_wgs84_ensemble_leads_with_the_pivot_not_epsg_10608() {
     let operations = CoordinateOperationFactory::create()
         .create_operations(&source, &target, &context)
         .expect("operations");
-    assert_eq!(operations.len(), 40);
+    assert_eq!(operations.len(), 44);
     assert_eq!(operations[0].name(), PIVOT_NAME);
     assert!(operations
         .iter()

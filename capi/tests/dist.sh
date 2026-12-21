@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the C library of proj-rs and install it under the names of libproj 9.9.0.
+# Build the C library of proj-rs and install it under the names of libproj 9.9.1.
 #
 # Usage: capi/tests/dist.sh [--release] [PREFIX]       (default prefix: target/capi-dist)
 #

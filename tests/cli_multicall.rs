@@ -315,7 +315,7 @@ fn help_and_version_succeed() {
     let version = run(Path::new(MULTICALL), &["--version"], "");
     assert_eq!(version.status, Some(0));
     assert!(
-        version.stdout.starts_with("proj-rs: Rel. 9.9.0"),
+        version.stdout.starts_with("proj-rs: Rel. 9.9.1"),
         "{}",
         version.stdout
     );

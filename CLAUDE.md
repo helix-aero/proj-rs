@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Port Rust de PROJ 9.9.0 (projections, pipelines, proj.db embarquée). Lire
+Port Rust de PROJ 9.9.1 (projections, pipelines, proj.db embarquée). Lire
 [CONTRIBUTING.md](CONTRIBUTING.md) pour le processus de lot et de PR, et
 [ROADMAP.md](ROADMAP.md) pour les sujets ouverts.
 
@@ -12,13 +12,13 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 ```
 
-Les tests de référence comparent au `cs2cs` de PROJ 9.9.0. Pour l'utiliser en
-local, pointer `PROJ_RS_LIBPROJ_DIR` vers la lib de PROJ 9.9.0 (`build.rs`).
+Les tests de référence comparent au `cs2cs` de PROJ 9.9.1. Pour l'utiliser en
+local, pointer `PROJ_RS_LIBPROJ_DIR` vers la lib de PROJ 9.9.1 (`build.rs`).
 La CI définit aussi `PROJ_CS2CS_REQUIRED=1` et
 `PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY=YES`.
 
 Sans PROJ installé (session cloud), `tools/build-reference.sh` compile
-`cs2cs` et `projinfo` 9.9.0 depuis les sources du tag (2 min environ) pour
+`cs2cs` et `projinfo` 9.9.1 depuis les sources du tag (2 min environ) pour
 comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
 
 ## Règles de travail
@@ -36,7 +36,7 @@ comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
   créer sans demander.
 - Un lot = une PR, un seul sujet. Ne pas mélanger deux lots dans une branche.
 - Un port commence par les tests qui caractérisent le comportement PROJ, puis
-  l'implémentation. Les valeurs attendues viennent de PROJ 9.9.0, jamais du
+  l'implémentation. Les valeurs attendues viennent de PROJ 9.9.1, jamais du
   code testé. Pas de mock de l'unité testée.
 - Un écart volontaire vers PROJ se justifie dans `docs/PORTING-<module>.md`.
 - Ne jamais renommer un cas de benchmark existant : `bench/history.jsonl` est

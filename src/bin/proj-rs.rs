@@ -37,7 +37,7 @@ mod serve;
 use std::path::Path;
 use std::process::ExitCode;
 
-const RELEASE: &str = "Rel. 9.9.0, September 15th, 2026";
+const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// The names the tools answer to.
 const TOOLS: &[&str] = &[

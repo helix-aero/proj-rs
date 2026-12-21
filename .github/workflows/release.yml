@@ -6,7 +6,7 @@ name: Release
 #
 # Per platform, two archives (tools/release-pack.sh, tools/release-pack.ps1):
 #   proj-rs-<version>-<platform>-cli       bin/proj-rs and one name per tool (links; launchers on Windows)
-#   proj-rs-<version>-<platform>-libproj   the C library under the names of libproj 9.9.0, and include/*.h
+#   proj-rs-<version>-<platform>-libproj   the C library under the names of libproj 9.9.1, and include/*.h
 # plus SHA256SUMS. The default features are built: no network, no TLS library.
 on:
   push:

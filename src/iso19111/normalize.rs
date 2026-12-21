@@ -161,10 +161,11 @@ fn reversal_step(source: Crs, target: Crs) -> Option<ConcatenatedStep> {
     })
 }
 
-/// `CRS::applyAxisOrderReversal` (crs.cpp:1015-1125). A geographic or projected CRS has its two
-/// horizontal axes swapped whatever their order. A compound CRS reverses its first component and
-/// keeps the others, its name joining the component names with ` + `. Its identifier is dropped,
-/// as for the other kinds. `None` for any other kind, or for a compound CRS without components.
+/// `CRS::applyAxisOrderReversal` (crs.cpp:1015-1125). A geographic, projected or Cartesian
+/// engineering CRS has its two horizontal axes swapped whatever their order. A compound CRS
+/// reverses its first component and keeps the others, its name joining the component names with
+/// ` + `. Its identifier is dropped, as for the other kinds. `None` for any other kind, or for a
+/// compound CRS without components.
 pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
     Some(match crs {
         Crs::Geographic(geographic) => Crs::Geographic(reversed_geographic(geographic)),
@@ -201,6 +202,18 @@ pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
             }
             reverse_identified(&mut derived.identified, None);
             Crs::DerivedProjected(derived)
+        }
+        Crs::Engineering(engineering) => {
+            let mut engineering = engineering.clone();
+            let CoordinateSystem::Cartesian(cs) = &mut engineering.coordinate_system else {
+                return None;
+            };
+            if cs.axes.len() < 2 {
+                return None;
+            }
+            cs.axes.swap(0, 1);
+            reverse_identified(&mut engineering.identified, None);
+            Crs::Engineering(engineering)
         }
         _ => return None,
     })
@@ -266,6 +279,10 @@ pub(crate) fn must_axis_order_be_switched(crs: &Crs) -> bool {
             crs.coordinate_system().axes()
         }
         Crs::Projected(crs) => crs.coordinate_system().axes(),
+        Crs::Engineering(crs) => match crs.coordinate_system() {
+            CoordinateSystem::Cartesian(cs) => cs.axes(),
+            _ => return false,
+        },
         Crs::DerivedProjected(crs) => {
             let axes = crs.coordinate_system().axes();
             return matches!(axes.as_slice(), [first, second, ..]
