@@ -29,6 +29,7 @@ use super::model::{
     GeodeticReferenceFrame, GeographicCRS, ObjectDomain, Parameter, ParameterValue, PrimeMeridian,
     UnitOfMeasure,
 };
+use super::niche::DerivedKind;
 use super::suggest::{area_of_use, priority_operation};
 use super::{
     create_from_user_input, create_from_user_input_with_init_rules, AuthorityFactory,
@@ -1380,6 +1381,12 @@ pub fn select_alternatives_for_crs(
     } else {
         ranked
     };
+    let engineering_end = is_engineering(&source_crs) || is_engineering(&target_crs);
+    let ranked = if engineering_end {
+        first_instantiable(ranked, policy, db)
+    } else {
+        ranked
+    };
     // `op_count == 1` returns the operation before any preparation (`crs_to_crs.cpp:617-647`).
     // `crs_to_crs.cpp:617-647`: a single operation is returned unless the default policy may
     // rerun the search with DISCARD (`mayNeedToReRunWithDiscardMissing`) and its grids are missing.
@@ -1387,7 +1394,7 @@ pub fn select_alternatives_for_crs(
     if let [(operation, characteristics)] = ranked.as_slice() {
         let grids = proj_grids(operation, db).unwrap_or_else(|_| grid_names(operation));
         let instantiable = characteristics.exportable && grids.iter().all(|grid| grid_serves(grid));
-        if policy != BestPolicy::Warn || instantiable {
+        if policy != BestPolicy::Warn || instantiable || engineering_end {
             let best = single_operation(operation, characteristics, db, &source_crs, &target_crs)?;
             return Ok(Selection::Single(best));
         }
@@ -1666,6 +1673,12 @@ pub(crate) fn facade_candidates(
     } else {
         ranked
     };
+    let engineering_end = is_engineering(&source_crs) || is_engineering(&target_crs);
+    let ranked = if engineering_end {
+        first_instantiable(ranked, policy, &db)
+    } else {
+        ranked
+    };
     if ranked.is_empty() {
         return Err(FactoryError::Format(format!(
             "no operation from {source} to {target}"
@@ -1683,6 +1696,7 @@ pub(crate) fn facade_candidates(
         // Only the default policy may rerun the search, so only it needs the grids here.
         if characteristics.exportable
             && (policy != BestPolicy::Warn
+                || engineering_end
                 || grids.iter().all(|grid| gridpath::known_available(grid)))
         {
             let preparer = Preparer {
@@ -1902,6 +1916,34 @@ fn discard_missing(
         .into_iter()
         .filter(|(_, characteristics)| characteristics.grids_available)
         .collect()
+}
+
+/// `proj_get_type` is `PJ_TYPE_ENGINEERING_CRS`, a derived engineering CRS included.
+fn is_engineering(crs: &Crs) -> bool {
+    match crs {
+        Crs::Engineering(_) => true,
+        Crs::Derived(derived) => derived.kind() == DerivedKind::Engineering,
+        _ => false,
+    }
+}
+
+/// The only candidate PROJ keeps for a pair with an engineering CRS, whose coordinates cannot be
+/// compared with an area of use (`crs_to_crs.cpp:617-646`): the best one, or under the
+/// default policy without the network the best one whose grids are on disk, if there is one.
+fn first_instantiable(
+    mut ranked: Vec<(CoordinateOperation, Characteristics)>,
+    policy: BestPolicy,
+    db: &DatabaseContext,
+) -> Vec<(CoordinateOperation, Characteristics)> {
+    let serves = |(operation, characteristics): &(CoordinateOperation, Characteristics)| {
+        let grids = proj_grids(operation, db).unwrap_or_else(|_| grid_names(operation));
+        characteristics.exportable && grids.iter().all(|grid| grid_serves(grid))
+    };
+    let reruns = policy == BestPolicy::Warn && !crate::network::active_or_environment().enabled;
+    let kept = reruns.then(|| ranked.iter().position(serves)).flatten();
+    ranked.drain(..kept.unwrap_or(0));
+    ranked.truncate(1);
+    ranked
 }
 
 /// The CRS an operation to the CRS is taken from: its longitude and latitude CRS, or the CRS itself

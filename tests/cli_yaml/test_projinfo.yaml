@@ -1993,7 +1993,7 @@ tests:
   args: -o PROJ EPSG:2046
   out: |
     PROJ.4 string:
-    +proj=tmerc +axis=wsu +lat_0=0 +lon_0=15 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs +type=crs
+    +proj=tmerc +axis=wsu +lat_0=0 +lon_0=15 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs +type=crs
 - comment: Geographic to south oriented Transverse Mercator (EPSG:2046) pipeline, no trailing axis swap
   args: -s EPSG:4326 -t EPSG:2046 -o PROJ -q --single-line
   out: "+proj=pipeline +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=tmerc +axis=wsu +lat_0=0 +lon_0=15 +k=1 +x_0=0 +y_0=0 +ellps=WGS84\n"

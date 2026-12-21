@@ -99,6 +99,8 @@ pub(super) const GUARD_GEOG_ALTERNATIVE: u8 = 32;
 /// `skipHorizontalTransformation`: not a guard, but a flag of the same `Private::Context`, set
 /// while `createOperationsCompoundToGeog` builds its vertical transformations.
 pub(super) const GUARD_SKIP_HORIZONTAL: u8 = 64;
+/// `inCreateOperationsEngineeringWithIntermediate`.
+pub(super) const GUARD_ENGINEERING_INTERMEDIATE: u8 = 128;
 
 /// How the availability of an operation's grids enters the ordering.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -6184,7 +6186,7 @@ pub struct CoordinateOperationContext {
     db: DatabaseContext,
     authority: String,
     intermediates: Vec<(String, String)>,
-    intermediate_use: IntermediateCrsUse,
+    pub(super) intermediate_use: IntermediateCrsUse,
     area_of_interest: Option<ObjectDomain>,
     spatial_criterion: SpatialCriterion,
     crs_extent_use: CrsExtentUse,
@@ -6825,7 +6827,7 @@ impl CoordinateOperationFactory {
 
     /// The candidates of [`Self::create_candidates`] at the coordinate epochs `epochs`: the epochs
     /// reach the datum pivot, whose epoch change is a point motion of a candidate.
-    fn create_candidates_at(
+    pub(super) fn create_candidates_at(
         &self,
         source: &Crs,
         target: &Crs,
@@ -6953,6 +6955,12 @@ impl CoordinateOperationFactory {
                 )?;
                 found.extend(filter_only(codes, source, target, context));
             }
+        }
+        if registry && found.is_empty() {
+            let extents = sort_extents(context, source, target);
+            found.extend(super::engineering::engineering_operations(
+                self, source, target, epochs, context, &extents,
+            )?);
         }
         // `createOperations` (coordinateoperationfactory.cpp:3652-3656, 3694-3701): with a derived
         // source (a projected CRS), the registry result is kept and `createOperationsDerivedTo`

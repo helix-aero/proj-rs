@@ -14,6 +14,11 @@ rest is outside semver.
 - Aligned with PROJ 9.9.1: `krovak` inverse with `x_0` different from `y_0`, `ortho` ellipsoidal
   inverse with `alpha` or `k`, and spherical `tmerc` (`+R=...`) accurate near the equator. Spherical
   `tmerc` results change by a few ulp everywhere. The vendored `test/gie` files are now those of 9.9.1.
+- Engineering CRS, as in PROJ 9.9.1: a north/east one is normalized to east/north for visualization,
+  `Cartesian Grid Offsets` follow its axis order (a north/east or north/west grid gave swapped
+  results), and an operation to any CRS is found through the CRS its registered operation starts
+  from (`EPSG:11378`, Heathrow Airport Grid, to `EPSG:4326`). `Proj::new_known_crs` and
+  `proj_create_crs_to_crs` refused every engineering CRS before.
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
 - Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 

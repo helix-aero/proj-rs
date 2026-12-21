@@ -639,7 +639,7 @@ fn misc_version() {
         |major, minor, patch| (info.major, info.minor, info.patch) >= (major, minor, patch);
     assert!(at_least(9, 9, 1));
     assert!(at_least(8, 9, 0));
-    assert!(!at_least(9, 9, 1));
+    assert!(!at_least(9, 9, 2));
 }
 
 #[test]

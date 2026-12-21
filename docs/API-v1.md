@@ -303,11 +303,11 @@ Ce que le crate C fait autrement que ce document, ou pas encore, et pourquoi.
   `NetworkCallbacks` (`callbacks.rs`). Le champ `proj` de `PJ_LIST` (constructeur par projection)
   n'a pas d'équivalent dans le moteur : il pointe une fonction qui renvoie `NULL`.
 - **Preuve.** `capi/tests/run.sh` compile et lance, contre la bibliothèque, `test_c_api.cpp`
-  (152 `TEST`), `proj_context_test.cpp`, `proj_errno_string_test.cpp`,
+  (155 `TEST`), `proj_context_test.cpp`, `proj_errno_string_test.cpp`,
   `proj_angular_io_test.cpp`, `include_proj_h_from_c.c` et `test_fork.c`, plus la vérification des
   symboles, de l'ABI et des listes. Tout passe sauf ce qui est écrit dans `capi/tests/excluded.txt`
   (33 cas qui ne peuvent pas passer : 32 appellent l'API C++ de PROJ, 1 lit
-  `pj_ctx::ca_bundle_path`). `capi/tests/pending.txt` est vide : 120 cas de `test_c_api.cpp`
+  `pj_ctx::ca_bundle_path`). `capi/tests/pending.txt` est vide : 123 cas de `test_c_api.cpp`
   passent. `test_network`, `test_defmodel`, `test_tinshift` et les autres exécutables de
   `test/unit` utilisent l'API C++ et ne sont pas visés.
 - **Écarts du moteur fermés par le lot 2** (un test de caractérisation chacun, dans
