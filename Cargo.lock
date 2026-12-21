@@ -33,15 +33,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "approx"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b26ef1abb587d09002f7f3167b3fffc877cbcbb4639fb6c1a701579b4510757a"
-dependencies = [
- "paste",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -286,7 +277,7 @@ version = "0.7.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c180387602f8ab649c98dd5e9540e42cdb40a62455fc4790f4d80e15d31daac5"
 dependencies = [
- "approx 0.5.1",
+ "approx",
  "num-traits",
  "serde",
  "thiserror",
@@ -792,7 +783,7 @@ dependencies = [
 name = "proj-rs-georust"
 version = "1.4.0"
 dependencies = [
- "approx 0.7.0",
+ "approx",
  "geo-types",
  "proj-rs",
 ]

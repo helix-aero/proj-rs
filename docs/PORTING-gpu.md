@@ -223,7 +223,7 @@ blocs de 131 072 points tiennent dans 12 Mio et coûtent 1,3 à 2 ns par point.
 - **Pas bit à bit.** Le GPU a ses propres `sin` et `log` : l'écart au CPU est de l'ordre de 1e-7 m en
   double-float, pas zéro. `convert_array_gpu` le dit dans sa documentation.
 - **`f64` en WGSL.** La documentation de `Features::SHADER_F64` parle de SPIR-V. Le type `f64` est
-  accepté par le front WGSL de naga 30 et fonctionne sur lavapipe ; Metal et DX12 n'ont pas la
+  accepté par le front WGSL de naga 31 (`enable wgpu_f64;`) et fonctionne sur lavapipe ; Metal et DX12 n'ont pas la
   feature et passent par le double-float. Un changement de naga peut le casser : les tests le
   verraient.
 - **Un seuil, `min_points`.** Sous 65 536 points un appel reste au CPU. Mesuré sur un Apple M1 Max
