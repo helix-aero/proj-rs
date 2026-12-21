@@ -114,7 +114,7 @@ workspace = true
 [dependencies]
 geo-types = { version = "0.7.16", optional = true }
 # `serialize` opens the embedded proj.db with `deserialize_bytes`.
-rusqlite = { version = "0.43.0", features = ["bundled", "serialize", "backup"] }
+rusqlite = { version = "0.44.0", features = ["bundled", "serialize", "backup"] }
 # GeoTIFF grids. `deflate` only: the test grids are uncompressed, deflate, or deflate+predictor.
 tiff = { version = "0.11.3", default-features = false, features = ["deflate"] }
 # Inflates the pages of the embedded proj.db (`src/projdb_exe.rs`). Already in the tree through
@@ -125,8 +125,8 @@ miniz_oxide = { version = "0.9.1", default-features = false }
 native-tls = { version = "0.2.14", optional = true }
 
 # GPU back end (feature `gpu`). `default-features = false` keeps the GL and web back ends out.
-wgpu = { version = "30", optional = true, default-features = false, features = ["wgsl", "vulkan", "metal", "dx12"] }
-pollster = { version = "0.4", optional = true }
+wgpu = { version = "31", optional = true, default-features = false, features = ["wgsl", "vulkan", "metal", "dx12"] }
+pollster = { version = "1.0", optional = true }
 bytemuck = { version = "1", optional = true }
 
 # The AVX2 batch path (`src/simd/`): safe wrappers of the intrinsics behind a CPU-detected token,

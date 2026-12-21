@@ -845,7 +845,10 @@ impl Slot {
             encoder.copy_buffer_to_buffer(&self.output, 0, read, 0, size);
         }
         encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_read, 0, 16);
-        let submission = link.queue.submit([encoder.finish()]);
+        let submission = link
+            .queue
+            .submit([encoder.finish()])
+            .ok_or("the device refused the dispatch")?;
         if link.transfer == Transfer::Mapped {
             // Answered when this dispatch is over: the input is then ready for the next block.
             let whole = u64::try_from(self.room.points * POINT).map_err(|e| e.to_string())?;
