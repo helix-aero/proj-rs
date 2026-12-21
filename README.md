@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://crates.io/crates/proj-rs"><img alt="crates.io" src="https://img.shields.io/crates/v/proj-rs"></a>
   <a href="https://docs.rs/proj-rs"><img alt="docs.rs" src="https://img.shields.io/docsrs/proj-rs"></a>
-  <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.0" src="https://img.shields.io/badge/PROJ-9.9.0-2b7bb9"></a>
+  <a href="https://github.com/OSGeo/PROJ"><img alt="PROJ 9.9.1" src="https://img.shields.io/badge/PROJ-9.9.1-2b7bb9"></a>
   <a href="https://www.rust-lang.org"><img alt="Rust 1.89+" src="https://img.shields.io/badge/rust-1.89%2B-orange"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
   <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-green">
@@ -71,7 +71,7 @@ by georust's own unit tests and documentation examples, and the C API by the tes
 software written for libproj: see [Tried as libproj in real software](#tried-as-libproj-in-real-software),
 [Status at a glance](#status-at-a-glance) and [Stability](#stability).
 
-- **Checked against PROJ itself.** The numeric oracle is the PROJ 9.9.0
+- **Checked against PROJ itself.** The numeric oracle is the PROJ 9.9.1
   `test/gie` suite, vendored unchanged under [`tests/gie/`](tests/gie). The
   conformance numbers below come from PROJ's tests, not from tests written
   for this crate.
@@ -332,7 +332,7 @@ PROJ's own, and a case counts only when it passes.
 | Projections and conversions | ✅ | **189 operations** build and run; `builtins.gie` passes **2,597 / 2,597** |
 | Pipelines, `cart`, Helmert, Molodensky, `unitconvert`, `affine`, `axisswap` | ✅ | `+proj=pipeline` with `+step` and `+inv`, exercised across PROJ's suite (`more_builtins`, `4D-API_cs2cs-style`, `axisswap`, `unitconvert`) |
 | Grid shifts, `tinshift`, deformation models | ✅ | All `gie` files green. The PROJ 9.9.0 test grids live in [`data/tests/`](data/tests). CDN grids are fetched with `PROJ_NETWORK=ON`, as in PROJ's own tests |
-| Embedded `proj.db` and EPSG resolution | ✅ | Built from the PROJ 9.9.0 SQL and embedded in the binary, compressed page by page; `rusqlite` reads it through a read-only VFS that decompresses each page it reads, with no copy of the database in memory ([`docs/PORTING-memory.md`](docs/PORTING-memory.md)) |
+| Embedded `proj.db` and EPSG resolution | ✅ | Built from the PROJ 9.9.1 SQL and embedded in the binary, compressed page by page; `rusqlite` reads it through a read-only VFS that decompresses each page it reads, with no copy of the database in memory ([`docs/PORTING-memory.md`](docs/PORTING-memory.md)) |
 | ISO 19111 model, WKT and PROJJSON | ✅ | CRS model, authority factory, operation factory, CRS identification against `proj.db`, WKT1 and WKT2 import and export, PROJJSON. All <!--gen:unit_ported-->1507<!--/gen--> PROJ C++ unit tests are ported and pass, <!--gen:unit_open-->0<!--/gen--> open, among them `test_crs.cpp`, `test_io.cpp`, `test_operation.cpp`, `test_factory.cpp` and `test_operationfactory.cpp`. See [`docs/CRS-API.md`](docs/CRS-API.md) |
 | georust `proj` facade | ✅ | `Proj`, `ProjBuilder`, `Coord`, `Transform`, `Area`, errors and the `geo-types` feature. <!--gen:georust_pass-->25<!--/gen--> of <!--gen:georust_total-->25<!--/gen--> of the parity tests pass, none ignored ([`tests/georust_parity.rs`](tests/georust_parity.rs)); georust `proj` 0.31's own tests and examples, written on the facade: 24 of 26 and 24 of 24, the two others explained ([`docs/CLIENTS-georust.md`](docs/CLIENTS-georust.md)) |
 | Command-line tools | ✅ | `cct`, `cs2cs`, `proj`, `invproj`, `geod`, `invgeod`, `gie`, `projinfo` and `projsync` over the library, in one executable, `proj-rs`; <!--gen:cli_matched-->825<!--/gen--> of <!--gen:cli_total-->825<!--/gen--> PROJ CLI cases match, none open in [`docs/UNPORTED-CLI.md`](docs/UNPORTED-CLI.md) |
@@ -489,7 +489,7 @@ release archives. Versions up to 1.2.6 were MIT; 1.2.6 is yanked on crates.io.
 
 To use the tools or the C library without Rust, each [release](https://github.com/helix-aero/proj-rs/releases)
 has two archives per platform (Linux x86-64, macOS arm64 and x86-64, Windows x86-64): the
-command-line tools, and the C library under the names of libproj 9.9.0 with its headers. They are
+command-line tools, and the C library under the names of libproj 9.9.1 with its headers. They are
 built with the default features (no network), and listed in `SHA256SUMS`.
 
 ### As a library
@@ -563,7 +563,7 @@ Two things `Proj` has beyond the georust surface, both from PROJ's C API:
 
 ### Use from C
 
-The `proj-rs-capi` crate (directory [`capi/`](capi)) is the `proj.h` of PROJ 9.9.0 on this
+The `proj-rs-capi` crate (directory [`capi/`](capi)) is the `proj.h` of PROJ 9.9.1 on this
 engine: the same header, the same 292 function names and signatures, the same structures. A
 program written for libproj links against it without a change. All 292 functions are
 implemented (contexts, errors, log, creation and transformation, ISO 19111 objects, constructors,
@@ -639,7 +639,7 @@ Transverse Mercator, Lambert conic and Mercator, Web Mercator included. The vect
 to the scalar path (at most 11 nm, [`docs/PORTING-simd.md`](docs/PORTING-simd.md),
 [`docs/PORTING-batch-api.md`](docs/PORTING-batch-api.md), [`docs/PORTING-batch-path.md`](docs/PORTING-batch-path.md)).
 CI builds on Ubuntu 24.04 (x86-64 and ARM), macOS (Apple silicon) and Windows, and checks against the
-PROJ 9.9.0 binaries from conda-forge.
+PROJ 9.9.1 binaries from conda-forge.
 
 ### Grids
 
@@ -701,7 +701,7 @@ cargo test --test georust_parity -- --ignored
 
 `tests/agree_cs2cs.rs` calls a PROJ `cs2cs` binary found on `PATH` as a
 differential check. It is a cross-check only: the numbers that decide a pass
-are the vendored PROJ 9.9.0 `.gie` expectations. The check is skipped when no
+are the vendored PROJ 9.9.1 `.gie` expectations. The check is skipped when no
 `cs2cs` is on `PATH`, unless `PROJ_CS2CS_REQUIRED=1` is set, as in CI.
 
 ## Project layout
@@ -717,7 +717,7 @@ are the vendored PROJ 9.9.0 `.gie` expectations. The check is skipped when no
 | [`src/projdb.rs`](src/projdb.rs), [`data/proj.db`](data) | The embedded PROJ 9.9 database |
 | [`src/network.rs`](src/network.rs), [`src/gridpath.rs`](src/gridpath.rs) | Grid lookup and on-demand download |
 | [`src/bin/`](src/bin) | `proj-rs` (all the tools in one executable), the same tools as separate binaries, and the bench |
-| [`tests/gie/`](tests/gie) | The PROJ 9.9.0 `gie` suite, vendored unchanged |
+| [`tests/gie/`](tests/gie) | The PROJ 9.9.1 `gie` suite, vendored unchanged |
 | [`docs/PORTING-*.md`](docs) | One sheet per ported module: function map, deliberate deviations, commands run |
 
 ## Stability

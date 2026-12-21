@@ -6,7 +6,7 @@ usage: gen_abi_check.py FFI.rs OUTPUT.c
 ffi.rs asserts at compile time the size, the alignment and the offset of every field of every
 structure of proj.h (numbers clang computed on the header). This program states the same
 numbers in C, so that a C compiler checks them against a header: `run.sh` compiles the result
-against capi/include and against the header of PROJ 9.9.0. Rust and C then agree on every
+against capi/include and against the header of PROJ 9.9.1. Rust and C then agree on every
 structure, through the same numbers.
 """
 import re

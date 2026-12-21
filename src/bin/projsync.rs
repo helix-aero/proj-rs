@@ -126,7 +126,7 @@ fn parse(args: &[String]) -> Result<Options, ExitCode> {
             "--verbose" => options.verbose = true,
             "--version" => {
                 say(&format!(
-                    "projsync {} (Rust port of PROJ 9.9.0)",
+                    "projsync {} (Rust port of PROJ 9.9.1)",
                     env!("CARGO_PKG_VERSION")
                 ));
                 return Err(ExitCode::SUCCESS);

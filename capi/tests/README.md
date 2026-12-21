@@ -1,11 +1,11 @@
 # C tests of proj-rs
 
-The proof of the C library is the C tests of PROJ 9.9.0, compiled against `libproj` of proj-rs
-and run. The tests are not copied and not changed: they are read from a PROJ 9.9.0 tree, and
+The proof of the C library is the C tests of PROJ 9.9.1, compiled against `libproj` of proj-rs
+and run. The tests are not copied and not changed: they are read from a PROJ 9.9.1 tree, and
 `test_c_api.cpp` only loses the cases listed in `excluded.txt`.
 
 ```bash
-tools/build-reference.sh                 # PROJ 9.9.0 in target/proj-reference (2 minutes)
+tools/build-reference.sh                 # PROJ 9.9.1 in target/proj-reference (2 minutes)
 capi/tests/run.sh                        # everything below, on the debug build
 capi/tests/run.sh --release c_api        # one test, release build
 GTEST_FILTER='CApi.proj_trans_bounds*' capi/tests/run.sh c_api

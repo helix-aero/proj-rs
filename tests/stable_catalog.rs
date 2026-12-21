@@ -1,7 +1,7 @@
 //! The stable catalogue of the native façade: `Context::crs_catalog`, `CrsFilter`, `CrsEntry`,
 //! `Context::database_metadata` and `proj_version`.
 //!
-//! Every expected value comes from PROJ 9.9.0, never from this crate: `projinfo --list-crs` for
+//! Every expected value comes from PROJ 9.9.1, never from this crate: `projinfo --list-crs` for
 //! the listings and the areas of use (`projinfo EPSG:x -o WKT2:2019`), the `metadata` table of
 //! PROJ's own `proj.db` (`target/proj-reference/build/data/proj.db`) for the versions, and
 //! `cs2cs --version` for the PROJ version. The counts count the rows `projinfo` prints: a CRS
@@ -25,12 +25,12 @@ fn find<'a>(entries: &'a [CrsEntry], code: &str) -> Vec<&'a CrsEntry> {
 
 #[test]
 fn default_filter_counts_match_projinfo_rows() {
-    // projinfo --list-crs "" --authority EPSG -q                       -> 7485 rows
-    assert_eq!(epsg(CrsFilter::new()).len(), 7485);
-    // projinfo --list-crs "allow_deprecated" --authority EPSG -q       -> 8021 rows
+    // projinfo --list-crs "" --authority EPSG -q                       -> 8963 rows
+    assert_eq!(epsg(CrsFilter::new()).len(), 8963);
+    // projinfo --list-crs "allow_deprecated" --authority EPSG -q       -> 9499 rows
     assert_eq!(
         epsg(CrsFilter::new().deprecated(DeprecatedCrs::Include)).len(),
-        8021
+        9499
     );
 }
 
@@ -38,10 +38,10 @@ fn default_filter_counts_match_projinfo_rows() {
 fn per_kind_counts_match_projinfo_rows() {
     let count = |kind| epsg(CrsFilter::new().kinds([kind])).len();
     // projinfo --list-crs geographic_2d | projected | vertical | compound (non deprecated)
-    assert_eq!(count(CatalogKind::Geographic2D), 637);
-    assert_eq!(count(CatalogKind::Projected), 5434);
+    assert_eq!(count(CatalogKind::Geographic2D), 645);
+    assert_eq!(count(CatalogKind::Projected), 6885);
     assert_eq!(count(CatalogKind::Vertical), 308);
-    assert_eq!(count(CatalogKind::Compound), 573);
+    assert_eq!(count(CatalogKind::Compound), 574);
     // projinfo --list-crs allow_deprecated,geographic_2d | projected (with deprecated)
     let with_deprecated = |kind| {
         epsg(
@@ -51,14 +51,14 @@ fn per_kind_counts_match_projinfo_rows() {
         )
         .len()
     };
-    assert_eq!(with_deprecated(CatalogKind::Geographic2D), 718);
-    assert_eq!(with_deprecated(CatalogKind::Projected), 5798);
+    assert_eq!(with_deprecated(CatalogKind::Geographic2D), 726);
+    assert_eq!(with_deprecated(CatalogKind::Projected), 7249);
 }
 
 #[test]
 fn kinds_filter_keeps_only_the_kinds_asked() {
     let entries = epsg(CrsFilter::new().kinds([CatalogKind::Geographic2D, CatalogKind::Projected]));
-    assert_eq!(entries.len(), 637 + 5434);
+    assert_eq!(entries.len(), 645 + 6885);
     assert!(entries.iter().all(|entry| matches!(
         entry.kind,
         CatalogKind::Geographic2D | CatalogKind::Projected
@@ -75,7 +75,7 @@ fn projected_codes_are_the_ones_projinfo_lists_in_its_order() {
         .lines()
         .filter(|line| !line.starts_with('#'))
         .collect();
-    assert_eq!(codes.len(), 5434);
+    assert_eq!(codes.len(), 6885);
     assert_eq!(codes, expected);
 }
 
@@ -222,22 +222,22 @@ fn filters_are_plain_values() {
 
 #[test]
 fn database_metadata_is_the_one_of_proj_db() {
-    // `metadata` table of target/proj-reference/build/data/proj.db, PROJ 9.9.0.
+    // `metadata` table of target/proj-reference/build/data/proj.db, PROJ 9.9.1.
     let meta = Context::default()
         .database_metadata()
         .expect("the embedded database has its metadata");
     assert_eq!(meta.layout_version, Some((1, 7)));
-    assert_eq!(meta.epsg_version.as_deref(), Some("v13.102"));
-    assert_eq!(meta.proj_version.as_deref(), Some("9.9.0"));
-    assert_eq!(meta.proj_data_version.as_deref(), Some("1.25"));
+    assert_eq!(meta.epsg_version.as_deref(), Some("v13.108"));
+    assert_eq!(meta.proj_version.as_deref(), Some("9.9.1"));
+    assert_eq!(meta.proj_data_version.as_deref(), Some("1.26"));
 }
 
 #[test]
 fn proj_version_is_the_one_ported() {
-    // cs2cs --version: "Rel. 9.9.0 (1df2be6), September 15th, 2026"
+    // cs2cs --version: "Rel. 9.9.1 (d1010a9), December 15th, 2026"
     let version: ProjVersion = proj_rs::proj_version();
-    assert_eq!((version.major, version.minor, version.patch), (9, 9, 0));
-    assert_eq!(version.to_string(), "9.9.0");
+    assert_eq!((version.major, version.minor, version.patch), (9, 9, 1));
+    assert_eq!(version.to_string(), "9.9.1");
 }
 
 #[test]

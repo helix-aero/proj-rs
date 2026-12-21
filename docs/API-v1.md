@@ -22,7 +22,7 @@ changer sans une v2.
 |---|---|---|---|
 | Native | les projets Rust neufs | racine de `proj-rs` | API Rust idiomatique, petite, stable |
 | georust | les utilisateurs de `proj` 0.31 | crate `proj-rs-georust` (`lib name = "proj"`) | mêmes noms et signatures que `proj` 0.31 : changer une ligne de `Cargo.toml` suffit |
-| C | les programmes hors Rust qui lient libproj | crate `proj-rs-capi` (`cdylib` + `staticlib`, `libproj`) | `proj.h` de PROJ 9.9.0, ABI comprise : relier sans recompiler |
+| C | les programmes hors Rust qui lient libproj | crate `proj-rs-capi` (`cdylib` + `staticlib`, `libproj`) | `proj.h` de PROJ 9.9.1, ABI comprise : relier sans recompiler |
 
 Les trois appellent le même moteur. Aucune ne réimplémente une transformation.
 
@@ -76,8 +76,8 @@ let filter = proj_rs::CrsFilter::new()
 for entry in ctx.crs_catalog().list(&filter)? {
     println!("{}:{} {} {:?}", entry.authority, entry.code, entry.name, entry.area_name);
 }
-let meta = ctx.database_metadata()?;                // layout (1, 7), EPSG v13.102, PROJ 9.9.0...
-let version = proj_rs::proj_version();              // 9.9.0
+let meta = ctx.database_metadata()?;                // layout (1, 7), EPSG v13.108, PROJ 9.9.1...
+let version = proj_rs::proj_version();              // 9.9.1
 ```
 
 - `Context::crs_catalog()` rend un `CrsCatalog` ; `CrsCatalog::list(&CrsFilter)` rend
@@ -107,7 +107,7 @@ let version = proj_rs::proj_version();              // 9.9.0
   (`PROJ_DATA.VERSION`). Un champ est `None` si sa clé manque ; une valeur de format non numérique
   donne `None`. Ce sont des `Option` parce qu'une base écrite par un autre outil peut ne pas les porter.
 - `proj_version()` rend `ProjVersion` (`#[non_exhaustive]`, champs `major`, `minor`, `patch`,
-  `Display` en `9.9.0`, ordonné champ par champ). Il ne lit pas `unstable::version`.
+  `Display` en `9.9.1`, ordonné champ par champ). Il ne lit pas `unstable::version`.
 - Erreur : `Error::Database(String)`, de code `PROJ_ERR_OTHER`, quand la base ne s'ouvre pas ou
   qu'une requête échoue.
 - `GridCacheMode` n'a pas de nouveau type : la façade a déjà `Cache` (`Disabled`, `Enabled`), réglé
@@ -121,9 +121,9 @@ donne pas non plus ; il n'y a ni recherche par nom ni filtre par zone. Pour un C
 `Crs::from_user_input` avec `AUTORITE:CODE` le lit.
 
 Preuve : `tests/stable_catalog.rs` (15 tests) compare les comptes par catégorie, les codes des CRS
-projetés (fixture `tests/stable_catalog/projinfo_projected_codes.txt`, sortie de `projinfo` 9.9.0),
+projetés (fixture `tests/stable_catalog/projinfo_projected_codes.txt`, sortie de `projinfo` 9.9.1),
 la catégorie, le nom et la zone de quelques CRS, les deux zones de `EPSG:22213`, les versions de la
-table `metadata` de `proj.db` 9.9.0 et `cs2cs --version`. Les doctests de chaque type sont dans
+table `metadata` de `proj.db` 9.9.1 et `cs2cs --version`. Les doctests de chaque type sont dans
 leurs sources.
 
 ### Façade georust et `Proj` : `convert_iter`
@@ -146,7 +146,7 @@ vérifiée contre celle de `proj` 0.31 par un test qui compile les exemples de l
 ### C (`proj-rs-capi`)
 
 - Produit `libproj.so` / `libproj.dylib` / `proj.dll` et `libproj.a`, avec le `proj.h` de PROJ
-  9.9.0 copié tel quel. Les noms et les signatures sont identiques ; la structure `PJ_COORD` et les
+  9.9.1 copié tel quel. Les noms et les signatures sont identiques ; la structure `PJ_COORD` et les
   constantes sont les mêmes.
 - Couverture : les fonctions de `proj.h` (292 fonctions et la variable `pj_release`), et l'API
   géodésique de PROJ, `geodesic.h` (21 fonctions `geod_*`, structures à la disposition de PROJ,
@@ -285,7 +285,7 @@ Ce que le crate C fait autrement que ce document, ou pas encore, et pourquoi.
   contre `proj.lib` ; il n'a pas été lancé depuis cette session Linux, et `test_c_api` (googletest,
   arbre de PROJ compilé par CMake) reste sur Linux.
 - **En-têtes.** `capi/include/` contient `proj.h`, `proj_constants.h`, `proj_experimental.h` et
-  `proj_symbol_rename.h` de PROJ 9.9.0, octet pour octet (`run.sh` compare `proj.h` à celui de
+  `proj_symbol_rename.h` de PROJ 9.9.1, octet pour octet (`run.sh` compare `proj.h` à celui de
   l'arbre de référence). `proj_experimental.h` ne déclare plus rien : tout est dans `proj.h`.
 - **ABI des structures.** `capi/src/ffi.rs` est généré par bindgen à partir de `proj.h` (outil à
   usage unique, non requis au build). Il porte, pour chacune des 27 structures, des assertions de

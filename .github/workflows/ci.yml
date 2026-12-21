@@ -36,14 +36,14 @@ jobs:
       # emulation that took 85 of its 117 minutes: it skips them.
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
-      # The reference is PROJ 9.9.0 itself, the version every port is checked
+      # The reference is PROJ 9.9.1 itself, the version every port is checked
       # against. Ubuntu's apt ships 9.4, so the binaries come from conda-forge,
       # on macOS too.
       - if: runner.os != 'Windows'
         uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-name: proj-ref
-          create-args: proj=9.9.0 --channel conda-forge
+          create-args: proj=9.9.1 --channel conda-forge
           init-shell: bash
       - if: runner.os != 'Windows'
         shell: bash -el {0}
@@ -52,7 +52,7 @@ jobs:
           echo "PROJ_RS_LIBPROJ_DIR=$CONDA_PREFIX/lib" >> "$GITHUB_ENV"
       - if: runner.os == 'Windows'
         run: |
-          C:\Miniconda\condabin\conda.bat install -y -c conda-forge proj=9.9.0
+          C:\Miniconda\condabin\conda.bat install -y -c conda-forge proj=9.9.1
           echo "C:\Miniconda\Library\bin" >> $env:GITHUB_PATH
           echo "PROJ_RS_LIBPROJ_DIR=C:\Miniconda\Library\lib" >> $env:GITHUB_ENV
       - run: cargo fmt --all --check
@@ -89,7 +89,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/proj
-          key: proj-grids-${{ runner.os }}-9.9.0-v1
+          key: proj-grids-${{ runner.os }}-9.9.1-v1
       - run: cargo test -p proj-rs --all-features --test gie_run
         env:
           PROJ_NETWORK: ON
@@ -99,7 +99,7 @@ jobs:
       # profile reuses what the tests compiled; a release build took 3.5 minutes on Windows.
       - run: cargo build --bin proj-rs-bench
 
-  # The C library: the C tests of PROJ 9.9.0, compiled against libproj of proj-rs and run
+  # The C library: the C tests of PROJ 9.9.1, compiled against libproj of proj-rs and run
   # (capi/tests/README.md). The reference tree gives the test sources and the data directory.
   capi:
     runs-on: ubuntu-24.04
@@ -112,7 +112,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/proj-reference
-          key: proj-reference-9.9.0-${{ hashFiles('tools/build-reference.sh') }}
+          key: proj-reference-9.9.1-${{ hashFiles('tools/build-reference.sh') }}
       - run: tools/build-reference.sh
       - run: capi/tests/run.sh --release
         env:
@@ -132,7 +132,7 @@ jobs:
       - run: capi\tests\dist.ps1 -Release
       - name: include_proj_h_from_c against proj.lib
         run: |
-          git clone --depth 1 --branch 9.9.0 https://github.com/OSGeo/PROJ.git $env:RUNNER_TEMP\PROJ
+          git clone --depth 1 --branch 9.9.1 https://github.com/OSGeo/PROJ.git $env:RUNNER_TEMP\PROJ
           cl /nologo /W3 /I target\capi-dist\include $env:RUNNER_TEMP\PROJ\test\unit\include_proj_h_from_c.c /Fe:target\capi-dist\bin\include_h.exe /link target\capi-dist\lib\proj.lib
           if ($LASTEXITCODE -ne 0) { exit 1 }
           target\capi-dist\bin\include_h.exe

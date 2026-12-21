@@ -7,10 +7,10 @@ Lis `.github/agents/common.md`. Suis le playbook **Multi-phase plan** de poteto-
    (`WebFetch` sur github.com/OSGeo/PROJ, lecture seule). Classe chaque changement : il touche du code que
    `proj-rs` porte (à reprendre), du code que le port n'a pas (C++, CMake, curl, tiff : sans objet), ou seulement
    la base `proj.db` (`.github/workflows/proj-upstream.yml` s'en charge). Ne garde que la première catégorie.
-3. Lance `cs2cs` ou `projinfo` de PROJ 9.9.0 pour obtenir les valeurs attendues des cas de test. Colle les commandes et leurs sorties.
+3. Lance `cs2cs` ou `projinfo` de PROJ 9.9.1 pour obtenir les valeurs attendues des cas de test. Colle les commandes et leurs sorties.
 4. Écris la spec en commentaire de l'issue, avec ces titres dans cet ordre :
    - `## Objectif` : le but et le plus petit changement qui l'atteint.
-   - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.0.
+   - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.1.
    - `## Tests à écrire d'abord` : fichier, nom du test, ce qu'il affirme.
    - `## Unités de travail` : les lots numérotés `U1`, `U2`…, un lot = une PR, chacun avec son contrôle, et le graphe de leurs dépendances en bloc ` ```mermaid ` (`flowchart TD`). Ne nomme pas les branches : l'implémentation les nomme `claude/issue-<n>-u<k>-<sujet>`.
    - `## Hors périmètre`.

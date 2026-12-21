@@ -1,4 +1,4 @@
-//! Gives the shared library the soname of libproj 9.9.0 (`libproj.so.25`), so that a program
+//! Gives the shared library the soname of libproj 9.9.1 (`libproj.so.25`), so that a program
 //! linked against the installed `libproj.so` finds it by that name.
 
 fn main() {

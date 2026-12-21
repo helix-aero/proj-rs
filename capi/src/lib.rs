@@ -1,7 +1,7 @@
-//! C API of proj-rs: the `proj.h` of PROJ 9.9.0 on the proj-rs engine.
+//! C API of proj-rs: the `proj.h` of PROJ 9.9.1 on the proj-rs engine.
 //!
 //! Every exported function has the name, the signature and the semantics of its `proj.h`
-//! twin; `include/proj.h` is the header of PROJ 9.9.0, byte for byte. A function the port
+//! twin; `include/proj.h` is the header of PROJ 9.9.1, byte for byte. A function the port
 //! cannot honour returns the error of PROJ (`NULL` or 0, with `proj_errno` set), never a
 //! wrong result, and no panic crosses the boundary: each entry point runs under
 //! [`util::guard`].

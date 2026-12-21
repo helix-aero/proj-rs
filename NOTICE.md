@@ -10,16 +10,16 @@ This file lists it.
 The projection algorithms ported from [PROJ](https://github.com/OSGeo/PROJ)
 remain covered by PROJ's MIT license. Copyright (c) the PROJ authors.
 
-- `tests/gie/` is the PROJ 9.9.0 `test/gie` suite and its test grids,
+- `tests/gie/` is the PROJ 9.9.1 `test/gie` suite and its test grids,
   vendored unchanged. PROJ's license text is in
   [`tests/gie/PROJ-COPYING`](tests/gie/PROJ-COPYING).
-- `data/proj.db` is built from the PROJ 9.9.0 SQL. Its notice is in
+- `data/proj.db` is built from the PROJ 9.9.1 SQL. Its notice is in
   [`data/COPYING`](data/COPYING). Its content comes from the registries below.
 
 ## EPSG Geodetic Parameter Dataset
 
 `data/proj.db`, embedded in the library, contains data from the EPSG Geodetic
-Parameter Dataset, version v13.102 (2026-08-27, as its `metadata` table
+Parameter Dataset, version v13.108 (2026-11-30, as its `metadata` table
 records). The EPSG Dataset is owned by the International Association of Oil &
 Gas Producers (IOGP) and is published at <https://epsg.org>.
 
@@ -41,7 +41,7 @@ The Terms of Use are the reference; this summary does not replace them.
 
 ## Other registries in `data/proj.db`
 
-`data/proj.db` also holds, as PROJ 9.9.0 ships them, three registries under
+`data/proj.db` also holds, as PROJ 9.9.1 ships them, three registries under
 their own open licences. The sources were checked on 2026-11-15.
 
 - **ESRI** projection engine definitions, ArcGIS Pro 3.6 (2025-12-01).

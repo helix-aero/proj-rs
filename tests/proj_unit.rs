@@ -630,14 +630,14 @@ fn tmerczoned_east_boundary_low_latitude_32700() {
 #[test]
 fn misc_version() {
     let info = ProjBuilder::new().lib_info().expect("info");
-    assert_eq!((info.major, info.minor, info.patch), (9, 9, 0));
-    assert_eq!(info.version, "9.9.0");
-    assert_eq!(info.release, "9.9.0");
+    assert_eq!((info.major, info.minor, info.patch), (9, 9, 1));
+    assert_eq!(info.version, "9.9.1");
+    assert_eq!(info.release, "9.9.1");
     let number = info.major * 10_000 + info.minor * 100 + info.patch;
-    assert_eq!(number, 90_900);
+    assert_eq!(number, 90_901);
     let at_least =
         |major, minor, patch| (info.major, info.minor, info.patch) >= (major, minor, patch);
-    assert!(at_least(9, 9, 0));
+    assert!(at_least(9, 9, 1));
     assert!(at_least(8, 9, 0));
     assert!(!at_least(9, 9, 1));
 }

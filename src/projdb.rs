@@ -1,4 +1,4 @@
-//! Embedded PROJ 9.9.0 `proj.db`, opened once from the crate bytes.
+//! Embedded PROJ 9.9.1 `proj.db`, opened once from the crate bytes.
 
 use std::cell::{Cell, RefCell};
 use std::fmt;

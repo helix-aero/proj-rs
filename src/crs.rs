@@ -1,6 +1,6 @@
 //! Named CRS used by [`crate::Proj::new_known_crs`].
 //!
-//! EPSG codes are read from the embedded PROJ 9.9.0 `proj.db`. Axis order on
+//! EPSG codes are read from the embedded PROJ 9.9.1 `proj.db`. Axis order on
 //! the public boundary is longitude, latitude and easting, northing. A
 //! conversion or datum step is built only when every operation is one this
 //! crate already accepts. A grid is applied when its file is on the search

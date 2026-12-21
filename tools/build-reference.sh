@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the reference PROJ 9.9.0 (cs2cs, projinfo, cct, gie) from the tagged
+# Build the reference PROJ 9.9.1 (cs2cs, projinfo, cct, gie) from the tagged
 # sources, to compare proj-rs with the real thing on any pair or point, not
 # only the cases written in tests/cli_yaml/*.yaml.
 #
 # Usage: tools/build-reference.sh [DIR]      (default: target/proj-reference)
-# PROJ_REF_TAG=<tag> builds another release (tools/proj-db/update.sh uses it); default 9.9.0.
+# PROJ_REF_TAG=<tag> builds another release (tools/proj-db/update.sh uses it); default 9.9.1.
 #
 # Then, from the repository root:
 #   DIR=target/proj-reference
@@ -19,7 +19,7 @@
 # uses it to size a libproj that reads .tif grids and downloads, as distributions build it.
 set -euo pipefail
 
-TAG=${PROJ_REF_TAG:-9.9.0}
+TAG=${PROJ_REF_TAG:-9.9.1}
 TIFF_CURL=${PROJ_REF_TIFF_CURL:-OFF}
 DIR=${1:-target/proj-reference}
 mkdir -p "$DIR"

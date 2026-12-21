@@ -19,7 +19,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const RELEASE: &str = "Rel. 9.9.0, September 15th, 2026";
+const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// `delim` of `gie.cpp`: 79 dashes and a newline.
 fn delim() -> String {

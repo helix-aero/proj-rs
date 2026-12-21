@@ -55,9 +55,9 @@ foreach ($file in "README.txt", "LICENSE", "NOTICE.md", "link-tools.ps1", "data\
 $tools = @(& (Join-Path $bin "proj-rs.exe") --list)
 Check "proj-rs --list" "cct`ncs2cs`ngeod`ngie`ninvgeod`ninvproj`nproj`nprojinfo" $tools
 foreach ($tool in $tools) { Require "bin\$tool.cmd" (Test-Path (Join-Path $bin "$tool.cmd")) }
-Check "proj-rs --version" "proj-rs: Rel. 9.9.0, September 15th, 2026" (& (Join-Path $bin "proj-rs.exe") --version)
-Check "projinfo --version" "projinfo: Rel. 9.9.0, September 15th, 2026" (& (Join-Path $bin "projinfo.cmd") --version)
-Check "cct --version" "cct: Rel. 9.9.0, September 15th, 2026" (& (Join-Path $bin "cct.cmd") --version)
+Check "proj-rs --version" "proj-rs: Rel. 9.9.1, December 15th, 2026" (& (Join-Path $bin "proj-rs.exe") --version)
+Check "projinfo --version" "projinfo: Rel. 9.9.1, December 15th, 2026" (& (Join-Path $bin "projinfo.cmd") --version)
+Check "cct --version" "cct: Rel. 9.9.1, December 15th, 2026" (& (Join-Path $bin "cct.cmd") --version)
 
 function Invoke-Tool([string]$exe, [string[]]$toolArgs, [string]$stdin) {
     if ($stdin -ne "") { $stdin | & $exe @toolArgs } else { & $exe @toolArgs }
@@ -109,7 +109,7 @@ try {
     & cl /nologo /W3 /I (Join-Path $libDir "include") (Join-Path $root "tools\release\smoke.c") /Fe:smoke.exe /link (Join-Path $libDir "lib\proj.lib")
     Check "cl status" "0" "$LASTEXITCODE"
     $env:PATH = (Join-Path $libDir "bin") + ";" + $env:PATH
-    $expectedC = "version 9.9.0`nlambert93 648237.302 6862271.682`ninverse 48.858400 2.294500`nutm31 426857.988 5427937.523"
+    $expectedC = "version 9.9.1`nlambert93 648237.302 6862271.682`ninverse 48.858400 2.294500`nutm31 426857.988 5427937.523"
     Check "C program linked to proj.lib, run with proj.dll" $expectedC (& .\smoke.exe)
 
     # CMake finds the library as it finds PROJ 9.9.0, from a copy of the archive moved elsewhere.
@@ -119,12 +119,12 @@ try {
     $cmakeDir = Join-Path $work "cmake"
     $log = & cmake -S (Join-Path $root "tools\release\cmake-smoke") -B $cmakeDir "-DCMAKE_PREFIX_PATH=$moved" 2>&1
     Check "cmake configure status" "0" "$LASTEXITCODE"
-    Check "find_package(PROJ 9.9 CONFIG) reports the version" "-- PROJ_VERSION=9.9.0" (($log | Select-String -SimpleMatch "-- PROJ_VERSION=" | Select-Object -First 1).Line)
+    Check "find_package(PROJ 9.9 CONFIG) reports the version" "-- PROJ_VERSION=9.9.1" (($log | Select-String -SimpleMatch "-- PROJ_VERSION=" | Select-Object -First 1).Line)
     & cmake --build $cmakeDir --config Release | Out-Null
     Check "cmake build status" "0" "$LASTEXITCODE"
     Check "C program built with CMake, PROJ::proj" $expectedC (& (Join-Path $cmakeDir "Release\smoke.exe"))
     $pc = Get-Content -Raw (Join-Path $moved "lib\pkgconfig\proj.pc")
-    Check "proj.pc names version 9.9.0" "True" "$($pc -match '(?m)^Version: 9\.9\.0\s*$')"
+    Check "proj.pc names version 9.9.1" "True" "$($pc -match '(?m)^Version: 9\.9\.1\s*$')"
     Check "proj.pc and the CMake files have no placeholder left" "0" "$((Get-Content (Join-Path $moved 'lib\pkgconfig\proj.pc'), (Join-Path $moved 'lib\cmake\proj\*.cmake') | Select-String -Pattern '@[A-Z_]*@').Count)"
 } finally {
     Pop-Location

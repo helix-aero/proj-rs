@@ -1315,9 +1315,9 @@ impl NetworkCallbacks for CountingCallbacks {
     }
 }
 
-/// The 79 operations of PROJ 9.9.0 from EPSG:4326 to EPSG:4267 under `KNOWN_AVAILABLE` and
+/// The 79 operations of PROJ 9.9.1 from EPSG:4326 to EPSG:4267 under `KNOWN_AVAILABLE` and
 /// `PARTIAL_INTERSECTION`, in PROJ's order (`proj_list_get` from 0 to 78). The same list with
-/// network off, measured with `libproj` 9.9.0.
+/// network off, measured with `libproj` 9.9.1.
 const DO_NOT_ATTEMPT_NAMES: [&str; 79] = [
     "Inverse of NAD27 to WGS 84 (33)",
     "Inverse of NAD27 to WGS 84 (3)",
@@ -1361,29 +1361,29 @@ const DO_NOT_ATTEMPT_NAMES: [&str; 79] = [
     "Inverse of NAD27 to WGS 84 (41)",
     "Inverse of NAD27 to WGS 84 (57)",
     "Inverse of NAD27 to WGS 84 (67)",
-    "Inverse of NAD27 to WGS 84 (76)",
     "Inverse of NAD27 to WGS 84 (21)",
+    "Inverse of NAD27 to WGS 84 (76)",
     "Inverse of NAD27 to WGS 84 (42)",
     "Inverse of NAD27 to WGS 84 (59)",
     "Inverse of NAD27 to WGS 84 (77)",
     "Inverse of NAD27 to WGS 84 (60)",
-    "Inverse of NAD27 to WGS 84 (73)",
     "Inverse of NAD27 to WGS 84 (74)",
+    "Inverse of NAD27 to WGS 84 (73)",
     "Inverse of NAD27 to WGS 84 (45)",
-    "Inverse of NAD27 to WGS 84 (44)",
     "Inverse of NAD27 to WGS 84 (69)",
     "Inverse of NAD27 to WGS 84 (50)",
+    "Inverse of NAD27 to WGS 84 (44)",
     "Inverse of NAD27 to WGS 84 (48)",
     "Inverse of NAD27 to WGS 84 (49)",
     "Inverse of NAD27 to WGS 84 (65)",
     "Inverse of NAD27 to WGS 84 (47)",
-    "Inverse of NAD27 to WGS 84 (56)",
     "Inverse of NAD27 to WGS 84 (37)",
+    "Inverse of NAD27 to WGS 84 (56)",
     "Inverse of NAD27 to WGS 84 (89)",
     "Inverse of NAD27 to WGS 84 (87)",
     "Inverse of NAD27 to WGS 84 (39)",
-    "Inverse of NAD27 to WGS 84 (75)",
     "Inverse of NAD27 to WGS 84 (51)",
+    "Inverse of NAD27 to WGS 84 (75)",
     "Inverse of NAD27 to WGS 84 (66)",
     "Inverse of NAD27 to WGS 84 (53)",
     "Inverse of NAD27 to WGS 84 (70)",
@@ -1402,7 +1402,7 @@ const DO_NOT_ATTEMPT_NAMES: [&str; 79] = [
 
 /// `networking.do_not_attempt_network_access_known_available_network_on`: with network on and
 /// callbacks registered on the builder, the operation factory in `KNOWN_AVAILABLE` mode creates
-/// the operations of PROJ 9.9.0 and makes no callback call. The control below shows the counter
+/// the operations of PROJ 9.9.1 and makes no callback call. The control below shows the counter
 /// is wired: an absent grid named by an explicit string reaches `open` once.
 #[test]
 fn do_not_attempt_network_access_known_available_network_on() {

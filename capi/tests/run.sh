@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile the C tests of PROJ 9.9.0 against the C library of proj-rs, and run them.
+# Compile the C tests of PROJ 9.9.1 against the C library of proj-rs, and run them.
 #
 # Usage: capi/tests/run.sh [--release] [TEST...]
 #   TEST is one of: symbols abi lists intermediate_crs errno_string angular_io context include_h
@@ -16,7 +16,7 @@
 #
 # Needs: g++ (C++17), gcc, the SQLite3 headers, and googletest's sources (Debian: libgtest-dev,
 # which installs them under /usr/src/googletest; or GTEST_SRC=<googletest/googletest dir>).
-# PROJ_REFERENCE is a PROJ 9.9.0 tree built by tools/build-reference.sh (default:
+# PROJ_REFERENCE is a PROJ 9.9.1 tree built by tools/build-reference.sh (default:
 # target/proj-reference): the sources of the tests and the data directory come from it. The
 # tests are not changed, except that `test_c_api.cpp` loses the cases listed in
 # capi/tests/excluded.txt (they call the C++ API of PROJ), see capi/tests/README.md.
@@ -133,7 +133,7 @@ for test in "${tests[@]}"; do
         || { echo "operations through allowed intermediate CRS differ from PROJ" >&2; exit 1; }
       cat "$out/intermediate_ours.txt" ;;
     geodesic)
-      # geodesic.h, the header of PROJ 9.9.0: the layout of its structures, and geodtest.c, the C
+      # geodesic.h, the header of PROJ 9.9.1: the layout of its structures, and geodtest.c, the C
       # tests of geodesic.c that PROJ runs, against the geod_* functions of proj-rs.
       echo "== geodesic"
       cmp -s "$root/capi/include/geodesic.h" "$src/src/geodesic.h" \

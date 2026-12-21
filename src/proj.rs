@@ -1989,8 +1989,8 @@ pub(crate) fn port_info(searchpath: &str) -> Info {
         major: 9,
         minor: 9,
         patch: 0,
-        release: "9.9.0".to_owned(),
-        version: "9.9.0".to_owned(),
+        release: "9.9.1".to_owned(),
+        version: "9.9.1".to_owned(),
         searchpath: searchpath.to_owned(),
     }
 }
