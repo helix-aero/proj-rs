@@ -10,7 +10,7 @@ rest is outside semver.
   CRS, and areas of use corrected by the EPSG. The candidate operations and their order change with
   them for some pairs, as in PROJ 9.9.1: `EPSG:2225+6360` to `EPSG:4269` in 3D now leads with the
   NADCON5 grid instead of the California HARN grid. `proj_version()`, `proj.h` and the `--version` of
-  the tools say 9.9.1. The fixes of 9.9.1 not ported yet are listed in `ROADMAP.md`.
+  the tools say 9.9.1.
 - Aligned with PROJ 9.9.1: `krovak` inverse with `x_0` different from `y_0`, `ortho` ellipsoidal
   inverse with `alpha` or `k`, and spherical `tmerc` (`+R=...`) accurate near the equator. Spherical
   `tmerc` results change by a few ulp everywhere. The vendored `test/gie` files are now those of 9.9.1.
@@ -19,6 +19,22 @@ rest is outside semver.
   results), and an operation to any CRS is found through the CRS its registered operation starts
   from (`EPSG:11378`, Heathrow Airport Grid, to `EPSG:4326`). `Proj::new_known_crs` and
   `proj_create_crs_to_crs` refused every engineering CRS before.
+- `proj` writes and reads the axes of the CRS, in their order and sign. The inverse of a CRS whose
+  first axis is north was wrong (`proj -I EPSG:2193` gave a longitude of -118 instead of 173), and
+  so were south or west axes (`EPSG:2065`, `EPSG:2048`) and polar CRS (`EPSG:3031`, `EPSG:32661`).
+  The labels of `proj -V` follow the axes, as in PROJ 9.9.1.
+- `CRS@epoch` (`EPSG:7912@2010`) is read by `cs2cs`, `projinfo` and `proj_create_operations`,
+  which returned NULL for a dated CRS. `--s_epoch` and `--t_epoch` of
+  `cs2cs` now take part in the choice of the operation.
+- As in PROJ 9.9.1: `TOWGS84` of a CRS that is the target of its registered transformation
+  (`EPSG:6990`) has the right sign; the PROJJSON of an inverse Helmert holds the inverse parameters;
+  the spherical equal-area methods have a WKT1_ESRI form (`EPSG:3408`, `EPSG:3410`); an engineering
+  CRS has a 3D form; two heights of one datum in different units (`EPSG:6588+6360` to
+  `EPSG:4326+5703`) need no geoid grid; `normalizeForVisualization` handles a vertical CRS and keeps
+  the coordinate epochs, and a dated operation built from a PROJ string writes its epochs.
+- C API: `proj_normalize_for_visualization` of a listed operation in several steps
+  (`EPSG:9000` to `EPSG:7844`) returned NULL. It is normalized, and `proj_get_source_crs` and
+  `proj_get_target_crs` give its two CRS.
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
 - Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 

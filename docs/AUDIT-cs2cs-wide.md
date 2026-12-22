@@ -271,7 +271,7 @@ CRS géodésique a des opérations de mouvement ponctuel dans la base. WGS 84
 compte comme dynamique : `EPSG:4326`, `EPSG:4979` et `EPSG:4978` acceptent
 une époque. `EPSG:4936` et `EPSG:4258` ne l'acceptent pas. Le port avait la
 même règle (`src/iso19111/coordinate_metadata.rs`) mais `cs2cs` ne l'appelait
-pas. Correction : `check_epochs` dans `src/bin/cs2cs.rs`, avec le même code de
+pas. Correction : `dated_side` dans `src/bin/cs2cs.rs`, avec le même code de
 sortie (3) et la même cause. Test : `tests/cli_yaml/test_cs2cs_epoch.yaml`
 (10 cas, dont 5 refus et 5 acceptations, sorties de la référence).
 

@@ -2928,7 +2928,7 @@ impl ConcatenatedOperation {
     /// The source and target CRS: the stored pair, or the source of the first step and the
     /// target of the last when none is stored. `None` when a step has no CRS.
     #[must_use]
-    pub(crate) fn crs_pair(&self) -> Option<(&Crs, &Crs)> {
+    pub fn crs_pair(&self) -> Option<(&Crs, &Crs)> {
         let source = self.source_crs().or_else(|| {
             let step = self.steps.first()?;
             let side = if step.reverse {

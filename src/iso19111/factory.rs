@@ -6207,6 +6207,13 @@ pub struct CoordinateOperationContext {
 }
 
 impl CoordinateOperationContext {
+    /// The database CRS an operation search takes for `crs` (`CRS::getResolvedCRS`): the one its
+    /// identifier or its name gives when both are equivalent, `crs` itself otherwise.
+    #[must_use]
+    pub fn resolved_crs(&self, crs: &Crs) -> Arc<Crs> {
+        resolve_crs(crs, self).0
+    }
+
     /// Context that reads `db`. An empty authority considers every authority.
     ///
     /// The name is the one `proj_create_operation_factory_context` gives its
@@ -6536,7 +6543,7 @@ impl CoordinateOperationFactory {
     ///
     /// The point motion branch needs both epochs. The epoch change of
     /// `createOperationsGeogToGeog` (coordinateoperationfactory.cpp:3226-3257) is not ported.
-    fn create_operations_at_epochs(
+    pub(super) fn create_operations_at_epochs(
         &self,
         source: &Crs,
         source_epoch: Option<f64>,

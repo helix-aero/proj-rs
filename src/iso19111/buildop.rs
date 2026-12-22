@@ -361,7 +361,13 @@ impl Transformation {
             inverse.inverted = !self.inverted;
         }
         std::mem::swap(&mut inverse.source, &mut inverse.target);
-        std::mem::swap(&mut inverse.source_epoch, &mut inverse.target_epoch);
+        if self.is_built_from_exports() {
+            // `PROJBasedOperation::inverse` builds a new operation, without epochs.
+            inverse.source_epoch = None;
+            inverse.target_epoch = None;
+        } else {
+            std::mem::swap(&mut inverse.source_epoch, &mut inverse.target_epoch);
+        }
         inverse.identified.name = if self.point_motion {
             point_motion_name(self.name(), inverse.source_epoch, inverse.target_epoch)
         } else {
@@ -829,9 +835,13 @@ impl ConcatenatedOperation {
         inverse.steps = steps;
         if let Some(proj_based) = inverse.proj_based.as_mut() {
             proj_based.inverted = !proj_based.inverted;
+            // `PROJBasedOperation::inverse` builds a new operation, without epochs.
+            inverse.source_epoch = None;
+            inverse.target_epoch = None;
+        } else {
+            std::mem::swap(&mut inverse.source_epoch, &mut inverse.target_epoch);
         }
         std::mem::swap(&mut inverse.source, &mut inverse.target);
-        std::mem::swap(&mut inverse.source_epoch, &mut inverse.target_epoch);
         for identifier in &mut inverse.identified.identifiers {
             identifier.code_space = inverse_code_space(&identifier.code_space);
         }
@@ -930,9 +940,19 @@ impl CoordinateOperation {
         }
     }
 
-    /// `requiresPerCoordinateInputTime`: a time-dependent Helmert, or a step that has one.
+    /// `requiresPerCoordinateInputTime`: a time-dependent Helmert, or a step that has one, unless
+    /// the operation has a source epoch (singleoperation.cpp:392-395).
     #[must_use]
     pub fn requires_per_coordinate_input_time(&self) -> bool {
+        let source_epoch = match self {
+            Self::Conversion(_) => None,
+            Self::Transformation(operation) => operation.source_epoch,
+            Self::Concatenated(operation) => operation.source_epoch,
+        };
+        source_epoch.is_none() && self.reads_input_time()
+    }
+
+    fn reads_input_time(&self) -> bool {
         match self {
             Self::Conversion(operation) => {
                 operation.method().proj_based_text().is_some_and(|text| {

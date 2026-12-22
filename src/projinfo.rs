@@ -1165,19 +1165,12 @@ fn candidates(
     let db = database(context)?;
     let source_text = options.source.as_deref().unwrap_or("");
     let target_text = options.target.as_deref().unwrap_or("");
-    let source = build_crs(
-        &db,
-        load_named(&db, source_text, options, warnings)?,
-        options,
-    );
-    let target = build_crs(
-        &db,
-        load_named(&db, target_text, options, warnings)?,
-        options,
-    );
+    let (source, source_epoch) = load_side(&db, Side::Source, options, warnings)?;
+    let (target, target_epoch) = load_side(&db, Side::Target, options, warnings)?;
+    let epochs = (source_epoch, target_epoch);
     // `outputOperations` promotes by name only between two CRS: an epoch makes an input a
     // `CoordinateMetadata`, which is not promoted (projinfo_lib.cpp:1047-1048).
-    let with_epoch = options.source_epoch.is_some() || options.target_epoch.is_some();
+    let with_epoch = source_epoch.is_some() || target_epoch.is_some();
     let (source, target) = if options.promote_3d || with_epoch {
         (source, target)
     } else {
@@ -1185,14 +1178,20 @@ fn candidates(
     };
     let area = candidate_area(&db, options)?;
     let spatial_test = options.spatial_test.unwrap_or_default();
-    let operations =
-        candidate_operations(&db, &source, &target, options, area.as_ref(), spatial_test)?;
+    let operations = candidate_operations(
+        &db,
+        (&source, &target),
+        epochs,
+        options,
+        area.as_ref(),
+        spatial_test,
+    )?;
     let mut note = String::new();
     if options.spatial_test.is_none() {
         if let Ok(partial) = candidate_operations(
             &db,
-            &source,
-            &target,
+            (&source, &target),
+            epochs,
             options,
             area.as_ref(),
             SpatialTest::Intersects,
@@ -1319,8 +1318,8 @@ fn candidate_area(
 /// The candidate operations between two CRS for the area, spatial test and options given.
 fn candidate_operations(
     db: &crate::DatabaseContext,
-    source: &crate::iso19111::Crs,
-    target: &crate::iso19111::Crs,
+    (source, target): (&crate::iso19111::Crs, &crate::iso19111::Crs),
+    (source_epoch, target_epoch): (Option<f64>, Option<f64>),
     options: &Options,
     area: Option<&crate::ObjectDomain>,
     spatial_test: SpatialTest,
@@ -1348,13 +1347,11 @@ fn candidate_operations(
     // (projinfo_lib.cpp:2223).
     let metadata_error =
         |error: crate::FactoryError| format!("outputOperations() failed with: {error}");
-    let source_metadata = options
-        .source_epoch
+    let source_metadata = source_epoch
         .map(|epoch| crate::iso19111::CoordinateMetadata::create(source, epoch, db))
         .transpose()
         .map_err(metadata_error)?;
-    let target_metadata = options
-        .target_epoch
+    let target_metadata = target_epoch
         .map(|epoch| crate::iso19111::CoordinateMetadata::create(target, epoch, db))
         .transpose()
         .map_err(metadata_error)?;
@@ -1407,16 +1404,66 @@ fn operation_bodies(
     out
 }
 
-fn load_named(
+/// The two CRS arguments of `-s` and `-t`.
+#[derive(Clone, Copy, Debug)]
+enum Side {
+    Source,
+    Target,
+}
+
+/// One side of a pair as `buildObject` leaves it: the CRS, and the epoch of `CRS@epoch` or of
+/// `--s_epoch` and `--t_epoch`, which apply to a CRS only (projinfo_lib.cpp:558-573).
+fn load_side(
     db: &crate::DatabaseContext,
-    text: &str,
+    side: Side,
     options: &Options,
     warnings: &mut Warnings,
-) -> Result<crate::iso19111::Crs, String> {
+) -> Result<(crate::iso19111::Crs, Option<f64>), String> {
+    let (label, text, epoch) = match side {
+        Side::Source => ("source", &options.source, options.source_epoch),
+        Side::Target => ("target", &options.target, options.target_epoch),
+    };
+    let text = text.as_deref().unwrap_or("");
     if let Some(crs) = read_wkt(db, text, options, warnings) {
-        return crs;
+        return Ok((build_crs(db, crs?, options), epoch));
     }
-    crate::create_from_user_input(text, db).map_err(|error| error.to_string())
+    if let Some(metadata) = read_dated(db, text)? {
+        if epoch.is_some() {
+            return Err(format!("{label} CRS: applying epoch to a non-CRS object"));
+        }
+        let metadata = promoted_metadata(db, metadata, options);
+        return Ok((metadata.crs().clone(), metadata.coordinate_epoch()));
+    }
+    let crs = crate::create_from_user_input(text, db).map_err(|error| error.to_string())?;
+    Ok((build_crs(db, crs, options), epoch))
+}
+
+/// The coordinate metadata a `CRS@epoch` text names, `None` for any other text.
+fn read_dated(
+    db: &crate::DatabaseContext,
+    text: &str,
+) -> Result<Option<crate::iso19111::CoordinateMetadata>, String> {
+    if !text.contains('@') {
+        return Ok(None);
+    }
+    match crate::iso19111::create_object_from_user_input(text, db) {
+        Ok(crate::iso19111::UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
+        Ok(_) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// `--3d` promotes the CRS of a coordinate metadata; `--normalize-axis-order` leaves it as it is.
+fn promoted_metadata(
+    db: &crate::DatabaseContext,
+    metadata: crate::iso19111::CoordinateMetadata,
+    options: &Options,
+) -> crate::iso19111::CoordinateMetadata {
+    if options.promote_3d {
+        metadata.promote_to_3d(Some(db))
+    } else {
+        metadata
+    }
 }
 
 /// The WKT branch of `buildObject` (projinfo_lib.cpp:389-406). WKT user input is parsed
@@ -1672,6 +1719,14 @@ fn describe(
     context: Option<&crate::context::Context>,
 ) -> Result<String, String> {
     let db = database(context)?;
+    if matches!(options.kind, None | Some(ObjectKind::Crs)) && !looks_like_wkt(text) {
+        let metadata = read_dated(&db, text)
+            .map_err(|error| format!("input string: parsing of '{text}' failed: {error}"))?;
+        if let Some(metadata) = metadata {
+            let metadata = promoted_metadata(&db, metadata, options);
+            return Ok(render_metadata(&metadata, &db, options, warnings));
+        }
+    }
     let object = match build_object(&db, text, options.kind, options, warnings)? {
         crate::AuthorityObject::Crs(crs) => {
             crate::AuthorityObject::Crs(build_crs(&db, crs, options))
@@ -1956,46 +2011,98 @@ fn render(
             Dialect::Wkt1Esri => wkt(object, db, options, crate::WktConvention::Wkt1Esri)
                 .map(|text| Some(format!("{text}\n"))),
         };
-        let body = match exported {
-            Ok(Some(body)) => body,
-            Ok(None) => continue,
-            Err(error) if matches!(dialect, Dialect::Sql) => {
-                warnings.push(format!("Error when exporting to SQL: {error}"));
-                continue;
-            }
-            // outputObject writes the header, reports the failure on stderr, and goes on with
-            // the next dialect (projinfo_lib.cpp:640-828), so the block is its header alone.
-            Err(error) => {
-                warnings.push(format!(
-                    "Error when exporting to {}: {error}",
-                    export_label(dialect)
-                ));
-                String::new()
-            }
+        let header = match dialect {
+            Dialect::Proj if matches!(object, crate::AuthorityObject::Crs(_)) => "PROJ.4 string:",
+            _ => dialect_header(dialect),
         };
-        if options.quiet {
-            blocks.push(body);
-        } else {
-            let header = match dialect {
-                Dialect::Proj if matches!(object, crate::AuthorityObject::Crs(_)) => {
-                    "PROJ.4 string:"
-                }
-                Dialect::Proj => "PROJ string:",
-                Dialect::Wkt2_2015 => "WKT2:2015 string:",
-                Dialect::Wkt2_2019 => "WKT2:2019 string:",
-                Dialect::Wkt1Gdal => "WKT1:GDAL string:",
-                Dialect::Wkt1Esri => "WKT1:ESRI string:",
-                Dialect::ProjJson => "PROJJSON:",
-                Dialect::Sql => "SQL:",
-            };
-            blocks.push(if body.is_empty() {
-                header.to_owned()
-            } else {
-                format!("{header}\n{body}")
-            });
-        }
+        blocks.extend(output_block(dialect, header, exported, options, warnings));
     }
     Ok(blocks.join("\n\n"))
+}
+
+/// `outputObject` for a coordinate metadata: it has no PROJ string, and only WKT2:2019 and
+/// PROJJSON can hold it.
+fn render_metadata(
+    metadata: &crate::iso19111::CoordinateMetadata,
+    db: &crate::DatabaseContext,
+    options: &Options,
+    warnings: &mut Warnings,
+) -> String {
+    let mut blocks = Vec::new();
+    for dialect in &options.dialects {
+        let convention = match dialect {
+            Dialect::Proj | Dialect::Sql => continue,
+            Dialect::ProjJson => None,
+            Dialect::Wkt2_2015 => Some(crate::WktConvention::Wkt2_2015),
+            Dialect::Wkt2_2019 => Some(crate::WktConvention::Wkt2_2019),
+            Dialect::Wkt1Gdal => Some(crate::WktConvention::Wkt1Gdal),
+            Dialect::Wkt1Esri => Some(crate::WktConvention::Wkt1Esri),
+        };
+        let exported = match convention {
+            Some(convention) => {
+                let mut formatter =
+                    crate::WktFormatter::create(convention).with_database(db.clone());
+                formatter.set_lines(wkt_lines(options));
+                metadata.export_to_wkt(&mut formatter)
+            }
+            None => crate::iso19111::UserObject::CoordinateMetadata(metadata.clone())
+                .export_to_json(db, &crate::iso19111::JsonFormat::default()),
+        };
+        blocks.extend(output_block(
+            dialect,
+            dialect_header(dialect),
+            exported.map(Some).map_err(|error| error.to_string()),
+            options,
+            warnings,
+        ));
+    }
+    blocks.join("\n\n")
+}
+
+/// The text of one dialect under its `header`, or `None` when the object has no such export.
+fn output_block(
+    dialect: &Dialect,
+    header: &str,
+    exported: Result<Option<String>, String>,
+    options: &Options,
+    warnings: &mut Warnings,
+) -> Option<String> {
+    let body = match exported {
+        Ok(body) => body?,
+        Err(error) if matches!(dialect, Dialect::Sql) => {
+            warnings.push(format!("Error when exporting to SQL: {error}"));
+            return None;
+        }
+        // outputObject writes the header, reports the failure on stderr, and goes on with
+        // the next dialect (projinfo_lib.cpp:640-828), so the block is its header alone.
+        Err(error) => {
+            warnings.push(format!(
+                "Error when exporting to {}: {error}",
+                export_label(dialect)
+            ));
+            String::new()
+        }
+    };
+    Some(if options.quiet {
+        body
+    } else if body.is_empty() {
+        header.to_owned()
+    } else {
+        format!("{header}\n{body}")
+    })
+}
+
+/// The header `outputObject` writes over a dialect.
+fn dialect_header(dialect: &Dialect) -> &'static str {
+    match dialect {
+        Dialect::Proj => "PROJ string:",
+        Dialect::Wkt2_2015 => "WKT2:2015 string:",
+        Dialect::Wkt2_2019 => "WKT2:2019 string:",
+        Dialect::Wkt1Gdal => "WKT1:GDAL string:",
+        Dialect::Wkt1Esri => "WKT1:ESRI string:",
+        Dialect::ProjJson => "PROJJSON:",
+        Dialect::Sql => "SQL:",
+    }
 }
 
 /// The name `outputObject` gives a dialect in its export error (projinfo_lib.cpp:641-828).

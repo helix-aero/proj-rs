@@ -2003,3 +2003,121 @@ tests:
 - comment: South oriented Transverse Mercator (EPSG:2046) to EPSG:2055 pipeline, no trailing axis swap
   args: -s EPSG:2046 -t EPSG:2055 -o PROJ -q --single-line
   out: "+proj=pipeline +step +inv +proj=tmerc +axis=wsu +lat_0=0 +lon_0=15 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +step +proj=tmerc +axis=wsu +lat_0=0 +lon_0=33 +k=1 +x_0=0 +y_0=0 +ellps=WGS84\n"
+- comment: CRS with a coordinate epoch, as CoordinateMetadata
+  args: EPSG:9000@2025.5 -o WKT2:2019 -q
+  out: |
+    COORDINATEMETADATA[
+        GEOGCRS["ITRF2014",
+            DYNAMIC[
+                FRAMEEPOCH[2010]],
+            DATUM["International Terrestrial Reference Frame 2014",
+                ELLIPSOID["GRS 1980",6378137,298.257222101,
+                    LENGTHUNIT["metre",1]]],
+            PRIMEM["Greenwich",0,
+                ANGLEUNIT["degree",0.0174532925199433]],
+            CS[ellipsoidal,2],
+                AXIS["geodetic latitude (Lat)",north,
+                    ORDER[1],
+                    ANGLEUNIT["degree",0.0174532925199433]],
+                AXIS["geodetic longitude (Lon)",east,
+                    ORDER[2],
+                    ANGLEUNIT["degree",0.0174532925199433]],
+            USAGE[
+                SCOPE["Geodesy."],
+                AREA["World."],
+                BBOX[-90,-180,90,180]],
+            ID["EPSG",9000],
+            REMARK["Replaces ITRF2008 (code 8999). Replaced by ITRF2020 (CRS code 9990)."]],
+        EPOCH[2025.5]]
+- comment: CRS with a coordinate epoch in PROJJSON, whose CRS has no usage
+  args: EPSG:9000@2025.5 -o PROJJSON -q
+  out: |
+    {
+      "$schema": "https://proj.org/schemas/v0.7/projjson.schema.json",
+      "type": "CoordinateMetadata",
+      "crs": {
+        "type": "GeographicCRS",
+        "name": "ITRF2014",
+        "datum": {
+          "type": "DynamicGeodeticReferenceFrame",
+          "name": "International Terrestrial Reference Frame 2014",
+          "frame_reference_epoch": 2010,
+          "ellipsoid": {
+            "name": "GRS 1980",
+            "semi_major_axis": 6378137,
+            "inverse_flattening": 298.257222101
+          }
+        },
+        "coordinate_system": {
+          "subtype": "ellipsoidal",
+          "axis": [
+            {
+              "name": "Geodetic latitude",
+              "abbreviation": "Lat",
+              "direction": "north",
+              "unit": "degree"
+            },
+            {
+              "name": "Geodetic longitude",
+              "abbreviation": "Lon",
+              "direction": "east",
+              "unit": "degree"
+            }
+          ]
+        },
+        "id": {
+          "authority": "EPSG",
+          "code": 9000
+        },
+        "remarks": "Replaces ITRF2008 (code 8999). Replaced by ITRF2020 (CRS code 9990)."
+      },
+      "coordinateEpoch": 2025.5
+    }
+- comment: CRS with a coordinate epoch as the source of an operation
+  args: -s EPSG:7912@2026.75 -t EPSG:6349 -o PROJ -q --single-line
+  out: "+proj=pipeline +step +proj=set +v_4=2026.75 +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m +step +proj=cart +ellps=GRS80 +step +proj=helmert +x=1.0053 +y=-1.90921 +z=-0.54157 +rx=0.02678138 +ry=-0.00042027 +rz=0.01093206 +s=0.00036891 +dx=0.00079 +dy=-0.0006 +dz=-0.00144 +drx=6.667e-05 +dry=-0.00075744 +drz=-5.133e-05 +ds=-7.201e-05 +t_epoch=2010 +convention=coordinate_frame +step +inv +proj=cart +ellps=GRS80 +step +proj=unitconvert +xy_in=rad +xy_out=deg +step +proj=axisswap +order=2,1 +step +proj=set +v_4=2026.75\n"
+- comment: CRS with a coordinate epoch as both ends of an operation
+  args: -s EPSG:7912@2010 -t EPSG:7931@2025 -o PROJ --single-line
+  out: |
+    Candidate operations found: 1
+    -------------------------------------
+    Operation No. 1:
+
+    unknown id, Conversion from ITRF2014 (geog3D) to ITRF2014 (geocentric) + ITRF2014 to ETRF2000 (1) + Conversion from ETRF2000 (geocentric) to ETRF2000 (geog3D), 0.01 m, Europe - onshore and offshore - ETRF extent - approximately 16°W to 33°E and 33°N to 84°N.
+
+    PROJ string:
+    +proj=pipeline +step +proj=set +v_4=2010 +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m +step +proj=cart +ellps=GRS80 +step +proj=helmert +x=0.0547 +y=0.0522 +z=-0.0741 +rx=0.001701 +ry=0.01029 +rz=-0.016632 +s=0.00212 +dx=0.0001 +dy=0.0001 +dz=-0.0019 +drx=8.1e-05 +dry=0.00049 +drz=-0.000792 +ds=0.00011 +t_epoch=2010 +convention=position_vector +step +inv +proj=cart +ellps=GRS80 +step +proj=unitconvert +xy_in=rad +z_in=m +xy_out=deg +z_out=m +step +proj=axisswap +order=2,1 +step +proj=set +v_4=2025
+- comment: CRS with an epoch that is not a number
+  args: EPSG:9000@foo
+  exitcode: 1
+  stderr: "input string: parsing of 'EPSG:9000@foo' failed: non-numeric value after @\n"
+- comment: Static CRS with a coordinate epoch
+  args: EPSG:4171@2010
+  exitcode: 1
+  stderr: "input string: parsing of 'EPSG:4171@2010' failed: CoordinateMetadata::create() failed with: Coordinate epoch should not be provided for a static CRS\n"
+- comment: Engineering CRS promoted to 3D
+  args: --3d EPSG:5800 -o WKT2:2019 -q
+  out: |
+    ENGCRS["Astra Minas Grid",
+        EDATUM["Astra Minas"],
+        CS[Cartesian,3],
+            AXIS["first local axis (X)",north,
+                ORDER[1],
+                LENGTHUNIT["metre",1,
+                    ID["EPSG",9001]]],
+            AXIS["second local axis (Y)",west,
+                ORDER[2],
+                LENGTHUNIT["metre",1,
+                    ID["EPSG",9001]]],
+            AXIS["up (Z)",up,
+                ORDER[3],
+                LENGTHUNIT["metre",1,
+                    ID["EPSG",9001]]],
+        USAGE[
+            SCOPE["unknown"],
+            AREA["Argentina - Comodoro Rivadavia area."],
+            BBOX[-46.7,-69.5,-45.19,-67.1]],
+        REMARK["Promoted to 3D from EPSG:5800"]]
+- comment: TOWGS84 of a CRS that is the target of its registered transformation
+  args: EPSG:6990 --boundcrs-to-wgs84 -o PROJ -q
+  out: "+proj=longlat +ellps=GRS80 +towgs84=23.772,17.49,17.859,-0.3132,-1.85274,1.67299,-5.4262 +no_defs +type=crs\n"

@@ -1,4 +1,4 @@
-//! PROJ 9.9.0 `test/unit/test_operationfactory.cpp`, operations between two epochs of a
+//! PROJ 9.9.1 `test/unit/test_operationfactory.cpp`, operations between two epochs of a
 //! dynamic CRS with a point motion velocity grid, between a geocentric and a geographic 3D CRS.
 //!
 //! Each function keeps the C++ `TEST()` name in its doc comment. The expected names and PROJ
@@ -94,9 +94,11 @@ fn operation_point_motion_operation_geocentric_to_geog3d() {
         &proj(&db, &list[1]),
         concat!(
             "+proj=pipeline ",
+            "+step +proj=set +v_4=2002 ",
             "+step +inv +proj=cart +ellps=GRS80 ",
             "+step +proj=unitconvert +xy_in=rad +z_in=m +xy_out=deg +z_out=m ",
-            "+step +proj=axisswap +order=2,1"
+            "+step +proj=axisswap +order=2,1 ",
+            "+step +proj=set +v_4=2010"
         ),
     );
 }

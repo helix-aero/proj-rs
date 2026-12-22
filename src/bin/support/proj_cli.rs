@@ -20,7 +20,8 @@ use std::f64::consts::FRAC_PI_2;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
-use proj_rs::unstable::Crs;
+use proj_rs::unstable::iso19111::{Axis, CoordinateOperationContext};
+use proj_rs::unstable::{Crs, ProjectedCRS};
 use proj_rs::{create_from_user_input, DatabaseContext, Operation, Xyzt};
 
 use super::dms::{
@@ -403,15 +404,92 @@ struct Job {
     degrees_forward: bool,
     /// Output is in degrees, as the input of the forward operation is angular.
     degrees_inverse: bool,
-    north_first: bool,
+    axes: CrsAxes,
+}
+
+/// The two horizontal axes of the CRS, against the east and north of its projection.
+#[derive(Clone, Copy)]
+struct CrsAxes {
+    /// For each output coordinate, whether it is the easting or the northing, and its sign.
+    slots: [(Slot, f64); 2],
+    /// Whether `-V` calls the first coordinate the northing.
+    northing_first: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Slot {
+    East,
+    North,
+}
+
+impl CrsAxes {
+    const EAST_NORTH: Self = Self {
+        slots: [(Slot::East, 1.0), (Slot::North, 1.0)],
+        northing_first: false,
+    };
+
+    /// The axes of `projected`. `-V` labels follow `proj.cpp:603-625`: axis directions, or axis
+    /// names on a polar CRS, whose two axes both point north or both point south.
+    fn of(projected: &ProjectedCRS) -> Self {
+        let axes = projected.coordinate_system().axes();
+        let [first, second, ..] = axes else {
+            return Self::EAST_NORTH;
+        };
+        let vertical = |axis: &Axis| matches!(axis.direction(), "north" | "south");
+        let named = |axis: &Axis, prefix: &str| {
+            axis.name()
+                .get(..prefix.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+        };
+        let northing_first = if first.direction() == second.direction() && vertical(first) {
+            named(first, "northing") && named(second, "easting")
+        } else {
+            vertical(first)
+        };
+        let slots = projected
+            .axis_order()
+            .map_or(Self::EAST_NORTH.slots, |order| {
+                order.map(|slot| {
+                    let axis = if slot.abs() == 1 {
+                        Slot::East
+                    } else {
+                        Slot::North
+                    };
+                    (axis, f64::from(slot.signum()))
+                })
+            });
+        Self {
+            slots,
+            northing_first,
+        }
+    }
+
+    fn in_crs_axes(self, east: f64, north: f64) -> (f64, f64) {
+        let [first, second] = self.slots.map(|(slot, sign)| match slot {
+            Slot::East => sign * east,
+            Slot::North => sign * north,
+        });
+        (first, second)
+    }
+
+    fn in_east_north(self, first: f64, second: f64) -> (f64, f64) {
+        let mut point = (0.0, 0.0);
+        for ((slot, sign), value) in self.slots.into_iter().zip([first, second]) {
+            match slot {
+                Slot::East => point.0 = sign * value,
+                Slot::North => point.1 = sign * value,
+            }
+        }
+        point
+    }
 }
 
 impl Job {
     fn open(options: &Options) -> Result<Self, String> {
-        let (definition, north_first) = match &options.crs {
+        let (definition, axes) = match &options.crs {
             Some(crs) => projected_definition(crs)?,
             None if options.definition.is_empty() => return Err("missing projection".to_owned()),
-            None => (options.definition.clone(), false),
+            None => (options.definition.clone(), CrsAxes::EAST_NORTH),
         };
         // `proj.cpp` adds `break_cs2cs_recursion` after the user's parameters, before PROJ's own
         // defaults; `proj -v` lists it. An unknown key is kept, as PROJ keeps it.
@@ -426,7 +504,7 @@ impl Job {
             operation,
             degrees_forward,
             degrees_inverse,
-            north_first,
+            axes,
         })
     }
 
@@ -453,11 +531,12 @@ impl Job {
             t: 0.0,
         };
         let got = self.operation.forward(coord).map_err(|_| ())?;
-        Ok((got.x, got.y))
+        Ok(self.axes.in_crs_axes(got.x, got.y))
     }
 
     /// Inverse projection of a point, to a longitude and latitude in radians.
-    fn unproject(&self, x: f64, y: f64) -> Result<(f64, f64), ()> {
+    fn unproject(&self, first: f64, second: f64) -> Result<(f64, f64), ()> {
+        let (x, y) = self.axes.in_east_north(first, second);
         let coord = Xyzt {
             x,
             y,
@@ -626,7 +705,7 @@ fn coordinates_text(a: f64, b: f64, options: &Options, job: &Job) -> String {
         let format = options.oform.as_deref().unwrap_or("%.2f");
         let first = format_number(format, east).unwrap_or_default();
         let second = format_number(format, north).unwrap_or_default();
-        if job.north_first != options.reversal.output {
+        if options.reversal.output {
             joined(second, first)
         } else {
             joined(first, second)
@@ -674,28 +753,24 @@ fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     Some(line)
 }
 
-/// PROJ string of the projected CRS `text` names, and whether its first axis
-/// is north. A compound CRS stands for its horizontal part. The datum is not
-/// changed: input longitude is Greenwich, and the prime meridian of the CRS is
-/// in the string.
-fn projected_definition(text: &str) -> Result<(String, bool), String> {
+/// PROJ string of the projected CRS `text` names, and its axes. A compound CRS
+/// stands for its horizontal part. The datum is not changed: input longitude is
+/// Greenwich, and the prime meridian of the CRS is in the string.
+fn projected_definition(text: &str) -> Result<(String, CrsAxes), String> {
     let db = DatabaseContext::create().map_err(|error| error.to_string())?;
     let crs = create_from_user_input(text, &db).map_err(|_| "CRS is not parseable".to_owned())?;
-    let projected = match crs {
+    // The transformation of `proj.cpp` ends at the CRS the operation search resolves.
+    let resolved = CoordinateOperationContext::create(&db, "").resolved_crs(&crs);
+    let projected = match resolved.as_ref() {
         Crs::Projected(projected) => projected,
         Crs::Compound(compound) => match compound.components().first() {
-            Some(Crs::Projected(projected)) => projected.clone(),
+            Some(Crs::Projected(projected)) => projected,
             _ => return Err("CRS must be projected".to_owned()),
         },
         _ => return Err("CRS must be projected".to_owned()),
     };
-    let north_first = projected
-        .coordinate_system()
-        .axes()
-        .first()
-        .is_some_and(|axis| axis.direction() == "north");
     let definition = projected
         .export_to_proj_string()
         .map_err(|error| error.to_string())?;
-    Ok((definition, north_first))
+    Ok((definition, CrsAxes::of(projected)))
 }

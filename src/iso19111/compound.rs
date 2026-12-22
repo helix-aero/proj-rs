@@ -760,13 +760,14 @@ pub(super) fn compound_to_compound(
                         &dst_components[1],
                         context,
                     )?;
-                    through_intermediate = (vertical_transforms.len() == 1
-                        && vertical_transforms[0].has_ballpark_transformation())
-                        || (!same_geog
-                            && !inter_src.identifiers().is_empty()
-                            && !inter_dst.identifiers().is_empty()
-                            && !geog_ops.is_empty()
-                            && !geog_ops[0].has_ballpark_transformation());
+                    through_intermediate = !vert_src.same_datum(&vert_dst, db)
+                        && ((vertical_transforms.len() == 1
+                            && vertical_transforms[0].has_ballpark_transformation())
+                            || (!same_geog
+                                && !inter_src.identifiers().is_empty()
+                                && !inter_dst.identifiers().is_empty()
+                                && !geog_ops.is_empty()
+                                && !geog_ops[0].has_ballpark_transformation()));
                 }
             }
         }

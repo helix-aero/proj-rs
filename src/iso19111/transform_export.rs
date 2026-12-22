@@ -141,10 +141,17 @@ impl Transformation {
         }
         if self.inverted {
             formatter.start_inversion();
-            let forward = Transformation {
-                source_epoch: self.target_epoch,
-                target_epoch: self.source_epoch,
-                ..self.clone()
+            // A `PROJBasedOperation` writes its own epochs inside the bracket
+            // (projbasedoperation.cpp:264-306); an inverse transformation hands them swapped to
+            // the forward operation.
+            let forward = if self.is_built_from_exports() {
+                self.clone()
+            } else {
+                Transformation {
+                    source_epoch: self.target_epoch,
+                    target_epoch: self.source_epoch,
+                    ..self.clone()
+                }
             };
             export_forward(&forward, self.target_crs(), self.source_crs(), formatter)?;
             formatter.stop_inversion();
@@ -152,6 +159,11 @@ impl Transformation {
         } else {
             export_forward(self, self.source_crs(), self.target_crs(), formatter)
         }
+    }
+
+    /// Whether PROJ holds this operation as a `PROJBasedOperation` made from an exportable object.
+    pub(super) fn is_built_from_exports(&self) -> bool {
+        self.method().name() == PROJ_BASED_METHOD
     }
 }
 
@@ -265,13 +277,17 @@ impl ConcatenatedOperation {
             if proj_based.inverted {
                 formatter.start_inversion();
             }
-            export_proj_based(proj_based, formatter)?;
+            between_epochs(
+                set_step_years(self.source_epoch, self.target_epoch),
+                formatter,
+                |formatter| export_proj_based(proj_based, formatter),
+            )?;
             if proj_based.inverted {
                 formatter.stop_inversion();
             }
             return Ok(());
         }
-        let (source_year, target_year) = concatenated_epoch_years(self);
+        let (source_year, target_year) = set_step_years(self.source_epoch, self.target_epoch);
         if let Some(year) = source_year {
             add_epoch_step(year, formatter);
         }
@@ -301,20 +317,6 @@ impl ConcatenatedOperation {
     }
 }
 
-/// `ConcatenatedOperation::_exportToPROJString`: the source and target years of the epochs,
-/// rounded, a missing side taking the other one. A year of zero or less writes no step.
-fn concatenated_epoch_years(operation: &ConcatenatedOperation) -> (Option<f64>, Option<f64>) {
-    let round = |epoch: Option<f64>| {
-        epoch
-            .map(rounded_epoch_in_decimal_year)
-            .filter(|year| *year > 0.0)
-    };
-    match (round(operation.source_epoch), round(operation.target_epoch)) {
-        (Some(year), None) | (None, Some(year)) => (Some(year), Some(year)),
-        other => other,
-    }
-}
-
 /// `SingleOperation::exportToPROJStringGeneric` for the forward direction, with
 /// the CRS the forward operation runs from and to.
 fn export_forward(
@@ -339,8 +341,11 @@ fn export_forward(
     {
         return inverse_constant_geoid_height(operation, source, formatter);
     }
-    if method_name == PROJ_BASED_METHOD {
-        return geodetic_proj_based(source, target, formatter);
+    if operation.is_built_from_exports() {
+        let years = set_step_years(operation.source_epoch, operation.target_epoch);
+        return between_epochs(years, formatter, |formatter| {
+            geodetic_proj_based(source, target, formatter)
+        });
     }
     if code == METHOD_AFFINE {
         return affine(operation, formatter);
@@ -440,7 +445,7 @@ fn geodetic_proj_based(
         source.and_then(extract_geographic),
         target.and_then(extract_geographic),
     ) else {
-        return Err(not_geodetic_or_geographic("PROJ-based operation"));
+        return geographic_geocentric(source, target, formatter);
     };
     formatter.start_inversion();
     geographic_export(source, formatter)?;
@@ -881,7 +886,7 @@ fn deformation_grid_shift(
     formatter.start_inversion();
     angular_unit_and_axis_swap(source.coordinate_system().axes(), formatter)?;
     formatter.stop_inversion();
-    let (source_year, target_year) = operation_epoch_years(operation);
+    let (source_year, target_year) = set_step_years(operation.source_epoch, operation.target_epoch);
     if let Some(year) = source_year {
         add_epoch_step(year, formatter);
     }
@@ -2353,7 +2358,7 @@ fn helmert(
     if let Some(source) = source {
         setup_source(source, push_v3, formatter)?;
     }
-    let (source_year, target_year) = operation_epoch_years(operation);
+    let (source_year, target_year) = set_step_years(operation.source_epoch, operation.target_epoch);
     if let Some(year) = source_year {
         add_epoch_step(year, formatter);
     }
@@ -2395,18 +2400,34 @@ fn helmert(
     Ok(())
 }
 
-/// `sourceYear` and `targetYear` of PROJ's helmert and defmodel exports: the rounded epoch of
+/// `sourceYear` and `targetYear` of the PROJ string exports: the rounded epoch of
 /// each side, a year of zero or less counting as none. A side without an epoch takes the other's.
-fn operation_epoch_years(operation: &Transformation) -> (Option<f64>, Option<f64>) {
+fn set_step_years(source: Option<f64>, target: Option<f64>) -> (Option<f64>, Option<f64>) {
     let round = |epoch: Option<f64>| {
         epoch
             .map(rounded_epoch_in_decimal_year)
             .filter(|year| *year > 0.0)
     };
-    match (round(operation.source_epoch), round(operation.target_epoch)) {
+    match (round(source), round(target)) {
         (Some(year), None) | (None, Some(year)) => (Some(year), Some(year)),
         other => other,
     }
+}
+
+/// The steps `body` writes, between the `set` steps of the source and target `years`.
+fn between_epochs(
+    years: (Option<f64>, Option<f64>),
+    formatter: &mut PipelineFormatter,
+    body: impl FnOnce(&mut PipelineFormatter) -> Result<(), FactoryError>,
+) -> Result<(), FactoryError> {
+    if let Some(year) = years.0 {
+        add_epoch_step(year, formatter);
+    }
+    body(formatter)?;
+    if let Some(year) = years.1 {
+        add_epoch_step(year, formatter);
+    }
+    Ok(())
 }
 
 /// `set` with `v_4`, the coordinate time the following step reads.

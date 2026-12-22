@@ -401,6 +401,7 @@ impl<'a> TransformerBuilder<'a> {
             },
             authority: "",
             area: self.area.map(domain_of).transpose()?,
+            epochs: (None, None),
         };
         let selection = crate::network::with_context(&context.net, || {
             select_alternatives_for_crs(

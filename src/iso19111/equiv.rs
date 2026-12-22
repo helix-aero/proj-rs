@@ -4,6 +4,7 @@
 //! does not require the CRS name to match. `ExceptAxisOrder` also allows a
 //! geographic latitude/longitude swap.
 
+use super::factory::{AuthorityFactory, DatabaseContext};
 use super::model::{
     ensemble_name_as_datum, Axis, CompoundCRS, Conversion, CoordinateOperation, CoordinateSystem,
     Crs, Datum, DatumEnsemble, Ellipsoid, EngineeringCRS, EngineeringDatum, GeodeticCRS,
@@ -983,6 +984,32 @@ fn vertical_equivalent(
             right.frame_reference_epoch(),
             criterion,
         )
+}
+
+impl VerticalCRS {
+    /// Whether `datumNonNull(dbContext)` of both CRS are equivalent: the datum of the CRS, or
+    /// the datum its ensemble stands for (`DatumEnsemble::asDatum`, datum.cpp:1943).
+    pub(super) fn same_datum(&self, other: &Self, db: &DatabaseContext) -> bool {
+        match (self.datum_non_null(db), other.datum_non_null(db)) {
+            (Some(left), Some(right)) => {
+                vertical_equivalent(&left, &right, Equivalence::Equivalent)
+            }
+            _ => false,
+        }
+    }
+
+    fn datum_non_null(&self, db: &DatabaseContext) -> Option<VerticalReferenceFrame> {
+        if let Some(datum) = self.datum() {
+            return Some(datum.clone());
+        }
+        let ensemble = self.datum_ensemble()?;
+        let registered = ensemble.identifiers().first().and_then(|id| {
+            AuthorityFactory::create(db, id.code_space())
+                .create_vertical_datum(id.code())
+                .ok()
+        });
+        Some(registered.unwrap_or_else(|| VerticalReferenceFrame::named(ensemble.name())))
+    }
 }
 
 /// Two datums with the same EPSG code are the same datum, whatever their names.

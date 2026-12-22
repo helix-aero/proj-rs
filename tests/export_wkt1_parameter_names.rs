@@ -82,11 +82,12 @@ fn polar_stereographic_variant_c_keeps_epsg_names() {
     );
 }
 
+/// PROJ 9.9.1: the spherical method has an ESRI mapping, where 9.9.0 wrote the EPSG names.
 #[test]
-fn esri_writes_epsg_names_after_its_own_mappings() {
+fn esri_maps_the_spherical_equal_area_method() {
     assert_eq!(
         projinfo(&["EPSG:9311", "-o", "WKT1_ESRI"]),
-        concat!("PROJCS[\"NAD27_US_National_Atlas_Equal_Area\",GEOGCS[\"GCS_North_American_1927\",DATUM[\"D_North_American_1927\",SPHEROID[\"Clarke_1866\",6378206.4,294.978698213898]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Lambert_Azimuthal_Equal_Area\"],PARAMETER[\"Latitude of natural origin\",45.0],PARAMETER[\"Longitude of natural origin\",-100.0],PARAMETER[\"False easting\",0.0],PARAMETER[\"False northing\",0.0],UNIT[\"Meter\",1.0]]\n",
+        concat!("PROJCS[\"NAD27_US_National_Atlas_Equal_Area\",GEOGCS[\"GCS_North_American_1927\",DATUM[\"D_North_American_1927\",SPHEROID[\"Clarke_1866\",6378206.4,294.978698213898]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Lambert_Azimuthal_Equal_Area\"],PARAMETER[\"False_Easting\",0.0],PARAMETER[\"False_Northing\",0.0],PARAMETER[\"Central_Meridian\",-100.0],PARAMETER[\"Latitude_Of_Origin\",45.0],UNIT[\"Meter\",1.0]]\n",
         "\n")
     );
 }

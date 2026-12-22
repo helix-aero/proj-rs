@@ -1051,15 +1051,33 @@ pub(crate) static ESRI_METHODS: &[EsriMethod] = &[
         params: PARAMS_LAMBERT_AZIMUTHAL_EQUAL_AREA,
     },
     EsriMethod {
+        esri_name: "Lambert_Azimuthal_Equal_Area",
+        wkt2_name: "Lambert Azimuthal Equal Area (Spherical)",
+        epsg_code: 1027,
+        params: PARAMS_LAMBERT_AZIMUTHAL_EQUAL_AREA,
+    },
+    EsriMethod {
         esri_name: "Cylindrical_Equal_Area",
         wkt2_name: "Lambert Cylindrical Equal Area",
         epsg_code: 9835,
         params: PARAMS_CYLINDRICAL_EQUAL_AREA,
     },
     EsriMethod {
+        esri_name: "Cylindrical_Equal_Area",
+        wkt2_name: "Lambert Cylindrical Equal Area (Spherical)",
+        epsg_code: 9834,
+        params: PARAMS_CYLINDRICAL_EQUAL_AREA,
+    },
+    EsriMethod {
         esri_name: "Behrmann",
         wkt2_name: "Lambert Cylindrical Equal Area",
         epsg_code: 9835,
+        params: PARAMS_BEHRMANN,
+    },
+    EsriMethod {
+        esri_name: "Behrmann",
+        wkt2_name: "Lambert Cylindrical Equal Area (Spherical)",
+        epsg_code: 9834,
         params: PARAMS_BEHRMANN,
     },
     EsriMethod {
@@ -1412,7 +1430,7 @@ pub(crate) fn esri_method(
             },
             params: mapping.params,
         },
-        9835 => EsriChoice {
+        9834 | 9835 => EsriChoice {
             name: if (numeric(conversion, 8823, &UnitOfMeasure::degree()) - 30.0).abs() < 1e-10 {
                 "Behrmann"
             } else {

@@ -1288,6 +1288,18 @@ fn axis_order_text(axes: &[Axis]) -> Option<String> {
     }
 }
 
+impl ProjectedCRS {
+    /// The two horizontal axes when they are not east then north: 1 for easting, 2 for northing,
+    /// negative when the axis points the other way. `None` also covers directions PROJ does not
+    /// reorder.
+    #[must_use]
+    pub fn axis_order(&self) -> Option<[i8; 2]> {
+        let order = projected_axis_order(self)?;
+        let (first, second) = order.split_once(',')?;
+        Some([first.parse().ok()?, second.parse().ok()?])
+    }
+}
+
 /// Trailing axis swap of `ProjectedCRS::addUnitConvertAndAxisSwap`.
 ///
 /// East-then-north needs none. A polar CRS whose axes are both north or both

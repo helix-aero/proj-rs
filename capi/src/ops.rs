@@ -4,9 +4,9 @@
 use std::ffi::{c_char, c_int};
 
 use proj_rs::iso19111::{
-    AlternativeGridNames, BallparkUse, BoundingBox, CoordinateOperation,
-    CoordinateOperationContext, CrsExtentUse, GridAvailabilityUse, GridDescription,
-    IntermediateCrsUse, NameMatch, ObjectDomain, ParameterValue, SpatialCriterion,
+    AlternativeGridNames, BallparkUse, BoundingBox, CoordinateMetadata, CoordinateOperation,
+    CoordinateOperationContext, CoordinateOperationFactory, Crs, CrsExtentUse, GridAvailabilityUse,
+    GridDescription, IntermediateCrsUse, NameMatch, ObjectDomain, ParameterValue, SpatialCriterion,
     SupersededOperations, UserObject,
 };
 use proj_rs::unstable::Proj;
@@ -292,6 +292,28 @@ pub extern "C" fn proj_operation_factory_context_set_allow_ballpark_transformati
     });
 }
 
+/// A side of `proj_create_operations`: a CRS, or a coordinate metadata with its epoch. A metadata
+/// without an epoch is its CRS (`c_api.cpp:8592-8611`).
+enum OperationEnd<'a> {
+    Crs(&'a Crs),
+    Dated(&'a CoordinateMetadata),
+}
+
+impl<'a> OperationEnd<'a> {
+    fn of(object: &'a Obj) -> Option<Self> {
+        match object {
+            Obj::User(UserObject::Crs(crs)) => Some(Self::Crs(crs)),
+            Obj::User(UserObject::CoordinateMetadata(metadata)) => {
+                Some(match metadata.coordinate_epoch() {
+                    Some(_) => Self::Dated(metadata),
+                    None => Self::Crs(metadata.crs()),
+                })
+            }
+            _ => None,
+        }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn proj_create_operations(
     ctx: *mut PJ_CONTEXT,
@@ -313,17 +335,14 @@ pub extern "C" fn proj_create_operations(
             return std::ptr::null_mut();
         };
         // `source_crs is not a CRS or a CoordinateMetadata` (`c_api.cpp:8581-8605`), through
-        // `proj_log_error`. A coordinate metadata carries an epoch here, which the factory of this
-        // library does not take: NULL, as before.
-        let mut crs = [None, None];
-        for (slot, (object, role)) in crs
+        // `proj_log_error`.
+        let mut ends = [None, None];
+        for (slot, (object, role)) in ends
             .iter_mut()
             .zip([(source, "source_crs"), (target, "target_crs")])
         {
-            let found = object.obj.as_ref();
-            *slot = found.and_then(Obj::crs);
-            let metadata = matches!(found, Some(Obj::User(UserObject::CoordinateMetadata(_))));
-            if slot.is_none() && !metadata {
+            *slot = object.obj.as_ref().and_then(OperationEnd::of);
+            if slot.is_none() {
                 context.fail_unless_set(
                     PROJ_ERR_OTHER as c_int,
                     &format!("proj_create_operations: {role} is not a CRS or a CoordinateMetadata"),
@@ -331,17 +350,26 @@ pub extern "C" fn proj_create_operations(
                 return std::ptr::null_mut();
             }
         }
-        let [Some(from), Some(to)] = crs else {
-            context.fail(
-                PROJ_ERR_OTHER_API_MISUSE as c_int,
-                "proj_create_operations: not a CRS",
-            );
+        let [Some(from), Some(to)] = ends else {
             return std::ptr::null_mut();
         };
-        match context
-            .builder()
-            .create_operations(from, to, &factory_context.inner)
-        {
+        let factory = CoordinateOperationFactory::create();
+        let search = &factory_context.inner;
+        let created = match (from, to) {
+            (OperationEnd::Crs(from), OperationEnd::Crs(to)) => {
+                context.builder().create_operations(from, to, search)
+            }
+            (OperationEnd::Dated(from), OperationEnd::Crs(to)) => {
+                factory.create_operations_from_metadata(from, to, search)
+            }
+            (OperationEnd::Crs(from), OperationEnd::Dated(to)) => {
+                factory.create_operations_to_metadata(from, to, search)
+            }
+            (OperationEnd::Dated(from), OperationEnd::Dated(to)) => {
+                factory.create_operations_between_metadata(from, to, search)
+            }
+        };
+        match created {
             Ok(found) => object_list(
                 context,
                 found

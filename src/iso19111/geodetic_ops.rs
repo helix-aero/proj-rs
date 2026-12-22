@@ -368,20 +368,12 @@ pub(super) fn geocentric_intermediate(geocentric: &Crs) -> Result<Crs, FactoryEr
 
 /// `createOperationsGeodToGeod` with `forceBallpark`, for a geographic CRS and a geocentric CRS of
 /// the same datum: `createGeodToGeodPROJBased`, flagged as a ballpark (coordinateoperationfactory.
-/// cpp:5282-5289). The PROJ string is the geographic/geocentric conversion.
+/// cpp:5385-5389).
 pub(super) fn forced_geographic_geocentric(
     source: &Crs,
     target: &Crs,
 ) -> Result<CoordinateOperation, FactoryError> {
-    let mut operation = Transformation::create_from_code(
-        &OpProps::new().name(transformation_name(source.name(), target.name())),
-        source,
-        target,
-        9602,
-        Vec::new(),
-        world_extent(),
-    )?;
-    operation.accuracy = Some(0.0);
+    let mut operation = geodetic_proj_based(source, target)?;
     operation.ballpark = true;
     Ok(CoordinateOperation::Transformation(operation))
 }

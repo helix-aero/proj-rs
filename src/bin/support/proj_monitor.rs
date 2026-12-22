@@ -160,7 +160,7 @@ fn block(lam: f64, phi: f64, x: f64, y: f64, job: &Job, options: &Options) -> Op
         .oform
         .as_deref()
         .unwrap_or(if options.inverse { "%.3f" } else { "%.2f" });
-    let (x_label, y_label) = if job.north_first {
+    let (x_label, y_label) = if job.axes.northing_first {
         ("Northing (y):  ", "Easting (x):   ")
     } else {
         ("Easting (x):   ", "Northing (y):  ")

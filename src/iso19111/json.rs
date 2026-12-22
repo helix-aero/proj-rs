@@ -826,6 +826,9 @@ fn write_abridged_transformation(
     place: Place,
     source_to_write: Option<&Crs>,
 ) -> Result<(), FactoryError> {
+    if let Some(approximate) = transformation.approximate_inverse() {
+        return write_abridged_transformation(writer, &approximate, db, place, source_to_write);
+    }
     writer.start_object();
     write_name(writer, &transformation.identified.name);
     if let Some(source) = source_to_write {
@@ -1434,6 +1437,9 @@ fn write_transformation(
     db: &DatabaseContext,
     place: Place,
 ) -> Result<(), FactoryError> {
+    if let Some(approximate) = transformation.approximate_inverse() {
+        return write_transformation(writer, &approximate, db, place);
+    }
     writer.key("type");
     writer.string(if transformation.point_motion {
         "PointMotionOperation"
@@ -3493,7 +3499,9 @@ impl UserObject {
                 writer.key("crs");
                 writer.start_object();
                 let crs = metadata.crs();
-                write_crs(writer, crs, db, Place::top(crs_ident(crs)))?;
+                // The CRS keeps its `id`; it is not the top object, so it has no usage block.
+                let place = Place::inside(Chain::Clear, crs_ident(crs), Allow::Asked);
+                write_crs(writer, crs, db, place)?;
                 writer.end_object();
                 if let Some(epoch) = metadata.coordinate_epoch() {
                     writer.key("coordinateEpoch");
@@ -3521,14 +3529,49 @@ pub fn create_object_from_user_input(
     text: &str,
     db: &DatabaseContext,
 ) -> Result<UserObject, FactoryError> {
+    create_object_from_user_input_with_init_rules(text, db, InitRules::Iso19111)
+}
+
+/// [`create_object_from_user_input`] with the reading of `+init=` that `rules` gives, as
+/// `proj_create` reads its text under `proj_context_use_proj4_init_rules`.
+///
+/// # Errors
+///
+/// As [`create_object_from_user_input`].
+pub fn create_object_from_user_input_with_init_rules(
+    text: &str,
+    db: &DatabaseContext,
+    rules: InitRules,
+) -> Result<UserObject, FactoryError> {
     let text = text.trim();
-    if text.starts_with('{') {
-        return import_user_object(text, db);
+    if let Some((crs_text, epoch_text)) = text.split_once('@') {
+        // `createFromUserInput` (io.cpp:7723-7767): the `@` may belong to the text itself, as in
+        // `+nadgrids=@null`, so the whole text is read first.
+        if let Ok(object) = read_user_object(text, Some(db), rules) {
+            return Ok(object);
+        }
+        let epoch_text = epoch_text.trim_start();
+        if !epoch_text.is_empty() {
+            if let UserObject::Crs(crs) = read_user_object(crs_text.trim_end(), Some(db), rules)? {
+                return dated_crs(&crs, epoch_text, db).map(UserObject::CoordinateMetadata);
+            }
+        }
     }
-    if let Some(metadata) = coordinate_metadata_from_text(text, db)? {
-        return Ok(UserObject::CoordinateMetadata(metadata));
-    }
-    read_user_object(text, Some(db), InitRules::Iso19111)
+    read_user_object(text, Some(db), rules)
+}
+
+/// `crs` at the decimal year `epoch_text`, with the errors `createFromUserInput` gives.
+fn dated_crs(
+    crs: &Crs,
+    epoch_text: &str,
+    db: &DatabaseContext,
+) -> Result<CoordinateMetadata, FactoryError> {
+    let epoch = epoch_text
+        .parse()
+        .map_err(|_| FactoryError::Format("non-numeric value after @".to_owned()))?;
+    CoordinateMetadata::create(crs, epoch, db).map_err(|error| {
+        FactoryError::Format(format!("CoordinateMetadata::create() failed with: {error}"))
+    })
 }
 
 /// The object a typed OGC URN names, when `text` is one that is not a CRS: `None` for a CRS URN
@@ -3647,34 +3690,6 @@ fn concatenated_operation_from_urn(
     let context = CoordinateOperationContext::create(db, "");
     compute_metadata(operations, &context)
         .ok_or_else(|| FactoryError::Format("the operations of the URN do not meet".to_owned()))
-}
-
-/// `AUTH:CODE@epoch` (or `CRS @ epoch`, with spaces): the CRS with that coordinate epoch, as
-/// `CoordinateMetadata::create` builds it. `None` when `text` has no `@` or names a PROJ string,
-/// a WKT, or a JSON object.
-fn coordinate_metadata_from_text(
-    text: &str,
-    db: &DatabaseContext,
-) -> Result<Option<CoordinateMetadata>, FactoryError> {
-    if text.contains(['[', '+', '{']) {
-        return Ok(None);
-    }
-    let Some((crs_text, epoch_text)) = text.split_once('@') else {
-        return Ok(None);
-    };
-    let (crs_text, epoch_text) = (crs_text.trim(), epoch_text.trim());
-    let epoch: f64 = epoch_text.parse().map_err(|_| {
-        FactoryError::Format(format!(
-            "{epoch_text}: not a decimal year of a CoordinateMetadata"
-        ))
-    })?;
-    if crs_text.is_empty() {
-        return Err(FactoryError::Format(
-            "a CoordinateMetadata needs a CRS before @".to_owned(),
-        ));
-    }
-    let crs = create_from_user_input(crs_text, db)?;
-    CoordinateMetadata::create(&crs, epoch, db).map(Some)
 }
 
 fn export_wrapped(
