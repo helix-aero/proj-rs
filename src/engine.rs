@@ -2192,6 +2192,17 @@ impl<K: Kernel> Classic<K> {
         }
         self
     }
+
+    fn vectorized(&self) -> Option<classic_batch::Vectorized<'_>>
+    where
+        K: 'static,
+    {
+        Some(classic_batch::Vectorized {
+            frame: &self.frame,
+            scalar: self,
+            batch: self.batch.as_deref()?,
+        })
+    }
 }
 
 impl<K: Kernel + 'static> UnitForward for Classic<K> {
@@ -2363,11 +2374,17 @@ impl<K: Kernel + 'static> Step for Classic<K> {
     }
 
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
-        classic_batch::forward(self, coords, failed);
+        match self.vectorized() {
+            Some(step) => classic_batch::forward(&step, coords, failed),
+            None => classic_batch::one_by_one(coords, failed, |coord| self.forward(coord)),
+        }
     }
 
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
-        classic_batch::inverse(self, coords, failed);
+        match self.vectorized() {
+            Some(step) => classic_batch::inverse(&step, coords, failed),
+            None => classic_batch::one_by_one(coords, failed, |coord| self.inverse(coord)),
+        }
     }
 
     fn output_to_metre(&self) -> f64 {
