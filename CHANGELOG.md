@@ -48,6 +48,8 @@ rest is outside semver.
 - C API: the operation of `proj_trans_get_last_used_operation` has the name, the epochs, the identifiers
   and the WKT, PROJJSON and PROJ exports of libproj, before and after normalization.
 - `normalizeForVisualization` swaps the axes of a south/north polar CRS (`EPSG:5482`).
+- The code that converts a slice is compiled once for all the projections: a Rust program is 513 KB
+  smaller, at the same speed.
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
 - Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 

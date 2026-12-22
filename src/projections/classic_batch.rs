@@ -2,39 +2,44 @@
 //! point by point, and only the kernel runs over a chunk ([`ProjectedBatch`], zero origin). A
 //! point the kernel refuses (`NaN`) is run again through the scalar step, so its value or its
 //! error is the scalar one. See `docs/PORTING-batch-api.md`.
+//!
+//! The vector path is compiled once, for every kernel: only [`one_by_one`] depends on the kernel,
+//! which it inlines.
 
 use super::{
-    adjlon, geographic_to_geocentric, prepare_forward, Classic, Coord, Kernel, ProjectedBatch,
-    Step, TransformError, BATCH_CHUNK,
+    adjlon, geographic_to_geocentric, prepare_forward, Coord, Frame, ProjectedBatch, Step,
+    TransformError, BATCH_CHUNK,
 };
 
-/// The forward of `step` over `coords`, through its vector path when it has one.
-pub(super) fn forward<K: Kernel + 'static>(
-    step: &Classic<K>,
+/// A step with a vector path: its frame, its scalar form and the vector kernel.
+pub(super) struct Vectorized<'a> {
+    pub(super) frame: &'a Frame,
+    pub(super) scalar: &'a dyn Step,
+    pub(super) batch: &'a dyn ProjectedBatch,
+}
+
+/// The forward of `step` over `coords`.
+pub(super) fn forward(
+    step: &Vectorized<'_>,
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
 ) {
     assert_eq!(coords.len(), failed.len(), "one slot per point");
-    let Some(batch) = &step.batch else {
-        one_by_one(coords, failed, |coord| step.forward(coord));
-        return;
-    };
     for (coords, failed) in coords
         .chunks_mut(BATCH_CHUNK)
         .zip(failed.chunks_mut(BATCH_CHUNK))
     {
-        forward_chunk(step, batch.as_ref(), coords, failed);
+        forward_chunk(step, coords, failed);
     }
 }
 
-fn forward_chunk<K: Kernel + 'static>(
-    step: &Classic<K>,
-    batch: &dyn ProjectedBatch,
+fn forward_chunk(
+    step: &Vectorized<'_>,
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
 ) {
     let count = coords.len();
-    let frame = &step.frame;
+    let frame = step.frame;
     let (mut lam, mut phi) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
     let (mut east, mut north) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
     let mut scalar = [false; BATCH_CHUNK];
@@ -52,7 +57,7 @@ fn forward_chunk<K: Kernel + 'static>(
             Err(error) => *failed = Some(error),
         }
     }
-    batch.forward(
+    step.batch.forward(
         &lam[..count],
         &phi[..count],
         &mut east[..count],
@@ -63,7 +68,7 @@ fn forward_chunk<K: Kernel + 'static>(
             continue;
         }
         if scalar[slot] || !east[slot].is_finite() || !north[slot].is_finite() {
-            match step.forward(*coord) {
+            match step.scalar.forward(*coord) {
                 Ok(out) => *coord = out,
                 Err(error) => *failed = Some(error),
             }
@@ -78,18 +83,14 @@ fn forward_chunk<K: Kernel + 'static>(
     }
 }
 
-/// The inverse of `step` over `coords`, through its vector path when it has one.
-pub(super) fn inverse<K: Kernel + 'static>(
-    step: &Classic<K>,
+/// The inverse of `step` over `coords`.
+pub(super) fn inverse(
+    step: &Vectorized<'_>,
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
 ) {
     assert_eq!(coords.len(), failed.len(), "one slot per point");
-    let Some(batch) = &step.batch else {
-        one_by_one(coords, failed, |coord| step.inverse(coord));
-        return;
-    };
-    let frame = &step.frame;
+    let frame = step.frame;
     for (coords, failed) in coords
         .chunks_mut(BATCH_CHUNK)
         .zip(failed.chunks_mut(BATCH_CHUNK))
@@ -101,7 +102,7 @@ pub(super) fn inverse<K: Kernel + 'static>(
             east[slot] = frame.to_meter * coord.x - frame.x0;
             north[slot] = frame.to_meter * coord.y - frame.y0;
         }
-        batch.inverse(
+        step.batch.inverse(
             &east[..count],
             &north[..count],
             &mut lon[..count],
@@ -112,7 +113,7 @@ pub(super) fn inverse<K: Kernel + 'static>(
                 continue;
             }
             if !lon[slot].is_finite() || !lat[slot].is_finite() {
-                match step.inverse(*coord) {
+                match step.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),
                 }
@@ -134,11 +135,13 @@ pub(super) fn inverse<K: Kernel + 'static>(
     }
 }
 
-fn one_by_one(
+/// `step` on each point of `coords`, for a kernel without a vector path.
+pub(super) fn one_by_one(
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
     step: impl Fn(Coord) -> Result<Coord, TransformError>,
 ) {
+    assert_eq!(coords.len(), failed.len(), "one slot per point");
     for (coord, failed) in coords.iter_mut().zip(failed) {
         if failed.is_none() {
             match step(*coord) {

@@ -49,7 +49,7 @@ place, avec un emplacement `Option<TransformError>` par point :
 | couche | ce qu'elle fait d'une tranche |
 |---|---|
 | `Pipeline` | étape par étape sur toute la tranche, pour que `Classic` voie tous les points ; `push` et `pop` aussi (`BatchStack`) quand leurs paires s'apparient, sinon point par point (`docs/PORTING-batch-datum.md`) |
-| `Classic` | par blocs de 256 points : `fwd_prepare` en scalaire (porte de latitude, `pm=`, `lon_0`, `adjlon`, latitude géocentrique), le noyau vectoriel à origine nulle (`ProjectedBatch`), puis `fwd_finalize` en scalaire (`a`, faux est et nord, unités) ; un point que le noyau refuse (`NaN`), ou une entrée `NaN`, repasse par le scalaire ; pas de vecteur sous `+over` (`projections/classic_batch.rs`) |
+| `Classic` | par blocs de 256 points : `fwd_prepare` en scalaire (porte de latitude, `pm=`, `lon_0`, `adjlon`, latitude géocentrique), le noyau vectoriel à origine nulle (`ProjectedBatch`), puis `fwd_finalize` en scalaire (`a`, faux est et nord, unités) ; un point que le noyau refuse (`NaN`), ou une entrée `NaN`, repasse par le scalaire ; pas de vecteur sous `+over` (`projections/classic_batch.rs`) ; cette boucle est compilée une fois pour tous les noyaux (−513 Ko dans un programme Rust par rapport à une copie par noyau), seule la boucle point par point est propre à chacun |
 | `IsoPipeline::map_batch` | une opération unique : la tranche d'un bloc, entre les deux échanges d'axes de la façade ; plusieurs candidats : un point à la fois (`proj_trans` choisit par point) |
 | `Proj::fill_array` | des blocs de 1024 points ; le premier point en échec du premier bloc en échec rend son erreur |
 
