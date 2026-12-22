@@ -8,8 +8,9 @@ n'arrive jamais chez l'utilisateur. Ce document dit comment la base suit PROJ.
 
 ## Le partage : automatique pour la base, à la main pour le code
 
-Régénérer la base est mécanique : `data/proj.db` est exactement la base qu'écrit la compilation
-de PROJ à sa version (vérifié pour 9.9.0, table par table). Une machine le fait mieux qu'une
+Régénérer la base est mécanique : `data/proj.db` est la base qu'écrit la compilation de PROJ à sa
+version (vérifié pour 9.9.0, table par table), sans ses déclencheurs et avec un index de plus
+(`tools/proj-db/split_triggers.py`, qui sait refaire la base d'origine). Une machine le fait mieux qu'une
 personne, et le refait chaque semaine sans oubli.
 
 Porter le code d'une nouvelle version ne l'est pas. Un correctif de calcul, un changement de
@@ -99,7 +100,8 @@ La référence se compile hors du dépôt : les tests qui comparent à `cs2cs` i
 `PATH` situés dans le dépôt, où cargo met le `cs2cs` de proj-rs lui-même. Une référence compilée
 dans `target/` ne serait donc pas vue, et ces tests échoueraient (« no PROJ cs2cs is on PATH »).
 
-Compiler PROJ demande cmake, un compilateur C++17 et les en-têtes de SQLite (`build-reference.sh`).
+Compiler PROJ demande cmake, un compilateur C++17 et les en-têtes de SQLite (`build-reference.sh`) ;
+écrire `data/proj.pages` demande cargo (`tools/proj-db/pack`).
 `tools/proj-db/diff.py <ancienne> <nouvelle>` compare deux bases quelconques ; il sort avec le code
 0 si elles ont le même contenu, 1 sinon, comme `diff`. Régénérer la même version ne touche pas
 `data/proj.db` : le fichier ne différerait qu'en octets.

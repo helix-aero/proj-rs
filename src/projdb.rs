@@ -9,19 +9,38 @@ use std::time::Duration;
 use rusqlite::backup::Backup;
 use rusqlite::{Connection, OpenFlags};
 
+use crate::projdb_pages::Pages;
+
 const PROJ_PAGES: &[u8] = include_bytes!("../data/proj.pages");
+
 /// The 38 triggers of `proj.db`, left out of the image: SQLite parses them at every load of the
 /// schema, about 2.7 MiB of heap for a read. A writable copy replays them (`tools/proj-db`).
-const PROJ_TRIGGERS: &str = include_str!("../data/proj-triggers.sql");
+fn triggers() -> Result<String, rusqlite::Error> {
+    Pages::parse(PROJ_PAGES)
+        .and_then(|pages| pages.triggers())
+        .ok_or(rusqlite::Error::InvalidQuery)
+}
 
 /// The `CREATE TRIGGER` statements left out of the embedded image, each ending in `;`, in the
 /// order of `proj.db`.
-pub(crate) fn trigger_statements() -> impl Iterator<Item = &'static str> {
-    PROJ_TRIGGERS
+pub(crate) fn trigger_statements() -> Result<Vec<String>, rusqlite::Error> {
+    Ok(triggers()?
         .split_inclusive("END;\n")
         .map(str::trim)
         .filter(|statement| !statement.is_empty())
+        .map(str::to_owned)
+        .collect())
 }
+
+/// The objects with the alias `?1`, spelled exactly. The index on the names of the embedded image
+/// (`tools/proj-db/split_triggers.py`) ignores case, so the first test selects it.
+pub(crate) const OBJECTS_OF_ALIAS: &str = "SELECT table_name, auth_name, code FROM alias_name \
+     WHERE alt_name = ?1 COLLATE NOCASE AND alt_name = ?1";
+
+/// The object of the table `?2` with the EPSG or PROJ alias `?1`, as [`OBJECTS_OF_ALIAS`].
+pub(crate) const OFFICIAL_ALIAS: &str = "SELECT auth_name, code FROM alias_name \
+     WHERE alt_name = ?1 COLLATE NOCASE AND alt_name = ?1 \
+     AND table_name = ?2 AND source IN ('EPSG', 'PROJ')";
 
 /// Opening the embedded database failed, or a query did.
 #[derive(Debug)]
@@ -69,7 +88,9 @@ pub(crate) fn deserialize_embedded(
     connection: &mut Connection,
     schema: impl rusqlite::Name,
 ) -> Result<(), rusqlite::Error> {
-    let image = crate::projdb_exe::decode_all(PROJ_PAGES).ok_or(rusqlite::Error::InvalidQuery)?;
+    let image = Pages::parse(PROJ_PAGES)
+        .and_then(|pages| pages.whole())
+        .ok_or(rusqlite::Error::InvalidQuery)?;
     let size = image.len();
     connection.deserialize_read_exact(schema, std::io::Cursor::new(&image[..]), size, true)
 }
@@ -161,7 +182,7 @@ fn attach_aux(connection: &Connection) -> Result<(), rusqlite::Error> {
 /// insert session writes to it and rolls the writes back.
 fn copy_into(source: &Connection, mut target: Connection) -> Result<Connection, rusqlite::Error> {
     Backup::new(source, &mut target)?.run_to_completion(i32::MAX, Duration::ZERO, None)?;
-    target.execute_batch(PROJ_TRIGGERS)?;
+    target.execute_batch(&triggers()?)?;
     Ok(target)
 }
 
@@ -367,10 +388,10 @@ impl Drop for Held {
 }
 
 #[cfg(test)]
-mod trigger_tests {
+mod image_tests {
     use super::*;
 
-    fn triggers(connection: &Connection) -> i64 {
+    fn count_triggers(connection: &Connection) -> i64 {
         connection
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'",
@@ -383,10 +404,29 @@ mod trigger_tests {
     #[test]
     fn the_read_image_has_no_triggers_and_a_writable_copy_has_them_all() {
         let image = read_only_image().expect("image");
-        assert_eq!(triggers(&image), 0);
+        assert_eq!(count_triggers(&image), 0);
         let copy = open_memory().expect("copy");
-        let written =
-            i64::try_from(PROJ_TRIGGERS.matches("CREATE TRIGGER").count()).expect("count");
-        assert_eq!(triggers(&copy), written);
+        let statements = trigger_statements().expect("statements");
+        let written = i64::try_from(statements.len()).expect("count");
+        assert_eq!(count_triggers(&copy), written);
+    }
+
+    #[test]
+    fn an_exact_alias_is_found_through_the_index_on_the_names() {
+        let image = read_only_image().expect("image");
+        for query in [OBJECTS_OF_ALIAS, OFFICIAL_ALIAS] {
+            let plan: String = image
+                .prepare(&format!("EXPLAIN QUERY PLAN {query}"))
+                .and_then(|mut statement| {
+                    statement
+                        .raw_query()
+                        .next()?
+                        .map(|row| row.get(3))
+                        .transpose()
+                })
+                .expect("plan")
+                .expect("one step");
+            assert!(plan.contains("proj_rs_alias_name"), "{plan}");
+        }
     }
 }

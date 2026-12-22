@@ -959,9 +959,8 @@ impl DatabaseContext {
         let mut rows = self.query(&sql, &[official_name.to_owned()])?;
         if rows.is_empty() && !(official_name == "NAD83" && table == "geographic_3D_crs") {
             rows = self.query(
-                "SELECT auth_name, code FROM alias_name WHERE table_name = ? AND alt_name = ? \
-                 AND source IN ('EPSG', 'PROJ')",
-                &[genuine.to_owned(), official_name.to_owned()],
+                projdb::OFFICIAL_ALIAS,
+                &[official_name.to_owned(), genuine.to_owned()],
             )?;
             if rows.len() != 1 {
                 return Ok(String::new());
@@ -1018,9 +1017,8 @@ impl DatabaseContext {
             };
             if rows.is_empty() {
                 let Ok(alias_rows) = self.query(
-                    "SELECT auth_name, code FROM alias_name WHERE table_name = ? AND alt_name = ? \
-                     AND source IN ('EPSG', 'PROJ')",
-                    &[genuine.to_owned(), official_name.to_owned()],
+                    projdb::OFFICIAL_ALIAS,
+                    &[official_name.to_owned(), genuine.to_owned()],
                 ) else {
                     return Vec::new();
                 };
@@ -1135,8 +1133,7 @@ impl DatabaseContext {
         table: &str,
         source: &str,
     ) -> Option<(String, String, String)> {
-        let mut sql =
-            String::from("SELECT table_name, auth_name, code FROM alias_name WHERE alt_name = ?");
+        let mut sql = String::from(projdb::OBJECTS_OF_ALIAS);
         let mut params = vec![alias.to_owned()];
         if !table.is_empty() {
             sql.push_str(" AND table_name = ?");
@@ -1317,7 +1314,9 @@ impl DatabaseContext {
             let found = rows.len();
             statements.extend(rows.into_iter().map(|row| row[0].text()));
             if kind == "'trigger'" && found == 0 && self.is_stripped_embedded_image()? {
-                statements.extend(projdb::trigger_statements().map(str::to_owned));
+                let triggers = projdb::trigger_statements()
+                    .map_err(|error| FactoryError::Sql(error.to_string()))?;
+                statements.extend(triggers);
             }
         }
         let major = self.layout_version("DATABASE.LAYOUT.VERSION.MAJOR")?;
@@ -4909,9 +4908,7 @@ impl AuthorityFactory {
                 Ok(None)
             }
             NameSpelling::Exact => {
-                let mut sql = String::from(
-                    "SELECT table_name, auth_name, code FROM alias_name WHERE alt_name = ?",
-                );
+                let mut sql = String::from(projdb::OBJECTS_OF_ALIAS);
                 let mut params = vec![alias.to_owned()];
                 if let Some(table) = table {
                     sql.push_str(" AND table_name = ?");

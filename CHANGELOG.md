@@ -6,6 +6,9 @@ rest is outside semver.
 
 ## Unreleased
 
+- The embedded `proj.db` takes 830 KB less in a program, and creating a pair of CRS takes a third less
+  time (`EPSG:4326` to `EPSG:2154`: 18.6 to 12.6 ms for the whole process). The pages of a table share
+  a dictionary, and an index finds an object by its alias.
 - Embedded `proj.db` of PROJ 9.9.1: EPSG v13.108 (was v13.102), PROJ-data 1.26. 1,451 more projected
   CRS, and areas of use corrected by the EPSG. The candidate operations and their order change with
   them for some pairs, as in PROJ 9.9.1: `EPSG:2225+6360` to `EPSG:4269` in 3D now leads with the

@@ -24,6 +24,7 @@ exclude = [
     "/tools",
     "/tests/parity",
     "/data/proj.db",
+    "/data/proj-triggers.sql",
     "/data/tests",
 ]
 
