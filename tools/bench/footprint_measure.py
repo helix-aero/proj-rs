@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the size and the memory of proj-rs against PROJ 9.9.0 and write bench/footprint.json.
+"""Measure the size and the memory of proj-rs against PROJ 9.9.1 and write bench/footprint.json.
 
 Called by bench/footprint.sh, which builds the programs and gives their paths. Linux only: sizes
 come from `ldd` and `strip`, peak memory from the programs' own `VmHWM` and from valgrind's massif.
@@ -109,9 +109,9 @@ def measure_sizes(args, scratch):
         })
 
     for key, label, c_prog, lib_dir, db, note in (
-        ("proj", "PROJ 9.9.0, the benchmark build", args.c_proj, args.proj_lib, args.proj_db,
+        ("proj", "PROJ 9.9.1, the benchmark build", args.c_proj, args.proj_lib, args.proj_db,
          "libproj built with TIFF and curl off, as in the speed comparison"),
-        ("proj_full", "PROJ 9.9.0 with TIFF and curl", args.c_proj_full, args.proj_full_lib, args.proj_full_db,
+        ("proj_full", "PROJ 9.9.1 with TIFF and curl", args.c_proj_full, args.proj_full_lib, args.proj_full_db,
          "libproj built with TIFF and curl on, as distributions build it"),
     ):
         program = add(f"{key}:program", c_prog, "C program")
@@ -227,7 +227,7 @@ def versions(args):
         "cc": first_line(["cc", "--version"]),
         "valgrind": first_line(["valgrind", "--version"]) if shutil.which("valgrind") else None,
         "libc": glibc,
-        "proj": "9.9.0",
+        "proj": "9.9.1",
     }
 
 

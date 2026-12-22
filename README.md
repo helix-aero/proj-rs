@@ -128,7 +128,7 @@ cannot say more than the tests do.
 
 ## How fast
 
-Speed, size on disk and peak memory of the same conversions, proj-rs against PROJ 9.9.0 on Linux x86-64, with the speed also on ARM (Apple M1, Linux ARM). The speed is measured by the CI; the size and the memory on a 4-vCPU cloud VM. Every number comes from a measurement file, [`bench/history.jsonl`](bench/history.jsonl) for the speed and [`bench/footprint.json`](bench/footprint.json) for the size and the memory, and the pictures and tables are drawn from them.
+Speed, size on disk and peak memory of the same conversions, proj-rs against PROJ 9.9.1 on Linux x86-64, with the speed also on ARM (Apple M1, Linux ARM). The speed is measured by the CI; the size and the memory on a 4-vCPU cloud VM. Every number comes from a measurement file, [`bench/history.jsonl`](bench/history.jsonl) for the speed and [`bench/footprint.json`](bench/footprint.json) for the size and the memory, and the pictures and tables are drawn from them.
 
 What the speed rests on: the batch path above, a pipeline that folds its axis-swap and unit steps into one
 ([`docs/PORTING-affine-plan.md`](docs/PORTING-affine-plan.md)), and, for the memory, a `proj.db` that is read from the
@@ -265,7 +265,7 @@ Median of 5 runs for the resident memory (`VmHWM`, read by the program itself); 
 ### Reproduce the benchmarks
 
 ```bash
-# Speed. Build PROJ 9.9.0 once, then record a line on your machine (a few minutes;
+# Speed. Build PROJ 9.9.1 once, then record a line on your machine (a few minutes;
 # the bench runs five times, pinned to one core):
 tools/build-reference.sh
 export PROJ_RS_LIBPROJ_DIR=$PWD/target/proj-reference/build/lib

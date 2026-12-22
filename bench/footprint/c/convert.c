@@ -1,6 +1,6 @@
 /* The same program as bench/footprint/rs/src/main.rs, through libproj's C API.
    Stdout is `ok=<n> fail=<n> sum=<x>`, stderr `vmhwm_kb=<n>`. Build against
-   PROJ 9.9.0 or against the libproj of proj-rs's capi/. One mode per process. */
+   PROJ 9.9.1 or against the libproj of proj-rs's capi/. One mode per process. */
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>

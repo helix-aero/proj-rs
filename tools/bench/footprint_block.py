@@ -13,15 +13,15 @@ FOOTPRINT = history.ROOT / "bench" / "footprint.json"
 MIB = 1024 * 1024
 
 ROWS = {
-    "proj": ("PROJ 9.9.0", "C program + libproj, TIFF and curl off"),
-    "proj_full": ("PROJ 9.9.0", "C program + libproj, TIFF and curl on"),
+    "proj": ("PROJ 9.9.1", "C program + libproj, TIFF and curl off"),
+    "proj_full": ("PROJ 9.9.1", "C program + libproj, TIFF and curl on"),
     "capi": ("proj-rs as libproj", "same C program + libproj of capi/"),
     "ours": ("proj-rs", "Rust program, proj.db inside"),
     "ours_network": ("proj-rs, feature network", "Rust program, HTTPS grid download"),
 }
 VARIANT_NAMES = {
-    "proj": "PROJ 9.9.0",
-    "proj_full": "PROJ 9.9.0, TIFF and curl",
+    "proj": "PROJ 9.9.1",
+    "proj_full": "PROJ 9.9.1, TIFF and curl",
     "capi": "proj-rs C library",
     "ours": "proj-rs (Rust)",
 }
@@ -124,7 +124,7 @@ def memory_summary(data):
         else f"in {lower} of the {len(scenarios)} scenarios of the card"
     )
     return (
-        f"In memory, proj-rs peaks lower than PROJ 9.9.0 {where}; creating the transform takes "
+        f"In memory, proj-rs peaks lower than PROJ 9.9.1 {where}; creating the transform takes "
         f"{relative(created['ours']['peak_rss_kb'], created['proj']['peak_rss_kb'], 'memory')}."
     )
 
@@ -147,16 +147,16 @@ def block(data):
         )
     lines = [
         "The same conversion, EPSG:4326 to EPSG:2154, measured on one machine "
-        f"(Linux x86-64, glibc, {data['cpu']}), proj-rs against PROJ 9.9.0.",
+        f"(Linux x86-64, glibc, {data['cpu']}), proj-rs against PROJ 9.9.1.",
         "",
         '<img src="bench/cards/size.png" alt="Size on disk of a program that converts EPSG:4326 to 2154: '
-        'proj-rs next to PROJ 9.9.0, minimal and with TIFF and curl" width="100%">',
+        'proj-rs next to PROJ 9.9.1, minimal and with TIFF and curl" width="100%">',
         "",
         '<img src="bench/cards/memory.png" alt="Peak resident memory of five scenarios, proj-rs next to '
-        'PROJ 9.9.0" width="100%">',
+        'PROJ 9.9.1" width="100%">',
         "",
         f"On disk, a Rust program with proj-rs is {smaller_than(ours['stripped_bytes'], proj['stripped_bytes'])} "
-        f"a C program with PROJ 9.9.0 built as in the speed comparison, and "
+        f"a C program with PROJ 9.9.1 built as in the speed comparison, and "
         f"{smaller_than(ours['stripped_bytes'], full['stripped_bytes'])} one with a PROJ built with TIFF and curl, "
         f"with {db_text} inside and no library other than the C library. {network_text}"
         f"The code of proj-rs alone is {mib(ours['parts']['code']['stripped_bytes'])}; an empty Rust program "
