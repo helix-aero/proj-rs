@@ -7,7 +7,7 @@
 # BENCH_ROUNDS   runs of the bench; each case keeps its smallest time (default: 1)
 # PROJ_DATA      directory with proj.db and tests/ (default: data/)
 #
-# For the libproj columns, build with PROJ_RS_LIBPROJ_DIR set to a Release libproj 9.9.0,
+# For the libproj columns, build with PROJ_RS_LIBPROJ_DIR set to a Release libproj 9.9.1,
 # and pin the process, for example `taskset -c 2 sh bench/record.sh`.
 set -eu
 cd "$(dirname "$0")/.."

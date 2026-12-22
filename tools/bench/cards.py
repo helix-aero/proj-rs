@@ -91,12 +91,12 @@ def blank_rows(data, first, prefix, keys):
 def speed_card(row, call, title, subtitle):
     cases = [c for c in how_fast.rows_of(row) if c[1].startswith(f"`{call}`")]
     data = {
-        "eyebrow": f"PROJ-RS {row['result'].get('version', '1')} · AGAINST PROJ 9.9.0",
+        "eyebrow": f"PROJ-RS {row['result'].get('version', '1')} · AGAINST PROJ 9.9.1",
         "title": title,
         "accentWord": f"{times(how_fast.geomean([c[4] for c in cases]))} faster",
         "subtitle": subtitle,
         "legendNew": "proj-rs",
-        "legendRival": "PROJ 9.9.0",
+        "legendRival": "PROJ 9.9.1",
         "footerLeft": f"ns per point · best of {row['result'].get('rounds', 1)} runs · one core of a 4-vCPU CI runner",
         "footerRight": f"bench/history.jsonl · {history.day(row['date'])} · commit {row['commit']}",
     }
@@ -137,15 +137,15 @@ def size_card(fp):
         "heroUnit": "MiB",
         "heroSentence": "for a program that converts EPSG:4326 to 2154, proj.db included.",
         "heroDetail": (
-            f"No library to install beside the C library. PROJ 9.9.0 needs {proj:.1f} MiB built "
+            f"No library to install beside the C library. PROJ 9.9.1 needs {proj:.1f} MiB built "
             f"minimal, {full:.1f} MiB with TIFF and curl. With the network feature, proj-rs is "
             f"{installs['ours_network']:.1f} MiB."
         ),
-        "s1Label": "PROJ 9.9.0, TIFF and curl",
+        "s1Label": "PROJ 9.9.1, TIFF and curl",
         "s1Value": f"{full:.1f} MiB",
         "s1Width": width(full, full),
         "s1Class": "rival",
-        "s2Label": "PROJ 9.9.0, minimal",
+        "s2Label": "PROJ 9.9.1, minimal",
         "s2Value": f"{proj:.1f} MiB",
         "s2Width": width(proj, full),
         "s2Class": "rival",
@@ -177,7 +177,7 @@ def memory_card(fp):
         "accentWord": "every scenario" if all(r[1] < r[2] for r in rss) else f"{len(rss)} scenarios",
         "subtitle": f"peak resident memory (VmHWM), lower is better · creating a transform: {times(create[2] / create[1])} less",
         "legendNew": "proj-rs",
-        "legendRival": "PROJ 9.9.0",
+        "legendRival": "PROJ 9.9.1",
         "footerLeft": f"MiB · median of {fp['memory']['runs']} runs · output checked against PROJ",
         "footerRight": f"bench/footprint.json · {history.day(fp['date'])} · commit {fp['commit']}",
     }
@@ -216,7 +216,7 @@ def billion_card(line):
         "subtitle": f"{run['pair']}, {run['points'] // run['chunk']:,} passes of {run['chunk']:,} points "
                     "· seconds for the whole billion, shorter is faster",
         "legendNew": "proj-rs",
-        "legendRival": "PROJ 9.9.0",
+        "legendRival": "PROJ 9.9.1",
         "footerLeft": "seconds · one run · one core of a 4-vCPU CI runner · output checked against PROJ",
         "footerRight": f"bench/billion.json · {history.day(line['date'])} · commit {line['commit']}",
     }
@@ -274,11 +274,11 @@ def main():
     history.write_block(
         "bench-compare",
         ('<img src="bench/cards/billion.png" alt="Seconds to convert a billion points, EPSG:4326 to '
-           '2154, proj-rs next to PROJ 9.9.0" width="100%">\n\n' if "billion" in cards else "")
+           '2154, proj-rs next to PROJ 9.9.1" width="100%">\n\n' if "billion" in cards else "")
         + '<img src="bench/cards/speed-array.png" alt="Nanoseconds per point of convert_array, proj-rs next to '
-        'PROJ 9.9.0, five conversions" width="100%">\n\n'
+        'PROJ 9.9.1, five conversions" width="100%">\n\n'
         '<img src="bench/cards/speed-point.png" alt="Nanoseconds per point of convert, one point at a time, '
-        'proj-rs next to PROJ 9.9.0, five conversions" width="100%">',
+        'proj-rs next to PROJ 9.9.1, five conversions" width="100%">',
     )
     if not browser:
         sys.exit("cards.py: no Chrome found (set CHROME_PATH); the HTML cards are written, the PNGs are stale")

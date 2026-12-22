@@ -1,6 +1,6 @@
 # Benchmark: what is compared with libproj
 
-`src/bin/bench.rs` (the `proj-rs-bench` binary) times PROJ-RS and PROJ 9.9.0's
+`src/bin/bench.rs` (the `proj-rs-bench` binary) times PROJ-RS and PROJ 9.9.1's
 `libproj` on the same points, one after the other. libproj is timed by a small C program,
 `src/bin/support/libproj_timer.c`, that `build.rs` compiles against it: the bench sends it the
 points and reads back the times and the images (see "The libproj side without `unsafe`"). The
@@ -48,7 +48,7 @@ Details that make the two sides do the same work:
   axes into one (`docs/PORTING-affine-plan.md`); this pair shows the largest ratio.
 - Both read the same `proj.db`: `PROJ_DATA` points to the repository's `data/`
   (that is PROJ 9.9's database) for the PROJ-RS side and for libproj.
-- libproj is a Release build of PROJ 9.9.0 (`tools/build-reference.sh`, found
+- libproj is a Release build of PROJ 9.9.1 (`tools/build-reference.sh`, found
   with `PROJ_RS_LIBPROJ_DIR`). Its logging is switched off during the timing.
 
 `proj_trans_generic` calls `proj_trans` for each point. It has no vector kernel,
@@ -76,6 +76,11 @@ The machine is a shared VM and is not quiet: libproj's own time for one case mov
 line to the next (`EPSG:4326` to `EPSG:2154`, one point at a time: 87 to 108 ns over the four
 lines that have it). Read the ratio of one line, not the nanoseconds of two lines.
 
+A GitHub runner name covers several CPUs: on 2026-12-22 `ubuntu-24.04` gave an AMD EPYC 7763 or
+an Intel Xeon 6975P-C, `ubuntu-24.04-arm` a Neoverse N2 or a Neoverse V3, and the ratios differ
+from one to the other. The lines `gha-ubuntu-24.04-x86_64` are from the EPYC 7763 and the lines
+`gha-ubuntu-24.04-arm64` from the Neoverse N2: check `lscpu` before recording one.
+
 The README average is a geometric mean of the ten ratios. The README also gives
 the slowest and the fastest case, and the mean of the one-point and the slice
 cases apart.
@@ -83,7 +88,7 @@ cases apart.
 ## Rerun
 
 ```bash
-tools/build-reference.sh   # once: PROJ 9.9.0 in target/proj-reference/build/lib
+tools/build-reference.sh   # once: PROJ 9.9.1 in target/proj-reference/build/lib
 export PROJ_RS_LIBPROJ_DIR=$PWD/target/proj-reference/build/lib
 BENCH_MACHINE=my-box BENCH_ROUNDS=5 taskset -c 2 sh bench/record.sh
 ```
@@ -104,7 +109,7 @@ sides. The first pass of libproj is checked against proj-rs. It writes
 at this length the noise of a pass averages out.
 
 `bench/footprint.sh` measures what the same conversion, `EPSG:4326` to `EPSG:2154`, costs on
-disk and in memory with proj-rs and with PROJ 9.9.0. It writes
+disk and in memory with proj-rs and with PROJ 9.9.1. It writes
 [`bench/footprint.json`](../bench/footprint.json), rewrites the `bench-footprint` block of the
 README and draws the cards `bench/cards/{size,memory}.png` (`tools/bench/footprint_measure.py`,
 `tools/bench/footprint_block.py`, `tools/bench/cards.py`). The README shows only numbers from that file. Linux x86-64
@@ -133,9 +138,9 @@ relative: both sides did the same work.
 
 Five installs, in bytes on disk after `strip --strip-unneeded`:
 
-1. the C program with PROJ 9.9.0 built as in the speed comparison (`tools/build-reference.sh`:
+1. the C program with PROJ 9.9.1 built as in the speed comparison (`tools/build-reference.sh`:
    TIFF and curl off);
-2. the C program with PROJ 9.9.0 built with TIFF and curl (`PROJ_REF_TIFF_CURL=ON`), the way
+2. the C program with PROJ 9.9.1 built with TIFF and curl (`PROJ_REF_TIFF_CURL=ON`), the way
    distributions build it: it reads `.tif` grids and downloads them, which proj-rs also does;
 3. the same C program linked to the `libproj` of `capi/` (`capi/tests/dist.sh --release`);
 4. the Rust program with proj-rs and its default features (no TLS library, no HTTPS download);
@@ -152,7 +157,7 @@ there unchanged, see [PORTING-memory.md](PORTING-memory.md)). The Rust programs 
 (`rusqlite` `bundled`); on the PROJ side `libsqlite3` is a dependency and counts. The libraries
 come from this machine's distribution, so their sizes depend on it.
 
-Not measured: the conda-forge `proj` 9.9.0 package with its dependencies, as the CI installs
+Not measured: the conda-forge `proj` 9.9.1 package with its dependencies, as the CI installs
 it. The measurement runs without micromamba or network access to conda-forge. Its closest
 stand-in is the second install, a PROJ with TIFF and curl on the system's own libraries.
 

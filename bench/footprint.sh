@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Builds the programs of bench/footprint/, measures the size on disk and the peak memory of
-# proj-rs against PROJ 9.9.0, writes bench/footprint.json, then redraws bench/{size,memory}-*.svg
+# proj-rs against PROJ 9.9.1, writes bench/footprint.json, then redraws bench/{size,memory}-*.svg
 # and the README block. Linux x86-64 only. Needs cmake, a C and C++ compiler, the libtiff, libcurl
 # and SQLite development headers, valgrind (optional: without it, no heap column), strip, ldd.
 #

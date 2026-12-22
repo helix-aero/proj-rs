@@ -19,7 +19,7 @@ MACHINE_NOTES = {
     "cloud-4c-avx512": (
         "a 4-vCPU cloud VM (Intel Xeon at 2.10 GHz), the process pinned to one core"
     ),
-    PRIMARY: "a GitHub Actions runner (Linux x86-64, 4 vCPU), the process pinned to one core",
+    PRIMARY: "a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core",
     "gha-ubuntu-24.04-arm64": (
         "a GitHub Actions runner (Linux ARM, Neoverse N2, 4 vCPU), the process pinned to one core"
     ),
@@ -139,7 +139,7 @@ def body(row):
     lines = [
         f"These numbers are proj-rs {version}'s, measured by the CI.",
         "",
-        f"On {where}, proj-rs is {than(geomean([c[4] for c in cases]))} PROJ 9.9.0's `libproj` on "
+        f"On {where}, proj-rs is {than(geomean([c[4] for c in cases]))} PROJ 9.9.1's `libproj` on "
         f"average over the ten cases of the cards above (geometric mean of the ratios; {extremes_text(ratios)}). "
         f"One point at a time, proj-rs is {spread_text(single)}. On a slice of points, it is "
         f"{spread_text(array)}. "
@@ -165,7 +165,7 @@ def body(row):
         "Bare projections, forward, from `+proj=` strings (no CRS lookup), one point at a time "
         "over a million points:",
         "",
-        "| Projection | PROJ 9.9.0 | proj-rs |",
+        "| Projection | PROJ 9.9.1 | proj-rs |",
         "|---|---:|---:|",
     ]
     for case, name in BARE:
@@ -197,14 +197,14 @@ def arm_section(rows):
     if not found:
         return []
     names = " and ".join(name for name, _ in found)
-    head = "| Conversion | Call |" + "".join(f" PROJ 9.9.0, {n} | proj-rs, {n} |" for n, _ in found)
+    head = "| Conversion | Call |" + "".join(f" PROJ 9.9.1, {n} | proj-rs, {n} |" for n, _ in found)
     out = [
         "",
         "### On ARM",
         "",
         f"The same ten cases on {names}, two GitHub Actions runners (a virtual Apple M1 on macOS, not "
         "pinned; a Neoverse N2 on Linux, pinned to one core). The batch kernels take the NEON path; "
-        "the ratio is PROJ 9.9.0's time over proj-rs's.",
+        "the ratio is PROJ 9.9.1's time over proj-rs's.",
         "",
         head,
         "|---|---|" + "---:|---:|" * len(found),
@@ -223,7 +223,7 @@ def arm_section(rows):
     for name, row in found:
         ratios = [c[4] for c in rows_of(row)]
         out.append(
-            f"On {name}, proj-rs is {than(geomean(ratios))} PROJ 9.9.0 on average over the ten cases "
+            f"On {name}, proj-rs is {than(geomean(ratios))} PROJ 9.9.1 on average over the ten cases "
             f"({extremes_text(ratios)}); line of {history.day_time(row['date'])} UTC at commit "
             f"`{row['commit']}`, the best of {row['result'].get('rounds', 1)} runs.\n"
         )
