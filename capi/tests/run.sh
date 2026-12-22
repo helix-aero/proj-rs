@@ -6,6 +6,7 @@
 #   fork datadir geodesic proj_string_type projjson_objects horizontal_datum string_lifetime
 #   unnamed_operation embedded_db pj_info_order normalize_operation latin1_input
 #   crs_to_crs_describe create_any_object export_objects derived_temporal last_used_operation
+#   dated_vertical_pairs
 #   deriving_conversion single_crs_cs grid_used network_grids network_listing grid_miss_cache
 #   missing_input
 #   crs_to_crs_area step_error_log
@@ -36,6 +37,7 @@ tests=("$@")
                                   unnamed_operation embedded_db pj_info_order normalize_operation
                                   latin1_input crs_to_crs_describe create_any_object
                                   export_objects derived_temporal last_used_operation
+                                  dated_vertical_pairs
                                   deriving_conversion single_crs_cs grid_used network_grids
                                   network_listing grid_miss_cache missing_input crs_to_crs_area step_error_log proj_based_operation
                                   proj_string_refusal invalid_operations errno_parity
@@ -299,7 +301,8 @@ for test in "${tests[@]}"; do
       cases=(-o EPSG:4326 EPSG:2154 -o EPSG:4326 EPSG:32631 -o EPSG:4326 EPSG:3857 -o EPSG:4258 EPSG:4326
              -o EPSG:2154 EPSG:4326 -o EPSG:4326 EPSG:4978 -o EPSG:4937 EPSG:5776
              -o EPSG:9000@2025 EPSG:7844 -o EPSG:7912@2010 EPSG:7931@2025
-             -d "+proj=longlat +type=crs" -d EPSG:4326 -d EPSG:2154
+             -o EPSG:4326 EPSG:5482
+             -d "+proj=longlat +type=crs" -d EPSG:4326 -d EPSG:2154 -d EPSG:5482
              -d "+proj=pipeline +step +proj=axisswap +order=2,1" -d "+proj=utm +zone=31 +ellps=WGS84")
       ours=$("$out/normalize_ours" "${cases[@]}" 2>/dev/null)
       theirs=$(env -u LD_LIBRARY_PATH PROJ_DATA="$ref/build/data" "$out/normalize_ref" "${cases[@]}" 2>/dev/null)
@@ -326,6 +329,24 @@ for test in "${tests[@]}"; do
       theirs=$(env -u LD_LIBRARY_PATH PROJ_DATA="$ref/build/data" "$out/last_ref" "${cases[@]}" 2>/dev/null)
       [ "$ours" = "$theirs" ] || { diff <(echo "$theirs") <(echo "$ours") >&2; exit 1; }
       echo "last used operation identical to libproj for 3 objects, before and after a point" ;;
+    dated_vertical_pairs)
+      # A pair with coordinate epochs or a vertical CRS, raw and normalized: its descriptions, a
+      # point both ways with its time, and the last used operation with its exports. Both sides
+      # run without grids.
+      echo "== dated_vertical_pairs"
+      gcc -std=c99 -I"$root/capi/include" "$here/dated_vertical_pairs.c" -o "$out/pairs_ours" "${ldflags[@]}"
+      gcc -std=c99 -I"$src/src" "$here/dated_vertical_pairs.c" -o "$out/pairs_ref" -L"$ref/build/lib" \
+        -lproj -Wl,-rpath,"$ref/build/lib"
+      pairs=(EPSG:4937 EPSG:5776 EPSG:5776 EPSG:4937 EPSG:5773 EPSG:4979
+             EPSG:5773 EPSG:5703 EPSG:5703 EPSG:6360 EPSG:4326 EPSG:5773
+             EPSG:7912@2010 EPSG:7912@2020 EPSG:8254@2010 EPSG:8254@2020
+             EPSG:7912@2010 EPSG:7931@2025 EPSG:7912 EPSG:7931@2025
+             EPSG:7912@2010 EPSG:7931 EPSG:9000@2025 EPSG:7844
+             EPSG:7844 EPSG:9000@2025 EPSG:7912@2010 EPSG:2154)
+      ours=$(PROJ_DATA="$ref/build/data" "$out/pairs_ours" "${pairs[@]}" 2>/dev/null)
+      theirs=$(env -u LD_LIBRARY_PATH PROJ_DATA="$ref/build/data" "$out/pairs_ref" "${pairs[@]}" 2>/dev/null)
+      [ "$ours" = "$theirs" ] || { diff <(echo "$theirs") <(echo "$ours") >&2; exit 1; }
+      echo "dated and vertical pairs identical to libproj for $(( ${#pairs[@]} / 2 )) pairs" ;;
     crs_to_crs_describe)
       # The object of proj_create_crs_to_crs: the operation itself when one candidate is left.
       echo "== crs_to_crs_describe"

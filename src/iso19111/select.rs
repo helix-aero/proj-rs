@@ -32,9 +32,9 @@ use super::model::{
 use super::niche::DerivedKind;
 use super::suggest::{area_of_use, priority_operation};
 use super::{
-    create_from_user_input, create_from_user_input_with_init_rules, AuthorityFactory,
-    CoordinateOperationContext, CoordinateOperationFactory, DatabaseContext, FactoryError,
-    InitRules, NameMatch, ProjLines,
+    add_type_crs_if_needed, create_from_user_input, create_from_user_input_with_init_rules,
+    AuthorityFactory, CoordinateOperationContext, CoordinateOperationFactory, DatabaseContext,
+    FactoryError, InitRules, NameMatch, ProjLines,
 };
 use crate::engine::{Coord, Operation};
 use crate::gridpath;
@@ -297,8 +297,8 @@ struct Chosen {
 /// only operation.
 pub(crate) fn same_datum_noop(source: &str, target: &str) -> Result<ExactChoice, FactoryError> {
     let db = DatabaseContext::create()?;
-    let source_crs = create_from_user_input(source, &db)?;
-    let target_crs = create_from_user_input(target, &db)?;
+    let source_crs = create_from_user_input(&add_type_crs_if_needed(source), &db)?;
+    let target_crs = create_from_user_input(&add_type_crs_if_needed(target), &db)?;
     let operation = super::compound::null_offset(&source_crs, &target_crs)
         .ok_or_else(|| FactoryError::Format(format!("no null offset from {source} to {target}")))?;
     let definition = export_operation(&operation, &db)?;
@@ -320,8 +320,8 @@ fn best_operation_filtered(
     authority: &str,
 ) -> Result<Chosen, FactoryError> {
     let db = DatabaseContext::create()?;
-    let source_crs = create_from_user_input(source, &db)?;
-    let target_crs = create_from_user_input(target, &db)?;
+    let source_crs = create_from_user_input(&add_type_crs_if_needed(source), &db)?;
+    let target_crs = create_from_user_input(&add_type_crs_if_needed(target), &db)?;
     let mut context = CoordinateOperationContext::create(&db, authority);
     context.set_spatial_criterion(SpatialCriterion::PartialIntersection);
     // `proj_create_crs_to_crs` asks KNOWN_AVAILABLE with ONLY_BEST=YES and
@@ -772,7 +772,7 @@ pub(crate) fn grid_names(operation: &CoordinateOperation) -> Vec<String> {
 fn collect_grids(operation: &CoordinateOperation, names: &mut Vec<String>) {
     match operation {
         CoordinateOperation::Transformation(transformation) => {
-            if let Some(text) = proj_method_text(transformation) {
+            if let Some(text) = transformation.method.proj_based_text() {
                 // `PROJBasedOperation::gridsNeeded` reads the grids of the PROJ string.
                 names.extend(super::pipeline::used_grid_names(text));
             }
@@ -886,20 +886,10 @@ impl CoordinateOperation {
 }
 
 /// The file names of the file parameters of `operation`, then of its steps, in order.
-/// The PROJ string of a transformation whose method is a PROJ string: a `PROJString` row, which
-/// names it as its method, or a PROJ-based method written with its text.
-fn proj_method_text(transformation: &super::model::Transformation) -> Option<&str> {
-    let method = transformation.method();
-    if method.code_space() == "PROJ" && method.code() == "PROJString" {
-        return Some(method.name());
-    }
-    method.proj_based_text()
-}
-
 fn collect_file_parameters(operation: &CoordinateOperation, names: &mut Vec<String>) {
     let values: Vec<&ParameterValue> = match operation {
         CoordinateOperation::Transformation(transformation) => {
-            if let Some(text) = proj_method_text(transformation) {
+            if let Some(text) = transformation.method.proj_based_text() {
                 names.extend(super::pipeline::used_grid_names(text));
             }
             transformation
@@ -1287,8 +1277,10 @@ pub fn select_alternatives_in_area_with_rules(
     rules: InitRules,
 ) -> Result<Selection, FactoryError> {
     let db = DatabaseContext::create()?;
-    let source_crs = create_from_user_input_with_init_rules(source, &db, rules)?;
-    let target_crs = create_from_user_input_with_init_rules(target, &db, rules)?;
+    let source_crs =
+        create_from_user_input_with_init_rules(&add_type_crs_if_needed(source), &db, rules)?;
+    let target_crs =
+        create_from_user_input_with_init_rules(&add_type_crs_if_needed(target), &db, rules)?;
     select_alternatives_for_crs(
         &db,
         source_crs,
@@ -1596,12 +1588,14 @@ pub fn area_of_interest_from_name(name: &str) -> Option<ObjectDomain> {
 }
 
 /// How `proj_create_crs_to_crs` chooses among the candidates of the facade: the `ACCURACY` and
-/// `ALLOW_BALLPARK` filters, the `ONLY_BEST` policy and the `AUTHORITY` option.
+/// `ALLOW_BALLPARK` filters, the `ONLY_BEST` policy, the `AUTHORITY` option and the coordinate
+/// epochs of the source and of the target.
 #[derive(Clone, Debug)]
 pub(crate) struct FacadeRequest {
     pub(crate) filter: CandidateFilter,
     pub(crate) policy: BestPolicy,
     pub(crate) authority: String,
+    pub(crate) epochs: (Option<f64>, Option<f64>),
 }
 
 impl FacadeRequest {
@@ -1611,6 +1605,7 @@ impl FacadeRequest {
             filter: CandidateFilter::NONE,
             policy: BestPolicy::Warn,
             authority: String::new(),
+            epochs: (None, None),
         }
     }
 }
@@ -1631,6 +1626,7 @@ pub(crate) fn facade_candidates(
         filter,
         policy,
         ref authority,
+        epochs: (source_epoch, target_epoch),
     } = *request;
     let db = DatabaseContext::create()?;
     // The sides are read again under the `init=` rules of the context that made them: under the
@@ -1638,8 +1634,10 @@ pub(crate) fn facade_candidates(
     let rules = crate::network::active_or_environment()
         .init_rules
         .unwrap_or_else(crate::context::Context::default_init_rules);
-    let source_crs = create_from_user_input_with_init_rules(source, &db, rules)?;
-    let target_crs = create_from_user_input_with_init_rules(target, &db, rules)?;
+    let source_crs =
+        create_from_user_input_with_init_rules(&add_type_crs_if_needed(source), &db, rules)?;
+    let target_crs =
+        create_from_user_input_with_init_rules(&add_type_crs_if_needed(target), &db, rules)?;
     let mut context = CoordinateOperationContext::create(&db, authority);
     if let Some(bbox) = filter.area_of_interest {
         context.set_area_of_interest(Some(ObjectDomain::from_bounding_box(bbox)));
@@ -1652,11 +1650,16 @@ pub(crate) fn facade_candidates(
         BestPolicy::Discard if !grids.enabled => GridAvailabilityUse::DiscardIfMissing,
         _ => GridAvailabilityUse::KnownAvailable,
     });
-    let registered = CoordinateOperationFactory::create().create_operations(
-        &source_crs,
-        &target_crs,
-        &context,
-    )?;
+    let search = |context: &CoordinateOperationContext| {
+        CoordinateOperationFactory::create().create_operations_at_epochs(
+            &source_crs,
+            source_epoch,
+            &target_crs,
+            target_epoch,
+            context,
+        )
+    };
+    let registered = search(&context)?;
     let registered_count = registered.len();
     let operations: Vec<_> = registered
         .into_iter()
@@ -1733,7 +1736,9 @@ pub(crate) fn facade_candidates(
                 },
                 optional_grids_serve: true,
             };
-            let items = preparer.prepare(&ranked);
+            // An area over the antimeridian is prepared as two boxes, still one operation.
+            let mut items = preparer.prepare(&ranked);
+            items.truncate(1);
             return Ok(FacadeCandidates {
                 items,
                 first: operation.clone(),
@@ -1766,17 +1771,7 @@ pub(crate) fn facade_candidates(
         },
         optional_grids_serve: true,
     };
-    // Each candidate with the operation its pieces were prepared from, in PROJ's order.
-    let prepare_each = |candidates: &[(CoordinateOperation, Characteristics)]| {
-        let mut out: Vec<(CoordinateOperation, Item)> = Vec::new();
-        for candidate in candidates {
-            for item in preparer.prepare(std::slice::from_ref(candidate)) {
-                out.push((candidate.0.clone(), item));
-            }
-        }
-        out
-    };
-    let mut prepared = prepare_each(&ranked);
+    let mut prepared = preparer.prepare(&ranked);
     // `crs_to_crs.cpp:668-735`: no candidate both instantiable and free of a ballpark step. The
     // search runs again with DISCARD_OPERATION_IF_MISSING_GRID, and the candidates of the first
     // list that are not ballpark steps come first, then the rerun's. A rerun that finds nothing
@@ -1784,13 +1779,12 @@ pub(crate) fn facade_candidates(
     if policy != BestPolicy::Discard
         && !prepared
             .iter()
-            .any(|(_, item)| !item.approximate && item.instantiable)
+            .any(|item| !item.approximate && item.instantiable)
     {
         let mut discard_context = context.clone();
         discard_context.set_grid_availability_use(GridAvailabilityUse::DiscardIfMissing);
         // The filter of the first search applies to the rerun, as in PROJ (`crs_to_crs.cpp:690-705`).
-        let discard_ops: Vec<CoordinateOperation> = CoordinateOperationFactory::create()
-            .create_operations(&source_crs, &target_crs, &discard_context)
+        let discard_ops: Vec<CoordinateOperation> = search(&discard_context)
             .unwrap_or_default()
             .into_iter()
             .filter(|operation| filter.keeps(operation))
@@ -1803,22 +1797,17 @@ pub(crate) fn facade_candidates(
             GridAvailabilityUse::UseForSorting,
             &extents,
         );
-        let rerun = prepare_each(&discarded);
+        let rerun = preparer.prepare(&discarded);
         if !rerun.is_empty() {
-            let mut merged: Vec<(CoordinateOperation, Item)> = prepared
-                .into_iter()
-                .filter(|(_, item)| !item.approximate)
-                .collect();
-            merged.extend(rerun);
-            prepared = merged;
+            prepared.retain(|item| !item.approximate);
+            prepared.extend(rerun);
         }
     }
-    let Some(first) = prepared.first().map(|(operation, _)| operation.clone()) else {
+    let Some(first) = prepared.first().map(|item| item.iso.clone()) else {
         return Err(FactoryError::Format(format!(
             "no operation from {source} to {target}"
         )));
     };
-    let items = prepared.into_iter().map(|(_, item)| item).collect();
     let source_axes = if geocentric {
         SourceAxes::Geocentric(geocentric_to_lon_lat(&source_crs, &db)?)
     } else {
@@ -1832,7 +1821,7 @@ pub(crate) fn facade_candidates(
         SourceAxes::Plain
     };
     Ok(FacadeCandidates {
-        items,
+        items: prepared,
         first,
         source_axes,
         target_axes,
@@ -2169,6 +2158,7 @@ impl Preparer<'_> {
                 let e = piece_east.to_radians();
                 items.push(Item {
                     name: characteristics.name.clone(),
+                    iso: operation.clone(),
                     operation: OnceLock::new(),
                     definition: definition.clone(),
                     instantiable,

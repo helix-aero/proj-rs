@@ -9,15 +9,15 @@
 //! first.
 //!
 //! A pair that the selection cannot write (no operation, a missing grid, a CRS that
-//! is neither geographic, projected nor engineering) returns `None`, and the creation fails.
+//! is neither geographic, projected, engineering nor vertical) returns `None`, and the creation fails.
 
 use std::sync::OnceLock;
 
 use crate::engine::{Coord, Operation, TransformError};
 use crate::iso19111::{
-    facade_candidates, same_datum_noop, AlternativeError, Alternatives, Axis, CoordinateOperation,
-    CoordinateSystem, Crs, FacadeCandidates, FacadeRequest, FactoryError, GeodeticCRS, Item,
-    LogLine, UnitOfMeasure,
+    facade_candidates, must_axis_order_be_switched, same_datum_noop, set_step_years, with_epochs,
+    AlternativeError, Alternatives, Axis, CoordinateOperation, CoordinateSystem, Crs,
+    FacadeCandidates, FacadeRequest, FactoryError, GeodeticCRS, Item, LogLine, NORMALIZED_SUFFIX,
 };
 use crate::proj::{Direction, ForceOver, PairError, ProjError};
 
@@ -42,8 +42,14 @@ struct Side {
 }
 
 impl Side {
+    /// A side of a pair of vertical CRS: its horizontal coordinates pass through.
+    const VERTICAL: Self = Self {
+        lead: Lead::LonOrEasting,
+        geographic: false,
+    };
+
     fn of(crs: &Crs) -> Self {
-        let lead = if must_switch_for_visualization(crs) {
+        let lead = if must_axis_order_be_switched(crs) {
             Lead::LatOrNorthing
         } else {
             Lead::LonOrEasting
@@ -88,15 +94,18 @@ pub(crate) struct IsoPipeline {
     target: Side,
     /// The ISO operation of the first candidate, as PROJ's `P` reports it.
     chosen: CoordinateOperation,
-    /// The PROJ string `proj_pj_info` reports before an epoch: the operation's own when it is the
-    /// only one, or the single instantiable candidate's. `None` is PROJ's deferred text.
-    reported: Option<String>,
-    /// The name of the candidate `reported` comes from: the description `proj_pj_info` gives
-    /// before a point (`info.cpp:168-196`). `None` for a single operation, which has its own.
-    reported_name: Option<String>,
-    /// Coordinate epochs inserted as `proj=set` steps: the first and the last, the same year when
-    /// one side of the pair carries one, the source's and the target's when both do.
-    epoch: Option<(f64, f64)>,
+    /// What `proj_pj_info` reports before a point: the only operation, or the single instantiable
+    /// candidate (`info.cpp:168-196`). `None` is PROJ's deferred text.
+    reported: Option<Reported>,
+    /// The coordinate epochs of the pair, which every candidate has.
+    epochs: (Option<f64>, Option<f64>),
+}
+
+/// An operation of the pair with its PROJ string.
+#[derive(Clone, Debug)]
+struct Reported {
+    operation: CoordinateOperation,
+    definition: String,
 }
 
 /// The ISO pipeline from `from` to `to`, with a coordinate epoch and the `over` flag of
@@ -105,10 +114,12 @@ pub(crate) struct IsoPipeline {
 /// A compound CRS (a horizontal part and a vertical one) is read by its horizontal part:
 /// the axis order and the units come from there. Its vertical part is in the pipeline.
 ///
-/// PROJ inserts `+proj=set +v_4=<epoch>` at both ends of the pipeline
-/// (`proj_coordoperation_create_proj_crs_to_crs` when `coordinateEpoch` is set).
-/// The helmert then reads that time. No epoch leaves the coordinate time at 0,
-/// which is what an undated `proj_trans` passes. Each candidate carries the epoch.
+/// The epochs of `request` take part in the search, and each candidate writes them as
+/// `+proj=set +v_4=<epoch>` steps at the ends of its pipeline: a Helmert then reads that time. No
+/// epoch leaves the coordinate time at 0, which is what an undated `proj_trans` passes.
+///
+/// A side with no horizontal axis (a vertical CRS) is read in the order of the other side, as
+/// `normalizeForVisualization` does.
 ///
 /// `over` is set on every candidate, as `crs_to_crs.cpp:671` and `:743` set `op.pj->over`:
 /// each projection of the candidate's pipeline then keeps its longitudes
@@ -116,14 +127,14 @@ pub(crate) struct IsoPipeline {
 pub(crate) fn iso_pipeline_at(
     from: &str,
     to: &str,
-    epoch: Option<(f64, f64)>,
     over: ForceOver,
     request: &FacadeRequest,
 ) -> Option<IsoPipeline> {
     let _session = crate::projdb::session();
     // A CRS to itself is PROJ's null geographic offset (`+proj=noop`), not a list of candidates.
-    if from.trim() == to.trim() && request.filter.accuracy.is_none() {
-        if let Some(pipeline) = null_offset_pipeline(from, to, epoch) {
+    let moves = crate::proj_meta::changes_epoch(from, to, request.epochs);
+    if from.trim() == to.trim() && request.filter.accuracy.is_none() && !moves {
+        if let Some(pipeline) = null_offset_pipeline(from, to, request.epochs) {
             return Some(pipeline);
         }
     }
@@ -133,7 +144,7 @@ pub(crate) fn iso_pipeline_at(
         // still builds its null geographic offset, which is the pipeline `def()` reports. A list
         // emptied by the filter is refused, as `proj_create_operations` gives no operation.
         Err(FactoryError::Format(message)) if message.starts_with("no operation from ") => {
-            return null_offset_pipeline(from, to, epoch);
+            return null_offset_pipeline(from, to, request.epochs);
         }
         Err(_) => return None,
     };
@@ -146,25 +157,16 @@ pub(crate) fn iso_pipeline_at(
         source,
         target,
     } = candidates;
-    let source_horizontal = horizontal_part(&source).filter(|crs| is_horizontal(crs))?;
-    let target_horizontal = horizontal_part(&target).filter(|crs| is_horizontal(crs))?;
+    let (source, target) = sides(&source, &target)?;
     // The facade builds every candidate now, under the context active here, as it always did:
     // the selection builds them at their first use (`select.rs`), and `last_used_operation` reads
-    // `item.operation` of a facade candidate directly. The epoch and `FORCE_OVER` branches below
-    // replace the pipelines they rebuild.
+    // `item.operation` of a facade candidate directly. The `FORCE_OVER` branch below replaces the
+    // pipelines it rebuilds.
     for item in &items {
         let _ = item.pipeline(None);
     }
-    let (reported, reported_name) = reported_candidate(&items).unzip();
-    if let Some(years) = epoch {
-        for item in &mut items {
-            if let Some(definition) = &item.definition {
-                let text = with_epoch_steps(definition, years);
-                item.operation = OnceLock::from(Operation::create_over(&text, over).ok());
-                item.definition = Some(text);
-            }
-        }
-    } else if over == ForceOver::Yes {
+    let reported = reported_candidate(&items);
+    if over == ForceOver::Yes {
         // The candidates were built with their grids deferred (`select.rs`); the same build with
         // the flag keeps that, so a candidate with a missing grid stays a candidate.
         for item in &mut items {
@@ -201,19 +203,33 @@ pub(crate) fn iso_pipeline_at(
     };
     Some(IsoPipeline {
         route,
-        source: Side::of(source_horizontal),
-        target: Side::of(target_horizontal),
+        source,
+        target,
         chosen: first,
         reported,
-        reported_name,
-        epoch,
+        epochs: request.epochs,
     })
 }
 
-/// The PROJ string and the name `proj_pj_info` reports for the candidates of a pair: the only
+/// The two sides of a pair. `None` for a CRS the facade boundary does not cover.
+fn sides(source: &Crs, target: &Crs) -> Option<(Side, Side)> {
+    let side = |crs: &Crs| {
+        horizontal_part(crs)
+            .filter(|crs| is_horizontal(crs))
+            .map(Side::of)
+    };
+    match (source, target) {
+        (Crs::Vertical(_), Crs::Vertical(_)) => Some((Side::VERTICAL, Side::VERTICAL)),
+        (Crs::Vertical(_), _) => side(target).map(|side| (side, side)),
+        (_, Crs::Vertical(_)) => side(source).map(|side| (side, side)),
+        _ => Some((side(source)?, side(target)?)),
+    }
+}
+
+/// The operation `proj_pj_info` reports for the candidates of a pair: the only
 /// candidate's, or the one instantiable candidate's (`info.cpp:168-196`). `None` when several can
 /// be built, which PROJ reports as deferred until `proj_trans` picks one.
-fn reported_candidate(items: &[Item]) -> Option<(String, String)> {
+fn reported_candidate(items: &[Item]) -> Option<Reported> {
     let item = match items {
         [only] => only,
         _ => {
@@ -224,45 +240,60 @@ fn reported_candidate(items: &[Item]) -> Option<(String, String)> {
             }
         }
     };
-    item.definition
-        .clone()
-        .map(|definition| (definition, item.name.clone()))
+    Some(Reported {
+        operation: item.iso.clone(),
+        definition: item.definition.clone()?,
+    })
 }
 
 /// The pipeline of a same-datum pair: PROJ's null geographic offset.
-fn null_offset_pipeline(from: &str, to: &str, epoch: Option<(f64, f64)>) -> Option<IsoPipeline> {
+fn null_offset_pipeline(
+    from: &str,
+    to: &str,
+    epochs: (Option<f64>, Option<f64>),
+) -> Option<IsoPipeline> {
     let choice = same_datum_noop(from, to).ok()?;
     let (source, target) = (choice.source, choice.target);
     let source_horizontal = horizontal_part(&source).filter(|crs| is_horizontal(crs))?;
     let target_horizontal = horizontal_part(&target).filter(|crs| is_horizontal(crs))?;
     // The null geographic offset of two geographic CRS is a conversion: its PROJ string carries
     // no epoch, and PROJ reports `proj=noop` whatever the epochs (measured on C PROJ 9.9.0).
-    let epoch = epoch.filter(|_| {
+    let years = match epochs {
+        (Some(year), None) | (None, Some(year)) => Some((year, year)),
+        (Some(first), Some(last)) => Some((first, last)),
+        (None, None) => None,
+    };
+    let years = years.filter(|_| {
         !matches!(
             source_horizontal,
             Crs::Geographic(_) | Crs::Geodetic(GeodeticCRS::Geographic(_))
         )
     });
-    let definition = match epoch {
-        Some(years) => with_epoch_steps(&choice.definition, years),
+    let definition = match years {
+        Some((first, last)) => with_epoch_steps(
+            &choice.definition,
+            (&format_year(first), &format_year(last)),
+        ),
         None => choice.definition.clone(),
     };
     let operation = Operation::create(&definition).ok()?;
+    let offset = with_epochs(choice.operation, epochs.0, epochs.1);
     Some(IsoPipeline {
         route: Route::Single(operation),
         source: Side::of(source_horizontal),
         target: Side::of(target_horizontal),
-        chosen: choice.operation,
-        reported: Some(choice.definition),
-        reported_name: None,
-        epoch,
+        chosen: offset.clone(),
+        reported: Some(Reported {
+            operation: offset,
+            definition,
+        }),
+        epochs,
     })
 }
 
 /// `proj=set v_4=<first>` as the first step and `proj=set v_4=<last>` as the last one. A bare
 /// operation is wrapped in a pipeline.
-fn with_epoch_steps(definition: &str, (first, last): (f64, f64)) -> String {
-    let (year, last) = (format_year(first), format_year(last));
+fn with_epoch_steps(definition: &str, (year, last): (&str, &str)) -> String {
     let plus = definition
         .split_whitespace()
         .any(|token| token.starts_with('+'));
@@ -318,6 +349,26 @@ fn with_epoch_steps(definition: &str, (first, last): (f64, f64)) -> String {
     out.join(" ")
 }
 
+/// A pipeline without the `proj=set v_4=<year>` steps [`with_epoch_steps`] writes, and the two
+/// years. A text that does not start and end with one is returned as it is.
+fn without_epoch_steps(definition: &str) -> (String, Option<(String, String)>) {
+    let tokens = bare_tokens(definition);
+    let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    if let ["proj=pipeline", "step", "proj=set", first, body @ .., "step", "proj=set", last] =
+        tokens.as_slice()
+    {
+        if let (Some(first), Some(last)) = (first.strip_prefix("v_4="), last.strip_prefix("v_4=")) {
+            let undated = if body.is_empty() {
+                "proj=noop".to_owned()
+            } else {
+                format!("proj=pipeline {}", body.join(" "))
+            };
+            return (undated, Some((first.to_owned(), last.to_owned())));
+        }
+    }
+    (definition.to_owned(), None)
+}
+
 fn format_year(year: f64) -> String {
     if year.is_finite() && year.fract() == 0.0 {
         format!("{year:.0}")
@@ -363,58 +414,13 @@ fn engineering_axes(crs: &Crs) -> Option<&[Axis]> {
     }
 }
 
-/// Whether `proj_normalize_for_visualization` reverses the two horizontal axes of a CRS, so that
-/// the facade's order (longitude or easting first) differs from the CRS's own.
-///
-/// This is `CRS::mustAxisOrderBeSwitchedForVisualization` (`crs.cpp:869-947`): a latitude or
-/// northing first CRS is switched, and so is a polar CRS whose axes point north or south along
-/// the meridians PROJ names. A polar CRS with the same directions along other meridians is not:
-/// `EPSG:3413` writes easting first, and `cs2cs`, which reads the CRS's own order, keeps it.
-fn must_switch_for_visualization(crs: &Crs) -> bool {
-    let axes = match crs {
-        Crs::Geographic(geographic) | Crs::Geodetic(GeodeticCRS::Geographic(geographic)) => {
-            geographic.coordinate_system().axes()
-        }
-        Crs::Projected(projected) => projected.coordinate_system().axes(),
-        Crs::DerivedProjected(derived) => match derived.coordinate_system() {
-            CoordinateSystem::Cartesian(cartesian) => cartesian.axes(),
-            _ => return false,
-        },
-        _ => match engineering_axes(crs) {
-            Some(axes) => axes,
-            None => return false,
-        },
-    };
-    let [first, second, ..] = axes else {
-        return false;
-    };
-    let meridian = |axis: &Axis| {
-        axis.meridian()
-            .map(|meridian| meridian.longitude().convert_to(&UnitOfMeasure::degree()))
-    };
-    let along = |axis: &Axis, degrees: f64| {
-        meridian(axis).is_some_and(|value| (value - degrees).abs() < 1e-10)
-    };
-    match (first.direction(), second.direction()) {
-        ("north", "east") => true,
-        // EPSG:32661 "WGS 84 / UPS North (N,E)".
-        ("south", "south") => along(first, 180.0) && along(second, 90.0),
-        // EPSG:32761 "WGS 84 / UPS South (N,E)", and EPSG:5482 "RSRGD2000 / RSPS2000".
-        ("north", "north") => {
-            (along(first, 0.0) && along(second, 90.0))
-                || (along(first, 180.0) && along(second, -90.0))
-        }
-        _ => false,
-    }
-}
-
 /// Whether `proj_normalize_for_visualization` swaps the two horizontal axes of `crs`: the CRS
 /// writes latitude, northing, or a polar axis pair first. The native façade swaps them at that
 /// end of the pipeline when the caller asks for the GIS order.
 pub(crate) fn swaps_for_visualization(crs: &Crs) -> bool {
     horizontal_part(crs)
         .filter(|part| is_horizontal(part))
-        .is_some_and(must_switch_for_visualization)
+        .is_some_and(must_axis_order_be_switched)
 }
 
 fn is_geographic(crs: &Crs) -> bool {
@@ -472,14 +478,13 @@ impl IsoPipeline {
     }
 
     /// `proj_is_equivalent_to` with `PJ_COMP_STRICT` for two pipelines: the candidate lists are
-    /// compared as PROJ compares them, a single operation by its text and its epoch.
+    /// compared as PROJ compares them, a single operation by its text, epochs included.
     pub(crate) fn is_equivalent_to(&self, other: &Self) -> bool {
         match (&self.route, &other.route) {
-            (Route::Alternatives(a), Route::Alternatives(b)) => {
-                a.is_equivalent_to(b) && self.epoch == other.epoch
-            }
+            (Route::Alternatives(a), Route::Alternatives(b)) => a.is_equivalent_to(b),
             (Route::Single(_), Route::Single(_)) => {
-                self.reported == other.reported && self.epoch == other.epoch
+                let text = |pair: &Self| pair.reported.as_ref().map(|it| it.definition.clone());
+                text(self) == text(other)
             }
             _ => false,
         }
@@ -493,10 +498,55 @@ impl IsoPipeline {
         if let Some(item) = self.current_item() {
             return &item.name;
         }
-        match (&self.route, &self.reported_name) {
+        match (&self.route, &self.reported) {
             (Route::Single(_), _) => self.chosen.name(),
-            (Route::Alternatives(_), Some(name)) => name,
+            (Route::Alternatives(_), Some(reported)) => reported.operation.name(),
             (Route::Alternatives(_), None) => DEFERRED_TEXT,
+        }
+    }
+
+    /// [`Self::description`] after `proj_normalize_for_visualization`: the operation has the
+    /// suffix of the normalized axis order when one of its ends is switched.
+    pub(crate) fn normalized_description(&self) -> String {
+        let description = self.description();
+        if self.is_switched() && description != DEFERRED_TEXT {
+            format!("{description}{NORMALIZED_SUFFIX}")
+        } else {
+            description.to_owned()
+        }
+    }
+
+    /// Whether `normalizeForVisualization` puts an axis reversal at one end of the operation.
+    fn is_switched(&self) -> bool {
+        [self.source, self.target]
+            .iter()
+            .any(|side| side.lead == Lead::LatOrNorthing)
+    }
+
+    /// The years `normalizeForVisualization` writes at the ends of an operation that has none in
+    /// its own text (a conversion, a ballpark offset): the concatenated operation it builds
+    /// carries the epochs of the pair.
+    fn added_years(&self) -> Option<(String, String)> {
+        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
+        self.is_switched()
+            .then(|| Some((format_year(source?), format_year(target?))))
+            .flatten()
+    }
+
+    /// The coordinate time a normalized pair gives in `way` direction, when its pipeline ends with
+    /// a year that only the normalization writes.
+    pub(crate) fn normalized_time(&self, way: Direction) -> Option<f64> {
+        let definition = match self.current_item() {
+            Some(item) => item.definition.as_ref()?,
+            None => &self.reported.as_ref()?.definition,
+        };
+        if !self.is_switched() || without_epoch_steps(definition).1.is_some() {
+            return None;
+        }
+        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
+        match way {
+            Direction::Forward => target,
+            Direction::Inverse => source,
         }
     }
 
@@ -521,34 +571,63 @@ impl IsoPipeline {
     }
 
     fn definition_text(&self, order: AxisOrder) -> Result<String, ProjError> {
-        let reported = match self.current_item() {
-            Some(item) => item.definition.clone().ok_or(ProjError::Definition)?,
-            None => match &self.reported {
-                Some(reported) => reported.clone(),
-                None => return Ok(DEFERRED_TEXT.to_owned()),
-            },
+        let (reported, operation) = match (self.current_item(), &self.reported) {
+            (Some(item), _) => {
+                let definition = item.definition.as_ref().ok_or(ProjError::Definition)?;
+                (definition, &item.iso)
+            }
+            (None, Some(reported)) => (&reported.definition, &reported.operation),
+            (None, None) => return Ok(DEFERRED_TEXT.to_owned()),
         };
-        let visualized = visualization_definition(&reported, self.source, self.target);
-        let ordered = match order {
-            AxisOrder::Normalized => visualized,
-            AxisOrder::Authority => with_authority_swaps(&visualized, self.source, self.target),
+        let (undated, years) = without_epoch_steps(reported);
+        let visualized = visualization_definition(&undated, self.source, self.target);
+        let authority = || with_authority_swaps(&visualized, self.source, self.target);
+        let finish = |text: &str| {
+            crate::proj_info::parameters_of_operation(text).map_err(|_| ProjError::Definition)
         };
-        let finished = crate::proj_info::parameters_of_operation(&ordered)
-            .map_err(|_| ProjError::Definition)?;
-        Ok(match self.epoch {
-            Some(years) => with_epoch_steps(&finished, years),
-            None => finished,
-        })
+        let dated = |text: String, years: &Option<(String, String)>| match years {
+            Some((first, last)) => with_epoch_steps(&text, (first, last)),
+            None => text,
+        };
+        if order == AxisOrder::Authority {
+            return Ok(dated(finish(&authority())?, &years));
+        }
+        if years.is_some() && self.is_switched() && !is_step_list(operation) {
+            // The operation is one step of the normalized one and keeps its own `set` steps,
+            // which PROJ's formatter does not simplify with the swaps around them.
+            let inner = dated(finish(&authority())?, &years);
+            return Ok(dated(
+                with_authority_swaps(&inner, self.source, self.target),
+                &years,
+            ));
+        }
+        Ok(dated(
+            finish(&visualized)?,
+            &years.or_else(|| self.added_years()),
+        ))
     }
 
     /// One point in `way` direction, facade order on both sides. The third axis passes
     /// through the pipeline, as `z` does in its geocentric steps.
     pub(crate) fn map(&self, coord: Coord, way: Direction) -> Result<Coord, TransformError> {
-        self.map_logged(coord, way, &mut Vec::new())
-            .map_err(|error| match error {
-                PairError::Step(error) => error,
-                PairError::NoOperation => TransformError::OutsideGrid,
-            })
+        let mut out =
+            self.map_logged(coord, way, &mut Vec::new())
+                .map_err(|error| match error {
+                    PairError::Step(error) => error,
+                    PairError::NoOperation => TransformError::OutsideGrid,
+                })?;
+        if let Some(time) = self.normalized_time(way) {
+            out.t = time;
+        }
+        Ok(out)
+    }
+
+    /// `hasCoordinateEpoch`: the only epoch of a pair replaces the time of each point.
+    fn at_epoch(&self, coord: Coord) -> Coord {
+        match self.epochs {
+            (Some(t), None) | (None, Some(t)) => Coord { t, ..coord },
+            _ => coord,
+        }
     }
 
     /// [`Self::map`] with the lines `proj_trans` logs appended to `log`. A candidate that fails
@@ -563,7 +642,7 @@ impl IsoPipeline {
             Direction::Forward => (self.source, self.target),
             Direction::Inverse => (self.target, self.source),
         };
-        let out = self.run(from.in_pipeline_order(coord), way, log)?;
+        let out = self.run(from.in_pipeline_order(self.at_epoch(coord)), way, log)?;
         Ok(to.in_pipeline_order(out))
     }
 
@@ -585,14 +664,16 @@ impl IsoPipeline {
                     Direction::Inverse => (self.target, self.source),
                 };
                 for coord in coords.iter_mut() {
-                    *coord = from.in_pipeline_order(*coord);
+                    *coord = from.in_pipeline_order(self.at_epoch(*coord));
                 }
                 match way {
                     Direction::Forward => operation.forward_batch(coords, failed),
                     Direction::Inverse => operation.inverse_batch(coords, failed),
                 }
+                let time = self.normalized_time(way);
                 for coord in coords.iter_mut() {
                     *coord = to.in_pipeline_order(*coord);
+                    coord.t = time.unwrap_or(coord.t);
                 }
             }
             Route::Alternatives(_) => {
@@ -715,6 +796,12 @@ impl IsoPipeline {
         }
         !matches!(probe, Err(PairError::Step(TransformError::NoInverse)))
     }
+}
+
+/// Whether `normalizeForVisualization` takes the steps of `operation` one by one. A PROJ-based
+/// operation is a single operation in PROJ.
+fn is_step_list(operation: &CoordinateOperation) -> bool {
+    matches!(operation, CoordinateOperation::Concatenated(list) if !list.is_proj_based())
 }
 
 /// The PROJ string `proj_normalize_for_visualization` leaves in `proj_pj_info`.

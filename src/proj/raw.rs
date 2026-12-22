@@ -5,7 +5,7 @@
 
 use super::{Body, Direction, Proj};
 use crate::engine::{Operation, TransformError as StepError};
-use crate::iso19111::LogLine;
+use crate::iso19111::{LogLine, Pipeline};
 use crate::Xyzt;
 
 /// Why one coordinate of a CRS pair failed, with the codes PROJ reports.
@@ -45,6 +45,51 @@ impl Proj {
     pub fn pair_axis_swaps(&self) -> Option<(bool, bool)> {
         match &self.body {
             Body::Iso(pipeline) => Some(pipeline.axis_swaps()),
+            _ => None,
+        }
+    }
+
+    /// The description `proj_pj_info` gives for a CRS pair once `proj_normalize_for_visualization`
+    /// was applied to it. `None` for a non-pair.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn normalized_description(&self) -> Option<String> {
+        match &self.body {
+            Body::Iso(pipeline) => Some(pipeline.normalized_description()),
+            _ => None,
+        }
+    }
+
+    /// The ISO operation of the candidate the last point used, for a pair with several.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn last_used_iso(&self) -> Option<&crate::iso19111::CoordinateOperation> {
+        match &self.body {
+            Body::Iso(pipeline) => pipeline.current_item().map(|item| &item.iso),
+            _ => None,
+        }
+    }
+
+    /// The candidate the last point used as a transform of its own, written `definition`. `None`
+    /// for a pair with one operation and for a non-pair.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn last_used_as(&self, definition: &str) -> Option<Self> {
+        self.last_used_iso()?;
+        let operation =
+            crate::network::with_candidate_grids(|| Operation::create(definition)).ok()?;
+        let mut proj = super::built(Body::Native(operation), definition.to_owned(), None);
+        proj.pipeline = Some(Pipeline::parse(definition));
+        Some(proj)
+    }
+
+    /// The coordinate time a normalized CRS pair writes in `direction`, when the operation itself
+    /// writes none.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn normalized_time(&self, direction: Direction) -> Option<f64> {
+        match &self.body {
+            Body::Iso(pipeline) => pipeline.normalized_time(direction),
             _ => None,
         }
     }

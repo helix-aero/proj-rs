@@ -898,6 +898,7 @@ impl Reader<'_> {
             accuracy_text,
             version: None,
             point_motion,
+            forward: None,
             inverted: false,
             source_epoch: None,
             target_epoch: None,
@@ -934,7 +935,7 @@ impl Reader<'_> {
             return invalid("a concatenated operation needs at least two steps");
         }
         let identified = self.properties(object, false)?;
-        let (accuracy, _) = accuracy_of(object)?;
+        let (accuracy, accuracy_text) = accuracy_of(object)?;
         let interpolation = super::buildop::concatenation_interpolation_of_steps(&steps);
         Ok(ConcatenatedOperation {
             identified,
@@ -942,6 +943,7 @@ impl Reader<'_> {
             source: Some(source),
             target: Some(target),
             accuracy,
+            accuracy_text,
             version: None,
             computed_name: false,
             source_epoch: None,
@@ -1014,6 +1016,7 @@ impl Reader<'_> {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,

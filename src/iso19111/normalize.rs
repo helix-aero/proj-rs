@@ -7,14 +7,15 @@
 //! `proj_as_wkt` write for a pair is this one.
 
 use super::model::{
-    CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion, CoordinateOperation,
-    CoordinateSystem, Crs, GeodeticCRS, GeographicCRS, Identified, Identifier, OperationMethod,
+    Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
+    CoordinateOperation, CoordinateSystem, Crs, DerivedProjectedCRS, GeodeticCRS, GeographicCRS,
+    Identified, Identifier, OperationMethod, ProjectedCRS, UnitOfMeasure,
 };
 use super::parammap;
 use std::sync::Arc;
 
 /// `NORMALIZED_AXIS_ORDER_SUFFIX_STR`.
-const NORMALIZED_SUFFIX: &str = " (with axis order normalized for visualization)";
+pub(crate) const NORMALIZED_SUFFIX: &str = " (with axis order normalized for visualization)";
 
 /// EPSG code of the method "Axis Order Reversal (2D)", and of the conversion that uses it.
 const AXIS_ORDER_REVERSAL_2D: i32 = 9843;
@@ -50,7 +51,8 @@ pub(crate) fn normalize_for_visualization(
         steps.push(reversal_step(new_source.clone(), source.clone())?);
     }
     match operation {
-        CoordinateOperation::Concatenated(concatenated) => {
+        // A PROJ-based operation is a single operation in PROJ, not a list of steps.
+        CoordinateOperation::Concatenated(concatenated) if concatenated.proj_based.is_none() => {
             steps.extend(concatenated.steps().iter().cloned());
         }
         other => steps.push(ConcatenatedStep {
@@ -97,12 +99,66 @@ fn has_no_horizontal_axes(crs: &Crs) -> bool {
     }
 }
 
-/// `CRS::normalizeForVisualization` of one end: the CRS itself when its axes need no reversal.
+/// `CRS::normalizeForVisualization` (crs.cpp:1192-1255): the CRS itself when its axes need no
+/// reversal. A bound CRS normalizes its base. `None` for a kind that cannot be reversed.
 fn normalized_crs(crs: &Crs) -> Option<Crs> {
     if must_axis_order_be_switched(crs) {
-        reversed(crs)
-    } else {
-        Some(crs.clone())
+        return reversed(crs);
+    }
+    Some(match crs {
+        Crs::Bound(bound) => Crs::Bound(BoundCRS::create(
+            normalized_crs(bound.source_crs())?,
+            bound.target_crs().clone(),
+            bound.transformation().clone(),
+        )),
+        other => other.clone(),
+    })
+}
+
+impl Crs {
+    /// `normalizeForVisualization`: easting before northing, longitude before latitude, for the
+    /// CRS and for the base of a bound CRS. Others come back as they are.
+    #[must_use]
+    pub fn normalize_for_visualization(&self) -> Self {
+        normalized_crs(self).unwrap_or_else(|| self.clone())
+    }
+}
+
+impl GeographicCRS {
+    /// `normalizeForVisualization`: longitude before latitude, with the matching name suffix
+    /// and remark.
+    #[must_use]
+    pub fn normalize_for_visualization(&self) -> Self {
+        if axes_are_switched(self.coordinate_system().axes()) {
+            reversed_geographic(self)
+        } else {
+            self.clone()
+        }
+    }
+}
+
+impl ProjectedCRS {
+    /// `normalizeForVisualization`: easting before northing.
+    #[must_use]
+    pub fn normalize_for_visualization(&self) -> Self {
+        if axes_are_switched(self.coordinate_system().axes()) {
+            reversed_projected(self)
+        } else {
+            self.clone()
+        }
+    }
+}
+
+impl DerivedProjectedCRS {
+    /// `normalizeForVisualization`: easting before northing.
+    #[must_use]
+    pub fn normalize_for_visualization(&self) -> Self {
+        match self.coordinate_system() {
+            CoordinateSystem::Cartesian(cs) if axes_are_switched(cs.axes()) => {
+                reversed_derived_projected(self)
+            }
+            _ => self.clone(),
+        }
     }
 }
 
@@ -125,11 +181,9 @@ fn concatenated_of(
             )
         })
         .collect();
-    let (accuracy, computed_name) = match operation {
-        CoordinateOperation::Concatenated(concatenated) => {
-            (concatenated.accuracy(), concatenated.computed_name)
-        }
-        other => (other.accuracy(), false),
+    let accuracy_text = match operation {
+        CoordinateOperation::Concatenated(concatenated) => concatenated.accuracy_text(),
+        other => other.accuracy_text().map(str::to_owned),
     };
     let interpolation = super::buildop::concatenation_interpolation(
         &steps
@@ -138,24 +192,16 @@ fn concatenated_of(
             .collect::<Vec<_>>(),
     )
     .map(Arc::new);
-    let (source_epoch, target_epoch) = match operation {
-        CoordinateOperation::Transformation(operation) => {
-            (operation.source_epoch, operation.target_epoch)
-        }
-        CoordinateOperation::Concatenated(operation) => {
-            (operation.source_epoch, operation.target_epoch)
-        }
-        CoordinateOperation::Conversion(_) => (None, None),
-    };
+    let (source_epoch, target_epoch) = operation.epochs();
     ConcatenatedOperation {
         identified,
         steps,
         source: Some(Arc::new(source)),
         target: Some(Arc::new(target)),
-        accuracy,
+        accuracy: operation.accuracy(),
+        accuracy_text,
         version: None,
-        // Only selects how the accuracy text is spelled, see `accuracy_text`.
-        computed_name,
+        computed_name: false,
         proj_based: None,
         source_epoch,
         target_epoch,
@@ -187,6 +233,8 @@ pub(crate) fn operation_crs_pair(operation: &CoordinateOperation) -> Option<(&Cr
 fn reversal_step(source: Crs, target: Crs) -> Option<ConcatenatedStep> {
     let mapped = parammap::method_by_code(AXIS_ORDER_REVERSAL_2D)?;
     let conversion = Conversion {
+        source_epoch: None,
+        target_epoch: None,
         identified: Identified::named(AXIS_ORDER_CHANGE_2D_NAME)
             .with_id("EPSG", AXIS_ORDER_CHANGE_2D),
         method: OperationMethod {
@@ -219,12 +267,7 @@ pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
         Crs::Geodetic(GeodeticCRS::Geographic(geographic)) => {
             Crs::Geodetic(GeodeticCRS::Geographic(reversed_geographic(geographic)))
         }
-        Crs::Projected(projected) => {
-            let mut projected = projected.clone();
-            projected.coordinate_system.axes.swap(0, 1);
-            reverse_identified(&mut projected.identified, None);
-            Crs::Projected(projected)
-        }
+        Crs::Projected(projected) => Crs::Projected(reversed_projected(projected)),
         Crs::Compound(compound) => {
             let (first, rest) = compound.components.split_first()?;
             let first = reversed(first)?;
@@ -243,12 +286,7 @@ pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
             })
         }
         Crs::DerivedProjected(derived) => {
-            let mut derived = derived.clone();
-            if let CoordinateSystem::Cartesian(cs) = &mut derived.coordinate_system {
-                cs.axes.swap(0, 1);
-            }
-            reverse_identified(&mut derived.identified, None);
-            Crs::DerivedProjected(derived)
+            Crs::DerivedProjected(reversed_derived_projected(derived))
         }
         Crs::Engineering(engineering) => {
             let mut engineering = engineering.clone();
@@ -258,7 +296,7 @@ pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
             if cs.axes.len() < 2 {
                 return None;
             }
-            cs.axes.swap(0, 1);
+            reverse_cartesian(cs);
             reverse_identified(&mut engineering.identified, None);
             Crs::Engineering(engineering)
         }
@@ -269,8 +307,31 @@ pub(crate) fn reversed(crs: &Crs) -> Option<Crs> {
 fn reversed_geographic(geographic: &GeographicCRS) -> GeographicCRS {
     let mut reversed = geographic.clone();
     reversed.coordinate_system.axes.swap(0, 1);
+    reversed.coordinate_system.identified.identifiers.clear();
     reverse_identified(&mut reversed.identified, None);
     reversed
+}
+
+fn reversed_projected(projected: &ProjectedCRS) -> ProjectedCRS {
+    let mut reversed = projected.clone();
+    reverse_cartesian(&mut reversed.coordinate_system);
+    reverse_identified(&mut reversed.identified, None);
+    reversed
+}
+
+fn reversed_derived_projected(derived: &DerivedProjectedCRS) -> DerivedProjectedCRS {
+    let mut reversed = derived.clone();
+    if let CoordinateSystem::Cartesian(cs) = &mut reversed.coordinate_system {
+        reverse_cartesian(cs);
+    }
+    reverse_identified(&mut reversed.identified, None);
+    reversed
+}
+
+/// The coordinate system of the reversed CRS is a new one, without identifier.
+fn reverse_cartesian(cs: &mut CartesianCS) {
+    cs.axes.swap(0, 1);
+    cs.identified.identifiers.clear();
 }
 
 /// The identified part of `createProperties` (crs.cpp:1017-1062): the name is `new_name` when
@@ -312,31 +373,51 @@ fn reverse_identified(identified: &mut Identified, new_name: Option<String>) {
     identified.identifiers.clear();
 }
 
-/// `CRS::mustAxisOrderBeSwitchedForVisualization`: the first two axes are north then east. A
-/// compound CRS follows its first component.
+/// `CRS::mustAxisOrderBeSwitchedForVisualization` (`crs.cpp:869-957`): a latitude or northing
+/// first CRS is switched, and so is a polar CRS whose axes point north or south along the
+/// meridians PROJ names. A polar CRS with the same directions along other meridians is not:
+/// `EPSG:3413` writes easting first. A compound CRS follows its first component.
 pub(crate) fn must_axis_order_be_switched(crs: &Crs) -> bool {
-    let axes = match crs {
-        Crs::Compound(compound) => {
-            return compound
-                .components()
-                .first()
-                .is_some_and(must_axis_order_be_switched)
-        }
+    match crs {
+        Crs::Compound(compound) => compound
+            .components()
+            .first()
+            .is_some_and(must_axis_order_be_switched),
         Crs::Geographic(crs) | Crs::Geodetic(GeodeticCRS::Geographic(crs)) => {
-            crs.coordinate_system().axes()
+            axes_are_switched(crs.coordinate_system().axes())
         }
-        Crs::Projected(crs) => crs.coordinate_system().axes(),
+        Crs::Projected(crs) => axes_are_switched(crs.coordinate_system().axes()),
         Crs::Engineering(crs) => match crs.coordinate_system() {
-            CoordinateSystem::Cartesian(cs) => cs.axes(),
-            _ => return false,
+            CoordinateSystem::Cartesian(cs) => axes_are_switched(cs.axes()),
+            _ => false,
         },
-        Crs::DerivedProjected(crs) => {
-            let axes = crs.coordinate_system().axes();
-            return matches!(axes.as_slice(), [first, second, ..]
-                if first.direction() == "north" && second.direction() == "east");
-        }
-        _ => return false,
+        Crs::DerivedProjected(crs) => match crs.coordinate_system() {
+            CoordinateSystem::Cartesian(cs) => axes_are_switched(cs.axes()),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+fn axes_are_switched(axes: &[Axis]) -> bool {
+    let [first, second, ..] = axes else {
+        return false;
     };
-    matches!(axes, [first, second, ..]
-        if first.direction() == "north" && second.direction() == "east")
+    let along = |axis: &Axis, degrees: f64| {
+        axis.meridian().is_some_and(|meridian| {
+            let longitude = meridian.longitude().convert_to(&UnitOfMeasure::degree());
+            (longitude - degrees).abs() < 1e-10
+        })
+    };
+    match (first.direction(), second.direction()) {
+        ("north", "east") => true,
+        // EPSG:32661 "WGS 84 / UPS North (N,E)".
+        ("south", "south") => along(first, 180.0) && along(second, 90.0),
+        // EPSG:32761 "WGS 84 / UPS South (N,E)", and EPSG:5482 "RSRGD2000 / RSPS2000".
+        ("north", "north") => {
+            (along(first, 0.0) && along(second, 90.0))
+                || (along(first, 180.0) && along(second, -90.0))
+        }
+        _ => false,
+    }
 }

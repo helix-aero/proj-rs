@@ -742,7 +742,7 @@ fn concatenate(
     operations: Vec<CoordinateOperation>,
     context: &CoordinateOperationContext,
 ) -> Option<CoordinateOperation> {
-    super::derived::concatenate(&operations, context)
+    compute_metadata(operations, context)
 }
 
 /// The binding transformation, with the bound CRS endpoints when it carries none. A bound

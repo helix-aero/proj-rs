@@ -20,10 +20,11 @@ use std::process::ExitCode;
 use std::sync::OnceLock;
 
 use proj_rs::iso19111::{
-    best_pipeline_logged_with_authority, create_from_user_input_with_init_rules,
-    create_object_from_user_input_with_init_rules, only_best_default, select_alternatives_for_crs,
-    AlternativeError, Alternatives, Ballpark, BestOperation, BestPolicy, CandidateFilter,
-    InitRules, LogLevel, LogLine, OnlyBest, PipelineLog, Selection, SelectionRequest, UserObject,
+    add_type_crs_if_needed, best_pipeline_logged_with_authority,
+    create_from_user_input_with_init_rules, create_object_from_user_input_with_init_rules,
+    only_best_default, proj_wording, select_alternatives_for_crs, AlternativeError, Alternatives,
+    Ballpark, BestOperation, BestPolicy, CandidateFilter, InitRules, LogLevel, LogLine, OnlyBest,
+    PipelineLog, Selection, SelectionRequest, UserObject,
 };
 use proj_rs::{Area, CrsPipeline, Operation, Proj, Xyzt};
 use rusqlite::Connection;
@@ -106,7 +107,7 @@ fn command(argv: Vec<String>) -> ExitCode {
         }
     };
     let (build_source, build_target) = if opts.promote_3d {
-        (source.clone(), target.clone())
+        (source, target)
     } else {
         promoted_by_name(&source, &target)
     };
@@ -186,10 +187,11 @@ fn command(argv: Vec<String>) -> ExitCode {
     let style = style_for(&opts, dst_side.layout);
     let mut stdout = io::stdout().lock();
     if opts.monitor {
+        let (given_source, given_target) = opts.sides();
         let _ = writeln!(stdout, "{} ---- From Coordinate System ----", opts.tag);
-        let _ = writeln!(stdout, "{source}");
+        let _ = writeln!(stdout, "{given_source}");
         let _ = writeln!(stdout, "{} ---- To Coordinate System ----", opts.tag);
-        let _ = writeln!(stdout, "{target}");
+        let _ = writeln!(stdout, "{given_target}");
     }
     let job = Job {
         engine: &engine,
@@ -1718,21 +1720,65 @@ fn parse_bbox(text: &str) -> Result<Area, AppError> {
     Ok(Area::new(west, south, east, north))
 }
 
+impl Options {
+    /// The texts of the source and of the target, exchanged by `-I`.
+    fn sides(&self) -> (&str, &str) {
+        if self.inverse {
+            (&self.target, &self.source)
+        } else {
+            (&self.source, &self.target)
+        }
+    }
+}
+
+/// What `proj_create` makes of the text of one side.
+enum Given {
+    Crs,
+    NotACrs,
+    /// No text, or a text `proj_create` refuses: `cs2cs` goes on as if the side was not given,
+    /// after the line PROJ logs (`cs2cs.cpp`, the `PJ *src` and `PJ *dst` of `main`).
+    Missing,
+}
+
+fn created(text: &str) -> Given {
+    if text.is_empty() {
+        return Given::Missing;
+    }
+    let Ok(db) = proj_rs::DatabaseContext::create() else {
+        return Given::Crs;
+    };
+    let text = add_type_crs_if_needed(text);
+    match create_object_from_user_input_with_init_rules(&text, &db, InitRules::Proj4) {
+        Ok(UserObject::Crs(_) | UserObject::CoordinateMetadata(_)) => Given::Crs,
+        Ok(_) => Given::NotACrs,
+        Err(error) => {
+            eprintln!("proj_create: {}", proj_wording(&error.to_string()));
+            Given::Missing
+        }
+    }
+}
+
 fn resolve_pair(
     opts: &Options,
     catalog: &Catalog,
 ) -> Result<(String, String, Side, Side), AppError> {
-    let mut source = opts.source.clone();
-    let mut target = opts.target.clone();
-    if opts.inverse {
-        std::mem::swap(&mut source, &mut target);
-    }
+    let (source, target) = opts.sides();
+    let (mut source, mut target) = (source.to_owned(), target.to_owned());
     if source.is_empty() && target.is_empty() {
         return Err(fail(3, "missing source and target coordinate systems"));
     }
-    if target.is_empty() {
+    let given = (created(&source), created(&target));
+    for (side, name) in [(&given.0, "source"), (&given.1, "target")] {
+        if matches!(side, Given::NotACrs) {
+            return Err(fail(
+                3,
+                format!("cannot instantiate {name} coordinate system"),
+            ));
+        }
+    }
+    if matches!(given.1, Given::Missing) {
         let side = catalog.layout(&source);
-        if side.layout != Layout::Projected {
+        if side.layout != Layout::Projected || matches!(given.0, Given::Missing) {
             return Err(fail(
                 3,
                 "missing target CRS and source CRS is not a projected CRS",
@@ -1744,7 +1790,7 @@ fn resolve_pair(
                 "missing target CRS and source CRS is not a projected CRS",
             )
         })?;
-    } else if source.is_empty() {
+    } else if matches!(given.0, Given::Missing) {
         let side = catalog.layout(&target);
         if side.layout != Layout::Projected {
             return Err(fail(
@@ -1773,17 +1819,15 @@ fn dated_side(
     definition: &str,
     option: Option<f64>,
 ) -> Result<(String, Option<f64>), AppError> {
-    let refused = |cause: String| {
-        fail(
-            3,
-            format!("cannot instantiate {side} coordinate system\ncause: {cause}"),
-        )
+    let refused = |cause: &str| {
+        eprintln!("proj_coordinate_metadata_create: {cause}");
+        fail(3, format!("cannot instantiate {side} coordinate system"))
     };
-    match (dated_text(definition).map_err(refused)?, option) {
-        (Some(_), Some(_)) => Err(refused("Object is not a CRS".to_owned())),
+    match (dated_text(definition), option) {
+        (Some(_), Some(_)) => Err(refused("Object is not a CRS")),
         (Some((text, epoch)), None) => Ok((text.to_owned(), Some(epoch))),
         (None, Some(epoch)) => {
-            epoch_on_side(definition, epoch).map_err(refused)?;
+            epoch_on_side(definition, epoch).map_err(|cause| refused(&cause))?;
             Ok((definition.to_owned(), Some(epoch)))
         }
         (None, None) => Ok((definition.to_owned(), None)),
@@ -1792,26 +1836,23 @@ fn dated_side(
 
 /// The CRS and the epoch of a `CRS@epoch` text, `None` for any other text. The `@` of a PROJ
 /// string is the mark of an optional grid.
-fn dated_text(definition: &str) -> Result<Option<(&str, f64)>, String> {
-    let Some((text, _)) = definition.split_once('@') else {
-        return Ok(None);
-    };
+fn dated_text(definition: &str) -> Option<(&str, f64)> {
+    let (text, _) = definition.split_once('@')?;
     if projish(definition) {
-        return Ok(None);
+        return None;
     }
-    let db = proj_rs::DatabaseContext::create().map_err(|error| error.to_string())?;
+    let db = proj_rs::DatabaseContext::create().ok()?;
     match create_object_from_user_input_with_init_rules(definition, &db, InitRules::Proj4) {
-        Ok(UserObject::CoordinateMetadata(metadata)) => Ok(metadata
-            .coordinate_epoch()
-            .map(|epoch| (text.trim(), epoch))),
-        Ok(_) => Ok(None),
-        Err(error) => Err(error.to_string()),
+        Ok(UserObject::CoordinateMetadata(metadata)) => {
+            Some((text.trim(), metadata.coordinate_epoch()?))
+        }
+        _ => None,
     }
 }
 
 fn epoch_on_side(definition: &str, epoch: f64) -> Result<(), String> {
     let db = proj_rs::DatabaseContext::create().map_err(|error| error.to_string())?;
-    let crs = proj_rs::iso19111::create_from_user_input(definition, &db)
+    let crs = proj_rs::iso19111::create_from_user_input(&add_type_crs_if_needed(definition), &db)
         .map_err(|error| error.to_string())?;
     proj_rs::iso19111::CoordinateMetadata::create(&crs, epoch, &db)
         .map(|_| ())
@@ -1961,7 +2002,7 @@ impl Catalog {
 
     fn layout(&self, def: &str) -> Side {
         // `instantiate_crs` reads a coordinate metadata as neither geographic nor projected.
-        if let Ok(Some((text, _))) = dated_text(def) {
+        if let Some((text, _)) = dated_text(def) {
             return Side {
                 layout: Layout::Other,
                 dynamic: false,

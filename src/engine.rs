@@ -15,6 +15,7 @@ use crate::context::Context;
 use crate::ellipsoid::PJ_ELLPS;
 use crate::fmath;
 use crate::proj::{Direction, ForceOver};
+use crate::proj_words;
 
 use crate::tmerc_approx::ApproxTmerc;
 use crate::{
@@ -131,6 +132,17 @@ impl CreateError {
         Self::Rejected {
             code,
             text: text.into(),
+        }
+    }
+
+    /// Whether a grid or another file of the operation is absent or unreadable.
+    pub(crate) fn is_missing_file(&self) -> bool {
+        match self {
+            Self::Unsupported(what) => *what == "grid",
+            Self::Rejected { code, .. } => {
+                *code == crate::errno::PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID
+            }
+            _ => false,
         }
     }
 
@@ -260,41 +272,6 @@ pub struct ParamUse {
     pub used: bool,
 }
 
-/// The words of a PROJ string line, as (text as written, value): separated by white space,
-/// except inside a double-quoted span, whose spaces stay and whose quote characters are dropped
-/// from the value (`pj_mkparam_ws`, so `+nadgrids="dir with space/myconus"` is one word).
-fn split_quoted(line: &str) -> Vec<(String, String)> {
-    let mut words = Vec::new();
-    let mut word = String::new();
-    let mut raw = String::new();
-    let mut in_quote = false;
-    let mut started = false;
-    for ch in line.chars() {
-        match ch {
-            '"' => {
-                in_quote = !in_quote;
-                started = true;
-                raw.push(ch);
-            }
-            ch if ch.is_whitespace() && !in_quote => {
-                if started {
-                    words.push((std::mem::take(&mut raw), std::mem::take(&mut word)));
-                    started = false;
-                }
-            }
-            ch => {
-                word.push(ch);
-                raw.push(ch);
-                started = true;
-            }
-        }
-    }
-    if started {
-        words.push((raw, word));
-    }
-    words
-}
-
 impl Item {
     fn new(key: &str, value: Option<String>, text: &str, visible: bool) -> Self {
         Self {
@@ -322,32 +299,23 @@ impl Params {
     ///
     /// [`CreateError::IllegalValue`] when a token is not `key` or `key=value`.
     pub(crate) fn parse(input: &str) -> Result<Self, CreateError> {
-        let input = shrink_equals(input);
+        let input = proj_words::shrink(input);
         let mut items: Vec<Item> = Vec::new();
-        for raw_line in input.lines() {
-            let line = raw_line.split('#').next().unwrap_or("");
-            for (raw, word) in split_quoted(line) {
-                let token = word.trim_start_matches('+');
-                if token.is_empty() {
-                    continue;
+        let line = input.split('#').next().unwrap_or("");
+        for raw in proj_words::split(line) {
+            let word = proj_words::unquote(raw.clone());
+            let token = word.trim_start_matches('+');
+            if token.is_empty() {
+                continue;
+            }
+            let text = raw.trim_start_matches('+');
+            if let Some((key, value)) = token.split_once('=') {
+                if key.is_empty() {
+                    return Err(CreateError::IllegalValue("parameter"));
                 }
-                let text = raw.trim_start_matches('+');
-                if let Some((key, value)) = token.split_once('=') {
-                    if key.is_empty() {
-                        return Err(CreateError::IllegalValue("parameter"));
-                    }
-                    items.push(Item::new(key, Some(value.to_owned()), text, true));
-                } else if comma_continuation(&items, token) {
-                    // `towgs84 = 1, 2, 3` survives as separate tokens after `=`.
-                    if let Some(item) = items.last_mut() {
-                        if let Some(value) = item.value.as_mut() {
-                            value.push_str(token);
-                            item.text.push_str(text);
-                        }
-                    }
-                } else {
-                    items.push(Item::new(token, None, text, true));
-                }
+                items.push(Item::new(key, Some(value.to_owned()), text, true));
+            } else {
+                items.push(Item::new(token, None, text, true));
             }
         }
         Ok(Self { items })
@@ -532,43 +500,6 @@ impl Params {
     fn keys(&self) -> impl Iterator<Item = &str> {
         self.first_visible().map(|item| item.key.as_str())
     }
-}
-
-fn comma_continuation(items: &[Item], token: &str) -> bool {
-    let Some(Item {
-        value: Some(value), ..
-    }) = items.last()
-    else {
-        return false;
-    };
-    if !value.ends_with(',') {
-        return false;
-    }
-    token.starts_with('-')
-        || token.starts_with('+')
-        || token.chars().next().is_some_and(|ch| ch.is_ascii_digit())
-}
-
-fn shrink_equals(input: &str) -> String {
-    let mut out = String::new();
-    let mut chars = input.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch.is_whitespace() || ch == ';' {
-            while chars.peek().is_some_and(|ch| ch.is_whitespace()) {
-                chars.next();
-            }
-            let around_equals = chars.peek() == Some(&'=') || out.ends_with('=');
-            if around_equals {
-                continue;
-            }
-            if !out.is_empty() && chars.peek().is_some() {
-                out.push(' ');
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-    out
 }
 
 fn leak_key(key: &str) -> &'static str {
@@ -3079,8 +3010,9 @@ fn build_pipeline(
         ));
     }
     // `pipeline.cpp:439-452`: the header may not name an operation.
-    let header_words: Vec<&str> = parts[0]
-        .split_whitespace()
+    let header = proj_words::words(&parts[0]);
+    let header_words: Vec<&str> = header
+        .iter()
         .map(|word| word.trim_start_matches('+'))
         .collect();
     if header_words
@@ -3207,9 +3139,9 @@ fn build_pipeline(
 }
 
 fn step_precedes_pipeline(definition: &str) -> bool {
-    let shrunk = shrink_equals(definition);
-    let tokens: Vec<&str> = shrunk
-        .split_whitespace()
+    let words = proj_words::words(definition);
+    let tokens: Vec<&str> = words
+        .iter()
         .map(|token| token.trim_start_matches('+'))
         .collect();
     let step = tokens.iter().position(|token| *token == "step");
@@ -3245,7 +3177,7 @@ fn kind_out(inverted: bool, step: &dyn Step) -> IoKind {
 
 fn split_pipeline(definition: &str) -> Vec<String> {
     let mut parts = vec![String::new()];
-    for token in shrink_equals(definition).split_whitespace() {
+    for token in proj_words::split(&proj_words::shrink(definition)) {
         if token.trim_start_matches('+') == "step" {
             parts.push(String::new());
             continue;
@@ -3256,7 +3188,7 @@ fn split_pipeline(definition: &str) -> Vec<String> {
         if !last.is_empty() {
             last.push(' ');
         }
-        last.push_str(token);
+        last.push_str(&token);
     }
     parts.retain(|part| !part.is_empty());
     parts

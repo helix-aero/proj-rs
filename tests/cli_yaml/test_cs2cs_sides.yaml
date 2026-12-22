@@ -1,0 +1,59 @@
+comment: >
+  A side of cs2cs that is not a CRS (its error is logged, then the side counts as missing), and
+  PROJ strings without +type=crs as a side. The expected values come from cs2cs 9.9.1.
+exe: cs2cs
+env:
+  PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY: YES
+  PROJ_DISPLAY_PROGRAM_NAME: NO
+tests:
+- comment: "PROJ string projection as the target"
+  args: ["-f", "%.4f", "EPSG:4326", "+to", "+proj=mill"]
+  in: "40 10 0\n"
+  out: "1111950.5198\t4698879.7493 0.0000\n"
+- comment: "Van der Grinten applies its sole method without +R_A"
+  args: ["-f", "%.4f", "EPSG:4326", "+to", "+proj=vandg"]
+  in: "40 10 0\n"
+  out: "1050935.6094\t4695325.8236 0.0000\n"
+- comment: "Projection known by its PROJ name only"
+  args: ["-f", "%.4f", "EPSG:4326", "+to", "+proj=weren"]
+  in: "40 10 0\n"
+  out: "934978.1442\t5669142.7051 0.0000\n"
+- comment: "Peirce quincuncial with a central meridian"
+  args: ["-f", "%.4f", "EPSG:4326", "+to", "+proj=peirce_q", "+lon_0=3"]
+  in: "40 10 0\n"
+  out: "709268.6789\t-5881223.0663 0.0000\n"
+- comment: "Unreadable target, the source being projected: its geographic base is taken"
+  args: ["EPSG:32631", "foo"]
+  in: "40 10 0\n"
+  stdout: "0d0'0.325\"N\t1d29'18.188\"W 0.000\n"
+  stderr: "proj_create: unrecognized format / unknown name\n"
+- comment: "Unreadable source, the target being projected"
+  args: ["foo", "EPSG:32631"]
+  in: "40 10 0\n"
+  stdout: "1097776.67\t4451293.44 0.00\n"
+  stderr: "proj_create: unrecognized format / unknown name\n"
+- comment: "Unreadable target of a geographic source"
+  args: ["EPSG:7912", "foo"]
+  in: "40 10 0\n"
+  exitcode: 3
+  stderr: "proj_create: unrecognized format / unknown name\n\nmissing target CRS and source CRS is not a projected CRS\nprogram abnormally terminated\n"
+- comment: "Unknown projection as the target"
+  args: ["EPSG:4326", "+to", "+proj=foo"]
+  in: "40 10 0\n"
+  exitcode: 3
+  stderr: "proj_create: Error 1027 (Invalid value for an argument): Unknown projection\n\nmissing target CRS and source CRS is not a projected CRS\nprogram abnormally terminated\n"
+- comment: "Unknown code as the target"
+  args: ["EPSG:7912", "EPSG:999999"]
+  in: "40 10 0\n"
+  exitcode: 3
+  stderr: "proj_create: crs not found: EPSG:999999\n\nmissing target CRS and source CRS is not a projected CRS\nprogram abnormally terminated\n"
+- comment: "Epoch of a static CRS"
+  args: ["EPSG:7912", "NAD83(2011)@2010"]
+  in: "40 10 0\n"
+  exitcode: 3
+  stderr: "proj_create: CoordinateMetadata::create() failed with: Coordinate epoch should not be provided for a static CRS\n\nmissing target CRS and source CRS is not a projected CRS\nprogram abnormally terminated\n"
+- comment: "Invalid epoch in a CRS name"
+  args: ["EPSG:32631", "ITRF2014@foo"]
+  in: "40 10 0\n"
+  stdout: "0d0'0.325\"N\t1d29'18.188\"W 0.000\n"
+  stderr: "proj_create: non-numeric value after @\n"

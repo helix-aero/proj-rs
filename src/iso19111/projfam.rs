@@ -20,7 +20,7 @@ use super::projstring::{projected_from_proj_string, token};
 pub(super) fn utm_projected(tokens: &[(String, String)]) -> Result<Crs, FactoryError> {
     let zone = token(tokens, "zone")
         .parse::<i32>()
-        .map_err(|_| FactoryError::Invalid("+proj=utm needs +zone=1..60".to_owned()))?;
+        .map_err(|_| FactoryError::Invalid("Invalid zone number".to_owned()))?;
     let conversion = if tokens.iter().any(|(key, _)| key == "south") {
         Conversion::create_utm_south(&OpProps::new(), zone)?
     } else {

@@ -15,7 +15,7 @@ use crate::context::{context, Ctx};
 use crate::ffi::*;
 use crate::iso::{derived, Obj};
 use crate::list::{list, object_list};
-use crate::pj::{pj, Pj};
+use crate::pj::{pj, Pj, ReadAs};
 use crate::util::{self, guard};
 
 /// The object behind a `PJ_OPERATION_FACTORY_CONTEXT *`.
@@ -543,11 +543,8 @@ pub extern "C" fn proj_coordoperation_create_inverse(
         let Some(object) = pj(obj) else {
             return std::ptr::null_mut();
         };
-        let native = object
-            .proj
-            .as_ref()
-            .is_some_and(|proj| proj.native_operation().is_some());
-        if let (false, Some(operation)) = (native, object.obj.as_ref().and_then(Obj::operation)) {
+        let modelled = object.obj.as_ref().and_then(Obj::operation);
+        if let (ReadAs::Object, Some(operation)) = (object.read_as, modelled) {
             return derived(
                 object,
                 Obj::User(UserObject::Operation(operation.inverse())),

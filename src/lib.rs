@@ -145,6 +145,7 @@ mod proj;
 mod proj_info;
 mod proj_iso;
 mod proj_meta;
+mod proj_words;
 mod projdb;
 mod projdb_exe;
 mod projections;

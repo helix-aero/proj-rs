@@ -222,7 +222,8 @@ impl ConcatenatedOperation {
     /// The PROJ-based operation of `createPROJBased` as PROJ holds it: a transformation between
     /// the CRS pair whose method is `PROJ-based operation method (approximate): ` and its PROJ
     /// string (`PROJBasedOperation::create` from an exportable object, projbasedoperation.cpp:
-    /// 114-150). `None` for any other concatenated operation.
+    /// 114-150). PROJ names the method before it sets the epochs, so the string has no epoch step.
+    /// `None` for any other concatenated operation.
     ///
     /// # Errors
     ///
@@ -231,7 +232,12 @@ impl ConcatenatedOperation {
         if !self.is_proj_based() {
             return Ok(None);
         }
-        let text = self.export_to_proj_string(ProjLines::Single)?;
+        let text = Self {
+            source_epoch: None,
+            target_epoch: None,
+            ..self.clone()
+        }
+        .export_to_proj_string(ProjLines::Single)?;
         Ok(Some(Transformation {
             identified: self.identified.clone(),
             method: super::model::OperationMethod::create(
@@ -246,6 +252,7 @@ impl ConcatenatedOperation {
             accuracy_text: self.accuracy_text(),
             version: self.version.clone(),
             point_motion: false,
+            forward: None,
             inverted: false,
             source_epoch: None,
             target_epoch: None,
@@ -329,11 +336,6 @@ fn export_forward(
     let method_name = operation.method().name();
     if let Some(text) = operation.method().proj_based_text() {
         formatter.ingest_proj_string(text);
-        return Ok(());
-    }
-    if operation.method().code_space() == "PROJ" && operation.method().code() == "PROJString" {
-        // A `PROJString` row of `other_transformation` names its PROJ string as the method.
-        formatter.ingest_proj_string(method_name);
         return Ok(());
     }
     if method_name.eq_ignore_ascii_case("Inverse of Geographic3D to GravityRelatedHeight")
@@ -2402,7 +2404,10 @@ fn helmert(
 
 /// `sourceYear` and `targetYear` of the PROJ string exports: the rounded epoch of
 /// each side, a year of zero or less counting as none. A side without an epoch takes the other's.
-fn set_step_years(source: Option<f64>, target: Option<f64>) -> (Option<f64>, Option<f64>) {
+pub(crate) fn set_step_years(
+    source: Option<f64>,
+    target: Option<f64>,
+) -> (Option<f64>, Option<f64>) {
     let round = |epoch: Option<f64>| {
         epoch
             .map(rounded_epoch_in_decimal_year)

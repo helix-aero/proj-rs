@@ -41,6 +41,19 @@ pub enum FactoryError {
     Unsupported(String),
 }
 
+/// PROJ writes a missing object as `crs not found: EPSG:1`, the model as `CRS not found (EPSG:1)`.
+#[doc(hidden)]
+#[must_use]
+pub fn proj_wording(message: &str) -> String {
+    match message
+        .strip_suffix(')')
+        .and_then(|head| head.split_once(" not found ("))
+    {
+        Some((kind, code)) => format!("{} not found: {code}", kind.to_lowercase()),
+        None => message.to_owned(),
+    }
+}
+
 impl fmt::Display for FactoryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -2390,6 +2403,11 @@ pub struct OperationMethod {
 }
 
 impl OperationMethod {
+    /// The method of `PROJBasedOperation::create` from a PROJ string.
+    pub(crate) fn proj_based(text: &str) -> Self {
+        Self::create(format!("PROJ-based operation method: {text}"), Vec::new())
+    }
+
     /// The PROJ string of a PROJ-based method: the text after `PROJ-based operation method: `
     /// (`PROJBasedOperation::create` from a string) or after `PROJ-based operation method
     /// (approximate): ` (from an exportable object, `projbasedoperation.cpp:136`). `None` for any
@@ -2629,6 +2647,10 @@ pub struct Conversion {
     pub(crate) inverted: bool,
     /// Interpolation CRS, from the EPSG `EPSG code for Interpolation CRS` parameter.
     pub(crate) interpolation: Option<Arc<Crs>>,
+    /// `sourceCoordinateEpoch`, `targetCoordinateEpoch`: only a concatenated operation built from
+    /// this one writes them.
+    pub(crate) source_epoch: Option<f64>,
+    pub(crate) target_epoch: Option<f64>,
 }
 
 impl Conversion {
@@ -2695,6 +2717,9 @@ pub struct Transformation {
     pub(crate) accuracy_text: Option<String>,
     pub(crate) version: Option<String>,
     pub(crate) point_motion: bool,
+    /// What the inverse of this operation takes back, when this one is itself an inverse:
+    /// PROJ keeps the original (`Private::registerInv`) and returns it.
+    pub(crate) forward: Option<Box<ForwardFields>>,
     pub(crate) inverted: bool,
     /// Decimal year of the source coordinate epoch, as `setSourceCoordinateEpoch` sets it.
     pub(crate) source_epoch: Option<f64>,
@@ -2800,6 +2825,15 @@ impl ConcatenatedStep {
     }
 }
 
+/// The fields of a transformation that its inverse does not have.
+#[derive(Clone, Debug)]
+pub(crate) struct ForwardFields {
+    pub(crate) version: Option<String>,
+    pub(crate) accuracy_text: Option<String>,
+    /// The parameters of a change of vertical unit, whose inverse holds the reciprocal factor.
+    pub(crate) unit_change: Option<Vec<Parameter>>,
+}
+
 /// Concatenated coordinate operation.
 #[derive(Clone, Debug)]
 pub struct ConcatenatedOperation {
@@ -2808,6 +2842,8 @@ pub struct ConcatenatedOperation {
     pub(crate) source: Option<Arc<Crs>>,
     pub(crate) target: Option<Arc<Crs>>,
     pub(crate) accuracy: Option<f64>,
+    /// The accuracy as it was read. `None` when it is a sum over the steps.
+    pub(crate) accuracy_text: Option<String>,
     pub(crate) version: Option<String>,
     /// The name is the steps' names joined by ` + `, as `createComputeMetadata` sets it.
     pub(crate) computed_name: bool,
@@ -2950,17 +2986,13 @@ impl ConcatenatedOperation {
         Some((source, target))
     }
 
-    /// The accuracy as PROJ's `PositionalAccuracy::value()` holds it. A name computed from the
-    /// steps has an accuracy written with `%.15g`. One read from the database is the number as
-    /// SQLite prints a real.
+    /// The accuracy as PROJ's `PositionalAccuracy::value()` holds it: the text that was read, or
+    /// the sum over the steps written with `%.15g`.
     #[must_use]
     pub(crate) fn accuracy_text(&self) -> Option<String> {
-        let value = self.accuracy?;
-        Some(if self.computed_name {
-            super::wkt::format_g(value, 15)
-        } else {
-            format!("{value:?}")
-        })
+        self.accuracy_text
+            .clone()
+            .or_else(|| self.accuracy.map(|value| super::wkt::format_g(value, 15)))
     }
 }
 
