@@ -5,6 +5,7 @@
 //! converted one after the other, on a fresh transformer). Those are compared bit for bit.
 
 use proj_rs::{Context, Crs, Error, Point, Transformer};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 /// Compile-time proof: this does not build while `Transformer` is not `Sync`.
@@ -196,6 +197,9 @@ fn last_used_operation_reads_while_points_convert() {
     let t_ref = &t;
     let names_ref = &names;
     let input_ref = &input;
+    // The readers read until the conversions are over, so their last read comes after a point.
+    let converted = AtomicBool::new(false);
+    let converted_ref = &converted;
     let seen = thread::scope(|scope| {
         let writers: Vec<_> = (0..4)
             .map(|_| {
@@ -210,7 +214,8 @@ fn last_used_operation_reads_while_points_convert() {
             .map(|_| {
                 scope.spawn(move || {
                     let mut seen = 0_usize;
-                    for _ in 0..POINTS {
+                    loop {
+                        let last_read = converted_ref.load(Ordering::Acquire);
                         if let Some(op) = t_ref.last_used_operation() {
                             let name = op.name().expect("a named operation");
                             assert!(
@@ -219,13 +224,18 @@ fn last_used_operation_reads_while_points_convert() {
                             );
                             seen += 1;
                         }
+                        if last_read {
+                            break;
+                        }
                     }
                     seen
                 })
             })
             .collect();
+        let writers: Vec<_> = writers.into_iter().map(|w| w.join()).collect();
+        converted.store(true, Ordering::Release);
         for w in writers {
-            w.join().expect("a conversion thread panicked");
+            w.expect("a conversion thread panicked");
         }
         readers
             .into_iter()
