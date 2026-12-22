@@ -145,9 +145,9 @@ executable instead of being copied ([`docs/PORTING-memory.md`](docs/PORTING-memo
 <!-- bench-how-fast:start -->
 These numbers are proj-rs 1.4.0's, measured by the CI.
 
-On a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core, proj-rs is 2.9× faster than PROJ 9.9.1's `libproj` on average over the ten cases of the cards above (geometric mean of the ratios; faster in every case, from 1.1× to 6.3×). One point at a time, proj-rs is 1.6× faster on average, from 1.1× to 6.3×. On a slice of points, it is 5.2× faster on average, from 4.3× to 6.3×. This is one machine: the ratios on another CPU, or on a build of libproj with other flags, will differ. The batch kernels take the AVX2 path, which every x86-64 CPU has since 2013 (Intel) and 2015 (AMD). An AVX-512 path, behind the opt-in `avx512` Cargo feature, is not in these numbers.
+On a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core, proj-rs is 3.0× faster than PROJ 9.9.1's `libproj` on average over the ten cases of the cards above (geometric mean of the ratios; faster in every case, from 1.1× to 7.1×). One point at a time, proj-rs is 1.7× faster on average, from 1.1× to 7.1×. On a slice of points, it is 5.3× faster on average, from 4.4× to 6.5×. This is one machine: the ratios on another CPU, or on a build of libproj with other flags, will differ. The batch kernels take the AVX2 path, which every x86-64 CPU has since 2013 (Intel) and 2015 (AMD). An AVX-512 path, behind the opt-in `avx512` Cargo feature, is not in these numbers.
 
-The two cards above show the ten cases, case by case. Line of Dec 22 11:06 UTC at commit `6919ff7`, the best of 5 runs for each case. Both sides convert the same points, and the bench stops if their outputs differ. With no grid, NAD27 → WGS 84 is PROJ's ballpark offset on both sides, a change of units and axis order with no datum shift, which proj-rs applies as one step. What exactly is compared, and how to rerun it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+The two cards above show the ten cases, case by case. Line of Dec 22 12:55 UTC at commit `67716a4`, the best of 5 runs for each case. Both sides convert the same points, and the bench stops if their outputs differ. With no grid, NAD27 → WGS 84 is PROJ's ballpark offset on both sides, a change of units and axis order with no datum shift, which proj-rs applies as one step. What exactly is compared, and how to rerun it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 <details>
 <summary><b>Bare projections against libproj, and the ten slowest operations</b></summary>
@@ -159,23 +159,23 @@ Bare projections, forward, from `+proj=` strings (no CRS lookup), one point at a
 | Projection | PROJ 9.9.1 | proj-rs |
 |---|---:|---:|
 | UTM 31 forward, `+proj=utm` | 158 ns | 112 ns (1.4× faster) |
-| Lambert-93 forward, `+proj=lcc` | 127 ns | 80.8 ns (1.6× faster) |
-| Web Mercator forward, `+proj=merc` | 98.4 ns | 64.2 ns (1.5× faster) |
+| Lambert-93 forward, `+proj=lcc` | 127 ns | 80.9 ns (1.6× faster) |
+| Web Mercator forward, `+proj=merc` | 98.3 ns | 63.9 ns (1.5× faster) |
 
 Ten slowest operations of the catalogue (same line, a 128-point grid, no libproj column):
 
 | Operation | ns/point |
 |---|---:|
-| `gnom` | 661.5 |
-| `aeqd` | 657.6 |
-| `lsat` | 594.5 |
-| `misrsom` | 575.9 |
-| `dsea` | 517.9 |
-| `isea` | 426.7 |
-| `ivea` | 425.6 |
-| `tsea` | 397.8 |
-| `chamb` | 319.1 |
-| `spilhaus` | 313.9 |
+| `gnom` | 660.2 |
+| `aeqd` | 658.8 |
+| `lsat` | 594.6 |
+| `misrsom` | 575.4 |
+| `dsea` | 511.0 |
+| `isea` | 423.3 |
+| `ivea` | 420.5 |
+| `tsea` | 398.0 |
+| `chamb` | 320.0 |
+| `spilhaus` | 315.8 |
 
 </details>
 
@@ -185,20 +185,20 @@ The same ten cases on Apple M1 and Neoverse N2, two GitHub Actions runners (a vi
 
 | Conversion | Call | PROJ 9.9.1, Apple M1 | proj-rs, Apple M1 | PROJ 9.9.1, Neoverse N2 | proj-rs, Neoverse N2 |
 |---|---|---:|---:|---:|---:|
-| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert` | 113 ns | 69.7 ns (1.6× faster) | 108 ns | 86.8 ns (1.2× faster) |
-| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert_array` | 114 ns | 35.6 ns (3.2× faster) | 108 ns | 50.7 ns (2.1× faster) |
-| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert` | 134 ns | 106 ns (1.3× faster) | 141 ns | 125 ns (1.1× faster) |
-| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert_array` | 135 ns | 36 ns (3.8× faster) | 142 ns | 55.3 ns (2.6× faster) |
-| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert` | 75.5 ns | 50.6 ns (1.5× faster) | 83.9 ns | 80 ns (about the same, 1.05×) |
-| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert_array` | 79.6 ns | 23.8 ns (3.3× faster) | 85.2 ns | 37.3 ns (2.3× faster) |
-| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert` | 341 ns | 316 ns (1.1× faster) | 374 ns | 297 ns (1.3× faster) |
-| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert_array` | 321 ns | 97.1 ns (3.3× faster) | 375 ns | 136 ns (2.7× faster) |
-| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert` | 210 ns | 25.3 ns (8.3× faster) | 240 ns | 38.4 ns (6.3× faster) |
-| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert_array` | 211 ns | 24.7 ns (8.5× faster) | 242 ns | 35.9 ns (6.7× faster) |
+| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert` | 105 ns | 66.6 ns (1.6× faster) | 108 ns | 81.1 ns (1.3× faster) |
+| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert_array` | 109 ns | 34.6 ns (3.2× faster) | 109 ns | 50.2 ns (2.2× faster) |
+| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert` | 121 ns | 94.6 ns (1.3× faster) | 141 ns | 120 ns (1.2× faster) |
+| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert_array` | 122 ns | 35.5 ns (3.4× faster) | 143 ns | 55 ns (2.6× faster) |
+| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert` | 65.1 ns | 48.3 ns (1.3× faster) | 84 ns | 74.9 ns (1.1× faster) |
+| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert_array` | 65.4 ns | 20.6 ns (3.2× faster) | 85.7 ns | 36.8 ns (2.3× faster) |
+| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert` | 307 ns | 299 ns (about the same, 1.03×) | 374 ns | 291 ns (1.3× faster) |
+| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert_array` | 307 ns | 101 ns (3.0× faster) | 376 ns | 137 ns (2.7× faster) |
+| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert` | 199 ns | 20.1 ns (9.9× faster) | 241 ns | 33.4 ns (7.2× faster) |
+| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert_array` | 199 ns | 23.3 ns (8.6× faster) | 242 ns | 35.5 ns (6.8× faster) |
 
-On Apple M1, proj-rs is 2.8× faster than PROJ 9.9.1 on average over the ten cases (faster in every case, from 1.1× to 8.5×); line of Dec 22 10:50 UTC at commit `6919ff7`, the best of 5 runs.
+On Apple M1, proj-rs is 2.7× faster than PROJ 9.9.1 on average over the ten cases (the slowest case is about the same, 1.03×, the fastest 9.9× faster); line of Dec 22 12:46 UTC at commit `67716a4`, the best of 5 runs.
 
-On Neoverse N2, proj-rs is 2.2× faster than PROJ 9.9.1 on average over the ten cases (the slowest case is about the same, 1.05×, the fastest 6.7× faster); line of Dec 22 11:05 UTC at commit `6919ff7`, the best of 5 runs.
+On Neoverse N2, proj-rs is 2.3× faster than PROJ 9.9.1 on average over the ten cases (faster in every case, from 1.1× to 7.2×); line of Dec 22 12:46 UTC at commit `67716a4`, the best of 5 runs.
 <!-- bench-how-fast:end -->
 
 ### Size and memory

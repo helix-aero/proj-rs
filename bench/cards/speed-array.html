@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A slice of points, 5.2× faster</title>
+  <title>A slice of points, 5.3× faster</title>
   <style>
 /* Default palette — keep hex in sync with scripts/derive-palette.mjs */
 :root {
@@ -227,7 +227,7 @@ html.export #card {
     <div class="head">
       <div>
         <p class="eyebrow">PROJ-RS 1.4.0 · AGAINST PROJ 9.9.1</p>
-        <h1 class="title">A slice of points, <span class="accent">5.2× faster</span></h1>
+        <h1 class="title">A slice of points, <span class="accent">5.3× faster</span></h1>
         <p class="subtitle">convert_array on 200,000 points · nanoseconds per point, shorter is faster</p>
       </div>
       <div class="legend">
@@ -243,10 +243,10 @@ html.export #card {
           <div class="caption">EPSG:4326 → 2154</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 23%"></span><span class="val">33.3 ns</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">143 ns</span></div>
+          <div class="lane"><span class="bar accent" style="width: 23%"></span><span class="val">32.7 ns</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">144 ns</span></div>
         </div>
-        <div class="speed"><b>4.3×</b><span>faster</span></div>
+        <div class="speed"><b>4.4×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r2">
         <div>
@@ -254,10 +254,10 @@ html.export #card {
           <div class="caption">EPSG:4326 → 32631</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 18%"></span><span class="val">32.1 ns</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">178 ns</span></div>
+          <div class="lane"><span class="bar accent" style="width: 18%"></span><span class="val">31.7 ns</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">177 ns</span></div>
         </div>
-        <div class="speed"><b>5.5×</b><span>faster</span></div>
+        <div class="speed"><b>5.6×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r3">
         <div>
@@ -265,10 +265,10 @@ html.export #card {
           <div class="caption">EPSG:4326 → 3857</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 20%"></span><span class="val">22.8 ns</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">115 ns</span></div>
+          <div class="lane"><span class="bar accent" style="width: 20%"></span><span class="val">22.2 ns</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">114 ns</span></div>
         </div>
-        <div class="speed"><b>5.0×</b><span>faster</span></div>
+        <div class="speed"><b>5.1×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r4">
         <div>
@@ -276,8 +276,8 @@ html.export #card {
           <div class="caption">EPSG:2154 → 32631</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 20%"></span><span class="val">92.1 ns</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">466 ns</span></div>
+          <div class="lane"><span class="bar accent" style="width: 20%"></span><span class="val">92 ns</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">467 ns</span></div>
         </div>
         <div class="speed"><b>5.1×</b><span>faster</span></div>
       </div>
@@ -287,10 +287,10 @@ html.export #card {
           <div class="caption">EPSG:4267 → 4326</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 16%"></span><span class="val">50.6 ns</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">320 ns</span></div>
+          <div class="lane"><span class="bar accent" style="width: 15%"></span><span class="val">48.9 ns</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">319 ns</span></div>
         </div>
-        <div class="speed"><b>6.3×</b><span>faster</span></div>
+        <div class="speed"><b>6.5×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r6" hidden>
         <div>
@@ -329,7 +329,7 @@ html.export #card {
 
     <footer class="footer">
       <span>ns per point · best of 5 runs · one core of a 4-vCPU CI runner</span>
-      <span>bench/history.jsonl · Dec 22 · commit 6919ff7</span>
+      <span>bench/history.jsonl · Dec 22 · commit 67716a4</span>
     </footer>
   </article>
 </body>
