@@ -97,8 +97,40 @@ pub(crate) struct IsoPipeline {
     /// What `proj_pj_info` reports before a point: the only operation, or the single instantiable
     /// candidate (`info.cpp:168-196`). `None` is PROJ's deferred text.
     reported: Option<Reported>,
-    /// The coordinate epochs of the pair, which every candidate has.
-    epochs: (Option<f64>, Option<f64>),
+    /// `None` for a pair with no epoch, whose points keep their own time.
+    times: Option<Times>,
+}
+
+/// The coordinate times the epochs of a pair give, computed once for all its points.
+#[derive(Clone, Copy, Debug)]
+struct Times {
+    /// `hasCoordinateEpoch`: the only epoch of a pair replaces the time of each point.
+    point: Option<f64>,
+    /// The source and target years `normalizeForVisualization` writes at the ends of an operation
+    /// that has none in its own text. `None` for a pair it does not switch.
+    normalized: (Option<f64>, Option<f64>),
+}
+
+/// Whether `normalizeForVisualization` puts an axis reversal at one end of the operation.
+fn is_switched(source: Side, target: Side) -> bool {
+    [source, target]
+        .iter()
+        .any(|side| side.lead == Lead::LatOrNorthing)
+}
+
+impl Times {
+    fn new(epochs: (Option<f64>, Option<f64>), source: Side, target: Side) -> Option<Self> {
+        let (first, last) = epochs;
+        first.or(last)?;
+        Some(Self {
+            point: first.xor(last),
+            normalized: if is_switched(source, target) {
+                set_step_years(first, last)
+            } else {
+                (None, None)
+            },
+        })
+    }
 }
 
 /// An operation of the pair with its PROJ string.
@@ -207,7 +239,7 @@ pub(crate) fn iso_pipeline_at(
         target,
         chosen: first,
         reported,
-        epochs: request.epochs,
+        times: Times::new(request.epochs, source, target),
     })
 }
 
@@ -278,16 +310,17 @@ fn null_offset_pipeline(
     };
     let operation = Operation::create(&definition).ok()?;
     let offset = with_epochs(choice.operation, epochs.0, epochs.1);
+    let (source, target) = (Side::of(source_horizontal), Side::of(target_horizontal));
     Some(IsoPipeline {
         route: Route::Single(operation),
-        source: Side::of(source_horizontal),
-        target: Side::of(target_horizontal),
+        source,
+        target,
         chosen: offset.clone(),
         reported: Some(Reported {
             operation: offset,
             definition,
         }),
-        epochs,
+        times: Times::new(epochs, source, target),
     })
 }
 
@@ -516,34 +549,26 @@ impl IsoPipeline {
         }
     }
 
-    /// Whether `normalizeForVisualization` puts an axis reversal at one end of the operation.
     fn is_switched(&self) -> bool {
-        [self.source, self.target]
-            .iter()
-            .any(|side| side.lead == Lead::LatOrNorthing)
+        is_switched(self.source, self.target)
     }
 
     /// The years `normalizeForVisualization` writes at the ends of an operation that has none in
     /// its own text (a conversion, a ballpark offset): the concatenated operation it builds
     /// carries the epochs of the pair.
     fn added_years(&self) -> Option<(String, String)> {
-        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
-        self.is_switched()
-            .then(|| Some((format_year(source?), format_year(target?))))
-            .flatten()
+        let (source, target) = self.times?.normalized;
+        Some((format_year(source?), format_year(target?)))
     }
 
     /// The coordinate time a normalized pair gives in `way` direction, when its pipeline ends with
     /// a year that only the normalization writes.
     pub(crate) fn normalized_time(&self, way: Direction) -> Option<f64> {
-        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
+        let (source, target) = self.times?.normalized;
         let year = match way {
             Direction::Forward => target,
             Direction::Inverse => source,
         }?;
-        if !self.is_switched() {
-            return None;
-        }
         let definition = match self.current_item() {
             Some(item) => item.definition.as_ref()?,
             None => &self.reported.as_ref()?.definition,
@@ -611,23 +636,30 @@ impl IsoPipeline {
     /// One point in `way` direction, facade order on both sides. The third axis passes
     /// through the pipeline, as `z` does in its geocentric steps.
     pub(crate) fn map(&self, coord: Coord, way: Direction) -> Result<Coord, TransformError> {
-        let mut out =
-            self.map_logged(coord, way, &mut Vec::new())
-                .map_err(|error| match error {
-                    PairError::Step(error) => error,
-                    PairError::NoOperation => TransformError::OutsideGrid,
-                })?;
-        if let Some(time) = self.normalized_time(way) {
-            out.t = time;
+        if self.times.is_some() {
+            return self.map_dated(coord, way);
         }
-        Ok(out)
+        self.map_undated(coord, way, &mut Vec::new())
+            .map_err(step_error)
     }
 
-    /// `hasCoordinateEpoch`: the only epoch of a pair replaces the time of each point.
+    /// [`Self::map`] for a pair with an epoch. Not inlined: next to the rewrite of the time, LLVM
+    /// keeps the coordinate of every point in memory, dated or not, and a point costs 2 ns more.
+    #[inline(never)]
+    fn map_dated(&self, coord: Coord, way: Direction) -> Result<Coord, TransformError> {
+        let out = self
+            .map_logged(coord, way, &mut Vec::new())
+            .map_err(step_error)?;
+        Ok(Coord {
+            t: self.normalized_time(way).unwrap_or(out.t),
+            ..out
+        })
+    }
+
     fn at_epoch(&self, coord: Coord) -> Coord {
-        match self.epochs {
-            (Some(t), None) | (None, Some(t)) => Coord { t, ..coord },
-            _ => coord,
+        match self.times.and_then(|times| times.point) {
+            Some(t) => Coord { t, ..coord },
+            None => coord,
         }
     }
 
@@ -639,11 +671,21 @@ impl IsoPipeline {
         way: Direction,
         log: &mut Vec<LogLine>,
     ) -> Result<Coord, PairError> {
+        self.map_undated(self.at_epoch(coord), way, log)
+    }
+
+    /// One point at its own time, facade order on both sides.
+    fn map_undated(
+        &self,
+        coord: Coord,
+        way: Direction,
+        log: &mut Vec<LogLine>,
+    ) -> Result<Coord, PairError> {
         let (from, to) = match way {
             Direction::Forward => (self.source, self.target),
             Direction::Inverse => (self.target, self.source),
         };
-        let out = self.run(from.in_pipeline_order(self.at_epoch(coord)), way, log)?;
+        let out = self.run(from.in_pipeline_order(coord), way, log)?;
         Ok(to.in_pipeline_order(out))
     }
 
@@ -796,6 +838,14 @@ impl IsoPipeline {
             alternatives.restore_state(saved);
         }
         !matches!(probe, Err(PairError::Step(TransformError::NoInverse)))
+    }
+}
+
+/// The step failure of a pair. No operation is a point outside every grid.
+fn step_error(error: PairError) -> TransformError {
+    match error {
+        PairError::Step(error) => error,
+        PairError::NoOperation => TransformError::OutsideGrid,
     }
 }
 
