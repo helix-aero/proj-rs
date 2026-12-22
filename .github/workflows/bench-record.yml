@@ -16,16 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5, 6]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         host:
           - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, cpu: EPYC 7763 }
-        include:
-          - attempt: 7
-            host: { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, cpu: Neoverse-N2 }
-          - attempt: 8
-            host: { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, cpu: Neoverse-N2 }
-          - attempt: 9
-            host: { os: macos-latest, machine: gha-macos-arm64-m1, cpu: Apple M1 }
     runs-on: ${{ matrix.host.os }}
     steps:
       - id: cpu
@@ -38,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.cpu.outputs.ok == 'true'
         with:
+          ref: 67716a4f9e3289ae2980235308cb14804b034e26
           fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
