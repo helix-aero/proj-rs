@@ -141,15 +141,15 @@ jobs:
         id: push
         if: env.PUBLISH == 'true' && steps.regen.outputs.status == '0'
         run: |
-          if git diff --quiet -- data/proj.db; then
-            echo "data/proj.db did not change: nothing to push"
+          if git diff --quiet -- data; then
+            echo "data/ did not change: nothing to push"
             exit 0
           fi
           branch="auto/proj-db-$TAG"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add data/proj.db
+          git add data/proj.db data/proj.pages data/proj-triggers.sql
           git commit -m "proj.db : base de PROJ $TAG" -m "Régénérée par tools/proj-db/update.sh $TAG (workflow proj-upstream)."
           git push --force origin "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"

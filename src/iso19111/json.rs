@@ -460,7 +460,8 @@ struct Place {
     top: bool,
     /// Whether this object writes its own `id`.
     id_out: bool,
-    /// Whether this object has an `id`. Its children read it as their parent state.
+    /// Whether this object, or one that holds it, has an `id`. Its children read it as their
+    /// parent state.
     chain: Chain,
 }
 
@@ -479,7 +480,11 @@ impl Place {
         Self {
             top: false,
             id_out: allow == Allow::Asked || parent == Chain::Clear,
-            chain: chain_of(ident),
+            chain: if parent == Chain::Has {
+                Chain::Has
+            } else {
+                chain_of(ident)
+            },
         }
     }
 }
@@ -519,7 +524,8 @@ fn crs_ident(crs: &Crs) -> Ident {
         Crs::Projected(crs) => ident(crs.identifiers()),
         Crs::Vertical(crs) => ident(crs.identifiers()),
         Crs::Compound(crs) => ident(crs.identifiers()),
-        Crs::Bound(crs) => ident(&crs.identified.identifiers),
+        // `BoundCRS::_exportToJSON` opens its object as one without `id` (crs.cpp:6239).
+        Crs::Bound(_) => Ident::Lacks,
         Crs::Engineering(crs) => ident(&crs.identified.identifiers),
         Crs::DerivedProjected(crs) => ident(&crs.identified.identifiers),
         Crs::Temporal(crs) => ident(crs.identifiers()),
@@ -590,8 +596,12 @@ fn write_geographic(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "ellipsoidal",
-        crs.coordinate_system().axes(),
+        &SystemParts {
+            subtype: "ellipsoidal",
+            axes: crs.coordinate_system().axes(),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_deformation_models(writer, dynamic_model(crs.datum()));
@@ -612,8 +622,12 @@ fn write_geocentric(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "Cartesian",
-        crs.coordinate_system().axes(),
+        &SystemParts {
+            subtype: "Cartesian",
+            axes: crs.coordinate_system().axes(),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_deformation_models(writer, dynamic_model(crs.datum()));
@@ -640,8 +654,12 @@ fn write_spherical(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "spherical",
-        &crs.coordinate_system.axes,
+        &SystemParts {
+            subtype: "spherical",
+            axes: &crs.coordinate_system.axes,
+            identifiers: &crs.coordinate_system.identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_deformation_models(writer, dynamic_model(crs.datum.as_ref()));
@@ -685,8 +703,12 @@ fn write_projected(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "Cartesian",
-        crs.coordinate_system().axes(),
+        &SystemParts {
+            subtype: "Cartesian",
+            axes: crs.coordinate_system().axes(),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_base(writer, &crs.identified, place, db);
@@ -713,8 +735,12 @@ fn write_vertical(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "vertical",
-        std::slice::from_ref(crs.coordinate_system().axis()),
+        &SystemParts {
+            subtype: "vertical",
+            axes: std::slice::from_ref(crs.coordinate_system().axis()),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_deformation_models(
@@ -1242,23 +1268,31 @@ fn write_angle(writer: &mut Writer, angle: &Measure, place: Place) {
     }
 }
 
-/// `coordinate_system`: its subtype and its axes. The coordinate system's own `id` is not
-/// written: none of the CRS built here has one in its CS.
+/// What `CoordinateSystem::_exportToJSON` writes of a coordinate system.
+struct SystemParts<'a> {
+    subtype: &'a str,
+    axes: &'a [Axis],
+    identifiers: &'a [Identifier],
+}
+
+/// `coordinate_system`: its subtype, its axes, and its `id` when the CRS has none.
 fn write_cs(
     writer: &mut Writer,
-    subtype: &str,
-    axes: &[Axis],
+    system: &SystemParts<'_>,
+    db: &DatabaseContext,
     parent: Chain,
 ) -> Result<(), FactoryError> {
+    let place = Place::inside(parent, ident(system.identifiers), Allow::Plain);
     writer.start_object();
     writer.key("subtype");
-    writer.string(subtype);
+    writer.string(system.subtype);
     writer.key("axis");
     writer.start_array();
-    for axis in axes {
-        write_axis(writer, axis, parent);
+    for axis in system.axes {
+        write_axis(writer, axis, place.chain);
     }
     writer.end_array();
+    write_id_if(writer, place, system.identifiers, db);
     writer.end_object();
     Ok(())
 }
@@ -1476,6 +1510,10 @@ fn write_transformation(
         write_parameter(writer, parameter, place.chain);
     }
     writer.end_array();
+    // `PROJBasedOperation::_exportToJSON` ends there, with neither accuracy, usage nor `id`.
+    if transformation.method().proj_based_text().is_some() {
+        return Ok(());
+    }
     if let Some(text) = transformation.accuracy_text.clone().or_else(|| {
         transformation
             .accuracy()
@@ -1508,7 +1546,7 @@ fn write_concatenated(
     writer.key("steps");
     writer.start_array();
     for step in operation.steps() {
-        write_operation_component(writer, step.operation(), db, place.chain)?;
+        write_operation_component(writer, &step.oriented_operation(), db, place.chain)?;
     }
     writer.end_array();
     if let Some(text) = operation.accuracy_text() {
@@ -2431,8 +2469,18 @@ fn implicit_compound(
     second_factory: &AuthorityFactory,
     second_code: &str,
 ) -> Result<Crs, FactoryError> {
-    let horizontal = first_factory.create_coordinate_reference_system(first_code)?;
-    let vertical = second_factory.create_coordinate_reference_system(second_code)?;
+    // `createCoordinateReferenceSystem(code, allowCompound = false)`.
+    let component = |factory: &AuthorityFactory, code: &str| {
+        let crs = factory.create_coordinate_reference_system(code)?;
+        if matches!(crs, Crs::Compound(_)) {
+            return Err(FactoryError::Format(
+                "unhandled CRS type: compound".to_owned(),
+            ));
+        }
+        Ok(crs)
+    };
+    let horizontal = component(first_factory, first_code)?;
+    let vertical = component(second_factory, second_code)?;
     let name = format!("{} + {}", horizontal.name(), vertical.name());
     CompoundCRS::create_lax_with_database(name, vec![horizontal, vertical], Some(db))
 }
@@ -2882,6 +2930,8 @@ fn read_conversion(object: &Object, db: &DatabaseContext) -> Result<Conversion, 
         identified = identified.with_id(identifier.code_space(), identifier.code());
     }
     Ok(Conversion {
+        source_epoch: None,
+        target_epoch: None,
         identified,
         method,
         parameters,
@@ -3076,21 +3126,12 @@ fn optional_name(object: &Object) -> &str {
 
 fn read_geographic(object: &Object, db: &DatabaseContext) -> Result<GeographicCRS, FactoryError> {
     let name = optional_name(object);
-    let datum = object
-        .get("datum")
-        .and_then(Value::as_object)
-        .map(|datum| read_datum(datum, db))
-        .transpose()?;
-    let ensemble = object
-        .get("datum_ensemble")
-        .and_then(Value::as_object)
-        .map(|ensemble| read_ensemble(ensemble, db))
-        .transpose()?;
-    if datum.is_none() && ensemble.is_none() {
-        return Err(FactoryError::Invalid(
-            "PROJJSON geographic CRS has no datum".to_owned(),
-        ));
-    }
+    let (datum, ensemble) = if object.get("datum").is_some() {
+        (Some(read_datum(child_object(object, "datum")?, db)?), None)
+    } else {
+        let ensemble = child_object(object, "datum_ensemble")?;
+        (None, Some(read_ensemble(ensemble, db)?))
+    };
     let coordinate_system = object
         .get("coordinate_system")
         .and_then(Value::as_object)
@@ -3331,11 +3372,21 @@ fn json_version(value: &Value) -> Option<String> {
     }
 }
 
+/// `JSONParser::getString` (io.cpp:6105-6115).
 fn required_str<'a>(object: &'a Object, key: &str) -> Result<&'a str, FactoryError> {
+    required(object, key)?
+        .as_str()
+        .ok_or_else(|| wrong_type(key, "string"))
+}
+
+fn required<'a>(object: &'a Object, key: &str) -> Result<&'a Value, FactoryError> {
     object
         .get(key)
-        .and_then(Value::as_str)
-        .ok_or_else(|| FactoryError::Invalid(format!("PROJJSON object is missing {key}")))
+        .ok_or_else(|| invalid(format!("Missing \"{key}\" key")))
+}
+
+fn wrong_type(key: &str, expected: &str) -> FactoryError {
+    invalid(format!("The value of \"{key}\" should be a {expected}"))
 }
 
 /// The members of the datum ensemble that `name` approximately matches in `proj.db`.
@@ -3788,7 +3839,7 @@ fn write_engineering(
         Place::inside(place.chain, ident(datum.identifiers()), Allow::Plain),
     )?;
     writer.key("coordinate_system");
-    write_system(writer, crs.coordinate_system(), place.chain)?;
+    write_system(writer, crs.coordinate_system(), db, place.chain)?;
     write_usage(writer, crs.domains(), None, place);
     write_id_if(writer, place, crs.identifiers(), db);
     Ok(())
@@ -3826,8 +3877,12 @@ fn write_temporal(
     };
     write_cs(
         writer,
-        subtype,
-        std::slice::from_ref(crs.coordinate_system().axis()),
+        &SystemParts {
+            subtype,
+            axes: std::slice::from_ref(crs.coordinate_system().axis()),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_usage(writer, crs.domains(), None, place);
@@ -3862,8 +3917,12 @@ fn write_parametric(
     writer.key("coordinate_system");
     write_cs(
         writer,
-        "parametric",
-        std::slice::from_ref(crs.coordinate_system().axis()),
+        &SystemParts {
+            subtype: "parametric",
+            axes: std::slice::from_ref(crs.coordinate_system().axis()),
+            identifiers: &crs.coordinate_system().identified.identifiers,
+        },
+        db,
         place.chain,
     )?;
     write_usage(writer, crs.domains(), None, place);
@@ -3884,7 +3943,7 @@ fn write_derived(
     write_component(writer, crs.base_crs(), db, place.chain, Allow::Asked)?;
     write_deriving_conversion(writer, crs.deriving_conversion(), db, place)?;
     writer.key("coordinate_system");
-    write_system(writer, crs.coordinate_system(), place.chain)?;
+    write_system(writer, crs.coordinate_system(), db, place.chain)?;
     write_usage(writer, &crs.identified.domains, None, place);
     write_id_if(writer, place, crs.identifiers(), db);
     Ok(())
@@ -3907,7 +3966,7 @@ fn write_derived_projected(
     writer.end_object();
     write_deriving_conversion(writer, crs.deriving_conversion(), db, place)?;
     writer.key("coordinate_system");
-    write_system(writer, crs.coordinate_system(), place.chain)?;
+    write_system(writer, crs.coordinate_system(), db, place.chain)?;
     write_usage(writer, &crs.identified.domains, None, place);
     write_id_if(writer, place, &crs.identified.identifiers, db);
     Ok(())
@@ -3928,10 +3987,20 @@ fn write_deriving_conversion(
 fn write_system(
     writer: &mut Writer,
     system: &CoordinateSystem,
+    db: &DatabaseContext,
     parent: Chain,
 ) -> Result<(), FactoryError> {
     let owned: Vec<Axis> = system.axes().into_iter().cloned().collect();
-    write_cs(writer, system.wkt2_type(), &owned, parent)
+    write_cs(
+        writer,
+        &SystemParts {
+            subtype: system.wkt2_type(),
+            axes: &owned,
+            identifiers: system.identifiers(),
+        },
+        db,
+        parent,
+    )
 }
 
 fn derived_json_type(crs: &DerivedCRS) -> &'static str {
@@ -3997,7 +4066,7 @@ fn import_user_object(text: &str, db: &DatabaseContext) -> Result<UserObject, Fa
         "CoordinateMetadata" => Ok(UserObject::CoordinateMetadata(read_coordinate_metadata(
             object, db,
         )?)),
-        other => Err(invalid(format!("PROJJSON type {other} is not imported"))),
+        _ => Err(invalid("Unsupported value of \"type\"")),
     }
 }
 
@@ -4124,11 +4193,11 @@ fn read_temporal_datum(
     })
 }
 
+/// `JSONParser::getObject` (io.cpp:6119-6129).
 fn child_object<'a>(object: &'a Object, key: &str) -> Result<&'a Object, FactoryError> {
-    object
-        .get(key)
-        .and_then(Value::as_object)
-        .ok_or_else(|| invalid(format!("PROJJSON object is missing {key}")))
+    required(object, key)?
+        .as_object()
+        .ok_or_else(|| wrong_type(key, "object"))
 }
 
 fn read_engineering_crs(
@@ -4267,6 +4336,8 @@ fn read_user_conversion(object: &Object, db: &DatabaseContext) -> Result<Convers
     }
     let interpolation = take_json_interpolation(&mut parameters, db);
     Ok(Conversion {
+        source_epoch: None,
+        target_epoch: None,
         identified: read_name_id(object, db)?,
         method: OperationMethod::named_code(
             required_str(method, "name")?.to_owned(),

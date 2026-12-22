@@ -441,11 +441,6 @@ const FILL_CHUNK: usize = 1024;
 pub(crate) const SMALL_BATCH: usize = 8;
 
 impl Proj {
-    /// The text this object was built from.
-    pub(crate) fn definition(&self) -> &str {
-        &self.definition
-    }
-
     /// Build a transform from a PROJ string, one CRS from an `EPSG:` code, or
     /// a minimal WKT or PROJJSON geographic or projected CRS.
     ///
@@ -511,7 +506,7 @@ impl Proj {
             filter,
             ..FacadeRequest::default_options()
         };
-        if let Some(pipeline) = iso_pipeline_at(from, to, None, ForceOver::No, &request) {
+        if let Some(pipeline) = iso_pipeline_at(from, to, ForceOver::No, &request) {
             return Ok(built(
                 Body::Iso(Box::new(pipeline)),
                 format!("{from} -> {to}"),
@@ -559,20 +554,10 @@ impl Proj {
                 "target is not a single CRS".to_owned(),
             ));
         }
-        // Two epochs are not a single `coordinateEpoch`. One epoch is applied on the
-        // ISO pipeline. If that pipeline cannot be built, the transform is refused: no other
-        // path carries the time.
-        if let Some(error) = crate::proj_meta::time_dependent_refusal(self, target_crs) {
-            return Err(error);
-        }
-        let epoch = crate::proj_meta::epoch_to_apply(self, target_crs);
-        if let Some(pipeline) = iso_pipeline_at(
-            &self.definition,
-            &target_crs.definition,
-            epoch,
-            over,
-            &request,
-        ) {
+        request.epochs = (self.epoch, target_crs.epoch);
+        if let Some(pipeline) =
+            iso_pipeline_at(&self.definition, &target_crs.definition, over, &request)
+        {
             let mut transform = built(
                 Body::Iso(Box::new(pipeline)),
                 format!("{} -> {}", self.definition, target_crs.definition),
@@ -622,7 +607,7 @@ impl Proj {
     /// Build a coordinate metadata object: this CRS at `epoch`.
     ///
     /// The object keeps the CRS and the epoch. [`Self::create_crs_to_crs_from_pj`]
-    /// applies that epoch when exactly one side carries one. A static CRS such as
+    /// searches the operations at that epoch. A static CRS such as
     /// `EPSG:4326` still accepts an epoch here, as `proj_coordinate_metadata_create`
     /// does in the georust test, even though PROJ 9 rejects an epoch on a static datum.
     ///
@@ -709,7 +694,8 @@ impl Proj {
             id,
             description,
             definition,
-            has_inverse: self.has_inverse(),
+            // The deferred answer stops there (`info.cpp:189-194`), with no inverse flag.
+            has_inverse: !deferred && self.has_inverse(),
             accuracy: -1.0,
         }
     }
@@ -2086,6 +2072,7 @@ fn crs_to_crs_options(
             filter,
             policy,
             authority,
+            epochs: (None, None),
         },
     ))
 }

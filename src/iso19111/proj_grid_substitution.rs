@@ -595,6 +595,7 @@ fn similar_operation(
         accuracy_text: transformation.accuracy_text.clone(),
         version: None,
         point_motion: false,
+        forward: None,
         ballpark: false,
         inverted: false,
         source_epoch: None,

@@ -136,6 +136,8 @@ pub extern "C" fn proj_pj_info(p: *mut PJ) -> PJ_PROJ_INFO {
         if let Some(operation) = object.obj.as_ref().and_then(Obj::operation) {
             found.description = Some(operation.name().to_owned());
             found.accuracy = accuracy(operation);
+        } else if object.normalized {
+            found.description = proj.normalized_description();
         }
         // A CRS pair transforms in the authority's axis order until it is normalized for
         // visualization, and `pj_get_def` reports that pipeline, swaps included.
@@ -146,8 +148,13 @@ pub extern "C" fn proj_pj_info(p: *mut PJ) -> PJ_PROJ_INFO {
                 .or(found.definition.clone()),
             _ => found.definition.clone(),
         };
+        // The raw order may keep a pipeline where the normalized one has a single step.
+        let id = definition
+            .as_deref()
+            .and_then(|text| text.split_whitespace().next()?.strip_prefix("proj="))
+            .or(found.id.as_deref());
         PJ_PROJ_INFO {
-            id: object.arena.put_opt(found.id.as_deref()),
+            id: object.arena.put_opt(id),
             description: object.arena.put_opt(found.description.as_deref()),
             definition: object.arena.put_opt(definition.as_deref()),
             has_inverse: c_int::from(found.has_inverse),

@@ -528,6 +528,7 @@ impl Transformation {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,

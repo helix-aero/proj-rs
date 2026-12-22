@@ -4,6 +4,7 @@
 use std::ffi::{c_char, c_int};
 use std::path::PathBuf;
 
+use proj_rs::iso19111::proj_wording;
 use proj_rs::iso19111::{
     AlternativeGridNames, AuthorityFactory, CoordinateOperation, DeprecatedCodes, NameMatch,
     ObjectType, UserObject, WktDialect, WktObject, WktParser, WktStrictness,
@@ -15,17 +16,6 @@ use crate::ffi::*;
 use crate::iso::Obj;
 use crate::pj::{hand_over, pj, Pj};
 use crate::util::{self, guard};
-
-/// PROJ writes a missing object as `crs not found: EPSG:1`, the model as `CRS not found (EPSG:1)`.
-fn proj_wording(message: &str) -> String {
-    match message
-        .strip_suffix(')')
-        .and_then(|head| head.split_once(" not found ("))
-    {
-        Some((kind, code)) => format!("{} not found: {code}", kind.to_lowercase()),
-        None => message.to_owned(),
-    }
-}
 
 fn fail(context: &mut Ctx, who: &str, message: &str) {
     let message = &proj_wording(message);

@@ -525,9 +525,11 @@ impl WktFormatter {
     }
 
     fn export_domain(&mut self, domain: &super::model::ObjectDomain) {
-        self.start_node("SCOPE", NodeId::Absent);
-        self.add_quoted(domain.scope.as_deref().unwrap_or("unknown"));
-        self.end_node();
+        if domain.scope.is_some() || self.keywords_2019 {
+            self.start_node("SCOPE", NodeId::Absent);
+            self.add_quoted(domain.scope.as_deref().unwrap_or("unknown"));
+            self.end_node();
+        }
         if let Some(area) = &domain.area {
             self.start_node("AREA", NodeId::Absent);
             self.add_quoted(area);
@@ -2738,14 +2740,14 @@ fn export_concatenated(
     concatenated: &super::model::ConcatenatedOperation,
     formatter: &mut WktFormatter,
 ) -> Result<(), FactoryError> {
+    // `PROJBasedOperation::_exportToWKT` with a CRS pair: one transformation, not its steps.
+    if let Some(transformation) = concatenated.proj_based_transformation()? {
+        return export_transformation(&transformation, formatter);
+    }
     if !formatter.wkt2 || !formatter.keywords_2019 {
         return Err(FactoryError::Format(
             "Transformation can only be exported to WKT2:2019".to_owned(),
         ));
-    }
-    // `PROJBasedOperation::_exportToWKT` with a CRS pair: one transformation, not its steps.
-    if let Some(transformation) = concatenated.proj_based_transformation()? {
-        return export_transformation(&transformation, formatter);
     }
     let (source, target) = concatenated.crs_pair().ok_or_else(|| {
         FactoryError::Format(format!(
@@ -2795,10 +2797,11 @@ fn export_concatenated_body(
     }
     for step in concatenated.steps() {
         formatter.start_node("STEP", NodeId::Absent);
-        if can_export_id && !step.operation().identifiers().is_empty() {
+        let operation = step.oriented_operation();
+        if can_export_id && !operation.identifiers().is_empty() {
             formatter.simul_cur_node_has_id_cleared();
         }
-        export_operation(step.operation(), formatter)?;
+        export_operation(&operation, formatter)?;
         formatter.end_node();
     }
     Ok(())

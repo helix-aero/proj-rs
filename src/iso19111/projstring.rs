@@ -8,13 +8,12 @@ use super::bound_import;
 use super::esri_parammap;
 use super::factory::DatabaseContext;
 use super::model::{
-    Axis, BoundCRS, CartesianCS, Conversion, CoordinateOperation, CoordinateSystem, Crs, Datum,
-    DatumEnsemble, DerivedProjectedCRS, Ellipsoid, EllipsoidalCS, FactoryError, GeocentricCRS,
-    GeodeticCRS, GeodeticReferenceFrame, GeographicCRS, Identified, Identifier, Measure,
-    ParameterValue, PrimeMeridian, ProjectedCRS, SphericalCS, SphericalGeodeticCRS, UnitKind,
-    UnitOfMeasure, VerticalCRS,
+    Axis, CartesianCS, Conversion, CoordinateOperation, CoordinateSystem, Crs, Datum,
+    DatumEnsemble, Ellipsoid, EllipsoidalCS, FactoryError, GeocentricCRS, GeodeticCRS,
+    GeodeticReferenceFrame, GeographicCRS, Identified, Identifier, Measure, ParameterValue,
+    PrimeMeridian, ProjectedCRS, SphericalCS, SphericalGeodeticCRS, UnitKind, UnitOfMeasure,
+    VerticalCRS,
 };
-use super::normalize::{must_axis_order_be_switched, reversed};
 use super::parammap::{method_by_code, MethodMap, ParamMap, OTHER_METHODS, PROJECTION_METHODS};
 use super::pipeline::proj_number;
 use super::proj_crs;
@@ -196,21 +195,6 @@ impl GeodeticCRS {
     }
 }
 
-impl GeographicCRS {
-    /// `normalizeForVisualization`: latitude/longitude becomes longitude/latitude.
-    #[must_use]
-    pub fn normalize_for_visualization(&self) -> Self {
-        let axes = self.coordinate_system().axes();
-        if axes.len() < 2 || axes[0].direction() != "north" || axes[1].direction() != "east" {
-            return self.clone();
-        }
-        let mut crs = self.clone();
-        crs.coordinate_system.axes.swap(0, 1);
-        apply_axis_reversal(&mut crs.identified);
-        crs
-    }
-}
-
 impl ProjectedCRS {
     /// The PROJ string of the deriving conversion, with the `tmerc approx` or `utm approx` method
     /// override of a `+approx` CRS (`Conversion::_exportToPROJString`, `projMethodOverride`).
@@ -221,35 +205,6 @@ impl ProjectedCRS {
                 .export_to_proj_string_approx_tmerc(),
             _ => self.deriving_conversion().export_to_proj_string(),
         }
-    }
-
-    /// `normalizeForVisualization` for a projected CRS whose axes are not east-then-north.
-    #[must_use]
-    pub fn normalize_for_visualization(&self) -> Self {
-        if projected_axis_order(self).is_none() {
-            return self.clone();
-        }
-        let mut crs = self.clone();
-        crs.coordinate_system.axes.swap(0, 1);
-        apply_axis_reversal(&mut crs.identified);
-        crs
-    }
-}
-
-impl DerivedProjectedCRS {
-    /// `normalizeForVisualization` when the first axes are north then east.
-    #[must_use]
-    pub fn normalize_for_visualization(&self) -> Self {
-        let axes = self.coordinate_system.axes();
-        if axes.len() < 2 || axes[0].direction() != "north" || axes[1].direction() != "east" {
-            return self.clone();
-        }
-        let mut crs = self.clone();
-        if let CoordinateSystem::Cartesian(cs) = &mut crs.coordinate_system {
-            cs.axes.swap(0, 1);
-        }
-        apply_axis_reversal(&mut crs.identified);
-        crs
     }
 }
 
@@ -297,29 +252,6 @@ impl Crs {
         }
     }
 
-    /// `normalizeForVisualization` for a geographic, projected, engineering, compound, or bound CRS. A
-    /// compound CRS reverses its first component when that one needs it. A bound CRS normalizes its base
-    /// and keeps its hub and transformation.
-    #[must_use]
-    pub fn normalize_for_visualization(&self) -> Self {
-        match self {
-            Self::Geographic(crs) => Self::Geographic(crs.normalize_for_visualization()),
-            Self::Projected(crs) => Self::Projected(crs.normalize_for_visualization()),
-            Self::DerivedProjected(crs) => {
-                Self::DerivedProjected(crs.normalize_for_visualization())
-            }
-            Self::Bound(crs) => Self::Bound(BoundCRS::create(
-                crs.source_crs().normalize_for_visualization(),
-                crs.target_crs().clone(),
-                crs.transformation().clone(),
-            )),
-            Self::Compound(_) | Self::Engineering(_) if must_axis_order_be_switched(self) => {
-                reversed(self).unwrap_or_else(|| self.clone())
-            }
-            other => other.clone(),
-        }
-    }
-
     /// Remarks recorded on this CRS.
     #[must_use]
     pub fn remarks(&self) -> &str {
@@ -339,24 +271,6 @@ impl Crs {
             Self::Derived(crs) => &crs.identified.remarks,
         }
     }
-}
-
-fn apply_axis_reversal(identified: &mut Identified) {
-    const SUFFIX: &str = " (with axis order normalized for visualization)";
-    if !identified.name.ends_with(SUFFIX) {
-        identified.name.push_str(SUFFIX);
-    }
-    let prefix = "Axis order reversed compared to ";
-    if identified.identifiers.len() == 1 && !identified.remarks.starts_with(prefix) {
-        let identifier = &identified.identifiers[0];
-        let mut remarks = format!("{prefix}{}:{}", identifier.code_space, identifier.code);
-        if !identified.remarks.is_empty() {
-            remarks.push_str(". ");
-            remarks.push_str(&identified.remarks);
-        }
-        identified.remarks = remarks;
-    }
-    identified.identifiers.clear();
 }
 
 impl ProjectedCRS {
@@ -1914,7 +1828,10 @@ fn crs_from_proj_string(
     db: Option<&DatabaseContext>,
 ) -> Result<Crs, FactoryError> {
     let tokens = proj_tokens(definition);
-    if let Some(refusal) = frame_refusal(definition, &tokens) {
+    if let Some(vertical) = bound_import::vertical_from_units(&tokens)? {
+        return Ok(vertical);
+    }
+    if let Some((_, refusal)) = proj_string_refusal(definition) {
         return Err(FactoryError::Invalid(refusal));
     }
     let tokens = keys_read_by_proj(definition, tokens);
@@ -1927,9 +1844,6 @@ fn crs_from_proj_string(
             Some(crs) => return bound_import::bind_if_needed(&tokens, crs, db),
             None => return pipeline_crs(definition),
         }
-    }
-    if let Some(vertical) = bound_import::vertical_from_units(&tokens)? {
-        return Ok(vertical);
     }
     let proj = token(&tokens, "proj");
     let mut crs = if matches!(proj, "longlat" | "lonlat" | "latlong" | "latlon") {
@@ -1951,27 +1865,22 @@ fn crs_from_proj_string(
     bound_import::bind_if_needed(&tokens, crs, db)
 }
 
-/// The refusal of `createFromPROJString` (io.cpp:12799-12895) when `pj_init` rejects the common
-/// parameters of a one-step string: `|lat_0|` beyond 90° or a scale factor not above 0
-/// (init.cpp:653-678), in PROJ's words.
 /// The refusal of a PROJ string by `createFromUserInput`, as PROJ reports it: the error code
 /// `pj_init` leaves on the context and the text `proj_create` logs after its name. A CRS string
-/// (`+type=crs`) is refused for its common parameters (`frame_refusal`); an operation string for
-/// any reason the engine cannot build it, as PROJ instantiates it (io.cpp:12799). `None` when the
-/// string is accepted.
+/// (`+type=crs`) is checked the same way, except that its grids may be absent
+/// (`+disable_grid_presence_check`, io.cpp:12800-12805). `None` when the string is accepted.
 #[must_use]
 pub fn proj_string_refusal(definition: &str) -> Option<(i32, String)> {
     let tokens = proj_tokens(definition);
-    if tokens
+    let is_crs = tokens
         .iter()
-        .any(|(key, value)| key == "type" && value == "crs")
-    {
-        return frame_refusal(definition, &tokens)
-            .map(|text| (crate::errno::PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE, text));
-    }
+        .any(|(key, value)| key == "type" && value == "crs");
     let error =
         crate::log_channel::muted(|| crate::engine::Operation::create_keeping_unknown(definition))
             .err()?;
+    if is_crs && error.is_missing_file() {
+        return None;
+    }
     let name = if tokens.iter().any(|(key, _)| key == "step") {
         "pipeline"
     } else {
@@ -2052,23 +1961,6 @@ fn frame_reason(
         }
         _ => None,
     }
-}
-
-/// The refusal of `createFromPROJString` (io.cpp:12799-12895) when `pj_init` rejects the common
-/// parameters of a one-step CRS string: `|lat_0|` beyond 90° or a scale factor not above 0
-/// (init.cpp:653-678), in PROJ's words.
-fn frame_refusal(definition: &str, tokens: &[(String, String)]) -> Option<String> {
-    if tokens.iter().any(|(key, _)| key == "step") {
-        return None;
-    }
-    let error =
-        crate::log_channel::muted(|| crate::engine::Operation::create_keeping_unknown(definition))
-            .err()?;
-    let reason = frame_reason(&error, tokens)?;
-    Some(format!(
-        "Error 1027 (Invalid value for an argument): {}: {reason}",
-        token(tokens, "proj")
-    ))
 }
 
 /// `createFromPROJString` (io.cpp:12811-12852): once the PROJ operation of a one-step string is
@@ -2438,7 +2330,7 @@ fn geographic_from_proj_string(tokens: &[(String, String)]) -> Result<Crs, Facto
 
 /// The key and value of each word, cut as PROJ's `PROJStringSyntaxParser` does (`io.cpp`).
 fn proj_tokens(definition: &str) -> Vec<(String, String)> {
-    split_quoted_words(&shrink(&quote_title(definition.trim())))
+    crate::proj_words::words(&quote_title(definition.trim()))
         .into_iter()
         .map(|word| match word.split_once('=') {
             Some((key, value)) => (key.to_owned(), value.to_owned()),
@@ -2462,57 +2354,6 @@ fn quote_title(definition: &str) -> String {
         }
         _ => definition.to_owned(),
     }
-}
-
-/// PROJ's `pj_shrink` (`internal.cpp`): a `+` starting a word is dropped, blanks and `;`
-/// collapse to one space, and the blanks around `=` and `,` vanish. Quoted values stay whole.
-fn shrink(text: &str) -> String {
-    let mut collapsed = String::with_capacity(text.len());
-    let mut blank = false;
-    let mut quoted = false;
-    let mut chars = text.chars().peekable();
-    while let Some(mut ch) = chars.next() {
-        if quoted {
-            if ch == '"' && chars.peek() == Some(&'"') {
-                collapsed.push(ch);
-                chars.next();
-            } else if ch == '"' {
-                quoted = false;
-            }
-            collapsed.push(ch);
-            continue;
-        }
-        if ch == '+' && (collapsed.is_empty() || blank) {
-            ch = ' ';
-        }
-        if ch == '"' && collapsed.ends_with('=') {
-            quoted = true;
-            blank = false;
-            collapsed.push(ch);
-        } else if ch.is_whitespace() || ch == ';' {
-            if !blank && !collapsed.is_empty() {
-                collapsed.push(' ');
-            }
-            blank = true;
-        } else {
-            blank = false;
-            collapsed.push(ch);
-        }
-    }
-    let mut out = String::with_capacity(collapsed.len());
-    for ch in collapsed.chars() {
-        if out.is_empty() {
-            out.push(ch);
-        } else if ch == '=' || ch == ',' {
-            if out.ends_with(' ') {
-                out.pop();
-            }
-            out.push(ch);
-        } else if !(ch == ' ' && (out.ends_with('=') || out.ends_with(','))) {
-            out.push(ch);
-        }
-    }
-    out.trim_end().to_owned()
 }
 
 pub(super) fn token<'a>(tokens: &'a [(String, String)], key: &str) -> &'a str {
@@ -2665,7 +2506,7 @@ fn prime_meridian_from_proj(
     if text.is_empty() {
         return Ok(None);
     }
-    if let Ok(degrees) = text.parse::<f64>() {
+    if let Some(degrees) = angular_value(text) {
         return Ok(Some(prime_meridian_named("unknown", degrees)));
     }
     if text == "paris" {
@@ -3187,7 +3028,13 @@ pub(super) fn projected_from_proj_string(tokens: &[(String, String)]) -> Result<
                 .copied()
                 .find(|method| proj == "stere" && method.wkt2_name == "Stereographic")
         });
-    let Some(method) = forced.or_else(|| {
+    // The only method of a PROJ name applies without its flag: `+proj=mill` is `+R_A`
+    // (io.cpp:11911-11942).
+    let only = match methods.as_slice() {
+        [only] if only.proj_aux.is_some() => Some(*only),
+        _ => None,
+    };
+    let Some(method) = forced.or(only).or_else(|| {
         methods
             .iter()
             .copied()
@@ -3776,73 +3623,12 @@ struct ParsedPipeline {
     global_type_crs: bool,
 }
 
-/// The words of a PROJ string, as `pj_trim_argc` and `pj_trim_argv` split them (internal.cpp):
-/// blanks separate words, except inside a value opened by `="`, where `""` is a quote. A word
-/// `key="value"` loses its quotes (`unquote_string`); any other `"` is an ordinary character,
-/// such as the seconds of `45d30'30"N`.
-fn split_quoted_words(text: &str) -> Vec<String> {
-    let mut words = Vec::new();
-    let mut current = String::new();
-    let mut in_string = false;
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if in_string {
-            current.push(ch);
-            if ch == '"' {
-                if chars.peek() == Some(&'"') {
-                    current.push('"');
-                    chars.next();
-                } else {
-                    in_string = false;
-                }
-            }
-        } else if ch == '=' && chars.peek() == Some(&'"') {
-            current.push('=');
-            current.push('"');
-            chars.next();
-            in_string = true;
-        } else if ch.is_whitespace() {
-            if !current.is_empty() {
-                words.push(unquote_word(std::mem::take(&mut current)));
-            }
-        } else {
-            current.push(ch);
-        }
-    }
-    if !current.is_empty() {
-        words.push(unquote_word(current));
-    }
-    words
-}
-
-/// `unquote_string` (internal.cpp): `key="a ""b"""` is `key=a "b"`; a value whose quote is not
-/// closed at the end of the word keeps its text.
-fn unquote_word(word: String) -> String {
-    let Some(equal) = word.find("=\"") else {
-        return word;
-    };
-    if equal == 0 || !word.ends_with('"') {
-        return word;
-    }
-    let mut out = String::with_capacity(word.len());
-    out.push_str(&word[..=equal]);
-    let mut chars = word[equal + 2..].chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '"' {
-            if chars.peek() == Some(&'"') {
-                chars.next();
-            } else {
-                break;
-            }
-        }
-        out.push(ch);
-    }
-    out
-}
-
 /// `+proj=pipeline` steps, keeping a leading `+type=crs`.
 fn parse_pipeline(definition: &str) -> Option<ParsedPipeline> {
-    let words_owned = split_quoted_words(definition);
+    let words_owned: Vec<String> = crate::proj_words::split(definition)
+        .into_iter()
+        .map(crate::proj_words::unquote)
+        .collect();
     let words: Vec<&str> = words_owned
         .iter()
         .map(|word| word.strip_prefix('+').unwrap_or(word.as_str()))

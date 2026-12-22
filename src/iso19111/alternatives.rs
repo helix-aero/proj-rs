@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use super::alternatives_index::BoxIndex;
+use super::model::CoordinateOperation;
 
 use crate::engine::{Coord, Operation, TransformError};
 use crate::network::GridContext;
@@ -137,6 +138,8 @@ pub(crate) struct DegreeOrder {
 pub(crate) struct Item {
     /// The operation name, as PROJ's `PJCoordOperation::name` (`Using coordinate operation`).
     pub(crate) name: String,
+    /// The operation this candidate was prepared from.
+    pub(crate) iso: CoordinateOperation,
     /// The PROJ string of the operation, or `None` when it has none.
     pub(crate) definition: Option<String>,
     /// The pipeline built from `definition`, built at its first use by [`Item::pipeline`]. `None`

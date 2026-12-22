@@ -6,10 +6,11 @@
 //! Not ported: the celestial body check, and the geodetic CRS that are neither geographic
 //! nor geocentric.
 
+use super::buildop::AxisOrderReversal;
+use super::compound::compute_metadata_unchecked;
 use super::equiv::{geodetic_frame, same_geodetic_datum};
 use super::factory::{
-    crs_extent, pivot_concatenation, world_extent, CoordinateOperationContext,
-    CoordinateOperationFactory,
+    crs_extent, world_extent, CoordinateOperationContext, CoordinateOperationFactory,
 };
 use super::model::{
     Axis, Conversion, CoordinateOperation, Crs, EllipsoidalCS, GeodeticCRS, GeodeticReferenceFrame,
@@ -332,9 +333,7 @@ pub(super) fn spherical_planetocentric_operations(
     };
     Ok(seconds
         .into_iter()
-        .map(|second| {
-            CoordinateOperation::Concatenated(pivot_concatenation(vec![first.clone(), second]))
-        })
+        .map(|second| compute_metadata_unchecked(vec![first.clone(), second]))
         .collect())
 }
 
@@ -392,9 +391,7 @@ fn geographic_geocentric_different_datum(
         CoordinateOperation::Conversion(geographic_geocentric_conversion(source, &intermediate)?);
     let mut found = Vec::new();
     for second in geodetic_operations(&intermediate, target, rule)? {
-        found.push(CoordinateOperation::Concatenated(pivot_concatenation(
-            vec![first.clone(), second],
-        )));
+        found.push(compute_metadata_unchecked(vec![first.clone(), second]));
     }
     Ok(found)
 }
@@ -512,16 +509,15 @@ pub(super) fn axis_order_change(
     left: &GeographicCRS,
     right: &GeographicCRS,
 ) -> Result<CoordinateOperation, FactoryError> {
-    let three_d =
-        left.coordinate_system().axes().len() == 3 || right.coordinate_system().axes().len() == 3;
-    let (code, name) = if three_d {
-        (9844, "axis order change (geographic3D horizontal)")
+    let kind = if left.coordinate_system().axes().len() == 3
+        || right.coordinate_system().axes().len() == 3
+    {
+        AxisOrderReversal::Geographic3d
     } else {
-        (9843, "axis order change (2D)")
+        AxisOrderReversal::TwoD
     };
     Ok(CoordinateOperation::Conversion(
-        Conversion::from_code(&OpProps::new().name(name), code, Vec::new())?
-            .with_endpoints(source, target),
+        Conversion::create_axis_order_reversal(kind)?.with_endpoints(source, target),
     ))
 }
 
@@ -606,9 +602,7 @@ pub(super) fn geographic_to_geographic(
     if steps.len() == 1 {
         return Ok(steps);
     }
-    Ok(vec![CoordinateOperation::Concatenated(
-        pivot_concatenation(steps),
-    )])
+    Ok(vec![compute_metadata_unchecked(steps)])
 }
 
 /// The intermediate CRS of the longitude rotation: the ellipsoid of `crs`, the prime meridian of
@@ -643,14 +637,16 @@ fn longitude_rotation(
     target: &Crs,
     offset: &Measure,
 ) -> Result<Transformation, FactoryError> {
-    Transformation::create_from_code(
+    let mut rotation = Transformation::create_from_code(
         &OpProps::new().name(name),
         source,
         target,
         METHOD_LONGITUDE_ROTATION,
         vec![ParameterValue::Measure(offset.clone())],
         world_extent(),
-    )
+    )?;
+    rotation.set_accuracy_zero();
+    Ok(rotation)
 }
 
 /// `createBallparkGeographicOffset`.

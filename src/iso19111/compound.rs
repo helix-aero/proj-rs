@@ -25,9 +25,9 @@ use super::factory::{
 };
 use super::model::{
     Axis, BoundCRS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
-    CoordinateOperation, Crs, GeographicCRS, GeoidModel, Identified, OperationMethod, Parameter,
-    ParameterValue, ProjBased, ProjBasedKind, Transformation, UnitOfMeasure, VerticalCRS,
-    VerticalCS,
+    CoordinateOperation, Crs, GeographicCRS, GeoidModel, Identified, ObjectDomain, OperationMethod,
+    Parameter, ParameterValue, ProjBased, ProjBasedKind, Transformation, UnitOfMeasure,
+    VerticalCRS, VerticalCS,
 };
 use super::pipeline::ProjLines;
 use super::shared::Share;
@@ -1100,25 +1100,43 @@ fn cgvd_transition(vertical: &VerticalCRS, other: &VerticalCRS) -> bool {
         }
 }
 
-/// `ConcatenatedOperation::createComputeMetadata`: the steps, flattened, named by joining theirs,
-/// with the intersection of their extents and the sum of their accuracies. `None` when the
-/// extents do not meet and the context disallows that, which PROJ skips silently.
+/// `ConcatenatedOperation::createComputeMetadata`: the steps, flattened and without the neighbours
+/// that cancel, named by joining theirs, with the intersection of their extents and the sum of
+/// their accuracies. `None` when the extents do not meet and the context disallows that, which
+/// PROJ skips silently.
 pub(super) fn compute_metadata(
     operations: Vec<CoordinateOperation>,
     context: &CoordinateOperationContext,
 ) -> Option<CoordinateOperation> {
+    let steps = kept_steps(operations);
+    let extent = joint_extent(&steps);
+    if extent.is_none() && context.disallows_empty_intersection() {
+        return None;
+    }
+    Some(chain(steps, extent.flatten()))
+}
+
+/// `ConcatenatedOperation::createComputeMetadata` with `checkExtent = false`: steps whose extents
+/// do not meet make an operation without an extent.
+pub(super) fn compute_metadata_unchecked(
+    operations: Vec<CoordinateOperation>,
+) -> CoordinateOperation {
+    let steps = kept_steps(operations);
+    let extent = joint_extent(&steps).flatten();
+    chain(steps, extent)
+}
+
+fn kept_steps(operations: Vec<CoordinateOperation>) -> Vec<CoordinateOperation> {
     if operations.len() == 1 {
-        return operations.into_iter().next();
+        return operations;
     }
-    let steps = super::derived::remove_consecutive_inverse(flatten_steps(operations));
-    if steps.len() == 1 {
-        return steps.into_iter().next();
+    super::derived::remove_consecutive_inverse(flatten_steps(operations))
+}
+
+fn chain(steps: Vec<CoordinateOperation>, extent: Option<ObjectDomain>) -> CoordinateOperation {
+    if let [only] = steps.as_slice() {
+        return only.clone();
     }
-    let extent = match joint_extent(&steps) {
-        Some(extent) => extent,
-        None if context.disallows_empty_intersection() => return None,
-        None => None,
-    };
     let accuracy = get_accuracy_of_steps(&steps);
     let name = steps
         .iter()
@@ -1138,7 +1156,7 @@ pub(super) fn compute_metadata(
     let mut identified = Identified::named(name);
     identified.domains = extent.into_iter().collect();
     let interpolation = concatenation_interpolation(&steps).map(Arc::new);
-    Some(CoordinateOperation::Concatenated(ConcatenatedOperation {
+    CoordinateOperation::Concatenated(ConcatenatedOperation {
         identified,
         steps: steps
             .into_iter()
@@ -1150,13 +1168,14 @@ pub(super) fn compute_metadata(
         source,
         target,
         accuracy: (accuracy >= 0.0).then(|| stored_accuracy(accuracy)),
+        accuracy_text: None,
         version: None,
         computed_name: true,
         source_epoch: None,
         target_epoch: None,
         proj_based: None,
         interpolation,
-    }))
+    })
 }
 
 /// The steps `ConcatenatedOperation::createComputeMetadata` keeps, flattened: a concatenated
@@ -1759,9 +1778,7 @@ fn geoid_vertical_non_metre(
                 continue;
             };
             let steps = vec![conversion, operation];
-            operations.push(CoordinateOperation::Concatenated(
-                concatenate_vertical_steps(steps, &vertical_crs, geog),
-            ));
+            operations.push(concatenate_vertical_steps(steps, &vertical_crs, geog));
         }
     }
     Ok(operations)
@@ -1773,11 +1790,13 @@ fn concatenate_vertical_steps(
     steps: Vec<CoordinateOperation>,
     vertical: &Crs,
     geog: &GeographicCRS,
-) -> ConcatenatedOperation {
-    let mut concatenated = super::factory::pivot_concatenation(steps);
-    concatenated.source = Some(Arc::new(vertical.clone()));
-    concatenated.target = Some(Arc::new(Crs::Geographic(geog.clone())));
-    concatenated
+) -> CoordinateOperation {
+    let mut operation = compute_metadata_unchecked(steps);
+    if let CoordinateOperation::Concatenated(concatenated) = &mut operation {
+        concatenated.source = Some(Arc::new(vertical.clone()));
+        concatenated.target = Some(Arc::new(Crs::Geographic(geog.clone())));
+    }
+    operation
 }
 
 /// `getNameVertCRSMetre` (coordinateoperationfactory.cpp:4697-4717): the name of the metre copy
@@ -2215,6 +2234,7 @@ fn proj_geoid_operation(
         accuracy_text: accuracy.map(|value| format!("{value}")),
         version: None,
         point_motion: false,
+        forward: None,
         ballpark: false,
         source_epoch: None,
         target_epoch: None,
@@ -2748,6 +2768,7 @@ fn proj_based_operation(
         // `createPROJBased` stores `toString(getAccuracy(ops))` (coordinateoperationfactory.cpp:
         // 2780-2784), so the sort and `proj_coordoperation_get_accuracy` read the rounded value.
         accuracy: accuracy.map(stored_accuracy),
+        accuracy_text: None,
         version: None,
         computed_name: false,
         source_epoch: None,

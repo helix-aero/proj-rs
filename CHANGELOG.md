@@ -35,6 +35,19 @@ rest is outside semver.
 - C API: `proj_normalize_for_visualization` of a listed operation in several steps
   (`EPSG:9000` to `EPSG:7844`) returned NULL. It is normalized, and `proj_get_source_crs` and
   `proj_get_target_crs` give its two CRS.
+- PROJ strings: a double quote opens a value only after `=`. `+lat_ts=45d30'30"N` was refused by the
+  engine, and a quoted value lost its repeated spaces in a pipeline.
+- As in PROJ 9.9.1, the operation of a `+type=crs` string is built before the CRS is accepted (its
+  grids are not looked for), so an invalid parameter is refused with PROJ's text. `+proj=mill`,
+  `+proj=vandg` and the projections PROJ knows by name only are accepted as a side of `cs2cs`,
+  `Proj::new_known_crs` and `proj_create_crs_to_crs`, which refused them.
+- `cs2cs`: a side that is not a CRS logs its error and counts as missing, as in PROJ 9.9.1
+  (`cs2cs EPSG:32631 foo` answers with the geographic base of EPSG:32631).
+- Coordinate epochs: when one side of a pair has one, it replaces the time of each point; two epochs
+  on a CRS with point motion (`EPSG:8254@2010` to `EPSG:8254@2020`) are no longer refused.
+- C API: the operation of `proj_trans_get_last_used_operation` has the name, the epochs, the identifiers
+  and the WKT, PROJJSON and PROJ exports of libproj, before and after normalization.
+- `normalizeForVisualization` swaps the axes of a south/north polar CRS (`EPSG:5482`).
 - NTv1 grids: a header with 2^30 by 2^30 nodes is refused (`could not find required grid(s)`), as in PROJ 9.9.1, instead of panicking with a capacity overflow.
 - Network grids: a `read_range` reply shorter than requested (inside the file) is a network error and is not cached, as in PROJ 9.9.1.
 

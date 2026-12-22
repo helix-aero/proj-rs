@@ -11,7 +11,7 @@ use crate::ffi::*;
 use crate::iso::Obj;
 use crate::pj::{area, creation_failure, hand_over, pj, Pj, ReadAs};
 use crate::util::{self, guard};
-use proj_rs::iso19111::UserObject;
+use proj_rs::iso19111::{add_type_crs_if_needed, CoordinateOperation, UserObject};
 
 /// The four components of a `PJ_COORD`.
 pub(crate) fn components(coord: PJ_COORD) -> [f64; 4] {
@@ -86,12 +86,27 @@ impl Pj {
         log: &mut Vec<LogLine>,
     ) -> Result<Xyzt, PairError> {
         let (swap_in, swap_out) = self.swaps(direction);
-        let given = if swap_in { swapped(coord) } else { coord };
+        let mut given = if swap_in { swapped(coord) } else { coord };
+        if let Some(epoch) = self
+            .obj
+            .as_ref()
+            .and_then(Obj::operation)
+            .and_then(CoordinateOperation::input_epoch)
+        {
+            given.t = epoch;
+        }
         let proj = self
             .proj
             .as_ref()
             .ok_or(PairError::Step(StepError::NoInverse))?;
-        let done = proj.trans_coord_logged(given, direction, log)?;
+        let mut done = proj.trans_coord_logged(given, direction, log)?;
+        if let Some(time) = self
+            .normalized
+            .then(|| proj.normalized_time(direction))
+            .flatten()
+        {
+            done.t = time;
+        }
         Ok(if swap_out { swapped(done) } else { done })
     }
 
@@ -340,9 +355,19 @@ pub extern "C" fn proj_trans_get_last_used_operation(p: *mut PJ) -> *mut PJ {
         if !object.transformed {
             return std::ptr::null_mut();
         }
-        match object.proj.as_ref().and_then(Proj::last_used_operation) {
-            Some(operation) => {
+        let used = object.proj.as_ref().and_then(|proj| {
+            let iso = proj.last_used_iso()?;
+            let (iso, definition) = if object.normalized {
+                (iso.normalize_for_visualization()?, proj.def().ok()?)
+            } else {
+                (iso.clone(), proj.definition_in_authority_order().ok()?)
+            };
+            Some((iso, proj.last_used_as(&definition)?))
+        });
+        match used {
+            Some((iso, operation)) => {
                 let mut copy = object.copy_in(object.ctx);
+                copy.obj = Some(Obj::User(UserObject::Operation(iso)));
                 copy.proj = Some(operation);
                 hand_over(copy)
             }
@@ -392,8 +417,16 @@ pub extern "C" fn proj_create_crs_to_crs(
         };
         if source.contains('@') || target.contains('@') {
             // A coordinate epoch: each side is an object of its own, as in PROJ.
-            let from = crate::pj::create(ctx, &with_type_crs(source), "proj_create_crs_to_crs");
-            let to = crate::pj::create(ctx, &with_type_crs(target), "proj_create_crs_to_crs");
+            let from = crate::pj::create(
+                ctx,
+                &add_type_crs_if_needed(source),
+                "proj_create_crs_to_crs",
+            );
+            let to = crate::pj::create(
+                ctx,
+                &add_type_crs_if_needed(target),
+                "proj_create_crs_to_crs",
+            );
             let made =
                 proj_create_crs_to_crs_from_pj(ctx, from, to, area_pointer, std::ptr::null());
             crate::pj::proj_destroy(from);
@@ -409,7 +442,7 @@ pub extern "C" fn proj_create_crs_to_crs(
                 // PROJ makes each CRS with `proj_create` first (crs_to_crs.cpp:339-350): a CRS
                 // it cannot make leaves the line and the code of `proj_create`.
                 for side in [source, target] {
-                    let made = crate::pj::create(ctx, &with_type_crs(side), "proj_create");
+                    let made = crate::pj::create(ctx, &add_type_crs_if_needed(side), "proj_create");
                     if made.is_null() {
                         return std::ptr::null_mut();
                     }
@@ -760,17 +793,4 @@ pub extern "C" fn proj_coord(x: f64, y: f64, z: f64, t: f64) -> PJ_COORD {
 /// The opposite direction of a direction flag, for the round trips of `dist.rs`.
 pub(crate) fn reverse(direction: PJ_DIRECTION) -> PJ_DIRECTION {
     opposite(direction)
-}
-
-/// PROJ's `pj_add_type_crs_if_needed`: a PROJ string given as a CRS gets `+type=crs`, so that
-/// `proj_create` reads a CRS and not a PROJ-based operation.
-fn with_type_crs(text: &str) -> String {
-    let proj_string = ["proj=", "+proj=", "+init=", "+title="]
-        .iter()
-        .any(|prefix| text.starts_with(prefix));
-    if proj_string && !text.contains("type=crs") {
-        format!("{text} +type=crs")
-    } else {
-        text.to_owned()
-    }
 }

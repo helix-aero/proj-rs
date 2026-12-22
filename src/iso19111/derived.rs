@@ -4,16 +4,16 @@
 //! (`createOperationsDerivedTo`). For a projected target, the answer is the inverse of
 //! the operations from the target to the source.
 //!
-//! Not ported: the recursion limit of `createOperations`, and the epochs.
+//! Not ported: the recursion limit of `createOperations`.
 
+use super::compound::compute_metadata;
 use super::equiv::Equivalence;
 use super::factory::{
-    intersect_extents, operation_extent, pivot_concatenation, CoordinateOperationContext,
-    CoordinateOperationFactory,
+    append_vertical_ballpark, intersect_extents, operation_extent, CoordinateOperationContext,
+    CoordinateOperationFactory, Epochs,
 };
-use super::model::{ConcatenatedStep, Conversion, CoordinateOperation, Crs, ObjectDomain};
+use super::model::{Conversion, CoordinateOperation, Crs, ObjectDomain};
 use super::FactoryError;
-use std::sync::Arc;
 
 /// Candidates when `source` or `target` is a derived CRS, or `None` when neither is.
 /// A derived source has precedence, as in PROJ.
@@ -21,15 +21,16 @@ pub(super) fn derived_candidates(
     factory: &CoordinateOperationFactory,
     source: &Crs,
     target: &Crs,
+    epochs: Epochs,
     context: &CoordinateOperationContext,
 ) -> Result<Option<Vec<CoordinateOperation>>, FactoryError> {
     if let Some((conversion, base)) = derived_parts(source) {
-        return derived_to(factory, &conversion, &base, target, context).map(Some);
+        return derived_to(factory, &conversion, &base, target, epochs, context).map(Some);
     }
     if derived_parts(target).is_none() {
         return Ok(None);
     }
-    let forward = factory.create_candidates(target, source, context)?;
+    let forward = factory.candidates_at_epochs(target, epochs.swapped(), source, context)?;
     Ok(Some(
         forward.iter().map(CoordinateOperation::inverse).collect(),
     ))
@@ -73,6 +74,7 @@ fn derived_to(
     conversion: &Conversion,
     base: &Crs,
     target: &Crs,
+    epochs: Epochs,
     context: &CoordinateOperationContext,
 ) -> Result<Vec<CoordinateOperation>, FactoryError> {
     let first = CoordinateOperation::Conversion(conversion.inverse());
@@ -80,58 +82,14 @@ fn derived_to(
         return Ok(vec![first]);
     }
     let mut found = Vec::new();
-    for second in factory.create_candidates(base, target, context)? {
-        if let Some(operation) = concatenate(&[first.clone(), second], context) {
+    let mut seconds = factory.candidates_at_epochs(base, epochs, target, context)?;
+    append_vertical_ballpark(&mut seconds, base, target, context);
+    for second in seconds {
+        if let Some(operation) = compute_metadata(vec![first.clone(), second], context) {
             found.push(operation);
         }
     }
     Ok(found)
-}
-
-/// `ConcatenatedOperation::createComputeMetadata`: the steps of a concatenated operation
-/// are flattened in, and the extent is the intersection of the steps'. `None` when the
-/// extents do not meet and the context disallows that, which PROJ skips silently.
-pub(super) fn concatenate(
-    operations: &[CoordinateOperation],
-    context: &CoordinateOperationContext,
-) -> Option<CoordinateOperation> {
-    let mut steps = Vec::new();
-    for operation in operations {
-        match operation {
-            CoordinateOperation::Concatenated(concatenated) => {
-                steps.extend(
-                    concatenated
-                        .steps
-                        .iter()
-                        .map(ConcatenatedStep::oriented_operation),
-                );
-            }
-            other => steps.push(other.clone()),
-        }
-    }
-    let steps = remove_consecutive_inverse(steps);
-    let extent = match joint_extent(&steps) {
-        Some(extent) => extent,
-        None if context.disallows_empty_intersection() => return None,
-        None => None,
-    };
-    // `setCRSs(operationsIn[0]->sourceCRS(), operationsIn.back()->targetCRS())`
-    // (concatenatedoperation.cpp:242-256): the pair's CRSs are the ends of the steps.
-    let source = steps
-        .first()
-        .and_then(CoordinateOperation::source_crs)
-        .cloned();
-    let target = steps
-        .last()
-        .and_then(CoordinateOperation::target_crs)
-        .cloned();
-    let mut concatenated = pivot_concatenation(steps);
-    concatenated.source = source.map(Arc::new);
-    concatenated.target = target.map(Arc::new);
-    if let Some(domain) = extent {
-        concatenated.identified.domains = vec![domain];
-    }
-    Some(CoordinateOperation::Concatenated(concatenated))
 }
 
 /// `ConcatenatedOperation::createComputeMetadata`, "Remove consecutive inverse operations"

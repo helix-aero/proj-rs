@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{types::ValueRef, Connection, OpenFlags};
 
-use super::buildop::{concatenation_interpolation, concatenation_interpolation_of_steps, OpProps};
-use super::compound::{flatten_steps, get_accuracy, get_accuracy_of_steps, stored_accuracy};
+use super::buildop::{concatenation_interpolation_of_steps, OpProps};
+use super::compound::{compute_metadata, compute_metadata_unchecked, get_accuracy};
 use super::coordinate_metadata::CoordinateMetadata;
 use super::equiv::{
     equivalent_name, equivalent_name_bigger_differences, geodetic_frame, same_geodetic_datum,
@@ -3957,6 +3957,8 @@ impl AuthorityFactory {
             identified.name = "unnamed".to_owned();
         }
         Ok(Conversion {
+            source_epoch: None,
+            target_epoch: None,
             identified,
             method: OperationMethod {
                 name: row[4].text(),
@@ -5738,11 +5740,13 @@ impl AuthorityFactory {
             )
         {
             return Ok(CoordinateOperation::Conversion(Conversion {
+                source_epoch: None,
+                target_epoch: None,
                 identified: transformation.identified,
                 method: transformation.method,
                 parameters: transformation.parameters,
-                source: None,
-                target: None,
+                source: transformation.source,
+                target: transformation.target,
                 version: transformation.version,
                 inverted: false,
                 interpolation: None,
@@ -5824,7 +5828,6 @@ impl AuthorityFactory {
         let target = self
             .child(&row[4].text())
             .create_shared_crs(&row[5].text())?;
-        let accuracy = accuracy_of(&row[6]);
         if explicit_direction == 0 {
             fix_unspecified_step_directions(&mut steps, &source, &target);
             for index in 0..steps.len() {
@@ -5836,6 +5839,12 @@ impl AuthorityFactory {
         append_geographic_geocentric_tail(&mut steps, &target);
         super::wkt_import::check_steps_chaining(&steps, &source, &target)?;
         let interpolation = concatenation_interpolation_of_steps(&steps);
+        let accuracy_text = accuracy_of(&row[6]).and_then(|_| accuracy_text(&row[6]));
+        let accuracy = if row[6].empty() {
+            steps_accuracy(&steps)
+        } else {
+            accuracy_of(&row[6])
+        };
         Ok(ConcatenatedOperation {
             identified: self.properties(
                 code,
@@ -5848,6 +5857,7 @@ impl AuthorityFactory {
             source: Some(source),
             target: Some(target),
             accuracy,
+            accuracy_text,
             version: optional_text(&row[7].text()),
             computed_name: false,
             source_epoch: None,
@@ -5888,14 +5898,20 @@ impl AuthorityFactory {
             Some(self.child(target_auth).create_shared_crs(target_code)?)
         };
         let identified = self.properties(code, name, deprecated, description, table)?;
-        Ok(Transformation {
-            identified,
-            method: OperationMethod {
+        let method = if method_auth == "PROJ" && method_code == "PROJString" {
+            // The row names its PROJ string as the method (`SingleOperation::createPROJBased`).
+            OperationMethod::proj_based(method_name)
+        } else {
+            OperationMethod {
                 name: method_name.to_owned(),
                 code_space: method_auth.to_owned(),
                 code: method_code.to_owned(),
                 parameters: Vec::new(),
-            },
+            }
+        };
+        Ok(Transformation {
+            identified,
+            method,
             parameters,
             source,
             target,
@@ -5904,6 +5920,7 @@ impl AuthorityFactory {
             accuracy_text: accuracy_of(accuracy).and_then(|_| accuracy_text(accuracy)),
             version: optional_text(version),
             point_motion: motion == PointMotion::Yes,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -6461,18 +6478,7 @@ impl CoordinateOperationFactory {
             }
         }
         let mut found = self.candidates_at_epochs(&source, epochs, &target, context)?;
-        // The dispatch of `createOperations` for a vertical source and a geographic target appends
-        // the ballpark change of unit to what the database gave (coordinateoperationfactory.cpp:
-        // 3748-3751, 6107-6108). A geographic source and a vertical target take the reversed
-        // search instead, which returns what it finds without that change (`geogSrc && vertDst`,
-        // :4259-4276): the change comes only when it finds nothing. The geoid route has added it
-        // already (`create_candidates`), so it is not added twice.
-        if (matches!(*source, Crs::Vertical(_)) || found.is_empty())
-            && !found.iter().any(super::compound::is_synthesized_ballpark)
-            && !ends_with_perfect_registry_result(&found, &source, &target, context)
-        {
-            found.extend(super::compound::vertical_geog_synthesized(&source, &target));
-        }
+        append_vertical_ballpark(&mut found, &source, &target, context);
         Ok(select_candidates(found, &source, &target, context))
     }
 
@@ -6541,8 +6547,8 @@ impl CoordinateOperationFactory {
 
     /// The operations of [`Self::create_operations`] with the epochs set on each of them.
     ///
-    /// The point motion branch needs both epochs. The epoch change of
-    /// `createOperationsGeogToGeog` (coordinateoperationfactory.cpp:3226-3257) is not ported.
+    /// The point motion branch, and the epoch change of the datum pivot
+    /// (`pivot_epoch_changes`), need both epochs.
     pub(super) fn create_operations_at_epochs(
         &self,
         source: &Crs,
@@ -6625,7 +6631,7 @@ impl CoordinateOperationFactory {
                 };
                 ops.push(last);
             }
-            if let Some(operation) = super::compound::compute_metadata(ops, context) {
+            if let Some(operation) = compute_metadata(ops, context) {
                 res.push(operation);
             }
         }
@@ -6668,9 +6674,7 @@ impl CoordinateOperationFactory {
         );
         let mut found = Vec::new();
         for second in self.create_candidates(&intermediate, target, context)? {
-            if let Some(operation) =
-                super::compound::compute_metadata(vec![first.clone(), second], context)
-            {
+            if let Some(operation) = compute_metadata(vec![first.clone(), second], context) {
                 found.push(operation);
             }
         }
@@ -6719,9 +6723,7 @@ impl CoordinateOperationFactory {
         );
         let mut found = Vec::new();
         for second in self.create_candidates(&intermediate, target, context)? {
-            if let Some(operation) =
-                super::compound::compute_metadata(vec![first.clone(), second], context)
-            {
+            if let Some(operation) = compute_metadata(vec![first.clone(), second], context) {
                 found.push(operation);
             }
         }
@@ -6982,7 +6984,7 @@ impl CoordinateOperationFactory {
             )
         {
             if let Some(derived) =
-                super::derived::derived_candidates(self, source, target, context)?
+                super::derived::derived_candidates(self, source, target, epochs, context)?
             {
                 found.extend(derived);
                 return Ok(found);
@@ -6990,7 +6992,7 @@ impl CoordinateOperationFactory {
         }
         if found.is_empty() {
             if let Some(derived) =
-                super::derived::derived_candidates(self, source, target, context)?
+                super::derived::derived_candidates(self, source, target, epochs, context)?
             {
                 return Ok(derived);
             }
@@ -7327,11 +7329,8 @@ pub(super) fn grid_name_operations(
         .collect()
 }
 
-/// The public call's filters and order: area, spatial test, accuracy, ballpark use, then
-/// the sort, and the last synthetic operation dropped when a sorted list has a better one.
-/// `opClone->setSourceCoordinateEpoch` and `setTargetCoordinateEpoch`. Only a transformation
-/// keeps epochs: PROJ writes none for the other kinds.
-fn with_epochs(
+/// `opClone->setSourceCoordinateEpoch` and `setTargetCoordinateEpoch`.
+pub(crate) fn with_epochs(
     operation: CoordinateOperation,
     source_epoch: Option<f64>,
     target_epoch: Option<f64>,
@@ -7347,7 +7346,11 @@ fn with_epochs(
             concatenated.target_epoch = target_epoch;
             CoordinateOperation::Concatenated(concatenated)
         }
-        other => other,
+        CoordinateOperation::Conversion(mut conversion) => {
+            conversion.source_epoch = source_epoch;
+            conversion.target_epoch = target_epoch;
+            CoordinateOperation::Conversion(conversion)
+        }
     }
 }
 
@@ -7497,7 +7500,7 @@ fn transformation_step_count(operation: &CoordinateOperation) -> usize {
 pub(crate) fn crs_extent(crs: &Crs) -> Option<ObjectDomain> {
     if let Crs::Compound(compound) = crs {
         if let Some(own) = crs.domains().first() {
-            return Some(own.clone());
+            return Some(extent_of(own));
         }
         let mut extent: Option<ObjectDomain> = None;
         for component in compound.components() {
@@ -7511,7 +7514,15 @@ pub(crate) fn crs_extent(crs: &Crs) -> Option<ObjectDomain> {
         }
         return extent;
     }
-    crs.domains().first().cloned()
+    crs.domains().first().map(extent_of)
+}
+
+/// `getExtent` is the extent of the domain, without its scope.
+fn extent_of(domain: &ObjectDomain) -> ObjectDomain {
+    ObjectDomain {
+        scope: None,
+        ..domain.clone()
+    }
 }
 
 /// Extent of an operation: its first usage, or the intersection of its steps for a concatenated one.
@@ -7527,11 +7538,7 @@ pub(crate) fn operation_extent(operation: &CoordinateOperation) -> Option<Object
         return Some(world_extent());
     }
     if let Some(domain) = operation.domains().first() {
-        // `getExtent` is the extent of the domain, without its scope.
-        return Some(ObjectDomain {
-            scope: None,
-            ..domain.clone()
-        });
+        return Some(extent_of(domain));
     }
     let CoordinateOperation::Concatenated(concatenated) = operation else {
         return None;
@@ -7834,6 +7841,28 @@ fn has_perfect_accuracy_result(
         .any(|index| get_accuracy(&operations[index]) == 0.0)
 }
 
+/// Adds the ballpark change of vertical unit to the operations `found` between a vertical and a
+/// geographic CRS.
+///
+/// The dispatch of `createOperations` for a vertical source and a geographic target appends it to
+/// what the database gave (coordinateoperationfactory.cpp:3748-3751, 6107-6108). A geographic
+/// source and a vertical target take the reversed search instead, which returns what it finds
+/// without that change (`geogSrc && vertDst`, :4259-4276): the change comes only when it finds
+/// nothing. The geoid route has added it already (`create_candidates`), so it is not added twice.
+pub(super) fn append_vertical_ballpark(
+    found: &mut Vec<CoordinateOperation>,
+    source: &Crs,
+    target: &Crs,
+    context: &CoordinateOperationContext,
+) {
+    if (matches!(source, Crs::Vertical(_)) || found.is_empty())
+        && !found.iter().any(super::compound::is_synthesized_ballpark)
+        && !ends_with_perfect_registry_result(found, source, target, context)
+    {
+        found.extend(super::compound::vertical_geog_synthesized(source, target));
+    }
+}
+
 /// Whether `operations`, found for `source` and `target`, hold a perfect registry result: PROJ's
 /// `createOperationsFromDatabase` returned it alone, so no `createOperationsVertToGeog` followed.
 pub(super) fn ends_with_perfect_registry_result(
@@ -7929,6 +7958,14 @@ pub(super) struct Epochs {
 }
 
 impl Epochs {
+    /// The epochs of the reverse search.
+    pub(super) fn swapped(self) -> Self {
+        Self {
+            source: self.target,
+            target: self.source,
+        }
+    }
+
     /// Both epochs, when both are set and differ (`!sourceEpoch->_isEquivalentTo(targetEpoch)`).
     pub(super) fn differing(self) -> Option<(f64, f64)> {
         match (self.source, self.target) {
@@ -7988,6 +8025,7 @@ fn pivot_chains(
     prepare: impl Fn(CoordinateOperation) -> CoordinateOperation,
     source: &Crs,
     target: &Crs,
+    context: &CoordinateOperationContext,
 ) -> Vec<CoordinateOperation> {
     let (changes_src, changes_dst) = epoch_changes;
     let iterations = changes_src.len().max(changes_dst.len()).max(1);
@@ -8001,14 +8039,7 @@ fn pivot_chains(
             steps.extend(changes_dst.get(index).cloned());
             steps.extend(third.cloned());
             pivot_endpoints(&mut steps, source, target);
-            if let [only] = steps.as_slice() {
-                res.push(only.clone());
-                continue;
-            }
-            let domains = pivot_domain(&steps);
-            let mut concatenated = pivot_concatenation(steps);
-            concatenated.identified.domains = domains.into_iter().collect();
-            res.push(CoordinateOperation::Concatenated(concatenated));
+            res.extend(compute_metadata(steps, context));
         }
     }
     res
@@ -8128,6 +8159,7 @@ fn datum_pivot_operations(
             },
             source,
             target,
+            context,
         );
         res.extend(linked);
         if !res.is_empty() && !only_results_with_proj_step(&res) {
@@ -8190,6 +8222,7 @@ fn datum_pivot_operations(
             },
             source,
             target,
+            context,
         )
     };
     let iterations = if single_pass { 0..=0 } else { 1..=2 };
@@ -8344,9 +8377,10 @@ fn intermediate_through_candidates(
             CoordinateOperationFactory::create().create_candidates(source, &candidate, &inner)?
         {
             for second in &with_intermediate {
-                res.push(CoordinateOperation::Concatenated(pivot_concatenation(
-                    vec![first.clone(), second.clone()],
-                )));
+                res.push(compute_metadata_unchecked(vec![
+                    first.clone(),
+                    second.clone(),
+                ]));
             }
         }
         if !res.is_empty() {
@@ -8633,9 +8667,7 @@ fn datum_based_intermediate_operations(
             };
             steps.push(step);
         }
-        result.push(CoordinateOperation::Concatenated(pivot_concatenation(
-            steps,
-        )));
+        result.push(compute_metadata_unchecked(steps));
     }
     // The grid rejection that ends `createBetweenGeodeticCRSWithDatumBasedIntermediates`
     // (factory.cpp:8774-8780): a pivot whose grid is not available is dropped.
@@ -9019,9 +9051,7 @@ fn crs_codes_intermediate_operations(
             } else {
                 second
             };
-            operations.push(CoordinateOperation::Concatenated(pivot_concatenation(
-                vec![first, second],
-            )));
+            operations.push(compute_metadata_unchecked(vec![first, second]));
         }
     }
     without_missing_grids(operations, context)
@@ -9170,24 +9200,6 @@ fn geodetic_nature(crs: &Crs) -> GeodeticNature {
     }
 }
 
-/// `ConcatenatedOperation::createComputeMetadata(steps, disallowEmptyIntersection)`: the steps,
-/// whose source is the source of the first one and whose target is the target of the last one.
-/// `None` when the extents of the steps do not meet and the context disallows that.
-fn concatenate_steps(
-    steps: Vec<CoordinateOperation>,
-    context: &CoordinateOperationContext,
-) -> Option<CoordinateOperation> {
-    if context.disallows_empty_intersection() && super::derived::joint_extent(&steps).is_none() {
-        return None;
-    }
-    let source = steps.first().and_then(|step| step.source_crs().cloned());
-    let target = steps.last().and_then(|step| step.target_crs().cloned());
-    let mut concatenated = pivot_concatenation(steps);
-    concatenated.source = source.map(Arc::new);
-    concatenated.target = target.map(Arc::new);
-    Some(CoordinateOperation::Concatenated(concatenated))
-}
-
 /// The `(authority, code)` of a geodetic reference frame, when it has an identifier.
 fn frame_identity(frame: &GeodeticReferenceFrame) -> Option<(String, String)> {
     frame.identifiers().first().map(|identifier| {
@@ -9314,7 +9326,7 @@ fn ensemble_to_other_geodetic(
                         }
                         if let Some(last) = ops_last_conversion.first() {
                             let Some(joined) =
-                                concatenate_steps(vec![new_op, last.clone()], context)
+                                compute_metadata(vec![new_op, last.clone()], context)
                             else {
                                 continue;
                             };
@@ -9366,7 +9378,7 @@ fn ensemble_to_other_geodetic(
                             steps.push(op_first.clone());
                             steps.push(op.clone());
                             steps.extend(ops_last_conversion.first().cloned());
-                            if let Some(joined) = concatenate_steps(steps, context) {
+                            if let Some(joined) = compute_metadata(steps, context) {
                                 new_ops.push(joined);
                             }
                         }
@@ -9406,7 +9418,9 @@ thread_local! {
 
 /// `pj_add_type_crs_if_needed`: a PROJ string without `type=crs` gets it, so that it reads as a
 /// CRS.
-fn add_type_crs_if_needed(text: &str) -> String {
+#[doc(hidden)]
+#[must_use]
+pub fn add_type_crs_if_needed(text: &str) -> String {
     let proj_text = ["proj=", "+proj=", "+init=", "+title="]
         .iter()
         .any(|prefix| text.starts_with(prefix));
@@ -9650,7 +9664,7 @@ fn promote_pivot_operation_to_3d(
                 .iter()
                 .map(|step| promote_operation_to_3d(step.oriented_operation(), db))
                 .collect();
-            CoordinateOperation::Concatenated(pivot_concatenation(steps))
+            compute_metadata_unchecked(steps)
         }
         other => promote_operation_to_3d(other, db),
     }
@@ -10013,24 +10027,6 @@ fn geographic_geocentric(source: &Crs, target: &Crs) -> Option<Conversion> {
         .map(|conversion| conversion.with_endpoints(source, target))
 }
 
-/// The area of use of a concatenated operation of pivot legs: the intersection of the areas of
-/// its steps, a step with none being skipped (`getExtent` of `oputils.cpp:529`, called by
-/// `ConcatenatedOperation::createComputeMetadata`). `None` when no step has an area, or when the
-/// areas do not meet.
-fn pivot_domain(steps: &[CoordinateOperation]) -> Option<ObjectDomain> {
-    let mut extent: Option<ObjectDomain> = None;
-    for step in steps {
-        let Some(part) = operation_extent(step) else {
-            continue;
-        };
-        extent = Some(match extent {
-            None => part,
-            Some(sofar) => intersect_extents(sofar, part)?,
-        });
-    }
-    extent
-}
-
 /// `Private::setCRSs` on the first step (its source becomes `source`) and on the last one (its
 /// target becomes `target`), as `createTransformations` does on its subOps
 /// (coordinateoperationfactory.cpp:3365-3372). `Private::setCRSs` is `setCRSsUpdateInverse`
@@ -10049,24 +10045,32 @@ fn pivot_endpoints(steps: &mut [CoordinateOperation], source: &Crs, target: &Crs
     }
 }
 
-/// `addModifiedIdentifier` with `derivedFrom` (coordinateoperationfactory.cpp:3297-3305): an
-/// operation with one identifier, not already `DERIVED_FROM`, gets `DERIVED_FROM(<authority>)`,
-/// inside `INVERSE(...)` when the identifier is an inverse one (`INVERSE(EPSG)`, 9090).
+/// `addModifiedIdentifier` with `derivedFrom` (coordinateoperationfactory.cpp:3303-3327): an
+/// operation with one identifier, not already `DERIVED_FROM`, gets `DERIVED_FROM(<code space>)`.
+/// An `InverseTransformation` is copied from its forward operation, marked too, so its identifier
+/// is the inverse of the forward's: `INVERSE(DERIVED_FROM(EPSG))`. The inverse of a translation or
+/// of a concatenated operation has no forward operation: `DERIVED_FROM(INVERSE(EPSG))`.
 fn derived_from_identifier(mut operation: CoordinateOperation) -> CoordinateOperation {
-    let identifiers = match &mut operation {
-        CoordinateOperation::Conversion(conversion) => &mut conversion.identified.identifiers,
-        CoordinateOperation::Transformation(transformation) => {
-            &mut transformation.identified.identifiers
+    let (identifiers, keeps_forward) = match &mut operation {
+        CoordinateOperation::Conversion(conversion) => {
+            (&mut conversion.identified.identifiers, conversion.inverted)
         }
-        CoordinateOperation::Concatenated(concatenated) => &mut concatenated.identified.identifiers,
+        CoordinateOperation::Transformation(transformation) => (
+            &mut transformation.identified.identifiers,
+            transformation.inverted,
+        ),
+        CoordinateOperation::Concatenated(concatenated) => {
+            (&mut concatenated.identified.identifiers, false)
+        }
     };
     if let [identifier] = identifiers.as_mut_slice() {
-        if !identifier.code_space().contains("DERIVED_FROM") {
-            let code_space = identifier.code_space().to_owned();
-            let derived = match code_space
+        let code_space = identifier.code_space();
+        if !code_space.contains("DERIVED_FROM") {
+            let forward = code_space
                 .strip_prefix("INVERSE(")
                 .and_then(|rest| rest.strip_suffix(')'))
-            {
+                .filter(|_| keeps_forward);
+            let derived = match forward {
                 Some(authority) => format!("INVERSE(DERIVED_FROM({authority}))"),
                 None => format!("DERIVED_FROM({code_space})"),
             };
@@ -10074,51 +10078,6 @@ fn derived_from_identifier(mut operation: CoordinateOperation) -> CoordinateOper
         }
     }
     operation
-}
-
-/// A concatenated operation of the pivot legs. Its accuracy is `getAccuracy` of the flattened
-/// steps, as `ConcatenatedOperation::createComputeMetadata` takes it (`concatenatedoperation.cpp:
-/// 754-756`): the sum of the steps, except that two 0.1 m legs through ETRF2000 between two
-/// `ETRS89-XXX` CRS, one of them a no-op, make 0.1 m (EPSG:11108 to EPSG:11128). A step with no
-/// accuracy leaves it unknown. Its domain is the intersection of the steps' extents, as
-/// `ConcatenatedOperation::createComputeMetadata` gives it (`joint_extent`).
-pub(super) fn pivot_concatenation(steps: Vec<CoordinateOperation>) -> ConcatenatedOperation {
-    // `ConcatenatedOperation::createComputeMetadata` takes the steps of a concatenated step in
-    // place of that step (concatenatedoperation.cpp:686-697): a registered concatenated operation
-    // in the pivot is named by its own steps (test_projinfo.yaml#90).
-    let steps = flatten_steps(steps);
-    let name = steps
-        .iter()
-        .map(CoordinateOperation::name)
-        .collect::<Vec<_>>()
-        .join(" + ");
-    let accuracy = get_accuracy_of_steps(&flatten_steps(steps.clone()));
-    let accuracy = (accuracy >= 0.0).then(|| stored_accuracy(accuracy));
-    let mut identified = Identified::named(name);
-    identified.domains = super::derived::joint_extent(&steps)
-        .flatten()
-        .into_iter()
-        .collect();
-    let interpolation = concatenation_interpolation(&steps).map(Arc::new);
-    ConcatenatedOperation {
-        identified,
-        steps: steps
-            .into_iter()
-            .map(|operation| ConcatenatedStep {
-                operation,
-                reverse: false,
-            })
-            .collect(),
-        source: None,
-        target: None,
-        accuracy,
-        version: None,
-        computed_name: true,
-        source_epoch: None,
-        target_epoch: None,
-        proj_based: None,
-        interpolation,
-    }
 }
 
 /// `getAccuracy` against `desired`: unknown accuracy is never allowed when a target is set.
@@ -10941,6 +10900,20 @@ fn same_registered_crs(left: &Crs, right: &Crs) -> bool {
         }
         _ => left.is_equivalent_to(right),
     }
+}
+
+/// The accuracy of a registered concatenated operation that has none: the sum over its steps, a
+/// conversion counting for 0 (factory.cpp:7057-7093). `None` when a step has no accuracy.
+fn steps_accuracy(steps: &[ConcatenatedStep]) -> Option<f64> {
+    steps
+        .iter()
+        .map(|step| match (&step.operation, step.operation.accuracy()) {
+            (_, Some(accuracy)) => Some(accuracy),
+            (CoordinateOperation::Conversion(_), None) => Some(0.0),
+            _ => None,
+        })
+        .sum::<Option<f64>>()
+        .map(super::compound::stored_accuracy)
 }
 
 fn accuracy_of(cell: &Cell) -> Option<f64> {

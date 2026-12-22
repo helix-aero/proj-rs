@@ -32,7 +32,8 @@ Chaque lundi, il :
 4. Lance toute la suite de tests, avec les binaires de la nouvelle version sur `PATH` : les tests
    différentiels (`agree_cs2cs`, les corpus de parité, les cas des outils) comparent donc à la
    nouvelle version, pas à 9.9.0.
-5. Pousse la base sur la branche `auto/proj-db-<tag>`.
+5. Pousse la base, ses pages (`data/proj.pages`) et ses déclencheurs (`data/proj-triggers.sql`) sur
+   la branche `auto/proj-db-<tag>`.
 6. Ouvre une issue `PROJ <tag> : <état>`, étiquetée `proj-upstream`, avec le rapport de
    `tools/proj-db/report.sh` :
    - les métadonnées qui changent (EPSG, schéma) et, table par table, les lignes ajoutées et

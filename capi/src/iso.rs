@@ -4,9 +4,9 @@
 use std::ffi::{c_char, c_int};
 
 use proj_rs::iso19111::{
-    CoordinateOperation, CoordinateSystem, Crs, DatabaseContext, Datum, DerivedKind,
-    EllipsoidalHeightPolicy, Equivalence, GeodeticCRS, Identifier, JsonFormat, JsonLines,
-    LinunitPolicy, ObjectDomain, OutputAxisRule, ProjLines, UserObject, WktConvention,
+    create_from_user_input, CoordinateOperation, CoordinateSystem, Crs, DatabaseContext, Datum,
+    DerivedKind, EllipsoidalHeightPolicy, Equivalence, GeodeticCRS, Identifier, JsonFormat,
+    JsonLines, LinunitPolicy, ObjectDomain, OutputAxisRule, ProjLines, UserObject, WktConvention,
     WktFormatter, WktLines, WktStrictness,
 };
 use proj_rs::unstable::Proj;
@@ -176,9 +176,24 @@ impl Obj {
         }
         let crs = self.crs()?;
         let database = ctx.database()?;
-        let wkt = wkt_of_crs(crs, &database, WktConvention::Wkt2_2019)?;
-        ctx.builder().proj(&wkt).ok()
+        let by_code = database_code(crs, &database).and_then(|code| ctx.builder().proj(&code).ok());
+        by_code.or_else(|| {
+            let wkt = wkt_of_crs(crs, &database, WktConvention::Wkt2_2019)?;
+            ctx.builder().proj(&wkt).ok()
+        })
     }
+}
+
+/// `AUTH:CODE` of a CRS that is the one of the database. Its WKT would lose the identifiers of
+/// its datum, its prime meridian and its units.
+fn database_code(crs: &Crs, database: &DatabaseContext) -> Option<String> {
+    let [identifier] = crs.identifiers() else {
+        return None;
+    };
+    let code = format!("{}:{}", identifier.code_space(), identifier.code());
+    let stored = create_from_user_input(&code, database).ok()?;
+    let wkt = |crs: &Crs| wkt_of_crs(crs, database, WktConvention::Wkt2_2019);
+    (wkt(&stored)? == wkt(crs)?).then_some(code)
 }
 
 fn wkt_of_crs(crs: &Crs, database: &DatabaseContext, convention: WktConvention) -> Option<String> {
@@ -911,8 +926,7 @@ pub(crate) fn operation_info(object: &Pj) -> Option<OperationInfo> {
         .split_whitespace()
         .map(|word| word.trim_start_matches('+').to_owned())
         .collect();
-    let bare = operation.source_crs().is_none()
-        && !words.iter().any(|word| word == "proj=pipeline")
+    let bare = !words.iter().any(|word| word == "proj=pipeline")
         && !words
             .iter()
             .any(|word| word.starts_with("ellps=") || word.starts_with("datum="));

@@ -101,6 +101,4 @@ Deux tests de `tests/test_io.rs` le vérifient, avec les valeurs de `projinfo` 9
 
 - les axes d'une stéréographique ou d'une `laea` polaire lues depuis une chaîne PROJ : PROJ les
   décrit par rapport à un méridien (`AXIS["(E)",north,MERIDIAN[90,...]]`), proj-rs écrit
-  `east` et `north`. L'ordre des axes est le même, donc les coordonnées transformées aussi ;
-- la ligne d'erreur quand la lecture échoue : PROJ écrit `input string: parsing of '...' failed:`
-  avant le message, proj-rs écrit le message seul.
+  `east` et `north`. L'ordre des axes est le même, donc les coordonnées transformées aussi.

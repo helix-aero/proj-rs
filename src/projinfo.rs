@@ -1210,42 +1210,26 @@ fn candidates(
         }
     }
     if options.quiet && !operations.is_empty() {
-        return Ok(without_final_newline(operation_bodies(
-            &db,
-            &source,
-            &operations[0],
-            options,
-        )));
+        let first = crate::AuthorityObject::Operation(operations[0].clone());
+        return render(&first, &db, options, warnings);
     }
     let grid_check = summary_grid_check(options);
     let mut out = format!("Candidate operations found: {}\n{note}", operations.len());
-    for (index, operation) in operations.iter().enumerate() {
-        if !options.summary {
-            if index > 0 {
-                out.push('\n');
-            }
-            out.push_str("-------------------------------------\n");
-            out.push_str(&format!("Operation No. {}:\n\n", index + 1));
-        }
-        out.push_str(&operation_heading(&db, operation, grid_check));
-        out.push('\n');
+    for (index, operation) in operations.into_iter().enumerate() {
+        let heading = operation_heading(&db, &operation, grid_check);
         if options.summary {
+            out.push_str(&format!("{heading}\n"));
             continue;
         }
-        if options.dialects.contains(&Dialect::Proj) {
-            if let Some(proj) = operation_proj(&db, &source, operation, proj_lines(options)) {
-                out.push_str("\nPROJ string:\n");
-                out.push_str(&proj);
-                out.push('\n');
-            }
+        if index > 0 {
+            out.push('\n');
         }
-        if options.dialects.contains(&Dialect::Wkt2_2019) {
-            if let Ok(wkt) = operation_wkt(operation, wkt_lines(options)) {
-                out.push_str("\nWKT2:2019 string:\n");
-                out.push_str(&wkt);
-                out.push('\n');
-            }
-        }
+        let object = crate::AuthorityObject::Operation(operation);
+        out.push_str(&format!(
+            "-------------------------------------\nOperation No. {}:\n\n{heading}\n\n{}\n",
+            index + 1,
+            render(&object, &db, options, warnings)?
+        ));
     }
     Ok(without_final_newline(out))
 }
@@ -1381,34 +1365,27 @@ fn wkt_lines(options: &Options) -> crate::WktLines {
     }
 }
 
-/// The text `-q` prints for one object: its PROJ string, then its WKT2:2019, with no headers.
-fn operation_bodies(
-    db: &crate::DatabaseContext,
-    source: &crate::iso19111::Crs,
-    operation: &crate::CoordinateOperation,
-    options: &Options,
-) -> String {
-    let mut out = String::new();
-    if options.dialects.contains(&Dialect::Proj) {
-        if let Some(proj) = operation_proj(db, source, operation, proj_lines(options)) {
-            out.push_str(&proj);
-            out.push('\n');
-        }
-    }
-    if options.dialects.contains(&Dialect::Wkt2_2019) {
-        if let Ok(wkt) = operation_wkt(operation, wkt_lines(options)) {
-            out.push_str(&wkt);
-            out.push('\n');
-        }
-    }
-    out
-}
-
 /// The two CRS arguments of `-s` and `-t`.
 #[derive(Clone, Copy, Debug)]
 enum Side {
     Source,
     Target,
+}
+
+/// The line `buildObject` writes when an input cannot be read (projinfo_lib.cpp:528-531).
+fn unreadable(label: &str, text: &str, reason: &str) -> String {
+    format!("{label}: parsing of '{text}' failed: {reason}")
+}
+
+/// The text of `error` as `buildObject` reports it: a code that is not in the database is
+/// `crs not found`, without the code.
+fn reason(error: &crate::FactoryError) -> String {
+    match error {
+        crate::FactoryError::NotFound { object, .. } => {
+            format!("{} not found", object.to_lowercase())
+        }
+        other => other.to_string(),
+    }
 }
 
 /// One side of a pair as `buildObject` leaves it: the CRS, and the epoch of `CRS@epoch` or of
@@ -1424,17 +1401,31 @@ fn load_side(
         Side::Target => ("target", &options.target, options.target_epoch),
     };
     let text = text.as_deref().unwrap_or("");
+    let label = format!("{label} CRS");
     if let Some(crs) = read_wkt(db, text, options, warnings) {
-        return Ok((build_crs(db, crs?, options), epoch));
+        let crs = crs.map_err(|error| unreadable(&label, text, &error))?;
+        return Ok((build_crs(db, crs, options), epoch));
     }
-    if let Some(metadata) = read_dated(db, text)? {
+    if let Some(metadata) =
+        read_dated(db, text).map_err(|error| unreadable(&label, text, &error))?
+    {
         if epoch.is_some() {
-            return Err(format!("{label} CRS: applying epoch to a non-CRS object"));
+            return Err(format!("{label}: applying epoch to a non-CRS object"));
         }
         let metadata = promoted_metadata(db, metadata, options);
         return Ok((metadata.crs().clone(), metadata.coordinate_epoch()));
     }
-    let crs = crate::create_from_user_input(text, db).map_err(|error| error.to_string())?;
+    match crate::iso19111::proj_based_operation_of_text(text) {
+        Some(Ok(_)) => {
+            return Err(format!(
+                "{label} string is not a CRS or a CoordinateMetadata"
+            ));
+        }
+        Some(Err(error)) => return Err(unreadable(&label, text, &reason(&error))),
+        None => {}
+    }
+    let crs = crate::create_from_user_input(text, db)
+        .map_err(|error| unreadable(&label, text, &reason(&error)))?;
     Ok((build_crs(db, crs, options), epoch))
 }
 
@@ -1449,7 +1440,7 @@ fn read_dated(
     match crate::iso19111::create_object_from_user_input(text, db) {
         Ok(crate::iso19111::UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
         Ok(_) => Ok(None),
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(reason(&error)),
     }
 }
 
@@ -1580,11 +1571,7 @@ fn promote(db: &crate::DatabaseContext, crs: &crate::iso19111::Crs) -> crate::is
 /// The grid check of `outputOperationSummary` (projinfo_lib.cpp:945): off when the
 /// environment variable `PROJINFO_NO_GRID_CHECK` is set, else the `--grid-check` policy.
 fn summary_grid_check(options: &Options) -> Option<crate::GridAvailabilityUse> {
-    if std::env::var_os("PROJINFO_NO_GRID_CHECK").is_some() {
-        None
-    } else {
-        Some(options.grid_check.unwrap_or_default())
-    }
+    checks_grids().then(|| options.grid_check.unwrap_or_default())
 }
 
 /// `outputOperationSummary` (projinfo_lib.cpp:898-962): one candidate on one line. It is
@@ -1599,10 +1586,17 @@ fn operation_heading(
         .first()
         .map(|identifier| format!("{}:{}", identifier.code_space(), identifier.code()))
         .unwrap_or_else(|| "unknown id".to_owned());
-    let accuracy = match (operation.accuracy_text(), operation.accuracy(), operation) {
-        (Some(text), _, _) => format!("{text} m"),
-        (None, Some(value), _) => format!("{} m", crate::iso19111::format_g(value, 15)),
-        (None, None, crate::CoordinateOperation::Conversion(_)) => "0 m".to_owned(),
+    let stated = match operation {
+        crate::CoordinateOperation::Concatenated(concatenated) => concatenated.accuracy_text(),
+        _ => operation.accuracy_text().map(str::to_owned).or_else(|| {
+            operation
+                .accuracy()
+                .map(|value| crate::iso19111::format_g(value, 15))
+        }),
+    };
+    let accuracy = match (stated, operation) {
+        (Some(text), _) => format!("{text} m"),
+        (None, crate::CoordinateOperation::Conversion(_)) => "0 m".to_owned(),
         _ => "unknown accuracy".to_owned(),
     };
     let domain = operation.domains().first();
@@ -1638,80 +1632,6 @@ fn operation_heading(
     line
 }
 
-fn operation_proj(
-    db: &crate::DatabaseContext,
-    source: &crate::iso19111::Crs,
-    operation: &crate::CoordinateOperation,
-    lines: crate::ProjLines,
-) -> Option<String> {
-    match operation {
-        crate::CoordinateOperation::Conversion(conversion) => conversion_proj(source, conversion),
-        _ => operation
-            .export_to_proj_string_with_database(db, lines)
-            .ok(),
-    }
-}
-
-fn conversion_proj(
-    source: &crate::iso19111::Crs,
-    conversion: &crate::Conversion,
-) -> Option<String> {
-    let mut raw = conversion.export_to_proj_string().ok()?;
-    if !raw.contains("+ellps=") && !raw.contains("+datum=") {
-        raw.push_str(&ellps_suffix(source));
-    }
-    if !north_then_east(source) {
-        return Some(raw);
-    }
-    Some(format!(
-        "+proj=pipeline +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +xy_out=rad +step {raw}"
-    ))
-}
-
-fn ellps_suffix(crs: &crate::iso19111::Crs) -> String {
-    let name = match crs {
-        crate::iso19111::Crs::Geographic(crs) => crs.ellipsoid().map(|ellipsoid| ellipsoid.name()),
-        crate::iso19111::Crs::Projected(crs) => {
-            crs.base_crs().ellipsoid().map(|ellipsoid| ellipsoid.name())
-        }
-        _ => None,
-    };
-    let Some(name) = name else {
-        return String::new();
-    };
-    let token = match name {
-        "WGS 84" => "WGS84",
-        "GRS 1980" => "GRS80",
-        "GRS 1967" | "GRS 1967 Modified" => "GRS67",
-        "Clarke 1866" => "clrk66",
-        "International 1924" => "intl",
-        "Bessel 1841" => "bessel",
-        _ => return String::new(),
-    };
-    format!(" +ellps={token}")
-}
-
-fn north_then_east(crs: &crate::iso19111::Crs) -> bool {
-    let crate::iso19111::Crs::Geographic(geographic) = crs else {
-        return false;
-    };
-    let axes = geographic.coordinate_system().axes();
-    axes.len() >= 2
-        && axes[0].direction().eq_ignore_ascii_case("north")
-        && axes[1].direction().eq_ignore_ascii_case("east")
-}
-
-fn operation_wkt(
-    operation: &crate::CoordinateOperation,
-    lines: crate::WktLines,
-) -> Result<String, String> {
-    let mut formatter = crate::WktFormatter::create(crate::WktConvention::Wkt2_2019);
-    formatter.set_lines(lines);
-    operation
-        .export_to_wkt(&mut formatter)
-        .map_err(|error| error.to_string())
-}
-
 fn describe(
     options: &Options,
     text: &str,
@@ -1720,8 +1640,7 @@ fn describe(
 ) -> Result<String, String> {
     let db = database(context)?;
     if matches!(options.kind, None | Some(ObjectKind::Crs)) && !looks_like_wkt(text) {
-        let metadata = read_dated(&db, text)
-            .map_err(|error| format!("input string: parsing of '{text}' failed: {error}"))?;
+        let metadata = read_dated(&db, text).map_err(|error| unreadable(INPUT, text, &error))?;
         if let Some(metadata) = metadata {
             let metadata = promoted_metadata(&db, metadata, options);
             return Ok(render_metadata(&metadata, &db, options, warnings));
@@ -1736,6 +1655,9 @@ fn describe(
     render(&object, &db, options, warnings)
 }
 
+/// What `buildObject` calls the text of the command line.
+const INPUT: &str = "input string";
+
 /// The object `text` names, as `buildObject` reads it. A `-k` kind reads
 /// `auth:code` as a URN; a name without `:` is looked up by name.
 fn build_object(
@@ -1747,7 +1669,9 @@ fn build_object(
 ) -> Result<crate::AuthorityObject, String> {
     if matches!(kind, None | Some(ObjectKind::Crs)) {
         if let Some(crs) = read_wkt(db, text, options, warnings) {
-            return crs.map(crate::AuthorityObject::Crs);
+            return crs
+                .map(crate::AuthorityObject::Crs)
+                .map_err(|error| unreadable(INPUT, text, &error));
         }
     }
     match kind {
@@ -1767,7 +1691,7 @@ fn build_object(
                         .create_datum_ensemble(code)
                         .map(crate::AuthorityObject::DatumEnsemble),
                 };
-                return object.map_err(|error| error.to_string());
+                return object.map_err(|error| unreadable(INPUT, text, &reason(&error)));
             }
             if text.contains(':') {
                 return create_crs(db, text);
@@ -1793,7 +1717,7 @@ fn operation_object(
         return crate::AuthorityFactory::create(db, *authority)
             .create_coordinate_operation(code, crate::AlternativeGridNames::Proj)
             .map(crate::AuthorityObject::Operation)
-            .map_err(|error| error.to_string());
+            .map_err(|error| unreadable(INPUT, text, &reason(&error)));
     }
     if text.contains(':') {
         return Err(
@@ -1830,18 +1754,14 @@ fn create_default(
     if let Some(operation) = crate::iso19111::proj_based_operation_of_text(text) {
         return operation
             .map(crate::AuthorityObject::Operation)
-            .map_err(|error| error.to_string());
+            .map_err(|error| unreadable(INPUT, text, &reason(&error)));
     }
     match crate::create_from_user_input(text, db) {
         Ok(crs) => Ok(crate::AuthorityObject::Crs(crs)),
         Err(_) if name_like(text) => search_default(db, text)
-            .map_err(|list| format!("input string: parsing of '{text}' failed: {list}"))?
-            .ok_or_else(|| {
-                format!(
-                    "input string: parsing of '{text}' failed: unrecognized format / unknown name"
-                )
-            }),
-        Err(error) => Err(error.to_string()),
+            .map_err(|list| unreadable(INPUT, text, &list))?
+            .ok_or_else(|| unreadable(INPUT, text, "unrecognized format / unknown name")),
+        Err(error) => Err(unreadable(INPUT, text, &reason(&error))),
     }
 }
 
@@ -1949,7 +1869,7 @@ fn geographic_axes(object: &crate::AuthorityObject) -> Option<usize> {
 fn create_crs(db: &crate::DatabaseContext, text: &str) -> Result<crate::AuthorityObject, String> {
     crate::create_from_user_input(text, db)
         .map(crate::AuthorityObject::Crs)
-        .map_err(|error| error.to_string())
+        .map_err(|error| unreadable(INPUT, text, &reason(&error)))
 }
 
 /// The CRS, ellipsoid, datum, or ensemble whose name is `text`: an exact name
@@ -2017,7 +1937,55 @@ fn render(
         };
         blocks.extend(output_block(dialect, header, exported, options, warnings));
     }
+    if let crate::AuthorityObject::Operation(operation) = object {
+        if !options.quiet && checks_grids() {
+            blocks.extend(missing_grids(operation, db, warnings));
+        }
+    }
     Ok(blocks.join("\n\n"))
+}
+
+/// Whether the grids of an operation are looked up: `PROJINFO_NO_GRID_CHECK` turns that off.
+fn checks_grids() -> bool {
+    std::env::var_os("PROJINFO_NO_GRID_CHECK").is_none()
+}
+
+/// The lines that end `outputObject` for an operation (projinfo_lib.cpp:863-894): each grid it
+/// needs and the search path does not have, with the place to get it. `None` when none is missing.
+fn missing_grids(
+    operation: &crate::CoordinateOperation,
+    db: &crate::DatabaseContext,
+    warnings: &mut Warnings,
+) -> Option<String> {
+    let grids = match operation.grids_needed(db, crate::GridAvailabilityUse::DiscardIfMissing) {
+        Ok(grids) => grids,
+        Err(error) => {
+            warnings.push(format!("Error in gridsNeeded(): {error}"));
+            return None;
+        }
+    };
+    let lines: Vec<String> = grids
+        .iter()
+        .filter(|grid| !grid.info.available)
+        .map(|grid| {
+            let (package, url) = (&grid.info.package_name, &grid.info.url);
+            let place = match (package.is_empty(), url.is_empty()) {
+                (true, true) => String::new(),
+                (true, false) => format!(" Can be obtained at {url}"),
+                (false, true) => {
+                    format!(" Can be obtained from the {package} package, or on CDN")
+                }
+                (false, false) => {
+                    format!(" Can be obtained from the {package} package at {url}, or on CDN")
+                }
+            };
+            format!(
+                "Grid {} needed but not found on the system.{place}",
+                grid.short_name
+            )
+        })
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 /// `outputObject` for a coordinate metadata: it has no PROJ string, and only WKT2:2019 and

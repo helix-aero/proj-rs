@@ -1995,6 +1995,7 @@ impl WktParser {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -2633,6 +2634,7 @@ impl WktParser {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -2948,6 +2950,8 @@ impl WktParser {
         let mut parameters = self.parameters_of(node, &linear, &angular, ParameterSyntax::Wkt)?;
         let interpolation = self.take_interpolation_crs(&mut parameters);
         let conversion = Conversion {
+            source_epoch: None,
+            target_epoch: None,
             identified: props.identified(),
             method: OperationMethod {
                 name: method_props.name,
@@ -3061,6 +3065,8 @@ impl WktParser {
             })
             .collect();
         Ok(Some(Conversion {
+            source_epoch: None,
+            target_epoch: None,
             identified: Identified::named(imported.conversion_name),
             method: OperationMethod {
                 name: imported.method_name.to_owned(),
@@ -3319,6 +3325,8 @@ impl WktParser {
             ));
         }
         Ok(Conversion {
+            source_epoch: None,
+            target_epoch: None,
             identified: Identified::named("unknown"),
             method: OperationMethod {
                 name: method_name,
@@ -3709,6 +3717,7 @@ impl WktParser {
             accuracy_text: None,
             version: props.version,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -3774,6 +3783,7 @@ impl WktParser {
             source,
             target,
             accuracy: None,
+            accuracy_text: None,
             version: props.version,
             computed_name: false,
             source_epoch: None,

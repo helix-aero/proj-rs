@@ -36,10 +36,41 @@ Une `ConcatenatedOperation` listée par `proj_create_operations` ne porte pas to
 `proj_get_suggested_operation` la lisent alors sur la première et la dernière étape
 (`ConcatenatedOperation::crs_pair`), au lieu de rendre NULL. Mesure : `normalize_operation.c`.
 
+## Époques, noms et texte des opérations
+
+| Règle de PROJ 9.9.1 | Code | Test |
+|---|---|---|
+| Une paire dont un seul côté porte une époque : elle remplace le temps de chaque point (`hasCoordinateEpoch`) | `proj_iso.rs` `map`, `capi/src/trans.rs` | `dated_vertical_pairs.c` |
+| Deux époques sur un même CRS : `noop` dans l'ordre du CRS, `set v_4` à chaque bout après normalisation | `proj_iso.rs` | `crs_to_crs_two_epochs.rs` |
+| La dernière opération utilisée est l'objet ISO, avec son nom, ses époques et ses exports | `proj/raw.rs` `last_used_as` | `dated_vertical_pairs.c` |
+| Nom de l'inverse, texte de la précision, étapes orientées d'une opération en plusieurs étapes | `buildop.rs`, `geodetic_ops.rs`, `json.rs` | `dated_vertical_pairs.c` |
+| `applyAxisOrderReversal` rend un nouveau système de coordonnées, sans identifiant, y compris pour un CRS polaire (`EPSG:5482`) | `normalize.rs` | `unit_op_normalize_for_visualization.rs` |
+| Un système de coordonnées écrit son `id` en PROJJSON quand son CRS n'en a pas | `json.rs` `write_cs` | `unit_io_lot_remaining.rs` |
+
+## Chaînes PROJ
+
+`createFromPROJString` construit l'opération avant d'accepter la chaîne d'un CRS, sauf la recherche
+des grilles. Les refus et leurs textes suivent donc `pj_init` (`projstring.rs` `proj_string_refusal`,
+`proj_string_crs_frame_check.rs`). Une méthode qui n'a qu'une forme PROJ s'applique sans son drapeau
+(`+proj=mill`, `+proj=vandg`).
+
+`proj_words.rs` coupe les mots d'une chaîne pour le moteur et pour le modèle ISO : un guillemet n'ouvre
+une valeur qu'après `=`. Le moteur retirait tous les guillemets et refusait `+lat_ts=45d30'30"N`.
+
+`cs2cs` ajoute `+type=crs` à ses deux côtés. Un côté illisible écrit son erreur, puis compte comme
+absent : l'autre côté, s'il est projeté, donne sa base géographique (`cli_yaml/test_cs2cs_sides.yaml`).
+
 ## Écarts ouverts
 
-- `projinfo -s EPSG:7912 -t EPSG:6349` : le troisième candidat n'a pas le même rang, avec ou sans époque.
-- `cs2cs EPSG:7912 "NAD83(2011)@2010"` : le refus (code 3) n'a pas le même texte.
-- `proj_coordoperation_create_inverse` garde le nom de l'opération directe.
-- `normalizeForVisualization` ne retourne pas les axes d'un CRS polaire sud/nord (`EPSG:5482`).
-- `projinfo -s EPSG:9518+5773` est accepté ; PROJ le refuse.
+- `cs2cs EPSG:8254@2002 EPSG:8254@2010` sans la grille canadienne : mêmes coordonnées, mais PROJ écrit
+  en plus deux fois `deformation: could not find required grid(s).`
+- `+proj=tmerczoned` sans `+width` : PROJ rend des coordonnées absurdes (-2·10¹⁵ m), proj-rs refuse.
+- `EPSG:32632` vers `EPSG:5776` hors du mode `ONLY_BEST=NO` : PROJ échoue avec
+  `Inconsistent chaining of CRS in operations`, proj-rs rend l'opération enregistrée.
+- `cs2cs EPSG:4326 +proj=utm +zone=31`, sans `+to` : PROJ refuse, proj-rs répond.
+- Une opération qui n'est pas une projection (`geoc`, `set`, `unitconvert`, `topocentric`...) donnée
+  comme CRS n'a pas toujours le même sort ni le même export.
+- Le texte de refus de quelques projections (`bonne`, `chamb`, `lsat`, `tpeqd`...) nomme le paramètre
+  autrement ; le refus et son code sont les mêmes.
+- `proj -I -o EPSG:2065` : dernier bit de la sortie binaire, par l'inverse en série de `krovak`
+  (`PORTING-conformal-inverse.md`).

@@ -252,8 +252,4 @@ absent des deux côtés.
   terminaison servirait, là où `lookForGridInfo(considerKnownGridsAsAvailable)` ne le fait que
   pour une grille de `proj.db` avec un paquet ou une URL sous licence ouverte : une grille
   inconnue de `proj.db` est ouverte par PROJ, pas par proj-rs ;
-- `proj_trans_get_last_used_operation` d'une paire à plusieurs candidats rend chez proj-rs un
-  objet sans objet ISO (`proj_get_name` NULL) là où PROJ rend l'opération du candidat (« Inverse of
-  Conus Albers + NAD83 to WGS 84 (6) » pour les points de la sonde du point 8) ; GDAL n'appelle
-  pas cette fonction ;
 - les écarts volontaires du cache du point 7 (`docs/PORTING-grid-info-cache.md`).

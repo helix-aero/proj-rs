@@ -60,12 +60,13 @@ pub use coordinate_metadata::{coordinate_metadata_from_urn, CoordinateMetadata};
 pub use crs_ops::{ParameterLinearUnit, Wgs84Dynamic};
 pub use ctor::{method_epsg_code, ParameterSpec};
 pub use equiv::{equivalent_name, equivalent_name_bigger_differences, Equivalence};
+pub(crate) use factory::with_epochs;
 pub use factory::{
-    AlternativeGridNames, AuthorityFactory, AuthorityObject, BallparkUse, CelestialBodyInfo,
-    CoordinateOperationContext, CoordinateOperationFactory, CrsExtentUse, CrsInfo, DatabaseContext,
-    DeprecatedCodes, GeodeticComponents, GridAvailabilityUse, GridDescription, GridInfo,
-    GridLookup, IntermediateCrsUse, NameMatch, NameSpelling, ObjectType, OfficialName,
-    SpatialCriterion, SupersededOperations, UnitInfo,
+    add_type_crs_if_needed, AlternativeGridNames, AuthorityFactory, AuthorityObject, BallparkUse,
+    CelestialBodyInfo, CoordinateOperationContext, CoordinateOperationFactory, CrsExtentUse,
+    CrsInfo, DatabaseContext, DeprecatedCodes, GeodeticComponents, GridAvailabilityUse,
+    GridDescription, GridInfo, GridLookup, IntermediateCrsUse, NameMatch, NameSpelling, ObjectType,
+    OfficialName, SpatialCriterion, SupersededOperations, UnitInfo,
 };
 pub use insert::{insert_statements, suggests_code_for, CodeForm, ComponentCodes, InsertSession};
 pub use json::{
@@ -78,8 +79,8 @@ pub use json::{opens_as_wkt, proj_based_operation_of_text, UNRECOGNIZED_USER_INP
 pub use json_read::{coordinate_system_from_json, create_object_from_json, JsonObject};
 pub use metadata::{Citation, DataEpoch, Extent};
 pub use model::{
-    Axis, BoundCRS, BoundingBox, CartesianCS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep,
-    Conversion, CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble,
+    proj_wording, Axis, BoundCRS, BoundingBox, CartesianCS, CompoundCRS, ConcatenatedOperation,
+    ConcatenatedStep, Conversion, CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble,
     DerivedConversion, DerivedProjectedCRS, DynamicGeodeticReferenceFrame, Ellipsoid,
     EllipsoidShape, EllipsoidalCS, EngineeringCRS, EngineeringDatum, FactoryError, GeocentricCRS,
     GeodeticCRS, GeodeticReferenceFrame, GeographicCRS, GeoidModel, Identifier, Measure, Meridian,
@@ -92,7 +93,9 @@ pub use niche::{
     TemporalCRS, TemporalCS, TemporalCsKind, TemporalDatum, TemporalKind,
     CALENDAR_PROLEPTIC_GREGORIAN,
 };
-pub(crate) use normalize::normalize_for_visualization;
+pub(crate) use normalize::{
+    must_axis_order_be_switched, normalize_for_visualization, NORMALIZED_SUFFIX,
+};
 pub(crate) use pipeline::Pipeline;
 pub use pipeline::{ProjLines, ProjStringLayout, TmercExport};
 pub use projstring::{
@@ -114,6 +117,7 @@ pub use select::{
     CandidateFilter, OnlyBest,
 };
 pub(crate) use select::{facade_candidates, same_datum_noop, FacadeCandidates, FacadeRequest};
+pub(crate) use transform_export::set_step_years;
 pub use wkt::{
     EllipsoidalHeightPolicy, LinunitPolicy, OutputAxisRule, WktConvention, WktFormatter, WktLines,
     WktStrictness,

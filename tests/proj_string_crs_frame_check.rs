@@ -1,6 +1,6 @@
 //! A PROJ string CRS whose scale factor is not positive, or whose `lat_0` is beyond the pole, is
 //! refused at creation: PROJ's `createFromPROJString` instantiates the string (io.cpp:12799) and
-//! `pj_init` refuses it (init.cpp:653-678). Expected texts: `projinfo -o PROJ` of PROJ 9.9.0.
+//! `pj_init` refuses it (init.cpp:653-678). Expected texts: `projinfo -o PROJ` of PROJ 9.9.1.
 
 use proj_rs::{create_from_user_input, DatabaseContext};
 
@@ -54,5 +54,66 @@ fn a_valid_scale_factor_is_kept() {
         "+proj=longlat +type=crs",
     ] {
         assert!(create_from_user_input(text, &db).is_ok(), "{text}");
+    }
+}
+
+/// The operation of a CRS string is built whatever the reason it could fail for, but a missing
+/// grid is not looked for (`pj_create_internal` and `+disable_grid_presence_check`, create.cpp).
+#[test]
+fn the_operation_of_a_crs_string_is_checked() {
+    for (text, reason) in [
+        (
+            "+proj=utm +zone=61 +type=crs",
+            "utm: Invalid value for zone",
+        ),
+        ("+proj=utm +zone=a +type=crs", "utm: Invalid value for zone"),
+        (
+            "+proj=lcc +lat_1=45 +lat_2=-45 +type=crs",
+            "lcc: Invalid value for lat_1 and lat_2: |lat_1 + lat_2| should be > 0",
+        ),
+        (
+            "+proj=aea +type=crs",
+            "aea: Invalid value for lat_1 and lat_2: |lat_1 + lat_2| should be > 0",
+        ),
+        ("+proj=geos +type=crs", "geos: Invalid value for h."),
+        (
+            "+proj=merc +units=foo +type=crs",
+            "merc: Invalid value for units",
+        ),
+        (
+            "+proj=longlat +pm=foo +type=crs",
+            "longlat: Invalid value for pm",
+        ),
+        ("+proj=foo +type=crs", "Unknown projection"),
+    ] {
+        assert_eq!(
+            refusal(text),
+            format!("Error 1027 (Invalid value for an argument): {reason}"),
+            "{text}"
+        );
+    }
+    let without_its_grid = "+proj=longlat +nadgrids=nope.gsb +type=crs";
+    assert!(refusal(without_its_grid).starts_with("accepted"));
+}
+
+#[test]
+fn a_projjson_key_that_is_absent_or_mistyped_is_named() {
+    for (text, reason) in [
+        (r#"{"type":5}"#, r#"The value of "type" should be a string"#),
+        (r#"{"type":"foo"}"#, r#"Unsupported value of "type""#),
+        (
+            r#"{"type":"GeographicCRS"}"#,
+            r#"Missing "datum_ensemble" key"#,
+        ),
+        (
+            r#"{"type":"GeographicCRS","name":"x","datum":4}"#,
+            r#"The value of "datum" should be a object"#,
+        ),
+        (
+            r#"{"type":"ProjectedCRS","name":"x"}"#,
+            r#"Missing "base_crs" key"#,
+        ),
+    ] {
+        assert_eq!(refusal(text), reason, "{text}");
     }
 }

@@ -3,7 +3,7 @@ comment: >
   object on each side that has an epoch (proj_coordinate_metadata_create): a
   static CRS is refused, unless its geodetic CRS has point motion operations.
   WGS 84 counts as dynamic, so EPSG:4326 and EPSG:4978 accept an epoch; ETRS89
-  (EPSG:4258, EPSG:4936) does not. The expected values come from cs2cs 9.9.0.
+  (EPSG:4258, EPSG:4936) does not. The expected values come from cs2cs 9.9.1.
 exe: cs2cs
 env:
   PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY: YES
@@ -14,35 +14,35 @@ tests:
     PROJ_DISPLAY_PROGRAM_NAME: NO
   in: "4200985 168325 4780236\n"
   exitcode: 3
-  stderr: "\ncannot instantiate source coordinate system\ncause: Coordinate epoch should not be provided for a static CRS\nprogram abnormally terminated\n"
+  stderr: "proj_coordinate_metadata_create: Coordinate epoch should not be provided for a static CRS\n\ncannot instantiate source coordinate system\nprogram abnormally terminated\n"
 - comment: Epochs on both sides, the source is accepted, the static target is refused
   args: ["-d", "10", "--s_epoch", "2015", "--t_epoch", "2010", "EPSG:7789", "+to", "EPSG:4936"]
   env:
     PROJ_DISPLAY_PROGRAM_NAME: NO
   in: "4200985 168325 4780236\n"
   exitcode: 3
-  stderr: "\ncannot instantiate target coordinate system\ncause: Coordinate epoch should not be provided for a static CRS\nprogram abnormally terminated\n"
+  stderr: "proj_coordinate_metadata_create: Coordinate epoch should not be provided for a static CRS\n\ncannot instantiate target coordinate system\nprogram abnormally terminated\n"
 - comment: Source dynamic, target static with an epoch
   args: ["-d", "10", "--s_epoch", "2005", "--t_epoch", "2015", "EPSG:9988", "+to", "EPSG:4936"]
   env:
     PROJ_DISPLAY_PROGRAM_NAME: NO
   in: "4200985 168325 4780236\n"
   exitcode: 3
-  stderr: "\ncannot instantiate target coordinate system\ncause: Coordinate epoch should not be provided for a static CRS\nprogram abnormally terminated\n"
+  stderr: "proj_coordinate_metadata_create: Coordinate epoch should not be provided for a static CRS\n\ncannot instantiate target coordinate system\nprogram abnormally terminated\n"
 - comment: WGS 84 accepts an epoch, ETRS89 target does not
   args: ["-d", "10", "--t_epoch", "2020", "EPSG:4326", "+to", "EPSG:4936"]
   env:
     PROJ_DISPLAY_PROGRAM_NAME: NO
   in: "48.8582 2.2945 0\n"
   exitcode: 3
-  stderr: "\ncannot instantiate target coordinate system\ncause: Coordinate epoch should not be provided for a static CRS\nprogram abnormally terminated\n"
+  stderr: "proj_coordinate_metadata_create: Coordinate epoch should not be provided for a static CRS\n\ncannot instantiate target coordinate system\nprogram abnormally terminated\n"
 - comment: ETRS89 geographic target does not accept an epoch
   args: ["-d", "10", "--t_epoch", "2020", "EPSG:4326", "+to", "EPSG:4258"]
   env:
     PROJ_DISPLAY_PROGRAM_NAME: NO
   in: "48.8582 2.2945 0\n"
   exitcode: 3
-  stderr: "\ncannot instantiate target coordinate system\ncause: Coordinate epoch should not be provided for a static CRS\nprogram abnormally terminated\n"
+  stderr: "proj_coordinate_metadata_create: Coordinate epoch should not be provided for a static CRS\n\ncannot instantiate target coordinate system\nprogram abnormally terminated\n"
 - comment: Target WGS 84 geocentric accepts an epoch
   args: ["-d", "10", "--t_epoch", "2020", "EPSG:4978", "+to", "EPSG:4326"]
   in: "4200985 168325 4780236\n"

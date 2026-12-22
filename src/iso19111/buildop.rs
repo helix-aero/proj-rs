@@ -8,7 +8,7 @@ use super::equiv::Equivalence;
 use super::factory::geographic_of;
 use super::model::{
     ConcatenatedOperation, ConcatenatedStep, Conversion, CoordinateOperation, Crs, FactoryError,
-    Identified, Measure, ObjectDomain, OperationMethod, OperationParameter,
+    ForwardFields, Identified, Measure, ObjectDomain, OperationMethod, OperationParameter,
     OperationParameterValue, Parameter, ParameterValue, Transformation, UnitKind,
 };
 use super::parammap::{self, MethodMap, ParamMap};
@@ -274,6 +274,7 @@ impl Transformation {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -340,6 +341,7 @@ impl Transformation {
             accuracy_text: None,
             version: None,
             point_motion: false,
+            forward: None,
             ballpark: false,
             source_epoch: None,
             target_epoch: None,
@@ -349,15 +351,37 @@ impl Transformation {
 
     /// Inverse transformation: swapped CRS, negated translations for the methods
     /// PROJ inverts that way, and the name from `createPropertiesForInverse`, which
-    /// copies no version.
+    /// copies no version. The inverse of an inverse has the texts of the original again.
     #[must_use]
     pub fn inverse(&self) -> Self {
         let mut inverse = self.clone();
-        inverse.version = None;
+        let changes_unit =
+            !self.inverted && self.method.code_space() == "EPSG" && self.method.code() == "1069";
+        if let Some(forward) = inverse.forward.take() {
+            inverse.version = forward.version;
+            inverse.accuracy_text = forward.accuracy_text;
+            if let Some(parameters) = forward.unit_change {
+                inverse.parameters = parameters;
+            }
+        } else {
+            inverse.forward = Some(Box::new(ForwardFields {
+                version: inverse.version.take(),
+                accuracy_text: inverse.accuracy_text.clone(),
+                unit_change: changes_unit.then(|| self.parameters.clone()),
+            }));
+            if changes_unit {
+                inverse.invert_unit_factor();
+            }
+            if self.method.code() == "9601" {
+                inverse.set_accuracy_zero();
+            }
+        }
         if self.has_translation_inverse() {
             // PROJ writes the inverse of these methods with negated values, not `+inv`.
             inverse.negate_values();
-        } else if !self.point_motion && self.method.code() != "9602" {
+        } else if let Some(text) = self.method.proj_based_text() {
+            inverse.method = OperationMethod::proj_based(&super::pipeline::inverted_string(text));
+        } else if !changes_unit && !self.point_motion && self.method.code() != "9602" {
             inverse.inverted = !self.inverted;
         }
         std::mem::swap(&mut inverse.source, &mut inverse.target);
@@ -382,6 +406,24 @@ impl Transformation {
             identifier.code_space = inverse_code_space(&identifier.code_space);
         }
         inverse
+    }
+
+    /// `Transformation::inverseAsTransformation` (transformation.cpp:1764-1775): the reciprocal
+    /// factor of a change of vertical unit, 0 for a null one.
+    fn invert_unit_factor(&mut self) {
+        for parameter in &mut self.parameters {
+            if let ParameterValue::Measure(measure) = parameter.value() {
+                let factor = measure.si_value();
+                let reciprocal = if factor == 0.0 { 0.0 } else { factor.recip() };
+                parameter.value = ParameterValue::scale(reciprocal);
+            }
+        }
+    }
+
+    /// `buildAccuracyZero`, which `createLongitudeRotation` sets on what it builds.
+    pub(super) fn set_accuracy_zero(&mut self) {
+        self.accuracy = Some(0.0);
+        self.accuracy_text = Some("0".to_owned());
     }
 
     /// `isEquivalentTo` with the strict criterion.
@@ -441,23 +483,6 @@ fn inverse_code_space(code_space: &str) -> String {
     }
 }
 
-/// `createPropertiesForInverse` for a stored concatenated operation: the `Inverse of`
-/// prefix is removed, or added with the name quoted when it joins steps with ` + `.
-fn concatenated_inverse_name(name: &str) -> String {
-    if let Some(rest) = name.strip_prefix("Inverse of ") {
-        return rest
-            .strip_prefix('\'')
-            .and_then(|quoted| quoted.strip_suffix('\''))
-            .unwrap_or(rest)
-            .to_owned();
-    }
-    if name.contains(" + ") {
-        format!("Inverse of '{name}'")
-    } else {
-        format!("Inverse of {name}")
-    }
-}
-
 impl Conversion {
     /// Build a conversion from explicit parameters, as `proj_create_conversion`.
     ///
@@ -486,6 +511,8 @@ impl Conversion {
             })
             .collect();
         Ok(Self {
+            source_epoch: None,
+            target_epoch: None,
             identified: identified_from(props, ""),
             method: OperationMethod::create(method_name, parameters),
             parameters: stored,
@@ -505,10 +532,11 @@ impl Conversion {
     /// `proj_string` is a pipeline that contains another pipeline.
     pub fn create_proj_based(props: &OpProps, proj_string: &str) -> Result<Self, FactoryError> {
         reject_nested_pipeline(proj_string)?;
-        let method_name = format!("PROJ-based operation method: {proj_string}");
         Ok(Self {
+            source_epoch: None,
+            target_epoch: None,
             identified: identified_from(props, "PROJ-based coordinate operation"),
-            method: OperationMethod::create(method_name, Vec::new()),
+            method: OperationMethod::proj_based(proj_string),
             parameters: Vec::new(),
             source: None,
             target: None,
@@ -554,6 +582,9 @@ impl Conversion {
             super::geodetic_ops::NamedOperationKind::Conversion,
         );
         std::mem::swap(&mut inverse.source, &mut inverse.target);
+        // `Conversion::inverse` builds a new conversion, without epochs.
+        inverse.source_epoch = None;
+        inverse.target_epoch = None;
         for identifier in &mut inverse.identified.identifiers {
             identifier.code_space = inverse_code_space(&identifier.code_space);
         }
@@ -780,6 +811,7 @@ impl ConcatenatedOperation {
             source,
             target,
             accuracy,
+            accuracy_text: None,
             version: None,
             computed_name,
             proj_based: None,
@@ -830,9 +862,16 @@ impl ConcatenatedOperation {
                 .collect::<Vec<_>>()
                 .join(" + ")
         } else {
-            concatenated_inverse_name(self.name())
+            super::geodetic_ops::inverse_operation_name(
+                self.name(),
+                self.source_crs(),
+                self.target_crs(),
+                super::geodetic_ops::NamedOperationKind::Concatenated,
+            )
         };
         inverse.steps = steps;
+        // `createPropertiesForInverse` copies no version.
+        inverse.version = None;
         if let Some(proj_based) = inverse.proj_based.as_mut() {
             proj_based.inverted = !proj_based.inverted;
             // `PROJBasedOperation::inverse` builds a new operation, without epochs.
@@ -944,12 +983,27 @@ impl CoordinateOperation {
     /// the operation has a source epoch (singleoperation.cpp:392-395).
     #[must_use]
     pub fn requires_per_coordinate_input_time(&self) -> bool {
-        let source_epoch = match self {
-            Self::Conversion(_) => None,
-            Self::Transformation(operation) => operation.source_epoch,
-            Self::Concatenated(operation) => operation.source_epoch,
-        };
-        source_epoch.is_none() && self.reads_input_time()
+        self.epochs().0.is_none() && self.reads_input_time()
+    }
+
+    /// The time every point takes when only one side of the operation has a coordinate epoch
+    /// (`hasCoordinateEpoch`, c_api.cpp:233-249).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn input_epoch(&self) -> Option<f64> {
+        match self.epochs() {
+            (Some(epoch), None) | (None, Some(epoch)) => Some(epoch),
+            _ => None,
+        }
+    }
+
+    /// `sourceCoordinateEpoch` and `targetCoordinateEpoch`.
+    pub(crate) fn epochs(&self) -> (Option<f64>, Option<f64>) {
+        match self {
+            Self::Conversion(operation) => (operation.source_epoch, operation.target_epoch),
+            Self::Transformation(operation) => (operation.source_epoch, operation.target_epoch),
+            Self::Concatenated(operation) => (operation.source_epoch, operation.target_epoch),
+        }
     }
 
     fn reads_input_time(&self) -> bool {
@@ -1360,6 +1414,8 @@ impl super::model::Conversion {
         parameters: Vec<Parameter>,
     ) -> Self {
         Self {
+            source_epoch: None,
+            target_epoch: None,
             identified: Identified::named(String::new()),
             method: OperationMethod::named_code(
                 method_name.to_owned(),
@@ -1929,6 +1985,8 @@ impl super::model::Conversion {
     ) -> Result<Self, FactoryError> {
         let (method, parameters) = mapped_method(mapped, values)?;
         Ok(Self {
+            source_epoch: None,
+            target_epoch: None,
             identified: identified_from(props, mapped.wkt2_name),
             method,
             parameters,

@@ -14,3 +14,7 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+    ignore:
+      # The `approx` traits of geo-types 0.7 are those of approx 0.5 (georust/Cargo.toml).
+      - dependency-name: approx
+        versions: [">=0.6"]

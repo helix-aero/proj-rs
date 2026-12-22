@@ -609,6 +609,16 @@ fn parse_proj_string(text: &str, globals: &mut Vec<Param>) -> Vec<Step> {
     steps
 }
 
+/// The PROJ string that undoes `text` (`PROJBasedOperation::inverse`, projbasedoperation.cpp:
+/// 169-181).
+pub(super) fn inverted_string(text: &str) -> String {
+    let mut formatter = PipelineFormatter::with_grid_names(Vec::new());
+    formatter.start_inversion();
+    formatter.ingest_proj_string(text);
+    formatter.stop_inversion();
+    formatter.finish(ProjLines::Single)
+}
+
 fn new_step(name: &str) -> Step {
     Step {
         name: name.to_owned(),
