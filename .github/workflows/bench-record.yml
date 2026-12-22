@@ -1,0 +1,54 @@
+name: Bench record
+
+# Temporary, on this branch only: runs bench/record.sh and bench/billion.sh of `main` on the CI
+# machines of the README, and prints the lines. Removed before the pull request.
+on:
+  push:
+    branches: [claude/readme-mesures]
+    paths: [.github/workflows/bench-record.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, task: record }
+          - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, task: billion }
+          - { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, task: record }
+          - { os: macos-latest, machine: gha-macos-arm64-m1, task: record }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake libsqlite3-dev
+      - if: runner.os == 'macOS'
+        run: brew install cmake sqlite
+      - run: tools/build-reference.sh
+      - name: Machine
+        run: |
+          uname -m
+          sysctl -n machdep.cpu.brand_string 2>/dev/null || lscpu | grep -i "model name"
+      - name: Measure
+        env:
+          PROJ_RS_LIBPROJ_DIR: ${{ github.workspace }}/target/proj-reference/build/lib
+          BENCH_MACHINE: ${{ matrix.machine }}
+          BENCH_ROUNDS: 5
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then pin="taskset -c 2"; else pin=""; fi
+          $pin sh bench/${{ matrix.task }}.sh
+          if [ ${{ matrix.task }} = record ]; then tail -n 1 bench/history.jsonl; else cat bench/billion.json; fi > line.json
+          echo "LINE $(cat line.json)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.task }}-${{ matrix.machine }}
+          path: line.json
