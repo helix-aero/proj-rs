@@ -429,7 +429,7 @@ Selon la compilation (même mesure, création seule) :
 ## Pages compressées dans l'exécutable
 
 La base embarquée pèse 10,35 Mo, soit 60 % du binaire. `data/proj.pages` la stocke page par page en
-zlib (`tools/proj-db/pack_pages.py` : 2,68 Mo, ratio 3,9). La VFS (`src/projdb_exe.rs`) décompresse
+zlib (2,68 Mo, ratio 3,9 ; format remplacé depuis, voir la section suivante). La VFS (`src/projdb_exe.rs`) décompresse
 la page touchée par chaque lecture dans un tampon de pile : SQLite garde ses propres pages en cache,
 rien n'est gardé en tas ici.
 
@@ -454,3 +454,38 @@ bibliothèque (240, dont un test qui compare chaque page décompressée aux octe
 parité, `shared_database`, `unit_database_open`, `unit_capi_database_path`, `test_factory`,
 `convert_array_golden` et `convert_iter` passent, et `no_unsafe` reste vert.
 `tools/proj-db/update.sh` régénère les trois fichiers.
+
+## Un index de plus, des pages qui partagent leurs tables
+
+PROJ cherche un objet par alias sans index sur les noms : chaque recherche relit toute la table
+`alias_name` (335 pages). Une création en fait jusqu'à douze, soit 351 des 590 pages décompressées
+pour `4326 → 2154`, et 2 241 sur 2 566 pour `27700 → 4326`.
+
+- **Index `proj_rs_alias_name`** (`alt_name COLLATE NOCASE`), ajouté à l'image par
+  `tools/proj-db/split_triggers.py` et retiré par `--restore` : la comparaison avec la base de PROJ
+  reste exacte. Chaque requête qui passe par `alias_name` a été comparée avec et sans l'index, sur
+  5 800 recherches (noms partagés par plusieurs objets compris) : mêmes lignes, même ordre. Seule
+  exception, l'ordre dans `single_epsg_geodetic_datum`, qui ne lit la réponse que si elle tient en une
+  ligne. Les requêtes sensibles à la casse testent les deux égalités (`OBJECTS_OF_ALIAS`
+  dans `projdb.rs`), et une base sans l'index (`PROJ_DATA`, base auxiliaire) répond pareil,
+  par un parcours.
+- **Format de `data/proj.pages`** : les pages d'un même arbre partagent un dictionnaire de 8 Kio au
+  plus et un code de Huffman, et les pointeurs de cellules sont stockés comme des écarts. Une page se
+  lit toujours seule. `src/projdb_pages.rs` garde 8 groupes prêts sur 14 (22 Kio chacun) et ne
+  reconstruit donc pas les tables de Huffman à chaque page. Les triggers sont dans le même fichier.
+- **Outil** : `tools/proj-db/pack` (Rust, sans dépendance, 5 s) remplace `pack_pages.py`. Le format
+  est décrit en tête de `src/main.rs`.
+
+Programme de `bench/footprint/rs`, strippé, Linux x86-64, médiane de 100 passes alternées (création)
+et de 12 (80 candidats) :
+
+| | avant | index seul | index et format |
+|---|---:|---:|---:|
+| base et triggers dans le binaire | 3,13 Mo | 3,38 Mo | 2,30 Mo |
+| création `4326 → 2154`, processus entier | 18,6 ms | 12,4 ms | 12,6 ms |
+| instructions de cette création | 124,6 M | 70,0 M | 63,5 M |
+| pic de mémoire de cette création | 9 272 Ko | 9 262 Ko | 9 372 Ko |
+
+Essayé et écarté : 32 groupes au lieu de 14 (−32 Ko, mais 46 reconstructions de groupe par création,
++1 ms), 16 groupes prêts (+160 Ko de mémoire), dictionnaires de 4 Kio (+66 Ko), un code par famille
+de pages (−50 Ko, un format plus compliqué).

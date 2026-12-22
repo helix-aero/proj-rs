@@ -148,6 +148,7 @@ mod proj_meta;
 mod proj_words;
 mod projdb;
 mod projdb_exe;
+mod projdb_pages;
 mod projections;
 mod projmath;
 mod simd;

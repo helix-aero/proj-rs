@@ -1,0 +1,12 @@
+[package]
+name = "pack-pages"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Packs data/proj.db and data/proj-triggers.sql into data/proj.pages, which proj-rs embeds."
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+debug = false

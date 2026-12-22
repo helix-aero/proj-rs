@@ -49,5 +49,6 @@ if [ "$old_major" != "$new_major" ]; then
   exit 3
 fi
 python3 -I "$root/tools/proj-db/split_triggers.py" "$new" "$root/data"
-python3 -I "$root/tools/proj-db/pack_pages.py" "$root/data/proj.db" "$root/data/proj.pages"
+cargo run --quiet --release --manifest-path "$root/tools/proj-db/pack/Cargo.toml" -- \
+  "$root/data/proj.db" "$root/data/proj-triggers.sql" "$root/data/proj.pages"
 echo "data/proj.db, data/proj-triggers.sql and data/proj.pages are the database of PROJ $tag"
