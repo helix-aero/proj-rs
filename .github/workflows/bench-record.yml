@@ -54,7 +54,7 @@ jobs:
           PROJ_RS_LIBPROJ_DIR: ${{ github.workspace }}/target/proj-reference/build/lib
           BENCH_MACHINE: ${{ matrix.host.machine }}
           BENCH_ROUNDS: 5
-          CHROME_PATH: /bin/true
+          CHROME_PATH: /usr/bin/true
         run: |
           pin() { if command -v taskset >/dev/null; then taskset -c 2 "$@"; else "$@"; fi; }
           git worktree add -q --detach ../main origin/main

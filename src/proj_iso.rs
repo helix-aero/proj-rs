@@ -706,17 +706,25 @@ impl IsoPipeline {
                     Direction::Forward => (self.source, self.target),
                     Direction::Inverse => (self.target, self.source),
                 };
+                if self.times.is_some() {
+                    for coord in coords.iter_mut() {
+                        *coord = self.at_epoch(*coord);
+                    }
+                }
                 for coord in coords.iter_mut() {
-                    *coord = from.in_pipeline_order(self.at_epoch(*coord));
+                    *coord = from.in_pipeline_order(*coord);
                 }
                 match way {
                     Direction::Forward => operation.forward_batch(coords, failed),
                     Direction::Inverse => operation.inverse_batch(coords, failed),
                 }
-                let time = self.normalized_time(way);
                 for coord in coords.iter_mut() {
                     *coord = to.in_pipeline_order(*coord);
-                    coord.t = time.unwrap_or(coord.t);
+                }
+                if let Some(time) = self.normalized_time(way) {
+                    for coord in coords.iter_mut() {
+                        coord.t = time;
+                    }
                 }
             }
             Route::Alternatives(_) => {
