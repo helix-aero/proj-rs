@@ -138,8 +138,18 @@ impl Transformation {
     ///
     /// # Errors
     ///
-    /// A Helmert method with a missing parameter.
+    /// A Helmert method with a missing parameter, or an inverse that has no approximate form.
     pub(crate) fn towgs84_strict(&self) -> Result<Option<[f64; 7]>, FactoryError> {
+        if self.inverted {
+            return self.approximate_inverse().map_or_else(
+                || {
+                    Err(FactoryError::Format(
+                        "Transformation cannot be formatted as WKT1 TOWGS84 parameters".to_owned(),
+                    ))
+                },
+                |approximate| approximate.towgs84_strict(),
+            );
+        }
         let Some(kind) = helmert_kind(self) else {
             return Ok(None);
         };

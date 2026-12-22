@@ -2843,3 +2843,40 @@ fn crs_normalize_for_visualization_derivedprojected_operation() {
          +proj=unitconvert +xy_in=m +xy_out=ft"
     );
 }
+
+fn engineering_axes(crs: &Crs) -> Vec<&Axis> {
+    match crs {
+        Crs::Engineering(crs) => crs.coordinate_system().axes(),
+        other => panic!("not an engineering CRS: {other:?}"),
+    }
+}
+
+/// `TEST(crs, promoteTo3D_and_demoteTo2D)` of PROJ 9.9.1, the engineering CRS blocks: the third
+/// axis takes the unit of the others, and the demotion gives the first CRS back.
+#[test]
+fn crs_promote_to_3d_and_demote_to_2d_engineering() {
+    let db = DatabaseContext::create().expect("proj.db");
+    let crs = create_from_user_input(
+        "LOCAL_CS[\"Engineering CRS (ft)\",LOCAL_DATUM[\"Engineering datum\",12345],\
+         UNIT[\"foot\",0.3048],AXIS[\"Northing\",NORTH],AXIS[\"Easting\",EAST]]",
+        &db,
+    )
+    .expect("engineering CRS");
+    let promoted = crs.promote_to_3d(Some(&db));
+    let promoted_axes = engineering_axes(&promoted);
+    assert_eq!(
+        promoted_axes
+            .iter()
+            .map(|axis| axis.direction())
+            .collect::<Vec<_>>(),
+        ["north", "east", "up"]
+    );
+    assert_eq!(promoted_axes[2].name(), "Up");
+    assert_eq!(promoted_axes[2].abbreviation(), "Z");
+    assert_eq!(promoted_axes[2].unit().conversion_to_si(), 0.3048);
+
+    let demoted = promoted.demote_to_2d(Some(&db));
+    assert_eq!(engineering_axes(&demoted).len(), 2);
+    assert!(demoted.is_equivalent_to(&crs));
+    assert!(demoted.demote_to_2d(None).is_equivalent_to(&demoted));
+}

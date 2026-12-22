@@ -4,9 +4,10 @@
 //! trip are copied from that test. The CRS-level cases (compound, bound) are below it.
 
 use proj_rs::iso19111::{
-    AlternativeGridNames, AuthorityFactory, BoundCRS, CompoundCRS, CoordinateOperation,
-    CoordinateOperationContext, CoordinateOperationFactory, Crs, DatabaseContext, ProjLines,
-    WktConvention, WktFormatter, WktObject, WktParser,
+    AlternativeGridNames, AuthorityFactory, BoundCRS, CompoundCRS, CoordinateMetadata,
+    CoordinateOperation, CoordinateOperationContext, CoordinateOperationFactory, Crs,
+    DatabaseContext, ProjLines, SpatialCriterion, WktConvention, WktFormatter, WktObject,
+    WktParser,
 };
 
 /// `PROJStringFormatter::create()` of an operation, as one line.
@@ -275,5 +276,74 @@ fn crs_normalize_for_visualization_bound() {
     assert_eq!(
         normalized.source_crs().name(),
         "NAD83 (with axis order normalized for visualization)"
+    );
+}
+
+fn first_operation(
+    source: &Crs,
+    target: &Crs,
+    context: &CoordinateOperationContext,
+) -> CoordinateOperation {
+    CoordinateOperationFactory::create()
+        .create_operations(source, target, context)
+        .expect("operations")
+        .swap_remove(0)
+}
+
+/// `TEST(operation, normalizeForVisualization)` of PROJ 9.9.1, geographic 3D to vertical and back:
+/// a vertical CRS has no horizontal axes, so its horizontal coordinates follow the other CRS.
+#[test]
+fn a_vertical_end_follows_the_axes_of_the_other_end() {
+    let db = DatabaseContext::create().expect("proj.db");
+    let factory = AuthorityFactory::create(&db, "EPSG");
+    let crs = |code: &str| {
+        factory
+            .create_coordinate_reference_system(code)
+            .expect(code)
+    };
+    let context = CoordinateOperationContext::create(&db, "EPSG");
+    let swap = "+proj=axisswap +order=2,1";
+    // ETRS89 (geographic 3D) and NN54 height.
+    for (source, target) in [("4937", "5776"), ("5776", "4937")] {
+        let operation = first_operation(&crs(source), &crs(target), &context);
+        assert!(proj_string(&db, &operation).contains(swap));
+        let normalized = operation.normalize_for_visualization().expect("normalized");
+        assert!(!normalized.is_equivalent_to(&operation));
+        let text = proj_string(&db, &normalized);
+        assert!(!text.contains(swap), "{text}");
+        assert!(text.contains("+proj=vgridshift"), "{text}");
+    }
+}
+
+/// `TEST(operation, createOperation_coordinate_metadata_normalizeForVisualization)` of PROJ 9.9.1:
+/// the normalized operation keeps the source epoch, ITRF2014 at 2025 to GDA2020.
+#[test]
+fn normalization_keeps_the_coordinate_epoch() {
+    let db = DatabaseContext::create().expect("proj.db");
+    let factory = AuthorityFactory::create(&db, "EPSG");
+    let crs = |code: &str| {
+        factory
+            .create_coordinate_reference_system(code)
+            .expect(code)
+    };
+    let source = CoordinateMetadata::create(&crs("9000"), 2025.0, &db).expect("ITRF2014@2025");
+    let mut context = CoordinateOperationContext::create(&db, "");
+    context.set_spatial_criterion(SpatialCriterion::PartialIntersection);
+    let list = CoordinateOperationFactory::create()
+        .create_operations_from_metadata(&source, &crs("7844"), &context)
+        .expect("operations");
+    let normalized = list[0].normalize_for_visualization().expect("normalized");
+    assert_eq!(
+        proj_string(&db, &normalized),
+        "+proj=pipeline \
+         +step +proj=set +v_4=2025 \
+         +step +proj=unitconvert +xy_in=deg +xy_out=rad \
+         +step +proj=cart +ellps=GRS80 \
+         +step +proj=helmert +x=0 +y=0 +z=0 +rx=0 +ry=0 +rz=0 +s=0 \
+         +dx=0 +dy=0 +dz=0 +drx=0.00150379 +dry=0.00118346 \
+         +drz=0.00120716 +ds=0 +t_epoch=2020 +convention=coordinate_frame \
+         +step +inv +proj=cart +ellps=GRS80 \
+         +step +proj=unitconvert +xy_in=rad +xy_out=deg \
+         +step +proj=set +v_4=2025"
     );
 }

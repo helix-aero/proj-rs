@@ -38,8 +38,7 @@ pub(crate) fn normalize_for_visualization(
     operation: &CoordinateOperation,
 ) -> Option<CoordinateOperation> {
     let (source, target) = operation_crs_pair(operation)?;
-    let swap_source = must_axis_order_be_switched(source);
-    let swap_target = must_axis_order_be_switched(target);
+    let (swap_source, swap_target) = ends_to_switch(source, target);
     if !swap_source && !swap_target {
         return Some(operation.clone());
     }
@@ -47,7 +46,7 @@ pub(crate) fn normalize_for_visualization(
     let mut new_source = source.clone();
     let mut new_target = target.clone();
     if swap_source {
-        new_source = reversed(source)?;
+        new_source = normalized_crs(source)?;
         steps.push(reversal_step(new_source.clone(), source.clone())?);
     }
     match operation {
@@ -60,12 +59,51 @@ pub(crate) fn normalize_for_visualization(
         }),
     }
     if swap_target {
-        new_target = reversed(target)?;
+        new_target = normalized_crs(target)?;
         steps.push(reversal_step(target.clone(), new_target.clone())?);
     }
     Some(CoordinateOperation::Concatenated(concatenated_of(
         operation, steps, new_source, new_target,
     )))
+}
+
+/// Whether the source and the target need the reversal step (singleoperation.cpp:425-437). A CRS
+/// without horizontal axes lets the horizontal coordinates through in the order of the other end,
+/// so it follows that end.
+pub(crate) fn ends_to_switch(source: &Crs, target: &Crs) -> (bool, bool) {
+    let swap_source = must_axis_order_be_switched(source);
+    let swap_target = must_axis_order_be_switched(target);
+    match (
+        has_no_horizontal_axes(source),
+        has_no_horizontal_axes(target),
+    ) {
+        (false, true) => (swap_source, swap_source),
+        (true, false) => (swap_target, swap_target),
+        _ => (swap_source, swap_target),
+    }
+}
+
+/// `CRS::hasNoHorizontalAxes`: a vertical CRS, or a compound CRS that starts with one.
+fn has_no_horizontal_axes(crs: &Crs) -> bool {
+    match crs {
+        Crs::Vertical(_) => true,
+        // PROJ's derived vertical CRS is a vertical CRS.
+        Crs::Derived(derived) => has_no_horizontal_axes(derived.base_crs()),
+        Crs::Compound(compound) => compound
+            .components()
+            .first()
+            .is_some_and(has_no_horizontal_axes),
+        _ => false,
+    }
+}
+
+/// `CRS::normalizeForVisualization` of one end: the CRS itself when its axes need no reversal.
+fn normalized_crs(crs: &Crs) -> Option<Crs> {
+    if must_axis_order_be_switched(crs) {
+        reversed(crs)
+    } else {
+        Some(crs.clone())
+    }
 }
 
 fn concatenated_of(
@@ -100,6 +138,15 @@ fn concatenated_of(
             .collect::<Vec<_>>(),
     )
     .map(Arc::new);
+    let (source_epoch, target_epoch) = match operation {
+        CoordinateOperation::Transformation(operation) => {
+            (operation.source_epoch, operation.target_epoch)
+        }
+        CoordinateOperation::Concatenated(operation) => {
+            (operation.source_epoch, operation.target_epoch)
+        }
+        CoordinateOperation::Conversion(_) => (None, None),
+    };
     ConcatenatedOperation {
         identified,
         steps,
@@ -110,8 +157,8 @@ fn concatenated_of(
         // Only selects how the accuracy text is spelled, see `accuracy_text`.
         computed_name,
         proj_based: None,
-        source_epoch: None,
-        target_epoch: None,
+        source_epoch,
+        target_epoch,
         interpolation,
     }
 }

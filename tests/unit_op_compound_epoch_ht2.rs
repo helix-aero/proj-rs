@@ -1,4 +1,4 @@
-//! PROJ 9.9.0 `test/unit/test_operationfactory.cpp`: NAD83(CSRS) MTM zone 7 with HT2 heights
+//! PROJ 9.9.1 `test/unit/test_operationfactory.cpp`: NAD83(CSRS) MTM zone 7 with HT2 heights
 //! to UTM zone 19 with CGVD2013a heights, at the 1997, 2002 and 2010 epochs.
 
 use proj_rs::{
@@ -33,10 +33,11 @@ fn check(year: &str, grid: &str) {
     assert_eq!(
         proj(&list[0]),
         format!(
-            "+proj=pipeline +step +inv +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 \
+            "+proj=pipeline +step +proj=set +v_4={year} \
+             +step +inv +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 \
              +x_0=304800 +y_0=0 +ellps=GRS80 \
              +step +proj=vgridshift +grids={grid} +multiplier=-1 \
-             +step +proj=utm +zone=19 +ellps=GRS80"
+             +step +proj=utm +zone=19 +ellps=GRS80 +step +proj=set +v_4={year}"
         )
     );
 
@@ -48,10 +49,11 @@ fn check(year: &str, grid: &str) {
     assert_eq!(
         proj(&list[0]),
         format!(
-            "+proj=pipeline +step +inv +proj=utm +zone=19 +ellps=GRS80 \
+            "+proj=pipeline +step +proj=set +v_4={year} \
+             +step +inv +proj=utm +zone=19 +ellps=GRS80 \
              +step +inv +proj=vgridshift +grids={grid} +multiplier=-1 \
              +step +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 \
-             +x_0=304800 +y_0=0 +ellps=GRS80"
+             +x_0=304800 +y_0=0 +ellps=GRS80 +step +proj=set +v_4={year}"
         )
     );
 }

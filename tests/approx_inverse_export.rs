@@ -5,7 +5,11 @@
 //! step has no `VERSION`, keeps its EPSG identifiers and operation accuracy, and takes the
 //! parameters in the units PROJ builds them with (metre, arc-second, parts per million).
 
-use proj_rs::iso19111::{AlternativeGridNames, AuthorityFactory, DatabaseContext};
+use proj_rs::iso19111::{
+    create_object_from_json, AlternativeGridNames, AuthorityFactory, CoordinateOperation, Crs,
+    DatabaseContext, GeographicCRS, JsonFormat, JsonObject, OpProps, ProjLines, Transformation,
+    WktObject, WktParser,
+};
 use proj_rs::{WktConvention, WktFormatter};
 
 fn export(code: &str) -> String {
@@ -135,5 +139,50 @@ fn time_dependent_position_vector_inverse_is_approximate_in_si_units() {
             ID["INVERSE(EPSG)",11228]]],"#
         ),
         "{wkt}"
+    );
+}
+
+/// `TEST(operation, transformation_inverse_helmert_json_export)` of PROJ 9.9.1: the inverse read
+/// back from PROJJSON is the one read back from WKT.
+#[test]
+fn projjson_inverse_helmert_survives_a_round_trip() {
+    let db = DatabaseContext::create().expect("proj.db");
+    let inverse = CoordinateOperation::Transformation(
+        Transformation::create_position_vector(
+            &OpProps::new(),
+            Crs::Geographic(GeographicCRS::epsg_4269()),
+            Crs::Geographic(GeographicCRS::epsg_4326()),
+            [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0],
+            None,
+        )
+        .expect("position vector"),
+    )
+    .inverse();
+    let proj = |operation: &CoordinateOperation| {
+        operation
+            .export_to_proj_string_with_database(&db, ProjLines::Single)
+            .expect("PROJ string")
+    };
+    let json = inverse
+        .export_to_json_with(&db, &JsonFormat::default())
+        .expect("PROJJSON");
+    let wkt = inverse
+        .export_to_wkt(&mut WktFormatter::create(WktConvention::Wkt2_2019))
+        .expect("WKT2:2019");
+    let JsonObject::Transformation(read) = create_object_from_json(&json, None).expect("PROJJSON")
+    else {
+        panic!("not a transformation: {json}");
+    };
+    let from_json = proj(&CoordinateOperation::Transformation(read));
+    let WktObject::Transformation(read) = WktParser::new().create_from_wkt(&wkt).expect("WKT")
+    else {
+        panic!("not a transformation: {wkt}");
+    };
+    assert_eq!(from_json, proj(&CoordinateOperation::Transformation(read)));
+    assert!(
+        from_json.contains(
+            "+proj=helmert +x=-1 +y=-2 +z=-3 +rx=-4 +ry=-5 +rz=-6 +s=-7 +convention=position_vector"
+        ),
+        "{from_json}"
     );
 }

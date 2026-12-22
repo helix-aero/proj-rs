@@ -297,7 +297,8 @@ for test in "${tests[@]}"; do
       gcc -std=c99 -I"$src/src" "$here/normalize_operation.c" -o "$out/normalize_ref" -L"$ref/build/lib" \
         -lproj -Wl,-rpath,"$ref/build/lib"
       cases=(-o EPSG:4326 EPSG:2154 -o EPSG:4326 EPSG:32631 -o EPSG:4326 EPSG:3857 -o EPSG:4258 EPSG:4326
-             -o EPSG:2154 EPSG:4326 -o EPSG:4326 EPSG:4978
+             -o EPSG:2154 EPSG:4326 -o EPSG:4326 EPSG:4978 -o EPSG:4937 EPSG:5776
+             -o EPSG:9000@2025 EPSG:7844 -o EPSG:7912@2010 EPSG:7931@2025
              -d "+proj=longlat +type=crs" -d EPSG:4326 -d EPSG:2154
              -d "+proj=pipeline +step +proj=axisswap +order=2,1" -d "+proj=utm +zone=31 +ellps=WGS84")
       ours=$("$out/normalize_ours" "${cases[@]}" 2>/dev/null)

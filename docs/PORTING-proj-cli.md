@@ -15,7 +15,7 @@ options de `proj` (voir « Hors périmètre »).
 | argument CRS sans `+proj` (`proj_create` + `PJ_TYPE_PROJECTED_CRS`) | `projected_definition` : `create_from_user_input` puis `Crs::Projected` |
 | CRS composé, premier sous-CRS projeté (`proj_crs_get_sub_crs(P, 0)`) | `Crs::Compound` → `components().first()` |
 | `proj_create_crs_to_crs_from_pj(geogNorm, P)` | `Operation::create` sur `ProjectedCRS::export_to_proj_string` |
-| ordre des axes du CRS (sortie) | `Job::north_first` : le nord est imprimé d'abord |
+| ordre des axes du CRS (sortie) | `Job::axes` (`CrsAxes`) : ordre et signe des axes, à l'aller et à l'inverse |
 | `proj_factors` / `pj_factors` | `Job::factors`, qui appelle `Operation::factors` (`unit_factors`) |
 | `pj_deriv` (différences centrées, h = 1e-5 rad) | `pj_deriv` de `gie_api.rs` |
 | `aasin` (±π/2 au-delà de 1, erreur au-delà de 1 + 1e-14) | `projmath::aasin` : les facteurs deviennent `*` |
@@ -44,8 +44,9 @@ options de `proj` (voir « Hors périmètre »).
   d'origine n'est pas Greenwich. Ici, l'opération est donc la projection
   seule, avec son `+pm` : l'entrée est en longitude Greenwich.
 - **Ordre des axes.** Pour un CRS dont le premier axe est le nord
-  (EPSG:3035, 2169, 2180, 2193), PROJ imprime le nord d'abord. Le lot fait
-  de même. Les autres ordres (ouest, sud) ne sont pas traités.
+  (EPSG:3035, 2169, 2180, 2193), PROJ imprime le nord d'abord. Les axes sud
+  et ouest et les CRS polaires suivent la même règle, à l'aller et à
+  l'inverse (`docs/PORTING-proj-9.9.1.md`).
 - **Dérivées sur l'opération complète.** La différentiation passe par
   `Operation::forward` (le pipeline entier), pas par les étapes internes de
   PROJ. L'arithmétique n'est donc pas identique bit à bit. Conséquence : la

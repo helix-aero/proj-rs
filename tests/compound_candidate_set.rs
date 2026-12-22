@@ -7,7 +7,7 @@
 
 use proj_rs::iso19111::{
     create_from_user_input, CoordinateOperation, CoordinateOperationContext,
-    CoordinateOperationFactory, DatabaseContext, SpatialCriterion,
+    CoordinateOperationFactory, DatabaseContext, GridAvailabilityUse, ProjLines, SpatialCriterion,
 };
 
 /// The candidate names of `projinfo -s source -t target --summary --spatial-test intersects`.
@@ -183,5 +183,36 @@ fn proj_based_horizontal_vertical_candidates_count_as_one_step() {
             "Inverse of Transformation from EVRF2000 Austria height to ETRS89 (ballpark vertical transformation, without ellipsoid height to vertical height correction)",
             "Inverse of Transformation from EVRF2000 Austria height to ETRS89-AUT [2002] (ballpark vertical transformation, without ellipsoid height to vertical height correction)",
         ]
+    );
+}
+
+/// `TEST(operation, compoundCRS_to_compoundCRS_same_vert_datum_different_units)` of PROJ 9.9.1:
+/// two heights of one datum in other units need a unit change, and no geoid grid.
+#[test]
+fn one_vertical_datum_in_two_units_is_a_unit_change() {
+    let db = DatabaseContext::create().expect("database");
+    let source = create_from_user_input("EPSG:6588+6360", &db).expect("source");
+    let target = create_from_user_input("EPSG:4326+5703", &db).expect("target");
+    let mut context = CoordinateOperationContext::create(&db, "");
+    context
+        .set_spatial_criterion(SpatialCriterion::PartialIntersection)
+        .set_grid_availability_use(GridAvailabilityUse::KnownAvailable);
+    let list = CoordinateOperationFactory::create()
+        .create_operations(&source, &target, &context)
+        .expect("operations");
+    assert_eq!(
+        list[0].name(),
+        "Inverse of SPCS83 Texas South Central zone (US survey foot) + \
+         Conversion from NAVD88 height (ftUS) to NAVD88 height + NAD83(2011) to WGS 84 (1)"
+    );
+    assert_eq!(
+        list[0]
+            .export_to_proj_string_with_database(&db, ProjLines::Single)
+            .expect("PROJ string"),
+        "+proj=pipeline +step +proj=unitconvert +xy_in=us-ft +xy_out=m \
+         +step +inv +proj=lcc +lat_0=27.8333333333333 +lon_0=-99 +lat_1=30.2833333333333 \
+         +lat_2=28.3833333333333 +x_0=600000 +y_0=3999999.9998984 +ellps=GRS80 \
+         +step +proj=unitconvert +xy_in=rad +z_in=us-ft +xy_out=deg +z_out=m \
+         +step +proj=axisswap +order=2,1"
     );
 }

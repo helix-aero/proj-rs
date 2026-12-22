@@ -6,7 +6,10 @@
 
 use std::process::Command;
 
-use proj_rs::iso19111::{AuthorityFactory, DatabaseContext, WktConvention, WktFormatter, WktLines};
+use proj_rs::iso19111::{
+    create_from_user_input, AuthorityFactory, Crs, DatabaseContext, WktConvention, WktFormatter,
+    WktLines,
+};
 
 fn projinfo(args: &[&str]) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_projinfo"))
@@ -85,4 +88,47 @@ fn the_esri_text_follows_the_multiline_option() {
         esri_wkt_of("3857", WktLines::Single),
         r#"PROJCS["WGS_1984_Web_Mercator_Auxiliary_Sphere",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Mercator_Auxiliary_Sphere"],PARAMETER["False_Easting",0.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",0.0],PARAMETER["Standard_Parallel_1",0.0],PARAMETER["Auxiliary_Sphere_Type",0.0],UNIT["Meter",1.0]]"#
     );
+}
+
+/// `TEST(crs, projectedCRS_spherical_methods_as_WKT1_ESRI)` of PROJ 9.9.1: the spherical forms of
+/// the equal-area methods have an ESRI projection, and the text identifies the CRS it came from.
+#[test]
+fn spherical_equal_area_methods_have_an_esri_text() {
+    let head = concat!(
+        "GEOGCS[\"NSIDC_Authalic_Sphere\",",
+        "DATUM[\"NSIDC_International_1924_Authalic_Sphere\",",
+        "SPHEROID[\"Sphere_International_1924_Authalic\",6371228.0,0.0]],",
+        "PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],",
+    );
+    let tail = concat!(
+        "PARAMETER[\"False_Easting\",0.0],PARAMETER[\"False_Northing\",0.0],",
+        "PARAMETER[\"Central_Meridian\",0.0],",
+    );
+    let db = DatabaseContext::create().expect("proj.db");
+    let factory = AuthorityFactory::create(&db, "EPSG");
+    for (code, name, method, last) in [
+        ("3410", "Global", "Behrmann", "Standard_Parallel_1\",30.0"),
+        (
+            "3408",
+            "North",
+            "Lambert_Azimuthal_Equal_Area",
+            "Latitude_Of_Origin\",90.0",
+        ),
+    ] {
+        let wkt = esri_wkt_of(code, WktLines::Single);
+        assert_eq!(
+            wkt,
+            format!(
+                "PROJCS[\"NSIDC_EASE_Grid_{name}\",{head}PROJECTION[\"{method}\"],{tail}\
+                 PARAMETER[\"{last}],UNIT[\"Meter\",1.0]]"
+            )
+        );
+        let Crs::Projected(crs) = create_from_user_input(&wkt, &db).expect(code) else {
+            panic!("{code}: not a projected CRS");
+        };
+        let found = crs.identify_with(Some(&factory));
+        assert_eq!(found.len(), 1, "{code}");
+        assert_eq!(found[0].0.identifiers()[0].code(), code);
+        assert_eq!(found[0].1, 100, "{code}");
+    }
 }

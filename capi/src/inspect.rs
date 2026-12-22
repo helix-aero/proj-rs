@@ -47,7 +47,9 @@ pub(crate) fn operation_source(operation: &CoordinateOperation) -> Option<Crs> {
     match operation {
         CoordinateOperation::Conversion(value) => value.source_crs().cloned(),
         CoordinateOperation::Transformation(value) => value.source_crs().cloned(),
-        CoordinateOperation::Concatenated(value) => value.source_crs().cloned(),
+        CoordinateOperation::Concatenated(value) => {
+            value.crs_pair().map(|(source, _)| source.clone())
+        }
     }
 }
 
@@ -55,7 +57,9 @@ pub(crate) fn operation_target(operation: &CoordinateOperation) -> Option<Crs> {
     match operation {
         CoordinateOperation::Conversion(value) => value.target_crs().cloned(),
         CoordinateOperation::Transformation(value) => value.target_crs().cloned(),
-        CoordinateOperation::Concatenated(value) => value.target_crs().cloned(),
+        CoordinateOperation::Concatenated(value) => {
+            value.crs_pair().map(|(_, target)| target.clone())
+        }
     }
 }
 

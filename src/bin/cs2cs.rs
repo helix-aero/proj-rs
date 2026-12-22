@@ -20,9 +20,10 @@ use std::process::ExitCode;
 use std::sync::OnceLock;
 
 use proj_rs::iso19111::{
-    best_pipeline_logged_with_authority, only_best_default, AlternativeError, Alternatives,
-    Ballpark, BestOperation, BestPolicy, CandidateFilter, LogLevel, LogLine, OnlyBest, PipelineLog,
-    Selection,
+    best_pipeline_logged_with_authority, create_from_user_input_with_init_rules,
+    create_object_from_user_input_with_init_rules, only_best_default, select_alternatives_for_crs,
+    AlternativeError, Alternatives, Ballpark, BestOperation, BestPolicy, CandidateFilter,
+    InitRules, LogLevel, LogLine, OnlyBest, PipelineLog, Selection, SelectionRequest, UserObject,
 };
 use proj_rs::{Area, CrsPipeline, Operation, Proj, Xyzt};
 use rusqlite::Connection;
@@ -109,10 +110,16 @@ fn command(argv: Vec<String>) -> ExitCode {
     } else {
         promoted_by_name(&source, &target)
     };
-    if let Err(error) = check_epochs(&opts, &build_source, &build_target) {
-        report(&prog, error.code, &error.message, None);
-        return exit_code(error.code);
-    }
+    let sides = dated_side("source", &build_source, opts.source_epoch).and_then(|source| {
+        dated_side("target", &build_target, opts.target_epoch).map(|target| (source, target))
+    });
+    let ((build_source, source_epoch), (build_target, target_epoch)) = match sides {
+        Ok(sides) => sides,
+        Err(error) => {
+            report(&prog, error.code, &error.message, None);
+            return exit_code(error.code);
+        }
+    };
     // Without `--3d` a source with no height keeps none: PROJ applies the target's geoid model
     // only to a height it has (`cs2cs.cpp`, the 2D to 3D promotion).
     let build_target = if opts.promote_3d {
@@ -139,6 +146,7 @@ fn command(argv: Vec<String>) -> ExitCode {
             source: &build_source,
             target: &build_target,
             promotion,
+            epochs: (source_epoch, target_epoch),
         },
         area,
         opts.area_name.as_deref(),
@@ -174,12 +182,7 @@ fn command(argv: Vec<String>) -> ExitCode {
         Layout::AngularLongLat { to_degrees } => to_degrees,
         _ => 1.0,
     };
-    let _selection = (
-        opts.promote_3d,
-        opts.source_epoch,
-        opts.target_epoch,
-        opts.debug_level,
-    );
+    let _selection = (opts.promote_3d, opts.debug_level);
     let style = style_for(&opts, dst_side.layout);
     let mut stdout = io::stdout().lock();
     if opts.monitor {
@@ -195,9 +198,9 @@ fn command(argv: Vec<String>) -> ExitCode {
         reverse_out: opts.reverse_out,
         error_text: &opts.error_text,
         tag: opts.tag,
-        src_dynamic: src_side.dynamic && opts.source_epoch.is_none(),
-        dst_dynamic: dst_side.dynamic && opts.target_epoch.is_none(),
-        epoch: opts.source_epoch.or(opts.target_epoch),
+        src_dynamic: src_side.dynamic && source_epoch.is_none(),
+        dst_dynamic: dst_side.dynamic && target_epoch.is_none(),
+        epoch: source_epoch.or(target_epoch),
         degree_in: src_side.layout == Layout::DegreeLongLat,
         reverse_in: opts.reverse_in,
         lat_first,
@@ -608,6 +611,8 @@ struct Pair<'a> {
     source: &'a str,
     target: &'a str,
     promotion: Promotion,
+    /// The coordinate epochs of the source and of the target.
+    epochs: (Option<f64>, Option<f64>),
 }
 
 /// `--3d` (`cs2cs.cpp`, `promoteTo3D`): both CRS are promoted to 3D before the pair is built.
@@ -629,6 +634,7 @@ fn build_engine(
         source,
         target,
         promotion,
+        epochs,
     } = pair;
     // `--authority` is `AUTHORITY=` of `proj_create_crs_to_crs`: no option is every authority.
     let authority = authority.unwrap_or("");
@@ -661,10 +667,13 @@ fn build_engine(
             &iso_source,
             &iso_target,
             promotion,
-            policy_of(only_best),
-            filter,
-            authority,
-            area_domain,
+            SelectionRequest {
+                policy: policy_of(only_best),
+                filter,
+                authority,
+                area: area_domain,
+                epochs,
+            },
         ) {
             Ok(Selection::Several(alternatives)) => {
                 for line in alternatives.creation_log() {
@@ -755,39 +764,18 @@ fn iso_selection(
     iso_source: &str,
     iso_target: &str,
     promotion: Promotion,
-    policy: BestPolicy,
-    filter: CandidateFilter,
-    authority: &str,
-    area: Option<proj_rs::ObjectDomain>,
+    request: SelectionRequest<'_>,
 ) -> Result<Selection, proj_rs::FactoryError> {
-    if promotion == Promotion::Off {
-        return proj_rs::iso19111::select_alternatives_in_area_with_rules(
-            iso_source,
-            iso_target,
-            policy,
-            filter,
-            authority,
-            area,
-            proj_rs::iso19111::InitRules::Proj4,
-        );
-    }
     let db = proj_rs::DatabaseContext::create()?;
-    let rules = proj_rs::iso19111::InitRules::Proj4;
-    let source = proj_rs::iso19111::create_from_user_input_with_init_rules(iso_source, &db, rules)?;
-    let target = proj_rs::iso19111::create_from_user_input_with_init_rules(iso_target, &db, rules)?;
-    let request = proj_rs::iso19111::SelectionRequest {
-        policy,
-        filter,
-        authority,
-        area,
+    let read = |text: &str| -> Result<_, proj_rs::FactoryError> {
+        let crs = create_from_user_input_with_init_rules(text, &db, InitRules::Proj4)?;
+        Ok(match promotion {
+            Promotion::Off => crs,
+            Promotion::To3d => crs.promote_to_3d(Some(&db)),
+        })
     };
-    proj_rs::iso19111::select_alternatives_for_crs(
-        &db,
-        source.promote_to_3d(Some(&db)),
-        target.promote_to_3d(Some(&db)),
-        (iso_source, iso_target),
-        request,
-    )
+    let (source, target) = (read(iso_source)?, read(iso_target)?);
+    select_alternatives_for_crs(&db, source, target, (iso_source, iso_target), request)
 }
 
 /// The `ONLY_BEST` state of `proj_create_crs_to_crs` for `--only-best`, `--only-best=no`, or no
@@ -1776,24 +1764,49 @@ fn resolve_pair(
     Ok((source, target, src_side, dst_side))
 }
 
-/// `--s_epoch` and `--t_epoch` give a side a coordinate epoch: PROJ creates the coordinate
-/// metadata of that side (`proj_coordinate_metadata_create`), and a static CRS refuses it.
-/// WGS 84 counts as dynamic, so `EPSG:4326` takes an epoch.
-fn check_epochs(opts: &Options, source: &str, target: &str) -> Result<(), AppError> {
-    let sides = [
-        ("source", source, opts.source_epoch),
-        ("target", target, opts.target_epoch),
-    ];
-    for (side, definition, epoch) in sides {
-        let Some(epoch) = epoch else { continue };
-        epoch_on_side(definition, epoch).map_err(|cause| {
-            fail(
-                3,
-                format!("cannot instantiate {side} coordinate system\ncause: {cause}"),
-            )
-        })?;
+/// The CRS text of one side and its coordinate epoch: the one of `CRS@epoch`, or the one of
+/// `--s_epoch` and `--t_epoch`, for which PROJ creates the coordinate metadata of that side
+/// (`proj_coordinate_metadata_create`). A static CRS refuses an epoch, and so does a side that has
+/// one already. WGS 84 counts as dynamic, so `EPSG:4326` takes an epoch.
+fn dated_side(
+    side: &str,
+    definition: &str,
+    option: Option<f64>,
+) -> Result<(String, Option<f64>), AppError> {
+    let refused = |cause: String| {
+        fail(
+            3,
+            format!("cannot instantiate {side} coordinate system\ncause: {cause}"),
+        )
+    };
+    match (dated_text(definition).map_err(refused)?, option) {
+        (Some(_), Some(_)) => Err(refused("Object is not a CRS".to_owned())),
+        (Some((text, epoch)), None) => Ok((text.to_owned(), Some(epoch))),
+        (None, Some(epoch)) => {
+            epoch_on_side(definition, epoch).map_err(refused)?;
+            Ok((definition.to_owned(), Some(epoch)))
+        }
+        (None, None) => Ok((definition.to_owned(), None)),
     }
-    Ok(())
+}
+
+/// The CRS and the epoch of a `CRS@epoch` text, `None` for any other text. The `@` of a PROJ
+/// string is the mark of an optional grid.
+fn dated_text(definition: &str) -> Result<Option<(&str, f64)>, String> {
+    let Some((text, _)) = definition.split_once('@') else {
+        return Ok(None);
+    };
+    if projish(definition) {
+        return Ok(None);
+    }
+    let db = proj_rs::DatabaseContext::create().map_err(|error| error.to_string())?;
+    match create_object_from_user_input_with_init_rules(definition, &db, InitRules::Proj4) {
+        Ok(UserObject::CoordinateMetadata(metadata)) => Ok(metadata
+            .coordinate_epoch()
+            .map(|epoch| (text.trim(), epoch))),
+        Ok(_) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 fn epoch_on_side(definition: &str, epoch: f64) -> Result<(), String> {
@@ -1947,6 +1960,14 @@ impl Catalog {
     }
 
     fn layout(&self, def: &str) -> Side {
+        // `instantiate_crs` reads a coordinate metadata as neither geographic nor projected.
+        if let Ok(Some((text, _))) = dated_text(def) {
+            return Side {
+                layout: Layout::Other,
+                dynamic: false,
+                ..self.layout(text)
+            };
+        }
         if let Some(name) = explicit_proj(def) {
             return layout_from_proj(&name, def);
         }

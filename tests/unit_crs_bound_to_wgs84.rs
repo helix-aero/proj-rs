@@ -92,6 +92,18 @@ fn crs_create_bound_crs_to_wgs84_if_possible() {
     }
 
     {
+        // IG05/12 Intermediate CRS: EPSG only has WGS 84 to IG05/12 (EPSG:9189), so +towgs84 is
+        // its inverse (PROJ 9.9.1).
+        let bound = code("6990").create_bound_crs_to_wgs84_if_possible(&db);
+        assert!(matches!(bound, Crs::Bound(_)));
+        assert_eq!(
+            bound.export_to_proj_string().expect("PROJ string"),
+            "+proj=longlat +ellps=GRS80 \
+             +towgs84=23.772,17.49,17.859,-0.3132,-1.85274,1.67299,-5.4262 +no_defs +type=crs"
+        );
+    }
+
+    {
         // WGS 84 + EGM2008 height
         let crs = create_from_user_input("EPSG:4326+3855", &db).expect("EPSG:4326+3855");
         let res = crs.create_bound_crs_to_wgs84_if_possible(&db);

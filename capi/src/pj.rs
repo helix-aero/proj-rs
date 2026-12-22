@@ -8,8 +8,9 @@
 use std::ffi::{c_char, c_int};
 
 use proj_rs::iso19111::{
-    coordinate_system_from_json, create_user_object, opens_as_wkt, proj_based_operation_of_text,
-    proj_string_refusal, CoordinateMetadata, FactoryError, UserObject, UNRECOGNIZED_USER_INPUT,
+    coordinate_system_from_json, create_object_from_user_input_with_init_rules, create_user_object,
+    opens_as_wkt, proj_based_operation_of_text, proj_string_refusal, FactoryError, UserObject,
+    UNRECOGNIZED_USER_INPUT,
 };
 use proj_rs::unstable::{Area, Proj, ProjCreateError};
 
@@ -201,24 +202,14 @@ pub(crate) fn create(ctx: *mut PJ_CONTEXT, definition: &str, who: &str) -> *mut 
     let read_as_operation = matches!(proj_based, Some(Ok(_)));
     let user = match proj_based {
         Some(Ok(operation)) => Ok(UserObject::Operation(operation)),
-        _ => create_user_object(definition, database.as_ref(), rules),
-    }
-    .or_else(|error| match (&database, epoch_suffix(definition)) {
-        // A name followed by `@epoch`, which the model reads for codes only.
-        (Some(database), Some((name, epoch))) => {
-            match create_user_object(name, Some(database), rules) {
-                Ok(UserObject::Crs(crs)) => CoordinateMetadata::create(&crs, epoch, database)
-                    .map(UserObject::CoordinateMetadata)
-                    .map_err(|cause| {
-                        FactoryError::Format(format!(
-                            "CoordinateMetadata::create() failed with: {cause}"
-                        ))
-                    }),
-                _ => Err(error),
+        _ => match &database {
+            // `name@epoch`, read as `createFromUserInput` does.
+            Some(database) if definition.contains('@') => {
+                create_object_from_user_input_with_init_rules(definition, database, rules)
             }
-        }
-        _ => Err(error),
-    });
+            _ => create_user_object(definition, database.as_ref(), rules),
+        },
+    };
     match (user, engine) {
         (Ok(object), engine) => {
             let obj = Obj::User(object);
@@ -462,10 +453,4 @@ fn looks_like_proj_string(text: &str) -> bool {
         || [" +proj=", " proj=", " +init=", " init="]
             .iter()
             .any(|needle| text.contains(needle))
-}
-
-/// `name@epoch`: the text before the last `@`, and the decimal year after it.
-fn epoch_suffix(text: &str) -> Option<(&str, f64)> {
-    let (name, epoch) = text.trim().rsplit_once('@')?;
-    Some((name, epoch.trim().parse().ok()?))
 }

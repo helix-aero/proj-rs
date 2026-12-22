@@ -1299,6 +1299,7 @@ pub fn select_alternatives_in_area_with_rules(
             filter,
             authority,
             area,
+            epochs: (None, None),
         },
     )
 }
@@ -1314,6 +1315,9 @@ pub struct SelectionRequest<'a> {
     pub authority: &'a str,
     /// The area of interest (`--bbox`, `--area`).
     pub area: Option<ObjectDomain>,
+    /// The coordinate epochs of the source and of the target, in decimal years, for sides that
+    /// are coordinate metadata.
+    pub epochs: (Option<f64>, Option<f64>),
 }
 
 /// [`select_alternatives_in_area_with_rules`] over CRS objects, as `proj_create_crs_to_crs_from_pj`
@@ -1336,6 +1340,7 @@ pub fn select_alternatives_for_crs(
         filter,
         authority,
         area,
+        epochs: (source_epoch, target_epoch),
     } = request;
     let mut context = CoordinateOperationContext::create(db, authority);
     context.set_spatial_criterion(SpatialCriterion::PartialIntersection);
@@ -1355,7 +1360,13 @@ pub fn select_alternatives_for_crs(
         }
     });
     let operations = CoordinateOperationFactory::create()
-        .create_operations(&source_crs, &target_crs, &context)?
+        .create_operations_at_epochs(
+            &source_crs,
+            source_epoch,
+            &target_crs,
+            target_epoch,
+            &context,
+        )?
         .into_iter()
         .filter(|operation| filter.keeps(operation))
         .collect::<Vec<_>>();
@@ -1458,7 +1469,13 @@ pub fn select_alternatives_for_crs(
         // accuracy on the factory context of the second `proj_create_operations` too
         // (`crs_to_crs.cpp:690-705`), so a forbidden ballpark does not come back through it.
         let discard_ops: Vec<CoordinateOperation> = CoordinateOperationFactory::create()
-            .create_operations(&source_crs, &target_crs, &discard_context)
+            .create_operations_at_epochs(
+                &source_crs,
+                source_epoch,
+                &target_crs,
+                target_epoch,
+                &discard_context,
+            )
             .unwrap_or_default()
             .into_iter()
             .filter(|operation| filter.keeps(operation))

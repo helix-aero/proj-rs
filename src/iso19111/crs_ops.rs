@@ -313,12 +313,14 @@ impl Crs {
                 promote_derived_geographic(crs, db)
             }
             Self::Bound(crs) => promote_bound(crs, db),
+            Self::Engineering(crs) => Self::Engineering(crs.promote_to_3d()),
             _ => self.clone(),
         }
     }
 
     /// `CRS::promoteTo3D(newName, dbContext, verticalAxisIfNotAlreadyPresent)` for a geographic,
-    /// projected or bound CRS: `name` (this CRS's own when empty) and the height axis `axis`.
+    /// projected, engineering or bound CRS: `name` (this CRS's own when empty) and the height
+    /// axis `axis`.
     /// A geographic 3D CRS found in the database keeps its own name.
     #[must_use]
     pub(crate) fn promote_to_3d_as(
@@ -335,6 +337,9 @@ impl Crs {
                 let mut projected = crs.promote_to_3d(db);
                 projected.coordinate_system.axes[2] = axis.clone();
                 Self::Projected(projected)
+            }
+            Self::Engineering(crs) if crs.coordinate_system().axes().len() == 2 => {
+                Self::Engineering(crs.promote_to_3d_with_axis(axis))
             }
             Self::Bound(crs) => {
                 let source = crs.source.promote_to_3d_as(name, db, axis);
@@ -372,6 +377,7 @@ impl Crs {
                 demote_derived_geographic(crs, db)
             }
             Self::Bound(crs) => demote_bound(crs, db),
+            Self::Engineering(crs) => Self::Engineering(crs.demote_to_2d()),
             Self::Compound(crs) => crs
                 .components()
                 .first()

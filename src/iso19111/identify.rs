@@ -19,9 +19,9 @@ use super::factory::{
 };
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedStep, CoordinateOperation,
-    CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS, EllipsoidalCS, GeodeticCRS,
-    GeodeticReferenceFrame, GeographicCRS, Identified, Identifier, ObjectDomain, ProjectedCRS,
-    VerticalCRS,
+    CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS, EllipsoidalCS,
+    EngineeringCRS, GeodeticCRS, GeodeticReferenceFrame, GeographicCRS, Identified, Identifier,
+    ObjectDomain, ProjectedCRS, VerticalCRS,
 };
 use super::pipeline::ProjLines;
 
@@ -1124,6 +1124,50 @@ impl DerivedProjectedCRS {
             base: self.base.promote_to_3d(db),
             conversion: self.conversion.clone(),
             coordinate_system: CoordinateSystem::Cartesian(coordinate_system),
+        }
+    }
+}
+
+impl EngineeringCRS {
+    /// `CRS::promoteTo3D` for an engineering CRS with two axes: `Up (Z)`, upwards, in the unit
+    /// of the first axis. Any other is returned unchanged.
+    #[must_use]
+    pub fn promote_to_3d(&self) -> Self {
+        let [first, _] = self.coordinate_system.axes()[..] else {
+            return self.clone();
+        };
+        self.promote_to_3d_with_axis(&Axis::new("Up", "Z", "up", first.unit().clone()))
+    }
+
+    /// `CRS::promoteTo3D` with an explicit third axis.
+    #[must_use]
+    pub(crate) fn promote_to_3d_with_axis(&self, axis: &Axis) -> Self {
+        let [first, second] = self.coordinate_system.axes()[..] else {
+            return self.clone();
+        };
+        Self {
+            identified: promoted_properties(&self.identified),
+            datum: self.datum.clone(),
+            coordinate_system: CoordinateSystem::Cartesian(CartesianCS {
+                identified: Identified::default(),
+                axes: vec![first.clone(), second.clone(), axis.clone()],
+            }),
+        }
+    }
+
+    /// `EngineeringCRS::demoteTo2D`: the first two axes, with the same name and no identifier.
+    #[must_use]
+    pub fn demote_to_2d(&self) -> Self {
+        let [first, second, _] = self.coordinate_system.axes()[..] else {
+            return self.clone();
+        };
+        Self {
+            identified: Identified::named(self.name()),
+            datum: self.datum.clone(),
+            coordinate_system: CoordinateSystem::Cartesian(CartesianCS {
+                identified: Identified::default(),
+                axes: vec![first.clone(), second.clone()],
+            }),
         }
     }
 }
