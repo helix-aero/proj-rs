@@ -292,15 +292,23 @@ pub(super) fn normalize_longitude(mut x: f64) -> f64 {
     if x > 180.0 {
         x -= 360.0;
         if x > 180.0 {
-            x = (x + 180.0) % 360.0 - 180.0;
+            x = remainder_longitude(x);
         }
     } else if x < -180.0 {
         x += 360.0;
         if x < -180.0 {
-            x = (x + 180.0) % 360.0 - 180.0;
+            x = remainder_longitude(x);
         }
     }
     x
+}
+
+/// A longitude more than one turn away. Not inlined: LLVM would compute the remainder for every
+/// point, before the tests of [`normalize_longitude`].
+#[cold]
+#[inline(never)]
+fn remainder_longitude(x: f64) -> f64 {
+    (x + 180.0) % 360.0 - 180.0
 }
 
 impl Alternatives {

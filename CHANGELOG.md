@@ -19,6 +19,8 @@ rest is outside semver.
   results), and an operation to any CRS is found through the CRS its registered operation starts
   from (`EPSG:11378`, Heathrow Airport Grid, to `EPSG:4326`). `Proj::new_known_crs` and
   `proj_create_crs_to_crs` refused every engineering CRS before.
+- Points of a pair with several candidate operations (`EPSG:4267` to `EPSG:4326`), one at a time or in
+  a slice, take about a fifth less time.
 - `proj` writes and reads the axes of the CRS, in their order and sign. The inverse of a CRS whose
   first axis is north was wrong (`proj -I EPSG:2193` gave a longitude of -118 instead of 173), and
   so were south or west axes (`EPSG:2065`, `EPSG:2048`) and polar CRS (`EPSG:3031`, `EPSG:32661`).

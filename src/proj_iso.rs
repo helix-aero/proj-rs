@@ -536,18 +536,19 @@ impl IsoPipeline {
     /// The coordinate time a normalized pair gives in `way` direction, when its pipeline ends with
     /// a year that only the normalization writes.
     pub(crate) fn normalized_time(&self, way: Direction) -> Option<f64> {
+        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
+        let year = match way {
+            Direction::Forward => target,
+            Direction::Inverse => source,
+        }?;
+        if !self.is_switched() {
+            return None;
+        }
         let definition = match self.current_item() {
             Some(item) => item.definition.as_ref()?,
             None => &self.reported.as_ref()?.definition,
         };
-        if !self.is_switched() || without_epoch_steps(definition).1.is_some() {
-            return None;
-        }
-        let (source, target) = set_step_years(self.epochs.0, self.epochs.1);
-        match way {
-            Direction::Forward => target,
-            Direction::Inverse => source,
-        }
+        without_epoch_steps(definition).1.is_none().then_some(year)
     }
 
     /// `proj_pj_info().definition` of this pair, after `proj_normalize_for_visualization`.
