@@ -1,16 +1,16 @@
 {
- "date": "2026-11-25T09:46:20Z",
- "commit": "c053b8d",
+ "date": "2026-12-22T10:50:19Z",
+ "commit": "6919ff7",
  "dirty": false,
  "machine": "cloud-4c-avx512",
- "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
- "kernel": "6.18.44-fc-v880",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "kernel": "6.18.44-fc-v4990",
  "versions": {
   "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
-  "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
   "valgrind": "valgrind-3.22.0",
-  "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39",
-  "proj": "9.9.0"
+  "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39",
+  "proj": "9.9.1"
  },
  "rule": "Everything `ldd` lists for the program or the library, except the C library and the unwinder (libc, libm, libdl, libpthread, librt, libutil, libgcc_s, the loader), counted the same way on both sides. Sizes are bytes on disk after `strip --strip-unneeded`.",
  "size": {
@@ -22,16 +22,16 @@
     "stripped_bytes": 14480
    },
    {
-    "name": "libproj.so.25.9.9.0",
+    "name": "libproj.so.25.9.9.1",
     "role": "libproj",
-    "bytes": 5898432,
-    "stripped_bytes": 4882128
+    "bytes": 5907496,
+    "stripped_bytes": 4890352
    },
    {
     "name": "proj.db",
     "role": "proj.db",
-    "bytes": 10551296,
-    "stripped_bytes": 10551296
+    "bytes": 11587584,
+    "stripped_bytes": 11587584
    },
    {
     "name": "libsqlite3.so.0.8.6",
@@ -52,16 +52,16 @@
     "stripped_bytes": 14480
    },
    {
-    "name": "libproj.so.25.9.9.0",
+    "name": "libproj.so.25.9.9.1",
     "role": "libproj",
-    "bytes": 5981960,
-    "stripped_bytes": 4947920
+    "bytes": 5995120,
+    "stripped_bytes": 4960240
    },
    {
     "name": "proj.db",
     "role": "proj.db",
-    "bytes": 10551296,
-    "stripped_bytes": 10551296
+    "bytes": 11587584,
+    "stripped_bytes": 11587584
    },
    {
     "name": "libsqlite3.so.0.8.6",
@@ -312,14 +312,14 @@
    {
     "name": "libproj.so.25",
     "role": "libproj of proj-rs",
-    "bytes": 11814376,
-    "stripped_bytes": 10765688
+    "bytes": 10898712,
+    "stripped_bytes": 9826424
    },
    {
     "name": "footprint-rs",
     "role": "Rust program",
-    "bytes": 10171304,
-    "stripped_bytes": 9341944
+    "bytes": 9229224,
+    "stripped_bytes": 8377368
    },
    {
     "name": "empty-rs",
@@ -330,8 +330,8 @@
    {
     "name": "footprint-rs",
     "role": "Rust program",
-    "bytes": 10288392,
-    "stripped_bytes": 9434712
+    "bytes": 9346352,
+    "stripped_bytes": 8470168
    },
    {
     "name": "libssl.so.3",
@@ -349,24 +349,24 @@
   "installs": [
    {
     "id": "proj",
-    "label": "PROJ 9.9.0, the benchmark build",
+    "label": "PROJ 9.9.1, the benchmark build",
     "side": "proj",
     "note": "libproj built with TIFF and curl off, as in the speed comparison",
     "parts": {
      "code": {
       "items": [
        "convert-proj",
-       "libproj.so.25.9.9.0"
+       "libproj.so.25.9.9.1"
       ],
-      "bytes": 5915536,
-      "stripped_bytes": 4896608
+      "bytes": 5924600,
+      "stripped_bytes": 4904832
      },
      "db": {
       "items": [
        "proj.db"
       ],
-      "bytes": 10551296,
-      "stripped_bytes": 10551296
+      "bytes": 11587584,
+      "stripped_bytes": 11587584
      },
      "libs": {
       "items": [
@@ -377,29 +377,29 @@
       "stripped_bytes": 4060664
      }
     },
-    "bytes": 20527496,
-    "stripped_bytes": 19508568
+    "bytes": 21572848,
+    "stripped_bytes": 20553080
    },
    {
     "id": "proj_full",
-    "label": "PROJ 9.9.0 with TIFF and curl",
+    "label": "PROJ 9.9.1 with TIFF and curl",
     "side": "proj",
     "note": "libproj built with TIFF and curl on, as distributions build it",
     "parts": {
      "code": {
       "items": [
        "convert-proj-full",
-       "libproj.so.25.9.9.0"
+       "libproj.so.25.9.9.1"
       ],
-      "bytes": 5999064,
-      "stripped_bytes": 4962400
+      "bytes": 6012224,
+      "stripped_bytes": 4974720
      },
      "db": {
       "items": [
        "proj.db"
       ],
-      "bytes": 10551296,
-      "stripped_bytes": 10551296
+      "bytes": 11587584,
+      "stripped_bytes": 11587584
      },
      "libs": {
       "items": [
@@ -448,8 +448,8 @@
       "stripped_bytes": 24262072
      }
     },
-    "bytes": 40812432,
-    "stripped_bytes": 39775768
+    "bytes": 41861880,
+    "stripped_bytes": 40824376
    },
    {
     "id": "capi",
@@ -462,15 +462,15 @@
        "convert-capi",
        "libproj.so (without proj.db)"
       ],
-      "bytes": 9151129,
-      "stripped_bytes": 8099817
+      "bytes": 8613013,
+      "stripped_bytes": 7538101
      },
      "db": {
       "items": [
        "proj.db, inside libproj"
       ],
-      "bytes": 2680351,
-      "stripped_bytes": 2680351
+      "bytes": 2302803,
+      "stripped_bytes": 2302803
      },
      "libs": {
       "items": [],
@@ -478,8 +478,8 @@
       "stripped_bytes": 0
      }
     },
-    "bytes": 11831480,
-    "stripped_bytes": 10780168
+    "bytes": 10915816,
+    "stripped_bytes": 9840904
    },
    {
     "id": "ours",
@@ -491,15 +491,15 @@
       "items": [
        "footprint-rs (without proj.db)"
       ],
-      "bytes": 7490953,
-      "stripped_bytes": 6661593
+      "bytes": 6926421,
+      "stripped_bytes": 6074565
      },
      "db": {
       "items": [
        "proj.db, inside the program"
       ],
-      "bytes": 2680351,
-      "stripped_bytes": 2680351
+      "bytes": 2302803,
+      "stripped_bytes": 2302803
      },
      "libs": {
       "items": [],
@@ -507,8 +507,8 @@
       "stripped_bytes": 0
      }
     },
-    "bytes": 10171304,
-    "stripped_bytes": 9341944
+    "bytes": 9229224,
+    "stripped_bytes": 8377368
    },
    {
     "id": "ours_network",
@@ -520,15 +520,15 @@
       "items": [
        "footprint-rs (without proj.db)"
       ],
-      "bytes": 7608041,
-      "stripped_bytes": 6754361
+      "bytes": 7043549,
+      "stripped_bytes": 6167365
      },
      "db": {
       "items": [
        "proj.db, inside the program"
       ],
-      "bytes": 2680351,
-      "stripped_bytes": 2680351
+      "bytes": 2302803,
+      "stripped_bytes": 2302803
      },
      "libs": {
       "items": [
@@ -539,11 +539,11 @@
       "stripped_bytes": 6005912
      }
     },
-    "bytes": 16294304,
-    "stripped_bytes": 15440624
+    "bytes": 15352264,
+    "stripped_bytes": 14476080
    }
   ],
-  "embedded_db_bytes": 2680351,
+  "embedded_db_bytes": 2302803,
   "embedded_db_name": "proj.pages",
   "empty_rust_program": {
    "name": "empty-rs",
@@ -561,46 +561,46 @@
     "id": "empty",
     "label": "process start, nothing created",
     "proj": {
-     "peak_rss_kb": 5956,
+     "peak_rss_kb": 6004,
      "runs_kb": [
-      5940,
-      5956,
-      5956,
-      5964,
-      6020
+      5968,
+      6004,
+      6004,
+      6008,
+      6024
      ],
      "peak_heap_bytes": 139565
     },
     "proj_full": {
-     "peak_rss_kb": 12232,
+     "peak_rss_kb": 13304,
      "runs_kb": [
-      12164,
-      12204,
-      12232,
-      12268,
-      12328
+      13224,
+      13244,
+      13304,
+      13324,
+      13332
      ],
      "peak_heap_bytes": 249456
     },
     "capi": {
-     "peak_rss_kb": 2604,
+     "peak_rss_kb": 2564,
      "runs_kb": [
-      2600,
-      2604,
-      2604,
-      2604,
-      2608
+      2552,
+      2560,
+      2564,
+      2564,
+      2572
      ],
      "peak_heap_bytes": 4096
     },
     "ours": {
-     "peak_rss_kb": 3120,
+     "peak_rss_kb": 3164,
      "runs_kb": [
-      3100,
-      3116,
-      3120,
-      3132,
-      3132
+      3028,
+      3108,
+      3164,
+      3180,
+      3188
      ],
      "peak_heap_bytes": 2601
     },
@@ -611,48 +611,48 @@
     "id": "create",
     "label": "create the 4326 \u2192 2154 transform",
     "proj": {
-     "peak_rss_kb": 15256,
+     "peak_rss_kb": 15168,
      "runs_kb": [
+      15112,
       15168,
-      15224,
-      15256,
-      15256,
-      15296
+      15168,
+      15172,
+      15172
      ],
-     "peak_heap_bytes": 5782340
+     "peak_heap_bytes": 5782398
     },
     "proj_full": {
-     "peak_rss_kb": 21516,
+     "peak_rss_kb": 22540,
      "runs_kb": [
-      21480,
-      21488,
-      21516,
-      21528,
-      21584
+      22444,
+      22468,
+      22540,
+      22548,
+      22580
      ],
-     "peak_heap_bytes": 5892277
+     "peak_heap_bytes": 5892335
     },
     "capi": {
-     "peak_rss_kb": 10076,
+     "peak_rss_kb": 10316,
      "runs_kb": [
-      10036,
-      10056,
-      10076,
-      10112,
-      10120
+      10272,
+      10308,
+      10316,
+      10316,
+      10364
      ],
-     "peak_heap_bytes": 1300544
+     "peak_heap_bytes": 1799184
     },
     "ours": {
-     "peak_rss_kb": 9244,
+     "peak_rss_kb": 9680,
      "runs_kb": [
-      9204,
-      9212,
-      9244,
-      9320,
-      9356
+      9640,
+      9656,
+      9680,
+      9728,
+      9824
      ],
-     "peak_heap_bytes": 1301720
+     "peak_heap_bytes": 1798088
     },
     "ok": 0,
     "fail": 0
@@ -661,48 +661,48 @@
     "id": "points",
     "label": "create + 1,000,000 points, one at a time",
     "proj": {
-     "peak_rss_kb": 15256,
+     "peak_rss_kb": 15172,
      "runs_kb": [
-      15224,
-      15256,
-      15256,
-      15260,
-      15324
+      15172,
+      15172,
+      15172,
+      15172,
+      15172
      ],
-     "peak_heap_bytes": 5782340
+     "peak_heap_bytes": 5782398
     },
     "proj_full": {
-     "peak_rss_kb": 21472,
+     "peak_rss_kb": 22516,
      "runs_kb": [
-      21468,
-      21472,
-      21472,
-      21484,
-      21496
+      22492,
+      22496,
+      22516,
+      22584,
+      22596
      ],
-     "peak_heap_bytes": 5892277
+     "peak_heap_bytes": 5892335
     },
     "capi": {
-     "peak_rss_kb": 10124,
+     "peak_rss_kb": 10388,
      "runs_kb": [
-      10060,
-      10080,
-      10124,
-      10128,
-      10132
+      10376,
+      10384,
+      10388,
+      10400,
+      10412
      ],
-     "peak_heap_bytes": 1300544
+     "peak_heap_bytes": 1799184
     },
     "ours": {
-     "peak_rss_kb": 9280,
+     "peak_rss_kb": 9712,
      "runs_kb": [
-      9204,
-      9244,
-      9280,
-      9288,
-      9400
+      9712,
+      9712,
+      9712,
+      9792,
+      9800
      ],
-     "peak_heap_bytes": 1301720
+     "peak_heap_bytes": 1798088
     },
     "ok": 1000000,
     "fail": 0
@@ -711,48 +711,48 @@
     "id": "array",
     "label": "create + 1,000,000 points, one array",
     "proj": {
-     "peak_rss_kb": 30700,
+     "peak_rss_kb": 30608,
      "runs_kb": [
-      30672,
-      30700,
-      30700,
-      30700,
-      30704
+      30604,
+      30608,
+      30608,
+      30668,
+      30668
      ],
-     "peak_heap_bytes": 21385748
+     "peak_heap_bytes": 21385806
     },
     "proj_full": {
-     "peak_rss_kb": 37028,
+     "peak_rss_kb": 37996,
      "runs_kb": [
-      36968,
-      36972,
-      37028,
-      37036,
-      37040
+      37968,
+      37972,
+      37996,
+      38072,
+      38084
      ],
-     "peak_heap_bytes": 21495685
+     "peak_heap_bytes": 21495743
     },
     "capi": {
-     "peak_rss_kb": 25484,
+     "peak_rss_kb": 25868,
      "runs_kb": [
-      25428,
-      25444,
-      25484,
-      25484,
-      25608
+      25824,
+      25864,
+      25868,
+      25904,
+      25904
      ],
-     "peak_heap_bytes": 16239051
+     "peak_heap_bytes": 16428340
     },
     "ours": {
-     "peak_rss_kb": 24868,
+     "peak_rss_kb": 25176,
      "runs_kb": [
-      24784,
-      24864,
-      24868,
-      24880,
-      24940
+      25172,
+      25176,
+      25176,
+      25176,
+      25328
      ],
-     "peak_heap_bytes": 16163678
+     "peak_heap_bytes": 16352579
     },
     "ok": 1000000,
     "fail": 0
@@ -761,48 +761,48 @@
     "id": "multi",
     "label": "4267 \u2192 4326 (several candidates) + 1,000,000 points, one at a time",
     "proj": {
-     "peak_rss_kb": 16824,
+     "peak_rss_kb": 16884,
      "runs_kb": [
-      16780,
-      16816,
-      16824,
-      16872,
-      16872
+      16840,
+      16884,
+      16884,
+      16888,
+      16888
      ],
-     "peak_heap_bytes": 7048260
+     "peak_heap_bytes": 7017932
     },
     "proj_full": {
-     "peak_rss_kb": 23164,
+     "peak_rss_kb": 24224,
      "runs_kb": [
-      23120,
-      23148,
-      23164,
-      23204,
-      23224
+      24152,
+      24208,
+      24224,
+      24240,
+      24244
      ],
-     "peak_heap_bytes": 7149613
+     "peak_heap_bytes": 7149671
     },
     "capi": {
-     "peak_rss_kb": 11000,
+     "peak_rss_kb": 11116,
      "runs_kb": [
-      10956,
-      10984,
-      11000,
-      11012,
-      11056
+      11084,
+      11088,
+      11116,
+      11120,
+      11124
      ],
-     "peak_heap_bytes": 2063613
+     "peak_heap_bytes": 2514945
     },
     "ours": {
-     "peak_rss_kb": 10136,
+     "peak_rss_kb": 10460,
      "runs_kb": [
-      10112,
-      10120,
-      10136,
-      10224,
-      10256
+      10448,
+      10460,
+      10460,
+      10484,
+      10516
      ],
-     "peak_heap_bytes": 2063148
+     "peak_heap_bytes": 2514463
     },
     "ok": 1000000,
     "fail": 0

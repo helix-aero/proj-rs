@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A billion points in 39.0 s</title>
+  <title>A billion points in 34.1 s</title>
   <style>
 /* Default palette — keep hex in sync with scripts/derive-palette.mjs */
 :root {
@@ -227,12 +227,12 @@ html.export #card {
     <div class="head">
       <div>
         <p class="eyebrow">PROJ-RS · ONE BILLION POINTS</p>
-        <h1 class="title">A billion points in <span class="accent">39.0 s</span></h1>
+        <h1 class="title">A billion points in <span class="accent">34.1 s</span></h1>
         <p class="subtitle">EPSG:4326 to EPSG:2154, 1,000 passes of 1,000,000 points · seconds for the whole billion, shorter is faster</p>
       </div>
       <div class="legend">
         <span><i class="sw-accent"></i>proj-rs</span>
-        <span><i class="sw-rival"></i>PROJ 9.9.0</span>
+        <span><i class="sw-rival"></i>PROJ 9.9.1</span>
       </div>
     </div>
 
@@ -243,10 +243,10 @@ html.export #card {
           <div class="caption">convert · PROJ proj_trans</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 69%"></span><span class="val">81.6 s</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">118 s</span></div>
+          <div class="lane"><span class="bar accent" style="width: 80%"></span><span class="val">118 s</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">148 s</span></div>
         </div>
-        <div class="speed"><b>1.5×</b><span>faster</span></div>
+        <div class="speed"><b>1.3×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r2">
         <div>
@@ -254,10 +254,10 @@ html.export #card {
           <div class="caption">convert_array · PROJ proj_trans_generic</div>
         </div>
         <div class="stack">
-          <div class="lane"><span class="bar accent" style="width: 32%"></span><span class="val">39.0 s</span></div>
-          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">121 s</span></div>
+          <div class="lane"><span class="bar accent" style="width: 23%"></span><span class="val">34.1 s</span></div>
+          <div class="lane rival"><span class="bar rival" style="width: 100%"></span><span class="val">146 s</span></div>
         </div>
-        <div class="speed"><b>3.1×</b><span>faster</span></div>
+        <div class="speed"><b>4.3×</b><span>faster</span></div>
       </div>
       <div class="row" data-slot="r3" hidden>
         <div>
@@ -329,7 +329,7 @@ html.export #card {
 
     <footer class="footer">
       <span>seconds · one run · one core of a 4-vCPU CI runner · output checked against PROJ</span>
-      <span>bench/billion.json · Nov 23 · commit 4c609c6</span>
+      <span>bench/billion.json · Dec 22 · commit 6919ff7</span>
     </footer>
   </article>
 </body>

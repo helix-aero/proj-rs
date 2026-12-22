@@ -19,7 +19,7 @@ MACHINE_NOTES = {
     "cloud-4c-avx512": (
         "a 4-vCPU cloud VM (Intel Xeon at 2.10 GHz), the process pinned to one core"
     ),
-    PRIMARY: "a GitHub Actions runner (Linux x86-64, 4 vCPU), the process pinned to one core",
+    PRIMARY: "a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core",
     "gha-ubuntu-24.04-arm64": (
         "a GitHub Actions runner (Linux ARM, Neoverse N2, 4 vCPU), the process pinned to one core"
     ),

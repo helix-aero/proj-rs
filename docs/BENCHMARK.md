@@ -76,6 +76,11 @@ The machine is a shared VM and is not quiet: libproj's own time for one case mov
 line to the next (`EPSG:4326` to `EPSG:2154`, one point at a time: 87 to 108 ns over the four
 lines that have it). Read the ratio of one line, not the nanoseconds of two lines.
 
+A GitHub runner name covers several CPUs: on 2026-12-22 `ubuntu-24.04` gave an AMD EPYC 7763 or
+an Intel Xeon 6975P-C, `ubuntu-24.04-arm` a Neoverse N2 or a Neoverse V3, and the ratios differ
+from one to the other. The lines `gha-ubuntu-24.04-x86_64` are from the EPYC 7763 and the lines
+`gha-ubuntu-24.04-arm64` from the Neoverse N2: check `lscpu` before recording one.
+
 The README average is a geometric mean of the ten ratios. The README also gives
 the slowest and the fastest case, and the mean of the one-point and the slice
 cases apart.
