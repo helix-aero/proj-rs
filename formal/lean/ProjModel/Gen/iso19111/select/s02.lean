@@ -1,0 +1,134 @@
+-- Written by formal/extract from src/iso19111/select.rs. Do not edit.
+import ProjModel.World
+import ProjModel.Gen.iso19111.factory.s01
+import ProjModel.Gen.iso19111.model.s00
+import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.pipeline.s00
+import ProjModel.Gen.iso19111.select.s00
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
+
+namespace ProjModel
+
+partial def Gen.iso19111.select.collect_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+  let mut names := names
+  match operation with
+  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
+    match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) transformation.method with
+    | some text =>
+      names := names ++ ((Gen.iso19111.pipeline.used_grid_names (α := α)) text)
+    | _ =>
+      pure ()
+    for parameter in Gen.iso19111.model.Transformation.parameters' (α := α) transformation do
+      if (Gen.iso19111.model.Parameter.code' (α := α) parameter) = (Gen.iso19111.select.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String) then
+        continue
+      match Gen.iso19111.model.Parameter.value' (α := α) parameter with
+      | Gen.iso19111.model.ParameterValue.Filename text =>
+        names := names ++ (((Rs.split text (Rs.pChar ',')).filter (fun (name : String) => (!name.isEmpty) && (decide (name ≠ "null")))).map (fun (x__ : String) => x__))
+      | _ =>
+        pure ()
+  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
+    for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
+      let t'8 := Gen.iso19111.select.collect_grids (α := α) step.operation names
+      names := t'8
+  | Gen.iso19111.model.CoordinateOperation.Conversion _ =>
+    pure ()
+  return names
+
+def Gen.iso19111.select.grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array String) := Id.run do
+  let mut names : (Array String) := #[]
+  let t'2 := Gen.iso19111.select.collect_grids (α := α) operation names
+  names := t'2
+  return names
+
+partial def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+  let mut names := names
+  let mut t'1 : (Array (Gen.iso19111.model.ParameterValue α)) := default
+  match operation with
+  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
+    match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) transformation.method with
+    | some text =>
+      names := names ++ ((Gen.iso19111.pipeline.used_grid_names (α := α)) text)
+    | _ =>
+      pure ()
+    t'1 := (Gen.iso19111.model.Transformation.parameters' (α := α) transformation).map (Gen.iso19111.model.Parameter.value' (α := α))
+  | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
+    match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) conversion.method with
+    | some text =>
+      names := names ++ ((Gen.iso19111.select.proj_based_grid_names (α := α)) text)
+      return names
+    | _ =>
+      pure ()
+    t'1 := conversion.parameters.map (Gen.iso19111.model.Parameter.value' (α := α))
+  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
+    for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
+      let t'10 := Gen.iso19111.select.collect_file_parameters (α := α) step.operation names
+      names := t'10
+    return names
+  let values := t'1
+  for value in values do
+    match value with
+    | Gen.iso19111.model.ParameterValue.Filename text =>
+      names := names ++ (((Rs.split text (Rs.pChar ',')).filter (fun (name : String) => !name.isEmpty)).map (fun (x__ : String) => x__))
+    | _ =>
+      pure ()
+  return names
+
+def Gen.iso19111.select.pseudo_area_of {α : Type} [Num α] (operation : (Option (Gen.iso19111.model.BoundingBox α))) (extents : (Gen.iso19111.factory.SortExtents α)) : α := Id.run do
+  let some operation'1 := operation
+    | return (0.0 : α)
+  let bbox_of := fun (domain : (Option (Gen.iso19111.model.ObjectDomain α))) => domain.bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α))
+  let area_of := fun (bbox : (Option (Gen.iso19111.model.BoundingBox α))) => (Option.map (fun (bbox'3 : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox'3) bbox).getD (0.0 : α)
+  match bbox_of extents.area with
+  | some area =>
+    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 area)
+  | _ =>
+    pure ()
+  let source := bbox_of extents.source
+  let target := bbox_of extents.target
+  match (source, target) with
+  | (some source'4, some target'5) =>
+    let x := Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 source'4
+    let y := Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 target'5
+    let both := match (x, y) with | (some x'6, some y'7) => (Option.map (fun (bbox : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox) (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) x'6 y'7)).getD (0.0 : α) | _ => (0.0 : α)
+    return ((area_of x) + (area_of y)) - both
+  | (some source'8, none) =>
+    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 source'8)
+  | (none, some target'9) =>
+    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 target'9)
+  | (none, none) =>
+    return Gen.iso19111.model.BoundingBox.pseudo_area (α := α) operation'1
+
+def Gen.iso19111.select.step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).size | _ => (1 : Int)
+
+opaque Gen.iso19111.select.sort {α : Type} [Num α] (a0 : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))
+
+def Gen.iso19111.select.discard_missing {α : Type} [Num α] (ranked : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) :=
+  ranked.filter (fun ((_, characteristics) : ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) => characteristics.grids_available)
+
+def Gen.iso19111.select.lat_or_northing_first {α : Type} [Num α] (target : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
+  let mut t'1 : (Array (Gen.iso19111.model.Axis α)) := default
+  match target with
+  | Gen.iso19111.model.Crs.Geographic crs =>
+    t'1 := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)
+  | Gen.iso19111.model.Crs.Projected crs =>
+    t'1 := Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs)
+  | _ =>
+    return false
+  let axes := t'1
+  return (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => match axis.direction with | "north" | "south" => true | _ => false) (Rs.getO axes 0)).getD false
+
+structure Gen.iso19111.select.ExactChoice (α : Type) where
+  definition : String
+  operation : (Gen.iso19111.model.CoordinateOperation α)
+  source : (Gen.iso19111.model.Crs α)
+  target : (Gen.iso19111.model.Crs α)
+deriving Inhabited
+
+def Gen.iso19111.select.horizontal_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; horizontal) else (match t'1 with | _ => crs))) | other => other
+
+end ProjModel

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/error.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -34,5 +34,19 @@ def Gen.error.ProjectionError.toIdx : Gen.error.ProjectionError → Int
   | .OutsideDomain => 4
   | .InvalidParallel => 5
   | .DegenerateCone => 6
+
+def Gen.error.EllipsoidError.fmt {α : Type} [Num α] (self : Gen.error.EllipsoidError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ (match self with | Gen.error.EllipsoidError.NonFiniteParameter => "ellipsoid parameter is not finite" | Gen.error.EllipsoidError.NonPositiveSemiMajorAxis => "semi-major axis must be positive" | Gen.error.EllipsoidError.InvalidFlattening => "inverse flattening must be greater than 1")
+  .ok ()
+  return f
+
+def Gen.error.ProjectionError.fmt {α : Type} [Num α] (self : Gen.error.ProjectionError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ (match self with | Gen.error.ProjectionError.NonFinite => "coordinate or parameter is not finite" | Gen.error.ProjectionError.InvalidLatitude => "latitude is outside [-90, 90]" | Gen.error.ProjectionError.InvalidScale => "scale factor must be finite and non-zero" | Gen.error.ProjectionError.InvalidZone => "UTM zone must be in 1..=60" | Gen.error.ProjectionError.OutsideDomain => "point is outside the projection domain" | Gen.error.ProjectionError.InvalidParallel => "standard parallels are invalid" | Gen.error.ProjectionError.DegenerateCone => "cone constant is degenerate")
+  .ok ()
+  return f
 
 end ProjModel

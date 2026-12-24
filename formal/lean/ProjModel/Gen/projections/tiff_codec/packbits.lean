@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tiff_codec/packbits.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 def Gen.projections.tiff_codec.packbits.decode {α : Type} [Num α] (input : (Array Int)) (expected : Int) : (Except Unit (Array Int)) := do
-  let mut out := #[]
+  let mut out : (Array Int) := #[]
   let mut index := (0 : Int)
   for _ in [0:Rs.loopFuel] do
     if ¬ ((Int.ofNat out.size) < expected) then break

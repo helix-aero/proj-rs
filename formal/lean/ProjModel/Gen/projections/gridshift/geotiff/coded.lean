@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/projections/gridshift/geotiff/coded.rs. Do not edit.
-import ProjModel.Text
-import ProjModel.Gen.projections.gridshift.tiles
+import ProjModel.World
+import ProjModel.Gen.outside
+import ProjModel.Gen.projections.gridshift.tiles.s00
 import ProjModel.Gen.projections.tiff_codec
 import ProjModel.Gen.projections.tiff_codec.predictor
 
@@ -18,6 +19,8 @@ structure Gen.projections.gridshift.geotiff.coded.Whole where
   format : Int
   order : Gen.projections.tiff_codec.ByteOrder
 deriving Inhabited, Repr, DecidableEq
+
+opaque Gen.projections.gridshift.geotiff.coded.chunk_bytes {α : Type} [Num α] (a0 : Gen.outside.File) (a1 : Int) (a2 : Int) : (Except Unit ((Array Int) × Gen.outside.File))
 
 def Gen.projections.gridshift.geotiff.coded.lzw_predictor {α : Type} [Num α] (predictor : Int) (bits : Int) (format : Int) : (Option Gen.projections.tiff_codec.predictor.Predictor) :=
   (let t'1 := predictor; match t'1 with | 1 => some Gen.projections.tiff_codec.predictor.Predictor.Plain | 2 => (if (((decide ((format = (1 : Int)) ∨ (format = (2 : Int)))) = true) ∧ ((decide ((bits = (16 : Int)) ∨ (bits = (32 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Horizontal) else (match t'1 with | 3 => (if ((format = (3 : Int)) ∧ ((decide ((bits = (32 : Int)) ∨ (bits = (64 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Float) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))) | _ => (match t'1 with | 3 => (if ((format = (3 : Int)) ∧ ((decide ((bits = (32 : Int)) ∨ (bits = (64 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Float) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projmath.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.fmath
 
 set_option linter.unusedVariables false
@@ -8,33 +8,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-structure Gen.projmath.Meridian (α : Type) where
-  radius : α
-  to_mu : (Array α)
-  to_phi : (Array α)
-deriving Inhabited
+def Gen.projmath.msfn {α : Type} [Num α] (sinphi : α) (cosphi : α) (es : α) : α :=
+  cosphi / (Num.sqrt ((1.0 : α) - ((es * sinphi) * sinphi)))
 
-def Gen.projmath.clenshaw {α : Type} [Num α] (szeta : α) (czeta : α) (f : (Array α)) : α := Id.run do
-  let mut u0 := (0.0 : α)
-  let mut u1 := (0.0 : α)
-  let x := ((2.0 : α) * (czeta - szeta)) * (czeta + szeta)
-  let mut k := Int.ofNat f.size
-  for _ in [0:Rs.loopFuel] do
-    if ¬ (k > (0 : Int)) then break
-    k := k - (1 : Int)
-    let t := ((x * u0) - u1) + (Rs.idx f k)
-    u1 := u0
-    u0 := t
-  return (((2.0 : α) * szeta) * czeta) * u0
+def Gen.projmath.atanh {α : Type} [Num α] (x : α) : α :=
+  ((Gen.fmath.atanh_small (α := α)) x).getD ((Gen.fmath.atanh_libm (α := α)) x)
 
-def Gen.projmath.auxlat_convert_sincos {α : Type} [Num α] (zeta : α) (szeta : α) (czeta : α) (f : (Array α)) : α :=
-  zeta + ((Gen.projmath.clenshaw (α := α)) szeta czeta f)
-
-def Gen.projmath.auxlat_convert {α : Type} [Num α] (zeta : α) (f : (Array α)) : α :=
-  (Gen.projmath.auxlat_convert_sincos (α := α)) zeta (Num.sin zeta) (Num.cos zeta) f
-
-def Gen.projmath.Meridian.forward {α : Type} [Num α] (self : (Gen.projmath.Meridian α)) (phi : α) : α :=
-  self.radius * ((Gen.projmath.auxlat_convert (α := α)) phi self.to_mu)
+def Gen.projmath.tsfn {α : Type} [Num α] (phi : α) (sinphi : α) (e : α) : α :=
+  (let cosphi := Num.cos phi; let factor := if sinphi > (0.0 : α) then (cosphi / ((1.0 : α) + sinphi)) else (((1.0 : α) - sinphi) / cosphi); (Num.exp (e * ((Gen.projmath.atanh (α := α)) (e * sinphi)))) * factor)
 
 inductive Gen.projmath.AuxLat where
   | Geographic
@@ -135,25 +116,27 @@ def Gen.projmath.auxlat_coeffs {α : Type} [Num α] (n : α) (auxin : Gen.projma
       d := d * n
   return some f
 
+def Gen.projmath.clenshaw {α : Type} [Num α] (szeta : α) (czeta : α) (f : (Array α)) : α := Id.run do
+  let mut u0 := (0.0 : α)
+  let mut u1 := (0.0 : α)
+  let x := ((2.0 : α) * (czeta - szeta)) * (czeta + szeta)
+  let mut k := Int.ofNat f.size
+  for _ in [0:Rs.loopFuel] do
+    if ¬ (k > (0 : Int)) then break
+    k := k - (1 : Int)
+    let t := ((x * u0) - u1) + (Rs.idx f k)
+    u1 := u0
+    u0 := t
+  return (((2.0 : α) * szeta) * czeta) * u0
+
+def Gen.projmath.auxlat_convert_sincos {α : Type} [Num α] (zeta : α) (szeta : α) (czeta : α) (f : (Array α)) : α :=
+  zeta + ((Gen.projmath.clenshaw (α := α)) szeta czeta f)
+
+def Gen.projmath.auxlat_convert {α : Type} [Num α] (zeta : α) (f : (Array α)) : α :=
+  (Gen.projmath.auxlat_convert_sincos (α := α)) zeta (Num.sin zeta) (Num.cos zeta) f
+
 def Gen.projmath.rectifying_radius {α : Type} [Num α] (n : α) : α :=
   (let COEFF_RAD : (Array α) := #[(1.0 : α), (0.25 : α), (1.0 : α) / (64.0 : α), (1.0 : α) / (256.0 : α)]; ((Gen.projmath.polyval (α := α)) (n * n) COEFF_RAD (3 : Int)) / ((1.0 : α) + n))
-
-def Gen.projmath.Meridian.new {α : Type} [Num α] (n : α) : (Gen.projmath.Meridian α) :=
-  ({ radius := (Gen.projmath.rectifying_radius (α := α)) n, to_mu := ((Gen.projmath.auxlat_coeffs (α := α)) n Gen.projmath.AuxLat.Geographic Gen.projmath.AuxLat.Rectifying).getD default, to_phi := ((Gen.projmath.auxlat_coeffs (α := α)) n Gen.projmath.AuxLat.Rectifying Gen.projmath.AuxLat.Geographic).getD default } : (Gen.projmath.Meridian α))
-
-def Gen.projmath.ONE_TOL {α : Type} [Num α] : α :=
-  (1.00000000000001 : α)
-
-def Gen.projmath.aasin {α : Type} [Num α] (v : α) : (Except Unit α) := do
-  let av := Num.abs v
-  if av ≥ (1.0 : α) then
-    if av > (Gen.projmath.ONE_TOL (α := α) : α) then
-      throw ()
-    return if v < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
-  return Num.asin v
-
-def Gen.projmath.atanh {α : Type} [Num α] (x : α) : α :=
-  ((Gen.fmath.atanh_small (α := α)) x).getD ((Gen.fmath.atanh_libm (α := α)) x)
 
 def Gen.projmath.sinhpsi2tanphi {α : Type} [Num α] (taup : α) (e : α) : (Except Unit α) := do
   let rooteps := Num.sqrt (Num.epsilon : α)
@@ -177,6 +160,21 @@ def Gen.projmath.sinhpsi2tanphi {α : Type} [Num α] (taup : α) (e : α) : (Exc
       break
     i := i - (1 : Int)
   return tau
+
+structure Gen.projmath.Meridian (α : Type) where
+  radius : α
+  to_mu : (Array α)
+  to_phi : (Array α)
+deriving Inhabited
+
+def Gen.projmath.Meridian.forward {α : Type} [Num α] (self : (Gen.projmath.Meridian α)) (phi : α) : α :=
+  self.radius * ((Gen.projmath.auxlat_convert (α := α)) phi self.to_mu)
+
+def Gen.projmath.Meridian.new {α : Type} [Num α] (n : α) : (Gen.projmath.Meridian α) :=
+  ({ radius := (Gen.projmath.rectifying_radius (α := α)) n, to_mu := ((Gen.projmath.auxlat_coeffs (α := α)) n Gen.projmath.AuxLat.Geographic Gen.projmath.AuxLat.Rectifying).getD default, to_phi := ((Gen.projmath.auxlat_coeffs (α := α)) n Gen.projmath.AuxLat.Rectifying Gen.projmath.AuxLat.Geographic).getD default } : (Gen.projmath.Meridian α))
+
+def Gen.projmath.Meridian.inverse {α : Type} [Num α] (self : (Gen.projmath.Meridian α)) (distance : α) : α :=
+  (Gen.projmath.auxlat_convert (α := α)) (distance / self.radius) self.to_phi
 
 def Gen.projmath.authalic_q {α : Type} [Num α] (sinphi : α) (e : α) (one_es : α) : α := Id.run do
   let EPSILON : α := (1.0e-7 : α)
@@ -209,11 +207,16 @@ def Gen.projmath.authalic_inverse {α : Type} [Num α] (beta : α) (n : α) (e :
     phi := phi + dphi
   return phi
 
-def Gen.projmath.Meridian.inverse {α : Type} [Num α] (self : (Gen.projmath.Meridian α)) (distance : α) : α :=
-  (Gen.projmath.auxlat_convert (α := α)) (distance / self.radius) self.to_phi
+def Gen.projmath.ONE_TOL {α : Type} [Num α] : α :=
+  (1.00000000000001 : α)
 
-def Gen.projmath.tsfn {α : Type} [Num α] (phi : α) (sinphi : α) (e : α) : α :=
-  (let cosphi := Num.cos phi; let factor := if sinphi > (0.0 : α) then (cosphi / ((1.0 : α) + sinphi)) else (((1.0 : α) - sinphi) / cosphi); (Num.exp (e * ((Gen.projmath.atanh (α := α)) (e * sinphi)))) * factor)
+def Gen.projmath.aasin {α : Type} [Num α] (v : α) : (Except Unit α) := do
+  let av := Num.abs v
+  if av ≥ (1.0 : α) then
+    if av > (Gen.projmath.ONE_TOL (α := α) : α) then
+      throw ()
+    return if v < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
+  return Num.asin v
 
 def Gen.projmath.phi2 {α : Type} [Num α] (ts : α) (e : α) : (Except Unit α) := do
   let taup := (((1.0 : α) / ts) - ts) / (2.0 : α)
@@ -235,9 +238,6 @@ def Gen.projmath.authalic_forward {α : Type} [Num α] (phi : α) (sinphi : α) 
   if (Num.abs ratio) > (1.0 : α) then
     ratio := if ratio > (0.0 : α) then (1.0 : α) else (-1.0 : α)
   return Num.asin ratio
-
-def Gen.projmath.msfn {α : Type} [Num α] (sinphi : α) (cosphi : α) (es : α) : α :=
-  cosphi / (Num.sqrt ((1.0 : α) - ((es * sinphi) * sinphi)))
 
 def Gen.projmath.ATOL {α : Type} [Num α] : α :=
   (1.0e-50 : α)

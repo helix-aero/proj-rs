@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/names.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -32,6 +32,13 @@ partial def Gen.names.NameSpace.beq {α : Type} [Num α] (a b : Gen.names.NameSp
 
 end
 
+def Gen.names.LocalName.fmt {α : Type} [Num α] (self : Gen.names.LocalName) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ self.name
+  .ok ()
+  return f
+
 def Gen.names.LocalName.name' {α : Type} [Num α] (self : Gen.names.LocalName) : String :=
   self.name
 
@@ -48,12 +55,19 @@ def Gen.names.NameSpace.is_global {α : Type} [Num α] (self : Gen.names.NameSpa
   self.name.isNone
 
 def Gen.names.NameSpace.name' {α : Type} [Num α] (self : Gen.names.NameSpace) : Gen.names.LocalName :=
-  match self.name with | .some name => name | .none => ({ name := "global", scope := Gen.names.NameSpace.global (α := α) } : Gen.names.LocalName)
-
-def Gen.names.NameSpace.new {α : Type} [Num α] (name : Gen.names.LocalName) (separator : String) : Gen.names.NameSpace :=
-  ({ name := some name, separator := separator } : Gen.names.NameSpace)
+  match self.name with | some name => name | none => ({ name := "global", scope := Gen.names.NameSpace.global (α := α) } : Gen.names.LocalName)
 
 def Gen.names.NameSpace.separator' {α : Type} [Num α] (self : Gen.names.NameSpace) : String :=
   self.separator
+
+partial def Gen.names.LocalName.to_fully_qualified_name {α : Type} [Num α] (self : Gen.names.LocalName) : Gen.names.LocalName := Id.run do
+  if (Gen.names.NameSpace.is_global (α := α) self.scope) = true then
+    return self
+  let parent := Gen.names.LocalName.to_fully_qualified_name (α := α) (Gen.names.NameSpace.name' (α := α) self.scope)
+  let joined := ((Gen.names.LocalName.fmt (α := α) parent "").toOption.getD "") ++ (Gen.names.NameSpace.separator' (α := α) self.scope) ++ self.name
+  return ({ name := joined, scope := Gen.names.NameSpace.global (α := α) } : Gen.names.LocalName)
+
+def Gen.names.NameSpace.new {α : Type} [Num α] (name : Gen.names.LocalName) (separator : String) : Gen.names.NameSpace :=
+  ({ name := some name, separator := separator } : Gen.names.NameSpace)
 
 end ProjModel

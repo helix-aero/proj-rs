@@ -70,6 +70,13 @@ class Num (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, LT α, LE 
   fixed : Nat → α → String
   /-- `{:.ne}`. -/
   expo : Nat → α → String
+  /-- `f64::from_bits`. -/
+  ofBits : Int → α
+  toBits : α → Int
+  /-- `f32::from_bits`, read as the number it is. -/
+  ofBits32 : Int → α
+  /-- `x as f32`: one rounding to 24 bits. -/
+  toF32 : α → α
   infinity : α
   nan : α
   epsilon : α
@@ -252,6 +259,10 @@ instance : Num Float where
   infinity := 1.0 / 0.0
   nan := 0.0 / 0.0
   epsilon := Float.ofBits 0x3CB0000000000000
+  ofBits n := Float.ofBits n.toNat.toUInt64
+  toBits x := x.toBits.toNat
+  ofBits32 n := (Float32.ofBits n.toNat.toUInt32).toFloat
+  toF32 x := x.toFloat32.toFloat
 
 /-! What the Rust operators and methods become, apart from `Num`. -/
 

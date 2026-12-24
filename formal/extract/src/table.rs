@@ -16,6 +16,58 @@ pub struct Module {
 
 pub struct Crate {
     pub modules: BTreeMap<Vec<String>, Module>,
+    /// What stands in place of the functions of the crate that hold a lock or a flag, by path.
+    pub replaced: BTreeMap<String, syn::ItemFn>,
+}
+
+/// The names of `model/outside.rs` that differ from the ones of the crates it stands for.
+fn outside_name(path: &[String]) -> Option<String> {
+    let root = path.first()?;
+    if !matches!(root.as_str(), "std" | "rusqlite") {
+        return None;
+    }
+    let last = path.last()?;
+    Some(match (root.as_str(), last.as_str()) {
+        ("rusqlite", "Error") => "SqlError".into(),
+        ("std", "Error") if path.iter().any(|p| p == "io") => "IoError".into(),
+        ("std", "Error") => return None,
+        _ => last.clone(),
+    })
+}
+
+/// The statics of a `thread_local!`: the model has one thread, and each keeps its first value.
+fn thread_locals(m: &syn::ItemMacro) -> Vec<Item> {
+    struct Statics(Vec<Item>);
+    impl syn::parse::Parse for Statics {
+        fn parse(i: syn::parse::ParseStream) -> syn::Result<Self> {
+            let mut out = Vec::new();
+            while !i.is_empty() {
+                let attrs = i.call(syn::Attribute::parse_outer)?;
+                let _: syn::Visibility = i.parse()?;
+                i.parse::<syn::Token![static]>()?;
+                let name: syn::Ident = i.parse()?;
+                i.parse::<syn::Token![:]>()?;
+                let t: syn::Type = i.parse()?;
+                i.parse::<syn::Token![=]>()?;
+                let e: syn::Expr = if i.peek(syn::Token![const]) {
+                    i.parse::<syn::Token![const]>()?;
+                    let b: syn::Block = i.parse()?;
+                    match b.stmts.as_slice() {
+                        [syn::Stmt::Expr(e, None)] => e.clone(),
+                        _ => return Err(i.error("a const block")),
+                    }
+                } else {
+                    i.parse()?
+                };
+                let _: Option<syn::Token![;]> = i.parse()?;
+                if !excluded(&attrs) {
+                    out.push(Item::Const(syn::parse_quote!(const #name: #t = #e;)));
+                }
+            }
+            Ok(Self(out))
+        }
+    }
+    syn::parse2::<Statics>(m.mac.tokens.clone()).map(|s| s.0).unwrap_or_default()
 }
 
 /// `#[cfg(...)]` of code the numbers do not go through: tests, GPU, vector lanes.
@@ -31,8 +83,19 @@ pub fn excluded(attrs: &[syn::Attribute]) -> bool {
 
 impl Crate {
     pub fn load(src: &Path, base: &Path) -> Self {
-        let mut this = Self { modules: BTreeMap::new() };
+        let mut this = Self { modules: BTreeMap::new(), replaced: BTreeMap::new() };
         this.load_file(&src.join("lib.rs"), Vec::new(), src, base);
+        let outside = base.join("formal/extract/model/outside.rs");
+        this.load_file(&outside, vec!["outside".to_owned()], &outside, base);
+        let stand_ins = this.modules.remove(["outside".to_owned(), "replaced".to_owned()].as_slice()).expect("the stand-ins");
+        for i in stand_ins.items {
+            let Item::Fn(mut f) = i else { panic!("a stand-in is a function") };
+            let at = f.attrs.iter().position(|a| a.path().is_ident("replaces")).expect("#[replaces]");
+            let a = f.attrs.remove(at);
+            let syn::Meta::NameValue(nv) = &a.meta else { panic!("#[replaces = \"...\"]") };
+            let syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(s), .. }) = &nv.value else { panic!("#[replaces]") };
+            this.replaced.insert(s.value(), f);
+        }
         this
     }
 
@@ -47,7 +110,7 @@ impl Crate {
         let mut kept = Vec::new();
         let mut uses = BTreeMap::new();
         let mut globs = Vec::new();
-        for item in items {
+        for item in crate::macros::items(items) {
             match item {
                 Item::Mod(m) => {
                     if excluded(&m.attrs) {
@@ -83,15 +146,44 @@ impl Crate {
                         flatten(&u.tree, &mut Vec::new(), &mut uses, &mut globs);
                     }
                 }
+                Item::Macro(m) if m.mac.path.is_ident("thread_local") => kept.extend(thread_locals(&m)),
                 other => kept.push(other),
             }
         }
+        // The items written inside a function, when no other of the module has their name.
+        let mut inner = Vec::new();
+        for i in &kept {
+            struct V<'x>(&'x mut Vec<Item>);
+            impl<'x> syn::visit::Visit<'x> for V<'x> {
+                fn visit_block(&mut self, b: &'x syn::Block) {
+                    for s in &b.stmts {
+                        if let syn::Stmt::Item(i @ (Item::Fn(_) | Item::Struct(_) | Item::Enum(_) | Item::Impl(_))) = s {
+                            self.0.push(i.clone());
+                        }
+                    }
+                    syn::visit::visit_block(self, b);
+                }
+            }
+            if !matches!(i, Item::Fn(f) if excluded(&f.attrs)) && !matches!(i, Item::Mod(_)) {
+                let mut found = Vec::new();
+                syn::visit::Visit::visit_item(&mut V(&mut found), i);
+                inner.extend(found);
+            }
+        }
+        let names: Vec<String> = kept.iter().chain(&inner).filter_map(item_name).collect();
+        kept.extend(inner.into_iter().filter(|i| item_name(i).is_none_or(|n| names.iter().filter(|m| **m == n).count() == 1)));
         self.modules.insert(path.clone(), Module { path, file: name.to_owned(), items: kept, uses, globs });
     }
 
     /// The module and the item a path names, seen from `from`.
     pub fn resolve(&self, from: &[String], path: &[String]) -> Option<(Vec<String>, String)> {
         self.resolve_in(from, path, &mut BTreeSet::new())
+    }
+
+    fn outside(&self, path: &[String]) -> Option<(Vec<String>, String)> {
+        let name = outside_name(path)?;
+        let m = self.modules.get(["outside".to_owned()].as_slice())?;
+        m.items.iter().any(|i| item_name(i).as_deref() == Some(&name)).then(|| (m.path.clone(), name))
     }
 
     fn resolve_in(
@@ -120,6 +212,9 @@ impl Crate {
                 }
             }
             return None;
+        }
+        if let Some(found) = self.outside(path) {
+            return Some(found);
         }
         let module = self.modules.get(from)?;
         if rest.is_empty() && module.items.iter().any(|i| item_name(i).as_deref() == Some(first)) {

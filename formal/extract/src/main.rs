@@ -6,7 +6,7 @@
 
 mod emit;
 mod expr;
-mod hand;
+mod macros;
 mod methods;
 mod table;
 mod ty;

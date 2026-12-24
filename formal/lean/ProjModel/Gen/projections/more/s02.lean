@@ -1,0 +1,71 @@
+-- Written by formal/extract from src/projections/more.rs. Do not edit.
+import ProjModel.World
+import ProjModel.Gen.ellipsoid
+import ProjModel.Gen.engine.s00
+import ProjModel.Gen.engine.s01
+import ProjModel.Gen.projections.more.s00
+import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projmath
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
+
+namespace ProjModel
+
+def Gen.projections.more.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
+  (Gen.engine.classic_step (α := α)) frame kernel
+
+def Gen.projections.more.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+  let mut t'1 : (Gen.engine.Step α) := default
+  match name with
+  | "vandg" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Vandg.toKernel (α := α) ({ over := frame.over } : Gen.projections.more.Vandg))
+  | "natearth" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.NatEarth.toKernel (α := α) Gen.projections.more.NatEarth.mk)
+  | "natearth2" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.NatEarth2.toKernel (α := α) Gen.projections.more.NatEarth2.mk)
+  | "vandg2" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Vandg23.toKernel (α := α) ({ third := false } : Gen.projections.more.Vandg23))
+  | "vandg3" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Vandg23.toKernel (α := α) ({ third := true } : Gen.projections.more.Vandg23))
+  | "vandg4" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Vandg4.toKernel (α := α) Gen.projections.more.Vandg4.mk)
+  | "nicol" =>
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Nicol.toKernel (α := α) Gen.projections.more.Nicol.mk)
+  | "urm5" =>
+    if ¬ ((Gen.engine.Params.flag (α := α) params "n") = true) then
+      throw ((Gen.engine.CreateError.missing (α := α)) "Missing parameter n.")
+    let t'10 ← Gen.engine.Params.number (α := α) params "n"
+    let n := t'10.getD (0.0 : α)
+    if (n ≤ (0.0 : α)) ∨ (n > (1.0 : α)) then
+      throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for n: it should be in ]0,1] range.")
+    let t'11 ← Gen.engine.Params.number (α := α) params "q"
+    let q3 := (t'11.getD (0.0 : α)) / (3.0 : α)
+    let t'12 ← Gen.engine.Params.radians (α := α) params "alpha"
+    let alpha := t'12.getD (0.0 : α)
+    let t := n * (Num.sin alpha)
+    let denom := Num.sqrt ((1.0 : α) - (t * t))
+    if Num.eq denom (0.0 : α) then
+      throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for n / alpha: n * sin(|alpha|) should be < 1.")
+    let m := (Num.cos alpha) / denom
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Urm5.toKernel (α := α) ({ m := m, rmn := (1.0 : α) / (m * n), q3 := q3, n := n } : (Gen.projections.more.Urm5 α)))
+  | "rpoly" =>
+    let t'14 ← Gen.engine.Params.radians (α := α) params "lat_ts"
+    let phi1 := Num.abs (t'14.getD (0.0 : α))
+    let mode := decide (phi1 > (1.0e-9 : α))
+    let (fxa, fxb) := if mode = true then (let fxb := (0.5 : α) * (Num.sin phi1); ((0.5 : α) / fxb, fxb)) else ((0.0 : α), (0.0 : α))
+    t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Rpoly.toKernel (α := α) ({ phi0 := frame.phi0, mode := mode, fxa := fxa, fxb := fxb } : (Gen.projections.more.Rpoly α)))
+  | "poly" =>
+    let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
+    if Num.eq es (0.0 : α) then
+      t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Poly.toKernel (α := α) ({ ml0 := -frame.phi0, phi0 := frame.phi0, es := es, one_es := (1.0 : α), meridian := none } : (Gen.projections.more.Poly α)))
+    else
+      let meridian := (Gen.projmath.Meridian.new (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth)
+      t'1 := (Gen.projections.more.step (α := α)) frame (Gen.projections.more.Poly.toKernel (α := α) ({ ml0 := Gen.projmath.Meridian.forward (α := α) meridian frame.phi0, phi0 := frame.phi0, es := es, one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth, meridian := some meridian } : (Gen.projections.more.Poly α)))
+  | _ =>
+    return none
+  let built := t'1
+  return some built
+
+end ProjModel

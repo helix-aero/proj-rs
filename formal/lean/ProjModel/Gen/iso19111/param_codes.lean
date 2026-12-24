@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/param_codes.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

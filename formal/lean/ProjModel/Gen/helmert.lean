@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/helmert.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.error
 
 set_option linter.unusedVariables false

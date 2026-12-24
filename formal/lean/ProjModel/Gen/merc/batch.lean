@@ -1,7 +1,7 @@
 -- Written by formal/extract from src/merc/batch.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.coord
-import ProjModel.Gen.merc
+import ProjModel.Gen.merc.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

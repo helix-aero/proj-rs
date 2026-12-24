@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/api/metadata.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.version
 
 set_option linter.unusedVariables false

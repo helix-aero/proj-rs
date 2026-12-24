@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tiff_codec/predictor.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.projections.tiff_codec
 
 set_option linter.unusedVariables false
@@ -17,6 +17,8 @@ def Gen.projections.tiff_codec.predictor.Predictor.toIdx : Gen.projections.tiff_
   | .Plain => 0
   | .Horizontal => 1
   | .Float => 2
+
+opaque Gen.projections.tiff_codec.predictor.undo_predictor {α : Type} [Num α] (a0 : (Array Int)) (a1 : Int) (a2 : Int) (a3 : Int) (a4 : Gen.projections.tiff_codec.predictor.Predictor) (a5 : Gen.projections.tiff_codec.ByteOrder) : (Except Unit (Array Int))
 
 def Gen.projections.tiff_codec.predictor.put {α : Type} [Num α] (bytes : (Array Int)) (value : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Array Int) := Id.run do
   let mut bytes := bytes
@@ -42,5 +44,19 @@ def Gen.projections.tiff_codec.predictor.undo_float {α : Type} [Num α] (row : 
 
 def Gen.projections.tiff_codec.predictor.word {α : Type} [Num α] (bytes : (Array Int)) (order : Gen.projections.tiff_codec.ByteOrder) : Int :=
   match order with | Gen.projections.tiff_codec.ByteOrder.Little => bytes.reverse.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int) | Gen.projections.tiff_codec.ByteOrder.Big => bytes.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int)
+
+def Gen.projections.tiff_codec.predictor.undo_horizontal {α : Type} [Num α] (row : (Array Int)) (stride : Int) (size : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Except Unit (Array Int)) := do
+  let mut row := row
+  if (¬ ((decide ((size = (2 : Int)) ∨ (size = (4 : Int)))) = true)) ∨ (¬ ((decide (Int.emod (Int.ofNat row.size) size = 0)) = true)) then
+    throw ()
+  let mask := if size = (4 : Int) then ((2 ^ 32 - 1) : Int) else ((Rs.shl (1 : Int) ((8 : Int) * size)) - (1 : Int))
+  let count := Int.tdiv (Int.ofNat row.size) size
+  for index in Rs.rangeI stride count do
+    let before := (Gen.projections.tiff_codec.predictor.word (α := α)) (Rs.slice (Rs.slice row ((index - stride) * size) (Int.ofNat row.size)) (0 : Int) size) order
+    let current := (Gen.projections.tiff_codec.predictor.word (α := α)) (Rs.slice (Rs.slice row (index * size) (Int.ofNat row.size)) (0 : Int) size) order
+    let sum := Rs.bitAnd (Rs.wrapU 32 (current + before)) mask
+    let t'2 := Gen.projections.tiff_codec.predictor.put (α := α) (Rs.slice (Rs.slice row (index * size) (Int.ofNat row.size)) (0 : Int) size) sum order
+    row := Rs.blit row (index * size) (Rs.blit (Rs.slice row (index * size) (Int.ofNat row.size)) 0 t'2)
+  return row
 
 end ProjModel

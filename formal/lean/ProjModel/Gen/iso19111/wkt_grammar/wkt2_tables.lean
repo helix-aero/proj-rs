@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/wkt_grammar/wkt2_tables.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.iso19111.wkt_grammar
 
 set_option linter.unusedVariables false
@@ -35,6 +35,12 @@ def Gen.iso19111.wkt_grammar.wkt2_tables.KEYWORDS {α : Type} [Num α] : (Array 
     ("DISPLAYUP", (396 : Int)), ("DISPLAYDOWN", (397 : Int)), ("FORWARD", (398 : Int)), ("AFT", (399 : Int)), ("PORT", (400 : Int)), ("STARBOARD", (401 : Int)),
     ("CLOCKWISE", (402 : Int)), ("COUNTERCLOCKWISE", (403 : Int)), ("TOWARDS", (404 : Int)), ("AWAYFROM", (405 : Int)), ("FUTURE", (406 : Int)), ("PAST", (407 : Int)),
     ("UNSPECIFIED", (408 : Int))]
+
+def Gen.iso19111.wkt_grammar.wkt2_tables.T_STRING {α : Type} [Num α] : Int :=
+  (409 : Int)
+
+def Gen.iso19111.wkt_grammar.wkt2_tables.T_UNSIGNED_INTEGER_DIFFERENT_ONE_TWO_THREE {α : Type} [Num α] : Int :=
+  (410 : Int)
 
 def Gen.iso19111.wkt_grammar.wkt2_tables.YYCHECK {α : Type} [Num α] : (Array Int) :=
   #[(45 : Int), (197 : Int), (577 : Int), (244 : Int), (115 : Int), (229 : Int),
@@ -2220,11 +2226,5 @@ def Gen.iso19111.wkt_grammar.wkt2_tables.YYTRANSLATE {α : Type} [Num α] : (Arr
 
 def Gen.iso19111.wkt_grammar.wkt2_tables.TABLES {α : Type} [Num α] : Gen.iso19111.wkt_grammar.Tables :=
   ({ yyfinal := (106 : Int), yylast := (3517 : Int), yyntokens := (171 : Int), yyundeftok := (2 : Int), yymaxutok := (410 : Int), yypact_ninf := (-1291 : Int), yytname := (Gen.iso19111.wkt_grammar.wkt2_tables.YYTNAME (α := α) : (Array String)), yytranslate := (Gen.iso19111.wkt_grammar.wkt2_tables.YYTRANSLATE (α := α) : (Array Int)), yypact := (Gen.iso19111.wkt_grammar.wkt2_tables.YYPACT (α := α) : (Array Int)), yydefact := (Gen.iso19111.wkt_grammar.wkt2_tables.YYDEFACT (α := α) : (Array Int)), yypgoto := (Gen.iso19111.wkt_grammar.wkt2_tables.YYPGOTO (α := α) : (Array Int)), yydefgoto := (Gen.iso19111.wkt_grammar.wkt2_tables.YYDEFGOTO (α := α) : (Array Int)), yytable := (Gen.iso19111.wkt_grammar.wkt2_tables.YYTABLE (α := α) : (Array Int)), yycheck := (Gen.iso19111.wkt_grammar.wkt2_tables.YYCHECK (α := α) : (Array Int)), yyr1 := (Gen.iso19111.wkt_grammar.wkt2_tables.YYR1 (α := α) : (Array Int)), yyr2 := (Gen.iso19111.wkt_grammar.wkt2_tables.YYR2 (α := α) : (Array Int)) } : Gen.iso19111.wkt_grammar.Tables)
-
-def Gen.iso19111.wkt_grammar.wkt2_tables.T_STRING {α : Type} [Num α] : Int :=
-  (409 : Int)
-
-def Gen.iso19111.wkt_grammar.wkt2_tables.T_UNSIGNED_INTEGER_DIFFERENT_ONE_TWO_THREE {α : Type} [Num α] : Int :=
-  (410 : Int)
 
 end ProjModel

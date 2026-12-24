@@ -27,28 +27,21 @@ fn has_try(b: &syn::Block) -> bool {
     v.0
 }
 
+/// Bodies the translation writes in a way Lean refuses: their type stands, not what they compute.
+const OPAQUE: &[(&str, &str)] = &[
+    ("projdb::take_spare", "a pool of connections by thread"),
+    ("iso19111::wkt_grammar::wkt1_parse", "a function pointer with a `&mut` parameter"),
+    ("iso19111::wkt_grammar::wkt2_parse", "a function pointer with a `&mut` parameter"),
+    ("iso19111::wkt_import::fix_axis_order_ends", "`&mut` places of a slice pattern"),
+    ("proj::ProjBuilder::download_file", "a callback with a `&mut` parameter"),
+];
+
 fn translate(w: &World, id: &Id) -> R<Done> {
+    if let Some((_, why)) = OPAQUE.iter().find(|(n, _)| *n == show(id)) {
+        return Err((*why).to_owned());
+    }
     let short = w.name(&id.module, id);
     match &w.defs[id] {
-        Def::Hand(h) => {
-            let mut deps = BTreeSet::new();
-            for d in h.deps {
-                deps.insert(Id { module: id.module.clone(), name: (*d).into() });
-            }
-            // `Ellipsoid` lives elsewhere.
-            let deps = deps
-                .into_iter()
-                .map(|d| {
-                    if w.defs.contains_key(&d) {
-                        return d;
-                    }
-                    let (owner, rest) = d.name.split_once("::").map_or((d.name.as_str(), None), |(a, b)| (a, Some(b)));
-                    let (m, n) = w.krate.resolve(&d.module, &[owner.to_owned()]).unwrap_or_else(|| panic!("hand dep {}", d.name));
-                    Id { module: m, name: rest.map_or(n.clone(), |r| format!("{n}::{r}")) }
-                })
-                .collect();
-            Ok(Done { text: h.lean.replace("HERE.", &format!("{}.", lean_mod(&id.module))), deps, notes: ["hand".to_owned()].into() })
-        }
         Def::Const(t, e) => {
             let owner = id.name.split_once("::").map(|(o, _)| Id { module: id.module.clone(), name: o.into() });
             let mut tr = Tr::new(w, &id.module, owner, Ty::Unit, Monad::Id);
@@ -63,9 +56,6 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             })
         }
         Def::Struct(s) => {
-            if !s.generics.params.iter().all(|p| matches!(p, syn::GenericParam::Lifetime(_))) {
-                return Err("generic struct".into());
-            }
             let mut deps = BTreeSet::new();
             let alpha = w.has_alpha(id);
             let mut out = format!("structure {short}{} where\n", if alpha { " (α : Type)" } else { "" });
@@ -85,7 +75,7 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             Ok(Done { text: out, deps, notes: BTreeSet::new() })
         }
         Def::Enum(e) => {
-            if !e.generics.params.is_empty() {
+            if e.generics.type_params().next().is_some() {
                 return Err("generic enum".into());
             }
             let mut deps = BTreeSet::new();
@@ -160,26 +150,65 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             };
             Ok(Done { text: format!("{head}\n  {body}"), deps: tr.deps, notes: tr.notes })
         }
-        Def::ToStep(owner) => {
+        Def::Trait(_) => {
             let mut deps = BTreeSet::new();
-            let t = w.lean_ty(&id.module, &Ty::Named(owner.clone()), &mut deps)?;
-            let step = Id { module: vec!["engine".into()], name: "Step".into() };
-            let ls = w.lean_ty(&id.module, &Ty::Named(step), &mut deps)?;
-            let mut out = format!("def {short} {{α : Type}} [Num α] (self : {t}) : {ls} where\n");
-            let written = &w.traits[&(owner.clone(), "Step".to_owned())];
-            for m in ["forward", "inverse", "input_kind", "output_kind", "computes_height"] {
-                if !written.iter().any(|n| n == m) {
-                    continue;
-                }
-                let mid = w
-                    .trait_method(owner, "Step", m)
-                    .or_else(|| w.method(owner, m))
-                    .ok_or("step method")?;
-                out.push_str(&format!("  {m} := {} (α := α) self\n", w.name(&id.module, &mid)));
-                deps.insert(mid);
+            let mut out = format!("structure {short} (α : Type) where\n");
+            for m in w.trait_methods(id) {
+                let n = m.ident.to_string();
+                let t = w.field_ty(id, &n)?;
+                out.push_str(&format!("  {} : {}\n", ident(&n), w.lean_ty(&id.module, &t, &mut deps)?));
             }
-            out.pop();
+            out.push_str("deriving Inhabited");
             Ok(Done { text: out, deps, notes: BTreeSet::new() })
+        }
+        Def::ToTrait(owner, tr) => {
+            let mut deps = BTreeSet::new();
+            let mut notes = BTreeSet::new();
+            let t = w.lean_ty(&id.module, &Ty::Named(owner.clone()), &mut deps)?;
+            let lt = w.lean_ty(&id.module, &Ty::Named(tr.clone()), &mut deps)?;
+            let written = &w.traits[&(owner.clone(), tr.name.clone())];
+            let (mut own, mut rest) = (Vec::new(), Vec::new());
+            for m in w.trait_methods(tr) {
+                let m = m.ident.to_string();
+                // Their contract is the default loop, whatever the vector path does.
+                let vector = tr.name == "Step" && m.ends_with("_batch");
+                if vector && written.contains(&m) {
+                    notes.insert("vector path: the default loop".to_owned());
+                }
+                if written.contains(&m) && !vector {
+                    let mid = w.trait_method(owner, &tr.name, &m).or_else(|| w.method(owner, &m)).ok_or("trait method")?;
+                    let f = format!("{} (α := α) self", w.name(&id.module, &mid));
+                    // `type Node = X` where the record of the trait asks for the record of `Node`.
+                    let (have, want) = (w.sig(&mid).ok_or("trait method")??, w.callee(tr, &m).ok_or("trait method")??);
+                    let f = match (&have.ret, &want.ret) {
+                        (Ty::Opt(a), Ty::Opt(b)) => match (&**a, &**b) {
+                            (Ty::Named(a), Ty::Named(b)) if a != b && w.is_trait(b) => {
+                                let to = Id { module: a.module.clone(), name: format!("{}::to{}", a.name, b.name) };
+                                let to_name = w.name(&id.module, &to);
+                                deps.insert(to);
+                                let xs: Vec<String> = (1..have.args.len()).map(|k| format!("x{k}")).collect();
+                                format!("fun {} => ({f} {}).map ({to_name} (α := α))", xs.join(" "), xs.join(" "))
+                            }
+                            _ => f,
+                        },
+                        _ => f,
+                    };
+                    own.push(format!("{} := {f}", ident(&m)));
+                    deps.insert(mid);
+                } else {
+                    let mid = w.method(tr, &m).ok_or(format!("{}::{m} not written", tr.name))?;
+                    rest.push(format!("{} := {} (α := α) base", ident(&m), w.name(&id.module, &mid)));
+                    deps.insert(mid);
+                }
+            }
+            let mut out = format!("def {short} {{α : Type}} [Num α] (self : {t}) : {lt} :=\n");
+            out.push_str(&format!("  let base : {lt} := {{ (default : {lt}) with {} }}\n", own.join(", ")));
+            if rest.is_empty() {
+                out.push_str("  base");
+            } else {
+                out.push_str(&format!("  {{ base with {} }}", rest.join(", ")));
+            }
+            Ok(Done { text: out, deps, notes })
         }
         Def::Fn(rust, body, owner) => {
             let sig = w.sig(id).unwrap()?;
@@ -190,6 +219,8 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 _ => Monad::Id,
             };
             let mut tr = Tr::new(w, &home, owner.clone(), sig.raw_ret.clone(), monad);
+            tr.picks = w.lends(id);
+            tr.type_vars = sig.vars.clone();
             let mut params = String::new();
             let mut remut = Vec::new();
             for (k, (t, n)) in sig.args.iter().zip(&sig.names).enumerate() {
@@ -232,6 +263,20 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 params.push_str(&format!(" ({name} : {lt})"));
             }
             let ret = tr.lean_ty(&sig.ret)?;
+            if w.is_replaced(id) {
+                tr.notes.insert("stand-in".into());
+            }
+            if let Some(text) = w.externs.get(id) {
+                let mut parts = text.split('@');
+                let mut body = parts.next().unwrap_or_default().to_owned();
+                while let (Some(n), Some(rest)) = (parts.next(), parts.next()) {
+                    let n = tr.refer(&Id { module: id.module.clone(), name: n.into() });
+                    body.push_str(&format!("({n} (α := α)){rest}"));
+                }
+                let head = format!("def {short} {{α : Type}} [Num α]{params} : {ret} :=");
+                tr.notes.insert("the outside".into());
+                return Ok(Done { text: format!("{head}\n  {body}"), deps: tr.deps, notes: tr.notes });
+            }
             let vars: String = sig.vars.iter().map(|v| format!(" {{{v}' : Type}} [Inhabited {v}']")).collect();
             let head = format!("def {short} {{α : Type}} [Num α]{vars}{params} : {ret} :=");
             // A body that is one expression stays one.
@@ -411,9 +456,23 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 done.insert(id.clone(), d);
             }
             Err(e) => {
+                if let Ok(d) = opaque(w, id, &e) {
+                    done.insert(id.clone(), d);
+                }
                 failed.insert(id.clone(), e);
             }
         }
+    }
+    if let Some(path) = std::env::var_os("PROJ_FORMAL_WHY") {
+        let mut out = String::new();
+        for (id, why) in &failed {
+            out.push_str(&format!("{}\tfails\t{why}\n", show(id)));
+        }
+        for (id, d) in &done {
+            let deps: Vec<String> = d.deps.iter().map(show).collect();
+            out.push_str(&format!("{}\tuses\t{}\n", show(id), deps.join(" ")));
+        }
+        std::fs::write(path, out).expect("the reasons");
     }
     loop {
         let lost: Vec<(Id, String)> = done
@@ -428,7 +487,13 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
         }
         for (id, why) in lost {
             done.remove(&id);
-            failed.insert(id, why);
+            // The signature may still stand when the body does not.
+            if !failed.contains_key(&id) {
+                if let Ok(d) = opaque(w, &id, &why) {
+                    done.insert(id.clone(), d);
+                }
+            }
+            failed.entry(id).or_insert(why);
         }
     }
     let graph: BTreeMap<Id, BTreeSet<Id>> = done.iter().map(|(k, d)| (k.clone(), d.deps.clone())).collect();
@@ -445,31 +510,50 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             }
         }
     }
+    // Modules that use each other are cut in stages: an item stands one stage after the last item of another
+    // module it needs, so the files have an order.
     let groups = components(&mods);
-    let mut group_of = BTreeMap::new();
-    for g in &groups {
-        for m in g {
-            group_of.insert(m.clone(), g[0].clone());
+    let mut looped: BTreeSet<&Vec<String>> = BTreeSet::new();
+    for g in groups.iter().filter(|g| g.len() > 1) {
+        looped.extend(g);
+    }
+    let mut place: BTreeMap<&Id, (Vec<String>, usize)> = BTreeMap::new();
+    for cycle in &order {
+        let home = cycle[0].module.clone();
+        let mut stage = 0;
+        for i in cycle {
+            for d in &done[i].deps {
+                if let Some((m, s)) = place.get(d) {
+                    if looped.contains(m) {
+                        stage = stage.max(if *m == home { *s } else { s + 1 });
+                    }
+                }
+            }
+        }
+        for i in cycle {
+            place.insert(done.get_key_value(i).expect("a translated item").0, (home.clone(), if looped.contains(&home) { stage } else { 0 }));
         }
     }
-    let file = |m: &Vec<String>| lean_mod(m).split('.').map(str::to_owned).collect::<Vec<_>>();
+    let mut files: BTreeMap<(Vec<String>, usize), Vec<&Id>> = BTreeMap::new();
+    for (i, p) in &place {
+        files.entry(p.clone()).or_default().push(i);
+    }
+    let name = |(m, s): &(Vec<String>, usize)| if looped.contains(m) { format!("{}.s{s:02}", lean_mod(m)) } else { lean_mod(m) };
     let mut out = BTreeMap::new();
     let mut all = String::new();
-    for g in &groups {
-        let mut ids: Vec<&Id> = done.keys().filter(|i| g.contains(&i.module)).collect();
+    for (key, mut ids) in files.clone() {
         ids.sort_by_key(|i| (rank[*i], *i));
         let mut imports = BTreeSet::new();
         for i in &ids {
             for d in &done[*i].deps {
-                let h = &group_of[&d.module];
-                if *h != g[0] {
-                    imports.insert(lean_mod(h));
+                if place[d] != key {
+                    imports.insert(name(&place[d]));
                 }
             }
         }
-        let sources: BTreeSet<&str> = g.iter().map(|m| w.krate.modules[m].file.as_str()).collect();
+        let sources: BTreeSet<&str> = ids.iter().filter_map(|i| w.krate.modules.get(&i.module)).map(|m| m.file.as_str()).collect();
         let mut text = format!(
-            "-- Written by formal/extract from {}. Do not edit.\nimport ProjModel.Text\n",
+            "-- Written by formal/extract from {}. Do not edit.\nimport ProjModel.World\n",
             sources.iter().copied().collect::<Vec<_>>().join(", ")
         );
         for i in imports {
@@ -480,7 +564,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
         for i in ids {
             let d = &done[i];
             let recursive = d.deps.contains(i) || mutual.contains_key(i);
-            let body = if recursive && !matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
+            let body = if recursive && !d.text.starts_with("opaque") && !matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
             // A cycle is contiguous: its members share a rank.
             if let Some(n) = mutual.get(i) {
                 if open == 0 {
@@ -502,13 +586,32 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             }
         }
         text.push_str("\nend ProjModel\n");
-        let parts = file(&g[0]);
-        all.push_str(&format!("import ProjModel.{}\n", parts.join(".")));
-        out.insert(PathBuf::from(format!("lean/ProjModel/{}.lean", parts.join("/"))), text);
+        let full = name(&key);
+        all.push_str(&format!("import ProjModel.{full}\n"));
+        out.insert(PathBuf::from(format!("lean/ProjModel/{}.lean", full.replace('.', "/"))), text);
     }
     out.insert(PathBuf::from("lean/ProjModel/Gen.lean"), format!("-- Written by formal/extract. Do not edit.\n{all}"));
     out.insert(PathBuf::from("coverage.tsv"), ledger(w, &done, &failed));
     out
+}
+
+/// A function whose body is not translated: a constant of its type, about which nothing can be proved.
+fn opaque(w: &World, id: &Id, why: &str) -> R<Done> {
+    let Def::Fn(..) = w.defs[id] else { return Err("not a function".into()) };
+    let sig = w.sig(id).ok_or("signature")??;
+    let mut deps = BTreeSet::new();
+    let mut params = String::new();
+    for (k, t) in sig.args.iter().enumerate() {
+        params.push_str(&format!(" (a{k} : {})", w.lean_ty(&id.module, t, &mut deps)?));
+    }
+    let ret = w.lean_ty(&id.module, &sig.ret, &mut deps)?;
+    let vars: String = sig.vars.iter().map(|v| format!(" {{{v}' : Type}} [Inhabited {v}']")).collect();
+    let name = w.name(&id.module, id);
+    Ok(Done {
+        text: format!("opaque {name} {{α : Type}} [Num α]{vars}{params} : {ret}"),
+        deps,
+        notes: [format!("opaque: {why}")].into(),
+    })
 }
 
 pub fn show(id: &Id) -> String {
@@ -523,13 +626,14 @@ fn ledger(w: &World, done: &BTreeMap<Id, Done>, failed: &BTreeMap<Id, String>) -
             Def::Fn(..) => "fn",
             Def::Struct(_) => "struct",
             Def::Enum(_) => "enum",
-            Def::ToStep(_) | Def::Beq(_) => continue,
-            Def::Hand(_) => "hand",
+            Def::ToTrait(..) | Def::Beq(_) => continue,
+            Def::Trait(_) => "trait",
         };
         let lines = w.lines.get(id).map_or(0, |(a, b)| b + 1 - a);
         let file = &w.krate.modules[&w.home(id)].file;
         let (state, note) = match (done.get(id), failed.get(id)) {
-            (Some(d), _) => ("translated", d.notes.iter().cloned().collect::<Vec<_>>().join(",")),
+            (Some(d), Some(_)) => ("opaque", d.notes.iter().cloned().collect::<Vec<_>>().join(",").replace(['\t', '\n'], " ")),
+            (Some(d), None) => ("translated", d.notes.iter().cloned().collect::<Vec<_>>().join(",")),
             (None, Some(e)) => ("no", e.replace(['\t', '\n'], " ")),
             _ => unreachable!(),
         };

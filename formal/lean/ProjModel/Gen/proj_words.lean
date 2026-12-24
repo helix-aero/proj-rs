@@ -1,11 +1,61 @@
 -- Written by formal/extract from src/proj_words.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+def Gen.proj_words.shrink {α : Type} [Num α] (text : String) : String := Id.run do
+  let mut collapsed : String := ""
+  let mut blank := false
+  let mut quoted := false
+  let mut chars := Rs.chars text
+  for _ in [0:Rs.loopFuel] do
+    let t'1 := Rs.getO chars 0
+    chars := Rs.slice chars 1 (Int.ofNat chars.size)
+    let some ch := t'1
+      | break
+    let mut ch := ch
+    if quoted = true then
+      if (ch = '"') ∧ ((Rs.getO chars 0) = (some '"')) then
+        collapsed := collapsed.push ch
+        let t'2 := Rs.getO chars 0
+        chars := Rs.slice chars 1 (Int.ofNat chars.size)
+      else
+        if ch = '"' then
+          quoted := false
+      collapsed := collapsed.push ch
+      continue
+    if (ch = '+') ∧ ((collapsed.isEmpty = true) ∨ (blank = true)) then
+      ch := ' '
+    if (ch = '"') ∧ ((Rs.endsWith collapsed (Rs.pChar '=')) = true) then
+      quoted := true
+      blank := false
+      collapsed := collapsed.push ch
+    else
+      if ((Rs.isWs ch) = true) ∨ (ch = ';') then
+        if (¬ (blank = true)) ∧ (¬ (collapsed.isEmpty = true)) then
+          collapsed := collapsed.push ' '
+        blank := true
+      else
+        blank := false
+        collapsed := collapsed.push ch
+  let mut out : String := ""
+  for ch'3 in Rs.chars collapsed do
+    if out.isEmpty = true then
+      out := out.push ch'3
+    else
+      if (ch'3 = '=') ∨ (ch'3 = ',') then
+        if (Rs.endsWith out (Rs.pChar ' ')) = true then
+          let t'4 := (Rs.chars out).back?
+          out := String.ofList out.toList.dropLast
+        out := out.push ch'3
+      else
+        if ¬ ((ch'3 = ' ') ∧ (((Rs.endsWith out (Rs.pChar '=')) = true) ∨ ((Rs.endsWith out (Rs.pChar ',')) = true))) then
+          out := out.push ch'3
+  return Rs.trimEnd out
 
 def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
   let mut words : (Array String) := #[]
@@ -15,7 +65,7 @@ def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) :
   for _ in [0:Rs.loopFuel] do
     let t'1 := Rs.getO chars 0
     chars := Rs.slice chars 1 (Int.ofNat chars.size)
-    let .some ch := t'1
+    let some ch := t'1
       | break
     if in_string = true then
       current := current.push ch
@@ -46,7 +96,7 @@ def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) :
   return words
 
 def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.run do
-  let .some equal := Rs.find word (Rs.pStr "=\"")
+  let some equal := Rs.find word (Rs.pStr "=\"")
     | return word
   if (equal = (0 : Int)) ∨ (¬ ((Rs.endsWith word (Rs.pChar '"')) = true)) then
     return word
@@ -56,7 +106,7 @@ def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.r
   for _ in [0:Rs.loopFuel] do
     let t'1 := Rs.getO chars 0
     chars := Rs.slice chars 1 (Int.ofNat chars.size)
-    let .some ch := t'1
+    let some ch := t'1
       | break
     if ch = '"' then
       if (Rs.getO chars 0) = (some '"') then
@@ -66,5 +116,8 @@ def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.r
         break
     out := out.push ch
   return out
+
+def Gen.proj_words.words {α : Type} [Num α] (text : String) : (Array String) :=
+  ((Gen.proj_words.split (α := α)) ((Gen.proj_words.shrink (α := α)) text)).map (Gen.proj_words.unquote (α := α))
 
 end ProjModel

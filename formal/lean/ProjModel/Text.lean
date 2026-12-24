@@ -291,4 +291,53 @@ def sequence {β ε : Type} (a : Array (Except ε β)) : Except ε (Array β) :=
 def sequenceO {β : Type} (a : Array (Option β)) : Option (Array β) :=
   a.foldl (fun acc x => do let acc ← acc; let x ← x; return acc.push x) (some #[])
 
+/-- The integer little-endian bytes write. -/
+def leInt (b : Array Int) : Int := b.toList.foldr (fun x n => x + 256 * n) 0
+def leBytes : Nat → Int → List Int
+  | 0, _ => []
+  | k + 1, n => n % 256 :: leBytes k (n / 256)
+
+def utf8 (b : Array Int) : ByteArray := ⟨b.map fun n => n.toNat.toUInt8⟩
+def fromUtf8 (b : Array Int) : Except Unit String :=
+  match String.fromUTF8? (utf8 b) with
+  | some s => .ok s
+  | none => .error ()
+/-- `from_utf8_lossy` of valid bytes. -/
+def fromUtf8Lossy (b : Array Int) : String := (String.fromUTF8? (utf8 b)).getD "\uFFFD"
+
+/-- `char::to_lowercase` on ASCII, Latin-1 and Latin Extended-A; any other character is left as it is. -/
+def lowerU (c : Char) : Char :=
+  let n := c.toNat
+  if 65 ≤ n && n ≤ 90 then Char.ofNat (n + 32)
+  else if 0xC0 ≤ n && n ≤ 0xDE && n != 0xD7 then Char.ofNat (n + 32)
+  else if ((0x100 ≤ n && n ≤ 0x137) || (0x14A ≤ n && n ≤ 0x177)) && n % 2 == 0 && n != 0x130 then Char.ofNat (n + 1)
+  else if ((0x139 ≤ n && n ≤ 0x148) || (0x179 ≤ n && n ≤ 0x17E)) && n % 2 == 1 then Char.ofNat (n + 1)
+  else c
+
+def orE {β ε ε' : Type} (a : Except ε β) (b : Except ε' β) : Except ε' β :=
+  match a with
+  | .ok x => .ok x
+  | .error _ => b
+
+def errOf {β ε : Type} : Except ε β → Option ε
+  | .ok _ => none
+  | .error e => some e
+
+/-- `from_str_radix`: digits only, after an optional sign when the type has one. -/
+def parseRadix (lo hi : Int) (s : String) (r : Int) : Except Unit Int :=
+  let body (cs : List Char) : Option Int :=
+    if cs.isEmpty then none
+    else cs.foldlM (fun n c => (toDigit c r).map fun d => n * r + d) 0
+  let v := match s.toList with
+    | '+' :: cs => body cs
+    | '-' :: cs => if lo < 0 then (body cs).map Int.neg else none
+    | cs => body cs
+  match v with
+  | some n => if lo ≤ n ∧ n ≤ hi then .ok n else .error ()
+  | none => .error ()
+
+/-- `char::from_u32`. -/
+def charOf (n : Int) : Option Char :=
+  if 0 ≤ n ∧ n.toNat.isValidChar then some (Char.ofNat n.toNat) else none
+
 end ProjModel.Rs

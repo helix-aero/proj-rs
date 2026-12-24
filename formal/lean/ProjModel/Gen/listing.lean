@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/listing.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -71,5 +71,7 @@ def Gen.listing.PROJECTIONS {α : Type} [Num α] : (Array Gen.listing.Projection
     ({ id' := "vandg3", description := "van der Grinten III\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "vandg4", description := "van der Grinten IV\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "vertoffset", description := "Vertical Offset and Slope\n\tTransformation\n\tlat_0= lon_0= dh= slope_lat= slope_lon=" } : Gen.listing.ProjectionEntry), ({ id' := "vitk1", description := "Vitkovsky I\n\tConic, Sph\n\tlat_1= and lat_2=" } : Gen.listing.ProjectionEntry), ({ id' := "vgridshift", description := "Vertical grid shift" } : Gen.listing.ProjectionEntry), ({ id' := "wag1", description := "Wagner I (Kavrayskiy VI)\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry),
     ({ id' := "wag2", description := "Wagner II\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag3", description := "Wagner III\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wag4", description := "Wagner IV\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag5", description := "Wagner V\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag6", description := "Wagner VI\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag7", description := "Wagner VII\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry),
     ({ id' := "webmerc", description := "Web Mercator / Pseudo Mercator\n\tCyl, Ell\n\t" } : Gen.listing.ProjectionEntry), ({ id' := "weren", description := "Werenskiold I\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wink1", description := "Winkel I\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wink2", description := "Winkel II\n\tPCyl, Sph\n\tlat_1=" } : Gen.listing.ProjectionEntry), ({ id' := "wintri", description := "Winkel Tripel\n\tMisc Sph\n\tlat_1" } : Gen.listing.ProjectionEntry), ({ id' := "xyzgridshift", description := "Geocentric grid shift" } : Gen.listing.ProjectionEntry)]
+
+opaque Gen.listing.linear_units {α : Type} [Num α] : (Option (Array (Gen.listing.LinearUnit α)))
 
 end ProjModel

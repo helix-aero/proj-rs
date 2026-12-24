@@ -1,7 +1,7 @@
 -- Written by formal/extract from src/lcc/batch.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.coord
-import ProjModel.Gen.lcc
+import ProjModel.Gen.lcc.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

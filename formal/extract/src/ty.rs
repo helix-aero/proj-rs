@@ -109,10 +109,21 @@ impl Ty {
 
     /// The better known of the two.
     pub fn or(self, other: &Ty) -> Ty {
-        if self.known() {
-            self
-        } else {
-            other.clone()
+        let one = |a: Box<Ty>, b: &Ty| Box::new((*a).or(b));
+        match (self, other) {
+            (a, _) if a.known() => a,
+            (Ty::Unknown, b) => b.clone(),
+            (Ty::Tuple(a), Ty::Tuple(b)) if a.len() == b.len() => {
+                Ty::Tuple(a.into_iter().zip(b).map(|(a, b)| a.or(b)).collect())
+            }
+            (Ty::Arr(a), Ty::Arr(b)) => Ty::Arr(one(a, b)),
+            (Ty::Opt(a), Ty::Opt(b)) => Ty::Opt(one(a, b)),
+            (Ty::Res(a, c), Ty::Res(b, d)) => Ty::Res(one(a, b), one(c, d)),
+            (a, b) if b.known() => {
+                let _ = a;
+                b.clone()
+            }
+            (a, _) => a,
         }
     }
     pub fn int_name(name: &str) -> Option<Ty> {
@@ -138,7 +149,7 @@ impl Ty {
 }
 
 const KEYWORDS: &[&str] = &[
-    "end", "from", "at", "in", "fun", "let", "by", "open", "local", "section", "variable", "instance", "where", "then",
+    "matches", "until", "unless", "finally", "try", "catch", "throw", "nonrec", "attribute", "public", "module", "nomatch", "nofun", "suffices", "assume", "obtain", "decreasing_by", "termination_by", "end", "from", "at", "in", "fun", "let", "by", "open", "local", "section", "variable", "instance", "where", "then",
     "do", "mut", "have", "show", "def", "theorem", "example", "axiom", "class", "structure", "inductive", "namespace",
     "import", "export", "universe", "deriving", "extends", "prefix", "infix", "notation", "macro", "syntax", "with",
     "match", "if", "else", "for", "return", "partial", "unsafe", "private", "protected", "calc", "exists", "forall",

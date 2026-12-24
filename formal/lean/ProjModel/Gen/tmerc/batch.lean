@@ -1,7 +1,7 @@
 -- Written by formal/extract from src/tmerc/batch.rs. Do not edit.
-import ProjModel.Text
+import ProjModel.World
 import ProjModel.Gen.coord
-import ProjModel.Gen.tmerc
+import ProjModel.Gen.tmerc.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

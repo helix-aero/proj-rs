@@ -1,6 +1,6 @@
 //! The standard library: strings, characters, orderings, maps, iterators, formatting.
 
-use crate::expr::{lean_string, strip, Tr, R};
+use crate::expr::{text, lean_string, strip, Tr, R};
 use crate::ty::{Ty, USIZE};
 use syn::{Expr, ExprCall, ExprMethodCall};
 
@@ -17,6 +17,7 @@ fn opt(t: Ty) -> Ty {
 
 /// Methods that change their receiver.
 pub const MUTATIONS: &[&str] = &[
+    "clone_into", "make_ascii_lowercase", "make_ascii_uppercase", "insert_str",
     "push", "reverse", "fill", "extend", "swap", "clear", "push_str", "sort", "sort_unstable", "sort_by", "sort_unstable_by",
     "sort_by_key", "sort_unstable_by_key", "dedup", "dedup_by_key", "truncate", "resize", "retain", "insert",
     "extend_from_slice", "push_back", "push_front", "append", "copy_from_slice", "clone_from_slice", "clone_from",
@@ -86,7 +87,7 @@ impl Tr<'_> {
         })
     }
 
-    fn key_order(&mut self, t: &Ty, ordered: bool) -> R<String> {
+    pub fn key_order(&mut self, t: &Ty, ordered: bool) -> R<String> {
         Ok(if ordered { format!("(some {})", self.cmp_fn(t)?) } else { "none".into() })
     }
 
@@ -99,6 +100,19 @@ impl Tr<'_> {
         let joined = segs.join("::");
         let a0 = c.args.first();
         Ok(Some(match joined.as_str() {
+            "Arc::default" | "Rc::default" | "Mutex::default" if want.is_some_and(Ty::known) => {
+                let e: Expr = syn::parse_quote!(Default::default());
+                self.ex(&e, want)?
+            }
+            "u32::from_str_radix" | "u8::from_str_radix" | "u64::from_str_radix" | "i64::from_str_radix" => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                let (r, _) = self.ex(&c.args[1], Some(&Ty::Int(32, false)))?;
+                let t = Ty::int_name(&segs[0]).expect("an integer");
+                let Ty::Int(b, g) = &t else { unreachable!() };
+                let (lo, hi) = Ty::bounds(*b, *g);
+                (format!("(Rs.parseRadix {lo} {hi} {s} {r})"), Ty::Res(Box::new(t), Box::new(Ty::Unit)))
+            }
+            "f64::from_bits" => (format!("(Num.ofBits {} : α)", self.ex(a0.unwrap(), None)?.0), Ty::F),
             "Arc::clone" | "Rc::clone" | "Arc::unwrap_or_clone" | "Rc::new" | "Mutex::new" | "RwLock::new" | "RefCell::new" | "Cell::new"
             | "PathBuf::from" | "Path::new" | "OsString::from" | "Box::from" => self.ex(a0.unwrap(), want)?,
             "OnceLock::new" | "OnceCell::new" => ("none".into(), want.cloned().unwrap_or(Ty::Unknown)),
@@ -142,6 +156,14 @@ impl Tr<'_> {
                 ("()".into(), Ty::Unit)
             }
             "Some" | "Ok" | "Err" => return Ok(None),
+            "char::from_u32" => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                (format!("(Rs.charOf {s})"), opt(Ty::Char))
+            }
+            "u32::from" | "u64::from" | "i64::from" | "i32::from" | "usize::from" if matches!(self.ex(a0.unwrap(), None), Ok((_, Ty::Char))) => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                (format!("(Rs.cp {s})"), Ty::int_name(&segs[0]).expect("an integer"))
+            }
             "char::from" => {
                 let (s, t) = self.ex(a0.unwrap(), None)?;
                 match t {
@@ -149,7 +171,50 @@ impl Tr<'_> {
                     t => (s, t),
                 }
             }
-            "AtomicBool::new" | "std::sync::atomic::AtomicBool::new" => self.ex(a0.unwrap(), Some(&Ty::Bool))?,
+            "AtomicBool::new" | "atomic::AtomicBool::new" => self.ex(a0.unwrap(), Some(&Ty::Bool))?,
+            "AtomicUsize::new" | "AtomicU64::new" | "AtomicU32::new" | "atomic::AtomicUsize::new" | "atomic::AtomicU64::new" => {
+                self.ex(a0.unwrap(), Some(&USIZE))?
+            }
+            "mem::discriminant" => {
+                let (s, t) = self.ex(a0.unwrap(), None)?;
+                let Ty::Named(id) = &t else { return no("discriminant") };
+                let n = self.refer(id);
+                (format!("(Int.ofNat ({n}.ctorIdx {s}))"), USIZE)
+            }
+            "str::from_utf8" | "String::from_utf8" => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                (format!("(Rs.fromUtf8 {s})"), Ty::Res(Box::new(Ty::Str), Box::new(Ty::Unit)))
+            }
+            "String::from_utf8_lossy" => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                self.notes.insert("lossy text cut at the first bad byte".into());
+                (format!("(Rs.fromUtf8Lossy {s})"), Ty::Str)
+            }
+            "iter::repeat_n" => {
+                let (s, t) = self.ex(a0.unwrap(), None)?;
+                let (n, _) = self.ex(&c.args[1], Some(&USIZE))?;
+                (format!("(Array.replicate (Int.toNat {n}) {s})"), arr(t))
+            }
+            "iter::once" => {
+                let (s, t) = self.ex(a0.unwrap(), want.map(Ty::elem).as_ref())?;
+                (format!("#[{}]", strip(&s)), arr(t))
+            }
+            "iter::empty" => ("#[]".into(), want.cloned().unwrap_or(arr(Ty::Unknown))),
+            "ptr::eq" => return no("identity of two references"),
+            _ if segs.len() == 2 && matches!(segs[1].as_str(), "from_le_bytes" | "from_be_bytes") => {
+                let (s, _) = self.ex(a0.unwrap(), None)?;
+                let big = segs[1] == "from_be_bytes";
+                let s = if big { format!("{s}.reverse") } else { s };
+                match (segs[0].as_str(), Ty::int_name(&segs[0])) {
+                    ("f64", _) => (format!("(Num.ofBits (Rs.leInt {s}) : α)"), Ty::F),
+                    ("f32", _) => (format!("(Num.ofBits32 (Rs.leInt {s}) : α)"), Ty::F32),
+                    (_, Some(t)) => {
+                        let Ty::Int(b, g) = &t else { unreachable!() };
+                        (if *g { format!("(Rs.wrapI {b} (Rs.leInt {s}))") } else { format!("(Rs.leInt {s})") }, t)
+                    }
+                    _ => return no("bytes"),
+                }
+            }
             "drop" => ("()".into(), Ty::Unit),
             _ if joined == "Default::default" => match want {
                 Some(Ty::Named(id)) if self.world.derives_default(id) || self.world.method(id, "default").is_some() => {
@@ -173,9 +238,9 @@ impl Tr<'_> {
             },
             // `str::trim(x)` is `x.trim()`.
             _ if segs.len() == 2
-                && matches!(segs[0].as_str(), "str" | "String" | "char" | "u8" | "Vec" | "Option" | "Iterator" | "usize" | "i32" | "u32")
+                && matches!(segs[0].as_str(), "ToString" | "str" | "String" | "char" | "u8" | "Vec" | "Option" | "Iterator" | "usize" | "i32" | "u32")
                 && !c.args.is_empty()
-                && !matches!(segs[1].as_str(), "from" | "try_from" | "from_utf8" | "from_u32" | "from_digit" | "with_capacity") =>
+                && !matches!(segs[1].as_str(), "from" | "try_from" | "from_utf8" | "from_utf8_lossy" | "from_le_bytes" | "from_be_bytes" | "from_str_radix" | "from_u32" | "from_digit" | "with_capacity") =>
             {
                 let m = &p.path.segments[1].ident;
                 let recv = &c.args[0];
@@ -206,7 +271,7 @@ impl Tr<'_> {
         let (owner, name) = (&segs[segs.len() - 2], &segs[segs.len() - 1]);
         if !matches!(
             owner.as_str(),
-            "str" | "String" | "char" | "u8" | "Vec" | "Option" | "Result" | "ToOwned" | "ToString" | "Into" | "AsRef" | "Clone" | "f64" | "usize" | "i32" | "u32" | "ops" | "Ord" | "PartialOrd"
+            "Path" | "PathBuf" | "OsStr" | "OsString" | "str" | "String" | "char" | "u8" | "Vec" | "Option" | "Result" | "ToOwned" | "ToString" | "Into" | "AsRef" | "Clone" | "f64" | "usize" | "i32" | "u32" | "ops" | "Ord" | "PartialOrd"
         ) {
             return Ok(None);
         }
@@ -230,10 +295,36 @@ impl Tr<'_> {
             return Ok(None);
         }
         let name = m.method.to_string();
+        // A `thread_local!`: the value it starts with.
+        if name == "with" && m.args.len() == 1 && matches!(&*m.receiver, Expr::Path(_)) {
+            let (s, t) = self.ex(&m.receiver, None)?;
+            self.notes.insert("flag of the thread at its first value".into());
+            if text(&m.args[0]).replace(' ', "").ends_with("Cell::get") {
+                return Ok(Some((s, t)));
+            }
+            return Ok(Some(match self.clone().fun(&m.args[0], &[t.clone()]) {
+                Ok(_) => {
+                    let (f, r) = self.fun(&m.args[0], &[t])?;
+                    (format!("({f} {s})"), r)
+                }
+                // What it changes is lost with the thread.
+                Err(e) if want.is_none() && !e.starts_with("type") => ("()".into(), Ty::Unit),
+                Err(e) => return no(e),
+            }));
+        }
         let probe = self.ex(&m.receiver, None)?.1;
-match probe {
+        match probe {
+            Ty::Bool | Ty::Int(..) if name == "get" && m.args.is_empty() => Ok(Some(self.ex(&m.receiver, None)?)),
+            Ty::Bool | Ty::Int(..) if name == "set" && m.args.len() == 1 => {
+                self.notes.insert("flag not set".into());
+                Ok(Some(("()".into(), Ty::Unit)))
+            }
+            Ty::Bool if name == "replace" && m.args.len() == 1 => {
+                self.notes.insert("flag not set".into());
+                Ok(Some(self.ex(&m.receiver, None)?))
+            }
             // A lock taken by the only thread of the model.
-            _ if matches!(name.as_str(), "lock" | "read" | "write" | "borrow" | "borrow_mut" | "get_mut" | "into_inner") && m.args.is_empty() && self.world_named(&probe).is_none() => {
+            _ if matches!(name.as_str(), "lock" | "read" | "write" | "borrow" | "borrow_mut" | "get_mut" | "into_inner") && m.args.is_empty() && self.world_named(&probe, &name).is_none() => {
                 let (s, t) = self.ex(&m.receiver, None)?;
                 Ok(Some(if matches!(name.as_str(), "lock" | "read" | "write" | "into_inner") {
                     (format!("(.ok {s} : Except Unit _)"), Ty::Res(Box::new(t), Box::new(Ty::Unit)))
@@ -241,10 +332,28 @@ match probe {
                     (s, t)
                 }))
             }
-            Ty::Bool if name == "load" => Ok(Some(self.ex(&m.receiver, None)?)),
-            Ty::Bool if name == "store" => {
+            Ty::Bool | Ty::Int(..) if name == "load" => Ok(Some(self.ex(&m.receiver, None)?)),
+            Ty::Int(..) if matches!(name.as_str(), "fetch_add" | "fetch_sub") => {
+                self.notes.insert("counter not set".into());
+                Ok(Some(self.ex(&m.receiver, None)?))
+            }
+            Ty::Bool | Ty::Int(..) if name == "store" => {
                 self.notes.insert("flag not set".into());
                 Ok(Some(("()".into(), Ty::Unit)))
+            }
+            Ty::Str if name == "pop" => {
+                let (s, _) = self.ex(&m.receiver, None)?;
+                let last = self.keep(&format!("(Rs.chars {s}).back?"))?;
+                self.assign(&m.receiver, format!("(String.ofList {s}.toList.dropLast)"))?;
+                Ok(Some((last, opt(Ty::Char))))
+            }
+            Ty::Str if matches!(name.as_str(), "write_str" | "write_char") => {
+                let (s, _) = self.ex(&m.receiver, None)?;
+                let (a, _) = self.ex(&m.args[0], None)?;
+                self.keep(&s)?;
+                let new = if name == "write_str" { format!("({s} ++ {a})") } else { format!("({s}.push {a})") };
+                self.assign(&m.receiver, new)?;
+                Ok(Some(("(.ok ())".into(), Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Unit)))))
             }
             Ty::Str => self.str_method(m, &name, want).map(Some),
             Ty::Char => self.char_method(m, &name).map(Some),
@@ -252,7 +361,7 @@ match probe {
             Ty::Map(k, v, o) => self.map_method(m, &name, *k, *v, o),
             Ty::Set(k, o) => self.set_method(m, &name, *k, o),
             Ty::Int(b, g) => self.more_int(m, &name, Ty::Int(b, g)),
-            Ty::F => self.more_float(m, &name),
+            Ty::F | Ty::F32 => self.more_float(m, &name),
             Ty::Arr(t) => self.more_array(m, &name, *t, want),
             Ty::Opt(t) => self.more_option(m, &name, *t),
             Ty::Bool | Ty::Tuple(_) if name == "cmp" => {
@@ -367,6 +476,12 @@ match probe {
             }
             ("split_once", 1) => (format!("(Rs.splitOnce {s} {})", self.pattern(a(0))?), opt(Ty::Tuple(vec![Ty::Str, Ty::Str]))),
             ("rsplit_once", 1) => (format!("(Rs.rsplitOnce {s} {})", self.pattern(a(0))?), opt(Ty::Tuple(vec![Ty::Str, Ty::Str]))),
+            ("replacen", 3) => {
+                let p = self.pattern(a(0))?;
+                let (r, _) = self.ex(a(1), None)?;
+                let (n, _) = self.ex(a(2), Some(&USIZE))?;
+                (format!("(Rs.join (Rs.splitn {s} ({n} + 1) {p}) {r})"), Ty::Str)
+            }
             ("replace", 2) => {
                 let p = self.pattern(a(0))?;
                 let (r, _) = self.ex(a(1), None)?;
@@ -376,8 +491,18 @@ match probe {
                 let (a, _) = self.ex(a(0), None)?;
                 (format!("(Rs.pathJoin {s} {a})"), Ty::Str)
             }
+            ("exists" | "is_file" | "is_dir", 0) => {
+                let mut f = |n: &str| self.refer(&crate::ty::Id { module: vec!["outside".into()], name: n.into() });
+                let (file, dir) = (f("is_file"), f("is_dir"));
+                let text = match name {
+                    "is_file" => format!("({file} (α := α) {s})"),
+                    "is_dir" => format!("({dir} (α := α) {s})"),
+                    _ => format!("({file} (α := α) {s} || {dir} (α := α) {s})"),
+                };
+                (text, Ty::Bool)
+            }
             ("to_str", 0) => (format!("(some {s})"), opt(Ty::Str)),
-            ("to_path_buf" | "as_path" | "as_os_str" | "display" | "to_os_string", 0) => (s, Ty::Str),
+            ("to_path_buf" | "as_path" | "as_os_str" | "display" | "to_os_string" | "into_os_string" | "to_string_lossy" | "as_mut_os_str" | "into_boxed_str", 0) => (s, Ty::Str),
             ("repeat", 1) => {
                 let (n, _) = self.ex(a(0), Some(&USIZE))?;
                 (format!("(Rs.repeatS {s} {n})"), Ty::Str)
@@ -403,7 +528,11 @@ match probe {
                     },
                     None => match want {
                         Some(Ty::Res(t, _)) => (**t).clone(),
-                        _ => return no("parse of an unknown type"),
+                        // A guess that Lean checks.
+                        _ => match self.returned() {
+                            Ty::Int(b, g) => Ty::Int(b, g),
+                            _ => Ty::F,
+                        },
                     },
                 };
                 match &t {
@@ -432,8 +561,9 @@ match probe {
         Ok((lo, hi))
     }
 
-    fn world_named(&self, t: &Ty) -> Option<()> {
-        matches!(t, Ty::Named(_)).then_some(())
+    /// A type of the crate with a method of that name.
+    fn world_named(&self, t: &Ty, method: &str) -> Option<()> {
+        matches!(t, Ty::Named(id) if self.world.method(id, method).is_some() || self.world.is_trait(id)).then_some(())
     }
 
     fn char_class(name: &str) -> Option<&'static str> {
@@ -476,6 +606,8 @@ match probe {
             ("is_whitespace", 0) => (format!("(Rs.isWs {s})"), Ty::Bool),
             ("to_ascii_lowercase", 0) => (format!("(Rs.lowerC {s})"), Ty::Char),
             ("to_ascii_uppercase", 0) => (format!("(Rs.upperC {s})"), Ty::Char),
+            ("to_lowercase", 0) => (format!("#[Rs.lowerU {s}]"), arr(Ty::Char)),
+            ("to_uppercase", 0) => (format!("#[Rs.upperC {s}]"), arr(Ty::Char)),
             ("len_utf8", 0) => (format!("(Int.ofNat {s}.utf8Size)"), USIZE),
             ("to_string", 0) => (format!("(String.singleton {s})"), Ty::Str),
             ("is_digit", 1) => {
@@ -690,7 +822,7 @@ match probe {
             }
             "is_none_or" => {
                 let (s, _) = self.ex(&m.receiver, None)?;
-                let (f, _) = self.fun(&m.args[0], &[v])?;
+                let (f, _) = self.test_fun(&m.args[0], &[v])?;
                 (format!("((Option.map {f} {s}).getD true)"), Ty::Bool)
             }
             "zip" => {
@@ -716,9 +848,8 @@ match probe {
             "map_or_else" => {
                 let (s, _) = self.ex(&m.receiver, None)?;
                 let (f, r) = self.fun(&m.args[1], &[v])?;
-                let Expr::Closure(c) = &m.args[0] else { return no("map_or_else") };
-                let (d, _) = self.pure(|t| t.ex(&c.body, Some(&r)))?;
-                (format!("((Option.map {f} {s}).getD {d})"), r)
+                let (d, _) = self.fun(&m.args[0], &[])?;
+                (format!("((Option.map {f} {s}).getD ({d} ()))"), r)
             }
             _ => return Ok(None),
         }))
@@ -984,8 +1115,14 @@ match probe {
     /// Methods that change their receiver and give nothing the statement uses. `false`: not one of them.
     pub fn std_mutation(&mut self, m: &ExprMethodCall) -> R<bool> {
         let name = m.method.to_string();
-        let probe = self.ex(&m.receiver, None)?.1;
         let a0 = m.args.first();
+        if name == "clone_into" {
+            let (v, _) = self.ex(&m.receiver, None)?;
+            self.effects = true;
+            self.assign(a0.unwrap(), v)?;
+            return Ok(true);
+        }
+        let probe = self.ex(&m.receiver, None)?.1;
         match probe {
             Ty::Str => {
                 let (s, _) = self.ex(&m.receiver, None)?;
@@ -1000,6 +1137,14 @@ match probe {
                         if t == Ty::Str { format!("(Rs.pathJoin {s} {a})") } else { format!("({s}.push {a})") }
                     }
                     "clear" => "\"\"".into(),
+                    "make_ascii_lowercase" => format!("(Rs.lower {s})"),
+                    "make_ascii_uppercase" => format!("(Rs.upper {s})"),
+                    "insert" | "insert_str" => {
+                        let (k, _) = self.ex(a0.unwrap(), Some(&USIZE))?;
+                        let (a, t) = self.ex(&m.args[1], None)?;
+                        let a = if t == Ty::Char { format!("(String.singleton {a})") } else { a };
+                        format!("(Rs.sliceStr {s} 0 {k} ++ {a} ++ Rs.sliceStr {s} {k} (Rs.slen {s}))")
+                    }
                     "truncate" => {
                         let (a, _) = self.ex(a0.unwrap(), Some(&USIZE))?;
                         format!("(if {a} < Rs.slen {s} then Rs.sliceStr {s} 0 {a} else {s})")
@@ -1148,7 +1293,7 @@ match probe {
     // ---- formatting
 
     /// `{}` of a value.
-    fn display(&mut self, s: String, t: &Ty) -> R<String> {
+    pub fn display(&mut self, s: String, t: &Ty) -> R<String> {
         Ok(match t {
             Ty::Str => s,
             Ty::Char => format!("(String.singleton {s})"),
@@ -1163,6 +1308,10 @@ match probe {
                 format!("(({n} (α := α) {s} \"\").toOption.getD \"\")")
             }
             Ty::F => format!("(Num.disp {s})"),
+            Ty::Named(id) if self.world.method(id, "to_string").is_some() => {
+                let n = self.refer(&self.world.method(id, "to_string").expect("to_string"));
+                format!("({n} (α := α) {s})")
+            }
             _ => return no("format of a value"),
         })
     }

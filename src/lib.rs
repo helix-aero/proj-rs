@@ -132,6 +132,9 @@ pub mod tinshift {
     };
 }
 mod file_api;
+#[cfg(test)]
+#[path = "../formal/oracle/cases.rs"]
+mod formal_cases;
 mod network;
 #[cfg(feature = "network")]
 mod network_builtin;
