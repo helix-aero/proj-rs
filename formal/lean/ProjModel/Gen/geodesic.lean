@@ -917,20 +917,20 @@ def Gen.geodesic.area_reduce_acc {α : Type} [Num α] (area : (Array α)) (area0
   match range with
   | Gen.geodesic.AreaRange.Signed =>
     if (Rs.idx area (0 : Int)) > (area0 / (2.0 : α)) then
-      let t'6 := Gen.geodesic.acc_add (α := α) area (-area0)
-      area := t'6
+      let t'7 := Gen.geodesic.acc_add (α := α) area (-area0)
+      area := t'7
     else
       if (Rs.idx area (0 : Int)) ≤ ((-area0) / (2.0 : α)) then
-        let t'8 := Gen.geodesic.acc_add (α := α) area area0
-        area := t'8
+        let t'9 := Gen.geodesic.acc_add (α := α) area area0
+        area := t'9
   | Gen.geodesic.AreaRange.Unsigned =>
     if (Rs.idx area (0 : Int)) ≥ area0 then
-      let t'10 := Gen.geodesic.acc_add (α := α) area (-area0)
-      area := t'10
+      let t'12 := Gen.geodesic.acc_add (α := α) area (-area0)
+      area := t'12
     else
       if (Rs.idx area (0 : Int)) < (0.0 : α) then
-        let t'12 := Gen.geodesic.acc_add (α := α) area area0
-        area := t'12
+        let t'14 := Gen.geodesic.acc_add (α := α) area area0
+        area := t'14
   return ((0.0 : α) + (Rs.idx area (0 : Int)), area)
 
 def Gen.geodesic.astroid {α : Type} [Num α] (x : α) (y : α) : α := Id.run do

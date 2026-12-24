@@ -60,8 +60,8 @@ def Gen.merc.Mercator.inv_unit {α : Type} [Num α] (self : (Gen.merc.Mercator �
   | Gen.merc.Model.Sphere =>
     t'1 := Num.atan (Num.sinh north)
   | Gen.merc.Model.Ellipsoid e =>
-    let t'2 ← Except.mapError (fun (() : Unit) => Gen.error.ProjectionError.OutsideDomain) ((Gen.projmath.sinhpsi2tanphi (α := α)) (Num.sinh north) e)
-    t'1 := Num.atan t'2
+    let t'4 ← Except.mapError (fun (() : Unit) => Gen.error.ProjectionError.OutsideDomain) ((Gen.projmath.sinhpsi2tanphi (α := α)) (Num.sinh north) e)
+    t'1 := Num.atan t'4
   let phi := t'1
   return (lam, phi)
 

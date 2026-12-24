@@ -65,9 +65,9 @@ def Gen.iso19111.proj_crs.named_datum {α : Type} [Num α] (frame : (Gen.iso1911
       | _ =>
         return default
   let name := t'1
-  let mut frame'4 := frame
-  frame'4 := ({ frame'4 with identified := (Gen.iso19111.model.Identified.named (α := α)) name } : (Gen.iso19111.model.GeodeticReferenceFrame α))
-  return frame'4
+  let mut frame'12 := frame
+  frame'12 := ({ frame'12 with identified := (Gen.iso19111.model.Identified.named (α := α)) name } : (Gen.iso19111.model.GeodeticReferenceFrame α))
+  return frame'12
 
 def Gen.iso19111.proj_crs.grid_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) : (Gen.iso19111.model.GeodeticReferenceFrame α) :=
   (Gen.iso19111.proj_crs.named_datum (α := α)) frame tokens none

@@ -73,14 +73,14 @@ def Gen.projections.ortho.Ortho.inverse {α : Type} [Num α] (self : (Gen.projec
   match self.mode with
   | Gen.projections.ortho.Mode.North | Gen.projections.ortho.Mode.South =>
     let rh2 := (x'1 * x'1) + (y'2 * y'2)
-    let mut t'3 : α := default
+    let mut t'4 : α := default
     if rh2 ≥ ((1.0 : α) - (1.0e-15 : α)) then
       if (rh2 - (1.0 : α)) > (Gen.projections.ortho.EPS10 (α := α) : α) then
         throw Gen.engine.TransformError.OutsideDomain
-      t'3 := (0.0 : α)
+      t'4 := (0.0 : α)
     else
-      t'3 := (Num.acos (Num.sqrt ((rh2 * self.one_es) / ((1.0 : α) - (self.es * rh2))))) * (if (match self.mode with | Gen.projections.ortho.Mode.North => true | _ => false) = true then (1.0 : α) else (-1.0 : α))
-    let phi := t'3
+      t'4 := (Num.acos (Num.sqrt ((rh2 * self.one_es) / ((1.0 : α) - (self.es * rh2))))) * (if (match self.mode with | Gen.projections.ortho.Mode.North => true | _ => false) = true then (1.0 : α) else (-1.0 : α))
+    let phi := t'4
     let sign := if (match self.mode with | Gen.projections.ortho.Mode.North => true | _ => false) = true then (-1.0 : α) else (1.0 : α)
     return (Num.atan2 x'1 (y'2 * sign), phi)
   | Gen.projections.ortho.Mode.Equator =>
@@ -98,8 +98,8 @@ def Gen.projections.ortho.Ortho.inverse {α : Type} [Num α] (self : (Gen.projec
     let yy := (y'2 - self.y_shift) / self.y_scale
     if ((x'1 * x'1) + (yy * yy)) > ((1.0 : α) + (1.0e-11 : α)) then
       throw Gen.engine.TransformError.OutsideDomain
-    let t'4 ← Gen.projections.ortho.Ortho.sphere_inverse_unrotated (α := α) self x'1 yy
-    let mut guess := t'4
+    let t'7 ← Gen.projections.ortho.Ortho.sphere_inverse_unrotated (α := α) self x'1 yy
+    let mut guess := t'7
     for _ in Rs.rangeI (0 : Int) (20 : Int) do
       let cosphi := Num.cos guess.2
       let sinphi := Num.sin guess.2

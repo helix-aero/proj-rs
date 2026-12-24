@@ -200,10 +200,10 @@ def Gen.projections.sphere3.sconic {α : Type} [Num α] (frame : (Gen.engine.Fra
     let n := Num.sin sig
     let c2 := Num.cos del
     let c1 := (1.0 : α) / (Num.tan sig)
-    let del'3 := phi0 - sig
-    if ((Num.abs del'3) - (1.0e-10 : α)) ≥ (Rs.fracPi2 : α) then
+    let del'9 := phi0 - sig
+    if ((Num.abs del'9) - (1.0e-10 : α)) ≥ (Rs.fracPi2 : α) then
       throw (Gen.engine.CreateError.IllegalValue "lat_0")
-    t'2 := (n, (0.0 : α), c2 * (c1 - (Num.tan del'3)), c1, c2)
+    t'2 := (n, (0.0 : α), c2 * (c1 - (Num.tan del'9)), c1, c2)
   | Gen.projections.sphere3.ConicKind.Vitk1 =>
     let cs := Num.tan del
     let n := (cs * (Num.sin sig)) / del

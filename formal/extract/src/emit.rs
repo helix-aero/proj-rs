@@ -291,9 +291,9 @@ fn inhabited(w: &World, cycle: &[Id]) -> String {
             let field = |f: &syn::Field| w.ty(&id.module, Some(id), &f.ty).unwrap_or(Ty::Unknown);
             let name = w.name(&id.module, id);
             let head = if w.has_alpha(id) {
-                format!("instance {{α : Type}} [Inhabited α] : Inhabited ({name} α)")
+                format!("instance {name}.instInhabited {{α : Type}} [Inhabited α] : Inhabited ({name} α)")
             } else {
-                format!("instance : Inhabited {name}")
+                format!("instance {name}.instInhabited : Inhabited {name}")
             };
             let value = match &w.defs[id] {
                 Def::Struct(s) if ready(s.fields.iter().map(field).collect(), &have) => {

@@ -111,7 +111,7 @@ def Gen.iso19111.wkt.geodetic_meridian {α : Type} [Num α] (datum : (Option (Ge
     return some (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) datum'1)
   | _ =>
     pure ()
-  return ensemble.bind (fun (ensemble'2 : (Gen.iso19111.model.DatumEnsemble α)) => (Gen.iso19111.model.DatumEnsemble.members' (α := α) ensemble'2).findSome? (fun (member : (Gen.iso19111.model.Datum α)) => match member with | Gen.iso19111.model.Datum.Geodetic frame => some (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame) | _ => none))
+  return ensemble.bind (fun (ensemble'4 : (Gen.iso19111.model.DatumEnsemble α)) => (Gen.iso19111.model.DatumEnsemble.members' (α := α) ensemble'4).findSome? (fun (member : (Gen.iso19111.model.Datum α)) => match member with | Gen.iso19111.model.Datum.Geodetic frame => some (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame) | _ => none))
 
 def Gen.iso19111.wkt.geographic_without_height {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
   let mut flat := crs

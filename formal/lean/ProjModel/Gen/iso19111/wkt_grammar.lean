@@ -122,9 +122,9 @@ def Gen.iso19111.wkt_grammar.tnamerr {α : Type} [Num α] (name : String) : Stri
     | '\'' | ',' =>
       return name
     | '\\' =>
-      let t'2 := Rs.getO chars 0
+      let t'4 := Rs.getO chars 0
       chars := Rs.slice chars 1 (Int.ofNat chars.size)
-      if t'2 ≠ (some '\\') then
+      if t'4 ≠ (some '\\') then
         return name
       out := out.push '\\'
     | '"' =>

@@ -15,7 +15,7 @@ inductive Gen.projections.models.json.Value (α : Type) where
   | Array (f0 : (_root_.Array (Gen.projections.models.json.Value α)))
   | Object (f0 : (_root_.Array (_root_.String × (Gen.projections.models.json.Value α))))
 
-instance {α : Type} [Inhabited α] : Inhabited (Gen.projections.models.json.Value α) := ⟨.Null⟩
+instance Gen.projections.models.json.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.projections.models.json.Value α) := ⟨.Null⟩
 
 def Gen.projections.models.json.Value.as_array {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option (_root_.Array (Gen.projections.models.json.Value α))) :=
   match self with | Gen.projections.models.json.Value.Array items => some items | _ => none

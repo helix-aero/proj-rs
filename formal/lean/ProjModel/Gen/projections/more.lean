@@ -155,8 +155,8 @@ def Gen.projections.more.Poly.forward {α : Type} [Num α] (self : (Gen.projecti
     let sp := Num.sin phi
     let cp := Num.cos phi
     let ms := if (Num.abs cp) > (1.0e-10 : α) then (((Gen.projmath.msfn (α := α)) sp cp self.es) / sp) else (0.0 : α)
-    let lam'1 := lam * sp
-    return (ms * (Num.sin lam'1), ((Gen.projmath.Meridian.forward (α := α) meridian phi) - self.ml0) + (ms * ((1.0 : α) - (Num.cos lam'1))))
+    let lam'2 := lam * sp
+    return (ms * (Num.sin lam'2), ((Gen.projmath.Meridian.forward (α := α) meridian phi) - self.ml0) + (ms * ((1.0 : α) - (Num.cos lam'2))))
   | _ =>
     if (Num.abs phi) ≤ (1.0e-10 : α) then
       return (lam, self.ml0)
@@ -168,11 +168,11 @@ def Gen.projections.more.Poly.forward {α : Type} [Num α] (self : (Gen.projecti
 def Gen.projections.more.Poly.inverse {α : Type} [Num α] (self : (Gen.projections.more.Poly α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.meridian with
   | .some meridian =>
-    let y'1 := y + self.ml0
-    if (Num.abs y'1) ≤ (1.0e-10 : α) then
+    let y'2 := y + self.ml0
+    if (Num.abs y'2) ≤ (1.0e-10 : α) then
       return (x, (0.0 : α))
-    let r := (y'1 * y'1) + (x * x)
-    let mut phi := y'1
+    let r := (y'2 * y'2) + (x * x)
+    let mut phi := y'2
     let mut guard := (20 : Int)
     for _ in [0:Rs.loopFuel] do
       if ¬ (guard ≠ (0 : Int)) then break
@@ -186,7 +186,7 @@ def Gen.projections.more.Poly.inverse {α : Type} [Num α] (self : (Gen.projecti
       let ml := Gen.projmath.Meridian.forward (α := α) meridian phi
       let mlb := (ml * ml) + r
       mlp := self.one_es / ((mlp * mlp) * mlp)
-      let d_phi := (((ml + ml) + (c * mlb)) - (((2.0 : α) * y'1) * ((c * ml) + (1.0 : α)))) / ((((((self.es * s2ph) * (mlb - (((2.0 : α) * y'1) * ml))) / c) + (((2.0 : α) * (y'1 - ml)) * ((c * mlp) - ((1.0 : α) / s2ph)))) - mlp) - mlp)
+      let d_phi := (((ml + ml) + (c * mlb)) - (((2.0 : α) * y'2) * ((c * ml) + (1.0 : α)))) / ((((((self.es * s2ph) * (mlb - (((2.0 : α) * y'2) * ml))) / c) + (((2.0 : α) * (y'2 - ml)) * ((c * mlp) - ((1.0 : α) / s2ph)))) - mlp) - mlp)
       phi := phi + d_phi
       if (Num.abs d_phi) ≤ (1.0e-12 : α) then
         break
@@ -197,15 +197,15 @@ def Gen.projections.more.Poly.inverse {α : Type} [Num α] (self : (Gen.projecti
     let lam := (Num.asin ((x * (Num.tan phi)) * (Num.sqrt ((1.0 : α) - ((self.es * c) * c))))) / c
     return (lam, phi)
   | _ =>
-    let y'2 := self.phi0 + y
-    if (Num.abs y'2) ≤ (1.0e-10 : α) then
+    let y'4 := self.phi0 + y
+    if (Num.abs y'4) ≤ (1.0e-10 : α) then
       return (x, (0.0 : α))
-    let b := (x * x) + (y'2 * y'2)
-    let mut phi := y'2
+    let b := (x * x) + (y'4 * y'4)
+    let mut phi := y'4
     let mut guard := (10 : Int)
     for _ in [0:Rs.loopFuel] do
       let tp := Num.tan phi
-      let dphi := (((y'2 * ((phi * tp) + (1.0 : α))) - phi) - (((0.5 : α) * ((phi * phi) + b)) * tp)) / (((phi - y'2) / tp) - (1.0 : α))
+      let dphi := (((y'4 * ((phi * tp) + (1.0 : α))) - phi) - (((0.5 : α) * ((phi * phi) + b)) * tp)) / (((phi - y'4) / tp) - (1.0 : α))
       phi := phi - dphi
       if (Num.abs dphi) ≤ (1.0e-10 : α) then
         break

@@ -19,8 +19,8 @@ structure Gen.names.NameSpace where
 
 end
 
-instance : Inhabited Gen.names.NameSpace := ⟨⟨default, default⟩⟩
-instance : Inhabited Gen.names.LocalName := ⟨⟨default, default⟩⟩
+instance Gen.names.NameSpace.instInhabited : Inhabited Gen.names.NameSpace := ⟨⟨default, default⟩⟩
+instance Gen.names.LocalName.instInhabited : Inhabited Gen.names.LocalName := ⟨⟨default, default⟩⟩
 
 mutual
 

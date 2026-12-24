@@ -121,19 +121,19 @@ def Gen.projections.nsper.finish {α : Type} [Num α] (frame : (Gen.engine.Frame
 def Gen.projections.nsper.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "nsper" =>
-    let t'1 ← Gen.engine.Params.number (α := α) params "h"
-    let height := t'1.getD (0.0 : α)
-    let t'2 ← (Gen.projections.nsper.finish (α := α)) frame height false (1.0 : α) (0.0 : α) (1.0 : α) (0.0 : α)
-    return some t'2
+    let t'2 ← Gen.engine.Params.number (α := α) params "h"
+    let height := t'2.getD (0.0 : α)
+    let t'3 ← (Gen.projections.nsper.finish (α := α)) frame height false (1.0 : α) (0.0 : α) (1.0 : α) (0.0 : α)
+    return some t'3
   | "tpers" =>
-    let t'3 ← Gen.engine.Params.number (α := α) params "h"
-    let height := t'3.getD (0.0 : α)
-    let t'4 ← Gen.engine.Params.radians (α := α) params "tilt"
-    let omega := t'4.getD (0.0 : α)
-    let t'5 ← Gen.engine.Params.radians (α := α) params "azi"
-    let gamma := t'5.getD (0.0 : α)
-    let t'6 ← (Gen.projections.nsper.finish (α := α)) frame height true (Num.cos gamma) (Num.sin gamma) (Num.cos omega) (Num.sin omega)
-    return some t'6
+    let t'5 ← Gen.engine.Params.number (α := α) params "h"
+    let height := t'5.getD (0.0 : α)
+    let t'6 ← Gen.engine.Params.radians (α := α) params "tilt"
+    let omega := t'6.getD (0.0 : α)
+    let t'7 ← Gen.engine.Params.radians (α := α) params "azi"
+    let gamma := t'7.getD (0.0 : α)
+    let t'8 ← (Gen.projections.nsper.finish (α := α)) frame height true (Num.cos gamma) (Num.sin gamma) (Num.cos omega) (Num.sin omega)
+    return some t'8
   | _ =>
     return none
 

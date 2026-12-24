@@ -225,8 +225,8 @@ def Gen.projections.mod_ster.build {α : Type} [Num α] (name : String) (u_param
   let phi0 := Rs.toRadians phi0_deg
   let chio := if ¬ Num.eq es (0.0 : α) then ((Gen.projections.mod_ster.conformal (α := α)) phi0 e) else phi0
   let mut placed := frame
-  let t'3 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) a es)
-  placed := ({ placed with earth := t'3 } : (Gen.engine.Frame α))
+  let t'19 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) a es)
+  placed := ({ placed with earth := t'19 } : (Gen.engine.Frame α))
   placed := ({ placed with factor_es := es } : (Gen.engine.Frame α))
   placed := ({ placed with lam0 := Rs.toRadians lam0_deg } : (Gen.engine.Frame α))
   placed := ({ placed with phi0 := phi0 } : (Gen.engine.Frame α))

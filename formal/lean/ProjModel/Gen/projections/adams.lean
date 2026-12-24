@@ -97,45 +97,45 @@ def Gen.projections.adams.adams_forward {α : Type} [Num α] (mode : Gen.project
     let mut a := (Num.cos phi) * (Num.sin lam)
     let negate_m := decide ((sin_phi + a) < (0.0 : α))
     let negate_n := decide ((sin_phi - a) < (0.0 : α))
-    let (t'2, t'3) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) a) outside
-    outside := t'3
-    a := t'2
+    let (t'3, t'4) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) a) outside
+    outside := t'4
+    a := t'3
     t'1 := (a, (Rs.fracPi2 : α) - phi, negate_m, negate_n)
   | Gen.projections.adams.Mode.Ws1 =>
     let sp := Num.tan ((0.5 : α) * phi)
-    let (t'4, t'5) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) sp) outside
-    outside := t'5
-    let mut b := (Num.cos t'4) * (Num.sin ((0.5 : α) * lam))
-    let (t'6, t'7) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) ((b - sp) * (Gen.projections.adams.RSQRT2 (α := α) : α))) outside
+    let (t'6, t'7) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) sp) outside
     outside := t'7
-    let a := t'6
-    let (t'8, t'9) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) ((b + sp) * (Gen.projections.adams.RSQRT2 (α := α) : α))) outside
+    let mut b := (Num.cos t'6) * (Num.sin ((0.5 : α) * lam))
+    let (t'8, t'9) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) ((b - sp) * (Gen.projections.adams.RSQRT2 (α := α) : α))) outside
     outside := t'9
-    b := t'8
+    let a := t'8
+    let (t'10, t'11) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) ((b + sp) * (Gen.projections.adams.RSQRT2 (α := α) : α))) outside
+    outside := t'11
+    b := t'10
     t'1 := (a, b, decide (lam < (0.0 : α)), decide (phi < (0.0 : α)))
   | Gen.projections.adams.Mode.Ws2 =>
     let spp := Num.tan ((0.5 : α) * phi)
-    let (t'10, t'11) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) spp) outside
-    outside := t'11
-    let mut a := (Num.cos t'10) * (Num.sin ((0.5 : α) * lam))
+    let (t'13, t'14) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) spp) outside
+    outside := t'14
+    let mut a := (Num.cos t'13) * (Num.sin ((0.5 : α) * lam))
     let negate_m := decide ((spp + a) < (0.0 : α))
     let negate_n := decide ((spp - a) < (0.0 : α))
-    let (t'12, t'13) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) spp) outside
-    outside := t'13
-    let b := t'12
-    let (t'14, t'15) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) a) outside
-    outside := t'15
-    a := t'14
+    let (t'15, t'16) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) spp) outside
+    outside := t'16
+    let b := t'15
+    let (t'17, t'18) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aacos (α := α)) a) outside
+    outside := t'18
+    a := t'17
     t'1 := (a, b, negate_m, negate_n)
   let (a, b, negate_m, negate_n) := t'1
-  let (t'16, t'17) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) (Num.sqrt ((1.0 : α) + ((Gen.projections.adams.cpp_min (α := α)) (0.0 : α) (Num.cos (a + b)))))) outside
-  outside := t'17
-  let mut m := t'16
+  let (t'19, t'20) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) (Num.sqrt ((1.0 : α) + ((Gen.projections.adams.cpp_min (α := α)) (0.0 : α) (Num.cos (a + b)))))) outside
+  outside := t'20
+  let mut m := t'19
   if negate_m = true then
     m := -m
-  let (t'18, t'19) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) (Num.sqrt (Num.abs ((1.0 : α) - ((Gen.projections.adams.cpp_max (α := α)) (0.0 : α) (Num.cos (a - b))))))) outside
-  outside := t'19
-  let mut n := t'18
+  let (t'21, t'22) := Gen.projections.adams.take (α := α) ((Gen.projections.adams.aasin (α := α)) (Num.sqrt (Num.abs ((1.0 : α) - ((Gen.projections.adams.cpp_max (α := α)) (0.0 : α) (Num.cos (a - b))))))) outside
+  outside := t'22
+  let mut n := t'21
   if negate_n = true then
     n := -n
   let mut x := (Gen.projections.adams.ell_int_5 (α := α)) m

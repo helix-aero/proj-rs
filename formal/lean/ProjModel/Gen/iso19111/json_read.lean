@@ -49,11 +49,17 @@ def Gen.iso19111.json_read.set_geodetic_identified {α : Type} [Num α] (crs : (
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.GeodeticCRS.Geographic crs'1 =>
+    let mut crs'1 := crs'1
     crs'1 := ({ crs'1 with identified := identified } : (Gen.iso19111.model.GeographicCRS α))
-  | Gen.iso19111.model.GeodeticCRS.Geocentric crs'2 =>
-    crs'2 := ({ crs'2 with identified := identified } : (Gen.iso19111.model.GeocentricCRS α))
-  | Gen.iso19111.model.GeodeticCRS.Spherical crs'3 =>
-    crs'3 := ({ crs'3 with identified := identified } : (Gen.iso19111.model.SphericalGeodeticCRS α))
+    crs := Gen.iso19111.model.GeodeticCRS.Geographic crs'1
+  | Gen.iso19111.model.GeodeticCRS.Geocentric crs'3 =>
+    let mut crs'3 := crs'3
+    crs'3 := ({ crs'3 with identified := identified } : (Gen.iso19111.model.GeocentricCRS α))
+    crs := Gen.iso19111.model.GeodeticCRS.Geocentric crs'3
+  | Gen.iso19111.model.GeodeticCRS.Spherical crs'5 =>
+    let mut crs'5 := crs'5
+    crs'5 := ({ crs'5 with identified := identified } : (Gen.iso19111.model.SphericalGeodeticCRS α))
+    crs := Gen.iso19111.model.GeodeticCRS.Spherical crs'5
   return crs
 
 end ProjModel

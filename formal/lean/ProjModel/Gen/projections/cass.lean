@@ -82,7 +82,7 @@ def Gen.projections.cass.Cass.inverse {α : Type} [Num α] (self : (Gen.projecti
   let d2 := d * d
   let phi := phi1 - ((((nu1 * tanphi1) / rho1) * d2) * ((0.5 : α) - ((((1.0 : α) + ((3.0 : α) * t1)) * d2) * (Gen.projections.cass.C3 (α := α) : α))))
   let lam := (d * ((1.0 : α) + ((t1 * d2) * ((-(Gen.projections.cass.C4 (α := α) : α)) + ((((1.0 : α) + ((3.0 : α) * t1)) * d2) * (Gen.projections.cass.C5 (α := α) : α)))))) / (Num.cos phi1)
-  (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y lam phi (1.0e-12 : α) (fun (lam'1 : α) (phi'2 : α) => .ok (Gen.projections.cass.Cass.forward_ellipsoid (α := α) self lam'1 phi'2))
+  (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y lam phi (1.0e-12 : α) (fun (lam'2 : α) (phi'3 : α) => .ok (Gen.projections.cass.Cass.forward_ellipsoid (α := α) self lam'2 phi'3))
 
 def Gen.projections.cass.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "cass" then

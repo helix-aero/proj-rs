@@ -46,12 +46,12 @@ def Gen.network.NetworkError.fmt {α : Type} [Num α] (self : Gen.network.Networ
   let mut formatter := formatter
   match self with
   | Gen.network.NetworkError.Open message =>
-    let t'1 := formatter
+    let t'2 := formatter
     formatter := formatter ++ ("cannot open the remote file: " ++ message)
     .ok ()
     return formatter
   | Gen.network.NetworkError.ReadRange message =>
-    let t'2 := formatter
+    let t'4 := formatter
     formatter := formatter ++ ("cannot read the remote file: " ++ message)
     .ok ()
     return formatter

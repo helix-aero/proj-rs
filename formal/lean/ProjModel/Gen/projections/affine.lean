@@ -230,14 +230,14 @@ def Gen.projections.affine.vertoffset_from {α : Type} [Num α] (params : Gen.en
 def Gen.projections.affine.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "affine" =>
-    let t'1 ← (Gen.projections.affine.affine_from (α := α)) params frame
-    return some (Gen.projections.affine.Affine.toStep (α := α) t'1)
-  | "geogoffset" =>
-    let t'2 ← (Gen.projections.affine.geogoffset_from (α := α)) params frame
+    let t'2 ← (Gen.projections.affine.affine_from (α := α)) params frame
     return some (Gen.projections.affine.Affine.toStep (α := α) t'2)
+  | "geogoffset" =>
+    let t'4 ← (Gen.projections.affine.geogoffset_from (α := α)) params frame
+    return some (Gen.projections.affine.Affine.toStep (α := α) t'4)
   | "vertoffset" =>
-    let t'3 ← (Gen.projections.affine.vertoffset_from (α := α)) params frame
-    return some (Gen.projections.affine.VertOffset.toStep (α := α) t'3)
+    let t'6 ← (Gen.projections.affine.vertoffset_from (α := α)) params frame
+    return some (Gen.projections.affine.VertOffset.toStep (α := α) t'6)
   | _ =>
     return none
 

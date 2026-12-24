@@ -126,18 +126,18 @@ def Gen.projections.ob_tran.ObTran.inverse {α : Type} [Num α] (self : (Gen.pro
   let mut t'1 : (α × α) := default
   match self.child with
   | .some child =>
-    let t'2 ← Gen.engine.Operation.inverse (α := α) child coord
-    let geo := t'2
-    let t'3 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self geo.x geo.y true
-    t'1 := t'3
-  | _ =>
-    let t'4 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self coord.x coord.y true
+    let t'3 ← Gen.engine.Operation.inverse (α := α) child coord
+    let geo := t'3
+    let t'4 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self geo.x geo.y true
     t'1 := t'4
+  | _ =>
+    let t'6 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self coord.x coord.y true
+    t'1 := t'6
   let (lam, phi) := t'1
-  let mut lam'5 := (lam + self.frame.from_greenwich) + self.frame.lam0
+  let mut lam'7 := (lam + self.frame.from_greenwich) + self.frame.lam0
   if ¬ (self.frame.over = true) then
-    lam'5 := (Gen.angle.adjlon (α := α)) lam'5
-  return ({ x := lam'5, y := phi, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+    lam'7 := (Gen.angle.adjlon (α := α)) lam'7
+  return ({ x := lam'7, y := phi, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
 def Gen.projections.ob_tran.ObTran.output_kind {α : Type} [Num α] (self : (Gen.projections.ob_tran.ObTran α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected

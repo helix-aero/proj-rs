@@ -3205,19 +3205,26 @@ impl<'a> Tr<'a> {
             Expr::MethodCall(m) if m.method == "as_mut" && m.args.is_empty() => ((*m.receiver).clone(), true),
             e => (e.clone(), false),
         };
-        let Some(base) = root(&place).and_then(|n| self.var(&n).cloned()) else { return Ok(vec![]) };
+        let mut names = Vec::new();
+        bound(pat, &mut names);
+        let scope = self.vars.pop().expect("the scope of the pattern");
+        let base = root(&place).and_then(|n| self.var(&n).cloned());
+        let place = match &base {
+            Some(b) if names.contains(&b.name) => {
+                let hidden = format!("{}__outer", b.name);
+                self.vars.last_mut().expect("a scope").push(Var { name: hidden.clone(), ..b.clone() });
+                rename_root(&place, &hidden)
+            }
+            _ => place,
+        };
+        let frozen = self.freeze(&place);
+        self.vars.push(scope);
+        let Some(base) = base else { return Ok(vec![]) };
         let mutable = lent || self.back.contains(&base.lean) || base.alias.is_some() || base.owner.is_some();
         if !mutable || base.outer || pattern_value(pat).is_none() {
             return Ok(vec![]);
         }
-        let scope = self.vars.pop().expect("the scope of the pattern");
-        let frozen = self.freeze(&place);
-        let held = self.vars.pop().expect("a scope");
-        self.vars.push(held);
-        self.vars.push(scope);
         let Ok(place) = frozen else { return Ok(vec![]) };
-        let mut names = Vec::new();
-        bound(pat, &mut names);
         let mut out = Vec::new();
         for n in names {
             let v = self.var(&n).map(|v| v.lean.clone()).ok_or("&mut pattern")?;
@@ -3760,6 +3767,26 @@ enum Body<'e> {
     Expr(&'e Expr),
     Block(&'e Block),
     Nothing,
+}
+
+fn rename_root(e: &Expr, to: &str) -> Expr {
+    let mut e = e.clone();
+    let mut at = &mut e;
+    loop {
+        at = match at {
+            Expr::Field(f) => &mut f.base,
+            Expr::Index(i) => &mut i.expr,
+            Expr::Paren(p) => &mut p.expr,
+            Expr::Reference(r) => &mut r.expr,
+            Expr::Unary(u) => &mut u.expr,
+            Expr::MethodCall(m) => &mut m.receiver,
+            Expr::Path(p) => {
+                p.path = syn::Path::from(syn::Ident::new(to, proc_macro2::Span::call_site()));
+                return e;
+            }
+            _ => return e,
+        };
+    }
 }
 
 fn irrefutable(p: &Pat) -> bool {

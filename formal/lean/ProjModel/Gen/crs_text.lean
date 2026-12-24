@@ -23,8 +23,8 @@ structure Gen.crs_text.Node (α : Type) where
 
 end
 
-instance {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Item α) := ⟨.String default⟩
-instance {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Node α) := ⟨⟨default, default⟩⟩
+instance Gen.crs_text.Item.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Item α) := ⟨.String default⟩
+instance Gen.crs_text.Node.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Node α) := ⟨⟨default, default⟩⟩
 
 structure Gen.crs_text.JsonParser where
   bytes : (Array Int)
@@ -69,8 +69,8 @@ inductive Gen.crs_text.Value (α : Type) where
 
 end
 
-instance {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Object α) := ⟨⟨default⟩⟩
-instance {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Value α) := ⟨.Null⟩
+instance Gen.crs_text.Object.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Object α) := ⟨⟨default⟩⟩
+instance Gen.crs_text.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Value α) := ⟨.Null⟩
 
 def Gen.crs_text.JsonParser.literal {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (text : (Array Int)) (value : (Gen.crs_text.Value α)) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
@@ -336,8 +336,8 @@ def Gen.crs_text.apply_json_unit {α : Type} [Num α] (value : α) (quantity : G
   | Gen.crs_text.Value.Number factor =>
     t'1 := factor
   | Gen.crs_text.Value.String name =>
-    let t'2 ← (Gen.crs_text.named_factor (α := α)) name
-    t'1 := t'2
+    let t'4 ← (Gen.crs_text.named_factor (α := α)) name
+    t'1 := t'4
   | Gen.crs_text.Value.Object object =>
     match (Gen.crs_text.Object.get (α := α) object "conversion_factor").bind (Gen.crs_text.Value.as_f64 (α := α)) with
     | .some factor =>
@@ -345,8 +345,8 @@ def Gen.crs_text.apply_json_unit {α : Type} [Num α] (value : α) (quantity : G
     | _ =>
       match (Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α)) with
       | .some name =>
-        let t'3 ← (Gen.crs_text.named_factor (α := α)) name
-        t'1 := t'3
+        let t'6 ← (Gen.crs_text.named_factor (α := α)) name
+        t'1 := t'6
       | _ =>
         throw "parameter unit is not built"
   | _ =>
@@ -360,8 +360,8 @@ def Gen.crs_text.numbers_of {α : Type} [Num α] (node : (Gen.crs_text.Node α))
 def Gen.crs_text.apply_unit {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (unit : (Option (Gen.crs_text.Node α))) : (Except String α) := do
   let .some unit'1 := unit
     | return value
-  let t'2 ← Rs.okOr (Rs.getO ((Gen.crs_text.numbers_of (α := α)) unit'1) 0) "parameter unit has no factor"
-  let factor := t'2
+  let t'3 ← Rs.okOr (Rs.getO ((Gen.crs_text.numbers_of (α := α)) unit'1) 0) "parameter unit has no factor"
+  let factor := t'3
   (Gen.crs_text.scale_quantity (α := α)) value quantity factor
 
 partial def Gen.crs_text.collect {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) (out : (Array (Gen.crs_text.Node α))) : (Array (Gen.crs_text.Node α)) := Id.run do
@@ -371,8 +371,8 @@ partial def Gen.crs_text.collect {α : Type} [Num α] (node : (Gen.crs_text.Node
   for item in node.values do
     match item with
     | Gen.crs_text.Item.Node child =>
-      let t'2 := Gen.crs_text.collect (α := α) child keyword out
-      out := t'2
+      let t'3 := Gen.crs_text.collect (α := α) child keyword out
+      out := t'3
     | _ =>
       pure ()
   return out
@@ -457,12 +457,12 @@ partial def Gen.crs_text.walk_ellipsoid {α : Type} [Num α] (value : (Gen.crs_t
     | _ =>
       pure ()
     for (_, child) in object.f0 do
-      let t'2 := Gen.crs_text.walk_ellipsoid (α := α) child found
-      found := t'2
+      let t'3 := Gen.crs_text.walk_ellipsoid (α := α) child found
+      found := t'3
   | Gen.crs_text.Value.Array items =>
     for item in items do
-      let t'4 := Gen.crs_text.walk_ellipsoid (α := α) item found
-      found := t'4
+      let t'6 := Gen.crs_text.walk_ellipsoid (α := α) item found
+      found := t'6
   | _ =>
     pure ()
   return found

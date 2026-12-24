@@ -95,10 +95,10 @@ def Gen.projections.laea.Laea.forward_sphere {α : Type} [Num α] (self : (Gen.p
     let y := if self.mode = Gen.projections.laea.Mode.Equator then ((1.0 : α) + (cosphi * coslam)) else (((1.0 : α) + (self.sinb1 * sinphi)) + ((self.cosb1 * cosphi) * coslam))
     if y ≤ (Gen.projections.laea.EPS10 (α := α) : α) then
       throw Gen.engine.TransformError.OutsideDomain
-    let y'1 := Num.sqrt ((2.0 : α) / y)
-    let x := (y'1 * cosphi) * (Num.sin lam)
-    let y'2 := y'1 * (if self.mode = Gen.projections.laea.Mode.Equator then sinphi else ((self.cosb1 * sinphi) - ((self.sinb1 * cosphi) * coslam)))
-    return (x, y'2)
+    let y'2 := Num.sqrt ((2.0 : α) / y)
+    let x := (y'2 * cosphi) * (Num.sin lam)
+    let y'3 := y'2 * (if self.mode = Gen.projections.laea.Mode.Equator then sinphi else ((self.cosb1 * sinphi) - ((self.sinb1 * cosphi) * coslam)))
+    return (x, y'3)
   | Gen.projections.laea.Mode.North | Gen.projections.laea.Mode.South =>
     if self.mode = Gen.projections.laea.Mode.North then
       coslam := -coslam

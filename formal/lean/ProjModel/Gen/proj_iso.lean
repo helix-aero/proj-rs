@@ -94,18 +94,18 @@ def Gen.proj_iso.reported_candidate {α : Type} [Num α] (items : (Array (Gen.is
     match t'2 with
     | _ =>
       let mut instantiable := items.filter (fun (item : (Gen.iso19111.alternatives.Item α)) => item.instantiable)
-      let t'4 := Rs.getO instantiable 0
-      instantiable := Rs.slice instantiable 1 (Int.ofNat instantiable.size)
       let t'5 := Rs.getO instantiable 0
       instantiable := Rs.slice instantiable 1 (Int.ofNat instantiable.size)
-      match (t'4, t'5) with
+      let t'6 := Rs.getO instantiable 0
+      instantiable := Rs.slice instantiable 1 (Int.ofNat instantiable.size)
+      match (t'5, t'6) with
       | (.some item, .none) =>
         t'1 := item
       | _ =>
         return (← none)
   let item := t'1
-  let t'6 ← item.definition
-  some ({ operation := item.iso, definition := t'6 } : (Gen.proj_iso.Reported α))
+  let t'7 ← item.definition
+  some ({ operation := item.iso, definition := t'7 } : (Gen.proj_iso.Reported α))
 
 def Gen.proj_iso.sides {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Option (Gen.proj_iso.Side × Gen.proj_iso.Side)) := do
   let side := fun (crs : (Gen.iso19111.model.Crs α)) => Option.map (Gen.proj_iso.Side.of (α := α)) (((Gen.proj_iso.horizontal_part (α := α)) crs).filter (fun (crs'1 : (Gen.iso19111.model.Crs α)) => (Gen.proj_iso.is_horizontal (α := α)) crs'1))

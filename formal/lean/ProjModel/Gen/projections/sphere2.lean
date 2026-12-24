@@ -133,24 +133,24 @@ deriving Inhabited
 def Gen.projections.sphere2.GnSinu.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.GnSinu α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.kind with
   | Gen.projections.sphere2.GnKind.Sphere m n c_x c_y =>
-    let mut phi'1 := phi
+    let mut phi'2 := phi
     if Num.eq m (0.0 : α) then
       if ¬ Num.eq n (1.0 : α) then
-        let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) (n * (Num.sin phi'1))
-        phi'1 := t'2
+        let t'3 ← (Gen.projections.sphere2.asin_or (α := α)) (n * (Num.sin phi'2))
+        phi'2 := t'3
     else
-      let k := n * (Num.sin phi'1)
+      let k := n * (Num.sin phi'2)
       let mut guard := (8 : Int)
       for _ in [0:Rs.loopFuel] do
         if ¬ (guard ≠ (0 : Int)) then break
-        let v := (((m * phi'1) + (Num.sin phi'1)) - k) / (m + (Num.cos phi'1))
-        phi'1 := phi'1 - v
+        let v := (((m * phi'2) + (Num.sin phi'2)) - k) / (m + (Num.cos phi'2))
+        phi'2 := phi'2 - v
         if (Num.abs v) < (1.0e-7 : α) then
           break
         guard := guard - (1 : Int)
       if guard = (0 : Int) then
         throw Gen.engine.TransformError.OutsideDomain
-    return ((c_x * lam) * (m + (Num.cos phi'1)), c_y * phi'1)
+    return ((c_x * lam) * (m + (Num.cos phi'2)), c_y * phi'2)
   | Gen.projections.sphere2.GnKind.Ellipsoid es meridian =>
     let s := Num.sin phi
     return ((lam * (Num.cos phi)) / (Num.sqrt ((1.0 : α) - ((es * s) * s))), Gen.projmath.Meridian.forward (α := α) meridian phi)
@@ -158,32 +158,32 @@ def Gen.projections.sphere2.GnSinu.forward {α : Type} [Num α] (self : (Gen.pro
 def Gen.projections.sphere2.GnSinu.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.GnSinu α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.kind with
   | Gen.projections.sphere2.GnKind.Sphere m n c_x c_y =>
-    let y'1 := y / c_y
-    let mut t'2 : α := default
+    let y'2 := y / c_y
+    let mut t'3 : α := default
     if ¬ Num.eq m (0.0 : α) then
-      let t'3 ← (Gen.projections.sphere2.asin_or (α := α)) (((m * y'1) + (Num.sin y'1)) / n)
-      t'2 := t'3
+      let t'4 ← (Gen.projections.sphere2.asin_or (α := α)) (((m * y'2) + (Num.sin y'2)) / n)
+      t'3 := t'4
     else
       if ¬ Num.eq n (1.0 : α) then
-        let t'4 ← (Gen.projections.sphere2.asin_or (α := α)) ((Num.sin y'1) / n)
-        t'2 := t'4
+        let t'5 ← (Gen.projections.sphere2.asin_or (α := α)) ((Num.sin y'2) / n)
+        t'3 := t'5
       else
-        t'2 := y'1
-    let phi := t'2
-    return (x / (c_x * (m + (Num.cos y'1))), phi)
+        t'3 := y'2
+    let phi := t'3
+    return (x / (c_x * (m + (Num.cos y'2))), phi)
   | Gen.projections.sphere2.GnKind.Ellipsoid es meridian =>
     let phi := Gen.projmath.Meridian.inverse (α := α) meridian y
     let magnitude := Num.abs phi
-    let mut t'5 : α := default
+    let mut t'7 : α := default
     if magnitude < (Rs.fracPi2 : α) then
       let s := Num.sin phi
-      t'5 := (x * (Num.sqrt ((1.0 : α) - ((es * s) * s)))) / (Num.cos phi)
+      t'7 := (x * (Num.sqrt ((1.0 : α) - ((es * s) * s)))) / (Num.cos phi)
     else
       if (magnitude - (1.0e-10 : α)) < (Rs.fracPi2 : α) then
-        t'5 := (0.0 : α)
+        t'7 := (0.0 : α)
       else
         throw Gen.engine.TransformError.OutsideDomain
-    let lam := t'5
+    let lam := t'7
     return (lam, phi)
 
 structure Gen.projections.sphere2.Goode (α : Type) where

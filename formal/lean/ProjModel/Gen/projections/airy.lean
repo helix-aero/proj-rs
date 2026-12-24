@@ -52,15 +52,15 @@ def Gen.projections.airy.Airy.forward {α : Type} [Num α] (self : (Gen.projecti
     if (¬ (self.no_cut = true)) ∧ (cosz < (-(Gen.projections.airy.EPS (α := α) : α))) then
       throw Gen.engine.TransformError.OutsideDomain
     let s := (1.0 : α) - cosz
-    let mut t'1 : α := default
+    let mut t'2 : α := default
     if (Num.abs s) > (Gen.projections.airy.EPS (α := α) : α) then
       let t := (0.5 : α) * ((1.0 : α) + cosz)
       if Num.eq t (0.0 : α) then
         throw Gen.engine.TransformError.OutsideDomain
-      t'1 := ((-(Num.ln t)) / s) - (self.cb / t)
+      t'2 := ((-(Num.ln t)) / s) - (self.cb / t)
     else
-      t'1 := (0.5 : α) - self.cb
-    let krho := t'1
+      t'2 := (0.5 : α) - self.cb
+    let krho := t'2
     let y := if (match self.mode with | Gen.projections.airy.Mode.Oblique => true | _ => false) = true then (krho * ((self.cosph0 * sinphi) - ((self.sinph0 * cosphi) * coslam))) else (krho * sinphi)
     return ((krho * cosphi) * sinlam, y)
   | Gen.projections.airy.Mode.South | Gen.projections.airy.Mode.North =>

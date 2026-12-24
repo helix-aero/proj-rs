@@ -125,10 +125,10 @@ def Gen.projections.models.tinshift.find_triangle {α : Type} [Num α] (tin : (G
     if d2 < best_d2 then
       best_d2 := d2
       best := some triangle
-  let t'3 ← best
-  let triangle := t'3
-  let t'4 ← (Gen.projections.models.tinshift.barycentric (α := α)) tin triangle col_x col_y x y false
-  let (l1, l2, l3) := t'4
+  let t'6 ← best
+  let triangle := t'6
+  let t'7 ← (Gen.projections.models.tinshift.barycentric (α := α)) tin triangle col_x col_y x y false
+  let (l1, l2, l3) := t'7
   some (l1, l2, l3, triangle)
 
 def Gen.projections.models.tinshift.Tin.apply {α : Type} [Num α] (self : (Gen.projections.models.tinshift.Tin α)) (x : α) (y : α) (z : α) (forward : Bool) : (Option (α × α × α)) := do

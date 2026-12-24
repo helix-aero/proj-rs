@@ -30,8 +30,8 @@ def Gen.projections.tiff_codec.packbits.decode {α : Type} [Num α] (input : (Ar
         pure ()
       | _ =>
         let count := (257 : Int) - header
-        let t'5 ← Rs.okOr (Rs.getO input index) ()
-        let byte := t'5
+        let t'7 ← Rs.okOr (Rs.getO input index) ()
+        let byte := t'7
         index := index + (1 : Int)
         out := Rs.slice out 0 ((Int.ofNat out.size) + (Rs.imin count room)) ++ Array.replicate (((Int.ofNat out.size) + (Rs.imin count room)).toNat - out.size) byte
   return out

@@ -188,8 +188,8 @@ def Gen.projections.sphere_ops.build {α : Type} [Num α] (name : String) (u_par
   | "eqearth" =>
     return some (Gen.engine.classic_step (α := α) frame (Gen.projections.sphere_ops.EqEarth.forward (α := α) ((Gen.projections.sphere_ops.eqearth_kernel (α := α)) frame)) (Gen.projections.sphere_ops.EqEarth.inverse (α := α) ((Gen.projections.sphere_ops.eqearth_kernel (α := α)) frame)))
   | "bertin1953" =>
-    let t'1 ← (Gen.projections.sphere_ops.bertin_step (α := α)) frame
-    return some t'1
+    let t'3 ← (Gen.projections.sphere_ops.bertin_step (α := α)) frame
+    return some t'3
   | _ =>
     return none
 

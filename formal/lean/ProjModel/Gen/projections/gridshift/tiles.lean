@@ -79,15 +79,15 @@ def Gen.projections.gridshift.tiles.Geometry.locate {α : Type} [Num α] (self :
   let within := t'6
   match self.storage with
   | Gen.projections.gridshift.tiles.Storage.Chunky =>
-    let t'7 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
     let t'8 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
-    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'8 + sample)
-    some (tile, t'9)
+    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
+    let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'9 + sample)
+    some (tile, t'10)
   | Gen.projections.gridshift.tiles.Storage.Separate =>
-    let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
-    let t'11 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
-    let t'12 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'11 + tile)
-    some (t'12, within)
+    let t'12 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
+    let t'13 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
+    let t'14 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'13 + tile)
+    some (t'14, within)
 
 def Gen.projections.gridshift.tiles.Geometry.plane_tile {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (chunk : Int) : Int :=
   Int.tmod chunk self.per_plane

@@ -572,27 +572,27 @@ def Gen.projinfo.output_block {α : Type} [Num α] (dialect : Gen.projinfo.Diale
   let t'2 := exported
   match t'2 with
   | .ok body =>
-    let some t'3 := body
+    let some t'4 := body
       | return (none, warnings)
-    t'1 := t'3
+    t'1 := t'4
   | .error error =>
     if ((match dialect with | Gen.projinfo.Dialect.Sql => true | _ => false) = true) then
-      let t'5 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to SQL: " ++ error)
-      warnings := t'5
+      let t'7 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to SQL: " ++ error)
+      warnings := t'7
       return (none, warnings)
     else
       match t'2 with
       | .error error =>
-        let t'7 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
-        warnings := t'7
+        let t'10 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
+        warnings := t'10
         t'1 := ""
       | _ =>
         return default
   | _ =>
     match t'2 with
     | .error error =>
-      let t'9 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
-      warnings := t'9
+      let t'13 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
+      warnings := t'13
       t'1 := ""
     | _ =>
       return default

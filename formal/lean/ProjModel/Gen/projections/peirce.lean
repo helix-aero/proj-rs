@@ -291,7 +291,7 @@ def Gen.projections.peirce.PeirceQ.inverse {α : Type} [Num α] (self : (Gen.pro
   | Gen.projections.peirce.Shape.North | Gen.projections.peirce.Shape.South | Gen.projections.peirce.Shape.Horizontal | Gen.projections.peirce.Shape.Vertical =>
     throw Gen.engine.TransformError.NoInverse
   let (lam, phi) := t'1
-  (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam'2 : α) (phi'3 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'2 phi'3; (px, py)))
+  (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam'5 : α) (phi'6 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'5 phi'6; (px, py)))
 
 def Gen.projections.peirce.scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then

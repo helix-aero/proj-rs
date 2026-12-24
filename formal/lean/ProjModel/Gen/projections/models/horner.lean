@@ -111,12 +111,12 @@ def Gen.projections.models.horner.Polynomials.direct {α : Type} [Num α] (self 
       e := -e
     if self.vneg = true then
       n := -n
-    let t'1 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self n e
+    let t'2 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self n e
     let coefs := if forward = true then c.fwd_c else c.inv_c
     return (Gen.projections.models.horner.complex_eval (α := α)) self.order coefs e n (0 : Int)
   | _ =>
     pure ()
-  let t'2 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self n e
+  let t'4 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self n e
   let .some r := self.real
     | throw Gen.engine.TransformError.NoInverse
   let (cx, cy) := if forward = true then (r.fwd_u, r.fwd_v) else (r.inv_u, r.inv_v)

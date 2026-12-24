@@ -20,8 +20,8 @@ def Gen.iso19111.derived.derived_parts {α : Type} [Num α] (crs : (Gen.iso19111
   | _ =>
     return none
   let (conversion, base) := t'1
-  let conversion'2 := Gen.iso19111.model.Conversion.with_endpoints (α := α) conversion base crs
-  return some (conversion'2, base)
+  let conversion'6 := Gen.iso19111.model.Conversion.with_endpoints (α := α) conversion base crs
+  return some (conversion'6, base)
 
 def Gen.iso19111.derived.derived_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   Option.map (fun ((_, base) : ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.model.Crs α))) => base) ((Gen.iso19111.derived.derived_parts (α := α)) crs)
@@ -37,8 +37,8 @@ def Gen.iso19111.derived.joint_extent {α : Type} [Num α] (steps : (Array (Gen.
     | .none =>
       t'1 := some part
     | .some sofar =>
-      let t'2 ← (Gen.iso19111.factory.intersect_extents (α := α)) sofar part
-      t'1 := some t'2
+      let t'4 ← (Gen.iso19111.factory.intersect_extents (α := α)) sofar part
+      t'1 := some t'4
     extent := t'1
   some extent
 

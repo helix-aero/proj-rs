@@ -197,11 +197,11 @@ def Gen.iso19111.compound.same_datum_derived_vertical {α : Type} [Num α] (vert
     | return (← none)
   if (Gen.iso19111.niche.DerivedCRS.kind (α := α) derived) ≠ Gen.iso19111.niche.DerivedKind.Vertical then
     return (← none)
-  let t'1 ← (Gen.iso19111.derived.derived_parts (α := α)) vertical
-  let (conversion, base) := t'1
-  let Gen.iso19111.model.Crs.Vertical base'2 := base
+  let t'2 ← (Gen.iso19111.derived.derived_parts (α := α)) vertical
+  let (conversion, base) := t'2
+  let Gen.iso19111.model.Crs.Vertical base'3 := base
     | return (← none)
-  let same_datum := (decide (((Gen.iso19111.compound.vertical_datum_name (α := α)) base'2) = (some "Ellipsoid"))) && ((Gen.iso19111.equiv.same_geodetic_datum (α := α)) (Gen.iso19111.model.Crs.Geographic horizontal) geographic)
+  let same_datum := (decide (((Gen.iso19111.compound.vertical_datum_name (α := α)) base'3) = (some "Ellipsoid"))) && ((Gen.iso19111.equiv.same_geodetic_datum (α := α)) (Gen.iso19111.model.Crs.Geographic horizontal) geographic)
   if same_datum then some (Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.inverse (α := α) conversion)) else none
 
 mutual

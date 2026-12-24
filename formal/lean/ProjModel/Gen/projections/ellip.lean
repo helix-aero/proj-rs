@@ -95,8 +95,8 @@ def Gen.projections.ellip.build {α : Type} [Num α] (name : String) (u_params :
     let c := Num.sqrt ((1.0 : α) + (((es * cp) * cp) * rone_es))
     let mut sp := Num.sin phi0
     let sinp0 := sp / c
-    let t'2 ← Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.engine.CreateError.IllegalValue "lat_0") ((Gen.projections.ellip.asin_or (α := α)) sinp0)
-    let phip0 := t'2
+    let t'3 ← Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.engine.CreateError.IllegalValue "lat_0") ((Gen.projections.ellip.asin_or (α := α)) sinp0)
+    let phip0 := t'3
     sp := sp * e
     let k := (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phip0)))) - (c * ((Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi0)))) - (hlf_e * (Num.ln (((1.0 : α) + sp) / ((1.0 : α) - sp))))))
     let kr := (frame.k0 * (Num.sqrt (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth))) / ((1.0 : α) - (sp * sp))

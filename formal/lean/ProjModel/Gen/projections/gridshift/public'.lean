@@ -33,12 +33,12 @@ def Gen.projections.gridshift.public'.GridError.fmt {α : Type} [Num α] (self :
   let mut f := f
   match self with
   | Gen.projections.gridshift.public'.GridError.NotFound name =>
-    let t'1 := f
+    let t'2 := f
     f := f ++ ("grid not found: " ++ name)
     .ok ()
     return f
   | Gen.projections.gridshift.public'.GridError.Invalid name =>
-    let t'2 := f
+    let t'4 := f
     f := f ++ ("invalid grid: " ++ name)
     .ok ()
     return f

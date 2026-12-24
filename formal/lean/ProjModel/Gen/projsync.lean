@@ -100,7 +100,7 @@ inductive Gen.projsync.Json (α : Type) where
   | Array (f0 : (_root_.Array (Gen.projsync.Json α)))
   | Object (f0 : (_root_.Array (String × (Gen.projsync.Json α))))
 
-instance {α : Type} [Inhabited α] : Inhabited (Gen.projsync.Json α) := ⟨.Null⟩
+instance Gen.projsync.Json.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.projsync.Json α) := ⟨.Null⟩
 
 partial def Gen.projsync.Json.beq {α : Type} [Num α] (a b : (Gen.projsync.Json α)) : _root_.Bool :=
   match a, b with

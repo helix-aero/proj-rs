@@ -36,16 +36,16 @@ def Gen.engine.legacy.Legacy.datum_inverse {α : Type} [Num α] (self : (Gen.eng
     pure ()
   match self.datum with
   | .some datum =>
-    let t'1 ← datum.local'.forward coord
-    coord := t'1
+    let t'4 ← datum.local'.forward coord
+    coord := t'4
     match datum.helmert with
     | .some helmert =>
-      let t'2 ← helmert.forward coord
-      coord := t'2
+      let t'6 ← helmert.forward coord
+      coord := t'6
     | _ =>
       pure ()
-    let t'3 ← datum.wgs84.inverse coord
-    coord := t'3
+    let t'8 ← datum.wgs84.inverse coord
+    coord := t'8
   | _ =>
     pure ()
   return coord
@@ -54,8 +54,8 @@ def Gen.engine.legacy.Legacy.after_inner {α : Type} [Num α] (self : (Gen.engin
   let mut coord := coord
   match self.vertical with
   | .some vertical =>
-    let t'1 ← vertical.inverse coord
-    coord := t'1
+    let t'2 ← vertical.inverse coord
+    coord := t'2
   | _ =>
     pure ()
   Gen.engine.legacy.Legacy.datum_inverse (α := α) self coord
@@ -69,16 +69,16 @@ def Gen.engine.legacy.Legacy.datum_forward {α : Type} [Num α] (self : (Gen.eng
     pure ()
   match self.datum with
   | .some datum =>
-    let t'1 ← datum.wgs84.forward coord
-    coord := t'1
+    let t'4 ← datum.wgs84.forward coord
+    coord := t'4
     match datum.helmert with
     | .some helmert =>
-      let t'2 ← helmert.inverse coord
-      coord := t'2
+      let t'6 ← helmert.inverse coord
+      coord := t'6
     | _ =>
       pure ()
-    let t'3 ← datum.local'.inverse coord
-    coord := t'3
+    let t'8 ← datum.local'.inverse coord
+    coord := t'8
   | _ =>
     pure ()
   return coord
@@ -89,8 +89,8 @@ def Gen.engine.legacy.Legacy.before_inner {α : Type} [Num α] (self : (Gen.engi
   coord := t'1
   match self.vertical with
   | .some vertical =>
-    let t'2 ← vertical.forward coord
-    coord := t'2
+    let t'3 ← vertical.forward coord
+    coord := t'3
   | _ =>
     pure ()
   return coord
@@ -118,13 +118,13 @@ def Gen.engine.legacy.Legacy.inverse {α : Type} [Num α] (self : (Gen.engine.le
   let mut t'1 : (Gen.engine.Coord α) := default
   match self.axis with
   | .some axis =>
-    let t'2 ← axis.inverse coord
-    t'1 := t'2
+    let t'3 ← axis.inverse coord
+    t'1 := t'3
   | _ =>
     t'1 := coord
-  let coord'3 := t'1
-  let t'4 ← self.inner.inverse coord'3
-  Gen.engine.legacy.Legacy.after_inner (α := α) self t'4
+  let coord'5 := t'1
+  let t'6 ← self.inner.inverse coord'5
+  Gen.engine.legacy.Legacy.after_inner (α := α) self t'6
 
 def Gen.engine.legacy.Legacy.output_kind {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : Gen.engine.IoKind :=
   self.out_kind
