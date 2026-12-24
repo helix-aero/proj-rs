@@ -1,0 +1,57 @@
+-- Written by formal/extract from src/helmert.rs. Do not edit.
+import ProjModel.Base
+import ProjModel.Gen.error
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+
+namespace ProjModel
+
+namespace Gen.helmert
+
+inductive HelmertConvention where
+  | PositionVector
+  | CoordinateFrame
+deriving Inhabited, Repr, DecidableEq
+def HelmertConvention.toIdx : HelmertConvention → Int
+  | .PositionVector => 0
+  | .CoordinateFrame => 1
+
+structure Helmert (α : Type) where
+  tx : α
+  ty : α
+  tz : α
+  rx : α
+  ry : α
+  rz : α
+  scale : α
+deriving Inhabited
+
+structure HelmertParams (α : Type) where
+  translation_x : α
+  translation_y : α
+  translation_z : α
+  rotation_x_arcsec : α
+  rotation_y_arcsec : α
+  rotation_z_arcsec : α
+  scale_ppm : α
+  convention : Gen.helmert.HelmertConvention
+deriving Inhabited
+
+def Helmert.try_new {α : Type} [Num α] (params : (Gen.helmert.HelmertParams α)) : (Except Gen.error.ProjectionError (Gen.helmert.Helmert α)) := do
+  let numbers := #[params.translation_x, params.translation_y, params.translation_z, params.rotation_x_arcsec, params.rotation_y_arcsec, params.rotation_z_arcsec, params.scale_ppm]
+  if ¬ ((numbers.all (fun (value : α) => Num.isFinite value)) = true) then
+    throw Gen.error.ProjectionError.NonFinite
+  let sign := match params.convention with | Gen.helmert.HelmertConvention.PositionVector => (1.0 : α) | Gen.helmert.HelmertConvention.CoordinateFrame => (-1.0 : α)
+  let arcsec := (Num.pi : α) / ((180.0 : α) * (3600.0 : α))
+  return ({ tx := params.translation_x, ty := params.translation_y, tz := params.translation_z, rx := (sign * params.rotation_x_arcsec) * arcsec, ry := (sign * params.rotation_y_arcsec) * arcsec, rz := (sign * params.rotation_z_arcsec) * arcsec, scale := (1.0 : α) + (params.scale_ppm * (1.0e-6 : α)) } : (Gen.helmert.Helmert α))
+
+def Helmert.apply {α : Type} [Num α] (self : (Gen.helmert.Helmert α)) (x : α) (y : α) (z : α) : (α × α × α) :=
+  (let rotated_x := (x - (self.rz * y)) + (self.ry * z); let rotated_y := ((self.rz * x) + y) - (self.rx * z); let rotated_z := (((-self.ry) * x) + (self.rx * y)) + z; ((self.scale * rotated_x) + self.tx, (self.scale * rotated_y) + self.ty, (self.scale * rotated_z) + self.tz))
+
+def Helmert.apply_inverse {α : Type} [Num α] (self : (Gen.helmert.Helmert α)) (x : α) (y : α) (z : α) : (α × α × α) :=
+  (let x := (x - self.tx) / self.scale; let y := (y - self.ty) / self.scale; let z := (z - self.tz) / self.scale; ((x + (self.rz * y)) - (self.ry * z), (((-self.rz) * x) + y) + (self.rx * z), ((self.ry * x) - (self.rx * y)) + z))
+
+end Gen.helmert
+
+end ProjModel

@@ -1,0 +1,132 @@
+-- Written by formal/extract from src/proj.rs. Do not edit.
+import ProjModel.Base
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+
+namespace ProjModel
+
+namespace Gen.proj
+
+structure Area (α : Type) where
+  north : α
+  south : α
+  east : α
+  west : α
+deriving Inhabited
+
+def Area.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.proj.Area α) :=
+  ({ west := west, south := south, east := east, north := north } : (Gen.proj.Area α))
+
+inductive Direction where
+  | Forward
+  | Inverse
+deriving Inhabited, Repr, DecidableEq
+def Direction.toIdx : Direction → Int
+  | .Forward => 0
+  | .Inverse => 1
+
+def Direction.opposite {α : Type} [Num α] (self : Gen.proj.Direction) : Gen.proj.Direction :=
+  match self with | Gen.proj.Direction.Forward => Gen.proj.Direction.Inverse | Gen.proj.Direction.Inverse => Gen.proj.Direction.Forward
+
+def FILL_CHUNK {α : Type} [Num α] : Int :=
+  (1024 : Int)
+
+inductive ForceOver where
+  | No
+  | Yes
+deriving Inhabited, Repr, DecidableEq
+def ForceOver.toIdx : ForceOver → Int
+  | .No => 0
+  | .Yes => 1
+
+inductive GridCacheMode where
+  | Enabled
+  | Disabled
+deriving Inhabited, Repr, DecidableEq
+def GridCacheMode.toIdx : GridCacheMode → Int
+  | .Enabled => 0
+  | .Disabled => 1
+
+inductive GridCacheTtl where
+  | Never
+  | Seconds (f0 : Int)
+deriving Inhabited, Repr, DecidableEq
+
+structure Info where
+  major : Int
+  minor : Int
+  patch : Int
+  release : String
+  version : String
+  searchpath : String
+deriving Inhabited, Repr, DecidableEq
+
+structure ProjInfo (α : Type) where
+  id' : (Option String)
+  description : (Option String)
+  definition : (Option String)
+  has_inverse : Bool
+  accuracy : α
+deriving Inhabited
+
+inductive Report where
+  | Projection
+  | Conversion
+deriving Inhabited, Repr, DecidableEq
+def Report.toIdx : Report → Int
+  | .Projection => 0
+  | .Conversion => 1
+
+def SMALL_BATCH {α : Type} [Num α] : Int :=
+  (8 : Int)
+
+inductive TtlSetting where
+  | Respect
+  | Ignore
+deriving Inhabited, Repr, DecidableEq
+def TtlSetting.toIdx : TtlSetting → Int
+  | .Respect => 0
+  | .Ignore => 1
+
+inductive WktOutputAxis where
+  | Auto
+  | Yes
+  | No
+deriving Inhabited, Repr, DecidableEq
+def WktOutputAxis.toIdx : WktOutputAxis → Int
+  | .Auto => 0
+  | .Yes => 1
+  | .No => 2
+
+structure WktOptions where
+  multiline : (Option Bool)
+  indentation_width : (Option Int)
+  output_axis : (Option Gen.proj.WktOutputAxis)
+  strict : (Option Bool)
+  allow_ellipsoidal_height_as_vertical_crs : (Option Bool)
+  allow_linunit_node : (Option Bool)
+deriving Inhabited, Repr, DecidableEq
+
+inductive WktVersion where
+  | Wkt2_2015
+  | Wkt2_2015_Simplified
+  | Wkt2_2019
+  | Wkt2_2019_Simplified
+  | Wkt1_Gdal
+  | Wkt1_Esri
+deriving Inhabited, Repr, DecidableEq
+def WktVersion.toIdx : WktVersion → Int
+  | .Wkt2_2015 => 0
+  | .Wkt2_2015_Simplified => 1
+  | .Wkt2_2019 => 2
+  | .Wkt2_2019_Simplified => 3
+  | .Wkt1_Gdal => 4
+  | .Wkt1_Esri => 5
+
+def port_info {α : Type} [Num α] (searchpath : String) : Gen.proj.Info :=
+  ({ major := (9 : Int), minor := (9 : Int), patch := (1 : Int), release := "9.9.1", version := "9.9.1", searchpath := searchpath } : Gen.proj.Info)
+
+end Gen.proj
+
+end ProjModel

@@ -1,0 +1,36 @@
+-- Written by formal/extract from src/tmerc/batch.rs. Do not edit.
+import ProjModel.Base
+import ProjModel.Gen.coord
+import ProjModel.Gen.tmerc
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+
+namespace ProjModel
+
+namespace Gen.tmerc.batch
+
+structure Forward (α : Type) where
+  f0 : (Gen.tmerc.Tmerc α)
+deriving Inhabited
+
+def Forward.point {α : Type} [Num α] (self : (Gen.tmerc.batch.Forward α)) (lon_deg : α) (lat_deg : α) : (α × α) :=
+  (Option.map (fun (xy : (Gen.coord.Projected α)) => (xy.east, xy.north)) (Gen.tmerc.Tmerc.forward (α := α) self.f0 lon_deg lat_deg).toOption).getD ((Num.nan : α), (Num.nan : α))
+
+structure ForwardRad (α : Type) where
+  f0 : (Gen.tmerc.Tmerc α)
+deriving Inhabited
+
+def ForwardRad.point {α : Type} [Num α] (self : (Gen.tmerc.batch.ForwardRad α)) (lon_rad : α) (lat_rad : α) : (α × α) :=
+  (Option.map (fun (xy : (Gen.coord.Projected α)) => (xy.east, xy.north)) (Gen.tmerc.Tmerc.forward_rad (α := α) self.f0 lon_rad lat_rad).toOption).getD ((Num.nan : α), (Num.nan : α))
+
+structure Inverse (α : Type) where
+  f0 : (Gen.tmerc.Tmerc α)
+deriving Inhabited
+
+def Inverse.point {α : Type} [Num α] (self : (Gen.tmerc.batch.Inverse α)) (east : α) (north : α) : (α × α) :=
+  (Option.map (fun (geo : (Gen.coord.Geographic α)) => (geo.lon_deg, geo.lat_deg)) (Gen.tmerc.Tmerc.inverse (α := α) self.f0 ({ east := east, north := north } : (Gen.coord.Projected α))).toOption).getD ((Num.nan : α), (Num.nan : α))
+
+end Gen.tmerc.batch
+
+end ProjModel

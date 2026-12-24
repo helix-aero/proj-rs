@@ -1,0 +1,548 @@
+//! What every item of the crate is: its type, its signature, its Lean name.
+
+use crate::expr::R;
+use crate::hand::{Hand, HAND};
+use crate::table::{excluded, Crate};
+use crate::ty::{ident, lean_mod, Id, Ty};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use syn::{Fields, FnArg, ImplItem, Item, Type};
+
+#[derive(Clone, Debug)]
+pub struct Sig {
+    pub args: Vec<Ty>,
+    pub names: Vec<Option<syn::Pat>>,
+    /// The parameters passed by `&mut`: the Lean function gives their new values back.
+    pub muts: Vec<usize>,
+    pub raw_ret: Ty,
+    /// What the Lean function gives.
+    pub ret: Ty,
+}
+
+#[derive(Clone)]
+pub enum Def<'a> {
+    Const(&'a Type, &'a syn::Expr),
+    Fn(&'a syn::Signature, &'a syn::Block, Option<Id>),
+    Struct(&'a syn::ItemStruct),
+    Enum(&'a syn::ItemEnum),
+    /// The `Step` a type with `impl Step` is.
+    ToStep(Id),
+    Hand(&'static Hand),
+}
+
+pub struct World<'a> {
+    pub krate: &'a Crate,
+    pub defs: BTreeMap<Id, Def<'a>>,
+    pub lines: BTreeMap<Id, (usize, usize)>,
+    /// `(type, trait) -> methods it writes`.
+    pub traits: BTreeMap<(Id, String), Vec<String>>,
+    conversions: BTreeMap<(Id, String), Id>,
+    types: BTreeMap<Id, &'a Type>,
+    alpha: RefCell<BTreeMap<Id, Option<bool>>>,
+}
+
+impl<'a> World<'a> {
+    pub fn new(krate: &'a Crate) -> Self {
+        let mut w = Self {
+            krate,
+            defs: BTreeMap::new(),
+            lines: BTreeMap::new(),
+            traits: BTreeMap::new(),
+            conversions: BTreeMap::new(),
+            types: BTreeMap::new(),
+            alpha: RefCell::default(),
+        };
+        for m in krate.modules.values() {
+            for i in &m.items {
+                if let Item::Type(t) = i {
+                    w.types.insert(Id { module: m.path.clone(), name: t.ident.to_string() }, &t.ty);
+                }
+            }
+        }
+        for m in krate.modules.values() {
+            for i in &m.items {
+                w.item(&m.path, i);
+            }
+        }
+        for m in krate.modules.values() {
+            for i in &m.items {
+                if let Item::Impl(imp) = i {
+                    w.implementation(&m.path, imp);
+                }
+            }
+        }
+        for h in HAND {
+            let id = Id { module: h.module.iter().map(|s| (*s).to_owned()).collect(), name: h.name.into() };
+            w.defs.insert(id, Def::Hand(h));
+        }
+        let steps: Vec<Id> = w.traits.keys().filter(|(_, t)| t == "Step").map(|(id, _)| id.clone()).collect();
+        for id in steps {
+            w.defs.insert(Id { module: id.module.clone(), name: format!("{}::toStep", id.name) }, Def::ToStep(id));
+        }
+        w
+    }
+
+    fn put(&mut self, id: Id, def: Def<'a>, span: proc_macro2::Span) {
+        self.lines.insert(id.clone(), (span.start().line, span.end().line));
+        self.defs.insert(id, def);
+    }
+
+    fn item(&mut self, path: &[String], i: &'a Item) {
+        use syn::spanned::Spanned;
+        let id = |n: &syn::Ident| Id { module: path.to_vec(), name: n.to_string() };
+        match i {
+            Item::Const(c) if !excluded(&c.attrs) => self.put(id(&c.ident), Def::Const(&c.ty, &c.expr), c.span()),
+            Item::Static(c) if !excluded(&c.attrs) => self.put(id(&c.ident), Def::Const(&c.ty, &c.expr), c.span()),
+            Item::Fn(f) if !excluded(&f.attrs) => self.put(id(&f.sig.ident), Def::Fn(&f.sig, &f.block, None), f.span()),
+            Item::Struct(s) if !excluded(&s.attrs) => self.put(id(&s.ident), Def::Struct(s), s.span()),
+            Item::Enum(e) if !excluded(&e.attrs) => self.put(id(&e.ident), Def::Enum(e), e.span()),
+            _ => {}
+        }
+    }
+
+    fn implementation(&mut self, path: &[String], imp: &'a syn::ItemImpl) {
+        use syn::spanned::Spanned;
+        if excluded(&imp.attrs) {
+            return;
+        }
+        let Type::Path(p) = &*imp.self_ty else { return };
+        let segs: Vec<String> = p.path.segments.iter().map(|s| s.ident.to_string()).collect();
+        let Some((m, n)) = self.krate.resolve(path, &segs) else { return };
+        let owner = self.alias(&Id { module: m, name: n });
+        let tr = imp.trait_.as_ref().map(|(_, p, _)| p.segments.last().unwrap());
+        let tname = tr.map(|t| t.ident.to_string()).unwrap_or_default();
+        let from = (tname == "From")
+            .then(|| match &tr.unwrap().arguments {
+                syn::PathArguments::AngleBracketed(a) => match a.args.first() {
+                    Some(syn::GenericArgument::Type(Type::Path(p))) => p.path.segments.last().map(|s| s.ident.to_string()),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .flatten();
+        let mut names = Vec::new();
+        for i in &imp.items {
+            match i {
+                ImplItem::Fn(f) if !excluded(&f.attrs) => {
+                    let mut name = f.sig.ident.to_string();
+                    names.push(name.clone());
+                    if let Some(from) = &from {
+                        name = format!("from_{from}");
+                    }
+                    let mut id = Id { module: owner.module.clone(), name: format!("{}::{name}", owner.name) };
+                    if !tname.is_empty() && from.is_none() && self.defs.contains_key(&id) {
+                        id.name = format!("{}::{tname}_{name}", owner.name);
+                    }
+                    if let Some(from) = &from {
+                        self.conversions.insert((owner.clone(), from.clone()), id.clone());
+                    }
+                    self.put(id, Def::Fn(&f.sig, &f.block, Some(owner.clone())), f.span());
+                }
+                ImplItem::Const(c) => {
+                    let id = Id { module: owner.module.clone(), name: format!("{}::{}", owner.name, c.ident) };
+                    self.put(id, Def::Const(&c.ty, &c.expr), c.span());
+                }
+                _ => {}
+            }
+        }
+        if !tname.is_empty() {
+            self.traits.insert((owner, tname), names);
+        }
+    }
+
+    pub fn alias(&self, id: &Id) -> Id {
+        if let Some(Type::Path(p)) = self.types.get(id) {
+            let segs: Vec<String> = p.path.segments.iter().map(|s| s.ident.to_string()).collect();
+            if let Some((m, n)) = self.krate.resolve(&id.module, &segs) {
+                return self.alias(&Id { module: m, name: n });
+            }
+        }
+        id.clone()
+    }
+
+    pub fn is_hand(&self, id: &Id) -> bool {
+        matches!(self.defs.get(id), Some(Def::Hand(_)))
+    }
+    pub fn is_enum(&self, id: &Id) -> bool {
+        matches!(self.defs.get(id), Some(Def::Enum(_)))
+    }
+
+    /// `==` on it is decidable in Lean: no float inside.
+    pub fn has_eq(&self, t: &Ty) -> bool {
+        match t {
+            Ty::F | Ty::F32 | Ty::Unknown | Ty::Fun(..) => false,
+            Ty::Tuple(v) => v.iter().all(|t| self.has_eq(t)),
+            Ty::Arr(t) | Ty::Opt(t) => self.has_eq(t),
+            Ty::Res(..) => false,
+            Ty::Named(id) => !self.has_alpha(id) && !self.has_fun(t),
+            _ => true,
+        }
+    }
+
+    /// Whether the Lean type takes `α`.
+    pub fn has_alpha(&self, id: &Id) -> bool {
+        if let Some(v) = self.alpha.borrow().get(id) {
+            return v.unwrap_or(false);
+        }
+        self.alpha.borrow_mut().insert(id.clone(), None);
+        let tys: Vec<Ty> = match self.defs.get(id) {
+            Some(Def::Struct(s)) => s.fields.iter().filter_map(|f| self.ty(&id.module, None, &f.ty).ok()).collect(),
+            Some(Def::Enum(e)) => {
+                e.variants.iter().flat_map(|v| v.fields.iter()).filter_map(|f| self.ty(&id.module, None, &f.ty).ok()).collect()
+            }
+            Some(Def::Hand(h)) => {
+                let r = h.name == "Params" || h.name == "Step";
+                self.alpha.borrow_mut().insert(id.clone(), Some(r));
+                return r;
+            }
+            _ => vec![],
+        };
+        let r = tys.iter().any(|t| self.mentions_alpha(t));
+        self.alpha.borrow_mut().insert(id.clone(), Some(r));
+        r
+    }
+
+    fn mentions_alpha(&self, t: &Ty) -> bool {
+        match t {
+            Ty::F | Ty::F32 => true,
+            Ty::Tuple(v) => v.iter().any(|t| self.mentions_alpha(t)),
+            Ty::Arr(t) | Ty::Opt(t) => self.mentions_alpha(t),
+            Ty::Res(a, b) => self.mentions_alpha(a) || self.mentions_alpha(b),
+            Ty::Fun(a, r) => a.iter().any(|t| self.mentions_alpha(t)) || self.mentions_alpha(r),
+            Ty::Named(id) => self.has_alpha(id),
+            _ => false,
+        }
+    }
+
+    pub fn ty(&self, module: &[String], self_ty: Option<&Id>, t: &Type) -> R<Ty> {
+        let sub = |t: &Type| self.ty(module, self_ty, t);
+        Ok(match t {
+            Type::Paren(p) => sub(&p.elem)?,
+            Type::Group(p) => sub(&p.elem)?,
+            Type::Reference(r) => sub(&r.elem)?,
+            Type::Tuple(ts) if ts.elems.is_empty() => Ty::Unit,
+            Type::Tuple(ts) => Ty::Tuple(ts.elems.iter().map(sub).collect::<R<_>>()?),
+            Type::Array(a) => Ty::Arr(Box::new(sub(&a.elem)?)),
+            Type::Slice(a) => Ty::Arr(Box::new(sub(&a.elem)?)),
+            Type::Infer(_) => Ty::Unknown,
+            Type::BareFn(f) => {
+                let args = f.inputs.iter().map(|a| sub(&a.ty)).collect::<R<_>>()?;
+                let ret = match &f.output {
+                    syn::ReturnType::Default => Ty::Unit,
+                    syn::ReturnType::Type(_, t) => sub(t)?,
+                };
+                Ty::Fun(args, Box::new(ret))
+            }
+            Type::ImplTrait(i) => self.bounds(module, self_ty, i.bounds.iter())?,
+            Type::TraitObject(i) => self.bounds(module, self_ty, i.bounds.iter())?,
+            Type::Path(p) => {
+                let segs: Vec<String> = p.path.segments.iter().map(|s| s.ident.to_string()).collect();
+                let last = p.path.segments.last().unwrap();
+                let args: Vec<&Type> = match &last.arguments {
+                    syn::PathArguments::AngleBracketed(a) => {
+                        a.args.iter().filter_map(|a| if let syn::GenericArgument::Type(t) = a { Some(t) } else { None }).collect()
+                    }
+                    _ => vec![],
+                };
+                let name = last.ident.to_string();
+                if segs.len() == 1 && name == "Self" {
+                    return self_ty.cloned().map(Ty::Named).ok_or("Self".into());
+                }
+                match (name.as_str(), args.as_slice()) {
+                    ("f64", _) => return Ok(Ty::F),
+                    ("f32", _) => return Ok(Ty::F32),
+                    ("bool", _) => return Ok(Ty::Bool),
+                    ("str" | "String", _) => return Ok(Ty::Str),
+                    ("char", _) => return Ok(Ty::Char),
+                    ("Vec", [t]) => return Ok(Ty::Arr(Box::new(sub(t)?))),
+                    ("Box" | "Arc" | "Rc" | "Cow", [t]) => return sub(t),
+                    ("Option", [t]) => return Ok(Ty::Opt(Box::new(sub(t)?))),
+                    ("Result", [t, e]) if segs.len() == 1 => return Ok(Ty::Res(Box::new(sub(t)?), Box::new(sub(e)?))),
+                    _ => {}
+                }
+                if let Some(t) = Ty::int_name(&name) {
+                    return Ok(t);
+                }
+                if let Some((m, n)) = self.krate.resolve(module, &segs) {
+                    let id = Id { module: m, name: n };
+                    if let Some(t) = self.types.get(&id) {
+                        return self.ty(&id.module.clone(), None, t);
+                    }
+                    if self.defs.contains_key(&id) {
+                        return Ok(Ty::Named(id));
+                    }
+                }
+                return Err(format!("type {}", segs.join("::")));
+            }
+            _ => return Err("type".into()),
+        })
+    }
+
+    fn bounds<'b>(&self, module: &[String], self_ty: Option<&Id>, bs: impl Iterator<Item = &'b syn::TypeParamBound>) -> R<Ty> {
+        for b in bs {
+            let syn::TypeParamBound::Trait(t) = b else { continue };
+            let last = t.path.segments.last().unwrap();
+            if last.ident == "Step" {
+                return Ok(Ty::Named(Id { module: vec!["engine".into()], name: "Step".into() }));
+            }
+            if let syn::PathArguments::Parenthesized(p) = &last.arguments {
+                let args = p.inputs.iter().map(|t| self.ty(module, self_ty, t)).collect::<R<_>>()?;
+                let ret = match &p.output {
+                    syn::ReturnType::Default => Ty::Unit,
+                    syn::ReturnType::Type(_, t) => self.ty(module, self_ty, t)?,
+                };
+                return Ok(Ty::Fun(args, Box::new(ret)));
+            }
+            return Err(format!("trait object {}", last.ident));
+        }
+        Err("trait object".into())
+    }
+
+    /// A Lean type; `Err` when it needs an item that is not translated.
+    pub fn lean_ty(&self, module: &[String], t: &Ty, deps: &mut BTreeSet<Id>) -> R<String> {
+        Ok(match t {
+            Ty::F | Ty::F32 => "α".into(),
+            Ty::Int(..) => "Int".into(),
+            Ty::Bool => "Bool".into(),
+            Ty::Str => "String".into(),
+            Ty::Char => "Char".into(),
+            Ty::Unit => "Unit".into(),
+            Ty::Tuple(v) => {
+                let v = v.iter().map(|t| self.lean_ty(module, t, deps)).collect::<R<Vec<_>>>()?;
+                format!("({})", v.join(" × "))
+            }
+            Ty::Arr(t) => format!("(Array {})", self.lean_ty(module, t, deps)?),
+            Ty::Opt(t) => format!("(Option {})", self.lean_ty(module, t, deps)?),
+            Ty::Res(a, e) => format!("(Except {} {})", self.lean_ty(module, e, deps)?, self.lean_ty(module, a, deps)?),
+            Ty::Fun(a, r) => {
+                let mut v = a.iter().map(|t| self.lean_ty(module, t, deps)).collect::<R<Vec<_>>>()?;
+                v.push(self.lean_ty(module, r, deps)?);
+                format!("({})", v.join(" → "))
+            }
+            Ty::Named(id) => {
+                if !matches!(self.defs.get(id), Some(Def::Struct(_) | Def::Enum(_) | Def::Hand(_))) {
+                    return Err(format!("type {}", id.name));
+                }
+                deps.insert(id.clone());
+                let n = self.name(module, id);
+                if self.has_alpha(id) {
+                    format!("({n} α)")
+                } else {
+                    n
+                }
+            }
+            Ty::Unknown => return Err("type not inferred".into()),
+        })
+    }
+
+    pub fn name(&self, _from: &[String], id: &Id) -> String {
+        format!("{}.{}", lean_mod(&id.module), self.local_name(id))
+    }
+
+    /// The name inside the namespace of its module. `Ellipsoid::a()` beside the field `a` is `Ellipsoid.a'`.
+    pub fn local_name(&self, id: &Id) -> String {
+        let parts: Vec<String> = id.name.split("::").map(ident).collect();
+        if let [owner, last] = parts.as_slice() {
+            let o = Id { module: id.module.clone(), name: id.name.split_once("::").unwrap().0.into() };
+            if self.field_ty(&o, id.name.split_once("::").unwrap().1).is_ok() {
+                return format!("{owner}.{last}'");
+            }
+        }
+        parts.join(".")
+    }
+
+    pub fn const_ty(&self, id: &Id) -> Option<R<Ty>> {
+        let Some(Def::Const(t, _)) = self.defs.get(id) else { return None };
+        let owner = id.name.split_once("::").map(|(o, _)| Id { module: id.module.clone(), name: o.into() });
+        Some(self.ty(&id.module, owner.as_ref(), t))
+    }
+
+    pub fn sig(&self, id: &Id) -> Option<R<Sig>> {
+        match self.defs.get(id)? {
+            Def::Fn(s, _, owner) => Some(self.signature(id, s, owner.as_ref())),
+            Def::ToStep(o) => {
+                let step = Ty::Named(Id { module: vec!["engine".into()], name: "Step".into() });
+                Some(Ok(Sig { args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], raw_ret: step.clone(), ret: step }))
+            }
+            Def::Hand(h) if !h.lean.contains(&format!("structure {}", h.name)) && h.name != "Params" => {
+                Some(Err("hand-written".into()))
+            }
+            _ => None,
+        }
+    }
+
+    /// The module whose names a function body sees: an `impl` may stand in another module than its type.
+    pub fn home(&self, id: &Id) -> Vec<String> {
+        self.homes().get(id).cloned().unwrap_or_else(|| id.module.clone())
+    }
+
+    fn homes(&self) -> BTreeMap<Id, Vec<String>> {
+        thread_local!(static CACHE: RefCell<Option<BTreeMap<Id, Vec<String>>>> = const { RefCell::new(None) });
+        CACHE.with(|c| {
+            if c.borrow().is_none() {
+                let mut out = BTreeMap::new();
+                for m in self.krate.modules.values() {
+                    for i in &m.items {
+                        let Item::Impl(imp) = i else { continue };
+                        for f in &imp.items {
+                            if let ImplItem::Fn(f) = f {
+                                for (id, d) in &self.defs {
+                                    if let Def::Fn(s, _, Some(_)) = d {
+                                        if std::ptr::eq(*s, &f.sig) && id.module != m.path {
+                                            out.insert(id.clone(), m.path.clone());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                *c.borrow_mut() = Some(out);
+            }
+            c.borrow().clone().unwrap()
+        })
+    }
+
+    fn signature(&self, id: &Id, s: &syn::Signature, owner: Option<&Id>) -> R<Sig> {
+        let module = self.home(id);
+        let mut generics: BTreeMap<String, Ty> = BTreeMap::new();
+        for p in s.generics.type_params() {
+            let t = self.bounds(&module, owner, p.bounds.iter()).or_else(|e| {
+                let w = s.generics.where_clause.as_ref().ok_or(e.clone())?;
+                for q in &w.predicates {
+                    if let syn::WherePredicate::Type(t) = q {
+                        if matches!(&t.bounded_ty, Type::Path(x) if x.path.is_ident(&p.ident)) {
+                            return self.bounds(&module, owner, t.bounds.iter());
+                        }
+                    }
+                }
+                Err(e)
+            });
+            generics.insert(p.ident.to_string(), t.map_err(|_| format!("generic {}", p.ident))?);
+        }
+        let ty = |t: &Type| -> R<Ty> {
+            let mut base = t;
+            while let Type::Reference(r) = base {
+                base = &r.elem;
+            }
+            if let Type::Path(p) = base {
+                if let Some(g) = p.path.get_ident().and_then(|i| generics.get(&i.to_string())) {
+                    return Ok(g.clone());
+                }
+            }
+            self.ty(&module, owner, t)
+        };
+        let mut args = Vec::new();
+        let mut names = Vec::new();
+        let mut muts = Vec::new();
+        for (k, a) in s.inputs.iter().enumerate() {
+            match a {
+                FnArg::Receiver(r) => {
+                    if r.mutability.is_some() && r.reference.is_some() {
+                        muts.push(k);
+                    }
+                    args.push(owner.cloned().map(Ty::Named).ok_or("self")?);
+                    names.push(None);
+                }
+                FnArg::Typed(t) => {
+                    if matches!(&*t.ty, Type::Reference(r) if r.mutability.is_some()) {
+                        muts.push(k);
+                    }
+                    args.push(ty(&t.ty)?);
+                    names.push(Some((*t.pat).clone()));
+                }
+            }
+        }
+        let raw_ret = match &s.output {
+            syn::ReturnType::Default => Ty::Unit,
+            syn::ReturnType::Type(_, t) => ty(t)?,
+        };
+        let ret = match muts.as_slice() {
+            [] => raw_ret.clone(),
+            _ if raw_ret != Ty::Unit => return Err("&mut parameter and a value".into()),
+            [k] => args[*k].clone(),
+            ks => Ty::Tuple(ks.iter().map(|k| args[*k].clone()).collect()),
+        };
+        Ok(Sig { args, names, muts, raw_ret, ret })
+    }
+
+    pub fn method(&self, owner: &Id, name: &str) -> Option<Id> {
+        let id = Id { module: owner.module.clone(), name: format!("{}::{name}", owner.name) };
+        self.defs.contains_key(&id).then_some(id)
+    }
+
+    pub fn trait_method(&self, owner: &Id, tr: &str, name: &str) -> Option<Id> {
+        let id = Id { module: owner.module.clone(), name: format!("{}::{tr}_{name}", owner.name) };
+        self.defs.contains_key(&id).then_some(id)
+    }
+
+    pub fn conversion(&self, to: &Id, from: &Id) -> Option<Id> {
+        self.conversions.get(&(to.clone(), from.name.clone())).cloned()
+    }
+
+    pub fn field_ty(&self, id: &Id, field: &str) -> R<Ty> {
+        let Some(Def::Struct(s)) = self.defs.get(id) else {
+            return Err(format!("field {}.{field}", id.name));
+        };
+        for (k, f) in s.fields.iter().enumerate() {
+            let n = f.ident.as_ref().map_or(format!("f{k}"), ToString::to_string);
+            if n == field {
+                return self.ty(&id.module, Some(id), &f.ty);
+            }
+        }
+        Err(format!("field {}.{field}", id.name))
+    }
+
+    pub fn variant(&self, id: &Id, name: &str) -> R<Option<Vec<Ty>>> {
+        let Some(Def::Enum(e)) = self.defs.get(id) else { return Err(format!("variant {}::{name}", id.name)) };
+        let v = e.variants.iter().find(|v| v.ident == name).ok_or(format!("variant {}::{name}", id.name))?;
+        match &v.fields {
+            Fields::Unit => Ok(None),
+            f => Ok(Some(f.iter().map(|f| self.ty(&id.module, Some(id), &f.ty)).collect::<R<_>>()?)),
+        }
+    }
+
+    pub fn variant_fields(&self, id: &Id, name: &str) -> R<Vec<(String, Ty)>> {
+        let Some(Def::Enum(e)) = self.defs.get(id) else { return Err("variant".into()) };
+        let v = e.variants.iter().find(|v| v.ident == name).ok_or("variant")?;
+        v.fields
+            .iter()
+            .enumerate()
+            .map(|(k, f)| {
+                let n = f.ident.as_ref().map_or(format!("f{k}"), ToString::to_string);
+                Ok((n, self.ty(&id.module, Some(id), &f.ty)?))
+            })
+            .collect()
+    }
+
+    /// A function inside: neither printed nor compared.
+    pub fn has_fun(&self, t: &Ty) -> bool {
+        self.fun_in(t, &mut BTreeSet::new())
+    }
+
+    fn fun_in(&self, t: &Ty, seen: &mut BTreeSet<Id>) -> bool {
+        match t {
+            Ty::Fun(..) => true,
+            Ty::Tuple(v) => v.iter().any(|t| self.fun_in(t, seen)),
+            Ty::Arr(t) | Ty::Opt(t) => self.fun_in(t, seen),
+            Ty::Res(a, b) => self.fun_in(a, seen) || self.fun_in(b, seen),
+            Ty::Named(id) if !seen.insert(id.clone()) => false,
+            Ty::Named(id) => match self.defs.get(id) {
+                Some(Def::Struct(s)) => {
+                    s.fields.iter().any(|f| self.ty(&id.module, None, &f.ty).is_ok_and(|t| self.fun_in(&t, seen)))
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    pub fn tuple_struct(&self, id: &Id) -> R<Option<Vec<Ty>>> {
+        match self.defs.get(id) {
+            Some(Def::Struct(s)) if matches!(s.fields, Fields::Unnamed(_)) => {
+                Ok(Some(s.fields.iter().map(|f| self.ty(&id.module, Some(id), &f.ty)).collect::<R<_>>()?))
+            }
+            _ => Ok(None),
+        }
+    }
+}

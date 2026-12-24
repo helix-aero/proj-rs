@@ -1,0 +1,58 @@
+-- Written by formal/extract from src/projections/axisswap.rs. Do not edit.
+import ProjModel.Base
+import ProjModel.Gen.engine
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+
+namespace ProjModel
+
+namespace Gen.projections.axisswap
+
+def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+  if name = "axisswap" then (some #["order", "axis"]) else none
+
+structure AxisSwap (α : Type) where
+  axis : (Array Int)
+  sign : (Array α)
+  count : Int
+  plain_swap : Bool
+deriving Inhabited
+
+def AxisSwap.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : (α × α) :=
+  ((1.0 : α), (0.0 : α))
+
+def AxisSwap.permute {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) (coord : (Gen.engine.Coord α)) (inverse : Bool) : (Gen.engine.Coord α) := Id.run do
+  if self.plain_swap = true then
+    return ({ x := coord.y, y := coord.x, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+  let input := #[coord.x, coord.y, coord.z, coord.t]
+  let mut output := input
+  if inverse = true then
+    for slot in Rs.rangeI (0 : Int) self.count do
+      output := Rs.setIdx output (Rs.idx self.axis slot) ((Rs.idx input slot) * (Rs.idx self.sign slot))
+  else
+    for slot in Rs.rangeI (0 : Int) self.count do
+      output := Rs.setIdx output slot ((Rs.idx input (Rs.idx self.axis slot)) * (Rs.idx self.sign slot))
+  return ({ x := Rs.idx output (0 : Int), y := Rs.idx output (1 : Int), z := Rs.idx output (2 : Int), t := Rs.idx output (3 : Int) } : (Gen.engine.Coord α))
+
+def AxisSwap.forward {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+  .ok (Gen.projections.axisswap.AxisSwap.permute (α := α) self coord false)
+
+def AxisSwap.input_kind {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Any
+
+def AxisSwap.inverse {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+  .ok (Gen.projections.axisswap.AxisSwap.permute (α := α) self coord true)
+
+def AxisSwap.output_kind {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Any
+
+def AxisSwap.toStep {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : (Gen.engine.Step α) where
+  forward := Gen.projections.axisswap.AxisSwap.forward (α := α) self
+  inverse := Gen.projections.axisswap.AxisSwap.inverse (α := α) self
+  input_kind := Gen.projections.axisswap.AxisSwap.input_kind (α := α) self
+  output_kind := Gen.projections.axisswap.AxisSwap.output_kind (α := α) self
+
+end Gen.projections.axisswap
+
+end ProjModel

@@ -1,0 +1,448 @@
+//! Items to Lean files: what fails is left out with everything that uses it, the rest is ordered.
+
+use crate::expr::{Monad, Tr, R};
+use crate::ty::{ident, lean_mod, Id, Ty};
+use crate::world::{Def, World};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use syn::{Expr, Pat};
+
+struct Done {
+    text: String,
+    deps: BTreeSet<Id>,
+    notes: BTreeSet<String>,
+}
+
+/// Whether `?` is used outside the closures of a body.
+fn has_try(b: &syn::Block) -> bool {
+    struct V(bool);
+    impl<'a> syn::visit::Visit<'a> for V {
+        fn visit_expr_try(&mut self, _: &'a syn::ExprTry) {
+            self.0 = true;
+        }
+        fn visit_expr_closure(&mut self, _: &'a syn::ExprClosure) {}
+    }
+    let mut v = V(false);
+    syn::visit::Visit::visit_block(&mut v, b);
+    v.0
+}
+
+fn translate(w: &World, id: &Id) -> R<Done> {
+    let short = w.local_name(id);
+    match &w.defs[id] {
+        Def::Hand(h) => {
+            let mut deps = BTreeSet::new();
+            for d in h.deps {
+                deps.insert(Id { module: id.module.clone(), name: (*d).into() });
+            }
+            // `Ellipsoid` lives elsewhere.
+            let deps = deps
+                .into_iter()
+                .map(|d| {
+                    if w.defs.contains_key(&d) {
+                        return d;
+                    }
+                    let (owner, rest) = d.name.split_once("::").map_or((d.name.as_str(), None), |(a, b)| (a, Some(b)));
+                    let (m, n) = w.krate.resolve(&d.module, &[owner.to_owned()]).unwrap_or_else(|| panic!("hand dep {}", d.name));
+                    Id { module: m, name: rest.map_or(n.clone(), |r| format!("{n}::{r}")) }
+                })
+                .collect();
+            Ok(Done { text: h.lean.to_owned(), deps, notes: ["hand".to_owned()].into() })
+        }
+        Def::Const(t, e) => {
+            let owner = id.name.split_once("::").map(|(o, _)| Id { module: id.module.clone(), name: o.into() });
+            let mut tr = Tr::new(w, &id.module, owner, Ty::Unit, Monad::Id);
+            let t = tr.ty(t)?;
+            let lt = tr.lean_ty(&t)?;
+            tr.lift_off();
+            let (v, _) = tr.ex(e, Some(&t))?;
+            Ok(Done {
+                text: format!("def {short} {{α : Type}} [Num α] : {lt} :=\n  {}", crate::expr::strip(&v)),
+                deps: tr.deps,
+                notes: tr.notes,
+            })
+        }
+        Def::Struct(s) => {
+            if !s.generics.params.iter().all(|p| matches!(p, syn::GenericParam::Lifetime(_))) {
+                return Err("generic struct".into());
+            }
+            let mut deps = BTreeSet::new();
+            let alpha = w.has_alpha(id);
+            let mut out = format!("structure {short}{} where\n", if alpha { " (α : Type)" } else { "" });
+            for (k, f) in s.fields.iter().enumerate() {
+                let n = f.ident.as_ref().map_or(format!("f{k}"), |i| ident(&i.to_string()));
+                let t = w.ty(&id.module, Some(id), &f.ty)?;
+                out.push_str(&format!("  {n} : {}\n", w.lean_ty(&id.module, &t, &mut deps)?));
+            }
+            out.push_str("deriving Inhabited");
+            if !alpha && !w.has_fun(&Ty::Named(id.clone())) {
+                out.push_str(", Repr, DecidableEq");
+            }
+            Ok(Done { text: out, deps, notes: BTreeSet::new() })
+        }
+        Def::Enum(e) => {
+            if !e.generics.params.is_empty() {
+                return Err("generic enum".into());
+            }
+            let mut deps = BTreeSet::new();
+            let alpha = w.has_alpha(id);
+            let mut out = format!("inductive {short}{} where\n", if alpha { " (α : Type)" } else { "" });
+            for v in &e.variants {
+                out.push_str(&format!("  | {}", ident(&v.ident.to_string())));
+                for (k, f) in v.fields.iter().enumerate() {
+                    let n = f.ident.as_ref().map_or(format!("f{k}"), |i| ident(&i.to_string()));
+                    let t = w.ty(&id.module, Some(id), &f.ty)?;
+                    out.push_str(&format!(" ({n} : {})", w.lean_ty(&id.module, &t, &mut deps)?));
+                }
+                out.push('\n');
+            }
+            out.push_str("deriving Inhabited");
+            if !alpha {
+                out.push_str(", Repr, DecidableEq");
+            }
+            if e.variants.iter().all(|v| v.fields.is_empty()) {
+                out.push_str(&format!("\ndef {short}.toIdx : {short} → Int\n"));
+                let mut next = 0i64;
+                for v in &e.variants {
+                    if let Some((_, Expr::Lit(syn::ExprLit { lit: syn::Lit::Int(i), .. }))) = &v.discriminant {
+                        next = i.base10_parse().unwrap_or(next);
+                    }
+                    out.push_str(&format!("  | .{} => {next}\n", ident(&v.ident.to_string())));
+                    next += 1;
+                }
+                out.pop();
+            }
+            Ok(Done { text: out, deps, notes: BTreeSet::new() })
+        }
+        Def::ToStep(owner) => {
+            let mut deps = BTreeSet::new();
+            let t = w.lean_ty(&id.module, &Ty::Named(owner.clone()), &mut deps)?;
+            let step = Id { module: vec!["engine".into()], name: "Step".into() };
+            let ls = w.lean_ty(&id.module, &Ty::Named(step), &mut deps)?;
+            let mut out = format!("def {short} {{α : Type}} [Num α] (self : {t}) : {ls} where\n");
+            let written = &w.traits[&(owner.clone(), "Step".to_owned())];
+            for m in ["forward", "inverse", "input_kind", "output_kind", "computes_height"] {
+                if !written.iter().any(|n| n == m) {
+                    continue;
+                }
+                let mid = w
+                    .trait_method(owner, "Step", m)
+                    .or_else(|| w.method(owner, m))
+                    .ok_or("step method")?;
+                out.push_str(&format!("  {m} := {} (α := α) self\n", w.name(&id.module, &mid)));
+                deps.insert(mid);
+            }
+            out.pop();
+            Ok(Done { text: out, deps, notes: BTreeSet::new() })
+        }
+        Def::Fn(rust, body, owner) => {
+            let sig = w.sig(id).unwrap()?;
+            let home = w.home(id);
+            let monad = match &sig.ret {
+                Ty::Res(..) => Monad::Except,
+                Ty::Opt(_) if has_try(body) => Monad::Option,
+                _ => Monad::Id,
+            };
+            if !sig.muts.is_empty() && has_return(body) {
+                return Err("return with a &mut parameter".into());
+            }
+            let mut tr = Tr::new(w, &home, owner.clone(), sig.ret.clone(), monad);
+            let mut params = String::new();
+            let mut remut = Vec::new();
+            let mut back = Vec::new();
+            for (k, (t, n)) in sig.args.iter().zip(&sig.names).enumerate() {
+                let lt = tr.lean_ty(t)?;
+                let is_mut = sig.muts.contains(&k);
+                let name = match n {
+                    None => {
+                        if matches!(rust.receiver(), Some(r) if r.mutability.is_some() && r.reference.is_none()) {
+                            remut.push("self".into());
+                        }
+                        tr.bind("self", t.clone());
+                        "self".to_owned()
+                    }
+                    Some(Pat::Ident(i)) => {
+                        let n = i.ident.to_string();
+                        tr.bind(&n, t.clone());
+                        if i.mutability.is_some() {
+                            remut.push(ident(&n));
+                        }
+                        ident(&n)
+                    }
+                    Some(Pat::Wild(_)) => "_".into(),
+                    Some(p) => {
+                        let v = format!("p'{k}");
+                        let (s, m) = tr.pat(p, t)?;
+                        tr.line(format!("let {s} := {v}"));
+                        remut.extend(m);
+                        v
+                    }
+                };
+                if is_mut {
+                    remut.push(name.clone());
+                    back.push(name.clone());
+                }
+                params.push_str(&format!(" ({name} : {lt})"));
+            }
+            let ret = tr.lean_ty(&sig.ret)?;
+            let head = format!("def {short} {{α : Type}} [Num α]{params} : {ret} :=");
+            // A body that is one expression stays one.
+            if remut.is_empty() && tr.lines.is_empty() && monad != Monad::Option {
+                let mut one = tr.clone();
+                one.lift_off();
+                let e: Expr = Expr::Block(syn::ExprBlock { attrs: vec![], label: None, block: (*body).clone() });
+                if let Ok((v, t)) = one.ex(&e, Some(&sig.ret)) {
+                    let ok = match (&sig.ret, &t) {
+                        (Ty::Named(a), Ty::Named(b)) => a == b,
+                        (Ty::Res(_, a), Ty::Res(_, b)) => a == b || !b.known(),
+                        _ => true,
+                    };
+                    if ok {
+                        return Ok(Done {
+                            text: format!("{head}\n  {}", crate::expr::strip(&v)),
+                            deps: one.deps,
+                            notes: one.notes,
+                        });
+                    }
+                }
+            }
+            for m in &remut {
+                tr.set_mutable(m);
+                tr.line(format!("let mut {m} := {m}"));
+            }
+            if back.is_empty() {
+                tr.body(body)?;
+            } else {
+                tr.unit_body(body)?;
+                tr.line(match back.as_slice() {
+                    [one] => format!("return {one}"),
+                    many => format!("return ({})", many.join(", ")),
+                });
+            }
+            let open = if monad == Monad::Id { "Id.run do" } else { "do" };
+            Ok(Done { text: format!("{head} {open}\n{}", tr.lines.join("\n")), deps: tr.deps, notes: tr.notes })
+        }
+    }
+}
+
+fn has_return(b: &syn::Block) -> bool {
+    struct V(bool);
+    impl<'a> syn::visit::Visit<'a> for V {
+        fn visit_expr_return(&mut self, _: &'a syn::ExprReturn) {
+            self.0 = true;
+        }
+        fn visit_expr_closure(&mut self, _: &'a syn::ExprClosure) {}
+    }
+    let mut v = V(false);
+    syn::visit::Visit::visit_block(&mut v, b);
+    v.0
+}
+
+/// Strongly connected components, dependencies first.
+fn components<K: Ord + Clone>(nodes: &BTreeMap<K, BTreeSet<K>>) -> Vec<Vec<K>> {
+    struct S<'a, K> {
+        nodes: &'a BTreeMap<K, BTreeSet<K>>,
+        index: BTreeMap<K, usize>,
+        low: BTreeMap<K, usize>,
+        stack: Vec<K>,
+        on: BTreeSet<K>,
+        out: Vec<Vec<K>>,
+    }
+    fn go<K: Ord + Clone>(s: &mut S<K>, v: &K) {
+        let i = s.index.len();
+        s.index.insert(v.clone(), i);
+        s.low.insert(v.clone(), i);
+        s.stack.push(v.clone());
+        s.on.insert(v.clone());
+        for w in &s.nodes[v] {
+            if !s.nodes.contains_key(w) {
+                continue;
+            }
+            if !s.index.contains_key(w) {
+                go(s, w);
+                let l = s.low[v].min(s.low[w]);
+                s.low.insert(v.clone(), l);
+            } else if s.on.contains(w) {
+                let l = s.low[v].min(s.index[w]);
+                s.low.insert(v.clone(), l);
+            }
+        }
+        if s.low[v] == s.index[v] {
+            let mut c = Vec::new();
+            loop {
+                let w = s.stack.pop().unwrap();
+                s.on.remove(&w);
+                let end = w == *v;
+                c.push(w);
+                if end {
+                    break;
+                }
+            }
+            c.sort();
+            s.out.push(c);
+        }
+    }
+    let mut s = S { nodes, index: BTreeMap::new(), low: BTreeMap::new(), stack: vec![], on: BTreeSet::new(), out: vec![] };
+    for v in nodes.keys() {
+        if !s.index.contains_key(v) {
+            go(&mut s, v);
+        }
+    }
+    s.out
+}
+
+pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
+    let mut done: BTreeMap<Id, Done> = BTreeMap::new();
+    let mut failed: BTreeMap<Id, String> = BTreeMap::new();
+    for id in w.defs.keys() {
+        if std::env::var_os("TRACE").is_some() { eprintln!("{}", show(id)); }
+        match translate(w, id) {
+            Ok(d) => {
+                done.insert(id.clone(), d);
+            }
+            Err(e) => {
+                failed.insert(id.clone(), e);
+            }
+        }
+    }
+    let cyclic: Vec<Id> = {
+        let graph: BTreeMap<Id, BTreeSet<Id>> = done.iter().map(|(k, d)| (k.clone(), d.deps.clone())).collect();
+        components(&graph)
+            .into_iter()
+            .filter(|c| c.len() > 1 || done[&c[0]].deps.contains(&c[0]))
+            .filter(|c| c.len() > 1 && c.iter().any(|i| !matches!(w.defs[i], Def::Fn(..))) || c.len() == 1 && matches!(w.defs[&c[0]], Def::Struct(_) | Def::Enum(_)))
+            .flatten()
+            .collect()
+    };
+    for id in cyclic {
+        done.remove(&id);
+        failed.insert(id, "recursive type".into());
+    }
+    loop {
+        let lost: Vec<(Id, String)> = done
+            .iter()
+            .filter_map(|(id, d)| {
+                let bad = d.deps.iter().find(|x| !done.contains_key(*x))?;
+                Some((id.clone(), format!("uses {}", show(bad))))
+            })
+            .collect();
+        if lost.is_empty() {
+            break;
+        }
+        for (id, why) in lost {
+            done.remove(&id);
+            failed.insert(id, why);
+        }
+    }
+    let graph: BTreeMap<Id, BTreeSet<Id>> = done.iter().map(|(k, d)| (k.clone(), d.deps.clone())).collect();
+    let order = components(&graph);
+    let rank: BTreeMap<Id, usize> = order.iter().enumerate().flat_map(|(i, c)| c.iter().map(move |x| (x.clone(), i))).collect();
+    let mutual: BTreeMap<Id, usize> = order.iter().filter(|c| c.len() > 1).flat_map(|c| c.iter().map(|x| (x.clone(), c.len()))).collect();
+    // Modules that use each other share a file.
+    let mut mods: BTreeMap<Vec<String>, BTreeSet<Vec<String>>> = BTreeMap::new();
+    for (id, d) in &done {
+        let e = mods.entry(id.module.clone()).or_default();
+        for x in &d.deps {
+            if x.module != id.module {
+                e.insert(x.module.clone());
+            }
+        }
+    }
+    let groups = components(&mods);
+    let mut group_of = BTreeMap::new();
+    for g in &groups {
+        for m in g {
+            group_of.insert(m.clone(), g[0].clone());
+        }
+    }
+    let file = |m: &Vec<String>| lean_mod(m).split('.').map(str::to_owned).collect::<Vec<_>>();
+    let mut out = BTreeMap::new();
+    let mut all = String::new();
+    for g in &groups {
+        let mut ids: Vec<&Id> = done.keys().filter(|i| g.contains(&i.module)).collect();
+        ids.sort_by_key(|i| rank[*i]);
+        let mut imports = BTreeSet::new();
+        for i in &ids {
+            for d in &done[*i].deps {
+                let h = &group_of[&d.module];
+                if *h != g[0] {
+                    imports.insert(lean_mod(h));
+                }
+            }
+        }
+        let sources: BTreeSet<&str> = g.iter().map(|m| w.krate.modules[m].file.as_str()).collect();
+        let mut text = format!(
+            "-- Written by formal/extract from {}. Do not edit.\nimport ProjModel.Base\n",
+            sources.iter().copied().collect::<Vec<_>>().join(", ")
+        );
+        for i in imports {
+            text.push_str(&format!("import ProjModel.{i}\n"));
+        }
+        text.push_str("\nset_option linter.unusedVariables false\nset_option maxRecDepth 100000\n\nnamespace ProjModel\n");
+        let mut open = 0usize;
+        let mut current: Option<&Vec<String>> = None;
+        for i in ids {
+            if current != Some(&i.module) {
+                if let Some(c) = current {
+                    text.push_str(&format!("\nend {}\n", lean_mod(c)));
+                }
+                text.push_str(&format!("\nnamespace {}\n", lean_mod(&i.module)));
+                current = Some(&i.module);
+            }
+            let d = &done[i];
+            let recursive = d.deps.contains(i) || mutual.contains_key(i);
+            let body = if recursive { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
+            // A cycle is contiguous: its members share a rank.
+            if let Some(n) = mutual.get(i) {
+                if open == 0 {
+                    text.push_str("\nmutual\n");
+                    open = *n;
+                }
+            }
+            text.push_str(&format!("\n{body}\n"));
+            if open > 0 {
+                open -= 1;
+                if open == 0 {
+                    text.push_str("\nend\n");
+                }
+            }
+        }
+        if let Some(c) = current {
+            text.push_str(&format!("\nend {}\n", lean_mod(c)));
+        }
+        text.push_str("\nend ProjModel\n");
+        let parts = file(&g[0]);
+        all.push_str(&format!("import ProjModel.{}\n", parts.join(".")));
+        out.insert(PathBuf::from(format!("lean/ProjModel/{}.lean", parts.join("/"))), text);
+    }
+    out.insert(PathBuf::from("lean/ProjModel/Gen.lean"), format!("-- Written by formal/extract. Do not edit.\n{all}"));
+    out.insert(PathBuf::from("coverage.tsv"), ledger(w, &done, &failed));
+    out
+}
+
+pub fn show(id: &Id) -> String {
+    [id.module.join("::"), id.name.clone()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join("::")
+}
+
+fn ledger(w: &World, done: &BTreeMap<Id, Done>, failed: &BTreeMap<Id, String>) -> String {
+    let mut out = String::from("file\titem\tkind\tlines\tstate\tnote\n");
+    for (id, def) in &w.defs {
+        let kind = match def {
+            Def::Const(..) => "const",
+            Def::Fn(..) => "fn",
+            Def::Struct(_) => "struct",
+            Def::Enum(_) => "enum",
+            Def::ToStep(_) => continue,
+            Def::Hand(_) => "hand",
+        };
+        let lines = w.lines.get(id).map_or(0, |(a, b)| b + 1 - a);
+        let file = &w.krate.modules[&w.home(id)].file;
+        let (state, note) = match (done.get(id), failed.get(id)) {
+            (Some(d), _) => ("translated", d.notes.iter().cloned().collect::<Vec<_>>().join(",")),
+            (None, Some(e)) => ("no", e.replace(['\t', '\n'], " ")),
+            _ => unreachable!(),
+        };
+        out.push_str(&format!("{file}\t{}\t{kind}\t{lines}\t{state}\t{note}\n", show(id)));
+    }
+    out
+}
