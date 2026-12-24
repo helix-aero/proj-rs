@@ -4,19 +4,18 @@ import ProjModel.Gen.iso19111.wkt_grammar
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.iso19111.wkt_grammar.wkt1_tables
-
-def KEYWORDS {α : Type} [Num α] : (Array (String × Int)) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.KEYWORDS {α : Type} [Num α] : (Array (String × Int)) :=
   #[("PARAM_MT", (258 : Int)), ("PARAMETER", (282 : Int)), ("CONCAT_MT", (259 : Int)), ("INVERSE_MT", (260 : Int)), ("PASSTHROUGH_MT", (261 : Int)), ("PROJCS", (262 : Int)),
     ("PROJECTION", (263 : Int)), ("GEOGCS", (264 : Int)), ("DATUM", (265 : Int)), ("SPHEROID", (266 : Int)), ("PRIMEM", (267 : Int)), ("UNIT", (268 : Int)),
     ("GEOCCS", (270 : Int)), ("AUTHORITY", (271 : Int)), ("VERT_CS", (272 : Int)), ("VERTCS", (273 : Int)), ("VERT_DATUM", (274 : Int)), ("VDATUM", (275 : Int)),
     ("COMPD_CS", (276 : Int)), ("AXIS", (277 : Int)), ("TOWGS84", (278 : Int)), ("FITTED_CS", (279 : Int)), ("LOCAL_CS", (280 : Int)), ("LOCAL_DATUM", (281 : Int)),
     ("LINUNIT", (269 : Int)), ("EXTENSION", (283 : Int))]
 
-def YYCHECK {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYCHECK {α : Type} [Num α] : (Array Int) :=
   #[(2 : Int), (3 : Int), (4 : Int), (5 : Int), (6 : Int), (7 : Int),
     (8 : Int), (131 : Int), (35 : Int), (77 : Int), (0 : Int), (10 : Int),
     (126 : Int), (60 : Int), (61 : Int), (62 : Int), (146 : Int), (124 : Int),
@@ -61,7 +60,7 @@ def YYCHECK {α : Type} [Num α] : (Array Int) :=
     (-1 : Int), (-1 : Int), (-1 : Int), (-1 : Int), (-1 : Int), (-1 : Int),
     (-1 : Int), (-1 : Int), (-1 : Int), (79 : Int)]
 
-def YYDEFACT {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYDEFACT {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int),
     (0 : Int), (0 : Int), (0 : Int), (0 : Int), (2 : Int), (22 : Int),
     (28 : Int), (31 : Int), (30 : Int), (23 : Int), (24 : Int), (75 : Int),
@@ -112,7 +111,7 @@ def YYDEFACT {α : Type} [Num α] : (Array Int) :=
     (0 : Int), (0 : Int), (104 : Int), (0 : Int), (0 : Int), (105 : Int),
     (98 : Int)]
 
-def YYDEFGOTO {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYDEFGOTO {α : Type} [Num α] : (Array Int) :=
   #[(-1 : Int), (9 : Int), (23 : Int), (24 : Int), (45 : Int), (63 : Int),
     (64 : Int), (99 : Int), (107 : Int), (65 : Int), (136 : Int), (66 : Int),
     (67 : Int), (111 : Int), (10 : Int), (11 : Int), (12 : Int), (13 : Int),
@@ -126,7 +125,7 @@ def YYDEFGOTO {α : Type} [Num α] : (Array Int) :=
     (267 : Int), (275 : Int), (279 : Int), (282 : Int), (285 : Int), (288 : Int),
     (19 : Int), (68 : Int), (113 : Int), (20 : Int), (201 : Int), (70 : Int)]
 
-def YYPACT {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYPACT {α : Type} [Num α] : (Array Int) :=
   #[(97 : Int), (33 : Int), (33 : Int), (33 : Int), (33 : Int), (33 : Int),
     (33 : Int), (33 : Int), (33 : Int), (10 : Int), (-131 : Int), (-131 : Int),
     (2 : Int), (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int),
@@ -177,7 +176,7 @@ def YYPACT {α : Type} [Num α] : (Array Int) :=
     (189 : Int), (196 : Int), (-131 : Int), (191 : Int), (198 : Int), (-131 : Int),
     (-131 : Int)]
 
-def YYPGOTO {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYPGOTO {α : Type} [Num α] : (Array Int) :=
   #[(-131 : Int), (-131 : Int), (-47 : Int), (-2 : Int), (-68 : Int), (-58 : Int),
     (-131 : Int), (79 : Int), (53 : Int), (-131 : Int), (62 : Int), (-131 : Int),
     (-131 : Int), (-131 : Int), (130 : Int), (-131 : Int), (194 : Int), (-131 : Int),
@@ -191,7 +190,7 @@ def YYPGOTO {α : Type} [Num α] : (Array Int) :=
     (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int),
     (-131 : Int), (-131 : Int), (-131 : Int), (-131 : Int), (7 : Int), (-131 : Int)]
 
-def YYR1 {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYR1 {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (37 : Int), (38 : Int), (39 : Int), (39 : Int), (40 : Int),
     (41 : Int), (41 : Int), (42 : Int), (42 : Int), (42 : Int), (42 : Int),
     (43 : Int), (44 : Int), (45 : Int), (45 : Int), (46 : Int), (47 : Int),
@@ -213,7 +212,7 @@ def YYR1 {α : Type} [Num α] : (Array Int) :=
     (105 : Int), (106 : Int), (106 : Int), (107 : Int), (107 : Int), (107 : Int),
     (108 : Int)]
 
-def YYR2 {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYR2 {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (2 : Int), (1 : Int), (1 : Int), (1 : Int), (2 : Int),
     (1 : Int), (1 : Int), (1 : Int), (1 : Int), (1 : Int), (1 : Int),
     (4 : Int), (5 : Int), (0 : Int), (3 : Int), (5 : Int), (0 : Int),
@@ -235,7 +234,7 @@ def YYR2 {α : Type} [Num α] : (Array Int) :=
     (1 : Int), (10 : Int), (3 : Int), (0 : Int), (2 : Int), (3 : Int),
     (6 : Int)]
 
-def YYTABLE {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYTABLE {α : Type} [Num α] : (Array Int) :=
   #[(25 : Int), (26 : Int), (27 : Int), (28 : Int), (29 : Int), (30 : Int),
     (31 : Int), (164 : Int), (47 : Int), (97 : Int), (32 : Int), (48 : Int),
     (157 : Int), (81 : Int), (82 : Int), (83 : Int), (178 : Int), (152 : Int),
@@ -280,7 +279,7 @@ def YYTABLE {α : Type} [Num α] : (Array Int) :=
     (0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int),
     (0 : Int), (0 : Int), (0 : Int), (104 : Int)]
 
-def YYTNAME {α : Type} [Num α] : (Array String) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYTNAME {α : Type} [Num α] : (Array String) :=
   #["\"end of string\"", "error", "$undefined", "\"PARAM_MT\"", "\"CONCAT_MT\"", "\"INVERSE_MT\"",
     "\"PASSTHROUGH_MT\"", "\"PROJCS\"", "\"PROJECTION\"", "\"GEOGCS\"", "\"DATUM\"", "\"SPHEROID\"",
     "\"PRIMEM\"", "\"UNIT\"", "\"LINUNIT\"", "\"GEOCCS\"", "\"AUTHORITY\"", "\"VERT_CS\"",
@@ -289,7 +288,7 @@ def YYTNAME {α : Type} [Num α] : (Array String) :=
     "\"number\"", "\"identifier\"", "'['", "'('", "']'", "')'",
     "','"]
 
-def YYTRANSLATE {α : Type} [Num α] : (Array Int) :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.YYTRANSLATE {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int),
     (2 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int),
     (2 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int), (2 : Int),
@@ -339,18 +338,16 @@ def YYTRANSLATE {α : Type} [Num α] : (Array Int) :=
     (21 : Int), (22 : Int), (23 : Int), (24 : Int), (25 : Int), (26 : Int),
     (27 : Int), (28 : Int), (29 : Int), (30 : Int), (31 : Int)]
 
-def TABLES {α : Type} [Num α] : Gen.iso19111.wkt_grammar.Tables :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.TABLES {α : Type} [Num α] : Gen.iso19111.wkt_grammar.Tables :=
   ({ yyfinal := (32 : Int), yylast := (255 : Int), yyntokens := (37 : Int), yyundeftok := (2 : Int), yymaxutok := (286 : Int), yypact_ninf := (-131 : Int), yytname := (Gen.iso19111.wkt_grammar.wkt1_tables.YYTNAME (α := α) : (Array String)), yytranslate := (Gen.iso19111.wkt_grammar.wkt1_tables.YYTRANSLATE (α := α) : (Array Int)), yypact := (Gen.iso19111.wkt_grammar.wkt1_tables.YYPACT (α := α) : (Array Int)), yydefact := (Gen.iso19111.wkt_grammar.wkt1_tables.YYDEFACT (α := α) : (Array Int)), yypgoto := (Gen.iso19111.wkt_grammar.wkt1_tables.YYPGOTO (α := α) : (Array Int)), yydefgoto := (Gen.iso19111.wkt_grammar.wkt1_tables.YYDEFGOTO (α := α) : (Array Int)), yytable := (Gen.iso19111.wkt_grammar.wkt1_tables.YYTABLE (α := α) : (Array Int)), yycheck := (Gen.iso19111.wkt_grammar.wkt1_tables.YYCHECK (α := α) : (Array Int)), yyr1 := (Gen.iso19111.wkt_grammar.wkt1_tables.YYR1 (α := α) : (Array Int)), yyr2 := (Gen.iso19111.wkt_grammar.wkt1_tables.YYR2 (α := α) : (Array Int)) } : Gen.iso19111.wkt_grammar.Tables)
 
-def T_IDENTIFIER {α : Type} [Num α] : Int :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.T_IDENTIFIER {α : Type} [Num α] : Int :=
   (286 : Int)
 
-def T_NUMBER {α : Type} [Num α] : Int :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.T_NUMBER {α : Type} [Num α] : Int :=
   (285 : Int)
 
-def T_STRING {α : Type} [Num α] : Int :=
+def Gen.iso19111.wkt_grammar.wkt1_tables.T_STRING {α : Type} [Num α] : Int :=
   (284 : Int)
-
-end Gen.iso19111.wkt_grammar.wkt1_tables
 
 end ProjModel

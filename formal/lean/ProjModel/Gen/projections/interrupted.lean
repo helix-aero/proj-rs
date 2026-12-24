@@ -1,51 +1,50 @@
 -- Written by formal/extract from src/projections/interrupted.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.coord
-import ProjModel.Gen.engine
 import ProjModel.Gen.tmerc
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.interrupted
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.interrupted.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "interrupted" then (some #["base", "gores"]) else none
 
-structure ExactTmerc (α : Type) where
+structure Gen.projections.interrupted.ExactTmerc (α : Type) where
   tmerc : (Gen.tmerc.Tmerc α)
   a : α
   es : α
 deriving Inhabited
 
-def ExactTmerc.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (α × α) :=
+def Gen.projections.interrupted.ExactTmerc.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (α × α) :=
   (self.a, self.es)
 
-def ExactTmerc.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.interrupted.ExactTmerc.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.forward_rad (α := α) self.tmerc coord.x coord.y)
   let projected := t'1
   return ({ x := projected.east, y := projected.north, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def ExactTmerc.input_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
+def Gen.projections.interrupted.ExactTmerc.input_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def ExactTmerc.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.interrupted.ExactTmerc.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.inverse (α := α) self.tmerc ({ east := coord.x, north := coord.y } : (Gen.coord.Projected α)))
   let geographic := t'1
   return ({ x := Rs.toRadians geographic.lon_deg, y := Rs.toRadians geographic.lat_deg, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def ExactTmerc.output_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
+def Gen.projections.interrupted.ExactTmerc.output_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def ExactTmerc.toStep {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (Gen.engine.Step α) where
+def Gen.projections.interrupted.ExactTmerc.toStep {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (Gen.engine.Step α) where
   forward := Gen.projections.interrupted.ExactTmerc.forward (α := α) self
   inverse := Gen.projections.interrupted.ExactTmerc.inverse (α := α) self
   input_kind := Gen.projections.interrupted.ExactTmerc.input_kind (α := α) self
   output_kind := Gen.projections.interrupted.ExactTmerc.output_kind (α := α) self
 
-structure Interrupted (α : Type) where
+structure Gen.projections.interrupted.Interrupted (α : Type) where
   base : (Gen.engine.Step α)
   a : α
   ra : α
@@ -55,10 +54,10 @@ structure Interrupted (α : Type) where
   x_centers : (Array α)
 deriving Inhabited
 
-def gore_index {α : Type} [Num α] (borders : (Array α)) (value : α) : (Option Int) :=
+def Gen.projections.interrupted.gore_index {α : Type} [Num α] (borders : (Array α)) (value : α) : (Option Int) :=
   (borders.findIdx? (fun (border : α) => decide (value ≤ border))).map Int.ofNat
 
-def Interrupted.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.Interrupted α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.interrupted.Interrupted.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.Interrupted α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut center_lam := (0.0 : α)
   let mut center_x := (0.0 : α)
   match (Gen.projections.interrupted.gore_index (α := α)) self.lam_borders lam with
@@ -71,7 +70,7 @@ def Interrupted.forward {α : Type} [Num α] (self : (Gen.projections.interrupte
   let projected := t'1
   return ((projected.x * self.ra) + center_x, projected.y * self.ra)
 
-def Interrupted.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.Interrupted α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.interrupted.Interrupted.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.Interrupted α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut center_lam := (0.0 : α)
   let mut center_x := (0.0 : α)
   let mut start_lam := (0.0 : α)
@@ -92,14 +91,41 @@ def Interrupted.inverse {α : Type} [Num α] (self : (Gen.projections.interrupte
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, geographic.y)
 
-structure Layout (α : Type) where
+structure Gen.projections.interrupted.Layout (α : Type) where
   lam_borders : (Array α)
   lam_centers : (Array α)
   x_borders : (Array α)
   x_centers : (Array α)
 deriving Inhabited
 
-def child_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.engine.Frame α) := Id.run do
+structure Gen.projections.interrupted.SphereTmerc (α : Type) where
+  operation : (Gen.engine.Operation α)
+  a : α
+  es : α
+deriving Inhabited
+
+def Gen.projections.interrupted.SphereTmerc.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) : (α × α) :=
+  (self.a, self.es)
+
+def Gen.projections.interrupted.SphereTmerc.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+  Gen.engine.Operation.forward (α := α) self.operation coord
+
+def Gen.projections.interrupted.SphereTmerc.input_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Angular
+
+def Gen.projections.interrupted.SphereTmerc.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+  Gen.engine.Operation.inverse (α := α) self.operation coord
+
+def Gen.projections.interrupted.SphereTmerc.output_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Projected
+
+def Gen.projections.interrupted.SphereTmerc.toStep {α : Type} [Num α] (self : (Gen.projections.interrupted.SphereTmerc α)) : (Gen.engine.Step α) where
+  forward := Gen.projections.interrupted.SphereTmerc.forward (α := α) self
+  inverse := Gen.projections.interrupted.SphereTmerc.inverse (α := α) self
+  input_kind := Gen.projections.interrupted.SphereTmerc.input_kind (α := α) self
+  output_kind := Gen.projections.interrupted.SphereTmerc.output_kind (α := α) self
+
+def Gen.projections.interrupted.child_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.engine.Frame α) := Id.run do
   let mut child := frame
   child := ({ child with lam0 := (0.0 : α) } : (Gen.engine.Frame α))
   child := ({ child with phi0 := (0.0 : α) } : (Gen.engine.Frame α))
@@ -115,7 +141,7 @@ def child_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.engi
   child := ({ child with vfr_meter := (1.0 : α) } : (Gen.engine.Frame α))
   return child
 
-def equal_gore_count {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError Int) := do
+def Gen.projections.interrupted.equal_gore_count {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError Int) := do
   if (¬ ((Num.isFinite value) = true)) ∨ (value < (0.0 : α)) then
     throw (Gen.engine.CreateError.IllegalValue "gores")
   let truncated := Num.trunc value
@@ -123,10 +149,10 @@ def equal_gore_count {α : Type} [Num α] (value : α) : (Except Gen.engine.Crea
     throw (Gen.engine.CreateError.IllegalValue "gores")
   return Rs.satInt 0 (2 ^ 64 - 1) truncated
 
-def format_f64 {α : Type} [Num α] (value : α) : String :=
+def Gen.projections.interrupted.format_f64 {α : Type} [Num α] (value : α) : String :=
   "{value:?}"
 
-def parse_gore_list {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
+def Gen.projections.interrupted.parse_gore_list {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
   let mut sizes : (Array α) := #[]
   for piece in Rs.split text (Rs.pChar ',') do
     if piece.isEmpty = true then
@@ -141,7 +167,7 @@ def parse_gore_list {α : Type} [Num α] (text : String) : (Except Gen.engine.Cr
     sizes := sizes.push value
   return sizes
 
-def gore_sizes {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Array α)) := do
+def Gen.projections.interrupted.gore_sizes {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Array α)) := do
   let mut t'1 : (Array α) := default
   if (Gen.engine.Params.flag (α := α) params "gores") = true then
     let t'2 ← (Gen.projections.interrupted.parse_gore_list (α := α)) ((Gen.engine.Params.text (α := α) params "gores").getD "")
@@ -157,7 +183,7 @@ def gore_sizes {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.e
     throw (Gen.engine.CreateError.IllegalValue "gores")
   return sizes
 
-def layout {α : Type} [Num α] (base : (Gen.engine.Step α)) (sizes : (Array α)) (ra : α) : (Except Gen.engine.CreateError (Gen.projections.interrupted.Layout α)) := do
+def Gen.projections.interrupted.layout {α : Type} [Num α] (base : (Gen.engine.Step α)) (sizes : (Array α)) (ra : α) : (Except Gen.engine.CreateError (Gen.projections.interrupted.Layout α)) := do
   let total := Rs.sumF sizes
   if (Num.eq total (0.0 : α)) ∨ (¬ ((Num.isFinite total) = true)) then
     throw (Gen.engine.CreateError.IllegalValue "gores")
@@ -193,7 +219,5 @@ def layout {α : Type} [Num α] (base : (Gen.engine.Step α)) (sizes : (Array α
     let t'11 := t'8
     x_borders := Rs.setIdx x_borders t'11 ((Rs.idx x_borders t'11) + (100.0 : α))
   return ({ lam_borders := lam_borders, lam_centers := lam_centers, x_borders := x_borders, x_centers := x_centers } : (Gen.projections.interrupted.Layout α))
-
-end Gen.projections.interrupted
 
 end ProjModel

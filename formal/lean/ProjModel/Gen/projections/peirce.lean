@@ -1,38 +1,37 @@
 -- Written by formal/extract from src/projections/peirce.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.peirce
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.peirce.KEYS {α : Type} [Num α] : (Array String) :=
   #["shape", "scrollx", "scrolly"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.peirce.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "peirce_q" then (some (Gen.projections.peirce.KEYS (α := α) : (Array String))) else none
 
-def ELLIPTIC_SHIFT {α : Type} [Num α] : α :=
+def Gen.projections.peirce.ELLIPTIC_SHIFT {α : Type} [Num α] : α :=
   (1.8540746773013719 : α)
 
-def ELL_C {α : Type} [Num α] : (Array α) :=
+def Gen.projections.peirce.ELL_C {α : Type} [Num α] : (Array α) :=
   #[(-8.58691003636495e-07 : α), (2.02692115653689e-07 : α), (3.12960480765314e-05 : α), (5.30394739921063e-05 : α), (-0.0012804644680613 : α), (-0.00575574836830288 : α), (0.0914203033408211 : α)]
 
-def ELL_C0 {α : Type} [Num α] : α :=
+def Gen.projections.peirce.ELL_C0 {α : Type} [Num α] : α :=
   (2.19174570831038 : α)
 
-def M_2_PI {α : Type} [Num α] : α :=
+def Gen.projections.peirce.M_2_PI {α : Type} [Num α] : α :=
   (0.63661977236758134308 : α)
 
-def ONE_TOL {α : Type} [Num α] : α :=
+def Gen.projections.peirce.ONE_TOL {α : Type} [Num α] : α :=
   (1.00000000000001 : α)
 
-inductive Shape where
+inductive Gen.projections.peirce.Shape where
   | Square
   | Diamond
   | North
@@ -40,7 +39,7 @@ inductive Shape where
   | Horizontal
   | Vertical
 deriving Inhabited, Repr, DecidableEq
-def Shape.toIdx : Shape → Int
+def Gen.projections.peirce.Shape.toIdx : Gen.projections.peirce.Shape → Int
   | .Square => 0
   | .Diamond => 1
   | .North => 2
@@ -48,16 +47,16 @@ def Shape.toIdx : Shape → Int
   | .Horizontal => 4
   | .Vertical => 5
 
-structure PeirceQ (α : Type) where
+structure Gen.projections.peirce.PeirceQ (α : Type) where
   shape : Gen.projections.peirce.Shape
   scrollx : α
   scrolly : α
 deriving Inhabited
 
-def RSQRT2 {α : Type} [Num α] : α :=
+def Gen.projections.peirce.RSQRT2 {α : Type} [Num α] : α :=
   (0.7071067811865475244008443620 : α)
 
-def PeirceQ.arrange {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) (x : α) (y : α) : (α × α) := Id.run do
+def Gen.projections.peirce.PeirceQ.arrange {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) (x : α) (y : α) : (α × α) := Id.run do
   let mut x := x
   let mut y := y
   let shd := (Gen.projections.peirce.ELLIPTIC_SHIFT (α := α) : α) * (2.0 : α)
@@ -104,19 +103,19 @@ def PeirceQ.arrange {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ
         y := y + (shd * yscale)
   return (x, y)
 
-def aacos {α : Type} [Num α] (v : α) : (α × Bool) :=
+def Gen.projections.peirce.aacos {α : Type} [Num α] (v : α) : (α × Bool) :=
   (let av := Num.abs v; if av ≥ (1.0 : α) then (let angle := if v < (0.0 : α) then (Num.pi : α) else (0.0 : α); (angle, decide (av > (Gen.projections.peirce.ONE_TOL (α := α) : α)))) else (Num.acos v, false))
 
-def aasin {α : Type} [Num α] (v : α) : (α × Bool) :=
+def Gen.projections.peirce.aasin {α : Type} [Num α] (v : α) : (α × Bool) :=
   (let av := Num.abs v; if av ≥ (1.0 : α) then (let angle := if v < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α); (angle, decide (av > (Gen.projections.peirce.ONE_TOL (α := α) : α)))) else (Num.asin v, false))
 
-def cpp_max {α : Type} [Num α] (a : α) (b : α) : α :=
+def Gen.projections.peirce.cpp_max {α : Type} [Num α] (a : α) (b : α) : α :=
   if a < b then b else a
 
-def cpp_min {α : Type} [Num α] (a : α) (b : α) : α :=
+def Gen.projections.peirce.cpp_min {α : Type} [Num α] (a : α) (b : α) : α :=
   if b < a then b else a
 
-def ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.run do
+def Gen.projections.peirce.ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.run do
   let mut y := phi * (Gen.projections.peirce.M_2_PI (α := α) : α)
   y := (((2.0 : α) * y) * y) - (1.0 : α)
   let y2 := (2.0 : α) * y
@@ -128,7 +127,7 @@ def ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.run do
     d2 := temp
   return phi * (((y * d1) - d2) + ((0.5 : α) * (Gen.projections.peirce.ELL_C0 (α := α) : α)))
 
-def conformal {α : Type} [Num α] (lam : α) (phi : α) : (α × α × Bool) := Id.run do
+def Gen.projections.peirce.conformal {α : Type} [Num α] (lam : α) (phi : α) : (α × α × Bool) := Id.run do
   let sl := Num.sin lam
   let cl := Num.cos lam
   let cp := Num.cos phi
@@ -146,16 +145,16 @@ def conformal {α : Type} [Num α] (lam : α) (phi : α) : (α × α × Bool) :=
     n := -n
   return ((Gen.projections.peirce.ell_int_5 (α := α)) m, (Gen.projections.peirce.ell_int_5 (α := α)) n, ((bad_a || bad_b) || bad_m) || bad_n)
 
-def PeirceQ.project {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (α × α × Bool) :=
-  (let (x, y, outside) := (Gen.projections.peirce.conformal (α := α)) lam phi; let (x, y) := Gen.projections.peirce.PeirceQ.arrange (α := α) self lam phi x y; (x, y, outside))
+def Gen.projections.peirce.PeirceQ.project {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (α × α × Bool) :=
+  (let (x, y, outside) := (Gen.projections.peirce.conformal (α := α)) lam phi; let (x'1, y'2) := Gen.projections.peirce.PeirceQ.arrange (α := α) self lam phi x y; (x'1, y'2, outside))
 
-def TOL {α : Type} [Num α] : α :=
+def Gen.projections.peirce.TOL {α : Type} [Num α] : α :=
   (1.0e-9 : α)
 
-def hemisphere_rejected {α : Type} [Num α] (shape : Gen.projections.peirce.Shape) (phi : α) : Bool :=
+def Gen.projections.peirce.hemisphere_rejected {α : Type} [Num α] (shape : Gen.projections.peirce.Shape) (phi : α) : Bool :=
   match shape with | Gen.projections.peirce.Shape.North => decide (phi < (-(Gen.projections.peirce.TOL (α := α) : α))) | Gen.projections.peirce.Shape.South => decide (phi > (-(Gen.projections.peirce.TOL (α := α) : α))) | Gen.projections.peirce.Shape.Square | Gen.projections.peirce.Shape.Diamond | Gen.projections.peirce.Shape.Horizontal | Gen.projections.peirce.Shape.Vertical => false
 
-def PeirceQ.forward {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.peirce.PeirceQ.forward {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ((Gen.projections.peirce.hemisphere_rejected (α := α)) self.shape phi) = true then
     throw Gen.engine.TransformError.OutsideDomain
   let (x, y, outside) := Gen.projections.peirce.PeirceQ.project (α := α) self lam phi
@@ -164,12 +163,12 @@ def PeirceQ.forward {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ
   else
     return (x, y)
 
-inductive Start (α : Type) where
+inductive Gen.projections.peirce.Start (α : Type) where
   | Exact (f0 : α) (f1 : α)
   | Guess (f0 : α) (f1 : α)
 deriving Inhabited
 
-def diamond_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peirce.Start α) := Id.run do
+def Gen.projections.peirce.diamond_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peirce.Start α) := Id.run do
   let mut phi := (0.0 : α)
   let mut t'1 : α := default
   if (x ≥ (0.0 : α)) ∧ (y ≤ (0.0 : α)) then
@@ -197,7 +196,7 @@ def diamond_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peir
     phi := (-(Num.pi : α)) / (4.0 : α)
   return Gen.projections.peirce.Start.Guess lam phi
 
-def generic_inverse {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (α × α))) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.peirce.generic_inverse {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (α × α))) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let mut phi := phi
   let mut forward := forward
@@ -232,13 +231,13 @@ def generic_inverse {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α)
     phi := Rs.clampF phi (-(Rs.fracPi2 : α)) (Rs.fracPi2 : α)
   throw Gen.engine.TransformError.OutsideDomain
 
-def SQUARE_NEG_X {α : Type} [Num α] : α :=
+def Gen.projections.peirce.SQUARE_NEG_X {α : Type} [Num α] : α :=
   (2.622057574224 : α)
 
-def SQUARE_NEG_Y {α : Type} [Num α] : α :=
+def Gen.projections.peirce.SQUARE_NEG_Y {α : Type} [Num α] : α :=
   (2.622057580396 : α)
 
-def square_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peirce.Start α) := Id.run do
+def Gen.projections.peirce.square_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peirce.Start α) := Id.run do
   let mut phi := (0.0 : α)
   let mut t'1 : α := default
   if (Num.eq x (0.0 : α)) ∧ (y < (0.0 : α)) then
@@ -274,7 +273,7 @@ def square_start {α : Type} [Num α] (x : α) (y : α) : (Gen.projections.peirc
   let lam := t'1
   return Gen.projections.peirce.Start.Guess lam phi
 
-def PeirceQ.inverse {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.peirce.PeirceQ.inverse {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut t'1 : (α × α) := default
   match self.shape with
   | Gen.projections.peirce.Shape.Square =>
@@ -292,9 +291,9 @@ def PeirceQ.inverse {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ
   | Gen.projections.peirce.Shape.North | Gen.projections.peirce.Shape.South | Gen.projections.peirce.Shape.Horizontal | Gen.projections.peirce.Shape.Vertical =>
     throw Gen.engine.TransformError.NoInverse
   let (lam, phi) := t'1
-  (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam : α) (phi : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam phi; (px, py)))
+  (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam'2 : α) (phi'3 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'2 phi'3; (px, py)))
 
-def scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+def Gen.projections.peirce.scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     return (0.0 : α)
   let t'1 ← Gen.engine.Params.number (α := α) params key
@@ -304,7 +303,7 @@ def scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String
   else
     return shift
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.peirce.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "peirce_q" then
     return none
   if ((Gen.engine.Params.flag (α := α) params "shape") = true) ∧ ((Gen.engine.Params.text (α := α) params "shape").isNone = true) then
@@ -342,12 +341,10 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   else
     t'4 := (0.0 : α)
   let scrolly := t'4
-  let mut frame := frame
-  let t'6 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) (0.0 : α))
-  frame := ({ frame with earth := t'6 } : (Gen.engine.Frame α))
-  frame := ({ frame with factor_es := (0.0 : α) } : (Gen.engine.Frame α))
-  return some (Gen.engine.classic_step (α := α) frame (Gen.projections.peirce.PeirceQ.forward (α := α) ({ shape := shape, scrollx := scrollx, scrolly := scrolly } : (Gen.projections.peirce.PeirceQ α))) (Gen.projections.peirce.PeirceQ.inverse (α := α) ({ shape := shape, scrollx := scrollx, scrolly := scrolly } : (Gen.projections.peirce.PeirceQ α))))
-
-end Gen.projections.peirce
+  let mut frame'6 := frame
+  let t'7 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) frame'6.earth) (0.0 : α))
+  frame'6 := ({ frame'6 with earth := t'7 } : (Gen.engine.Frame α))
+  frame'6 := ({ frame'6 with factor_es := (0.0 : α) } : (Gen.engine.Frame α))
+  return some (Gen.engine.classic_step (α := α) frame'6 (Gen.projections.peirce.PeirceQ.forward (α := α) ({ shape := shape, scrollx := scrollx, scrolly := scrolly } : (Gen.projections.peirce.PeirceQ α))) (Gen.projections.peirce.PeirceQ.inverse (α := α) ({ shape := shape, scrollx := scrollx, scrolly := scrolly } : (Gen.projections.peirce.PeirceQ α))))
 
 end ProjModel

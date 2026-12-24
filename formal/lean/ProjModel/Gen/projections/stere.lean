@@ -1,39 +1,38 @@
 -- Written by formal/extract from src/projections/stere.rs. Do not edit.
 import ProjModel.Text
 import ProjModel.Gen.angle
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.stere
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.stere.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "stere" => some #["lat_ts"] | "ups" => some #["south"] | _ => none
 
-def CONV {α : Type} [Num α] : α :=
+def Gen.projections.stere.CONV {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.projections.stere.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-inductive Mode where
+inductive Gen.projections.stere.Mode where
   | South
   | North
   | Oblique
   | Equator
 deriving Inhabited, Repr, DecidableEq
-def Mode.toIdx : Mode → Int
+def Gen.projections.stere.Mode.toIdx : Gen.projections.stere.Mode → Int
   | .South => 0
   | .North => 1
   | .Oblique => 2
   | .Equator => 3
 
-structure Origin (α : Type) where
+structure Gen.projections.stere.Origin (α : Type) where
   phi0 : α
   k0 : α
   phits : α
@@ -42,7 +41,7 @@ structure Origin (α : Type) where
   false_y : α
 deriving Inhabited
 
-structure Stere (α : Type) where
+structure Gen.projections.stere.Stere (α : Type) where
   mode : Gen.projections.stere.Mode
   sin_x1 : α
   cos_x1 : α
@@ -58,12 +57,12 @@ structure Stere (α : Type) where
   false_y : α
 deriving Inhabited
 
-def ssfn {α : Type} [Num α] (phit : α) (sinphi : α) (e : α) : α := Id.run do
+def Gen.projections.stere.ssfn {α : Type} [Num α] (phit : α) (sinphi : α) (e : α) : α := Id.run do
   let mut sinphi := sinphi
   sinphi := sinphi * e
   return (Num.tan ((0.5 : α) * ((Rs.fracPi2 : α) + phit))) * (Num.powf (((1.0 : α) - sinphi) / ((1.0 : α) + sinphi)) ((0.5 : α) * e))
 
-def Stere.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.stere.Stere.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   let mut coslam := Num.cos lam
   let sinlam := Num.sin lam
@@ -90,10 +89,10 @@ def Stere.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.
   let (x, y) := t'1
   return (x * sinlam, y)
 
-def TOL {α : Type} [Num α] : α :=
+def Gen.projections.stere.TOL {α : Type} [Num α] : α :=
   (1.0e-8 : α)
 
-def Stere.forward_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.stere.Stere.forward_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   let sinphi := Num.sin phi
   let cosphi := Num.cos phi
@@ -104,9 +103,9 @@ def Stere.forward_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Ste
     let y := if self.mode = Gen.projections.stere.Mode.Equator then ((1.0 : α) + (cosphi * coslam)) else (((1.0 : α) + (self.sinph0 * sinphi)) + ((self.cosph0 * cosphi) * coslam))
     if y ≤ (Gen.projections.stere.EPS10 (α := α) : α) then
       throw Gen.engine.TransformError.OutsideDomain
-    let y := self.akm1 / y
+    let y'1 := self.akm1 / y
     let scaled := if self.mode = Gen.projections.stere.Mode.Equator then sinphi else ((self.cosph0 * sinphi) - ((self.sinph0 * cosphi) * coslam))
-    return ((y * cosphi) * sinlam, y * scaled)
+    return ((y'1 * cosphi) * sinlam, y'1 * scaled)
   | Gen.projections.stere.Mode.North | Gen.projections.stere.Mode.South =>
     if self.mode = Gen.projections.stere.Mode.North then
       coslam := -coslam
@@ -116,22 +115,22 @@ def Stere.forward_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Ste
     let y := self.akm1 * (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi)))
     return (sinlam * y, y * coslam)
 
-def Stere.relative {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) : α :=
-  (let lam := lam - self.shift; if self.over = true then lam else ((Gen.angle.adjlon (α := α)) lam))
+def Gen.projections.stere.Stere.relative {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) : α :=
+  (let lam'1 := lam - self.shift; if self.over = true then lam'1 else ((Gen.angle.adjlon (α := α)) lam'1))
 
-def Stere.forward {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let lam := Gen.projections.stere.Stere.relative (α := α) self lam
-  let mut t'1 : (α × α) := default
+def Gen.projections.stere.Stere.forward {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let lam'1 := Gen.projections.stere.Stere.relative (α := α) self lam
+  let mut t'2 : (α × α) := default
   if self.ellips = true then
-    let t'2 ← Gen.projections.stere.Stere.forward_ellipsoid (α := α) self lam phi
-    t'1 := t'2
+    let t'3 ← Gen.projections.stere.Stere.forward_ellipsoid (α := α) self lam'1 phi
+    t'2 := t'3
   else
-    let t'3 ← Gen.projections.stere.Stere.forward_sphere (α := α) self lam phi
-    t'1 := t'3
-  let (x, y) := t'1
+    let t'4 ← Gen.projections.stere.Stere.forward_sphere (α := α) self lam'1 phi
+    t'2 := t'4
+  let (x, y) := t'2
   return (x + self.false_x, y + self.false_y)
 
-def Stere.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.stere.Stere.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   let rho := Num.hypot x y
@@ -142,10 +141,10 @@ def Stere.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.
     let cosphi := Num.cos tp
     let sinphi := Num.sin tp
     let phi_l := if Num.eq rho (0.0 : α) then (Num.asin (cosphi * self.sin_x1)) else (Num.asin ((cosphi * self.sin_x1) + (((y * sinphi) * self.cos_x1) / rho)))
-    let tp := Num.tan ((0.5 : α) * ((Rs.fracPi2 : α) + phi_l))
+    let tp'2 := Num.tan ((0.5 : α) * ((Rs.fracPi2 : α) + phi_l))
     x := x * sinphi
     y := ((rho * self.cos_x1) * cosphi) - ((y * self.sin_x1) * sinphi)
-    t'1 := (tp, phi_l, (Rs.fracPi2 : α), (0.5 : α) * self.e)
+    t'1 := (tp'2, phi_l, (Rs.fracPi2 : α), (0.5 : α) * self.e)
   | Gen.projections.stere.Mode.North | Gen.projections.stere.Mode.South =>
     if self.mode = Gen.projections.stere.Mode.North then
       y := -y
@@ -158,13 +157,13 @@ def Stere.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.stere.
     let sinphi := self.e * (Num.sin phi_l)
     let phi := ((2.0 : α) * (Num.atan (tp * (Num.powf (((1.0 : α) + sinphi) / ((1.0 : α) - sinphi)) halfe)))) - halfpi
     if (Num.abs (phi_l - phi)) < (Gen.projections.stere.CONV (α := α) : α) then
-      let phi := if self.mode = Gen.projections.stere.Mode.South then (-phi) else phi
+      let phi'3 := if self.mode = Gen.projections.stere.Mode.South then (-phi) else phi
       let lam := if (Num.eq x (0.0 : α)) ∧ (Num.eq y (0.0 : α)) then (0.0 : α) else (Num.atan2 x y)
-      return (lam, phi)
+      return (lam, phi'3)
     phi_l := phi
   throw Gen.engine.TransformError.OutsideDomain
 
-def Stere.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.stere.Stere.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut y := y
   let rh := Num.hypot x y
   let c := (2.0 : α) * (Num.atan (rh / self.akm1))
@@ -177,8 +176,8 @@ def Stere.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Ste
     return (lam, phi)
   | Gen.projections.stere.Mode.Oblique =>
     let phi := if (Num.abs rh) ≤ (Gen.projections.stere.EPS10 (α := α) : α) then self.phi0 else (Num.asin ((cosc * self.sinph0) + (((y * sinc) * self.cosph0) / rh)))
-    let c := cosc - (self.sinph0 * (Num.sin phi))
-    let lam := if (¬ Num.eq c (0.0 : α)) ∨ (¬ Num.eq x (0.0 : α)) then (Num.atan2 ((x * sinc) * self.cosph0) (c * rh)) else (0.0 : α)
+    let c'1 := cosc - (self.sinph0 * (Num.sin phi))
+    let lam := if (¬ Num.eq c'1 (0.0 : α)) ∨ (¬ Num.eq x (0.0 : α)) then (Num.atan2 ((x * sinc) * self.cosph0) (c'1 * rh)) else (0.0 : α)
     return (lam, phi)
   | Gen.projections.stere.Mode.North | Gen.projections.stere.Mode.South =>
     if self.mode = Gen.projections.stere.Mode.North then
@@ -187,31 +186,31 @@ def Stere.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.stere.Ste
     let lam := if (Num.eq x (0.0 : α)) ∧ (Num.eq y (0.0 : α)) then (0.0 : α) else (Num.atan2 x y)
     return (lam, phi)
 
-def Stere.inverse {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let x := x - self.false_x
-  let y := y - self.false_y
-  let mut t'1 : (α × α) := default
+def Gen.projections.stere.Stere.inverse {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let x'1 := x - self.false_x
+  let y'2 := y - self.false_y
+  let mut t'3 : (α × α) := default
   if self.ellips = true then
-    let t'2 ← Gen.projections.stere.Stere.inverse_ellipsoid (α := α) self x y
-    t'1 := t'2
+    let t'4 ← Gen.projections.stere.Stere.inverse_ellipsoid (α := α) self x'1 y'2
+    t'3 := t'4
   else
-    let t'3 ← Gen.projections.stere.Stere.inverse_sphere (α := α) self x y
-    t'1 := t'3
-  let (lam, phi) := t'1
+    let t'5 ← Gen.projections.stere.Stere.inverse_sphere (α := α) self x'1 y'2
+    t'3 := t'5
+  let (lam, phi) := t'3
   return (lam + self.shift, phi)
 
-def origin_stere {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
+def Gen.projections.stere.origin_stere {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   let phits := Num.abs (t'1.getD (Rs.fracPi2 : α))
   return ({ phi0 := frame.phi0, k0 := frame.k0, phits := phits, shift := (0.0 : α), false_x := (0.0 : α), false_y := (0.0 : α) } : (Gen.projections.stere.Origin α))
 
-def origin_ups {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
+def Gen.projections.stere.origin_ups {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α) then
     throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for es: only ellipsoidal formulation supported")
   let phi0 := if (Gen.engine.Params.flag (α := α) params "south") = true then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return ({ phi0 := phi0, k0 := (0.994 : α), phits := (Rs.fracPi2 : α), shift := -frame.lam0, false_x := ((2000000.0 : α) - frame.x0) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), false_y := ((2000000.0 : α) - frame.y0) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) } : (Gen.projections.stere.Origin α))
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.stere.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.projections.stere.Origin α) := default
   match name with
   | "stere" =>
@@ -235,17 +234,17 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
       if (Num.abs (origin.phits - (Rs.fracPi2 : α))) < (Gen.projections.stere.EPS10 (α := α) : α) then
         t'5 := ((2.0 : α) * origin.k0) / (Num.sqrt ((Num.powf ((1.0 : α) + e) ((1.0 : α) + e)) * (Num.powf ((1.0 : α) - e) ((1.0 : α) - e))))
       else
-        let t := Num.sin origin.phits
-        let mut akm1 := (Num.cos origin.phits) / ((Gen.projmath.tsfn (α := α)) origin.phits t e)
-        let t := t * e
-        akm1 := akm1 / (Num.sqrt ((1.0 : α) - (t * t)))
+        let t'6 := Num.sin origin.phits
+        let mut akm1 := (Num.cos origin.phits) / ((Gen.projmath.tsfn (α := α)) origin.phits t'6 e)
+        let t'7 := t'6 * e
+        akm1 := akm1 / (Num.sqrt ((1.0 : α) - (t'7 * t'7)))
         t'5 := akm1
       let akm1 := t'5
       t'4 := (akm1, (0.0 : α), (0.0 : α), (0.0 : α), (0.0 : α))
     | Gen.projections.stere.Mode.Equator | Gen.projections.stere.Mode.Oblique =>
-      let t := Num.sin origin.phi0
-      let x := ((2.0 : α) * (Num.atan ((Gen.projections.stere.ssfn (α := α)) origin.phi0 t e))) - (Rs.fracPi2 : α)
-      let te := t * e
+      let t'8 := Num.sin origin.phi0
+      let x := ((2.0 : α) * (Num.atan ((Gen.projections.stere.ssfn (α := α)) origin.phi0 t'8 e))) - (Rs.fracPi2 : α)
+      let te := t'8 * e
       let akm1 := (((2.0 : α) * origin.k0) * (Num.cos origin.phi0)) / (Num.sqrt ((1.0 : α) - (te * te)))
       t'4 := (akm1, Num.sin x, Num.cos x, (0.0 : α), (0.0 : α))
   else
@@ -259,7 +258,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
       t'4 := (akm1, (0.0 : α), (0.0 : α), (0.0 : α), (0.0 : α))
   let (akm1, sin_x1, cos_x1, sinph0, cosph0) := t'4
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.stere.Stere.forward (α := α) ({ mode := mode, sin_x1 := sin_x1, cos_x1 := cos_x1, akm1 := akm1, sinph0 := sinph0, cosph0 := cosph0, phi0 := origin.phi0, e := e, ellips := ellips, shift := origin.shift, over := frame.over, false_x := origin.false_x, false_y := origin.false_y } : (Gen.projections.stere.Stere α))) (Gen.projections.stere.Stere.inverse (α := α) ({ mode := mode, sin_x1 := sin_x1, cos_x1 := cos_x1, akm1 := akm1, sinph0 := sinph0, cosph0 := cosph0, phi0 := origin.phi0, e := e, ellips := ellips, shift := origin.shift, over := frame.over, false_x := origin.false_x, false_y := origin.false_y } : (Gen.projections.stere.Stere α))))
-
-end Gen.projections.stere
 
 end ProjModel

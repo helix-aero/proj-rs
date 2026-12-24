@@ -23,6 +23,8 @@ pub enum Ty {
     Res(Box<Ty>, Box<Ty>),
     Fun(Vec<Ty>, Box<Ty>),
     Named(Id),
+    /// A type parameter.
+    Var(String),
     /// `std::cmp::Ordering`.
     Ordering,
     /// Key, value, sorted by key.
@@ -58,6 +60,53 @@ impl Ty {
             _ => Ty::Unknown,
         }
     }
+    /// Replaces the type parameters found by [`Ty::unify`].
+    pub fn subst(&self, m: &std::collections::BTreeMap<String, Ty>) -> Ty {
+        let b = |t: &Ty| Box::new(t.subst(m));
+        match self {
+            Ty::Var(n) => m.get(n).cloned().unwrap_or(Ty::Unknown),
+            Ty::Tuple(v) => Ty::Tuple(v.iter().map(|t| t.subst(m)).collect()),
+            Ty::Arr(t) => Ty::Arr(b(t)),
+            Ty::Opt(t) => Ty::Opt(b(t)),
+            Ty::Res(x, y) => Ty::Res(b(x), b(y)),
+            Ty::Fun(a, r) => Ty::Fun(a.iter().map(|t| t.subst(m)).collect(), b(r)),
+            Ty::Map(k, v, o) => Ty::Map(b(k), b(v), *o),
+            Ty::Set(k, o) => Ty::Set(b(k), *o),
+            t => t.clone(),
+        }
+    }
+
+    /// Finds the type parameters of `self` in `other`.
+    pub fn unify(&self, other: &Ty, m: &mut std::collections::BTreeMap<String, Ty>) {
+        match (self, other) {
+            (Ty::Var(n), t) if t.known() => {
+                m.entry(n.clone()).or_insert_with(|| t.clone());
+            }
+            (Ty::Tuple(a), Ty::Tuple(b)) => a.iter().zip(b).for_each(|(a, b)| a.unify(b, m)),
+            (Ty::Arr(a), Ty::Arr(b)) | (Ty::Opt(a), Ty::Opt(b)) | (Ty::Set(a, _), Ty::Set(b, _)) => a.unify(b, m),
+            (Ty::Res(a, c), Ty::Res(b, d)) | (Ty::Map(a, c, _), Ty::Map(b, d, _)) => {
+                a.unify(b, m);
+                c.unify(d, m);
+            }
+            (Ty::Fun(a, c), Ty::Fun(b, d)) => {
+                a.iter().zip(b).for_each(|(a, b)| a.unify(b, m));
+                c.unify(d, m);
+            }
+            _ => {}
+        }
+    }
+
+    pub fn has_var(&self) -> bool {
+        match self {
+            Ty::Var(_) => true,
+            Ty::Tuple(v) => v.iter().any(Ty::has_var),
+            Ty::Arr(t) | Ty::Opt(t) | Ty::Set(t, _) => t.has_var(),
+            Ty::Res(a, b) | Ty::Map(a, b, _) => a.has_var() || b.has_var(),
+            Ty::Fun(a, r) => a.iter().any(Ty::has_var) || r.has_var(),
+            _ => false,
+        }
+    }
+
     /// The better known of the two.
     pub fn or(self, other: &Ty) -> Ty {
         if self.known() {

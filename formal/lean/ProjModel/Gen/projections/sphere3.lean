@@ -1,24 +1,23 @@
 -- Written by formal/extract from src/projections/sphere3.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.sphere3
-
-def LAT_1 {α : Type} [Num α] : (Array String) :=
+def Gen.projections.sphere3.LAT_1 {α : Type} [Num α] : (Array String) :=
   #["lat_1"]
 
-def LAT_12 {α : Type} [Num α] : (Array String) :=
+def Gen.projections.sphere3.LAT_12 {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
-def NONE {α : Type} [Num α] : (Array String) :=
+def Gen.projections.sphere3.NONE {α : Type} [Num α] : (Array String) :=
   #[]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+def Gen.projections.sphere3.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "euler" | "murd1" | "murd2" | "murd3" | "pconic" | "tissot" | "vitk1" =>
@@ -31,15 +30,15 @@ def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
     return none
   return some t'1
 
-structure Aitoff (α : Type) where
+structure Gen.projections.sphere3.Aitoff (α : Type) where
   wintri : Bool
   cosphi1 : α
 deriving Inhabited
 
-def aitoff_forward {α : Type} [Num α] (lam : α) (phi : α) : (α × α) :=
+def Gen.projections.sphere3.aitoff_forward {α : Type} [Num α] (lam : α) (phi : α) : (α × α) :=
   (let sin_half_lam := Num.sin ((0.5 : α) * lam); let sin_phi := Num.sin phi; let cos_phi := Num.cos phi; let sin_alpha := Num.hypot (cos_phi * sin_half_lam) sin_phi; let scale := if Num.eq sin_alpha (0.0 : α) then (1.0 : α) else ((Num.atan2 sin_alpha (cos_phi * (Num.cos ((0.5 : α) * lam)))) / sin_alpha); ((((2.0 : α) * cos_phi) * sin_half_lam) * scale, sin_phi * scale))
 
-def Aitoff.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.sphere3.Aitoff.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (x, y) := (Gen.projections.sphere3.aitoff_forward (α := α)) lam phi
   let mut x := x
   let mut y := y
@@ -48,7 +47,7 @@ def Aitoff.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff 
     y := (y + phi) * (0.5 : α)
   return (x, y)
 
-def Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ¬ (self.wintri = true) then
     let half_x := (0.5 : α) * x
     let alpha := Num.hypot half_x y
@@ -102,13 +101,13 @@ def Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff 
     if phi < (-(Rs.fracPi2 : α)) then
       phi := phi - ((2.0 : α) * (phi + (Rs.fracPi2 : α)))
     let (px, py) := (Gen.projections.sphere3.aitoff_forward (α := α)) lam phi
-    let px := (px + (lam * cosphi1)) * (0.5 : α)
-    let py := (py + phi) * (0.5 : α)
-    if ((Num.abs (x - px)) ≤ EPSILON) ∧ ((Num.abs (y - py)) ≤ EPSILON) then
+    let px'1 := (px + (lam * cosphi1)) * (0.5 : α)
+    let py'2 := (py + phi) * (0.5 : α)
+    if ((Num.abs (x - px'1)) ≤ EPSILON) ∧ ((Num.abs (y - py'2)) ≤ EPSILON) then
       break
   return (lam, phi)
 
-inductive ConicKind where
+inductive Gen.projections.sphere3.ConicKind where
   | Euler
   | Murd1
   | Murd2
@@ -117,7 +116,7 @@ inductive ConicKind where
   | Tissot
   | Vitk1
 deriving Inhabited, Repr, DecidableEq
-def ConicKind.toIdx : ConicKind → Int
+def Gen.projections.sphere3.ConicKind.toIdx : Gen.projections.sphere3.ConicKind → Int
   | .Euler => 0
   | .Murd1 => 1
   | .Murd2 => 2
@@ -126,7 +125,7 @@ def ConicKind.toIdx : ConicKind → Int
   | .Tissot => 5
   | .Vitk1 => 6
 
-structure Sconic (α : Type) where
+structure Gen.projections.sphere3.Sconic (α : Type) where
   n : α
   rho_c : α
   rho_0 : α
@@ -136,13 +135,13 @@ structure Sconic (α : Type) where
   kind : Gen.projections.sphere3.ConicKind
 deriving Inhabited
 
-def Sconic.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.sphere3.Sconic.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let rho := match self.kind with | Gen.projections.sphere3.ConicKind.Murd2 => self.rho_c + (Num.tan (self.sig - phi)) | Gen.projections.sphere3.ConicKind.Pconic => self.c2 * (self.c1 - (Num.tan (phi - self.sig))) | _ => self.rho_c - phi
   lam := lam * self.n
   return (rho * (Num.sin lam), self.rho_0 - (rho * (Num.cos lam)))
 
-def Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.sphere3.Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := self.rho_0 - y
@@ -155,7 +154,7 @@ def Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic 
   let phi := match self.kind with | Gen.projections.sphere3.ConicKind.Pconic => (Num.atan (self.c1 - (rho / self.c2))) + self.sig | Gen.projections.sphere3.ConicKind.Murd2 => self.sig - (Num.atan (rho - self.rho_c)) | _ => self.rho_c - rho
   return (lam, phi)
 
-def standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
+def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let .some lat1 := t'1
     | throw (Gen.engine.CreateError.IllegalValue "lat_1")
@@ -168,7 +167,7 @@ def standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Exce
     throw (Gen.engine.CreateError.IllegalValue "lat_1")
   return (del, sig)
 
-def sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.engine.Params) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
+def Gen.projections.sphere3.sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.engine.Params) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
   let t'1 ← (Gen.projections.sphere3.standard_parallels (α := α)) params
   let (del, sig) := t'1
   let mut del := del
@@ -212,7 +211,5 @@ def sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.en
     t'2 := (n, rho_c, rho_c - phi0, (0.0 : α), (0.0 : α))
   let (n, rho_c, rho_0, c1, c2) := t'2
   return ({ n := n, rho_c := rho_c, rho_0 := rho_0, sig := sig, c1 := c1, c2 := c2, kind := kind } : (Gen.projections.sphere3.Sconic α))
-
-end Gen.projections.sphere3
 
 end ProjModel

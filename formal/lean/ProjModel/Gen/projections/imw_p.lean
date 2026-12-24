@@ -1,33 +1,32 @@
 -- Written by formal/extract from src/projections/imw_p.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.imw_p
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.imw_p.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "imw_p" then (some #["lat_1", "lat_2", "lon_1"]) else none
 
-def EPS {α : Type} [Num α] : α :=
+def Gen.projections.imw_p.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-inductive Mode where
+inductive Gen.projections.imw_p.Mode where
   | NeitherZero
   | Phi1Zero
   | Phi2Zero
 deriving Inhabited, Repr, DecidableEq
-def Mode.toIdx : Mode → Int
+def Gen.projections.imw_p.Mode.toIdx : Gen.projections.imw_p.Mode → Int
   | .NeitherZero => 0
   | .Phi1Zero => 1
   | .Phi2Zero => 2
 
-structure Imw (α : Type) where
+structure Gen.projections.imw_p.Imw (α : Type) where
   p_coeff : α
   pp : α
   q_coeff : α
@@ -44,7 +43,7 @@ structure Imw (α : Type) where
   meridian : (Gen.projmath.Meridian α)
 deriving Inhabited
 
-def Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) (yc_in : α) : (α × α × α) := Id.run do
+def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) (yc_in : α) : (α × α × α) := Id.run do
   if Num.eq phi (0.0 : α) then
     return (lam, (0.0 : α), yc_in)
   let sine := Num.sin phi
@@ -70,13 +69,13 @@ def Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam
   y := y + (c + radius)
   return (x, y, yc)
 
-def Imw.forward {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.imw_p.Imw.forward {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let (x, y, _) := Gen.projections.imw_p.Imw.locate (α := α) self lam phi (0.0 : α); .ok (x, y))
 
-def TOL {α : Type} [Num α] : α :=
+def Gen.projections.imw_p.TOL {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.imw_p.Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := self.phi2
   let mut lam := x / (Num.cos phi)
   let mut yc := (0.0 : α)
@@ -103,10 +102,10 @@ def Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x 
   else
     return (lam, phi)
 
-def standard_parallel {α : Type} [Num α] (es : α) (phi : α) (lam1 : α) : (α × α × α × α) :=
+def Gen.projections.imw_p.standard_parallel {α : Type} [Num α] (es : α) (phi : α) (lam1 : α) : (α × α × α × α) :=
   (let sine := Num.sin phi; let radius := (1.0 : α) / ((Num.tan phi) * (Num.sqrt ((1.0 : α) - ((es * sine) * sine)))); let angle := lam1 * sine; let y := radius * ((1.0 : α) - (Num.cos angle)); let x := radius * (Num.sin angle); (x, y, sine, radius))
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.imw_p.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "imw_p" then
     return none
   if (¬ ((Gen.engine.Params.flag (α := α) params "lat_1") = true)) ∨ (¬ ((Gen.engine.Params.flag (α := α) params "lat_2") = true)) then
@@ -134,7 +133,7 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let lam1 := t'4
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let (mode, x1, y1, sin1, r1) := if ¬ Num.eq phi1 (0.0 : α) then (let (x, y, sine, radius) := (Gen.projections.imw_p.standard_parallel (α := α)) es phi1 lam1; (Gen.projections.imw_p.Mode.NeitherZero, x, y, sine, radius)) else (Gen.projections.imw_p.Mode.Phi1Zero, lam1, (0.0 : α), (0.0 : α), (0.0 : α))
-  let (mode, x2, t2, sin2, r2) := if ¬ Num.eq phi2 (0.0 : α) then (let (x, y, sine, radius) := (Gen.projections.imw_p.standard_parallel (α := α)) es phi2 lam1; (mode, x, y, sine, radius)) else (Gen.projections.imw_p.Mode.Phi2Zero, lam1, (0.0 : α), (0.0 : α), (0.0 : α))
+  let (mode'6, x2, t2, sin2, r2) := if ¬ Num.eq phi2 (0.0 : α) then (let (x, y, sine, radius) := (Gen.projections.imw_p.standard_parallel (α := α)) es phi2 lam1; (mode, x, y, sine, radius)) else (Gen.projections.imw_p.Mode.Phi2Zero, lam1, (0.0 : α), (0.0 : α), (0.0 : α))
   let meridian := (Gen.projmath.Meridian.new (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth)
   let m1 := Gen.projmath.Meridian.forward (α := α) meridian phi1
   let m2 := Gen.projmath.Meridian.forward (α := α) meridian phi2
@@ -142,8 +141,6 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let ds := x2 - x1
   let y2 := (Num.sqrt ((dt * dt) - (ds * ds))) + y1
   let inv := (1.0 : α) / dt
-  return some (Gen.engine.classic_step (α := α) frame (Gen.projections.imw_p.Imw.forward (α := α) ({ p_coeff := ((m2 * y1) - (m1 * y2)) * inv, pp := ((m2 * x1) - (m1 * x2)) * inv, q_coeff := (y2 - y1) * inv, qp := (x2 - x1) * inv, r1 := r1, r2 := r2, sin1 := sin1, sin2 := sin2, c2 := y2 - t2, phi1 := phi1, phi2 := phi2, mode := mode, es := es, meridian := meridian } : (Gen.projections.imw_p.Imw α))) (Gen.projections.imw_p.Imw.inverse (α := α) ({ p_coeff := ((m2 * y1) - (m1 * y2)) * inv, pp := ((m2 * x1) - (m1 * x2)) * inv, q_coeff := (y2 - y1) * inv, qp := (x2 - x1) * inv, r1 := r1, r2 := r2, sin1 := sin1, sin2 := sin2, c2 := y2 - t2, phi1 := phi1, phi2 := phi2, mode := mode, es := es, meridian := meridian } : (Gen.projections.imw_p.Imw α))))
-
-end Gen.projections.imw_p
+  return some (Gen.engine.classic_step (α := α) frame (Gen.projections.imw_p.Imw.forward (α := α) ({ p_coeff := ((m2 * y1) - (m1 * y2)) * inv, pp := ((m2 * x1) - (m1 * x2)) * inv, q_coeff := (y2 - y1) * inv, qp := (x2 - x1) * inv, r1 := r1, r2 := r2, sin1 := sin1, sin2 := sin2, c2 := y2 - t2, phi1 := phi1, phi2 := phi2, mode := mode'6, es := es, meridian := meridian } : (Gen.projections.imw_p.Imw α))) (Gen.projections.imw_p.Imw.inverse (α := α) ({ p_coeff := ((m2 * y1) - (m1 * y2)) * inv, pp := ((m2 * x1) - (m1 * x2)) * inv, q_coeff := (y2 - y1) * inv, qp := (x2 - x1) * inv, r1 := r1, r2 := r2, sin1 := sin1, sin2 := sin2, c2 := y2 - t2, phi1 := phi1, phi2 := phi2, mode := mode'6, es := es, meridian := meridian } : (Gen.projections.imw_p.Imw α))))
 
 end ProjModel

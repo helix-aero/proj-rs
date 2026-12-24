@@ -64,6 +64,12 @@ class Num (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, LT α, LE 
   isFinite : α → Bool
   isInfinite : α → Bool
   isSignNegative : α → Bool
+  /-- `{}`: the shortest text that reads back as the same number. -/
+  disp : α → String
+  /-- `{:.n}`. -/
+  fixed : Nat → α → String
+  /-- `{:.ne}`. -/
+  expo : Nat → α → String
   infinity : α
   nan : α
   epsilon : α
@@ -116,6 +122,79 @@ def toInt (x : Float) : Int :=
   else if x ≥ 0 then (if x < 9.2e18 then (x.floor.toUInt64.toNat : Int) else 2 ^ 64)
   else (if x > -9.2e18 then -((-x).floor.toUInt64.toNat : Int) else -(2 ^ 64))
 
+/-- `|x|` as `n / d`. -/
+def ratio (x : Float) : Nat × Nat :=
+  let b := x.toBits
+  let e := ((b >>> 52) &&& 0x7FF).toNat
+  let f := (b &&& 0xFFFFFFFFFFFFF).toNat
+  let (m, p) : Nat × Int := if e == 0 then (f, -1074) else (f + 2 ^ 52, (e : Int) - 1075)
+  if p ≥ 0 then (m * 2 ^ p.toNat, 1) else (m, 2 ^ (-p).toNat)
+
+def isNeg (x : Float) : Bool := x.toBits >>> 63 == 1
+
+def zeros (n : Nat) : String := String.ofList (List.replicate n '0')
+
+/-- `n / d` rounded to an integer, ties to even. -/
+def roundEven (n d : Nat) : Nat :=
+  let q := n / d
+  let r := n % d
+  if 2 * r > d || (2 * r == d && q % 2 == 1) then q + 1 else q
+
+/-- `digits` with the point `places` from the right. -/
+def point (digits places : Nat) : String :=
+  let s := toString digits
+  let s := zeros (places + 1 - s.length) ++ s
+  if places == 0 then s
+  else (s.take (s.length - places)).toString ++ "." ++ (s.drop (s.length - places)).toString
+
+def special (x : Float) : Option String :=
+  if x.isNaN then some "NaN" else if x.isInf then some (if isNeg x then "-inf" else "inf") else none
+
+def fixed (places : Nat) (x : Float) : String :=
+  match special x with
+  | some s => s
+  | none =>
+    let (n, d) := ratio x
+    (if isNeg x then "-" else "") ++ point (roundEven (n * 10 ^ places) d) places
+
+/-- The exponent `e` with `10^e ≤ n / d < 10^(e+1)`. -/
+def exp10 (n d : Nat) : Int := Id.run do
+  let mut e : Int := (((n.log2 : Int) - (d.log2 : Int)) * 30103) / 100000
+  let le (e : Int) : Bool := if e ≥ 0 then d * 10 ^ e.toNat ≤ n else d ≤ n * 10 ^ (-e).toNat
+  while le (e + 1) do e := e + 1
+  while !(le e) do e := e - 1
+  return e
+
+/-- `places + 1` digits of `n / d` and their exponent. -/
+def sig (places : Nat) (n d : Nat) : Nat × Int :=
+  let e := exp10 n d
+  let k := (places : Int) - e
+  let m := if k ≥ 0 then roundEven (n * 10 ^ k.toNat) d else roundEven n (d * 10 ^ (-k).toNat)
+  if m == 10 ^ (places + 1) then (10 ^ places, e + 1) else (m, e)
+
+def expo (places : Nat) (x : Float) : String :=
+  match special x with
+  | some s => s
+  | none =>
+    let (n, d) := ratio x
+    let (m, e) := if n == 0 then (0, 0) else sig places n d
+    (if isNeg x then "-" else "") ++ point m places ++ "e" ++ toString e
+
+def disp (x : Float) : String :=
+  match special x with
+  | some s => s
+  | none => Id.run do
+    let sign := if isNeg x then "-" else ""
+    let (n, d) := ratio x
+    if n == 0 then return sign ++ "0"
+    for places in [0:17] do
+      let (m, e) := sig places n d
+      let k := e - places
+      let y := if k ≥ 0 then ofRatio (m * 10 ^ k.toNat) 1 else ofRatio m (10 ^ (-k).toNat)
+      if y == x.abs || places == 16 then
+        return sign ++ (if k ≥ 0 then toString (m * 10 ^ k.toNat) else point m (-k).toNat)
+    return sign
+
 end Float'
 
 open Float' in
@@ -167,6 +246,9 @@ instance : Num Float where
   isFinite := Float.isFinite
   isInfinite := Float.isInf
   isSignNegative a := a.toBits >>> 63 == 1
+  disp := disp
+  fixed := fixed
+  expo := expo
   infinity := 1.0 / 0.0
   nan := 0.0 / 0.0
   epsilon := Float.ofBits 0x3CB0000000000000

@@ -3,19 +3,16 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.api.backend
-
-inductive Backend where
+inductive Gen.api.backend.Backend where
   | Auto
   | Scalar
 deriving Inhabited, Repr, DecidableEq
-def Backend.toIdx : Backend → Int
+def Gen.api.backend.Backend.toIdx : Gen.api.backend.Backend → Int
   | .Auto => 0
   | .Scalar => 1
-
-end Gen.api.backend
 
 end ProjModel

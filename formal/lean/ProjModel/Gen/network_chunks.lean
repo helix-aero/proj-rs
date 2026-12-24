@@ -4,30 +4,29 @@ import ProjModel.Gen.network
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.network_chunks
-
-def CACHE_MAX_BYTES {α : Type} [Num α] : Int :=
+def Gen.network_chunks.CACHE_MAX_BYTES {α : Type} [Num α] : Int :=
   ((300 : Int) * (1024 : Int)) * (1024 : Int)
 
-def CHUNK_SIZE {α : Type} [Num α] : Int :=
+def Gen.network_chunks.CHUNK_SIZE {α : Type} [Num α] : Int :=
   (16384 : Int)
 
-structure Validators where
+structure Gen.network_chunks.Validators where
   size : Int
   last_modified : String
   etag : String
 deriving Inhabited, Repr, DecidableEq
 
-structure ChunkCache where
+structure Gen.network_chunks.ChunkCache where
   chunks : (Array (String × (Array (Int × (Array Int)))))
   properties : (Array (String × Gen.network_chunks.Validators))
   bytes : Int
 deriving Inhabited, Repr, DecidableEq
 
-def ChunkCache.forget_chunks {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) (url : String) : Gen.network_chunks.ChunkCache := Id.run do
+def Gen.network_chunks.ChunkCache.forget_chunks {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) (url : String) : Gen.network_chunks.ChunkCache := Id.run do
   let mut self := self
   let t'1 := Rs.mapGet self.chunks url
   self := ({ self with chunks := Rs.mapDel self.chunks url } : Gen.network_chunks.ChunkCache)
@@ -39,29 +38,27 @@ def ChunkCache.forget_chunks {α : Type} [Num α] (self : Gen.network_chunks.Chu
     pure ()
   return self
 
-def ChunkCache.get {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) (url : String) (index : Int) : (Option (Array Int)) := do
+def Gen.network_chunks.ChunkCache.get {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) (url : String) (index : Int) : (Option (Array Int)) := do
   let t'1 ← Rs.mapGet self.chunks url
   Option.map (fun (x__ : (Array Int)) => x__) (Rs.mapGet t'1 index)
 
-def ChunkCache.trim {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) : Gen.network_chunks.ChunkCache := Id.run do
+def Gen.network_chunks.ChunkCache.trim {α : Type} [Num α] (self : Gen.network_chunks.ChunkCache) : Gen.network_chunks.ChunkCache := Id.run do
   let mut self := self
   if self.bytes > (Gen.network_chunks.CACHE_MAX_BYTES (α := α) : Int) then
     self := ({ self with chunks := #[] } : Gen.network_chunks.ChunkCache)
     self := ({ self with bytes := (0 : Int) } : Gen.network_chunks.ChunkCache)
   return self
 
-def MAX_CHUNKS {α : Type} [Num α] : Int :=
+def Gen.network_chunks.MAX_CHUNKS {α : Type} [Num α] : Int :=
   (64 : Int)
 
-def chunk_bytes {α : Type} [Num α] : Int :=
+def Gen.network_chunks.chunk_bytes {α : Type} [Num α] : Int :=
   (if 0 ≤ (Gen.network_chunks.CHUNK_SIZE (α := α) : Int) ∧ (Gen.network_chunks.CHUNK_SIZE (α := α) : Int) ≤ (2 ^ 64 - 1) then Except.ok (Gen.network_chunks.CHUNK_SIZE (α := α) : Int) else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)
 
-def len_u64 {α : Type} [Num α] (bytes : (Array Int)) : Int :=
+def Gen.network_chunks.len_u64 {α : Type} [Num α] (bytes : (Array Int)) : Int :=
   (if 0 ≤ (Int.ofNat bytes.size) ∧ (Int.ofNat bytes.size) ≤ (2 ^ 64 - 1) then Except.ok (Int.ofNat bytes.size) else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)
 
-def short_reply {α : Type} [Num α] (url : String) (offset : Int) : Gen.network.NetworkError :=
+def Gen.network_chunks.short_reply {α : Type} [Num α] (url : String) (offset : Int) : Gen.network.NetworkError :=
   Gen.network.NetworkError.ReadRange (url ++ ": short range reply at offset " ++ (toString offset))
-
-end Gen.network_chunks
 
 end ProjModel

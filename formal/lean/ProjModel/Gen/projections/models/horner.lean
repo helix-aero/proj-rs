@@ -1,32 +1,31 @@
 -- Written by formal/extract from src/projections/models/horner.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.models.horner
-
-def keys {α : Type} [Num α] : (Array String) :=
+def Gen.projections.models.horner.keys {α : Type} [Num α] : (Array String) :=
   #["deg", "range", "inv_tolerance", "tolerance", "fwd_origin", "inv_origin",
     "fwd_u", "fwd_v", "inv_u", "inv_v", "fwd_c", "inv_c",
     "uneg", "vneg"]
 
-structure ComplexCoefficients (α : Type) where
+structure Gen.projections.models.horner.ComplexCoefficients (α : Type) where
   fwd_c : (Array α)
   inv_c : (Array α)
 deriving Inhabited
 
-structure RealCoefficients (α : Type) where
+structure Gen.projections.models.horner.RealCoefficients (α : Type) where
   fwd_u : (Array α)
   fwd_v : (Array α)
   inv_u : (Array α)
   inv_v : (Array α)
 deriving Inhabited
 
-structure Polynomials (α : Type) where
+structure Gen.projections.models.horner.Polynomials (α : Type) where
   order : Int
   range : α
   inverse_tolerance : α
@@ -39,25 +38,25 @@ structure Polynomials (α : Type) where
   has_inv : Bool
 deriving Inhabited
 
-structure Horner (α : Type) where
+structure Gen.projections.models.horner.Horner (α : Type) where
   poly : (Gen.projections.models.horner.Polynomials α)
   a : α
   es : α
 deriving Inhabited
 
-def Horner.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : (α × α) :=
+def Gen.projections.models.horner.Horner.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : (α × α) :=
   (self.a, self.es)
 
-def Polynomials.in_range {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (n : α) (e : α) : (Except Gen.engine.TransformError Unit) :=
+def Gen.projections.models.horner.Polynomials.in_range {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (n : α) (e : α) : (Except Gen.engine.TransformError Unit) :=
   if ((Num.abs n) > self.range) ∨ ((Num.abs e) > self.range) then (.error Gen.engine.TransformError.OutsideDomain) else (.ok ())
 
-def index {α : Type} [Num α] (value : Int) : Int :=
+def Gen.projections.models.horner.index {α : Type} [Num α] (value : Int) : Int :=
   (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)
 
-def complex_count {α : Type} [Num α] (order : Int) : Int :=
+def Gen.projections.models.horner.complex_count {α : Type} [Num α] (order : Int) : Int :=
   ((2 : Int) * ((Gen.projections.models.horner.index (α := α)) order)) + (2 : Int)
 
-def complex_eval {α : Type} [Num α] (order : Int) (c : (Array α)) (e : α) (n : α) (order_offset : Int) : (α × α) := Id.run do
+def Gen.projections.models.horner.complex_eval {α : Type} [Num α] (order : Int) (c : (Array α)) (e : α) (n : α) (order_offset : Int) : (α × α) := Id.run do
   let sz := (Gen.projections.models.horner.complex_count (α := α)) order
   let beg := ((Gen.projections.models.horner.index (α := α)) order_offset) * (2 : Int)
   let mut idx := sz
@@ -74,10 +73,10 @@ def complex_eval {α : Type} [Num α] (order : Int) (c : (Array α)) (e : α) (n
     big_e := w
   return (big_e, big_n)
 
-def real_count {α : Type} [Num α] (order : Int) : Int :=
+def Gen.projections.models.horner.real_count {α : Type} [Num α] (order : Int) : Int :=
   (let n := (Gen.projections.models.horner.index (α := α)) order; Int.tdiv ((n + (1 : Int)) * (n + (2 : Int))) (2 : Int))
 
-def double_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (cy : (Array α)) (e : α) (n : α) (order_offset : Int) : (α × α) := Id.run do
+def Gen.projections.models.horner.double_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (cy : (Array α)) (e : α) (n : α) (order_offset : Int) : (α × α) := Id.run do
   let sz := (Gen.projections.models.horner.real_count (α := α)) order
   let mut ix := sz
   let mut iy := sz
@@ -102,7 +101,7 @@ def double_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (cy : 
     r := r - (1 : Int)
   return (big_e, big_n)
 
-def Polynomials.direct {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (forward : Bool) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.models.horner.Polynomials.direct {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (forward : Bool) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let origin := if forward = true then self.fwd_origin else self.inv_origin
   let mut e := u - origin.1
   let mut n := v - origin.2
@@ -123,20 +122,20 @@ def Polynomials.direct {α : Type} [Num α] (self : (Gen.projections.models.horn
   let (cx, cy) := if forward = true then (r.fwd_u, r.fwd_v) else (r.inv_u, r.inv_v)
   return (Gen.projections.models.horner.double_real_eval (α := α)) self.order cx cy e n (0 : Int)
 
-def Horner.forward {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.models.horner.Horner.forward {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
     throw Gen.engine.TransformError.NonFinite
   let t'1 ← Gen.projections.models.horner.Polynomials.direct (α := α) self.poly true coord.x coord.y
   let (x, y) := t'1
   return ({ x := x, y := y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Horner.input_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
+def Gen.projections.models.horner.Horner.input_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Any
 
-def cdiv {α : Type} [Num α] (a : (α × α)) (b : (α × α)) : (α × α) :=
+def Gen.projections.models.horner.cdiv {α : Type} [Num α] (a : (α × α)) (b : (α × α)) : (α × α) :=
   (let d := (b.1 * b.1) + (b.2 * b.2); (((a.1 * b.1) + (a.2 * b.2)) / d, ((a.2 * b.1) - (a.1 * b.2)) / d))
 
-def Polynomials.iterative_complex {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.models.horner.Polynomials.iterative_complex {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self v u
   let t'2 ← Rs.okOr self.complex Gen.engine.TransformError.NoInverse
   let c := t'2
@@ -162,7 +161,7 @@ def Polynomials.iterative_complex {α : Type} [Num α] (self : (Gen.projections.
     big_n := -big_n
   return (big_e + self.fwd_origin.1, big_n + self.fwd_origin.2)
 
-def single_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (x : α) (order_offset : Int) : α := Id.run do
+def Gen.projections.models.horner.single_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (x : α) (order_offset : Int) : α := Id.run do
   let sz := ((Gen.projections.models.horner.index (α := α)) order) + (1 : Int)
   let mut ix := sz
   ix := ix - (1 : Int)
@@ -175,7 +174,7 @@ def single_real_eval {α : Type} [Num α] (order : Int) (cx : (Array α)) (x : �
     r := r - (1 : Int)
   return u
 
-def Polynomials.iterative_real {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.models.horner.Polynomials.iterative_real {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self v u
   let t'2 ← Rs.okOr self.real Gen.engine.TransformError.NoInverse
   let r := t'2
@@ -204,7 +203,7 @@ def Polynomials.iterative_real {α : Type} [Num α] (self : (Gen.projections.mod
     throw Gen.engine.TransformError.InvalidCoord
   return (x0 + self.fwd_origin.1, y0 + self.fwd_origin.2)
 
-def Horner.inverse {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.models.horner.Horner.inverse {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
     throw Gen.engine.TransformError.NonFinite
   let mut t'1 : (α × α) := default
@@ -221,16 +220,16 @@ def Horner.inverse {α : Type} [Num α] (self : (Gen.projections.models.horner.H
   let (x, y) := t'1
   return ({ x := x, y := y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Horner.output_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
+def Gen.projections.models.horner.Horner.output_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Any
 
-def Horner.toStep {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : (Gen.engine.Step α) where
+def Gen.projections.models.horner.Horner.toStep {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : (Gen.engine.Step α) where
   forward := Gen.projections.models.horner.Horner.forward (α := α) self
   inverse := Gen.projections.models.horner.Horner.inverse (α := α) self
   input_kind := Gen.projections.models.horner.Horner.input_kind (α := α) self
   output_kind := Gen.projections.models.horner.Horner.output_kind (α := α) self
 
-def coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (count : Int) : (Except Gen.engine.CreateError (Option (Array α))) := do
+def Gen.projections.models.horner.coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (count : Int) : (Except Gen.engine.CreateError (Option (Array α))) := do
   let .some text := Gen.engine.Params.text (α := α) params key
     | return none
   let mut values : (Array α) := #[]
@@ -242,10 +241,8 @@ def coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String
     throw (Gen.engine.CreateError.IllegalValue "horner coefficient count")
   return some values
 
-def pair {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option (α × α))) := do
+def Gen.projections.models.horner.pair {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option (α × α))) := do
   let t'1 ← (Gen.projections.models.horner.coefficients (α := α)) params key (2 : Int)
   return Option.map (fun (v : (Array α)) => (Rs.idx v (0 : Int), Rs.idx v (1 : Int))) t'1
-
-end Gen.projections.models.horner
 
 end ProjModel

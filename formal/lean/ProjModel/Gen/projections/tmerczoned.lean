@@ -1,35 +1,34 @@
 -- Written by formal/extract from src/projections/tmerczoned.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.error
 import ProjModel.Gen.tmerc
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.tmerczoned
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.tmerczoned.KEYS {α : Type} [Num α] : (Array String) :=
   #["width"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.tmerczoned.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "tmerczoned" then (some (Gen.projections.tmerczoned.KEYS (α := α) : (Array String))) else none
 
-structure Zoned (α : Type) where
+structure Gen.projections.tmerczoned.Zoned (α : Type) where
   tmerc : (Gen.tmerc.Tmerc α)
   zone_width : α
   offset : α
   ra : α
 deriving Inhabited
 
-def step_err {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
+def Gen.projections.tmerczoned.step_err {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
   match error with | Gen.error.ProjectionError.NonFinite => Gen.engine.TransformError.NonFinite | Gen.error.ProjectionError.InvalidLatitude => Gen.engine.TransformError.InvalidCoord | _ => Gen.engine.TransformError.OutsideDomain
 
-def trunc_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
+def Gen.projections.tmerczoned.trunc_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
   if ¬ ((Num.isFinite value) = true) then
     return (0 : Int)
   let truncated := Num.trunc value
@@ -37,18 +36,18 @@ def trunc_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
     return (0 : Int)
   return Rs.satInt (-(2 ^ 31)) (2 ^ 31 - 1) truncated
 
-def Zoned.forward {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut lam := lam
-  if lam < (0.0 : α) then
-    lam := lam + (Rs.tau : α)
+def Gen.projections.tmerczoned.Zoned.forward {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let mut lam'1 := lam
+  if lam'1 < (0.0 : α) then
+    lam'1 := lam'1 + (Rs.tau : α)
   let EPS : α := (1.0e-12 : α)
-  let zone := ((Gen.projections.tmerczoned.trunc_i32 (α := α)) ((lam / self.zone_width) + EPS)) + (1 : Int)
+  let zone := ((Gen.projections.tmerczoned.trunc_i32 (α := α)) ((lam'1 / self.zone_width) + EPS)) + (1 : Int)
   let center := ((Num.ofInt zone : α) - (0.5 : α)) * self.zone_width
-  let t'1 ← Except.mapError (Gen.projections.tmerczoned.step_err (α := α)) (Gen.tmerc.Tmerc.forward_rad (α := α) self.tmerc (lam - center) phi)
-  let xy := t'1
+  let t'2 ← Except.mapError (Gen.projections.tmerczoned.step_err (α := α)) (Gen.tmerc.Tmerc.forward_rad (α := α) self.tmerc (lam'1 - center) phi)
+  let xy := t'2
   return ((xy.east * self.ra) + ((Num.ofInt zone : α) * self.offset), xy.north * self.ra)
 
-def Zoned.inverse {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.tmerczoned.Zoned.inverse {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let zone := (Gen.projections.tmerczoned.trunc_i32 (α := α)) ((x / self.offset) + (0.5 : α))
   let local' := x - ((Num.ofInt zone : α) * self.offset)
   let t'1 ← Except.mapError (Gen.projections.tmerczoned.step_err (α := α)) (Gen.tmerc.Tmerc.inverse (α := α) self.tmerc ({ east := local' / self.ra, north := y / self.ra } : (Gen.coord.Projected α)))
@@ -56,7 +55,7 @@ def Zoned.inverse {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned
   let center := ((Num.ofInt zone : α) - (0.5 : α)) * self.zone_width
   return ((Rs.toRadians geo.lon_deg) + center, Rs.toRadians geo.lat_deg)
 
-def build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+def Gen.projections.tmerczoned.build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "width"
   let .some zone_width := t'1
     | throw (Gen.engine.CreateError.MissingArgument "width")
@@ -66,12 +65,10 @@ def build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.
   let tmerc := t'2
   return Gen.engine.classic_step (α := α) frame (Gen.projections.tmerczoned.Zoned.forward (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α))) (Gen.projections.tmerczoned.Zoned.inverse (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α)))
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.tmerczoned.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tmerczoned" then
     return none
   let t'1 ← (Gen.projections.tmerczoned.build_zoned (α := α)) params frame
   return some t'1
-
-end Gen.projections.tmerczoned
 
 end ProjModel

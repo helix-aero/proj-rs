@@ -9,12 +9,11 @@ import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.lcc
-
-structure Lcc (α : Type) where
+structure Gen.lcc.Lcc (α : Type) where
   a : α
   ra : α
   e : α
@@ -27,7 +26,7 @@ structure Lcc (α : Type) where
   c : α
 deriving Inhabited
 
-structure Cone (α : Type) where
+structure Gen.lcc.Cone (α : Type) where
   lon0_deg : α
   lat0_deg : α
   lat1_deg : α
@@ -37,19 +36,19 @@ structure Cone (α : Type) where
   k0 : α
 deriving Inhabited
 
-def Cone.beq {α : Type} [Num α] (a b : (Gen.lcc.Cone α)) : Bool :=
+def Gen.lcc.Cone.beq {α : Type} [Num α] (a b : (Gen.lcc.Cone α)) : Bool :=
   (decide (Num.eq a.lon0_deg b.lon0_deg)) && (decide (Num.eq a.lat0_deg b.lat0_deg)) && (decide (Num.eq a.lat1_deg b.lat1_deg)) && (decide (Num.eq a.lat2_deg b.lat2_deg)) && (decide (Num.eq a.x0 b.x0)) && (decide (Num.eq a.y0 b.y0)) && (decide (Num.eq a.k0 b.k0))
 
-def Cone.lambert93 {α : Type} [Num α] : (Gen.lcc.Cone α) :=
+def Gen.lcc.Cone.lambert93 {α : Type} [Num α] : (Gen.lcc.Cone α) :=
   ({ lon0_deg := (3.0 : α), lat0_deg := (46.5 : α), lat1_deg := (49.0 : α), lat2_deg := (44.0 : α), x0 := (700000.0 : α), y0 := (6600000.0 : α), k0 := (1.0 : α) } : (Gen.lcc.Cone α))
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.lcc.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def tsfn {α : Type} [Num α] (phi : α) (sin_phi : α) (e : α) : α :=
+def Gen.lcc.tsfn {α : Type} [Num α] (phi : α) (sin_phi : α) (e : α) : α :=
   (let cos_phi := Num.cos phi; (Num.exp (e * ((Gen.projmath.atanh (α := α)) (e * sin_phi)))) * (if sin_phi > (0.0 : α) then (cos_phi / ((1.0 : α) + sin_phi)) else (((1.0 : α) - sin_phi) / cos_phi)))
 
-def Lcc.fwd_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
+def Gen.lcc.Lcc.fwd_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let half := (Rs.fracPi2 : α)
   let mut t'1 : α := default
   if (Num.abs ((Num.abs phi) - half)) < (Gen.lcc.EPS10 (α := α) : α) then
@@ -63,7 +62,7 @@ def Lcc.fwd_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lam : α) (phi 
   let lam_n := lam * self.n
   return (self.k0 * (rho * (Num.sin lam_n)), self.k0 * (self.rho0 - (rho * (Num.cos lam_n))))
 
-def Lcc.forward_rad {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+def Gen.lcc.Lcc.forward_rad {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if ¬ ((Num.isFinite lon_rad) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let half := (Rs.fracPi2 : α)
@@ -75,13 +74,13 @@ def Lcc.forward_rad {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_rad : α
   let (x, y) := t'1
   return ({ east := (self.a * x) + self.x0, north := (self.a * y) + self.y0 } : (Gen.coord.Projected α))
 
-def Lcc.forward {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
+def Gen.lcc.Lcc.forward {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
   Gen.lcc.Lcc.forward_rad (α := α) self (Rs.toRadians lon_deg) (Rs.toRadians lat_deg)
 
-def msfn {α : Type} [Num α] (sin_phi : α) (cos_phi : α) (es : α) : α :=
+def Gen.lcc.msfn {α : Type} [Num α] (sin_phi : α) (cos_phi : α) (es : α) : α :=
   cos_phi / (Num.sqrt ((1.0 : α) - ((es * sin_phi) * sin_phi)))
 
-def Lcc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (phi1 : α) (phi2 : α) (k0 : α) : (Except Gen.error.ProjectionError (Gen.lcc.Lcc α)) := do
+def Gen.lcc.Lcc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (phi1 : α) (phi2 : α) (k0 : α) : (Except Gen.error.ProjectionError (Gen.lcc.Lcc α)) := do
   if (¬ ((Num.isFinite k0) = true)) ∨ (Num.eq k0 (0.0 : α)) then
     throw Gen.error.ProjectionError.InvalidScale
   if (Gen.ellipsoid.Ellipsoid.es' (α := α) ell) > (0.999 : α) then
@@ -119,7 +118,7 @@ def Lcc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (
     throw Gen.error.ProjectionError.DegenerateCone
   return ({ a := Gen.ellipsoid.Ellipsoid.a' (α := α) ell, ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) ell, e := Gen.ellipsoid.Ellipsoid.e' (α := α) ell, lam0 := lam0, k0 := k0, x0 := (0.0 : α), y0 := (0.0 : α), n := n, rho0 := rho0, c := c } : (Gen.lcc.Lcc α))
 
-def sinhpsi2tanphi {α : Type} [Num α] (taup : α) (e : α) : α := Id.run do
+def Gen.lcc.sinhpsi2tanphi {α : Type} [Num α] (taup : α) (e : α) : α := Id.run do
   let NUMIT : Int := (5 : Int)
   let rooteps := Num.sqrt (Num.epsilon : α)
   let tol := rooteps / (10.0 : α)
@@ -142,10 +141,10 @@ def sinhpsi2tanphi {α : Type} [Num α] (taup : α) (e : α) : α := Id.run do
       break
   return tau
 
-def phi2 {α : Type} [Num α] (ts : α) (e : α) : α :=
+def Gen.lcc.phi2 {α : Type} [Num α] (ts : α) (e : α) : α :=
   Num.atan ((Gen.lcc.sinhpsi2tanphi (α := α)) ((((1.0 : α) / ts) - ts) / (2.0 : α)) e)
 
-def Lcc.inv_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
+def Gen.lcc.Lcc.inv_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let mut x := x
   let mut y := y
   x := x / self.k0
@@ -164,14 +163,14 @@ def Lcc.inv_unit {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (x : α) (y : α
     throw Gen.error.ProjectionError.OutsideDomain
   return ((Num.atan2 x y) / self.n, phi)
 
-def Lcc.inverse {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
+def Gen.lcc.Lcc.inverse {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let t'1 ← Gen.lcc.Lcc.inv_unit (α := α) self ((xy.east - self.x0) * self.ra) ((xy.north - self.y0) * self.ra)
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
 
-def Lcc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (cone : (Gen.lcc.Cone α)) : (Except Gen.error.ProjectionError (Gen.lcc.Lcc α)) := do
+def Gen.lcc.Lcc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (cone : (Gen.lcc.Cone α)) : (Except Gen.error.ProjectionError (Gen.lcc.Lcc α)) := do
   let { lon0_deg := lon0_deg, lat0_deg := lat0_deg, lat1_deg := lat1_deg, lat2_deg := lat2_deg, x0 := x0, y0 := y0, k0 := k0 } := cone
   if ¬ ((#[lon0_deg, lat0_deg, lat1_deg, lat2_deg, x0, y0].all (fun (v : α) => Num.isFinite v)) = true) then
     throw Gen.error.ProjectionError.NonFinite
@@ -181,9 +180,7 @@ def Lcc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (cone 
   lcc := ({ lcc with y0 := y0 } : (Gen.lcc.Lcc α))
   return lcc
 
-def Lcc.lambert93 {α : Type} [Num α] : (Gen.lcc.Lcc α) :=
+def Gen.lcc.Lcc.lambert93 {α : Type} [Num α] : (Gen.lcc.Lcc α) :=
   ((Gen.lcc.Lcc.try_new (α := α)) (Gen.ellipsoid.Ellipsoid.grs80 (α := α)) (Gen.lcc.Cone.lambert93 (α := α))).toOption.getD default
-
-end Gen.lcc
 
 end ProjModel

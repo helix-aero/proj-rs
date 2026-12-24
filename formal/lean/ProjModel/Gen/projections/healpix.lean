@@ -1,39 +1,38 @@
 -- Written by formal/extract from src/projections/healpix.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.healpix
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.healpix.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "healpix" => some #["rot_xy", "lat_1", "lat_2"] | "rhealpix" => some #["north_square", "south_square"] | _ => none
 
-inductive Region where
+inductive Gen.projections.healpix.Region where
   | North
   | South
   | Equatorial
 deriving Inhabited, Repr, DecidableEq
-def Region.toIdx : Region → Int
+def Gen.projections.healpix.Region.toIdx : Gen.projections.healpix.Region → Int
   | .North => 0
   | .South => 1
   | .Equatorial => 2
 
-structure Cap (α : Type) where
+structure Gen.projections.healpix.Cap (α : Type) where
   cn : Int
   x : α
   y : α
   region : Gen.projections.healpix.Region
 deriving Inhabited
 
-def EPS {α : Type} [Num α] : α :=
+def Gen.projections.healpix.EPS {α : Type} [Num α] : α :=
   (1.0e-15 : α)
 
-structure Healpix (α : Type) where
+structure Gen.projections.healpix.Healpix (α : Type) where
   rhealpix : Bool
   north_square : Int
   south_square : Int
@@ -46,16 +45,16 @@ structure Healpix (α : Type) where
   qp : α
 deriving Inhabited
 
-def Healpix.auth_forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (phi : α) : α :=
+def Gen.projections.healpix.Healpix.auth_forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (phi : α) : α :=
   if self.ellipsoidal = true then ((Gen.projmath.authalic_forward (α := α)) phi (Num.sin phi) self.n self.e self.one_es self.qp) else phi
 
-def Healpix.auth_inverse {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (phi : α) : α :=
+def Gen.projections.healpix.Healpix.auth_inverse {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (phi : α) : α :=
   if self.ellipsoidal = true then ((Gen.projmath.authalic_inverse (α := α)) phi self.n self.e self.es self.one_es self.qp) else phi
 
-def ROT {α : Type} [Num α] : (Array (Array (Array α))) :=
+def Gen.projections.healpix.ROT {α : Type} [Num α] : (Array (Array (Array α))) :=
   #[#[#[(1.0 : α), (0.0 : α)], #[(0.0 : α), (1.0 : α)]], #[#[(0.0 : α), (-1.0 : α)], #[(1.0 : α), (0.0 : α)]], #[#[(-1.0 : α), (0.0 : α)], #[(0.0 : α), (-1.0 : α)]], #[#[(0.0 : α), (1.0 : α)], #[(-1.0 : α), (0.0 : α)]], #[#[(0.0 : α), (1.0 : α)], #[(-1.0 : α), (0.0 : α)]], #[#[(-1.0 : α), (0.0 : α)], #[(0.0 : α), (-1.0 : α)]], #[#[(0.0 : α), (-1.0 : α)], #[(1.0 : α), (0.0 : α)]]]
 
-def get_cap {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (south_square : Int) (inverse : Bool) : (Gen.projections.healpix.Cap α) := Id.run do
+def Gen.projections.healpix.get_cap {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (south_square : Int) (inverse : Bool) : (Gen.projections.healpix.Cap α) := Id.run do
   let mut x := x
   if ¬ (inverse = true) then
     let mut t'1 : (Gen.projections.healpix.Region × α) := default
@@ -84,10 +83,10 @@ def get_cap {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (south_s
       else
         return ({ cn := (0 : Int), x := x, y := y, region := Gen.projections.healpix.Region.Equatorial } : (Gen.projections.healpix.Cap α))
 
-def rotate_index {α : Type} [Num α] (index : Int) : Int :=
+def Gen.projections.healpix.rotate_index {α : Type} [Num α] (index : Int) : Int :=
   match index with | 0 => (0 : Int) | 1 => (1 : Int) | 2 => (2 : Int) | 3 => (3 : Int) | -1 => (4 : Int) | -2 => (5 : Int) | -3 => (6 : Int) | _ => (0 : Int)
 
-def combine_caps {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (south_square : Int) (inverse : Bool) : (α × α) := Id.run do
+def Gen.projections.healpix.combine_caps {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (south_square : Int) (inverse : Bool) : (α × α) := Id.run do
   let cap := (Gen.projections.healpix.get_cap (α := α)) x y north_square south_square inverse
   if cap.region = Gen.projections.healpix.Region.Equatorial then
     return (cap.x, cap.y)
@@ -103,10 +102,10 @@ def combine_caps {α : Type} [Num α] (x : α) (y : α) (north_square : Int) (so
   let ay := if cap.region = Gen.projections.healpix.Region.North then (Rs.fracPi2 : α) else (-(Rs.fracPi2 : α))
   return (rx + ax, ry + ay)
 
-def sign {α : Type} [Num α] (v : α) : α :=
+def Gen.projections.healpix.sign {α : Type} [Num α] (v : α) : α :=
   if v > (0.0 : α) then (1.0 : α) else (if v < (0.0 : α) then (-1.0 : α) else (0.0 : α))
 
-def healpix_sphere {α : Type} [Num α] (lam : α) (phi : α) : (α × α) := Id.run do
+def Gen.projections.healpix.healpix_sphere {α : Type} [Num α] (lam : α) (phi : α) : (α × α) := Id.run do
   let phi0 := Num.asin ((2.0 : α) / (3.0 : α))
   if (Num.abs phi) ≤ phi0 then
     return (lam, (((3.0 : α) * (Num.pi : α)) / (8.0 : α)) * (Num.sin phi))
@@ -118,13 +117,13 @@ def healpix_sphere {α : Type} [Num α] (lam : α) (phi : α) : (α × α) := Id
     let lamc := ((-3.0 : α) * (Rs.fracPi4 : α)) + ((Rs.fracPi2 : α) * cn)
     return (lamc + ((lam - lamc) * sigma), (((Gen.projections.healpix.sign (α := α)) phi) * (Rs.fracPi4 : α)) * ((2.0 : α) - sigma))
 
-def rotate {α : Type} [Num α] (x : α) (y : α) (angle : α) : (α × α) :=
+def Gen.projections.healpix.rotate {α : Type} [Num α] (x : α) (y : α) (angle : α) : (α × α) :=
   (let (c, s) := (Num.cos angle, Num.sin angle); ((x * c) - (y * s), (y * c) + (x * s)))
 
-def Healpix.forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi := Gen.projections.healpix.Healpix.auth_forward (α := α) self phi; let (x, y) := (Gen.projections.healpix.healpix_sphere (α := α)) lam phi; let (x, y) := if self.rhealpix = true then ((Gen.projections.healpix.combine_caps (α := α)) x y self.north_square self.south_square false) else ((Gen.projections.healpix.rotate (α := α)) x y (-self.rot)); .ok (x, y))
+def Gen.projections.healpix.Healpix.forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+  (let phi'1 := Gen.projections.healpix.Healpix.auth_forward (α := α) self phi; let (x, y) := (Gen.projections.healpix.healpix_sphere (α := α)) lam phi'1; let (x'2, y'3) := if self.rhealpix = true then ((Gen.projections.healpix.combine_caps (α := α)) x y self.north_square self.south_square false) else ((Gen.projections.healpix.rotate (α := α)) x y (-self.rot)); .ok (x'2, y'3))
 
-def healpix_inverse_sphere {α : Type} [Num α] (x : α) (y : α) : (α × α) := Id.run do
+def Gen.projections.healpix.healpix_inverse_sphere {α : Type} [Num α] (x : α) (y : α) : (α × α) := Id.run do
   if (Num.abs y) ≤ (Rs.fracPi4 : α) then
     return (x, Num.asin (((8.0 : α) * y) / ((3.0 : α) * (Num.pi : α))))
   else
@@ -138,7 +137,7 @@ def healpix_inverse_sphere {α : Type} [Num α] (x : α) (y : α) : (α × α) :
     else
       return (-(Num.pi : α), ((Gen.projections.healpix.sign (α := α)) y) * (Rs.fracPi2 : α))
 
-def pnpoly {α : Type} [Num α] (vert : (Array (Array α))) (testx : α) (testy : α) : Bool := Id.run do
+def Gen.projections.healpix.pnpoly {α : Type} [Num α] (vert : (Array (Array α))) (testx : α) (testy : α) : Bool := Id.run do
   let nvert := Int.ofNat vert.size
   for corner in vert do
     if (Num.eq testx (Rs.idx corner (0 : Int))) ∧ (Num.eq testy (Rs.idx corner (1 : Int))) then
@@ -154,21 +153,19 @@ def pnpoly {α : Type} [Num α] (vert : (Array (Array α))) (testx : α) (testy 
     p1 := p2
   return decide ((Int.tmod counter (2 : Int)) = (1 : Int))
 
-def in_image {α : Type} [Num α] (x : α) (y : α) (rhealpix : Bool) (north_square : Int) (south_square : Int) : Bool :=
+def Gen.projections.healpix.in_image {α : Type} [Num α] (x : α) (y : α) (rhealpix : Bool) (north_square : Int) (south_square : Int) : Bool :=
   if ¬ (rhealpix = true) then (let v := #[#[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α)], #[(-3.0 : α) * (Rs.fracPi4 : α), (Rs.fracPi2 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[-(Rs.fracPi2 : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[-(Rs.fracPi4 : α), (Rs.fracPi2 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(0.0 : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(Rs.fracPi4 : α), (Rs.fracPi2 : α) + (Gen.projections.healpix.EPS (α := α) : α)],
     #[(Rs.fracPi2 : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(3.0 : α) * (Rs.fracPi4 : α), (Rs.fracPi2 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α)], #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), -(Rs.fracPi4 : α)], #[(3.0 : α) * (Rs.fracPi4 : α), (-(Rs.fracPi2 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(Rs.fracPi2 : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)],
     #[(Rs.fracPi4 : α), (-(Rs.fracPi2 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(0.0 : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[-(Rs.fracPi4 : α), (-(Rs.fracPi2 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[-(Rs.fracPi2 : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(-3.0 : α) * (Rs.fracPi4 : α), (-(Rs.fracPi2 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), -(Rs.fracPi4 : α)],
     #[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α)]]; (Gen.projections.healpix.pnpoly (α := α)) v x y) else (let north := (Num.ofInt north_square : α); let south := (Num.ofInt south_square : α); let v := #[#[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (north * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (north * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), ((3.0 : α) * (Rs.fracPi4 : α)) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((north + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), ((3.0 : α) * (Rs.fracPi4 : α)) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((north + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)],
     #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((south + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((south + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), ((-3.0 : α) * (Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (south * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), ((-3.0 : α) * (Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (south * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)]]; (Gen.projections.healpix.pnpoly (α := α)) v x y)
 
-def square {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError Int) := do
+def Gen.projections.healpix.square {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError Int) := do
   let t'1 ← Gen.engine.Params.integer (α := α) params key
   let value := t'1.getD (0 : Int)
   if (decide ((0 : Int) ≤ value) && decide (value ≤ (3 : Int))) = true then
     return value
   else
     throw (Gen.engine.CreateError.IllegalValue key)
-
-end Gen.projections.healpix
 
 end ProjModel

@@ -1,15 +1,14 @@
 -- Written by formal/extract from src/projections/classic_batch.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.engine.classic_batch
-
-def one_by_one {α : Type} [Num α] (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) (step : ((Gen.engine.Coord α) → (Except Gen.engine.TransformError (Gen.engine.Coord α)))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+def Gen.engine.classic_batch.one_by_one {α : Type} [Num α] (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) (step : ((Gen.engine.Coord α) → (Except Gen.engine.TransformError (Gen.engine.Coord α)))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
   for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat coords.size) (Int.ofNat failed.size)) do
@@ -22,7 +21,5 @@ def one_by_one {α : Type} [Num α] (coords : (Array (Gen.engine.Coord α))) (fa
       | .error error =>
         failed := Rs.setIdx failed t'8 (some error)
   return (coords, failed)
-
-end Gen.engine.classic_batch
 
 end ProjModel

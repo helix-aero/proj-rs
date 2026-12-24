@@ -3,12 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.proj_words
-
-def split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
+def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
   let mut words : (Array String) := #[]
   let mut current : String := ""
   let mut in_string := false
@@ -46,7 +45,7 @@ def split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
     words := words.push current
   return words
 
-def unquote {α : Type} [Num α] (word : String) : String := Id.run do
+def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.run do
   let .some equal := Rs.find word (Rs.pStr "=\"")
     | return word
   if (equal = (0 : Int)) ∨ (¬ ((Rs.endsWith word (Rs.pChar '"')) = true)) then
@@ -67,7 +66,5 @@ def unquote {α : Type} [Num α] (word : String) : String := Id.run do
         break
     out := out.push ch
   return out
-
-end Gen.proj_words
 
 end ProjModel

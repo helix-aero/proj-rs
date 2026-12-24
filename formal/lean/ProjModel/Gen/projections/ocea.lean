@@ -1,22 +1,21 @@
 -- Written by formal/extract from src/projections/ocea.rs. Do not edit.
 import ProjModel.Text
 import ProjModel.Gen.angle
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.ocea
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.ocea.KEYS {α : Type} [Num α] : (Array String) :=
   #["alpha", "lonc", "lat_1", "lat_2", "lon_1", "lon_2"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.ocea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "ocea" then (some (Gen.projections.ocea.KEYS (α := α) : (Array String))) else none
 
-structure Ocea (α : Type) where
+structure Gen.projections.ocea.Ocea (α : Type) where
   rok : α
   rtk : α
   sinphi : α
@@ -25,13 +24,13 @@ structure Ocea (α : Type) where
   over : Bool
 deriving Inhabited
 
-def Ocea.relative {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (lam : α) : α :=
-  (let lam := lam - self.shift; if self.over = true then lam else ((Gen.angle.adjlon (α := α)) lam))
+def Gen.projections.ocea.Ocea.relative {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (lam : α) : α :=
+  (let lam'1 := lam - self.shift; if self.over = true then lam'1 else ((Gen.angle.adjlon (α := α)) lam'1))
 
-def Ocea.forward {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let lam := Gen.projections.ocea.Ocea.relative (α := α) self lam
-  let sinlam := Num.sin lam
-  let t := Num.cos lam
+def Gen.projections.ocea.Ocea.forward {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let lam'1 := Gen.projections.ocea.Ocea.relative (α := α) self lam
+  let sinlam := Num.sin lam'1
+  let t := Num.cos lam'1
   let mut x := Num.atan ((((Num.tan phi) * self.cosphi) + (self.sinphi * sinlam)) / t)
   if t < (0.0 : α) then
     x := x + (Num.pi : α)
@@ -39,7 +38,7 @@ def Ocea.forward {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (l
   let y := self.rok * ((self.sinphi * (Num.sin phi)) - ((self.cosphi * (Num.cos phi)) * sinlam))
   return (x, y)
 
-def Ocea.inverse {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.ocea.Ocea.inverse {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := y / self.rok
@@ -50,7 +49,7 @@ def Ocea.inverse {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (x
   let lam := Num.atan2 (((t * self.sinphi) * s) - (y * self.cosphi)) (t * (Num.cos x))
   return (lam + self.shift, phi)
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.ocea.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "ocea" then
     return none
   let mut t'1 : (α × α) := default
@@ -83,7 +82,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let (lam_p, phi_p) := t'1
   let lam0 := lam_p + (Rs.fracPi2 : α)
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.ocea.Ocea.forward (α := α) ({ rok := (1.0 : α) / frame.k0, rtk := frame.k0, sinphi := Num.sin phi_p, cosphi := Num.cos phi_p, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.ocea.Ocea α))) (Gen.projections.ocea.Ocea.inverse (α := α) ({ rok := (1.0 : α) / frame.k0, rtk := frame.k0, sinphi := Num.sin phi_p, cosphi := Num.cos phi_p, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.ocea.Ocea α))))
-
-end Gen.projections.ocea
 
 end ProjModel

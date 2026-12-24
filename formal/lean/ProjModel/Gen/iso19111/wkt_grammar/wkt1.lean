@@ -3,14 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.iso19111.wkt_grammar.wkt1
-
-def EOF {α : Type} [Num α] : Int :=
+def Gen.iso19111.wkt_grammar.wkt1.EOF {α : Type} [Num α] : Int :=
   (-1 : Int)
-
-end Gen.iso19111.wkt_grammar.wkt1
 
 end ProjModel

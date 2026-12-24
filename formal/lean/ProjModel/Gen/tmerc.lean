@@ -9,12 +9,11 @@ import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.tmerc
-
-structure Tmerc (α : Type) where
+structure Gen.tmerc.Tmerc (α : Type) where
   a : α
   ra : α
   lam0 : α
@@ -28,26 +27,26 @@ structure Tmerc (α : Type) where
   gtu : (Array α)
 deriving Inhabited
 
-def engsager {α : Type} [Num α] (n : α) (k0 : α) (phi0 : α) : (α × α × (Array α) × (Array α) × (Array α) × (Array α)) :=
+def Gen.tmerc.engsager {α : Type} [Num α] (n : α) (k0 : α) (phi0 : α) : (α × α × (Array α) × (Array α) × (Array α) × (Array α)) :=
   (let coefficients := fun auxin auxout => ((Gen.projmath.auxlat_coeffs (α := α)) n auxin auxout).getD default; let cgb := coefficients Gen.projmath.AuxLat.Conformal Gen.projmath.AuxLat.Geographic; let cbg := coefficients Gen.projmath.AuxLat.Geographic Gen.projmath.AuxLat.Conformal; let utg := coefficients Gen.projmath.AuxLat.Rectifying Gen.projmath.AuxLat.Conformal; let gtu := coefficients Gen.projmath.AuxLat.Conformal Gen.projmath.AuxLat.Rectifying; let qn := k0 * ((Gen.projmath.rectifying_radius (α := α)) n); let z := (Gen.projmath.auxlat_convert (α := α)) phi0 cbg; let zb := (-qn) * ((Gen.projmath.auxlat_convert (α := α)) z gtu); (qn, zb, cgb, cbg, utg, gtu))
 
-def Tmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc.Tmerc α) :=
+def Gen.tmerc.Tmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc.Tmerc α) :=
   (let (qn, zb, cgb, cbg, utg, gtu) := (Gen.tmerc.engsager (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) ell) k0 phi0; ({ a := Gen.ellipsoid.Ellipsoid.a' (α := α) ell, ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) ell, lam0 := lam0, x0 := x0, y0 := y0, qn := qn, zb := zb, cgb := cgb, cbg := cbg, utg := utg, gtu := gtu } : (Gen.tmerc.Tmerc α)))
 
-def Tmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) := do
+def Gen.tmerc.Tmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) := do
   if (((¬ ((Num.isFinite lon0_deg) = true)) ∨ (¬ ((Num.isFinite lat0_deg) = true))) ∨ (¬ ((Num.isFinite x0) = true))) ∨ (¬ ((Num.isFinite y0) = true)) then
     throw Gen.error.ProjectionError.NonFinite
   if (¬ ((Num.isFinite k0) = true)) ∨ (Num.eq k0 (0.0 : α)) then
     throw Gen.error.ProjectionError.InvalidScale
   return (Gen.tmerc.Tmerc.from_radians (α := α)) ell (Rs.toRadians lon0_deg) (Rs.toRadians lat0_deg) k0 x0 y0
 
-def CE_LIMIT {α : Type} [Num α] : α :=
+def Gen.tmerc.CE_LIMIT {α : Type} [Num α] : α :=
   (2.623395162778 : α)
 
-def ORDER {α : Type} [Num α] : Int :=
+def Gen.tmerc.ORDER {α : Type} [Num α] : Int :=
   (6 : Int)
 
-def clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r : α) (cos_arg_r : α) (sinh_arg_i : α) (cosh_arg_i : α) : (α × α) := Id.run do
+def Gen.tmerc.clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r : α) (cos_arg_r : α) (sinh_arg_i : α) (cosh_arg_i : α) : (α × α) := Id.run do
   let mut r := ((2.0 : α) * cos_arg_r) * cosh_arg_i
   let mut i := ((-2.0 : α) * sin_arg_r) * sinh_arg_i
   let mut hr1 := (0.0 : α)
@@ -65,7 +64,7 @@ def clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r : α) (cos
   i := cos_arg_r * sinh_arg_i
   return ((r * hr) - (i * hi), (r * hi) + (i * hr))
 
-def Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
+def Gen.tmerc.Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let mut cn := (Gen.projmath.auxlat_convert (α := α)) phi self.cbg
   let sin_cn := Num.sin cn
   let cos_cn := Num.cos cn
@@ -91,7 +90,7 @@ def Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α)
   else
     throw Gen.error.ProjectionError.OutsideDomain
 
-def Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+def Gen.tmerc.Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if ¬ ((Num.isFinite lon_rad) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let half := (Rs.fracPi2 : α)
@@ -103,7 +102,7 @@ def Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_ra
   let (x, y) := t'1
   return ({ east := (self.a * x) + self.x0, north := (self.a * y) + self.y0 } : (Gen.coord.Projected α))
 
-def Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
+def Gen.tmerc.Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let mut cn := (y - self.zb) / self.qn
   let mut ce := x / self.qn
   if (Num.abs ce) > (Gen.tmerc.CE_LIMIT (α := α) : α) then
@@ -127,25 +126,25 @@ def Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (
   let phi := (Gen.projmath.auxlat_convert_sincos (α := α)) cn_geo (sin_cn / rr) (modulus / rr) self.cgb
   return (ce, phi)
 
-def Tmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
+def Gen.tmerc.Tmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let t'1 ← Gen.tmerc.Tmerc.inv_unit (α := α) self ((xy.east - self.x0) * self.ra) ((xy.north - self.y0) * self.ra)
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
 
-inductive Hemisphere where
+inductive Gen.tmerc.Hemisphere where
   | North
   | South
 deriving Inhabited, Repr, DecidableEq
-def Hemisphere.toIdx : Hemisphere → Int
+def Gen.tmerc.Hemisphere.toIdx : Gen.tmerc.Hemisphere → Int
   | .North => 0
   | .South => 1
 
-def Tmerc.forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
+def Gen.tmerc.Tmerc.forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
   Gen.tmerc.Tmerc.forward_rad (α := α) self (Rs.toRadians lon_deg) (Rs.toRadians lat_deg)
 
-def Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
+def Gen.tmerc.Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
   let mut east := east
   let mut north := north
   let half := (Rs.fracPi2 : α)
@@ -229,26 +228,24 @@ def Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc �
     i := i + (1 : Int)
   return (east, north)
 
-structure UtmZone where
+structure Gen.tmerc.UtmZone where
   f0 : Int
 deriving Inhabited, Repr, DecidableEq
 
-def utm_central_meridian {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) : α :=
+def Gen.tmerc.utm_central_meridian {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) : α :=
   ((((Num.ofInt zone.f0 : α) - (0.5 : α)) * (Num.pi : α)) / (30.0 : α)) - (Num.pi : α)
 
-def Tmerc.utm {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) (hemisphere : Gen.tmerc.Hemisphere) (ell : (Gen.ellipsoid.Ellipsoid α)) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) :=
+def Gen.tmerc.Tmerc.utm {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) (hemisphere : Gen.tmerc.Hemisphere) (ell : (Gen.ellipsoid.Ellipsoid α)) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) :=
   (let lam0 := (Gen.tmerc.utm_central_meridian (α := α)) zone; let y0 := match hemisphere with | Gen.tmerc.Hemisphere.North => (0.0 : α) | Gen.tmerc.Hemisphere.South => (10000000.0 : α); .ok ((Gen.tmerc.Tmerc.from_radians (α := α)) ell lam0 (0.0 : α) (0.9996 : α) (500000.0 : α) y0))
 
-def UtmZone.number {α : Type} [Num α] (self : Gen.tmerc.UtmZone) : Int :=
+def Gen.tmerc.UtmZone.number {α : Type} [Num α] (self : Gen.tmerc.UtmZone) : Int :=
   self.f0
 
-def UtmZone.try_new {α : Type} [Num α] (zone : Int) : (Except Gen.error.ProjectionError Gen.tmerc.UtmZone) := do
-  let .ok zone := if 0 ≤ zone ∧ zone ≤ (2 ^ 8 - 1) then Except.ok zone else Except.error ()
+def Gen.tmerc.UtmZone.try_new {α : Type} [Num α] (zone : Int) : (Except Gen.error.ProjectionError Gen.tmerc.UtmZone) := do
+  let .ok zone'1 := if 0 ≤ zone ∧ zone ≤ (2 ^ 8 - 1) then Except.ok zone else Except.error ()
     | throw Gen.error.ProjectionError.InvalidZone
-  if ¬ ((decide ((1 : Int) ≤ zone) && decide (zone ≤ (60 : Int))) = true) then
+  if ¬ ((decide ((1 : Int) ≤ zone'1) && decide (zone'1 ≤ (60 : Int))) = true) then
     throw Gen.error.ProjectionError.InvalidZone
-  return Gen.tmerc.UtmZone.mk zone
-
-end Gen.tmerc
+  return Gen.tmerc.UtmZone.mk zone'1
 
 end ProjModel

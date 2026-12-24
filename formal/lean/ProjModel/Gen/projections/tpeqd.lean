@@ -1,23 +1,22 @@
 -- Written by formal/extract from src/projections/tpeqd.rs. Do not edit.
 import ProjModel.Text
 import ProjModel.Gen.angle
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.tpeqd
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.tpeqd.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lon_1", "lat_2", "lon_2"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.tpeqd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "tpeqd" then (some (Gen.projections.tpeqd.KEYS (α := α) : (Array String))) else none
 
-structure Tpeqd (α : Type) where
+structure Gen.projections.tpeqd.Tpeqd (α : Type) where
   cp1 : α
   sp1 : α
   cp2 : α
@@ -39,36 +38,36 @@ structure Tpeqd (α : Type) where
   over : Bool
 deriving Inhabited
 
-def Tpeqd.relative {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (lam : α) : α :=
-  (let lam := lam - self.shift; if self.over = true then lam else ((Gen.angle.adjlon (α := α)) lam))
+def Gen.projections.tpeqd.Tpeqd.relative {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (lam : α) : α :=
+  (let lam'1 := lam - self.shift; if self.over = true then lam'1 else ((Gen.angle.adjlon (α := α)) lam'1))
 
-def acos_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+def Gen.projections.tpeqd.acos_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aacos (α := α)) v)
 
-def Tpeqd.forward {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let lam := Gen.projections.tpeqd.Tpeqd.relative (α := α) self lam
+def Gen.projections.tpeqd.Tpeqd.forward {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let lam'1 := Gen.projections.tpeqd.Tpeqd.relative (α := α) self lam
   let sp := Num.sin phi
   let cp := Num.cos phi
-  let dl1 := lam + self.dlam2
-  let dl2 := lam - self.dlam2
-  let t'1 ← (Gen.projections.tpeqd.acos_or (α := α)) ((self.sp1 * sp) + ((self.cp1 * cp) * (Num.cos dl1)))
-  let mut z1 := t'1
-  let t'2 ← (Gen.projections.tpeqd.acos_or (α := α)) ((self.sp2 * sp) + ((self.cp2 * cp) * (Num.cos dl2)))
-  let mut z2 := t'2
+  let dl1 := lam'1 + self.dlam2
+  let dl2 := lam'1 - self.dlam2
+  let t'2 ← (Gen.projections.tpeqd.acos_or (α := α)) ((self.sp1 * sp) + ((self.cp1 * cp) * (Num.cos dl1)))
+  let mut z1 := t'2
+  let t'3 ← (Gen.projections.tpeqd.acos_or (α := α)) ((self.sp2 * sp) + ((self.cp2 * cp) * (Num.cos dl2)))
+  let mut z2 := t'3
   z1 := z1 * z1
   z2 := z2 * z2
   let t := z1 - z2
   let x := self.r2z0 * t
-  let t := self.z02 - t
-  let mut y := self.r2z0 * ((Gen.projmath.asqrt (α := α)) ((((4.0 : α) * self.z02) * z2) - (t * t)))
+  let t'4 := self.z02 - t
+  let mut y := self.r2z0 * ((Gen.projmath.asqrt (α := α)) ((((4.0 : α) * self.z02) * z2) - (t'4 * t'4)))
   if ((self.ccs * sp) - (cp * ((self.cs * (Num.sin dl1)) - (self.sc * (Num.sin dl2))))) < (0.0 : α) then
     y := -y
   return (x, y)
 
-def asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+def Gen.projections.tpeqd.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
-def Tpeqd.inverse {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.tpeqd.Tpeqd.inverse {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cz1 := Num.cos (Num.hypot y (x + self.hz0))
   let cz2 := Num.cos (Num.hypot y (x - self.hz0))
   let s := cz1 + cz2
@@ -87,7 +86,7 @@ def Tpeqd.inverse {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α))
   lam := (Num.atan2 (cp * (Num.sin lam)) (((self.sa * cp) * side) - (self.ca * sp))) + self.lamc
   return (lam + self.shift, phi)
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.tpeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tpeqd" then
     return none
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
@@ -121,7 +120,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   dlam2 := dlam2 * (0.5 : α)
   let lamc := ((Rs.fracPi2 : α) - (Num.atan2 ((Num.sin a12) * sp1) (Num.cos a12))) - dlam2
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.tpeqd.Tpeqd.forward (α := α) ({ cp1 := cp1, sp1 := sp1, cp2 := cp2, sp2 := sp2, ccs := ccs, cs := cs, sc := sc, r2z0 := (0.5 : α) / z02, z02 := z02 * z02, dlam2 := dlam2, hz0 := hz0, thz0 := Num.tan hz0, rhshz0 := (0.5 : α) / (Num.sin hz0), ca := Num.cos pp, sa := Num.sin pp, lp := lp, lamc := lamc, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.tpeqd.Tpeqd α))) (Gen.projections.tpeqd.Tpeqd.inverse (α := α) ({ cp1 := cp1, sp1 := sp1, cp2 := cp2, sp2 := sp2, ccs := ccs, cs := cs, sc := sc, r2z0 := (0.5 : α) / z02, z02 := z02 * z02, dlam2 := dlam2, hz0 := hz0, thz0 := Num.tan hz0, rhshz0 := (0.5 : α) / (Num.sin hz0), ca := Num.cos pp, sa := Num.sin pp, lp := lp, lamc := lamc, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.tpeqd.Tpeqd α))))
-
-end Gen.projections.tpeqd
 
 end ProjModel

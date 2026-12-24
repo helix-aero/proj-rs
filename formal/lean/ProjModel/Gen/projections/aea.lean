@@ -1,19 +1,18 @@
 -- Written by formal/extract from src/projections/aea.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.aea
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.aea.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2", "south"]
 
-structure Aea (α : Type) where
+structure Gen.projections.aea.Aea (α : Type) where
   ellips : Bool
   cone_n : α
   n2 : α
@@ -28,7 +27,7 @@ structure Aea (α : Type) where
   third_n : α
 deriving Inhabited
 
-def Aea.forward {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.aea.Aea.forward {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let rho_arg := self.c - (if self.ellips = true then (self.cone_n * ((Gen.projmath.authalic_q (α := α)) (Num.sin phi) self.e self.one_es)) else (self.n2 * (Num.sin phi)))
   if rho_arg < (0.0 : α) then
     throw Gen.engine.TransformError.OutsideDomain
@@ -36,10 +35,10 @@ def Aea.forward {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (lam 
   let lam_n := lam * self.cone_n
   return (rho * (Num.sin lam_n), self.rho0 - (rho * (Num.cos lam_n)))
 
-def TOL7 {α : Type} [Num α] : α :=
+def Gen.projections.aea.TOL7 {α : Type} [Num α] : α :=
   (1.0e-7 : α)
 
-def Aea.inverse {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.aea.Aea.inverse {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := self.rho0 - y
@@ -76,9 +75,7 @@ def Aea.inverse {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (x : 
   let phi := t'1
   return ((Num.atan2 x y) / self.cone_n, phi)
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.projections.aea.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
-
-end Gen.projections.aea
 
 end ProjModel

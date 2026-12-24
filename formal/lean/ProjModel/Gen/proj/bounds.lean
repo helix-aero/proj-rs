@@ -3,43 +3,42 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.proj.bounds
-
-inductive Dims where
+inductive Gen.proj.bounds.Dims where
   | Two
   | Three
 deriving Inhabited, Repr, DecidableEq
-def Dims.toIdx : Dims → Int
+def Gen.proj.bounds.Dims.toIdx : Gen.proj.bounds.Dims → Int
   | .Two => 0
   | .Three => 1
 
-def FORWARD_LAT_LON {α : Type} [Num α] : String :=
+def Gen.proj.bounds.FORWARD_LAT_LON {α : Type} [Num α] : String :=
   "+step +proj=unitconvert +xy_in=rad +xy_out=deg +step +proj=axisswap +order=2,1"
 
-def FORWARD_LON_LAT {α : Type} [Num α] : String :=
+def Gen.proj.bounds.FORWARD_LON_LAT {α : Type} [Num α] : String :=
   "+step +proj=unitconvert +xy_in=rad +xy_out=deg"
 
-def HUGE {α : Type} [Num α] : α :=
+def Gen.proj.bounds.HUGE {α : Type} [Num α] : α :=
   (Num.infinity : α)
 
-def INVERSE_LAT_LON {α : Type} [Num α] : String :=
+def Gen.proj.bounds.INVERSE_LAT_LON {α : Type} [Num α] : String :=
   "+proj=pipeline +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +xy_out=rad"
 
-def INVERSE_LON_LAT {α : Type} [Num α] : String :=
+def Gen.proj.bounds.INVERSE_LON_LAT {α : Type} [Num α] : String :=
   "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad"
 
-inductive Order where
+inductive Gen.proj.bounds.Order where
   | LonLat
   | LatLon
 deriving Inhabited, Repr, DecidableEq
-def Order.toIdx : Order → Int
+def Gen.proj.bounds.Order.toIdx : Gen.proj.bounds.Order → Int
   | .LonLat => 0
   | .LatLon => 1
 
-structure Sides where
+structure Gen.proj.bounds.Sides where
   degree_input : Bool
   degree_output : Bool
   input_order : Gen.proj.bounds.Order
@@ -47,7 +46,7 @@ structure Sides where
   input_geocentric : Bool
 deriving Inhabited, Repr, DecidableEq
 
-def find_previous_index {α : Type} [Num α] (index : Int) (data : (Array α)) : Int := Id.run do
+def Gen.proj.bounds.find_previous_index {α : Type} [Num α] (index : Int) (data : (Array α)) : Int := Id.run do
   let last := (Int.ofNat data.size) - (1 : Int)
   let mut previous := if index = (0 : Int) then last else (index - (1 : Int))
   for _ in [0:Rs.loopFuel] do
@@ -55,7 +54,7 @@ def find_previous_index {α : Type} [Num α] (index : Int) (data : (Array α)) :
     previous := if previous = (0 : Int) then last else (previous - (1 : Int))
   return previous
 
-def antimeridian_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+def Gen.proj.bounds.antimeridian_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut negative_max := -(Gen.proj.bounds.HUGE (α := α) : α)
   let mut max_value := -(Gen.proj.bounds.HUGE (α := α) : α)
   let mut negative_meridian := false
@@ -88,7 +87,7 @@ def antimeridian_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
     else
       return max_value
 
-def antimeridian_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+def Gen.proj.bounds.antimeridian_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut positive_min := (Gen.proj.bounds.HUGE (α := α) : α)
   let mut min_value := (Gen.proj.bounds.HUGE (α := α) : α)
   let mut crossed := (0 : Int)
@@ -121,16 +120,16 @@ def antimeridian_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
     else
       return min_value
 
-def cmax {α : Type} [Num α] (a : α) (b : α) : α :=
+def Gen.proj.bounds.cmax {α : Type} [Num α] (a : α) (b : α) : α :=
   if a < b then b else a
 
-def cmin {α : Type} [Num α] (a : α) (b : α) : α :=
+def Gen.proj.bounds.cmin {α : Type} [Num α] (a : α) (b : α) : α :=
   if b < a then b else a
 
-def index_f64 {α : Type} [Num α] (index : Int) : α :=
+def Gen.proj.bounds.index_f64 {α : Type} [Num α] (index : Int) : α :=
   (Num.ofInt index : α)
 
-def map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × α))) (x : (Array α)) (y : (Array α)) (z : (Array α)) : ((Array α) × (Array α) × (Array α)) := Id.run do
+def Gen.proj.bounds.map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × α))) (x : (Array α)) (y : (Array α)) (z : (Array α)) : ((Array α) × (Array α) × (Array α)) := Id.run do
   let mut x := x
   let mut y := y
   let mut z := z
@@ -144,29 +143,27 @@ def map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × �
     z := Rs.setIdx z t'11 t'14
   return (x, y, z)
 
-def pole_in_box {α : Type} [Num α] (backward : (α → α → α → (α × α × α))) (order : Gen.proj.bounds.Order) (latitude : α) (p'3 : (Array α)) : Bool := Id.run do
+def Gen.proj.bounds.pole_in_box {α : Type} [Num α] (backward : (α → α → α → (α × α × α))) (order : Gen.proj.bounds.Order) (latitude : α) (p'3 : (Array α)) : Bool := Id.run do
   let xmin := Rs.idx p'3 0
   let ymin := Rs.idx p'3 1
   let xmax := Rs.idx p'3 2
   let ymax := Rs.idx p'3 3
   let (pole_x, pole_y) := if order = Gen.proj.bounds.Order.LonLat then ((0.0 : α), latitude) else (latitude, (0.0 : α))
-  let (pole_x, pole_y, _) := backward pole_x pole_y (0.0 : α)
-  return (((decide (xmin < pole_x)) && (decide (pole_x < xmax))) && (decide (ymax > pole_y))) && (decide (pole_y > ymin))
+  let (pole_x'1, pole_y'2, _) := backward pole_x pole_y (0.0 : α)
+  return (((decide (xmin < pole_x'1)) && (decide (pole_x'1 < xmax))) && (decide (ymax > pole_y'2))) && (decide (pole_y'2 > ymin))
 
-def simple_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+def Gen.proj.bounds.simple_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut max_value := Rs.idx data (0 : Int)
   for value in Rs.slice data (1 : Int) (Int.ofNat data.size) do
     if ((value > max_value) ∨ (Num.eq max_value (Gen.proj.bounds.HUGE (α := α) : α))) ∧ (¬ Num.eq value (Gen.proj.bounds.HUGE (α := α) : α)) then
       max_value := value
   return max_value
 
-def simple_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+def Gen.proj.bounds.simple_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut min_value := Rs.idx data (0 : Int)
   for value in Rs.slice data (1 : Int) (Int.ofNat data.size) do
     if value < min_value then
       min_value := value
   return min_value
-
-end Gen.proj.bounds
 
 end ProjModel

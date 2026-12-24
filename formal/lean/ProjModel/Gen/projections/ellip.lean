@@ -1,20 +1,19 @@
 -- Written by formal/extract from src/projections/ellip.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.ellip
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.ellip.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if (name = "somerc") ∨ (name = "gstmerc") then (some #[]) else none
 
-structure Gstmerc (α : Type) where
+structure Gen.projections.ellip.Gstmerc (α : Type) where
   c : α
   n1 : α
   n2 : α
@@ -22,10 +21,10 @@ structure Gstmerc (α : Type) where
   e : α
 deriving Inhabited
 
-def Gstmerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.ellip.Gstmerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let l := self.n1 * lam; let ls := self.c + (self.n1 * (Num.ln ((Gen.projmath.tsfn (α := α)) (-phi) (-(Num.sin phi)) self.e))); let sin_ls1 := (Num.sin l) / (Num.cosh ls); let ls1 := Num.ln ((Gen.projmath.tsfn (α := α)) (-(Num.asin sin_ls1)) (-sin_ls1) (0.0 : α)); .ok (self.n2 * ls1, self.ys + (self.n2 * (Num.atan ((Num.sinh ls) / (Num.cos l))))))
 
-def Gstmerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.ellip.Gstmerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let xn := x / self.n2
   let yn := (y - self.ys) / self.n2
   let l := Num.atan ((Num.sinh xn) / (Num.cos yn))
@@ -35,7 +34,7 @@ def Gstmerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc 
   let phi := -t'1
   return (l / self.n1, phi)
 
-structure Somerc (α : Type) where
+structure Gen.projections.ellip.Somerc (α : Type) where
   k : α
   c : α
   hlf_e : α
@@ -46,10 +45,10 @@ structure Somerc (α : Type) where
   rone_es : α
 deriving Inhabited
 
-def asin_or {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
+def Gen.projections.ellip.asin_or {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) value)
 
-def Somerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.ellip.Somerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let sp := self.e * (Num.sin phi)
   let phip := ((2.0 : α) * (Num.atan (Num.exp ((self.c * ((Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi)))) - (self.hlf_e * (Num.ln (((1.0 : α) + sp) / ((1.0 : α) - sp)))))) + self.k)))) - (Rs.fracPi2 : α)
   let lamp := self.c * lam
@@ -60,7 +59,7 @@ def Somerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α
   let lampp := t'2
   return (self.kr * lampp, self.kr * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phipp)))))
 
-def Somerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.ellip.Somerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let phipp := (2.0 : α) * ((Num.atan (Num.exp (y / self.kr))) - (Rs.fracPi4 : α))
   let lampp := x / self.kr
   let cp := Num.cos phipp
@@ -82,7 +81,7 @@ def Somerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α
     throw Gen.engine.TransformError.OutsideDomain
   return (lamp / self.c, phip)
 
-def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.ellip.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let earth := frame.earth
   let mut t'1 : (Gen.engine.Step α) := default
   match name with
@@ -116,7 +115,5 @@ def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (f
     return none
   let built := t'1
   return some built
-
-end Gen.projections.ellip
 
 end ProjModel

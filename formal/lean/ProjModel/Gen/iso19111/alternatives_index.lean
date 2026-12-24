@@ -1,15 +1,14 @@
 -- Written by formal/extract from src/iso19111/alternatives_index.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.iso19111.alternatives
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.iso19111.alternatives_index
-
-structure BoxIndex (α : Type) where
+structure Gen.iso19111.alternatives_index.BoxIndex (α : Type) where
   min_x : α
   min_y : α
   x_scale : α
@@ -20,19 +19,19 @@ structure BoxIndex (α : Type) where
   any_lat_lon : Bool
 deriving Inhabited
 
-def COLUMNS {α : Type} [Num α] : Int :=
+def Gen.iso19111.alternatives_index.COLUMNS {α : Type} [Num α] : Int :=
   (48 : Int)
 
-def COLUMNS_F {α : Type} [Num α] : α :=
+def Gen.iso19111.alternatives_index.COLUMNS_F {α : Type} [Num α] : α :=
   (48.0 : α)
 
-def ROWS_F {α : Type} [Num α] : α :=
+def Gen.iso19111.alternatives_index.ROWS_F {α : Type} [Num α] : α :=
   (24.0 : α)
 
-def cell {α : Type} [Num α] (value : α) (origin : α) (scale : α) (count : α) : Int :=
+def Gen.iso19111.alternatives_index.cell {α : Type} [Num α] (value : α) (origin : α) (scale : α) (count : α) : Int :=
   Rs.satInt 0 (2 ^ 64 - 1) (Rs.clampF (Num.floor ((value - origin) * scale)) (0.0 : α) (count - (1.0 : α)))
 
-def BoxIndex.candidates {α : Type} [Num α] (self : (Gen.iso19111.alternatives_index.BoxIndex α)) (x : α) (y : α) : (Option (Array Int)) := Id.run do
+def Gen.iso19111.alternatives_index.BoxIndex.candidates {α : Type} [Num α] (self : (Gen.iso19111.alternatives_index.BoxIndex α)) (x : α) (y : α) : (Option (Array Int)) := Id.run do
   if ((Num.isNan x) = true) ∨ ((Num.isNan y) = true) then
     return none
   if ((self.any_lon_lat = true) ∧ (¬ Num.eq ((Gen.iso19111.alternatives.normalize_longitude (α := α)) x) x)) ∨ ((self.any_lat_lon = true) ∧ (¬ Num.eq ((Gen.iso19111.alternatives.normalize_longitude (α := α)) y) y)) then
@@ -42,18 +41,16 @@ def BoxIndex.candidates {α : Type} [Num α] (self : (Gen.iso19111.alternatives_
   let slot := (row * (Gen.iso19111.alternatives_index.COLUMNS (α := α) : Int)) + column
   return some (Rs.slice self.entries (Rs.idx self.offsets slot) (Rs.idx self.offsets (slot + (1 : Int))))
 
-def EXTENT_LIMIT {α : Type} [Num α] : α :=
+def Gen.iso19111.alternatives_index.EXTENT_LIMIT {α : Type} [Num α] : α :=
   (1.0e8 : α)
 
-def ROWS {α : Type} [Num α] : Int :=
+def Gen.iso19111.alternatives_index.ROWS {α : Type} [Num α] : Int :=
   (24 : Int)
 
-def is_empty {α : Type} [Num α] (bounds : (Gen.iso19111.alternatives.Bounds α)) : Bool :=
+def Gen.iso19111.alternatives_index.is_empty {α : Type} [Num α] (bounds : (Gen.iso19111.alternatives.Bounds α)) : Bool :=
   !((decide (bounds.min_x ≤ bounds.max_x)) && (decide (bounds.min_y ≤ bounds.max_y)))
 
-def scale {α : Type} [Num α] (min' : α) (max' : α) (count : α) : α :=
+def Gen.iso19111.alternatives_index.scale {α : Type} [Num α] (min' : α) (max' : α) (count : α) : α :=
   if (max' > min') ∧ ((Num.isFinite (max' - min')) = true) then (count / (max' - min')) else (0.0 : α)
-
-end Gen.iso19111.alternatives_index
 
 end ProjModel

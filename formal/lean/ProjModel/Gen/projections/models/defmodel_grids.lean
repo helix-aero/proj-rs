@@ -3,14 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.models.defmodel_grids
-
-structure ShiftGridProvider where
+structure Gen.projections.models.defmodel_grids.ShiftGridProvider where
 deriving Inhabited, Repr, DecidableEq
-
-end Gen.projections.models.defmodel_grids
 
 end ProjModel

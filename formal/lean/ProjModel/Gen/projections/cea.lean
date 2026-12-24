@@ -1,23 +1,22 @@
 -- Written by formal/extract from src/projections/cea.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.cea
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.cea.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_ts"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.cea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "cea" then (some (Gen.projections.cea.KEYS (α := α) : (Array String))) else none
 
-structure Cea (α : Type) where
+structure Gen.projections.cea.Cea (α : Type) where
   k0 : α
   ellips : Bool
   e : α
@@ -27,13 +26,13 @@ structure Cea (α : Type) where
   qp : α
 deriving Inhabited
 
-def Cea.forward {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.cea.Cea.forward {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let x := self.k0 * lam; let y := if self.ellips = true then (((0.5 : α) * ((Gen.projmath.authalic_q (α := α)) (Num.sin phi) self.e self.one_es)) / self.k0) else ((Num.sin phi) / self.k0); .ok (x, y))
 
-def EPS {α : Type} [Num α] : α :=
+def Gen.projections.cea.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.cea.Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut y := y
   let lam := x / self.k0
   if self.ellips = true then
@@ -47,7 +46,7 @@ def Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : 
   let phi := if t ≥ (1.0 : α) then (if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)) else (Num.asin y)
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.cea.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "cea" then
     return none
   let mut k0 := frame.k0
@@ -67,7 +66,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth
   let qp := if ellips = true then ((Gen.projmath.authalic_q (α := α)) (1.0 : α) e one_es) else (0.0 : α)
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.cea.Cea.forward (α := α) ({ k0 := k0, ellips := ellips, e := e, n := Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth, one_es := one_es, qp := qp } : (Gen.projections.cea.Cea α))) (Gen.projections.cea.Cea.inverse (α := α) ({ k0 := k0, ellips := ellips, e := e, n := Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth, one_es := one_es, qp := qp } : (Gen.projections.cea.Cea α))))
-
-end Gen.projections.cea
 
 end ProjModel

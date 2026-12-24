@@ -1,18 +1,16 @@
 -- Written by formal/extract from src/projinfo.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.iso19111.buildop
-import ProjModel.Gen.iso19111.factory
+import ProjModel.Gen.context
 import ProjModel.Gen.iso19111.pipeline
 import ProjModel.Gen.iso19111.wkt
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projinfo
-
-inductive Dialect where
+inductive Gen.projinfo.Dialect where
   | Proj
   | Wkt2_2015
   | Wkt2_2019
@@ -21,7 +19,7 @@ inductive Dialect where
   | ProjJson
   | Sql
 deriving Inhabited, Repr, DecidableEq
-def Dialect.toIdx : Dialect → Int
+def Gen.projinfo.Dialect.toIdx : Gen.projinfo.Dialect → Int
   | .Proj => 0
   | .Wkt2_2015 => 1
   | .Wkt2_2019 => 2
@@ -30,50 +28,50 @@ def Dialect.toIdx : Dialect → Int
   | .ProjJson => 5
   | .Sql => 6
 
-inductive Failure where
+inductive Gen.projinfo.Failure where
   | Usage (f0 : String)
   | Plain (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-def INPUT {α : Type} [Num α] : String :=
+def Gen.projinfo.INPUT {α : Type} [Num α] : String :=
   "input string"
 
-inductive LogLevel where
+inductive Gen.projinfo.LogLevel where
   | Info
   | Warn
   | Err
 deriving Inhabited, Repr, DecidableEq
-def LogLevel.toIdx : LogLevel → Int
+def Gen.projinfo.LogLevel.toIdx : Gen.projinfo.LogLevel → Int
   | .Info => 0
   | .Warn => 1
   | .Err => 2
 
-def OTHER_NAME_TYPES {α : Type} [Num α] : (Array Gen.iso19111.factory.ObjectType) :=
+def Gen.projinfo.OTHER_NAME_TYPES {α : Type} [Num α] : (Array Gen.iso19111.factory.ObjectType) :=
   #[Gen.iso19111.factory.ObjectType.Ellipsoid, Gen.iso19111.factory.ObjectType.Datum, Gen.iso19111.factory.ObjectType.DatumEnsemble, Gen.iso19111.factory.ObjectType.CoordinateOperation]
 
-inductive ObjectKind where
+inductive Gen.projinfo.ObjectKind where
   | Crs
   | Operation
   | Ellipsoid
   | Datum
   | Ensemble
 deriving Inhabited, Repr, DecidableEq
-def ObjectKind.toIdx : ObjectKind → Int
+def Gen.projinfo.ObjectKind.toIdx : Gen.projinfo.ObjectKind → Int
   | .Crs => 0
   | .Operation => 1
   | .Ellipsoid => 2
   | .Datum => 3
   | .Ensemble => 4
 
-inductive SpatialTest where
+inductive Gen.projinfo.SpatialTest where
   | Contains
   | Intersects
 deriving Inhabited, Repr, DecidableEq
-def SpatialTest.toIdx : SpatialTest → Int
+def Gen.projinfo.SpatialTest.toIdx : Gen.projinfo.SpatialTest → Int
   | .Contains => 0
   | .Intersects => 1
 
-structure Options (α : Type) where
+structure Gen.projinfo.Options (α : Type) where
   help : Bool
   version : Bool
   quiet : Bool
@@ -107,7 +105,7 @@ structure Options (α : Type) where
   all : Bool
 deriving Inhabited
 
-def classify_dialect {α : Type} [Num α] (text : String) : (Except String (Option Gen.projinfo.Dialect)) := do
+def Gen.projinfo.classify_dialect {α : Type} [Num α] (text : String) : (Except String (Option Gen.projinfo.Dialect)) := do
   let folded := Rs.lower (Rs.trim text)
   let UNSUPPORTED : (Array String) := #["wkt_all", "wkt-all", "wkt2_2015_simplified", "wkt2-2015_simplified", "wkt2:2015_simplified", "wkt2_2019_simplified",
     "wkt2-2019_simplified", "wkt2:2019_simplified", "wkt2_2018_simplified", "wkt2-2018_simplified", "wkt2:2018_simplified"]
@@ -137,7 +135,7 @@ def classify_dialect {α : Type} [Num α] (text : String) : (Except String (Opti
     throw ("unrecognized value for option -o: " ++ text)
   return t'1
 
-def classify_kind {α : Type} [Num α] (text : String) : (Except String Gen.projinfo.ObjectKind) := do
+def Gen.projinfo.classify_kind {α : Type} [Num α] (text : String) : (Except String Gen.projinfo.ObjectKind) := do
   let mut t'1 : Gen.projinfo.ObjectKind := default
   match Rs.lower text with
   | "crs" | "srs" =>
@@ -154,7 +152,7 @@ def classify_kind {α : Type} [Num α] (text : String) : (Except String Gen.proj
     throw ("Unrecognized value for option -k: " ++ text)
   return t'1
 
-def Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String (Gen.projinfo.Options α)) := do
+def Gen.projinfo.Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String (Gen.projinfo.Options α)) := do
   let mut help := false
   let mut version := false
   let mut quiet := false
@@ -289,7 +287,8 @@ def Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String 
                                     let value := t'9
                                     let tokens := Rs.split value (Rs.pChar ':')
                                     let t'10 := tokens
-                                      | throw "Invalid value for option --output-id"
+                                    if ¬ ((t'10.size = 2)) then
+                                      throw "Invalid value for option --output-id"
                                     let authority := Rs.idx t'10 0
                                     let code'11 := Rs.idx t'10 1
                                     output_id := some (authority, code'11)
@@ -305,72 +304,73 @@ def Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String 
                                         else
                                           if arg = "--list-crs" then
                                             let mut t'12 : String := default
-                                            match Rs.getO args (index + (1 : Int)) with
+                                            let t'13 := Rs.getO args (index + (1 : Int))
+                                            match t'13 with
                                             | .some next =>
-                                              if ¬ ((Rs.startsWith next (Rs.pChar '-')) = true) then
+                                              if (¬ ((Rs.startsWith next (Rs.pChar '-')) = true)) then
                                                 index := index + (1 : Int)
                                                 t'12 := next
                                               else
-                                                match Rs.getO args (index + (1 : Int)) with
+                                                match t'13 with
                                                 | _ =>
                                                   t'12 := ""
                                             | _ =>
-                                              match Rs.getO args (index + (1 : Int)) with
+                                              match t'13 with
                                               | _ =>
                                                 t'12 := ""
                                             list_crs := some t'12
                                           else
                                             if arg = "-k" then
                                               index := index + (1 : Int)
-                                              let t'13 ← Rs.okOr (Rs.getO args index) "missing value for -k"
-                                              let value := t'13
-                                              let t'14 ← (Gen.projinfo.classify_kind (α := α)) value
-                                              kind := some t'14
+                                              let t'14 ← Rs.okOr (Rs.getO args index) "missing value for -k"
+                                              let value := t'14
+                                              let t'15 ← (Gen.projinfo.classify_kind (α := α)) value
+                                              kind := some t'15
                                             else
                                               if arg = "--area" then
                                                 index := index + (1 : Int)
-                                                let t'15 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                area := some t'15
+                                                let t'16 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                area := some t'16
                                               else
                                                 if arg = "--bbox" then
                                                   index := index + (1 : Int)
-                                                  let t'16 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                  bbox := some t'16
+                                                  let t'17 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                  bbox := some t'17
                                                 else
                                                   if arg = "--authority" then
                                                     index := index + (1 : Int)
-                                                    let t'17 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                    let value := t'17
+                                                    let t'18 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                    let value := t'18
                                                     authorities := (Rs.split value (Rs.pChar ',')).map (fun (x__ : String) => x__)
                                                   else
                                                     if arg = "--spatial-test" then
                                                       index := index + (1 : Int)
-                                                      let t'18 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                      let value := t'18
-                                                      let mut t'19 : Gen.projinfo.SpatialTest := default
+                                                      let t'19 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                      let value := t'19
+                                                      let mut t'20 : Gen.projinfo.SpatialTest := default
                                                       match Rs.lower value with
                                                       | "contains" =>
-                                                        t'19 := Gen.projinfo.SpatialTest.Contains
+                                                        t'20 := Gen.projinfo.SpatialTest.Contains
                                                       | "intersects" =>
-                                                        t'19 := Gen.projinfo.SpatialTest.Intersects
+                                                        t'20 := Gen.projinfo.SpatialTest.Intersects
                                                       | _ =>
                                                         throw ("Unrecognized value for option --spatial-test: " ++ value)
-                                                      spatial_test := some t'19
+                                                      spatial_test := some t'20
                                                     else
                                                       if (arg = "-s") ∨ (arg = "--source-crs") then
                                                         index := index + (1 : Int)
-                                                        let t'20 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                        source := some t'20
+                                                        let t'21 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                        source := some t'21
                                                       else
                                                         if (arg = "-t") ∨ (arg = "--target-crs") then
                                                           index := index + (1 : Int)
-                                                          let t'21 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                          target := some t'21
+                                                          let t'22 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                          target := some t'22
                                                         else
                                                           if arg = "-o" then
                                                             index := index + (1 : Int)
-                                                            let t'22 ← Rs.okOr (Rs.getO args index) "missing value for -o"
-                                                            let value := t'22
+                                                            let t'23 ← Rs.okOr (Rs.getO args index) "missing value for -o"
+                                                            let value := t'23
                                                             saw_format := true
                                                             for piece in Rs.split value (Rs.pChar ',') do
                                                               if (Rs.eqIgnoreCase piece "all") = true then
@@ -383,8 +383,8 @@ def Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String 
                                                                 wkt1_esri := true
                                                                 json := true
                                                                 continue
-                                                              let t'23 ← (Gen.projinfo.classify_dialect (α := α)) piece
-                                                              match t'23 with
+                                                              let t'24 ← (Gen.projinfo.classify_dialect (α := α)) piece
+                                                              match t'24 with
                                                               | .some Gen.projinfo.Dialect.Proj =>
                                                                 proj := true
                                                               | .some Gen.projinfo.Dialect.Wkt2_2015 =>
@@ -440,18 +440,18 @@ def Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String 
   let positional := Int.ofNat positionals.size
   return ({ help := help, version := version, quiet := quiet, single_line := single_line, summary := summary, searchpaths := searchpaths, remote_data := remote_data, dump_db_structure := dump_db_structure, format_given := saw_format, dialects := dialects, code := code, source := source, target := target, positional := positional, kind := kind, list_crs := list_crs, authorities := authorities, area := area, bbox := bbox, spatial_test := spatial_test, crs_extent_use := crs_extent_use, grid_check := grid_check, accuracy := accuracy, source_epoch := source_epoch, target_epoch := target_epoch, hide_ballpark := hide_ballpark, alternative_grid_names := alternative_grid_names, promote_3d := promote_3d, normalize_axis_order := normalize_axis_order, output_id := output_id, all := all } : (Gen.projinfo.Options α))
 
-def RELEASE {α : Type} [Num α] : String :=
+def Gen.projinfo.RELEASE {α : Type} [Num α] : String :=
   "Rel. 9.9.1, December 15th, 2026"
 
-inductive Status where
+inductive Gen.projinfo.Status where
   | Success
   | Failure
 deriving Inhabited, Repr, DecidableEq
-def Status.toIdx : Status → Int
+def Gen.projinfo.Status.toIdx : Gen.projinfo.Status → Int
   | .Success => 0
   | .Failure => 1
 
-structure Report where
+structure Gen.projinfo.Report where
   output : String
   warnings : (Array String)
   warning_bytes : (Array (Array Int))
@@ -459,23 +459,23 @@ structure Report where
   status : Gen.projinfo.Status
 deriving Inhabited, Repr, DecidableEq
 
-def STACK_SIZE {α : Type} [Num α] : Int :=
+def Gen.projinfo.STACK_SIZE {α : Type} [Num α] : Int :=
   ((64 : Int) * (1024 : Int)) * (1024 : Int)
 
-inductive Scope (α : Type) where
+inductive Gen.projinfo.Scope (α : Type) where
   | Anywhere
   | Extent (f0 : (Option (Gen.iso19111.model.BoundingBox α)))
   | AreaName (f0 : String)
 deriving Inhabited
 
-def crs_box {α : Type} [Num α] (info : (Gen.iso19111.factory.CrsInfo α)) : (Option (Gen.iso19111.model.BoundingBox α)) := do
+def Gen.projinfo.crs_box {α : Type} [Num α] (info : (Gen.iso19111.factory.CrsInfo α)) : (Option (Gen.iso19111.model.BoundingBox α)) := do
   let t'1 ← info.west_lon
   let t'2 ← info.south_lat
   let t'3 ← info.east_lon
   let t'4 ← info.north_lat
   some ((Gen.iso19111.model.BoundingBox.new (α := α)) t'1 t'2 t'3 t'4)
 
-def Scope.admits {α : Type} [Num α] (self : (Gen.projinfo.Scope α)) (info : (Gen.iso19111.factory.CrsInfo α)) (spatial_test : Gen.projinfo.SpatialTest) : Bool := Id.run do
+def Gen.projinfo.Scope.admits {α : Type} [Num α] (self : (Gen.projinfo.Scope α)) (info : (Gen.iso19111.factory.CrsInfo α)) (spatial_test : Gen.projinfo.SpatialTest) : Bool := Id.run do
   match self with
   | Gen.projinfo.Scope.Anywhere =>
     return true
@@ -492,37 +492,37 @@ def Scope.admits {α : Type} [Num α] (self : (Gen.projinfo.Scope α)) (info : (
   | Gen.projinfo.Scope.AreaName name =>
     return Rs.contains (Rs.lower info.area_name) (Rs.pStr (Rs.lower name))
 
-inductive Side where
+inductive Gen.projinfo.Side where
   | Source
   | Target
 deriving Inhabited, Repr, DecidableEq
-def Side.toIdx : Side → Int
+def Gen.projinfo.Side.toIdx : Gen.projinfo.Side → Int
   | .Source => 0
   | .Target => 1
 
-inductive Ties where
+inductive Gen.projinfo.Ties where
   | Name
   | Dimension
 deriving Inhabited, Repr, DecidableEq
-def Ties.toIdx : Ties → Int
+def Gen.projinfo.Ties.toIdx : Gen.projinfo.Ties → Int
   | .Name => 0
   | .Dimension => 1
 
-structure Warnings where
+structure Gen.projinfo.Warnings where
   f0 : (Array (Array Int))
 deriving Inhabited, Repr, DecidableEq
 
-def Warnings.push {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : String) : Gen.projinfo.Warnings := Id.run do
+def Gen.projinfo.Warnings.push {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : String) : Gen.projinfo.Warnings := Id.run do
   let mut self := self
   self := ({ self with f0 := self.f0.push (Rs.bytes line) } : Gen.projinfo.Warnings)
   return self
 
-def Warnings.push_bytes {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : (Array Int)) : Gen.projinfo.Warnings := Id.run do
+def Gen.projinfo.Warnings.push_bytes {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : (Array Int)) : Gen.projinfo.Warnings := Id.run do
   let mut self := self
   self := ({ self with f0 := self.f0.push line } : Gen.projinfo.Warnings)
   return self
 
-def completion_phrase {α : Type} [Num α] (args : (Array String)) : String := Id.run do
+def Gen.projinfo.completion_phrase {α : Type} [Num α] (args : (Array String)) : String := Id.run do
   let mut phrase : String := (args.back?).getD default
   for index in (Rs.rangeI (0 : Int) (Int.ofNat args.size)).reverse do
     let word := Rs.idx args index
@@ -536,83 +536,103 @@ def completion_phrase {α : Type} [Num α] (args : (Array String)) : String := I
       break
   return phrase
 
-def cut_at_dash {α : Type} [Num α] (text : String) : String :=
+def Gen.projinfo.cut_at_dash {α : Type} [Num α] (text : String) : String :=
   match Rs.find text (Rs.pStr " -") with | .some pos => Rs.sliceStr text 0 pos | .none => text
 
-def dialect_header {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
+def Gen.projinfo.dialect_header {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
   (match dialect with | Gen.projinfo.Dialect.Proj => "PROJ string:" | Gen.projinfo.Dialect.Wkt2_2015 => "WKT2:2015 string:" | Gen.projinfo.Dialect.Wkt2_2019 => "WKT2:2019 string:" | Gen.projinfo.Dialect.Wkt1Gdal => "WKT1:GDAL string:" | Gen.projinfo.Dialect.Wkt1Esri => "WKT1:ESRI string:" | Gen.projinfo.Dialect.ProjJson => "PROJJSON:" | Gen.projinfo.Dialect.Sql => "SQL:")
 
-def escape_space {α : Type} [Num α] (text : String) : String :=
+def Gen.projinfo.escape_space {α : Type} [Num α] (text : String) : String :=
   Rs.replace text (Rs.pChar ' ') "\\ "
 
-def export_label {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
+def Gen.projinfo.export_label {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
   (match dialect with | Gen.projinfo.Dialect.Proj => "PROJ string" | Gen.projinfo.Dialect.ProjJson => "PROJJSON" | Gen.projinfo.Dialect.Sql => "SQL" | Gen.projinfo.Dialect.Wkt2_2015 => "WKT2:2015" | Gen.projinfo.Dialect.Wkt2_2019 => "WKT2:2019" | Gen.projinfo.Dialect.Wkt1Gdal => "WKT1:GDAL" | Gen.projinfo.Dialect.Wkt1Esri => "WKT1:ESRI")
 
-def looks_like_wkt {α : Type} [Num α] (text : String) : Bool := Id.run do
+def Gen.projinfo.geographic_axes {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Option Int) :=
+  match object with | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Geographic crs) => some (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)).size) | _ => none
+
+def Gen.projinfo.is_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
+  match crs with | Gen.iso19111.model.Crs.Compound _ => true | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => decide ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (3 : Int)) | Gen.iso19111.model.Crs.Projected projected => decide ((Int.ofNat (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) projected)).size) = (3 : Int)) | _ => false
+
+def Gen.projinfo.is_conversion {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : Bool :=
+  match object with | Gen.iso19111.factory.AuthorityObject.Operation (Gen.iso19111.model.CoordinateOperation.Conversion _) => true | _ => false
+
+def Gen.projinfo.looks_like_wkt {α : Type} [Num α] (text : String) : Bool := Id.run do
   let .some (keyword, _) := Rs.splitOnce (Rs.trimStart text) (Rs.pChar '[')
     | return false
-  let keyword := Rs.trimEnd keyword
-  return (!keyword.isEmpty) && ((Rs.chars keyword).all (fun (ch : Char) => (Rs.isAlpha (Rs.cp ch)) || (decide (ch = '_'))))
+  let keyword'1 := Rs.trimEnd keyword
+  return (!keyword'1.isEmpty) && ((Rs.chars keyword'1).all (fun (ch : Char) => (Rs.isAlpha (Rs.cp ch)) || (decide (ch = '_'))))
 
-def name_like {α : Type} [Num α] (text : String) : Bool :=
+def Gen.projinfo.name_like {α : Type} [Num α] (text : String) : Bool :=
   (!(Rs.contains text (Rs.pAny #[':', '[', '{', '=']))) && (!(Rs.startsWith (Rs.trimStart text) (Rs.pChar '+')))
 
-def output_block {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) (header : String) (exported : (Except String (Option String))) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
+def Gen.projinfo.output_block {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) (header : String) (exported : (Except String (Option String))) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
   let mut warnings := warnings
   let mut t'1 : String := default
-  match exported with
+  let t'2 := exported
+  match t'2 with
   | .ok body =>
-    let some t'2 := body
+    let some t'3 := body
       | return (none, warnings)
-    t'1 := t'2
+    t'1 := t'3
   | .error error =>
-    if (match dialect with | Gen.projinfo.Dialect.Sql => true | _ => false) = true then
-      let t'4 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to SQL: " ++ error)
-      warnings := t'4
+    if ((match dialect with | Gen.projinfo.Dialect.Sql => true | _ => false) = true) then
+      let t'5 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to SQL: " ++ error)
+      warnings := t'5
       return (none, warnings)
     else
-      match exported with
+      match t'2 with
       | .error error =>
-        let t'6 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
-        warnings := t'6
+        let t'7 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
+        warnings := t'7
         t'1 := ""
+      | _ =>
+        return default
   | _ =>
-    match exported with
+    match t'2 with
     | .error error =>
-      let t'8 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
-      warnings := t'8
+      let t'9 := Gen.projinfo.Warnings.push (α := α) warnings ("Error when exporting to " ++ ((Gen.projinfo.export_label (α := α)) dialect) ++ ": " ++ error)
+      warnings := t'9
       t'1 := ""
+    | _ =>
+      return default
   let body := t'1
   return (some (if options.quiet = true then body else (if body.isEmpty = true then header else (header ++ "\n" ++ body))), warnings)
 
-def parse_bbox {α : Type} [Num α] (text : String) : (Except String (Gen.iso19111.model.BoundingBox α)) := do
+def Gen.projinfo.parse_bbox {α : Type} [Num α] (text : String) : (Except String (Gen.iso19111.model.BoundingBox α)) := do
   if (Int.ofNat (Rs.split text (Rs.pChar ',')).size) ≠ (4 : Int) then
     throw ("Incorrect number of values for option --bbox: " ++ text)
   let t'1 ← Except.mapError (fun (_ : Unit) => ("Invalid value for option --bbox: " ++ text)) (Rs.sequence ((Rs.split text (Rs.pChar ',')).map (fun (value : String) => (Rs.parseF (Rs.trim value) : Except Unit α))))
   let values := t'1
   let t'2 := values
-    | throw ("Invalid value for option --bbox: " ++ text)
+  if ¬ ((t'2.size = 4)) then
+    throw ("Invalid value for option --bbox: " ++ text)
   let west := Rs.idx t'2 0
   let south := Rs.idx t'2 1
   let east := Rs.idx t'2 2
   let north := Rs.idx t'2 3
   return (Gen.iso19111.model.BoundingBox.new (α := α)) west south east north
 
-def proj_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.pipeline.ProjLines :=
+def Gen.projinfo.proj_based_text {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option String) := Id.run do
+  let Gen.iso19111.model.CoordinateOperation.Conversion conversion := operation
+    | return none
+  if ((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isSome = true) ∨ ((Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isSome = true) then
+    return none
+  return Option.map (fun (x__ : String) => x__) (Gen.iso19111.model.OperationMethod.proj_based_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion))
+
+def Gen.projinfo.proj_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.pipeline.ProjLines :=
   if options.single_line = true then Gen.iso19111.pipeline.ProjLines.Single else Gen.iso19111.pipeline.ProjLines.Multi
 
-def unreadable {α : Type} [Num α] (label : String) (text : String) (reason : String) : String :=
+def Gen.projinfo.unreadable {α : Type} [Num α] (label : String) (text : String) (reason : String) : String :=
   (label ++ ": parsing of '" ++ text ++ "' failed: " ++ reason)
 
-def usage {α : Type} [Num α] : String :=
+def Gen.projinfo.usage {α : Type} [Num α] : String :=
   "usage: projinfo [-o formats] [-q] [--version] EPSG:code\n-o: PROJ, WKT2:2019, PROJJSON, or default (PROJ and WKT2:2019).\nOther dialects (WKT1, WKT2:2015, SQL, all) are an error."
 
-def without_final_newline {α : Type} [Num α] (text : String) : String :=
+def Gen.projinfo.without_final_newline {α : Type} [Num α] (text : String) : String :=
   match Rs.stripSuffix text (Rs.pChar '\n') with | .some stripped => stripped | .none => text
 
-def wkt_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.wkt.WktLines :=
+def Gen.projinfo.wkt_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.wkt.WktLines :=
   if options.single_line = true then Gen.iso19111.wkt.WktLines.Single else Gen.iso19111.wkt.WktLines.Multi
-
-end Gen.projinfo
 
 end ProjModel

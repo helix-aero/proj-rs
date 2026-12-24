@@ -3,12 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.iso19111.param_codes
-
-def PARAM_NAME_CODES {α : Type} [Num α] : (Array (String × Int)) :=
+def Gen.iso19111.param_codes.PARAM_NAME_CODES {α : Type} [Num α] : (Array (String × Int)) :=
   #[("Co-latitude of cone axis", (1036 : Int)), ("Latitude of natural origin", (8801 : Int)), ("Longitude of natural origin", (8802 : Int)), ("Scale factor at natural origin", (8805 : Int)), ("False easting", (8806 : Int)), ("False northing", (8807 : Int)),
     ("Latitude of projection centre", (8811 : Int)), ("Longitude of projection centre", (8812 : Int)), ("Azimuth at projection centre", (8813 : Int)), ("Angle from Rectified to Skew Grid", (8814 : Int)), ("Scale factor at projection centre", (8815 : Int)), ("Easting at projection centre", (8816 : Int)),
     ("Northing at projection centre", (8817 : Int)), ("Latitude of pseudo standard parallel", (8818 : Int)), ("Scale factor on pseudo standard parallel", (8819 : Int)), ("Latitude of false origin", (8821 : Int)), ("Longitude of false origin", (8822 : Int)), ("Latitude of 1st standard parallel", (8823 : Int)),
@@ -24,7 +23,5 @@ def PARAM_NAME_CODES {α : Type} [Num α] : (Array (String × Int)) :=
     ("Bin grid origin Northing", (8736 : Int)), ("Scale factor of bin grid", (8737 : Int)), ("Bin width on I-axis", (8738 : Int)), ("Bin width on J-axis", (8739 : Int)), ("Map grid bearing of bin grid J-axis", (8740 : Int)), ("Bin node increment on I-axis", (8741 : Int)),
     ("Bin node increment on J-axis", (8742 : Int)), ("Geocentric translation file", (8727 : Int)), ("Inclination in latitude", (8730 : Int)), ("Inclination in longitude", (8731 : Int)), ("EPSG code for Horizontal CRS", (1037 : Int)), ("EPSG code for Interpolation CRS", (1048 : Int)),
     ("Point motion velocity grid file", (1050 : Int)), ("Point motion velocity north grid file", (1072 : Int)), ("Source epoch", (1068 : Int)), ("Target epoch", (1069 : Int)), ("Initial longitude", (8830 : Int)), ("Zone width", (8831 : Int))]
-
-end Gen.iso19111.param_codes
 
 end ProjModel

@@ -1,28 +1,27 @@
 -- Written by formal/extract from src/projections/simple.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.simple
-
-def LAT_PAIR {α : Type} [Num α] : (Array String) :=
+def Gen.projections.simple.LAT_PAIR {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
-def LAT_TS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.simple.LAT_TS {α : Type} [Num α] : (Array String) :=
   #["lat_ts"]
 
-def NONE {α : Type} [Num α] : (Array String) :=
+def Gen.projections.simple.NONE {α : Type} [Num α] : (Array String) :=
   #[]
 
-def N_KEY {α : Type} [Num α] : (Array String) :=
+def Gen.projections.simple.N_KEY {α : Type} [Num α] : (Array String) :=
   #["n"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+def Gen.projections.simple.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "fouc_s" =>
@@ -37,34 +36,34 @@ def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
     return none
   return some t'1
 
-structure Cc where
+structure Gen.projections.simple.Cc where
 deriving Inhabited, Repr, DecidableEq
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.projections.simple.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Cc.forward {α : Type} [Num α] (self : Gen.projections.simple.Cc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Cc.forward {α : Type} [Num α] (self : Gen.projections.simple.Cc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if (Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) ≤ (Gen.projections.simple.EPS10 (α := α) : α) then
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, Num.tan phi)
 
-def Cc.inverse {α : Type} [Num α] (self : Gen.projections.simple.Cc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Cc.inverse {α : Type} [Num α] (self : Gen.projections.simple.Cc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (x, Num.atan y)
 
-structure Collg where
+structure Gen.projections.simple.Collg where
 deriving Inhabited, Repr, DecidableEq
 
-def Collg.forward {α : Type} [Num α] (self : Gen.projections.simple.Collg) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Collg.forward {α : Type} [Num α] (self : Gen.projections.simple.Collg) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let FXC : α := (1.12837916709551257390 : α)
   let FYC : α := (1.77245385090551602729 : α)
   let mut width := (1.0 : α) - (Num.sin phi)
   width := if width ≤ (0.0 : α) then (0.0 : α) else (Num.sqrt width)
   return ((FXC * lam) * width, FYC * ((1.0 : α) - width))
 
-def ONEEPS {α : Type} [Num α] : α :=
+def Gen.projections.simple.ONEEPS {α : Type} [Num α] : α :=
   (1.0000001 : α)
 
-def Collg.inverse {α : Type} [Num α] (self : Gen.projections.simple.Collg) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Collg.inverse {α : Type} [Num α] (self : Gen.projections.simple.Collg) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let FXC : α := (1.12837916709551257390 : α)
   let FYC : α := (1.77245385090551602729 : α)
   let mut sine := (y / FYC) - (1.0 : α)
@@ -85,13 +84,13 @@ def Collg.inverse {α : Type} [Num α] (self : Gen.projections.simple.Collg) (x 
   let lam := if remain ≤ (0.0 : α) then (0.0 : α) else (x / (FXC * (Num.sqrt remain)))
   return (lam, phi)
 
-structure Comill where
+structure Gen.projections.simple.Comill where
 deriving Inhabited, Repr, DecidableEq
 
-def Comill.forward {α : Type} [Num α] (self : Gen.projections.simple.Comill) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Comill.forward {α : Type} [Num α] (self : Gen.projections.simple.Comill) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let K1 : α := (0.9902 : α); let K2 : α := (0.1604 : α); let K3 : α := (-0.03054 : α); let lat_sq := phi * phi; .ok (lam, phi * (K1 + (lat_sq * (K2 + (K3 * lat_sq))))))
 
-def Comill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Comill) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Comill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Comill) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let K1 : α := (0.9902 : α)
   let K2 : α := (0.1604 : α)
   let K3 : α := (-0.03054 : α)
@@ -99,12 +98,12 @@ def Comill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Comill) (
   let C2 : α := (3.0 : α) * K2
   let C3 : α := (5.0 : α) * K3
   let MAX_Y : α := (0.6000207669862655 : α) * (Num.pi : α)
-  let y := Rs.clampF y (-MAX_Y) MAX_Y
-  let mut yc := y
+  let y'1 := Rs.clampF y (-MAX_Y) MAX_Y
+  let mut yc := y'1
   let mut converged := false
   for _ in Rs.rangeI (0 : Int) (100 : Int) do
     let y2 := yc * yc
-    let f := (yc * (K1 + (y2 * (K2 + (K3 * y2))))) - y
+    let f := (yc * (K1 + (y2 * (K2 + (K3 * y2))))) - y'1
     let slope := C1 + (y2 * (C2 + (C3 * y2)))
     let step := f / slope
     yc := yc - step
@@ -115,28 +114,28 @@ def Comill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Comill) (
     throw Gen.engine.TransformError.OutsideDomain
   return (x, yc)
 
-structure Crast where
+structure Gen.projections.simple.Crast where
 deriving Inhabited, Repr, DecidableEq
 
-def Crast.forward {α : Type} [Num α] (self : Gen.projections.simple.Crast) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Crast.forward {α : Type} [Num α] (self : Gen.projections.simple.Crast) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XM : α := (0.97720502380583984317 : α); let YM : α := (3.06998012383946546542 : α); let THIRD : α := (0.333333333333333333 : α); let reduced := phi * THIRD; .ok ((XM * lam) * (((2.0 : α) * (Num.cos (reduced + reduced))) - (1.0 : α)), YM * (Num.sin reduced)))
 
-def Crast.inverse {α : Type} [Num α] (self : Gen.projections.simple.Crast) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Crast.inverse {α : Type} [Num α] (self : Gen.projections.simple.Crast) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let RXM : α := (1.02332670794648848847 : α); let RYM : α := (0.32573500793527994772 : α); let THIRD : α := (0.333333333333333333 : α); let phi := (3.0 : α) * (Num.asin (y * RYM)); .ok ((x * RXM) / (((2.0 : α) * (Num.cos ((phi + phi) * THIRD))) - (1.0 : α)), phi))
 
-structure Eck1 where
+structure Gen.projections.simple.Eck1 where
 deriving Inhabited, Repr, DecidableEq
 
-def Eck1.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Eck1.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let FC : α := (0.92131773192356127802 : α); let RP : α := (0.31830988618379067154 : α); .ok ((FC * lam) * ((1.0 : α) - (RP * (Num.abs phi))), FC * phi))
 
-def Eck1.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Eck1.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let FC : α := (0.92131773192356127802 : α); let RP : α := (0.31830988618379067154 : α); let phi := y / FC; .ok (x / (FC * ((1.0 : α) - (RP * (Num.abs phi)))), phi))
 
-structure Eck2 where
+structure Gen.projections.simple.Eck2 where
 deriving Inhabited, Repr, DecidableEq
 
-def Eck2.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Eck2.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let FXC : α := (0.46065886596178063902 : α)
   let FYC : α := (1.44720250911653531871 : α)
   let width := Num.sqrt ((4.0 : α) - ((3.0 : α) * (Num.sin (Num.abs phi))))
@@ -145,7 +144,7 @@ def Eck2.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (lam 
     y := -y
   return ((FXC * lam) * width, y)
 
-def Eck2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Eck2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let FXC : α := (0.46065886596178063902 : α)
   let FYC : α := (1.44720250911653531871 : α)
   let C13 : α := (0.33333333333333333333 : α)
@@ -161,11 +160,11 @@ def Eck2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (x : 
     phi := -phi
   return (lam, phi)
 
-structure Eck4 where
+structure Gen.projections.simple.Eck4 where
   over : Bool
 deriving Inhabited, Repr, DecidableEq
 
-def Eck4.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Eck4.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let C_X : α := (0.42223820031577120149 : α)
   let C_Y : α := (1.32650042817700232218 : α)
   let C_P : α := (3.57079632679489661922 : α)
@@ -186,10 +185,10 @@ def Eck4.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (lam 
   else
     return (C_X * lam, if theta < (0.0 : α) then (-C_Y) else C_Y)
 
-def asin_proj {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+def Gen.projections.simple.asin_proj {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
-def Eck4.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Eck4.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let C_X : α := (0.42223820031577120149 : α)
   let RC_Y : α := (0.75386330736002178205 : α)
   let RC_P : α := (0.28004957675577868795 : α)
@@ -215,46 +214,46 @@ def Eck4.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (x : 
       lam := if lam > (0.0 : α) then (Num.pi : α) else (-(Num.pi : α))
   return (lam, phi)
 
-structure Eck5 where
+structure Gen.projections.simple.Eck5 where
 deriving Inhabited, Repr, DecidableEq
 
-def Eck5.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Eck5.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XF : α := (0.44101277172455148219 : α); let YF : α := (0.88202554344910296438 : α); .ok ((XF * ((1.0 : α) + (Num.cos phi))) * lam, YF * phi))
 
-def Eck5.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Eck5.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let RXF : α := (2.26750802723822639137 : α); let RYF : α := (1.13375401361911319568 : α); let phi := RYF * y; .ok ((RXF * x) / ((1.0 : α) + (Num.cos phi)), phi))
 
-structure EckFamily (α : Type) where
+structure Gen.projections.simple.EckFamily (α : Type) where
   cx : α
   cy : α
   a : α
   b : α
 deriving Inhabited
 
-def EckFamily.forward {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.EckFamily.forward {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok ((self.cx * lam) * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi)))), self.cy * phi)
 
-def EckFamily.inverse {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.EckFamily.inverse {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let phi := y / self.cy; let denom := self.cx * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi)))); let lam := if Num.eq denom (0.0 : α) then (Num.infinity : α) else (x / denom); .ok (lam, phi))
 
-structure Fahey where
+structure Gen.projections.simple.Fahey where
 deriving Inhabited, Repr, DecidableEq
 
-def Fahey.forward {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Fahey.forward {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.tan ((0.5 : α) * phi); .ok (((0.819152 : α) * lam) * ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - (t * t))), (1.819152 : α) * t))
 
-def Fahey.inverse {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Fahey.inverse {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let TOL : α := (1.0e-6 : α); let t := y / (1.819152 : α); let phi := (2.0 : α) * (Num.atan t); let remain := (1.0 : α) - (t * t); let lam := if (Num.abs remain) < TOL then (0.0 : α) else (x / ((0.819152 : α) * (Num.sqrt remain))); .ok (lam, phi))
 
-structure FoucS (α : Type) where
+structure Gen.projections.simple.FoucS (α : Type) where
   n : α
   n1 : α
 deriving Inhabited
 
-def FoucS.forward {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.FoucS.forward {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.cos phi; .ok ((lam * t) / (self.n + (self.n1 * t)), (self.n * phi) + (self.n1 * (Num.sin phi))))
 
-def FoucS.inverse {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.FoucS.inverse {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut t'1 : α := default
   if Num.eq self.n (0.0 : α) then
     let t'2 ← (Gen.projections.simple.asin_proj (α := α)) y
@@ -282,46 +281,46 @@ def FoucS.inverse {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)
   let v := Num.cos phi
   return ((x * (self.n + (self.n1 * v))) / v, phi)
 
-structure Gall where
+structure Gen.projections.simple.Gall where
 deriving Inhabited, Repr, DecidableEq
 
-def Gall.forward {α : Type} [Num α] (self : Gen.projections.simple.Gall) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Gall.forward {α : Type} [Num α] (self : Gen.projections.simple.Gall) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XF : α := (0.70710678118654752440 : α); let YF : α := (1.70710678118654752440 : α); .ok (XF * lam, YF * (Num.tan ((0.5 : α) * phi))))
 
-def Gall.inverse {α : Type} [Num α] (self : Gen.projections.simple.Gall) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Gall.inverse {α : Type} [Num α] (self : Gen.projections.simple.Gall) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let RXF : α := (1.41421356237309504880 : α); let RYF : α := (0.58578643762690495119 : α); .ok (RXF * x, (2.0 : α) * (Num.atan (y * RYF))))
 
-structure Mill where
+structure Gen.projections.simple.Mill where
 deriving Inhabited, Repr, DecidableEq
 
-def Mill.forward {α : Type} [Num α] (self : Gen.projections.simple.Mill) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Mill.forward {α : Type} [Num α] (self : Gen.projections.simple.Mill) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (lam, (Num.ln (Num.tan ((Rs.fracPi4 : α) + (phi * (0.4 : α))))) * (1.25 : α))
 
-def Mill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Mill) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Mill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Mill) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (x, (2.5 : α) * ((Num.atan (Num.exp ((0.8 : α) * y))) - (Rs.fracPi4 : α)))
 
-structure Tcc where
+structure Gen.projections.simple.Tcc where
 deriving Inhabited, Repr, DecidableEq
 
-def Tcc.forward {α : Type} [Num α] (self : Gen.projections.simple.Tcc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Tcc.forward {α : Type} [Num α] (self : Gen.projections.simple.Tcc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let b := (Num.cos phi) * (Num.sin lam)
   let bt := (1.0 : α) - (b * b)
   if bt < (Gen.projections.simple.EPS10 (α := α) : α) then
     throw Gen.engine.TransformError.OutsideDomain
   return (b / (Num.sqrt bt), Num.atan2 (Num.tan phi) (Num.cos lam))
 
-def Tcc.inverse {α : Type} [Num α] (self : Gen.projections.simple.Tcc) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Tcc.inverse {α : Type} [Num α] (self : Gen.projections.simple.Tcc) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-structure Tcea (α : Type) where
+structure Gen.projections.simple.Tcea (α : Type) where
   k0 : α
   phi0 : α
 deriving Inhabited
 
-def Tcea.forward {α : Type} [Num α] (self : (Gen.projections.simple.Tcea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Tcea.forward {α : Type} [Num α] (self : (Gen.projections.simple.Tcea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((Num.cos phi) * (Num.sin lam)) / self.k0, self.k0 * ((Num.atan2 (Num.tan phi) (Num.cos lam)) - self.phi0))
 
-def Tcea.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Tcea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Tcea.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Tcea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := (y / self.k0) + self.phi0
@@ -329,19 +328,19 @@ def Tcea.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Tcea α)) 
   let t := Num.sqrt ((1.0 : α) - (x * x))
   return (Num.atan2 x (t * (Num.cos y)), Num.asin (t * (Num.sin y)))
 
-structure Wag2 where
+structure Gen.projections.simple.Wag2 where
 deriving Inhabited, Repr, DecidableEq
 
-def Wag2.forward {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Wag2.forward {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let C_X : α := (0.92483 : α)
   let C_Y : α := (1.38725 : α)
   let C_P1 : α := (0.88022 : α)
   let C_P2 : α := (0.88550 : α)
   let t'1 ← (Gen.projections.simple.asin_proj (α := α)) (C_P1 * (Num.sin (C_P2 * phi)))
-  let phi := t'1
-  return ((C_X * lam) * (Num.cos phi), C_Y * phi)
+  let phi'2 := t'1
+  return ((C_X * lam) * (Num.cos phi'2), C_Y * phi'2)
 
-def Wag2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.simple.Wag2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let C_X : α := (0.92483 : α)
   let C_Y : α := (1.38725 : α)
   let C_P1 : α := (0.88022 : α)
@@ -351,26 +350,24 @@ def Wag2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (x : 
   let t'1 ← (Gen.projections.simple.asin_proj (α := α)) ((Num.sin phi) / C_P1)
   return (lam, t'1 / C_P2)
 
-structure Wag3 (α : Type) where
+structure Gen.projections.simple.Wag3 (α : Type) where
   cx : α
 deriving Inhabited
 
-def Wag3.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Wag3.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let TWOTHIRD : α := (0.6666666666666666666667 : α); .ok ((self.cx * lam) * (Num.cos (TWOTHIRD * phi)), phi))
 
-def Wag3.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Wag3.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let TWOTHIRD : α := (0.6666666666666666666667 : α); .ok (x / (self.cx * (Num.cos (TWOTHIRD * y))), y))
 
-structure Wink1 (α : Type) where
+structure Gen.projections.simple.Wink1 (α : Type) where
   cosphi1 : α
 deriving Inhabited
 
-def Wink1.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Wink1.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((0.5 : α) * lam) * (self.cosphi1 + (Num.cos phi)), phi)
 
-def Wink1.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+def Gen.projections.simple.Wink1.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((2.0 : α) * x) / (self.cosphi1 + (Num.cos y)), y)
-
-end Gen.projections.simple
 
 end ProjModel

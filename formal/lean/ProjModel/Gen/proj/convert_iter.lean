@@ -3,14 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.proj.convert_iter
-
-def BLOCK {α : Type} [Num α] : Int :=
+def Gen.proj.convert_iter.BLOCK {α : Type} [Num α] : Int :=
   (1024 : Int)
-
-end Gen.proj.convert_iter
 
 end ProjModel

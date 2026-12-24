@@ -15,13 +15,13 @@ pub const HAND: &[Hand] = &[
         name: "Step",
         deps: &["Coord", "TransformError", "IoKind"],
         lean: r#"/-- `dyn Step`: a built operation is what it computes. -/
-structure Step (α : Type) where
-  forward : Coord α → Except TransformError (Coord α)
-  inverse : Coord α → Except TransformError (Coord α)
-  input_kind : IoKind := default
-  output_kind : IoKind := default
+structure HERE.Step (α : Type) where
+  forward : HERE.Coord α → Except HERE.TransformError (HERE.Coord α)
+  inverse : HERE.Coord α → Except HERE.TransformError (HERE.Coord α)
+  input_kind : HERE.IoKind := default
+  output_kind : HERE.IoKind := default
   computes_height : Bool := false
-instance {α : Type} : Inhabited (Step α) :=
+instance {α : Type} : Inhabited (HERE.Step α) :=
   ⟨{ forward := fun _ => .error default, inverse := fun _ => .error default }⟩"#,
     },
     Hand {
@@ -29,12 +29,12 @@ instance {α : Type} : Inhabited (Step α) :=
         name: "classic_step",
         deps: &["Step", "Frame", "prepare_forward", "finish_angular"],
         lean: r#"/-- `impl Step for Classic<K>`: the frame around a kernel. -/
-def classic_step {α : Type} [Num α] (frame : Frame α)
-    (fwd inv : α → α → Except TransformError (α × α)) : Step α where
+def HERE.classic_step {α : Type} [Num α] (frame : HERE.Frame α)
+    (fwd inv : α → α → Except HERE.TransformError (α × α)) : HERE.Step α where
   forward coord := do
     if Num.isNan coord.x || Num.isNan coord.y then
       return { x := Num.nan, y := Num.nan, z := coord.z, t := coord.t }
-    let (lam, phi) ← prepare_forward (α := α) frame coord.x coord.y
+    let (lam, phi) ← HERE.prepare_forward (α := α) frame coord.x coord.y
     let (x, y) ← fwd lam phi
     return {
       x := frame.fr_meter * (frame.earth.a * x + frame.x0)
@@ -47,7 +47,7 @@ def classic_step {α : Type} [Num α] (frame : Frame α)
     let x := (frame.to_meter * coord.x - frame.x0) * frame.earth.ra
     let y := (frame.to_meter * coord.y - frame.y0) * frame.earth.ra
     let (lam, phi) ← inv x y
-    let (lam, phi) := finish_angular (α := α) frame lam phi
+    let (lam, phi) := HERE.finish_angular (α := α) frame lam phi
     return { x := lam, y := phi, z := frame.vto_meter * coord.z - frame.z0, t := coord.t }
   input_kind := .Angular
   output_kind := .Projected"#,

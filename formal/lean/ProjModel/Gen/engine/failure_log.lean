@@ -1,21 +1,20 @@
 -- Written by formal/extract from src/projections/failure_log.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.engine.failure_log
-
-inductive Gate where
+inductive Gen.engine.failure_log.Gate where
   | Pass
   | Logged (f0 : String)
   | Silent
 deriving Inhabited, Repr, DecidableEq
 
-def gate {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : Gen.engine.failure_log.Gate := Id.run do
+def Gen.engine.failure_log.gate {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : Gen.engine.failure_log.Gate := Id.run do
   if (Num.abs coord.y) > (Rs.fracPi2 : α) then
     if (Num.eq coord.x (Num.infinity : α)) ∨ (Num.eq coord.y (Num.infinity : α)) then
       return Gen.engine.failure_log.Gate.Silent
@@ -28,10 +27,10 @@ def gate {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : Gen.engine.failu
     return Gen.engine.failure_log.Gate.Silent
   return Gen.engine.failure_log.Gate.Pass
 
-def skips_prepare {α : Type} [Num α] (name : String) : Bool :=
+def Gen.engine.failure_log.skips_prepare {α : Type} [Num α] (name : String) : Bool :=
   match name with | "unitconvert" | "axisswap" | "pipeline" => true | _ => false
 
-def operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.Step α)) (coord : (Gen.engine.Coord α)) : (Option String) := Id.run do
+def Gen.engine.failure_log.operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.Step α)) (coord : (Gen.engine.Coord α)) : (Option String) := Id.run do
   if (((Gen.engine.failure_log.skips_prepare (α := α)) name) = true) ∨ (step.input_kind ≠ Gen.engine.IoKind.Angular) then
     return none
   match (Gen.engine.failure_log.gate (α := α)) coord with
@@ -40,7 +39,7 @@ def operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.S
   | Gen.engine.failure_log.Gate.Pass | Gen.engine.failure_log.Gate.Silent =>
     return none
 
-def resolved_lefts {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) : (Array Gen.engine.IoKind) := Id.run do
+def Gen.engine.failure_log.resolved_lefts {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) : (Array Gen.engine.IoKind) := Id.run do
   let mut units := steps.map (fun (step : (Gen.engine.PipeStep α)) => (step.inner.input_kind, step.inner.output_kind))
   let left := fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) (inverted : Bool) => if inverted = true then unit.2 else unit.1
   let right := fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) (inverted : Bool) => if inverted = true then unit.1 else unit.2
@@ -58,7 +57,5 @@ def resolved_lefts {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α)
       if (previous_left ≠ previous_right) ∨ (previous_right ≠ Gen.engine.IoKind.Any) then
         units := Rs.setIdx units index (previous_right, previous_right)
   return units.map (fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) => unit.1)
-
-end Gen.engine.failure_log
 
 end ProjModel

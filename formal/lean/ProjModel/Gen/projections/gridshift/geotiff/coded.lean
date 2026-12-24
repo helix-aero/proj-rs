@@ -6,12 +6,11 @@ import ProjModel.Gen.projections.tiff_codec.predictor
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.gridshift.geotiff.coded
-
-structure Whole where
+structure Gen.projections.gridshift.geotiff.coded.Whole where
   size : (Int × Int)
   spp : Int
   storage : Gen.projections.gridshift.tiles.Storage
@@ -20,15 +19,13 @@ structure Whole where
   order : Gen.projections.tiff_codec.ByteOrder
 deriving Inhabited, Repr, DecidableEq
 
-def lzw_predictor {α : Type} [Num α] (predictor : Int) (bits : Int) (format : Int) : (Option Gen.projections.tiff_codec.predictor.Predictor) :=
-  if predictor = (1 : Int) then (some Gen.projections.tiff_codec.predictor.Predictor.Plain) else if (predictor = (2 : Int)) ∧ (((decide ((format = (1 : Int)) ∨ (format = (2 : Int)))) = true) ∧ ((decide ((bits = (16 : Int)) ∨ (bits = (32 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Horizontal) else if (predictor = (3 : Int)) ∧ ((format = (3 : Int)) ∧ ((decide ((bits = (32 : Int)) ∨ (bits = (64 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Float) else none
+def Gen.projections.gridshift.geotiff.coded.lzw_predictor {α : Type} [Num α] (predictor : Int) (bits : Int) (format : Int) : (Option Gen.projections.tiff_codec.predictor.Predictor) :=
+  (let t'1 := predictor; match t'1 with | 1 => some Gen.projections.tiff_codec.predictor.Predictor.Plain | 2 => (if (((decide ((format = (1 : Int)) ∨ (format = (2 : Int)))) = true) ∧ ((decide ((bits = (16 : Int)) ∨ (bits = (32 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Horizontal) else (match t'1 with | 3 => (if ((format = (3 : Int)) ∧ ((decide ((bits = (32 : Int)) ∨ (bits = (64 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Float) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))) | _ => (match t'1 with | 3 => (if ((format = (3 : Int)) ∧ ((decide ((bits = (32 : Int)) ∨ (bits = (64 : Int)))) = true)) then (some Gen.projections.tiff_codec.predictor.Predictor.Float) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))
 
-def coded_of {α : Type} [Num α] (compression : Int) (predictor : Int) (bits : Int) (format : Int) : (Option Gen.projections.gridshift.tiles.Coded) :=
-  if ((compression, predictor).1 = (5 : Int)) ∧ ((1 : Int) ≤ (compression, predictor).2 ∧ (compression, predictor).2 ≤ (3 : Int)) then (Option.map Gen.projections.gridshift.tiles.Coded.Lzw ((Gen.projections.gridshift.geotiff.coded.lzw_predictor (α := α)) predictor bits format)) else if ((compression, predictor).1 = (32773 : Int)) ∧ ((1 : Int) ≤ (compression, predictor).2 ∧ (compression, predictor).2 ≤ (3 : Int)) then (some Gen.projections.gridshift.tiles.Coded.PackBits) else none
+def Gen.projections.gridshift.geotiff.coded.coded_of {α : Type} [Num α] (compression : Int) (predictor : Int) (bits : Int) (format : Int) : (Option Gen.projections.gridshift.tiles.Coded) :=
+  (let t'1 := (compression, predictor); match t'1 with | (5, part__3) => (if ((1 : Int) ≤ part__3 ∧ part__3 ≤ (3 : Int)) then (Option.map Gen.projections.gridshift.tiles.Coded.Lzw ((Gen.projections.gridshift.geotiff.coded.lzw_predictor (α := α)) predictor bits format)) else (match t'1 with | (32773, part__5) => (if ((1 : Int) ≤ part__5 ∧ part__5 ≤ (3 : Int)) then (some Gen.projections.gridshift.tiles.Coded.PackBits) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))) | _ => (match t'1 with | (32773, part__7) => (if ((1 : Int) ≤ part__7 ∧ part__7 ≤ (3 : Int)) then (some Gen.projections.gridshift.tiles.Coded.PackBits) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))
 
-def is_undecoded {α : Type} [Num α] (compression : Int) : Bool :=
+def Gen.projections.gridshift.geotiff.coded.is_undecoded {α : Type} [Num α] (compression : Int) : Bool :=
   decide ((compression = (2 : Int)) ∨ (compression = (3 : Int)) ∨ (compression = (4 : Int)) ∨ (compression = (7 : Int)))
-
-end Gen.projections.gridshift.geotiff.coded
 
 end ProjModel

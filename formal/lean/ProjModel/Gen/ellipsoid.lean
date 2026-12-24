@@ -4,12 +4,11 @@ import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.ellipsoid
-
-structure Ellipsoid (α : Type) where
+structure Gen.ellipsoid.Ellipsoid (α : Type) where
   a : α
   f : α
   es : α
@@ -18,31 +17,31 @@ structure Ellipsoid (α : Type) where
   ra : α
 deriving Inhabited
 
-def Ellipsoid.a' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.a' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.a
 
-def Ellipsoid.b {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.b {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.a * ((1.0 : α) - self.f)
 
-def Ellipsoid.beq {α : Type} [Num α] (a b : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
+def Gen.ellipsoid.Ellipsoid.beq {α : Type} [Num α] (a b : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
   (decide (Num.eq a.a b.a)) && (decide (Num.eq a.f b.f)) && (decide (Num.eq a.es b.es)) && (decide (Num.eq a.e b.e)) && (decide (Num.eq a.n b.n)) && (decide (Num.eq a.ra b.ra))
 
-def Ellipsoid.e' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.e' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.e
 
-def Ellipsoid.e2s {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.e2s {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.es / ((1.0 : α) - self.es)
 
-def Ellipsoid.es' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.es' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.es
 
-def Ellipsoid.flattening {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.flattening {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.f
 
-def third_flattening {α : Type} [Num α] (e : α) : α :=
+def Gen.ellipsoid.third_flattening {α : Type} [Num α] (e : α) : α :=
   (let t := Num.tan ((Num.asin e) / (2.0 : α)); t * t)
 
-def Ellipsoid.try_new {α : Type} [Num α] (a : α) (inv_f : α) : (Except Gen.error.EllipsoidError (Gen.ellipsoid.Ellipsoid α)) := do
+def Gen.ellipsoid.Ellipsoid.try_new {α : Type} [Num α] (a : α) (inv_f : α) : (Except Gen.error.EllipsoidError (Gen.ellipsoid.Ellipsoid α)) := do
   if (¬ ((Num.isFinite a) = true)) ∨ (¬ ((Num.isFinite inv_f) = true)) then
     throw Gen.error.EllipsoidError.NonFiniteParameter
   if a ≤ (0.0 : α) then
@@ -54,19 +53,19 @@ def Ellipsoid.try_new {α : Type} [Num α] (a : α) (inv_f : α) : (Except Gen.e
   let e := Num.sqrt es
   return ({ a := a, f := f, es := es, e := e, n := (Gen.ellipsoid.third_flattening (α := α)) e, ra := (1.0 : α) / a } : (Gen.ellipsoid.Ellipsoid α))
 
-def Ellipsoid.grs80 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
+def Gen.ellipsoid.Ellipsoid.grs80 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
   ((Gen.ellipsoid.Ellipsoid.try_new (α := α)) (6378137.0 : α) (298.257222101 : α)).toOption.getD default
 
-def Ellipsoid.n' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.n' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.n
 
-def Ellipsoid.one_es {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.one_es {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   (1.0 : α) - self.es
 
-def Ellipsoid.ra' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
+def Gen.ellipsoid.Ellipsoid.ra' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.ra
 
-def Ellipsoid.try_from_a_es {α : Type} [Num α] (a : α) (es : α) : (Except Gen.error.EllipsoidError (Gen.ellipsoid.Ellipsoid α)) := do
+def Gen.ellipsoid.Ellipsoid.try_from_a_es {α : Type} [Num α] (a : α) (es : α) : (Except Gen.error.EllipsoidError (Gen.ellipsoid.Ellipsoid α)) := do
   if (¬ ((Num.isFinite a) = true)) ∨ (¬ ((Num.isFinite es) = true)) then
     throw Gen.error.EllipsoidError.NonFiniteParameter
   if a ≤ (0.0 : α) then
@@ -77,10 +76,10 @@ def Ellipsoid.try_from_a_es {α : Type} [Num α] (a : α) (es : α) : (Except Ge
   let e := Num.sqrt es
   return ({ a := a, f := f, es := es, e := e, n := (Gen.ellipsoid.third_flattening (α := α)) e, ra := (1.0 : α) / a } : (Gen.ellipsoid.Ellipsoid α))
 
-def Ellipsoid.wgs84 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
+def Gen.ellipsoid.Ellipsoid.wgs84 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
   ((Gen.ellipsoid.Ellipsoid.try_new (α := α)) (6378137.0 : α) (298.257223563 : α)).toOption.getD default
 
-def PJ_ELLPS {α : Type} [Num α] : (Array (String × String × α × α × Bool)) :=
+def Gen.ellipsoid.PJ_ELLPS {α : Type} [Num α] : (Array (String × String × α × α × Bool)) :=
   #[("MERIT", "MERIT 1983", (6378137.0 : α), (298.257 : α), true), ("SGS85", "Soviet Geodetic System 85", (6378136.0 : α), (298.257 : α), true), ("GRS80", "GRS 1980(IUGG, 1980)", (6378137.0 : α), (298.257222101 : α), true), ("IAU76", "IAU 1976", (6378140.0 : α), (298.257 : α), true), ("airy", "Airy 1830", (6377563.396 : α), (299.3249646 : α), true), ("APL4.9", "Appl. Physics. 1965", (6378137.0 : α), (298.25 : α), true),
     ("NWL9D", "Naval Weapons Lab., 1965", (6378145.0 : α), (298.25 : α), true), ("mod_airy", "Modified Airy", (6377340.189 : α), (6356034.446 : α), false), ("andrae", "Andrae 1876 (Den., Iclnd.)", (6377104.43 : α), (300.0 : α), true), ("danish", "Andrae 1876 (Denmark, Iceland)", (6377019.2563 : α), (300.0 : α), true), ("aust_SA", "Australian Natl & S. Amer. 1969", (6378160.0 : α), (298.25 : α), true), ("GRS67", "GRS 67(IUGG 1967)", (6378160.0 : α), (298.247167427 : α), true),
     ("GSK2011", "GSK-2011", (6378136.5 : α), (298.2564151 : α), true), ("bessel", "Bessel 1841", (6377397.155 : α), (299.1528128 : α), true), ("bess_nam", "Bessel 1841 (Namibia)", (6377483.865 : α), (299.1528128 : α), true), ("clrk66", "Clarke 1866", (6378206.4 : α), (6356583.8 : α), false), ("clrk80", "Clarke 1880 mod.", (6378249.145 : α), (293.4663 : α), true), ("clrk80ign", "Clarke 1880 (IGN).", (6378249.2 : α), (293.4660212936269 : α), true),
@@ -89,7 +88,5 @@ def PJ_ELLPS {α : Type} [Num α] : (Array (String × String × α × α × Bool
     ("hough", "Hough", (6378270.0 : α), (297.0 : α), true), ("intl", "International 1924 (Hayford 1909, 1910)", (6378388.0 : α), (297.0 : α), true), ("krass", "Krassovsky, 1942", (6378245.0 : α), (298.3 : α), true), ("kaula", "Kaula 1961", (6378163.0 : α), (298.24 : α), true), ("lerch", "Lerch 1979", (6378139.0 : α), (298.257 : α), true), ("mprts", "Maupertius 1738", (6397300.0 : α), (191.0 : α), true),
     ("new_intl", "New International 1967", (6378157.5 : α), (6356772.2 : α), false), ("plessis", "Plessis 1817 (France)", (6376523.0 : α), (6355863.0 : α), false), ("PZ90", "PZ-90", (6378136.0 : α), (298.25784 : α), true), ("SEasia", "Southeast Asia", (6378155.0 : α), (6356773.3205 : α), false), ("walbeck", "Walbeck", (6376896.0 : α), (6355834.8467 : α), false), ("WGS60", "WGS 60", (6378165.0 : α), (298.3 : α), true),
     ("WGS66", "WGS 66", (6378145.0 : α), (298.25 : α), true), ("WGS72", "WGS 72", (6378135.0 : α), (298.26 : α), true), ("WGS84", "WGS 84", (6378137.0 : α), (298.257223563 : α), true), ("sphere", "Normal Sphere (r=6370997)", (6370997.0 : α), (6370997.0 : α), false)]
-
-end Gen.ellipsoid
 
 end ProjModel

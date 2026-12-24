@@ -1,22 +1,21 @@
 -- Written by formal/extract from src/projections/labrd.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.labrd
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.labrd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "labrd" then (some #["azi"]) else none
 
-def EPS {α : Type} [Num α] : α :=
+def Gen.projections.labrd.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-structure Labrd (α : Type) where
+structure Gen.projections.labrd.Labrd (α : Type) where
   k_rg : α
   p0s : α
   big_a : α
@@ -31,7 +30,7 @@ structure Labrd (α : Type) where
   one_es : α
 deriving Inhabited
 
-def Labrd.forward {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.labrd.Labrd.forward {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let v1 := self.big_a * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi))))
   let e_sin := self.e * (Num.sin phi)
   let v2 := (((0.5 : α) * self.e) * self.big_a) * (Num.ln (((1.0 : α) + e_sin) / ((1.0 : α) - e_sin)))
@@ -58,7 +57,7 @@ def Labrd.forward {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α))
   y := y + ((self.ca * rot2) - (self.cb * rot1))
   return (x, y)
 
-def Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.labrd.Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   let x2 := x * x
@@ -72,10 +71,10 @@ def Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α))
   let ps := self.p0s + (y / self.k_rg)
   let mut pe := (ps + self.phi0) - self.p0s
   for _ in Rs.rangeI (0 : Int) (20 : Int) do
-    let v1 := self.big_a * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * pe))))
+    let v1'1 := self.big_a * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * pe))))
     let tpe := self.e * (Num.sin pe)
-    let v2 := (((0.5 : α) * self.e) * self.big_a) * (Num.ln (((1.0 : α) + tpe) / ((1.0 : α) - tpe)))
-    let t := ps - ((2.0 : α) * ((Num.atan (Num.exp ((v1 - v2) + self.c_shift))) - (Rs.fracPi4 : α)))
+    let v2'2 := (((0.5 : α) * self.e) * self.big_a) * (Num.ln (((1.0 : α) + tpe) / ((1.0 : α) - tpe)))
+    let t := ps - ((2.0 : α) * ((Num.atan (Num.exp ((v1'1 - v2'2) + self.c_shift))) - (Rs.fracPi4 : α)))
     pe := pe + t
     if (Num.abs t) < (Gen.projections.labrd.EPS (α := α) : α) then
       break
@@ -93,12 +92,12 @@ def Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α))
   d := d * scale
   let i10 := ((1.0 : α) + ((2.0 : α) * t2)) / ((6.0 : α) * d)
   let i11 := ((5.0 : α) + (t2 * ((28.0 : α) + ((24.0 : α) * t2)))) / (((120.0 : α) * d) * scale)
-  let x2 := x * x
-  let phi := pe + (x2 * ((-i7) + (i8 * x2)))
-  let lam := x * (i9 + (x2 * ((-i10) + (x2 * i11))))
+  let x2'3 := x * x
+  let phi := pe + (x2'3 * ((-i7) + (i8 * x2'3)))
+  let lam := x * (i9 + (x2'3 * ((-i10) + (x2'3 * i11))))
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.labrd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "labrd" then
     return none
   if Num.eq frame.phi0 (0.0 : α) then
@@ -124,7 +123,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let cc := (3.0 : α) * ((ca * ca) - (cb * cb))
   let cd := ((6.0 : α) * ca) * cb
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.labrd.Labrd.forward (α := α) ({ k_rg := k_rg, p0s := p0s, big_a := big_a, c_shift := c_shift, ca := ca, cb := cb, cc := cc, cd := cd, e := e, k0 := frame.k0, phi0 := frame.phi0, one_es := one_es } : (Gen.projections.labrd.Labrd α))) (Gen.projections.labrd.Labrd.inverse (α := α) ({ k_rg := k_rg, p0s := p0s, big_a := big_a, c_shift := c_shift, ca := ca, cb := cb, cc := cc, cd := cd, e := e, k0 := frame.k0, phi0 := frame.phi0, one_es := one_es } : (Gen.projections.labrd.Labrd α))))
-
-end Gen.projections.labrd
 
 end ProjModel

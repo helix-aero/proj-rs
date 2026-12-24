@@ -3,14 +3,11 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.math
-
-structure Phi2Error where
+structure Gen.math.Phi2Error where
 deriving Inhabited, Repr, DecidableEq
-
-end Gen.math
 
 end ProjModel

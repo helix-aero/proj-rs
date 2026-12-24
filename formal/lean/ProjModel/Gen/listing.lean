@@ -3,19 +3,18 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.listing
-
-structure EllipsoidEntry where
+structure Gen.listing.EllipsoidEntry where
   id' : String
   major : String
   ell : String
   name : String
 deriving Inhabited, Repr, DecidableEq
 
-def ELLIPSOIDS {α : Type} [Num α] : (Array Gen.listing.EllipsoidEntry) :=
+def Gen.listing.ELLIPSOIDS {α : Type} [Num α] : (Array Gen.listing.EllipsoidEntry) :=
   #[({ id' := "MERIT", major := "a=6378137.0", ell := "rf=298.257", name := "MERIT 1983" } : Gen.listing.EllipsoidEntry), ({ id' := "SGS85", major := "a=6378136.0", ell := "rf=298.257", name := "Soviet Geodetic System 85" } : Gen.listing.EllipsoidEntry), ({ id' := "GRS80", major := "a=6378137.0", ell := "rf=298.257222101", name := "GRS 1980(IUGG, 1980)" } : Gen.listing.EllipsoidEntry), ({ id' := "IAU76", major := "a=6378140.0", ell := "rf=298.257", name := "IAU 1976" } : Gen.listing.EllipsoidEntry), ({ id' := "airy", major := "a=6377563.396", ell := "rf=299.3249646", name := "Airy 1830" } : Gen.listing.EllipsoidEntry), ({ id' := "APL4.9", major := "a=6378137.0", ell := "rf=298.25", name := "Appl. Physics. 1965" } : Gen.listing.EllipsoidEntry),
     ({ id' := "NWL9D", major := "a=6378145.0", ell := "rf=298.25", name := "Naval Weapons Lab., 1965" } : Gen.listing.EllipsoidEntry), ({ id' := "mod_airy", major := "a=6377340.189", ell := "b=6356034.446", name := "Modified Airy" } : Gen.listing.EllipsoidEntry), ({ id' := "andrae", major := "a=6377104.43", ell := "rf=300.0", name := "Andrae 1876 (Den., Iclnd.)" } : Gen.listing.EllipsoidEntry), ({ id' := "danish", major := "a=6377019.2563", ell := "rf=300.0", name := "Andrae 1876 (Denmark, Iceland)" } : Gen.listing.EllipsoidEntry), ({ id' := "aust_SA", major := "a=6378160.0", ell := "rf=298.25", name := "Australian Natl & S. Amer. 1969" } : Gen.listing.EllipsoidEntry), ({ id' := "GRS67", major := "a=6378160.0", ell := "rf=298.2471674270", name := "GRS 67(IUGG 1967)" } : Gen.listing.EllipsoidEntry),
     ({ id' := "GSK2011", major := "a=6378136.5", ell := "rf=298.2564151", name := "GSK-2011" } : Gen.listing.EllipsoidEntry), ({ id' := "bessel", major := "a=6377397.155", ell := "rf=299.1528128", name := "Bessel 1841" } : Gen.listing.EllipsoidEntry), ({ id' := "bess_nam", major := "a=6377483.865", ell := "rf=299.1528128", name := "Bessel 1841 (Namibia)" } : Gen.listing.EllipsoidEntry), ({ id' := "clrk66", major := "a=6378206.4", ell := "b=6356583.8", name := "Clarke 1866" } : Gen.listing.EllipsoidEntry), ({ id' := "clrk80", major := "a=6378249.145", ell := "rf=293.4663", name := "Clarke 1880 mod." } : Gen.listing.EllipsoidEntry), ({ id' := "clrk80ign", major := "a=6378249.2", ell := "rf=293.4660212936269", name := "Clarke 1880 (IGN)." } : Gen.listing.EllipsoidEntry),
@@ -25,21 +24,21 @@ def ELLIPSOIDS {α : Type} [Num α] : (Array Gen.listing.EllipsoidEntry) :=
     ({ id' := "new_intl", major := "a=6378157.5", ell := "b=6356772.2", name := "New International 1967" } : Gen.listing.EllipsoidEntry), ({ id' := "plessis", major := "a=6376523.", ell := "b=6355863.", name := "Plessis 1817 (France)" } : Gen.listing.EllipsoidEntry), ({ id' := "PZ90", major := "a=6378136.0", ell := "rf=298.25784", name := "PZ-90" } : Gen.listing.EllipsoidEntry), ({ id' := "SEasia", major := "a=6378155.0", ell := "b=6356773.3205", name := "Southeast Asia" } : Gen.listing.EllipsoidEntry), ({ id' := "walbeck", major := "a=6376896.0", ell := "b=6355834.8467", name := "Walbeck" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS60", major := "a=6378165.0", ell := "rf=298.3", name := "WGS 60" } : Gen.listing.EllipsoidEntry),
     ({ id' := "WGS66", major := "a=6378145.0", ell := "rf=298.25", name := "WGS 66" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS72", major := "a=6378135.0", ell := "rf=298.26", name := "WGS 72" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS84", major := "a=6378137.0", ell := "rf=298.257223563", name := "WGS 84" } : Gen.listing.EllipsoidEntry), ({ id' := "sphere", major := "a=6370997.0", ell := "b=6370997.0", name := "Normal Sphere (r=6370997)" } : Gen.listing.EllipsoidEntry)]
 
-structure LinearUnit (α : Type) where
+structure Gen.listing.LinearUnit (α : Type) where
   short_name : String
   conv_factor : α
   name : String
 deriving Inhabited
 
-def LinearUnit.beq {α : Type} [Num α] (a b : (Gen.listing.LinearUnit α)) : Bool :=
+def Gen.listing.LinearUnit.beq {α : Type} [Num α] (a b : (Gen.listing.LinearUnit α)) : Bool :=
   (decide (a.short_name = b.short_name)) && (decide (Num.eq a.conv_factor b.conv_factor)) && (decide (a.name = b.name))
 
-structure ProjectionEntry where
+structure Gen.listing.ProjectionEntry where
   id' : String
   description : String
 deriving Inhabited, Repr, DecidableEq
 
-def PROJECTIONS {α : Type} [Num α] : (Array Gen.listing.ProjectionEntry) :=
+def Gen.listing.PROJECTIONS {α : Type} [Num α] : (Array Gen.listing.ProjectionEntry) :=
   #[({ id' := "adams_hemi", description := "Adams Hemisphere in a Square\n\tMisc Sph No inv" } : Gen.listing.ProjectionEntry), ({ id' := "adams_ws1", description := "Adams World in a Square I\n\tMisc Sph No inv" } : Gen.listing.ProjectionEntry), ({ id' := "adams_ws2", description := "Adams World in a Square II\n\tMisc Sph No inv" } : Gen.listing.ProjectionEntry), ({ id' := "aea", description := "Albers Equal Area\n\tConic Sph&Ell\n\tlat_1= lat_2=" } : Gen.listing.ProjectionEntry), ({ id' := "aeqd", description := "Azimuthal Equidistant\n\tAzi, Sph&Ell\n\tlat_0 guam" } : Gen.listing.ProjectionEntry), ({ id' := "affine", description := "Affine transformation" } : Gen.listing.ProjectionEntry),
     ({ id' := "airy", description := "Airy\n\tMisc Sph, no inv\n\tno_cut lat_b=" } : Gen.listing.ProjectionEntry), ({ id' := "aitoff", description := "Aitoff\n\tMisc Sph" } : Gen.listing.ProjectionEntry), ({ id' := "alsk", description := "Modified Stereographic of Alaska\n\tAzi(mod)" } : Gen.listing.ProjectionEntry), ({ id' := "apian", description := "Apian Globular I\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "august", description := "August Epicycloidal\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "axisswap", description := "Axis ordering" } : Gen.listing.ProjectionEntry),
     ({ id' := "bacon", description := "Bacon Globular\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "bertin1953", description := "Bertin 1953\n\tMisc Sph no inv." } : Gen.listing.ProjectionEntry), ({ id' := "bipc", description := "Bipolar conic of western hemisphere\n\tConic Sph" } : Gen.listing.ProjectionEntry), ({ id' := "boggs", description := "Boggs Eumorphic\n\tPCyl, no inv, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "bonne", description := "Bonne (Werner lat_1=90)\n\tConic Sph&Ell\n\tlat_1=" } : Gen.listing.ProjectionEntry), ({ id' := "calcofi", description := "Cal Coop Ocean Fish Invest Lines/Stations\n\tCyl, Sph&Ell" } : Gen.listing.ProjectionEntry),
@@ -72,7 +71,5 @@ def PROJECTIONS {α : Type} [Num α] : (Array Gen.listing.ProjectionEntry) :=
     ({ id' := "vandg3", description := "van der Grinten III\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "vandg4", description := "van der Grinten IV\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry), ({ id' := "vertoffset", description := "Vertical Offset and Slope\n\tTransformation\n\tlat_0= lon_0= dh= slope_lat= slope_lon=" } : Gen.listing.ProjectionEntry), ({ id' := "vitk1", description := "Vitkovsky I\n\tConic, Sph\n\tlat_1= and lat_2=" } : Gen.listing.ProjectionEntry), ({ id' := "vgridshift", description := "Vertical grid shift" } : Gen.listing.ProjectionEntry), ({ id' := "wag1", description := "Wagner I (Kavrayskiy VI)\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry),
     ({ id' := "wag2", description := "Wagner II\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag3", description := "Wagner III\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wag4", description := "Wagner IV\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag5", description := "Wagner V\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag6", description := "Wagner VI\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag7", description := "Wagner VII\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry),
     ({ id' := "webmerc", description := "Web Mercator / Pseudo Mercator\n\tCyl, Ell\n\t" } : Gen.listing.ProjectionEntry), ({ id' := "weren", description := "Werenskiold I\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wink1", description := "Winkel I\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wink2", description := "Winkel II\n\tPCyl, Sph\n\tlat_1=" } : Gen.listing.ProjectionEntry), ({ id' := "wintri", description := "Winkel Tripel\n\tMisc Sph\n\tlat_1" } : Gen.listing.ProjectionEntry), ({ id' := "xyzgridshift", description := "Geocentric grid shift" } : Gen.listing.ProjectionEntry)]
-
-end Gen.listing
 
 end ProjModel

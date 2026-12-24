@@ -1,54 +1,53 @@
 -- Written by formal/extract from src/projections/calcofi.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.calcofi
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.calcofi.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "calcofi" then (some #[]) else none
 
-structure Calcofi (α : Type) where
+structure Gen.projections.calcofi.Calcofi (α : Type) where
   frame : (Gen.engine.Frame α)
 deriving Inhabited
 
-def Calcofi.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : (α × α) :=
+def Gen.projections.calcofi.Calcofi.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : (α × α) :=
   ((1.0 : α), Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def EPS_LAT {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.EPS_LAT {α : Type} [Num α] : α :=
   (1.0e-12 : α)
 
-def PT_O_LAMBDA {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.PT_O_LAMBDA {α : Type} [Num α] : α :=
   (-2.1144663887911301 : α)
 
-def PT_O_LINE {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.PT_O_LINE {α : Type} [Num α] : α :=
   (80.0 : α)
 
-def PT_O_PHI {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.PT_O_PHI {α : Type} [Num α] : α :=
   (0.59602993955606354 : α)
 
-def PT_O_STATION {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.PT_O_STATION {α : Type} [Num α] : α :=
   (60.0 : α)
 
-def RAD_TO_DEG {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.RAD_TO_DEG {α : Type} [Num α] : α :=
   (57.295779513082321 : α)
 
-def ROTATION {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.ROTATION {α : Type} [Num α] : α :=
   (0.52359877559829882 : α)
 
-def mercator {α : Type} [Num α] (phi : α) (e : α) (sphere : Bool) : α :=
+def Gen.projections.calcofi.mercator {α : Type} [Num α] (phi : α) (e : α) (sphere : Bool) : α :=
   if sphere = true then (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi)))) else (-(Num.ln ((Gen.projmath.tsfn (α := α)) phi (Num.sin phi) e)))
 
-def Calcofi.forward {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.calcofi.Calcofi.forward {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
@@ -90,16 +89,16 @@ def Calcofi.forward {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcof
   let station := (Gen.projections.calcofi.PT_O_STATION (α := α) : α) + ((((Gen.projections.calcofi.RAD_TO_DEG (α := α) : α) * (ry - phi)) * (15.0 : α)) / (Num.sin (Gen.projections.calcofi.ROTATION (α := α) : α)))
   return ({ x := line, y := station, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Calcofi.input_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=
+def Gen.projections.calcofi.Calcofi.input_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def LINE_TO_RAD {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.LINE_TO_RAD {α : Type} [Num α] : α :=
   (0.0034906585039886592 : α)
 
-def STATION_TO_RAD {α : Type} [Num α] : α :=
+def Gen.projections.calcofi.STATION_TO_RAD {α : Type} [Num α] : α :=
   (0.0011635528346628863 : α)
 
-def Calcofi.inverse {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.calcofi.Calcofi.inverse {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let earth := self.frame.earth
@@ -114,18 +113,16 @@ def Calcofi.inverse {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcof
   let l2 := (rym - xym) / ((Num.cos (Gen.projections.calcofi.ROTATION (α := α) : α)) * (Num.sin (Gen.projections.calcofi.ROTATION (α := α) : α)))
   return ({ x := ((Gen.projections.calcofi.PT_O_LAMBDA (α := α) : α) - (l1 + l2)) + self.frame.from_greenwich, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Calcofi.output_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=
+def Gen.projections.calcofi.Calcofi.output_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def Calcofi.toStep {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : (Gen.engine.Step α) where
+def Gen.projections.calcofi.Calcofi.toStep {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : (Gen.engine.Step α) where
   forward := Gen.projections.calcofi.Calcofi.forward (α := α) self
   inverse := Gen.projections.calcofi.Calcofi.inverse (α := α) self
   input_kind := Gen.projections.calcofi.Calcofi.input_kind (α := α) self
   output_kind := Gen.projections.calcofi.Calcofi.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
+def Gen.projections.calcofi.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
   if name = "calcofi" then (.ok (some (Gen.projections.calcofi.Calcofi.toStep (α := α) ({ frame := frame } : (Gen.projections.calcofi.Calcofi α))))) else (.ok none)
-
-end Gen.projections.calcofi
 
 end ProjModel

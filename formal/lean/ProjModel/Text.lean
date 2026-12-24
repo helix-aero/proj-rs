@@ -263,6 +263,9 @@ def sumI (a : Array Int) : Int := a.foldl (· + ·) 0
 def padLeft (n : Nat) (c : Char) (s : String) : String := String.ofList (List.replicate (n - s.length) c) ++ s
 def padRight (n : Nat) (c : Char) (s : String) : String := s ++ String.ofList (List.replicate (n - s.length) c)
 def repeatS (s : String) (n : Int) : String := String.join (List.replicate n.toNat s)
+/-- `Path::join` with `/`. -/
+def pathJoin (a b : String) : String :=
+  if a.isEmpty || b.startsWith "/" then b else if a.endsWith "/" then a ++ b else a ++ "/" ++ b
 /-- `a.get(i)`. -/
 def getO {β : Type} (a : Array β) (i : Int) : Option β := a[i.toNat]?
 def orElseE {β ε : Type} (x : Except ε β) (f : ε → β) : β :=

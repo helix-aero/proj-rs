@@ -1,15 +1,14 @@
 -- Written by formal/extract from src/projections/generic_inverse.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.generic_inverse
-
-def generic_inverse_2d {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.generic_inverse.generic_inverse_2d {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let mut phi := phi
   let mut forward := forward
@@ -46,7 +45,5 @@ def generic_inverse_2d {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : 
     phi := phi - (Rs.clampF ((dx * dphi_x) + (dy * dphi_y)) (-0.3 : α) (0.3 : α))
     phi := Rs.clampF phi (-(Rs.fracPi2 : α)) (Rs.fracPi2 : α)
   throw Gen.engine.TransformError.OutsideDomain
-
-end Gen.projections.generic_inverse
 
 end ProjModel

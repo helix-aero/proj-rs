@@ -28,7 +28,7 @@ fn has_try(b: &syn::Block) -> bool {
 }
 
 fn translate(w: &World, id: &Id) -> R<Done> {
-    let short = w.local_name(id);
+    let short = w.name(&id.module, id);
     match &w.defs[id] {
         Def::Hand(h) => {
             let mut deps = BTreeSet::new();
@@ -47,7 +47,7 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                     Id { module: m, name: rest.map_or(n.clone(), |r| format!("{n}::{r}")) }
                 })
                 .collect();
-            Ok(Done { text: h.lean.to_owned(), deps, notes: ["hand".to_owned()].into() })
+            Ok(Done { text: h.lean.replace("HERE.", &format!("{}.", lean_mod(&id.module))), deps, notes: ["hand".to_owned()].into() })
         }
         Def::Const(t, e) => {
             let owner = id.name.split_once("::").map(|(o, _)| Id { module: id.module.clone(), name: o.into() });
@@ -74,8 +74,12 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 let t = w.ty(&id.module, Some(id), &f.ty)?;
                 out.push_str(&format!("  {n} : {}\n", w.lean_ty(&id.module, &t, &mut deps)?));
             }
+            if w.recursive(id) {
+                out.pop();
+                return Ok(Done { text: out, deps, notes: BTreeSet::new() });
+            }
             out.push_str("deriving Inhabited");
-            if !alpha && !w.has_fun(&Ty::Named(id.clone())) && !w.recursive(id) {
+            if w.printable(&Ty::Named(id.clone())) {
                 out.push_str(", Repr, DecidableEq");
             }
             Ok(Done { text: out, deps, notes: BTreeSet::new() })
@@ -97,8 +101,12 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 }
                 out.push('\n');
             }
+            if w.recursive(id) {
+                out.pop();
+                return Ok(Done { text: out, deps, notes: BTreeSet::new() });
+            }
             out.push_str("deriving Inhabited");
-            if !alpha && !w.recursive(id) {
+            if w.printable(&Ty::Named(id.clone())) {
                 out.push_str(", Repr, DecidableEq");
             }
             if e.variants.iter().all(|v| v.fields.is_empty()) {
@@ -224,7 +232,8 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 params.push_str(&format!(" ({name} : {lt})"));
             }
             let ret = tr.lean_ty(&sig.ret)?;
-            let head = format!("def {short} {{α : Type}} [Num α]{params} : {ret} :=");
+            let vars: String = sig.vars.iter().map(|v| format!(" {{{v}' : Type}} [Inhabited {v}']")).collect();
+            let head = format!("def {short} {{α : Type}} [Num α]{vars}{params} : {ret} :=");
             // A body that is one expression stays one.
             if remut.is_empty() && tr.lines.is_empty() && monad != Monad::Option {
                 let mut one = tr.clone();
@@ -254,6 +263,57 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             Ok(Done { text: format!("{head} {open}\n{}", tr.lines.join("\n")), deps: tr.deps, notes: tr.notes })
         }
     }
+}
+
+/// `Inhabited` for types that hold each other: each after the ones its value needs.
+fn inhabited(w: &World, cycle: &[Id]) -> String {
+    let mut have: BTreeSet<Id> = BTreeSet::new();
+    let mut out = String::from("\n");
+    // A field behind an array or an option starts empty.
+    fn needs(t: &Ty, out: &mut Vec<Id>) {
+        match t {
+            Ty::Named(i) => out.push(i.clone()),
+            Ty::Tuple(v) => v.iter().for_each(|t| needs(t, out)),
+            _ => {}
+        }
+    }
+    let ready = |tys: Vec<Ty>, have: &BTreeSet<Id>| {
+        let mut n = Vec::new();
+        tys.iter().for_each(|t| needs(t, &mut n));
+        n.iter().all(|i| !cycle.contains(i) || have.contains(i))
+    };
+    while have.len() < cycle.len() {
+        let before = have.len();
+        for id in cycle {
+            if have.contains(id) {
+                continue;
+            }
+            let field = |f: &syn::Field| w.ty(&id.module, Some(id), &f.ty).unwrap_or(Ty::Unknown);
+            let name = w.name(&id.module, id);
+            let head = if w.has_alpha(id) {
+                format!("instance {{α : Type}} [Inhabited α] : Inhabited ({name} α)")
+            } else {
+                format!("instance : Inhabited {name}")
+            };
+            let value = match &w.defs[id] {
+                Def::Struct(s) if ready(s.fields.iter().map(field).collect(), &have) => {
+                    Some(format!("⟨⟨{}⟩⟩", vec!["default"; s.fields.len()].join(", ")))
+                }
+                Def::Enum(e) => e
+                    .variants
+                    .iter()
+                    .find(|v| ready(v.fields.iter().map(field).collect(), &have))
+                    .map(|v| format!("⟨.{}{}⟩", ident(&v.ident.to_string()), " default".repeat(v.fields.len()))),
+                _ => None,
+            };
+            if let Some(v) = value {
+                out.push_str(&format!("{head} := {v}\n"));
+                have.insert(id.clone());
+            }
+        }
+        assert!(have.len() > before, "no value of {}", show(&cycle[0]));
+    }
+    out
 }
 
 /// `word` as a type, written `_root_.word`; not the variant `.word`, nor its declaration.
@@ -355,19 +415,6 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             }
         }
     }
-    let cyclic: Vec<Id> = {
-        let graph: BTreeMap<Id, BTreeSet<Id>> = done.iter().map(|(k, d)| (k.clone(), d.deps.clone())).collect();
-        components(&graph)
-            .into_iter()
-            .filter(|c| c.len() > 1 || done[&c[0]].deps.contains(&c[0]))
-            .filter(|c| c.len() > 1 && c.iter().any(|i| !matches!(w.defs[i], Def::Fn(..))) )
-            .flatten()
-            .collect()
-    };
-    for id in cyclic {
-        done.remove(&id);
-        failed.insert(id, "recursive type".into());
-    }
     loop {
         let lost: Vec<(Id, String)> = done
             .iter()
@@ -410,7 +457,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
     let mut all = String::new();
     for g in &groups {
         let mut ids: Vec<&Id> = done.keys().filter(|i| g.contains(&i.module)).collect();
-        ids.sort_by_key(|i| rank[*i]);
+        ids.sort_by_key(|i| (rank[*i], *i));
         let mut imports = BTreeSet::new();
         for i in &ids {
             for d in &done[*i].deps {
@@ -428,17 +475,9 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
         for i in imports {
             text.push_str(&format!("import ProjModel.{i}\n"));
         }
-        text.push_str("\nset_option linter.unusedVariables false\nset_option maxRecDepth 100000\n\nnamespace ProjModel\n");
+        text.push_str("\nset_option linter.unusedVariables false\nset_option maxRecDepth 100000\nset_option match.ignoreUnusedAlts true\n\nnamespace ProjModel\n");
         let mut open = 0usize;
-        let mut current: Option<&Vec<String>> = None;
         for i in ids {
-            if current != Some(&i.module) {
-                if let Some(c) = current {
-                    text.push_str(&format!("\nend {}\n", lean_mod(c)));
-                }
-                text.push_str(&format!("\nnamespace {}\n", lean_mod(&i.module)));
-                current = Some(&i.module);
-            }
             let d = &done[i];
             let recursive = d.deps.contains(i) || mutual.contains_key(i);
             let body = if recursive && !matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
@@ -454,11 +493,13 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 open -= 1;
                 if open == 0 {
                     text.push_str("\nend\n");
+                    if matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) {
+                        text.push_str(&inhabited(w, &order[rank[i]]));
+                    }
                 }
+            } else if matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) && w.recursive(i) {
+                text.push_str(&inhabited(w, &order[rank[i]]));
             }
-        }
-        if let Some(c) = current {
-            text.push_str(&format!("\nend {}\n", lean_mod(c)));
         }
         text.push_str("\nend ProjModel\n");
         let parts = file(&g[0]);

@@ -1,66 +1,65 @@
 -- Written by formal/extract from src/projections/krovak.rs. Do not edit.
 import ProjModel.Text
 import ProjModel.Gen.angle
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.krovak
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.krovak.KEYS {α : Type} [Num α] : (Array String) :=
   #["czech", "alpha"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.krovak.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "krovak" | "mod_krovak" => some (Gen.projections.krovak.KEYS (α := α) : (Array String)) | _ => none
 
-def BESSEL_A {α : Type} [Num α] : α :=
+def Gen.projections.krovak.BESSEL_A {α : Type} [Num α] : α :=
   (6377397.155 : α)
 
-def BESSEL_ES {α : Type} [Num α] : α :=
+def Gen.projections.krovak.BESSEL_ES {α : Type} [Num α] : α :=
   (0.006674372230614 : α)
 
-def C1 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C1 {α : Type} [Num α] : α :=
   (2.946529277e-02 : α)
 
-def C10 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C10 {α : Type} [Num α] : α :=
   (-3.689471323e-24 : α)
 
-def C2 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C2 {α : Type} [Num α] : α :=
   (2.515965696e-02 : α)
 
-def C3 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C3 {α : Type} [Num α] : α :=
   (1.193845912e-07 : α)
 
-def C4 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C4 {α : Type} [Num α] : α :=
   (-4.668270147e-07 : α)
 
-def C5 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C5 {α : Type} [Num α] : α :=
   (9.233980362e-12 : α)
 
-def C6 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C6 {α : Type} [Num α] : α :=
   (1.523735715e-12 : α)
 
-def C7 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C7 {α : Type} [Num α] : α :=
   (1.696780024e-18 : α)
 
-def C8 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C8 {α : Type} [Num α] : α :=
   (4.408314235e-18 : α)
 
-def C9 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.C9 {α : Type} [Num α] : α :=
   (-8.331083518e-24 : α)
 
-def DEFAULT_LAM0 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.DEFAULT_LAM0 {α : Type} [Num α] : α :=
   (0.7417649320975901 : α) - (0.308341501185665 : α)
 
-def DEFAULT_PHI0 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.DEFAULT_PHI0 {α : Type} [Num α] : α :=
   (0.863937979737193 : α)
 
-structure Krovak (α : Type) where
+structure Gen.projections.krovak.Krovak (α : Type) where
   alpha : α
   k : α
   n : α
@@ -84,23 +83,23 @@ structure Krovak (α : Type) where
   cgb : (Array α)
 deriving Inhabited
 
-def Krovak.relative {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) : α :=
-  (let lam := lam - self.shift; if self.over = true then lam else ((Gen.angle.adjlon (α := α)) lam))
+def Gen.projections.krovak.Krovak.relative {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) : α :=
+  (let lam'1 := lam - self.shift; if self.over = true then lam'1 else ((Gen.angle.adjlon (α := α)) lam'1))
 
-def X0 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.X0 {α : Type} [Num α] : α :=
   (1089000.0 : α)
 
-def Y0 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.Y0 {α : Type} [Num α] : α :=
   (654000.0 : α)
 
-def correction {α : Type} [Num α] (xr : α) (yr : α) : (α × α) :=
+def Gen.projections.krovak.correction {α : Type} [Num α] (xr : α) (yr : α) : (α × α) :=
   (let xr2 := xr * xr; let yr2 := yr * yr; let xr4 := xr2 * xr2; let yr4 := yr2 * yr2; let dx := ((((((((Gen.projections.krovak.C1 (α := α) : α) + ((Gen.projections.krovak.C3 (α := α) : α) * xr)) - ((Gen.projections.krovak.C4 (α := α) : α) * yr)) - ((((2.0 : α) * (Gen.projections.krovak.C6 (α := α) : α)) * xr) * yr)) + ((Gen.projections.krovak.C5 (α := α) : α) * (xr2 - yr2))) + (((Gen.projections.krovak.C7 (α := α) : α) * xr) * (xr2 - ((3.0 : α) * yr2)))) - (((Gen.projections.krovak.C8 (α := α) : α) * yr) * (((3.0 : α) * xr2) - yr2))) + (((((4.0 : α) * (Gen.projections.krovak.C9 (α := α) : α)) * xr) * yr) * (xr2 - yr2))) + ((Gen.projections.krovak.C10 (α := α) : α) * ((xr4 + yr4) - (((6.0 : α) * xr2) * yr2))); let dy := ((((((((Gen.projections.krovak.C2 (α := α) : α) + ((Gen.projections.krovak.C3 (α := α) : α) * yr)) + ((Gen.projections.krovak.C4 (α := α) : α) * xr)) + ((((2.0 : α) * (Gen.projections.krovak.C5 (α := α) : α)) * xr) * yr)) + ((Gen.projections.krovak.C6 (α := α) : α) * (xr2 - yr2))) + (((Gen.projections.krovak.C8 (α := α) : α) * xr) * (xr2 - ((3.0 : α) * yr2)))) + (((Gen.projections.krovak.C7 (α := α) : α) * yr) * (((3.0 : α) * xr2) - yr2))) - (((((4.0 : α) * (Gen.projections.krovak.C10 (α := α) : α)) * xr) * yr) * (xr2 - yr2))) + ((Gen.projections.krovak.C9 (α := α) : α) * ((xr4 + yr4) - (((6.0 : α) * xr2) * yr2))); (dx, dy))
 
-def Krovak.forward {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let lam := Gen.projections.krovak.Krovak.relative (α := α) self lam
+def Gen.projections.krovak.Krovak.forward {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let lam'1 := Gen.projections.krovak.Krovak.relative (α := α) self lam
   let gfi := Num.powf (((1.0 : α) + (self.e * (Num.sin phi))) / ((1.0 : α) - (self.e * (Num.sin phi)))) ((self.alpha * self.e) / (2.0 : α))
   let u := (2.0 : α) * ((Num.atan ((self.k * (Num.powf (Num.tan ((phi / (2.0 : α)) + (Rs.fracPi4 : α))) self.alpha)) / gfi)) - (Rs.fracPi4 : α))
-  let deltav := (-lam) * self.alpha
+  let deltav := (-lam'1) * self.alpha
   let s := Num.asin ((self.cos_ad * (Num.sin u)) + ((self.sin_ad * (Num.cos u)) * (Num.cos deltav)))
   if (Num.cos s) < (1.0e-12 : α) then
     return ((0.0 : α), (0.0 : α))
@@ -115,15 +114,15 @@ def Krovak.forward {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak �
     let (dx, dy) := (Gen.projections.krovak.correction (α := α)) xr yr
     x := x - (dx / (Gen.projections.krovak.BESSEL_A (α := α) : α))
     y := y - (dy / (Gen.projections.krovak.BESSEL_A (α := α) : α))
-  let t'1 := x
+  let t'2 := x
   x := y
-  y := t'1
+  y := t'2
   if self.easting_northing = true then
     x := (-x) - (((2.0 : α) * self.x0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
     y := (-y) - (((2.0 : α) * self.y0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
   return (x * self.scale, y * self.scale)
 
-def Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.krovak.Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   if self.easting_northing = true then
@@ -152,13 +151,13 @@ def Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak �
     throw Gen.engine.TransformError.OutsideDomain
   return (lam + self.shift, phi)
 
-def S0 {α : Type} [Num α] : α :=
+def Gen.projections.krovak.S0 {α : Type} [Num α] : α :=
   (1.37008346281555 : α)
 
-def UQ {α : Type} [Num α] : α :=
+def Gen.projections.krovak.UQ {α : Type} [Num α] : α :=
   (1.04216856380474 : α)
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.krovak.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : Bool := default
   match name with
   | "krovak" =>
@@ -188,7 +187,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let tan_s0 := Num.tan (((Gen.projections.krovak.S0 (α := α) : α) / (2.0 : α)) + (Rs.fracPi4 : α))
   let rho0 := (k0 * n0) / (Num.tan (Gen.projections.krovak.S0 (α := α) : α))
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.krovak.Krovak.forward (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, shift := lam0 - frame.lam0, over := frame.over, scale := (Gen.projections.krovak.BESSEL_A (α := α) : α) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))) (Gen.projections.krovak.Krovak.inverse (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, shift := lam0 - frame.lam0, over := frame.over, scale := (Gen.projections.krovak.BESSEL_A (α := α) : α) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))))
-
-end Gen.projections.krovak
 
 end ProjModel

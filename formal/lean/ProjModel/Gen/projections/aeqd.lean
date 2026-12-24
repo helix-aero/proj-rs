@@ -1,35 +1,34 @@
 -- Written by formal/extract from src/projections/aeqd.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.geodesic
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.aeqd
-
-def KEYS {α : Type} [Num α] : (Array String) :=
+def Gen.projections.aeqd.KEYS {α : Type} [Num α] : (Array String) :=
   #["guam"]
 
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.aeqd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "aeqd" then (some (Gen.projections.aeqd.KEYS (α := α) : (Array String))) else none
 
-inductive Mode where
+inductive Gen.projections.aeqd.Mode where
   | North
   | South
   | Equator
   | Oblique
 deriving Inhabited, Repr, DecidableEq
-def Mode.toIdx : Mode → Int
+def Gen.projections.aeqd.Mode.toIdx : Gen.projections.aeqd.Mode → Int
   | .North => 0
   | .South => 1
   | .Equator => 2
   | .Oblique => 3
 
-structure Aeqd (α : Type) where
+structure Gen.projections.aeqd.Aeqd (α : Type) where
   mode : Gen.projections.aeqd.Mode
   sinph0 : α
   cosph0 : α
@@ -43,13 +42,13 @@ structure Aeqd (α : Type) where
   guam : Bool
 deriving Inhabited
 
-def EPS10 {α : Type} [Num α] : α :=
+def Gen.projections.aeqd.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def TOL {α : Type} [Num α] : α :=
+def Gen.projections.aeqd.TOL {α : Type} [Num α] : α :=
   (1.0e-14 : α)
 
-def Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.aeqd.Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   if (match self.mode with | Gen.projections.aeqd.Mode.Equator | Gen.projections.aeqd.Mode.Oblique => true | _ => false) = true then
     let cosphi := Num.cos phi
@@ -74,10 +73,10 @@ def Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd 
   let y := (Rs.fracPi2 : α) + phi
   return (y * sinlam, y * coslam)
 
-def asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+def Gen.projections.aeqd.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
-def Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+def Gen.projections.aeqd.Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut distance := Num.hypot x y
   if distance > (Num.pi : α) then
     if (distance - (Gen.projections.aeqd.EPS10 (α := α) : α)) > (Num.pi : α) then
@@ -106,7 +105,5 @@ def Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd 
     return (Num.atan2 x (-y), (Rs.fracPi2 : α) - distance)
   else
     return (Num.atan2 x y, distance - (Rs.fracPi2 : α))
-
-end Gen.projections.aeqd
 
 end ProjModel

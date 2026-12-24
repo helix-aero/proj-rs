@@ -4,22 +4,21 @@ import ProjModel.Gen.projections.tiff_codec
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.tiff_codec.predictor
-
-inductive Predictor where
+inductive Gen.projections.tiff_codec.predictor.Predictor where
   | Plain
   | Horizontal
   | Float
 deriving Inhabited, Repr, DecidableEq
-def Predictor.toIdx : Predictor → Int
+def Gen.projections.tiff_codec.predictor.Predictor.toIdx : Gen.projections.tiff_codec.predictor.Predictor → Int
   | .Plain => 0
   | .Horizontal => 1
   | .Float => 2
 
-def put {α : Type} [Num α] (bytes : (Array Int)) (value : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Array Int) := Id.run do
+def Gen.projections.tiff_codec.predictor.put {α : Type} [Num α] (bytes : (Array Int)) (value : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Array Int) := Id.run do
   let mut bytes := bytes
   let len := Int.ofNat bytes.size
   for index in Rs.rangeI (0 : Int) len do
@@ -27,7 +26,7 @@ def put {α : Type} [Num α] (bytes : (Array Int)) (value : Int) (order : Gen.pr
     bytes := Rs.setIdx bytes index ((if 0 ≤ (Rs.bitAnd (Rs.shr value shift) (255 : Int)) ∧ (Rs.bitAnd (Rs.shr value shift) (255 : Int)) ≤ (2 ^ 8 - 1) then Except.ok (Rs.bitAnd (Rs.shr value shift) (255 : Int)) else Except.error ()).toOption.getD default)
   return bytes
 
-def undo_float {α : Type} [Num α] (row : (Array Int)) (stride : Int) (size : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Except Unit (Array Int)) := do
+def Gen.projections.tiff_codec.predictor.undo_float {α : Type} [Num α] (row : (Array Int)) (stride : Int) (size : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Except Unit (Array Int)) := do
   let mut row := row
   if (size = (0 : Int)) ∨ (¬ ((decide (Int.emod (Int.ofNat row.size) size = 0)) = true)) then
     throw ()
@@ -41,9 +40,7 @@ def undo_float {α : Type} [Num α] (row : (Array Int)) (stride : Int) (size : I
       row := Rs.setIdx row ((index * size) + byte) (Rs.idx planes ((plane * words) + index))
   return row
 
-def word {α : Type} [Num α] (bytes : (Array Int)) (order : Gen.projections.tiff_codec.ByteOrder) : Int :=
+def Gen.projections.tiff_codec.predictor.word {α : Type} [Num α] (bytes : (Array Int)) (order : Gen.projections.tiff_codec.ByteOrder) : Int :=
   match order with | Gen.projections.tiff_codec.ByteOrder.Little => bytes.reverse.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int) | Gen.projections.tiff_codec.ByteOrder.Big => bytes.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int)
-
-end Gen.projections.tiff_codec.predictor
 
 end ProjModel

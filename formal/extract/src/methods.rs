@@ -94,9 +94,19 @@ impl Tr<'_> {
     pub fn std_call(&mut self, c: &ExprCall, want: Option<&Ty>) -> R<Option<(String, Ty)>> {
         let Expr::Path(p) = &*c.func else { return Ok(None) };
         let segs = Self::path_segments(&p.path);
+        let from = usize::from(segs[0] == "std" && segs.len() > 2) * (segs.len() - 2);
+        let segs = segs[from..].to_vec();
         let joined = segs.join("::");
         let a0 = c.args.first();
         Ok(Some(match joined.as_str() {
+            "Arc::clone" | "Rc::clone" | "Arc::unwrap_or_clone" | "Rc::new" | "Mutex::new" | "RwLock::new" | "RefCell::new" | "Cell::new"
+            | "PathBuf::from" | "Path::new" | "OsString::from" | "Box::from" => self.ex(a0.unwrap(), want)?,
+            "OnceLock::new" | "OnceCell::new" => ("none".into(), want.cloned().unwrap_or(Ty::Unknown)),
+            "slice::from_ref" => {
+                let (s, t) = self.ex(a0.unwrap(), None)?;
+                (format!("#[{}]", strip(&s)), arr(t))
+            }
+            "PathBuf::new" | "OsString::new" => ("\"\"".into(), Ty::Str),
             "String::new" | "String::with_capacity" => ("\"\"".into(), Ty::Str),
             "String::from" | "str::to_owned" | "ToOwned::to_owned" | "Cow::Borrowed" | "Cow::Owned" | "String::from_iter" => {
                 let (s, t) = self.ex(a0.unwrap(), Some(&Ty::Str))?;
@@ -222,6 +232,15 @@ impl Tr<'_> {
         let name = m.method.to_string();
         let probe = self.ex(&m.receiver, None)?.1;
 match probe {
+            // A lock taken by the only thread of the model.
+            _ if matches!(name.as_str(), "lock" | "read" | "write" | "borrow" | "borrow_mut" | "get_mut" | "into_inner") && m.args.is_empty() && self.world_named(&probe).is_none() => {
+                let (s, t) = self.ex(&m.receiver, None)?;
+                Ok(Some(if matches!(name.as_str(), "lock" | "read" | "write" | "into_inner") {
+                    (format!("(.ok {s} : Except Unit _)"), Ty::Res(Box::new(t), Box::new(Ty::Unit)))
+                } else {
+                    (s, t)
+                }))
+            }
             Ty::Bool if name == "load" => Ok(Some(self.ex(&m.receiver, None)?)),
             Ty::Bool if name == "store" => {
                 self.notes.insert("flag not set".into());
@@ -353,6 +372,12 @@ match probe {
                 let (r, _) = self.ex(a(1), None)?;
                 (format!("(Rs.replace {s} {p} {r})"), Ty::Str)
             }
+            ("join", 1) => {
+                let (a, _) = self.ex(a(0), None)?;
+                (format!("(Rs.pathJoin {s} {a})"), Ty::Str)
+            }
+            ("to_str", 0) => (format!("(some {s})"), opt(Ty::Str)),
+            ("to_path_buf" | "as_path" | "as_os_str" | "display" | "to_os_string", 0) => (s, Ty::Str),
             ("repeat", 1) => {
                 let (n, _) = self.ex(a(0), Some(&USIZE))?;
                 (format!("(Rs.repeatS {s} {n})"), Ty::Str)
@@ -405,6 +430,10 @@ match probe {
             (None, _) => format!("(Rs.slen {s})"),
         };
         Ok((lo, hi))
+    }
+
+    fn world_named(&self, t: &Ty) -> Option<()> {
+        matches!(t, Ty::Named(_)).then_some(())
     }
 
     fn char_class(name: &str) -> Option<&'static str> {
@@ -634,6 +663,7 @@ match probe {
                 let (b, _) = self.ex(&m.args[0], Some(&Ty::F))?;
                 (format!("(Rs.cmpF {s} {b})"), opt(Ty::Ordering))
             }
+            "to_string" => (format!("(Num.disp {})", self.ex(&m.receiver, None)?.0), Ty::Str),
             "total_cmp" => {
                 let (s, _) = self.ex(&m.receiver, None)?;
                 let (b, _) = self.ex(&m.args[0], Some(&Ty::F))?;
@@ -916,6 +946,35 @@ match probe {
                 self.assign(&m.receiver, format!("({s}.eraseIdxIfInBounds {k}.toNat)"))?;
                 (old, v)
             }
+            "drain" => {
+                let s = s(self)?;
+                let Expr::Range(r) = a0.unwrap() else { return no("drain") };
+                let lo = match &r.start {
+                    Some(e) => self.ex(e, Some(&USIZE))?.0,
+                    None => "0".into(),
+                };
+                let hi = match (&r.end, &r.limits) {
+                    (Some(e), syn::RangeLimits::HalfOpen(_)) => self.ex(e, Some(&USIZE))?.0,
+                    (Some(e), _) => format!("({} + 1)", self.ex(e, Some(&USIZE))?.0),
+                    (None, _) => format!("(Int.ofNat {s}.size)"),
+                };
+                let out = self.keep(&format!("Rs.slice {s} {lo} {hi}"))?;
+                self.assign(&m.receiver, format!("(Rs.slice {s} 0 {lo} ++ Rs.slice {s} {hi} (Int.ofNat {s}.size))"))?;
+                (out, arr(v))
+            }
+            "swap_remove" => {
+                let s = s(self)?;
+                let (k, _) = self.ex(a0.unwrap(), Some(&USIZE))?;
+                let k = self.keep(&k)?;
+                let old = self.keep(&format!("Rs.idx {s} {k}"))?;
+                self.assign(&m.receiver, format!("((Rs.setIdx {s} {k} (Rs.idx {s} (Int.ofNat {s}.size - 1))).pop)"))?;
+                (old, v)
+            }
+            "eq_ignore_ascii_case" if v.is_int() => {
+                let s = s(self)?;
+                let (b, _) = self.ex(a0.unwrap(), None)?;
+                (format!("(decide ({s}.map Rs.lowerI = {b}.map Rs.lowerI))"), Ty::Bool)
+            }
             "front" => (format!("(Rs.getO {} 0)", s(self)?), opt(v)),
             "back" => (format!("({}.back?)", s(self)?), opt(v)),
             _ => return Ok(None),
@@ -936,8 +995,9 @@ match probe {
                         format!("({s} ++ {a})")
                     }
                     "push" => {
-                        let (a, _) = self.ex(a0.unwrap(), None)?;
-                        format!("({s}.push {a})")
+                        let (a, t) = self.ex(a0.unwrap(), None)?;
+                        // `PathBuf::push` takes a path.
+                        if t == Ty::Str { format!("(Rs.pathJoin {s} {a})") } else { format!("({s}.push {a})") }
                     }
                     "clear" => "\"\"".into(),
                     "truncate" => {
@@ -1102,6 +1162,7 @@ match probe {
                 let n = self.refer(&m);
                 format!("(({n} (α := α) {s} \"\").toOption.getD \"\")")
             }
+            Ty::F => format!("(Num.disp {s})"),
             _ => return no("format of a value"),
         })
     }
@@ -1161,6 +1222,18 @@ match probe {
                         lit.clear();
                     }
                     let (s, t) = self.ex(&e, None)?;
+                    if let (Ty::F, Some(p)) = (&t, spec.strip_prefix('.')) {
+                        let (p, f) = p.strip_suffix('e').map_or((p, "Num.fixed"), |p| (p, "Num.expo"));
+                        let n = match p.strip_suffix('$') {
+                            Some(v) => {
+                                let e: Expr = syn::parse_str(v).map_err(|e| e.to_string())?;
+                                format!("(Int.toNat {})", self.ex(&e, Some(&USIZE))?.0)
+                            }
+                            None => p.parse::<usize>().map_err(|_| "format spec")?.to_string(),
+                        };
+                        out.push(format!("({f} {n} {s})"));
+                        continue;
+                    }
                     let d = self.display(s, &t)?;
                     out.push(match spec.as_str() {
                         "" => d,

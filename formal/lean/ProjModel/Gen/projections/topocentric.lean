@@ -1,19 +1,18 @@
 -- Written by formal/extract from src/projections/topocentric.rs. Do not edit.
 import ProjModel.Text
-import ProjModel.Gen.engine
+import ProjModel.Gen.context
 import ProjModel.Gen.errno
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.topocentric
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.topocentric.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "topocentric" then (some #["X_0", "Y_0", "Z_0", "h_0"]) else none
 
-structure Topo (α : Type) where
+structure Gen.projections.topocentric.Topo (α : Type) where
   x0 : α
   y0 : α
   z0 : α
@@ -23,10 +22,10 @@ structure Topo (α : Type) where
   coslam : α
 deriving Inhabited
 
-def Topo.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (α × α) :=
+def Gen.projections.topocentric.Topo.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (α × α) :=
   ((1.0 : α), (0.0 : α))
 
-def Topo.forward {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.topocentric.Topo.forward {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true)) ∨ ((Num.isNan coord.z) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := (Num.nan : α), t := coord.t } : (Gen.engine.Coord α))
   let dx := coord.x - self.x0
@@ -34,25 +33,25 @@ def Topo.forward {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo 
   let dz := coord.z - self.z0
   return ({ x := ((-dx) * self.sinlam) + (dy * self.coslam), y := ((((-dx) * self.sinphi) * self.coslam) - ((dy * self.sinphi) * self.sinlam)) + (dz * self.cosphi), z := (((dx * self.cosphi) * self.coslam) + ((dy * self.cosphi) * self.sinlam)) + (dz * self.sinphi), t := coord.t } : (Gen.engine.Coord α))
 
-def Topo.input_kind {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : Gen.engine.IoKind :=
+def Gen.projections.topocentric.Topo.input_kind {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Topo.inverse {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.topocentric.Topo.inverse {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true)) ∨ ((Num.isNan coord.z) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := (Num.nan : α), t := coord.t } : (Gen.engine.Coord α))
   let (x, y, z) := (coord.x, coord.y, coord.z)
   return ({ x := ((self.x0 - (x * self.sinlam)) - ((y * self.sinphi) * self.coslam)) + ((z * self.cosphi) * self.coslam), y := ((self.y0 + (x * self.coslam)) - ((y * self.sinphi) * self.sinlam)) + ((z * self.cosphi) * self.sinlam), z := (self.z0 + (y * self.cosphi)) + (z * self.sinphi), t := coord.t } : (Gen.engine.Coord α))
 
-def Topo.output_kind {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : Gen.engine.IoKind :=
+def Gen.projections.topocentric.Topo.output_kind {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Topo.toStep {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (Gen.engine.Step α) where
+def Gen.projections.topocentric.Topo.toStep {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (Gen.engine.Step α) where
   forward := Gen.projections.topocentric.Topo.forward (α := α) self
   inverse := Gen.projections.topocentric.Topo.inverse (α := α) self
   input_kind := Gen.projections.topocentric.Topo.input_kind (α := α) self
   output_kind := Gen.projections.topocentric.Topo.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.topocentric.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "topocentric" then
     return none
   let has_x := Gen.engine.Params.flag (α := α) params "X_0"
@@ -86,7 +85,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
     t'1 := (x0, y0, z0, frame.lam0, frame.phi0)
   let (x0, y0, z0, lam, phi) := t'1
   return some (Gen.projections.topocentric.Topo.toStep (α := α) ({ x0 := x0, y0 := y0, z0 := z0, sinphi := Num.sin phi, cosphi := Num.cos phi, sinlam := Num.sin lam, coslam := Num.cos lam } : (Gen.projections.topocentric.Topo α)))
-
-end Gen.projections.topocentric
 
 end ProjModel

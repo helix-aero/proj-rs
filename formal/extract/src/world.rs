@@ -10,6 +10,7 @@ use syn::{Fields, FnArg, ImplItem, Item, Type};
 
 #[derive(Clone, Debug)]
 pub struct Sig {
+    pub vars: Vec<String>,
     pub args: Vec<Ty>,
     pub names: Vec<Option<syn::Pat>>,
     /// The parameters passed by `&mut`: the Lean function gives their new values back, after the value.
@@ -42,6 +43,14 @@ pub struct World<'a> {
     conversions: BTreeMap<(Id, String), Id>,
     types: BTreeMap<Id, &'a Type>,
     alpha: RefCell<BTreeMap<Id, Option<bool>>>,
+}
+
+/// A type as part of a name: `Crs::from_ProjectedCRS`.
+fn type_key(t: &Ty) -> String {
+    match t {
+        Ty::Named(i) => i.name.clone(),
+        t => format!("{t:?}").chars().filter(|c| c.is_alphanumeric()).collect(),
+    }
 }
 
 impl<'a> World<'a> {
@@ -80,7 +89,7 @@ impl<'a> World<'a> {
         }
         let ids: Vec<Id> = w.defs.keys().cloned().collect();
         for id in ids {
-            if matches!(w.defs[&id], Def::Struct(_) | Def::Enum(_)) && w.derives(&id, "PartialEq") && w.has_alpha(&id) {
+            if matches!(w.defs[&id], Def::Struct(_) | Def::Enum(_)) && w.derives(&id, "PartialEq") && !w.has_eq(&Ty::Named(id.clone())) {
                 w.defs.insert(Id { module: id.module.clone(), name: format!("{}::beq", id.name) }, Def::Beq(id));
             }
         }
@@ -123,7 +132,7 @@ impl<'a> World<'a> {
         let from = (tname == "From")
             .then(|| match &tr.unwrap().arguments {
                 syn::PathArguments::AngleBracketed(a) => match a.args.first() {
-                    Some(syn::GenericArgument::Type(Type::Path(p))) => p.path.segments.last().map(|s| s.ident.to_string()),
+                    Some(syn::GenericArgument::Type(t)) => self.ty(path, None, t).ok().map(|t| type_key(&t)),
                     _ => None,
                 },
                 _ => None,
@@ -210,13 +219,13 @@ impl<'a> World<'a> {
     /// `==` on it is decidable in Lean: no float inside.
     pub fn has_eq(&self, t: &Ty) -> bool {
         match t {
-            Ty::F | Ty::F32 | Ty::Unknown | Ty::Fun(..) => false,
+            Ty::F | Ty::F32 | Ty::Unknown | Ty::Fun(..) | Ty::Var(_) => false,
             Ty::Tuple(v) => v.iter().all(|t| self.has_eq(t)),
             Ty::Arr(t) | Ty::Opt(t) => self.has_eq(t),
             Ty::Res(..) => false,
             Ty::Map(k, v, _) => self.has_eq(k) && self.has_eq(v),
             Ty::Set(k, _) => self.has_eq(k),
-            Ty::Named(id) => !self.has_alpha(id) && !self.has_fun(t) && !self.recursive(id),
+            Ty::Named(id) => !self.has_alpha(id) && !self.has_fun(t) && !self.recursive(id) && !self.holds_recursive(id, &mut BTreeSet::new()),
             _ => true,
         }
     }
@@ -259,7 +268,16 @@ impl<'a> World<'a> {
     }
 
     pub fn ty(&self, module: &[String], self_ty: Option<&Id>, t: &Type) -> R<Ty> {
-        let sub = |t: &Type| self.ty(module, self_ty, t);
+        self.ty_with(module, self_ty, t, &BTreeMap::new())
+    }
+
+    fn ty_with(&self, module: &[String], self_ty: Option<&Id>, t: &Type, generics: &BTreeMap<String, Ty>) -> R<Ty> {
+        let sub = |t: &Type| self.ty_with(module, self_ty, t, generics);
+        if let Type::Path(p) = t {
+            if let Some(g) = p.path.get_ident().and_then(|i| generics.get(&i.to_string())) {
+                return Ok(g.clone());
+            }
+        }
         Ok(match t {
             Type::Paren(p) => sub(&p.elem)?,
             Type::Group(p) => sub(&p.elem)?,
@@ -306,6 +324,11 @@ impl<'a> World<'a> {
                     ("Error", []) if segs.len() == 2 && segs[0] == "fmt" => return Ok(Ty::Unit),
                     // A flag set through `&self`: the model keeps the value it is built with.
                     ("AtomicBool", _) => return Ok(Ty::Bool),
+                    ("Connection", _) if self.krate.resolve(module, &segs).is_none() => return Ok(Ty::Unit),
+                    // One thread at a time: a lock is what it guards.
+                    ("Mutex" | "RwLock" | "MutexGuard" | "RwLockReadGuard" | "RefCell" | "Cell" | "NonNull", [t]) => return sub(t),
+                    ("OnceLock" | "OnceCell", [t]) => return Ok(Ty::Opt(Box::new(sub(t)?))),
+                    ("Path" | "PathBuf" | "OsStr" | "OsString", _) => return Ok(Ty::Str),
                     ("BTreeMap", [k, v]) => return Ok(Ty::Map(Box::new(sub(k)?), Box::new(sub(v)?), true)),
                     ("HashMap", [k, v, ..]) => return Ok(Ty::Map(Box::new(sub(k)?), Box::new(sub(v)?), false)),
                     ("BTreeSet", [k]) => return Ok(Ty::Set(Box::new(sub(k)?), true)),
@@ -407,6 +430,7 @@ impl<'a> World<'a> {
                     n
                 }
             }
+            Ty::Var(n) => format!("{n}'"),
             Ty::Ordering => "Ordering".into(),
             Ty::Map(k, v, _) => {
                 format!("(Array ({} × {}))", self.lean_ty(module, k, deps)?, self.lean_ty(module, v, deps)?)
@@ -443,7 +467,7 @@ impl<'a> World<'a> {
             Def::Fn(s, _, owner) => Some(self.signature(id, s, owner.as_ref())),
             Def::ToStep(o) => {
                 let step = Ty::Named(Id { module: vec!["engine".into()], name: "Step".into() });
-                Some(Ok(Sig { args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], raw_ret: step.clone(), ret: step }))
+                Some(Ok(Sig { vars: vec![], args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], raw_ret: step.clone(), ret: step }))
             }
             Def::Hand(h) if !h.lean.contains(&format!("structure {}", h.name)) => {
                 Some(Err("hand-written".into()))
@@ -487,6 +511,7 @@ impl<'a> World<'a> {
     fn signature(&self, id: &Id, s: &syn::Signature, owner: Option<&Id>) -> R<Sig> {
         let module = self.home(id);
         let mut generics: BTreeMap<String, Ty> = BTreeMap::new();
+        let mut vars = Vec::new();
         for p in s.generics.type_params() {
             let t = self.bounds(&module, owner, p.bounds.iter()).or_else(|e| {
                 let w = s.generics.where_clause.as_ref().ok_or(e.clone())?;
@@ -499,20 +524,24 @@ impl<'a> World<'a> {
                 }
                 Err(e)
             });
-            generics.insert(p.ident.to_string(), t.map_err(|_| format!("generic {}", p.ident))?);
-        }
-        let ty = |t: &Type| -> R<Ty> {
-            let mut base = t;
-            while let Type::Reference(r) = base {
-                base = &r.elem;
-            }
-            if let Type::Path(p) = base {
-                if let Some(g) = p.path.get_ident().and_then(|i| generics.get(&i.to_string())) {
-                    return Ok(g.clone());
+            let plain = |b: &syn::TypeParamBound| match b {
+                syn::TypeParamBound::Trait(t) => {
+                    matches!(t.path.segments.last().unwrap().ident.to_string().as_str(), "Clone" | "Copy" | "Send" | "Sync" | "Sized" | "Default" | "Debug")
                 }
+                _ => true,
+            };
+            let name = p.ident.to_string();
+            let bounded = s.generics.where_clause.as_ref().is_some_and(|w| {
+                w.predicates.iter().any(|q| matches!(q, syn::WherePredicate::Type(t) if matches!(&t.bounded_ty, Type::Path(x) if x.path.is_ident(&p.ident)) && !t.bounds.iter().all(plain)))
+            });
+            if t.is_err() && !bounded && p.bounds.iter().all(plain) {
+                vars.push(name.clone());
+                generics.insert(name.clone(), Ty::Var(name));
+                continue;
             }
-            self.ty(&module, owner, t)
-        };
+            generics.insert(name, t.map_err(|_| format!("generic {}", p.ident))?);
+        }
+        let ty = |t: &Type| -> R<Ty> { self.ty_with(&module, owner, t, &generics) };
         let mut args = Vec::new();
         let mut names = Vec::new();
         let mut muts = Vec::new();
@@ -552,7 +581,7 @@ impl<'a> World<'a> {
             Ty::Res(t, e) => Ty::Res(Box::new(with(t)), e.clone()),
             t => with(t),
         };
-        Ok(Sig { args, names, muts, raw_ret, ret })
+        Ok(Sig { vars, args, names, muts, raw_ret, ret })
     }
 
     pub fn method(&self, owner: &Id, name: &str) -> Option<Id> {
@@ -565,8 +594,8 @@ impl<'a> World<'a> {
         self.defs.contains_key(&id).then_some(id)
     }
 
-    pub fn conversion(&self, to: &Id, from: &Id) -> Option<Id> {
-        self.conversions.get(&(to.clone(), from.name.clone())).cloned()
+    pub fn conversion(&self, to: &Id, from: &Ty) -> Option<Id> {
+        self.conversions.get(&(to.clone(), type_key(from))).cloned()
     }
 
     pub fn field_ty(&self, id: &Id, field: &str) -> R<Ty> {
@@ -626,13 +655,43 @@ impl<'a> World<'a> {
         }
     }
 
+    /// `Repr` and `DecidableEq` can be derived: no float, function or recursive type inside.
+    pub fn printable(&self, t: &Ty) -> bool {
+        match t {
+            Ty::Named(id) => {
+                if !self.has_eq(t) {
+                    return false;
+                }
+                let fields: Vec<&Type> = match self.defs.get(id) {
+                    Some(Def::Struct(s)) => s.fields.iter().map(|f| &f.ty).collect(),
+                    Some(Def::Enum(e)) => e.variants.iter().flat_map(|v| v.fields.iter()).map(|f| &f.ty).collect(),
+                    _ => return false,
+                };
+                fields.iter().all(|f| self.ty(&id.module, Some(id), f).is_ok_and(|t| self.printable(&t)))
+            }
+            Ty::Tuple(v) => v.iter().all(|t| self.printable(t)),
+            Ty::Arr(t) | Ty::Opt(t) | Ty::Set(t, _) => self.printable(t),
+            Ty::Map(a, b, _) => self.printable(a) && self.printable(b),
+            t => self.has_eq(t),
+        }
+    }
+
     /// Whether a type holds itself.
     pub fn recursive(&self, id: &Id) -> bool {
         let mut seen = BTreeSet::new();
         self.holds(id, id, &mut seen)
     }
 
+    fn holds_recursive(&self, id: &Id, seen: &mut BTreeSet<Id>) -> bool {
+        self.parts(id).iter().any(|p| seen.insert(p.clone()) && (self.recursive(p) || self.holds_recursive(p, seen)))
+    }
+
     fn holds(&self, from: &Id, what: &Id, seen: &mut BTreeSet<Id>) -> bool {
+        self.parts(from).iter().any(|n| n == what || (seen.insert(n.clone()) && self.holds(n, what, seen)))
+    }
+
+    /// The named types right inside a type.
+    fn parts(&self, from: &Id) -> Vec<Id> {
         let tys: Vec<Ty> = match self.defs.get(from) {
             Some(Def::Struct(s)) => s.fields.iter().filter_map(|f| self.ty(&from.module, Some(from), &f.ty).ok()).collect(),
             Some(Def::Enum(e)) => {
@@ -654,7 +713,7 @@ impl<'a> World<'a> {
         }
         let mut out = Vec::new();
         tys.iter().for_each(|t| names(t, &mut out));
-        out.iter().any(|n| n == what || (seen.insert(n.clone()) && self.holds(n, what, seen)))
+        out
     }
 
     pub fn tuple_struct(&self, id: &Id) -> R<Option<Vec<Ty>>> {

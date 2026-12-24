@@ -1,20 +1,19 @@
 -- Written by formal/extract from src/projections/sch.rs. Do not edit.
 import ProjModel.Text
+import ProjModel.Gen.context
 import ProjModel.Gen.ellipsoid
-import ProjModel.Gen.engine
 import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.sch
-
-def extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+def Gen.projections.sch.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "sch" then (some #["plat_0", "plon_0", "phdg_0", "h_0"]) else none
 
-structure Sch (α : Type) where
+structure Gen.projections.sch.Sch (α : Type) where
   frame : (Gen.engine.Frame α)
   sphere : (Gen.ellipsoid.Ellipsoid α)
   rcurv : α
@@ -22,13 +21,13 @@ structure Sch (α : Type) where
   rot : (Array α)
 deriving Inhabited
 
-def Sch.computes_height {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Bool :=
+def Gen.projections.sch.Sch.computes_height {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Bool :=
   true
 
-def Sch.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (α × α) :=
+def Gen.projections.sch.Sch.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Sch.forward {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.sch.Sch.forward {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let (x, y, z) := (Gen.engine.geodetic_to_cartesian (α := α)) self.frame.earth lam phi coord.z
@@ -45,10 +44,10 @@ def Sch.forward {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coor
   let frame := self.frame
   return ({ x := frame.fr_meter * ((self.rcurv * slam) + frame.x0), y := frame.fr_meter * ((self.rcurv * sphi) + frame.y0), z := frame.vfr_meter * (height + frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Sch.input_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
+def Gen.projections.sch.Sch.input_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Sch.inverse {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+def Gen.projections.sch.Sch.inverse {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let frame := self.frame
   let x := (frame.to_meter * coord.x) - frame.x0
   let y := (frame.to_meter * coord.y) - frame.y0
@@ -63,20 +62,20 @@ def Sch.inverse {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coor
   let gy := ((((Rs.idx r (3 : Int)) * sx) + ((Rs.idx r (4 : Int)) * sy)) + ((Rs.idx r (5 : Int)) * sz)) + oy
   let gz := ((((Rs.idx r (6 : Int)) * sx) + ((Rs.idx r (7 : Int)) * sy)) + ((Rs.idx r (8 : Int)) * sz)) + oz
   let (lam, phi, height) := (Gen.engine.cartesian_to_geodetic (α := α)) self.frame.earth gx gy gz
-  let (lam, phi) := (Gen.engine.finish_angular (α := α)) self.frame lam phi
-  return ({ x := lam, y := phi, z := height, t := coord.t } : (Gen.engine.Coord α))
+  let (lam'2, phi'3) := (Gen.engine.finish_angular (α := α)) self.frame lam phi
+  return ({ x := lam'2, y := phi'3, z := height, t := coord.t } : (Gen.engine.Coord α))
 
-def Sch.output_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
+def Gen.projections.sch.Sch.output_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Sch.toStep {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (Gen.engine.Step α) where
+def Gen.projections.sch.Sch.toStep {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (Gen.engine.Step α) where
   forward := Gen.projections.sch.Sch.forward (α := α) self
   inverse := Gen.projections.sch.Sch.inverse (α := α) self
   input_kind := Gen.projections.sch.Sch.input_kind (α := α) self
   output_kind := Gen.projections.sch.Sch.output_kind (α := α) self
   computes_height := Gen.projections.sch.Sch.computes_height (α := α) self
 
-def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def Gen.projections.sch.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "sch" then
     return none
   let t'1 ← Gen.engine.Params.radians (α := α) params "plat_0"
@@ -108,7 +107,5 @@ def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (fra
   let (ox, oy, oz) := (Gen.engine.geodetic_to_cartesian (α := α)) earth plon plat h0
   let offset := #[ox - ((rcurv * clt) * clo), oy - ((rcurv * clt) * slo), oz - (rcurv * slt)]
   return some (Gen.projections.sch.Sch.toStep (α := α) ({ frame := frame, sphere := sphere, rcurv := rcurv, offset := offset, rot := rot } : (Gen.projections.sch.Sch α)))
-
-end Gen.projections.sch
 
 end ProjModel

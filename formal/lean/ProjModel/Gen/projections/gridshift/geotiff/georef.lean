@@ -3,26 +3,23 @@ import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.projections.gridshift.geotiff.georef
-
-def GEO_KEYS {α : Type} [Num α] : Int :=
+def Gen.projections.gridshift.geotiff.georef.GEO_KEYS {α : Type} [Num α] : Int :=
   (34735 : Int)
 
-def GEO_MATRIX {α : Type} [Num α] : Int :=
+def Gen.projections.gridshift.geotiff.georef.GEO_MATRIX {α : Type} [Num α] : Int :=
   (34264 : Int)
 
-def GEO_PIXEL_SCALE {α : Type} [Num α] : Int :=
+def Gen.projections.gridshift.geotiff.georef.GEO_PIXEL_SCALE {α : Type} [Num α] : Int :=
   (33550 : Int)
 
-def GEO_TIE_POINTS {α : Type} [Num α] : Int :=
+def Gen.projections.gridshift.geotiff.georef.GEO_TIE_POINTS {α : Type} [Num α] : Int :=
   (33922 : Int)
 
-def f64_u32 {α : Type} [Num α] (value : Int) : α :=
+def Gen.projections.gridshift.geotiff.georef.f64_u32 {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
-
-end Gen.projections.gridshift.geotiff.georef
 
 end ProjModel

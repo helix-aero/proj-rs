@@ -8,12 +8,11 @@ import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
+set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-namespace Gen.tmerc_approx
-
-structure ApproxTmerc (α : Type) where
+structure Gen.tmerc_approx.ApproxTmerc (α : Type) where
   a : α
   ra : α
   k0 : α
@@ -26,41 +25,41 @@ structure ApproxTmerc (α : Type) where
   meridian : (Gen.projmath.Meridian α)
 deriving Inhabited
 
-def ApproxTmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc_approx.ApproxTmerc α) :=
+def Gen.tmerc_approx.ApproxTmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc_approx.ApproxTmerc α) :=
   (let meridian := (Gen.projmath.Meridian.new (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) ell); ({ a := Gen.ellipsoid.Ellipsoid.a' (α := α) ell, ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) ell, k0 := k0, lam0 := lam0, x0 := x0, y0 := y0, es := Gen.ellipsoid.Ellipsoid.es' (α := α) ell, esp := Gen.ellipsoid.Ellipsoid.e2s (α := α) ell, ml0 := Gen.projmath.Meridian.forward (α := α) meridian phi0, meridian := meridian } : (Gen.tmerc_approx.ApproxTmerc α)))
 
-def ApproxTmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc_approx.ApproxTmerc α)) := do
+def Gen.tmerc_approx.ApproxTmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc_approx.ApproxTmerc α)) := do
   if (((¬ ((Num.isFinite lon0_deg) = true)) ∨ (¬ ((Num.isFinite lat0_deg) = true))) ∨ (¬ ((Num.isFinite x0) = true))) ∨ (¬ ((Num.isFinite y0) = true)) then
     throw Gen.error.ProjectionError.NonFinite
   if (¬ ((Num.isFinite k0) = true)) ∨ (k0 ≤ (0.0 : α)) then
     throw Gen.error.ProjectionError.InvalidScale
   return (Gen.tmerc_approx.ApproxTmerc.from_radians (α := α)) ell (Rs.toRadians lon0_deg) (Rs.toRadians lat0_deg) k0 x0 y0
 
-def FC1 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC1 {α : Type} [Num α] : α :=
   (1.0 : α)
 
-def FC2 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC2 {α : Type} [Num α] : α :=
   (0.5 : α)
 
-def FC3 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC3 {α : Type} [Num α] : α :=
   (0.16666666666666666666 : α)
 
-def FC4 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC4 {α : Type} [Num α] : α :=
   (0.08333333333333333333 : α)
 
-def FC5 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC5 {α : Type} [Num α] : α :=
   (0.05 : α)
 
-def FC6 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC6 {α : Type} [Num α] : α :=
   (0.03333333333333333333 : α)
 
-def FC7 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC7 {α : Type} [Num α] : α :=
   (0.02380952380952380952 : α)
 
-def FC8 {α : Type} [Num α] : α :=
+def Gen.tmerc_approx.FC8 {α : Type} [Num α] : α :=
   (0.01785714285714285714 : α)
 
-def ApproxTmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
+def Gen.tmerc_approx.ApproxTmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
   if (lam < (-(Rs.fracPi2 : α))) ∨ (lam > (Rs.fracPi2 : α)) then
     throw Gen.error.ProjectionError.OutsideDomain
   let sinphi := Num.sin phi
@@ -79,7 +78,7 @@ def ApproxTmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTm
   let y := self.k0 * (((Gen.projmath.Meridian.forward (α := α) self.meridian phi) - self.ml0) + ((((sinphi * al) * lam) * (Gen.tmerc_approx.FC2 (α := α) : α)) * ((1.0 : α) + (((Gen.tmerc_approx.FC4 (α := α) : α) * als) * y_inner))))
   return (x, y)
 
-def ApproxTmerc.forward {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+def Gen.tmerc_approx.ApproxTmerc.forward {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if (¬ ((Num.isFinite lon_rad) = true)) ∨ (¬ ((Num.isFinite lat_rad) = true)) then
     throw Gen.error.ProjectionError.NonFinite
   let phi := Rs.clampF lat_rad (-(Rs.fracPi2 : α)) (Rs.fracPi2 : α)
@@ -88,7 +87,7 @@ def ApproxTmerc.forward {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTme
   let (x, y) := t'1
   return ({ east := (self.a * x) + self.x0, north := (self.a * y) + self.y0 } : (Gen.coord.Projected α))
 
-def ApproxTmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (x : α) (y : α) : (α × α) := Id.run do
+def Gen.tmerc_approx.ApproxTmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (x : α) (y : α) : (α × α) := Id.run do
   let mut phi := Gen.projmath.Meridian.inverse (α := α) self.meridian (self.ml0 + (y / self.k0))
   if (Num.abs phi) ≥ (Rs.fracPi2 : α) then
     return ((0.0 : α), if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α))
@@ -109,12 +108,10 @@ def ApproxTmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTm
   let lam := (d * ((Gen.tmerc_approx.FC1 (α := α) : α) - ((ds * (Gen.tmerc_approx.FC3 (α := α) : α)) * ((((1.0 : α) + ((2.0 : α) * t2)) + n) - ((ds * (Gen.tmerc_approx.FC5 (α := α) : α)) * lam_mid))))) / cosphi
   return (lam, phi)
 
-def ApproxTmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
+def Gen.tmerc_approx.ApproxTmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let (lam, phi) := Gen.tmerc_approx.ApproxTmerc.inv_unit (α := α) self ((xy.east - self.x0) * self.ra) ((xy.north - self.y0) * self.ra)
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
-
-end Gen.tmerc_approx
 
 end ProjModel
