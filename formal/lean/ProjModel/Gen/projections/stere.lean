@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/stere.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -200,18 +200,18 @@ def Stere.inverse {α : Type} [Num α] (self : (Gen.projections.stere.Stere α))
   let (lam, phi) := t'1
   return (lam + self.shift, phi)
 
-def origin_stere {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
-  let t'1 ← Gen.engine.Params.radians params "lat_ts"
+def origin_stere {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   let phits := Num.abs (t'1.getD (Rs.fracPi2 : α))
   return ({ phi0 := frame.phi0, k0 := frame.k0, phits := phits, shift := (0.0 : α), false_x := (0.0 : α), false_y := (0.0 : α) } : (Gen.projections.stere.Origin α))
 
-def origin_ups {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
+def origin_ups {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α) then
-    throw (Gen.engine.CreateError.illegal "Invalid value for es: only ellipsoidal formulation supported")
-  let phi0 := if (Gen.engine.Params.flag params "south") = true then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for es: only ellipsoidal formulation supported")
+  let phi0 := if (Gen.engine.Params.flag (α := α) params "south") = true then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return ({ phi0 := phi0, k0 := (0.994 : α), phits := (Rs.fracPi2 : α), shift := -frame.lam0, false_x := ((2000000.0 : α) - frame.x0) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), false_y := ((2000000.0 : α) - frame.y0) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) } : (Gen.projections.stere.Origin α))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.projections.stere.Origin α) := default
   match name with
   | "stere" =>

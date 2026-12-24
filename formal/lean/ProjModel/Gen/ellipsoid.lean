@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/ellipsoid.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
@@ -23,6 +23,9 @@ def Ellipsoid.a' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α
 
 def Ellipsoid.b {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.a * ((1.0 : α) - self.f)
+
+def Ellipsoid.beq {α : Type} [Num α] (a b : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
+  (decide (Num.eq a.a b.a)) && (decide (Num.eq a.f b.f)) && (decide (Num.eq a.es b.es)) && (decide (Num.eq a.e b.e)) && (decide (Num.eq a.n b.n)) && (decide (Num.eq a.ra b.ra))
 
 def Ellipsoid.e' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.e
@@ -62,6 +65,17 @@ def Ellipsoid.one_es {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) 
 
 def Ellipsoid.ra' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.ra
+
+def Ellipsoid.try_from_a_es {α : Type} [Num α] (a : α) (es : α) : (Except Gen.error.EllipsoidError (Gen.ellipsoid.Ellipsoid α)) := do
+  if (¬ ((Num.isFinite a) = true)) ∨ (¬ ((Num.isFinite es) = true)) then
+    throw Gen.error.EllipsoidError.NonFiniteParameter
+  if a ≤ (0.0 : α) then
+    throw Gen.error.EllipsoidError.NonPositiveSemiMajorAxis
+  if ¬ ((decide ((0.0 : α) ≤ es) && decide (es < (1.0 : α))) = true) then
+    throw Gen.error.EllipsoidError.InvalidFlattening
+  let f := if Num.eq es (0.0 : α) then (0.0 : α) else ((1.0 : α) - (Num.sqrt ((1.0 : α) - es)))
+  let e := Num.sqrt es
+  return ({ a := a, f := f, es := es, e := e, n := (Gen.ellipsoid.third_flattening (α := α)) e, ra := (1.0 : α) / a } : (Gen.ellipsoid.Ellipsoid α))
 
 def Ellipsoid.wgs84 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
   ((Gen.ellipsoid.Ellipsoid.try_new (α := α)) (6378137.0 : α) (298.257223563 : α)).toOption.getD default

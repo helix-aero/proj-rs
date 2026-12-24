@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/wkt_grammar/wkt1_tables.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.iso19111.wkt_grammar
 
 set_option linter.unusedVariables false

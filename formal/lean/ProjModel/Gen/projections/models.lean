@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/mod.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.projections.models.defmodel
 import ProjModel.Gen.projections.models.deformation
 import ProjModel.Gen.projections.models.horner
@@ -23,6 +23,13 @@ def GLOBAL_KEYS {α : Type} [Num α] : (Array String) :=
     "k", "k_0", "units", "to_meter", "vunits", "vto_meter",
     "no_defs", "wktext", "type", "pm", "axis", "over",
     "geoc", "lon_wrap", "inv", "omit_fwd", "omit_inv"]
+
+def cdn_name {α : Type} [Num α] (name : String) : (Option String) := do
+  let t'1 ← Rs.stripPrefix name (Rs.pStr "https://cdn.proj.org/")
+  let rest := t'1
+  if (((rest.isEmpty = true) ∨ ((Rs.contains rest (Rs.pChar '/')) = true)) ∨ ((Rs.contains rest (Rs.pChar '\\')) = true)) ∨ ((Rs.contains rest (Rs.pChar '?')) = true) then
+    return (← none)
+  some rest
 
 end Gen.projections.models
 

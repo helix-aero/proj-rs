@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/horner.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -229,6 +229,22 @@ def Horner.toStep {α : Type} [Num α] (self : (Gen.projections.models.horner.Ho
   inverse := Gen.projections.models.horner.Horner.inverse (α := α) self
   input_kind := Gen.projections.models.horner.Horner.input_kind (α := α) self
   output_kind := Gen.projections.models.horner.Horner.output_kind (α := α) self
+
+def coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (count : Int) : (Except Gen.engine.CreateError (Option (Array α))) := do
+  let .some text := Gen.engine.Params.text (α := α) params key
+    | return none
+  let mut values : (Array α) := #[]
+  for part in Rs.slice (Rs.split text (Rs.pChar ',')) 0 count do
+    let t'1 ← Except.mapError (fun (_ : Unit) => Gen.engine.CreateError.IllegalValue "horner coefficient") (Rs.parseF (Rs.trim part) : Except Unit α)
+    let value := t'1
+    values := values.push value
+  if (Int.ofNat values.size) ≠ count then
+    throw (Gen.engine.CreateError.IllegalValue "horner coefficient count")
+  return some values
+
+def pair {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option (α × α))) := do
+  let t'1 ← (Gen.projections.models.horner.coefficients (α := α)) params key (2 : Int)
+  return Option.map (fun (v : (Array α)) => (Rs.idx v (0 : Int), Rs.idx v (1 : Int))) t'1
 
 end Gen.projections.models.horner
 

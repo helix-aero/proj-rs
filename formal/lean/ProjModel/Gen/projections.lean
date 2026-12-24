@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/mod.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.projections.adams
 import ProjModel.Gen.projections.aea
 import ProjModel.Gen.projections.aeqd

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/deformation.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.projections.models.grid
 
@@ -93,11 +93,41 @@ def hgrid_interpolate {α : Type} [Num α] (grid : (Gen.projections.models.grid.
   let m00 := ((1.0 : α) - frct_x) * ((1.0 : α) - frct_y)
   return ((((m00 * s00.1) + (m10 * s10.1)) + (m01 * s01.1)) + (m11 * s11.1), (((m00 * s00.2) + (m10 * s10.2)) + (m01 * s01.2)) + (m11 * s11.2))
 
+def horizontal_layout {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) : (Int × Int × α) := Id.run do
+  let mut east := (0 : Int)
+  let mut north := (1 : Int)
+  for sample in Rs.rangeI (0 : Int) grid.samples do
+    match Gen.projections.models.grid.Grid.description (α := α) grid sample with
+    | "longitude_offset" | "east_velocity" | "east" =>
+      east := sample
+    | "latitude_offset" | "north_velocity" | "north" =>
+      north := sample
+    | _ =>
+      pure ()
+  let factor := match Gen.projections.models.grid.Grid.unit' (α := α) grid east with | "arc-second" | "arc-seconds per year" => ((Num.pi : α) / (180.0 : α)) / (3600.0 : α) | "degree" => (Num.pi : α) / (180.0 : α) | _ => (1.0 : α)
+  return (east, north, factor)
+
 def nodata {α : Type} [Num α] (value : α) : Bool :=
   ((decide (value > (1000.0 : α))) || (decide (value < (-1000.0 : α)))) || (decide (Num.eq value (-88.88880 : α)))
 
 def pick {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Gen.projections.models.grid.Grid α)) :=
   Rs.okOr (grids.find? (fun (grid : (Gen.projections.models.grid.Grid α)) => (let eps := (grid.res_x + grid.res_y) * (Gen.projections.models.deformation.REL (α := α) : α); Gen.projections.models.grid.Grid.contains (α := α) grid lam phi eps))) Gen.engine.TransformError.OutsideGrid
+
+def sample_horizontal {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let t'1 ← (Gen.projections.models.deformation.pick (α := α)) grids lam phi
+  let grid := t'1
+  let eps := (grid.res_x + grid.res_y) * (Gen.projections.models.deformation.REL (α := α) : α)
+  let mut x := lam - grid.west
+  if (x + eps) < (0.0 : α) then
+    x := x + ((2.0 : α) * (Num.pi : α))
+  else
+    if (x - eps) > (grid.east - grid.west) then
+      x := x - ((2.0 : α) * (Num.pi : α))
+  let y := phi - grid.south
+  let (east_band, north_band, factor) := (Gen.projections.models.deformation.horizontal_layout (α := α)) grid
+  let t'2 ← (Gen.projections.models.deformation.hgrid_interpolate (α := α)) grid x y east_band north_band
+  let (east, north) := t'2
+  return (east * factor, north * factor)
 
 end Gen.projections.models.deformation
 

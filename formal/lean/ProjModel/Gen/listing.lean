@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/listing.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -30,6 +30,9 @@ structure LinearUnit (α : Type) where
   conv_factor : α
   name : String
 deriving Inhabited
+
+def LinearUnit.beq {α : Type} [Num α] (a b : (Gen.listing.LinearUnit α)) : Bool :=
+  (decide (a.short_name = b.short_name)) && (decide (Num.eq a.conv_factor b.conv_factor)) && (decide (a.name = b.name))
 
 structure ProjectionEntry where
   id' : String

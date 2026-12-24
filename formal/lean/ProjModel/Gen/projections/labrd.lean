@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/labrd.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -98,12 +98,12 @@ def Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α))
   let lam := x * (i9 + (x2 * ((-i10) + (x2 * i11))))
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "labrd" then
     return none
   if Num.eq frame.phi0 (0.0 : α) then
-    throw (Gen.engine.CreateError.illegal "Invalid value for lat_0: lat_0 should be different from 0")
-  let t'1 ← Gen.engine.Params.radians params "azi"
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for lat_0: lat_0 should be different from 0")
+  let t'1 ← Gen.engine.Params.radians (α := α) params "azi"
   let azi := t'1.getD (0.0 : α)
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let e := Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth

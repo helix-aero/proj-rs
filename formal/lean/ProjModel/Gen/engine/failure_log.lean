@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/failure_log.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -36,7 +36,7 @@ def operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.S
     return none
   match (Gen.engine.failure_log.gate (α := α)) coord with
   | Gen.engine.failure_log.Gate.Logged text =>
-    return (some "{name}: {text}")
+    return some (name ++ ": " ++ text)
   | Gen.engine.failure_log.Gate.Pass | Gen.engine.failure_log.Gate.Silent =>
     return none
 

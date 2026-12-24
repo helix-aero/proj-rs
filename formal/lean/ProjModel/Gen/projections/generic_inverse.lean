@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/generic_inverse.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/affine.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -153,12 +153,12 @@ def VertOffset.toStep {α : Type} [Num α] (self : (Gen.projections.affine.VertO
   input_kind := Gen.projections.affine.VertOffset.input_kind (α := α) self
   output_kind := Gen.projections.affine.VertOffset.output_kind (α := α) self
 
-def term {α : Type} [Num α] (params : (Gen.engine.Params α)) (key : String) : (Except Gen.engine.CreateError α) := do
-  let t'1 ← Gen.engine.Params.number params key
+def term {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+  let t'1 ← Gen.engine.Params.number (α := α) params key
   return t'1.getD (0.0 : α)
 
-def diagonal {α : Type} [Num α] (params : (Gen.engine.Params α)) (key : String) (default' : α) : (Except Gen.engine.CreateError α) :=
-  if (Gen.engine.Params.flag params key) = true then ((Gen.projections.affine.term (α := α)) params key) else (.ok default')
+def diagonal {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (default' : α) : (Except Gen.engine.CreateError α) :=
+  if (Gen.engine.Params.flag (α := α) params key) = true then ((Gen.projections.affine.term (α := α)) params key) else (.ok default')
 
 def inverse_coeffs {α : Type} [Num α] (forward : (Gen.projections.affine.Coeffs α)) : (Option (Gen.projections.affine.Coeffs α)) := Id.run do
   let a := forward.s11
@@ -184,7 +184,7 @@ def inverse_coeffs {α : Type} [Num α] (forward : (Gen.projections.affine.Coeff
     return none
   return some ({ s11 := big_a / det, s12 := big_d / det, s13 := big_g / det, s21 := big_b / det, s22 := big_e / det, s23 := big_h / det, s31 := big_c / det, s32 := big_f / det, s33 := big_i / det, tscale := (1.0 : α) / forward.tscale } : (Gen.projections.affine.Coeffs α))
 
-def affine_from {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.Affine α)) := do
+def affine_from {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.Affine α)) := do
   let mut forward := Gen.projections.affine.Coeffs.identity (α := α)
   let t'1 ← (Gen.projections.affine.diagonal (α := α)) params "s11" forward.s11
   forward := ({ forward with s11 := t'1 } : (Gen.projections.affine.Coeffs α))
@@ -213,13 +213,13 @@ def affine_from {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : 
   let t'14 ← (Gen.projections.affine.term (α := α)) params "toff"
   return ({ off := ({ x := t'11, y := t'12, z := t'13, t := t'14 } : (Gen.projections.affine.Offsets α)), forward := forward, reverse := reverse, frame := frame, angular := false } : (Gen.projections.affine.Affine α))
 
-def geogoffset_from {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.Affine α)) := do
+def geogoffset_from {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.Affine α)) := do
   let t'1 ← (Gen.projections.affine.term (α := α)) params "dlon"
   let t'2 ← (Gen.projections.affine.term (α := α)) params "dlat"
   let t'3 ← (Gen.projections.affine.term (α := α)) params "dh"
   return ({ off := ({ x := t'1 * (Gen.projections.affine.ARCSEC_TO_RAD (α := α) : α), y := t'2 * (Gen.projections.affine.ARCSEC_TO_RAD (α := α) : α), z := t'3, t := (0.0 : α) } : (Gen.projections.affine.Offsets α)), forward := Gen.projections.affine.Coeffs.identity (α := α), reverse := some (Gen.projections.affine.Coeffs.identity (α := α)), frame := frame, angular := true } : (Gen.projections.affine.Affine α))
 
-def vertoffset_from {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.VertOffset α)) := do
+def vertoffset_from {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.affine.VertOffset α)) := do
   let sinlat0 := Num.sin frame.phi0
   let denom := (1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * sinlat0) * sinlat0)
   let root := Num.sqrt denom
@@ -228,7 +228,7 @@ def vertoffset_from {α : Type} [Num α] (params : (Gen.engine.Params α)) (fram
   let t'3 ← (Gen.projections.affine.term (α := α)) params "dh"
   return ({ frame := frame, slope_lon := t'1 * (Gen.projections.affine.ARCSEC_TO_RAD (α := α) : α), slope_lat := t'2 * (Gen.projections.affine.ARCSEC_TO_RAD (α := α) : α), zoff := t'3, rho0 := ((Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) * (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)) / (denom * root), nu0 := (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) / root } : (Gen.projections.affine.VertOffset α))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "affine" =>
     let t'1 ← (Gen.projections.affine.affine_from (α := α)) params frame

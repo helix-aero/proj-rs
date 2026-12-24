@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/sphere2.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.projections.generic_inverse
 import ProjModel.Gen.projmath

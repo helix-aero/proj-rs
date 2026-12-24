@@ -23,6 +23,11 @@ pub enum Ty {
     Res(Box<Ty>, Box<Ty>),
     Fun(Vec<Ty>, Box<Ty>),
     Named(Id),
+    /// `std::cmp::Ordering`.
+    Ordering,
+    /// Key, value, sorted by key.
+    Map(Box<Ty>, Box<Ty>, bool),
+    Set(Box<Ty>, bool),
     /// Not inferred: fine as long as nothing depends on it.
     Unknown,
 }
@@ -41,6 +46,8 @@ impl Ty {
             Ty::Arr(t) | Ty::Opt(t) => t.known(),
             Ty::Res(a, b) => a.known() && b.known(),
             Ty::Fun(a, r) => a.iter().all(Ty::known) && r.known(),
+            Ty::Map(k, v, _) => k.known() && v.known(),
+            Ty::Set(k, _) => k.known(),
             _ => true,
         }
     }

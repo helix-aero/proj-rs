@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/api/metadata.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.version
 
 set_option linter.unusedVariables false
@@ -21,6 +21,13 @@ structure ProjVersion where
   minor : Int
   patch : Int
 deriving Inhabited, Repr, DecidableEq
+
+def ProjVersion.fmt {α : Type} [Num α] (self : Gen.api.metadata.ProjVersion) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ((toString self.major) ++ "." ++ (toString self.minor) ++ "." ++ (toString self.patch))
+  .ok ()
+  return f
 
 def proj_version {α : Type} [Num α] : Gen.api.metadata.ProjVersion :=
   ({ major := (Gen.version.MAJOR (α := α) : Int), minor := (Gen.version.MINOR (α := α) : Int), patch := (Gen.version.PATCH (α := α) : Int) } : Gen.api.metadata.ProjVersion)

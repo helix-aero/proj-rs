@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/robin.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -100,7 +100,7 @@ def Robin.inverse {α : Type} [Num α] (self : Gen.projections.robin.Robin) (x :
         index := index + (1 : Int)
       else
         break
-    if ¬ (((Rs.rangeI (0 : Int) (Gen.projections.robin.NODES (α := α) : Int)).contains index) = true) then
+    if ¬ ((decide ((0 : Int) ≤ index) && decide (index < (Gen.projections.robin.NODES (α := α) : Int))) = true) then
       throw Gen.engine.TransformError.OutsideDomain
   let row := Rs.idx (Gen.projections.robin.Y (α := α) : (Array (Gen.projections.robin.Coefs α))) (Rs.wrapU 64 index)
   let mut t := ((5.0 : α) * (phi - row.c0)) / ((Rs.idx (Gen.projections.robin.Y (α := α) : (Array (Gen.projections.robin.Coefs α))) (Rs.wrapU 64 (index + (1 : Int)))).c0 - row.c0)

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/geodesic.rs, src/geodesic_c.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -176,7 +176,8 @@ def c1f {α : Type} [Num α] (eps : α) (c : (Array α)) : (Array α) := Id.run 
   let COEFF : (Array α) := #[(-1.0 : α), (6.0 : α), (-16.0 : α), (32.0 : α), (-9.0 : α), (64.0 : α),
     (-128.0 : α), (2048.0 : α), (9.0 : α), (-16.0 : α), (768.0 : α), (3.0 : α),
     (-5.0 : α), (512.0 : α), (-7.0 : α), (1280.0 : α), (-7.0 : α), (2048.0 : α)]
-  c := Gen.geodesic.fourier (α := α) eps COEFF c
+  let t'2 := Gen.geodesic.fourier (α := α) eps COEFF c
+  c := t'2
   return c
 
 def c1pf {α : Type} [Num α] (eps : α) (c : (Array α)) : (Array α) := Id.run do
@@ -184,7 +185,8 @@ def c1pf {α : Type} [Num α] (eps : α) (c : (Array α)) : (Array α) := Id.run
   let COEFF : (Array α) := #[(205.0 : α), (-432.0 : α), (768.0 : α), (1536.0 : α), (4005.0 : α), (-4736.0 : α),
     (3840.0 : α), (12288.0 : α), (-225.0 : α), (116.0 : α), (384.0 : α), (-7173.0 : α),
     (2695.0 : α), (7680.0 : α), (3467.0 : α), (7680.0 : α), (38081.0 : α), (61440.0 : α)]
-  c := Gen.geodesic.fourier (α := α) eps COEFF c
+  let t'2 := Gen.geodesic.fourier (α := α) eps COEFF c
+  c := t'2
   return c
 
 def c2f {α : Type} [Num α] (eps : α) (c : (Array α)) : (Array α) := Id.run do
@@ -192,7 +194,8 @@ def c2f {α : Type} [Num α] (eps : α) (c : (Array α)) : (Array α) := Id.run 
   let COEFF : (Array α) := #[(1.0 : α), (2.0 : α), (16.0 : α), (32.0 : α), (35.0 : α), (64.0 : α),
     (384.0 : α), (2048.0 : α), (15.0 : α), (80.0 : α), (768.0 : α), (7.0 : α),
     (35.0 : α), (512.0 : α), (63.0 : α), (1280.0 : α), (77.0 : α), (2048.0 : α)]
-  c := Gen.geodesic.fourier (α := α) eps COEFF c
+  let t'2 := Gen.geodesic.fourier (α := α) eps COEFF c
+  c := t'2
   return c
 
 def cos_series {α : Type} [Num α] (sinx : α) (cosx : α) (c : (Array α)) (n : Int) : α := Id.run do
@@ -292,9 +295,9 @@ def GeodesicLine.start {α : Type} [Num α] (g : (Gen.geodesic.Geodesic α)) (la
   let mut sbet1 := sbet1
   let mut cbet1 := cbet1
   sbet1 := sbet1 * g.f1
-  let (t'1, t'2) := Gen.geodesic.norm2 (α := α) sbet1 cbet1
-  sbet1 := t'1
-  cbet1 := t'2
+  let (t'2, t'3) := Gen.geodesic.norm2 (α := α) sbet1 cbet1
+  sbet1 := t'2
+  cbet1 := t'3
   cbet1 := Num.max (Gen.geodesic.tiny (α := α)) cbet1
   let dn1 := Num.sqrt ((1.0 : α) + (g.ep2 * ((Gen.geodesic.sq (α := α)) sbet1)))
   let salp0 := salp1 * cbet1
@@ -303,32 +306,37 @@ def GeodesicLine.start {α : Type} [Num α] (g : (Gen.geodesic.Geodesic α)) (la
   let somg1 := salp0 * sbet1
   let mut csig1 := if (¬ Num.eq sbet1 (0.0 : α)) ∨ (¬ Num.eq calp1 (0.0 : α)) then (cbet1 * calp1) else (1.0 : α)
   let comg1 := csig1
-  let (t'3, t'4) := Gen.geodesic.norm2 (α := α) ssig1 csig1
-  ssig1 := t'3
-  csig1 := t'4
+  let (t'5, t'6) := Gen.geodesic.norm2 (α := α) ssig1 csig1
+  ssig1 := t'5
+  csig1 := t'6
   let k2 := ((Gen.geodesic.sq (α := α)) calp0) * g.ep2
   let eps := k2 / (((2.0 : α) * ((1.0 : α) + (Num.sqrt ((1.0 : α) + k2)))) + k2)
   let mut line := ({ lat1 := lat1, lon1 := lon1, azi1 := azi1, salp1 := salp1, calp1 := calp1, a := g.a, b := g.b, c2 := g.c2, f := g.f, f1 := g.f1, salp0 := salp0, calp0 := calp0, k2 := k2, ssig1 := ssig1, csig1 := csig1, dn1 := dn1, stau1 := (0.0 : α), ctau1 := (0.0 : α), somg1 := somg1, comg1 := comg1, a1m1 := (0.0 : α), a2m1 := (0.0 : α), a3c := (0.0 : α), b11 := (0.0 : α), b21 := (0.0 : α), b31 := (0.0 : α), c1a := Array.replicate (Int.toNat (Gen.geodesic.NC (α := α) : Int)) (0.0 : α), c1pa := Array.replicate (Int.toNat (Gen.geodesic.NC (α := α) : Int)) (0.0 : α), c2a := Array.replicate (Int.toNat (Gen.geodesic.NC (α := α) : Int)) (0.0 : α), c3a := Array.replicate (Int.toNat (Gen.geodesic.N_SERIES (α := α) : Int)) (0.0 : α), a4 := (0.0 : α), b41 := (0.0 : α), c4a := Array.replicate (Int.toNat (Gen.geodesic.N_SERIES (α := α) : Int)) (0.0 : α), a13 := (Num.nan : α), s13 := (Num.nan : α), caps := caps } : (Gen.geodesic.GeodesicLine α))
   if (Rs.bitAnd caps (Gen.geodesic.CAP_C1 (α := α) : Int)) ≠ (0 : Int) then
     line := ({ line with a1m1 := (Gen.geodesic.a1m1f (α := α)) eps } : (Gen.geodesic.GeodesicLine α))
-    line := ({ line with c1a := Gen.geodesic.c1f (α := α) eps line.c1a } : (Gen.geodesic.GeodesicLine α))
+    let t'8 := Gen.geodesic.c1f (α := α) eps line.c1a
+    line := ({ line with c1a := t'8 } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with b11 := (Gen.geodesic.sin_series (α := α)) line.ssig1 line.csig1 line.c1a (Gen.geodesic.N_SERIES (α := α) : Int) } : (Gen.geodesic.GeodesicLine α))
     let s := Num.sin line.b11
     let c := Num.cos line.b11
     line := ({ line with stau1 := (line.ssig1 * c) + (line.csig1 * s) } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with ctau1 := (line.csig1 * c) - (line.ssig1 * s) } : (Gen.geodesic.GeodesicLine α))
   if (Rs.bitAnd caps (Gen.geodesic.CAP_C1P (α := α) : Int)) ≠ (0 : Int) then
-    line := ({ line with c1pa := Gen.geodesic.c1pf (α := α) eps line.c1pa } : (Gen.geodesic.GeodesicLine α))
+    let t'10 := Gen.geodesic.c1pf (α := α) eps line.c1pa
+    line := ({ line with c1pa := t'10 } : (Gen.geodesic.GeodesicLine α))
   if (Rs.bitAnd caps (Gen.geodesic.CAP_C2 (α := α) : Int)) ≠ (0 : Int) then
     line := ({ line with a2m1 := (Gen.geodesic.a2m1f (α := α)) eps } : (Gen.geodesic.GeodesicLine α))
-    line := ({ line with c2a := Gen.geodesic.c2f (α := α) eps line.c2a } : (Gen.geodesic.GeodesicLine α))
+    let t'12 := Gen.geodesic.c2f (α := α) eps line.c2a
+    line := ({ line with c2a := t'12 } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with b21 := (Gen.geodesic.sin_series (α := α)) line.ssig1 line.csig1 line.c2a (Gen.geodesic.N_SERIES (α := α) : Int) } : (Gen.geodesic.GeodesicLine α))
   if (Rs.bitAnd caps (Gen.geodesic.CAP_C3 (α := α) : Int)) ≠ (0 : Int) then
-    line := ({ line with c3a := Gen.geodesic.Geodesic.c3f (α := α) g eps line.c3a } : (Gen.geodesic.GeodesicLine α))
+    let t'14 := Gen.geodesic.Geodesic.c3f (α := α) g eps line.c3a
+    line := ({ line with c3a := t'14 } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with a3c := ((-line.f) * line.salp0) * (Gen.geodesic.Geodesic.a3f (α := α) g eps) } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with b31 := (Gen.geodesic.sin_series (α := α)) line.ssig1 line.csig1 line.c3a ((Gen.geodesic.N_SERIES (α := α) : Int) - (1 : Int)) } : (Gen.geodesic.GeodesicLine α))
   if (Rs.bitAnd caps (Gen.geodesic.CAP_C4 (α := α) : Int)) ≠ (0 : Int) then
-    line := ({ line with c4a := Gen.geodesic.Geodesic.c4f (α := α) g eps line.c4a } : (Gen.geodesic.GeodesicLine α))
+    let t'16 := Gen.geodesic.Geodesic.c4f (α := α) g eps line.c4a
+    line := ({ line with c4a := t'16 } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with a4 := ((((Gen.geodesic.sq (α := α)) line.a) * line.calp0) * line.salp0) * g.e2 } : (Gen.geodesic.GeodesicLine α))
     line := ({ line with b41 := (Gen.geodesic.cos_series (α := α)) line.ssig1 line.csig1 line.c4a (Gen.geodesic.N_SERIES (α := α) : Int) } : (Gen.geodesic.GeodesicLine α))
   return line
@@ -426,9 +434,12 @@ def Geodesic.new {α : Type} [Num α] (a : α) (f : α) : (Gen.geodesic.Geodesic
   let etol2 := ((0.1 : α) * (Gen.geodesic.tol2 (α := α))) / (Num.sqrt (((Num.max (0.001 : α) (Num.abs f)) * (Num.min (1.0 : α) ((1.0 : α) - (f / (2.0 : α))))) / (2.0 : α)))
   let c2 := (((Gen.geodesic.sq (α := α)) a) + (((Gen.geodesic.sq (α := α)) b) * (if Num.eq e2 (0.0 : α) then (1.0 : α) else ((if e2 > (0.0 : α) then (Num.atanh (Num.sqrt e2)) else (Num.atan (Num.sqrt (-e2)))) / (Num.sqrt (Num.abs e2)))))) / (2.0 : α)
   let mut g := ({ a := a, f := f, f1 := f1, ep2 := ep2, n := n, b := b, e2 := e2, c2 := c2, etol2 := etol2, a3x := Array.replicate (Int.toNat (Gen.geodesic.N_SERIES (α := α) : Int)) (0.0 : α), c3x := Array.replicate (Int.toNat (Gen.geodesic.NC3X (α := α) : Int)) (0.0 : α), c4x := Array.replicate (Int.toNat (Gen.geodesic.NC4X (α := α) : Int)) (0.0 : α) } : (Gen.geodesic.Geodesic α))
-  g := Gen.geodesic.Geodesic.a3_coefficients (α := α) g
-  g := Gen.geodesic.Geodesic.c3_coefficients (α := α) g
-  g := Gen.geodesic.Geodesic.c4_coefficients (α := α) g
+  let t'2 := Gen.geodesic.Geodesic.a3_coefficients (α := α) g
+  g := t'2
+  let t'4 := Gen.geodesic.Geodesic.c3_coefficients (α := α) g
+  g := t'4
+  let t'6 := Gen.geodesic.Geodesic.c4_coefficients (α := α) g
+  g := t'6
   return g
 
 inductive AreaRange where
@@ -494,6 +505,149 @@ namespace Gen.geodesic
 
 def Geodesic.from' {α : Type} [Num α] (g : (Gen.geodesic.c.GeodGeodesic α)) : (Gen.geodesic.Geodesic α) :=
   ({ a := g.a, f := g.f, f1 := g.f1, ep2 := g.ep2, n := g.n, b := g.b, e2 := g.e2, c2 := g.c2, etol2 := g.etol2, a3x := g.a3x, c3x := g.c3x, c4x := g.c4x } : (Gen.geodesic.Geodesic α))
+
+structure Lengths (α : Type) where
+  s12b : α
+  m12b : α
+  m0 : α
+  big_m12 : α
+  big_m21 : α
+deriving Inhabited
+
+structure Sig (α : Type) where
+  s : α
+  c : α
+  dn : α
+deriving Inhabited
+
+def WANT_M0 {α : Type} [Num α] : Int :=
+  (4 : Int)
+
+def WANT_M12 {α : Type} [Num α] : Int :=
+  (8 : Int)
+
+def WANT_M12B {α : Type} [Num α] : Int :=
+  (2 : Int)
+
+def WANT_M21 {α : Type} [Num α] : Int :=
+  (16 : Int)
+
+def WANT_S12B {α : Type} [Num α] : Int :=
+  (1 : Int)
+
+def Geodesic.lengths {α : Type} [Num α] (self : (Gen.geodesic.Geodesic α)) (eps : α) (sig12 : α) (p1 : (Gen.geodesic.Sig α)) (p2 : (Gen.geodesic.Sig α)) (cbet : (α × α)) (want : Int) (ca : (Array α)) : ((Gen.geodesic.Lengths α) × (Array α)) := Id.run do
+  let mut ca := ca
+  let (ssig1, csig1, dn1) := (p1.s, p1.c, p1.dn)
+  let (ssig2, csig2, dn2) := (p2.s, p2.c, p2.dn)
+  let (cbet1, cbet2) := cbet
+  let mut out : (Gen.geodesic.Lengths α) := (default : (Gen.geodesic.Lengths α))
+  let mut m0 := (0.0 : α)
+  let mut j12 := (0.0 : α)
+  let mut a1 := (0.0 : α)
+  let mut a2 := (0.0 : α)
+  let mut cb := Array.replicate (Int.toNat (Gen.geodesic.NC (α := α) : Int)) (0.0 : α)
+  let redlp := decide ((Rs.bitAnd want (Rs.bitOr (Rs.bitOr (Rs.bitOr (Gen.geodesic.WANT_M12B (α := α) : Int) (Gen.geodesic.WANT_M0 (α := α) : Int)) (Gen.geodesic.WANT_M12 (α := α) : Int)) (Gen.geodesic.WANT_M21 (α := α) : Int))) ≠ (0 : Int))
+  let want_s12b := decide ((Rs.bitAnd want (Gen.geodesic.WANT_S12B (α := α) : Int)) ≠ (0 : Int))
+  if (want_s12b = true) ∨ (redlp = true) then
+    a1 := (Gen.geodesic.a1m1f (α := α)) eps
+    let t'2 := Gen.geodesic.c1f (α := α) eps ca
+    ca := t'2
+    if redlp = true then
+      a2 := (Gen.geodesic.a2m1f (α := α)) eps
+      let t'4 := Gen.geodesic.c2f (α := α) eps cb
+      cb := t'4
+      m0 := a1 - a2
+      a2 := (1.0 : α) + a2
+    a1 := (1.0 : α) + a1
+  if want_s12b = true then
+    let b1 := ((Gen.geodesic.sin_series (α := α)) ssig2 csig2 ca (Gen.geodesic.N_SERIES (α := α) : Int)) - ((Gen.geodesic.sin_series (α := α)) ssig1 csig1 ca (Gen.geodesic.N_SERIES (α := α) : Int))
+    out := ({ out with s12b := a1 * (sig12 + b1) } : (Gen.geodesic.Lengths α))
+    if redlp = true then
+      let b2 := ((Gen.geodesic.sin_series (α := α)) ssig2 csig2 cb (Gen.geodesic.N_SERIES (α := α) : Int)) - ((Gen.geodesic.sin_series (α := α)) ssig1 csig1 cb (Gen.geodesic.N_SERIES (α := α) : Int))
+      j12 := (m0 * sig12) + ((a1 * b1) - (a2 * b2))
+  else
+    if redlp = true then
+      for l in Rs.rangeI (1 : Int) ((Gen.geodesic.N_SERIES (α := α) : Int) + 1) do
+        cb := Rs.setIdx cb l ((a1 * (Rs.idx ca l)) - (a2 * (Rs.idx cb l)))
+      j12 := (m0 * sig12) + (((Gen.geodesic.sin_series (α := α)) ssig2 csig2 cb (Gen.geodesic.N_SERIES (α := α) : Int)) - ((Gen.geodesic.sin_series (α := α)) ssig1 csig1 cb (Gen.geodesic.N_SERIES (α := α) : Int)))
+  out := ({ out with m0 := m0 } : (Gen.geodesic.Lengths α))
+  if (Rs.bitAnd want (Gen.geodesic.WANT_M12B (α := α) : Int)) ≠ (0 : Int) then
+    out := ({ out with m12b := ((dn2 * (csig1 * ssig2)) - (dn1 * (ssig1 * csig2))) - ((csig1 * csig2) * j12) } : (Gen.geodesic.Lengths α))
+  if (Rs.bitAnd want (Rs.bitOr (Gen.geodesic.WANT_M12 (α := α) : Int) (Gen.geodesic.WANT_M21 (α := α) : Int))) ≠ (0 : Int) then
+    let csig12 := (csig1 * csig2) + (ssig1 * ssig2)
+    let t := ((self.ep2 * (cbet1 - cbet2)) * (cbet1 + cbet2)) / (dn1 + dn2)
+    if (Rs.bitAnd want (Gen.geodesic.WANT_M12 (α := α) : Int)) ≠ (0 : Int) then
+      out := ({ out with big_m12 := csig12 + ((((t * ssig2) - (csig2 * j12)) * ssig1) / dn1) } : (Gen.geodesic.Lengths α))
+    if (Rs.bitAnd want (Gen.geodesic.WANT_M21 (α := α) : Int)) ≠ (0 : Int) then
+      out := ({ out with big_m21 := csig12 - ((((t * ssig1) - (csig1 * j12)) * ssig2) / dn2) } : (Gen.geodesic.Lengths α))
+  return (out, ca)
+
+structure Lambda (α : Type) where
+  lam12 : α
+  salp2 : α
+  calp2 : α
+  sig12 : α
+  p1 : (Gen.geodesic.Sig α)
+  p2 : (Gen.geodesic.Sig α)
+  eps : α
+  domg12 : α
+  dlam12 : α
+deriving Inhabited
+
+inductive Slope where
+  | Compute
+  | Skip
+deriving Inhabited, Repr, DecidableEq
+def Slope.toIdx : Slope → Int
+  | .Compute => 0
+  | .Skip => 1
+
+def Geodesic.lambda12 {α : Type} [Num α] (self : (Gen.geodesic.Geodesic α)) (sbet1 : α) (cbet1 : α) (dn1 : α) (sbet2 : α) (cbet2 : α) (dn2 : α) (salp1 : α) (calp1 : α) (slam120 : α) (clam120 : α) (slope : Gen.geodesic.Slope) (ca : (Array α)) : ((Gen.geodesic.Lambda α) × (Array α)) := Id.run do
+  let mut ca := ca
+  let mut calp1 := calp1
+  if (Num.eq sbet1 (0.0 : α)) ∧ (Num.eq calp1 (0.0 : α)) then
+    calp1 := -(Gen.geodesic.tiny (α := α))
+  let salp0 := salp1 * cbet1
+  let calp0 := Num.hypot calp1 (salp1 * sbet1)
+  let mut ssig1 := sbet1
+  let somg1 := salp0 * sbet1
+  let mut csig1 := calp1 * cbet1
+  let comg1 := csig1
+  let (t'2, t'3) := Gen.geodesic.norm2 (α := α) ssig1 csig1
+  ssig1 := t'2
+  csig1 := t'3
+  let salp2 := if ¬ Num.eq cbet2 cbet1 then (salp0 / cbet2) else salp1
+  let calp2 := if (¬ Num.eq cbet2 cbet1) ∨ (¬ Num.eq (Num.abs sbet2) (-sbet1)) then ((Num.sqrt (((Gen.geodesic.sq (α := α)) (calp1 * cbet1)) + (if cbet1 < (-sbet1) then ((cbet2 - cbet1) * (cbet1 + cbet2)) else ((sbet1 - sbet2) * (sbet1 + sbet2))))) / cbet2) else (Num.abs calp1)
+  let mut ssig2 := sbet2
+  let somg2 := salp0 * sbet2
+  let mut csig2 := calp2 * cbet2
+  let comg2 := csig2
+  let (t'5, t'6) := Gen.geodesic.norm2 (α := α) ssig2 csig2
+  ssig2 := t'5
+  csig2 := t'6
+  let sig12 := Num.atan2 ((Num.max (0.0 : α) ((csig1 * ssig2) - (ssig1 * csig2))) + (0.0 : α)) ((csig1 * csig2) + (ssig1 * ssig2))
+  let somg12 := (Num.max (0.0 : α) ((comg1 * somg2) - (somg1 * comg2))) + (0.0 : α)
+  let comg12 := (comg1 * comg2) + (somg1 * somg2)
+  let eta := Num.atan2 ((somg12 * clam120) - (comg12 * slam120)) ((comg12 * clam120) + (somg12 * slam120))
+  let k2 := ((Gen.geodesic.sq (α := α)) calp0) * self.ep2
+  let eps := k2 / (((2.0 : α) * ((1.0 : α) + (Num.sqrt ((1.0 : α) + k2)))) + k2)
+  let t'8 := Gen.geodesic.Geodesic.c3f (α := α) self eps ca
+  ca := t'8
+  let b312 := ((Gen.geodesic.sin_series (α := α)) ssig2 csig2 ca ((Gen.geodesic.N_SERIES (α := α) : Int) - (1 : Int))) - ((Gen.geodesic.sin_series (α := α)) ssig1 csig1 ca ((Gen.geodesic.N_SERIES (α := α) : Int) - (1 : Int)))
+  let domg12 := (((-self.f) * (Gen.geodesic.Geodesic.a3f (α := α) self eps)) * salp0) * (sig12 + b312)
+  let lam12 := eta + domg12
+  let p1 := ({ s := ssig1, c := csig1, dn := dn1 } : (Gen.geodesic.Sig α))
+  let p2 := ({ s := ssig2, c := csig2, dn := dn2 } : (Gen.geodesic.Sig α))
+  let mut dlam12 := (0.0 : α)
+  if slope = Gen.geodesic.Slope.Compute then
+    if Num.eq calp2 (0.0 : α) then
+      dlam12 := (((-2.0 : α) * self.f1) * dn1) / sbet1
+    else
+      let (t'9, t'10) := Gen.geodesic.Geodesic.lengths (α := α) self eps sig12 p1 p2 (cbet1, cbet2) (Gen.geodesic.WANT_M12B (α := α) : Int) ca
+      ca := t'10
+      dlam12 := t'9.m12b
+      dlam12 := dlam12 * (self.f1 / (calp2 * cbet2))
+  return (({ lam12 := lam12, salp2 := salp2, calp2 := calp2, sig12 := sig12, p1 := p1, p2 := p2, eps := eps, domg12 := domg12, dlam12 := dlam12 } : (Gen.geodesic.Lambda α)), ca)
 
 def Geodesic.unit {α : Type} [Num α] (f : α) : (Gen.geodesic.Geodesic α) :=
   (Gen.geodesic.Geodesic.new (α := α)) (1.0 : α) f
@@ -599,31 +753,8 @@ structure InverseSolution (α : Type) where
   big_s12 : α
 deriving Inhabited
 
-structure Sig (α : Type) where
-  s : α
-  c : α
-  dn : α
-deriving Inhabited
-
-structure Lambda (α : Type) where
-  lam12 : α
-  salp2 : α
-  calp2 : α
-  sig12 : α
-  p1 : (Gen.geodesic.Sig α)
-  p2 : (Gen.geodesic.Sig α)
-  eps : α
-  domg12 : α
-  dlam12 : α
-deriving Inhabited
-
-structure Lengths (α : Type) where
-  s12b : α
-  m12b : α
-  m0 : α
-  big_m12 : α
-  big_m21 : α
-deriving Inhabited
+def InverseSolution.beq {α : Type} [Num α] (a b : (Gen.geodesic.InverseSolution α)) : Bool :=
+  (decide (Num.eq a.a12 b.a12)) && (decide (Num.eq a.s12 b.s12)) && (decide (Num.eq a.azi1 b.azi1)) && (decide (Num.eq a.azi2 b.azi2)) && (decide (Num.eq a.m12 b.m12)) && (decide (Num.eq a.big_m12 b.big_m12)) && (decide (Num.eq a.big_m21 b.big_m21)) && (decide (Num.eq a.big_s12 b.big_s12))
 
 def MAXIT1 {α : Type} [Num α] : Int :=
   (20 : Int)
@@ -700,6 +831,9 @@ structure PolygonTotals (α : Type) where
   perimeter : α
 deriving Inhabited
 
+def PolygonTotals.beq {α : Type} [Num α] (a b : (Gen.geodesic.PolygonTotals α)) : Bool :=
+  (decide (a.num = b.num)) && (match a.area, b.area with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (Num.eq a.perimeter b.perimeter))
+
 structure Position (α : Type) where
   computed : Int
   lat2 : α
@@ -713,13 +847,8 @@ structure Position (α : Type) where
   a12 : α
 deriving Inhabited
 
-inductive Slope where
-  | Compute
-  | Skip
-deriving Inhabited, Repr, DecidableEq
-def Slope.toIdx : Slope → Int
-  | .Compute => 0
-  | .Skip => 1
+def Position.beq {α : Type} [Num α] (a b : (Gen.geodesic.Position α)) : Bool :=
+  (decide (a.computed = b.computed)) && (decide (Num.eq a.lat2 b.lat2)) && (decide (Num.eq a.lon2 b.lon2)) && (decide (Num.eq a.azi2 b.azi2)) && (decide (Num.eq a.s12 b.s12)) && (decide (Num.eq a.m12 b.m12)) && (decide (Num.eq a.big_m12 b.big_m12)) && (decide (Num.eq a.big_m21 b.big_m21)) && (decide (Num.eq a.big_s12 b.big_s12)) && (decide (Num.eq a.a12 b.a12))
 
 structure Start (α : Type) where
   sig12 : α
@@ -732,21 +861,6 @@ deriving Inhabited
 
 def TOLB {α : Type} [Num α] : α :=
   (Gen.geodesic.TOL0 (α := α) : α)
-
-def WANT_M0 {α : Type} [Num α] : Int :=
-  (4 : Int)
-
-def WANT_M12 {α : Type} [Num α] : Int :=
-  (8 : Int)
-
-def WANT_M12B {α : Type} [Num α] : Int :=
-  (2 : Int)
-
-def WANT_M21 {α : Type} [Num α] : Int :=
-  (16 : Int)
-
-def WANT_S12B {α : Type} [Num α] : Int :=
-  (1 : Int)
 
 def sumx {α : Type} [Num α] (u : α) (v : α) : (α × α) := Id.run do
   let s := u + v
@@ -775,12 +889,14 @@ def remainder_by {α : Type} [Num α] (x : α) (y : α) : α :=
 def acc_rem {α : Type} [Num α] (s : (Array α)) (y : α) : (Array α) := Id.run do
   let mut s := s
   s := Rs.setIdx s (0 : Int) ((Gen.geodesic.remainder_by (α := α)) (Rs.idx s (0 : Int)) y)
-  s := Gen.geodesic.acc_add (α := α) s (0.0 : α)
+  let t'2 := Gen.geodesic.acc_add (α := α) s (0.0 : α)
+  s := t'2
   return s
 
 def acc_sum {α : Type} [Num α] (s : (Array α)) (y : α) : α := Id.run do
   let mut t := s
-  t := Gen.geodesic.acc_add (α := α) t y
+  let t'2 := Gen.geodesic.acc_add (α := α) t y
+  t := t'2
   return Rs.idx t (0 : Int)
 
 def ang_diff {α : Type} [Num α] (x : α) (y : α) : (α × α) := Id.run do
@@ -813,6 +929,35 @@ def area_reduce {α : Type} [Num α] (area : α) (area0 : α) (crossings : Int) 
         area := area + area0
   return (0.0 : α) + area
 
+def area_reduce_acc {α : Type} [Num α] (area : (Array α)) (area0 : α) (crossings : Int) (orientation : Gen.geodesic.Orientation) (range : Gen.geodesic.AreaRange) : (α × (Array α)) := Id.run do
+  let mut area := area
+  let t'2 := Gen.geodesic.acc_rem (α := α) area area0
+  area := t'2
+  if (Rs.bitAnd crossings (1 : Int)) ≠ (0 : Int) then
+    let t'4 := Gen.geodesic.acc_add (α := α) area (((if (Rs.idx area (0 : Int)) < (0.0 : α) then (1.0 : α) else (-1.0 : α)) * area0) / (2.0 : α))
+    area := t'4
+  if orientation = Gen.geodesic.Orientation.CounterClockwise then
+    area := Rs.setIdx area (0 : Int) (-(Rs.idx area (0 : Int)))
+    area := Rs.setIdx area (1 : Int) (-(Rs.idx area (1 : Int)))
+  match range with
+  | Gen.geodesic.AreaRange.Signed =>
+    if (Rs.idx area (0 : Int)) > (area0 / (2.0 : α)) then
+      let t'6 := Gen.geodesic.acc_add (α := α) area (-area0)
+      area := t'6
+    else
+      if (Rs.idx area (0 : Int)) ≤ ((-area0) / (2.0 : α)) then
+        let t'8 := Gen.geodesic.acc_add (α := α) area area0
+        area := t'8
+  | Gen.geodesic.AreaRange.Unsigned =>
+    if (Rs.idx area (0 : Int)) ≥ area0 then
+      let t'10 := Gen.geodesic.acc_add (α := α) area (-area0)
+      area := t'10
+    else
+      if (Rs.idx area (0 : Int)) < (0.0 : α) then
+        let t'12 := Gen.geodesic.acc_add (α := α) area area0
+        area := t'12
+  return ((0.0 : α) + (Rs.idx area (0 : Int)), area)
+
 def astroid {α : Type} [Num α] (x : α) (y : α) : α := Id.run do
   let p := (Gen.geodesic.sq (α := α)) x
   let q := (Gen.geodesic.sq (α := α)) y
@@ -837,6 +982,31 @@ def astroid {α : Type} [Num α] (x : α) (y : α) : α := Id.run do
     return uv / ((Num.sqrt (uv + ((Gen.geodesic.sq (α := α)) w))) + w)
   else
     return (0.0 : α)
+
+def atan2dx {α : Type} [Num α] (y : α) (x : α) : α := Id.run do
+  let (x, y) := (x, y)
+  let mut x := x
+  let mut y := y
+  let mut q := (0 : Int)
+  if (Num.abs y) > (Num.abs x) then
+    let t'1 := x
+    x := y
+    y := t'1
+    q := (2 : Int)
+  if (Num.isSignNegative x) = true then
+    x := -x
+    q := q + (1 : Int)
+  let mut ang := (Num.atan2 y x) / (Gen.geodesic.DEGREE (α := α) : α)
+  match q with
+  | 1 =>
+    ang := (Num.copysign (Gen.geodesic.HD (α := α) : α) y) - ang
+  | 2 =>
+    ang := (Gen.geodesic.QD (α := α) : α) - ang
+  | 3 =>
+    ang := (-(Gen.geodesic.QD (α := α) : α)) + ang
+  | _ =>
+    pure ()
+  return ang
 
 def degrees {α : Type} [Num α] (radians : α) : α :=
   radians / (Gen.geodesic.DEG_TO_RAD (α := α) : α)

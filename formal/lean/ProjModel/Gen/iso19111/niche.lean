@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/iso19111/niche.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
+import ProjModel.Gen.iso19111.buildop
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -39,6 +40,9 @@ def TemporalCsKind.toIdx : TemporalCsKind → Int
   | .DateTime => 0
   | .Count => 1
   | .Measure => 2
+
+def parametric_unit {α : Type} [Num α] (name : String) (factor : α) : (Gen.iso19111.model.UnitOfMeasure α) :=
+  (Gen.iso19111.model.UnitOfMeasure.new (α := α)) name factor Gen.iso19111.model.UnitKind.Parametric
 
 end Gen.iso19111.niche
 

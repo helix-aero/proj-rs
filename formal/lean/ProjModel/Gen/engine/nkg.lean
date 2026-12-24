@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/nkg.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.error
@@ -129,6 +129,16 @@ def geocentric_convention {α : Type} [Num α] (method : Int) : (Except String G
 def i64_to_f64 {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
 
+def is_proj_nkg {α : Type} [Num α] (definition : String) : Bool :=
+  (Rs.words definition).any (fun (token : String) => (let token := Rs.trimStartMatches token (Rs.pChar '+'); decide (token = "proj=nkg")))
+
+def needs_grid {α : Type} [Num α] (definition : String) : Bool := Id.run do
+  let folded := Rs.lower definition
+  if (((Rs.contains folded (Rs.pStr "grids=")) = true) ∨ ((Rs.contains folded (Rs.pStr "xy_grids=")) = true)) ∨ ((Rs.contains folded (Rs.pStr "z_grids=")) = true) then
+    return true
+  let NAMES : (Array String) := #["deformation", "gridshift", "hgridshift", "vgridshift", "xyzgridshift", "tinshift", "horner", "defmodel"]
+  return (Rs.words folded).any (fun (token : String) => (let token := Rs.trimStartMatches token (Rs.pChar '+'); (Option.map (fun (name : String) => NAMES.contains name) (Rs.stripPrefix token (Rs.pStr "proj="))).getD false))
+
 def pivot_set {α : Type} [Num α] (px : (Option α)) (py : (Option α)) (pz : (Option α)) : Bool :=
   ((decide (¬ Num.eq (px.getD (0.0 : α)) (0.0 : α))) || (decide (¬ Num.eq (py.getD (0.0 : α)) (0.0 : α)))) || (decide (¬ Num.eq (pz.getD (0.0 : α)) (0.0 : α)))
 
@@ -164,8 +174,26 @@ def scaled_shift {α : Type} [Num α] (parts : (Gen.engine.nkg.ShiftParts α)) :
   let t'15 ← (Gen.engine.nkg.scale_to (α := α)) parts.epoch parts.epoch_unit targets.year
   return ({ tx := t'1, ty := t'2, tz := t'3, rx := t'4, ry := t'5, rz := t'6, scale := t'7, dx := t'8, dy := t'9, dz := t'10, drx := t'11, dry := t'12, drz := t'13, ds := t'14, epoch := t'15, convention := parts.convention } : (Gen.engine.nkg.Shift α))
 
+def sense_of {α : Type} [Num α] (direction : (Option String)) : Gen.engine.nkg.Sense :=
+  match direction with | .some text => Gen.engine.nkg.Sense.Reverse | _ => Gen.engine.nkg.Sense.Forward
+
+def strip_urn_prefix {α : Type} [Num α] (text : String) : (Option String) := do
+  let PREFIX : String := "urn:ogc:def:"
+  let t'1 ← Rs.getStr text 0 (Rs.slen PREFIX)
+  let head := t'1
+  if (Rs.eqIgnoreCase head PREFIX) then some (Rs.sliceStr text (Rs.slen PREFIX) (Rs.slen text)) else none
+
 def unused_frame {α : Type} [Num α] : (Gen.engine.Frame α) :=
   ({ earth := Gen.ellipsoid.Ellipsoid.grs80 (α := α), factor_es := Gen.ellipsoid.Ellipsoid.es' (α := α) (Gen.ellipsoid.Ellipsoid.grs80 (α := α)), factor_one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) (Gen.ellipsoid.Ellipsoid.grs80 (α := α)), lam0 := (0.0 : α), phi0 := (0.0 : α), x0 := (0.0 : α), y0 := (0.0 : α), z0 := (0.0 : α), k0 := (1.0 : α), to_meter := (1.0 : α), fr_meter := (1.0 : α), vto_meter := (1.0 : α), vfr_meter := (1.0 : α), over := false, geoc := false, from_greenwich := (0.0 : α), lon_wrap := none } : (Gen.engine.Frame α))
+
+def whole_i64 {α : Type} [Num α] (value : α) : (Option Int) := Id.run do
+  if (¬ ((Num.isFinite value) = true)) ∨ (¬ Num.eq (value - Num.trunc value) (0.0 : α)) then
+    return none
+  let text := "{value:.0}"
+  return (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) text).toOption
+
+def whole_real {α : Type} [Num α] (value : α) : (Option String) :=
+  Option.map (fun (number : Int) => toString number) ((Gen.engine.nkg.whole_i64 (α := α)) value)
 
 end Gen.engine.nkg
 

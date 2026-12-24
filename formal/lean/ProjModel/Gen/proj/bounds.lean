@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/proj/bounds.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -129,6 +129,29 @@ def cmin {α : Type} [Num α] (a : α) (b : α) : α :=
 
 def index_f64 {α : Type} [Num α] (index : Int) : α :=
   (Num.ofInt index : α)
+
+def map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × α))) (x : (Array α)) (y : (Array α)) (z : (Array α)) : ((Array α) × (Array α) × (Array α)) := Id.run do
+  let mut x := x
+  let mut y := y
+  let mut z := z
+  for t'2 in Rs.rangeI 0 (Rs.imin (Rs.imin (Int.ofNat x.size) (Int.ofNat y.size)) (Int.ofNat z.size)) do
+    let t'5 := t'2
+    let t'8 := t'2
+    let t'11 := t'2
+    let (t'12, t'13, t'14) := forward (Rs.idx x t'5) (Rs.idx y t'8) (Rs.idx z t'11)
+    x := Rs.setIdx x t'5 t'12
+    y := Rs.setIdx y t'8 t'13
+    z := Rs.setIdx z t'11 t'14
+  return (x, y, z)
+
+def pole_in_box {α : Type} [Num α] (backward : (α → α → α → (α × α × α))) (order : Gen.proj.bounds.Order) (latitude : α) (p'3 : (Array α)) : Bool := Id.run do
+  let xmin := Rs.idx p'3 0
+  let ymin := Rs.idx p'3 1
+  let xmax := Rs.idx p'3 2
+  let ymax := Rs.idx p'3 3
+  let (pole_x, pole_y) := if order = Gen.proj.bounds.Order.LonLat then ((0.0 : α), latitude) else (latitude, (0.0 : α))
+  let (pole_x, pole_y, _) := backward pole_x pole_y (0.0 : α)
+  return (((decide (xmin < pole_x)) && (decide (pole_x < xmax))) && (decide (ymax > pole_y))) && (decide (pole_y > ymin))
 
 def simple_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut max_value := Rs.idx data (0 : Int)

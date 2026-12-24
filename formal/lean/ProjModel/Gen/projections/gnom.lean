@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/gnom.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.geodesic
 
 set_option linter.unusedVariables false

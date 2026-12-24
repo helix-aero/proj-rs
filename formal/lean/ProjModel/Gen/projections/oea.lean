@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/oea.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
@@ -69,18 +69,18 @@ def Oea.inverse {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) (x : 
   let lam := (Gen.projmath.aatan2 (α := α)) (sz * (Num.sin az)) ((self.cp0 * cz) - ((self.sp0 * sz) * caz))
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "oea" then
     return none
-  let t'1 ← Gen.engine.Params.number params "n"
+  let t'1 ← Gen.engine.Params.number (α := α) params "n"
   let n := t'1.getD (0.0 : α)
   if n ≤ (0.0 : α) then
     throw (Gen.engine.CreateError.IllegalValue "n")
-  let t'2 ← Gen.engine.Params.number params "m"
+  let t'2 ← Gen.engine.Params.number (α := α) params "m"
   let m := t'2.getD (0.0 : α)
   if m ≤ (0.0 : α) then
     throw (Gen.engine.CreateError.IllegalValue "m")
-  let t'3 ← Gen.engine.Params.radians params "theta"
+  let t'3 ← Gen.engine.Params.radians (α := α) params "theta"
   let theta := t'3.getD (0.0 : α)
   let rn := (1.0 : α) / n
   let rm := (1.0 : α) / m

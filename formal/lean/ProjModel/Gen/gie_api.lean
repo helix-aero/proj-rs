@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/gie_api.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.iso19111.projstring
@@ -37,6 +37,9 @@ structure Factors (α : Type) where
   dy_dlam : α
   dy_dphi : α
 deriving Inhabited
+
+def Factors.beq {α : Type} [Num α] (a b : (Gen.gie_api.Factors α)) : Bool :=
+  (decide (Num.eq a.meridional_scale b.meridional_scale)) && (decide (Num.eq a.parallel_scale b.parallel_scale)) && (decide (Num.eq a.areal_scale b.areal_scale)) && (decide (Num.eq a.angular_distortion b.angular_distortion)) && (decide (Num.eq a.meridian_parallel_angle b.meridian_parallel_angle)) && (decide (Num.eq a.meridian_convergence b.meridian_convergence)) && (decide (Num.eq a.tissot_semimajor b.tissot_semimajor)) && (decide (Num.eq a.tissot_semiminor b.tissot_semiminor)) && (decide (Num.eq a.dx_dlam b.dx_dlam)) && (decide (Num.eq a.dx_dphi b.dx_dphi)) && (decide (Num.eq a.dy_dlam b.dy_dlam)) && (decide (Num.eq a.dy_dphi b.dy_dphi))
 
 def OPERATIONS {α : Type} [Num α] : (Array String) :=
   #["adams_hemi", "adams_ws1", "adams_ws2", "aea", "aeqd", "affine",

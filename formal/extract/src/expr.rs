@@ -27,9 +27,8 @@ pub enum Monad {
 
 #[derive(Clone)]
 struct Alias {
-    /// `slot` of `for (l, slot) in f.iter_mut().enumerate()`: the array and the index.
-    array: Expr,
-    index: String,
+    /// The place a `&mut` local stands for.
+    place: Expr,
 }
 
 #[derive(Clone)]
@@ -40,6 +39,8 @@ struct Var {
     mutable: bool,
     ty: Ty,
     alias: Option<Alias>,
+    /// Belongs to the function around the closure: read only.
+    outer: bool,
 }
 
 #[derive(Clone)]
@@ -58,6 +59,14 @@ pub struct Tr<'a> {
     fresh: usize,
     /// The body needs `do`: a loop, an assignment, an early exit.
     pub effects: bool,
+    /// Receivers already translated: a method chain is looked at once per link.
+    seen: Vec<(*const Expr, (String, Ty))>,
+    /// The `&mut` parameters, given back with the value.
+    pub back: Vec<String>,
+    /// The pattern is an arm: it may fail.
+    refutable: bool,
+    /// Closures around the current one, for the layout of their bodies.
+    deep: usize,
     /// Inside `return e`: the value must end the function, not only this branch.
     early: bool,
     pub notes: BTreeSet<String>,
@@ -139,11 +148,19 @@ impl<'a> Tr<'a> {
             fresh: 0,
             effects: false,
             early: false,
+            refutable: false,
+            deep: 0,
+            back: Vec::new(),
+            seen: Vec::new(),
             notes: BTreeSet::new(),
         }
     }
 
-    fn krate(&self) -> &Crate {
+    pub fn can_lift(&self) -> bool {
+        self.lift
+    }
+
+    pub fn krate(&self) -> &Crate {
         self.world.krate
     }
 
@@ -156,7 +173,7 @@ impl<'a> Tr<'a> {
         } else {
             ident(name)
         };
-        self.vars.last_mut().unwrap().push(Var { name: name.into(), lean: lean.clone(), mutable: false, ty, alias: None });
+        self.vars.last_mut().unwrap().push(Var { name: name.into(), lean: lean.clone(), mutable: false, ty, alias: None, outer: false });
         lean
     }
 
@@ -174,13 +191,13 @@ impl<'a> Tr<'a> {
         self.lines.push(format!("{}{}", "  ".repeat(self.ind), s.as_ref()));
     }
 
-    fn temp(&mut self) -> String {
+    pub fn temp(&mut self) -> String {
         self.fresh += 1;
         format!("t'{}", self.fresh)
     }
 
     /// Runs `f` where nothing may be hoisted, and forgets what it wrote if it fails.
-    fn pure<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
+    pub fn pure<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
         let saved = self.clone();
         self.lift = false;
         let r = f(self);
@@ -201,7 +218,7 @@ impl<'a> Tr<'a> {
         self.world.lean_ty(&self.module, t, &mut self.deps)
     }
 
-    fn refer(&mut self, id: &Id) -> String {
+    pub fn refer(&mut self, id: &Id) -> String {
         self.deps.insert(id.clone());
         self.world.name(&self.module, id)
     }
@@ -242,11 +259,16 @@ impl<'a> Tr<'a> {
                 };
                 Ok((format!("'{s}'"), Ty::Char))
             }
+            Lit::Byte(b) => Ok((format!("({} : Int)", b.value()), Ty::Int(8, false))),
+            Lit::ByteStr(b) => {
+                let v: Vec<String> = b.value().iter().map(|b| format!("({b} : Int)")).collect();
+                Ok((format!("#[{}]", v.join(", ")), Ty::Arr(Box::new(Ty::Int(8, false)))))
+            }
             _ => no("literal"),
         }
     }
 
-    fn path_segments(p: &syn::Path) -> Vec<String> {
+    pub fn path_segments(p: &syn::Path) -> Vec<String> {
         p.segments.iter().map(|s| s.ident.to_string()).collect()
     }
 
@@ -288,13 +310,23 @@ impl<'a> Tr<'a> {
             }
             if let Some(v) = self.var(name).cloned() {
                 if let Some(a) = v.alias {
-                    let (arr, _) = self.ex(&a.array, None)?;
-                    return Ok((format!("(Rs.idx {arr} {})", a.index), v.ty));
+                    return self.ex(&a.place, None);
                 }
                 return Ok((v.lean, v.ty));
             }
             if name == "None" {
                 return Ok(("none".into(), Ty::Opt(Box::new(Ty::Unknown))));
+            }
+        }
+        if let [.., o, v] = segs.as_slice() {
+            if o == "Ordering" && self.krate().resolve(&self.module, &[o.clone()]).is_none() {
+                let v = match v.as_str() {
+                    "Less" => "Ordering.lt",
+                    "Greater" => "Ordering.gt",
+                    "Equal" => "Ordering.eq",
+                    _ => return no("atomic"),
+                };
+                return Ok((v.into(), Ty::Ordering));
             }
         }
         // `PI` alone comes from `use std::f64::consts::PI`.
@@ -334,7 +366,15 @@ impl<'a> Tr<'a> {
             let (last, owner) = segs.split_last().unwrap();
             let id = self.owner(owner);
             if let Some(id) = id {
-                if self.world.is_enum(&id) {
+                if last == "default" && self.world.method(&id, "default").is_none() {
+                    if !self.world.derives_default(&id) {
+                        return no(format!("path {}", segs.join("::")));
+                    }
+                    let t = Ty::Named(id);
+                    let lt = self.lean_ty(&t)?;
+                    return Ok((format!("(default : {lt})"), Ty::Fun(vec![], Box::new(t))));
+                }
+                if self.world.is_enum(&id) && self.world.variant(&id, last).is_ok() {
                     self.refer(&id);
                     let n = self.world.name(&self.module, &id);
                     let args = self.world.variant(&id, last)?;
@@ -352,16 +392,6 @@ impl<'a> Tr<'a> {
                     let lean = self.lean_ty(&t)?;
                     return Ok((format!("({n} (α := α) : {lean})"), t));
                 }
-                if self.world.is_hand(&id) {
-                    self.refer(&id);
-                    let n = self.world.name(&self.module, &id);
-                    let args = if last == "NoShape" { None } else { Some(Ty::Str) };
-                    let t = Ty::Named(id);
-                    return Ok((
-                        format!("{n}.{last}"),
-                        args.map_or(t.clone(), |a| Ty::Fun(vec![a], Box::new(t.clone()))),
-                    ));
-                }
                 if let Some(sig) = self.world.sig(&member) {
                     let sig = sig?;
                     let n = self.refer(&member);
@@ -372,7 +402,7 @@ impl<'a> Tr<'a> {
         no(format!("path {}", segs.join("::")))
     }
 
-    fn owner(&self, segs: &[String]) -> Option<Id> {
+    pub fn owner(&self, segs: &[String]) -> Option<Id> {
         if segs.len() == 1 && segs[0] == "Self" {
             return self.self_ty.clone();
         }
@@ -384,6 +414,9 @@ impl<'a> Tr<'a> {
 
     /// The value of `e`, already parenthesised.
     pub fn ex(&mut self, e: &Expr, want: Option<&Ty>) -> R<(String, Ty)> {
+        if let Some((_, r)) = self.seen.iter().rev().find(|(p, _)| std::ptr::eq(*p, e)) {
+            return Ok(r.clone());
+        }
         match e {
             Expr::Lit(l) => self.lit(&l.lit, want, false),
             Expr::Paren(p) => self.ex(&p.expr, want),
@@ -467,6 +500,10 @@ impl<'a> Tr<'a> {
             }
             Expr::Index(i) => {
                 let (a, t) = self.ex(&i.expr, None)?;
+                if let (Expr::Range(r), Ty::Str) = (&*i.index, &t) {
+                    let (lo, hi) = self.str_range(&a, r)?;
+                    return Ok((format!("(Rs.sliceStr {a} {lo} {hi})"), Ty::Str));
+                }
                 if let Expr::Range(r) = &*i.index {
                     let lo = match &r.start {
                         Some(e) => self.ex(e, Some(&USIZE))?.0,
@@ -492,10 +529,35 @@ impl<'a> Tr<'a> {
             }
             Expr::If(i) => self.value_if(e, i, want),
             Expr::Match(_) | Expr::Block(_) => self.value_block(e, want),
-            Expr::Call(c) => self.call(c, want),
-            Expr::MethodCall(m) => self.method(m, want),
+            Expr::Call(c) => {
+                if let Some(r) = self.mut_call(e, false)? {
+                    return Ok(r);
+                }
+                if let Some(r) = self.std_call(c, want)? {
+                    return Ok(r);
+                }
+                self.call(c, want)
+            }
+            Expr::MethodCall(m) => {
+                if let Some(r) = self.range_contains(m)? {
+                    return Ok(r);
+                }
+                let hint = self.receiver_hint(m, want);
+                let recv = self.ex(&m.receiver, hint.as_ref())?;
+                self.seen.push((&*m.receiver, recv));
+                let r = self.method_call(e, m, want);
+                self.seen.pop();
+                r
+            }
             Expr::Try(t) => {
-                let (s, ty) = self.ex(&t.expr, None)?;
+                if let Some(r) = self.mut_call(&t.expr, true)? {
+                    return Ok(r);
+                }
+                let hint = want.map(|w| match self.monad {
+                    Monad::Except => Ty::Res(Box::new(w.clone()), Box::new(Ty::Unknown)),
+                    _ => Ty::Opt(Box::new(w.clone())),
+                });
+                let (s, ty) = self.ex(&t.expr, hint.as_ref())?;
                 if !self.lift {
                     return no("`?` inside an expression");
                 }
@@ -508,6 +570,11 @@ impl<'a> Tr<'a> {
                         self.line(format!("let {v} ← {}", strip(&s)));
                     }
                     (Ty::Opt(_), Monad::Option) => self.line(format!("let {v} ← {}", strip(&s))),
+                    (Ty::Opt(_), Monad::Id) if matches!(self.ret, Ty::Opt(_)) => {
+                        self.line(format!("let some {v} := {}", strip(&s)));
+                        let out = self.with_back("none");
+                        self.line(format!("  | return {out}"));
+                    }
                     _ => return no(format!("`?` on {ty:?}").chars().take(60).collect::<String>()),
                 }
                 Ok((v, ty.elem()))
@@ -536,7 +603,53 @@ impl<'a> Tr<'a> {
         }
     }
 
-    fn convert_err(&mut self, s: String, from: &Ty, to: &Ty) -> R<String> {
+    /// What `return` gives: the value, then the `&mut` parameters.
+    pub fn with_back(&self, v: &str) -> String {
+        if self.back.is_empty() {
+            return strip(v).to_owned();
+        }
+        let mut all = if v == "()" { vec![] } else { vec![strip(v).to_owned()] };
+        all.extend(self.back.iter().cloned());
+        if all.len() == 1 {
+            all.remove(0)
+        } else {
+            format!("({})", all.join(", "))
+        }
+    }
+
+    /// What `parse()` must give, from what is done with it.
+    fn receiver_hint(&mut self, m: &syn::ExprMethodCall, want: Option<&Ty>) -> Option<Ty> {
+        if matches!(&*m.receiver, Expr::Lit(_)) {
+            return Some(Ty::F);
+        }
+        let res = |t: Ty| Some(Ty::Res(Box::new(t), Box::new(Ty::Unknown)));
+        if !matches!(&*m.receiver, Expr::MethodCall(r) if r.method == "parse" || r.method == "ok" || r.method == "map_err") {
+            return None;
+        }
+        match (m.method.to_string().as_str(), want) {
+            ("ok", Some(Ty::Opt(t))) => res((**t).clone()),
+            ("map_err" | "or_else", Some(Ty::Res(t, _))) => res((**t).clone()),
+            ("ok_or" | "ok_or_else", Some(Ty::Res(t, _))) => Some(Ty::Opt(t.clone())),
+            ("unwrap_or", _) => {
+                let t = self.guess(&m.args[0])?;
+                res(t)
+            }
+            ("unwrap_or_default" | "unwrap" | "expect", Some(t)) => res(t.clone()),
+            _ => None,
+        }
+    }
+
+    fn method_call(&mut self, e: &Expr, m: &syn::ExprMethodCall, want: Option<&Ty>) -> R<(String, Ty)> {
+        if let Some(r) = self.mut_call(e, false)? {
+            return Ok(r);
+        }
+        if let Some(r) = self.std_method(m, want)? {
+            return Ok(r);
+        }
+        self.method(m, want)
+    }
+
+    pub fn convert_err(&mut self, s: String, from: &Ty, to: &Ty) -> R<String> {
         if from == to || !from.known() {
             return Ok(s);
         }
@@ -568,7 +681,7 @@ impl<'a> Tr<'a> {
         Ok((format!("#[{body}]"), Ty::Arr(Box::new(ty))))
     }
 
-    fn cast(&mut self, s: String, from: Ty, to: Ty) -> R<(String, Ty)> {
+    pub fn cast(&mut self, s: String, from: Ty, to: Ty) -> R<(String, Ty)> {
         let out = match (&from, &to) {
             (Ty::Int(..), Ty::F) => format!("(Num.ofInt {s} : α)"),
             (Ty::F | Ty::F32, Ty::F) => s,
@@ -585,6 +698,8 @@ impl<'a> Tr<'a> {
                     format!("(Rs.wrapU {b} {s})")
                 }
             }
+            (Ty::Char, Ty::Int(..)) => format!("(Rs.cp {s})"),
+            (Ty::Int(..), Ty::Char) => format!("(Char.ofNat {s}.toNat)"),
             (Ty::Bool, Ty::Int(..)) => format!("(if {s} then (1 : Int) else 0)"),
             (Ty::Named(id), Ty::Int(..)) if self.world.is_enum(id) => {
                 let n = self.refer(id);
@@ -692,7 +807,7 @@ impl<'a> Tr<'a> {
         self.compare_text(b, &l, &r, &lt, float)
     }
 
-    fn compare_text(&mut self, b: &syn::ExprBinary, l: &str, r: &str, lt: &Ty, float: bool) -> R<String> {
+    pub fn compare_text(&mut self, b: &syn::ExprBinary, l: &str, r: &str, lt: &Ty, float: bool) -> R<String> {
         use BinOp::*;
         Ok(match b.op {
             Lt(_) => format!("({l} < {r})"),
@@ -703,12 +818,51 @@ impl<'a> Tr<'a> {
             Ne(_) if float => format!("(¬ Num.eq {l} {r})"),
             Eq(_) | Ne(_) => {
                 if !self.world.has_eq(lt) {
-                    return no("equality of a type with floats");
+                    let e = self.eq_text(l, r, lt)?;
+                    return Ok(if matches!(b.op, Eq(_)) { format!("({e} = true)") } else { format!("({e} = false)") });
                 }
                 let op = if matches!(b.op, Eq(_)) { "=" } else { "≠" };
                 format!("({l} {op} {r})")
             }
             _ => return no("comparison"),
+        })
+    }
+
+    /// `l == r` as a `Bool`, through the floats inside.
+    pub fn eq_text(&mut self, l: &str, r: &str, t: &Ty) -> R<String> {
+        if self.world.has_eq(t) {
+            return Ok(format!("(decide ({l} = {r}))"));
+        }
+        Ok(match t {
+            Ty::F | Ty::F32 => format!("(decide (Num.eq {l} {r}))"),
+            Ty::Opt(v) => {
+                let e = self.eq_text("x", "y", v)?;
+                format!("(match {l}, {r} with | some x, some y => {e} | none, none => true | _, _ => false)")
+            }
+            Ty::Arr(v) => {
+                let e = self.eq_text("x.1", "x.2", v)?;
+                format!("({l}.size == {r}.size && ({l}.zip {r}).all fun x => {e})")
+            }
+            Ty::Tuple(ts) => {
+                let mut out = Vec::new();
+                for (k, t) in ts.iter().enumerate() {
+                    let mut p = ".2".repeat(k);
+                    if k + 1 < ts.len() {
+                        p.push_str(".1");
+                    }
+                    out.push(self.eq_text(&format!("{l}{p}"), &format!("{r}{p}"), t)?);
+                }
+                format!("({})", out.join(" && "))
+            }
+            Ty::Named(id) => {
+                let own = self.world.method(id, "eq").unwrap_or(Id { module: id.module.clone(), name: format!("{}::beq", id.name) });
+                if !self.world.defs.contains_key(&own) {
+                    return no("equality of a type without PartialEq");
+                }
+                let n = self.refer(&own);
+                format!("({n} (α := α) {l} {r})")
+            }
+            _ => return no("equality of an unknown type"),
         })
     }
 
@@ -743,7 +897,7 @@ impl<'a> Tr<'a> {
     }
 
     fn value_if(&mut self, whole: &Expr, i: &syn::ExprIf, want: Option<&Ty>) -> R<(String, Ty)> {
-        if !matches!(&*i.cond, Expr::Let(_)) {
+        if !matches!(&*i.cond, Expr::Let(_)) && (!self.lift || calm(whole)) {
             let tried = self.pure(|t| {
                 let c = t.cond(&i.cond)?;
                 let (a, ta) = t.pure_block(&i.then_branch, want)?;
@@ -817,18 +971,19 @@ impl<'a> Tr<'a> {
     /// A `match`, a block, or an `if` whose branches do more than give a value: a variable set in each.
     fn value_block(&mut self, e: &Expr, want: Option<&Ty>) -> R<(String, Ty)> {
         if let Expr::Block(b) = e {
-            let tried = self.pure(|t| t.pure_block(&b.block, want));
-            if tried.is_ok() {
-                return tried;
+            if !self.lift || calm(e) {
+                let tried = self.pure(|t| t.pure_block(&b.block, want));
+                if tried.is_ok() || !self.lift {
+                    return tried;
+                }
             }
         }
         if let Expr::Match(m) = e {
-            let tried = self.pure(|t| t.pure_match(m, want));
-            if tried.is_ok() {
-                return tried;
-            }
-            if !self.lift {
-                return tried;
+            if !self.lift || calm(e) {
+                let tried = self.pure(|t| t.pure_match(m, want));
+                if tried.is_ok() || !self.lift {
+                    return tried;
+                }
             }
         }
         if !self.lift {
@@ -937,7 +1092,7 @@ impl<'a> Tr<'a> {
         let mut arms = Vec::new();
         for a in &m.arms {
             self.vars.push(Vec::new());
-            let (p, muts) = self.pat(&a.pat, &st)?;
+            let (p, muts) = self.arm(&a.pat, &st)?;
             if !muts.is_empty() {
                 return no("mutable pattern");
             }
@@ -954,6 +1109,7 @@ impl<'a> Tr<'a> {
         Ok(match p {
             Pat::Wild(_) => (None, String::new()),
             Pat::Paren(q) => return self.pat_test(&q.pat, s, t),
+            Pat::Ident(i) if i.ident == "None" => (Some(format!("({s}.isNone = true)")), String::new()),
             Pat::Ident(i) if i.subpat.is_none() && !self.is_const_pat(&i.ident.to_string()) => {
                 let n = i.ident.to_string();
                 let n = self.bind(&n, t.clone());
@@ -979,6 +1135,51 @@ impl<'a> Tr<'a> {
                 }
                 (Some(format!("({})", parts.join(" ∧ "))), String::new())
             }
+            Pat::Reference(r) => return self.pat_test(&r.pat, s, t),
+            Pat::Slice(q) => {
+                let rest = q.elems.iter().position(|p| matches!(p, Pat::Rest(_)) || is_rest(p).is_some());
+                let n = q.elems.len();
+                let mut conds = vec![match rest {
+                    Some(_) => format!("({} ≤ {s}.size)", n - 1),
+                    None => format!("({s}.size = {n})"),
+                }];
+                let mut binds = String::new();
+                for (k, p) in q.elems.iter().enumerate() {
+                    if Some(k) == rest {
+                        if let Some(name) = is_rest(p) {
+                            let name = self.bind(&name, t.clone());
+                            binds.push_str(&format!("let {name} := Rs.slice {s} {k} (Int.ofNat {s}.size - {}); ", n - 1 - k));
+                        }
+                        continue;
+                    }
+                    let at = match rest {
+                        Some(r) if k > r => format!("(Rs.idx {s} (Int.ofNat {s}.size - {}))", n - k),
+                        _ => format!("(Rs.idx {s} {k})"),
+                    };
+                    let (c, b) = self.pat_test(p, &at, &t.elem())?;
+                    if let Some(c) = c {
+                        conds.push(c);
+                    }
+                    binds.push_str(&b);
+                }
+                (Some(format!("({})", conds.join(" ∧ "))), binds)
+            }
+            Pat::Tuple(q) => {
+                let Ty::Tuple(ts) = t else { return no("tuple pattern") };
+                let mut conds = Vec::new();
+                let mut binds = String::new();
+                for (k, (p, t)) in q.elems.iter().zip(ts).enumerate() {
+                    let mut at = format!("{s}{}", ".2".repeat(k));
+                    if k + 1 < ts.len() {
+                        at.push_str(".1");
+                    }
+                    let (c, b) = self.pat_test(p, &at, t)?;
+                    conds.extend(c);
+                    binds.push_str(&b);
+                }
+                let c = if conds.is_empty() { None } else { Some(format!("({})", conds.join(" ∧ "))) };
+                (c, binds)
+            }
             Pat::Or(o) => {
                 let mut parts = Vec::new();
                 for c in &o.cases {
@@ -991,7 +1192,7 @@ impl<'a> Tr<'a> {
             }
             _ => {
                 let before = self.vars.last().map_or(0, Vec::len);
-                let (q, _) = self.pat(p, t)?;
+                let (q, _) = self.arm(p, t)?;
                 if self.vars.last().map_or(0, Vec::len) != before {
                     return no("guard on a pattern with bindings");
                 }
@@ -1018,6 +1219,35 @@ impl<'a> Tr<'a> {
 
     /// A pattern as Lean writes it. The names bound mutable are returned: Lean needs a `let mut` for each.
     pub fn pat(&mut self, p: &Pat, t: &Ty) -> R<(String, Vec<String>)> {
+        let ways = alternatives(p);
+        if ways.len() > 1 {
+            let mut out = Vec::new();
+            for (k, w) in ways.iter().enumerate() {
+                // The names are bound once.
+                let kept = self.vars.clone();
+                let (s, m) = self.pat_one(w, t)?;
+                if !m.is_empty() {
+                    return no("mutable or-pattern");
+                }
+                out.push(s);
+                if k + 1 < ways.len() {
+                    self.vars = kept;
+                }
+            }
+            return Ok((out.join(" | "), vec![]));
+        }
+        self.pat_one(&ways[0], t)
+    }
+
+    /// The pattern of an arm.
+    fn arm(&mut self, p: &Pat, t: &Ty) -> R<(String, Vec<String>)> {
+        let was = std::mem::replace(&mut self.refutable, true);
+        let r = self.pat(p, t);
+        self.refutable = was;
+        r
+    }
+
+    fn pat_one(&mut self, p: &Pat, t: &Ty) -> R<(String, Vec<String>)> {
         Ok(match p {
             Pat::Wild(_) | Pat::Rest(_) => ("_".into(), vec![]),
             Pat::Paren(q) => return self.pat(&q.pat, t),
@@ -1061,17 +1291,7 @@ impl<'a> Tr<'a> {
                 }
                 (format!("({})", out.join(", ")), muts)
             }
-            Pat::Or(o) => {
-                let mut out = Vec::new();
-                for c in &o.cases {
-                    let (s, m) = self.pat(c, t)?;
-                    if !m.is_empty() {
-                        return no("mutable or-pattern");
-                    }
-                    out.push(s);
-                }
-                (out.join(" | "), vec![])
-            }
+            Pat::Or(_) => return no("or-pattern"),
             Pat::TupleStruct(q) => {
                 let segs = Self::path_segments(&q.path);
                 let last = segs.last().unwrap().clone();
@@ -1102,6 +1322,14 @@ impl<'a> Tr<'a> {
                 }
                 (format!("{ctor} {}", out.join(" ")), muts)
             }
+            Pat::Path(q) if *t == Ty::Ordering => {
+                let v = match q.path.segments.last().unwrap().ident.to_string().as_str() {
+                    "Less" => ".lt",
+                    "Greater" => ".gt",
+                    _ => ".eq",
+                };
+                (v.into(), vec![])
+            }
             Pat::Path(q) => {
                 let segs = Self::path_segments(&q.path);
                 let Some(id) = self.owner(&segs[..segs.len() - 1]) else { return no("path pattern") };
@@ -1110,6 +1338,34 @@ impl<'a> Tr<'a> {
                 }
                 let n = self.refer(&id);
                 (format!("{n}.{}", ident(segs.last().unwrap())), vec![])
+            }
+            Pat::Slice(q) if !self.refutable => {
+                let v = self.temp();
+                let mut muts = Vec::new();
+                for (k, p) in q.elems.iter().enumerate() {
+                    if matches!(p, Pat::Rest(_)) {
+                        return no("slice pattern with ..");
+                    }
+                    let (s, m) = self.pat(p, &t.elem())?;
+                    if s != "_" {
+                        muts.push(format!("={s} := Rs.idx {v} {k}"));
+                    }
+                    muts.extend(m);
+                }
+                (v, muts)
+            }
+            Pat::Slice(q) => {
+                let mut out = Vec::new();
+                let mut muts = Vec::new();
+                for p in &q.elems {
+                    if matches!(p, Pat::Rest(_)) || matches!(p, Pat::Ident(i) if i.subpat.is_some()) {
+                        return no("slice pattern with ..");
+                    }
+                    let (s, m) = self.pat(p, &t.elem())?;
+                    out.push(s);
+                    muts.extend(m);
+                }
+                (format!("#[{}]", out.join(", ")), muts)
             }
             Pat::Struct(q) => {
                 let segs = Self::path_segments(&q.path);
@@ -1192,7 +1448,7 @@ impl<'a> Tr<'a> {
     }
 
     /// `Box::new(x)` where a `dyn Step` is asked for.
-    fn boxed(&mut self, s: String, have: &Ty, want: &Ty) -> R<String> {
+    pub fn boxed(&mut self, s: String, have: &Ty, want: &Ty) -> R<String> {
         if let (Ty::Named(h), Ty::Named(w)) = (have, want) {
             if h != w && w.name == "Step" {
                 let id = Id { module: h.module.clone(), name: format!("{}::toStep", h.name) };
@@ -1206,7 +1462,7 @@ impl<'a> Tr<'a> {
         Ok(s)
     }
 
-    fn closure(&mut self, c: &syn::ExprClosure, args: &[Ty], _want: Option<&Ty>) -> R<(String, Ty)> {
+    pub fn closure(&mut self, c: &syn::ExprClosure, args: &[Ty], want: Option<&Ty>) -> R<(String, Ty)> {
         self.pure(|t| {
             t.vars.push(Vec::new());
             let mut ps = Vec::new();
@@ -1226,13 +1482,68 @@ impl<'a> Tr<'a> {
                 });
                 tys.push(ty);
             }
-            let (b, r) = t.ex(&c.body, None)?;
+            let want = match want {
+                Some(Ty::Fun(_, r)) if r.known() => Some((**r).clone()),
+                _ => match &c.output {
+                    syn::ReturnType::Type(_, r) => Some(t.ty(r)?),
+                    _ => None,
+                },
+            };
+            let (b, r) = t.closure_body(&c.body, want.as_ref())?;
             t.vars.pop();
             if ps.is_empty() {
                 ps.push("(_ : Unit)".into());
             }
             Ok((format!("(fun {} => {})", ps.join(" "), strip(&b)), Ty::Fun(tys, Box::new(r))))
         })
+    }
+
+    /// An expression, or statements under a `do` of their own.
+    fn closure_body(&mut self, body: &Expr, want: Option<&Ty>) -> R<(String, Ty)> {
+        let calm = calm(body);
+        if calm {
+            let mut t = self.clone();
+            match t.ex(body, want) {
+                Ok(r) => {
+                    *self = t;
+                    return Ok(r);
+                }
+                Err(e) if !matches!(body, Expr::Block(_) | Expr::If(_) | Expr::Match(_)) => return Err(e),
+                Err(_) => {}
+            }
+        }
+        let ret = match want {
+            Some(w) if w.known() => w.clone(),
+            _ => self.guess_exit(body).ok_or("type of a closure")?,
+        };
+        let mut t = self.clone();
+        t.lift = true;
+        t.back = vec![];
+        t.early = false;
+        t.lines.clear();
+        t.deep += 1;
+        t.ind = self.ind + 4;
+        t.monad = match &ret {
+            Ty::Res(..) => Monad::Except,
+            Ty::Opt(_) if tries(body) => Monad::Option,
+            _ => Monad::Id,
+        };
+        t.ret = ret.clone();
+        // Lean keeps an outer `let mut` out of reach here, as Rust does for a closure that only reads.
+        for v in t.vars.iter_mut().flatten() {
+            v.outer = true;
+        }
+        t.branch(body, &Dest::Ret)?;
+        self.adopt(&t);
+        let open = if t.monad == Monad::Id { "Id.run do" } else { "do" };
+        Ok((format!("({open}\n{})", t.lines.join("\n")), ret))
+    }
+
+    /// The type a closure body gives, from its last value or its first `return`.
+    fn guess_exit(&mut self, e: &Expr) -> Option<Ty> {
+        let mut t = self.clone();
+        t.lift = true;
+        t.guess(e)
     }
 
     fn mac(&mut self, m: &syn::Macro) -> R<(String, Ty)> {
@@ -1267,7 +1578,7 @@ impl<'a> Tr<'a> {
                         let (c, _) = self.pat_test(&p, &s, &t)?;
                         return Ok(format!("(decide {})", c.unwrap_or("True".into())));
                     }
-                    let (q, _) = self.pat(&p, &t)?;
+                    let (q, _) = self.arm(&p, &t)?;
                     let g = g(self)?;
                     Ok(format!("(match {} with | {q} => {g} | _ => false)", strip(&s)))
                 })();
@@ -1300,21 +1611,19 @@ impl<'a> Tr<'a> {
                 }
                 self.array(v.iter(), None)
             }
-            "format" => {
-                let first = m.tokens.clone().into_iter().next().map(|t| t.to_string()).unwrap_or_default();
-                Ok((first, Ty::Str))
-            }
+            "format" => self.format(m),
+            "write" => self.write(m),
             "concat" => no("concat!"),
             _ => no(format!("macro {name}!")),
         }
     }
 
-    fn args(&mut self, args: &syn::punctuated::Punctuated<Expr, syn::Token![,]>, tys: &[Ty]) -> R<String> {
+    pub fn args(&mut self, args: &syn::punctuated::Punctuated<Expr, syn::Token![,]>, tys: &[Ty]) -> R<String> {
         let mut out = String::new();
         for (k, a) in args.iter().enumerate() {
             let want = tys.get(k).cloned().unwrap_or(Ty::Unknown);
             let (s, t) = match (a, &want) {
-                (Expr::Closure(c), Ty::Fun(ts, _)) => self.closure(c, &ts.clone(), None)?,
+                (Expr::Closure(c), Ty::Fun(ts, _)) => self.closure(c, &ts.clone(), Some(&want))?,
                 _ => self.ex(a, Some(&want))?,
             };
             let s = self.boxed(s, &t, &want)?;
@@ -1434,18 +1743,10 @@ impl<'a> Tr<'a> {
         }
         let (f, t) = self.path(p)?;
         let Ty::Fun(ts, r) = t else { return no(format!("call of {joined}")) };
-        if f.contains("CreateError.rejected") {
-            let (code, _) = self.ex(&c.args[0], None)?;
-            return Ok((format!("({f} {code} \"\")"), *r));
-        }
-        if let Some((sig, _)) = self.sig_of(&segs) {
-            if !sig.muts.is_empty() {
-                return no("call with &mut inside an expression");
-            }
-        }
         let a = self.args(&c.args, &ts)?;
         if ts.is_empty() {
-            return Ok((f, *r));
+            let local = segs.len() == 1 && self.var(&segs[0]).is_some();
+            return Ok((if local { format!("({f} ())") } else { f }, *r));
         }
         Ok((format!("({f}{a})"), *r))
     }
@@ -1518,16 +1819,8 @@ impl<'a> Tr<'a> {
             Ty::Named(id) => {
                 let id = id.clone();
                 if self.world.is_hand(&id) {
-                    let nm = self.refer(&id);
-                    let r = match (id.name.as_str(), name.as_str()) {
-                        ("Params", "text") => Ty::Opt(Box::new(Ty::Str)),
-                        ("Params", "flag" | "contains") => Ty::Bool,
-                        ("Params", "number" | "radians" | "integer") => {
-                            let v = if name == "integer" { INT } else { Ty::F };
-                            let e = Id { module: vec!["engine".into()], name: "CreateError".into() };
-                            Ty::Res(Box::new(Ty::Opt(Box::new(v))), Box::new(Ty::Named(e)))
-                        }
-                        ("Step", "forward" | "inverse") => {
+                    match name.as_str() {
+                        "forward" | "inverse" => {
                             let e = |n: &str| Ty::Named(Id { module: vec!["engine".into()], name: n.into() });
                             let (a, _) = self.ex(&m.args[0], None)?;
                             return Ok((
@@ -1535,15 +1828,13 @@ impl<'a> Tr<'a> {
                                 Ty::Res(Box::new(e("Coord")), Box::new(e("TransformError"))),
                             ));
                         }
-                        ("Step", "input_kind" | "output_kind") => {
+                        "input_kind" | "output_kind" => {
                             let k = Id { module: vec!["engine".into()], name: "IoKind".into() };
                             return Ok((format!("{s}.{name}"), Ty::Named(k)));
                         }
-                        ("Step", "computes_height") => return Ok((format!("{s}.{name}"), Ty::Bool)),
+                        "computes_height" => return Ok((format!("{s}.{name}"), Ty::Bool)),
                         _ => return no(format!("method {}::{name}", id.name)),
-                    };
-                    let a = self.args(&m.args, &[Ty::Str])?;
-                    return Ok((format!("({nm}.{name} {s}{a})"), r));
+                    }
                 }
                 let member = self.world.method(&id, &name).ok_or(format!("method {}::{name}", id.name))?;
                 let sig = self.world.sig(&member).ok_or(format!("method {}::{name}", id.name))??;
@@ -1613,7 +1904,7 @@ impl<'a> Tr<'a> {
         Ok((format!("(Num.{f} {s} {})", args[0]), Ty::F))
     }
 
-    fn int_method(&mut self, m: &syn::ExprMethodCall, s: String, b: u32, g: bool) -> R<(String, Ty)> {
+    pub fn int_method(&mut self, m: &syn::ExprMethodCall, s: String, b: u32, g: bool) -> R<(String, Ty)> {
         let name = m.method.to_string();
         let t = Ty::Int(b, g);
         let mut args = Vec::new();
@@ -1649,7 +1940,7 @@ impl<'a> Tr<'a> {
         Ok((s, t))
     }
 
-    fn option_method(&mut self, m: &syn::ExprMethodCall, s: String, t: Ty, _want: Option<&Ty>) -> R<(String, Ty)> {
+    pub fn option_method(&mut self, m: &syn::ExprMethodCall, s: String, t: Ty, _want: Option<&Ty>) -> R<(String, Ty)> {
         let name = m.method.to_string();
         let v = t.elem();
         let res = matches!(t, Ty::Res(..));
@@ -1675,13 +1966,26 @@ impl<'a> Tr<'a> {
                 Ok((format!("({opt}.getD default)"), v))
             }
             "unwrap_or_else" => {
-                let Expr::Closure(c) = a0.unwrap() else { return no("unwrap_or_else") };
-                if c.inputs.iter().any(|p| !matches!(p, Pat::Wild(_))) {
-                    return no("unwrap_or_else with the error");
+                let Expr::Closure(c) = a0.unwrap() else {
+                    let (f, _) = self.fun(a0.unwrap(), &[])?;
+                    return Ok((format!("({opt}.getD ({f} ()))"), v));
+                };
+                if res && c.inputs.iter().any(|p| !matches!(p, Pat::Wild(_))) {
+                    let (f, _) = self.closure(c, &[err], Some(&Ty::Fun(vec![], Box::new(v.clone()))))?;
+                    return Ok((format!("(Rs.orElseE {s} {f})"), v));
                 }
-                let (a, _) = self.pure(|t| t.ex(&c.body, Some(&v)))?;
+                let (a, _) = self.pure(|t| t.closure_body(&c.body, Some(&v)))?;
                 Ok((format!("({opt}.getD {a})"), v))
             }
+            "transpose" => match (&t, &v) {
+                (Ty::Opt(_), Ty::Res(a, e)) => {
+                    Ok((format!("(Rs.transposeO {s})"), Ty::Res(Box::new(Ty::Opt(a.clone())), e.clone())))
+                }
+                (Ty::Res(_, e), Ty::Opt(a)) => {
+                    Ok((format!("(Rs.transposeR {s})"), Ty::Opt(Box::new(Ty::Res(a.clone(), e.clone())))))
+                }
+                _ => no("transpose"),
+            },
             "map" => {
                 let (f, r) = self.fun(a0.unwrap(), &[v])?;
                 let t = if res { Ty::Res(Box::new(r), Box::new(err)) } else { Ty::Opt(Box::new(r)) };
@@ -1735,7 +2039,7 @@ impl<'a> Tr<'a> {
     }
 
     /// A function argument: a closure, or the name of a function.
-    fn fun(&mut self, e: &Expr, args: &[Ty]) -> R<(String, Ty)> {
+    pub fn fun(&mut self, e: &Expr, args: &[Ty]) -> R<(String, Ty)> {
         if let Expr::Closure(c) = e {
             let (s, t) = self.closure(c, args, None)?;
             let Ty::Fun(_, r) = t else { unreachable!() };
@@ -1748,6 +2052,11 @@ impl<'a> Tr<'a> {
             }
             if segs == ["Ok"] {
                 return Ok((".ok".into(), Ty::Res(Box::new(args[0].clone()), Box::new(Ty::Unknown))));
+            }
+            if self.sig_of(&segs).is_none() {
+                if let Some(r) = self.method_value(&segs, args)? {
+                    return Ok(r);
+                }
             }
             if segs.len() == 2 && segs[0] == "f64" {
                 let f = match segs[1].as_str() {
@@ -1766,7 +2075,7 @@ impl<'a> Tr<'a> {
         }
     }
 
-    fn array_method(&mut self, m: &syn::ExprMethodCall, s: String, t: Ty) -> R<(String, Ty)> {
+    pub fn array_method(&mut self, m: &syn::ExprMethodCall, s: String, t: Ty) -> R<(String, Ty)> {
         let name = m.method.to_string();
         let v = t.elem();
         let a0 = m.args.first();
@@ -1836,14 +2145,14 @@ impl<'a> Tr<'a> {
                 let (a, _) = self.ex(a0.unwrap(), Some(&USIZE))?;
                 Ok((format!("(Rs.chunksA {s} {a})"), arr(t)))
             }
-            "first" => Ok((format!("({s}[0]?)"), Ty::Opt(Box::new(v)))),
+            "first" => Ok((format!("(Rs.getO {s} 0)"), Ty::Opt(Box::new(v)))),
             "last" => Ok((format!("({s}.back?)"), Ty::Opt(Box::new(v)))),
             "get" => {
                 let (a, at) = self.ex(a0.unwrap(), Some(&USIZE))?;
                 if !at.is_int() {
                     return no("get of a range");
                 }
-                Ok((format!("({s}[Int.toNat {a}]?)"), Ty::Opt(Box::new(v))))
+                Ok((format!("(Rs.getO {s} {a})"), Ty::Opt(Box::new(v))))
             }
             _ => no(format!("slice method {name}")),
         }
@@ -1855,16 +2164,11 @@ impl<'a> Tr<'a> {
         self.block(b, &Dest::Ret)
     }
 
-    /// The body of a function that only writes its `&mut` parameters.
-    pub fn unit_body(&mut self, b: &Block) -> R<()> {
-        self.block(b, &Dest::Drop)
-    }
-
     pub fn lift_off(&mut self) {
         self.lift = false;
     }
 
-    fn block(&mut self, b: &Block, dest: &Dest) -> R<()> {
+    pub fn block(&mut self, b: &Block, dest: &Dest) -> R<()> {
         self.vars.push(Vec::new());
         let before = self.lines.len();
         let r = self.block_in(b, dest);
@@ -1908,7 +2212,8 @@ impl<'a> Tr<'a> {
         }
         if n == 0 || !matches!(b.stmts.last(), Some(Stmt::Expr(_, None) | Stmt::Macro(_))) {
             if let (Dest::Ret, Ty::Unit) = (dest, &self.ret) {
-                self.line("return ()");
+                let out = self.with_back("()");
+                self.line(format!("return {out}"));
             }
         }
         Ok(())
@@ -1939,6 +2244,18 @@ impl<'a> Tr<'a> {
         // `let x: Vec<_> = ...` leaves the element to the value.
         if let Some((_, other)) = &init.diverge {
             let (v, t) = self.ex(&init.expr, ann.as_ref())?;
+            if special(&pat) {
+                self.effects = true;
+                let x = self.temp();
+                self.line(format!("let {x} := {}", strip(&v)));
+                let (c, binds) = self.pat_test(&pat, &x, &t)?;
+                self.line(format!("if ¬ {} then", c.as_deref().unwrap_or("True")));
+                self.sub(|t| t.branch(other, &Dest::Drop))?;
+                for b in binds.split_terminator("; ") {
+                    self.line(b);
+                }
+                return Ok(());
+            }
             let mut inner = self.clone();
             inner.lines.clear();
             inner.ind = self.ind + 2;
@@ -1952,6 +2269,17 @@ impl<'a> Tr<'a> {
             self.line(format!("  | {}", first.trim_start()));
             self.lines.extend(rest);
             return self.remut(&muts);
+        }
+        if let (Expr::Reference(r), Pat::Ident(i)) = (&*init.expr, &pat) {
+            if r.mutability.is_some() {
+                return self.alias(&i.ident.to_string(), &r.expr);
+            }
+        }
+        if let Pat::Slice(q) = &pat {
+            let (v, t) = self.ex(&init.expr, ann.as_ref())?;
+            let a = self.temp();
+            self.line(format!("let {a} := {}", strip(&v)));
+            return self.slots(q, &a, &t.elem());
         }
         let empty = matches!(&pat, Pat::Ident(_)) && ann.is_none();
         let (v, t) = self.ex(&init.expr, ann.as_ref())?;
@@ -1972,7 +2300,7 @@ impl<'a> Tr<'a> {
                 } else {
                     ""
                 };
-                let asc = if t.known() && (v.contains("default") || v == "#[]" || v == "none") {
+                let asc = if t.known() && (v.contains("default") || v == "#[]" || v == "none" || v == "\"\"") {
                     format!(" : {}", self.lean_ty(&t)?)
                 } else {
                     String::new()
@@ -1992,8 +2320,88 @@ impl<'a> Tr<'a> {
         self.remut(&muts)
     }
 
+    /// `[a, b, c]` of an array whose length the type gives.
+    pub fn slots(&mut self, q: &syn::PatSlice, a: &str, t: &Ty) -> R<()> {
+        for (k, p) in q.elems.iter().enumerate() {
+            let (p, m) = self.pat(p, t)?;
+            if p != "_" {
+                self.line(format!("let {p} := Rs.idx {a} {k}"));
+            }
+            self.remut(&m)?;
+        }
+        Ok(())
+    }
+
+    /// `let x = &mut place`: `x` is `place` from now on, its indices read once.
+    pub fn alias(&mut self, name: &str, place: &Expr) -> R<()> {
+        let place = self.freeze(place)?;
+        let (_, ty) = self.ex(&place, None)?;
+        self.vars.last_mut().unwrap().push(Var {
+            name: name.to_owned(),
+            lean: ident(name),
+            mutable: false,
+            ty,
+            alias: Some(Alias { place }),
+            outer: false,
+        });
+        Ok(())
+    }
+
+    fn freeze(&mut self, place: &Expr) -> R<Expr> {
+        Ok(match place {
+            Expr::Paren(p) => self.freeze(&p.expr)?,
+            Expr::Unary(u) if matches!(u.op, UnOp::Deref(_)) => self.freeze(&u.expr)?,
+            Expr::Path(p) => {
+                let n = p.path.get_ident().ok_or("&mut of a path")?.to_string();
+                let var = self.var(&n).cloned().ok_or("&mut of an unknown name")?;
+                match var.alias {
+                    Some(a) => a.place,
+                    None => {
+                        // Under a name the new local cannot hide.
+                        self.fresh += 1;
+                        let name = format!("held__{}", self.fresh);
+                        self.vars.last_mut().unwrap().push(Var { name: name.clone(), ..var });
+                        syn::parse_str(&name).map_err(|e| e.to_string())?
+                    }
+                }
+            }
+            Expr::Field(f) => {
+                let mut f = f.clone();
+                f.base = Box::new(self.freeze(&f.base)?);
+                Expr::Field(f)
+            }
+            Expr::Index(i) if !matches!(&*i.index, Expr::Range(_) | Expr::Lit(_)) => {
+                let mut i = i.clone();
+                i.expr = Box::new(self.freeze(&i.expr)?);
+                let (k, t) = self.ex(&i.index, Some(&USIZE))?;
+                i.index = Box::new(self.held(&k, t)?);
+                Expr::Index(i)
+            }
+            Expr::Index(i) => {
+                let mut i = i.clone();
+                i.expr = Box::new(self.freeze(&i.expr)?);
+                Expr::Index(i)
+            }
+            _ => return no("&mut of a value"),
+        })
+    }
+
+    /// A Lean value under a name Rust expressions can use.
+    pub fn held(&mut self, lean: &str, ty: Ty) -> R<Expr> {
+        self.fresh += 1;
+        let name = format!("held__{}", self.fresh);
+        let l = self.temp();
+        self.line(format!("let {l} := {}", strip(lean)));
+        self.vars.last_mut().unwrap().push(Var { name: name.clone(), lean: l, mutable: false, ty, alias: None, outer: false });
+        syn::parse_str(&name).map_err(|e| e.to_string())
+    }
+
     fn remut(&mut self, muts: &[String]) -> R<()> {
         for m in muts {
+            if let Some(l) = m.strip_prefix('=') {
+                self.line(format!("let {l}"));
+                continue;
+            }
             self.effects = true;
             self.set_mutable(m);
             self.line(format!("let mut {m} := {m}"));
@@ -2076,7 +2484,7 @@ impl<'a> Tr<'a> {
     }
 
     /// Hands a value to the destination of its block.
-    fn give(&mut self, v: String, t: &Ty, dest: &Dest) -> R<()> {
+    pub fn give(&mut self, v: String, t: &Ty, dest: &Dest) -> R<()> {
         match dest {
             Dest::Ret => {
                 let v = if self.monad == Monad::Id {
@@ -2093,7 +2501,10 @@ impl<'a> Tr<'a> {
                     }
                     (Monad::Option, _) => self.leave(&v),
                     (Monad::Except, _) => return no("tail of an unknown type"),
-                    (Monad::Id, _) => self.line(format!("return {}", strip(&v))),
+                    (Monad::Id, _) => {
+                        let out = self.with_back(&v);
+                        self.line(format!("return {out}"));
+                    }
                 }
             }
             Dest::Set(x) => self.line(format!("{x} := {}", strip(&v))),
@@ -2103,6 +2514,19 @@ impl<'a> Tr<'a> {
     }
 
     fn leave(&mut self, v: &str) {
+        if !self.back.is_empty() {
+            if matches!(&self.ret, Ty::Res(t, _) if **t == Ty::Unit) {
+                self.line(strip(v).to_owned());
+                let out = self.with_back("()");
+                self.line(format!("return {out}"));
+            } else {
+                let t = self.temp();
+                self.line(format!("let {t} ← {}", strip(v)));
+                let out = self.with_back(&t);
+                self.line(format!("return {out}"));
+            }
+            return;
+        }
         if self.early {
             self.line(format!("return (← {})", strip(v)));
         } else {
@@ -2121,7 +2545,8 @@ impl<'a> Tr<'a> {
                 "Ok" => {
                     let (v, t) = self.ex(&c.args[0], Some(okt))?;
                     let v = self.boxed(v, &t, okt)?;
-                    self.line(format!("return {}", strip(&v)));
+                    let out = self.with_back(&v);
+                    self.line(format!("return {out}"));
                     return Ok(());
                 }
                 "Err" => {
@@ -2141,7 +2566,7 @@ impl<'a> Tr<'a> {
         self.give(v, &t, &Dest::Ret)
     }
 
-    fn sub(&mut self, f: impl FnOnce(&mut Self) -> R<()>) -> R<()> {
+    pub fn sub(&mut self, f: impl FnOnce(&mut Self) -> R<()>) -> R<()> {
         self.ind += 1;
         let r = f(self);
         self.ind -= 1;
@@ -2151,6 +2576,12 @@ impl<'a> Tr<'a> {
     pub fn stmt(&mut self, e: &Expr, dest: &Dest) -> R<()> {
         if !self.lift {
             return no("statement inside an expression");
+        }
+        if matches!(dest, Dest::Ret) && self.ret == Ty::Unit && !matches!(e, Expr::Return(_)) {
+            self.stmt(e, &Dest::Drop)?;
+            let out = self.with_back("()");
+            self.line(format!("return {out}"));
+            return Ok(());
         }
         match e {
             Expr::Paren(p) => self.stmt(&p.expr, dest),
@@ -2177,7 +2608,8 @@ impl<'a> Tr<'a> {
                     Some(e) if matches!(&**e, Expr::If(_) | Expr::Match(_)) => self.stmt(e, &Dest::Ret),
                     Some(e) => self.ret_expr(e),
                     None => {
-                        self.line("return ()");
+                        let out = self.with_back("()");
+                        self.line(format!("return {out}"));
                         Ok(())
                     }
                 };
@@ -2260,7 +2692,7 @@ impl<'a> Tr<'a> {
                 self.sub(|t| {
                     if let Expr::Let(l) = &*w.cond {
                         let (v, ty) = t.ex(&l.expr, None)?;
-                        let (p, muts) = t.pat(&l.pat, &ty)?;
+                        let (p, muts) = t.arm(&l.pat, &ty)?;
                         t.line(format!("let {p} := {}", strip(&v)));
                         t.line("  | break");
                         t.remut(&muts)?;
@@ -2284,38 +2716,12 @@ impl<'a> Tr<'a> {
                 }
                 Ok(())
             }
-            Expr::MethodCall(m) if matches!(m.method.to_string().as_str(), "push" | "reverse" | "fill" | "extend" | "pop" | "swap" | "clear") => {
-                self.effects = true;
-                let (s, t) = self.ex(&m.receiver, None)?;
-                if !matches!(t, Ty::Arr(_)) {
-                    return no("push on an unknown type");
-                }
-                let v = match m.method.to_string().as_str() {
-                    "push" => {
-                        let (a, _) = self.ex(&m.args[0], Some(&t.elem()))?;
-                        format!("({s}.push {a})")
-                    }
-                    "fill" => {
-                        let (a, _) = self.ex(&m.args[0], Some(&t.elem()))?;
-                        format!("(Array.replicate {s}.size {a})")
-                    }
-                    "extend" => {
-                        let (a, _) = self.ex(&m.args[0], Some(&t))?;
-                        format!("({s} ++ {a})")
-                    }
-                    "swap" => {
-                        let (a, _) = self.ex(&m.args[0], Some(&USIZE))?;
-                        let (b, _) = self.ex(&m.args[1], Some(&USIZE))?;
-                        format!("(Rs.setIdx (Rs.setIdx {s} {a} (Rs.idx {s} {b})) {b} (Rs.idx {s} {a}))")
-                    }
-                    "pop" => format!("{s}.pop"),
-                    "clear" => "#[]".into(),
-                    _ => format!("{s}.reverse"),
-                };
-                self.assign(&m.receiver, v)
-            }
-            Expr::Call(_) | Expr::MethodCall(_) => {
-                if let Some(()) = self.mut_call(e)? {
+            Expr::MethodCall(m) if crate::methods::MUTATIONS.contains(&m.method.to_string().as_str()) => {
+                let recv = self.ex(&m.receiver, None)?;
+                self.seen.push((&*m.receiver, recv));
+                let done = self.std_mutation(m);
+                self.seen.pop();
+                if done? {
                     return Ok(());
                 }
                 self.value_stmt(e, dest)
@@ -2324,8 +2730,9 @@ impl<'a> Tr<'a> {
         }
     }
 
-    /// `f(&mut a, b)` of a function that gives nothing back: `a := f a b`.
-    fn mut_call(&mut self, e: &Expr) -> R<Option<()>> {
+    /// `f(&mut a, b)`: the Lean function gives `a` back, it is assigned here. The value of the call is
+    /// returned. `None` when no parameter is `&mut`.
+    fn mut_call(&mut self, e: &Expr, tried: bool) -> R<Option<(String, Ty)>> {
         let (sig, id, args): (_, _, Vec<Expr>) = match e {
             Expr::Call(c) => {
                 let Expr::Path(p) = &*c.func else { return Ok(None) };
@@ -2343,32 +2750,72 @@ impl<'a> Tr<'a> {
         if sig.muts.is_empty() {
             return Ok(None);
         }
-        if sig.raw_ret != Ty::Unit {
-            return no("&mut function with a value");
+        if !self.lift {
+            return no("&mut call inside an expression");
         }
         self.effects = true;
         let mut out = String::new();
-        for (a, t) in args.iter().zip(&sig.args) {
+        let mut places = Vec::new();
+        for (k, (a, t)) in args.iter().zip(&sig.args).enumerate() {
             let a = match a {
                 Expr::Reference(r) => &*r.expr,
                 a => a,
             };
-            let (s, _) = self.ex(a, Some(t))?;
+            let (s, _) = match (a, t) {
+                (Expr::Closure(c), Ty::Fun(ts, _)) => self.closure(c, &ts.clone(), None)?,
+                _ => self.ex(a, Some(t))?,
+            };
             out.push(' ');
             out.push_str(&s);
+            if sig.muts.contains(&k) {
+                places.push(a.clone());
+            }
         }
         let n = self.refer(&id);
-        let call = format!("({n} (α := α){out})");
-        if let [k] = sig.muts.as_slice() {
-            self.assign(&args[*k].clone(), call)?;
-            return Ok(Some(()));
+        let call = format!("{n} (α := α){out}");
+        let mut names = Vec::new();
+        let (value, fallible) = match &sig.raw_ret {
+            Ty::Res(t, _) => ((**t).clone(), true),
+            t => (t.clone(), false),
+        };
+        let v = self.temp();
+        if value != Ty::Unit {
+            names.push(v.clone());
         }
-        let tmps: Vec<String> = sig.muts.iter().map(|_| self.temp()).collect();
-        self.line(format!("let ({}) := {}", tmps.join(", "), strip(&call)));
-        for (k, v) in sig.muts.iter().zip(&tmps) {
-            self.assign(&args[*k].clone(), v.clone())?;
+        let news: Vec<String> = places.iter().map(|_| self.temp()).collect();
+        names.extend(news.iter().cloned());
+        let pat = if names.len() == 1 { names[0].clone() } else { format!("({})", names.join(", ")) };
+        let v = if value == Ty::Unit { "()".to_owned() } else { v };
+        if !fallible {
+            self.line(format!("let {pat} := {call}"));
+            for (p, n) in places.iter().zip(&news) {
+                self.assign(p, n.clone())?;
+            }
+            return Ok(Some((v, value)));
         }
-        Ok(Some(()))
+        let Ty::Res(_, from) = &sig.raw_ret else { unreachable!() };
+        if tried {
+            let Ty::Res(_, to) = self.ret.clone() else { return no("`?` outside a Result") };
+            let call = self.convert_err(format!("({call})"), from, &to)?;
+            self.line(format!("let {pat} ← {}", strip(&call)));
+            for (p, n) in places.iter().zip(&news) {
+                self.assign(p, n.clone())?;
+            }
+            return Ok(Some((v, value)));
+        }
+        let r = self.temp();
+        self.line(format!("let {r} := {call}"));
+        self.line(format!("match {r} with"));
+        self.line(format!("| .ok {pat} =>"));
+        self.sub(|t| {
+            for (p, n) in places.iter().zip(&news) {
+                t.assign(p, n.clone())?;
+            }
+            Ok(())
+        })?;
+        self.line("| .error _ => pure ()");
+        let get = if value == Ty::Unit { "fun _ => ()".to_owned() } else { "fun x => x.1".to_owned() };
+        Ok(Some((format!("(Except.map ({get}) {r})"), sig.raw_ret.clone())))
     }
 
     fn value_stmt(&mut self, e: &Expr, dest: &Dest) -> R<()> {
@@ -2396,7 +2843,7 @@ impl<'a> Tr<'a> {
         }
     }
 
-    fn assign(&mut self, place: &Expr, v: String) -> R<()> {
+    pub fn assign(&mut self, place: &Expr, v: String) -> R<()> {
         match place {
             Expr::Paren(p) => self.assign(&p.expr, v),
             Expr::Reference(r) => self.assign(&r.expr, v),
@@ -2405,8 +2852,10 @@ impl<'a> Tr<'a> {
                 let n = p.path.get_ident().ok_or("assignment to a path")?.to_string();
                 let var = self.var(&n).cloned().ok_or("assignment to an unknown name")?;
                 if let Some(a) = var.alias {
-                    let (arr, _) = self.ex(&a.array, None)?;
-                    return self.assign(&a.array.clone(), format!("(Rs.setIdx {arr} {} {v})", a.index));
+                    return self.assign(&a.place, v);
+                }
+                if var.outer {
+                    return no("closure that changes a captured variable");
                 }
                 self.line(format!("{} := {}", var.lean, strip(&v)));
                 Ok(())
@@ -2426,7 +2875,31 @@ impl<'a> Tr<'a> {
                         let lt = self.lean_ty(&t)?;
                         self.assign(&f.base, format!("({{ {b} with {} := {} }} : {lt})", ident(&n.to_string()), strip(&v)))
                     }
-                    syn::Member::Unnamed(_) => no("assignment to a tuple field"),
+                    syn::Member::Unnamed(i) => match &t {
+                        Ty::Tuple(ts) => {
+                            let k = i.index as usize;
+                            let mut parts = Vec::new();
+                            for j in 0..ts.len() {
+                                let mut s = b.clone();
+                                for _ in 0..j {
+                                    s = format!("{s}.2");
+                                }
+                                parts.push(if j == k {
+                                    v.clone()
+                                } else if j + 1 < ts.len() {
+                                    format!("{s}.1")
+                                } else {
+                                    s
+                                });
+                            }
+                            self.assign(&f.base, format!("({})", parts.join(", ")))
+                        }
+                        Ty::Named(_) => {
+                            let lt = self.lean_ty(&t)?;
+                            self.assign(&f.base, format!("({{ {b} with f{} := {} }} : {lt})", i.index, strip(&v)))
+                        }
+                        _ => no("assignment to a tuple field"),
+                    },
                 }
             }
             _ => no("assignment"),
@@ -2436,9 +2909,34 @@ impl<'a> Tr<'a> {
     fn if_stmt(&mut self, i: &syn::ExprIf, dest: &Dest) -> R<()> {
         self.effects = true;
         if let Expr::Let(l) = &*i.cond {
+            if let Some(()) = self.if_let_mut(i, l, dest)? {
+                return Ok(());
+            }
             let (v, t) = self.ex(&l.expr, None)?;
+            if matches!(alternatives(&l.pat).as_slice(), [Pat::Slice(_)]) {
+                let x = self.temp();
+                self.line(format!("let {x} := {}", strip(&v)));
+                self.vars.push(Vec::new());
+                let (c, binds) = self.pat_test(&alternatives(&l.pat)[0], &x, &t)?;
+                self.line(format!("if {} then", c.as_deref().unwrap_or("True")));
+                self.sub(|t| {
+                    for b in binds.split_terminator("; ") {
+                        t.line(b);
+                    }
+                    t.block(&i.then_branch, dest)
+                })?;
+                self.vars.pop();
+                self.line("else");
+                return self.sub(|t| match &i.else_branch {
+                    Some((_, e)) => t.branch(e, dest),
+                    None => {
+                        t.line("pure ()");
+                        Ok(())
+                    }
+                });
+            }
             self.vars.push(Vec::new());
-            let (p, muts) = self.pat(&l.pat, &t)?;
+            let (p, muts) = self.arm(&l.pat, &t)?;
             self.line(format!("match {} with", strip(&v)));
             self.line(format!("| {p} =>"));
             self.sub(|t| {
@@ -2466,6 +2964,40 @@ impl<'a> Tr<'a> {
             self.sub(|t| t.branch(e, dest))?;
         }
         Ok(())
+    }
+
+    /// `if let Some(x) = a.last_mut()`, `a.first_mut()`, `a.get_mut(i)`: `x` is a place in `a`.
+    fn if_let_mut(&mut self, i: &syn::ExprIf, l: &syn::ExprLet, dest: &Dest) -> R<Option<()>> {
+        let (Expr::MethodCall(m), Pat::TupleStruct(p)) = (&*l.expr, &*l.pat) else { return Ok(None) };
+        let name = m.method.to_string();
+        if !matches!(name.as_str(), "last_mut" | "first_mut" | "get_mut") || !p.path.is_ident("Some") {
+            return Ok(None);
+        }
+        let Pat::Ident(x) = &p.elems[0] else { return no("pattern on a &mut") };
+        let (a, t) = self.ex(&m.receiver, None)?;
+        if !matches!(t, Ty::Arr(_)) {
+            return no("get_mut on a map");
+        }
+        let k = match name.as_str() {
+            "first_mut" => "(0 : Int)".to_owned(),
+            "last_mut" => format!("(Int.ofNat {a}.size - 1)"),
+            _ => self.ex(&m.args[0], Some(&USIZE))?.0,
+        };
+        self.vars.push(Vec::new());
+        let ke = self.held(&k, USIZE)?;
+        let (kl, _) = self.ex(&ke, None)?;
+        self.line(format!("if 0 ≤ {kl} ∧ {kl} < Int.ofNat {a}.size then"));
+        let recv = &m.receiver;
+        self.sub(|t| {
+            t.alias(&x.ident.to_string(), &syn::parse_quote!(#recv[#ke]))?;
+            t.block(&i.then_branch, dest)
+        })?;
+        self.vars.pop();
+        if let Some((_, e)) = &i.else_branch {
+            self.line("else");
+            self.sub(|t| t.branch(e, dest))?;
+        }
+        Ok(Some(()))
     }
 
     /// The other side of an `if`, or the body of an arm, without the extra scope of a block statement.
@@ -2507,8 +3039,8 @@ impl<'a> Tr<'a> {
                     match c {
                         Some(c) => self.line(format!("if {} then", strip(&c))),
                         None => {
-                            if !binds.is_empty() {
-                                self.line(binds.trim_end_matches("; "));
+                            for b in binds.split_terminator("; ") {
+                                self.line(b);
                             }
                             self.branch(&a.body, dest)?;
                             self.vars.pop();
@@ -2518,8 +3050,8 @@ impl<'a> Tr<'a> {
                     }
                 }
                 self.sub(|t| {
-                    if !binds.is_empty() {
-                        t.line(binds.trim_end_matches("; "));
+                    for b in binds.split_terminator("; ") {
+                        t.line(b);
                     }
                     t.branch(&a.body, dest)
                 })?;
@@ -2533,18 +3065,133 @@ impl<'a> Tr<'a> {
             self.ind = base;
             return Ok(());
         }
-        self.line(format!("match {} with", strip(&s)));
-        for a in &m.arms {
+        self.arms_stmt(strip(&s), &st, &m.arms, dest)
+    }
+
+    /// Lean has no guards: an arm whose guard fails goes on with the arms after it.
+    fn arms_stmt(&mut self, s: &str, st: &Ty, arms: &[syn::Arm], dest: &Dest) -> R<()> {
+        if arms.is_empty() {
+            self.panic();
+            return Ok(());
+        }
+        self.line(format!("match {s} with"));
+        for (k, a) in arms.iter().enumerate() {
             self.vars.push(Vec::new());
-            let (p, muts) = self.pat(&a.pat, &st)?;
+            let (p, muts) = self.arm(&a.pat, st)?;
             self.line(format!("| {p} =>"));
             self.sub(|t| {
                 t.remut(&muts)?;
-                t.branch(&a.body, dest)
+                let Some((_, g)) = &a.guard else { return t.branch(&a.body, dest) };
+                let c = t.cond(g)?;
+                t.line(format!("if {} then", strip(&c)));
+                t.sub(|t| t.branch(&a.body, dest))?;
+                t.line("else");
+                t.sub(|t| t.arms_stmt(s, st, &arms[k + 1..], dest))
             })?;
             self.vars.pop();
+            if a.guard.is_some() {
+                if !matches!(&a.pat, Pat::Wild(_)) && !matches!(&a.pat, Pat::Ident(i) if i.ident != "None") {
+                    self.line("| _ =>");
+                    self.sub(|t| t.arms_stmt(s, st, &arms[k + 1..], dest))?;
+                }
+                break;
+            }
         }
         Ok(())
+    }
+
+    /// The items of an iterator at round `k`, bound to `p`: places for what is mutable, values for the rest.
+    fn item_at(&mut self, e: &Expr, p: &Pat, k: &Expr, kl: &str) -> R<()> {
+        match e {
+            Expr::Paren(q) => return self.item_at(&q.expr, p, k, kl),
+            Expr::Reference(r) if r.mutability.is_some() => {
+                let Pat::Ident(i) = p else {
+                    let a = &r.expr;
+                    return self.destructure(&syn::parse_quote!(#a[#k]), p);
+                };
+                let a = &r.expr;
+                return self.alias(&i.ident.to_string(), &syn::parse_quote!(#a[#k]));
+            }
+            Expr::MethodCall(m) if m.method == "iter_mut" => {
+                let a = &m.receiver;
+                return self.item_at(&syn::parse_quote!(&mut #a), p, k, kl);
+            }
+            Expr::MethodCall(m) if m.method == "enumerate" && has_iter_mut(&m.receiver) => {
+                let Pat::Tuple(t) = p else { return no("enumerate pattern") };
+                let (s, _) = self.pat(&t.elems[0], &USIZE)?;
+                if s != "_" {
+                    self.line(format!("let {s} := {kl}"));
+                }
+                return self.item_at(&m.receiver, &t.elems[1], k, kl);
+            }
+            Expr::MethodCall(m) if m.method == "zip" && has_iter_mut(e) => {
+                let Pat::Tuple(t) = p else { return no("zip pattern") };
+                self.item_at(&m.receiver, &t.elems[0], k, kl)?;
+                return self.item_at(&m.args[0], &t.elems[1], k, kl);
+            }
+            _ if has_iter_mut(e) => return no("iter_mut adapter"),
+            _ if self.is_mut_param(e) => return self.item_at(&syn::parse_quote!(&mut #e), p, k, kl),
+            _ => {}
+        }
+        let (a, t) = self.ex(e, None)?;
+        if !matches!(t, Ty::Arr(_)) {
+            return no("zip over an unknown type");
+        }
+        let (s, muts) = self.pat(p, &t.elem())?;
+        if s != "_" {
+            self.line(format!("let {s} := Rs.idx {a} {kl}"));
+        }
+        self.remut(&muts)
+    }
+
+    fn destructure(&mut self, place: &Expr, p: &Pat) -> R<()> {
+        let Pat::Tuple(t) = p else { return no("iter_mut pattern") };
+        for (i, q) in t.elems.iter().enumerate() {
+            let i = syn::Index::from(i);
+            match q {
+                Pat::Wild(_) => {}
+                Pat::Ident(x) => self.alias(&x.ident.to_string(), &syn::parse_quote!(#place.#i))?,
+                _ => return no("iter_mut pattern"),
+            }
+        }
+        Ok(())
+    }
+
+    fn is_mut_param(&self, e: &Expr) -> bool {
+        let Expr::Path(p) = e else { return false };
+        let Some(v) = p.path.get_ident().and_then(|i| self.var(&i.to_string())) else { return false };
+        self.back.contains(&v.lean) && matches!(v.ty, Ty::Arr(_))
+    }
+
+    fn rounds(&mut self, e: &Expr) -> R<String> {
+        Ok(match e {
+            Expr::Paren(q) => self.rounds(&q.expr)?,
+            Expr::Reference(r) => format!("(Int.ofNat {}.size)", self.ex(&r.expr, None)?.0),
+            Expr::MethodCall(m) if m.method == "iter_mut" => format!("(Int.ofNat {}.size)", self.ex(&m.receiver, None)?.0),
+            Expr::MethodCall(m) if m.method == "enumerate" => self.rounds(&m.receiver)?,
+            Expr::MethodCall(m) if m.method == "zip" => {
+                format!("(Rs.imin {} {})", self.rounds(&m.receiver)?, self.rounds(&m.args[0])?)
+            }
+            _ if has_iter_mut(e) => return no("iter_mut adapter"),
+            _ => format!("(Int.ofNat {}.size)", self.ex(e, None)?.0),
+        })
+    }
+
+    fn for_mut(&mut self, f: &syn::ExprForLoop) -> R<()> {
+        let n = self.rounds(&f.expr)?;
+        self.vars.push(Vec::new());
+        self.fresh += 1;
+        let name = format!("round__{}", self.fresh);
+        let k = self.temp();
+        self.vars.last_mut().unwrap().push(Var { name: name.clone(), lean: k.clone(), mutable: false, ty: USIZE, alias: None, outer: false });
+        let ke: Expr = syn::parse_str(&name).map_err(|e| e.to_string())?;
+        self.line(format!("for {k} in Rs.rangeI 0 {n} do"));
+        let r = self.sub(|t| {
+            t.item_at(&f.expr, &f.pat, &ke, &k)?;
+            t.block(&f.body, &Dest::Drop)
+        });
+        self.vars.pop();
+        r
     }
 
     fn for_stmt(&mut self, f: &syn::ExprForLoop) -> R<()> {
@@ -2552,36 +3199,15 @@ impl<'a> Tr<'a> {
         if f.label.is_some() {
             return no("labelled loop");
         }
-        if let Some((array, enumerated)) = iter_mut(&f.expr) {
-            let (a, t) = self.ex(&array, None)?;
-            let k = self.temp();
-            self.line(format!("for {k} in Rs.rangeI 0 (Int.ofNat {a}.size) do"));
-            self.vars.push(Vec::new());
-            let slot = if enumerated {
-                let Pat::Tuple(p) = &*f.pat else { return no("iter_mut pattern") };
-                let (Pat::Ident(i), Pat::Ident(s)) = (&p.elems[0], &p.elems[1]) else { return no("iter_mut pattern") };
-                self.sub(|t| {
-                    let n = t.bind(&i.ident.to_string(), USIZE);
-                    t.line(format!("let {n} := {k}"));
-                    Ok(())
-                })?;
-                s.ident.to_string()
-            } else {
-                let Pat::Ident(s) = &*f.pat else { return no("iter_mut pattern") };
-                s.ident.to_string()
-            };
-            self.vars.last_mut().unwrap().push(Var {
-                lean: ident(&slot),
-                mutable: false,
-                name: slot,
-                ty: t.elem(),
-                alias: Some(Alias { array, index: k }),
-            });
-            let r = self.sub(|t| t.block(&f.body, &Dest::Drop));
-            self.vars.pop();
-            return r;
+        if has_iter_mut(&f.expr) || self.is_mut_param(&f.expr) {
+            return self.for_mut(f);
         }
         let (v, t) = self.ex(&f.expr, None)?;
+        let t = match t {
+            Ty::Map(k, v, _) => Ty::Arr(Box::new(Ty::Tuple(vec![*k, *v]))),
+            Ty::Set(k, _) => Ty::Arr(k),
+            t => t,
+        };
         if !matches!(t, Ty::Arr(_)) {
             return no("for over an unknown type");
         }
@@ -2610,41 +3236,143 @@ fn has_let(b: &syn::ExprBinary) -> bool {
     })
 }
 
+/// `?` outside the closures of an expression.
+fn tries(e: &Expr) -> bool {
+    struct V(bool);
+    impl<'a> syn::visit::Visit<'a> for V {
+        fn visit_expr_try(&mut self, _: &'a syn::ExprTry) {
+            self.0 = true;
+        }
+        fn visit_expr_closure(&mut self, _: &'a syn::ExprClosure) {}
+    }
+    let mut v = V(false);
+    syn::visit::Visit::visit_expr(&mut v, e);
+    v.0
+}
+
+/// Lean's `|` stands between whole patterns only: `Some(A | B)` is `Some(A) | Some(B)`.
+fn alternatives(p: &Pat) -> Vec<Pat> {
+    fn product(ps: &syn::punctuated::Punctuated<Pat, syn::Token![,]>) -> Vec<Vec<Pat>> {
+        let mut out = vec![vec![]];
+        for p in ps {
+            let ways = alternatives(p);
+            out = out
+                .into_iter()
+                .flat_map(|head: Vec<Pat>| {
+                    ways.iter().map(move |w| {
+                        let mut h = head.clone();
+                        h.push(w.clone());
+                        h
+                    }).collect::<Vec<_>>()
+                })
+                .collect();
+        }
+        out
+    }
+    match p {
+        Pat::Or(o) => o.cases.iter().flat_map(alternatives).collect(),
+        Pat::Paren(q) => alternatives(&q.pat),
+        Pat::Reference(r) => alternatives(&r.pat),
+        Pat::Tuple(t) => product(&t.elems)
+            .into_iter()
+            .map(|v| {
+                let mut t = t.clone();
+                t.elems = v.into_iter().collect();
+                Pat::Tuple(t)
+            })
+            .collect(),
+        Pat::TupleStruct(t) => product(&t.elems)
+            .into_iter()
+            .map(|v| {
+                let mut t = t.clone();
+                t.elems = v.into_iter().collect();
+                Pat::TupleStruct(t)
+            })
+            .collect(),
+        _ => vec![p.clone()],
+    }
+}
+
+/// `rest @ ..`.
+fn is_rest(p: &Pat) -> Option<String> {
+    match p {
+        Pat::Ident(i) if matches!(&i.subpat, Some((_, s)) if matches!(&**s, Pat::Rest(_))) => Some(i.ident.to_string()),
+        _ => None,
+    }
+}
+
+/// Nothing in it needs a statement: no assignment, exit, loop, `?` or mutable local.
+fn calm(e: &Expr) -> bool {
+    struct V(bool);
+    impl<'a> syn::visit::Visit<'a> for V {
+        fn visit_expr(&mut self, e: &'a Expr) {
+            match e {
+                Expr::Assign(_) | Expr::Return(_) | Expr::Break(_) | Expr::Continue(_) | Expr::ForLoop(_) | Expr::While(_)
+                | Expr::Loop(_) | Expr::Try(_) => self.0 = false,
+                Expr::Binary(b) if is_assign(&b.op) => self.0 = false,
+                _ => {}
+            }
+            if self.0 {
+                syn::visit::visit_expr(self, e);
+            }
+        }
+        fn visit_pat_ident(&mut self, p: &'a syn::PatIdent) {
+            self.0 &= p.mutability.is_none();
+        }
+    }
+    let mut v = V(true);
+    syn::visit::Visit::visit_expr(&mut v, e);
+    v.0
+}
+
+fn is_assign(op: &BinOp) -> bool {
+    use BinOp::*;
+    matches!(
+        op,
+        AddAssign(_) | SubAssign(_) | MulAssign(_) | DivAssign(_) | RemAssign(_) | BitXorAssign(_) | BitAndAssign(_)
+            | BitOrAssign(_) | ShlAssign(_) | ShrAssign(_)
+    )
+}
+
+/// What Lean's patterns cannot say.
+fn special(p: &Pat) -> bool {
+    match p {
+        Pat::Range(_) => true,
+        Pat::Or(o) => o.cases.iter().any(special),
+        Pat::Reference(r) => special(&r.pat),
+        Pat::Tuple(q) => q.elems.iter().any(special),
+        Pat::Slice(q) => q.elems.iter().any(|p| matches!(p, Pat::Rest(_)) || is_rest(p).is_some() || special(p)),
+        Pat::Ident(i) => i.ident.to_string().chars().all(|c| c.is_uppercase() || c == '_' || c.is_numeric()),
+        _ => false,
+    }
+}
+
 /// Arms Lean's `match` cannot say: guards, ranges, constants, floats.
 fn needs_chain(m: &syn::ExprMatch, t: &Ty) -> bool {
-    fn special(p: &Pat) -> bool {
+    fn simple(p: &Pat) -> bool {
         match p {
-            Pat::Range(_) => true,
-            Pat::Or(o) => o.cases.iter().any(special),
-            Pat::Ident(i) => i.ident.to_string().chars().all(|c| c.is_uppercase() || c == '_' || c.is_numeric()),
+            Pat::Wild(_) | Pat::Lit(_) | Pat::Range(_) | Pat::Ident(_) | Pat::Path(_) => true,
+            Pat::Or(o) => o.cases.iter().all(simple),
             _ => false,
         }
     }
-    *t == Ty::F || m.arms.iter().any(|a| a.guard.is_some() || special(&a.pat))
+    *t == Ty::F
+        || m.arms.iter().any(|a| special(&a.pat))
+        || m.arms.iter().any(|a| a.guard.is_some()) && m.arms.iter().all(|a| simple(&a.pat))
 }
 
-/// `x.iter_mut()`, `x.iter_mut().enumerate()`.
-fn iter_mut(e: &Expr) -> Option<(Expr, bool)> {
-    let Expr::MethodCall(m) = e else {
-        if let Expr::Reference(r) = e {
-            if r.mutability.is_some() {
-                return Some(((*r.expr).clone(), false));
-            }
+/// `x.iter_mut()`, `&mut x`, and the adapters over them.
+fn has_iter_mut(e: &Expr) -> bool {
+    match e {
+        Expr::Reference(r) => r.mutability.is_some(),
+        Expr::MethodCall(m) => {
+            m.method == "iter_mut" || has_iter_mut(&m.receiver) || m.args.iter().any(|a| matches!(m.method.to_string().as_str(), "zip") && has_iter_mut(a))
         }
-        return None;
-    };
-    if m.method == "iter_mut" {
-        return Some(((*m.receiver).clone(), false));
+        _ => false,
     }
-    if m.method == "enumerate" {
-        if let Some((a, false)) = iter_mut(&m.receiver) {
-            return Some((a, true));
-        }
-    }
-    None
 }
 
-fn lean_string(s: &str) -> String {
+pub fn lean_string(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {

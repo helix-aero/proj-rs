@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/gridshift/public.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.projections.gridshift
 
 set_option linter.unusedVariables false
@@ -19,6 +19,9 @@ structure ExtentAndRes (α : Type) where
   res_y : α
 deriving Inhabited
 
+def ExtentAndRes.beq {α : Type} [Num α] (a b : (Gen.projections.gridshift.public'.ExtentAndRes α)) : Bool :=
+  (decide (a.is_geographic = b.is_geographic)) && (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north)) && (decide (Num.eq a.res_x b.res_x)) && (decide (Num.eq a.res_y b.res_y))
+
 def ExtentAndRes.from_Extent {α : Type} [Num α] (extent : (Gen.projections.gridshift.Extent α)) : (Gen.projections.gridshift.public'.ExtentAndRes α) :=
   ({ is_geographic := extent.geographic, west := extent.west, south := extent.south, east := extent.east, north := extent.north, res_x := extent.res_x, res_y := extent.res_y } : (Gen.projections.gridshift.public'.ExtentAndRes α))
 
@@ -26,6 +29,20 @@ inductive GridError where
   | NotFound (name : String)
   | Invalid (name : String)
 deriving Inhabited, Repr, DecidableEq
+
+def GridError.fmt {α : Type} [Num α] (self : Gen.projections.gridshift.public'.GridError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  match self with
+  | Gen.projections.gridshift.public'.GridError.NotFound name =>
+    let t'1 := f
+    f := f ++ ("grid not found: " ++ name)
+    .ok ()
+    return f
+  | Gen.projections.gridshift.public'.GridError.Invalid name =>
+    let t'2 := f
+    f := f ++ ("invalid grid: " ++ name)
+    .ok ()
+    return f
 
 inductive Kind where
   | Horizontal

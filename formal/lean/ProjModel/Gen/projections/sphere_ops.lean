@@ -1,7 +1,8 @@
 -- Written by formal/extract from src/projections/sphere_ops.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
+import ProjModel.Gen.error
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
@@ -167,12 +168,31 @@ def EqEarth.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqE
     pure ()
   return (lam, phi)
 
+def bertin_step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+  let mut placed := frame
+  placed := ({ placed with lam0 := (0.0 : α) } : (Gen.engine.Frame α))
+  placed := ({ placed with phi0 := (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α) } : (Gen.engine.Frame α))
+  let t'1 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) (0.0 : α))
+  placed := ({ placed with earth := t'1 } : (Gen.engine.Frame α))
+  placed := ({ placed with factor_es := (0.0 : α) } : (Gen.engine.Frame α))
+  return Gen.engine.classic_step (α := α) placed (Gen.projections.sphere_ops.Bertin1953.forward (α := α) ({ cos_delta_phi := Num.cos (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), sin_delta_phi := Num.sin (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), cos_delta_gamma := (1.0 : α), sin_delta_gamma := (0.0 : α) } : (Gen.projections.sphere_ops.Bertin1953 α))) (Gen.projections.sphere_ops.Bertin1953.inverse (α := α) ({ cos_delta_phi := Num.cos (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), sin_delta_phi := Num.sin (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), cos_delta_gamma := (1.0 : α), sin_delta_gamma := (0.0 : α) } : (Gen.projections.sphere_ops.Bertin1953 α)))
+
 def eqearth_kernel {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.projections.sphere_ops.EqEarth α) := Id.run do
   let earth := frame.earth
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (0.0 : α) then
     return ({ rqda := (1.0 : α), authalic := Gen.projections.sphere_ops.Authalic.Sphere } : (Gen.projections.sphere_ops.EqEarth α))
   let qp := (Gen.projmath.authalic_q (α := α)) (1.0 : α) (Gen.ellipsoid.Ellipsoid.e' (α := α) earth) (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth)
   return ({ rqda := Num.sqrt ((0.5 : α) * qp), authalic := Gen.projections.sphere_ops.Authalic.Ellipsoid qp (Gen.ellipsoid.Ellipsoid.n' (α := α) earth) (Gen.ellipsoid.Ellipsoid.e' (α := α) earth) (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth) } : (Gen.projections.sphere_ops.EqEarth α))
+
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+  match name with
+  | "eqearth" =>
+    return some (Gen.engine.classic_step (α := α) frame (Gen.projections.sphere_ops.EqEarth.forward (α := α) ((Gen.projections.sphere_ops.eqearth_kernel (α := α)) frame)) (Gen.projections.sphere_ops.EqEarth.inverse (α := α) ((Gen.projections.sphere_ops.eqearth_kernel (α := α)) frame)))
+  | "bertin1953" =>
+    let t'1 ← (Gen.projections.sphere_ops.bertin_step (α := α)) frame
+    return some t'1
+  | _ =>
+    return none
 
 end Gen.projections.sphere_ops
 

@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/iso19111/proj_grid_substitution.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
+import ProjModel.Gen.iso19111.buildop
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -133,6 +134,9 @@ def PARAMETER_VERTICAL_OFFSET_FILE {α : Type} [Num α] : Int :=
 
 def REGULAR_VERTICAL_GRID_METHODS {α : Type} [Num α] : (Array Int) :=
   #[(1071 : Int), (1080 : Int), (1084 : Int), (1085 : Int), (1101 : Int), (1112 : Int), (1126 : Int), (1129 : Int)]
+
+def epsg_parameter {α : Type} [Num α] (code : Int) (name : String) (filename : String) : (Gen.iso19111.model.Parameter α) :=
+  ({ name := name, code_space := "EPSG", code := toString code, value := (Gen.iso19111.model.ParameterValue.filename (α := α)) filename } : (Gen.iso19111.model.Parameter α))
 
 end Gen.iso19111.proj_grid_substitution
 

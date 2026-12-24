@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/simple.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
@@ -186,6 +186,35 @@ def Eck4.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (lam 
   else
     return (C_X * lam, if theta < (0.0 : α) then (-C_Y) else C_Y)
 
+def asin_proj {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+  Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
+
+def Eck4.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck4) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let C_X : α := (0.42223820031577120149 : α)
+  let RC_Y : α := (0.75386330736002178205 : α)
+  let RC_P : α := (0.28004957675577868795 : α)
+  let sin_theta := y * RC_Y
+  let near := (1.0 : α) - (Num.abs sin_theta)
+  let mut t'1 : (α × α) := default
+  if (decide ((0.0 : α) ≤ near) && decide (near ≤ (1.0e-12 : α))) = true then
+    t'1 := (x / C_X, if sin_theta > (0.0 : α) then (Rs.fracPi2 : α) else (-(Rs.fracPi2 : α)))
+  else
+    let t'2 ← (Gen.projections.simple.asin_proj (α := α)) sin_theta
+    let theta := t'2
+    let cos_theta := Num.cos theta
+    let sin_phi := (theta + (sin_theta * (cos_theta + (2.0 : α)))) * RC_P
+    let t'3 ← (Gen.projections.simple.asin_proj (α := α)) sin_phi
+    t'1 := (x / (C_X * ((1.0 : α) + cos_theta)), t'3)
+  let (lam, phi) := t'1
+  let mut lam := lam
+  if ¬ (self.over = true) then
+    let excess := (Num.abs lam) - (Num.pi : α)
+    if excess > (0.0 : α) then
+      if excess > (1.0e-10 : α) then
+        throw Gen.engine.TransformError.OutsideDomain
+      lam := if lam > (0.0 : α) then (Num.pi : α) else (-(Num.pi : α))
+  return (lam, phi)
+
 structure Eck5 where
 deriving Inhabited, Repr, DecidableEq
 
@@ -224,9 +253,6 @@ deriving Inhabited
 
 def FoucS.forward {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.cos phi; .ok ((lam * t) / (self.n + (self.n1 * t)), (self.n * phi) + (self.n1 * (Num.sin phi))))
-
-def asin_proj {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
-  Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
 def FoucS.inverse {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut t'1 : α := default

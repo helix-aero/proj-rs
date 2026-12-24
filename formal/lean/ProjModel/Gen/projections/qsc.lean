@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/qsc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -176,7 +176,7 @@ def Qsc.inverse {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (x : 
       phi := -phi
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "qsc" then
     return none
   let earth := frame.earth

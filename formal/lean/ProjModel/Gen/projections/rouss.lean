@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/rouss.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -145,7 +145,7 @@ def Rouss.inverse {α : Type} [Num α] (self : (Gen.projections.rouss.Rouss α))
   let lam := (al * (Num.sqrt ((1.0 : α) - ((self.es * sin_phi) * sin_phi)))) / (Num.cos phi)
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "rouss" then
     return none
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth

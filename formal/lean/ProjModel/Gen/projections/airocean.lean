@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/airocean.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -158,11 +158,11 @@ def Airocean.new {α : Type} [Num α] (horizontal : Bool) (a : α) (b : α) (es 
       air_faces := Rs.setIdx air_faces i ({ p1 := (Gen.projections.airocean.apply (α := α)) (Gen.projections.airocean.HORIZONTAL (α := α) : (Array (Array α))) (Rs.idx (Gen.projections.airocean.AIR_FACES (α := α) : (Array (Gen.projections.airocean.Face α))) i).p1, p2 := (Gen.projections.airocean.apply (α := α)) (Gen.projections.airocean.HORIZONTAL (α := α) : (Array (Array α))) (Rs.idx (Gen.projections.airocean.AIR_FACES (α := α) : (Array (Gen.projections.airocean.Face α))) i).p2, p3 := (Gen.projections.airocean.apply (α := α)) (Gen.projections.airocean.HORIZONTAL (α := α) : (Array (Array α))) (Rs.idx (Gen.projections.airocean.AIR_FACES (α := α) : (Array (Gen.projections.airocean.Face α))) i).p3 } : (Gen.projections.airocean.Face α))
   return ({ air_faces := air_faces, ico_air := ico_air, air_ico := air_ico, es := es, a := a, b := b } : (Gen.projections.airocean.Airocean α))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "airocean" then
     return none
   let mut t'1 : Bool := default
-  match Gen.engine.Params.text params "orient" with
+  match Gen.engine.Params.text (α := α) params "orient" with
   | .none | .some "vertical" =>
     t'1 := false
   | .some "horizontal" =>

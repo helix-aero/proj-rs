@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/som.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -197,18 +197,22 @@ def Som.new {α : Type} [Num α] (asc : α) (alf : α) (p22 : α) (rlm : α) (fr
   let u := esc * rone_es
   let xj := (one_es * one_es) * one_es
   let mut series := ({ a2 := (0.0 : α), a4 := (0.0 : α), b := (0.0 : α), c1 := (0.0 : α), c3 := (0.0 : α) } : (Gen.projections.som.Series α))
-  series := Gen.projections.som.seraz0 (α := α) series (0.0 : α) (1.0 : α) p22 sa ca t w q xj
+  let t'2 := Gen.projections.som.seraz0 (α := α) series (0.0 : α) (1.0 : α) p22 sa ca t w q xj
+  series := t'2
   let mut lam := (9.0 : α)
   for _ in [0:Rs.loopFuel] do
     if ¬ (lam ≤ (81.0 : α)) then break
-    series := Gen.projections.som.seraz0 (α := α) series lam (4.0 : α) p22 sa ca t w q xj
+    let t'4 := Gen.projections.som.seraz0 (α := α) series lam (4.0 : α) p22 sa ca t w q xj
+    series := t'4
     lam := lam + (18.0 : α)
   lam := (18.0 : α)
   for _ in [0:Rs.loopFuel] do
     if ¬ (lam ≤ (72.0 : α)) then break
-    series := Gen.projections.som.seraz0 (α := α) series lam (2.0 : α) p22 sa ca t w q xj
+    let t'6 := Gen.projections.som.seraz0 (α := α) series lam (2.0 : α) p22 sa ca t w q xj
+    series := t'6
     lam := lam + (18.0 : α)
-  series := Gen.projections.som.seraz0 (α := α) series (90.0 : α) (1.0 : α) p22 sa ca t w q xj
+  let t'8 := Gen.projections.som.seraz0 (α := α) series (90.0 : α) (1.0 : α) p22 sa ca t w q xj
+  series := t'8
   return ({ shift := asc - frame.lam0, a2 := series.a2 / (30.0 : α), a4 := series.a4 / (60.0 : α), b := series.b / (30.0 : α), c1 := series.c1 / (15.0 : α), c3 := series.c3 / (45.0 : α), q := q, t := t, u := u, w := w, p22 := p22, sa := sa, ca := ca, xj := xj, rlm := rlm, rlm2 := rlm + (Gen.projections.som.TWOPI (α := α) : α), one_es := one_es, es := es, rone_es := rone_es } : (Gen.projections.som.Som α))
 
 def require_range {α : Type} [Num α] (value : α) (lo : α) (hi : α) (name : String) : (Except Gen.engine.CreateError α) :=

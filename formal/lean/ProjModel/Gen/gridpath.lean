@@ -1,0 +1,21 @@
+-- Written by formal/extract from src/gridpath.rs. Do not edit.
+import ProjModel.Text
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 100000
+
+namespace ProjModel
+
+namespace Gen.gridpath
+
+def strip_cdn {α : Type} [Num α] (name : String) : (Option String) := do
+  let t'1 ← Rs.stripPrefix name (Rs.pStr "https://cdn.proj.org/")
+  let rest := t'1
+  if (((rest.isEmpty = true) ∨ ((Rs.contains rest (Rs.pChar '/')) = true)) ∨ ((Rs.contains rest (Rs.pChar '\\')) = true)) ∨ ((Rs.contains rest (Rs.pChar '?')) = true) then
+    none
+  else
+    some rest
+
+end Gen.gridpath
+
+end ProjModel

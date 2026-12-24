@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/api/error.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.errno
 

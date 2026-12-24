@@ -1,6 +1,8 @@
 -- Written by formal/extract from src/projections/mod_ster.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
+import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
+import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -163,6 +165,47 @@ def ModSter.inverse {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSt
     throw Gen.engine.TransformError.OutsideDomain
   let lam := Num.atan2 (point.re * sinz) (((rh * self.cchio) * cosz) - ((point.im * self.schio) * sinz))
   return (lam, phi)
+
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+  let input_e := Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth
+  let input_es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
+  let input_a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth
+  let ellipsoid := decide (¬ Num.eq input_es (0.0 : α))
+  let mut t'1 : (α × α × (Array (Gen.projections.mod_ster.Complex α)) × α × α) := default
+  let t'2 := name
+  if t'2 = "mil_os" then
+    t'1 := ((20.0 : α), (18.0 : α), (Gen.projections.mod_ster.MIL_OS (α := α) : (Array (Gen.projections.mod_ster.Complex α))), input_a, (0.0 : α))
+  else
+    if t'2 = "lee_os" then
+      t'1 := ((-165.0 : α), (-10.0 : α), (Gen.projections.mod_ster.LEE_OS (α := α) : (Array (Gen.projections.mod_ster.Complex α))), input_a, (0.0 : α))
+    else
+      if t'2 = "gs48" then
+        t'1 := ((-96.0 : α), (39.0 : α), (Gen.projections.mod_ster.GS48 (α := α) : (Array (Gen.projections.mod_ster.Complex α))), (6370997.0 : α), (0.0 : α))
+      else
+        if (t'2 = "alsk") ∧ (ellipsoid = true) then
+          t'1 := ((-152.0 : α), (64.0 : α), (Gen.projections.mod_ster.ALSK_E (α := α) : (Array (Gen.projections.mod_ster.Complex α))), (6378206.4 : α), (Gen.projections.mod_ster.ALASKA_ES (α := α) : α))
+        else
+          if t'2 = "alsk" then
+            t'1 := ((-152.0 : α), (64.0 : α), (Gen.projections.mod_ster.ALSK_S (α := α) : (Array (Gen.projections.mod_ster.Complex α))), (6370997.0 : α), (0.0 : α))
+          else
+            if (t'2 = "gs50") ∧ (ellipsoid = true) then
+              t'1 := ((-120.0 : α), (45.0 : α), (Gen.projections.mod_ster.GS50_E (α := α) : (Array (Gen.projections.mod_ster.Complex α))), (6378206.4 : α), (Gen.projections.mod_ster.ALASKA_ES (α := α) : α))
+            else
+              if t'2 = "gs50" then
+                t'1 := ((-120.0 : α), (45.0 : α), (Gen.projections.mod_ster.GS50_S (α := α) : (Array (Gen.projections.mod_ster.Complex α))), (6370997.0 : α), (0.0 : α))
+              else
+                return none
+  let (lam0_deg, phi0_deg, coeff, a, es) := t'1
+  let e := if (match name with | "mil_os" | "lee_os" | "gs48" => true | _ => false) = true then input_e else (Num.sqrt es)
+  let phi0 := Rs.toRadians phi0_deg
+  let chio := if ¬ Num.eq es (0.0 : α) then ((Gen.projections.mod_ster.conformal (α := α)) phi0 e) else phi0
+  let mut placed := frame
+  let t'3 ← Except.mapError (fun (_ : Gen.error.EllipsoidError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) a es)
+  placed := ({ placed with earth := t'3 } : (Gen.engine.Frame α))
+  placed := ({ placed with factor_es := es } : (Gen.engine.Frame α))
+  placed := ({ placed with lam0 := Rs.toRadians lam0_deg } : (Gen.engine.Frame α))
+  placed := ({ placed with phi0 := phi0 } : (Gen.engine.Frame α))
+  return some (Gen.engine.classic_step (α := α) placed (Gen.projections.mod_ster.ModSter.forward (α := α) ({ coeff := coeff, phi0 := phi0, schio := Num.sin chio, cchio := Num.cos chio, e := e, inverse_scale := a / input_a } : (Gen.projections.mod_ster.ModSter α))) (Gen.projections.mod_ster.ModSter.inverse (α := α) ({ coeff := coeff, phi0 := phi0, schio := Num.sin chio, cchio := Num.cos chio, e := e, inverse_scale := a / input_a } : (Gen.projections.mod_ster.ModSter α))))
 
 end Gen.projections.mod_ster
 

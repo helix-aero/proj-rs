@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/topocentric.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.errno
 
@@ -52,35 +52,35 @@ def Topo.toStep {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo �
   input_kind := Gen.projections.topocentric.Topo.input_kind (α := α) self
   output_kind := Gen.projections.topocentric.Topo.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "topocentric" then
     return none
-  let has_x := Gen.engine.Params.flag params "X_0"
-  let has_y := Gen.engine.Params.flag params "Y_0"
-  let has_z := Gen.engine.Params.flag params "Z_0"
-  let has_lon := Gen.engine.Params.flag params "lon_0"
-  let has_lat := Gen.engine.Params.flag params "lat_0"
-  let has_h := Gen.engine.Params.flag params "h_0"
+  let has_x := Gen.engine.Params.flag (α := α) params "X_0"
+  let has_y := Gen.engine.Params.flag (α := α) params "Y_0"
+  let has_z := Gen.engine.Params.flag (α := α) params "Z_0"
+  let has_lon := Gen.engine.Params.flag (α := α) params "lon_0"
+  let has_lat := Gen.engine.Params.flag (α := α) params "lat_0"
+  let has_h := Gen.engine.Params.flag (α := α) params "h_0"
   if (¬ (has_x = true)) ∧ (¬ (has_lon = true)) then
-    throw (Gen.engine.CreateError.missing "missing X_0 or lon_0")
+    throw ((Gen.engine.CreateError.missing (α := α)) "missing X_0 or lon_0")
   if (((has_x = true) ∨ (has_y = true)) ∨ (has_z = true)) ∧ (((has_lon = true) ∨ (has_lat = true)) ∨ (has_h = true)) then
-    throw (Gen.engine.CreateError.rejected (Gen.errno.PROJ_ERR_INVALID_OP_MUTUALLY_EXCLUSIVE_ARGS (α := α) : Int) "")
+    throw ((Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_MUTUALLY_EXCLUSIVE_ARGS (α := α) : Int) "(X_0,Y_0,Z_0) and (lon_0,lat_0,h_0) are mutually exclusive")
   if (has_x = true) ∧ ((¬ (has_y = true)) ∨ (¬ (has_z = true))) then
-    throw (Gen.engine.CreateError.missing "missing Y_0 and/or Z_0")
+    throw ((Gen.engine.CreateError.missing (α := α)) "missing Y_0 and/or Z_0")
   if (has_lon = true) ∧ (¬ (has_lat = true)) then
-    throw (Gen.engine.CreateError.missing "missing lat_0")
+    throw ((Gen.engine.CreateError.missing (α := α)) "missing lat_0")
   let mut t'1 : (α × α × α × α × α) := default
   if has_x = true then
-    let t'2 ← Gen.engine.Params.number params "X_0"
+    let t'2 ← Gen.engine.Params.number (α := α) params "X_0"
     let x0 := t'2.getD (0.0 : α)
-    let t'3 ← Gen.engine.Params.number params "Y_0"
+    let t'3 ← Gen.engine.Params.number (α := α) params "Y_0"
     let y0 := t'3.getD (0.0 : α)
-    let t'4 ← Gen.engine.Params.number params "Z_0"
+    let t'4 ← Gen.engine.Params.number (α := α) params "Z_0"
     let z0 := t'4.getD (0.0 : α)
     let (lam, phi, _) := (Gen.engine.cartesian_to_geodetic (α := α)) frame.earth x0 y0 z0
     t'1 := (x0, y0, z0, lam, phi)
   else
-    let t'5 ← Gen.engine.Params.number params "h_0"
+    let t'5 ← Gen.engine.Params.number (α := α) params "h_0"
     let height := t'5.getD (0.0 : α)
     let (x0, y0, z0) := (Gen.engine.geodetic_to_cartesian (α := α)) frame.earth frame.lam0 frame.phi0 height
     t'1 := (x0, y0, z0, frame.lam0, frame.phi0)

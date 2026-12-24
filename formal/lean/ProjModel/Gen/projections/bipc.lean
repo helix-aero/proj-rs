@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/bipc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -166,8 +166,8 @@ def Bipc.inverse {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (x : α
     lam := (Gen.projections.bipc.LAM_B (α := α) : α) - lam
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
-  if name = "bipc" then (.ok (some (Gen.engine.classic_step (α := α) frame (Gen.projections.bipc.Bipc.forward (α := α) ({ noskew := Gen.engine.Params.flag params "ns" } : Gen.projections.bipc.Bipc)) (Gen.projections.bipc.Bipc.inverse (α := α) ({ noskew := Gen.engine.Params.flag params "ns" } : Gen.projections.bipc.Bipc))))) else (.ok none)
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
+  if name = "bipc" then (.ok (some (Gen.engine.classic_step (α := α) frame (Gen.projections.bipc.Bipc.forward (α := α) ({ noskew := Gen.engine.Params.flag (α := α) params "ns" } : Gen.projections.bipc.Bipc)) (Gen.projections.bipc.Bipc.inverse (α := α) ({ noskew := Gen.engine.Params.flag (α := α) params "ns" } : Gen.projections.bipc.Bipc))))) else (.ok none)
 
 end Gen.projections.bipc
 

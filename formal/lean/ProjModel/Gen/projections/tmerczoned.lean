@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tmerczoned.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -56,8 +56,8 @@ def Zoned.inverse {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned
   let center := ((Num.ofInt zone : α) - (0.5 : α)) * self.zone_width
   return ((Rs.toRadians geo.lon_deg) + center, Rs.toRadians geo.lat_deg)
 
-def build_zoned {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
-  let t'1 ← Gen.engine.Params.radians params "width"
+def build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+  let t'1 ← Gen.engine.Params.radians (α := α) params "width"
   let .some zone_width := t'1
     | throw (Gen.engine.CreateError.MissingArgument "width")
   if ¬ (((Num.isFinite zone_width) = true) ∧ (zone_width > (0.0 : α))) then
@@ -66,7 +66,7 @@ def build_zoned {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : 
   let tmerc := t'2
   return Gen.engine.classic_step (α := α) frame (Gen.projections.tmerczoned.Zoned.forward (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α))) (Gen.projections.tmerczoned.Zoned.inverse (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α)))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tmerczoned" then
     return none
   let t'1 ← (Gen.projections.tmerczoned.build_zoned (α := α)) params frame

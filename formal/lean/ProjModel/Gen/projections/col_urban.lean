@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/col_urban.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -36,12 +36,12 @@ def Urban.forward {α : Type} [Num α] (self : (Gen.projections.col_urban.Urban 
 def Urban.inverse {α : Type} [Num α] (self : (Gen.projections.col_urban.Urban α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let ratio := x / self.c_coeff; let phi := (self.phi0 + (y / self.d_coeff)) - ((self.b_coeff * ratio) * ratio); let sinphi := Num.sin phi; let lam := x / ((self.c_coeff * ((Gen.projections.col_urban.nu (α := α)) self.es sinphi)) * (Num.cos phi)); .ok (lam, phi))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "col_urban" then
     return none
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let phi0 := frame.phi0
-  let t'1 ← Gen.engine.Params.number params "h_0"
+  let t'1 ← Gen.engine.Params.number (α := α) params "h_0"
   let h0 := (t'1.getD (0.0 : α)) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth)
   let sinphi0 := Num.sin phi0
   let nu0 := (Gen.projections.col_urban.nu (α := α)) es sinphi0

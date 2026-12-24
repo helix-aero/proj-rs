@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/proj.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -14,6 +14,9 @@ structure Area (α : Type) where
   east : α
   west : α
 deriving Inhabited
+
+def Area.beq {α : Type} [Num α] (a b : (Gen.proj.Area α)) : Bool :=
+  (decide (Num.eq a.north b.north)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.west b.west))
 
 def Area.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.proj.Area α) :=
   ({ west := west, south := south, east := east, north := north } : (Gen.proj.Area α))
@@ -70,6 +73,9 @@ structure ProjInfo (α : Type) where
   accuracy : α
 deriving Inhabited
 
+def ProjInfo.beq {α : Type} [Num α] (a b : (Gen.proj.ProjInfo α)) : Bool :=
+  (decide (a.id' = b.id')) && (decide (a.description = b.description)) && (decide (a.definition = b.definition)) && (decide (a.has_inverse = b.has_inverse)) && (decide (Num.eq a.accuracy b.accuracy))
+
 inductive Report where
   | Projection
   | Conversion
@@ -123,6 +129,12 @@ def WktVersion.toIdx : WktVersion → Int
   | .Wkt2_2019_Simplified => 3
   | .Wkt1_Gdal => 4
   | .Wkt1_Esri => 5
+
+def is_epsg {α : Type} [Num α] (definition : String) : Bool :=
+  (Option.map (fun ((authority, code) : (String × String)) => (Rs.eqIgnoreCase authority "EPSG") && ((Rs.chars code).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))) (Rs.splitOnce (Rs.trim definition) (Rs.pChar ':'))).getD false
+
+def option_value {α : Type} [Num α] (item : String) (name : String) : (Option String) :=
+  Option.map (fun (_ : String) => Rs.sliceStr item (Rs.slen name) (Rs.slen item)) ((Rs.getStr item 0 (Rs.slen name)).filter (fun (head : String) => Rs.eqIgnoreCase head name))
 
 def port_info {α : Type} [Num α] (searchpath : String) : Gen.proj.Info :=
   ({ major := (9 : Int), minor := (9 : Int), patch := (1 : Int), release := "9.9.1", version := "9.9.1", searchpath := searchpath } : Gen.proj.Info)

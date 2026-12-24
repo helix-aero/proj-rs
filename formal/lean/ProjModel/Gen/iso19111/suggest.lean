@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/suggest.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.iso19111.alternatives
 
 set_option linter.unusedVariables false
@@ -42,6 +42,9 @@ def normalize_longitude {α : Type} [Num α] (x : α) : α := Id.run do
       if x < (-180.0 : α) then
         x := (Rs.remEuclid (x + (180.0 : α)) (360.0 : α)) - (180.0 : α)
   return x
+
+def priority_operation {α : Type} [Num α] (name : String) : Bool :=
+  (((((Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (47)")) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (48)"))) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (49)"))) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (50)"))) || (Rs.contains name (Rs.pStr "GDA94 to WGS 84 (1)"))) || (Rs.contains name (Rs.pStr "GDA2020 to WGS 84 (2)"))
 
 end Gen.iso19111.suggest
 

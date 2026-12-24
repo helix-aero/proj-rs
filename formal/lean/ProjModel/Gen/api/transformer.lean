@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/api/transformer.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.api.error
 import ProjModel.Gen.api.point
 import ProjModel.Gen.engine
@@ -46,6 +46,9 @@ deriving Inhabited
 
 def OperationInfo.accuracy' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option α) :=
   self.accuracy
+
+def OperationInfo.beq {α : Type} [Num α] (a b : (Gen.api.transformer.OperationInfo α)) : Bool :=
+  (decide (a.name = b.name)) && (match a.accuracy, b.accuracy with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (a.proj_string = b.proj_string)) && (decide (a.ballpark = b.ballpark))
 
 def OperationInfo.is_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : Bool :=
   self.ballpark

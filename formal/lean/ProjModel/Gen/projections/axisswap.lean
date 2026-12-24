@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/projections/axisswap.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
+import ProjModel.Gen.engine.plan
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -18,6 +19,15 @@ structure AxisSwap (α : Type) where
   count : Int
   plain_swap : Bool
 deriving Inhabited
+
+def AxisSwap.affine {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) (inverse : Bool) : (Option (Gen.engine.plan.Affine α)) := Id.run do
+  let mut src := #[(0 : Int), (1 : Int), (2 : Int), (3 : Int)]
+  let mut mul := Array.replicate (Int.toNat (4 : Int)) (1.0 : α)
+  for slot in Rs.rangeI (0 : Int) self.count do
+    let (to, from') := if inverse = true then (Rs.idx self.axis slot, slot) else (slot, Rs.idx self.axis slot)
+    src := Rs.setIdx src to from'
+    mul := Rs.setIdx mul to (Rs.idx self.sign slot)
+  return some ((Gen.engine.plan.Affine.new (α := α)) src mul)
 
 def AxisSwap.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : (α × α) :=
   ((1.0 : α), (0.0 : α))

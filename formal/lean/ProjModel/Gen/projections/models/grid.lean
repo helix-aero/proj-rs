@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/grid.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -27,7 +27,13 @@ deriving Inhabited
 def Grid.value {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (sample : Int) : (Option α) := Id.run do
   if ((x ≥ self.width) ∨ (y ≥ self.height)) ∨ (sample ≥ self.samples) then
     return none
-  return self.values[Int.toNat ((((y * self.width) + x) * self.samples) + sample)]?
+  return Rs.getO self.values ((((y * self.width) + x) * self.samples) + sample)
+
+def Grid.description {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (sample : Int) : String :=
+  (Option.map (fun (x__ : String) => x__) (Rs.getO self.desc sample)).getD ""
+
+def Grid.unit' {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (sample : Int) : String :=
+  (Option.map (fun (x__ : String) => x__) (Rs.getO self.unit sample)).getD ""
 
 def Grid.contains {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (x : α) (y : α) (eps : α) : Bool := Id.run do
   if ¬ (((y + eps) ≥ self.south) ∧ ((y - eps) ≤ self.north)) then
@@ -46,6 +52,12 @@ def DEG_TO_RAD {α : Type} [Num α] : α :=
 
 def dim {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
+
+def is_le_tiff {α : Type} [Num α] (bytes : (Array Int)) : Bool :=
+  ((((decide ((Int.ofNat bytes.size) ≥ (4 : Int))) && (decide ((Rs.idx bytes (0 : Int)) = (73 : Int)))) && (decide ((Rs.idx bytes (1 : Int)) = (73 : Int)))) && (decide ((Rs.idx bytes (2 : Int)) = (42 : Int)))) && (decide ((Rs.idx bytes (3 : Int)) = (0 : Int)))
+
+def name_ends {α : Type} [Num α] (name : String) (suffix : String) : Bool :=
+  Rs.endsWith (Rs.lower ((Rs.getO (Rs.split name (Rs.pAny #['/', '\\'])).reverse 0).getD name)) (Rs.pStr suffix)
 
 end Gen.projections.models.grid
 

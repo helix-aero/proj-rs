@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/lcc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
@@ -36,6 +36,9 @@ structure Cone (α : Type) where
   y0 : α
   k0 : α
 deriving Inhabited
+
+def Cone.beq {α : Type} [Num α] (a b : (Gen.lcc.Cone α)) : Bool :=
+  (decide (Num.eq a.lon0_deg b.lon0_deg)) && (decide (Num.eq a.lat0_deg b.lat0_deg)) && (decide (Num.eq a.lat1_deg b.lat1_deg)) && (decide (Num.eq a.lat2_deg b.lat2_deg)) && (decide (Num.eq a.x0 b.x0)) && (decide (Num.eq a.y0 b.y0)) && (decide (Num.eq a.k0 b.k0))
 
 def Cone.lambert93 {α : Type} [Num α] : (Gen.lcc.Cone α) :=
   ({ lon0_deg := (3.0 : α), lat0_deg := (46.5 : α), lat1_deg := (49.0 : α), lat2_deg := (44.0 : α), x0 := (700000.0 : α), y0 := (6600000.0 : α), k0 := (1.0 : α) } : (Gen.lcc.Cone α))

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/tmerc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
@@ -245,7 +245,7 @@ def UtmZone.number {α : Type} [Num α] (self : Gen.tmerc.UtmZone) : Int :=
 def UtmZone.try_new {α : Type} [Num α] (zone : Int) : (Except Gen.error.ProjectionError Gen.tmerc.UtmZone) := do
   let .ok zone := if 0 ≤ zone ∧ zone ≤ (2 ^ 8 - 1) then Except.ok zone else Except.error ()
     | throw Gen.error.ProjectionError.InvalidZone
-  if ¬ (((Rs.rangeI (1 : Int) ((60 : Int) + 1)).contains zone) = true) then
+  if ¬ ((decide ((1 : Int) ≤ zone) && decide (zone ≤ (60 : Int))) = true) then
     throw Gen.error.ProjectionError.InvalidZone
   return Gen.tmerc.UtmZone.mk zone
 

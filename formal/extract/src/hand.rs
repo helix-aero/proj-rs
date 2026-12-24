@@ -12,69 +12,6 @@ pub struct Hand {
 pub const HAND: &[Hand] = &[
     Hand {
         module: &["engine"],
-        name: "CreateError",
-        deps: &[],
-        lean: r#"/-- `CreateError`: PROJ's code when the Rust code gives one, and a text. Interpolated texts are cut. -/
-structure CreateError where
-  code : Int
-  text : String
-deriving Inhabited, Repr, DecidableEq
-def CreateError.UnknownProj (s : String) : CreateError := ⟨-1, "unknown +proj=" ++ s⟩
-def CreateError.UnknownParameter (s : String) : CreateError := ⟨-2, "unknown parameter +" ++ s⟩
-def CreateError.IllegalValue (s : String) : CreateError := ⟨-3, "illegal value for +" ++ s⟩
-def CreateError.MissingArgument (s : String) : CreateError := ⟨-4, "missing +" ++ s⟩
-def CreateError.Unsupported (s : String) : CreateError := ⟨-5, s ++ " is not built"⟩
-def CreateError.NoInverse (s : String) : CreateError := ⟨-6, s⟩
-def CreateError.NoShape : CreateError := ⟨-7, "Must specify ellipsoid or sphere"⟩
-def CreateError.Syntax (s : String) : CreateError := ⟨-8, s⟩
-def CreateError.rejected (code : Int) (s : String) : CreateError := ⟨code, s⟩
-def CreateError.illegal (s : String) : CreateError := ⟨1027, s⟩
-def CreateError.missing (s : String) : CreateError := ⟨1026, s⟩
-def CreateError.file (s : String) : CreateError := ⟨1029, s⟩"#,
-    },
-    Hand {
-        module: &["engine"],
-        name: "Params",
-        deps: &["CreateError"],
-        lean: r#"/-- The parameters of one step after the text is read: the first visible token of each key, and the number
-its text gives (`none` in `num` when the text is not one). The text parser is modelled in `ProjModel/Text`. -/
-structure Param (α : Type) where
-  key : String
-  value : Option String
-  num : Option α := none
-  rad : Option α := none
-deriving Inhabited
-abbrev Params (α : Type) := Array (Param α)
-def Params.find {α : Type} (p : Params α) (key : String) : Option (Param α) := p.find? (·.key == key)
-def Params.text {α : Type} (p : Params α) (key : String) : Option String := (Params.find p key).bind (·.value)
-def Params.contains {α : Type} (p : Params α) (key : String) : Bool := (Params.find p key).isSome
-def Params.flag {α : Type} (p : Params α) (key : String) : Bool :=
-  Params.contains p key
-def Params.number {α : Type} (p : Params α) (key : String) : Except CreateError (Option α) :=
-  match Params.find p key with
-  | none => .ok none
-  | some q => match q.value with
-    | none => .ok none
-    | some _ => match q.num with
-      | some x => .ok (some x)
-      | none => .error (CreateError.IllegalValue key)
-def Params.radians {α : Type} (p : Params α) (key : String) : Except CreateError (Option α) :=
-  match Params.find p key with
-  | none => .ok none
-  | some q => match q.value with
-    | none => .ok none
-    | some _ => match q.rad with
-      | some x => .ok (some x)
-      | none => .error (CreateError.IllegalValue key)
-def Params.integer {α : Type} (p : Params α) (key : String) : Except CreateError (Option Int) :=
-  match Params.text p key with
-  | none => .ok none
-  | some v => match (if v.startsWith "+" then (v.drop 1).toString else v).toInt? with
-    | some x => .ok (some x)
-    | none => .error (CreateError.IllegalValue key)"#,
-    },
-    Hand {
-        module: &["engine"],
         name: "Step",
         deps: &["Coord", "TransformError", "IoKind"],
         lean: r#"/-- `dyn Step`: a built operation is what it computes. -/

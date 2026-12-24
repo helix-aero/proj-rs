@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/s2.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -133,11 +133,11 @@ def S2.unit_forward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (la
 def face_from_origin {α : Type} [Num α] (phi0 : α) (lam0 : α) : Int :=
   (let polar := (Rs.fracPi2 : α) - (Rs.fracPi8 : α); if phi0 ≥ polar then (2 : Int) else (if phi0 ≤ (-polar) then (5 : Int) else (if (Num.abs lam0) ≤ (Rs.fracPi4 : α) then (0 : Int) else (if (Num.abs lam0) ≤ ((Rs.fracPi2 : α) + (Rs.fracPi4 : α)) then (if lam0 > (0.0 : α) then (1 : Int) else (4 : Int)) else (3 : Int)))))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "s2" then
     return none
   let mut t'1 : Gen.projections.s2.Uv := default
-  match Gen.engine.Params.text params "UVtoST" with
+  match Gen.engine.Params.text (α := α) params "UVtoST" with
   | .none | .some "quadratic" =>
     t'1 := Gen.projections.s2.Uv.Quadratic
   | .some "linear" =>
@@ -147,7 +147,7 @@ def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α))
   | .some "none" =>
     t'1 := Gen.projections.s2.Uv.None
   | .some _ =>
-    throw (Gen.engine.CreateError.illegal "Invalid value for s2 parameter: should be linear, quadratic, tangent, or none.")
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for s2 parameter: should be linear, quadratic, tangent, or none.")
   let uv := t'1
   return some (Gen.projections.s2.S2.toStep (α := α) ({ face := (Gen.projections.s2.face_from_origin (α := α)) frame.phi0 frame.lam0, frame := frame, uv := uv } : (Gen.projections.s2.S2 α)))
 

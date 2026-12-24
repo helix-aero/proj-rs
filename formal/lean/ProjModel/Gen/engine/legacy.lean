@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/legacy.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -137,28 +137,42 @@ def Legacy.toStep {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : 
   output_kind := Gen.engine.legacy.Legacy.output_kind (α := α) self
   computes_height := Gen.engine.legacy.Legacy.computes_height (α := α) self
 
-def swapped {α : Type} [Num α] (params : (Gen.engine.Params α)) : Bool :=
-  (Option.map (fun (text : String) => decide (text ≠ "enu")) (Gen.engine.Params.text params "axis")).getD false
+def swapped {α : Type} [Num α] (params : Gen.engine.Params) : Bool :=
+  (Option.map (fun (text : String) => decide (text ≠ "enu")) (Gen.engine.Params.text (α := α) params "axis")).getD false
 
-def applies {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) : Bool := Id.run do
+def applies {α : Type} [Num α] (name : String) (params : Gen.engine.Params) : Bool := Id.run do
   if (match name with | "helmert" | "hgridshift" | "vgridshift" | "gridshift" | "xyzgridshift" | "cart" | "geocent" | "axisswap" | "molodensky" | "molobadekas" | "push" | "pop" | "set" | "unitconvert" | "deformation" | "defmodel" | "tinshift" | "affine" | "noop" => true | _ => false) = true then
     return false
-  return (((Gen.engine.Params.flag params "towgs84") || (Gen.engine.Params.flag params "nadgrids")) || (Gen.engine.Params.flag params "geoidgrids")) || ((Gen.engine.legacy.swapped (α := α)) params)
+  return (((Gen.engine.Params.flag (α := α) params "towgs84") || (Gen.engine.Params.flag (α := α) params "nadgrids")) || (Gen.engine.Params.flag (α := α) params "geoidgrids")) || ((Gen.engine.legacy.swapped (α := α)) params)
 
-def local_cart {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : String := Id.run do
-  match Gen.engine.Params.text params "ellps" with
+def number {α : Type} [Num α] (value : α) : String :=
+  "{value:.16}"
+
+def local_cart {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : String := Id.run do
+  match Gen.engine.Params.text (α := α) params "ellps" with
   | .some name =>
-    return "+proj=cart +ellps={name}"
+    return "+proj=cart +ellps=" ++ name
   | _ =>
     pure ()
   let earth := frame.earth
   if Num.eq (Gen.ellipsoid.Ellipsoid.flattening (α := α) earth) (0.0 : α) then
-    return "+proj=cart +R={}"
+    return "+proj=cart +R=" ++ ((Gen.engine.legacy.number (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) earth))
   else
-    return "+proj=cart +a={} +rf={}"
+    return "+proj=cart +a=" ++ ((Gen.engine.legacy.number (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) earth)) ++ " +rf=" ++ ((Gen.engine.legacy.number (α := α)) ((1.0 : α) / (Gen.ellipsoid.Ellipsoid.flattening (α := α) earth)))
 
-def number {α : Type} [Num α] (value : α) : String :=
-  "{value:.16}"
+def one_by_one {α : Type} [Num α] (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) (step : ((Gen.engine.Coord α) → (Except Gen.engine.TransformError (Gen.engine.Coord α)))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+  let mut coords := coords
+  let mut failed := failed
+  for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat coords.size) (Int.ofNat failed.size)) do
+    let t'5 := t'2
+    let t'8 := t'2
+    if (Rs.idx failed t'8).isNone = true then
+      match step (Rs.idx coords t'5) with
+      | .ok out =>
+        coords := Rs.setIdx coords t'5 out
+      | .error error =>
+        failed := Rs.setIdx failed t'8 (some error)
+  return (coords, failed)
 
 def wgs84_earth {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
   (decide ((Num.abs ((Gen.ellipsoid.Ellipsoid.a' (α := α) earth) - (6378137.0 : α))) < (1.0e-8 : α))) && (decide ((Num.abs ((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) - (0.0066943799901413 : α))) < (1.0e-15 : α)))

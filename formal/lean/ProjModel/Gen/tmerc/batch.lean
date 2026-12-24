@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/tmerc/batch.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.coord
 import ProjModel.Gen.tmerc
 

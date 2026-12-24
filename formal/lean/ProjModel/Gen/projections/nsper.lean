@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/nsper.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -113,25 +113,25 @@ def NsPer.inverse {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α))
 def finish {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (height : α) (tilt : Bool) (cg : α) (sg : α) (cw : α) (sw : α) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let pn1 := height / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth)
   if (pn1 ≤ (0.0 : α)) ∨ (pn1 > (1.0e10 : α)) then
-    throw (Gen.engine.CreateError.illegal "Invalid value for h")
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for h")
   let mode := if (Num.abs ((Num.abs frame.phi0) - (Rs.fracPi2 : α))) < (Gen.projections.nsper.EPS10 (α := α) : α) then (if frame.phi0 < (0.0 : α) then Gen.projections.nsper.Mode.South else Gen.projections.nsper.Mode.North) else (if (Num.abs frame.phi0) < (Gen.projections.nsper.EPS10 (α := α) : α) then Gen.projections.nsper.Mode.Equator else Gen.projections.nsper.Mode.Oblique)
   let (sinph0, cosph0) := if mode = Gen.projections.nsper.Mode.Oblique then (Num.sin frame.phi0, Num.cos frame.phi0) else ((0.0 : α), (0.0 : α))
   let p := (1.0 : α) + pn1
   return Gen.engine.classic_step (α := α) frame (Gen.projections.nsper.NsPer.forward (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, phi0 := frame.phi0, p := p, rp := (1.0 : α) / p, pn1 := pn1, pfact := (p + (1.0 : α)) / pn1, h := (1.0 : α) / pn1, cg := cg, sg := sg, sw := sw, cw := cw, tilt := tilt } : (Gen.projections.nsper.NsPer α))) (Gen.projections.nsper.NsPer.inverse (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, phi0 := frame.phi0, p := p, rp := (1.0 : α) / p, pn1 := pn1, pfact := (p + (1.0 : α)) / pn1, h := (1.0 : α) / pn1, cg := cg, sg := sg, sw := sw, cw := cw, tilt := tilt } : (Gen.projections.nsper.NsPer α)))
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "nsper" =>
-    let t'1 ← Gen.engine.Params.number params "h"
+    let t'1 ← Gen.engine.Params.number (α := α) params "h"
     let height := t'1.getD (0.0 : α)
     let t'2 ← (Gen.projections.nsper.finish (α := α)) frame height false (1.0 : α) (0.0 : α) (1.0 : α) (0.0 : α)
     return some t'2
   | "tpers" =>
-    let t'3 ← Gen.engine.Params.number params "h"
+    let t'3 ← Gen.engine.Params.number (α := α) params "h"
     let height := t'3.getD (0.0 : α)
-    let t'4 ← Gen.engine.Params.radians params "tilt"
+    let t'4 ← Gen.engine.Params.radians (α := α) params "tilt"
     let omega := t'4.getD (0.0 : α)
-    let t'5 ← Gen.engine.Params.radians params "azi"
+    let t'5 ← Gen.engine.Params.radians (α := α) params "azi"
     let gamma := t'5.getD (0.0 : α)
     let t'6 ← (Gen.projections.nsper.finish (α := α)) frame height true (Num.cos gamma) (Num.sin gamma) (Num.cos omega) (Num.sin omega)
     return some t'6

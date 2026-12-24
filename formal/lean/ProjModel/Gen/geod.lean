@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/geod.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.geodesic
 
 set_option linter.unusedVariables false
@@ -28,6 +28,9 @@ structure Inverse (α : Type) where
   azimuth1 : α
   azimuth2 : α
 deriving Inhabited
+
+def Inverse.beq {α : Type} [Num α] (a b : (Gen.geod.Inverse α)) : Bool :=
+  (decide (Num.eq a.distance b.distance)) && (decide (Num.eq a.azimuth1 b.azimuth1)) && (decide (Num.eq a.azimuth2 b.azimuth2))
 
 end Gen.geod
 

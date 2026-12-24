@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/helmert.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.error
 
 set_option linter.unusedVariables false
@@ -51,6 +51,12 @@ def Helmert.apply {α : Type} [Num α] (self : (Gen.helmert.Helmert α)) (x : α
 
 def Helmert.apply_inverse {α : Type} [Num α] (self : (Gen.helmert.Helmert α)) (x : α) (y : α) (z : α) : (α × α × α) :=
   (let x := (x - self.tx) / self.scale; let y := (y - self.ty) / self.scale; let z := (z - self.tz) / self.scale; ((x + (self.rz * y)) - (self.ry * z), (((-self.rz) * x) + y) + (self.rx * z), ((self.ry * x) - (self.rx * y)) + z))
+
+def Helmert.beq {α : Type} [Num α] (a b : (Gen.helmert.Helmert α)) : Bool :=
+  (decide (Num.eq a.tx b.tx)) && (decide (Num.eq a.ty b.ty)) && (decide (Num.eq a.tz b.tz)) && (decide (Num.eq a.rx b.rx)) && (decide (Num.eq a.ry b.ry)) && (decide (Num.eq a.rz b.rz)) && (decide (Num.eq a.scale b.scale))
+
+def HelmertParams.beq {α : Type} [Num α] (a b : (Gen.helmert.HelmertParams α)) : Bool :=
+  (decide (Num.eq a.translation_x b.translation_x)) && (decide (Num.eq a.translation_y b.translation_y)) && (decide (Num.eq a.translation_z b.translation_z)) && (decide (Num.eq a.rotation_x_arcsec b.rotation_x_arcsec)) && (decide (Num.eq a.rotation_y_arcsec b.rotation_y_arcsec)) && (decide (Num.eq a.rotation_z_arcsec b.rotation_z_arcsec)) && (decide (Num.eq a.scale_ppm b.scale_ppm)) && (decide (a.convention = b.convention))
 
 end Gen.helmert
 

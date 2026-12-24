@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/ccon.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -27,10 +27,10 @@ def Ccon.inverse {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) (x
 def EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "ccon" then
     return none
-  let t'1 ← Gen.engine.Params.radians params "lat_1"
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let phi1 := t'1.getD (0.0 : α)
   if (Num.abs phi1) < (Gen.projections.ccon.EPS10 (α := α) : α) then
     throw (Gen.engine.CreateError.IllegalValue "lat_1")

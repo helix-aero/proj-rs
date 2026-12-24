@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/bonne.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -73,8 +73,8 @@ def Bonne.inverse {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α))
   let lam := if self.phi1 > (0.0 : α) then (lm * (Num.atan2 x y)) else (lm * (Num.atan2 (-x) (-y)))
   return (lam, phi)
 
-def build {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
-  let t'1 ← Gen.engine.Params.radians params "lat_1"
+def build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let phi1 := t'1.getD (0.0 : α)
   if (Num.abs phi1) < (Gen.projections.bonne.EPS10 (α := α) : α) then
     throw (Gen.engine.CreateError.IllegalValue "lat_1")

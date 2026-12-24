@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/hourglass.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -58,12 +58,11 @@ def Hourglass.inverse {α : Type} [Num α] (self : (Gen.projections.hourglass.Ho
       throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-def positive_param {α : Type} [Num α] (params : (Gen.engine.Params α)) (key : String) : (Except Gen.engine.CreateError α) := do
+def positive_param {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   let mut t'1 : α := default
-  if (Gen.engine.Params.flag params key) = true then
-    let t'2 ← Gen.engine.Params.number params key
-    let t'3 ← Gen.engine.Params.number params key
-    t'1 := t'3.getD (0.0 : α)
+  if (Gen.engine.Params.flag (α := α) params key) = true then
+    let t'2 ← Gen.engine.Params.number (α := α) params key
+    t'1 := t'2.getD (0.0 : α)
   else
     t'1 := (1.0 : α)
   let value := t'1
@@ -72,7 +71,7 @@ def positive_param {α : Type} [Num α] (params : (Gen.engine.Params α)) (key :
   else
     return value
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "hourglass" then
     return none
   let t'1 ← (Gen.projections.hourglass.positive_param (α := α)) params "n"
@@ -80,10 +79,9 @@ def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α))
   let t'2 ← (Gen.projections.hourglass.positive_param (α := α)) params "s"
   let s := t'2
   let mut t'3 : Int := default
-  if (Gen.engine.Params.flag params "outinvalid") = true then
-    let t'4 ← Gen.engine.Params.integer params "outinvalid"
-    let t'5 ← Gen.engine.Params.integer params "outinvalid"
-    t'3 := t'5.getD (0 : Int)
+  if (Gen.engine.Params.flag (α := α) params "outinvalid") = true then
+    let t'4 ← Gen.engine.Params.integer (α := α) params "outinvalid"
+    t'3 := t'4.getD (0 : Int)
   else
     t'3 := (1 : Int)
   let outinvalid := t'3

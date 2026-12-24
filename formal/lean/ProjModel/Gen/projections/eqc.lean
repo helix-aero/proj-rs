@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/eqc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -43,8 +43,8 @@ def Eqc.inverse {α : Type} [Num α] (self : (Gen.projections.eqc.Eqc α)) (x : 
   let phi := t'1
   return (x / self.rc, phi)
 
-def build {α : Type} [Num α] (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
-  let t'1 ← Gen.engine.Params.radians params "lat_ts"
+def build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   let lat_ts := t'1.getD (0.0 : α)
   let cos_ts := Num.cos lat_ts
   if cos_ts ≤ (0.0 : α) then

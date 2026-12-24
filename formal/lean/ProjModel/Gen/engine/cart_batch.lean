@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/cart_batch.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 

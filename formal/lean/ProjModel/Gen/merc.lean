@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/merc.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
@@ -62,8 +62,7 @@ def Mercator.inv_unit {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (x : 
     t'1 := Num.atan (Num.sinh north)
   | Gen.merc.Model.Ellipsoid e =>
     let t'2 ← Except.mapError (fun (() : Unit) => Gen.error.ProjectionError.OutsideDomain) ((Gen.projmath.sinhpsi2tanphi (α := α)) (Num.sinh north) e)
-    let t'3 ← Except.mapError (fun (() : Unit) => Gen.error.ProjectionError.OutsideDomain) ((Gen.projmath.sinhpsi2tanphi (α := α)) (Num.sinh north) e)
-    t'1 := Num.atan t'3
+    t'1 := Num.atan t'2
   let phi := t'1
   return (lam, phi)
 

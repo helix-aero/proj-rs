@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/crs.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
+import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -211,84 +212,15 @@ structure UnitFactors (α : Type) where
   year : α
 deriving Inhabited
 
-def cart_step {α : Type} [Num α] (sense : Gen.crs.CartSense) (earth : (Gen.crs.Earth α)) : String :=
-  (let inverse := match sense with | Gen.crs.CartSense.Forward => "" | Gen.crs.CartSense.Inverse => "+inv "; "{inverse}+proj=cart {}")
-
-def push_from_angular {α : Type} [Num α] (steps : (Array String)) (bound : (Gen.crs.Bound α)) : (Array String) := Id.run do
-  let mut steps := steps
-  match bound.horizontal with
-  | Gen.crs.Horizontal.Geographic =>
-    if (Num.abs bound.pm_deg) > (1.0e-12 : α) then
-      steps := steps.push "+proj=longlat +pm={}"
-    steps := steps.push "+proj=unitconvert +xy_in=rad +xy_out={}"
-    if bound.swap = true then
-      steps := (steps.push "+proj=axisswap +order=2,1")
-  | Gen.crs.Horizontal.Projected definition =>
-    steps := steps.push definition
-    if bound.swap = true then
-      steps := (steps.push "+proj=axisswap +order=2,1")
-  | Gen.crs.Horizontal.Geocentric =>
-    pure ()
-  return steps
-
-def push_to_angular {α : Type} [Num α] (steps : (Array String)) (bound : (Gen.crs.Bound α)) : (Array String) := Id.run do
-  let mut steps := steps
-  match bound.horizontal with
-  | Gen.crs.Horizontal.Geographic =>
-    if bound.swap = true then
-      steps := (steps.push "+proj=axisswap +order=2,1")
-    steps := steps.push "+proj=unitconvert +xy_in={} +xy_out=rad"
-    if (Num.abs bound.pm_deg) > (1.0e-12 : α) then
-      steps := steps.push "+inv +proj=longlat +pm={}"
-  | Gen.crs.Horizontal.Projected definition =>
-    if bound.swap = true then
-      steps := (steps.push "+proj=axisswap +order=2,1")
-    steps := steps.push "+inv {definition}"
-  | Gen.crs.Horizontal.Geocentric =>
-    pure ()
-  return steps
-
-def assemble {α : Type} [Num α] (src : (Gen.crs.Bound α)) (dst : (Gen.crs.Bound α)) (datum : (Option Gen.crs.DatumStep)) (vertical : (Option String)) : (Array String) := Id.run do
-  let mut steps : (Array String) := #[]
-  let src_geocentric := match src.horizontal with | Gen.crs.Horizontal.Geocentric => true | _ => false
-  let dst_geocentric := match dst.horizontal with | Gen.crs.Horizontal.Geocentric => true | _ => false
-  if ¬ (src_geocentric = true) then
-    steps := Gen.crs.push_to_angular (α := α) steps src
-  let helmert := match datum with | .some (Gen.crs.DatumStep.Helmert step) => some step | _ => none
-  if ((helmert.isSome = true) ∨ (dst_geocentric = true)) ∨ (src_geocentric = true) then
-    if ¬ (src_geocentric = true) then
-      steps := steps.push ((Gen.crs.cart_step (α := α)) Gen.crs.CartSense.Forward src.earth)
-    match helmert with
-    | .some helmert =>
-      steps := steps.push helmert
-    | _ =>
-      pure ()
-    if ¬ (dst_geocentric = true) then
-      steps := steps.push ((Gen.crs.cart_step (α := α)) Gen.crs.CartSense.Inverse dst.earth)
-      match vertical with
-      | .some vertical =>
-        steps := steps.push vertical
-      | _ =>
-        pure ()
-      steps := Gen.crs.push_from_angular (α := α) steps dst
-  else
-    match datum with
-    | .some (Gen.crs.DatumStep.HorizontalGrid step) =>
-      steps := steps.push step
-    | _ =>
-      pure ()
-    match vertical with
-    | .some vertical =>
-      steps := steps.push vertical
-    | _ =>
-      pure ()
-    steps := Gen.crs.push_from_angular (α := α) steps dst
-  if steps.isEmpty = true then
-    steps := steps.push "+proj=noop"
-  return steps
-
 def auth_rank {α : Type} [Num α] (auth : String) : Int :=
   match auth with | "EPSG" => (0 : Int) | "PROJ" => (1 : Int) | "ESRI" => (2 : Int) | _ => (3 : Int)
+
+def authority_code {α : Type} [Num α] (text : String) : (Option Int) := do
+  let t'1 ← Rs.splitOnce text (Rs.pChar ':')
+  let (authority, code) := t'1
+  if ¬ ((Rs.eqIgnoreCase authority "EPSG") = true) then
+    return (← none)
+  (Rs.parseInt 0 (2 ^ 32 - 1) code).toOption
 
 def authority_kept {α : Type} [Num α] (auth : String) (allowed : (Array String)) : (Option Int) := do
   if (allowed.any (fun (item : String) => decide (item = "any"))) = true then
@@ -300,22 +232,56 @@ def authority_kept {α : Type} [Num α] (auth : String) (allowed : (Array String
 def bridge_convention {α : Type} [Num α] (method : Int) : (Option String) :=
   match method with | 1031 | 9603 | 1035 => some "" | 1032 | 9607 | 1038 | 1056 | 1057 | 1066 => some "coordinate_frame" | 1033 | 9606 | 1037 | 1053 | 1054 | 1065 => some "position_vector" | _ => none
 
+def chomp_init_line {α : Type} [Num α] (line : String) : String :=
+  (let line := (Rs.getO (Rs.split line (Rs.pChar '#')) 0).getD default; Rs.trimMatches line (Rs.pFn (fun (ch : Char) => (Rs.isWs ch) || (decide (ch = ';')))))
+
+def classify_axis {α : Type} [Num α] (name : String) (orientation : String) : (Option Gen.crs.AxisKind) :=
+  (let name := Rs.lower name; let orientation := Rs.lower orientation; if (Rs.contains name (Rs.pStr "latitude")) = true then (some Gen.crs.AxisKind.Lat) else (if (Rs.contains name (Rs.pStr "longitude")) = true then (some Gen.crs.AxisKind.Lon) else (if ((Rs.contains name (Rs.pStr "northing")) = true) ∨ (orientation = "north") then (some Gen.crs.AxisKind.North) else (if ((Rs.contains name (Rs.pStr "easting")) = true) ∨ (orientation = "east") then (some Gen.crs.AxisKind.East) else (if ((Rs.contains name (Rs.pStr "height")) = true) ∨ (orientation = "up") then (some Gen.crs.AxisKind.Up) else (if (orientation = "geocentricx") ∨ ((Rs.contains name (Rs.pStr "geocentric x")) = true) then (some Gen.crs.AxisKind.X) else (if (orientation = "geocentricy") ∨ ((Rs.contains name (Rs.pStr "geocentric y")) = true) then (some Gen.crs.AxisKind.Y) else (if (orientation = "geocentricz") ∨ ((Rs.contains name (Rs.pStr "geocentric z")) = true) then (some Gen.crs.AxisKind.Z) else none))))))))
+
 def datum_listed {α : Type} [Num α] (datums : (Array (String × String))) (auth : String) (code : String) : Bool :=
   datums.any (fun ((item_auth, item_code) : (String × String)) => (decide (item_auth = auth)) && (decide (item_code = code)))
 
-def ellipsoid_clause {α : Type} [Num α] (earth : (Gen.crs.Earth α)) : String := Id.run do
-  match earth.rf.filter (fun (rf : α) => decide (rf > (0.0 : α))) with
-  | .some rf =>
-    return "+a={} +rf={}"
-  | _ =>
-    match earth.b with
-    | .some b =>
-      return "+a={} +b={}"
-    | _ =>
-      return "+a={} +b={}"
+def datum_predicate {α : Type} [Num α] (alias : String) (datums : (Array (String × String))) (binds : (Array String)) : (String × (Array String)) := Id.run do
+  let mut binds := binds
+  let mut parts : (Array String) := #[]
+  for (auth, code) in datums do
+    let auth_slot := (Int.ofNat binds.size) + (1 : Int)
+    binds := binds.push auth
+    let code_slot := (Int.ofNat binds.size) + (1 : Int)
+    binds := binds.push code
+    parts := parts.push ("(" ++ alias ++ ".datum_auth_name = ?" ++ (toString auth_slot) ++ " AND " ++ alias ++ ".datum_code = ?" ++ (toString code_slot) ++ ")")
+  if parts.isEmpty = true then
+    return ("0", binds)
+  return (Rs.join parts " OR ", binds)
+
+def grid_method {α : Type} [Num α] (name : String) : Bool :=
+  (let folded := Rs.lower name; ((Rs.contains folded (Rs.pStr "grid")) || (Rs.contains folded (Rs.pStr "deformation"))) || (Rs.contains folded (Rs.pStr "tinshift")))
 
 def i64_to_f64 {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
+
+def init_section_from_text {α : Type} [Num α] (text : String) (section' : String) : (Except Gen.engine.CreateError String) := do
+  let header := "<" ++ section' ++ ">"
+  let mut lines := (Rs.lines text).map (Gen.crs.chomp_init_line (α := α))
+  let t'1 ← Rs.okOr (lines.findSome? (fun (line : String) => Rs.stripPrefix line (Rs.pStr header))) (Gen.engine.CreateError.IllegalValue "init")
+  let first := t'1
+  let mut body := first
+  for line in lines do
+    if (Rs.contains body (Rs.pChar '<')) = true then
+      break
+    body := body.push ' '
+    body := body ++ line
+  let body'2 : String := (Rs.getO (Rs.split body (Rs.pChar '<')) 0).getD default
+  return Rs.join (Rs.words body'2) " "
+
+def is_dictionary_spec {α : Type} [Num α] (spec : String) : Bool :=
+  (let lower := Rs.lower spec; (((Rs.contains spec (Rs.pChar ':')) && (!(Rs.startsWith lower (Rs.pStr "epsg:")))) && (!(Rs.startsWith lower (Rs.pStr "ignf:")))) && (!(Rs.startsWith lower (Rs.pStr "nad27:"))))
+
+def is_ellipsoid_key {α : Type} [Num α] (bare : String) : Bool :=
+  (let key := (Rs.getO (Rs.split bare (Rs.pChar '=')) 0).getD default; match key with | "ellps" | "datum" | "a" | "b" | "rf" | "f" | "es" | "e" | "R" => true | _ => false)
+
+def is_topocentric_crs {α : Type} [Num α] (definition : String) : Bool :=
+  (let tokens := (Rs.words definition).map (fun (token : String) => Rs.trimStartMatches token (Rs.pChar '+')); (tokens.contains "proj=topocentric") && (tokens.contains "type=crs"))
 
 def method_spec {α : Type} [Num α] (method : Int) : (Option Gen.crs.MethodSpec) := Id.run do
   let spec := fun proj (flags : (Array String)) sphere_radius => ({ proj := proj, flags := flags, sphere_radius := sphere_radius } : Gen.crs.MethodSpec)
@@ -387,6 +353,41 @@ def method_spec {α : Type} [Num α] (method : Int) : (Option Gen.crs.MethodSpec
     return none
   return some t'1
 
+def name_first {α : Type} [Num α] (name : String) (other : String) : Bool :=
+  (decide ((Rs.slen name) < (Rs.slen other))) || ((decide ((Rs.slen name) = (Rs.slen other))) && (decide (name > other)))
+
+def sexagesimal_to_degrees {α : Type} [Num α] (value : α) : (Except String α) := do
+  let sign := if (Num.isSignNegative value) = true then (-1.0 : α) else (1.0 : α)
+  let value := Num.abs value
+  let degrees := Num.floor value
+  let minute_scaled := (value - degrees) * (100.0 : α)
+  let minutes := Num.floor (minute_scaled + (1.0e-8 : α))
+  let mut seconds := (minute_scaled - minutes) * (100.0 : α)
+  if seconds < (0.0 : α) then
+    seconds := (0.0 : α)
+  if (minutes ≥ (60.0 : α)) ∨ (seconds ≥ ((60.0 : α) + (1.0e-4 : α))) then
+    throw "sexagesimal value {value} is not a DMS angle"
+  return sign * ((degrees + (minutes / (60.0 : α))) + (seconds / (3600.0 : α)))
+
+def to_degrees {α : Type} [Num α] (value : α) (conv : (Option α)) (name : String) : (Except String α) := do
+  if (conv.isNone = true) ∨ ((Rs.contains (Rs.lower name) (Rs.pStr "sexagesimal")) = true) then
+    return (← (Gen.crs.sexagesimal_to_degrees (α := α)) value)
+  let conv := conv.getD (1.0 : α)
+  if (Num.abs (conv - ((Num.pi : α) / (180.0 : α)))) < (1.0e-12 : α) then
+    return value
+  return Rs.toDegrees (value * conv)
+
+def to_metres {α : Type} [Num α] (value : α) (conv : (Option α)) : (Except String α) := do
+  let t'1 ← Rs.okOr conv "length unit has no conversion factor"
+  let factor := t'1
+  return value * factor
+
+def to_scale {α : Type} [Num α] (value : α) (conv : (Option α)) : (Except String α) :=
+  (let factor := conv.getD (1.0 : α); if (Num.abs (factor - (1.0 : α))) < (1.0e-12 : α) then (.ok value) else (.ok (value * factor)))
+
+def param_number {α : Type} [Num α] (param : (Gen.crs.RawParam α)) (u_key : String) : (Except String α) :=
+  match param.unit_type with | "angle" => (Gen.crs.to_degrees (α := α)) param.value param.conv param.unit_name | "length" => (Gen.crs.to_metres (α := α)) param.value param.conv | "scale" => (Gen.crs.to_scale (α := α)) param.value param.conv | "" => .ok param.value | other => .error ("parameter unit type `" ++ other ++ "` is not built")
+
 def param_use {α : Type} [Num α] (method : Int) (param : Int) : Gen.crs.ParamUse := Id.run do
   if ((decide ((method = (1041 : Int)) ∨ (method = (1043 : Int)))) = true) ∧ ((decide ((param = (1036 : Int)) ∨ (param = (8818 : Int)) ∨ (param = (8819 : Int)))) = true) then
     return Gen.crs.ParamUse.Skip
@@ -440,38 +441,14 @@ def param_use {α : Type} [Num α] (method : Int) (param : Int) : Gen.crs.ParamU
   | _ =>
     return Gen.crs.ParamUse.Reject
 
-def push_num {α : Type} [Num α] (parts : (Array String)) (key : String) (value : α) : (Array String) := Id.run do
-  let mut parts := parts
-  if ¬ Num.eq value (0.0 : α) then
-    parts := parts.push "+{key}={}"
-  return parts
-
 def real_to_i64 {α : Type} [Num α] (value : α) : Int :=
   Rs.satInt (-(2 ^ 63)) (2 ^ 63 - 1) value
 
+def safe_ident {α : Type} [Num α] (name : String) : Bool :=
+  (!name.isEmpty) && ((Rs.bytes name).all (fun (byte : Int) => (Rs.isAlnum byte) || (decide (byte = (95 : Int)))))
+
 def same_datum {α : Type} [Num α] (left : (Gen.crs.Earth α)) (right : (Gen.crs.Earth α)) : Bool :=
-  ((!(left.datum_code.isEmpty)) && (decide (left.datum_auth = right.datum_auth))) && (decide (left.datum_code = right.datum_code))
-
-def sexagesimal_to_degrees {α : Type} [Num α] (value : α) : (Except String α) := do
-  let sign := if (Num.isSignNegative value) = true then (-1.0 : α) else (1.0 : α)
-  let value := Num.abs value
-  let degrees := Num.floor value
-  let minute_scaled := (value - degrees) * (100.0 : α)
-  let minutes := Num.floor (minute_scaled + (1.0e-8 : α))
-  let mut seconds := (minute_scaled - minutes) * (100.0 : α)
-  if seconds < (0.0 : α) then
-    seconds := (0.0 : α)
-  if (minutes ≥ (60.0 : α)) ∨ (seconds ≥ ((60.0 : α) + (1.0e-4 : α))) then
-    throw "sexagesimal value {value} is not a DMS angle"
-  return sign * ((degrees + (minutes / (60.0 : α))) + (seconds / (3600.0 : α)))
-
-def to_metres {α : Type} [Num α] (value : α) (conv : (Option α)) : (Except String α) := do
-  let t'1 ← Rs.okOr conv "length unit has no conversion factor"
-  let factor := t'1
-  return value * factor
-
-def to_scale {α : Type} [Num α] (value : α) (conv : (Option α)) : (Except String α) :=
-  (let factor := conv.getD (1.0 : α); if (Num.abs (factor - (1.0 : α))) < (1.0e-12 : α) then (.ok value) else (.ok (value * factor)))
+  ((!left.datum_code.isEmpty) && (decide (left.datum_auth = right.datum_auth))) && (decide (left.datum_code = right.datum_code))
 
 end Gen.crs
 

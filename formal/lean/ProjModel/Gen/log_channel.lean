@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/log_channel.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

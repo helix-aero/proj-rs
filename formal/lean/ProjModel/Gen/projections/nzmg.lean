@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/nzmg.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -179,7 +179,7 @@ def Nzmg.toStep {α : Type} [Num α] (self : (Gen.projections.nzmg.Nzmg α)) : (
   input_kind := Gen.projections.nzmg.Nzmg.input_kind (α := α) self
   output_kind := Gen.projections.nzmg.Nzmg.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "nzmg" then
     return none
   return some (Gen.projections.nzmg.Nzmg.toStep (α := α) ({ frame := frame, lam0 := Rs.toRadians (173.0 : α), phi0 := -(Rs.toRadians (41.0 : α)) } : (Gen.projections.nzmg.Nzmg α)))

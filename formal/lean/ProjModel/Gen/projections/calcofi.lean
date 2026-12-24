@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/calcofi.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -123,7 +123,7 @@ def Calcofi.toStep {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi
   input_kind := Gen.projections.calcofi.Calcofi.input_kind (α := α) self
   output_kind := Gen.projections.calcofi.Calcofi.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
   if name = "calcofi" then (.ok (some (Gen.projections.calcofi.Calcofi.toStep (α := α) ({ frame := frame } : (Gen.projections.calcofi.Calcofi α))))) else (.ok none)
 
 end Gen.projections.calcofi

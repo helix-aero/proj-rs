@@ -12,7 +12,8 @@ use syn::{Fields, FnArg, ImplItem, Item, Type};
 pub struct Sig {
     pub args: Vec<Ty>,
     pub names: Vec<Option<syn::Pat>>,
-    /// The parameters passed by `&mut`: the Lean function gives their new values back.
+    /// The parameters passed by `&mut`: the Lean function gives their new values back, after the value.
+    /// When it fails, they are lost.
     pub muts: Vec<usize>,
     pub raw_ret: Ty,
     /// What the Lean function gives.
@@ -25,6 +26,8 @@ pub enum Def<'a> {
     Fn(&'a syn::Signature, &'a syn::Block, Option<Id>),
     Struct(&'a syn::ItemStruct),
     Enum(&'a syn::ItemEnum),
+    /// `derive(PartialEq)` of a type with floats inside.
+    Beq(Id),
     /// The `Step` a type with `impl Step` is.
     ToStep(Id),
     Hand(&'static Hand),
@@ -74,6 +77,12 @@ impl<'a> World<'a> {
         for h in HAND {
             let id = Id { module: h.module.iter().map(|s| (*s).to_owned()).collect(), name: h.name.into() };
             w.defs.insert(id, Def::Hand(h));
+        }
+        let ids: Vec<Id> = w.defs.keys().cloned().collect();
+        for id in ids {
+            if matches!(w.defs[&id], Def::Struct(_) | Def::Enum(_)) && w.derives(&id, "PartialEq") && w.has_alpha(&id) {
+                w.defs.insert(Id { module: id.module.clone(), name: format!("{}::beq", id.name) }, Def::Beq(id));
+            }
         }
         let steps: Vec<Id> = w.traits.keys().filter(|(_, t)| t == "Step").map(|(id, _)| id.clone()).collect();
         for id in steps {
@@ -160,6 +169,37 @@ impl<'a> World<'a> {
         id.clone()
     }
 
+    fn attrs(&self, id: &Id) -> &'a [syn::Attribute] {
+        match self.defs.get(id) {
+            Some(Def::Struct(s)) => &s.attrs,
+            Some(Def::Enum(e)) => &e.attrs,
+            _ => &[],
+        }
+    }
+
+    pub fn derives(&self, id: &Id, what: &str) -> bool {
+        self.attrs(id).iter().any(|a| a.path().is_ident("derive") && {
+            let t = quote::quote!(#a).to_string();
+            t.split(|c: char| !c.is_alphanumeric()).any(|w| w == what)
+        })
+    }
+
+    /// `derive(Default)` gives what Lean's `Inhabited` gives: zeros, empties and the first variant.
+    pub fn derives_default(&self, id: &Id) -> bool {
+        if !self.derives(id, "Default") {
+            return false;
+        }
+        match self.defs.get(id) {
+            Some(Def::Enum(e)) => e.variants.first().is_some_and(|v| v.attrs.iter().any(|a| a.path().is_ident("default"))),
+            Some(Def::Struct(s)) => s.fields.iter().all(|f| match self.ty(&id.module, Some(id), &f.ty) {
+                Ok(Ty::Named(n)) => self.derives_default(&n),
+                Ok(_) => true,
+                Err(_) => false,
+            }),
+            _ => false,
+        }
+    }
+
     pub fn is_hand(&self, id: &Id) -> bool {
         matches!(self.defs.get(id), Some(Def::Hand(_)))
     }
@@ -174,7 +214,9 @@ impl<'a> World<'a> {
             Ty::Tuple(v) => v.iter().all(|t| self.has_eq(t)),
             Ty::Arr(t) | Ty::Opt(t) => self.has_eq(t),
             Ty::Res(..) => false,
-            Ty::Named(id) => !self.has_alpha(id) && !self.has_fun(t),
+            Ty::Map(k, v, _) => self.has_eq(k) && self.has_eq(v),
+            Ty::Set(k, _) => self.has_eq(k),
+            Ty::Named(id) => !self.has_alpha(id) && !self.has_fun(t) && !self.recursive(id),
             _ => true,
         }
     }
@@ -191,7 +233,7 @@ impl<'a> World<'a> {
                 e.variants.iter().flat_map(|v| v.fields.iter()).filter_map(|f| self.ty(&id.module, None, &f.ty).ok()).collect()
             }
             Some(Def::Hand(h)) => {
-                let r = h.name == "Params" || h.name == "Step";
+                let r = h.name == "Step";
                 self.alpha.borrow_mut().insert(id.clone(), Some(r));
                 return r;
             }
@@ -208,6 +250,8 @@ impl<'a> World<'a> {
             Ty::Tuple(v) => v.iter().any(|t| self.mentions_alpha(t)),
             Ty::Arr(t) | Ty::Opt(t) => self.mentions_alpha(t),
             Ty::Res(a, b) => self.mentions_alpha(a) || self.mentions_alpha(b),
+            Ty::Map(a, b, _) => self.mentions_alpha(a) || self.mentions_alpha(b),
+            Ty::Set(a, _) => self.mentions_alpha(a),
             Ty::Fun(a, r) => a.iter().any(|t| self.mentions_alpha(t)) || self.mentions_alpha(r),
             Ty::Named(id) => self.has_alpha(id),
             _ => false,
@@ -254,6 +298,19 @@ impl<'a> World<'a> {
                     ("bool", _) => return Ok(Ty::Bool),
                     ("str" | "String", _) => return Ok(Ty::Str),
                     ("char", _) => return Ok(Ty::Char),
+                    ("Ordering", _) if segs.len() == 1 || segs[segs.len() - 2] == "cmp" => return Ok(Ty::Ordering),
+                    ("Formatter", _) => return Ok(Ty::Str),
+                    ("Result", []) if segs.len() == 2 && segs[0] == "fmt" => {
+                        return Ok(Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Unit)))
+                    }
+                    ("Error", []) if segs.len() == 2 && segs[0] == "fmt" => return Ok(Ty::Unit),
+                    // A flag set through `&self`: the model keeps the value it is built with.
+                    ("AtomicBool", _) => return Ok(Ty::Bool),
+                    ("BTreeMap", [k, v]) => return Ok(Ty::Map(Box::new(sub(k)?), Box::new(sub(v)?), true)),
+                    ("HashMap", [k, v, ..]) => return Ok(Ty::Map(Box::new(sub(k)?), Box::new(sub(v)?), false)),
+                    ("BTreeSet", [k]) => return Ok(Ty::Set(Box::new(sub(k)?), true)),
+                    ("HashSet", [k, ..]) => return Ok(Ty::Set(Box::new(sub(k)?), false)),
+                    ("VecDeque", [t]) => return Ok(Ty::Arr(Box::new(sub(t)?))),
                     ("Vec", [t]) => return Ok(Ty::Arr(Box::new(sub(t)?))),
                     ("Box" | "Arc" | "Rc" | "Cow", [t]) => return sub(t),
                     ("Option", [t]) => return Ok(Ty::Opt(Box::new(sub(t)?))),
@@ -284,6 +341,25 @@ impl<'a> World<'a> {
             let last = t.path.segments.last().unwrap();
             if last.ident == "Step" {
                 return Ok(Ty::Named(Id { module: vec!["engine".into()], name: "Step".into() }));
+            }
+            let name = last.ident.to_string();
+            if let syn::PathArguments::AngleBracketed(a) = &last.arguments {
+                let first = a.args.first();
+                match (name.as_str(), first) {
+                    ("IntoIterator" | "Iterator" | "ExactSizeIterator" | "DoubleEndedIterator", Some(syn::GenericArgument::AssocType(t))) => {
+                        return Ok(Ty::Arr(Box::new(self.ty(module, self_ty, &t.ty)?)));
+                    }
+                    ("Into" | "AsRef" | "Borrow", Some(syn::GenericArgument::Type(t))) => {
+                        return self.ty(module, self_ty, t);
+                    }
+                    _ => {}
+                }
+            }
+            if name == "Share" {
+                return Ok(Ty::Named(Id { module: vec!["iso19111".into(), "model".into()], name: "Crs".into() }));
+            }
+            if name == "Display" || name == "ToString" {
+                return Ok(Ty::Str);
             }
             if let syn::PathArguments::Parenthesized(p) = &last.arguments {
                 let args = p.inputs.iter().map(|t| self.ty(module, self_ty, t)).collect::<R<_>>()?;
@@ -331,6 +407,11 @@ impl<'a> World<'a> {
                     n
                 }
             }
+            Ty::Ordering => "Ordering".into(),
+            Ty::Map(k, v, _) => {
+                format!("(Array ({} × {}))", self.lean_ty(module, k, deps)?, self.lean_ty(module, v, deps)?)
+            }
+            Ty::Set(k, _) => format!("(Array {})", self.lean_ty(module, k, deps)?),
             Ty::Unknown => return Err("type not inferred".into()),
         })
     }
@@ -364,7 +445,7 @@ impl<'a> World<'a> {
                 let step = Ty::Named(Id { module: vec!["engine".into()], name: "Step".into() });
                 Some(Ok(Sig { args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], raw_ret: step.clone(), ret: step }))
             }
-            Def::Hand(h) if !h.lean.contains(&format!("structure {}", h.name)) && h.name != "Params" => {
+            Def::Hand(h) if !h.lean.contains(&format!("structure {}", h.name)) => {
                 Some(Err("hand-written".into()))
             }
             _ => None,
@@ -457,11 +538,19 @@ impl<'a> World<'a> {
             syn::ReturnType::Default => Ty::Unit,
             syn::ReturnType::Type(_, t) => ty(t)?,
         };
-        let ret = match muts.as_slice() {
-            [] => raw_ret.clone(),
-            _ if raw_ret != Ty::Unit => return Err("&mut parameter and a value".into()),
-            [k] => args[*k].clone(),
-            ks => Ty::Tuple(ks.iter().map(|k| args[*k].clone()).collect()),
+        let with = |value: &Ty| {
+            let mut all: Vec<Ty> = if *value == Ty::Unit { vec![] } else { vec![value.clone()] };
+            all.extend(muts.iter().map(|k| args[*k].clone()));
+            if all.len() == 1 {
+                all.remove(0)
+            } else {
+                Ty::Tuple(all)
+            }
+        };
+        let ret = match &raw_ret {
+            _ if muts.is_empty() => raw_ret.clone(),
+            Ty::Res(t, e) => Ty::Res(Box::new(with(t)), e.clone()),
+            t => with(t),
         };
         Ok(Sig { args, names, muts, raw_ret, ret })
     }
@@ -535,6 +624,37 @@ impl<'a> World<'a> {
             },
             _ => false,
         }
+    }
+
+    /// Whether a type holds itself.
+    pub fn recursive(&self, id: &Id) -> bool {
+        let mut seen = BTreeSet::new();
+        self.holds(id, id, &mut seen)
+    }
+
+    fn holds(&self, from: &Id, what: &Id, seen: &mut BTreeSet<Id>) -> bool {
+        let tys: Vec<Ty> = match self.defs.get(from) {
+            Some(Def::Struct(s)) => s.fields.iter().filter_map(|f| self.ty(&from.module, Some(from), &f.ty).ok()).collect(),
+            Some(Def::Enum(e)) => {
+                e.variants.iter().flat_map(|v| v.fields.iter()).filter_map(|f| self.ty(&from.module, Some(from), &f.ty).ok()).collect()
+            }
+            _ => vec![],
+        };
+        fn names(t: &Ty, out: &mut Vec<Id>) {
+            match t {
+                Ty::Named(i) => out.push(i.clone()),
+                Ty::Tuple(v) => v.iter().for_each(|t| names(t, out)),
+                Ty::Arr(t) | Ty::Opt(t) | Ty::Set(t, _) => names(t, out),
+                Ty::Res(a, b) | Ty::Map(a, b, _) => {
+                    names(a, out);
+                    names(b, out);
+                }
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        tys.iter().for_each(|t| names(t, &mut out));
+        out.iter().any(|n| n == what || (seen.insert(n.clone()) && self.holds(n, what, seen)))
     }
 
     pub fn tuple_struct(&self, id: &Id) -> R<Option<Vec<Ty>>> {

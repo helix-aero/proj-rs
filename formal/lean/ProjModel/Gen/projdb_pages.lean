@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projdb_pages.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -13,6 +13,9 @@ def DICTIONARY {α : Type} [Num α] : Int :=
 
 def HEADER {α : Type} [Num α] : Int :=
   (32 : Int)
+
+def MAGIC {α : Type} [Num α] : (Array Int) :=
+  #[(80 : Int), (82 : Int), (74 : Int), (50 : Int)]
 
 def PAGE {α : Type} [Num α] : Int :=
   (4096 : Int)

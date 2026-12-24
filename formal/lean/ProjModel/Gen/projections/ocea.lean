@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/ocea.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.engine
 
@@ -50,26 +50,26 @@ def Ocea.inverse {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) (x
   let lam := Num.atan2 (((t * self.sinphi) * s) - (y * self.cosphi)) (t * (Num.cos x))
   return (lam + self.shift, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "ocea" then
     return none
   let mut t'1 : (α × α) := default
-  if (Gen.engine.Params.flag params "alpha") = true then
-    let t'2 ← Gen.engine.Params.radians params "alpha"
+  if (Gen.engine.Params.flag (α := α) params "alpha") = true then
+    let t'2 ← Gen.engine.Params.radians (α := α) params "alpha"
     let alpha := (Num.pi : α) + (t'2.getD (0.0 : α))
-    let t'3 ← Gen.engine.Params.radians params "lonc"
+    let t'3 ← Gen.engine.Params.radians (α := α) params "lonc"
     let lonz := t'3.getD (0.0 : α)
     let lam_p := (Num.atan2 (-(Num.cos alpha)) ((-(Num.sin frame.phi0)) * (Num.sin alpha))) + lonz
     let phi_p := Num.asin ((Num.cos frame.phi0) * (Num.sin alpha))
     t'1 := (lam_p, phi_p)
   else
-    let t'4 ← Gen.engine.Params.radians params "lat_1"
+    let t'4 ← Gen.engine.Params.radians (α := α) params "lat_1"
     let phi1 := t'4.getD (0.0 : α)
-    let t'5 ← Gen.engine.Params.radians params "lat_2"
+    let t'5 ← Gen.engine.Params.radians (α := α) params "lat_2"
     let phi2 := t'5.getD (0.0 : α)
-    let t'6 ← Gen.engine.Params.radians params "lon_1"
+    let t'6 ← Gen.engine.Params.radians (α := α) params "lon_1"
     let lam1 := t'6.getD (0.0 : α)
-    let t'7 ← Gen.engine.Params.radians params "lon_2"
+    let t'7 ← Gen.engine.Params.radians (α := α) params "lon_2"
     let lam2 := t'7.getD (0.0 : α)
     let y := (((Num.cos phi1) * (Num.sin phi2)) * (Num.cos lam1)) - (((Num.sin phi1) * (Num.cos phi2)) * (Num.cos lam2))
     let x := (((Num.sin phi1) * (Num.cos phi2)) * (Num.sin lam2)) - (((Num.cos phi1) * (Num.sin phi2)) * (Num.sin lam1))

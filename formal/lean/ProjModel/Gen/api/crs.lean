@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/api/crs.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.iso19111.wkt
 
 set_option linter.unusedVariables false
@@ -15,6 +15,9 @@ structure BBox (α : Type) where
   east : α
   north : α
 deriving Inhabited
+
+def BBox.beq {α : Type} [Num α] (a b : (Gen.api.crs.BBox α)) : Bool :=
+  (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))
 
 def BBox.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.api.crs.BBox α) :=
   ({ west := west, south := south, east := east, north := north } : (Gen.api.crs.BBox α))

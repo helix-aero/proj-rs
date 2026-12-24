@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/cea.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -47,12 +47,12 @@ def Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : 
   let phi := if t ≥ (1.0 : α) then (if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)) else (Num.asin y)
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "cea" then
     return none
   let mut k0 := frame.k0
   let ellips := decide (¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α))
-  let t'1 ← Gen.engine.Params.radians params "lat_ts"
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   match t'1 with
   | .some lat_ts =>
     k0 := Num.cos lat_ts

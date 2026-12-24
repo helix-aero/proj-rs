@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tiff_codec/predictor.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.projections.tiff_codec
 
 set_option linter.unusedVariables false
@@ -26,6 +26,20 @@ def put {α : Type} [Num α] (bytes : (Array Int)) (value : Int) (order : Gen.pr
     let shift := match order with | Gen.projections.tiff_codec.ByteOrder.Little => (8 : Int) * index | Gen.projections.tiff_codec.ByteOrder.Big => (8 : Int) * ((len - (1 : Int)) - index)
     bytes := Rs.setIdx bytes index ((if 0 ≤ (Rs.bitAnd (Rs.shr value shift) (255 : Int)) ∧ (Rs.bitAnd (Rs.shr value shift) (255 : Int)) ≤ (2 ^ 8 - 1) then Except.ok (Rs.bitAnd (Rs.shr value shift) (255 : Int)) else Except.error ()).toOption.getD default)
   return bytes
+
+def undo_float {α : Type} [Num α] (row : (Array Int)) (stride : Int) (size : Int) (order : Gen.projections.tiff_codec.ByteOrder) : (Except Unit (Array Int)) := do
+  let mut row := row
+  if (size = (0 : Int)) ∨ (¬ ((decide (Int.emod (Int.ofNat row.size) size = 0)) = true)) then
+    throw ()
+  for index in Rs.rangeI stride (Int.ofNat row.size) do
+    row := Rs.setIdx row index (Rs.wrapU 8 ((Rs.idx row index) + (Rs.idx row (index - stride))))
+  let words := Int.tdiv (Int.ofNat row.size) size
+  let planes := row
+  for index in Rs.rangeI (0 : Int) words do
+    for byte in Rs.rangeI (0 : Int) size do
+      let plane := match order with | Gen.projections.tiff_codec.ByteOrder.Little => (size - (1 : Int)) - byte | Gen.projections.tiff_codec.ByteOrder.Big => byte
+      row := Rs.setIdx row ((index * size) + byte) (Rs.idx planes ((plane * words) + index))
+  return row
 
 def word {α : Type} [Num α] (bytes : (Array Int)) (order : Gen.projections.tiff_codec.ByteOrder) : Int :=
   match order with | Gen.projections.tiff_codec.ByteOrder.Little => bytes.reverse.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int) | Gen.projections.tiff_codec.ByteOrder.Big => bytes.foldl (fun (acc : Int) (byte : Int) => Rs.bitOr (Rs.shl acc (8 : Int)) byte) (0 : Int)

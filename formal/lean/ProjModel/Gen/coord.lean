@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/coord.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 
 set_option linter.unusedVariables false
@@ -14,6 +14,9 @@ structure Geographic (α : Type) where
   lat_deg : α
 deriving Inhabited
 
+def Geographic.beq {α : Type} [Num α] (a b : (Gen.coord.Geographic α)) : Bool :=
+  (decide (Num.eq a.lon_deg b.lon_deg)) && (decide (Num.eq a.lat_deg b.lat_deg))
+
 def Geographic.is_finite {α : Type} [Num α] (self : (Gen.coord.Geographic α)) : Bool :=
   (Num.isFinite self.lon_deg) && (Num.isFinite self.lat_deg)
 
@@ -24,6 +27,9 @@ structure Projected (α : Type) where
   east : α
   north : α
 deriving Inhabited
+
+def Projected.beq {α : Type} [Num α] (a b : (Gen.coord.Projected α)) : Bool :=
+  (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))
 
 def Projected.is_finite {α : Type} [Num α] (self : (Gen.coord.Projected α)) : Bool :=
   (Num.isFinite self.east) && (Num.isFinite self.north)

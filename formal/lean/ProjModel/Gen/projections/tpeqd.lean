@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tpeqd.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -87,16 +87,16 @@ def Tpeqd.inverse {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α))
   lam := (Num.atan2 (cp * (Num.sin lam)) (((self.sa * cp) * side) - (self.ca * sp))) + self.lamc
   return (lam + self.shift, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tpeqd" then
     return none
-  let t'1 ← Gen.engine.Params.radians params "lat_1"
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let phi1 := t'1.getD (0.0 : α)
-  let t'2 ← Gen.engine.Params.radians params "lon_1"
+  let t'2 ← Gen.engine.Params.radians (α := α) params "lon_1"
   let lam1 := t'2.getD (0.0 : α)
-  let t'3 ← Gen.engine.Params.radians params "lat_2"
+  let t'3 ← Gen.engine.Params.radians (α := α) params "lat_2"
   let phi2 := t'3.getD (0.0 : α)
-  let t'4 ← Gen.engine.Params.radians params "lon_2"
+  let t'4 ← Gen.engine.Params.radians (α := α) params "lon_2"
   let lam2 := t'4.getD (0.0 : α)
   if (Num.eq phi1 phi2) ∧ (Num.eq lam1 lam2) then
     throw (Gen.engine.CreateError.IllegalValue "lat_1")

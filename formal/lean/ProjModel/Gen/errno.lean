@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/errno.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -44,17 +44,17 @@ def PROJ_ERR_OTHER_NETWORK_ERROR {α : Type} [Num α] : Int :=
 def PROJ_ERR_OTHER_NO_INVERSE_OP {α : Type} [Num α] : Int :=
   (Gen.errno.PROJ_ERR_OTHER (α := α) : Int) + (2 : Int)
 
-def PROJ_ERR_COORD_TRANSFM_GRID_AT_NODATA {α : Type} [Num α] : Int :=
-  (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int) + (5 : Int)
-
-def PROJ_ERR_COORD_TRANSFM_NO_CONVERGENCE {α : Type} [Num α] : Int :=
-  (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int) + (6 : Int)
-
 def PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE {α : Type} [Num α] : Int :=
   (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int) + (3 : Int)
 
 def PROJ_ERR_INVALID_OP_MISSING_ARG {α : Type} [Num α] : Int :=
   (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int) + (2 : Int)
+
+def PROJ_ERR_COORD_TRANSFM_GRID_AT_NODATA {α : Type} [Num α] : Int :=
+  (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int) + (5 : Int)
+
+def PROJ_ERR_COORD_TRANSFM_NO_CONVERGENCE {α : Type} [Num α] : Int :=
+  (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int) + (6 : Int)
 
 def PROJ_ERR_INVALID_OP_MUTUALLY_EXCLUSIVE_ARGS {α : Type} [Num α] : Int :=
   (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int) + (4 : Int)
@@ -75,7 +75,7 @@ def error_string {α : Type} [Num α] (code : Int) : (Option String) := Id.run d
     return some "Unspecified error related to coordinate operation initialization"
   if (code > (0 : Int)) ∧ ((Rs.bitAnd code (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int)) ≠ (0 : Int)) then
     return some "Unspecified error related to coordinate transformation"
-  return some "Unknown error (code {code})"
+  return some ("Unknown error (code " ++ (toString code) ++ ")")
 
 end Gen.errno
 

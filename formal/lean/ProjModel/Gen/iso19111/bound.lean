@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/bound.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -54,8 +54,14 @@ def NADCON_LONGITUDE_FILE_PARAMETER {α : Type} [Num α] : String :=
 def NTV2_FILE_PARAMETER {α : Type} [Num α] : String :=
   "8656"
 
+def contains_ci {α : Type} [Num α] (text : String) (needle : String) : Bool :=
+  Rs.contains (Rs.lower text) (Rs.pStr (Rs.lower needle))
+
 def fix_negative_zero {α : Type} [Num α] (value : α) : α :=
   if Num.eq value (0.0 : α) then (0.0 : α) else value
+
+def starts_with_ci {α : Type} [Num α] (text : String) (prefix' : String) : Bool :=
+  (Option.map (fun (head : String) => Rs.eqIgnoreCase head prefix') (Rs.getStr text 0 (Rs.slen prefix'))).getD false
 
 end Gen.iso19111.bound
 

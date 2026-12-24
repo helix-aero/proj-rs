@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/gridshift/mod.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.engine
 
@@ -179,7 +179,7 @@ def XyzIteration.toIdx : XyzIteration → Int
   | .Iterative => 1
 
 def grid_not_found {α : Type} [Num α] : Gen.engine.CreateError :=
-  Gen.engine.CreateError.file (Gen.projections.gridshift.GRID_NOT_FOUND (α := α) : String)
+  (Gen.engine.CreateError.file (α := α)) (Gen.projections.gridshift.GRID_NOT_FOUND (α := α) : String)
 
 def as_create {α : Type} [Num α] (fail : Gen.projections.gridshift.Fail) : Gen.engine.CreateError :=
   match fail with | Gen.projections.gridshift.Fail.Missing => Gen.projections.gridshift.grid_not_found (α := α) | Gen.projections.gridshift.Fail.Invalid => Gen.projections.gridshift.grid_not_found (α := α)
@@ -206,6 +206,19 @@ def finish_shift {α : Type} [Num α] (shift : (Gen.projections.gridshift.Shift 
     shift := ({ shift with y := shift.y * (Gen.projections.gridshift.ARCSEC (α := α) : α) } : (Gen.projections.gridshift.Shift α))
   return shift
 
+def floor_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
+  if ¬ ((Num.isFinite value) = true) then
+    return (0 : Int)
+  let floored := Num.floor value
+  if (¬ ((decide ((0.0 : α) ≤ floored) && decide (floored < (2147483647.0 : α))) = true)) ∧ (floored ≥ (0.0 : α)) then
+    return (0 : Int)
+  if (floored < (Num.ofInt ((-(2 ^ 31)) : Int) : α)) ∨ (floored > (Num.ofInt ((2 ^ 31 - 1) : Int) : α)) then
+    return (0 : Int)
+  if True then
+    return Rs.satInt (-(2 ^ 31)) (2 ^ 31 - 1) floored
+  else
+    return default
+
 def geographic_in {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true))) ∨ (¬ ((Num.isFinite coord.z) = true)) then
     throw Gen.engine.TransformError.NonFinite
@@ -217,6 +230,9 @@ def geographic_in {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : (Except
       throw Gen.engine.TransformError.InvalidCoord
     lon := (Gen.angle.adjlon (α := α)) lon
   return ({ x := lon, y := coord.y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+
+def gtx_name {α : Type} [Num α] (name : String) : Bool :=
+  Rs.endsWith (Rs.lower ((Rs.getO (Rs.split name (Rs.pAny #['/', '\\'])).reverse 0).getD name)) (Rs.pStr ".gtx")
 
 def h_normalize {α : Type} [Num α] (extent : (Gen.projections.gridshift.Extent α)) (lon : α) (lat : α) : (α × α) := Id.run do
   let eps := Gen.projections.gridshift.Extent.epsilon (α := α) extent
@@ -234,6 +250,15 @@ def i32_band {α : Type} [Num α] (band : Int) : Int :=
 def in_window {α : Type} [Num α] (t_final : α) (t_epoch : α) (t : α) : Bool :=
   ((decide (Num.eq t_final (0.0 : α))) || (decide (Num.eq t_epoch (0.0 : α)))) || ((decide (t < t_epoch)) && (decide (t_final > t_epoch)))
 
+def is_ctable2 {α : Type} [Num α] (bytes : (Array Int)) : Bool :=
+  (decide ((Int.ofNat bytes.size) ≥ (10 : Int))) && (decide ((Rs.slice bytes (0 : Int) (10 : Int)) = #[(67 : Int), (84 : Int), (65 : Int), (66 : Int), (76 : Int), (69 : Int), (32 : Int), (86 : Int), (50 : Int), (46 : Int)]))
+
+def is_grid_not_found {α : Type} [Num α] (error : Gen.engine.CreateError) : Bool :=
+  match error with | Gen.engine.CreateError.Rejected _ text => (decide (text = (Gen.projections.gridshift.GRID_NOT_FOUND (α := α) : String))) | _ => false
+
+def lookup {α : Type} [Num α] (meta' : (Array ((Int × String) × String))) (sample : Int) (key : String) : String :=
+  (Rs.mapGet meta' (sample, key)).getD default
+
 def normalize_xy {α : Type} [Num α] (extent : (Gen.projections.gridshift.Extent α)) (x : α) (y : α) : (α × α) := Id.run do
   if ¬ (extent.geographic = true) then
     return (x, y)
@@ -245,6 +270,11 @@ def normalize_xy {α : Type} [Num α] (extent : (Gen.projections.gridshift.Exten
     if x > (extent.east + eps) then
       x := x - (Rs.tau : α)
   return (x, y)
+
+def parse_offset {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError α) := do
+  if text.isEmpty = true then
+    return (0.0 : α)
+  Except.mapError (fun (_ : Unit) => (Gen.engine.CreateError.file (α := α)) "Invalid offset value") (Rs.parseF text : Except Unit α)
 
 def point_in {α : Type} [Num α] (extent : (Gen.projections.gridshift.Extent α)) (x : α) (y : α) (eps : α) : Bool := Id.run do
   if ¬ (((y + eps) ≥ extent.south) ∧ ((y - eps) ≤ extent.north)) then
@@ -263,8 +293,8 @@ def point_in {α : Type} [Num α] (extent : (Gen.projections.gridshift.Extent α
 def quadratic {α : Type} [Num α] (t : α) (f0 : α) (f1 : α) (f2 : α) : α :=
   (let df0 := f1 - f0; let df1 := f2 - f1; let d2 := df1 - df0; (f0 + (t * df0)) + ((((0.5 : α) * t) * (t - (1.0 : α))) * d2))
 
-def required_grids {α : Type} [Num α] (params : (Gen.engine.Params α)) : (Except Gen.engine.CreateError String) :=
-  Rs.okOr (Gen.engine.Params.text params "grids") (Gen.engine.CreateError.missing "+grids parameter missing.")
+def required_grids {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError String) :=
+  Rs.okOr (Gen.engine.Params.text (α := α) params "grids") ((Gen.engine.CreateError.missing (α := α)) "+grids parameter missing.")
 
 def skipped_page {α : Type} [Num α] (subfile : Int) (index : Int) : (Except Gen.projections.gridshift.Fail Bool) := do
   if (subfile ≠ (0 : Int)) ∧ (subfile ≠ (Gen.projections.gridshift.PAGE (α := α) : Int)) then

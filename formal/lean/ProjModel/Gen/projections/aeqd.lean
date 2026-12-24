@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/aeqd.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.geodesic
 import ProjModel.Gen.projmath

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projmath.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.fmath
 
 set_option linter.unusedVariables false
@@ -119,17 +119,19 @@ def auxlat_coeffs {α : Type} [Num α] (n : α) (auxin : Gen.projmath.AuxLat) (a
   let n2 := n * n
   let mut f := Array.replicate (Int.toNat (Gen.projmath.ORDER (α := α) : Int)) (0.0 : α)
   if ((Gen.projmath.AuxLat.toIdx auxin) ≤ (Gen.projmath.AuxLat.toIdx Gen.projmath.AuxLat.Rectifying)) ∧ ((Gen.projmath.AuxLat.toIdx auxout) ≤ (Gen.projmath.AuxLat.toIdx Gen.projmath.AuxLat.Rectifying)) then
-    for t'1 in Rs.rangeI 0 (Int.ofNat f.size) do
-      let l := t'1
+    for t'2 in Rs.rangeI 0 (Int.ofNat f.size) do
+      let l := t'2
+      let t'5 := t'2
       let m := Int.tdiv (((Gen.projmath.ORDER (α := α) : Int) - l) - (1 : Int)) (2 : Int)
-      f := Rs.setIdx f t'1 (d * ((Gen.projmath.polyval (α := α)) n2 (Rs.slice (Gen.projmath.COEFFS (α := α) : (Array α)) o (Int.ofNat (Gen.projmath.COEFFS (α := α) : (Array α)).size)) ((if (-(2 ^ 31)) ≤ m ∧ m ≤ (2 ^ 31 - 1) then Except.ok m else Except.error ()).toOption.getD (0 : Int))))
+      f := Rs.setIdx f t'5 (d * ((Gen.projmath.polyval (α := α)) n2 (Rs.slice (Gen.projmath.COEFFS (α := α) : (Array α)) o (Int.ofNat (Gen.projmath.COEFFS (α := α) : (Array α)).size)) ((if (-(2 ^ 31)) ≤ m ∧ m ≤ (2 ^ 31 - 1) then Except.ok m else Except.error ()).toOption.getD (0 : Int))))
       o := o + (m + (1 : Int))
       d := d * n
   else
-    for t'2 in Rs.rangeI 0 (Int.ofNat f.size) do
-      let l := t'2
+    for t'7 in Rs.rangeI 0 (Int.ofNat f.size) do
+      let l := t'7
+      let t'10 := t'7
       let m := ((Gen.projmath.ORDER (α := α) : Int) - l) - (1 : Int)
-      f := Rs.setIdx f t'2 (d * ((Gen.projmath.polyval (α := α)) n (Rs.slice (Gen.projmath.COEFFS (α := α) : (Array α)) o (Int.ofNat (Gen.projmath.COEFFS (α := α) : (Array α)).size)) ((if (-(2 ^ 31)) ≤ m ∧ m ≤ (2 ^ 31 - 1) then Except.ok m else Except.error ()).toOption.getD (0 : Int))))
+      f := Rs.setIdx f t'10 (d * ((Gen.projmath.polyval (α := α)) n (Rs.slice (Gen.projmath.COEFFS (α := α) : (Array α)) o (Int.ofNat (Gen.projmath.COEFFS (α := α) : (Array α)).size)) ((if (-(2 ^ 31)) ≤ m ∧ m ≤ (2 ^ 31 - 1) then Except.ok m else Except.error ()).toOption.getD (0 : Int))))
       o := o + (m + (1 : Int))
       d := d * n
   return some f

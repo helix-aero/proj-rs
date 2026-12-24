@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/gridshift/geotiff/ifd.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/sterea.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.errno
@@ -67,7 +67,7 @@ def Sterea.inverse {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea �
   Gen.projections.sterea.Gauss.inverse (α := α) self.gauss lam phi
 
 def gauss_failure {α : Type} [Num α] : Gen.engine.CreateError :=
-  Gen.engine.CreateError.rejected (Gen.errno.PROJ_ERR_OTHER (α := α) : Int) ""
+  (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_OTHER (α := α) : Int) ""
 
 def gauss_ini {α : Type} [Num α] (e : α) (n : α) (phi0 : α) : (Except Gen.engine.CreateError ((Gen.projections.sterea.Gauss α) × α × α)) := do
   let es := e * e
@@ -88,7 +88,7 @@ def gauss_ini {α : Type} [Num α] (e : α) (n : α) (phi0 : α) : (Except Gen.e
   let inv_c := (1.0 : α) / c
   return (({ c := c, k := k, e := e, ratexp := ratexp, inv_c := inv_c, cgb := cgb } : (Gen.projections.sterea.Gauss α)), chi, rc)
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "sterea" then
     return none
   let t'1 ← (Gen.projections.sterea.gauss_ini (α := α)) (Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth) frame.phi0

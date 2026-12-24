@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/iso19111/alternatives.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -32,6 +32,9 @@ structure Bounds (α : Type) where
   max_x : α
   max_y : α
 deriving Inhabited
+
+def Bounds.beq {α : Type} [Num α] (a b : (Gen.iso19111.alternatives.Bounds α)) : Bool :=
+  (decide (Num.eq a.min_x b.min_x)) && (decide (Num.eq a.min_y b.min_y)) && (decide (Num.eq a.max_x b.max_x)) && (decide (Num.eq a.max_y b.max_y))
 
 structure DegreeOrder where
   lon_lat : Bool
@@ -66,6 +69,12 @@ structure LogLine where
   level : Gen.iso19111.alternatives.LogLevel
   text : String
 deriving Inhabited, Repr, DecidableEq
+
+def LogLine.debug {α : Type} [Num α] (text : String) : Gen.iso19111.alternatives.LogLine :=
+  ({ level := Gen.iso19111.alternatives.LogLevel.Debug, text := text } : Gen.iso19111.alternatives.LogLine)
+
+def LogLine.error {α : Type} [Num α] (text : String) : Gen.iso19111.alternatives.LogLine :=
+  ({ level := Gen.iso19111.alternatives.LogLevel.Error, text := text } : Gen.iso19111.alternatives.LogLine)
 
 def NO_CURRENT {α : Type} [Num α] : Int :=
   ((2 ^ 64 - 1) : Int)

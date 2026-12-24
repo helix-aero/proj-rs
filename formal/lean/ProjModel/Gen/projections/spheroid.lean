@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/spheroid.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.angle
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
@@ -58,7 +58,7 @@ def Geoc.toStep {α : Type} [Num α] (self : (Gen.projections.spheroid.Geoc α))
   input_kind := Gen.projections.spheroid.Geoc.input_kind (α := α) self
   output_kind := Gen.projections.spheroid.Geoc.output_kind (α := α) self
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "geoc" then
     return none
   return some (Gen.projections.spheroid.Geoc.toStep (α := α) ({ frame := frame } : (Gen.projections.spheroid.Geoc α)))

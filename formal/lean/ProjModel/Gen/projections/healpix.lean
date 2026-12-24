@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/healpix.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
 
@@ -161,10 +161,10 @@ def in_image {α : Type} [Num α] (x : α) (y : α) (rhealpix : Bool) (north_squ
     #[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α)]]; (Gen.projections.healpix.pnpoly (α := α)) v x y) else (let north := (Num.ofInt north_square : α); let south := (Num.ofInt south_square : α); let v := #[#[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (north * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (north * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), ((3.0 : α) * (Rs.fracPi4 : α)) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((north + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), ((3.0 : α) * (Rs.fracPi4 : α)) + (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((north + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)], #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), (Rs.fracPi4 : α) + (Gen.projections.healpix.EPS (α := α) : α)],
     #[(Num.pi : α) + (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((south + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + ((south + (1.0 : α)) * (Rs.fracPi2 : α))) + (Gen.projections.healpix.EPS (α := α) : α), ((-3.0 : α) * (Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (south * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), ((-3.0 : α) * (Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[((-(Num.pi : α)) + (south * (Rs.fracPi2 : α))) - (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)], #[(-(Num.pi : α)) - (Gen.projections.healpix.EPS (α := α) : α), (-(Rs.fracPi4 : α)) - (Gen.projections.healpix.EPS (α := α) : α)]]; (Gen.projections.healpix.pnpoly (α := α)) v x y)
 
-def square {α : Type} [Num α] (params : (Gen.engine.Params α)) (key : String) : (Except Gen.engine.CreateError Int) := do
-  let t'1 ← Gen.engine.Params.integer params key
+def square {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError Int) := do
+  let t'1 ← Gen.engine.Params.integer (α := α) params key
   let value := t'1.getD (0 : Int)
-  if ((Rs.rangeI (0 : Int) ((3 : Int) + 1)).contains value) = true then
+  if (decide ((0 : Int) ≤ value) && decide (value ≤ (3 : Int))) = true then
     return value
   else
     throw (Gen.engine.CreateError.IllegalValue key)

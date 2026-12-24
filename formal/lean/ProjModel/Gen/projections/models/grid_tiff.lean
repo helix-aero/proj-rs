@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/grid_tiff.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -25,6 +25,14 @@ structure Placed (α : Type) where
   geographic : Bool
   bottom_up : Bool
 deriving Inhabited
+
+def attr {α : Type} [Num α] (tag : String) (key : String) : (Option String) := do
+  let needle := key ++ "=\""
+  let t'1 ← Rs.find tag (Rs.pStr needle)
+  let start := t'1 + (Rs.slen needle)
+  let t'2 ← Rs.find (Rs.sliceStr tag start (Rs.slen tag)) (Rs.pChar '"')
+  let end' := t'2 + start
+  some (Rs.sliceStr tag start end')
 
 def find {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Gen.projections.models.grid_tiff.Entry) :=
   entries.find? (fun (entry : Gen.projections.models.grid_tiff.Entry) => decide (entry.tag = tag))

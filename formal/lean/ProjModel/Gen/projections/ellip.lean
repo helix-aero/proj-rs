@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/ellip.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 import ProjModel.Gen.projmath
@@ -82,7 +82,7 @@ def Somerc.inverse {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α
     throw Gen.engine.TransformError.OutsideDomain
   return (lamp / self.c, phip)
 
-def build {α : Type} [Num α] (name : String) (u_params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let earth := frame.earth
   let mut t'1 : (Gen.engine.Step α) := default
   match name with

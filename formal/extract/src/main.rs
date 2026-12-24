@@ -7,6 +7,7 @@
 mod emit;
 mod expr;
 mod hand;
+mod methods;
 mod table;
 mod ty;
 mod world;

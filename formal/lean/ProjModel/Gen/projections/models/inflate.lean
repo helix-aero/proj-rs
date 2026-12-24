@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/models/inflate.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -17,6 +17,22 @@ deriving Inhabited, Repr, DecidableEq
 
 def Bits.new {α : Type} [Num α] (data : (Array Int)) : Gen.projections.models.inflate.Bits :=
   ({ data := data, pos := (0 : Int), acc := (0 : Int), bits := (0 : Int) } : Gen.projections.models.inflate.Bits)
+
+def Bits.pull {α : Type} [Num α] (self : Gen.projections.models.inflate.Bits) (n : Int) : ((Option Int) × Gen.projections.models.inflate.Bits) := Id.run do
+  let mut self := self
+  for _ in [0:Rs.loopFuel] do
+    if ¬ (self.bits < n) then break
+    let some t'1 := Rs.getO self.data self.pos
+      | return (none, self)
+    let byte := t'1
+    self := ({ self with pos := self.pos + (1 : Int) } : Gen.projections.models.inflate.Bits)
+    self := ({ self with acc := Rs.bitOr self.acc (Rs.shl byte self.bits) } : Gen.projections.models.inflate.Bits)
+    self := ({ self with bits := self.bits + (8 : Int) } : Gen.projections.models.inflate.Bits)
+  let mask := if n = (32 : Int) then ((2 ^ 32 - 1) : Int) else ((Rs.shl (1 : Int) n) - (1 : Int))
+  let out := Rs.bitAnd self.acc mask
+  self := ({ self with acc := Rs.shr self.acc n } : Gen.projections.models.inflate.Bits)
+  self := ({ self with bits := self.bits - n } : Gen.projections.models.inflate.Bits)
+  return (some out, self)
 
 def DIST_BASE {α : Type} [Num α] : (Array Int) :=
   #[(1 : Int), (2 : Int), (3 : Int), (4 : Int), (5 : Int), (7 : Int),

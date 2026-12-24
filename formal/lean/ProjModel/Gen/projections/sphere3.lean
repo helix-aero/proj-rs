@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/sphere3.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.engine
 
 set_option linter.unusedVariables false
@@ -155,11 +155,11 @@ def Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic 
   let phi := match self.kind with | Gen.projections.sphere3.ConicKind.Pconic => (Num.atan (self.c1 - (rho / self.c2))) + self.sig | Gen.projections.sphere3.ConicKind.Murd2 => self.sig - (Num.atan (rho - self.rho_c)) | _ => self.rho_c - rho
   return (lam, phi)
 
-def standard_parallels {α : Type} [Num α] (params : (Gen.engine.Params α)) : (Except Gen.engine.CreateError (α × α)) := do
-  let t'1 ← Gen.engine.Params.radians params "lat_1"
+def standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
+  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let .some lat1 := t'1
     | throw (Gen.engine.CreateError.IllegalValue "lat_1")
-  let t'2 ← Gen.engine.Params.radians params "lat_2"
+  let t'2 ← Gen.engine.Params.radians (α := α) params "lat_2"
   let .some lat2 := t'2
     | throw (Gen.engine.CreateError.IllegalValue "lat_2")
   let del := (0.5 : α) * (lat2 - lat1)
@@ -168,7 +168,7 @@ def standard_parallels {α : Type} [Num α] (params : (Gen.engine.Params α)) : 
     throw (Gen.engine.CreateError.IllegalValue "lat_1")
   return (del, sig)
 
-def sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : (Gen.engine.Params α)) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
+def sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.engine.Params) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
   let t'1 ← (Gen.projections.sphere3.standard_parallels (α := α)) params
   let (del, sig) := t'1
   let mut del := del

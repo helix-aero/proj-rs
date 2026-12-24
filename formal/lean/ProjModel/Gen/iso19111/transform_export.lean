@@ -1,7 +1,9 @@
 -- Written by formal/extract from src/iso19111/transform_export.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.iso19111.buildop
 import ProjModel.Gen.iso19111.json
+import ProjModel.Gen.iso19111.pipeline
+import ProjModel.Gen.iso19111.projstring
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -248,14 +250,60 @@ def REGULAR_VERTICAL_GRID_METHODS {α : Type} [Num α] : (Array Int) :=
 def US_FOOT {α : Type} [Num α] : α :=
   (0.304800609601219241184 : α)
 
+def approximate_unit {α : Type} [Num α] (code : Int) : (Option (α × (Gen.iso19111.model.UnitOfMeasure α))) := Id.run do
+  let mut t'1 : (α × (Gen.iso19111.model.UnitOfMeasure α)) := default
+  let t'2 := code
+  if (8605 : Int) ≤ t'2 ∧ t'2 ≤ (8607 : Int) then
+    t'1 := ((1.0 : α), Gen.iso19111.model.UnitOfMeasure.metre (α := α))
+  else
+    if (8608 : Int) ≤ t'2 ∧ t'2 ≤ (8610 : Int) then
+      t'1 := ((Gen.iso19111.transform_export.ARC_SECOND (α := α) : α), (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "arc-second" (Gen.iso19111.transform_export.ARC_SECOND (α := α) : α) Gen.iso19111.model.UnitKind.Angular)
+    else
+      if t'2 = (8611 : Int) then
+        t'1 := ((Gen.iso19111.transform_export.PARTS_PER_MILLION (α := α) : α), (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "parts per million" (Gen.iso19111.transform_export.PARTS_PER_MILLION (α := α) : α) Gen.iso19111.model.UnitKind.Scale)
+      else
+        if (1040 : Int) ≤ t'2 ∧ t'2 ≤ (1042 : Int) then
+          t'1 := ((Gen.iso19111.transform_export.METRE_PER_YEAR (α := α) : α), (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "metres per year" (Gen.iso19111.transform_export.METRE_PER_YEAR (α := α) : α) Gen.iso19111.model.UnitKind.Linear)
+        else
+          if (1043 : Int) ≤ t'2 ∧ t'2 ≤ (1045 : Int) then
+            t'1 := ((Gen.iso19111.transform_export.ARC_SECOND_PER_YEAR (α := α) : α), (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "arc-seconds per year" (Gen.iso19111.transform_export.ARC_SECOND_PER_YEAR (α := α) : α) Gen.iso19111.model.UnitKind.Angular)
+          else
+            if t'2 = (1046 : Int) then
+              t'1 := ((Gen.iso19111.transform_export.PARTS_PER_MILLION_PER_YEAR (α := α) : α), (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "parts per million per year" (Gen.iso19111.transform_export.PARTS_PER_MILLION_PER_YEAR (α := α) : α) Gen.iso19111.model.UnitKind.Scale)
+            else
+              return none
+  return some t'1
+
 def axis_order {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) : (Option String) :=
   match Gen.iso19111.model.Axis.direction' (α := α) axis with | "west" => some "-1" | "east" => some "1" | "south" => some "-2" | "north" => some "2" | _ => none
 
+def axis_swap {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut formatter := formatter
+  if (Int.ofNat axes.size) < (2 : Int) then
+    return formatter
+  let (.some first, .some second) := ((Gen.iso19111.transform_export.axis_order (α := α)) (Rs.idx axes (0 : Int)), (Gen.iso19111.transform_export.axis_order (α := α)) (Rs.idx axes (1 : Int)))
+    | return formatter
+  if (first ≠ "1") ∨ (second ≠ "2") then
+    let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
+    formatter := t'2
+    let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" (first ++ "," ++ second)
+    formatter := t'4
+  return formatter
+
+def ci_contains {α : Type} [Num α] (text : String) (needle : String) : Bool :=
+  Rs.contains (Rs.lower text) (Rs.pStr (Rs.lower needle))
+
 def geographic_required {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
-  Gen.iso19111.model.FactoryError.Format "Can apply {method} only to GeographicCRS"
+  Gen.iso19111.model.FactoryError.Format ("Can apply " ++ method ++ " only to GeographicCRS")
 
 def invalid_geographic_geocentric {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format "Invalid nature of source and/or targetCRS for Geographic/Geocentric conversion"
+
+def is_gtiff_method {α : Type} [Num α] (name : String) : Bool :=
+  (let forward := match Rs.getStr name 0 (Rs.slen (Gen.iso19111.transform_export.INVERSE_OF_PREFIX (α := α) : String)) with | .some prefix' => Rs.sliceStr name (Rs.slen (Gen.iso19111.transform_export.INVERSE_OF_PREFIX (α := α) : String)) (Rs.slen name) | _ => name; (Rs.eqIgnoreCase forward "HORIZONTAL_SHIFT_GTIFF") || (Rs.eqIgnoreCase forward "GENERAL_SHIFT_GTIFF"))
+
+def is_time_dependent {α : Type} [Num α] (name : String) : Bool :=
+  ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Time dependent") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Time-dependent")
 
 def molodensky_badekas_kind {α : Type} [Num α] (code : Int) : (Option Gen.iso19111.transform_export.MolodenskyBadekasKind) := Id.run do
   let mut t'1 : (Bool × Bool) := default
@@ -274,7 +322,10 @@ def molodensky_badekas_kind {α : Type} [Num α] (code : Int) : (Option Gen.iso1
   return some ({ position_vector := position_vector, push_pop_v3 := if geographic_2d = true then Gen.iso19111.transform_export.PushV3.Yes else Gen.iso19111.transform_export.PushV3.No } : Gen.iso19111.transform_export.MolodenskyBadekasKind)
 
 def not_geodetic_or_geographic {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
-  Gen.iso19111.model.FactoryError.Format "Can apply {method} only to GeodeticCRS / GeographicCRS"
+  Gen.iso19111.model.FactoryError.Format ("Can apply " ++ method ++ " only to GeodeticCRS / GeographicCRS")
+
+def proj_linear_name {α : Type} [Num α] (to_si : α) : (Option String) :=
+  (Gen.iso19111.projstring.proj_unit_name (α := α)) ((Gen.iso19111.model.UnitOfMeasure.new (α := α)) "" to_si Gen.iso19111.model.UnitKind.Linear)
 
 def set_step_years {α : Type} [Num α] (source : (Option α)) (target : (Option α)) : ((Option α) × (Option α)) :=
   (let round := fun (epoch : (Option α)) => (Option.map (Gen.iso19111.json.rounded_epoch_in_decimal_year (α := α)) epoch).filter (fun (year : α) => decide (year > (0.0 : α))); match (round source, round target) with | (.some year, .none) | (.none, .some year) => (some year, some year) | other => other)

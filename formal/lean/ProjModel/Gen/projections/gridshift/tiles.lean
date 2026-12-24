@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/gridshift/tiles.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.projections.tiff_codec
 import ProjModel.Gen.projections.tiff_codec.predictor
 
@@ -18,6 +18,11 @@ def Storage.toIdx : Storage → Int
   | .Chunky => 0
   | .Separate => 1
 
+inductive Coded where
+  | Lzw (f0 : Gen.projections.tiff_codec.predictor.Predictor)
+  | PackBits
+deriving Inhabited, Repr, DecidableEq
+
 def CHUNK_BUDGET {α : Type} [Num α] : Int :=
   Rs.shl (24 : Int) (20 : Int)
 
@@ -28,11 +33,6 @@ structure Chunk where
   bits : Int
   format : Int
   order : Gen.projections.tiff_codec.ByteOrder
-deriving Inhabited, Repr, DecidableEq
-
-inductive Coded where
-  | Lzw (f0 : Gen.projections.tiff_codec.predictor.Predictor)
-  | PackBits
 deriving Inhabited, Repr, DecidableEq
 
 inductive Layout where
@@ -71,20 +71,24 @@ def Geometry.locate {α : Type} [Num α] (self : Gen.projections.gridshift.tiles
     return (← none)
   let (col, row, in_x, in_y) := match self.shifts with | .some (across, down) => (Rs.shr x across, Rs.shr y down, Rs.bitAnd x (self.tile_w - (1 : Int)), Rs.bitAnd y (self.tile_h - (1 : Int))) | .none => (let col := Int.tdiv x self.tile_w; let row := Int.tdiv y self.tile_h; (col, row, x - (col * self.tile_w), y - (row * self.tile_h)))
   let t'1 ← Rs.checkedI 0 (2 ^ 64 - 1) (row * self.across)
-  let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'1 + col)
-  let tile := t'2
-  let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
-  let t'4 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'3 + in_x)
-  let within := t'4
+  let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (row * self.across)
+  let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'2 + col)
+  let tile := t'3
+  let t'4 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
+  let t'5 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
+  let t'6 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'5 + in_x)
+  let within := t'6
   match self.storage with
   | Gen.projections.gridshift.tiles.Storage.Chunky =>
-    let t'5 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
-    let t'6 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'5 + sample)
-    some (tile, t'6)
+    let t'7 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
+    let t'8 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
+    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'8 + sample)
+    some (tile, t'9)
   | Gen.projections.gridshift.tiles.Storage.Separate =>
-    let t'7 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
-    let t'8 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'7 + tile)
-    some (t'8, within)
+    let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
+    let t'11 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
+    let t'12 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'11 + tile)
+    some (t'12, within)
 
 def Geometry.plane_tile {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (chunk : Int) : Int :=
   Int.tmod chunk self.per_plane
@@ -111,6 +115,26 @@ deriving Inhabited, Repr, DecidableEq
 
 def MAX_PASSES {α : Type} [Num α] : Int :=
   (16 : Int)
+
+structure Resident where
+  order : (Array (Int × Int))
+  bytes : Int
+deriving Inhabited, Repr, DecidableEq
+
+def Resident.admit {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Resident) (chunk : Int) (bytes : Int) (budget : Int) : ((Array Int) × Gen.projections.gridshift.tiles.Resident) := Id.run do
+  let mut self := self
+  self := ({ self with order := self.order.push (chunk, bytes) } : Gen.projections.gridshift.tiles.Resident)
+  self := ({ self with bytes := self.bytes + bytes } : Gen.projections.gridshift.tiles.Resident)
+  let mut dropped : (Array Int) := #[]
+  for _ in [0:Rs.loopFuel] do
+    if ¬ ((self.bytes > budget) ∧ ((Int.ofNat self.order.size) > (1 : Int))) then break
+    let t'1 := Rs.getO self.order 0
+    self := ({ self with order := Rs.slice self.order 1 (Int.ofNat self.order.size) } : Gen.projections.gridshift.tiles.Resident)
+    let .some (old, size) := t'1
+      | break
+    self := ({ self with bytes := self.bytes - size } : Gen.projections.gridshift.tiles.Resident)
+    dropped := dropped.push old
+  return (dropped, self)
 
 def STRIP_SIZE_DEFAULT {α : Type} [Num α] : Int :=
   (8192 : Int)

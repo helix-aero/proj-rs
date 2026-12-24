@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/geos.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine
 
@@ -63,11 +63,11 @@ def Geos.inverse {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) (x
   let phi := if self.ellips = true then (Num.atan ((self.radius_p_inv2 * vz) / (Num.hypot vx vy))) else (Num.atan (vz / (Num.hypot vx vy)))
   return (lam, phi)
 
-def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α)) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+def build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "geos" then
     return none
   let mut t'1 : Bool := default
-  match Gen.engine.Params.text params "sweep" with
+  match Gen.engine.Params.text (α := α) params "sweep" with
   | .none =>
     t'1 := false
   | .some "x" =>
@@ -75,12 +75,12 @@ def build {α : Type} [Num α] (name : String) (params : (Gen.engine.Params α))
   | .some "y" =>
     t'1 := false
   | .some _ =>
-    throw (Gen.engine.CreateError.illegal "Invalid value for sweep: it should be equal to x or y.")
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for sweep: it should be equal to x or y.")
   let flip_axis := t'1
-  let t'2 ← Gen.engine.Params.number params "h"
+  let t'2 ← Gen.engine.Params.number (α := α) params "h"
   let radius_g_1 := (t'2.getD (0.0 : α)) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth)
   if (radius_g_1 ≤ (0.0 : α)) ∨ (radius_g_1 > (1.0e10 : α)) then
-    throw (Gen.engine.CreateError.illegal "Invalid value for h.")
+    throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for h.")
   let ellips := decide (¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α))
   let one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth
   return some (Gen.engine.classic_step (α := α) frame (Gen.projections.geos.Geos.forward (α := α) ({ radius_p := if ellips = true then (Num.sqrt one_es) else (1.0 : α), radius_p2 := if ellips = true then one_es else (1.0 : α), radius_p_inv2 := if ellips = true then ((1.0 : α) / one_es) else (1.0 : α), radius_g := (1.0 : α) + radius_g_1, radius_g_1 := radius_g_1, c := (((1.0 : α) + radius_g_1) * ((1.0 : α) + radius_g_1)) - (1.0 : α), flip_axis := flip_axis, ellips := ellips } : (Gen.projections.geos.Geos α))) (Gen.projections.geos.Geos.inverse (α := α) ({ radius_p := if ellips = true then (Num.sqrt one_es) else (1.0 : α), radius_p2 := if ellips = true then one_es else (1.0 : α), radius_p_inv2 := if ellips = true then ((1.0 : α) / one_es) else (1.0 : α), radius_g := (1.0 : α) + radius_g_1, radius_g_1 := radius_g_1, c := (((1.0 : α) + radius_g_1) * ((1.0 : α) + radius_g_1)) - (1.0 : α), flip_axis := flip_axis, ellips := ellips } : (Gen.projections.geos.Geos α))))

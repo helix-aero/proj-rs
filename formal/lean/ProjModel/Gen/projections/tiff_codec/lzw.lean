@@ -1,5 +1,5 @@
 -- Written by formal/extract from src/projections/tiff_codec/lzw.rs. Do not edit.
-import ProjModel.Base
+import ProjModel.Text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -15,6 +15,21 @@ structure Codes where
   bytes : (Array Int)
   bit : Int
 deriving Inhabited, Repr, DecidableEq
+
+def Codes.read {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Codes) (width : Int) : ((Option Int) × Gen.projections.tiff_codec.lzw.Codes) := Id.run do
+  let mut self := self
+  let some t'1 := (if 0 ≤ width ∧ width ≤ (2 ^ 64 - 1) then Except.ok width else Except.error ()).toOption
+    | return (none, self)
+  let end' := self.bit + t'1
+  if end' > ((Int.ofNat self.bytes.size) * (8 : Int)) then
+    return (none, self)
+  let mut value := (0 : Int)
+  for _ in Rs.rangeI (0 : Int) width do
+    let byte := Rs.idx self.bytes (Int.tdiv self.bit (8 : Int))
+    let bit := Rs.bitAnd (Rs.shr byte ((7 : Int) - (Int.tmod self.bit (8 : Int)))) (1 : Int)
+    value := Rs.bitOr (Rs.shl value (1 : Int)) bit
+    self := ({ self with bit := self.bit + (1 : Int) } : Gen.projections.tiff_codec.lzw.Codes)
+  return (some value, self)
 
 def END {α : Type} [Num α] : Int :=
   (257 : Int)
