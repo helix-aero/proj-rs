@@ -1,0 +1,2 @@
+Compare | NoSilentMix | observe does not compare a reply with the properties of the url
+Forget | CacheCoherent | a change does not drop the chunks of the url (forget_chunks)

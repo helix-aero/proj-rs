@@ -1,0 +1,4 @@
+Fix_OwnCompare | NoSilentMix | src/network_chunks.rs observe | a reply is compared with the properties shared by the url, not with those this file was opened with: once another file has seen the change, this one never does
+Fix_HitCheck | NoSilentMix | src/network_chunks.rs read_at | a chunk of the new version stored by another file is served without a check (PROJ too)
+Fix_StoreCheck | CacheCoherent | src/network_chunks.rs fetch | observe and store take the lock twice: a chunk of the old version is stored under the new properties (PROJ too)
+Fix_WholeCheck | WholeOneVersion | src/network_chunks.rs read_whole, src/projections/gridshift/mod.rs read_grid | a file read whole (gsb, gtx, ct2) across a change is used, `changed` is not asked

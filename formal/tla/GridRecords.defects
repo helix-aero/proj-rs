@@ -1,0 +1,3 @@
+Fix_DropRecords | SeesFile | src/bin/support/serve.rs download_grid | projsync::download does not touch the records of the contexts of the server
+Fix_DropAfter | SeesFile | src/network_download.rs download | invalidate runs before the download: a lookup during it, from another thread or from the progress callback, records the grid as absent for good (PROJ too)
+Fix_InsertCheck | SeesFile | src/iso19111/factory.rs grid_lookup | get, look and insert are three steps: "absent", seen before the download, is inserted after the drop

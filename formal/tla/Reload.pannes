@@ -1,0 +1,2 @@
+WatchChange | Terminates | passes_watch does not ask has_changed
+BoundReloads | Terminates | with_reloads has no bound, as in PROJ

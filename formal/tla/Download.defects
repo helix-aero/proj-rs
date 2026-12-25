@@ -1,0 +1,4 @@
+Fix_UniqueTemp | Whole | src/projsync.rs download | one temporary name for all the processes (`.<name>.download`); network_download.rs has a name of its own
+Fix_RenameOver | Kept | src/projsync.rs download, src/network_download.rs download | the installed file is removed before the rename (PROJ too)
+Fix_PieceVersion | OneVersion | src/network_download.rs write_download | the validators of the ranged replies after the first are not looked at (PROJ too)
+Fix_RecordLock | RecordHonest | src/network_download.rs download, src/projsync.rs download | rename and record are two steps: the record of one version for the file of the other (PROJ too)

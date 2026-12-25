@@ -1,0 +1,4 @@
+CheckGeneration | ReadAfterWrite | store_rows does not compare the generation of the ticket
+ClearAfterWrite | ReadAfterWrite | write_batch does not clear once the batch ran
+ClearAtEnd | IdleEmpty | the end of the last search does not clear
+BumpFirst | ReadAfterWrite | clear empties the state, then bumps the generation

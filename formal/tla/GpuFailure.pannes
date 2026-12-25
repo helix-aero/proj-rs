@@ -1,0 +1,4 @@
+AskFailure | RightValues | receive does not ask the device for an error
+WaitDispatch | RightValues | receive does not wait for its submission
+TakePool | OneSession | a session leaves the slots it uses in the pool
+DropInFlight | PoolIdle | a slot in flight goes back to the pool after a failure

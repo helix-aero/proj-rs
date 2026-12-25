@@ -1,0 +1,6 @@
+Exclusive | ListOK | the transaction does not lock the database (BEGIN EXCLUSIVE)
+Rollback | ListOK | the statements of an operation are not one transaction
+Evict | Bounded | the tail is not reused when the cache is full
+Invalidate | Coherent | insert_properties does not invalidate the chunks of a file that changed
+MoveInvalid | InvalidLast | the invalidated chunks are not moved to the tail
+SelectFirst | KeyUnique | store_chunk does not look for the row of (url, offset)
