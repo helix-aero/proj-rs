@@ -226,7 +226,7 @@ pub(crate) fn build(
     } else {
         (Mode::Oblique, frame.phi0.sin(), frame.phi0.cos())
     };
-    let guam = params.flag("guam");
+    let guam = params.switch("guam")?;
     let geodesic =
         if frame.earth.es() != 0.0 && !guam && matches!(mode, Mode::Equator | Mode::Oblique) {
             Some(Geodesic::unit(frame.earth.flattening()))

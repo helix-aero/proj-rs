@@ -9,7 +9,9 @@
     reason = "the line and station reduction follows calcofi.cpp"
 )]
 
-use crate::engine::{Coord, CreateError, Frame, IoKind, Params, Step, TransformError};
+use crate::engine::{
+    Coord, CreateError, Frame, IoKind, Params, Step, TransformError, UnitForward, UnitProjection,
+};
 use crate::projmath::{phi2, tsfn};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
@@ -36,7 +38,56 @@ fn mercator(phi: f64, e: f64, sphere: bool) -> f64 {
     }
 }
 
+impl UnitForward for Calcofi {
+    fn lam0(&self) -> f64 {
+        0.0
+    }
+
+    fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
+        if (phi.abs() - FRAC_PI_2).abs() <= EPS10 {
+            return Err(TransformError::OutsideDomain);
+        }
+        let earth = self.frame.earth;
+        let sphere = earth.es() == 0.0;
+        let e = earth.e();
+        let y = mercator(phi, e, sphere);
+        let oy = mercator(PT_O_PHI, e, sphere);
+        let l1 = (y - oy) * ROTATION.tan();
+        let l2 = -lam - l1 + PT_O_LAMBDA;
+        let mut ry = l2 * ROTATION.cos() * ROTATION.sin() + y;
+        ry = if sphere {
+            FRAC_PI_2 - 2.0 * (-ry).exp().atan()
+        } else {
+            phi2((-ry).exp(), e).map_err(|()| TransformError::OutsideDomain)?
+        };
+        let line = PT_O_LINE - RAD_TO_DEG * (ry - PT_O_PHI) * 5.0 / ROTATION.cos();
+        let station = PT_O_STATION + RAD_TO_DEG * (ry - phi) * 15.0 / ROTATION.sin();
+        Ok((line, station))
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        let earth = self.frame.earth;
+        let sphere = earth.es() == 0.0;
+        let e = earth.e();
+        let ry = PT_O_PHI - LINE_TO_RAD * (x - PT_O_LINE) * ROTATION.cos();
+        let phi = ry - STATION_TO_RAD * (y - PT_O_STATION) * ROTATION.sin();
+        let oy = mercator(PT_O_PHI, e, sphere);
+        let rym = mercator(ry, e, sphere);
+        let xym = mercator(phi, e, sphere);
+        let l1 = (xym - oy) * ROTATION.tan();
+        let l2 = (rym - xym) / (ROTATION.cos() * ROTATION.sin());
+        Ok((PT_O_LAMBDA - (l1 + l2), phi))
+    }
+}
+
 impl Step for Calcofi {
+    fn unit_projection(&self) -> Option<UnitProjection<'_>> {
+        Some(UnitProjection {
+            frame: &self.frame,
+            forward: self,
+        })
+    }
+
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
         if coord.x.is_nan() || coord.y.is_nan() {
             return Ok(Coord {
@@ -70,23 +121,7 @@ impl Step for Calcofi {
             }
         }
         let lam = coord.x - self.frame.from_greenwich;
-        if (phi.abs() - FRAC_PI_2).abs() <= EPS10 {
-            return Err(TransformError::OutsideDomain);
-        }
-        let sphere = earth.es() == 0.0;
-        let e = earth.e();
-        let y = mercator(phi, e, sphere);
-        let oy = mercator(PT_O_PHI, e, sphere);
-        let l1 = (y - oy) * ROTATION.tan();
-        let l2 = -lam - l1 + PT_O_LAMBDA;
-        let mut ry = l2 * ROTATION.cos() * ROTATION.sin() + y;
-        ry = if sphere {
-            FRAC_PI_2 - 2.0 * (-ry).exp().atan()
-        } else {
-            phi2((-ry).exp(), e).map_err(|()| TransformError::OutsideDomain)?
-        };
-        let line = PT_O_LINE - RAD_TO_DEG * (ry - PT_O_PHI) * 5.0 / ROTATION.cos();
-        let station = PT_O_STATION + RAD_TO_DEG * (ry - phi) * 15.0 / ROTATION.sin();
+        let (line, station) = self.unit_forward(lam, phi)?;
         Ok(Coord {
             x: line,
             y: station,
@@ -104,18 +139,9 @@ impl Step for Calcofi {
                 t: coord.t,
             });
         }
-        let earth = self.frame.earth;
-        let sphere = earth.es() == 0.0;
-        let e = earth.e();
-        let ry = PT_O_PHI - LINE_TO_RAD * (coord.x - PT_O_LINE) * ROTATION.cos();
-        let phi = ry - STATION_TO_RAD * (coord.y - PT_O_STATION) * ROTATION.sin();
-        let oy = mercator(PT_O_PHI, e, sphere);
-        let rym = mercator(ry, e, sphere);
-        let xym = mercator(phi, e, sphere);
-        let l1 = (xym - oy) * ROTATION.tan();
-        let l2 = (rym - xym) / (ROTATION.cos() * ROTATION.sin());
+        let (lam, phi) = self.unit_inverse(coord.x, coord.y)?;
         Ok(Coord {
-            x: PT_O_LAMBDA - (l1 + l2) + self.frame.from_greenwich,
+            x: lam + self.frame.from_greenwich,
             y: phi,
             z: self.frame.vto_meter * coord.z - self.frame.z0,
             t: coord.t,

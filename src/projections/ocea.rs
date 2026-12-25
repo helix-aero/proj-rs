@@ -5,7 +5,6 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ ocea.cpp")]
 
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -14,24 +13,10 @@ struct Ocea {
     rtk: f64,
     sinphi: f64,
     cosphi: f64,
-    shift: f64,
-    over: bool,
-}
-
-impl Ocea {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
-    }
 }
 
 impl Kernel for Ocea {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let sinlam = lam.sin();
         let t = lam.cos();
         let mut x = ((phi.tan() * self.cosphi + self.sinphi * sinlam) / t).atan();
@@ -50,7 +35,7 @@ impl Kernel for Ocea {
         let s = x.sin();
         let phi = (y * self.sinphi + t * self.cosphi * s).asin();
         let lam = (t * self.sinphi * s - y * self.cosphi).atan2(t * x.cos());
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -103,15 +88,17 @@ pub(crate) fn build(
         (lam_p, phi_p)
     };
     let lam0 = lam_p + FRAC_PI_2;
+    let placed = Frame {
+        lam0,
+        ..frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Ocea {
             rok: 1.0 / frame.k0,
             rtk: frame.k0,
             sinphi: phi_p.sin(),
             cosphi: phi_p.cos(),
-            shift: lam0 - frame.lam0,
-            over: frame.over,
         },
     )))
 }

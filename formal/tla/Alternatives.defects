@@ -1,0 +1,2 @@
+Fix_MissingUncounted | SameAnswer | src/iso19111/alternatives.rs transform | the candidate without its grid uses up a retry until the warning is given: the answer depends on the points before (PROJ too)
+Fix_MissingUncounted | Answered | src/iso19111/alternatives.rs transform | the same: a point that the fourth candidate serves is refused (PROJ too)

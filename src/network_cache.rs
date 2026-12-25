@@ -209,6 +209,15 @@ impl DiskChunkCache {
         Ok(())
     }
 
+    /// The next open of `url` checks its properties against the server.
+    pub(crate) fn expire(&self, url: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE properties SET lastChecked = 0 WHERE url = ?1",
+            [url],
+        )?;
+        Ok(())
+    }
+
     /// The record of a whole-file download of `url` (`downloaded_file_properties`).
     pub(crate) fn download_properties(&self, url: &str) -> Option<FileProperties> {
         self.conn
@@ -248,6 +257,18 @@ impl DiskChunkCache {
         Ok(())
     }
 
+    /// Forgets the record of `url` for good, before its file is replaced, and keeps the lock: a
+    /// process that dies before [`Self::set_download_properties`] leaves no record for the new file.
+    pub(crate) fn forget_download(&self, url: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM downloaded_file_properties WHERE url = ?1",
+            [url],
+        )?;
+        // In this mode SQLite keeps the lock of the file between two transactions.
+        self.conn.pragma_update(None, "locking_mode", "EXCLUSIVE")?;
+        self.conn.execute_batch("COMMIT; BEGIN EXCLUSIVE")
+    }
+
     /// Set the time of the last check of a whole-file download of `url` (`UPDATE ... lastChecked`).
     /// Nothing changes when `url` has no record.
     pub(crate) fn set_download_last_checked(
@@ -281,7 +302,7 @@ impl DiskChunkCache {
         if u64::try_from(size).ok()? > CHUNK_SIZE || data.len() < size {
             return None;
         }
-        let _moved = self.move_to_head(chunk_id);
+        let _moved = self.whole(|| self.move_to_head(chunk_id));
         Some(data[..size].to_vec())
     }
 
@@ -373,7 +394,20 @@ impl DiskChunkCache {
         data: &[u8],
         max_bytes: Option<u64>,
     ) -> rusqlite::Result<()> {
-        self.store_chunk(url, index, data, max_bytes)
+        self.whole(|| self.store_chunk(url, index, data, max_bytes))
+    }
+
+    /// `body` as one change: when a statement of it fails, those before it are undone. PROJ commits
+    /// them, and the list of the chunks may be left cut in two (a full disk, for one).
+    fn whole<T>(&self, body: impl FnOnce() -> rusqlite::Result<T>) -> rusqlite::Result<T> {
+        self.conn.execute_batch("SAVEPOINT whole")?;
+        let answer = body();
+        self.conn.execute_batch(if answer.is_ok() {
+            "RELEASE whole"
+        } else {
+            "ROLLBACK TO whole; RELEASE whole"
+        })?;
+        answer
     }
 
     /// The properties of `url` after a reply (`NetworkFilePropertiesCache::insert`): when the
@@ -384,6 +418,10 @@ impl DiskChunkCache {
         url: &str,
         props: &FileProperties,
     ) -> rusqlite::Result<()> {
+        self.whole(|| self.replace_properties(url, props))
+    }
+
+    fn replace_properties(&self, url: &str, props: &FileProperties) -> rusqlite::Result<()> {
         if let Some(cached) = self.properties(url) {
             let differs = cached.size != props.size
                 || cached.last_modified != props.last_modified
@@ -564,4 +602,36 @@ pub(crate) fn unix_now() -> i64 {
 
 fn to_usize(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DiskChunkCache, FileProperties};
+
+    #[test]
+    fn a_chunk_is_stored_whole_or_not_at_all() {
+        let path =
+            std::env::temp_dir().join(format!("proj-rs-cache-whole-{}.db", std::process::id()));
+        let _gone = std::fs::remove_file(&path);
+        let cache = DiskChunkCache::open(&path).expect("the cache");
+        cache
+            .insert_properties("u", &FileProperties::default())
+            .expect("the properties");
+        cache
+            .conn
+            .execute_batch("DROP TABLE linked_chunks_head_tail")
+            .expect("the link of the list is lost");
+        assert!(cache.insert_chunk("u", 0, &[1, 2, 3], None).is_err());
+        for table in ["chunks", "chunk_data", "linked_chunks"] {
+            let rows: i64 = cache
+                .conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .expect("a count");
+            assert_eq!(rows, 0, "{table}");
+        }
+        drop(cache);
+        let _gone = std::fs::remove_file(&path);
+    }
 }

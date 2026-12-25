@@ -1,0 +1,3 @@
+Swap | WarnOnce | the warning is loaded, then stored
+Exclude | Answered | a candidate that refused is tried again
+PrivateProbe | WarnOnce | restore_state puts back a warning that another thread logged in the meantime

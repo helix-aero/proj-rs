@@ -1,0 +1,367 @@
+import ProjProofs.LemmasC
+import ProjModel.Gen.iso19111.equiv.s02
+
+/-! # `iso19111::equiv`: names, measures, ellipsoids -/
+
+set_option linter.unusedSimpArgs false
+
+namespace ProjModel.Gen.iso19111.equiv
+
+open LotC
+
+/-! ## Names -/
+
+/-- `equivalent_name` is an equivalence: it compares two folded names. -/
+theorem equivalent_name_equivalence : _root_.Equivalence fun a b => equivalent_name (α := ℝ) a b = true := by
+  constructor <;> simp only [equivalent_name, decide_eq_true_eq]
+  · exact fun _ => trivial
+  · exact fun h => h.symm
+  · exact fun h1 h2 => h1.trans h2
+
+/-- WRONG: `equivalent_name` is not `Identifier::isEquivalentName` of PROJ 9.9.1, which reads `19dd` as `dd` and has no smaller
+comparison. The database lookup of a datum by its name goes through it: `North_American_Datum_27` is then an unknown datum, and
+nothing is shifted. -/
+theorem equivalent_name_year : equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = false ∧
+    equivalent_name_bigger_differences (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = true := by
+  constructor <;> decide +kernel
+
+theorem same_name_refl (a : String) : same_name (α := ℝ) a a = true := by simp [same_name, Rs.eqIgnoreCase]
+
+theorem same_name_comm (a b : String) : same_name (α := ℝ) a b = same_name (α := ℝ) b a := by
+  simp [same_name, Rs.eqIgnoreCase, eq_comm]
+
+/-! ## Numbers -/
+
+theorem close_si_eq (l r e : ℝ) : close_si l r e = decide (|l - r| ≤ e * |l|) := by
+  simp [close_si]
+
+theorem close_si_refl (l e : ℝ) (h : 0 ≤ e) : close_si l l e = true := by
+  rw [close_si_eq]; simp; positivity
+
+/-- The error is relative to the left side: `close_si` is not symmetric, nor is `Measure::_isEquivalentTo` of PROJ 9.9.1. -/
+theorem close_si_not_symmetric : ∃ l r : ℝ, close_si l r 1.0e-10 = true ∧ close_si r l 1.0e-10 = false := by
+  refine ⟨1, 1 - 1.0e-10, ?_, ?_⟩
+  · rw [close_si_eq, decide_eq_true_eq]; norm_num
+  · rw [close_si_eq, decide_eq_false_iff_not]; norm_num [abs_of_nonneg, abs_of_neg]
+
+/-- The other way round it takes an error barely greater. -/
+theorem close_si_swap (l r e : ℝ) (h0 : 0 ≤ e) (h1 : e < 1) (h : close_si l r e = true) : close_si r l (e / (1 - e)) = true := by
+  rw [close_si_eq, decide_eq_true_eq] at h ⊢
+  have a : (1 - e) * |l| ≤ |r| := by
+    have := abs_sub_abs_le_abs_sub l r
+    linarith
+  have p : 0 < 1 - e := by linarith
+  rw [abs_sub_comm, div_mul_eq_mul_div, le_div_iff₀ p]
+  nlinarith [abs_nonneg l]
+
+/-- Against zero, only zero is close, in both directions. -/
+theorem close_si_zero (r e : ℝ) (h1 : e < 1) : (close_si 0 r e = true ↔ r = 0) ∧ (close_si r 0 e = true ↔ r = 0) := by
+  simp only [close_si_eq, decide_eq_true_eq]
+  constructor
+  · simp
+  · constructor
+    · intro h
+      by_contra c
+      have := abs_pos.mpr c
+      simp at h
+      nlinarith
+    · rintro rfl; simp
+
+theorem measure_equivalent_refl (m : Gen.iso19111.model.Measure ℝ) (c : Gen.iso19111.equiv.Equivalence) : measure_equivalent m m c = true := by
+  unfold measure_equivalent
+  split_ifs with h
+  · simp [Gen.iso19111.model.Measure.beq, Gen.iso19111.model.UnitOfMeasure.eq]
+  · exact close_si_refl _ _ (by norm_num)
+
+/-- An ellipsoid is equivalent to itself, but for a null axis or a sphere under the name "Clarke 1880 mod.", where `<` is strict. -/
+theorem ellipsoid_equivalent_refl (e : Gen.iso19111.model.Ellipsoid ℝ) (c : Gen.iso19111.equiv.Equivalence)
+    (h : c ≠ .Strict → Gen.iso19111.model.Ellipsoid.name e = "Clarke 1880 mod." →
+      Gen.iso19111.model.Measure.si_value (Gen.iso19111.model.Ellipsoid.semi_major_axis e) ≠ 0 ∧ Gen.iso19111.model.Ellipsoid.inverse_flattening' e ≠ 0) :
+    ellipsoid_equivalent_criterion e e c = true := by
+  unfold ellipsoid_equivalent_criterion
+  simp only [same_name_refl, measure_equivalent_refl, id_run, id_pure, not_true, and_false, if_false, or_self, CLARKE_1880_MOD, id_bind]
+  by_cases k : c = .Strict
+  · simp only [k, decide_true, not_true, false_and, if_false, if_true, Bool.and_self]
+    cases Gen.iso19111.model.Ellipsoid.semi_minor_axis e <;> cases Gen.iso19111.model.Ellipsoid.declared_inverse_flattening e <;>
+      simp only [measure_equivalent_refl, not_true, if_false]
+  · simp only [k, decide_false, Bool.false_eq_true, not_false_eq_true, true_and, if_false]
+    split_ifs with n
+    · obtain ⟨a, b⟩ := h k n
+      simp only [num_abs, num_sub, sub_self, abs_zero, num_mul, num_lt, Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨mul_pos (by norm_num) (abs_pos.mpr a), mul_pos (by norm_num) (abs_pos.mpr b)⟩
+    · cases Gen.iso19111.model.Ellipsoid.semi_minor_axis e <;> cases Gen.iso19111.model.Ellipsoid.declared_inverse_flattening e <;>
+        simp only [measure_equivalent_refl, not_true, if_false]
+
+/-- WRONG: the deformation model of a dynamic datum is not compared, in any criterion. PROJ 9.9.1 compares the two names: with one datum name, one epoch
+and two models it gives a ballpark operation of unknown accuracy, where the port gives a null offset of 0 m. -/
+theorem frame_ignores_deformation_model (f g : Gen.iso19111.model.GeodeticReferenceFrame ℝ) (m : Option String) (c : Gen.iso19111.equiv.Equivalence) :
+    frame_equivalent_by { f with deformation_model := m } g c = frame_equivalent_by f g c := rfl
+
+/-! ## `equivalent_name_with` on one text
+
+The two sides of the loop do not move together: they meet again only where a pair of letters is compared. -/
+
+/-- What one side of the loop skips without a comparison. -/
+noncomputable def skipped (c : NameComparison) (a : Array Char) (x : ℤ × Char) : Option (ℤ × Char) :=
+  let ca := lower_ascii (α := ℝ) ((Rs.getO a x.1).getD '\x00')
+  if ((ca = ' ' ∧ (Rs.getO a (x.1 + 1)).getD '\x00' = '+') ∧ (Rs.getO a (x.1 + 2)).getD '\x00' = ' ') ∧ (Rs.getO a (x.1 + 3)).getD '\x00' ≠ '\x00' then
+    some (x.1 + 3, x.2)
+  else if is_ignored_char (α := ℝ) ca = true then some (x.1 + 1, x.2)
+  else if (((ca = '1' ∧ ¬ Rs.isDigit (Rs.cp x.2) = true) ∧ (Rs.getO a (x.1 + 1)).getD '\x00' = '9') ∧ is_digit_at (α := ℝ) a (x.1 + 2) = true) ∧
+      is_digit_at (α := ℝ) a (x.1 + 3) = true then some (x.1 + 2, '9')
+  else if decide (c = NameComparison.BiggerDifferences) = true then
+    if (skip_word (α := ℝ) ca a x.1 "zone").1 = true then some (x.1 + 4, x.2)
+    else if (skip_word (α := ℝ) ca a x.1 "height").1 = true then some (x.1 + 6, x.2)
+    else none
+  else none
+
+abbrev Way (c : NameComparison) (a : Array Char) := Relation.ReflTransGen fun x y => skipped c a x = some y
+
+def Meet (c : NameComparison) (a : Array Char) (x y : ℤ × Char) : Prop := Way c a x y ∨ Way c a y x
+
+theorem Meet.symm {c a x y} (h : Meet c a x y) : Meet c a y x := Or.symm h
+
+theorem Meet.move {c a x y x'} (h : Meet c a x y) (e : skipped c a x = some x') : Meet c a x' y := by
+  rcases h with h | h
+  · rcases Relation.ReflTransGen.cases_head h with rfl | ⟨z, h1, h2⟩
+    · exact Or.inr (Relation.ReflTransGen.single e)
+    · rw [e] at h1; cases h1; exact Or.inl h2
+  · exact Or.inr (h.tail e)
+
+theorem Meet.eq {c a x y} (h : Meet c a x y) (e1 : skipped c a x = none) (e2 : skipped c a y = none) : x = y := by
+  have (x y) (h : Way c a x y) (e : skipped c a x = none) : x = y := by
+    rcases Relation.ReflTransGen.cases_head h with rfl | ⟨z, h1, -⟩
+    · rfl
+    · rw [e] at h1; cases h1
+  rcases h with h | h
+  · exact this _ _ h e1
+  · exact (this _ _ h e2).symm
+
+theorem getD_ne (a : Array Char) (i : ℤ) (h : (Rs.getO a i).getD '\x00' ≠ '\x00') : i.toNat < a.size := by
+  by_contra c
+  exact h (by simp [Rs.getO, Array.getElem?_eq_none (not_lt.mp c)])
+
+theorem digit_lt (a : Array Char) (i : ℤ) (h : is_digit_at (α := ℝ) a i = true) : i.toNat < a.size := by
+  by_contra c
+  simp [is_digit_at, Rs.getO, Array.getElem?_eq_none (not_lt.mp c)] at h
+
+theorem skip_word_spec (ca : Char) (a : Array Char) (i : ℤ) (w : String) :
+    (skip_word (α := ℝ) ca a i w = (true, i + Rs.slen w) ∧ matches_at (α := ℝ) a i w = true) ∨ skip_word (α := ℝ) ca a i w = (false, i) := by
+  unfold skip_word
+  simp only [id_run, id_pure]
+  split_ifs with h
+  · exact Or.inl ⟨rfl, h.2⟩
+  · exact Or.inr rfl
+
+theorem shorten_word_spec (ca : Char) (a : Array Char) (i : ℤ) (w : String) :
+    (shorten_word (α := ℝ) ca a i w = (true, i + (Rs.slen w - 1)) ∧ matches_at (α := ℝ) a i w = true) ∨ shorten_word (α := ℝ) ca a i w = (false, i) := by
+  unfold shorten_word
+  simp only [id_run, id_pure]
+  split_ifs with h
+  · exact Or.inl ⟨rfl, h.2⟩
+  · exact Or.inr rfl
+
+theorem matches_lt (a : Array Char) (i : ℤ) (w : String) (k : ℕ) (hk : k < (Rs.chars w).size) (h : matches_at (α := ℝ) a i w = true) :
+    (i + k).toNat < a.size := by
+  unfold matches_at at h
+  rw [Array.all_eq_true] at h
+  have := h k (by simpa using hk)
+  simp only [Array.getElem_mapIdx] at this
+  by_contra c
+  simp [Rs.getO, Array.getElem?_eq_none (not_lt.mp c)] at this
+
+theorem ignored_ne : is_ignored_char (α := ℝ) (lower_ascii (α := ℝ) '\x00') = false := by decide
+
+/-- A side always goes forward, and never past the end. -/
+theorem skipped_spec (c : NameComparison) (a : Array Char) (x y : ℤ × Char) (x0 : 0 ≤ x.1) (h : skipped c a x = some y) :
+    x.1 < y.1 ∧ y.1 ≤ a.size := by
+  unfold skipped at h
+  simp only at h
+  split_ifs at h with h1 h2 h3 h4 h5 h6 <;> cases h
+  · have := getD_ne _ _ h1.2; simp only; omega
+  · have : (Rs.getO a x.1).getD '\x00' ≠ '\x00' := by intro e; rw [e, ignored_ne] at h2; cases h2
+    have := getD_ne _ _ this; simp only; omega
+  · have := digit_lt _ _ h3.2; simp only; omega
+  · rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a x.1).getD '\x00')) a x.1 "zone" with ⟨-, m⟩ | e
+    · have := matches_lt a x.1 "zone" 3 (by decide) m; simp only; omega
+    · rw [e] at h5; cases h5
+  · rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a x.1).getD '\x00')) a x.1 "height" with ⟨-, m⟩ | e
+    · have := matches_lt a x.1 "height" 5 (by decide) m; simp only; omega
+    · rw [e] at h6; cases h6
+
+theorem lower_ne (ch : Char) (h : ch ≠ '\x00') : lower_ascii (α := ℝ) ch ≠ '\x00' := by
+  unfold lower_ascii Rs.lowerC
+  split_ifs with c
+  · intro e
+    simp only [Rs.isUpper, Rs.cp, Bool.and_eq_true, decide_eq_true_eq] at c
+    have c' : ch.toNat ≤ 90 := by have := of_decide_eq_true c.2; exact_mod_cast this
+    have v : (ch.toNat + 32).isValidChar := Or.inl (by omega)
+    have := congrArg Char.toNat e
+    rw [Char.toNat_ofNat, if_pos v] at this
+    simp at this
+  · exact h
+
+theorem accent_ne (ch r : Char) (h : accent_ascii (α := ℝ) ch = some r) : r ≠ '\x00' := by
+  unfold accent_ascii at h
+  simp only [id_run, id_pure] at h
+  split at h <;> cases h <;> decide
+
+theorem ite_ind {β : Type} {p : Prop} [Decidable p] {x y : β} (G : β → Prop) (h1 : p → G x) (h2 : ¬ p → G y) : G (if p then x else y) := by
+  split_ifs with h
+  · exact h1 h
+  · exact h2 h
+
+/-- A name is equivalent to itself, with or without the bigger differences, when it holds no NUL: the loop does not go past one. -/
+theorem equivalent_name_with_refl (s : String) (c : NameComparison) (nul : '\x00' ∉ s.toList) (hs : s.toList.length < 400000) :
+    equivalent_name_with (α := ℝ) s s c = true := by
+  unfold equivalent_name_with
+  simp only [id_bind]
+  obtain ⟨a, ha⟩ : ∃ a, a = Rs.chars s := ⟨_, rfl⟩
+  have sz : a.size < 400000 := by rw [ha]; simpa [Rs.chars] using hs
+  have nz (i : ℤ) (h : i.toNat < a.size) : (Rs.getO a i).getD '\x00' ≠ '\x00' := by
+    subst ha
+    simp only [Rs.getO, Array.getElem?_eq_getElem h, Option.getD_some]
+    intro e
+    exact nul (e ▸ by simp [Rs.chars])
+  rw [← ha]
+  generalize hr : Id.run (forIn [0:Rs.loopFuel] _ _) = r
+  have key : r.1 = none ∨ r.1 = some true := by
+    rw [← hr]
+    refine while_inv Rs.loopFuel _ _ (fun r : Option Bool × ℤ × ℤ × Char × Char => 0 ≤ r.2.1 ∧ 0 ≤ r.2.2.1 ∧ r.2.1 ≤ a.size ∧ r.2.2.1 ≤ a.size ∧
+        Meet c a (r.2.1, r.2.2.2.1) (r.2.2.1, r.2.2.2.2)) (fun r => r.1 = none ∨ r.1 = some true)
+      (fun r => (a.size - r.2.1).toNat + (a.size - r.2.2.1).toNat)
+      ⟨le_refl _, le_refl _, by simp, by simp, Or.inl Relation.ReflTransGen.refl⟩ (by simp only [Rs.loopFuel]; omega) ?_
+    rintro - ⟨o, i, j, la, lb⟩ ⟨i0, j0, i1, j1, m⟩
+    simp only at i0 j0 i1 j1 m
+    simp only
+    -- one side moves
+    have ma (i' : ℤ) (l : Char) (e : skipped c a (i, la) = some (i', l)) : 0 ≤ i' ∧ 0 ≤ j ∧ i' ≤ a.size ∧ j ≤ a.size ∧ Meet c a (i', l) (j, lb) ∧
+        (a.size - i').toNat + (a.size - j).toNat < (a.size - i).toNat + (a.size - j).toNat := by
+      have := skipped_spec c a _ _ i0 e
+      simp only at this
+      exact ⟨by omega, j0, this.2, j1, m.move e, by omega⟩
+    have mb (j' : ℤ) (l : Char) (e : skipped c a (j, lb) = some (j', l)) : 0 ≤ i ∧ 0 ≤ j' ∧ i ≤ a.size ∧ j' ≤ a.size ∧ Meet c a (i, la) (j', l) ∧
+        (a.size - i).toNat + (a.size - j').toNat < (a.size - i).toNat + (a.size - j).toNat := by
+      have := skipped_spec c a _ _ j0 e
+      simp only at this
+      exact ⟨i0, by omega, i1, this.2, (m.symm.move e).symm, by omega⟩
+    let G (v : Id (ForInStep (Option Bool × ℤ × ℤ × Char × Char))) : Prop := (∃ s', v = ForInStep.done s' ∧ (s'.1 = none ∨ s'.1 = some true)) ∨
+      ∃ s', v = ForInStep.yield s' ∧ (0 ≤ s'.2.1 ∧ 0 ≤ s'.2.2.1 ∧ s'.2.1 ≤ a.size ∧ s'.2.2.1 ≤ a.size ∧
+        Meet c a (s'.2.1, s'.2.2.2.1) (s'.2.2.1, s'.2.2.2.2)) ∧ (a.size - s'.2.1).toNat + (a.size - s'.2.2.1).toNat < (a.size - i).toNat + (a.size - j).toNat
+    refine ite_ind G (fun _ => Or.inl ⟨_, rfl, Or.inl rfl⟩) (fun e0 => ?_)
+    refine ite_ind G (fun h1 => ?_) (fun h1 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ma (i + 3) la (by unfold skipped; exact if_pos h1)
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    refine ite_ind G (fun k1 => ?_) (fun k1 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := mb (j + 3) lb (by unfold skipped; exact if_pos k1)
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    refine ite_ind G (fun _ => Or.inl ⟨_, rfl, Or.inr rfl⟩) (fun _ => ?_)
+    refine ite_ind G (fun _ => Or.inl ⟨_, rfl, Or.inr rfl⟩) (fun _ => ?_)
+    refine ite_ind G (fun h2 => ?_) (fun h2 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ma (i + 1) la (by unfold skipped; exact (if_neg h1).trans (if_pos h2))
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    refine ite_ind G (fun k2 => ?_) (fun k2 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := mb (j + 1) lb (by unfold skipped; exact (if_neg k1).trans (if_pos k2))
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    refine ite_ind G (fun h3 => ?_) (fun h3 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ma (i + 2) '9' (by unfold skipped; exact (if_neg h1).trans ((if_neg h2).trans (if_pos h3)))
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    refine ite_ind G (fun k3 => ?_) (fun k3 => ?_)
+    · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := mb (j + 2) '9' (by unfold skipped; exact (if_neg k1).trans ((if_neg k2).trans (if_pos k3)))
+      exact Or.inr ⟨_, rfl, ⟨a1, a2, a3, a4, a5⟩, a6⟩
+    have n1 (h : ¬ decide (c = NameComparison.BiggerDifferences) = true) : skipped c a (i, la) = none := by
+      unfold skipped; exact (if_neg h1).trans ((if_neg h2).trans ((if_neg h3).trans (if_neg h)))
+    have n2 (h : ¬ decide (c = NameComparison.BiggerDifferences) = true) : skipped c a (j, lb) = none := by
+      unfold skipped; exact (if_neg k1).trans ((if_neg k2).trans ((if_neg k3).trans (if_neg h)))
+    have p1 (h : decide (c = NameComparison.BiggerDifferences) = true) : skipped c a (i, la) =
+        if (skip_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "zone").1 = true then some (i + 4, la)
+        else if (skip_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "height").1 = true then some (i + 6, la) else none := by
+      unfold skipped; exact (if_neg h1).trans ((if_neg h2).trans ((if_neg h3).trans (if_pos h)))
+    have p2 (h : decide (c = NameComparison.BiggerDifferences) = true) : skipped c a (j, lb) =
+        if (skip_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a j).getD '\x00')) a j "zone").1 = true then some (j + 4, lb)
+        else if (skip_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a j).getD '\x00')) a j "height").1 = true then some (j + 6, lb) else none := by
+      unfold skipped; exact (if_neg k1).trans ((if_neg k2).trans ((if_neg k3).trans (if_pos h)))
+    clear h1 h2 h3 k1 k2 k3
+    have mm (i' j' : ℤ) (ei : i' = i ∨ skipped c a (i, la) = some (i', la)) (ej : j' = j ∨ skipped c a (j, lb) = some (j', lb)) (one : i < i' ∨ j < j') :
+        G (ForInStep.yield (none, i', j', la, lb)) := by
+      refine Or.inr ⟨_, rfl, ?_⟩
+      simp only
+      rcases ei with rfl | ei
+      · rcases ej with rfl | ej
+        · omega
+        · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := mb j' lb ej
+          exact ⟨⟨a1, a2, a3, a4, a5⟩, a6⟩
+      · obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ma i' la ei
+        rcases ej with rfl | ej
+        · exact ⟨⟨a1, a2, a3, a4, a5⟩, a6⟩
+        · have := skipped_spec c a _ _ j0 ej
+          simp only at this
+          exact ⟨⟨a1, by omega, a3, this.2, (a5.symm.move ej).symm⟩, by omega⟩
+    -- both sides stand at a letter: the same one
+    have same (e1 : skipped c a (i, la) = none) (e2 : skipped c a (j, lb) = none) : i = j ∧ la = lb ∧ i < a.size ∧
+        lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00') ≠ '\x00' := by
+      have := m.eq e1 e2
+      simp only [Prod.mk.injEq] at this
+      obtain ⟨rfl, rfl⟩ := this
+      have l : i < a.size := by
+        by_contra q
+        exact e0 (by push Not; exact ⟨by simp; omega, by simp; omega⟩)
+      exact ⟨rfl, rfl, l, lower_ne _ (nz i (by omega))⟩
+    have last (I : ℤ) (l : Char) (h : i ≤ I) (h' : I < a.size) (e : i = j) : G (ForInStep.yield (none, I + 1, I + 1, l, l)) := by
+      refine Or.inr ⟨_, rfl, ⟨?_, ?_, ?_, ?_, Or.inl Relation.ReflTransGen.refl⟩, ?_⟩ <;> simp only <;> omega
+    refine ite_ind G (fun big => ?_) (fun big => ?_)
+    · have p1 := p1 big
+      have p2 := p2 big
+      have z4 : Rs.slen "zone" = 4 := by decide
+      have z6 : Rs.slen "height" = 6 := by decide
+      rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "zone" with ⟨u, -⟩ | u <;>
+      rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a j).getD '\x00')) a j "zone" with ⟨v, -⟩ | v <;>
+      rw [u] at p1 <;> rw [v] at p2 <;> simp only [Bool.false_eq_true, if_false, if_true, z4] at p1 p2
+      · rw [u, v, if_pos (Or.inl rfl), z4]; exact mm _ _ (Or.inr p1) (Or.inr p2) (by omega)
+      · rw [u, v, if_pos (Or.inl rfl), z4]; exact mm _ _ (Or.inr p1) (Or.inl rfl) (by omega)
+      · rw [u, v, if_pos (Or.inr rfl), z4]; exact mm _ _ (Or.inl rfl) (Or.inr p2) (by omega)
+      rw [u, v, if_neg (by simp)]
+      simp only
+      rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "height" with ⟨u, -⟩ | u <;>
+      rcases skip_word_spec (lower_ascii (α := ℝ) ((Rs.getO a j).getD '\x00')) a j "height" with ⟨v, -⟩ | v <;>
+      rw [u] at p1 <;> rw [v] at p2 <;> simp only [Bool.false_eq_true, if_false, if_true, z6] at p1 p2
+      · rw [u, v, if_pos (Or.inl rfl), z6]; exact mm _ _ (Or.inr p1) (Or.inr p2) (by omega)
+      · rw [u, v, if_pos (Or.inl rfl), z6]; exact mm _ _ (Or.inr p1) (Or.inl rfl) (by omega)
+      · rw [u, v, if_pos (Or.inr rfl), z6]; exact mm _ _ (Or.inl rfl) (Or.inr p2) (by omega)
+      rw [u, v, if_neg (by simp)]
+      simp only
+      obtain ⟨rfl, rfl, l, ne⟩ := same p1 p2
+      have w5 : Rs.slen "north" = 5 ∧ Rs.slen "south" = 5 := by decide
+      obtain ⟨b, I, t1, t2, t3⟩ : ∃ b I, shorten_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "north" = (b, I) ∧ i ≤ I ∧ I < a.size := by
+        rcases shorten_word_spec (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a i "north" with ⟨t, m⟩ | t
+        · have := matches_lt a i "north" 4 (by decide) m
+          exact ⟨_, _, t, by omega, by omega⟩
+        · exact ⟨_, _, t, le_refl _, l⟩
+      obtain ⟨b', J, t4, t5, t6⟩ : ∃ b' J, shorten_word (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a I "south" = (b', J) ∧ i ≤ J ∧ J < a.size := by
+        rcases shorten_word_spec (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) a I "south" with ⟨t, m⟩ | t
+        · have := matches_lt a I "south" 4 (by decide) m
+          exact ⟨_, _, t, by omega, by omega⟩
+        · exact ⟨_, _, t, t2, t3⟩
+      simp only [t1, t4]
+      cases ac : accent_ascii (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) with
+      | none =>
+        simp only [ne_eq, not_true, if_false, ne, not_false_eq_true, if_true]
+        cases b <;> simp only [Bool.false_eq_true, not_true, not_false_eq_true, if_true, if_false]
+        · exact last J _ t5 t6 rfl
+        · exact last I _ t2 t3 rfl
+      | some q =>
+        simp only [ne_eq, not_true, if_false, accent_ne _ _ ac, not_false_eq_true, if_true]
+        cases b <;> simp only [Bool.false_eq_true, not_true, not_false_eq_true, if_true, if_false]
+        · exact last J _ t5 t6 rfl
+        · exact last I _ t2 t3 rfl
+    · obtain ⟨rfl, rfl, l, ne⟩ := same (n1 big) (n2 big)
+      cases ac : accent_ascii (α := ℝ) (lower_ascii (α := ℝ) ((Rs.getO a i).getD '\x00')) with
+      | none =>
+        simp only [ne_eq, not_true, if_false, ne, not_false_eq_true, if_true]
+        exact last i _ (le_refl _) l rfl
+      | some q =>
+        simp only [ne_eq, not_true, if_false, accent_ne _ _ ac, not_false_eq_true, if_true]
+        exact last i _ (le_refl _) l rfl
+  rcases key with h | h <;> rw [h] <;> rfl
+
+end ProjModel.Gen.iso19111.equiv

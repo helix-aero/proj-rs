@@ -72,7 +72,11 @@ lose its result to a failed selection.
 ## Preserved quirks
 
 - The ETRF2000 hub rule in `SortFunction` tests `!uses_ETRF2000` twice, as
-  PROJ does; the first clause is therefore never true. It is ported as written.
+  PROJ does; the first clause is therefore never true, and the port leaves it out. The port once
+  had the clause PROJ meant to write: ETRS89-ALB [KRGJSH 2014] to ETRS89-ALB [2008] then took the
+  ETRF2000 hub (`tests/etrs89_pairs.rs`).
+- Two areas that only touch have an intersection one ULP wide (`GeographicBoundingBox::create`), not
+  an empty one: `hasTooSmallAreas` then looks for more pivots (Hungary to Czechia).
 - A `Conversion` candidate is the deriving conversion, exported by
   `operation_proj_string`, which writes the pipeline for a north-east geographic
   source. Its accuracy is 0.

@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use crate::angle::adjlon;
 use crate::engine::{
-    cartesian_to_geodetic, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
+    cartesian_to_geodetic, Coord, CreateError, Frame, IoKind, Params, Prepare, Step, TransformError,
 };
 use crate::grid_file::{GridFile, LocalFile};
 use tiles::{with_tiles_watch, Samples};
@@ -392,6 +392,7 @@ struct Horizontal {
     t_final: f64,
     a: f64,
     es: f64,
+    prepare: Prepare,
 }
 
 struct Vertical {
@@ -401,6 +402,7 @@ struct Vertical {
     t_final: f64,
     a: f64,
     es: f64,
+    prepare: Prepare,
 }
 
 /// The grid sets of a step, which are loaded again when a grid file changes while it is open:
@@ -491,6 +493,7 @@ fn horizontal(params: &Params, frame: &Frame, grids: &str) -> Result<Horizontal,
         t_final: parse_t_final(params)?,
         a: frame.earth.a(),
         es: frame.earth.es(),
+        prepare: frame.prepare,
     })
 }
 
@@ -503,6 +506,7 @@ fn vertical(params: &Params, frame: &Frame, grids: &str) -> Result<Vertical, Cre
         t_final: parse_t_final(params)?,
         a: frame.earth.a(),
         es: frame.earth.es(),
+        prepare: frame.prepare,
     })
 }
 
@@ -690,7 +694,7 @@ fn open_horizontal(name: &str) -> Result<GridSet, Fail> {
 }
 
 fn is_ctable2(bytes: &[u8]) -> bool {
-    bytes.len() >= 10 && &bytes[..10] == b"CTABLE V2."
+    bytes.starts_with(b"CTABLE V2")
 }
 
 fn open_vertical(name: &str) -> Result<GridSet, Fail> {
@@ -774,6 +778,10 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
         if let Ok(Some(ifds)) = geotiff::load_lazy(&file) {
             return Ok(Source::Tiles(ifds));
         }
+    } else if !(ntv2::is_ntv2(&head) || ntv1::is_ntv1(&head) || is_ctable2(&head) || gtx_name(name))
+    {
+        // No reader takes it: PROJ looks at the header before it reads the file.
+        return Err(Fail::Invalid);
     }
     let bytes = lock_file(&file)
         .read_whole(crate::network::MAX_GRID_BYTES)
@@ -1074,7 +1082,7 @@ impl GridSet {
     }
 
     fn from_ctable2(bytes: &[u8]) -> Result<Self, Fail> {
-        if bytes.len() < 160 || &bytes[..10] != b"CTABLE V2." {
+        if bytes.len() < 160 || !is_ctable2(bytes) {
             return Err(Fail::Invalid);
         }
         let west = le_f64(bytes, 96)?;
@@ -1488,6 +1496,21 @@ fn find_typed<'a>(sets: &'a [GridSet], kind: &str, x: f64, y: f64) -> Option<Loc
 
 fn in_window(t_final: f64, t_epoch: f64, t: f64) -> bool {
     t_final == 0.0 || t_epoch == 0.0 || (t < t_epoch && t_final > t_epoch)
+}
+
+/// The point as the kernel reads it: `fwd_prepare` checks its range, `inv_prepare` and a step that
+/// `create.cpp` opens without preparation do not. `inv_finalize` brings the longitude back.
+fn enter(prepare: Prepare, way: Way, coord: Coord) -> Result<Coord, TransformError> {
+    let finite = coord.x.is_finite() && coord.y.is_finite() && coord.z.is_finite();
+    match way {
+        _ if !finite => Err(TransformError::NonFinite),
+        _ if prepare == Prepare::Skip => Ok(coord),
+        Way::Forward => geographic_in(coord),
+        Way::Inverse => Ok(Coord {
+            x: adjlon(coord.x),
+            ..coord
+        }),
+    }
 }
 
 fn geographic_in(coord: Coord) -> Result<Coord, TransformError> {
@@ -1975,7 +1998,7 @@ impl Horizontal {
         if !sets.is_empty() && sets.iter().all(|set| set.null) {
             return Ok(coord);
         }
-        let coord = geographic_in(coord)?;
+        let coord = enter(self.prepare, way, coord)?;
         if sets.is_empty() {
             return Ok(coord);
         }
@@ -2087,7 +2110,7 @@ impl Vertical {
         if !in_window(self.t_final, self.t_epoch, coord.t) {
             return Ok(coord);
         }
-        let coord = geographic_in(coord)?;
+        let coord = enter(self.prepare, way, coord)?;
         if sets.is_empty() {
             return Ok(coord);
         }
@@ -2151,7 +2174,7 @@ impl Generic {
             }
             coord
         } else {
-            geographic_in(coord)?
+            enter(Prepare::Run, way, coord)?
         };
         if sets.is_empty() || self.model.main.is_empty() {
             return Err(TransformError::OutsideGrid);

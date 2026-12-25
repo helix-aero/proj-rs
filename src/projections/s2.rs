@@ -11,7 +11,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    Coord, CreateError, Frame, IoKind, Params, Step, TransformError, UnitForward, UnitProjection,
+    geographic_to_geocentric, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
+    UnitForward, UnitProjection,
 };
 use std::f64::consts::{FRAC_1_PI, FRAC_PI_2, FRAC_PI_4, FRAC_PI_8};
 
@@ -186,6 +187,12 @@ impl UnitForward for S2 {
         );
         Ok((uv_to_st(u, self.uv), uv_to_st(v, self.uv)))
     }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        let (x, y, z) = face_uv_to_xyz(self.face, st_to_uv(x, self.uv), st_to_uv(y, self.uv));
+        let phi = self.geodetic_latitude((-z).acos() - FRAC_PI_2);
+        Ok((y.atan2(x), phi))
+    }
 }
 
 impl Step for S2 {
@@ -234,10 +241,12 @@ impl Step for S2 {
         }
         let s = self.frame.to_meter * coord.x - self.frame.x0;
         let t = self.frame.to_meter * coord.y - self.frame.y0;
-        let (x, y, z) = face_uv_to_xyz(self.face, st_to_uv(s, self.uv), st_to_uv(t, self.uv));
-        let phi = self.geodetic_latitude((-z).acos() - FRAC_PI_2);
+        let (lam, mut phi) = self.unit_inverse(s, t)?;
+        if self.frame.geoc {
+            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+        }
         Ok(Coord {
-            x: y.atan2(x),
+            x: lam,
             y: phi,
             z: self.frame.vto_meter * coord.z - self.frame.z0,
             t: coord.t,

@@ -26,12 +26,32 @@ const GRID_EXTENSIONS: &[&str] = &[
 ];
 
 struct State {
+    /// The directories and the server, not the conversions: see [`Built`].
     offline: Context,
-    online: Context,
     catalog: Vec<CrsEntry>,
-    transformers: Mutex<HashMap<(String, String, Network), Arc<Transformer>>>,
+    built: Mutex<Built>,
     /// Size, modification time and JSON of each grid file already described.
     grids: Mutex<HashMap<PathBuf, (u64, u64, String)>>,
+}
+
+/// The contexts of the conversions and what they built. A context keeps what it found of the grids:
+/// a download starts both afresh.
+struct Built {
+    offline: Context,
+    online: Context,
+    downloads: u64,
+    transformers: HashMap<(String, String, Network), Arc<Transformer>>,
+}
+
+impl Built {
+    fn new(env: &Context) -> Self {
+        Self {
+            offline: context_like(env, Network::Disabled),
+            online: context_like(env, Network::Enabled),
+            downloads: 0,
+            transformers: HashMap::new(),
+        }
+    }
 }
 
 fn context_like(env: &Context, network: Network) -> Context {
@@ -56,19 +76,28 @@ impl State {
             .list(&CrsFilter::new())
             .unwrap_or_default();
         Self {
+            built: Mutex::new(Built::new(&env)),
             offline: context_like(&env, Network::Disabled),
-            online: context_like(&env, Network::Enabled),
             catalog,
-            transformers: Mutex::new(HashMap::new()),
             grids: Mutex::default(),
         }
     }
 
-    fn context(&self, network: Network) -> &Context {
-        match network {
-            Network::Enabled => &self.online,
-            _ => &self.offline,
-        }
+    fn built(&self) -> std::sync::MutexGuard<'_, Built> {
+        self.built
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Forgets what the conversions found of the grids, once one is downloaded.
+    #[cfg(feature = "network")]
+    fn grids_changed(&self) {
+        let mut built = self.built();
+        let downloads = built.downloads + 1;
+        *built = Built {
+            downloads,
+            ..Built::new(&self.offline)
+        };
     }
 
     fn transformer(
@@ -78,26 +107,29 @@ impl State {
         network: Network,
     ) -> Result<Arc<Transformer>, String> {
         let key = (src.to_owned(), dst.to_owned(), network);
-        if let Some(t) = self
-            .transformers
-            .lock()
-            .ok()
-            .and_then(|m| m.get(&key).cloned())
-        {
-            return Ok(t);
-        }
-        let ctx = self.context(network);
-        let source = Crs::from_user_input(ctx, src).map_err(|e| format!("{src} : {e}"))?;
-        let target = Crs::from_user_input(ctx, dst).map_err(|e| format!("{dst} : {e}"))?;
-        let built = Transformer::builder(&source, &target)
+        let (ctx, downloads) = {
+            let built = self.built();
+            if let Some(known) = built.transformers.get(&key) {
+                return Ok(Arc::clone(known));
+            }
+            let ctx = match network {
+                Network::Enabled => &built.online,
+                _ => &built.offline,
+            };
+            (ctx.clone(), built.downloads)
+        };
+        let source = Crs::from_user_input(&ctx, src).map_err(|e| format!("{src} : {e}"))?;
+        let target = Crs::from_user_input(&ctx, dst).map_err(|e| format!("{dst} : {e}"))?;
+        let transformer = Transformer::builder(&source, &target)
             .normalize_axis_order()
             .build()
             .map_err(|e| e.to_string())?;
-        let built = Arc::new(built);
-        if let Ok(mut map) = self.transformers.lock() {
-            map.insert(key, Arc::clone(&built));
+        let transformer = Arc::new(transformer);
+        let mut built = self.built();
+        if built.downloads == downloads {
+            built.transformers.insert(key, Arc::clone(&transformer));
         }
-        Ok(built)
+        Ok(transformer)
     }
 }
 
@@ -1052,9 +1084,7 @@ fn download_grid(state: &State, p: &HashMap<String, String>) -> Reply {
     let url = format!("{}/{name}", state.offline.endpoint().trim_end_matches('/'));
     match proj_rs::projsync::download(&dir, &url) {
         Ok(path) => {
-            if let Ok(mut map) = state.transformers.lock() {
-                map.clear();
-            }
+            state.grids_changed();
             json(format!("{{\"path\":{}}}", js(&path.display().to_string())))
         }
         Err(e) => error(&format!("download of {} failed", e.url())),
@@ -1207,9 +1237,8 @@ mod tests {
             .build();
         let state = State {
             offline: context_like(&ctx, Network::Disabled),
-            online: context_like(&ctx, Network::Disabled),
             catalog: Vec::new(),
-            transformers: Mutex::new(HashMap::new()),
+            built: Mutex::new(Built::new(&ctx)),
             grids: Mutex::default(),
         };
         let q = |g: &str| parse_query(&format!("grid={g}&step=1"));

@@ -1,0 +1,24 @@
+name = "projFormal"
+version = "0.1.0"
+defaultTargets = ["ProjModel", "ProjProofs", "oracle"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "ProjModel"
+moreLeanArgs = ["-M", "4500"]
+
+[[lean_lib]]
+name = "ProjProofs"
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"

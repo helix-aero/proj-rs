@@ -11,8 +11,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    proj_number, Affine, Coord, CreateError, Frame, IoKind, Params, PipelineStack, StackOp, Step,
-    TransformError,
+    geographic_to_geocentric, proj_number, Affine, Coord, CreateError, Frame, IoKind, Params,
+    PipelineStack, StackOp, Step, TransformError,
 };
 
 const DEG_TO_RAD: f64 = 0.017_453_292_519_943_296;
@@ -347,6 +347,7 @@ struct UnitConvert {
     z0: f64,
     vfr_meter: f64,
     over: bool,
+    geoc: bool,
     a: f64,
     es: f64,
 }
@@ -393,6 +394,7 @@ impl UnitConvert {
             z0: frame.z0,
             vfr_meter: frame.vfr_meter,
             over: frame.over,
+            geoc: frame.geoc,
             a: frame.earth.a(),
             es: frame.earth.es(),
         })
@@ -458,6 +460,9 @@ impl Step for UnitConvert {
             coord.x += self.from_greenwich + self.lam0;
             if !self.over {
                 coord.x = adjlon(coord.x);
+            }
+            if self.geoc {
+                coord.y = geographic_to_geocentric(coord.y, 1.0 - self.es);
             }
         }
         Ok(coord)

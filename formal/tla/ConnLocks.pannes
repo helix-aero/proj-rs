@@ -1,0 +1,4 @@
+HeldCheck | Deadlock | with_db locks the shared connection again in a nested read
+PopSpare | OneUser | take_spare leaves the connection in the pool
+SessionOnly | SpareInSession | give_back keeps the connection outside a session
+BodyNoContext | Deadlock | the body of a with_db uses a DatabaseContext of the same thread
