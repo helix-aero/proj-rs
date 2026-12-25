@@ -1,0 +1,129 @@
+file	item	theorem	says
+src/angle.rs	adjlon	ProjModel.Gen.angle.adjlon_congr	adjlon takes off a whole number of turns
+src/angle.rs	adjlon	ProjModel.Gen.angle.adjlon_range	|adjlon x| < pi + 1e-12
+src/angle.rs	adjlon	ProjModel.Gen.angle.adjlon_idem	adjlon(adjlon x) = adjlon x
+src/angle.rs	adjlon	ProjModel.Gen.angle.adjlon_add_turns	an angle within (-pi, pi) by 1e-12, plus whole turns, comes back to itself
+src/coord.rs	Geographic::normalized	ProjModel.Gen.coord.Geographic.normalized_spec	the point does not move on the sphere
+src/helmert.rs	Helmert::apply, Helmert::apply_inverse	ProjModel.Gen.helmert.Helmert.round_trip_error	the inverse of the small-angle Helmert misses the point by |r|^2 times its norm at most
+src/helmert.rs	Helmert::apply, Helmert::apply_inverse	ProjModel.Gen.helmert.Helmert.round_trip_translation	exact when the rotations are null
+src/helmert.rs	Helmert::try_new	ProjModel.Gen.helmert.Helmert.conventions	the two conventions are the same transformation with opposite rotations
+src/projections/datum_ops.rs	rotation_matrix	ProjModel.Gen.engine.datum_ops.rotation_matrix_exact	the matrix of +exact is a rotation (orthogonal, determinant 1), for every angle and both conventions
+src/projections/datum_ops.rs	planar_kernel	ProjModel.Gen.engine.datum_ops.planar_round_trip	2D Helmert: inverse(forward(p)) = p for every rotation and non null scale
+src/projections/datum_ops.rs	EpochShift::forward, EpochShift::inverse	ProjModel.Gen.engine.datum_ops.EpochShift.round_trip	helmert (2D, translation, +exact) at every epoch: inverse(forward(p)) = p, time included
+src/projections/datum_ops.rs	EpochShift::forward, EpochShift::inverse	ProjModel.Gen.engine.datum_ops.EpochShift.round_trip_linear	helmert without +exact: the round trip misses by |r|^2 times the distance to the pivot at most
+src/projections/helmert_batch.rs	Fixed::forward, Fixed::inverse	ProjModel.Gen.engine.datum_ops.fixed_eq_kernel	the kernel of the batches gives what the kernel of one point gives
+src/projections/datum_ops.rs	WebMerc::forward, WebMerc::inverse	ProjModel.Gen.engine.datum_ops.WebMerc.round_trip	inverse(forward(p)) = p for |phi| < pi/2
+src/projections/datum_ops.rs	meridian, prime_vertical	ProjModel.Gen.engine.datum_ops.meridian_eq	meridian is a(1-es)/(1-es sin^2 phi)^(3/2)
+src/engine.rs	latitude_gate	ProjModel.Gen.engine.latitude_gate_south	a latitude below -pi/2 is always refused, even by a rounding (PROJ 9.9.1 has the same line)
+src/engine.rs	prepare_forward, finish_angular	ProjModel.Gen.engine.finish_prepare	the longitude and latitude that enter a projection come out of its inverse frame
+src/ellipsoid.rs	Ellipsoid::try_from_a_es	ProjModel.Gen.engine.try_from_a_es_sane	an ellipsoid that is accepted has consistent axes and eccentricities
+src/engine.rs	geodetic_to_cartesian	ProjModel.Gen.engine.on_ellipsoid	a point at height 0 is on the ellipsoid
+src/engine.rs	geodetic_to_cartesian, cartesian_to_geodetic	ProjModel.Gen.engine.cart_longitude	the longitude comes back at every height
+src/engine.rs	geodetic_to_cartesian, cartesian_to_geodetic	ProjModel.Gen.engine.cart_round_trip	on the ellipsoid the round trip is exact for cos phi >= 1e-6
+src/engine.rs	geodetic_to_cartesian, cartesian_to_geodetic	ProjModel.Gen.engine.cart_pole	at the poles the round trip is exact at every height
+src/projections/plan.rs	Affine::then	ProjModel.Gen.engine.plan.Affine.then_apply	the merged affine step does the two steps in order
+src/projections/plan.rs	plan, run	ProjModel.Gen.engine.plan.plan_correct	a merged plan gives what the steps give one by one, in both directions, errors included
+src/geodesic.rs	remainder_by	ProjModel.Gen.geodesic.remainder_by_spec	|r| <= y/2 and r = x - ky
+src/geodesic.rs	ang_normalize	ProjModel.Gen.geodesic.ang_normalize_spec	in [-180, 180], by whole turns
+src/geodesic.rs	ang_diff	ProjModel.Gen.geodesic.ang_diff_spec	y - x modulo 360, in [-180, 180], with a null rest
+src/geodesic.rs	sumx	ProjModel.Gen.geodesic.sumx_eq	the sum, and an error term that only holds rounding
+src/geodesic.rs	acc_add	ProjModel.Gen.geodesic.acc_add_sum	the two words of the accumulator keep the whole sum
+src/geodesic.rs	remquo_quarter	ProjModel.Gen.geodesic.remquo_quarter_spec	at most 45 degrees left, and the quadrant is the quotient modulo 4
+src/geodesic.rs	sincosdx, sincos_quadrant	ProjModel.Gen.geodesic.sincosdx_eq	sine and cosine of x degrees for every x
+src/geodesic.rs	sincosde	ProjModel.Gen.geodesic.sincosde_eq	sine and cosine of x + t degrees
+src/geodesic.rs	atan2dx	ProjModel.Gen.geodesic.atan2dx_eq	the angle of the vector (x, y), in degrees, in the four quadrants
+src/geodesic.rs	norm2	ProjModel.Gen.geodesic.norm2_spec	a unit vector along the given one
+src/geodesic.rs	sin_series	ProjModel.Gen.geodesic.sin_series_eq	the Clenshaw sum is sum c_i sin(2 i t), i = 1..n
+src/geodesic.rs	cos_series	ProjModel.Gen.geodesic.cos_series_eq	the Clenshaw sum is sum c_i cos((2i + 1) t), i = 0..n-1
+src/geodesic.rs	astroid	ProjModel.Gen.geodesic.astroid_spec	solves k^4 + 2k^3 - (x^2 + y^2 - 1)k^2 - 2y^2 k - y^2 = 0, and gives the positive root
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_asymm	two candidate operations are never each before the other
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_circle	NOT an order: three operations are each before the next one in a circle
+src/iso19111/pipeline.rs	unitconvert_rewrite, unitconvert_merge	ProjModel.Gen.iso19111.pipeline.unitconvert_rewrite_sound	cancelling or merging two unitconvert steps does not change what the pipeline does to a point
+src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.Pipeline.inverse_inverse	inverse(inverse(p)) = p when no push or pop step is written with +inv
+src/network_chunks.rs	ChunkCache::trim	ProjModel.Gen.network_chunks.ChunkCache.trim_spec	at most CACHE_MAX_BYTES in memory
+src/network_chunks.rs	ChunkCache::forget_chunks	ProjModel.Gen.network_chunks.ChunkCache.forget_spec	forgets every chunk of one file and none of another
+src/network_cache.rs	expired	ProjModel.Gen.network_cache.expired_spec	expired when the age is above a positive time to live
+src/projections/conversions.rs	UnitConvert::forward, UnitConvert::inverse	ProjModel.Gen.projections.conversions.UnitConvert.round_trip	inverse(forward(p)) = p, units and calendars
+src/projections/conversions.rs	UnitConvert::affine	ProjModel.Gen.projections.conversions.UnitConvert.affine_faithful	the affine form used by the plans is the step
+src/projections/conversions.rs	mjd_to_decimalyear, decimalyear_to_mjd	ProjModel.Gen.projections.conversions.decimalyear_round_trip	exact round trip from year 1859 to 10000
+src/projections/conversions.rs	mjd_to_yyyymmdd, yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_round_trip	exact round trip of every date from 1859
+src/projections/conversions.rs	yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_to_mjd_1858	WRONG in 1858: 1858-11-17 gives 365 and not 0, as in PROJ 9.9.1
+src/projections/conversions.rs	resolve_unit	ProjModel.Gen.projections.conversions.resolve_unit_ne_zero	a unit that is accepted has a non null factor
+src/projections/conversions.rs	apply_stack	ProjModel.Gen.projections.conversions.push_pop	pop gives back what push took, on the axes asked for
+src/projections/conversions.rs	Set::forward	ProjModel.Gen.projections.conversions.Set.idempotent	set twice is set once
+src/projections/topocentric.rs	Topo::forward, Topo::inverse	ProjModel.Gen.projections.topocentric.Topo.round_trip	inverse(forward(p)) = p everywhere
+src/projections/topocentric.rs	Topo::forward	ProjModel.Gen.projections.topocentric.Topo.isometry	distances are kept
+src/projections/affine.rs	inverse_coeffs	ProjModel.Gen.projections.affine.inverse_coeffs_spec	the inverse matrix, or none when the determinant is null
+src/projections/affine.rs	Affine::forward, Affine::inverse	ProjModel.Gen.projections.affine.Affine.round_trip	inverse(forward(p)) = p when the step has an inverse
+src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p
+src/projections/axisswap.rs	AxisSwap::permute	ProjModel.Gen.projections.axisswap.AxisSwap.round_trip	the inverse puts every axis and sign back
+src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_exact	exact on A + Bx + Cy + Dxy
+src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_between	between the smallest and the greatest of the four nodes
+src/projections/gridshift/mod.rs	quadratic	ProjModel.Gen.projections.gridshift.quadratic_exact	exact on every polynomial of degree two
+src/projections/gridshift/mod.rs	snap_index	ProjModel.Gen.projections.gridshift.snap_index_spec	the cell is in the grid, the fraction in [0, 1], the point moved by 1e-4 of a cell at most
+src/projections/gridshift/mod.rs	Node::value	ProjModel.Gen.projections.gridshift.Node.value_none	never a sample out of the grid
+src/projections/gridshift/mod.rs	point_in	ProjModel.Gen.projections.gridshift.point_in_of_mem	every point of an envelope is found in it
+src/projections/gridshift/mod.rs	point_in	ProjModel.Gen.projections.gridshift.point_in_sound	a point that is found is in it, up to one turn
+src/projections/gridshift/mod.rs	Extent::contains	ProjModel.Gen.projections.gridshift.contains_trans	the inclusion of envelopes is transitive
+src/projections/gridshift/mod.rs	wrap_mod	ProjModel.Gen.projections.gridshift.wrap_mod_spec	in [0, width), by whole widths
+src/projections/gridshift/mod.rs	h_interpolate	ProjModel.Gen.projections.gridshift.h_interpolate_affine	a grid that holds an affine field gives it back at every point
+src/projections/gridshift/mod.rs	Vertical::shift	ProjModel.Gen.projections.gridshift.Vertical.round_trip	vgridshift: inverse(forward(p)) = p, with any grids
+src/projections/gridshift/tiles.rs	Geometry::locate	ProjModel.Gen.projections.gridshift.tiles.locate_bounds	the chunk is in the file and the sample in the chunk
+src/projections/gridshift/tiles.rs	Geometry::locate	ProjModel.Gen.projections.gridshift.tiles.locate_injective	two samples are never at the same place
+src/projections/gridshift/tiles.rs	Geometry::locate	ProjModel.Gen.projections.gridshift.tiles.locate_total	every sample of the grid has a place
+src/projections/gridshift/tiles.rs	Resident::admit	ProjModel.Gen.projections.gridshift.tiles.admit_spec	the budget holds, the oldest chunks go, each one that goes is named
+src/projections/tiff_codec/packbits.rs	decode	ProjModel.Gen.projections.tiff_codec.packbits.decode_size	a stream that decodes gives exactly the expected size
+src/projections/tiff_codec/packbits.rs	decode	ProjModel.Gen.projections.tiff_codec.packbits.decode_encode	decode undoes every PackBits encoding, whatever the packets
+src/projections/tiff_codec/lzw.rs	decode	ProjModel.Gen.projections.tiff_codec.lzw.decode_size	a stream that decodes gives exactly the expected size
+src/projections/tiff_codec/predictor.rs	undo_float	ProjModel.Gen.projections.tiff_codec.predictor.undo_float_encode	undoes the floating point predictor, both byte orders
+src/projections/tiff_codec/predictor.rs	undo_horizontal	ProjModel.Gen.projections.tiff_codec.predictor.undo_horizontal_encode	undoes the horizontal predictor on 16 and 32 bits, both byte orders
+src/projections/models/inflate.rs	Bits::pull	ProjModel.Gen.projections.models.inflate.Bits.pull_spec	takes the n next bits, loses none, refuses only when fewer are left
+src/projections/models/tinshift.rs	barycentric	ProjModel.Gen.projections.models.tinshift.barycentric_unique	gives the weights that the point was made with
+src/projections/models/tinshift.rs	find_triangle	ProjModel.Gen.projections.models.tinshift.find_triangle_eq	the first triangle of the file that holds the point
+src/projections/models/tinshift.rs	Tin::apply	ProjModel.Gen.projections.models.tinshift.apply_round_trip	inverse(forward(p)) = p when both find the same triangle
+src/projections/models/horner.rs	complex_eval	ProjModel.Gen.projections.models.horner.complex_eval_eq	the polynomial sum c_j z^j
+src/projections/models/horner.rs	Polynomials::direct	ProjModel.Gen.projections.models.horner.direct_complex	the complex polynomial of the file, in its range
+src/projections/models/deformation.rs	enu_to_geocentric	ProjModel.Gen.projections.models.deformation.enu_to_geocentric_norm	keeps the length of the displacement
+src/projections/models/defmodel.rs	enu	ProjModel.Gen.projections.models.defmodel.enu_eq_deformation	the same rotation as deformation
+src/projections/models/defmodel.rs	east_north_to_lonlat	ProjModel.Gen.projections.models.defmodel.east_north_to_lonlat_eq	metres over the two radii of curvature
+src/projections/models/defmodel.rs	piecewise	ProjModel.Gen.projections.models.defmodel.piecewise_between	the straight line between two epochs
+src/projections/models/defmodel.rs	piecewise	ProjModel.Gen.projections.models.defmodel.piecewise_after	from the last epoch on, after_last decides
+src/projections/models/defmodel.rs	TimeFunction::evaluate_at	ProjModel.Gen.projections.models.defmodel.exponential_between	from the initial to the final value, never past it
+src/projections/models/defmodel.rs	bbox_check	ProjModel.Gen.projections.models.defmodel.bbox_check_spec	in the envelope up to eps, moved by less than the margin
+src/projections/ob_tran.rs	ObTran::rotate, ObTran::rotate_transverse	ProjModel.Gen.projections.ob_tran.ObTran.rotate_round_trip	the two rotations undo each other, away from the poles
+src/projections/ob_tran.rs	ObTran::forward, ObTran::inverse	ProjModel.Gen.projections.ob_tran.ObTran.round_trip	inverse(forward(p)) = p with any projection whose inverse is exact
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_not_transitive	NOT transitive around ETRF2000, with no name in play: a before c before b, a and b a tie
+src/iso19111/model.rs	BoundingBox::contains	ProjModel.Gen.iso19111.model.BoundingBox.contains_iff	contains if and only if every point of the other box is in this one, antimeridian included
+src/iso19111/model.rs	BoundingBox::contains	ProjModel.Gen.iso19111.model.BoundingBox.contains_trans	the inclusion of boxes is transitive
+src/iso19111/model.rs	BoundingBox::pseudo_area	ProjModel.Gen.iso19111.model.BoundingBox.pseudo_area_mono	never negative, and smaller for a box in another one
+src/iso19111/model.rs	BoundingBox::create	ProjModel.Gen.iso19111.model.BoundingBox.create_spec	keeps the bounds of a box that is not flat, refuses south above north
+src/iso19111/model.rs	BoundingBox::extent_intersection	ProjModel.Gen.iso19111.model.BoundingBox.extent_intersection_of_contains	when one holds the other, the smaller one unchanged
+src/iso19111/introsort.rs	Sorter::insertion_sort	ProjModel.Gen.iso19111.introsort.insertion_sort_spec	a permutation in its range with any comparison, sorted with a strict weak order
+src/iso19111/introsort.rs	Sorter::final_insertion_sort	ProjModel.Gen.iso19111.introsort.final_insertion_sort_spec	the same, when each element from the 17th on has one before it that stops it
+src/iso19111/introsort.rs	Sorter::move_median_to_first	ProjModel.Gen.iso19111.introsort.median_spec	a permutation that leaves one element to stop each scan of the partition, with an asymmetric comparison
+src/iso19111/introsort.rs	Sorter::unguarded_partition	ProjModel.Gen.iso19111.introsort.partition_spec	never out of its range with an asymmetric comparison, and cut around the pivot
+src/iso19111/introsort.rs	Sorter::unguarded_partition_pivot	ProjModel.Gen.iso19111.introsort.partition_pivot_spec	both parts are shorter than the range: the sort ends, in its range, even when the comparison is no order
+src/iso19111/alternatives_index.rs	cell	ProjModel.Gen.iso19111.alternatives_index.cell_range	every coordinate has a cell of the grid
+src/iso19111/alternatives_index.rs	cell	ProjModel.Gen.iso19111.alternatives_index.cell_between	a point of a box is in a cell between those of its bounds: the grid never hides a box
+src/iso19111/alternatives_index.rs	scale	ProjModel.Gen.iso19111.alternatives_index.scale_nonneg	never negative, so the cells keep the order of the coordinates
+src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_slot	reads one of the 48 x 24 cells, that of the point
+src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_equivalence	reflexive, symmetric, transitive
+src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_year	WRONG: does not read 19dd as dd, unlike isEquivalentName of PROJ 9.9.1: a datum named North_American_Datum_27 is unknown
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_refl	reflexive
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_not_symmetric	NOT symmetric: the error is relative to the left side, as in PROJ 9.9.1
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_swap	the other way round with e / (1 - e)
+src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.measure_equivalent_refl	reflexive, for every criterion
+src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_equivalent_refl	reflexive, but for a sphere named Clarke 1880 mod.
+src/iso19111/property.rs	PropertyMap::set, PropertyMap::get	ProjModel.Gen.iso19111.property.PropertyMap.get_set	the new value under its key, the old ones under the others
+src/iso19111/search_cache.rs	SearchCache::rows, SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.inactive	out of a search the cache gives nothing
+src/iso19111/search_cache.rs	SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.crs_key	a CRS that comes out was stored under the key asked for
+src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivalent_name_with_refl	reflexive for a name without NUL; with a NUL the Rust loop does not end (PROJ stops there)
+src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_spec	never out of the heap, no element lost, with any comparison
+src/iso19111/introsort.rs	Sorter::partial_sort, Sorter::make_heap	ProjModel.Gen.iso19111.introsort.partial_sort_kept	the heap sort of the deep ranges is a permutation in its range, with any comparison
+src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop (not provable, it calls itself) keeps the elements and leaves its guards: every index once, sorted with a strict weak order
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_ignores_deformation_model	WRONG: two dynamic datums with other deformation models are taken as one, unlike PROJ 9.9.1
+src/iso19111/alternatives_index.rs	BoxIndex::build, BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_complete	every box that holds the point is among the candidates, each one once, in the order of the list
+src/iso19111/alternatives.rs	Alternatives::suggest	ProjModel.Gen.iso19111.alternatives.suggest_eq_scan	the grid never changes the choice: the same as the scan of the whole list, for every point
+src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_filter	candidates that do not cover the point do not count
+src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_spec	the choice is a candidate, covers the point, was not excluded, can be built when that is asked
+src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_normal	when it answers, no longitude in degrees has to come back in [-180, 180]

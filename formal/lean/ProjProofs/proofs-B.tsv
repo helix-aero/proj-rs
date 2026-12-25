@@ -1,0 +1,136 @@
+file	item	theorem	says
+src/projmath.rs	atanh	ProjModel.Gen.projmath.atanh_near	atanh is artanh on (-1, 1), to 2e-21
+src/projmath.rs	atanh	ProjModel.Gen.projmath.atanh_exact	from 0.1 up atanh is exact
+src/fmath.rs	sinh	ProjModel.Gen.projmath.sinh_near	sinh is the hyperbolic sine, to 2e-27
+src/projmath.rs	tsfn	ProjModel.Gen.projmath.tsfn_eq	tsfn = tan(pi/4 - phi/2) exp(e artanh(e sin phi)), its two branches agree
+src/projmath.rs	tsfn	ProjModel.Gen.projmath.log_tsfn	-ln tsfn is the isometric latitude, to 2e-21
+src/lcc.rs	tsfn	ProjModel.Gen.projmath.lcc_tsfn	the copy of tsfn in lcc.rs is the same function
+src/projmath.rs	msfn	ProjModel.Gen.projmath.msfn_mem	msfn = cos phi / sqrt(1 - e2 sin2 phi), between 0 and 1
+src/projmath.rs	sinhpsi2tanphi	ProjModel.Gen.projmath.sinhpsi_exit	an answer always follows a Newton step under the tolerance, never the end of the rounds
+src/projmath.rs	sinhpsi2tanphi	ProjModel.Gen.projmath.sinhpsi_close	the answer is the latitude of that isometric latitude, with an explicit error bound
+src/projmath.rs	tsfn, phi2	ProjModel.Gen.projmath.phi2_sphere	phi2 inverts tsfn on the sphere, exactly
+src/projmath.rs	tsfn, phi2	ProjModel.Gen.projmath.phi2_tsfn	phi2 inverts tsfn on the ellipsoid, with an explicit error bound, for e <= 0.9
+src/projmath.rs	clenshaw	ProjModel.Gen.projmath.clenshaw_eq	clenshaw is the sine series, for any number of coefficients
+src/projmath.rs	auxlat_convert	ProjModel.Gen.projmath.auxlat_odd	auxiliary latitudes are odd
+src/projmath.rs	auxlat_convert	ProjModel.Gen.projmath.auxlat_pole	auxiliary latitudes fix the pole
+src/projmath.rs	auxlat_convert	ProjModel.Gen.projmath.auxlat_near	the series moves a latitude by at most the sum of its coefficients
+src/projmath.rs	auxlat_coeffs	ProjModel.Gen.projmath.coeffs_sphere	all the coefficients are zero on the sphere
+src/projmath.rs	Meridian::forward, Meridian::inverse	ProjModel.Gen.projmath.meridian_landmarks	odd, exact at the equator and at the poles, both ways
+src/ellipsoid.rs	Ellipsoid::try_new	ProjModel.Gen.ellipsoid.Ellipsoid.try_new_spec	accepts a > 0 and 1/f > 1 and nothing else
+src/ellipsoid.rs	Ellipsoid::try_from_a_es	ProjModel.Gen.ellipsoid.Ellipsoid.try_from_a_es_spec	accepts a > 0 and 0 <= es < 1 and nothing else
+src/ellipsoid.rs	Ellipsoid::b, Ellipsoid::one_es, Ellipsoid::e2s, Ellipsoid::n	ProjModel.Gen.ellipsoid.Ellipsoid.derived	b, es, second eccentricity and n satisfy their identities
+src/ellipsoid.rs	Ellipsoid::grs80, Ellipsoid::wgs84	ProjModel.Gen.ellipsoid.grs80_wgs84	GRS80 and WGS84 are built, not the default value
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.sphere_round_trip	sphere: inverse(forward(p)) = p off the poles
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.sphere_round_trip_over	the same with metres and offsets
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.domain	the latitude is refused exactly beyond 90 degrees + 1e-12
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.sphere_conformal	conformal on the sphere
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.ellipsoid_north	the northing is k0 times the isometric latitude, to 2e-21 k0
+src/merc.rs	Mercator::forward_rad, Mercator::inverse	ProjModel.Gen.merc.Mercator.ellipsoid_round_trip	ellipsoid: longitude exact, latitude within an explicit bound, for e <= 0.9
+src/lcc.rs	Lcc::forward, Lcc::inverse	ProjModel.Gen.lcc.Lcc.sphere_round_trip	sphere: inverse(forward(p)) = p off the poles
+src/lcc.rs	Lcc::forward, Lcc::inverse	ProjModel.Gen.lcc.Lcc.ellipsoid_round_trip	ellipsoid: longitude exact, latitude within an explicit bound when Newton ends in its rounds
+src/lcc.rs	Lcc::forward, Lcc::inverse	ProjModel.Gen.lcc.Lcc.pole	the pole of the cone is a point, and comes back with longitude 0
+src/lcc.rs	Lcc::from_radians	ProjModel.Gen.lcc.Lcc.from_radians_spec	a built cone has its origin at (0, 0) and the scale k0 on both standard parallels
+src/tmerc.rs	clenshaw_complex	ProjModel.Gen.tmerc.clenshaw_complex_eq	the complex Clenshaw sum is the Krueger series, a holomorphic function
+src/tmerc.rs	Tmerc::fwd_unit	ProjModel.Gen.tmerc.Tmerc.forward_eq	the forward is the Krueger series at the spherical transverse coordinates
+src/tmerc.rs	Tmerc::fwd_unit	ProjModel.Gen.tmerc.Tmerc.forward_range	the forward never passes CE_LIMIT
+src/tmerc.rs	Tmerc::fwd_unit, Tmerc::inv_unit	ProjModel.Gen.tmerc.gauss_sphere	the spherical rotation is undone exactly
+src/tmerc.rs	Tmerc::fwd_unit, Tmerc::inv_unit	ProjModel.Gen.tmerc.Tmerc.sphere_round_trip	sphere: inverse(forward(p)) = p from a transverse coordinate of 0.1 up
+src/tmerc.rs	Tmerc::inv_unit	ProjModel.Gen.tmerc.Tmerc.inverse_domain	the inverse refuses exactly the eastings beyond CE_LIMIT
+src/tmerc.rs	UtmZone::try_new, utm_central_meridian	ProjModel.Gen.tmerc.utm_zone	a zone is 1 to 60 and nothing else
+src/tmerc.rs	UtmZone::try_new, utm_central_meridian	ProjModel.Gen.tmerc.utm_meridian	the central meridian is 6 zone - 183 degrees
+src/tmerc_approx.rs	ApproxTmerc::fwd_unit, ApproxTmerc::inv_unit	ProjModel.Gen.tmerc_approx.ApproxTmerc.domain	the forward answers exactly within 90 degrees of the central meridian
+src/tmerc_approx.rs	ApproxTmerc::fwd_unit, ApproxTmerc::inv_unit	ProjModel.Gen.tmerc_approx.ApproxTmerc.central_meridian	the central meridian is straight, at the scale k0, and stays there in the inverse
+src/tmerc_approx.rs	ApproxTmerc::fwd_unit, ApproxTmerc::inv_unit	ProjModel.Gen.tmerc_approx.ApproxTmerc.symmetric	symmetric about the central meridian
+src/projections/stere.rs	Stere::forward, Stere::inverse	ProjModel.Gen.projections.stere.Stere.sphere_round_trip	sphere, four modes: inverse(forward(p)) = p farther than EPS10 from the origin
+src/projections/stere.rs	Stere::forward, Stere::inverse	ProjModel.Gen.projections.stere.Stere.ellipsoid_round_trip	ellipsoid with e2 <= 1/51, four modes: the inverse loop always ends, longitude exact, latitude to 1.1 e2 1e-10 + 3e-21 rad
+src/projections/sterea.rs	Sterea::forward, Sterea::inverse	ProjModel.Gen.projections.sterea.Gauss.back	the sphere of Gauss is undone exactly but for its inverse series
+src/projections/sterea.rs	Sterea::forward, Sterea::inverse	ProjModel.Gen.projections.sterea.Sterea.round_trip	longitude exact, latitude the inverse series of the exact conformal latitude
+src/projections/sterea.rs	Sterea::forward, Sterea::inverse	ProjModel.Gen.projections.sterea.Sterea.origin	the origin comes back
+src/projections/laea.rs	Laea::forward, Laea::inverse	ProjModel.Gen.projections.laea.Laea.back_oblique	sphere, oblique: the round trip, and the defect: longitude 0 on the meridians +-90 degrees
+src/projections/laea.rs	Laea::forward, Laea::inverse	ProjModel.Gen.projections.laea.Laea.round_trip_oblique	sphere, oblique: exact off these two meridians
+src/projections/laea.rs	Laea::forward, Laea::inverse	ProjModel.Gen.projections.laea.Laea.round_trip_polar	sphere, polar: exact
+src/projections/laea.rs	Laea::forward, Laea::inverse	ProjModel.Gen.projections.laea.Laea.ellipsoid_polar	ellipsoid, polar: longitude exact, latitude through the authalic series alone
+src/projections/laea.rs	Laea::forward, Laea::inverse	ProjModel.Gen.projections.laea.Laea.ellipsoid_oblique	ellipsoid, oblique: the same
+src/projections/aea.rs	Aea::forward, Aea::inverse	ProjModel.Gen.projections.aea.Aea.sphere_round_trip	sphere: exact off the apex
+src/projections/aea.rs	Aea::forward, Aea::inverse	ProjModel.Gen.projections.aea.Aea.ellipsoid_round_trip	ellipsoid: longitude exact, latitude through the authalic inverse alone
+src/projections/aea.rs	Aea::forward, Aea::inverse	ProjModel.Gen.projections.aea.Aea.apex	the apex goes back to the pole
+src/projections/aea.rs	Aea::forward, Aea::inverse	ProjModel.Gen.projections.aea.Aea.sphere_equal_area	equal area on the sphere
+src/projections/aeqd.rs	Aeqd::forward, Aeqd::inverse	ProjModel.Gen.projections.aeqd.Aeqd.equidistant	sphere: the distance to the origin is the angle on the sphere
+src/projections/aeqd.rs	Aeqd::forward, Aeqd::inverse	ProjModel.Gen.projections.aeqd.Aeqd.back_oblique	sphere, oblique: the round trip, and the defect: longitude 0 on the meridians +-90 degrees
+src/projections/gnom.rs	Gnom::forward, Gnom::inverse	ProjModel.Gen.projections.gnom.Gnom.round_trip	sphere, four modes: inverse(forward(p)) = p
+src/projections/ortho.rs	Ortho::forward, Ortho::inverse	ProjModel.Gen.projections.ortho.Ortho.sphere_round_trip	sphere, four modes: each visible point comes back, whatever alpha and k_0
+src/projections/geos.rs	Geos::forward, Geos::inverse	ProjModel.Gen.projections.geos.Geos.round_trip	every point accepted on the ellipsoid comes back, both sweep axes; on the sphere, every visible one
+src/projections/geos.rs	Geos::forward, Geos::inverse	ProjModel.Gen.projections.geos.Geos.sphere_sees_through	defect: the spherical forward draws points the satellite does not see
+src/projections/nsper.rs	NsPer::forward, NsPer::inverse	ProjModel.Gen.projections.nsper.NsPer.round_trip	four modes: each visible point comes back
+src/projections/nsper.rs	NsPer::forward, NsPer::inverse	ProjModel.Gen.projections.nsper.NsPer.untilt	tpers: the tilted plane goes back to the untilted one
+src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.round_trip	longitude exact, latitude through the meridian series alone
+src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.sphere_round_trip	sphere: exact
+src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.equidistant	distances along a meridian are true
+src/projections/cass.rs	Cass::forward, Cass::inverse	ProjModel.Gen.projections.cass.Cass.sphere_round_trip	sphere: exact on the hemisphere of the origin meridian
+src/projections/cass.rs	Cass::forward, Cass::inverse	ProjModel.Gen.projections.cass.Cass.ellipsoid_inverse_sound	ellipsoid: the forward of an answer is the point asked, to 1e-12
+src/projections/omerc.rs	Omerc::forward, Omerc::inverse	ProjModel.Gen.projections.omerc.Omerc.back	longitude exact, latitude phi2(tsfn(phi))
+src/projections/krovak.rs	Krovak::forward, Krovak::inverse	ProjModel.Gen.projections.krovak.Krovak.round_trip	Bessel: longitude exact, latitude the fixed-point loop at the exact conformal latitude
+src/projections/krovak.rs	Krovak::forward, Krovak::inverse	ProjModel.Gen.projections.krovak.Krovak.inverse_ignores_scale	defect: the inverse does not undo scale on another ellipsoid
+src/projections/lcca.rs	Lcca::forward, Lcca::inverse	ProjModel.Gen.projections.lcca.Lcca.round_trip	origin in the north: longitude exact, latitude with an explicit bound
+src/projections/lcca.rs	Lcca::forward, Lcca::inverse	ProjModel.Gen.projections.lcca.Lcca.south_wrong	defect: origin in the south, the longitude of an answer is wrong
+src/projections/bonne.rs	Bonne::forward, Bonne::inverse	ProjModel.Gen.projections.bonne.Bonne.back	both hemispheres: the round trip but for the meridian series
+src/projections/bonne.rs	Bonne::forward, Bonne::inverse	ProjModel.Gen.projections.bonne.Bonne.sphere_round_trip	sphere: exact
+src/projections/ccon.rs	Ccon::forward, Ccon::inverse	ProjModel.Gen.projections.ccon.Ccon.round_trip	lat_1 in the north: each point on the side of the apex comes back
+src/projections/ccon.rs	Ccon::forward, Ccon::inverse	ProjModel.Gen.projections.ccon.Ccon.south_wrong	defect: lat_1 in the south, the longitude of an answer is wrong
+src/projections/imw_p.rs	Imw::forward, standard_parallel	ProjModel.Gen.projections.imw_p.Imw.equator	the equator is straight and true to scale
+src/projections/imw_p.rs	Imw::forward, standard_parallel	ProjModel.Gen.projections.imw_p.standard_circle	a standard parallel is an arc of radius N cot phi
+src/projections/labrd.rs	Labrd::forward	ProjModel.Gen.projections.labrd.Labrd.cubic	the azimuth adds a multiple of the cube of x + iy
+src/projections/labrd.rs	Labrd::forward	ProjModel.Gen.projections.labrd.Labrd.central_meridian	straight central meridian without the cubic terms
+src/projections/labrd.rs	Labrd::forward	ProjModel.Gen.projections.labrd.Labrd.symmetric	symmetric without the cubic terms
+src/projections/nzmg.rs	zpoly1, zpolyd1	ProjModel.Gen.projections.nzmg.zpoly1_poly	zpoly1 is the complex polynomial
+src/projections/nzmg.rs	zpoly1, zpolyd1	ProjModel.Gen.projections.nzmg.zpolyd1_poly	zpolyd1 is the polynomial and its true derivative
+src/projections/nzmg.rs	zpoly1, zpolyd1	ProjModel.Gen.projections.nzmg.table	the same for the table of the grid
+src/projections/mod_ster.rs	zpoly1, zpolyd1	ProjModel.Gen.projections.mod_ster.zpoly1_poly	zpoly1 is the complex polynomial
+src/projections/mod_ster.rs	zpoly1, zpolyd1	ProjModel.Gen.projections.mod_ster.zpolyd1_poly	zpolyd1 is the polynomial and its true derivative
+src/projections/mod_ster.rs	conformal, conformal_inverse_step	ProjModel.Gen.projections.mod_ster.conformal_fixed	the true latitude is a fixed point of the inverse iteration
+src/projections/mod_ster.rs	aasin	ProjModel.Gen.projections.mod_ster.aasin_spec	the arcsine, refused beyond ONE_TOL
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse	ProjModel.Gen.projections.qsc.Qsc.top_round_trip	sphere, a quarter of the top face: inverse(forward(p)) = p
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse	ProjModel.Gen.projections.qsc.theta_back	the area equation is inverted exactly on a quarter of a face
+src/projections/qsc.rs	shift_lon	ProjModel.Gen.projections.qsc.shift_back	stays in [-pi, pi] and is undone by the opposite shift
+src/projections/s2.rs	S2::forward, S2::inverse	ProjModel.Gen.projections.s2.S2.round_trip	three of the four maps: each point on the side of the face comes back
+src/projections/s2.rs	S2::forward, S2::inverse	ProjModel.Gen.projections.s2.S2.latitude_round_trip	geodetic latitude to the sphere and back
+src/projections/healpix.rs	healpix_sphere, healpix_inverse_sphere	ProjModel.Gen.projections.healpix.sphere_round_trip	inverse(forward(p)) = p for |phi| < pi/2
+src/projections/healpix.rs	Healpix::forward, Healpix::inverse	ProjModel.Gen.projections.healpix.Healpix.round_trip	healpix on the sphere with any rot_xy: an answer is the point
+src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.aacos_spec	the arccosine, refused beyond ONE_TOL
+src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.lc_law	the law of cosines
+src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.vect_distance	vect gives the great circle distance
+src/projections/chamb.rs	Chamb::forward	ProjModel.Gen.projections.chamb.Chamb.station_exact	the first control point is drawn at its own place
+src/projections/tmerczoned.rs	trunc_i32	ProjModel.Gen.projections.tmerczoned.zone_found	the zone is found when the easting is under half the spacing
+src/projections/tmerczoned.rs	trunc_i32	ProjModel.Gen.projections.tmerczoned.zone_missed	defect: past half the spacing the next zone is taken, without an error
+src/projections/generic_inverse.rs	generic_inverse_2d	ProjModel.Gen.projections.generic_inverse.generic_inverse_sound	the forward of an answer is the point asked, to the tolerance
+src/projections/airocean.rs	apply	ProjModel.Gen.projections.airocean.horizontal	the two matrices undo each other
+src/projections/airocean.rs	Airocean::to_geocentric, Airocean::to_geodetic	ProjModel.Gen.projections.airocean.Airocean.geocentric_round_trip	inverse(forward(phi)) = phi for |phi| < pi/2
+src/projections/airocean.rs	det	ProjModel.Gen.projections.airocean.det_turn	alternating: the tests of in_face share one orientation
+src/projections/polyhedral.rs	face_to_bary, bary_to_face	ProjModel.Gen.projections.polyhedral.bary_round_trip	barycentric coordinates come back on any triangle that is not flat
+src/projections/polyhedral.rs	slerp	ProjModel.Gen.projections.polyhedral.slerp_ends	an arc starts and ends at its two points
+src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.normalize_unit	a unit vector
+src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.cross_orthogonal	orthogonal to both vectors
+src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.triple_turn	alternating
+src/projections/imw_p.rs	Imw::inverse	ProjModel.Gen.projections.imw_p.Imw.inverse_sound	an answer is within one correction of a point whose forward is the one asked, to 1e-10
+src/projections/imw_p.rs	Imw::inverse	ProjModel.Gen.projections.imw_p.Imw.inverse_south_of_equator	defect: with lat_2 on the equator and lat_1 south of it, every point off the equator is refused
+src/projections/healpix.rs	Healpix::forward, Healpix::inverse, Healpix::auth_forward, Healpix::auth_inverse	ProjModel.Gen.projections.healpix.Healpix.back	ellipsoid: longitude exact, latitude through the authalic series alone
+src/projections/healpix.rs	get_cap, combine_caps	ProjModel.Gen.projections.healpix.caps_round_trip	the polar triangles go into the square and come back, for the 16 places of the squares
+src/projections/healpix.rs	Healpix::forward, Healpix::inverse	ProjModel.Gen.projections.healpix.Rhealpix.back	rhealpix, sphere or ellipsoid: longitude exact, latitude through the authalic series alone, off the edges of the triangles
+src/projections/sch.rs	Sch::forward, Sch::inverse	ProjModel.Gen.projections.sch.Sch.round_trip	the inverse of a forward is what cart gives for the same geocentric point: sch adds no error
+src/projmath.rs	authalic_q	ProjModel.Gen.projmath.authalic_q_near	authalic_q is the area function q, to 2e-21 / e
+src/projmath.rs	authalic_q	ProjModel.Gen.projmath.hasDerivAt_q	equal area: dq/dphi is twice the area element of the ellipsoid
+src/projmath.rs	auxlat_convert	ProjModel.Gen.projmath.auxlat_expands	a series is one to one, and keeps errors at their size, when the sum of 2k|f| is under 1
+src/projmath.rs	rectifying_radius	ProjModel.Gen.projmath.rectifying_radius_eq	the cut series 1 + n^2/4 + n^4/64 + n^6/256 over 1 + n
+src/projmath.rs	Meridian::forward, Meridian::new	ProjModel.Gen.projmath.meridian_arc	for 0 <= n <= 1/100, within 1900 n^7 |phi| of the exact meridian arc: under 1e-9 m on the Earth
+src/projmath.rs	Meridian::forward, Meridian::inverse	ProjModel.Gen.projmath.Meridian.round_trip	for |n| <= 1/100, a latitude comes back to 3500 n^7: under 2e-16 rad on the Earth
+src/projmath.rs	auxlat_coeffs, auxlat_convert	ProjModel.Gen.projmath.rectifying_round_trip	the tables to the rectifying latitude and back cancel up to n^6: 3500 n^7
+src/projmath.rs	auxlat_coeffs, auxlat_convert	ProjModel.Gen.projmath.authalic_round_trip	the tables to the authalic latitude and back cancel up to n^6: 1600 n^7
+src/projmath.rs	auxlat_coeffs, auxlat_convert	ProjModel.Gen.projmath.conformal_round_trip	the tables to the conformal latitude and back cancel up to n^6: 31600 n^7
+src/projmath.rs	authalic_forward, authalic_inverse	ProjModel.Gen.projmath.authalic_round_trip_program	for |n| < 1/100, a latitude comes back to 1600 n^7: under 1e-16 rad on the Earth
+src/projections/healpix.rs	Healpix::auth_forward, Healpix::auth_inverse	ProjModel.Gen.projections.healpix.Healpix.latitude_near	healpix and rhealpix, ellipsoid: the latitude comes back to 1600 n^7
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse	ProjModel.Gen.projections.qsc.Qsc.square_back	sphere, the four quarters of any face: the inverse finds the angles the forward started from
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse, Qsc::face_angles, Qsc::invert_face	ProjModel.Gen.projections.qsc.Qsc.top_back	sphere, top face, off the pole, the seam and the diagonals: inverse(forward(p)) = p
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse, Qsc::face_angles, Qsc::invert_face	ProjModel.Gen.projections.qsc.Qsc.bottom_back	sphere, bottom face, off the pole, the seam and the diagonals: inverse(forward(p)) = p
+src/projections/qsc.rs	Qsc::forward, Qsc::inverse, Qsc::face_angles, Qsc::invert_face	ProjModel.Gen.projections.qsc.Qsc.side_back	sphere, the four faces around the equator, off the middle, the seam and the diagonals: inverse(forward(p)) = p
+src/projmath.rs	auxlat_coeffs, auxlat_convert	ProjModel.Gen.projmath.transverse_round_trip	the tables from the conformal to the rectifying latitude and back cancel up to n^6: 400 n^7
+src/tmerc.rs	Tmerc::fwd_unit, Tmerc::inv_unit, Tmerc::from_radians, engsager	ProjModel.Gen.tmerc.Tmerc.meridian_round_trip	ellipsoid, central meridian: easting zero, latitude back to 32100 n^7, under 2e-15 rad on the Earth
