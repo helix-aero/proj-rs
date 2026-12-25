@@ -27,6 +27,9 @@ impl BuiltinHttp {
     /// `size_to_read` bytes of `url` from `offset`, asked with a `Range` header. As PROJ's curl
     /// client, any reply under `300` gives the first bytes of its body: a server that ignores the
     /// range sends no `Content-Range`, and the open fails on that.
+    ///
+    /// Unlike PROJ, a reply that is not of the range asked for fails past the start of the file: its
+    /// bytes would be taken for others. `416` is a range past the end: no bytes.
     fn get(url: &str, offset: u64, size_to_read: usize) -> Option<(Vec<u8>, Headers)> {
         let last = offset.saturating_add(u64::try_from(size_to_read).ok()?.saturating_sub(1));
         let range = format!("bytes={offset}-{last}");
@@ -34,12 +37,18 @@ impl BuiltinHttp {
         let mut reply = loop {
             delay = match http_fetch(url, Some(&range)) {
                 Some(reply) if reply.status < 300 => break reply,
+                Some(reply) if reply.status == 416 && offset > 0 => {
+                    return Some((Vec::new(), reply.headers));
+                }
                 Some(reply) if transient_reply(&reply) => next_delay(delay)?,
                 None if last_fetch_transient() => next_delay(delay)?,
                 _ => return None,
             };
             std::thread::sleep(Duration::from_secs_f64(delay / 1000.0));
         };
+        if offset > 0 && range_start(&reply) != Some(offset) {
+            return None;
+        }
         reply.body.truncate(size_to_read);
         Some((reply.body, reply.headers))
     }
@@ -100,6 +109,15 @@ const MAX_RETRY_DELAY_MS: f64 = 60_000.0;
 fn transient_reply(reply: &HttpReply) -> bool {
     matches!(reply.status, 429 | 500 | 502..=504)
         || (reply.status == 400 && String::from_utf8_lossy(&reply.body).contains("RequestTimeout"))
+}
+
+/// The first byte that `Content-Range: bytes <first>-<last>/<size>` gives.
+fn range_start(reply: &HttpReply) -> Option<u64> {
+    let value = header_value(&reply.headers, "content-range")
+        .or_else(|| header_value(&reply.headers, "Content-Range"))?;
+    let range = value.trim().strip_prefix("bytes")?;
+    let (first, _) = range.trim_start_matches([' ', '=']).split_once('-')?;
+    first.trim().parse().ok()
 }
 
 /// The next wait of `GetNewRetryDelay`: twice the last one plus up to a quarter of it at random.

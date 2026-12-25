@@ -774,6 +774,10 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
         if let Ok(Some(ifds)) = geotiff::load_lazy(&file) {
             return Ok(Source::Tiles(ifds));
         }
+    } else if !(ntv2::is_ntv2(&head) || ntv1::is_ntv1(&head) || is_ctable2(&head) || gtx_name(name))
+    {
+        // No reader takes it: PROJ looks at the header before it reads the file.
+        return Err(Fail::Invalid);
     }
     let bytes = lock_file(&file)
         .read_whole(crate::network::MAX_GRID_BYTES)

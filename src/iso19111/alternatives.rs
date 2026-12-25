@@ -260,7 +260,6 @@ const NO_CURRENT: usize = usize::MAX;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PointState {
     current: Option<usize>,
-    warn: bool,
     last_failure: Option<&'static str>,
 }
 
@@ -367,16 +366,19 @@ impl Alternatives {
     pub(crate) fn save_state(&self) -> PointState {
         PointState {
             current: self.current_index(),
-            warn: self.warn.load(Ordering::Relaxed),
             last_failure: self.last_failure_value(),
         }
     }
 
-    /// Puts back a state of [`Self::save_state`], after a probe that is not a `proj_trans`.
-    pub(crate) fn restore_state(&self, state: PointState) {
+    /// Puts back a state of [`Self::save_state`], after a probe that is not a `proj_trans` and that
+    /// logged `log`. The warning is pending again only when the probe took it: another thread may
+    /// have logged it in the meantime.
+    pub(crate) fn restore_state(&self, state: PointState, log: &[LogLine]) {
         self.current
             .store(state.current.unwrap_or(NO_CURRENT), Ordering::Relaxed);
-        self.warn.store(state.warn, Ordering::Relaxed);
+        if log.iter().any(|line| line.text.ends_with(WARN_SUFFIX)) {
+            self.warn.store(true, Ordering::Relaxed);
+        }
         *self.lock_last_failure() = state.last_failure;
     }
 

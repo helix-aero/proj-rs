@@ -841,9 +841,10 @@ impl IsoPipeline {
             Route::Alternatives(alternatives) => Some(alternatives.save_state()),
             Route::Single(_) => None,
         };
-        let probe = self.run(Coord::xy(0.0, 0.0), Direction::Inverse, &mut Vec::new());
+        let mut log = Vec::new();
+        let probe = self.run(Coord::xy(0.0, 0.0), Direction::Inverse, &mut log);
         if let (Route::Alternatives(alternatives), Some(saved)) = (&self.route, saved) {
-            alternatives.restore_state(saved);
+            alternatives.restore_state(saved, &log);
         }
         !matches!(probe, Err(PairError::Step(TransformError::NoInverse)))
     }

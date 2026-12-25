@@ -261,12 +261,12 @@ impl GpuContext {
         .map_err(|error| GpuError::Device(error.to_string()))?;
         // An error no scope catches lands here, not in a panic: the call that finds it sends
         // its points to the CPU.
-        let failure = Arc::new(Mutex::new(None));
-        let sink = Arc::clone(&failure);
+        let failures = Arc::new(Mutex::new(Failures::default()));
+        let sink = Arc::clone(&failures);
         device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
-            sink.lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .get_or_insert(error.to_string());
+            let mut failures = sink.lock().unwrap_or_else(PoisonError::into_inner);
+            failures.count += 1;
+            failures.last = error.to_string();
         }));
         let limits = device.limits();
         let chunk_points = options
@@ -294,7 +294,7 @@ impl GpuContext {
                 0 => std::thread::available_parallelism().map_or(1, |cores| cores.get().min(4)),
                 threads => threads,
             },
-            failure,
+            failures,
         };
         let mut refused = Vec::new();
         for &precision in order {
@@ -388,6 +388,7 @@ impl GpuContext {
     ) -> Result<Session<'_>, String> {
         let capacity = capacity.clamp(1, self.chunk_points);
         let need = Room::of(program, capacity);
+        let before = self.link.failures();
         let mut kept = std::mem::take(&mut *self.pool());
         let mut taken = Vec::with_capacity(slots);
         while taken.len() < slots {
@@ -401,6 +402,7 @@ impl GpuContext {
         }
         Ok(Session {
             context: self,
+            before,
             instructions: u32::try_from(program.instructions.len()).map_err(|e| e.to_string())?,
             capacity,
             free: taken,
@@ -415,21 +417,34 @@ struct Link {
     precision: Precision,
     transfer: Transfer,
     threads: usize,
-    /// The first error no scope caught, see [`GpuContext::with_options`].
-    failure: Arc<Mutex<Option<String>>>,
+    /// The errors no scope caught, see [`GpuContext::with_options`].
+    failures: Arc<Mutex<Failures>>,
+}
+
+/// The errors a device reported. An error does not say which work it is of, so every session open
+/// when it comes takes it as its own.
+#[derive(Default)]
+struct Failures {
+    count: u64,
+    last: String,
 }
 
 impl Link {
-    /// The error the device reported since the last call of this, if any.
-    fn failed(&self) -> Result<(), String> {
-        match self
-            .failure
+    /// The errors so far, for a later [`Self::failed`].
+    fn failures(&self) -> u64 {
+        self.failures
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .take()
-        {
-            Some(why) => Err(why),
-            None => Ok(()),
+            .count
+    }
+
+    /// The error the device reported past the first `before`, if any.
+    fn failed(&self, before: u64) -> Result<(), String> {
+        let failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
+        if failures.count > before {
+            Err(failures.last.clone())
+        } else {
+            Ok(())
         }
     }
 
@@ -453,6 +468,7 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
     };
     let mut refused = String::new();
     for &product in products {
+        let before = link.failures();
         let module = link
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -474,7 +490,7 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             // The self-check first: the interpreter is compiled once, with the product that
             // passed.
             let canary = make("canary");
-            link.failed()?;
+            link.failed(before)?;
             if !double_float_exact(link, &canary)? {
                 refused = format!(
                     "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
@@ -483,7 +499,7 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             }
         }
         let pipeline = make("main");
-        link.failed()?;
+        link.failed(before)?;
         return Ok(pipeline);
     }
     Err(refused)
@@ -497,12 +513,13 @@ fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<boo
         instructions: vec![[u32::MAX, 0, 0, 0]],
         constants: vec![0.0],
     };
+    let before = link.failures();
     let mut slot = Slot::new(link, canary, Room::of(&program, 2))?;
     slot.load(link, &program);
     let tiny = 2f64.powi(-30);
     let step = 1.0 + 2f64.powi(-12);
     let flight = slot.send(link, 1, &|_| [1.0 + tiny, step], 1)?;
-    let (_, got) = flight.receive(link, |bytes| {
+    let (_, got) = flight.receive(link, before, |bytes| {
         bytes
             .first_chunk()
             .map(|point| decode(link.precision, point))
@@ -684,6 +701,7 @@ fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sy
 impl Slot {
     fn new(link: &Link, pipeline: &wgpu::ComputePipeline, room: Room) -> Result<Self, String> {
         use wgpu::BufferUsages as U;
+        let before = link.failures();
         let device = &link.device;
         let bytes = room.points * POINT;
         let direct = link.transfer == Transfer::Mapped;
@@ -716,7 +734,7 @@ impl Slot {
                 entry(5, &status),
             ],
         });
-        link.failed()?;
+        link.failed(before)?;
         Ok(Self {
             room,
             params,
@@ -895,14 +913,16 @@ pub(crate) struct Flight {
 
 impl Flight {
     /// Waits for the block and gives its points to `read`, or `None` when the shader flagged a
-    /// point it does not decide. The slot comes back for the next block.
+    /// point it does not decide. The slot comes back for the next block. An error the device
+    /// reported past the first `before` fails the block.
     fn receive<T>(
         self,
         link: &Link,
+        before: u64,
         read: impl FnOnce(&[u8]) -> T,
     ) -> Result<(Slot, Option<T>), String> {
         link.wait(Some(self.submission))?;
-        link.failed()?;
+        link.failed(before)?;
         mapped(&self.data)?;
         mapped(&self.flag)?;
         let slot = self.slot;
@@ -942,6 +962,8 @@ pub(crate) enum Block {
 /// One conversion: its program, and the slots its blocks travel in.
 pub(crate) struct Session<'a> {
     context: &'a GpuContext,
+    /// [`Link::failures`] when the session began.
+    before: u64,
     instructions: u32,
     capacity: usize,
     free: Vec<Slot>,
@@ -984,7 +1006,7 @@ impl Session<'_> {
         flight: Flight,
         read: impl FnOnce(&[u8]),
     ) -> Result<Block, String> {
-        let (slot, done) = flight.receive(&self.context.link, read)?;
+        let (slot, done) = flight.receive(&self.context.link, self.before, read)?;
         self.free.push(slot);
         Ok(match done {
             Some(()) => Block::Done,
@@ -1009,7 +1031,7 @@ impl Session<'_> {
         let submission = slot.dispatch(link, self.instructions, points.len(), repeats)?;
         link.wait(Some(submission))?;
         let seconds = start.elapsed().as_secs_f64();
-        link.failed()?;
+        link.failed(self.before)?;
         self.free.push(slot);
         Ok(seconds)
     }

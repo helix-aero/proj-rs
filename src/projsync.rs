@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use rusqlite::OptionalExtension;
 
@@ -425,6 +426,8 @@ pub fn is_download_needed(target_dir: &Path, url: &str) -> bool {
     }
 }
 
+static DOWNLOADS: AtomicU64 = AtomicU64::new(0);
+
 /// Download `url` into `target_dir` under its file name, and record it in the database of
 /// `target_dir` (`proj_download_file`). The file is written under a temporary name first.
 ///
@@ -439,10 +442,18 @@ pub fn download(target_dir: &Path, url: &str) -> Result<PathBuf, DownloadError> 
     let fetched = crate::network::http_get_validated(url).ok_or_else(failed)?;
     fs::create_dir_all(target_dir).map_err(|_| failed())?;
     let destination = target_dir.join(name);
-    let temporary = target_dir.join(format!(".{name}.download"));
-    fs::write(&temporary, &fetched.body).map_err(|_| failed())?;
-    if destination.is_file() {
-        let _removed = fs::remove_file(&destination);
+    // A name of its own for each download: another process or thread may download the same file.
+    let count = DOWNLOADS.fetch_add(1, Ordering::Relaxed);
+    let temporary = target_dir.join(format!(".{name}.{}.{count}.download", std::process::id()));
+    if fs::write(&temporary, &fetched.body).is_err() {
+        let _removed = fs::remove_file(&temporary);
+        return Err(failed());
+    }
+    // The database is locked from the rename to the record: two downloads of the file at once would
+    // leave the record of one for the file of the other.
+    let cache = DiskChunkCache::open(&target_dir.join(network_cache::DEFAULT_FILE_NAME));
+    if let Some(cache) = &cache {
+        let _forgotten = cache.forget_download(url);
     }
     if fs::rename(&temporary, &destination).is_err() {
         let _removed = fs::remove_file(&temporary);
@@ -454,7 +465,7 @@ pub fn download(target_dir: &Path, url: &str) -> Result<PathBuf, DownloadError> 
         last_modified: fetched.last_modified,
         etag: fetched.etag,
     };
-    if let Some(cache) = DiskChunkCache::open(&target_dir.join(network_cache::DEFAULT_FILE_NAME)) {
+    if let Some(cache) = cache {
         let _recorded = cache.set_download_properties(url, &props);
     }
     Ok(destination)

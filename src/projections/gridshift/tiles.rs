@@ -64,10 +64,13 @@ impl Samples {
                     .map(|values| values.get(inside).copied());
                 match read {
                     Some(value) => value,
-                    None => {
-                        note_missing(lazy, chunk);
-                        None
-                    }
+                    None => kept(lazy, chunk).map_or_else(
+                        || {
+                            note_missing(lazy, chunk);
+                            None
+                        },
+                        |values| values.get(inside).copied(),
+                    ),
                 }
             }
             Self::Undecoded => Some(f32::INFINITY),
@@ -317,6 +320,9 @@ pub(super) fn decode_coded(bytes: &[u8], coded: Coded, chunk: Chunk) -> Result<V
     Ok(values)
 }
 
+/// The decoded samples of a chunk, shared by its image and the points that needed it read.
+type Values = Arc<[f32]>;
+
 /// One image of a TIFF, whose chunks are read on first need.
 pub(super) struct LazyIfd {
     file: Arc<Mutex<GridFile>>,
@@ -329,7 +335,7 @@ pub(super) struct LazyIfd {
     places: Vec<(u64, u64)>,
     /// The decoded samples of each chunk, while it is held. A chunk holds its rows `tile_w` pixels
     /// apart, `chunk_spp` samples per pixel.
-    tiles: Vec<Mutex<Option<Box<[f32]>>>>,
+    tiles: Vec<Mutex<Option<Values>>>,
     /// The chunks held, oldest read first, within [`CHUNK_BUDGET`].
     resident: Mutex<Resident>,
 }
@@ -419,14 +425,13 @@ impl LazyIfd {
 
     /// Reads chunk `chunk` from the file, unless it is held already. The read is the chunk's whole
     /// byte count, from its offset. Past [`CHUNK_BUDGET`], the oldest chunks read are dropped.
-    pub(super) fn load(&self, chunk: usize) -> Result<(), ()> {
+    ///
+    /// The samples of a chunk read once the file has changed are not held: this image is of the
+    /// file as it was, and another thread may be reading it.
+    pub(super) fn load(&self, chunk: usize) -> Result<Values, ()> {
         let cell = self.tiles.get(chunk).ok_or(())?;
-        if cell
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_some()
-        {
-            return Ok(());
+        if let Some(held) = &*cell.lock().unwrap_or_else(PoisonError::into_inner) {
+            return Ok(Arc::clone(held));
         }
         let values = match self.reading {
             Reading::Raw => self.read_raw(chunk)?,
@@ -434,15 +439,22 @@ impl LazyIfd {
             Reading::Coded(coded) => self.read_coded(chunk, coded)?,
         };
         let bytes = values.len() * std::mem::size_of::<f32>();
+        let values: Values = values.into();
+        {
+            let mut file = self.lock();
+            file.chunk_read();
+            if file.has_changed() {
+                return Ok(values);
+            }
+        }
         {
             let mut held = cell.lock().unwrap_or_else(PoisonError::into_inner);
             // A concurrent load of the same chunk gives the same samples: the first one is kept.
-            if held.is_some() {
-                return Ok(());
+            if let Some(first) = &*held {
+                return Ok(Arc::clone(first));
             }
-            *held = Some(values.into_boxed_slice());
+            *held = Some(Arc::clone(&values));
         }
-        self.lock().chunk_read();
         let dropped = self
             .resident
             .lock()
@@ -453,7 +465,7 @@ impl LazyIfd {
                 *cell.lock().unwrap_or_else(PoisonError::into_inner) = None;
             }
         }
-        Ok(())
+        Ok(values)
     }
 
     /// The bytes of chunk `chunk` in the file, as one read.
@@ -575,6 +587,45 @@ fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
 thread_local! {
     /// The chunks that the current pass of a point found missing.
     static MISSING: RefCell<Vec<(Arc<LazyIfd>, usize)>> = const { RefCell::new(Vec::new()) };
+
+    /// The chunks read for the current point. Its image may drop them before the point is done:
+    /// for a chunk that the point needs too, or that another thread reads.
+    static KEPT: RefCell<Vec<(Arc<LazyIfd>, usize, Values)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn kept(lazy: &Arc<LazyIfd>, chunk: usize) -> Option<Values> {
+    KEPT.with(|kept| {
+        kept.borrow()
+            .iter()
+            .find(|(of, index, _)| *index == chunk && Arc::ptr_eq(of, lazy))
+            .map(|(_, _, values)| Arc::clone(values))
+    })
+}
+
+fn keep(lazy: Arc<LazyIfd>, chunk: usize, values: Values) {
+    KEPT.with(|kept| kept.borrow_mut().push((lazy, chunk, values)));
+}
+
+/// The state of the point around a nested one, given back when the nested one is done.
+struct Outer(
+    Vec<(Arc<LazyIfd>, usize)>,
+    Vec<(Arc<LazyIfd>, usize, Values)>,
+);
+
+impl Outer {
+    fn enter() -> Self {
+        Self(
+            take_missing(),
+            KEPT.with(|kept| std::mem::take(&mut *kept.borrow_mut())),
+        )
+    }
+}
+
+impl Drop for Outer {
+    fn drop(&mut self) {
+        MISSING.with(|missing| *missing.borrow_mut() = std::mem::take(&mut self.0));
+        KEPT.with(|kept| *kept.borrow_mut() = std::mem::take(&mut self.1));
+    }
 }
 
 fn note_missing(lazy: &Arc<LazyIfd>, chunk: usize) {
@@ -595,10 +646,8 @@ const MAX_PASSES: usize = 16;
 pub(super) fn with_tiles<T>(
     body: impl Fn() -> Result<T, TransformError>,
 ) -> Result<T, TransformError> {
-    let outer = take_missing();
-    let answer = passes(&body);
-    MISSING.with(|missing| *missing.borrow_mut() = outer);
-    answer
+    let _outer = Outer::enter();
+    passes(&body)
 }
 
 /// [`with_tiles`] for a read of samples that is not a transform, such as a grid's `value_at`.
@@ -617,8 +666,13 @@ fn passes<T>(body: &impl Fn() -> Result<T, TransformError>) -> Result<T, Transfo
             return answer;
         }
         for (lazy, chunk) in missing {
-            lazy.load(chunk)
+            let values = lazy
+                .load(chunk)
                 .map_err(|()| TransformError::NetworkUnavailable)?;
+            if lazy.has_changed() {
+                return Err(TransformError::NetworkUnavailable);
+            }
+            keep(lazy, chunk, values);
         }
     }
     Err(TransformError::NetworkUnavailable)
@@ -630,10 +684,8 @@ fn passes<T>(body: &impl Fn() -> Result<T, TransformError>) -> Result<T, Transfo
 pub(super) fn with_tiles_watch<T>(
     body: impl Fn() -> Result<T, TransformError>,
 ) -> (Result<T, TransformError>, bool) {
-    let outer = take_missing();
-    let answer = passes_watch(&body);
-    MISSING.with(|missing| *missing.borrow_mut() = outer);
-    answer
+    let _outer = Outer::enter();
+    passes_watch(&body)
 }
 
 /// [`passes`], which reports a change once the chunks of the pass are read: PROJ finishes the
@@ -650,10 +702,15 @@ fn passes_watch<T>(
         }
         let mut changed = false;
         for (lazy, chunk) in missing {
-            if lazy.load(chunk).is_err() {
-                return (Err(TransformError::NetworkUnavailable), false);
-            }
+            let Ok(values) = lazy.load(chunk) else {
+                // The bytes of the new file at the place of the old chunk may not decode.
+                return (
+                    Err(TransformError::NetworkUnavailable),
+                    changed || lazy.has_changed(),
+                );
+            };
             changed |= lazy.has_changed();
+            keep(lazy, chunk, values);
         }
         if changed {
             return (Err(TransformError::NetworkUnavailable), true);

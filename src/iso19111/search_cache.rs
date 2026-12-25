@@ -110,10 +110,9 @@ impl SearchCache {
 
     /// Mark a miss, before it reads the database.
     pub(super) fn ticket(&self) -> Ticket {
-        Ticket(
-            self.active()
-                .then(|| self.generation.load(Ordering::Acquire)),
-        )
+        // The generation first: a search that ends after this makes the ticket worthless.
+        let generation = self.generation.load(Ordering::Acquire);
+        Ticket(self.active().then_some(generation))
     }
 
     /// Keep the `rows` that `sql` with `params` read, if the cache is open and has room.
