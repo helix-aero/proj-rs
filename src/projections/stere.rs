@@ -6,7 +6,6 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ stere.cpp")]
 
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::projmath::tsfn;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
@@ -33,11 +32,6 @@ struct Stere {
     phi0: f64,
     e: f64,
     ellips: bool,
-    shift: f64,
-    over: bool,
-    /// Extra false offset, in units of the semi-major axis.
-    false_x: f64,
-    false_y: f64,
 }
 
 fn ssfn(phit: f64, mut sinphi: f64, e: f64) -> f64 {
@@ -45,37 +39,23 @@ fn ssfn(phit: f64, mut sinphi: f64, e: f64) -> f64 {
     (0.5 * (FRAC_PI_2 + phit)).tan() * ((1.0 - sinphi) / (1.0 + sinphi)).powf(0.5 * e)
 }
 
-impl Stere {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
-    }
-}
-
 impl Kernel for Stere {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let (x, y) = if self.ellips {
             self.forward_ellipsoid(lam, phi)?
         } else {
             self.forward_sphere(lam, phi)?
         };
-        Ok((x + self.false_x, y + self.false_y))
+        Ok((x, y))
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        let x = x - self.false_x;
-        let y = y - self.false_y;
         let (lam, phi) = if self.ellips {
             self.inverse_ellipsoid(x, y)?
         } else {
             self.inverse_sphere(x, y)?
         };
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -276,9 +256,6 @@ struct Origin {
     phi0: f64,
     k0: f64,
     phits: f64,
-    shift: f64,
-    false_x: f64,
-    false_y: f64,
 }
 
 fn origin_stere(params: &Params, frame: &Frame) -> Result<Origin, CreateError> {
@@ -287,9 +264,6 @@ fn origin_stere(params: &Params, frame: &Frame) -> Result<Origin, CreateError> {
         phi0: frame.phi0,
         k0: frame.k0,
         phits,
-        shift: 0.0,
-        false_x: 0.0,
-        false_y: 0.0,
     })
 }
 
@@ -308,9 +282,6 @@ fn origin_ups(params: &Params, frame: &Frame) -> Result<Origin, CreateError> {
         phi0,
         k0: 0.994,
         phits: FRAC_PI_2,
-        shift: -frame.lam0,
-        false_x: (2_000_000.0 - frame.x0) / frame.earth.a(),
-        false_y: (2_000_000.0 - frame.y0) / frame.earth.a(),
     })
 }
 
@@ -380,8 +351,18 @@ pub(crate) fn build(
             }
         }
     };
+    let placed = if name == "ups" {
+        Frame {
+            lam0: 0.0,
+            x0: 2_000_000.0,
+            y0: 2_000_000.0,
+            ..frame.clone()
+        }
+    } else {
+        frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Stere {
             mode,
             sin_x1,
@@ -392,10 +373,6 @@ pub(crate) fn build(
             phi0: origin.phi0,
             e,
             ellips,
-            shift: origin.shift,
-            over: frame.over,
-            false_x: origin.false_x,
-            false_y: origin.false_y,
         },
     )))
 }

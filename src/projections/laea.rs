@@ -254,6 +254,10 @@ impl Laea {
                 ab
             }
         };
+        // Past the antipode PROJ gives a NaN latitude.
+        if ab.abs() > 1.0 + EPS10 {
+            return Err(TransformError::OutsideDomain);
+        }
         let beta = if ab.abs() >= 1.0 {
             if ab > 0.0 {
                 FRAC_PI_2

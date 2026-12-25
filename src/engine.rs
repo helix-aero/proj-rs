@@ -55,6 +55,8 @@ pub(crate) use plan::{Affine, StackOp};
 mod nkg;
 
 // `+towgs84`, `+nadgrids`, `+geoidgrids`, and `+axis` around a classic step.
+#[path = "projections/framed.rs"]
+mod framed;
 #[path = "projections/legacy.rs"]
 mod legacy;
 
@@ -454,22 +456,28 @@ impl Params {
         }
     }
 
-    /// Raw text after `=`.
+    /// Raw text after `=`, empty for a key without a value (`pj_param` type `s`).
     #[must_use]
     pub(crate) fn text(&self, key: &str) -> Option<&str> {
-        self.read(key).and_then(|item| item.value.as_deref())
+        self.read(key)
+            .map(|item| item.value.as_deref().unwrap_or(""))
     }
 
-    /// Numeric parameter, underscores allowed.
+    /// Numeric parameter. A key without a value is 0 (`pj_atof`).
     ///
     /// # Errors
     ///
-    /// [`CreateError::IllegalValue`] when the text is not a number.
+    /// [`CreateError::IllegalValue`] when the text is not a number. PROJ reads the number the text
+    /// begins with, or 0: `1_000` is 1 there.
     pub(crate) fn number(&self, key: &str) -> Result<Option<f64>, CreateError> {
         let Some(text) = self.text(key) else {
             return Ok(None);
         };
+        if text.is_empty() {
+            return Ok(Some(0.0));
+        }
         proj_number(text)
+            .filter(|value| value.is_finite() && !text.contains('_'))
             .map(Some)
             .ok_or(CreateError::IllegalValue(leak_key(key)))
     }
@@ -484,14 +492,18 @@ impl Params {
             return Ok(None);
         };
         let text = text.trim();
-        // PROJ `r` suffix: the number is already in radians.
-        if let Some(stem) = text.strip_suffix(['r', 'R']) {
-            return proj_number(stem.trim())
-                .map(Some)
-                .ok_or(CreateError::IllegalValue(leak_key(key)));
+        if text.is_empty() {
+            return Ok(Some(0.0));
         }
-        parse_dms_degrees(text)
-            .map(|deg| Some(deg.to_radians()))
+        // PROJ `r` suffix: the number is already in radians.
+        let value = if let Some(stem) = text.strip_suffix(['r', 'R']) {
+            proj_number(stem.trim())
+        } else {
+            parse_dms_degrees(text).map(f64::to_radians)
+        };
+        value
+            .filter(|value| value.is_finite() && !text.contains('_'))
+            .map(Some)
             .ok_or(CreateError::IllegalValue(leak_key(key)))
     }
 
@@ -589,10 +601,24 @@ pub(crate) struct Frame {
     pub from_greenwich: f64,
     /// Longitude wrap centre, radians. `None` keeps the principal range.
     pub lon_wrap: Option<f64>,
+    pub prepare: Prepare,
+}
+
+/// `skip_fwd_prepare` and `skip_inv_prepare`: `unitconvert` sets them, and `skip_prep_fin`
+/// (`create.cpp`) on each step that emulates `cs2cs` around another one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Prepare {
+    Run,
+    Skip,
 }
 
 impl Frame {
     fn from_params(params: &Params) -> Result<Self, CreateError> {
+        if let Some(axis) = params.text("axis") {
+            if axis.len() != 3 || !axis.bytes().all(|letter| b"ewnsud".contains(&letter)) {
+                return Err(CreateError::illegal("Invalid value for axis"));
+            }
+        }
         let earth = earth_from_params(params)?;
         let lam0 = params.radians("lon_0")?.unwrap_or(0.0);
         let phi0 = params.radians("lat_0")?.unwrap_or(0.0);
@@ -649,42 +675,82 @@ impl Frame {
             vto_meter,
             vfr_meter,
             over: params.is_on("over"),
-            geoc: params.is_on("geoc"),
+            // `pj_geocentric_latitude` looks at `P->es`, which some setups set to 0.
+            geoc: params.is_on("geoc") && factor_es != 0.0,
             from_greenwich,
             lon_wrap,
+            prepare: Prepare::Run,
         })
     }
 }
 
+/// The operations that need no ellipsoid (`need_ellps` of `proj_internal.h`).
+const WITHOUT_ELLIPSOID: &[&str] = &[
+    "affine",
+    "axisswap",
+    "geocent",
+    "geogoffset",
+    "gridshift",
+    "helmert",
+    "hgridshift",
+    "molobadekas",
+    "noop",
+    "pipeline",
+    "pop",
+    "push",
+    "set",
+    "unitconvert",
+    "vgridshift",
+    "xyzgridshift",
+];
+
+/// The ellipsoid of `pj_init`: that of `pj_ellipsoid`, or the WGS84 one for an operation that needs
+/// none and has no size.
 fn earth_from_params(params: &Params) -> Result<Ellipsoid, CreateError> {
-    // `pj_ellipsoid` reads `R` before `ellps`, and does not read `ellps` when `R` is there.
-    let ellps = if params.flag("R") {
-        None
-    } else {
-        params.text("ellps")
-    };
-    let mut earth = if let Some(name) = ellps {
-        named_ellipsoid(name)?
-    } else if !has_size(params) {
-        Ellipsoid::grs80()
-    } else {
-        Ellipsoid::try_from_a_es(6_378_137.0, 0.0).expect("unit sphere axes are valid")
-    };
+    let earth = given_ellipsoid(params);
+    let name = params.text("proj").unwrap_or("");
+    if earth.is_err() && WITHOUT_ELLIPSOID.contains(&name) && !has_size(params) {
+        let f = 1.0 / 298.257_223_563;
+        return Ellipsoid::try_from_a_es(6_378_137.0, f * (2.0 - f)).map_err(ell_err);
+    }
+    earth
+}
+
+/// Whether `pj_ellipsoid` leaves a size (`P->a != 0`), even when an error follows it.
+fn has_size(params: &Params) -> bool {
+    let given = |key: &str| matches!(params.number(key), Ok(Some(size)) if size != 0.0);
+    if params.flag("R") {
+        return given("R");
+    }
+    let named = params
+        .text("ellps")
+        .is_some_and(|name| named_ellipsoid(name).is_ok());
+    named || given("a")
+}
+
+/// `pj_ellipsoid`.
+fn given_ellipsoid(params: &Params) -> Result<Ellipsoid, CreateError> {
+    // `R` overrules everything, `ellps` included.
     if params.flag("R") {
         let radius = params.number("R")?.unwrap_or(0.0);
-        earth = Ellipsoid::try_from_a_es(radius, 0.0).map_err(ell_err)?;
-    } else if params.flag("a") {
-        let a = params.number("a")?.unwrap_or(0.0);
-        let es = shape_es(params, earth.es(), a)?;
-        earth = Ellipsoid::try_from_a_es(a, es).map_err(ell_err)?;
-    } else if has_shape(params) {
-        let es = shape_es(params, earth.es(), earth.a())?;
-        earth = Ellipsoid::try_from_a_es(earth.a(), es).map_err(ell_err)?;
+        return Ellipsoid::try_from_a_es(radius, 0.0).map_err(ell_err);
     }
-    if earth.a() <= 0.0 {
+    let named = if let Some(name) = params.text("ellps") {
+        named_ellipsoid(name)?
+    } else if !DEFAULTS_INHIBITED.iter().any(|key| params.flag(key)) {
+        Ellipsoid::grs80()
+    } else if params.flag("a") {
+        // A sphere, to which `a` gives a size.
+        Ellipsoid::try_from_a_es(1.0, 0.0).map_err(ell_err)?
+    } else {
+        return Err(CreateError::NoShape);
+    };
+    let a = params.number("a")?.unwrap_or(named.a());
+    if a.is_nan() || a <= 0.0 {
         return Err(CreateError::NoShape);
     }
-    Ok(earth)
+    let es = shape_es(params, named.es(), a)?;
+    Ellipsoid::try_from_a_es(a, es).map_err(ell_err)
 }
 
 fn shape_in_range(value: f64) -> bool {
@@ -695,18 +761,6 @@ fn shape_in_range(value: f64) -> bool {
     {
         value >= 0.0 && value < 1.0
     }
-}
-
-fn has_size(params: &Params) -> bool {
-    params.flag("R") || params.flag("a") || params.flag("ellps") || params.flag("b")
-}
-
-fn has_shape(params: &Params) -> bool {
-    params.flag("rf")
-        || params.flag("f")
-        || params.flag("es")
-        || params.flag("e")
-        || params.flag("b")
 }
 
 fn shape_es(params: &Params, previous_es: f64, previous_a: f64) -> Result<f64, CreateError> {
@@ -915,11 +969,11 @@ fn expand_datum(params: &mut Params) -> Result<(), CreateError> {
                 params.append("towgs84=0,0,0", false);
             }
             DatumShift::Towgs84(text) => {
-                let visible = !params.contains("towgs84") && !params.contains("nadgrids");
+                let visible = !params.contains("towgs84");
                 params.append(&format!("towgs84={text}"), visible);
             }
             DatumShift::Nadgrids(text) => {
-                let visible = !params.contains("nadgrids") && !params.contains("towgs84");
+                let visible = !params.contains("nadgrids");
                 params.append(&format!("nadgrids={text}"), visible);
             }
         }
@@ -928,14 +982,14 @@ fn expand_datum(params: &mut Params) -> Result<(), CreateError> {
     Ok(())
 }
 
+/// The keys that keep `ellps=GRS80` from being the default.
+const DEFAULTS_INHIBITED: &[&str] = &["no_defs", "datum", "ellps", "a", "b", "rf", "f", "e", "es"];
+
 /// `append_default_ellipsoid_to_paralist`: without `no_defs`, a datum, an ellipsoid or a shape,
 /// `ellps=GRS80` is appended, listed but not visible. `pj_ellipsoid` reads it, unless `R` is
 /// there to overrule it.
 fn append_default_ellipsoid(params: &mut Params) {
-    let given = ["no_defs", "datum", "ellps", "a", "b", "rf", "f", "e", "es"]
-        .iter()
-        .any(|key| params.flag(key));
-    if given {
+    if DEFAULTS_INHIBITED.iter().any(|key| params.flag(key)) {
         return;
     }
     let index = params.append("ellps=GRS80", false);
@@ -1040,14 +1094,12 @@ fn prime_meridian(params: &Params) -> Result<f64, CreateError> {
         ("oslo", "10d43'22.5\"E"),
         ("copenhagen", "12d34'40.35\"E"),
     ];
-    let text = MERIDIANS
-        .iter()
-        .find(|(id, _)| *id == name)
-        .map(|(_, def)| *def)
-        .unwrap_or(name);
-    parse_dms_degrees(text)
-        .map(|deg| deg.to_radians())
-        .ok_or_else(|| CreateError::illegal("Invalid value for pm"))
+    match MERIDIANS.iter().find(|(id, _)| *id == name) {
+        Some((_, text)) => parse_dms_degrees(text).map(f64::to_radians),
+        None if name.is_empty() => None,
+        None => params.radians("pm").ok().flatten(),
+    }
+    .ok_or_else(|| CreateError::illegal("Invalid value for pm"))
 }
 
 /// What a step reads or writes. Pipelines refuse to join different kinds.
@@ -1401,6 +1453,11 @@ impl Operation {
                 parameters: std::sync::Arc::from(Vec::new()),
             });
         }
+        if datum == DatumMode::Shift && has_inv(definition) {
+            // `PROJStringParser` makes it the one step of a pipeline; `proj` ignores it.
+            let definition = format!("+proj=pipeline +step {definition}");
+            return Self::create_with(&definition, datum, over, unknown);
+        }
         if over == ForceOver::Yes {
             params.append("over", true);
         }
@@ -1419,7 +1476,10 @@ impl Operation {
         if name.is_empty() {
             return Err(CreateError::MissingArgument("proj"));
         }
-        let frame = Frame::from_params(&params)?;
+        let mut frame = Frame::from_params(&params)?;
+        if datum == DatumMode::Shift && params.flag("break_cs2cs_recursion") {
+            frame.prepare = Prepare::Skip;
+        }
         let step = finish_step(&name, &params, &frame, unknown)?;
         Ok(Self {
             step,
@@ -1508,6 +1568,13 @@ impl Operation {
         failed: &mut [Option<TransformError>],
     ) {
         self.step.inverse_batch(coords, failed);
+    }
+
+    /// Whether the inverse direction exists (`has_inverse` of `proj_pj_info`). No grid is read.
+    #[must_use]
+    pub fn has_inverse(&self) -> bool {
+        let probe = crate::network::with_inverse_probe(|| self.inverse(Coord::xy(0.0, 0.0)));
+        !matches!(probe, Err(TransformError::NoInverse))
     }
 
     /// Whether this direction reads longitude and latitude.
@@ -1614,12 +1681,20 @@ fn finish_step(
     frame: &Frame,
     unknown: UnknownKeys,
 ) -> Result<SharedStep, CreateError> {
-    let inner = build_step(name, params, frame)?;
+    let wrapped = legacy::applies(params);
+    // The geocentric latitude is read before the datum shift, which the wrapper holds.
+    let geodetic = (wrapped && frame.geoc).then(|| Frame {
+        geoc: false,
+        ..frame.clone()
+    });
+    let inner_frame = geodetic.as_ref().unwrap_or(frame);
+    let inner = build_step(name, params, inner_frame)?;
     if unknown == UnknownKeys::Refuse {
         check_keys(name, params)?;
     }
-    if legacy::applies(name, params) {
-        legacy::wrap(inner, params, frame)
+    let inner = framed::wrap(name, inner, inner_frame);
+    if wrapped {
+        legacy::wrap(name, inner, params, frame)
     } else {
         Ok(inner)
     }
@@ -1638,18 +1713,26 @@ fn build_step(name: &str, params: &Params, frame: &Frame) -> Result<SharedStep, 
     Err(CreateError::UnknownProj(name.to_owned()))
 }
 
-fn check_keys(name: &str, params: &Params) -> Result<(), CreateError> {
-    let extra = catalogue()
+fn own_keys(name: &str) -> Option<&'static [&'static str]> {
+    catalogue()
         .iter()
         .find(|spec| spec.name == name)
         .map(|spec| spec.keys)
         .or_else(|| datum_ops::extra_keys(name))
-        .or_else(|| crate::projections::extra_keys(name));
-    let Some(extra) = extra else {
+        .or_else(|| crate::projections::extra_keys(name))
+}
+
+fn check_keys(name: &str, params: &Params) -> Result<(), CreateError> {
+    let Some(extra) = own_keys(name) else {
         return Ok(());
     };
+    let rotated = if name == "ob_tran" {
+        params.text("o_proj").and_then(own_keys).unwrap_or(&[])
+    } else {
+        &[]
+    };
     for key in params.keys() {
-        if GLOBAL_KEYS.contains(&key) || extra.contains(&key) {
+        if GLOBAL_KEYS.contains(&key) || extra.contains(&key) || rotated.contains(&key) {
             continue;
         }
         return Err(CreateError::UnknownParameter(key.to_owned()));
@@ -1705,6 +1788,7 @@ pub(crate) const GLOBAL_KEYS: &[&str] = &[
     "towgs84",
     "nadgrids",
     "geoidgrids",
+    "break_cs2cs_recursion",
 ];
 
 const CATALOGUE: &[Built] = &[
@@ -2192,6 +2276,13 @@ pub(crate) trait UnitForward: Send + Sync {
     ///
     /// [`TransformError::OutsideDomain`] when the point has no image.
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError>;
+
+    /// `P->inv`, the other way.
+    ///
+    /// # Errors
+    ///
+    /// [`TransformError::OutsideDomain`] or [`TransformError::NoInverse`].
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError>;
 }
 
 /// A projection as `pj_factors` sees it: its frame and its unit forward.
@@ -2244,6 +2335,10 @@ impl<K: Kernel + 'static> UnitForward for Classic<K> {
 
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         self.kernel.forward(lam, phi)
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        self.kernel.inverse(x, y)
     }
 }
 
@@ -2451,6 +2546,9 @@ pub(crate) fn prepare_forward(
 ) -> Result<(f64, f64), TransformError> {
     if !lon.is_finite() || !lat.is_finite() {
         return Err(TransformError::NonFinite);
+    }
+    if frame.prepare == Prepare::Skip {
+        return Ok((lon, lat));
     }
     lat = latitude_gate(lat)?;
     if lon.abs() > PI {
@@ -2733,6 +2831,11 @@ impl UnitForward for CartStep {
         let (x, y, _) = geodetic_to_cartesian(self.frame.earth, lam, phi, 0.0);
         Ok((x, y))
     }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        let (lam, phi, _) = cartesian_to_geodetic(self.frame.earth, x, y, 0.0);
+        Ok((lam, phi))
+    }
 }
 
 pub(crate) fn geodetic_to_cartesian(
@@ -2820,6 +2923,10 @@ impl UnitForward for GeocentIdentity {
 
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         Ok((lam, phi))
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        Ok((x, y))
     }
 }
 
@@ -3108,7 +3215,7 @@ fn build_pipeline(
             }
         }
         prepare_params(&mut step_params)?;
-        let inverted = step_params.flag("inv");
+        let inverted = has_inv(chunk);
         let omit_fwd = step_params.switch("omit_fwd")?;
         let omit_inv = step_params.switch("omit_inv")?;
         let name = step_params.text("proj").unwrap_or("").to_owned();
@@ -3133,7 +3240,7 @@ fn build_pipeline(
     // `+inv` on the pipeline inverts the whole chain: reverse order and toggle
     // each step. A step that already carries `+inv` is toggled back.
     // `omit_fwd` / `omit_inv` name a direction of that chain, so they swap.
-    if header_params.flag("inv") {
+    if has_inv(&parts[0]) {
         steps.reverse();
         for step in &mut steps {
             step.inverted = !step.inverted;
@@ -3186,6 +3293,13 @@ fn build_pipeline(
         a: frame.earth.a(),
         es: frame.earth.es(),
     })
+}
+
+/// The word `inv` alone: `inv=F` is another word to PROJ.
+fn has_inv(definition: &str) -> bool {
+    proj_words::words(definition)
+        .iter()
+        .any(|word| word.trim_start_matches('+') == "inv")
 }
 
 fn step_precedes_pipeline(definition: &str) -> bool {
@@ -3319,7 +3433,10 @@ pub(crate) fn proj_number(text: &str) -> Option<f64> {
             _ => break,
         }
     }
-    if !saw_digit {
+    // C's `strtod` reads `0x10` as 16.
+    let digits = filtered.trim_start_matches(['+', '-']);
+    let hexadecimal = digits.starts_with("0x") || digits.starts_with("0X");
+    if !saw_digit || hexadecimal {
         return None;
     }
     filtered[..end].parse().ok()

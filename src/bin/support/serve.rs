@@ -90,6 +90,7 @@ impl State {
     }
 
     /// Forgets what the conversions found of the grids, once one is downloaded.
+    #[cfg(feature = "network")]
     fn grids_changed(&self) {
         let mut built = self.built();
         let downloads = built.downloads + 1;

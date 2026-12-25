@@ -129,6 +129,7 @@ mod tests {
             geoc: false,
             from_greenwich: 0.0,
             lon_wrap: None,
+            prepare: crate::engine::Prepare::Run,
         }
     }
 

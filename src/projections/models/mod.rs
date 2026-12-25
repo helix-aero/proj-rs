@@ -32,50 +32,6 @@ use std::path::PathBuf;
 
 use crate::engine::{CreateError, Frame, Params, Step};
 
-const GLOBAL_KEYS: &[&str] = &[
-    "proj",
-    "ellps",
-    "datum",
-    "a",
-    "b",
-    "rf",
-    "f",
-    "es",
-    "e",
-    "R",
-    "R_A",
-    "R_V",
-    "R_a",
-    "R_g",
-    "R_h",
-    "R_lat_a",
-    "R_lat_g",
-    "R_C",
-    "lon_0",
-    "lat_0",
-    "x_0",
-    "y_0",
-    "z_0",
-    "t_0",
-    "k",
-    "k_0",
-    "units",
-    "to_meter",
-    "vunits",
-    "vto_meter",
-    "no_defs",
-    "wktext",
-    "type",
-    "pm",
-    "axis",
-    "over",
-    "geoc",
-    "lon_wrap",
-    "inv",
-    "omit_fwd",
-    "omit_inv",
-];
-
 pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {
     match name {
         "deformation" => Some(deformation::keys()),
@@ -91,15 +47,6 @@ pub(crate) fn build(
     params: &Params,
     frame: &Frame,
 ) -> Result<Option<Box<dyn Step>>, CreateError> {
-    let extra = match name {
-        "deformation" | "defmodel" | "tinshift" | "horner" => extra_keys(name).unwrap_or(&[]),
-        _ => return Ok(None),
-    };
-    for (key, _) in params.entries() {
-        if !GLOBAL_KEYS.contains(&key) && !extra.contains(&key) {
-            return Err(CreateError::UnknownParameter(key.to_owned()));
-        }
-    }
     let step = match name {
         "deformation" => deformation::build(params, frame)?,
         "defmodel" => defmodel::build(params, frame)?,

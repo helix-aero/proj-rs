@@ -29,9 +29,6 @@ struct Tpeqd {
     sa: f64,
     lp: f64,
     lamc: f64,
-    /// `computed lam0 − frame.lam0`.
-    shift: f64,
-    over: bool,
 }
 
 fn asin_or(v: f64) -> Result<f64, TransformError> {
@@ -42,20 +39,8 @@ fn acos_or(v: f64) -> Result<f64, TransformError> {
     aacos(v).map_err(|()| TransformError::OutsideDomain)
 }
 
-impl Tpeqd {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
-    }
-}
-
 impl Kernel for Tpeqd {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let sp = phi.sin();
         let cp = phi.cos();
         let dl1 = lam + self.dlam2;
@@ -90,7 +75,7 @@ impl Kernel for Tpeqd {
         let side = lam.cos();
         phi = asin_or(self.sa * sp + self.ca * cp * side)?;
         lam = (cp * lam.sin()).atan2(self.sa * cp * side - self.ca * sp) + self.lamc;
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -142,8 +127,12 @@ pub(crate) fn build(
     let lp = adjlon((cp1 * a12.cos()).atan2(sp1) - hz0);
     dlam2 *= 0.5;
     let lamc = FRAC_PI_2 - (a12.sin() * sp1).atan2(a12.cos()) - dlam2;
+    let placed = Frame {
+        lam0,
+        ..frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Tpeqd {
             cp1,
             sp1,
@@ -162,8 +151,6 @@ pub(crate) fn build(
             sa: pp.sin(),
             lp,
             lamc,
-            shift: lam0 - frame.lam0,
-            over: frame.over,
         },
     )))
 }

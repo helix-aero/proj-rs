@@ -179,7 +179,7 @@ pub(crate) fn towgs84_values(text: &str) -> Result<[f64; 7], CreateError> {
         let Some(value) = proj_number(piece) else {
             return Err(CreateError::IllegalValue("towgs84"));
         };
-        if !value.is_finite() {
+        if !value.is_finite() || piece.contains('_') {
             return Err(CreateError::IllegalValue("towgs84"));
         }
         values[index] = value;
@@ -275,7 +275,12 @@ fn helmert(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateError>
     let mut rz_arc = optional_number(params, "rz")?;
     let mut scale = 0.0;
     if params.flag("towgs84") {
-        let packed = towgs84_values(params.text("towgs84").unwrap_or(""))?;
+        // `pj_datum_set` leaves the shift at zero when there are grids.
+        let packed = if params.flag("nadgrids") {
+            [0.0; 7]
+        } else {
+            towgs84_values(params.text("towgs84").unwrap_or(""))?
+        };
         tx = packed[0];
         ty = packed[1];
         tz = packed[2];

@@ -1,8 +1,6 @@
 //! Space Oblique Mercator, including the MISR and Landsat specializations.
 //!
-//! PROJ overwrites `lam0` with the ascending longitude. The kernel receives
-//! longitude already reduced by `lon_0`, so it applies the remaining shift
-//! `asc_lon - lon_0`.
+//! PROJ overwrites `lam0` with the ascending longitude.
 
 #![allow(
     clippy::pedantic,
@@ -20,7 +18,6 @@ const PI_HALFPI: f64 = 4.712_388_980_384_689_857_69;
 const TWOPI_HALFPI: f64 = 7.853_981_633_974_483_096_16;
 
 struct Som {
-    shift: f64,
     a2: f64,
     a4: f64,
     b: f64,
@@ -80,7 +77,7 @@ fn seraz0(
 }
 
 impl Som {
-    fn new(asc: f64, alf: f64, p22: f64, rlm: f64, frame: &Frame) -> Self {
+    fn new(alf: f64, p22: f64, rlm: f64, frame: &Frame) -> Self {
         let mut ca = alf.cos();
         if ca.abs() < 1e-9 {
             ca = 1e-9;
@@ -117,7 +114,6 @@ impl Som {
         }
         seraz0(&mut series, 90.0, 1.0, p22, sa, ca, t, w, q, xj);
         Self {
-            shift: asc - frame.lam0,
             a2: series.a2 / 30.0,
             a4: series.a4 / 60.0,
             b: series.b / 30.0,
@@ -142,7 +138,6 @@ impl Som {
 
 impl Kernel for Som {
     fn forward(&self, lam: f64, mut phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = lam - self.shift;
         if phi > FRAC_PI_2 {
             phi = FRAC_PI_2;
         } else if phi < -FRAC_PI_2 {
@@ -257,7 +252,7 @@ impl Kernel for Som {
         let sign = if lamt >= 0.0 { 1.0 } else { -1.0 };
         let scl = if lamdp.cos() >= 0.0 { 1.0 } else { -1.0 };
         lamt -= FRAC_PI_2 * (1.0 - scl) * sign;
-        let lam = lamt - self.p22 * lamdp + self.shift;
+        let lam = lamt - self.p22 * lamdp;
         let phi = if self.sa.abs() < TOL {
             aasin(spp / (self.one_es * self.one_es + self.es * sppsq).sqrt())
                 .map_err(|()| TransformError::OutsideDomain)?
@@ -345,8 +340,9 @@ pub(crate) fn build(
         }
         _ => return Ok(None),
     };
-    Ok(Some(classic_step(
-        frame,
-        Som::new(asc, alf, p22, rlm, frame),
-    )))
+    let placed = Frame {
+        lam0: asc,
+        ..frame.clone()
+    };
+    Ok(Some(classic_step(&placed, Som::new(alf, p22, rlm, frame))))
 }

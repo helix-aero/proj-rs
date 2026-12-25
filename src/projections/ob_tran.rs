@@ -1,10 +1,8 @@
 //! General oblique transformation.
 //!
-//! The tested target is `+o_proj=latlon`, which is the identity after the
-//! sphere is rotated. The forward result is that rotated longitude and
-//! latitude in radians, compared by the gie runner as a linear coordinate
-//! because PROJ marks the output unit as "whatever". The inverse returns a
-//! geographic position, so `lon_0` is added back.
+//! With `+o_proj=longlat` and its aliases the forward result is the rotated
+//! longitude and latitude in radians, and PROJ marks the output unit as
+//! "whatever": a caller that wants degrees adds a `unitconvert` step.
 
 #![allow(
     clippy::pedantic,
@@ -12,11 +10,13 @@
 )]
 
 use crate::angle::adjlon;
-use crate::engine::{Coord, CreateError, Frame, IoKind, Operation, Params, Step, TransformError};
-use std::f64::consts::{FRAC_PI_2, PI};
+use crate::engine::{
+    finish_angular, prepare_forward, Coord, CreateError, Frame, IoKind, Operation, Params, Step,
+    TransformError, UnitForward,
+};
+use std::f64::consts::FRAC_PI_2;
 
 const TOL: f64 = 1e-10;
-const EPS_LAT: f64 = 1e-12;
 const ONE_TOL: f64 = 1.000_000_000_000_01;
 
 struct ObTran {
@@ -25,11 +25,17 @@ struct ObTran {
     sin_pole: f64,
     cos_pole: f64,
     transverse: bool,
-    /// `None` is `+o_proj=latlon`: the rotated angles are the result.
-    child: Option<Operation>,
-    /// PROJ only installs an inverse when the target has a 2D inverse.
-    /// Helmert is Cartesian and does not.
-    has_inverse: bool,
+    target: Target,
+}
+
+/// `Q->link` of `ob_tran.cpp`: only its `fwd` and `inv` are called, without the preparation and the
+/// finalization of its own frame.
+enum Target {
+    /// `P->right` is radians: the rotated angles are the result.
+    Angles,
+    /// `geocent.cpp`: its kernel returns the angles, in units of the semi-major axis.
+    Geocent,
+    Projection(Operation),
 }
 
 pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {
@@ -66,16 +72,12 @@ pub(crate) fn build(
     }
     let (lamp, pole) = pole(params)?;
     let transverse = pole.abs() <= TOL;
-    let identity = matches!(target, "latlon" | "latlong");
-    let (child, has_inverse) = if identity {
-        (None, true)
-    } else if matches!(target, "longlat" | "lonlat") {
-        // ponytail: only `longlat` is pinned by PROJ 9.9.0 (test_cs2cs_various #1525).
-        // Its output is degrees, so the rotated radians go through unitconvert.
-        let child = Operation::create("proj=unitconvert xy_in=rad xy_out=deg")?;
-        (Some(child), true)
+    let target = if matches!(target, "latlon" | "latlong" | "longlat" | "lonlat") {
+        Target::Angles
+    } else if target == "geocent" {
+        Target::Geocent
     } else {
-        let child = Operation::create(&child_definition(target, params))?;
+        let child = Operation::create_keeping_unknown(&child_definition(target, params))?;
         params.mark_read_texts(
             child
                 .parameters()
@@ -83,8 +85,7 @@ pub(crate) fn build(
                 .filter(|parameter| parameter.used)
                 .map(|parameter| parameter.text.as_str()),
         );
-        let cartesian = child_is_cartesian(target);
-        (Some(child), !cartesian)
+        Target::Projection(child)
     };
     Ok(Some(Box::new(ObTran {
         frame: frame.clone(),
@@ -92,16 +93,8 @@ pub(crate) fn build(
         sin_pole: pole.sin(),
         cos_pole: pole.cos(),
         transverse,
-        child,
-        has_inverse,
+        target,
     })))
-}
-
-fn child_is_cartesian(name: &str) -> bool {
-    matches!(
-        name,
-        "helmert" | "molobadekas" | "cart" | "geocent" | "topocentric"
-    )
 }
 
 fn child_definition(target: &str, params: &Params) -> String {
@@ -123,8 +116,12 @@ fn child_definition(target: &str, params: &Params) -> String {
                 | "o_lon_2"
                 | "o_lat_2"
                 | "inv"
-                | "lon_0"
-                | "pm"
+                | "axis"
+                | "datum"
+                | "geoc"
+                | "towgs84"
+                | "nadgrids"
+                | "geoidgrids"
         ) {
             continue;
         }
@@ -172,6 +169,22 @@ fn pole(params: &Params) -> Result<(f64, f64), CreateError> {
     Ok((lamp, pole))
 }
 
+struct Same;
+
+impl UnitForward for Same {
+    fn lam0(&self) -> f64 {
+        0.0
+    }
+
+    fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
+        Ok((lam, phi))
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        Ok((x, y))
+    }
+}
+
 impl Step for ObTran {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
         if coord.x.is_nan() || coord.y.is_nan() {
@@ -182,28 +195,27 @@ impl Step for ObTran {
                 t: coord.t,
             });
         }
-        let (lam, phi) = geographic(&self.frame, coord.x, coord.y)?;
+        let (lam, phi) = prepare_forward(&self.frame, coord.x, coord.y)?;
         let (lam, phi) = self.rotate(lam, phi, false)?;
-        if let Some(child) = &self.child {
-            return child.forward(Coord {
+        let Some(unit) = self.unit()? else {
+            return Ok(Coord {
                 x: lam,
                 y: phi,
-                z: coord.z,
-                t: coord.t,
+                ..coord
             });
-        }
+        };
+        let frame = &self.frame;
+        let (x, y) = unit.unit_forward(lam, phi)?;
         Ok(Coord {
-            x: lam,
-            y: phi,
-            z: coord.z,
+            x: frame.fr_meter * (frame.earth.a() * x + frame.x0),
+            y: frame.fr_meter * (frame.earth.a() * y + frame.y0),
+            z: frame.vfr_meter * (coord.z + frame.z0),
             t: coord.t,
         })
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
-        if !self.has_inverse {
-            return Err(TransformError::NoInverse);
-        }
+        let unit = self.unit()?;
         if coord.x.is_nan() || coord.y.is_nan() {
             return Ok(Coord {
                 x: f64::NAN,
@@ -212,20 +224,22 @@ impl Step for ObTran {
                 t: coord.t,
             });
         }
-        let (lam, phi) = if let Some(child) = &self.child {
-            let geo = child.inverse(coord)?;
-            self.rotate(geo.x, geo.y, true)?
-        } else {
-            self.rotate(coord.x, coord.y, true)?
+        let frame = &self.frame;
+        let (lam, phi, z) = match unit {
+            None => (coord.x, coord.y, coord.z),
+            Some(unit) => {
+                let x = (frame.to_meter * coord.x - frame.x0) * frame.earth.ra();
+                let y = (frame.to_meter * coord.y - frame.y0) * frame.earth.ra();
+                let (lam, phi) = unit.unit_inverse(x, y)?;
+                (lam, phi, frame.vto_meter * coord.z - frame.z0)
+            }
         };
-        let mut lam = lam + self.frame.from_greenwich + self.frame.lam0;
-        if !self.frame.over {
-            lam = adjlon(lam);
-        }
+        let (lam, phi) = self.rotate(lam, phi, true)?;
+        let (x, y) = finish_angular(frame, lam, phi);
         Ok(Coord {
-            x: lam,
-            y: phi,
-            z: coord.z,
+            x,
+            y,
+            z,
             t: coord.t,
         })
     }
@@ -235,7 +249,10 @@ impl Step for ObTran {
     }
 
     fn output_kind(&self) -> IoKind {
-        IoKind::Projected
+        match self.target {
+            Target::Angles => IoKind::Any,
+            Target::Geocent | Target::Projection(_) => IoKind::Projected,
+        }
     }
 
     fn distance_ellipsoid(&self) -> (f64, f64) {
@@ -244,6 +261,19 @@ impl Step for ObTran {
 }
 
 impl ObTran {
+    /// The kernel of the target, `None` for angles. A target with no 2D kernel (`helmert`, `sch`,
+    /// a grid) fails here, as PROJ leaves `P->fwd` and `P->inv` null.
+    fn unit(&self) -> Result<Option<&dyn UnitForward>, TransformError> {
+        match &self.target {
+            Target::Angles => Ok(None),
+            Target::Geocent => Ok(Some(&Same)),
+            Target::Projection(child) => child
+                .unit_projection()
+                .map(|unit| Some(unit.forward))
+                .ok_or(TransformError::NoInverse),
+        }
+    }
+
     fn rotate(&self, lam: f64, phi: f64, inverse: bool) -> Result<(f64, f64), TransformError> {
         if self.transverse {
             return self.rotate_transverse(lam, phi, inverse);
@@ -292,32 +322,6 @@ impl ObTran {
             Ok((lam, phi))
         }
     }
-}
-
-fn geographic(frame: &Frame, mut lon: f64, mut lat: f64) -> Result<(f64, f64), TransformError> {
-    if !lon.is_finite() || !lat.is_finite() {
-        return Err(TransformError::NonFinite);
-    }
-    if lat.abs() > FRAC_PI_2 {
-        if lat > 0.0 {
-            if lat - FRAC_PI_2 > EPS_LAT {
-                return Err(TransformError::InvalidCoord);
-            }
-            lat = FRAC_PI_2;
-        } else if lat - FRAC_PI_2 < -EPS_LAT {
-            return Err(TransformError::InvalidCoord);
-        } else {
-            lat = -FRAC_PI_2;
-        }
-    }
-    if lon.abs() > PI && lon.abs() > 10.0 {
-        return Err(TransformError::InvalidCoord);
-    }
-    lon = (lon - frame.from_greenwich) - frame.lam0;
-    if !frame.over {
-        lon = adjlon(lon);
-    }
-    Ok((lon, lat))
 }
 
 fn asin_checked(value: f64) -> Result<f64, TransformError> {

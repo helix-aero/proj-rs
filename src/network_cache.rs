@@ -302,7 +302,7 @@ impl DiskChunkCache {
         if u64::try_from(size).ok()? > CHUNK_SIZE || data.len() < size {
             return None;
         }
-        let _moved = self.move_to_head(chunk_id);
+        let _moved = self.whole(|| self.move_to_head(chunk_id));
         Some(data[..size].to_vec())
     }
 
@@ -394,7 +394,20 @@ impl DiskChunkCache {
         data: &[u8],
         max_bytes: Option<u64>,
     ) -> rusqlite::Result<()> {
-        self.store_chunk(url, index, data, max_bytes)
+        self.whole(|| self.store_chunk(url, index, data, max_bytes))
+    }
+
+    /// `body` as one change: when a statement of it fails, those before it are undone. PROJ commits
+    /// them, and the list of the chunks may be left cut in two (a full disk, for one).
+    fn whole<T>(&self, body: impl FnOnce() -> rusqlite::Result<T>) -> rusqlite::Result<T> {
+        self.conn.execute_batch("SAVEPOINT whole")?;
+        let answer = body();
+        self.conn.execute_batch(if answer.is_ok() {
+            "RELEASE whole"
+        } else {
+            "ROLLBACK TO whole; RELEASE whole"
+        })?;
+        answer
     }
 
     /// The properties of `url` after a reply (`NetworkFilePropertiesCache::insert`): when the
@@ -405,6 +418,10 @@ impl DiskChunkCache {
         url: &str,
         props: &FileProperties,
     ) -> rusqlite::Result<()> {
+        self.whole(|| self.replace_properties(url, props))
+    }
+
+    fn replace_properties(&self, url: &str, props: &FileProperties) -> rusqlite::Result<()> {
         if let Some(cached) = self.properties(url) {
             let differs = cached.size != props.size
                 || cached.last_modified != props.last_modified
@@ -585,4 +602,36 @@ pub(crate) fn unix_now() -> i64 {
 
 fn to_usize(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DiskChunkCache, FileProperties};
+
+    #[test]
+    fn a_chunk_is_stored_whole_or_not_at_all() {
+        let path =
+            std::env::temp_dir().join(format!("proj-rs-cache-whole-{}.db", std::process::id()));
+        let _gone = std::fs::remove_file(&path);
+        let cache = DiskChunkCache::open(&path).expect("the cache");
+        cache
+            .insert_properties("u", &FileProperties::default())
+            .expect("the properties");
+        cache
+            .conn
+            .execute_batch("DROP TABLE linked_chunks_head_tail")
+            .expect("the link of the list is lost");
+        assert!(cache.insert_chunk("u", 0, &[1, 2, 3], None).is_err());
+        for table in ["chunks", "chunk_data", "linked_chunks"] {
+            let rows: i64 = cache
+                .conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .expect("a count");
+            assert_eq!(rows, 0, "{table}");
+        }
+        drop(cache);
+        let _gone = std::fs::remove_file(&path);
+    }
 }

@@ -1186,10 +1186,7 @@ impl Proj {
         match &self.body {
             Body::Single => false,
             Body::Iso(pipeline) => pipeline.has_inverse(),
-            Body::Native(op) => {
-                let probe = crate::network::with_inverse_probe(|| op.inverse(Xyzt::xy(0.0, 0.0)));
-                !matches!(probe, Err(StepError::NoInverse))
-            }
+            Body::Native(op) => op.has_inverse(),
         }
     }
 

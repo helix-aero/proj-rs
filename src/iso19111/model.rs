@@ -486,8 +486,15 @@ impl BoundingBox {
     /// `GeographicBoundingBox::intersection` (metadata.cpp:423-493), with the antimeridian rules
     /// of PROJ: a box that crosses the antimeridian is split and its larger part is kept. `None`
     /// when the boxes are disjoint, or when their longitudes overlap by no positive width.
+    ///
+    /// Boxes that only touch give a line or a point, widened as [`Self::create`] does.
     #[must_use]
     pub fn intersection(&self, other: &Self) -> Option<Self> {
+        let common = self.overlap(other)?;
+        Self::create(common.west, common.south, common.east, common.north).ok()
+    }
+
+    fn overlap(&self, other: &Self) -> Option<Self> {
         let (w, e, s, n) = (self.west, self.east, self.south, self.north);
         let (ow, oe, os, on) = (other.west, other.east, other.south, other.north);
 
@@ -520,8 +527,8 @@ impl BoundingBox {
             }
 
             // Return the larger of the two parts of the multipolygon
-            let inter1 = self.intersection(&Self::new(ow, os, 180.0, on));
-            let inter2 = self.intersection(&Self::new(-180.0, os, oe, on));
+            let inter1 = self.overlap(&Self::new(ow, os, 180.0, on));
+            let inter2 = self.overlap(&Self::new(-180.0, os, oe, on));
             return match (inter1, inter2) {
                 (None, inter2) => inter2,
                 (inter1, None) => inter1,
@@ -537,7 +544,7 @@ impl BoundingBox {
 
         // This box crosses the antimeridian
         if ow <= oe {
-            return other.intersection(self);
+            return other.overlap(self);
         }
         Some(Self::new(w.max(ow), s.max(os), e.min(oe), n.min(on)))
     }

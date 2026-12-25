@@ -1078,9 +1078,7 @@ fn precedes(a: &Characteristics, b: &Characteristics) -> bool {
         return a.xyz_gridshift;
     }
     if a.etrs_pair && b.etrs_pair {
-        if b.uses_etrs89_generic && !b.uses_etrf2000 && a.uses_etrf2000 && !a.uses_etrs89_generic {
-            return true;
-        }
+        // `SortFunction` has the mirror test too, on a condition that is never true.
         if a.uses_etrs89_generic && !a.uses_etrf2000 && b.uses_etrf2000 && !b.uses_etrs89_generic {
             return false;
         }
