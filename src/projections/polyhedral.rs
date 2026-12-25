@@ -81,14 +81,14 @@ pub(crate) fn build(
     let spec = match name {
         "tsea" => tsea_spec(params)?,
         "dsea" => {
-            if params.flag("dual") {
+            if params.switch("dual")? {
                 icosa_spec(params, frame, true, false)?
             } else {
                 dodeca_spec(params, false)?
             }
         }
         "isea" => {
-            if params.flag("dual") {
+            if params.switch("dual")? {
                 dodeca_spec(params, true)?
             } else {
                 icosa_spec(params, frame, false, true)?
@@ -117,7 +117,7 @@ fn tsea_spec(params: &Params) -> Result<Spec, CreateError> {
     Ok(Spec {
         mesh: tetrahedron(),
         parents,
-        dual: params.flag("dual"),
+        dual: params.switch("dual")?,
         orient_lat: 90.0,
         orient_lon: 0.0,
         azi: 0.0,

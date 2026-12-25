@@ -427,6 +427,33 @@ impl Params {
         self.read(key).is_some()
     }
 
+    /// A boolean key, PROJ's `pj_param` type `b`: true for `+key`, `+key=T` and `+key=t`, false when it
+    /// is absent and for any other value.
+    #[must_use]
+    pub(crate) fn is_on(&self, key: &str) -> bool {
+        self.switch(key).unwrap_or(false)
+    }
+
+    /// [`Self::is_on`] where PROJ refuses the operation when the value is neither `T` nor `F`: its
+    /// `errno` is still set at the end of the creation.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::Rejected`] with `PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE`.
+    pub(crate) fn switch(&self, key: &str) -> Result<bool, CreateError> {
+        let Some(item) = self.read(key) else {
+            return Ok(false);
+        };
+        match item.value.as_deref().unwrap_or("").as_bytes().first() {
+            None | Some(b'T' | b't') => Ok(true),
+            Some(b'F' | b'f') => Ok(false),
+            Some(_) => Err(CreateError::rejected(
+                crate::errno::PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE,
+                "",
+            )),
+        }
+    }
+
     /// Raw text after `=`.
     #[must_use]
     pub(crate) fn text(&self, key: &str) -> Option<&str> {
@@ -477,10 +504,8 @@ impl Params {
         let Some(text) = self.text(key) else {
             return Ok(None);
         };
-        if !text
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || byte == b'+' || byte == b'-')
-        {
+        // `pj_param` type `i` takes digits only: a sign is refused too.
+        if !text.bytes().all(|byte| byte.is_ascii_digit()) {
             return Err(CreateError::IllegalValue(leak_key(key)));
         }
         let Some(value) = self.number(key)? else {
@@ -623,8 +648,8 @@ impl Frame {
             fr_meter: 1.0 / to_meter,
             vto_meter,
             vfr_meter,
-            over: params.flag("over"),
-            geoc: params.flag("geoc"),
+            over: params.is_on("over"),
+            geoc: params.is_on("geoc"),
             from_greenwich,
             lon_wrap,
         })
@@ -1820,7 +1845,14 @@ enum TmercAlgo {
 }
 
 fn tmerc_algo(params: &Params) -> Result<TmercAlgo, CreateError> {
-    if params.flag("approx") {
+    // Without `+algo`, `getAlgoFromParams` clears the error a bad `+approx` or `+south` left.
+    let approx = if params.flag("algo") {
+        params.switch("south")?;
+        params.switch("approx")?
+    } else {
+        params.is_on("approx")
+    };
+    if approx {
         return Ok(TmercAlgo::Evenden);
     }
     match params.text("algo") {
@@ -1994,7 +2026,7 @@ fn build_utm(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateErro
     };
     let zone = u32::try_from(zone).map_err(|_| invalid_zone())?;
     let zone = UtmZone::try_new(zone).map_err(|_| invalid_zone())?;
-    let hemisphere = if params.flag("south") {
+    let hemisphere = if params.is_on("south") {
         Hemisphere::South
     } else {
         Hemisphere::North
@@ -3050,6 +3082,8 @@ fn build_pipeline(
         ));
     }
     let mut header_params = Params::parse(&parts[0])?;
+    header_params.switch("over")?;
+    header_params.switch("geoc")?;
     if over == ForceOver::Yes {
         // Each step inherits the header's parameters below, so every projection step gets `over`.
         header_params.append("over", true);
@@ -3075,9 +3109,8 @@ fn build_pipeline(
         }
         prepare_params(&mut step_params)?;
         let inverted = step_params.flag("inv");
-        // Presence, not the value. PROJ's `bomit_fwd` is the same test.
-        let omit_fwd = step_params.flag("omit_fwd");
-        let omit_inv = step_params.flag("omit_inv");
+        let omit_fwd = step_params.switch("omit_fwd")?;
+        let omit_inv = step_params.switch("omit_inv")?;
         let name = step_params.text("proj").unwrap_or("").to_owned();
         if name == "pipeline" {
             return Err(CreateError::Syntax(

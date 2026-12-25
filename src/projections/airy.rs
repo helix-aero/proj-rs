@@ -104,7 +104,7 @@ pub(crate) fn build(
     if name != "airy" {
         return Ok(None);
     }
-    let no_cut = params.flag("no_cut");
+    let no_cut = params.switch("no_cut")?;
     let beta = 0.5 * (FRAC_PI_2 - params.radians("lat_b")?.unwrap_or(0.0));
     let cb = if beta.abs() < EPS {
         -0.5
