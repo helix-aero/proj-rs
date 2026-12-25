@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.qsc.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.qsc.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "qsc" then
     return none
   let earth := frame.earth

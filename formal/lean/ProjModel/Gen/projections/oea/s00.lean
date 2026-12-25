@@ -21,10 +21,10 @@ structure Gen.projections.oea.Oea (α : Type) where
   sp0 : α
 deriving Inhabited
 
-def Gen.projections.oea.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.oea.KEYS {α : Type} [Num α] : (Array String) :=
   #["n", "m", "theta"]
 
-def Gen.projections.oea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.oea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "oea" then (some (Gen.projections.oea.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

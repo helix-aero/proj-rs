@@ -8,7 +8,7 @@ import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s09
 import ProjModel.Gen.network.s02
-import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj.s01
 import ProjModel.Gen.proj.s05
 
 set_option linter.unusedVariables false
@@ -17,7 +17,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.Proj.grids_needed {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError (Array Gen.iso19111.factory.GridDescription)) :=
+@[nospecialize] def Gen.proj.Proj.grids_needed {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError (Array Gen.iso19111.factory.GridDescription)) :=
   ((Gen.network.with_context (α := α)) self.net (fun (_ : Unit) => (do
           let t'1 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.GridsNeeded ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Except.map Gen.iso19111.model.CoordinateOperation.Conversion ((Gen.iso19111.model.Conversion.create_proj_based (α := α)) (Gen.iso19111.buildop.OpProps.new (α := α)) self.definition))
           let operation := t'1

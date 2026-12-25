@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.rouss.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.rouss.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "rouss" then
     return none
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth

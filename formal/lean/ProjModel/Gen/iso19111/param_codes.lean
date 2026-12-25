@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.param_codes.PARAM_NAME_CODES {α : Type} [Num α] : (Array (String × Int)) :=
+@[nospecialize] def Gen.iso19111.param_codes.PARAM_NAME_CODES {α : Type} [Num α] : (Array (String × Int)) :=
   #[("Co-latitude of cone axis", (1036 : Int)), ("Latitude of natural origin", (8801 : Int)), ("Longitude of natural origin", (8802 : Int)), ("Scale factor at natural origin", (8805 : Int)), ("False easting", (8806 : Int)), ("False northing", (8807 : Int)),
     ("Latitude of projection centre", (8811 : Int)), ("Longitude of projection centre", (8812 : Int)), ("Azimuth at projection centre", (8813 : Int)), ("Angle from Rectified to Skew Grid", (8814 : Int)), ("Scale factor at projection centre", (8815 : Int)), ("Easting at projection centre", (8816 : Int)),
     ("Northing at projection centre", (8817 : Int)), ("Latitude of pseudo standard parallel", (8818 : Int)), ("Scale factor on pseudo standard parallel", (8819 : Int)), ("Latitude of false origin", (8821 : Int)), ("Longitude of false origin", (8822 : Int)), ("Latitude of 1st standard parallel", (8823 : Int)),

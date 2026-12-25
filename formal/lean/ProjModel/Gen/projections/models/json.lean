@@ -17,16 +17,16 @@ inductive Gen.projections.models.json.Value (α : Type) where
 
 instance Gen.projections.models.json.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.projections.models.json.Value α) := ⟨.Null⟩
 
-def Gen.projections.models.json.Value.as_array {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option (_root_.Array (Gen.projections.models.json.Value α))) :=
+@[nospecialize] def Gen.projections.models.json.Value.as_array {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option (_root_.Array (Gen.projections.models.json.Value α))) :=
   match self with | Gen.projections.models.json.Value.Array items => some items | _ => none
 
-def Gen.projections.models.json.Value.as_object {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option (_root_.Array (_root_.String × (Gen.projections.models.json.Value α)))) :=
+@[nospecialize] def Gen.projections.models.json.Value.as_object {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option (_root_.Array (_root_.String × (Gen.projections.models.json.Value α)))) :=
   match self with | Gen.projections.models.json.Value.Object map => some map | _ => none
 
-def Gen.projections.models.json.Value.as_str {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option _root_.String) :=
+@[nospecialize] def Gen.projections.models.json.Value.as_str {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option _root_.String) :=
   match self with | Gen.projections.models.json.Value.String text => some text | _ => none
 
-def Gen.projections.models.json.Value.as_f64 {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option α) :=
+@[nospecialize] def Gen.projections.models.json.Value.as_f64 {α : Type} [Num α] (self : (Gen.projections.models.json.Value α)) : (Option α) :=
   match self with | Gen.projections.models.json.Value.Number value => some value | _ => none
 
 structure Gen.projections.models.json.Parser where
@@ -34,23 +34,23 @@ structure Gen.projections.models.json.Parser where
   index : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.models.json.Parser.skip {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : Gen.projections.models.json.Parser := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.skip {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : Gen.projections.models.json.Parser := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
     if ¬ (((Option.map (fun (x__ : Int) => Rs.isAsciiWs x__) (Rs.getO self.bytes self.index)).getD false) = true) then break
     self := ({ self with index := self.index + (1 : Int) } : Gen.projections.models.json.Parser)
   return self
 
-def Gen.projections.models.json.MAX_DEPTH {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.models.json.MAX_DEPTH {α : Type} [Num α] : Int :=
   (64 : Int)
 
-def Gen.projections.models.json.Parser.peek {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option Int) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.peek {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option Int) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let t'2 := Gen.projections.models.json.Parser.skip (α := α) self
   self := t'2
   return (Rs.getO self.bytes self.index, self)
 
-def Gen.projections.models.json.Parser.eat {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (expected : Int) : ((Option Unit) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.eat {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (expected : Int) : ((Option Unit) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.projections.models.json.Parser.peek (α := α) self
   self := t'2
@@ -62,7 +62,7 @@ def Gen.projections.models.json.Parser.eat {α : Type} [Num α] (self : Gen.proj
   else
     return (none, self)
 
-def Gen.projections.models.json.Parser.literal {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (text : (Array Int)) (value : (Gen.projections.models.json.Value α)) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.literal {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (text : (Array Int)) (value : (Gen.projections.models.json.Value α)) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let t'2 := Gen.projections.models.json.Parser.skip (α := α) self
   self := t'2
@@ -74,7 +74,7 @@ def Gen.projections.models.json.Parser.literal {α : Type} [Num α] (self : Gen.
   else
     return (none, self)
 
-def Gen.projections.models.json.Parser.number {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.number {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let t'2 := Gen.projections.models.json.Parser.skip (α := α) self
   self := t'2
@@ -107,20 +107,18 @@ def Gen.projections.models.json.Parser.number {α : Type} [Num α] (self : Gen.p
       return (none, self)
   let some t'3 := if start ≤ self.index ∧ self.index ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes start self.index) else none
     | return (none, self)
-  let some t'4 := if start ≤ self.index ∧ self.index ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes start self.index) else none
+  let some t'4 := (Rs.fromUtf8 t'3).toOption
     | return (none, self)
-  let some t'5 := (Rs.fromUtf8 t'4).toOption
+  let text := t'4
+  let some t'5 := (Rs.parseF text : Except Unit α).toOption
     | return (none, self)
-  let text := t'5
-  let some t'6 := (Rs.parseF text : Except Unit α).toOption
-    | return (none, self)
-  let value := t'6
+  let value := t'5
   if (Num.isFinite value) = true then
     return (some (Gen.projections.models.json.Value.Number value), self)
   else
     return (none, self)
 
-def Gen.projections.models.json.Parser.string {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option String) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] def Gen.projections.models.json.Parser.string {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option String) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.projections.models.json.Parser.eat (α := α) self (34 : Int)
   self := t'2
@@ -180,14 +178,12 @@ def Gen.projections.models.json.Parser.string {α : Type} [Num α] (self : Gen.p
           self := ({ self with index := self.index - (1 : Int) } : Gen.projections.models.json.Parser)
           let some t'24 := if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none
             | return (none, self)
-          let some t'25 := if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none
+          let some t'25 := (Rs.fromUtf8 t'24).toOption
             | return (none, self)
-          let some t'26 := (Rs.fromUtf8 t'25).toOption
+          let rest := t'25
+          let some t'26 := Rs.getO (Rs.chars rest) 0
             | return (none, self)
-          let rest := t'26
-          let some t'27 := Rs.getO (Rs.chars rest) 0
-            | return (none, self)
-          let ch := t'27
+          let ch := t'26
           if ((ch = '"') ∨ (ch = '\\')) ∨ ((Rs.cp ch) < (32 : Int)) then
             return (none, self)
           out := out.push ch
@@ -196,7 +192,7 @@ def Gen.projections.models.json.Parser.string {α : Type} [Num α] (self : Gen.p
 
 mutual
 
-partial def Gen.projections.models.json.Parser.array {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] partial def Gen.projections.models.json.Parser.array {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.projections.models.json.Parser.eat (α := α) self (91 : Int)
   self := t'2
@@ -230,7 +226,7 @@ partial def Gen.projections.models.json.Parser.array {α : Type} [Num α] (self 
       return (none, self)
   return default
 
-partial def Gen.projections.models.json.Parser.object {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] partial def Gen.projections.models.json.Parser.object {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.projections.models.json.Parser.eat (α := α) self (123 : Int)
   self := t'2
@@ -275,7 +271,7 @@ partial def Gen.projections.models.json.Parser.object {α : Type} [Num α] (self
       return (none, self)
   return default
 
-partial def Gen.projections.models.json.Parser.value {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
+@[nospecialize] partial def Gen.projections.models.json.Parser.value {α : Type} [Num α] (self : Gen.projections.models.json.Parser) (depth : Int) : ((Option (Gen.projections.models.json.Value α)) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   if depth > (Gen.projections.models.json.MAX_DEPTH (α := α) : Int) then
     return (none, self)
@@ -322,7 +318,7 @@ partial def Gen.projections.models.json.Parser.value {α : Type} [Num α] (self 
 
 end
 
-def Gen.projections.models.json.parse {α : Type} [Num α] (text : String) : (Option (Gen.projections.models.json.Value α)) := do
+@[nospecialize] def Gen.projections.models.json.parse {α : Type} [Num α] (text : String) : (Option (Gen.projections.models.json.Value α)) := do
   let mut parser := ({ bytes := Rs.bytes text, index := (0 : Int) } : Gen.projections.models.json.Parser)
   if (#[(239 : Int), (187 : Int), (191 : Int)].toList.isPrefixOf parser.bytes.toList) = true then
     parser := ({ parser with index := (3 : Int) } : Gen.projections.models.json.Parser)
@@ -337,14 +333,14 @@ def Gen.projections.models.json.parse {α : Type} [Num α] (text : String) : (Op
     return (← none)
   some value
 
-def Gen.projections.models.json.arr {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option (Array (Gen.projections.models.json.Value α))) := do
+@[nospecialize] def Gen.projections.models.json.arr {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option (Array (Gen.projections.models.json.Value α))) := do
   let t'1 ← Rs.mapGet map key
   Gen.projections.models.json.Value.as_array (α := α) t'1
 
-def Gen.projections.models.json.opt_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) :=
+@[nospecialize] def Gen.projections.models.json.opt_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) :=
   (Rs.mapGet map key).bind (Gen.projections.models.json.Value.as_str (α := α))
 
-def Gen.projections.models.json.req_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) := do
+@[nospecialize] def Gen.projections.models.json.req_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) := do
   let t'1 ← Rs.mapGet map key
   Gen.projections.models.json.Value.as_str (α := α) t'1
 

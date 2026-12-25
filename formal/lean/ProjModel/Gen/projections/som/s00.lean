@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.som.DEG {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.som.DEG {α : Type} [Num α] : α :=
   (0.017453292519943296 : α)
 
 structure Gen.projections.som.Series (α : Type) where
@@ -19,7 +19,6 @@ structure Gen.projections.som.Series (α : Type) where
 deriving Inhabited
 
 structure Gen.projections.som.Som (α : Type) where
-  shift : α
   a2 : α
   a4 : α
   b : α
@@ -40,10 +39,10 @@ structure Gen.projections.som.Som (α : Type) where
   rone_es : α
 deriving Inhabited
 
-def Gen.projections.som.TWOPI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.som.TWOPI {α : Type} [Num α] : α :=
   (6.28318530717958647693 : α)
 
-def Gen.projections.som.seraz0 {α : Type} [Num α] (series : (Gen.projections.som.Series α)) (lam_deg : α) (mult : α) (p22 : α) (sa : α) (ca : α) (t : α) (w : α) (q : α) (xj : α) : (Gen.projections.som.Series α) := Id.run do
+@[nospecialize] def Gen.projections.som.seraz0 {α : Type} [Num α] (series : (Gen.projections.som.Series α)) (lam_deg : α) (mult : α) (p22 : α) (sa : α) (ca : α) (t : α) (w : α) (q : α) (xj : α) : (Gen.projections.som.Series α) := Id.run do
   let mut series := series
   let lam := lam_deg * (Gen.projections.som.DEG (α := α) : α)
   let sd := Num.sin lam
@@ -61,16 +60,16 @@ def Gen.projections.som.seraz0 {α : Type} [Num α] (series : (Gen.projections.s
   series := ({ series with c3 := series.c3 + (fc * (Num.cos (lam * (3.0 : α)))) } : (Gen.projections.som.Series α))
   return series
 
-def Gen.projections.som.PI_HALFPI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.som.PI_HALFPI {α : Type} [Num α] : α :=
   (4.71238898038468985769 : α)
 
-def Gen.projections.som.TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.som.TOL {α : Type} [Num α] : α :=
   (1.0e-7 : α)
 
-def Gen.projections.som.TWOPI_HALFPI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.som.TWOPI_HALFPI {α : Type} [Num α] : α :=
   (7.85398163397448309616 : α)
 
-def Gen.projections.som.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.som.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "som" =>

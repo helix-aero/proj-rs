@@ -11,10 +11,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.parameter_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Parameter α)) (right : (Gen.iso19111.model.Parameter α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.buildop.parameter_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Parameter α)) (right : (Gen.iso19111.model.Parameter α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   ((Gen.iso19111.buildop.parameter_names_match (α := α)) left right criterion) && (Gen.iso19111.model.ParameterValue.is_equivalent_to_with (α := α) left.value right.value criterion)
 
-def Gen.iso19111.buildop.one_way_parameters {α : Type} [Num α] (left : (Array (Gen.iso19111.model.Parameter α))) (right : (Array (Gen.iso19111.model.Parameter α))) (criterion : Gen.iso19111.equiv.Equivalence) : (Option Bool) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.one_way_parameters {α : Type} [Num α] (left : (Array (Gen.iso19111.model.Parameter α))) (right : (Array (Gen.iso19111.model.Parameter α))) (criterion : Gen.iso19111.equiv.Equivalence) : (Option Bool) := Id.run do
   let mut used := Array.replicate (Int.toNat (Int.ofNat right.size)) false
   let mut found_missing := decide ((Int.ofNat left.size) ≠ (Int.ofNat right.size))
   for parameter in left do
@@ -39,7 +39,7 @@ def Gen.iso19111.buildop.one_way_parameters {α : Type} [Num α] (left : (Array 
     found_missing := true
   return some found_missing
 
-def Gen.iso19111.buildop.values_equivalent {α : Type} [Num α] (left : (Array (Gen.iso19111.model.Parameter α))) (right : (Array (Gen.iso19111.model.Parameter α))) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.values_equivalent {α : Type} [Num α] (left : (Array (Gen.iso19111.model.Parameter α))) (right : (Array (Gen.iso19111.model.Parameter α))) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return (decide ((Int.ofNat left.size) = (Int.ofNat right.size))) && ((left.zip right).all (fun ((left'1, right'2) : ((Gen.iso19111.model.Parameter α) × (Gen.iso19111.model.Parameter α))) => (Gen.iso19111.buildop.parameter_equivalent (α := α)) left'1 right'2 criterion))
   match (Gen.iso19111.buildop.one_way_parameters (α := α)) left right criterion with

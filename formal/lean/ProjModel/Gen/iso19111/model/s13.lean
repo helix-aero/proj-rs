@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.model.CoordinateOperation.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) :=
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) :=
   (Gen.iso19111.normalize.normalize_for_visualization (α := α)) self
 
 end ProjModel

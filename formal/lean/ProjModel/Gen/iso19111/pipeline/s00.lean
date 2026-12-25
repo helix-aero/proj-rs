@@ -38,22 +38,22 @@ structure Gen.iso19111.pipeline.PipelineFormatter where
   tmerc : Gen.iso19111.pipeline.TmercExport
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.pipeline.Param.keyed {α : Type} [Num α] (self : Gen.iso19111.pipeline.Param) (key : String) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.Param.keyed {α : Type} [Num α] (self : Gen.iso19111.pipeline.Param) (key : String) : Bool :=
   decide (self.key = key)
 
-def Gen.iso19111.pipeline.identity_unitconvert {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.identity_unitconvert {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Bool :=
   ((((decide (step.name = "unitconvert")) && (decide ((Int.ofNat step.params.size) = (2 : Int)))) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx step.params (0 : Int)) "xy_in")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx step.params (1 : Int)) "xy_out")) && (decide ((Rs.idx step.params (0 : Int)).value = (Rs.idx step.params (1 : Int)).value))
 
-def Gen.iso19111.pipeline.Param.is {α : Type} [Num α] (self : Gen.iso19111.pipeline.Param) (key : String) (value : String) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.Param.is {α : Type} [Num α] (self : Gen.iso19111.pipeline.Param) (key : String) (value : String) : Bool :=
   (decide (self.key = key)) && (decide (self.value = value))
 
-def Gen.iso19111.pipeline.zero_helmert {α : Type} [Num α] (params : (Array Gen.iso19111.pipeline.Param)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.zero_helmert {α : Type} [Num α] (params : (Array Gen.iso19111.pipeline.Param)) : Bool := Id.run do
   let count := Int.ofNat params.size
   if (count ≠ (3 : Int)) ∧ (count ≠ (8 : Int)) then
     return false
   return (((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (0 : Int)) "x" "0") && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (1 : Int)) "y" "0")) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (2 : Int)) "z" "0")) && ((decide (count = (3 : Int))) || (((((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (3 : Int)) "rx" "0") && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (4 : Int)) "ry" "0")) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (5 : Int)) "rz" "0")) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx params (6 : Int)) "s" "0")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx params (7 : Int)) "convention")))
 
-def Gen.iso19111.pipeline.PipelineFormatter.drop_noops {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.drop_noops {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let mut index := (0 : Int)
   for _ in [0:Rs.loopFuel] do
@@ -77,22 +77,22 @@ def Gen.iso19111.pipeline.PipelineFormatter.drop_noops {α : Type} [Num α] (sel
     index := index + (1 : Int)
   return self
 
-def Gen.iso19111.pipeline.back_up {α : Type} [Num α] (position : Int) : Int :=
+@[nospecialize] def Gen.iso19111.pipeline.back_up {α : Type} [Num α] (position : Int) : Int :=
   Rs.imax (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (position - (1 : Int)))) (1 : Int)
 
-def Gen.iso19111.pipeline.delete_pair {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.delete_pair {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let t'1 := Rs.slice steps prev ((prev + (1 : Int)) + 1)
   steps := Rs.slice steps 0 prev ++ Rs.slice steps ((prev + (1 : Int)) + 1) (Int.ofNat steps.size)
   return ((Gen.iso19111.pipeline.back_up (α := α)) prev, steps)
 
-def Gen.iso19111.pipeline.epoch_then_omit_fwd {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.epoch_then_omit_fwd {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (((((decide ((Int.ofNat p.params.size) = (1 : Int))) && (decide ((Int.ofNat c.params.size) = (2 : Int)))) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (0 : Int)) "v_4")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (0 : Int)) "v_4")) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx c.params (1 : Int)) "omit_fwd" "")) && (decide ((Rs.idx p.params (0 : Int)).value = (Rs.idx c.params (0 : Int)).value))
 
-def Gen.iso19111.pipeline.value_of {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) (key : String) : (Option α) :=
+@[nospecialize] def Gen.iso19111.pipeline.value_of {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) (key : String) : (Option α) :=
   (step.params.find? (fun (param : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) param key)).bind (fun (param : Gen.iso19111.pipeline.Param) => (Rs.parseF param.value : Except Unit α).toOption)
 
-def Gen.iso19111.pipeline.helmert_sum {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : (Option (Array α)) := do
+@[nospecialize] def Gen.iso19111.pipeline.helmert_sum {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : (Option (Array α)) := do
   let sign_p := if p.inverted = true then (-1.0 : α) else (1.0 : α)
   let sign_c := if c.inverted = true then (-1.0 : α) else (1.0 : α)
   let mut sum := Array.replicate (Int.toNat (3 : Int)) (0.0 : α)
@@ -104,31 +104,31 @@ def Gen.iso19111.pipeline.helmert_sum {α : Type} [Num α] (p : Gen.iso19111.pip
     sum := Rs.setIdx sum slot ((sign_p * left) + (sign_c * right))
   some sum
 
-def Gen.iso19111.pipeline.is_order {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) (order : String) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.is_order {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) (order : String) : Bool :=
   ((decide (step.name = "axisswap")) && (decide ((Int.ofNat step.params.size) = (1 : Int)))) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx step.params (0 : Int)) "order" order)
 
-def Gen.iso19111.pipeline.omit_inv_then_epoch {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.omit_inv_then_epoch {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (((((decide ((Int.ofNat p.params.size) = (2 : Int))) && (decide ((Int.ofNat c.params.size) = (1 : Int)))) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (0 : Int)) "v_4")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (0 : Int)) "v_4")) && (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx p.params (1 : Int)) "omit_inv" "")) && (decide ((Rs.idx p.params (0 : Int)).value = (Rs.idx c.params (0 : Int)).value))
 
-def Gen.iso19111.pipeline.one_param_only {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.one_param_only {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Bool :=
   decide ((Int.ofNat step.params.size) = (1 : Int))
 
-def Gen.iso19111.pipeline.one_param_same_key {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.one_param_same_key {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   ((decide ((Int.ofNat p.params.size) = (1 : Int))) && (decide ((Int.ofNat c.params.size) = (1 : Int)))) && (decide ((Rs.idx p.params (0 : Int)).key = (Rs.idx c.params (0 : Int)).key))
 
-def Gen.iso19111.pipeline.rotations_cancel_opposite_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.rotations_cancel_opposite_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; match param.key with | "convention" => decide (param.value ≠ other) | "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => decide ((match (Rs.parseF param.value : Except Unit α).toOption, (Option.map (fun (v : α) => -v) (Rs.parseF other : Except Unit α).toOption) with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) = true) | _ => decide (param.value = other)))
 
-def Gen.iso19111.pipeline.rotations_cancel_same_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.rotations_cancel_same_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; if (match param.key with | "convention" | "t_epoch" | "t_obs" => true | _ => false) = true then (decide (param.value = other)) else (decide ((match (Rs.parseF param.value : Except Unit α).toOption, (Option.map (fun (v : α) => -v) (Rs.parseF other : Except Unit α).toOption) with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) = true))))
 
-def Gen.iso19111.pipeline.same_keys {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.same_keys {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (decide ((Int.ofNat p.params.size) = (Int.ofNat c.params.size))) && (p.params.all (fun (param : Gen.iso19111.pipeline.Param) => c.params.any (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key)))
 
-def Gen.iso19111.pipeline.same_params {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.same_params {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (decide ((Int.ofNat p.params.size) = (Int.ofNat c.params.size))) && ((p.params.zip c.params).all (fun ((left, right) : (Gen.iso19111.pipeline.Param × Gen.iso19111.pipeline.Param)) => decide (left = right)))
 
-def Gen.iso19111.pipeline.merge_into_cur {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) (merged : (Array Gen.iso19111.pipeline.Param)) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.merge_into_cur {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) (merged : (Array Gen.iso19111.pipeline.Param)) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   steps := Rs.setIdx steps (prev + (1 : Int)) ({ (Rs.idx steps (prev + (1 : Int))) with params := merged } : Gen.iso19111.pipeline.Step)
   let t'1 := prev
@@ -136,7 +136,7 @@ def Gen.iso19111.pipeline.merge_into_cur {α : Type} [Num α] (steps : (Array Ge
   steps := steps.eraseIdxIfInBounds t'1.toNat
   return ((Gen.iso19111.pipeline.back_up (α := α)) prev, steps)
 
-def Gen.iso19111.pipeline.keep_z_only {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) (z_in : String) (z_out : String) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.keep_z_only {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (prev : Int) (z_in : String) (z_out : String) : (Int × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   if z_in = z_out then
     let (t'1, t'2) := Gen.iso19111.pipeline.delete_pair (α := α) steps prev
@@ -147,10 +147,10 @@ def Gen.iso19111.pipeline.keep_z_only {α : Type} [Num α] (steps : (Array Gen.i
   steps := t'4
   return (t'3, steps)
 
-def Gen.iso19111.pipeline.unitconvert_xyz_keys {α : Type} [Num α] (params : (Array Gen.iso19111.pipeline.Param)) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.unitconvert_xyz_keys {α : Type} [Num α] (params : (Array Gen.iso19111.pipeline.Param)) : Bool :=
   (((Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx params (0 : Int)) "xy_in") && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx params (1 : Int)) "z_in")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx params (2 : Int)) "xy_out")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx params (3 : Int)) "z_out")
 
-def Gen.iso19111.pipeline.unitconvert_merge {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.unitconvert_merge {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let prev := cur - (1 : Int)
   let (p, c) := (Rs.idx steps prev, Rs.idx steps cur)
@@ -204,13 +204,13 @@ def Gen.iso19111.pipeline.unitconvert_merge {α : Type} [Num α] (steps : (Array
     return (some t'18, steps)
   return (none, steps)
 
-def Gen.iso19111.pipeline.xy_pair_cancels {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) (in_key : String) (out_key : String) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.xy_pair_cancels {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) (in_key : String) (out_key : String) : Bool :=
   (((((((decide ((Int.ofNat p.params.size) = (2 : Int))) && (decide ((Int.ofNat c.params.size) = (2 : Int)))) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (0 : Int)) in_key)) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (0 : Int)) in_key)) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (1 : Int)) out_key)) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (1 : Int)) out_key)) && (decide ((Rs.idx c.params (0 : Int)).value = (Rs.idx p.params (1 : Int)).value))) && (decide ((Rs.idx c.params (1 : Int)).value = (Rs.idx p.params (0 : Int)).value))
 
-def Gen.iso19111.pipeline.xyz_pair_cancels {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
+@[nospecialize] def Gen.iso19111.pipeline.xyz_pair_cancels {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (((((((((((Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (0 : Int)) "xy_in") && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (0 : Int)) "xy_in")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (1 : Int)) "z_in")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (1 : Int)) "z_in")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (2 : Int)) "xy_out")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (2 : Int)) "xy_out")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx p.params (3 : Int)) "z_out")) && (Gen.iso19111.pipeline.Param.keyed (α := α) (Rs.idx c.params (3 : Int)) "z_out")) && (decide ((Rs.idx c.params (0 : Int)).value = (Rs.idx p.params (2 : Int)).value))) && (decide ((Rs.idx c.params (1 : Int)).value = (Rs.idx p.params (3 : Int)).value))) && (decide ((Rs.idx c.params (2 : Int)).value = (Rs.idx p.params (0 : Int)).value))) && (decide ((Rs.idx c.params (3 : Int)).value = (Rs.idx p.params (1 : Int)).value))
 
-def Gen.iso19111.pipeline.unitconvert_rewrite {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.unitconvert_rewrite {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let prev := cur - (1 : Int)
   let (p, c) := (Rs.idx steps prev, Rs.idx steps cur)
@@ -228,7 +228,7 @@ def Gen.iso19111.pipeline.unitconvert_rewrite {α : Type} [Num α] (steps : (Arr
   steps := t'6
   return (t'5, steps)
 
-def Gen.iso19111.pipeline.normalize_inverse {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Gen.iso19111.pipeline.Step := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.normalize_inverse {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Gen.iso19111.pipeline.Step := Id.run do
   let mut step := step
   let count := Int.ofNat step.params.size
   let t'1 := step.name
@@ -354,7 +354,7 @@ def Gen.iso19111.pipeline.normalize_inverse {α : Type} [Num α] (step : Gen.iso
           pure ()
   return step
 
-def Gen.iso19111.pipeline.PipelineFormatter.normalize_inverses {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.normalize_inverses {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   for t'2 in Rs.rangeI 0 (Int.ofNat self.steps.size) do
     let t'5 := t'2
@@ -369,7 +369,7 @@ inductive Gen.iso19111.pipeline.ProjStringLayout where
   | Multi (indentation_width : Int) (max_line_length : Int)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.pipeline.PipelineFormatter.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
   let (multi, indentation, max_line_length) := match layout with | Gen.iso19111.pipeline.ProjStringLayout.Single => (false, (0 : Int), ((2 ^ 64 - 1) : Int)) | Gen.iso19111.pipeline.ProjStringLayout.Multi indentation_width max_line_length => (true, indentation_width, max_line_length)
   let mut result : String := ""
   let mut indent := (0 : Int)
@@ -414,13 +414,13 @@ def Gen.iso19111.pipeline.PipelineFormatter.render {α : Type} [Num α] (self : 
   else
     return result
 
-def Gen.iso19111.pipeline.flag {α : Type} [Num α] (key : String) : Gen.iso19111.pipeline.Param :=
+@[nospecialize] def Gen.iso19111.pipeline.flag {α : Type} [Num α] (key : String) : Gen.iso19111.pipeline.Param :=
   ({ key := key, value := "" } : Gen.iso19111.pipeline.Param)
 
-def Gen.iso19111.pipeline.pattern_step {α : Type} [Num α] (name : String) (flags : (Array String)) : Gen.iso19111.pipeline.Step :=
+@[nospecialize] def Gen.iso19111.pipeline.pattern_step {α : Type} [Num α] (name : String) (flags : (Array String)) : Gen.iso19111.pipeline.Step :=
   ({ name := name, inverted := false, params := flags.map (fun (key : String) => (Gen.iso19111.pipeline.flag (α := α)) key) } : Gen.iso19111.pipeline.Step)
 
-def Gen.iso19111.pipeline.rewrite_grid_push_pop {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.rewrite_grid_push_pop {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let (some prev, some next) := (Rs.checkedI 0 (2 ^ 64 - 1) (cur - (1 : Int)), Rs.getO steps (cur + (1 : Int)))
     | return (false, steps)
@@ -434,7 +434,7 @@ def Gen.iso19111.pipeline.rewrite_grid_push_pop {α : Type} [Num α] (steps : (A
   steps := Rs.slice steps 0 prev ++ #[((Gen.iso19111.pipeline.pattern_step (α := α)) "push" #["v_1", "v_2"])] ++ Rs.slice steps prev (Int.ofNat steps.size)
   return (true, steps)
 
-def Gen.iso19111.pipeline.rewrite_krovak_swu {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.rewrite_krovak_swu {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let prev := cur - (1 : Int)
   let (p, c) := (Rs.idx steps prev, Rs.idx steps cur)
@@ -458,7 +458,7 @@ def Gen.iso19111.pipeline.rewrite_krovak_swu {α : Type} [Num α] (steps : (Arra
   steps := steps.eraseIdxIfInBounds t'2.toNat
   return (true, steps)
 
-def Gen.iso19111.pipeline.rewrite_push_axes_units {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.rewrite_push_axes_units {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let some prev := Rs.checkedI 0 (2 ^ 64 - 1) (cur - (1 : Int))
     | return (false, steps)
@@ -482,7 +482,7 @@ def Gen.iso19111.pipeline.rewrite_push_axes_units {α : Type} [Num α] (steps : 
     return (true, steps)
   return (false, steps)
 
-def Gen.iso19111.pipeline.rewrite_once {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.rewrite_once {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) : (Bool × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   for cur in Rs.rangeI (1 : Int) (Int.ofNat steps.size) do
     let (t'1, t'2) := Gen.iso19111.pipeline.rewrite_krovak_swu (α := α) steps cur
@@ -499,7 +499,7 @@ def Gen.iso19111.pipeline.rewrite_once {α : Type} [Num α] (steps : (Array Gen.
       return (true, steps)
   return (false, steps)
 
-def Gen.iso19111.pipeline.PipelineFormatter.rewrite_patterns {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.rewrite_patterns {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
     let (t'1, t'2) := Gen.iso19111.pipeline.rewrite_once (α := α) self.steps
@@ -516,23 +516,23 @@ def Gen.iso19111.pipeline.ProjLines.toIdx : Gen.iso19111.pipeline.ProjLines → 
   | .Multi => 0
   | .Single => 1
 
-def Gen.iso19111.pipeline.ProjStringLayout.from_ProjLines {α : Type} [Num α] (lines : Gen.iso19111.pipeline.ProjLines) : Gen.iso19111.pipeline.ProjStringLayout :=
+@[nospecialize] def Gen.iso19111.pipeline.ProjStringLayout.from_ProjLines {α : Type} [Num α] (lines : Gen.iso19111.pipeline.ProjLines) : Gen.iso19111.pipeline.ProjStringLayout :=
   match lines with | Gen.iso19111.pipeline.ProjLines.Single => Gen.iso19111.pipeline.ProjStringLayout.Single | Gen.iso19111.pipeline.ProjLines.Multi => Gen.iso19111.pipeline.ProjStringLayout.Multi (2 : Int) (80 : Int)
 
-def Gen.iso19111.pipeline.PipelineFormatter.mark_approx {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (step : Gen.iso19111.pipeline.Step) : Gen.iso19111.pipeline.Step := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.mark_approx {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (step : Gen.iso19111.pipeline.Step) : Gen.iso19111.pipeline.Step := Id.run do
   let mut step := step
   let is_tmerc := match step.name with | "tmerc" | "utm" => true | _ => false
   if (is_tmerc = true) ∧ (¬ ((step.params.any (fun (param : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) param "approx")) = true)) then
     step := ({ step with params := Rs.slice step.params 0 (0 : Int) ++ #[({ key := "approx", value := "" } : Gen.iso19111.pipeline.Param)] ++ Rs.slice step.params (0 : Int) (Int.ofNat step.params.size) } : Gen.iso19111.pipeline.Step)
   return step
 
-def Gen.iso19111.pipeline.new_step {α : Type} [Num α] (name : String) : Gen.iso19111.pipeline.Step :=
+@[nospecialize] def Gen.iso19111.pipeline.new_step {α : Type} [Num α] (name : String) : Gen.iso19111.pipeline.Step :=
   ({ name := name, inverted := false, params := #[] } : Gen.iso19111.pipeline.Step)
 
-def Gen.iso19111.pipeline.split_param {α : Type} [Num α] (token : String) : Gen.iso19111.pipeline.Param :=
+@[nospecialize] def Gen.iso19111.pipeline.split_param {α : Type} [Num α] (token : String) : Gen.iso19111.pipeline.Param :=
   (let (key, value) := (Rs.splitOnce token (Rs.pChar '=')).getD (token, ""); ({ key := key, value := value } : Gen.iso19111.pipeline.Param))
 
-def Gen.iso19111.pipeline.push_param {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (token : String) : (Array Gen.iso19111.pipeline.Step) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.push_param {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (token : String) : (Array Gen.iso19111.pipeline.Step) := Id.run do
   let mut steps := steps
   let t'2 := Int.ofNat steps.size - 1
   if 0 ≤ t'2 ∧ t'2 < Int.ofNat steps.size then
@@ -540,7 +540,7 @@ def Gen.iso19111.pipeline.push_param {α : Type} [Num α] (steps : (Array Gen.is
     steps := Rs.setIdx steps t'5 ({ (Rs.idx steps t'5) with params := (Rs.idx steps t'5).params.push ((Gen.iso19111.pipeline.split_param (α := α)) token) } : Gen.iso19111.pipeline.Step)
   return steps
 
-def Gen.iso19111.pipeline.parse_proj_string {α : Type} [Num α] (text : String) (globals : (Array Gen.iso19111.pipeline.Param)) : ((Array Gen.iso19111.pipeline.Step) × (Array Gen.iso19111.pipeline.Param)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.parse_proj_string {α : Type} [Num α] (text : String) (globals : (Array Gen.iso19111.pipeline.Param)) : ((Array Gen.iso19111.pipeline.Step) × (Array Gen.iso19111.pipeline.Param)) := Id.run do
   let mut globals := globals
   let tokens := (Rs.words text).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
   let mut steps : (Array Gen.iso19111.pipeline.Step) := #[]
@@ -618,7 +618,7 @@ def Gen.iso19111.pipeline.parse_proj_string {α : Type} [Num α] (text : String)
           steps := t'37
   return (steps, globals)
 
-def Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (text : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (text : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text self.globals
   self := ({ self with globals := t'2 } : Gen.iso19111.pipeline.PipelineFormatter)
@@ -631,12 +631,12 @@ def Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string {α : Type} [Num 
   self := ({ self with steps := self.steps ++ steps } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.start_inversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.start_inversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   self := ({ self with inversions := self.inversions.push (Int.ofNat self.steps.size) } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.stop_inversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.stop_inversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let t'1 := self.inversions.back?
   self := ({ self with inversions := self.inversions.pop } : Gen.iso19111.pipeline.PipelineFormatter)
@@ -655,26 +655,15 @@ def Gen.iso19111.pipeline.PipelineFormatter.stop_inversion {α : Type} [Num α] 
   self := ({ self with steps := Rs.blit self.steps start (Rs.slice self.steps start (Int.ofNat self.steps.size)).reverse } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.with_grid_names {α : Type} [Num α] (grid_names : (Array (String × String × Bool))) : Gen.iso19111.pipeline.PipelineFormatter :=
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.with_grid_names {α : Type} [Num α] (grid_names : (Array (String × String × Bool))) : Gen.iso19111.pipeline.PipelineFormatter :=
   ({ (default : Gen.iso19111.pipeline.PipelineFormatter) with grid_names := grid_names } : Gen.iso19111.pipeline.PipelineFormatter)
 
-def Gen.iso19111.pipeline.used_grid_names {α : Type} [Num α] (text : String) : (Array String) := Id.run do
-  let mut globals := #[]
-  let mut names : (Array String) := #[]
-  let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text globals
-  globals := t'2
-  for step in t'1 do
-    for param in step.params do
-      if (param.key = "grids") ∨ (param.key = "file") then
-        names := (((Rs.split param.value (Rs.pChar ',')).filter (fun (name : String) => !name.isEmpty)).map (fun (x__ : String) => x__)).foldl (fun m x => Rs.setPut (some Rs.cmpS) m x) names
-  return names
-
-def Gen.iso19111.pipeline.PipelineFormatter.add_step {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.add_step {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   self := ({ self with steps := self.steps.push ({ name := name, inverted := false, params := #[] } : Gen.iso19111.pipeline.Step) } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.push_param {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.push_param {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   if self.steps.isEmpty = true then
     let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) self ""
@@ -685,30 +674,83 @@ def Gen.iso19111.pipeline.PipelineFormatter.push_param {α : Type} [Num α] (sel
     self := ({ self with steps := Rs.setIdx self.steps t'7 ({ (Rs.idx self.steps t'7) with params := (Rs.idx self.steps t'7).params.push ({ key := key, value := value } : Gen.iso19111.pipeline.Param) } : Gen.iso19111.pipeline.Step) } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.add_param {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.add_param {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.push_param (α := α) self key value
   self := t'2
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.with_grid_steps {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with grid_steps := true } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.omits_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
+  decide (self.omit_z_unit_depth > (0 : Int))
 
-def Gen.iso19111.pipeline.PipelineFormatter.add_flag {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.add_flag {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.push_param (α := α) self key ""
   self := t'2
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.grid_name {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : String :=
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.set_optimize_units {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with optimize_units := true } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.grid_name {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : String :=
   (Option.map (fun ((_, proj, _) : (String × String × Bool)) => proj) (self.grid_names.find? (fun ((original, _, _) : (String × String × Bool)) => decide (original = name)))).getD ((fun (_ : Unit) => name) ())
 
-def Gen.iso19111.pipeline.PipelineFormatter.omits_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
-  decide (self.omit_z_unit_depth > (0 : Int))
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.invert_last_step {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  let t'2 := Int.ofNat self.steps.size - 1
+  if 0 ≤ t'2 ∧ t'2 < Int.ofNat self.steps.size then
+    let t'5 := t'2
+    self := ({ self with steps := Rs.setIdx self.steps t'5 ({ (Rs.idx self.steps t'5) with inverted := true } : Gen.iso19111.pipeline.Step) } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.with_tmerc {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (tmerc : Gen.iso19111.pipeline.TmercExport) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.grid_steps' {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
+  self.grid_steps
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.omits_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
+  decide (self.omit_horizontal_depth > (0 : Int))
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.grid_is_inverse {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : Bool :=
+  self.grid_names.any (fun ((original, _, inverse) : (String × String × Bool)) => (decide (original = name)) && inverse)
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.pop_omit_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with omit_horizontal_depth := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.omit_horizontal_depth - (1 : Int))) } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.pop_omit_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with omit_z_unit_depth := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.omit_z_unit_depth - (1 : Int))) } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.push_omit_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with omit_horizontal_depth := self.omit_horizontal_depth + (1 : Int) } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.push_omit_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with omit_z_unit_depth := self.omit_z_unit_depth + (1 : Int) } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.with_grid_steps {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut self := self
+  self := ({ self with grid_steps := true } : Gen.iso19111.pipeline.PipelineFormatter)
+  return self
+
+@[nospecialize] def Gen.iso19111.pipeline.used_grid_names {α : Type} [Num α] (text : String) : (Array String) := Id.run do
+  let mut globals := #[]
+  let mut names : (Array String) := #[]
+  let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text globals
+  globals := t'2
+  for step in t'1 do
+    for param in step.params do
+      if (param.key = "grids") ∨ (param.key = "file") then
+        names := (((Rs.split param.value (Rs.pChar ',')).filter (fun (name : String) => !name.isEmpty)).map (fun (x__ : String) => x__)).foldl (fun m x => Rs.setPut (some Rs.cmpS) m x) names
+  return names
+
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.with_tmerc {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (tmerc : Gen.iso19111.pipeline.TmercExport) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   self := ({ self with tmerc := tmerc } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
@@ -717,7 +759,7 @@ structure Gen.iso19111.pipeline.Pipeline where
   steps : (Array Gen.iso19111.pipeline.Step)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.pipeline.Pipeline.inverse {α : Type} [Num α] (self : Gen.iso19111.pipeline.Pipeline) : Gen.iso19111.pipeline.Pipeline :=
+@[nospecialize] def Gen.iso19111.pipeline.Pipeline.inverse {α : Type} [Num α] (self : Gen.iso19111.pipeline.Pipeline) : Gen.iso19111.pipeline.Pipeline :=
   (let steps := (self.steps.reverse.map (fun (step : Gen.iso19111.pipeline.Step) => (Id.run do
           let mut inverse := step
           inverse := ({ inverse with inverted := !step.inverted } : Gen.iso19111.pipeline.Step)
@@ -726,50 +768,8 @@ def Gen.iso19111.pipeline.Pipeline.inverse {α : Type} [Num α] (self : Gen.iso1
             inverse := ({ inverse with inverted := false } : Gen.iso19111.pipeline.Step)
           return inverse))); ({ steps := steps } : Gen.iso19111.pipeline.Pipeline))
 
-def Gen.iso19111.pipeline.Pipeline.parse {α : Type} [Num α] (text : String) : Gen.iso19111.pipeline.Pipeline := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.Pipeline.parse {α : Type} [Num α] (text : String) : Gen.iso19111.pipeline.Pipeline := Id.run do
   let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text #[]
   return ({ steps := t'1 } : Gen.iso19111.pipeline.Pipeline)
-
-def Gen.iso19111.pipeline.PipelineFormatter.grid_is_inverse {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (name : String) : Bool :=
-  self.grid_names.any (fun ((original, _, inverse) : (String × String × Bool)) => (decide (original = name)) && inverse)
-
-def Gen.iso19111.pipeline.PipelineFormatter.grid_steps' {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
-  self.grid_steps
-
-def Gen.iso19111.pipeline.PipelineFormatter.invert_last_step {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  let t'2 := Int.ofNat self.steps.size - 1
-  if 0 ≤ t'2 ∧ t'2 < Int.ofNat self.steps.size then
-    let t'5 := t'2
-    self := ({ self with steps := Rs.setIdx self.steps t'5 ({ (Rs.idx self.steps t'5) with inverted := true } : Gen.iso19111.pipeline.Step) } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
-
-def Gen.iso19111.pipeline.PipelineFormatter.omits_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Bool :=
-  decide (self.omit_horizontal_depth > (0 : Int))
-
-def Gen.iso19111.pipeline.PipelineFormatter.pop_omit_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with omit_horizontal_depth := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.omit_horizontal_depth - (1 : Int))) } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
-
-def Gen.iso19111.pipeline.PipelineFormatter.pop_omit_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with omit_z_unit_depth := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.omit_z_unit_depth - (1 : Int))) } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
-
-def Gen.iso19111.pipeline.PipelineFormatter.push_omit_horizontal_in_vertical {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with omit_horizontal_depth := self.omit_horizontal_depth + (1 : Int) } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
-
-def Gen.iso19111.pipeline.PipelineFormatter.push_omit_z_unit_conversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with omit_z_unit_depth := self.omit_z_unit_depth + (1 : Int) } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
-
-def Gen.iso19111.pipeline.PipelineFormatter.set_optimize_units {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
-  let mut self := self
-  self := ({ self with optimize_units := true } : Gen.iso19111.pipeline.PipelineFormatter)
-  return self
 
 end ProjModel

@@ -13,12 +13,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.gie_api.check_factor_range {α : Type} [Num α] (lon : α) (lat : α) : (Except Gen.engine.TransformError Unit) := do
+@[nospecialize] def Gen.gie_api.check_factor_range {α : Type} [Num α] (lon : α) (lat : α) : (Except Gen.engine.TransformError Unit) := do
   if (((Num.abs lat) - (Rs.fracPi2 : α)) > (Gen.gie_api.FACTOR_EPS (α := α) : α)) ∨ ((Num.abs lon) > (10.0 : α)) then
     throw Gen.engine.TransformError.InvalidCoord
   return ()
 
-def Gen.gie_api.factors_from_derivatives {α : Type} [Num α] (x_l : α) (y_p : α) (x_p : α) (y_l : α) (lat : α) (es : α) (one_es : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := do
+@[nospecialize] def Gen.gie_api.factors_from_derivatives {α : Type} [Num α] (x_l : α) (y_p : α) (x_p : α) (y_l : α) (lat : α) (es : α) (one_es : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := do
   let cosphi := Num.cos lat
   let mut hs := Num.hypot x_p y_p
   let mut k := (Num.hypot x_l y_l) / cosphi
@@ -47,7 +47,7 @@ def Gen.gie_api.factors_from_derivatives {α : Type} [Num α] (x_l : α) (y_p : 
   let omega := (2.0 : α) * t'5
   return ({ meridional_scale := hs, parallel_scale := k, areal_scale := s, angular_distortion := omega, meridian_parallel_angle := thetap, meridian_convergence := conv, tissot_semimajor := a_axis'4, tissot_semiminor := b, dx_dlam := x_l, dx_dphi := x_p, dy_dlam := y_l, dy_dphi := y_p } : (Gen.gie_api.Factors α))
 
-def Gen.gie_api.pj_deriv {α : Type} [Num α] (lam : α) (phi : α) (h : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (Array α)) := do
+@[nospecialize] def Gen.gie_api.pj_deriv {α : Type} [Num α] (lam : α) (phi : α) (h : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (Array α)) := do
   let mut forward := forward
   let (lam'1, phi'2) := (lam + h, phi + h)
   if (Num.abs phi'2) > (Rs.fracPi2 : α) then
@@ -86,7 +86,7 @@ def Gen.gie_api.pj_deriv {α : Type} [Num α] (lam : α) (phi : α) (h : α) (fo
   let divisor := (2.0 : α) * step
   return #[x_l / divisor, y_p / divisor, x_p / divisor, y_l / divisor]
 
-def Gen.gie_api.unit_factors {α : Type} [Num α] (unit : (Gen.engine.UnitProjection α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := do
+@[nospecialize] def Gen.gie_api.unit_factors {α : Type} [Num α] (unit : (Gen.engine.UnitProjection α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := do
   let t'1 ← (Gen.gie_api.check_factor_range (α := α)) lon lat
   let frame := unit.frame
   let lat'2 := if frame.geoc = true then ((Gen.engine.geocentric_to_geographic (α := α)) lat (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)) else lat
@@ -107,10 +107,10 @@ inductive Gen.gie_api.BatchError where
   | Mixed
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.gie_api.list_prime_meridians {α : Type} [Num α] : (Array (String × α)) :=
+@[nospecialize] def Gen.gie_api.list_prime_meridians {α : Type} [Num α] : (Array (String × α)) :=
   (Gen.iso19111.projstring.PRIME_MERIDIANS (α := α) : (Array (String × α)))
 
-def Gen.gie_api.xy_dist {α : Type} [Num α] (a : (Gen.engine.Coord α)) (b : (Gen.engine.Coord α)) : α :=
+@[nospecialize] def Gen.gie_api.xy_dist {α : Type} [Num α] (a : (Gen.engine.Coord α)) (b : (Gen.engine.Coord α)) : α :=
   Num.hypot (a.x - b.x) (a.y - b.y)
 
 end ProjModel

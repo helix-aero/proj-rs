@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sphere3.Aitoff.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere3.Aitoff.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (x, y) := (Gen.projections.sphere3.aitoff_forward (α := α)) lam phi
   let mut x := x
   let mut y := y
@@ -18,7 +18,7 @@ def Gen.projections.sphere3.Aitoff.forward {α : Type} [Num α] (self : (Gen.pro
     y := (y + phi) * (0.5 : α)
   return (x, y)
 
-def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ¬ (self.wintri = true) then
     let half_x := (0.5 : α) * x
     let alpha := Num.hypot half_x y
@@ -78,17 +78,17 @@ def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.pro
       break
   return (lam, phi)
 
-def Gen.projections.sphere3.Aitoff.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sphere3.Aitoff.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere3.Aitoff.forward (α := α) self, inverse := Gen.projections.sphere3.Aitoff.inverse (α := α) self }
   base
 
-def Gen.projections.sphere3.Sconic.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere3.Sconic.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let rho := match self.kind with | Gen.projections.sphere3.ConicKind.Murd2 => self.rho_c + (Num.tan (self.sig - phi)) | Gen.projections.sphere3.ConicKind.Pconic => self.c2 * (self.c1 - (Num.tan (phi - self.sig))) | _ => self.rho_c - phi
   lam := lam * self.n
   return (rho * (Num.sin lam), self.rho_0 - (rho * (Num.cos lam)))
 
-def Gen.projections.sphere3.Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere3.Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := self.rho_0 - y
@@ -101,11 +101,11 @@ def Gen.projections.sphere3.Sconic.inverse {α : Type} [Num α] (self : (Gen.pro
   let phi := match self.kind with | Gen.projections.sphere3.ConicKind.Pconic => (Num.atan (self.c1 - (rho / self.c2))) + self.sig | Gen.projections.sphere3.ConicKind.Murd2 => self.sig - (Num.atan (rho - self.rho_c)) | _ => self.rho_c - rho
   return (lam, phi)
 
-def Gen.projections.sphere3.Sconic.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sphere3.Sconic.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere3.Sconic.forward (α := α) self, inverse := Gen.projections.sphere3.Sconic.inverse (α := α) self }
   base
 
-def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let some lat1 := t'1
     | throw (Gen.engine.CreateError.IllegalValue "lat_1")
@@ -118,7 +118,7 @@ def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Ge
     throw (Gen.engine.CreateError.IllegalValue "lat_1")
   return (del, sig)
 
-def Gen.projections.sphere3.sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.engine.Params) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
+@[nospecialize] def Gen.projections.sphere3.sconic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (params : Gen.engine.Params) (kind : Gen.projections.sphere3.ConicKind) : (Except Gen.engine.CreateError (Gen.projections.sphere3.Sconic α)) := do
   let t'1 ← (Gen.projections.sphere3.standard_parallels (α := α)) params
   let (del, sig) := t'1
   let mut del := del

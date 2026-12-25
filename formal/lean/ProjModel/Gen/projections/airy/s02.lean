@@ -11,12 +11,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.airy.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.airy.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "airy" then
     return none
-  let no_cut := Gen.engine.Params.flag (α := α) params "no_cut"
-  let t'1 ← Gen.engine.Params.radians (α := α) params "lat_b"
-  let beta := (0.5 : α) * ((Rs.fracPi2 : α) - (t'1.getD (0.0 : α)))
+  let t'1 ← Gen.engine.Params.switch (α := α) params "no_cut"
+  let no_cut := t'1
+  let t'2 ← Gen.engine.Params.radians (α := α) params "lat_b"
+  let beta := (0.5 : α) * ((Rs.fracPi2 : α) - (t'2.getD (0.0 : α)))
   let cb := if (Num.abs beta) < (Gen.projections.airy.EPS (α := α) : α) then (-0.5 : α) else (let cot := (1.0 : α) / (Num.tan beta); (cot * cot) * (Num.ln (Num.cos beta)))
   let (mode, p_halfpi, sinph0, cosph0) := if (Num.abs ((Num.abs frame.phi0) - (Rs.fracPi2 : α))) < (Gen.projections.airy.EPS (α := α) : α) then (if frame.phi0 < (0.0 : α) then (Gen.projections.airy.Mode.South, -(Rs.fracPi2 : α), (0.0 : α), (0.0 : α)) else (Gen.projections.airy.Mode.North, (Rs.fracPi2 : α), (0.0 : α), (0.0 : α))) else (if (Num.abs frame.phi0) < (Gen.projections.airy.EPS (α := α) : α) then (Gen.projections.airy.Mode.Equator, (0.0 : α), (0.0 : α), (0.0 : α)) else (Gen.projections.airy.Mode.Oblique, (0.0 : α), Num.sin frame.phi0, Num.cos frame.phi0))
   return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.airy.Airy.toKernel (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, p_halfpi := p_halfpi, cb := cb, no_cut := no_cut } : (Gen.projections.airy.Airy α))))

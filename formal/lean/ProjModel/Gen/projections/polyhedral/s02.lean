@@ -11,34 +11,36 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.polyhedral.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.polyhedral.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.projections.polyhedral.Spec α) := default
   match name with
   | "tsea" =>
     let t'3 ← (Gen.projections.polyhedral.tsea_spec (α := α)) params
     t'1 := t'3
   | "dsea" =>
-    if (Gen.engine.Params.flag (α := α) params "dual") = true then
-      let t'5 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame true false
-      t'1 := t'5
-    else
-      let t'6 ← (Gen.projections.polyhedral.dodeca_spec (α := α)) params false
+    let t'5 ← Gen.engine.Params.switch (α := α) params "dual"
+    if t'5 = true then
+      let t'6 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame true false
       t'1 := t'6
-  | "isea" =>
-    if (Gen.engine.Params.flag (α := α) params "dual") = true then
-      let t'8 ← (Gen.projections.polyhedral.dodeca_spec (α := α)) params true
-      t'1 := t'8
     else
-      let t'9 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame false true
-      t'1 := t'9
+      let t'7 ← (Gen.projections.polyhedral.dodeca_spec (α := α)) params false
+      t'1 := t'7
+  | "isea" =>
+    let t'9 ← Gen.engine.Params.switch (α := α) params "dual"
+    if t'9 = true then
+      let t'10 ← (Gen.projections.polyhedral.dodeca_spec (α := α)) params true
+      t'1 := t'10
+    else
+      let t'11 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame false true
+      t'1 := t'11
   | "ivea" =>
-    let t'11 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame true true
-    t'1 := t'11
+    let t'13 ← (Gen.projections.polyhedral.icosa_spec (α := α)) params frame true true
+    t'1 := t'13
   | _ =>
     return none
   let spec := t'1
-  let t'13 ← (Gen.projections.polyhedral.assemble (α := α)) params frame spec
-  let kernel := t'13
+  let t'15 ← (Gen.projections.polyhedral.assemble (α := α)) params frame spec
+  let kernel := t'15
   let mut placed := frame
   placed := ({ placed with lam0 := (0.0 : α) } : (Gen.engine.Frame α))
   placed := ({ placed with phi0 := (0.0 : α) } : (Gen.engine.Frame α))

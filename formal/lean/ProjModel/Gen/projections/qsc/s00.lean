@@ -44,13 +44,13 @@ def Gen.projections.qsc.Area.toIdx : Gen.projections.qsc.Area → Int
   | .A2 => 2
   | .A3 => 3
 
-def Gen.projections.qsc.PI_HALFPI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.qsc.PI_HALFPI {α : Type} [Num α] : α :=
   (Num.pi : α) + (Rs.fracPi2 : α)
 
-def Gen.projections.qsc.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.qsc.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.qsc.equat_theta {α : Type} [Num α] (phi : α) (y : α) (x : α) : (α × Gen.projections.qsc.Area) := Id.run do
+@[nospecialize] def Gen.projections.qsc.equat_theta {α : Type} [Num α] (phi : α) (y : α) (x : α) : (α × Gen.projections.qsc.Area) := Id.run do
   if phi < (Gen.projections.qsc.EPS10 (α := α) : α) then
     return ((0.0 : α), Gen.projections.qsc.Area.A0)
   let mut theta := Num.atan2 y x
@@ -71,7 +71,7 @@ def Gen.projections.qsc.equat_theta {α : Type} [Num α] (phi : α) (y : α) (x 
   let area := t'1
   return (theta, area)
 
-def Gen.projections.qsc.shift_lon {α : Type} [Num α] (longitude : α) (offset : α) : α := Id.run do
+@[nospecialize] def Gen.projections.qsc.shift_lon {α : Type} [Num α] (longitude : α) (offset : α) : α := Id.run do
   let mut shifted := longitude + offset
   if shifted < (-(Num.pi : α)) then
     shifted := shifted + (Rs.tau : α)
@@ -80,10 +80,10 @@ def Gen.projections.qsc.shift_lon {α : Type} [Num α] (longitude : α) (offset 
       shifted := shifted - (Rs.tau : α)
   return shifted
 
-def Gen.projections.qsc.Qsc.face_angles {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (lat : α) (longitude : α) : (α × α × Gen.projections.qsc.Area) :=
+@[nospecialize] def Gen.projections.qsc.Qsc.face_angles {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (lat : α) (longitude : α) : (α × α × Gen.projections.qsc.Area) :=
   match self.face with | Gen.projections.qsc.Face.Top => (let phi := (Rs.fracPi2 : α) - lat; if (longitude ≥ (Rs.fracPi4 : α)) ∧ (longitude ≤ ((Rs.fracPi2 : α) + (Rs.fracPi4 : α))) then (phi, longitude - (Rs.fracPi2 : α), Gen.projections.qsc.Area.A0) else (if (longitude > ((Rs.fracPi2 : α) + (Rs.fracPi4 : α))) ∨ (longitude ≤ (-((Rs.fracPi2 : α) + (Rs.fracPi4 : α)))) then (let theta := if longitude > (0.0 : α) then (longitude - (Num.pi : α)) else (longitude + (Num.pi : α)); (phi, theta, Gen.projections.qsc.Area.A1)) else (if (longitude > (-((Rs.fracPi2 : α) + (Rs.fracPi4 : α)))) ∧ (longitude ≤ (-(Rs.fracPi4 : α))) then (phi, longitude + (Rs.fracPi2 : α), Gen.projections.qsc.Area.A2) else (phi, longitude, Gen.projections.qsc.Area.A3)))) | Gen.projections.qsc.Face.Bottom => (let phi := (Rs.fracPi2 : α) + lat; if (longitude ≥ (Rs.fracPi4 : α)) ∧ (longitude ≤ ((Rs.fracPi2 : α) + (Rs.fracPi4 : α))) then (phi, (-longitude) + (Rs.fracPi2 : α), Gen.projections.qsc.Area.A0) else (if (longitude < (Rs.fracPi4 : α)) ∧ (longitude ≥ (-(Rs.fracPi4 : α))) then (phi, -longitude, Gen.projections.qsc.Area.A1) else (if (longitude < (-(Rs.fracPi4 : α))) ∧ (longitude ≥ (-((Rs.fracPi2 : α) + (Rs.fracPi4 : α)))) then (phi, (-longitude) - (Rs.fracPi2 : α), Gen.projections.qsc.Area.A2) else (let theta := if longitude > (0.0 : α) then ((-longitude) + (Num.pi : α)) else ((-longitude) - (Num.pi : α)); (phi, theta, Gen.projections.qsc.Area.A3))))) | Gen.projections.qsc.Face.Front | Gen.projections.qsc.Face.Right | Gen.projections.qsc.Face.Back | Gen.projections.qsc.Face.Left => (let shifted := match self.face with | Gen.projections.qsc.Face.Right => (Gen.projections.qsc.shift_lon (α := α)) longitude (Rs.fracPi2 : α) | Gen.projections.qsc.Face.Back => (Gen.projections.qsc.shift_lon (α := α)) longitude (Num.pi : α) | Gen.projections.qsc.Face.Left => (Gen.projections.qsc.shift_lon (α := α)) longitude (-(Rs.fracPi2 : α)) | Gen.projections.qsc.Face.Front | Gen.projections.qsc.Face.Top | Gen.projections.qsc.Face.Bottom => longitude; let (sinlat, coslat) := (Num.sin lat, Num.cos lat); let (sinlon, coslon) := (Num.sin shifted, Num.cos shifted); let q := coslat * coslon; let r := coslat * sinlon; let s := sinlat; let (phi, y, x) := match self.face with | Gen.projections.qsc.Face.Front => (Num.acos q, s, r) | Gen.projections.qsc.Face.Right => (Num.acos r, s, -q) | Gen.projections.qsc.Face.Back => (Num.acos (-q), s, -r) | Gen.projections.qsc.Face.Left => (Num.acos (-r), s, q) | Gen.projections.qsc.Face.Top | Gen.projections.qsc.Face.Bottom => ((0.0 : α), (0.0 : α), (0.0 : α)); let (theta, area) := (Gen.projections.qsc.equat_theta (α := α)) phi y x; (phi, theta, area))
 
-def Gen.projections.qsc.Qsc.invert_face {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (cosphi : α) (theta : α) (area : Gen.projections.qsc.Area) : (α × α) := Id.run do
+@[nospecialize] def Gen.projections.qsc.Qsc.invert_face {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (cosphi : α) (theta : α) (area : Gen.projections.qsc.Area) : (α × α) := Id.run do
   match self.face with
   | Gen.projections.qsc.Face.Top =>
     let phi := (Rs.fracPi2 : α) - (Num.acos cosphi)
@@ -131,7 +131,7 @@ def Gen.projections.qsc.Qsc.invert_face {α : Type} [Num α] (self : (Gen.projec
     lam := match self.face with | Gen.projections.qsc.Face.Right => (Gen.projections.qsc.shift_lon (α := α)) lam (-(Rs.fracPi2 : α)) | Gen.projections.qsc.Face.Back => (Gen.projections.qsc.shift_lon (α := α)) lam (-(Num.pi : α)) | Gen.projections.qsc.Face.Left => (Gen.projections.qsc.shift_lon (α := α)) lam (Rs.fracPi2 : α) | Gen.projections.qsc.Face.Front | Gen.projections.qsc.Face.Top | Gen.projections.qsc.Face.Bottom => lam
     return (lam, (Num.acos (-s)) - (Rs.fracPi2 : α))
 
-def Gen.projections.qsc.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.qsc.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "qsc" then (some #[]) else none
 
 end ProjModel

@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.niche.parametric_unit {α : Type} [Num α] (name : String) (factor : α) : (Gen.iso19111.model.UnitOfMeasure α) :=
+@[nospecialize] def Gen.iso19111.niche.parametric_unit {α : Type} [Num α] (name : String) (factor : α) : (Gen.iso19111.model.UnitOfMeasure α) :=
   (Gen.iso19111.model.UnitOfMeasure.new (α := α)) name factor Gen.iso19111.model.UnitKind.Parametric
 
 end ProjModel

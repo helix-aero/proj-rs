@@ -14,10 +14,10 @@ structure Gen.api.crs.BBox (α : Type) where
   north : α
 deriving Inhabited
 
-def Gen.api.crs.BBox.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.api.crs.BBox α) :=
+@[nospecialize] def Gen.api.crs.BBox.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.api.crs.BBox α) :=
   ({ west := west, south := south, east := east, north := north } : (Gen.api.crs.BBox α))
 
-def Gen.api.crs.BBox.beq {α : Type} [Num α] (a b : (Gen.api.crs.BBox α)) : Bool :=
+@[nospecialize] def Gen.api.crs.BBox.beq {α : Type} [Num α] (a b : (Gen.api.crs.BBox α)) : Bool :=
   (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))
 
 inductive Gen.api.crs.CrsKind where
@@ -47,7 +47,8 @@ inductive Gen.api.crs.WktVersion where
   | Wkt2019Simplified
   | Wkt1Gdal
   | Wkt1Esri
-deriving Inhabited, Repr, DecidableEq
+deriving Repr, DecidableEq
+instance : Inhabited Gen.api.crs.WktVersion := ⟨.Wkt2019⟩
 def Gen.api.crs.WktVersion.toIdx : Gen.api.crs.WktVersion → Int
   | .Wkt2015 => 0
   | .Wkt2015Simplified => 1

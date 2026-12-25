@@ -23,10 +23,10 @@ structure Gen.iso19111.property.PropertyMap where
   entries : (Array (String × Gen.iso19111.property.PropertyValue))
 deriving Inhabited
 
-def Gen.iso19111.property.PropertyMap.get {α : Type} [Num α] (self : Gen.iso19111.property.PropertyMap) (key : String) : (Option Gen.iso19111.property.PropertyValue) :=
+@[nospecialize] def Gen.iso19111.property.PropertyMap.get {α : Type} [Num α] (self : Gen.iso19111.property.PropertyMap) (key : String) : (Option Gen.iso19111.property.PropertyValue) :=
   Option.map (fun ((_, value) : (String × Gen.iso19111.property.PropertyValue)) => value) (self.entries.find? (fun ((stored, _) : (String × Gen.iso19111.property.PropertyValue)) => decide (stored = key)))
 
-partial def Gen.iso19111.property.PropertyValue.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyValue) : _root_.Bool :=
+@[nospecialize] partial def Gen.iso19111.property.PropertyValue.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyValue) : _root_.Bool :=
   match a, b with
   | .Text x0, .Text y0 => (decide (x0 = y0))
   | .Bool x0, .Bool y0 => (decide (x0 = y0))
@@ -36,12 +36,19 @@ partial def Gen.iso19111.property.PropertyValue.beq {α : Type} [Num α] (a b : 
   | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (Gen.iso19111.property.PropertyValue.beq (α := α) x.1 x.2))
   | _, _ => false
 
-def Gen.iso19111.property.PropertyMap.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyMap) : Bool :=
+@[nospecialize] def Gen.iso19111.property.PropertyMap.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyMap) : Bool :=
   (a.entries.size == b.entries.size && (a.entries.zip b.entries).all fun x => ((decide (x.1.1 = x.2.1)) && (Gen.iso19111.property.PropertyValue.beq (α := α) x.1.2 x.2.2)))
 
-def Gen.iso19111.property.PropertyMap.new {α : Type} [Num α] : Gen.iso19111.property.PropertyMap :=
+@[nospecialize] def Gen.iso19111.property.PropertyMap.new {α : Type} [Num α] : Gen.iso19111.property.PropertyMap :=
   (default : Gen.iso19111.property.PropertyMap)
 
-opaque Gen.iso19111.property.PropertyMap.set {α : Type} [Num α] (a0 : Gen.iso19111.property.PropertyMap) (a1 : String) (a2 : Gen.iso19111.property.PropertyValue) : (Gen.iso19111.property.PropertyMap × Gen.iso19111.property.PropertyMap)
+@[nospecialize] def Gen.iso19111.property.PropertyMap.set {α : Type} [Num α] (self : Gen.iso19111.property.PropertyMap) (key : String) (value : Gen.iso19111.property.PropertyValue) : (Gen.iso19111.property.PropertyMap × Gen.iso19111.property.PropertyMap) := Id.run do
+  let mut self := self
+  for index in Rs.rangeI (0 : Int) (Int.ofNat self.entries.size) do
+    if (Rs.idx self.entries index).1 = key then
+      self := ({ self with entries := Rs.setIdx self.entries index ((Rs.idx self.entries index).1, value) } : Gen.iso19111.property.PropertyMap)
+      return (self, self)
+  self := ({ self with entries := self.entries.push (key, value) } : Gen.iso19111.property.PropertyMap)
+  return (self, self)
 
 end ProjModel

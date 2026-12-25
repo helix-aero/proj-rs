@@ -36,10 +36,10 @@ structure Gen.projections.sphere2.Goode (α : Type) where
   moll : (Gen.projections.sphere2.Moll α)
 deriving Inhabited
 
-def Gen.projections.sphere2.GOODE_LIM {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.GOODE_LIM {α : Type} [Num α] : α :=
   (0.71093078197902358062 : α)
 
-def Gen.projections.sphere2.GOODE_Y {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.GOODE_Y {α : Type} [Num α] : α :=
   (0.05280 : α)
 
 structure Gen.projections.sphere2.Hammer (α : Type) where
@@ -51,7 +51,7 @@ deriving Inhabited
 structure Gen.projections.sphere2.Hatano where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.sphere2.LOXIM_EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.LOXIM_EPS {α : Type} [Num α] : α :=
   (1.0e-8 : α)
 
 structure Gen.projections.sphere2.Loxim (α : Type) where
@@ -76,7 +76,7 @@ structure Gen.projections.sphere2.Putp3 (α : Type) where
   a : α
 deriving Inhabited
 
-def Gen.projections.sphere2.PUTP3_C {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.PUTP3_C {α : Type} [Num α] : α :=
   (0.79788456 : α)
 
 structure Gen.projections.sphere2.Putp4 (α : Type) where
@@ -89,10 +89,10 @@ structure Gen.projections.sphere2.Putp5 (α : Type) where
   b : α
 deriving Inhabited
 
-def Gen.projections.sphere2.PUTP5_C {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.PUTP5_C {α : Type} [Num α] : α :=
   (1.01346 : α)
 
-def Gen.projections.sphere2.PUTP5_D {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.PUTP5_D {α : Type} [Num α] : α :=
   (1.2158542 : α)
 
 structure Gen.projections.sphere2.Putp6 (α : Type) where
@@ -103,7 +103,7 @@ structure Gen.projections.sphere2.Putp6 (α : Type) where
   d : α
 deriving Inhabited
 
-def Gen.projections.sphere2.PUTP6_POLE {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.PUTP6_POLE {α : Type} [Num α] : α :=
   (1.732050807568877 : α)
 
 structure Gen.projections.sphere2.Times where
@@ -113,7 +113,7 @@ structure Gen.projections.sphere2.Tobmerc (α : Type) where
   k0 : α
 deriving Inhabited
 
-def Gen.projections.sphere2.URMFPS_CY {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.URMFPS_CY {α : Type} [Num α] : α :=
   (1.139753528477 : α)
 
 structure Gen.projections.sphere2.Urmfps (α : Type) where
@@ -121,14 +121,14 @@ structure Gen.projections.sphere2.Urmfps (α : Type) where
   c_y : α
 deriving Inhabited
 
-def Gen.projections.sphere2.URMFPS_CX {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere2.URMFPS_CX {α : Type} [Num α] : α :=
   (0.8773826753 : α)
 
 structure Gen.projections.sphere2.Wink2 (α : Type) where
   cosphi1 : α
 deriving Inhabited
 
-def Gen.projections.sphere2.wink2_xy {α : Type} [Num α] (cosphi1 : α) (lam : α) (phi : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.projections.sphere2.wink2_xy {α : Type} [Num α] (cosphi1 : α) (lam : α) (phi : α) : (α × α) := Id.run do
   let y_lin := phi * ((2.0 : α) / (Num.pi : α))
   let k := (Num.pi : α) * (Num.sin phi)
   let mut phi'1 := phi * (1.8 : α)
@@ -146,7 +146,7 @@ def Gen.projections.sphere2.wink2_xy {α : Type} [Num α] (cosphi1 : α) (lam : 
     phi'1 := phi'1 * (0.5 : α)
   return (((0.5 : α) * lam) * ((Num.cos phi'1) + cosphi1), (Rs.fracPi4 : α) * ((Num.sin phi'1) + y_lin))
 
-def Gen.projections.sphere2.gn_sphere {α : Type} [Num α] (m : α) (n : α) : (Gen.projections.sphere2.GnKind α) :=
+@[nospecialize] def Gen.projections.sphere2.gn_sphere {α : Type} [Num α] (m : α) (n : α) : (Gen.projections.sphere2.GnKind α) :=
   (let c_y := Num.sqrt ((m + (1.0 : α)) / n); Gen.projections.sphere2.GnKind.Sphere m n (c_y / (m + (1.0 : α))) c_y)
 
 structure Gen.projections.sphere2.Sts (α : Type) where
@@ -156,16 +156,16 @@ structure Gen.projections.sphere2.Sts (α : Type) where
   tan_mode : Bool
 deriving Inhabited
 
-def Gen.projections.sphere2.LAT_1 {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere2.LAT_1 {α : Type} [Num α] : (Array String) :=
   #["lat_1"]
 
-def Gen.projections.sphere2.LAT_PAIR {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere2.LAT_PAIR {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
-def Gen.projections.sphere2.NONE {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere2.NONE {α : Type} [Num α] : (Array String) :=
   #[]
 
-def Gen.projections.sphere2.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.sphere2.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "hammer" =>

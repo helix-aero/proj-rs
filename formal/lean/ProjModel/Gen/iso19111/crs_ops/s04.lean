@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.crs_ops.operation_has_towgs84 {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+@[nospecialize] def Gen.iso19111.crs_ops.operation_has_towgs84 {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (Gen.iso19111.model.Transformation.towgs84_lenient (α := α) transformation).isSome | _ => false
 
 end ProjModel

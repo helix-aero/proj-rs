@@ -25,7 +25,7 @@ namespace ProjModel
 
 mutual
 
-partial def Gen.iso19111.projfam.utm_projected {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] partial def Gen.iso19111.projfam.utm_projected {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "Invalid zone number") (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) ((Gen.iso19111.projstring.token (α := α)) tokens "zone"))
   let zone := t'1
   let mut t'2 : (Gen.iso19111.model.Conversion α) := default
@@ -42,7 +42,7 @@ partial def Gen.iso19111.projfam.utm_projected {α : Type} [Num α] (tokens : (A
     | throw (Gen.iso19111.model.FactoryError.Invalid "+proj=utm is not projected")
   return Gen.iso19111.model.Crs.Projected ((Gen.iso19111.model.ProjectedCRS.create (α := α)) (Gen.iso19111.model.ProjectedCRS.name (α := α) base) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) base) conversion (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) base))
 
-partial def Gen.iso19111.projstring.projected_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] partial def Gen.iso19111.projstring.projected_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   if ((Gen.iso19111.projstring.token (α := α)) tokens "proj") = "utm" then
     return (← (Gen.iso19111.projfam.utm_projected (α := α)) tokens)
   let t'1 ← (Gen.iso19111.bound_import.build_unit (α := α)) tokens "units" "to_meter"

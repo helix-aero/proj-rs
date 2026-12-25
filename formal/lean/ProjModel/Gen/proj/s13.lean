@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.ProjBuilder.grid_info {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (name : String) : (Option (Gen.info.GridFileInfo α)) :=
+@[nospecialize] def Gen.proj.ProjBuilder.grid_info {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (name : String) : (Option (Gen.info.GridFileInfo α)) :=
   ((Gen.network.with_context (α := α)) self.net (fun (_ : Unit) => (Gen.info.grid_info (α := α)) name) : (Option (Gen.info.GridFileInfo α)))
 
 end ProjModel

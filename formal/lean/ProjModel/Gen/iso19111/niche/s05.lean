@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.niche.ParametricDatum.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.niche.ParametricDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.niche.ParametricDatum.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.niche.ParametricDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
   if ¬ (formatter.wkt2 = true) then
     throw (Gen.iso19111.model.FactoryError.Format "a parametric datum can only be exported to WKT2")
@@ -39,7 +39,7 @@ def Gen.iso19111.niche.ParametricDatum.export_to_wkt {α : Type} [Num α] (self 
   formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
   return (t'17, formatter)
 
-def Gen.iso19111.niche.TemporalDatum.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.niche.TemporalDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.niche.TemporalDatum.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.niche.TemporalDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
   if ¬ (formatter.wkt2 = true) then
     throw (Gen.iso19111.model.FactoryError.Format "a temporal datum can only be exported to WKT2")

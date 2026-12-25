@@ -27,19 +27,19 @@ structure Gen.tmerc.Tmerc (α : Type) where
   gtu : (Array α)
 deriving Inhabited
 
-def Gen.tmerc.engsager {α : Type} [Num α] (n : α) (k0 : α) (phi0 : α) : (α × α × (Array α) × (Array α) × (Array α) × (Array α)) :=
+@[nospecialize] def Gen.tmerc.engsager {α : Type} [Num α] (n : α) (k0 : α) (phi0 : α) : (α × α × (Array α) × (Array α) × (Array α) × (Array α)) :=
   (let coefficients := fun auxin auxout => ((Gen.projmath.auxlat_coeffs (α := α)) n auxin auxout).getD default; let cgb := coefficients Gen.projmath.AuxLat.Conformal Gen.projmath.AuxLat.Geographic; let cbg := coefficients Gen.projmath.AuxLat.Geographic Gen.projmath.AuxLat.Conformal; let utg := coefficients Gen.projmath.AuxLat.Rectifying Gen.projmath.AuxLat.Conformal; let gtu := coefficients Gen.projmath.AuxLat.Conformal Gen.projmath.AuxLat.Rectifying; let qn := k0 * ((Gen.projmath.rectifying_radius (α := α)) n); let z := (Gen.projmath.auxlat_convert (α := α)) phi0 cbg; let zb := (-qn) * ((Gen.projmath.auxlat_convert (α := α)) z gtu); (qn, zb, cgb, cbg, utg, gtu))
 
-def Gen.tmerc.Tmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc.Tmerc α) :=
+@[nospecialize] def Gen.tmerc.Tmerc.from_radians {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lam0 : α) (phi0 : α) (k0 : α) (x0 : α) (y0 : α) : (Gen.tmerc.Tmerc α) :=
   (let (qn, zb, cgb, cbg, utg, gtu) := (Gen.tmerc.engsager (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) ell) k0 phi0; ({ a := Gen.ellipsoid.Ellipsoid.a' (α := α) ell, ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) ell, lam0 := lam0, x0 := x0, y0 := y0, qn := qn, zb := zb, cgb := cgb, cbg := cbg, utg := utg, gtu := gtu } : (Gen.tmerc.Tmerc α)))
 
-def Gen.tmerc.CE_LIMIT {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.tmerc.CE_LIMIT {α : Type} [Num α] : α :=
   (2.623395162778 : α)
 
-def Gen.tmerc.ORDER {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.tmerc.ORDER {α : Type} [Num α] : Int :=
   (6 : Int)
 
-def Gen.tmerc.clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r : α) (cos_arg_r : α) (sinh_arg_i : α) (cosh_arg_i : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.tmerc.clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r : α) (cos_arg_r : α) (sinh_arg_i : α) (cosh_arg_i : α) : (α × α) := Id.run do
   let mut r := ((2.0 : α) * cos_arg_r) * cosh_arg_i
   let mut i := ((-2.0 : α) * sin_arg_r) * sinh_arg_i
   let mut hr1 := (0.0 : α)
@@ -57,7 +57,7 @@ def Gen.tmerc.clenshaw_complex {α : Type} [Num α] (a : (Array α)) (sin_arg_r 
   i := cos_arg_r * sinh_arg_i
   return ((r * hr) - (i * hi), (r * hi) + (i * hr))
 
-def Gen.tmerc.Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
+@[nospecialize] def Gen.tmerc.Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let mut cn := (Gen.projmath.auxlat_convert (α := α)) phi self.cbg
   let sin_cn := Num.sin cn
   let cos_cn := Num.cos cn
@@ -83,7 +83,7 @@ def Gen.tmerc.Tmerc.fwd_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) 
   else
     throw Gen.error.ProjectionError.OutsideDomain
 
-def Gen.tmerc.Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
+@[nospecialize] def Gen.tmerc.Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.error.ProjectionError (α × α)) := do
   let mut cn := (y - self.zb) / self.qn
   let mut ce := x / self.qn
   if (Num.abs ce) > (Gen.tmerc.CE_LIMIT (α := α) : α) then
@@ -107,14 +107,14 @@ def Gen.tmerc.Tmerc.inv_unit {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) 
   let phi := (Gen.projmath.auxlat_convert_sincos (α := α)) cn_geo (sin_cn / rr) (modulus / rr) self.cgb
   return (ce, phi)
 
-def Gen.tmerc.Tmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) := do
+@[nospecialize] def Gen.tmerc.Tmerc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) := do
   if (((¬ ((Num.isFinite lon0_deg) = true)) ∨ (¬ ((Num.isFinite lat0_deg) = true))) ∨ (¬ ((Num.isFinite x0) = true))) ∨ (¬ ((Num.isFinite y0) = true)) then
     throw Gen.error.ProjectionError.NonFinite
   if (¬ ((Num.isFinite k0) = true)) ∨ (Num.eq k0 (0.0 : α)) then
     throw Gen.error.ProjectionError.InvalidScale
   return (Gen.tmerc.Tmerc.from_radians (α := α)) ell (Rs.toRadians lon0_deg) (Rs.toRadians lat0_deg) k0 x0 y0
 
-def Gen.tmerc.Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+@[nospecialize] def Gen.tmerc.Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if ¬ ((Num.isFinite lon_rad) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let half := (Rs.fracPi2 : α)
@@ -126,7 +126,7 @@ def Gen.tmerc.Tmerc.forward_rad {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α
   let (x, y) := t'1
   return ({ east := (self.a * x) + self.x0, north := (self.a * y) + self.y0 } : (Gen.coord.Projected α))
 
-def Gen.tmerc.Tmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
+@[nospecialize] def Gen.tmerc.Tmerc.inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let t'1 ← Gen.tmerc.Tmerc.inv_unit (α := α) self ((xy.east - self.x0) * self.ra) ((xy.north - self.y0) * self.ra)
@@ -145,32 +145,38 @@ structure Gen.tmerc.UtmZone where
   f0 : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.tmerc.utm_central_meridian {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) : α :=
+@[nospecialize] def Gen.tmerc.utm_central_meridian {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) : α :=
   ((((Num.ofInt zone.f0 : α) - (0.5 : α)) * (Num.pi : α)) / (30.0 : α)) - (Num.pi : α)
 
-def Gen.tmerc.Tmerc.utm {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) (hemisphere : Gen.tmerc.Hemisphere) (ell : (Gen.ellipsoid.Ellipsoid α)) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) :=
+@[nospecialize] def Gen.tmerc.Tmerc.utm {α : Type} [Num α] (zone : Gen.tmerc.UtmZone) (hemisphere : Gen.tmerc.Hemisphere) (ell : (Gen.ellipsoid.Ellipsoid α)) : (Except Gen.error.ProjectionError (Gen.tmerc.Tmerc α)) :=
   (let lam0 := (Gen.tmerc.utm_central_meridian (α := α)) zone; let y0 := match hemisphere with | Gen.tmerc.Hemisphere.North => (0.0 : α) | Gen.tmerc.Hemisphere.South => (10000000.0 : α); .ok ((Gen.tmerc.Tmerc.from_radians (α := α)) ell lam0 (0.0 : α) (0.9996 : α) (500000.0 : α) y0))
 
-def Gen.tmerc.UtmZone.number {α : Type} [Num α] (self : Gen.tmerc.UtmZone) : Int :=
+@[nospecialize] def Gen.tmerc.UtmZone.number {α : Type} [Num α] (self : Gen.tmerc.UtmZone) : Int :=
   self.f0
 
-def Gen.tmerc.UtmZone.try_new {α : Type} [Num α] (zone : Int) : (Except Gen.error.ProjectionError Gen.tmerc.UtmZone) := do
+@[nospecialize] def Gen.tmerc.UtmZone.try_new {α : Type} [Num α] (zone : Int) : (Except Gen.error.ProjectionError Gen.tmerc.UtmZone) := do
   let .ok zone'1 := if 0 ≤ zone ∧ zone ≤ (2 ^ 8 - 1) then Except.ok zone else Except.error ()
     | throw Gen.error.ProjectionError.InvalidZone
   if ¬ ((decide ((1 : Int) ≤ zone'1) && decide (zone'1 ≤ (60 : Int))) = true) then
     throw Gen.error.ProjectionError.InvalidZone
   return Gen.tmerc.UtmZone.mk zone'1
 
-opaque Gen.tmerc.Tmerc.forward_rad_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
+@[noinline, nospecialize] def Gen.tmerc.Tmerc.forward_rad_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
+  dbgTrace "opaque tmerc::Tmerc::forward_rad_batch" fun _ => default
+@[implemented_by Gen.tmerc.Tmerc.forward_rad_batch.hit] opaque Gen.tmerc.Tmerc.forward_rad_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
 
-opaque Gen.tmerc.Tmerc.inverse_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
+@[noinline, nospecialize] def Gen.tmerc.Tmerc.inverse_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
+  dbgTrace "opaque tmerc::Tmerc::inverse_batch" fun _ => default
+@[implemented_by Gen.tmerc.Tmerc.inverse_batch.hit] opaque Gen.tmerc.Tmerc.inverse_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
 
-def Gen.tmerc.Tmerc.forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
+@[nospecialize] def Gen.tmerc.Tmerc.forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
   Gen.tmerc.Tmerc.forward_rad (α := α) self (Rs.toRadians lon_deg) (Rs.toRadians lat_deg)
 
-opaque Gen.tmerc.Tmerc.forward_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
+@[noinline, nospecialize] def Gen.tmerc.Tmerc.forward_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
+  dbgTrace "opaque tmerc::Tmerc::forward_batch" fun _ => default
+@[implemented_by Gen.tmerc.Tmerc.forward_batch.hit] opaque Gen.tmerc.Tmerc.forward_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
 
-def Gen.tmerc.Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
+@[nospecialize] def Gen.tmerc.Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
   let mut east := east
   let mut north := north
   let half := (Rs.fracPi2 : α)

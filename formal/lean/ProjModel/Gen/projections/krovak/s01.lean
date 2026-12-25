@@ -10,11 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.krovak.Krovak.forward {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let lam'1 := Gen.projections.krovak.Krovak.relative (α := α) self lam
+@[nospecialize] def Gen.projections.krovak.Krovak.forward {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let gfi := Num.powf (((1.0 : α) + (self.e * (Num.sin phi))) / ((1.0 : α) - (self.e * (Num.sin phi)))) ((self.alpha * self.e) / (2.0 : α))
   let u := (2.0 : α) * ((Num.atan ((self.k * (Num.powf (Num.tan ((phi / (2.0 : α)) + (Rs.fracPi4 : α))) self.alpha)) / gfi)) - (Rs.fracPi4 : α))
-  let deltav := (-lam'1) * self.alpha
+  let deltav := (-lam) * self.alpha
   let s := Num.asin ((self.cos_ad * (Num.sin u)) + ((self.sin_ad * (Num.cos u)) * (Num.cos deltav)))
   if (Num.cos s) < (1.0e-12 : α) then
     return ((0.0 : α), (0.0 : α))
@@ -29,15 +28,15 @@ def Gen.projections.krovak.Krovak.forward {α : Type} [Num α] (self : (Gen.proj
     let (dx, dy) := (Gen.projections.krovak.correction (α := α)) xr yr
     x := x - (dx / (Gen.projections.krovak.BESSEL_A (α := α) : α))
     y := y - (dy / (Gen.projections.krovak.BESSEL_A (α := α) : α))
-  let t'2 := x
+  let t'1 := x
   x := y
-  y := t'2
+  y := t'1
   if self.easting_northing = true then
     x := (-x) - (((2.0 : α) * self.x0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
     y := (-y) - (((2.0 : α) * self.y0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
   return (x * self.scale, y * self.scale)
 
-def Gen.projections.krovak.Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.krovak.Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   if self.easting_northing = true then
@@ -64,9 +63,9 @@ def Gen.projections.krovak.Krovak.inverse {α : Type} [Num α] (self : (Gen.proj
   let phi := (Gen.projmath.auxlat_convert (α := α)) chi self.cgb
   if ¬ ((Num.isFinite phi) = true) then
     throw Gen.engine.TransformError.OutsideDomain
-  return (lam + self.shift, phi)
+  return (lam, phi)
 
-def Gen.projections.krovak.Krovak.toKernel {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.krovak.Krovak.toKernel {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.krovak.Krovak.forward (α := α) self, inverse := Gen.projections.krovak.Krovak.inverse (α := α) self }
   base
 

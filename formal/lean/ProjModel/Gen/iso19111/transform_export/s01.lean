@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.transform_export.approximate_unit {α : Type} [Num α] (code : Int) : (Option (α × (Gen.iso19111.model.UnitOfMeasure α))) := Id.run do
+@[nospecialize] def Gen.iso19111.transform_export.approximate_unit {α : Type} [Num α] (code : Int) : (Option (α × (Gen.iso19111.model.UnitOfMeasure α))) := Id.run do
   let mut t'1 : (α × (Gen.iso19111.model.UnitOfMeasure α)) := default
   let t'2 := code
   let part__3 := t'2
@@ -41,10 +41,13 @@ def Gen.iso19111.transform_export.approximate_unit {α : Type} [Num α] (code : 
               return none
   return some t'1
 
-def Gen.iso19111.transform_export.axis_order {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) : (Option String) :=
+@[nospecialize] def Gen.iso19111.transform_export.units_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.UnitOfMeasure α)) (right : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
+  (let left_si := Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) left; decide ((Num.abs (left_si - (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right))) ≤ ((1.0e-10 : α) * (Num.abs left_si))))
+
+@[nospecialize] def Gen.iso19111.transform_export.axis_order {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) : (Option String) :=
   match Gen.iso19111.model.Axis.direction' (α := α) axis with | "west" => some "-1" | "east" => some "1" | "south" => some "-2" | "north" => some "2" | _ => none
 
-def Gen.iso19111.transform_export.axis_swap {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.transform_export.axis_swap {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut formatter := formatter
   if (Int.ofNat axes.size) < (2 : Int) then
     return formatter
@@ -57,19 +60,16 @@ def Gen.iso19111.transform_export.axis_swap {α : Type} [Num α] (axes : (Array 
     formatter := t'4
   return formatter
 
-def Gen.iso19111.transform_export.units_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.UnitOfMeasure α)) (right : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
-  (let left_si := Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) left; decide ((Num.abs (left_si - (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right))) ≤ ((1.0e-10 : α) * (Num.abs left_si))))
-
-def Gen.iso19111.transform_export.invalid_geographic_geocentric {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.transform_export.invalid_geographic_geocentric {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format "Invalid nature of source and/or targetCRS for Geographic/Geocentric conversion"
 
-def Gen.iso19111.transform_export.geographic_required {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.transform_export.geographic_required {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format ("Can apply " ++ method ++ " only to GeographicCRS")
 
-def Gen.iso19111.transform_export.set_step_years {α : Type} [Num α] (source : (Option α)) (target : (Option α)) : ((Option α) × (Option α)) :=
-  (let round := fun (epoch : (Option α)) => (Option.map (Gen.iso19111.json.rounded_epoch_in_decimal_year (α := α)) epoch).filter (fun (year : α) => decide (year > (0.0 : α))); match (round source, round target) with | (some year, none) | (none, some year) => (some year, some year) | other => other)
-
-def Gen.iso19111.transform_export.not_geodetic_or_geographic {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.transform_export.not_geodetic_or_geographic {α : Type} [Num α] (method : String) : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format ("Can apply " ++ method ++ " only to GeodeticCRS / GeographicCRS")
+
+@[nospecialize] def Gen.iso19111.transform_export.set_step_years {α : Type} [Num α] (source : (Option α)) (target : (Option α)) : ((Option α) × (Option α)) :=
+  (let round := fun (epoch : (Option α)) => (Option.map (Gen.iso19111.json.rounded_epoch_in_decimal_year (α := α)) epoch).filter (fun (year : α) => decide (year > (0.0 : α))); match (round source, round target) with | (some year, none) | (none, some year) => (some year, some year) | other => other)
 
 end ProjModel

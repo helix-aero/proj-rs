@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.equiv.s01
 import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.factory.s16
 import ProjModel.Gen.iso19111.identify.s02
 import ProjModel.Gen.iso19111.identify.s16
@@ -16,7 +17,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.identify.search_by_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (factory : (Gen.iso19111.factory.AuthorityFactory α)) (u_db : (Gen.iso19111.factory.DatabaseContext α)) (order : Gen.iso19111.equiv.IdentifyAxisOrder) (crs_type : String) (hits : (Array (Gen.iso19111.identify.Hit α))) : (Array (Gen.iso19111.identify.Hit α)) := Id.run do
+@[nospecialize] def Gen.iso19111.identify.search_by_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (factory : (Gen.iso19111.factory.AuthorityFactory α)) (u_db : (Gen.iso19111.factory.DatabaseContext α)) (order : Gen.iso19111.equiv.IdentifyAxisOrder) (crs_type : String) (hits : (Array (Gen.iso19111.identify.Hit α))) : (Array (Gen.iso19111.identify.Hit α)) := Id.run do
   let mut hits := hits
   let ellipsoids : (Array (Gen.iso19111.model.Ellipsoid α)) := if (Gen.iso19111.model.Ellipsoid.identifiers (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame)).isEmpty = true then ((Gen.iso19111.factory.AuthorityFactory.create_ellipsoid_from_existing (α := α) factory (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame)).toOption.getD default) else #[Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame]
   let this_axes := (Gen.iso19111.identify.axis_list (α := α)) crs
@@ -34,7 +35,7 @@ def Gen.iso19111.identify.search_by_ellipsoid {α : Type} [Num α] (crs : (Gen.i
           hits := hits.push ({ crs := candidate, confidence := (60 : Int) } : (Gen.iso19111.identify.Hit α))
   return hits
 
-def Gen.iso19111.identify.search_by_datum_or_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Gen.iso19111.factory.AuthorityFactory α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (order : Gen.iso19111.equiv.IdentifyAxisOrder) (crs_type : String) (hits : (Array (Gen.iso19111.identify.Hit α))) : (Array (Gen.iso19111.identify.Hit α)) := Id.run do
+@[nospecialize] def Gen.iso19111.identify.search_by_datum_or_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Gen.iso19111.factory.AuthorityFactory α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (order : Gen.iso19111.equiv.IdentifyAxisOrder) (crs_type : String) (hits : (Array (Gen.iso19111.identify.Hit α))) : (Array (Gen.iso19111.identify.Hit α)) := Id.run do
   let mut hits := hits
   let some frame := (Gen.iso19111.identify.owning_frame (α := α)) crs
     | return hits

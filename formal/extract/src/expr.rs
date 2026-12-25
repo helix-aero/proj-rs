@@ -1,6 +1,7 @@
 //! One function body to Lean's `do` notation: the Rust control flow (early return, `?`, mutable locals,
 //! loops) has a direct counterpart there, so the translation keeps the shape of the source.
 
+use syn::spanned::Spanned;
 use crate::table::Crate;
 use crate::ty::{ident, Id, Ty, INT, USIZE};
 use crate::world::World;
@@ -9,6 +10,100 @@ use std::collections::BTreeSet;
 use syn::{BinOp, Block, Expr, Lit, Pat, Stmt, UnOp};
 
 pub type R<T> = Result<T, String>;
+
+fn a_name(e: &Expr) -> Option<String> {
+    match e {
+        Expr::Path(p) => p.path.get_ident().map(ToString::to_string),
+        _ => None,
+    }
+}
+
+/// The names of `names` changed in `e`, fields and macros left alone.
+fn renamed<T: quote::ToTokens + syn::parse::Parse>(e: &T, names: &std::collections::BTreeMap<String, String>) -> Option<T> {
+    use proc_macro2::{Group, TokenStream, TokenTree};
+    fn go(s: TokenStream, names: &std::collections::BTreeMap<String, String>) -> TokenStream {
+        let all: Vec<TokenTree> = s.into_iter().collect();
+        let is = |k: Option<&TokenTree>, c: char| matches!(k, Some(TokenTree::Punct(p)) if p.as_char() == c);
+        let mut out = Vec::new();
+        for (k, t) in all.iter().enumerate() {
+            let before = k.checked_sub(1).and_then(|k| all.get(k));
+            let after = all.get(k + 1);
+            out.push(match t {
+                TokenTree::Group(g) => TokenTree::Group(Group::new(g.delimiter(), go(g.stream(), names))),
+                TokenTree::Ident(i) if !is(before, '.') && !is(before, ':') && !is(after, ':') && !is(after, '!') => match names.get(&i.to_string()) {
+                    Some(n) => TokenTree::Ident(proc_macro2::Ident::new(n, i.span())),
+                    None => t.clone(),
+                },
+                t => t.clone(),
+            });
+        }
+        out.into_iter().collect()
+    }
+    syn::parse2(go(e.to_token_stream(), names)).ok()
+}
+
+/// `xs.filter(|p| body).collect()` where `body` pushes to a vector outside of it: the loop it is.
+fn filter_with_state(m: &syn::ExprMethodCall) -> Option<Expr> {
+    if m.method != "collect" {
+        return None;
+    }
+    let mut inner = &*m.receiver;
+    let mut copied = false;
+    if let Expr::MethodCall(c) = inner {
+        if c.method == "cloned" || c.method == "copied" {
+            copied = true;
+            inner = &c.receiver;
+        }
+    }
+    let Expr::MethodCall(f) = inner else { return None };
+    let Some(Expr::Closure(c)) = f.args.first().filter(|_| f.method == "filter") else { return None };
+    struct Pushes(bool);
+    impl<'e> syn::visit::Visit<'e> for Pushes {
+        fn visit_expr_method_call(&mut self, m: &'e syn::ExprMethodCall) {
+            self.0 |= (m.method == "push" || m.method == "insert") && a_name(&m.receiver).is_some();
+            syn::visit::visit_expr_method_call(self, m);
+        }
+    }
+    let mut pushes = Pushes(false);
+    syn::visit::Visit::visit_expr(&mut pushes, &c.body);
+    if !pushes.0 {
+        return None;
+    }
+    struct Leaves;
+    fn leave(v: &Expr) -> Expr {
+        syn::parse_quote!({ if #v { kept_c.push(item_c.clone()); } continue; })
+    }
+    impl syn::visit_mut::VisitMut for Leaves {
+        fn visit_expr_mut(&mut self, e: &mut Expr) {
+            if let Expr::Return(r) = e {
+                *e = leave(r.expr.as_ref().expect("a filter gives a bool"));
+                return;
+            }
+            syn::visit_mut::visit_expr_mut(self, e);
+        }
+    }
+    let Expr::Block(mut b) = (*c.body).clone() else { return None };
+    syn::visit_mut::VisitMut::visit_expr_block_mut(&mut Leaves, &mut b);
+    let Some(Stmt::Expr(last, None)) = b.block.stmts.pop() else { return None };
+    let (recv, pat, stmts) = (&f.receiver, &c.inputs[0], &b.block.stmts);
+    let _ = copied;
+    Some(syn::parse_quote!({
+        let mut kept_c = Vec::new();
+        for item_c in #recv {
+            let #pat = &item_c;
+            #(#stmts)*
+            if #last { kept_c.push(item_c.clone()); }
+        }
+        kept_c
+    }))
+}
+
+/// `&mut Vec::new()`: nobody reads what the call leaves there.
+fn temporary(place: &Expr) -> bool {
+    matches!(place, Expr::Call(_) | Expr::Macro(_))
+}
+
+const MUT_INSIDE: &str = "&mut call inside an expression";
 
 /// What the value of a block becomes.
 #[derive(Clone)]
@@ -79,6 +174,10 @@ pub struct Tr<'a> {
     deep: usize,
     /// Inside `return e`: the value must end the function, not only this branch.
     early: bool,
+    /// Why the closure of the last generic call has no type.
+    refused: Option<String>,
+    /// The expressions of the current statement that wrote lines before it, by their place.
+    hoisted: Vec<((usize, usize, usize, usize, String), (String, Ty))>,
     pub notes: BTreeSet<String>,
     /// The type parameters of the function.
     pub type_vars: Vec<String>,
@@ -210,6 +309,8 @@ impl<'a> Tr<'a> {
             fresh: 0,
             effects: false,
             early: false,
+            refused: None,
+            hoisted: Vec::new(),
             refutable: false,
             deep: 0,
             broken: None,
@@ -453,9 +554,9 @@ impl<'a> Tr<'a> {
                     if !self.world.derives_default(&id) {
                         return no(format!("path {}", segs.join("::")));
                     }
-                    let t = Ty::Named(id);
+                    let t = Ty::Named(id.clone());
                     let lt = self.lean_ty(&t)?;
-                    return Ok((format!("(default : {lt})"), Ty::Fun(vec![], Box::new(t))));
+                    return Ok((self.world.default_value(&id, &lt), Ty::Fun(vec![], Box::new(t))));
                 }
                 if self.world.is_enum(&id) && self.world.variant(&id, last).is_ok() {
                     self.refer(&id);
@@ -482,6 +583,22 @@ impl<'a> Tr<'a> {
                 }
             }
         }
+        if segs == ["Self"] {
+            if let Some(id) = self.owner(&segs).filter(|id| self.world.is_unit_struct(id)) {
+                let n = self.refer(&id);
+                return Ok((format!("{n}.mk"), Ty::Named(id)));
+            }
+        }
+        if segs.len() == 2 && segs[1] == "new" {
+            let empty = match segs[0].as_str() {
+                "String" => Some(("(fun (_ : Unit) => \"\")", Ty::Str)),
+                "Vec" => Some(("(fun (_ : Unit) => #[])", Ty::Arr(Box::new(Ty::Unknown)))),
+                _ => None,
+            };
+            if let Some((v, t)) = empty {
+                return Ok((v.to_owned(), Ty::Fun(vec![], Box::new(t))));
+            }
+        }
         no(format!("path {}", segs.join("::")))
     }
 
@@ -500,6 +617,25 @@ impl<'a> Tr<'a> {
         if let Some((_, r)) = self.seen.iter().rev().find(|(p, _)| std::ptr::eq(*p, e)) {
             return Ok(r.clone());
         }
+        if !matches!(e, Expr::Try(_) | Expr::MethodCall(_) | Expr::Call(_) | Expr::Macro(_)) {
+            return self.ex_new(e, want);
+        }
+        // The translation of an expression may start over with a better type. What it hoisted before
+        // the statement has run already and must not run twice.
+        let (from, to) = (e.span().start(), e.span().end());
+        let place = (from.line, from.column, to.line, to.column, text(e));
+        if let Some((_, r)) = self.hoisted.iter().rev().find(|(p, _)| *p == place) {
+            return Ok(r.clone());
+        }
+        let before = self.lines.len();
+        let r = self.ex_new(e, want)?;
+        if self.lines.len() > before && r.1.known() {
+            self.hoisted.push((place, r.clone()));
+        }
+        Ok(r)
+    }
+
+    fn ex_new(&mut self, e: &Expr, want: Option<&Ty>) -> R<(String, Ty)> {
         match e {
             Expr::Lit(l) => self.lit(&l.lit, want, false),
             Expr::Paren(p) => self.ex(&p.expr, want),
@@ -636,6 +772,9 @@ impl<'a> Tr<'a> {
             Expr::MethodCall(m) => {
                 if let Some(r) = self.range_contains(m)? {
                     return Ok(r);
+                }
+                if let Some(b) = filter_with_state(m) {
+                    return self.value_block(&b, want);
                 }
                 let hint = self.receiver_hint(m, want);
                 let recv = self.ex(&m.receiver, hint.as_ref())?;
@@ -1767,6 +1906,28 @@ impl<'a> Tr<'a> {
     }
 
     pub fn closure(&mut self, c: &syn::ExprClosure, args: &[Ty], want: Option<&Ty>) -> R<(String, Ty)> {
+        // `|mut x| body`: `|x| { let mut x = x; body }`.
+        let mut c = c.clone();
+        let mut own: Vec<Stmt> = Vec::new();
+        for p in &mut c.inputs {
+            if let Pat::Ident(i) = p {
+                if i.mutability.take().is_some() {
+                    let n = &i.ident;
+                    own.push(syn::parse_quote!(let mut #n = #n;));
+                }
+            }
+        }
+        if !own.is_empty() {
+            let body = &c.body;
+            *c.body = syn::parse_quote!({ #(#own)* #body });
+            if let Expr::Block(b) = &mut *c.body {
+                if let Some(Stmt::Expr(Expr::Block(i), None)) = b.block.stmts.last().cloned() {
+                    b.block.stmts.pop();
+                    b.block.stmts.extend(i.block.stmts);
+                }
+            }
+        }
+        let c = &c;
         self.pure(|t| {
             t.vars.push(Vec::new());
             let mut ps = Vec::new();
@@ -1788,8 +1949,9 @@ impl<'a> Tr<'a> {
             }
             let want = match want {
                 Some(Ty::Fun(_, r)) if r.known() => Some((**r).clone()),
-                _ => match &c.output {
-                    syn::ReturnType::Type(_, r) => Some(t.ty(r)?),
+                want => match (&c.output, want) {
+                    (syn::ReturnType::Type(_, r), _) => Some(t.ty(r)?),
+                    (_, Some(Ty::Fun(_, r))) => Some((**r).clone()),
                     _ => None,
                 },
             };
@@ -1807,18 +1969,27 @@ impl<'a> Tr<'a> {
         let calm = calm(body);
         if calm {
             let mut t = self.clone();
-            match t.ex(body, want) {
+            let mut got = t.ex(body, want.filter(|w| w.known()));
+            if got.is_err() && want.is_some_and(|w| !w.known()) {
+                t = self.clone();
+                got = t.ex(body, want);
+            }
+            match got {
                 Ok(r) => {
                     *self = t;
                     return Ok(r);
                 }
-                Err(e) if !matches!(body, Expr::Block(_) | Expr::If(_) | Expr::Match(_)) => return Err(e),
+                Err(e) if !matches!(body, Expr::Block(_) | Expr::If(_) | Expr::Match(_)) && e != MUT_INSIDE => return Err(e),
                 Err(_) => {}
             }
         }
         let ret = match want {
             Some(w) if w.known() => w.clone(),
-            _ => self.guess_exit(body).ok_or("type of a closure")?,
+            // Part of the type may come from the callee: the error of a `Result`.
+            _ => {
+                let own = self.guess_exit(body).unwrap_or(Ty::Unknown);
+                Some(own.or(want.unwrap_or(&Ty::Unknown))).filter(Ty::known).ok_or("type of a closure")?
+            }
         };
         let mut t = self.clone();
         t.lift = true;
@@ -1847,7 +2018,21 @@ impl<'a> Tr<'a> {
     fn guess_exit(&mut self, e: &Expr) -> Option<Ty> {
         let mut t = self.clone();
         t.lift = true;
-        t.guess(e)
+        if let Some(own) = t.guess_in(e) {
+            return Some(own);
+        }
+        if !tries(e) {
+            return None;
+        }
+        // `?` leaves the closure, not the function around it.
+        let (any, unknown) = (Box::new(Ty::Unknown), Box::new(Ty::Unknown));
+        [(Monad::Option, Ty::Opt(any.clone())), (Monad::Except, Ty::Res(any, unknown))].into_iter().find_map(|(monad, ret)| {
+            let mut t = self.clone();
+            t.lift = true;
+            t.monad = monad;
+            t.ret = ret;
+            t.guess_in(e)
+        })
     }
 
     fn mac(&mut self, m: &syn::Macro) -> R<(String, Ty)> {
@@ -2078,7 +2263,7 @@ impl<'a> Tr<'a> {
             let a = self.args(&c.args, &ts)?;
             let r = r.subst(&m);
             if !r.known() {
-                return no("type argument");
+                return no(self.refused.take().map_or(format!("type argument of {joined}"), |why| format!("closure of {joined}: {why}")));
             }
             let lt = self.lean_ty(&r)?;
             return Ok((format!("({f}{a} : {lt})"), r));
@@ -2114,8 +2299,13 @@ impl<'a> Tr<'a> {
         for (a, t) in args.iter().zip(ts) {
             if let (Expr::Closure(q), Ty::Fun(ps, back)) = (lent_ref(a), t) {
                 let ps: Vec<Ty> = ps.iter().map(|t| t.subst(&m)).collect();
-                if let Ok((_, Ty::Fun(_, have))) = self.clone().closure(q, &ps, None) {
-                    back.unify(&have, &mut m);
+                let part = Ty::Fun(ps.clone(), Box::new(back.subst(&m)));
+                match self.clone().closure(q, &ps, Some(&part)) {
+                    Ok((_, Ty::Fun(_, have))) => {
+                        back.unify(&have, &mut m);
+                    }
+                    Ok(_) => {}
+                    Err(why) => self.refused = Some(why),
                 }
             }
         }
@@ -2247,7 +2437,7 @@ impl<'a> Tr<'a> {
                     let ts: Vec<Ty> = sig.args[1..].iter().map(|t| t.subst(&map)).collect();
                     let r = sig.ret.subst(&map);
                     if !r.known() {
-                        return no("type argument");
+                        return no(self.refused.take().map_or(format!("type argument of method {name}"), |why| format!("closure of {name}: {why}")));
                     }
                     let a = self.args(&m.args, &ts)?;
                     let lt = self.lean_ty(&r)?;
@@ -2665,7 +2855,9 @@ impl<'a> Tr<'a> {
     pub fn block(&mut self, b: &Block, dest: &Dest) -> R<()> {
         self.vars.push(Vec::new());
         let before = self.lines.len();
+        let held = self.hoisted.clone();
         let r = self.block_in(b, dest);
+        self.hoisted = held;
         self.vars.pop();
         r?;
         if self.lines.len() == before {
@@ -2678,6 +2870,7 @@ impl<'a> Tr<'a> {
         let n = b.stmts.len();
         for (k, s) in b.stmts.iter().enumerate() {
             let last = k + 1 == n;
+            self.hoisted.clear();
             match s {
                 Stmt::Local(l) => self.local(l, &b.stmts[k + 1..])?,
                 Stmt::Item(syn::Item::Const(c)) => {
@@ -3072,6 +3265,7 @@ impl<'a> Tr<'a> {
                             _ => None,
                         },
                         ("extend", 1) => t.guess(&m.args[0]).map(|v| {
+                            let v = if let Ty::Opt(x) = v { Ty::Arr(x) } else { v };
                             if text(init).contains("Set") { Ty::Set(Box::new(v.elem()), sorted) } else { v }
                         }),
                         _ => None,
@@ -3254,6 +3448,9 @@ impl<'a> Tr<'a> {
     }
 
     fn ret_expr(&mut self, e: &Expr) -> R<()> {
+        if let Some(b) = self.with_writer(e) {
+            return self.stmt(&b, &Dest::Ret);
+        }
         let ret = self.ret.clone();
         if self.monad == Monad::Except {
             let (Ty::Res(okt, errt), Expr::Call(c)) = (&ret, e) else {
@@ -3293,6 +3490,13 @@ impl<'a> Tr<'a> {
     }
 
     pub fn stmt(&mut self, e: &Expr, dest: &Dest) -> R<()> {
+        let held = self.hoisted.clone();
+        let r = self.stmt_in(e, dest);
+        self.hoisted = held;
+        r
+    }
+
+    fn stmt_in(&mut self, e: &Expr, dest: &Dest) -> R<()> {
         if !self.lift {
             return no("statement inside an expression");
         }
@@ -3307,6 +3511,11 @@ impl<'a> Tr<'a> {
         }
         if let Some(b) = self.inlined(e)? {
             return self.stmt(&b, dest);
+        }
+        if matches!(e, Expr::Try(_)) || matches!(dest, Dest::Ret) {
+            if let Some(b) = self.with_writer(e) {
+                return self.stmt(&b, dest);
+            }
         }
         if let Some(q) = self.without_entry(e)? {
             return self.stmt(&q, dest);
@@ -3538,7 +3747,7 @@ impl<'a> Tr<'a> {
             return Ok(None);
         }
         if !self.lift {
-            return no("&mut call inside an expression");
+            return no(MUT_INSIDE);
         }
         self.effects = true;
         let mut out = String::new();
@@ -3582,7 +3791,7 @@ impl<'a> Tr<'a> {
         let v = if value == Ty::Unit { "()".to_owned() } else { v };
         if !fallible {
             self.line(format!("let {pat} := {call}"));
-            for (p, n) in places.iter().zip(&news) {
+            for (p, n) in places.iter().zip(&news).filter(|(p, _)| !temporary(p)) {
                 self.assign(p, n.clone())?;
             }
             if tried {
@@ -3602,7 +3811,7 @@ impl<'a> Tr<'a> {
             let Ty::Res(_, to) = self.ret.clone() else { return no("`?` outside a Result") };
             let call = self.convert_err(format!("({call})"), from, &to)?;
             self.line(format!("let {pat} ← {}", strip(&call)));
-            for (p, n) in places.iter().zip(&news) {
+            for (p, n) in places.iter().zip(&news).filter(|(p, _)| !temporary(p)) {
                 self.assign(p, n.clone())?;
             }
             return Ok(Some((v, value)));
@@ -3613,7 +3822,7 @@ impl<'a> Tr<'a> {
         self.line(format!("| .ok {pat} =>"));
         self.sub(|t| {
             let before = t.lines.len();
-            for (p, n) in places.iter().zip(&news) {
+            for (p, n) in places.iter().zip(&news).filter(|(p, _)| !temporary(p)) {
                 t.assign(p, n.clone())?;
             }
             if t.lines.len() == before {
@@ -3854,6 +4063,89 @@ impl<'a> Tr<'a> {
             self.sub(|t| t.branch(e, dest))?;
         }
         Ok(Some(()))
+    }
+
+    /// `f(a, |w| body)?`, or `f(a, |w| body)` as the last value, for an `f` that takes an `FnOnce(&mut W)` and
+    /// calls it once, `write(&mut w)?;`: the body of `f`, with the closure written in its place. A `?` in either
+    /// then leaves the caller, as it does in Rust.
+    fn with_writer(&self, e: &Expr) -> Option<Expr> {
+        let (e, tried) = match e {
+            Expr::Try(t) => (&*t.expr, true),
+            e => (e, false),
+        };
+        let Expr::Call(c) = e else { return None };
+        let Expr::Path(p) = &*c.func else { return None };
+        let segs = Self::path_segments(&p.path);
+        let (module, name) = self.krate().resolve(&self.module, &segs)?;
+        if module != self.module {
+            return None;
+        }
+        let Some(crate::world::Def::Fn(sig, body, None)) = self.world.defs.get(&Id { module, name }) else { return None };
+        let writes = |t: &syn::Type| text(t).replace(' ', "").starts_with("implFnOnce(&mut");
+        let mut names = std::collections::BTreeMap::new();
+        let mut hole = None;
+        let mut out: Block = syn::parse_quote!({});
+        for (input, a) in sig.inputs.iter().zip(&c.args) {
+            let syn::FnArg::Typed(t) = input else { return None };
+            let Pat::Ident(n) = &*t.pat else { return None };
+            let n = n.ident.to_string();
+            match (a, a_name(a)) {
+                (Expr::Closure(f), _) if writes(&t.ty) => hole = Some((n, f)),
+                (_, Some(a)) => {
+                    names.insert(n, a);
+                }
+                _ => {
+                    let held = quote::format_ident!("{n}_c");
+                    names.insert(n, held.to_string());
+                    out.stmts.push(syn::parse_quote!(let #held = #a;));
+                }
+            }
+        }
+        let (hole, f) = hole?;
+        for s in &body.stmts {
+            if let Stmt::Local(l) = s {
+                if let Pat::Ident(n) = &l.pat {
+                    names.insert(n.ident.to_string(), format!("{}_c", n.ident));
+                }
+            }
+        }
+        let last = body.stmts.len().checked_sub(1)?;
+        for (k, s) in body.stmts.iter().enumerate() {
+            let call = match s {
+                Stmt::Expr(Expr::Try(t), Some(_)) => match &*t.expr {
+                    Expr::Call(q) if a_name(&q.func).as_deref() == Some(hole.as_str()) => Some(q),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(q) = call {
+                let w = a_name(lent(&q.args[0]))?;
+                let Pat::Ident(own) = &f.inputs[0] else { return None };
+                let one = std::collections::BTreeMap::from([(own.ident.to_string(), names.get(&w).cloned().unwrap_or(w))]);
+                let mut inner: Block = match &*f.body {
+                    Expr::Block(b) => renamed(&b.block, &one)?,
+                    e => {
+                        let e: Expr = renamed(e, &one)?;
+                        syn::parse_quote!({ #e })
+                    }
+                };
+                let Some(Stmt::Expr(end, None)) = inner.stmts.pop() else { return None };
+                inner.stmts.push(syn::parse_quote!(#end?;));
+                out.stmts.append(&mut inner.stmts);
+                continue;
+            }
+            let s: Block = renamed(&syn::parse_quote!({ #s }), &names)?;
+            let mut s = s.stmts;
+            if let (true, true, Some(Stmt::Expr(Expr::Call(v), None))) = (tried, k == last, s.first_mut()) {
+                if a_name(&v.func).as_deref() != Some("Ok") {
+                    return None;
+                }
+                let v = v.args[0].clone();
+                s = vec![Stmt::Expr(v, None)];
+            }
+            out.stmts.append(&mut s);
+        }
+        Some(Expr::Block(syn::ExprBlock { attrs: vec![], label: None, block: out }))
     }
 
     /// `f(a)` with `let mut f = |x| ...`: `{ let x = a; ... }`.

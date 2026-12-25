@@ -109,7 +109,7 @@ src/api/transformer.rs	api::transformer::domain_of	fn	5	translated
 src/api/transformer.rs	api::transformer::from_coord	fn	19	translated	
 src/api/transformer.rs	api::transformer::to_coord	fn	19	translated	
 src/compat.rs	compat::next_down	fn	4	translated	
-src/compat.rs	compat::next_up	fn	12	opaque	opaque: f64::to_bits
+src/compat.rs	compat::next_up	fn	12	translated	stand-in
 src/context.rs	context::Context	struct	16	translated	
 src/context.rs	context::Context::auxiliary_database_paths	fn	5	translated	
 src/context.rs	context::Context::builder	fn	7	translated	
@@ -169,17 +169,17 @@ src/crs.rs	crs::RawParam	struct	7	translated
 src/crs.rs	crs::TimeShift	struct	20	translated	
 src/crs.rs	crs::TimeShift::step	fn	34	translated	
 src/crs.rs	crs::UnitFactors	struct	9	translated	
-src/crs.rs	crs::accuracy_rows	fn	46	opaque	opaque: type argument
+src/crs.rs	crs::accuracy_rows	fn	46	translated	
 src/crs.rs	crs::allowed_authorities	fn	18	translated	
-src/crs.rs	crs::angular_unit	fn	29	opaque	opaque: type argument
+src/crs.rs	crs::angular_unit	fn	29	translated	
 src/crs.rs	crs::assemble	fn	44	translated	
 src/crs.rs	crs::auth_rank	fn	8	translated	
 src/crs.rs	crs::authority_code	fn	7	translated	
 src/crs.rs	crs::authority_kept	fn	7	translated	
-src/crs.rs	crs::axes_of	fn	25	opaque	opaque: type argument
+src/crs.rs	crs::axes_of	fn	25	translated	
 src/crs.rs	crs::axis_swap	fn	24	translated	
 src/crs.rs	crs::blockers_of	fn	10	translated	
-src/crs.rs	crs::bound_of	fn	20	opaque	opaque: type argument
+src/crs.rs	crs::bound_of	fn	20	translated	
 src/crs.rs	crs::bridge_convention	fn	8	translated	
 src/crs.rs	crs::cart_step	fn	7	translated	
 src/crs.rs	crs::check_crs	fn	18	translated	
@@ -187,7 +187,7 @@ src/crs.rs	crs::check_derived_projected	fn	13	translated
 src/crs.rs	crs::check_epsg	fn	20	translated	panic
 src/crs.rs	crs::check_proj	fn	25	translated	
 src/crs.rs	crs::check_readable	fn	7	translated	
-src/crs.rs	crs::check_topocentric	fn	21	opaque	opaque: slice method partition
+src/crs.rs	crs::check_topocentric	fn	27	translated	
 src/crs.rs	crs::check_well_known	fn	13	translated	
 src/crs.rs	crs::chomp_init_line	fn	5	translated	
 src/crs.rs	crs::classify_axis	fn	23	translated	
@@ -197,12 +197,12 @@ src/crs.rs	crs::column_i64	fn	5	translated
 src/crs.rs	crs::column_i64_opt	fn	23	translated	lossy text cut at the first bad byte
 src/crs.rs	crs::column_text	fn	5	translated	
 src/crs.rs	crs::column_text_opt	fn	11	translated	lossy text cut at the first bad byte
-src/crs.rs	crs::compound_bound	fn	35	opaque	opaque: type argument
+src/crs.rs	crs::compound_bound	fn	35	translated	
 src/crs.rs	crs::conv_of	fn	13	translated	
 src/crs.rs	crs::conversion_proj	fn	53	translated	
-src/crs.rs	crs::conversion_row	fn	52	opaque	opaque: type argument
+src/crs.rs	crs::conversion_row	fn	52	translated	
 src/crs.rs	crs::create_error	fn	3	translated	
-src/crs.rs	crs::datum_family	fn	21	opaque	opaque: type argument
+src/crs.rs	crs::datum_family	fn	21	translated	
 src/crs.rs	crs::datum_listed	fn	5	translated	
 src/crs.rs	crs::datum_predicate	fn	16	translated	
 src/crs.rs	crs::db_fail	fn	7	translated	
@@ -214,13 +214,13 @@ src/crs.rs	crs::epsg_pipeline	fn	7	translated
 src/crs.rs	crs::expand_dictionary_init	fn	32	translated	
 src/crs.rs	crs::factor_of	fn	4	translated	
 src/crs.rs	crs::format_f64	fn	9	translated	fuel
-src/crs.rs	crs::geodetic_bound	fn	39	opaque	opaque: type argument
+src/crs.rs	crs::geodetic_bound	fn	39	translated	
 src/crs.rs	crs::grid_blockers	fn	15	translated	
 src/crs.rs	crs::grid_method	fn	4	translated	
 src/crs.rs	crs::has_horizontal_component	fn	15	translated	
 src/crs.rs	crs::helmert_candidate	fn	63	translated	
-src/crs.rs	crs::helmert_candidates	fn	47	opaque	opaque: block value: collect
-src/crs.rs	crs::horizontal_grids	fn	78	opaque	opaque: type argument
+src/crs.rs	crs::helmert_candidates	fn	47	translated	
+src/crs.rs	crs::horizontal_grids	fn	78	translated	
 src/crs.rs	crs::i64_to_f64	fn	8	translated	
 src/crs.rs	crs::ignf_definition	fn	10	translated	
 src/crs.rs	crs::init_definition	fn	39	translated	
@@ -229,21 +229,21 @@ src/crs.rs	crs::init_section_from_text	fn	20	translated
 src/crs.rs	crs::is_dictionary_spec	fn	7	translated	
 src/crs.rs	crs::is_ellipsoid_key	fn	7	translated	
 src/crs.rs	crs::is_topocentric_crs	fn	7	translated	
-src/crs.rs	crs::load_crs	fn	19	opaque	opaque: type argument
+src/crs.rs	crs::load_crs	fn	19	translated	
 src/crs.rs	crs::load_geodetic	fn	30	translated	
-src/crs.rs	crs::load_projected	fn	59	opaque	opaque: type argument
+src/crs.rs	crs::load_projected	fn	59	translated	
 src/crs.rs	crs::method_spec	fn	41	translated	
 src/crs.rs	crs::missing	fn	6	translated	
 src/crs.rs	crs::name_first	fn	4	translated	
-src/crs.rs	crs::other_blockers	fn	42	opaque	opaque: type argument
+src/crs.rs	crs::other_blockers	fn	42	translated	
 src/crs.rs	crs::pair_text	fn	7	translated	
 src/crs.rs	crs::param_number	fn	9	translated	
 src/crs.rs	crs::param_use	fn	47	translated	
 src/crs.rs	crs::pipeline_error	fn	11	translated	
 src/crs.rs	crs::pipeline_of	fn	18	translated	
 src/crs.rs	crs::pipeline_string	fn	8	translated	
-src/crs.rs	crs::prime_degrees	fn	20	opaque	opaque: type argument
-src/crs.rs	crs::projected_bound	fn	32	opaque	opaque: type argument
+src/crs.rs	crs::prime_degrees	fn	20	translated	
+src/crs.rs	crs::projected_bound	fn	32	translated	
 src/crs.rs	crs::push_from_angular	fn	23	translated	
 src/crs.rs	crs::push_num	fn	5	translated	
 src/crs.rs	crs::push_to_angular	fn	28	translated	
@@ -263,7 +263,7 @@ src/crs.rs	crs::unit_factors	fn	11	translated
 src/crs.rs	crs::unit_of	fn	17	translated	
 src/crs.rs	crs::unsupported	fn	3	translated	
 src/crs.rs	crs::user_crs	fn	7	translated	
-src/crs.rs	crs::vertical_step	fn	137	opaque	opaque: type argument
+src/crs.rs	crs::vertical_step	fn	137	translated	
 src/crs.rs	crs::with_linear_unit	fn	37	translated	
 src/crs_text.rs	crs_text::DEG_TO_RAD	const	1	translated	
 src/crs_text.rs	crs_text::Item	enum	5	translated	
@@ -340,14 +340,14 @@ src/datadir.rs	datadir::MODULE	const	1	translated
 src/datadir.rs	datadir::Os	enum	9	translated	
 src/datadir.rs	datadir::Os::current	fn	9	translated	
 src/datadir.rs	datadir::RELATIVE_SHARE	const	1	translated	
-src/datadir.rs	datadir::compiled_data_dir	fn	8	opaque	opaque: macro option_env!
+src/datadir.rs	datadir::compiled_data_dir	fn	8	translated	stand-in
 src/datadir.rs	datadir::home_is_writable	fn	4	translated	stand-in
 src/datadir.rs	datadir::is_dir_char	fn	9	translated	
 src/datadir.rs	datadir::is_rel_or_absolute_filename	fn	10	translated	
 src/datadir.rs	datadir::is_tilde_slash	fn	5	translated	
 src/datadir.rs	datadir::join	fn	7	translated	
 src/datadir.rs	datadir::proj_data_env	fn	7	translated	
-src/datadir.rs	datadir::relative_share_proj	fn	19	opaque	opaque: path std::env::current_exe
+src/datadir.rs	datadir::relative_share_proj	fn	19	translated	stand-in
 src/datadir.rs	datadir::relative_share_proj_for	fn	26	translated	
 src/datadir.rs	datadir::set_module_path	fn	6	opaque	opaque: Option/Result method set
 src/datadir.rs	datadir::skip_user_directory	fn	5	translated	
@@ -370,7 +370,7 @@ src/dms.rs	dms::VM	const	6	translated
 src/dms.rs	dms::c_fixed	fn	13	translated	
 src/dms.rs	dms::c_int	fn	14	translated	
 src/dms.rs	dms::cut	fn	6	translated	
-src/dms.rs	dms::degrees_text	fn	40	opaque	opaque: char method from
+src/dms.rs	dms::degrees_text	fn	43	translated	text cut
 src/dms.rs	dms::dmstor	fn	7	translated	
 src/dms.rs	dms::dmstor_with_end	fn	80	translated	fuel
 src/dms.rs	dms::letter_of	fn	4	translated	
@@ -408,6 +408,7 @@ src/engine.rs	engine::CartStep::inverse_batch	fn	3	translated
 src/engine.rs	engine::CartStep::lam0	fn	3	translated	
 src/engine.rs	engine::CartStep::output_kind	fn	3	translated	
 src/engine.rs	engine::CartStep::unit_forward	fn	5	translated	
+src/engine.rs	engine::CartStep::unit_inverse	fn	4	translated	
 src/engine.rs	engine::CartStep::unit_projection	fn	6	translated	
 src/engine.rs	engine::Classic	struct	6	translated	
 src/engine.rs	engine::Classic::distance_ellipsoid	fn	3	translated	
@@ -421,6 +422,7 @@ src/engine.rs	engine::Classic::new	fn	7	translated
 src/engine.rs	engine::Classic::output_kind	fn	3	translated	
 src/engine.rs	engine::Classic::output_to_metre	fn	3	translated	
 src/engine.rs	engine::Classic::unit_forward	fn	3	translated	
+src/engine.rs	engine::Classic::unit_inverse	fn	3	translated	
 src/engine.rs	engine::Classic::unit_projection	fn	6	translated	
 src/engine.rs	engine::Classic::vectorized	fn	10	translated	
 src/engine.rs	engine::Classic::with_batch	fn	8	translated	
@@ -435,12 +437,13 @@ src/engine.rs	engine::CreateError::missing	fn	4	translated
 src/engine.rs	engine::CreateError::rejected	fn	7	translated	
 src/engine.rs	engine::CrsPipeline	struct	11	translated	
 src/engine.rs	engine::CrsPipeline::create	fn	15	translated	
+src/engine.rs	engine::DEFAULTS_INHIBITED	const	2	translated	
 src/engine.rs	engine::DatumMode	enum	8	translated	
 src/engine.rs	engine::DatumShift	enum	7	translated	
 src/engine.rs	engine::EPS_LAT	const	1	translated	
-src/engine.rs	engine::Frame	struct	39	translated	
-src/engine.rs	engine::Frame::from_params	fn	62	translated	
-src/engine.rs	engine::GLOBAL_KEYS	const	49	translated	
+src/engine.rs	engine::Frame	struct	40	translated	
+src/engine.rs	engine::Frame::from_params	fn	69	translated	
+src/engine.rs	engine::GLOBAL_KEYS	const	50	translated	
 src/engine.rs	engine::GeocentIdentity	struct	5	translated	
 src/engine.rs	engine::GeocentIdentity::distance_ellipsoid	fn	3	translated	
 src/engine.rs	engine::GeocentIdentity::forward	fn	9	translated	
@@ -449,6 +452,7 @@ src/engine.rs	engine::GeocentIdentity::inverse	fn	16	translated
 src/engine.rs	engine::GeocentIdentity::lam0	fn	3	translated	
 src/engine.rs	engine::GeocentIdentity::output_kind	fn	3	translated	
 src/engine.rs	engine::GeocentIdentity::unit_forward	fn	3	translated	
+src/engine.rs	engine::GeocentIdentity::unit_inverse	fn	3	translated	
 src/engine.rs	engine::GeocentIdentity::unit_projection	fn	6	translated	
 src/engine.rs	engine::IoKind	enum	12	translated	
 src/engine.rs	engine::Item	struct	9	translated	
@@ -488,7 +492,7 @@ src/engine.rs	engine::Operation::create_keeping_unknown	fn	10	translated
 src/engine.rs	engine::Operation::create_over	fn	7	translated	
 src/engine.rs	engine::Operation::create_projection	fn	18	translated	
 src/engine.rs	engine::Operation::create_projection_keeping_unknown	fn	14	translated	
-src/engine.rs	engine::Operation::create_with	fn	65	translated	
+src/engine.rs	engine::Operation::create_with	fn	73	translated	
 src/engine.rs	engine::Operation::degree_output	fn	9	translated	
 src/engine.rs	engine::Operation::distance_ellipsoid	fn	5	translated	
 src/gie_api.rs	engine::Operation::factors	fn	18	translated	
@@ -497,6 +501,7 @@ src/engine.rs	engine::Operation::failure_message	fn	16	translated
 src/engine.rs	engine::Operation::fmt	fn	3	translated	
 src/engine.rs	engine::Operation::forward	fn	8	translated	
 src/engine.rs	engine::Operation::forward_batch	fn	8	translated	
+src/engine.rs	engine::Operation::has_inverse	fn	6	translated	
 src/engine.rs	engine::Operation::inverse	fn	8	translated	
 src/engine.rs	engine::Operation::inverse_batch	fn	8	translated	
 src/engine.rs	engine::Operation::output_to_metre	fn	4	translated	
@@ -513,19 +518,21 @@ src/engine.rs	engine::Params::entries	fn	5	translated
 src/engine.rs	engine::Params::first_visible	fn	8	translated	
 src/engine.rs	engine::Params::flag	fn	5	translated	
 src/engine.rs	engine::Params::hide	fn	9	translated	
-src/engine.rs	engine::Params::integer	fn	28	translated	
+src/engine.rs	engine::Params::integer	fn	26	translated	
+src/engine.rs	engine::Params::is_on	fn	6	translated	
 src/engine.rs	engine::Params::keys	fn	3	translated	
 src/engine.rs	engine::Params::listing	fn	9	translated	
 src/engine.rs	engine::Params::lookup	fn	6	translated	
 src/engine.rs	engine::Params::mark_read_texts	fn	10	translated	
-src/engine.rs	engine::Params::number	fn	13	translated	
+src/engine.rs	engine::Params::number	fn	18	translated	
 src/engine.rs	engine::Params::pairs	fn	5	translated	
 src/engine.rs	engine::Params::parse	fn	27	translated	
-src/engine.rs	engine::Params::radians	fn	20	translated	
+src/engine.rs	engine::Params::radians	fn	24	translated	
 src/engine.rs	engine::Params::read	fn	6	translated	
 src/engine.rs	engine::Params::read_datum_keys	fn	11	translated	
 src/engine.rs	engine::Params::remove	fn	4	translated	
-src/engine.rs	engine::Params::text	fn	5	translated	
+src/engine.rs	engine::Params::switch	fn	19	translated	
+src/engine.rs	engine::Params::text	fn	6	translated	
 src/engine.rs	engine::PipeStep	struct	8	translated	
 src/engine.rs	engine::Pipeline	struct	14	translated	
 src/engine.rs	engine::Pipeline::distance_ellipsoid	fn	3	translated	
@@ -541,6 +548,7 @@ src/engine.rs	engine::PipelineStack	struct	9	translated
 src/engine.rs	engine::PipelineStack::new	fn	5	translated	
 src/engine.rs	engine::PipelineStack::pop_axis	fn	4	translated	
 src/engine.rs	engine::PipelineStack::push_axis	fn	4	translated	
+src/engine.rs	engine::Prepare	enum	7	translated	
 src/engine.rs	engine::ProjectedBatch	trait	10	translated	
 src/engine.rs	engine::SphereTmerc	struct	9	translated	
 src/engine.rs	engine::Step	trait	167	translated	
@@ -566,10 +574,11 @@ src/engine.rs	engine::TmercBatch::inverse	fn	3	translated
 src/engine.rs	engine::TransformError	enum	19	translated	
 src/engine.rs	engine::TransformError::fmt	fn	11	translated	
 src/engine.rs	engine::TransformError::from_ProjectionError	fn	10	translated	
-src/engine.rs	engine::UnitForward	trait	11	translated	
+src/engine.rs	engine::UnitForward	trait	18	translated	
 src/engine.rs	engine::UnitProjection	struct	5	translated	
 src/engine.rs	engine::UnknownKeys	enum	6	translated	
-src/engine.rs	engine::append_default_ellipsoid	fn	15	translated	
+src/engine.rs	engine::WITHOUT_ELLIPSOID	const	19	translated	
+src/engine.rs	engine::append_default_ellipsoid	fn	12	translated	
 src/engine.rs	engine::approx_from_degrees	fn	11	translated	
 src/engine.rs	engine::assemble_dms	fn	39	translated	
 src/engine.rs	engine::auto_is_exact_only	fn	3	translated	
@@ -580,31 +589,32 @@ src/engine.rs	engine::build_helmert	fn	3	translated
 src/engine.rs	engine::build_lcc	fn	37	translated	the vector path is left out
 src/engine.rs	engine::build_longlat	fn	5	translated	
 src/engine.rs	engine::build_merc	fn	26	translated	the vector path is left out
-src/engine.rs	engine::build_pipeline	fn	145	translated	panic
+src/engine.rs	engine::build_pipeline	fn	146	translated	panic
 src/engine.rs	engine::build_step	fn	12	translated	
 src/engine.rs	engine::build_tmerc	fn	33	translated	panic
 src/engine.rs	engine::build_utm	fn	67	translated	panic
 src/engine.rs	engine::cartesian_to_geodetic	fn	44	translated	
 src/engine.rs	engine::catalogue	fn	3	translated	
-src/engine.rs	engine::check_keys	fn	18	translated	
+src/engine.rs	engine::check_keys	fn	17	translated	
 src/engine.rs	engine::classic_approx	fn	5	translated	
 src/engine.rs	engine::classic_step	fn	4	translated	
 src/engine.rs	engine::classic_step_batch	fn	8	translated	the vector path is left out
 src/engine.rs	engine::classic_tmerc	fn	7	translated	the vector path is left out
 src/engine.rs	engine::datum_record	fn	30	translated	
-src/engine.rs	engine::earth_from_params	fn	30	translated	panic
+src/engine.rs	engine::earth_from_params	fn	11	translated	
 src/engine.rs	engine::ell_err	fn	7	translated	
 src/engine.rs	engine::exact_from_frame	fn	11	translated	
 src/engine.rs	engine::expand_datum	fn	27	translated	
 src/engine.rs	engine::expand_init	fn	19	translated	
 src/engine.rs	engine::finish_angular	fn	11	translated	
-src/engine.rs	engine::finish_step	fn	16	translated	
+src/engine.rs	engine::finish_step	fn	24	translated	
 src/engine.rs	engine::geocentric_radius	fn	7	translated	
 src/engine.rs	engine::geocentric_to_geographic	fn	8	translated	
 src/engine.rs	engine::geodetic_to_cartesian	fn	18	translated	
 src/engine.rs	engine::geographic_to_geocentric	fn	9	translated	
-src/engine.rs	engine::has_shape	fn	7	translated	
-src/engine.rs	engine::has_size	fn	3	translated	
+src/engine.rs	engine::given_ellipsoid	fn	24	translated	
+src/engine.rs	engine::has_inv	fn	6	translated	
+src/engine.rs	engine::has_size	fn	11	translated	
 src/engine.rs	engine::hemisphere	fn	8	translated	
 src/engine.rs	engine::hemisphere_only	fn	3	translated	
 src/engine.rs	engine::kind_in	fn	7	translated	
@@ -618,12 +628,13 @@ src/engine.rs	engine::lpz_dist	fn	15	translated
 src/engine.rs	engine::meter_ratio	fn	16	translated	
 src/engine.rs	engine::named_ellipsoid	fn	15	translated	
 src/engine.rs	engine::native_auto	fn	31	translated	
+src/engine.rs	engine::own_keys	fn	8	translated	
 src/engine.rs	engine::parse_dms_degrees	fn	5	translated	
 src/engine.rs	engine::parse_gie_coord	fn	51	translated	
-src/engine.rs	engine::prepare_forward	fn	27	translated	
+src/engine.rs	engine::prepare_forward	fn	30	translated	
 src/engine.rs	engine::prepare_params	fn	5	translated	
-src/engine.rs	engine::prime_meridian	fn	29	translated	
-src/engine.rs	engine::proj_number	fn	55	translated	fuel
+src/engine.rs	engine::prime_meridian	fn	27	translated	
+src/engine.rs	engine::proj_number	fn	58	translated	fuel
 src/engine.rs	engine::shape_es	fn	40	translated	
 src/engine.rs	engine::shape_in_range	fn	9	translated	
 src/engine.rs	engine::sphere_tmerc_forward	fn	29	translated	
@@ -633,7 +644,7 @@ src/engine.rs	engine::spherify	fn	33	translated
 src/engine.rs	engine::split_pipeline	fn	18	translated	panic
 src/engine.rs	engine::step_precedes_pipeline	fn	16	translated	
 src/engine.rs	engine::take_number	fn	45	translated	fuel
-src/engine.rs	engine::tmerc_algo	fn	12	translated	
+src/engine.rs	engine::tmerc_algo	fn	19	translated	
 src/engine.rs	engine::to_degrees_chunk	fn	7	translated	
 src/engine.rs	engine::wrap_longitude	fn	10	translated	
 src/engine.rs	engine::xyz_dist	fn	8	translated	
@@ -684,7 +695,7 @@ src/projections/datum_ops.rs	engine::datum_ops::WebMerc::inverse	fn	7	translated
 src/projections/datum_ops.rs	engine::datum_ops::build	fn	16	translated	
 src/projections/datum_ops.rs	engine::datum_ops::convention_of	fn	23	translated	panic
 src/projections/datum_ops.rs	engine::datum_ops::extra_keys	fn	9	translated	
-src/projections/datum_ops.rs	engine::datum_ops::helmert	fn	99	translated	
+src/projections/datum_ops.rs	engine::datum_ops::helmert	fn	104	translated	
 src/projections/datum_ops.rs	engine::datum_ops::invalid_convention	fn	4	translated	
 src/projections/datum_ops.rs	engine::datum_ops::key_name	fn	32	translated	
 src/projections/datum_ops.rs	engine::datum_ops::matvec	fn	7	translated	
@@ -715,12 +726,28 @@ src/projections/failure_log.rs	engine::failure_log::operation_failure	fn	10	tran
 src/projections/failure_log.rs	engine::failure_log::pipeline_failure	fn	39	translated	
 src/projections/failure_log.rs	engine::failure_log::resolved_lefts	fn	37	translated	
 src/projections/failure_log.rs	engine::failure_log::skips_prepare	fn	5	translated	
+src/projections/framed.rs	engine::framed::BARE	const	9	translated	
+src/projections/framed.rs	engine::framed::Framed	struct	4	translated	
+src/projections/framed.rs	engine::framed::Framed::computes_height	fn	3	translated	
+src/projections/framed.rs	engine::framed::Framed::distance_ellipsoid	fn	3	translated	
+src/projections/framed.rs	engine::framed::Framed::enter_forward	fn	7	translated	
+src/projections/framed.rs	engine::framed::Framed::enter_inverse	fn	22	translated	
+src/projections/framed.rs	engine::framed::Framed::forward	fn	4	translated	
+src/projections/framed.rs	engine::framed::Framed::input_kind	fn	3	translated	
+src/projections/framed.rs	engine::framed::Framed::inverse	fn	4	translated	
+src/projections/framed.rs	engine::framed::Framed::leave_forward	fn	23	translated	
+src/projections/framed.rs	engine::framed::Framed::leave_inverse	fn	7	translated	
+src/projections/framed.rs	engine::framed::Framed::output_kind	fn	3	translated	
+src/projections/framed.rs	engine::framed::Framed::output_to_metre	fn	3	translated	
+src/projections/framed.rs	engine::framed::wrap	fn	19	translated	
 src/projections/legacy.rs	engine::legacy::DatumCart	struct	5	translated	
-src/projections/legacy.rs	engine::legacy::Legacy	struct	11	translated	
-src/projections/legacy.rs	engine::legacy::Legacy::after_inner	fn	6	translated	
-src/projections/legacy.rs	engine::legacy::Legacy::after_inner_batch	fn	15	translated	
-src/projections/legacy.rs	engine::legacy::Legacy::before_inner	fn	7	translated	
-src/projections/legacy.rs	engine::legacy::Legacy::before_inner_batch	fn	15	translated	
+src/projections/legacy.rs	engine::legacy::Legacy	struct	14	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::after_inner	fn	13	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::after_inner_batch	fn	23	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::axis_back	fn	4	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::before_inner	fn	21	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::before_inner_batch	fn	30	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::cartesian_helmert	fn	7	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::computes_height	fn	4	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::datum_forward	fn	13	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::datum_inverse	fn	13	translated	
@@ -734,15 +761,14 @@ src/projections/legacy.rs	engine::legacy::Legacy::inverse_batch	fn	11	translated
 src/projections/legacy.rs	engine::legacy::Legacy::inverse_in_pipeline	fn	12	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::needs_pipeline_stack	fn	3	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::output_kind	fn	3	translated	
-src/projections/legacy.rs	engine::legacy::applies	fn	30	translated	
-src/projections/legacy.rs	engine::legacy::datum_cart	fn	20	translated	
-src/projections/legacy.rs	engine::legacy::local_cart	fn	15	translated	
-src/projections/legacy.rs	engine::legacy::number	fn	3	translated	
+src/projections/legacy.rs	engine::legacy::applies	fn	9	translated	
+src/projections/legacy.rs	engine::legacy::datum_cart	fn	24	translated	
 src/projections/legacy.rs	engine::legacy::one_by_one	fn	15	translated	
 src/projections/legacy.rs	engine::legacy::open	fn	3	translated	
+src/projections/legacy.rs	engine::legacy::quoted	fn	8	translated	
 src/projections/legacy.rs	engine::legacy::swapped	fn	3	translated	
 src/projections/legacy.rs	engine::legacy::wgs84_earth	fn	3	translated	
-src/projections/legacy.rs	engine::legacy::wrap	fn	58	translated	
+src/projections/legacy.rs	engine::legacy::wrap	fn	69	translated	
 src/projections/nkg.rs	engine::nkg::Baked	enum	4	translated	
 src/projections/nkg.rs	engine::nkg::Baked::forward	fn	8	translated	
 src/projections/nkg.rs	engine::nkg::Baked::inverse	fn	8	translated	
@@ -770,22 +796,22 @@ src/projections/nkg.rs	engine::nkg::cell_text	fn	17	translated
 src/projections/nkg.rs	engine::nkg::chain_from	fn	15	translated	
 src/projections/nkg.rs	engine::nkg::conv	fn	11	translated	
 src/projections/nkg.rs	engine::nkg::describe	fn	17	translated	
-src/projections/nkg.rs	engine::nkg::describe_concat	fn	44	opaque	opaque: type argument
+src/projections/nkg.rs	engine::nkg::describe_concat	fn	44	translated	
 src/projections/nkg.rs	engine::nkg::describe_one	fn	41	translated	
 src/projections/nkg.rs	engine::nkg::extra_keys	fn	8	translated	
 src/projections/nkg.rs	engine::nkg::flip	fn	6	translated	
 src/projections/nkg.rs	engine::nkg::from_code	fn	11	translated	
 src/projections/nkg.rs	engine::nkg::from_definition	fn	22	translated	
 src/projections/nkg.rs	engine::nkg::geocentric_convention	fn	9	translated	
-src/projections/nkg.rs	engine::nkg::grids_available	fn	13	opaque	opaque: type of a closure
+src/projections/nkg.rs	engine::nkg::grids_available	fn	21	translated	
 src/projections/nkg.rs	engine::nkg::helmert_at	fn	31	translated	
 src/projections/nkg.rs	engine::nkg::i64_to_f64	fn	8	translated	
 src/projections/nkg.rs	engine::nkg::is_proj_nkg	fn	6	translated	
-src/projections/nkg.rs	engine::nkg::load	fn	6	opaque	opaque: &mut call inside an expression
+src/projections/nkg.rs	engine::nkg::load	fn	6	translated	
 src/projections/nkg.rs	engine::nkg::needs_grid	fn	22	translated	
 src/projections/nkg.rs	engine::nkg::pivot_set	fn	3	translated	
-src/projections/nkg.rs	engine::nkg::read_helmert	fn	143	opaque	opaque: type argument
-src/projections/nkg.rs	engine::nkg::read_other	fn	32	opaque	opaque: type argument
+src/projections/nkg.rs	engine::nkg::read_helmert	fn	143	translated	
+src/projections/nkg.rs	engine::nkg::read_other	fn	32	translated	
 src/projections/nkg.rs	engine::nkg::required_conv	fn	3	translated	
 src/projections/nkg.rs	engine::nkg::scale_to	fn	15	translated	
 src/projections/nkg.rs	engine::nkg::scaled_shift	fn	33	translated	
@@ -794,7 +820,7 @@ src/projections/nkg.rs	engine::nkg::strip_urn_prefix	fn	6	translated
 src/projections/nkg.rs	engine::nkg::table_has	fn	12	translated	
 src/projections/nkg.rs	engine::nkg::targets	fn	11	translated	
 src/projections/nkg.rs	engine::nkg::unit_factor	fn	10	translated	
-src/projections/nkg.rs	engine::nkg::unused_frame	fn	21	translated	
+src/projections/nkg.rs	engine::nkg::unused_frame	fn	22	translated	
 src/projections/nkg.rs	engine::nkg::urn_code	fn	22	translated	
 src/projections/nkg.rs	engine::nkg::whole_i64	fn	7	translated	
 src/projections/nkg.rs	engine::nkg::whole_real	fn	3	translated	
@@ -1060,15 +1086,17 @@ src/grid_file.rs	grid_file::GridFile::size	fn	7	translated
 src/grid_file.rs	grid_file::LocalFile	struct	7	translated	
 src/grid_file.rs	grid_file::LocalFile::fmt	fn	6	opaque	opaque: string method debug_struct
 src/grid_file.rs	grid_file::LocalFile::handle	fn	12	translated	
-src/grid_file.rs	grid_file::LocalFile::open	fn	11	opaque	opaque: assignment to `file . handle () ?`
-src/grid_file.rs	grid_file::LocalFile::read_at	fn	8	opaque	opaque: method File::take
+src/grid_file.rs	grid_file::LocalFile::open	fn	11	translated	stand-in
+src/grid_file.rs	grid_file::LocalFile::read_at	fn	8	translated	stand-in
 src/grid_info.rs	grid_info::ELASTICITY	const	2	translated	
-src/grid_info.rs	grid_info::GridInfoCache	struct	5	translated	
+src/grid_info.rs	grid_info::GridInfoCache	struct	7	translated	
 src/grid_info.rs	grid_info::GridInfoCache::get	fn	12	translated	
-src/grid_info.rs	grid_info::GridInfoCache::insert	fn	18	translated	
-src/grid_info.rs	grid_info::GridInfoCache::invalidate	fn	4	translated	state behind a lock not kept
+src/grid_info.rs	grid_info::GridInfoCache::insert	fn	22	translated	
+src/grid_info.rs	grid_info::GridInfoCache::invalidate	fn	6	translated	counter not set
 src/grid_info.rs	grid_info::GridInfoCache::lock	fn	5	translated	
+src/grid_info.rs	grid_info::GridInfoCache::ticket	fn	4	translated	
 src/grid_info.rs	grid_info::GridKey	struct	8	translated	
+src/grid_info.rs	grid_info::LookupTicket	struct	3	translated	
 src/grid_info.rs	grid_info::MAX_SIZE	const	2	translated	
 src/grid_info.rs	grid_info::SUSPENDED	const	1	translated	
 src/grid_info.rs	grid_info::UNTOUCHED	const	1	translated	
@@ -1111,9 +1139,9 @@ src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::creation_log	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::current_index	fn	5	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::current_item	fn	5	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::fmt	fn	7	no	type std::fmt::Result
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::forward	fn	8	translated	state behind a lock not kept
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::forward	fn	8	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::forward_logged	fn	16	translated	
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::inverse	fn	9	translated	state behind a lock not kept
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::inverse	fn	9	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::is_empty	fn	5	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::is_equivalent_to	fn	14	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::last_failure_value	fn	4	translated	
@@ -1124,12 +1152,12 @@ src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::nearby	fn	42	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::new	fn	25	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::pick	fn	62	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::policy	fn	5	translated	
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::restore_state	fn	7	translated	flag not set,state behind a lock not kept
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::save_state	fn	8	translated	
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::restore_state	fn	11	translated	flag not set,state behind a lock not kept
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::save_state	fn	7	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::suggest	fn	14	translated	
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::transform	fn	112	opaque	opaque: method swap of an unknown type
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::transform	fn	117	translated	flag not set,state behind a lock not kept
 src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::transform_logged	fn	13	translated	
-src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::warned_at_creation	fn	9	opaque	opaque: assignment to `self . warn . get_mut ()`
+src/iso19111/alternatives.rs	iso19111::alternatives::Alternatives::warned_at_creation	fn	9	translated	flag not set
 src/iso19111/alternatives.rs	iso19111::alternatives::BestPolicy	enum	12	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::Bounds	struct	8	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::DegreeOrder	struct	9	translated	
@@ -1143,7 +1171,7 @@ src/iso19111/alternatives.rs	iso19111::alternatives::LogLine::debug	fn	8	transla
 src/iso19111/alternatives.rs	iso19111::alternatives::LogLine::error	fn	8	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::NO_CURRENT	const	2	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::NO_INVERSE_OPERATION	const	4	translated	
-src/iso19111/alternatives.rs	iso19111::alternatives::PointState	struct	8	translated	
+src/iso19111/alternatives.rs	iso19111::alternatives::PointState	struct	7	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::SourceAxes	enum	9	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::WARN_SUFFIX	const	3	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::apply	fn	7	translated	
@@ -1152,7 +1180,7 @@ src/iso19111/alternatives.rs	iso19111::alternatives::log_failure	fn	6	translated
 src/iso19111/alternatives.rs	iso19111::alternatives::normalize_longitude	fn	15	translated	
 src/iso19111/alternatives.rs	iso19111::alternatives::remainder_longitude	fn	7	translated	
 src/iso19111/alternatives_index.rs	iso19111::alternatives_index::BoxIndex	struct	12	translated	
-src/iso19111/alternatives_index.rs	iso19111::alternatives_index::BoxIndex::build	fn	76	opaque	opaque: &mut borrow
+src/iso19111/alternatives_index.rs	iso19111::alternatives_index::BoxIndex::build	fn	75	translated	
 src/iso19111/alternatives_index.rs	iso19111::alternatives_index::BoxIndex::candidates	fn	17	translated	
 src/iso19111/alternatives_index.rs	iso19111::alternatives_index::COLUMNS	const	1	translated	
 src/iso19111/alternatives_index.rs	iso19111::alternatives_index::COLUMNS_F	const	1	translated	
@@ -1227,11 +1255,11 @@ src/iso19111/bound_import.rs	iso19111::bound_import::transformation_source_of	fn
 src/iso19111/bound_import.rs	iso19111::bound_import::unknown_vertical	fn	9	translated	
 src/iso19111/bound_import.rs	iso19111::bound_import::vertical_from_units	fn	13	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_candidates	fn	38	translated	
-src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_of_spherical_planetocentric	fn	41	opaque	opaque: Option/Result method extend
-src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_bound	fn	40	opaque	opaque: Option/Result method extend
+src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_of_spherical_planetocentric	fn	41	translated	
+src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_bound	fn	40	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_compound	fn	132	translated	
-src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_geod	fn	38	opaque	opaque: mutable closure parameter
-src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_geog	fn	152	opaque	opaque: Option/Result method extend
+src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_geod	fn	38	translated	
+src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_geog	fn	152	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::bound_to_vertical	fn	19	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::clarke_66_transformation	fn	19	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::concatenate	fn	8	translated	
@@ -1242,7 +1270,7 @@ src/iso19111/bound_ops.rs	iso19111::bound_ops::intermediate_operation	fn	19	tran
 src/iso19111/bound_ops.rs	iso19111::bound_ops::is_clarke_66_nad27_to_nad83	fn	9	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::operation_source	fn	7	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::operation_target	fn	7	translated	
-src/iso19111/bound_ops.rs	iso19111::bound_ops::set_endpoints	fn	20	opaque	opaque: block value: &mut borrow
+src/iso19111/bound_ops.rs	iso19111::bound_ops::set_endpoints	fn	20	translated	stand-in
 src/iso19111/bound_ops.rs	iso19111::bound_ops::set_endpoints_update_inverse	fn	24	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::set_step_endpoints	fn	9	translated	
 src/iso19111/bound_ops.rs	iso19111::bound_ops::single_axis_count	fn	13	translated	
@@ -1315,18 +1343,18 @@ src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::tran
 src/iso19111/compound.rs	iso19111::compound::BALLPARK_VERTICAL_TRANSFORMATION	const	1	translated	
 src/iso19111/compound.rs	iso19111::compound::EndOfStep	enum	6	translated	
 src/iso19111/compound.rs	iso19111::compound::NULL_GEOGRAPHIC_OFFSET	const	1	translated	
-src/iso19111/compound.rs	iso19111::compound::accuracy_sum	fn	9	opaque	opaque: slice method sum
+src/iso19111/compound.rs	iso19111::compound::accuracy_sum	fn	9	translated	
 src/iso19111/compound.rs	iso19111::compound::ballpark_scale	fn	16	translated	
 src/iso19111/compound.rs	iso19111::compound::bound_cancels	fn	18	translated	
-src/iso19111/compound.rs	iso19111::compound::bound_compound_to_geog3d	fn	92	opaque	opaque: Option/Result method extend
-src/iso19111/compound.rs	iso19111::compound::bound_horizontal_and_vertical_to_other_datum	fn	65	opaque	opaque: Option/Result method extend
+src/iso19111/compound.rs	iso19111::compound::bound_compound_to_geog3d	fn	92	translated	
+src/iso19111/compound.rs	iso19111::compound::bound_horizontal_and_vertical_to_other_datum	fn	65	translated	
 src/iso19111/compound.rs	iso19111::compound::cgvd_transition	fn	14	translated	
 src/iso19111/compound.rs	iso19111::compound::chain	fn	44	translated	
 src/iso19111/compound.rs	iso19111::compound::combine	fn	37	translated	panic
 src/iso19111/compound.rs	iso19111::compound::compatible_transformations	fn	46	translated	
 src/iso19111/compound.rs	iso19111::compound::compound_horizontal_vertical	fn	231	translated	
-src/iso19111/compound.rs	iso19111::compound::compound_point_motion	fn	86	opaque	opaque: Option/Result method extend
-src/iso19111/compound.rs	iso19111::compound::compound_to_compound	fn	327	opaque	opaque: method has_ballpark_transformation of an unknown type
+src/iso19111/compound.rs	iso19111::compound::compound_point_motion	fn	86	translated	
+src/iso19111/compound.rs	iso19111::compound::compound_to_compound	fn	327	translated	
 src/iso19111/compound.rs	iso19111::compound::compound_to_geog3d	fn	77	translated	
 src/iso19111/compound.rs	iso19111::compound::compute_metadata	fn	15	translated	
 src/iso19111/compound.rs	iso19111::compound::compute_metadata_unchecked	fn	9	translated	
@@ -1391,7 +1419,7 @@ src/iso19111/compound.rs	iso19111::compound::vertical_geog_fallback	fn	32	transl
 src/iso19111/compound.rs	iso19111::compound::vertical_geog_synthesized	fn	31	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_metre_crs	fn	11	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_metre_name	fn	24	translated	
-src/iso19111/compound.rs	iso19111::compound::vertical_pivot	fn	71	opaque	opaque: Option/Result method extend
+src/iso19111/compound.rs	iso19111::compound::vertical_pivot	fn	71	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_si	fn	8	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_to_geog_candidates	fn	33	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_to_vertical	fn	56	translated	
@@ -1482,7 +1510,7 @@ src/iso19111/derived.rs	iso19111::derived::is_derived	fn	5	translated
 src/iso19111/derived.rs	iso19111::derived::joint_extent	fn	12	translated	
 src/iso19111/derived.rs	iso19111::derived::remove_consecutive_inverse	fn	39	translated	fuel
 src/iso19111/engineering.rs	iso19111::engineering::engineering_operations	fn	34	translated	
-src/iso19111/engineering.rs	iso19111::engineering::through_registered_crs	fn	25	opaque	opaque: Option/Result method extend
+src/iso19111/engineering.rs	iso19111::engineering::through_registered_crs	fn	25	translated	
 src/iso19111/equiv.rs	iso19111::equiv::CLARKE_1880_MOD	const	2	translated	
 src/iso19111/equiv.rs	iso19111::equiv::Equivalence	enum	10	translated	
 src/iso19111/equiv.rs	iso19111::equiv::IdentifyAxisOrder	enum	8	translated	
@@ -1678,7 +1706,7 @@ src/iso19111/esri_parammap.rs	iso19111::esri_parammap::parse_esri_number	fn	5	tr
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::position_ci	fn	5	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::rectified_angle_is_azimuth	fn	4	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::score_esri_row	fn	25	translated	
-src/iso19111/esri_parammap.rs	iso19111::esri_parammap::set_alias	fn	7	opaque	opaque: slice method iter_mut
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::set_alias	fn	9	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::set_param	fn	7	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::si_value	fn	4	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::spherical_or_ellipsoidal	fn	32	translated	
@@ -1697,7 +1725,7 @@ src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::collect_geodetic_cr
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::concatenated	fn	80	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create	fn	8	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs	fn	24	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs_by_name	fn	11	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs_by_name	fn	18	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs_from_existing	fn	42	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_conversion	fn	61	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_coordinate_metadata	fn	38	translated	
@@ -1719,25 +1747,25 @@ src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_from_coordin
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_from_coordinate_reference_system_codes_in	fn	30	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_from_crs_codes_with_intermediates	fn	33	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_crs	fn	9	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_crs_by_name	fn	9	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_crs_by_name	fn	16	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_crs_from_datum	fn	30	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_crs_from_ellipsoid	fn	29	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_datum	fn	19	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_datums_by_name	fn	20	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geodetic_datums_by_name	fn	23	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geographic_2d_crs_from_name	fn	14	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geographic_3d_crs_from_name	fn	11	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_geographic_crs	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_object	fn	75	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_objects_from_name	fn	22	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_objects_from_name	fn	22	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_prime_meridian	fn	26	translated	
 src/iso19111/wkt_import.rs	iso19111::factory::AuthorityFactory::create_projected_crs	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_by_name_matched	fn	11	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_by_name_matched	fn	18	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_from_columns	fn	57	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_from_existing	fn	241	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_shared_crs	fn	17	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_unit_of_measure	fn	49	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_vertical_crs	fn	40	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_vertical_crs_by_name	fn	9	opaque	opaque: generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_vertical_crs_by_name	fn	16	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_vertical_datum	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::database_context	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::datum_by_name	fn	22	translated	
@@ -1762,8 +1790,8 @@ src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::helmert	fn	190	tran
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::identify_body_from_semi_major_axis	fn	33	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::list_area_of_use_from_name	fn	28	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::name_rows	fn	67	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::objects_from_name	fn	17	no	generic T
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::objects_from_name_matched	fn	109	no	generic T
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::objects_from_name	fn	15	translated	
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::objects_from_name_matched	fn	96	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::official_for_alias_row	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::official_name_from_alias	fn	81	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::official_rows	fn	29	translated	
@@ -1779,14 +1807,13 @@ src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::usages	fn	47	transl
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::vertical_datum	fn	54	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::with_proj_grid_names	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityObject	enum	24	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityObject::NamedAuthorityObject_name	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityObject::class	fn	26	translated	
 src/iso19111/json.rs	iso19111::factory::AuthorityObject::export_to_json_with	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityObject::identifiers	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityObject::is_deprecated	fn	13	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityObject::name	fn	5	opaque	opaque: path NamedAuthorityObject::name
+src/iso19111/factory.rs	iso19111::factory::AuthorityObject::name	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::BallparkUse	enum	8	translated	
-src/iso19111/factory.rs	iso19111::factory::BuiltObject	struct	4	no	type T
+src/iso19111/factory.rs	iso19111::factory::BuiltObject	struct	4	translated	
 src/iso19111/factory.rs	iso19111::factory::CelestialBodyInfo	struct	8	translated	
 src/iso19111/factory.rs	iso19111::factory::Cell	enum	6	translated	
 src/iso19111/factory.rs	iso19111::factory::Cell::empty	fn	3	translated	
@@ -1798,7 +1825,7 @@ src/iso19111/factory.rs	iso19111::factory::ConcatenatedSteps	enum	5	translated
 src/iso19111/factory.rs	iso19111::factory::Connections	struct	10	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext	struct	25	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::alternative_grid_names	fn	5	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::create	fn	25	opaque	opaque: path CrsExtentUse::default
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::create	fn	25	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::database	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::disallows_empty_intersection	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::discards_missing_grids	fn	8	translated	
@@ -1818,7 +1845,7 @@ src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::uses_proj
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationContext::with_inherited_extents	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory	struct	9	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::candidates_at_epochs	fn	24	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create	fn	5	opaque	opaque: path Self
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates	fn	11	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	436	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation	fn	19	translated	
@@ -1854,7 +1881,7 @@ src/iso19111/factory.rs	iso19111::factory::DatabaseContext::ensemble_by_name	fn	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::esri_vertical_code_for_geodetic	fn	22	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::execute_batch	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::execute_sql	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::DatabaseContext::flush_statements	fn	18	opaque	opaque: method Connection::flush_prepared_statement_cache
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::flush_statements	fn	18	translated	stand-in
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::fmt	fn	8	no	type std::fmt::Result
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::from_connection	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::geodetic_datum_by_folded_name	fn	39	translated	
@@ -1862,7 +1889,7 @@ src/iso19111/factory.rs	iso19111::factory::DatabaseContext::geodetic_datum_equiv
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::geodetic_reference_frame	fn	38	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::get_aliases	fn	58	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::grid_info	fn	9	translated	
-src/iso19111/factory.rs	iso19111::factory::DatabaseContext::grid_lookup	fn	42	translated	
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::grid_lookup	fn	43	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::has_single_esri_name	fn	17	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::insert_session_flag	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::is_stripped_embedded_image	fn	12	translated	
@@ -1891,7 +1918,7 @@ src/iso19111/factory.rs	iso19111::factory::DatabaseContext::to_wgs84_autocorrect
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::towgs84_methods	fn	33	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::versioned_authorities_from_name	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::versioned_authority	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::DatabaseContext::with_empty_structure	fn	50	opaque	opaque: type argument
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::with_empty_structure	fn	50	opaque	opaque: closure of query_map: type of a closure
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::wkt1_datum_name	fn	51	translated	
 src/iso19111/factory.rs	iso19111::factory::DatabaseContext::write_batch	fn	7	opaque	opaque: method Access::execute_batch
 src/iso19111/factory.rs	iso19111::factory::DatumOrEnsemble	enum	8	translated	
@@ -1978,22 +2005,22 @@ src/iso19111/factory.rs	iso19111::factory::canonical_datum_key	fn	6	translated
 src/iso19111/factory.rs	iso19111::factory::canonical_object_name	fn	6	translated	
 src/iso19111/factory.rs	iso19111::factory::canonical_or_self	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::canonical_search_name	fn	57	translated	fuel
-src/iso19111/factory.rs	iso19111::factory::check_auxiliary_layout	fn	34	opaque	opaque: type argument
+src/iso19111/factory.rs	iso19111::factory::check_auxiliary_layout	fn	34	opaque	opaque: closure of query_row: the type of a column
 src/iso19111/factory.rs	iso19111::factory::check_main_layout	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::check_same_celestial_body	fn	39	translated	
 src/iso19111/factory.rs	iso19111::factory::conversion_measure_by_name	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::create_temp_views	fn	70	opaque	opaque: block value: collect
-src/iso19111/factory.rs	iso19111::factory::crs_codes_intermediate_operations	fn	297	opaque	opaque: block value: Opt(Unknown) none
+src/iso19111/factory.rs	iso19111::factory::crs_codes_intermediate_operations	fn	299	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_extent	fn	22	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_extents_of	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_qualifier	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_with_same_datum	fn	24	translated	
-src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	fn	283	opaque	opaque: block value: map method entry
+src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	fn	276	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_identity	fn	59	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_pivot_operations	fn	218	translated	
 src/iso19111/factory.rs	iso19111::factory::db_error	fn	3	translated	
 src/iso19111/factory.rs	iso19111::factory::depth_crs_from_height	fn	17	translated	
-src/iso19111/factory.rs	iso19111::factory::derived_from_identifier	fn	34	opaque	opaque: type of a block value: match & mut operation { CoordinateOperation :: Conversion (c
+src/iso19111/factory.rs	iso19111::factory::derived_from_identifier	fn	44	translated	
 src/iso19111/factory.rs	iso19111::factory::direct_registry_operations	fn	34	translated	
 src/iso19111/factory.rs	iso19111::factory::domain_from_extent	fn	33	translated	
 src/iso19111/factory.rs	iso19111::factory::effective_endpoints	fn	10	translated	
@@ -2010,9 +2037,9 @@ src/iso19111/factory.rs	iso19111::factory::extent_contains	fn	7	translated
 src/iso19111/factory.rs	iso19111::factory::extent_intersects	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::extent_of	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::extent_pseudo_area	fn	4	translated	
-src/iso19111/factory.rs	iso19111::factory::filter_and_sort	fn	28	opaque	opaque: Option/Result method extend
+src/iso19111/factory.rs	iso19111::factory::filter_and_sort	fn	28	translated	
 src/iso19111/factory.rs	iso19111::factory::filter_only	fn	12	translated	
-src/iso19111/factory.rs	iso19111::factory::filtered_indices	fn	104	opaque	opaque: type of a closure
+src/iso19111/factory.rs	iso19111::factory::filtered_indices	fn	107	translated	
 src/iso19111/factory.rs	iso19111::factory::find_ops_in_registry_direct_to	fn	68	translated	
 src/iso19111/factory.rs	iso19111::factory::fix_unspecified_step_directions	fn	27	translated	
 src/iso19111/factory.rs	iso19111::factory::forced_ballpark_operations	fn	37	translated	
@@ -2039,7 +2066,7 @@ src/iso19111/factory.rs	iso19111::factory::is_geodetic	fn	7	translated
 src/iso19111/factory.rs	iso19111::factory::is_ignf	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::is_ignored_search_char	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::layout_from_rows	fn	33	translated	
-src/iso19111/factory.rs	iso19111::factory::layout_rows	fn	13	opaque	opaque: type argument
+src/iso19111/factory.rs	iso19111::factory::layout_rows	fn	13	translated	fuel,stand-in
 src/iso19111/factory.rs	iso19111::factory::license_flag	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::linear_unit	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::link_geographic_geocentric	fn	48	translated	fuel
@@ -2050,17 +2077,18 @@ src/iso19111/factory.rs	iso19111::factory::name_filter_sql	fn	8	translated
 src/iso19111/factory.rs	iso19111::factory::name_keys	fn	111	translated	
 src/iso19111/factory.rs	iso19111::factory::normalize_measure	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::object_name	fn	7	translated	
-src/iso19111/factory.rs	iso19111::factory::ogc_temporal_crs	fn	33	opaque	opaque: path TemporalDatum::create
+src/iso19111/factory.rs	iso19111::factory::ogc_temporal_crs	fn	32	translated	
 src/iso19111/factory.rs	iso19111::factory::only_ensemble_null_operations	fn	31	translated	
 src/iso19111/factory.rs	iso19111::factory::only_results_with_proj_step	fn	17	translated	
 src/iso19111/factory.rs	iso19111::factory::operation_crs_name	fn	18	translated	
 src/iso19111/factory.rs	iso19111::factory::operation_extent	fn	30	translated	
-src/iso19111/factory.rs	iso19111::factory::operations_between	fn	170	opaque	opaque: method insert of an unknown type
+src/iso19111/factory.rs	iso19111::factory::operations_between	fn	170	translated	
 src/iso19111/factory.rs	iso19111::factory::optional_text	fn	7	translated	
+src/iso19111/factory.rs	iso19111::factory::order_of_identifiers	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::owned_endpoints	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::pivot_allowed	fn	33	translated	
 src/iso19111/factory.rs	iso19111::factory::pivot_authorities	fn	16	translated	
-src/iso19111/factory.rs	iso19111::factory::pivot_chains	fn	31	opaque	opaque: Option/Result method extend
+src/iso19111/factory.rs	iso19111::factory::pivot_chains	fn	31	translated	
 src/iso19111/factory.rs	iso19111::factory::pivot_endpoints	fn	17	translated	
 src/iso19111/factory.rs	iso19111::factory::pivot_epoch_changes	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::pivot_leg	fn	23	translated	
@@ -2071,19 +2099,19 @@ src/iso19111/factory.rs	iso19111::factory::projection_uses_source	fn	20	translat
 src/iso19111/factory.rs	iso19111::factory::promote_crs_to_3d	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::promote_operation_to_3d	fn	30	translated	panic
 src/iso19111/factory.rs	iso19111::factory::promote_pivot_operation_to_3d	fn	20	translated	
-src/iso19111/factory.rs	iso19111::factory::promoted_registry_vertical	fn	42	opaque	opaque: mutable closure parameter
+src/iso19111/factory.rs	iso19111::factory::promoted_registry_vertical	fn	42	translated	
 src/iso19111/factory.rs	iso19111::factory::pseudo_area	fn	18	translated	
 src/iso19111/factory.rs	iso19111::factory::quote_identifier	fn	4	translated	
 src/iso19111/factory.rs	iso19111::factory::registered_operation	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::registry_identity	fn	49	translated	
-src/iso19111/factory.rs	iso19111::factory::remove_duplicate_ops	fn	25	opaque	opaque: contains on floats
+src/iso19111/factory.rs	iso19111::factory::remove_duplicate_ops	fn	25	translated	stand-in
 src/iso19111/factory.rs	iso19111::factory::remove_synthetic_null_transforms	fn	16	translated	
 src/iso19111/factory.rs	iso19111::factory::remove_uninteresting_ops	fn	44	translated	
 src/iso19111/factory.rs	iso19111::factory::resolve_crs	fn	112	translated	
 src/iso19111/factory.rs	iso19111::factory::retain_available_grids	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::row_box	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::same_authority	fn	9	translated	
-src/iso19111/factory.rs	iso19111::factory::same_coordinate_system	fn	26	opaque	opaque: path Vec::new
+src/iso19111/factory.rs	iso19111::factory::same_coordinate_system	fn	26	translated	text cut
 src/iso19111/factory.rs	iso19111::factory::same_registered_crs	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::same_unit	fn	6	translated	
 src/iso19111/factory.rs	iso19111::factory::select_candidates	fn	22	translated	
@@ -2093,7 +2121,7 @@ src/iso19111/factory.rs	iso19111::factory::set_effective_endpoints	fn	9	translat
 src/iso19111/factory.rs	iso19111::factory::set_interpolation_of	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::sort_extents	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::step_endpoints	fn	13	translated	
-src/iso19111/factory.rs	iso19111::factory::steps_accuracy	fn	13	opaque	opaque: slice method sum
+src/iso19111/factory.rs	iso19111::factory::steps_accuracy	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::superseded_by_listed	fn	38	translated	
 src/iso19111/factory.rs	iso19111::factory::transformation_step_count	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::use_only_replaced_operations	fn	7	translated	
@@ -2240,7 +2268,7 @@ src/iso19111/insert.rs	iso19111::insert::unsupported	fn	3	translated
 src/iso19111/introsort.rs	iso19111::introsort::Sorter	struct	4	translated	
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::adjust_heap	fn	25	translated	fuel
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::final_insertion_sort	fn	10	translated	
-src/iso19111/introsort.rs	iso19111::introsort::Sorter::insertion_sort	fn	9	opaque	opaque: slice method rotate_right
+src/iso19111/introsort.rs	iso19111::introsort::Sorter::insertion_sort	fn	9	translated	fuel,stand-in
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::introsort_loop	fn	12	translated	fuel
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::lt	fn	3	translated	
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::make_heap	fn	15	translated	fuel
@@ -2250,7 +2278,7 @@ src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_linear_insert	f
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_partition	fn	16	translated	fuel,panic
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_partition_pivot	fn	5	translated	
 src/iso19111/introsort.rs	iso19111::introsort::THRESHOLD	const	1	translated	
-src/iso19111/introsort.rs	iso19111::introsort::sorted_indices	fn	15	opaque	opaque: integer method ilog2
+src/iso19111/introsort.rs	iso19111::introsort::sorted_indices	fn	15	translated	fuel,stand-in
 src/iso19111/json.rs	iso19111::json::Allow	enum	6	translated	
 src/iso19111/json.rs	iso19111::json::Chain	enum	6	translated	
 src/iso19111/json.rs	iso19111::json::Frame	struct	4	translated	
@@ -2271,7 +2299,7 @@ src/iso19111/json.rs	iso19111::json::SCHEMA	const	1	translated
 src/iso19111/json.rs	iso19111::json::SystemParts	struct	6	translated	
 src/iso19111/json.rs	iso19111::json::UNRECOGNIZED_USER_INPUT	const	2	translated	
 src/iso19111/json.rs	iso19111::json::UserObject	enum	27	translated	
-src/iso19111/json.rs	iso19111::json::UserObject::export_to_json	fn	95	opaque	opaque: closure that changes a captured variable
+src/iso19111/json.rs	iso19111::json::UserObject::export_to_json	fn	95	translated	panic
 src/iso19111/json.rs	iso19111::json::Writer	struct	7	translated	
 src/iso19111/json.rs	iso19111::json::Writer::before_value	fn	11	translated	
 src/iso19111/json.rs	iso19111::json::Writer::end_array	fn	4	translated	
@@ -2291,7 +2319,7 @@ src/iso19111/json.rs	iso19111::json::Writer::string_raw	fn	12	translated
 src/iso19111/json.rs	iso19111::json::authority_crs	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::authority_object_name	fn	14	translated	
 src/iso19111/json.rs	iso19111::json::auto_arguments	fn	27	translated	
-src/iso19111/json.rs	iso19111::json::auto_conversion	fn	29	opaque	opaque: generic T
+src/iso19111/json.rs	iso19111::json::auto_conversion	fn	29	translated	
 src/iso19111/json.rs	iso19111::json::auto_from_urn	fn	19	translated	
 src/iso19111/json.rs	iso19111::json::auto_unit	fn	14	translated	
 src/iso19111/json.rs	iso19111::json::bound_source_to_write	fn	26	translated	
@@ -2308,7 +2336,7 @@ src/iso19111/json.rs	iso19111::json::create_object_from_user_input_with_init_rul
 src/iso19111/json.rs	iso19111::json::create_user_object	fn	14	translated	
 src/iso19111/json.rs	iso19111::json::crs_from_authority_code	fn	71	translated	
 src/iso19111/json.rs	iso19111::json::crs_from_init_text	fn	89	translated	
-src/iso19111/json.rs	iso19111::json::crs_from_init_with_parameters	fn	26	opaque	opaque: path String::new
+src/iso19111/json.rs	iso19111::json::crs_from_init_with_parameters	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::crs_from_ogc_auto	fn	13	translated	
 src/iso19111/json.rs	iso19111::json::crs_from_urn	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::crs_from_urn_combination	fn	36	translated	
@@ -2323,15 +2351,15 @@ src/iso19111/json.rs	iso19111::json::dynamic_model	fn	6	translated
 src/iso19111/json.rs	iso19111::json::ensemble_members_by_name	fn	16	translated	
 src/iso19111/json.rs	iso19111::json::epsg_code_of	fn	4	translated	
 src/iso19111/json.rs	iso19111::json::epsg_identity	fn	19	translated	
-src/iso19111/json.rs	iso19111::json::export_plain	fn	9	opaque	opaque: closure that changes a captured variable
+src/iso19111/json.rs	iso19111::json::export_plain	fn	9	translated	panic
 src/iso19111/json.rs	iso19111::json::export_wrapped	fn	14	opaque	opaque: &mut borrow
-src/iso19111/json.rs	iso19111::json::finite_integer	fn	7	no	generic T
+src/iso19111/json.rs	iso19111::json::finite_integer	fn	7	translated	stand-in
 src/iso19111/json.rs	iso19111::json::format_json_number	fn	7	translated	
 src/iso19111/json.rs	iso19111::json::geographic_dimension	fn	9	translated	
 src/iso19111/json.rs	iso19111::json::has_proj_step	fn	5	translated	
 src/iso19111/json.rs	iso19111::json::id_parts	fn	12	translated	
 src/iso19111/json.rs	iso19111::json::ident	fn	7	translated	
-src/iso19111/json.rs	iso19111::json::implicit_compound	fn	22	opaque	opaque: type of a closure
+src/iso19111/json.rs	iso19111::json::implicit_compound	fn	22	translated	
 src/iso19111/json.rs	iso19111::json::import_json_object	fn	27	translated	
 src/iso19111/json.rs	iso19111::json::import_ogc_crs_url	fn	46	translated	
 src/iso19111/json.rs	iso19111::json::import_user_object	fn	26	translated	
@@ -2377,7 +2405,7 @@ src/iso19111/json.rs	iso19111::json::read_json_axis	fn	22	translated
 src/iso19111/json.rs	iso19111::json::read_meridian	fn	11	translated	
 src/iso19111/json.rs	iso19111::json::read_method	fn	36	translated	
 src/iso19111/json.rs	iso19111::json::read_name_id	fn	13	translated	
-src/iso19111/json.rs	iso19111::json::read_parameter	fn	31	opaque	opaque: generic T
+src/iso19111/json.rs	iso19111::json::read_parameter	fn	31	translated	
 src/iso19111/json.rs	iso19111::json::read_parameters	fn	40	translated	
 src/iso19111/json.rs	iso19111::json::read_parametric_crs	fn	14	translated	
 src/iso19111/json.rs	iso19111::json::read_parametric_datum	fn	8	translated	
@@ -2488,13 +2516,13 @@ src/iso19111/json_read.rs	iso19111::json_read::Reader::build_derived_projected_c
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_domain	fn	57	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ellipsoid	fn	39	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ensemble	fn	37	translated	
-src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ensemble_member	fn	47	opaque	opaque: type argument
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ensemble_member	fn	47	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_crs	fn	18	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_datum_or_ensemble	fn	25	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_frame	fn	30	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geographic_crs	fn	13	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geoid_model	fn	15	translated	
-src/iso19111/json_read.rs	iso19111::json_read::Reader::build_id	fn	53	opaque	opaque: type argument
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_id	fn	53	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_meridian	fn	11	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	fn	22	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_prime_meridian	fn	15	translated	
@@ -2520,7 +2548,7 @@ src/iso19111/json_read.rs	iso19111::json_read::get_object	fn	6	translated
 src/iso19111/json_read.rs	iso19111::json_read::get_optional_number	fn	7	translated	
 src/iso19111/json_read.rs	iso19111::json_read::get_string	fn	6	translated	
 src/iso19111/json_read.rs	iso19111::json_read::get_unit	fn	31	translated	
-src/iso19111/json_read.rs	iso19111::json_read::get_value	fn	5	opaque	opaque: type argument
+src/iso19111/json_read.rs	iso19111::json_read::get_value	fn	5	translated	
 src/iso19111/json_read.rs	iso19111::json_read::invalid	fn	3	translated	
 src/iso19111/json_read.rs	iso19111::json_read::is_integral	fn	3	translated	
 src/iso19111/json_read.rs	iso19111::json_read::read_crs_value	fn	12	translated	
@@ -2568,10 +2596,11 @@ src/iso19111/model.rs	iso19111::model::BoundingBox::contains	fn	22	translated
 src/iso19111/model.rs	iso19111::model::BoundingBox::create	fn	40	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::east_bound_longitude	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::extent_intersection	fn	12	translated	
-src/iso19111/model.rs	iso19111::model::BoundingBox::intersection	fn	58	translated	
+src/iso19111/model.rs	iso19111::model::BoundingBox::intersection	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::intersects	fn	38	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::new	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::north_bound_latitude	fn	5	translated	
+src/iso19111/model.rs	iso19111::model::BoundingBox::overlap	fn	54	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::pseudo_area	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::south_bound_latitude	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::west_bound_longitude	fn	5	translated	
@@ -2597,7 +2626,7 @@ src/iso19111/model.rs	iso19111::model::CompoundCRS::create_lax	fn	9	translated
 src/iso19111/model.rs	iso19111::model::CompoundCRS::create_lax_with_database	fn	52	translated	
 src/iso19111/model.rs	iso19111::model::CompoundCRS::domains	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::CompoundCRS::identifiers	fn	5	translated	
-src/iso19111/identify.rs	iso19111::model::CompoundCRS::identify_with	fn	152	opaque	opaque: slice method as_mut_slice
+src/iso19111/identify.rs	iso19111::model::CompoundCRS::identify_with	fn	150	translated	
 src/iso19111/equiv.rs	iso19111::model::CompoundCRS::is_equivalent_to	fn	11	translated	
 src/iso19111/equiv.rs	iso19111::model::CompoundCRS::is_equivalent_to_with	fn	14	translated	
 src/iso19111/model.rs	iso19111::model::CompoundCRS::name	fn	5	translated	
@@ -2607,7 +2636,7 @@ src/iso19111/model.rs	iso19111::model::ConcatenatedOperation::accuracy	fn	5	tran
 src/iso19111/model.rs	iso19111::model::ConcatenatedOperation::accuracy_text	fn	8	translated	
 src/iso19111/buildop.rs	iso19111::model::ConcatenatedOperation::create	fn	66	translated	
 src/iso19111/model.rs	iso19111::model::ConcatenatedOperation::crs_pair	fn	24	translated	
-src/iso19111/transform_export.rs	iso19111::model::ConcatenatedOperation::export_steps	fn	46	opaque	opaque: &mut call inside an expression
+src/iso19111/transform_export.rs	iso19111::model::ConcatenatedOperation::export_steps	fn	46	translated	
 src/iso19111/transform_export.rs	iso19111::model::ConcatenatedOperation::export_to_proj_string	fn	12	translated	
 src/iso19111/wkt.rs	iso19111::model::ConcatenatedOperation::export_to_wkt	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::ConcatenatedOperation::identifiers	fn	5	translated	
@@ -2777,7 +2806,7 @@ src/iso19111/buildop.rs	iso19111::model::CoordinateOperation::target_crs	fn	9	tr
 src/iso19111/buildop.rs	iso19111::model::CoordinateOperation::target_shared	fn	8	translated	
 src/iso19111/model.rs	iso19111::model::CoordinateSystem	enum	20	translated	
 src/iso19111/model.rs	iso19111::model::CoordinateSystem::axes	fn	14	translated	
-src/iso19111/json.rs	iso19111::model::CoordinateSystem::export_to_json_with	fn	26	opaque	opaque: closure that changes a captured variable
+src/iso19111/json.rs	iso19111::model::CoordinateSystem::export_to_json_with	fn	26	translated	panic
 src/iso19111/wkt.rs	iso19111::model::CoordinateSystem::export_to_wkt	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::CoordinateSystem::identified	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::CoordinateSystem::identifiers	fn	5	translated	
@@ -2791,7 +2820,7 @@ src/iso19111/crs_ops.rs	iso19111::model::Crs::alter_geodetic_crs	fn	39	translate
 src/iso19111/model.rs	iso19111::model::Crs::alter_id	fn	7	translated	
 src/iso19111/model.rs	iso19111::model::Crs::alter_name	fn	15	translated	
 src/iso19111/model.rs	iso19111::model::Crs::authority_code	fn	7	translated	
-src/iso19111/bound.rs	iso19111::model::Crs::bound_to_wgs84	fn	21	opaque	opaque: path String::new
+src/iso19111/bound.rs	iso19111::model::Crs::bound_to_wgs84	fn	21	translated	
 src/iso19111/model.rs	iso19111::model::Crs::canonical_bound_crs	fn	6	translated	
 src/iso19111/bound.rs	iso19111::model::Crs::create_bound_crs_to_wgs84_if_possible	fn	16	translated	
 src/iso19111/crs_ops.rs	iso19111::model::Crs::demote_to_2d	fn	21	translated	
@@ -2955,7 +2984,7 @@ src/iso19111/equiv.rs	iso19111::model::GeodeticCRS::is_equivalent_to_with	fn	5	t
 src/iso19111/model.rs	iso19111::model::GeodeticCRS::name	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::GeodeticCRS::prime_meridian	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::GeodeticCRS::with_domains	fn	15	translated	
-src/iso19111/model.rs	iso19111::model::GeodeticCRS::with_identifier	fn	13	opaque	opaque: type of a block value: match & mut self { Self :: Geographic (crs) => & mut crs . i
+src/iso19111/model.rs	iso19111::model::GeodeticCRS::with_identifier	fn	11	translated	
 src/iso19111/model.rs	iso19111::model::GeodeticReferenceFrame	struct	9	translated	
 src/iso19111/factory.rs	iso19111::model::GeodeticReferenceFrame::NamedAuthorityObject_identifiers	fn	3	translated	
 src/iso19111/factory.rs	iso19111::model::GeodeticReferenceFrame::NamedAuthorityObject_name	fn	3	translated	
@@ -3266,7 +3295,7 @@ src/iso19111/equiv.rs	iso19111::model::VerticalCRS::datum_non_null	fn	12	transla
 src/iso19111/model.rs	iso19111::model::VerticalCRS::domains	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::VerticalCRS::geoid_models	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::VerticalCRS::identifiers	fn	5	translated	
-src/iso19111/identify.rs	iso19111::model::VerticalCRS::identify_with	fn	62	opaque	opaque: path std::cmp::Reverse
+src/iso19111/identify.rs	iso19111::model::VerticalCRS::identify_with	fn	62	translated	
 src/iso19111/equiv.rs	iso19111::model::VerticalCRS::is_equivalent_to	fn	10	translated	
 src/iso19111/equiv.rs	iso19111::model::VerticalCRS::is_equivalent_to_with	fn	16	translated	
 src/iso19111/model.rs	iso19111::model::VerticalCRS::name	fn	5	translated	
@@ -3382,7 +3411,7 @@ src/iso19111/normalize.rs	iso19111::normalize::remarks_of	fn	7	translated
 src/iso19111/normalize.rs	iso19111::normalize::reversal_step	fn	26	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reverse_cartesian	fn	5	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reverse_identified	fn	38	translated	
-src/iso19111/normalize.rs	iso19111::normalize::reversed	fn	47	opaque	opaque: &mut borrow
+src/iso19111/normalize.rs	iso19111::normalize::reversed	fn	49	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reversed_derived_projected	fn	8	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reversed_geographic	fn	7	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reversed_projected	fn	6	translated	
@@ -3401,7 +3430,7 @@ src/iso19111/pipeline.rs	iso19111::pipeline::Param::is	fn	3	translated
 src/iso19111/pipeline.rs	iso19111::pipeline::Param::keyed	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline	struct	9	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::inverse	fn	22	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::parse	fn	6	translated	state behind a lock not kept
+src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::parse	fn	6	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::render	fn	8	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter	struct	23	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::add_flag	fn	3	translated	
@@ -3579,7 +3608,7 @@ src/iso19111/projstring.rs	iso19111::projstring::append_ellipsoid_and_meridian	f
 src/iso19111/projstring.rs	iso19111::projstring::append_meridian	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::apply_projected_swap	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::apply_projected_unit	fn	19	translated	
-src/iso19111/projstring.rs	iso19111::projstring::attach_proj_extension	fn	21	opaque	opaque: block value: &mut borrow
+src/iso19111/projstring.rs	iso19111::projstring::attach_proj_extension	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::aux_selects	fn	11	translated	
 src/iso19111/projstring.rs	iso19111::projstring::axes_order	fn	24	translated	
 src/iso19111/projstring.rs	iso19111::projstring::axis_for_slot	fn	16	translated	
@@ -3607,8 +3636,9 @@ src/iso19111/projstring.rs	iso19111::projstring::ensemble_as_datum_token	fn	9	tr
 src/iso19111/projstring.rs	iso19111::projstring::ensemble_code_token	fn	3	translated	
 src/iso19111/projstring.rs	iso19111::projstring::epsg_code	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::epsg_identifier	fn	9	translated	
+src/iso19111/projstring.rs	iso19111::projstring::extend_identified	fn	11	translated	
 src/iso19111/projstring.rs	iso19111::projstring::extension_proj	fn	8	translated	
-src/iso19111/projstring.rs	iso19111::projstring::extension_tokens	fn	27	opaque	opaque: closure that changes a captured variable
+src/iso19111/projstring.rs	iso19111::projstring::extension_tokens	fn	27	translated	
 src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	fn	49	translated	
 src/iso19111/projstring.rs	iso19111::projstring::frame_from_ellipsoid	fn	13	translated	
 src/iso19111/projstring.rs	iso19111::projstring::frame_reason	fn	23	translated	
@@ -3639,7 +3669,7 @@ src/iso19111/projstring.rs	iso19111::projstring::is_pj_list_name	fn	4	translated
 src/iso19111/projstring.rs	iso19111::projstring::is_scale_key	fn	3	translated	
 src/iso19111/projstring.rs	iso19111::projstring::is_south_west_swap	fn	7	translated	
 src/iso19111/projstring.rs	iso19111::projstring::keeps_proj_string	fn	13	translated	
-src/iso19111/projstring.rs	iso19111::projstring::keys_read_by_proj	fn	44	opaque	opaque: closure that changes a captured variable
+src/iso19111/projstring.rs	iso19111::projstring::keys_read_by_proj	fn	44	translated	
 src/iso19111/projstring.rs	iso19111::projstring::krovak_from_pipeline	fn	57	translated	
 src/iso19111/projstring.rs	iso19111::projstring::linear_out_name	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::linear_unit_clause	fn	6	translated	
@@ -3661,7 +3691,7 @@ src/iso19111/projstring.rs	iso19111::projstring::operation_proj_string	fn	28	tra
 src/iso19111/projstring.rs	iso19111::projstring::override_meridian	fn	19	translated	
 src/iso19111/projstring.rs	iso19111::projstring::param_token	fn	7	translated	
 src/iso19111/projstring.rs	iso19111::projstring::parameter_default	fn	27	translated	
-src/iso19111/projstring.rs	iso19111::projstring::parse_pipeline	fn	57	opaque	opaque: slice method last_mut
+src/iso19111/projstring.rs	iso19111::projstring::parse_pipeline	fn	59	translated	
 src/iso19111/projstring.rs	iso19111::projstring::parse_proj_number	fn	4	translated	
 src/iso19111/projstring.rs	iso19111::projstring::pipeline	fn	11	translated	
 src/iso19111/projstring.rs	iso19111::projstring::pipeline_crs	fn	90	translated	
@@ -3727,7 +3757,7 @@ src/iso19111/property.rs	iso19111::property::NAME_KEY	const	2	translated
 src/iso19111/property.rs	iso19111::property::PropertyMap	struct	7	translated	
 src/iso19111/property.rs	iso19111::property::PropertyMap::get	fn	8	translated	
 src/iso19111/property.rs	iso19111::property::PropertyMap::new	fn	5	translated	
-src/iso19111/property.rs	iso19111::property::PropertyMap::set	fn	8	opaque	opaque: slice method iter_mut
+src/iso19111/property.rs	iso19111::property::PropertyMap::set	fn	8	translated	stand-in
 src/iso19111/property.rs	iso19111::property::PropertyValue	enum	17	translated	
 src/iso19111/property.rs	iso19111::property::REMARKS_KEY	const	2	translated	
 src/iso19111/property.rs	iso19111::property::set_identified_properties	fn	58	translated	
@@ -3743,9 +3773,9 @@ src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::crs	fn	17	tran
 src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::end	fn	6	translated	counter not set
 src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::rows	fn	12	translated	counter not set
 src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::state	fn	5	translated	
-src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::store_crs	fn	14	opaque	opaque: tuple struct pattern
-src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::store_rows	fn	31	opaque	opaque: tuple struct pattern
-src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::ticket	fn	7	translated	
+src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::store_crs	fn	14	translated	stand-in
+src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::store_rows	fn	31	translated	stand-in
+src/iso19111/search_cache.rs	iso19111::search_cache::SearchCache::ticket	fn	6	translated	
 src/iso19111/search_cache.rs	iso19111::search_cache::State	struct	6	translated	
 src/iso19111/search_cache.rs	iso19111::search_cache::Ticket	struct	3	translated	
 src/iso19111/search_cache.rs	iso19111::search_cache::size_of_rows	fn	17	opaque	opaque: type of a closure
@@ -3775,7 +3805,7 @@ src/iso19111/select.rs	iso19111::select::SelectionRequest	struct	15	translated
 src/iso19111/select.rs	iso19111::select::area_of_interest_from_name	fn	22	translated	
 src/iso19111/select.rs	iso19111::select::ballpark_similarity	fn	24	translated	
 src/iso19111/select.rs	iso19111::select::base_to_crs	fn	19	translated	
-src/iso19111/select.rs	iso19111::select::best_operation_filtered	fn	132	opaque	opaque: type of a closure
+src/iso19111/select.rs	iso19111::select::best_operation_filtered	fn	132	translated	
 src/iso19111/select.rs	iso19111::select::best_pipeline	fn	22	translated	
 src/iso19111/select.rs	iso19111::select::best_pipeline_filtered	fn	14	translated	
 src/iso19111/select.rs	iso19111::select::best_pipeline_filtered_with_authority	fn	16	translated	
@@ -3808,7 +3838,7 @@ src/iso19111/select.rs	iso19111::select::lon_lat_base	fn	42	translated
 src/iso19111/select.rs	iso19111::select::missing_grid_message	fn	11	translated	
 src/iso19111/select.rs	iso19111::select::ntf_preference	fn	18	translated	
 src/iso19111/select.rs	iso19111::select::only_best_default	fn	13	translated	
-src/iso19111/select.rs	iso19111::select::precedes	fn	73	translated	
+src/iso19111/select.rs	iso19111::select::precedes	fn	71	translated	
 src/iso19111/select.rs	iso19111::select::proj_based_grid_names	fn	20	translated	
 src/iso19111/select.rs	iso19111::select::proj_grid_names	fn	14	translated	
 src/iso19111/select.rs	iso19111::select::proj_grids	fn	22	translated	
@@ -3816,7 +3846,7 @@ src/iso19111/select.rs	iso19111::select::proj_steps	fn	9	translated
 src/iso19111/select.rs	iso19111::select::pseudo_area_of	fn	30	translated	
 src/iso19111/select.rs	iso19111::select::rank	fn	30	translated	
 src/iso19111/select.rs	iso19111::select::reference_base	fn	8	translated	
-src/iso19111/select.rs	iso19111::select::reproject_box	fn	57	opaque	opaque: Option/Result method get_or_insert
+src/iso19111/select.rs	iso19111::select::reproject_box	fn	59	translated	
 src/iso19111/select.rs	iso19111::select::same_datum_noop	fn	20	translated	
 src/iso19111/select.rs	iso19111::select::select_alternatives	fn	17	translated	
 src/iso19111/select.rs	iso19111::select::select_alternatives_for_crs	fn	226	translated	panic
@@ -3824,7 +3854,7 @@ src/iso19111/select.rs	iso19111::select::select_alternatives_in_area	fn	29	trans
 src/iso19111/select.rs	iso19111::select::select_alternatives_in_area_with_rules	fn	35	translated	
 src/iso19111/select.rs	iso19111::select::select_alternatives_with_authority	fn	15	translated	
 src/iso19111/select.rs	iso19111::select::single_operation	fn	29	translated	
-src/iso19111/select.rs	iso19111::select::sort	fn	15	opaque	opaque: effect inside an expression
+src/iso19111/select.rs	iso19111::select::sort	fn	15	translated	stand-in
 src/iso19111/select.rs	iso19111::select::sort_candidates	fn	23	translated	
 src/iso19111/select.rs	iso19111::select::sort_grids	fn	20	translated	
 src/iso19111/select.rs	iso19111::select::step_count	fn	6	translated	
@@ -3941,7 +3971,7 @@ src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoid_steps	fn	
 src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoids_equivalent	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::epoch_years	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::epsg_method_code	fn	15	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::export_forward	fn	112	opaque	opaque: closure that changes a captured variable
+src/iso19111/transform_export.rs	iso19111::transform_export::export_forward	fn	112	translated	panic
 src/iso19111/transform_export.rs	iso19111::transform_export::export_operation_steps	fn	12	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::export_proj_based	fn	53	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::export_vertical_unit_factor	fn	31	translated	
@@ -4175,12 +4205,12 @@ src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::at	fn	4	translat
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::error	fn	27	translated	fuel
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::keyword	fn	13	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::new	fn	13	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::single_char	fn	5	opaque	opaque: path i8::from_ne_bytes
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::single_char	fn	10	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::starts_with_ignore_case	fn	6	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Step	enum	6	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables	struct	19	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::action	fn	10	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::name	fn	7	opaque	opaque: path String::new
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::name	fn	7	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::syntax_error	fn	34	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::translate	fn	8	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYEMPTY	const	2	translated	
@@ -4190,9 +4220,9 @@ src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYMAXDEPTH	const	2	transl
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYTERROR	const	2	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::cell	fn	8	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::tnamerr	fn	23	translated	fuel
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt1_parse	fn	6	opaque	opaque: a function pointer with a `&mut` parameter
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt2_parse	fn	5	opaque	opaque: a function pointer with a `&mut` parameter
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::yyparse	fn	100	translated	fuel,panic
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt1_parse	fn	7	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt2_parse	fn	6	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::yyparse	fn	104	translated	fuel,panic
 src/iso19111/wkt_grammar/wkt1.rs	iso19111::wkt_grammar::wkt1::EOF	const	2	translated	
 src/iso19111/wkt_grammar/wkt1.rs	iso19111::wkt_grammar::wkt1::lex	fn	65	translated	fuel
 src/iso19111/wkt_grammar/wkt1_tables.rs	iso19111::wkt_grammar::wkt1_tables::KEYWORDS	const	29	translated	
@@ -4313,7 +4343,7 @@ src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_unit	fn	65	tra
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_vertical	fn	109	translated	ascii case
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_vertical_datum	fn	34	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_vertical_extent	fn	19	translated	
-src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_wkt1_projection	fn	255	opaque	opaque: slice method iter_mut
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_wkt1_projection	fn	259	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::conversion_from_esri	fn	88	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::conversion_from_proj4_extension	fn	20	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::create_from_wkt	fn	35	translated	
@@ -4340,7 +4370,7 @@ src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::projected_bound	fn	4
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::properties	fn	114	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::pseudo_mercator_projected	fn	26	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::read_towgs84	fn	23	translated	fuel
-src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::reconcile_geographic_id	fn	46	opaque	opaque: iter_mut adapter
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::reconcile_geographic_id	fn	46	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::recover	fn	9	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::set_strictness	fn	5	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::take_interpolation_crs	fn	30	translated	
@@ -4373,9 +4403,9 @@ src/iso19111/wkt_import.rs	iso19111::wkt_import::dms_prime_meridian	fn	21	transl
 src/iso19111/wkt_import.rs	iso19111::wkt_import::easting_northing	fn	9	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::effective	fn	8	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::escape_quoted	fn	10	translated	
-src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_axis_order_ends	fn	19	opaque	opaque: `&mut` places of a slice pattern
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_axis_order_ends	fn	20	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_intermediate_conversion	fn	41	translated	
-src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_steps	fn	92	opaque	opaque: &mut borrow
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_steps	fn	94	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_transformation_direction	fn	28	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::gdal_hardcoded_geoid	fn	5	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::geocentric_cs	fn	10	translated	
@@ -4451,8 +4481,6 @@ src/lcc.rs	lcc::Lcc::inverse_batch	fn	17	opaque	opaque: generic K
 src/lcc.rs	lcc::Lcc::lambert93	fn	11	translated	panic
 src/lcc.rs	lcc::Lcc::try_new	fn	36	translated	
 src/lcc.rs	lcc::msfn	fn	3	translated	
-src/lcc.rs	lcc::phi2	fn	3	translated	
-src/lcc.rs	lcc::sinhpsi2tanphi	fn	39	translated	fuel
 src/lcc.rs	lcc::tsfn	fn	9	translated	
 src/lcc/batch.rs	lcc::batch::Forward	struct	2	translated	
 src/lcc/batch.rs	lcc::batch::Forward::point	fn	5	translated	
@@ -4463,7 +4491,7 @@ src/listing.rs	listing::EllipsoidEntry	struct	12	translated
 src/listing.rs	listing::LinearUnit	struct	10	translated	
 src/listing.rs	listing::PROJECTIONS	const	772	translated	
 src/listing.rs	listing::ProjectionEntry	struct	9	translated	
-src/listing.rs	listing::linear_units	fn	37	opaque	opaque: type of a closure
+src/listing.rs	listing::linear_units	fn	37	translated	
 src/log_channel.rs	log_channel::LogSink	struct	8	translated	
 src/log_channel.rs	log_channel::LogSink::new	fn	5	translated	
 src/log_channel.rs	log_channel::LogSink::owner	fn	5	translated	
@@ -4630,19 +4658,23 @@ src/network_cache.rs	network_cache::DEFAULT_FILE_NAME	const	2	translated
 src/network_cache.rs	network_cache::DEFAULT_LOCK_ITERATIONS	const	3	translated	
 src/network_cache.rs	network_cache::DEFAULT_TTL_SECONDS	const	2	translated	
 src/network_cache.rs	network_cache::DiskChunkCache	struct	5	translated	
-src/network_cache.rs	network_cache::DiskChunkCache::chunk	fn	22	opaque	opaque: type argument
-src/network_cache.rs	network_cache::DiskChunkCache::download_properties	fn	20	opaque	opaque: type argument
+src/network_cache.rs	network_cache::DiskChunkCache::chunk	fn	22	opaque	opaque: closure of query_row: type of a closure
+src/network_cache.rs	network_cache::DiskChunkCache::download_properties	fn	20	opaque	opaque: closure of query_row: type of a closure
 src/network_cache.rs	network_cache::DiskChunkCache::drop	fn	4	opaque	opaque: method Connection::execute_batch
+src/network_cache.rs	network_cache::DiskChunkCache::expire	fn	8	opaque	opaque: method Connection::execute
+src/network_cache.rs	network_cache::DiskChunkCache::forget_download	fn	11	opaque	opaque: method Connection::execute
 src/network_cache.rs	network_cache::DiskChunkCache::insert_chunk	fn	10	translated	
-src/network_cache.rs	network_cache::DiskChunkCache::insert_properties	fn	28	opaque	opaque: type argument
+src/network_cache.rs	network_cache::DiskChunkCache::insert_properties	fn	10	translated	
 src/network_cache.rs	network_cache::DiskChunkCache::move_to_head	fn	44	opaque	opaque: method Connection::execute
 src/network_cache.rs	network_cache::DiskChunkCache::move_to_tail	fn	44	opaque	opaque: method Connection::execute
 src/network_cache.rs	network_cache::DiskChunkCache::open	fn	48	translated	stand-in
-src/network_cache.rs	network_cache::DiskChunkCache::properties	fn	19	opaque	opaque: type argument
+src/network_cache.rs	network_cache::DiskChunkCache::properties	fn	19	opaque	opaque: closure of query_row: type of a closure
+src/network_cache.rs	network_cache::DiskChunkCache::replace_properties	fn	21	opaque	opaque: closure of query_map: the type of a column
 src/network_cache.rs	network_cache::DiskChunkCache::set_download_last_checked	fn	13	opaque	opaque: method Connection::execute
 src/network_cache.rs	network_cache::DiskChunkCache::set_download_properties	fn	17	opaque	opaque: method Connection::execute
 src/network_cache.rs	network_cache::DiskChunkCache::set_properties	fn	19	opaque	opaque: method Connection::execute
-src/network_cache.rs	network_cache::DiskChunkCache::store_chunk	fn	79	opaque	opaque: type argument
+src/network_cache.rs	network_cache::DiskChunkCache::store_chunk	fn	79	opaque	opaque: closure of query_row: type of a closure
+src/network_cache.rs	network_cache::DiskChunkCache::whole	fn	12	opaque	opaque: method Connection::execute_batch
 src/network_cache.rs	network_cache::Fetched	struct	7	translated	
 src/network_cache.rs	network_cache::FileProperties	struct	12	translated	
 src/network_cache.rs	network_cache::INVALIDATED	const	2	translated	
@@ -4661,24 +4693,30 @@ src/network_chunks.rs	network_chunks::CHUNK_SIZE	const	2	translated
 src/network_chunks.rs	network_chunks::ChunkCache	struct	10	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::forget_chunks	fn	8	translated	hash order
 src/network_chunks.rs	network_chunks::ChunkCache::get	fn	3	translated	
+src/network_chunks.rs	network_chunks::ChunkCache::set_properties	fn	8	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::store	fn	13	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::trim	fn	8	translated	
 src/network_chunks.rs	network_chunks::MAX_CHUNKS	const	2	translated	
-src/network_chunks.rs	network_chunks::RemoteFile	struct	18	translated	
+src/network_chunks.rs	network_chunks::MAX_WHOLE_READS	const	3	translated	
+src/network_chunks.rs	network_chunks::RemoteFile	struct	23	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::cache	fn	6	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::cached	fn	17	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::drop	fn	3	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::fetch	fn	76	translated	state behind a lock not kept
+src/network_chunks.rs	network_chunks::RemoteFile::fetch	fn	82	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::has_changed	fn	3	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::load_from_disk	fn	28	translated	state behind a lock not kept
-src/network_chunks.rs	network_chunks::RemoteFile::new	fn	25	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::observe	fn	45	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::properties_from_disk	fn	25	translated	state behind a lock not kept
+src/network_chunks.rs	network_chunks::RemoteFile::keep	fn	14	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::load_from_disk	fn	37	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::new	fn	27	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::observe	fn	43	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::properties_from_disk	fn	26	opaque	opaque: map method entry
 src/network_chunks.rs	network_chunks::RemoteFile::properties_to_disk	fn	17	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::read_at	fn	45	translated	fuel,state behind a lock not kept
-src/network_chunks.rs	network_chunks::RemoteFile::read_whole	fn	12	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::read_at	fn	44	translated	fuel,state behind a lock not kept
+src/network_chunks.rs	network_chunks::RemoteFile::read_whole	fn	14	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::read_whole_once	fn	9	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::release	fn	9	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::short_reply	fn	24	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::size	fn	4	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::store_on_disk	fn	13	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::store_on_disk	fn	17	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::url	fn	4	translated	
 src/network_chunks.rs	network_chunks::RemoteReader	struct	14	translated	
 src/network_chunks.rs	network_chunks::RemoteReader::file	fn	3	translated	
@@ -4688,6 +4726,7 @@ src/network_chunks.rs	network_chunks::RemoteReader::seek	fn	16	opaque	opaque: in
 src/network_chunks.rs	network_chunks::RemoteReader::set_window	fn	4	translated	
 src/network_chunks.rs	network_chunks::RemoteReader::window_read	fn	14	translated	
 src/network_chunks.rs	network_chunks::Validators	struct	8	translated	
+src/network_chunks.rs	network_chunks::Validators::from_FileProperties	fn	7	translated	
 src/network_chunks.rs	network_chunks::callback_file	fn	8	translated	
 src/network_chunks.rs	network_chunks::chunk_bytes	fn	4	translated	
 src/network_chunks.rs	network_chunks::len_u64	fn	3	translated	
@@ -4696,19 +4735,34 @@ src/network_download.rs	network_download::FULL_FILE_CHUNK_SIZE	const	2	translate
 src/network_download.rs	network_download::TEMPORARY_COUNT	const	2	translated	
 src/network_download.rs	network_download::chunk_size	fn	9	translated	
 src/network_download.rs	network_download::copy_pieces	fn	26	no	trait object Write
-src/network_download.rs	network_download::download	fn	48	opaque	opaque: trait object Write
+src/network_download.rs	network_download::download	fn	58	opaque	opaque: trait object Write
 src/network_download.rs	network_download::fraction	fn	9	translated	
 src/network_download.rs	network_download::is_download_needed	fn	53	translated	
 src/network_download.rs	network_download::open_cache	fn	12	opaque	opaque: string method parent
 src/network_download.rs	network_download::probe_properties	fn	14	translated	
-src/network_download.rs	network_download::store_record	fn	8	translated	
+src/network_download.rs	network_download::put_in_place	fn	9	translated	
 src/network_download.rs	network_download::usize_of	fn	3	translated	
-src/network_download.rs	network_download::write_download	fn	39	no	trait object Write
+src/network_download.rs	network_download::write_download	fn	45	no	trait object Write
 src/network_download.rs	network_download::write_piece	fn	4	no	trait object Write
 formal/extract/model/outside.rs	outside::Connection	struct	5	translated	
 formal/extract/model/outside.rs	outside::Connection::prepare	fn	3	translated	
 formal/extract/model/outside.rs	outside::Connection::prepare_cached	fn	3	translated	
 formal/extract/model/outside.rs	outside::Connection::query_row	fn	7	translated	
+formal/extract/model/outside.rs	outside::Decoder	struct	8	translated	
+formal/extract/model/outside.rs	outside::Decoder::at_next	fn	22	translated	
+formal/extract/model/outside.rs	outside::Decoder::chunk_data_dimensions	fn	11	translated	
+formal/extract/model/outside.rs	outside::Decoder::chunk_dimensions	fn	8	translated	
+formal/extract/model/outside.rs	outside::Decoder::dimensions	fn	3	translated	
+formal/extract/model/outside.rs	outside::Decoder::find_tag	fn	33	translated	lossy text cut at the first bad byte
+formal/extract/model/outside.rs	outside::Decoder::get_tag_u32	fn	6	translated	
+formal/extract/model/outside.rs	outside::Decoder::get_tag_u64_vec	fn	6	translated	
+formal/extract/model/outside.rs	outside::Decoder::inner	fn	3	translated	
+formal/extract/model/outside.rs	outside::Decoder::more_images	fn	3	translated	
+formal/extract/model/outside.rs	outside::Decoder::next_image	fn	5	translated	
+formal/extract/model/outside.rs	outside::Decoder::of	fn	14	translated	
+formal/extract/model/outside.rs	outside::Decoder::read_chunk	fn	42	translated	
+formal/extract/model/outside.rs	outside::Decoder::seek_to_image	fn	8	translated	
+formal/extract/model/outside.rs	outside::DecodingResult	enum	5	translated	
 formal/extract/model/outside.rs	outside::ErrorKind	enum	11	translated	
 formal/extract/model/outside.rs	outside::File	struct	6	translated	
 formal/extract/model/outside.rs	outside::File::open	fn	6	translated	
@@ -4743,23 +4797,40 @@ formal/extract/model/outside.rs	outside::Statement::exists	fn	4	translated
 formal/extract/model/outside.rs	outside::Statement::query	fn	4	translated	
 formal/extract/model/outside.rs	outside::Statement::query_map	fn	4	translated	
 formal/extract/model/outside.rs	outside::Statement::query_row	fn	3	translated	
+formal/extract/model/outside.rs	outside::Tag	enum	22	translated	
+formal/extract/model/outside.rs	outside::Tag::code	fn	22	translated	
+formal/extract/model/outside.rs	outside::Tag::from_u16_exhaustive	fn	3	translated	
+formal/extract/model/outside.rs	outside::TiffEntry	struct	8	translated	
 formal/extract/model/outside.rs	outside::Type	enum	8	translated	
 formal/extract/model/outside.rs	outside::Utf8Error	struct	1	translated	
+formal/extract/model/outside.rs	outside::Value	enum	8	translated	
+formal/extract/model/outside.rs	outside::Value::into_f64_vec	fn	10	translated	
+formal/extract/model/outside.rs	outside::Value::into_string	fn	6	translated	
+formal/extract/model/outside.rs	outside::Value::into_u16_vec	fn	8	translated	
+formal/extract/model/outside.rs	outside::Value::into_u32	fn	6	translated	
+formal/extract/model/outside.rs	outside::Value::into_u64	fn	6	translated	
+formal/extract/model/outside.rs	outside::Value::into_u64_vec	fn	7	translated	
+formal/extract/model/outside.rs	outside::Value::items	fn	6	translated	
 formal/extract/model/outside.rs	outside::ValueRef	enum	8	translated	
+formal/extract/model/outside.rs	outside::byte_at	fn	6	translated	
 formal/extract/model/outside.rs	outside::cell_of	fn	13	translated	
 formal/extract/model/outside.rs	outside::embedded	fn	8	translated	
 formal/extract/model/outside.rs	outside::environment	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::file_bytes	fn	2	translated	the outside
+formal/extract/model/outside.rs	outside::first_of	fn	10	translated	
 formal/extract/model/outside.rs	outside::is_dir	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::is_file	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::key_of	fn	10	translated	lossy text cut at the first bad byte,text cut
+formal/extract/model/outside.rs	outside::number_at	fn	9	translated	
 formal/extract/model/outside.rs	outside::optional	fn	7	translated	
 formal/extract/model/outside.rs	outside::read	fn	7	translated	
 formal/extract/model/outside.rs	outside::read_to_string	fn	8	translated	
 formal/extract/model/outside.rs	outside::recorded	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::size_of_kind	fn	9	translated	
 formal/extract/model/outside.rs	outside::unix_seconds	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::var	fn	7	translated	
 formal/extract/model/outside.rs	outside::var_os	fn	4	translated	
+formal/extract/model/outside.rs	outside::whole_file	fn	7	translated	
 src/ported.rs	ported::PORTED	const	193	translated	
 src/ported.rs	ported::bench_definition	fn	73	translated	
 src/proj.rs	proj::Area	struct	14	translated	
@@ -4802,7 +4873,7 @@ src/proj_info.rs	proj::Proj::fmt	fn	11	opaque	opaque: string method debug_struct
 src/proj.rs	proj::Proj::force_over	fn	7	translated	
 src/proj.rs	proj::Proj::get_url_endpoint	fn	9	translated	
 src/proj.rs	proj::Proj::grids_needed	fn	29	translated	
-src/proj.rs	proj::Proj::has_inverse	fn	10	translated	
+src/proj.rs	proj::Proj::has_inverse	fn	7	translated	
 src/proj.rs	proj::Proj::is_equivalent_to	fn	15	translated	
 src/proj/bounds.rs	proj::Proj::is_noop	fn	13	translated	
 src/proj.rs	proj::Proj::is_single_crs	fn	12	translated	
@@ -4970,20 +5041,20 @@ src/proj_iso.rs	proj_iso::IsoPipeline::current_item	fn	7	translated
 src/proj_iso.rs	proj_iso::IsoPipeline::definition_text	fn	36	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::degree_output	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::description	fn	14	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::has_inverse	fn	15	translated	state behind a lock not kept
+src/proj_iso.rs	proj_iso::IsoPipeline::has_inverse	fn	16	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::is_alternatives	fn	4	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::is_equivalent_to	fn	12	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::is_switched	fn	3	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::map	fn	9	translated	state behind a lock not kept
+src/proj_iso.rs	proj_iso::IsoPipeline::map	fn	9	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_batch	fn	50	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::map_dated	fn	12	translated	state behind a lock not kept
+src/proj_iso.rs	proj_iso::IsoPipeline::map_dated	fn	12	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_logged	fn	10	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_undated	fn	14	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::normalized_description	fn	10	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::normalized_time	fn	14	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::operation_name	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::reported_definition	fn	12	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::run	fn	38	opaque	opaque: closure that changes a captured variable
+src/proj_iso.rs	proj_iso::IsoPipeline::run	fn	38	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::single_operation	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::source_crs	fn	4	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::target_crs	fn	4	translated	
@@ -4995,9 +5066,9 @@ src/proj_iso.rs	proj_iso::Side::VERTICAL	const	5	translated
 src/proj_iso.rs	proj_iso::Side::in_pipeline_order	fn	14	translated	
 src/proj_iso.rs	proj_iso::Side::of	fn	11	translated	
 src/proj_iso.rs	proj_iso::Times	struct	9	translated	
-src/proj_iso.rs	proj_iso::Times::new	fn	12	opaque	opaque: Option/Result method xor
+src/proj_iso.rs	proj_iso::Times::new	fn	12	translated	
 src/proj_iso.rs	proj_iso::bare_tokens	fn	6	translated	
-src/proj_iso.rs	proj_iso::drop_leading_swap	fn	17	opaque	opaque: slice method split_off
+src/proj_iso.rs	proj_iso::drop_leading_swap	fn	17	translated	
 src/proj_iso.rs	proj_iso::drop_trailing_swap	fn	11	translated	
 src/proj_iso.rs	proj_iso::engineering_axes	fn	9	translated	
 src/proj_iso.rs	proj_iso::format_year	fn	7	translated	
@@ -5006,7 +5077,7 @@ src/proj_iso.rs	proj_iso::is_geographic	fn	6	translated
 src/proj_iso.rs	proj_iso::is_horizontal	fn	12	translated	
 src/proj_iso.rs	proj_iso::is_step_list	fn	5	translated	
 src/proj_iso.rs	proj_iso::is_switched	fn	6	translated	
-src/proj_iso.rs	proj_iso::iso_pipeline_at	fn	102	opaque	opaque: path OnceLock::from
+src/proj_iso.rs	proj_iso::iso_pipeline_at	fn	101	translated	panic
 src/proj_iso.rs	proj_iso::null_offset_pipeline	fn	45	translated	
 src/proj_iso.rs	proj_iso::reported_candidate	fn	19	translated	
 src/proj_iso.rs	proj_iso::sides	fn	14	translated	
@@ -5029,7 +5100,7 @@ src/projdb.rs	projdb::DbFail::fmt	fn	6	translated
 src/projdb.rs	projdb::HELD	const	1	translated	
 src/projdb.rs	projdb::Held	struct	2	translated	
 src/projdb.rs	projdb::Held::drop	fn	3	translated	flag not set,flag of the thread at its first value
-src/projdb.rs	projdb::Held::set	fn	4	opaque	opaque: path Self
+src/projdb.rs	projdb::Held::set	fn	4	translated	flag not set,flag of the thread at its first value
 src/projdb.rs	projdb::MMAP_SIZE	const	1	translated	
 src/projdb.rs	projdb::OBJECTS_OF_ALIAS	const	4	translated	
 src/projdb.rs	projdb::OFFICIAL_ALIAS	const	4	translated	
@@ -5040,24 +5111,24 @@ src/projdb.rs	projdb::STATEMENT_CACHE	const	4	translated
 src/projdb.rs	projdb::Session	struct	8	translated	
 src/projdb.rs	projdb::Session::new	fn	7	translated	
 src/projdb.rs	projdb::SessionGuard	struct	3	translated	
-src/projdb.rs	projdb::SessionGuard::drop	fn	9	opaque	opaque: type of a closure
+src/projdb.rs	projdb::SessionGuard::drop	fn	9	translated	stand-in
 src/projdb.rs	projdb::attach_aux	fn	63	opaque	opaque: method Connection::execute_batch
 src/projdb.rs	projdb::copy_into	fn	7	opaque	opaque: path Backup::new
 src/projdb.rs	projdb::deserialize_embedded	fn	12	no	trait object Name
-src/projdb.rs	projdb::give_back	fn	12	opaque	opaque: type of a closure
+src/projdb.rs	projdb::give_back	fn	12	translated	stand-in
 src/projdb.rs	projdb::keep_statements	fn	4	translated	stand-in
 src/projdb.rs	projdb::open_connection	fn	7	translated	stand-in
 src/projdb.rs	projdb::open_embedded	fn	7	opaque	opaque: Option/Result method inspect
 src/projdb.rs	projdb::open_embedded_with_vfs	fn	11	opaque	opaque: path Connection::open_with_flags_and_vfs
 src/projdb.rs	projdb::open_file	fn	10	opaque	opaque: path OpenFlags::SQLITE_OPEN_READ_ONLY
 src/projdb.rs	projdb::open_lazy_or_copy	fn	8	translated	
-src/projdb.rs	projdb::open_memory	fn	4	opaque	opaque: path Connection::open_in_memory
+src/projdb.rs	projdb::open_memory	fn	4	opaque	opaque: error conversion
 src/projdb.rs	projdb::read_only_connection	fn	4	translated	stand-in
-src/projdb.rs	projdb::read_only_image	fn	11	opaque	opaque: path Connection::open_in_memory
-src/projdb.rs	projdb::session	fn	14	opaque	opaque: type of a closure
+src/projdb.rs	projdb::read_only_image	fn	11	translated	stand-in
+src/projdb.rs	projdb::session	fn	14	translated	stand-in
 src/projdb.rs	projdb::shared_read_only	fn	20	translated	stand-in
 src/projdb.rs	projdb::slot	fn	4	translated	
-src/projdb.rs	projdb::take_spare	fn	9	opaque	opaque: a pool of connections by thread
+src/projdb.rs	projdb::take_spare	fn	9	translated	stand-in
 src/projdb.rs	projdb::trigger_statements	fn	10	opaque	opaque: string method split_inclusive
 src/projdb.rs	projdb::triggers	fn	7	opaque	opaque: uses projdb::PROJ_PAGES
 src/projdb.rs	projdb::with_aux	fn	6	translated	
@@ -5272,10 +5343,14 @@ src/projections/bonne.rs	projections::bonne::KEYS	const	1	translated
 src/projections/bonne.rs	projections::bonne::build	fn	34	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi	struct	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::distance_ellipsoid	fn	3	translated	
-src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	57	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	41	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::input_kind	fn	3	translated	
-src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	26	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	17	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::lam0	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::output_kind	fn	3	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_forward	fn	21	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_inverse	fn	13	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_projection	fn	6	translated	
 src/projections/calcofi.rs	projections::calcofi::EPS10	const	1	translated	
 src/projections/calcofi.rs	projections::calcofi::EPS_LAT	const	1	translated	
 src/projections/calcofi.rs	projections::calcofi::LINE_TO_RAD	const	1	translated	
@@ -5373,14 +5448,14 @@ src/projections/conversions.rs	projections::conversions::TimeUnit	enum	7	transla
 src/projections/conversions.rs	projections::conversions::TimeUnit::leave_mjd	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::parse	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::to_mjd	fn	8	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert	struct	15	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert	struct	16	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::affine	fn	17	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::convert	fn	14	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert::create	fn	45	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert::create	fn	46	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::distance_ellipsoid	fn	3	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::forward	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::input_kind	fn	3	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert::inverse	fn	12	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert::inverse	fn	15	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::output_kind	fn	3	translated	
 src/projections/conversions.rs	projections::conversions::angular_proj_unit	fn	7	translated	
 src/projections/conversions.rs	projections::conversions::apply_stack	fn	22	translated	
@@ -5469,7 +5544,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Generic::distance_ellip
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::input_kind	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::inverse	fn	5	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	91	opaque	opaque: identity of two references
+src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	91	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::output_kind	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridMix	struct	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet	struct	6	translated	
@@ -5500,8 +5575,8 @@ src/projections/gridshift/mod.rs	projections::gridshift::GridSets::reload	fn	10	
 src/projections/gridshift/mod.rs	projections::gridshift::Height	enum	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Hit	enum	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::HorizSpec	struct	6	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Horizontal	struct	7	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	77	opaque	opaque: identity of two references
+src/projections/gridshift/mod.rs	projections::gridshift::Horizontal	struct	8	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	77	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::distance_ellipsoid	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::input_kind	fn	3	translated	
@@ -5526,7 +5601,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Restore::drop	fn	3	tran
 src/projections/gridshift/mod.rs	projections::gridshift::Shift	struct	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Source	enum	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::TOL2	const	1	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Vertical	struct	8	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::Vertical	struct	9	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Vertical::distance_ellipsoid	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Vertical::forward	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Vertical::input_kind	fn	3	translated	
@@ -5554,6 +5629,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::build	fn	13	translated
 src/projections/gridshift/mod.rs	projections::gridshift::classify	fn	95	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::deferred	fn	42	translated	panic
 src/projections/gridshift/mod.rs	projections::gridshift::direct_xyz	fn	13	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::enter	fn	14	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::extra_keys	fn	9	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::f32_from_f64	fn	10	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::f64_u64	fn	10	translated	
@@ -5573,7 +5649,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::gtx_name	fn	7	translate
 src/projections/gridshift/mod.rs	projections::gridshift::h_corner	fn	11	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::h_interpolate	fn	27	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::h_normalize	fn	10	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::horizontal	fn	10	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::horizontal	fn	11	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::i32_band	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::in_window	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::is_ctable2	fn	3	translated	
@@ -5599,16 +5675,17 @@ src/projections/gridshift/mod.rs	projections::gridshift::parse_t_final	fn	9	tran
 src/projections/gridshift/mod.rs	projections::gridshift::plan_for	fn	97	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::point_in	fn	17	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::quadratic	fn	6	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::read_grid	fn	29	translated	state behind a lock not kept
-src/projections/gridshift/mod.rs	projections::gridshift::read_local	fn	16	translated	state behind a lock not kept
+src/projections/gridshift/mod.rs	projections::gridshift::read_grid	fn	33	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::read_local	fn	16	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::required_grids	fn	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::round_factor	fn	3	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::same_set	fn	13	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::sample_raw	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::skipped_page	fn	9	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::snap_index	fn	17	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::translation_bands	fn	14	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::v_sample	fn	3	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::vertical	fn	11	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::vertical	fn	12	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::with_files_kept_open	fn	13	translated	stand-in
 src/projections/gridshift/mod.rs	projections::gridshift::with_reloads	fn	18	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::wrap_mod	fn	4	translated	
@@ -5617,14 +5694,14 @@ src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::RawIfd
 src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::contained	fn	6	translated	stand-in
 src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::is_tiff	fn	8	translated	
 src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load	fn	3	translated	
-src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_images	fn	31	opaque	opaque: path Decoder::new
+src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_images	fn	31	translated	fuel,stand-in
 src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_lazy	fn	6	translated	
-src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_lazy_images	fn	39	opaque	opaque: assignment to `file . lock () . unwrap_or_else (std :: sync :: PoisonError `
+src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_lazy_images	fn	39	translated	fuel,stand-in
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::Whole	struct	9	translated	
-src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::chunk_bytes	fn	16	opaque	opaque: method File::take
-src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::codec_tags	fn	6	no	type Decoder
+src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::chunk_bytes	fn	16	translated	stand-in
+src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::codec_tags	fn	6	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::coded_of	fn	10	translated	
-src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::decode_coded_samples	fn	64	no	type Decoder
+src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::decode_coded_samples	fn	64	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::is_undecoded	fn	5	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::lzw_predictor	fn	10	translated	
 src/projections/gridshift/geotiff/gdal.rs	projections::gridshift::geotiff::gdal::GDAL_METADATA	const	1	translated	
@@ -5638,28 +5715,28 @@ src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::geo
 src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::georef::GEO_PIXEL_SCALE	const	1	translated	
 src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::georef::GEO_TIE_POINTS	const	1	translated	
 src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::georef::f64_u32	fn	9	translated	
-src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::georef::read_extent	fn	80	no	type Decoder
+src/projections/gridshift/geotiff/georef.rs	projections::gridshift::geotiff::georef::read_extent	fn	80	translated	fuel
 src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::IfdFail	enum	7	translated	
 src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::IfdFail::from_Unit	fn	3	translated	
 src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::Mode	enum	13	translated	
-src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::read_ifd	fn	115	no	type Decoder
+src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::read_ifd	fn	115	translated	panic
 src/projections/gridshift/geotiff/ifd.rs	projections::gridshift::geotiff::ifd::supported_sample	fn	6	translated	
-src/projections/gridshift/geotiff/lazy.rs	projections::gridshift::geotiff::lazy::lazy_layout	fn	28	no	type Decoder
-src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::decode_samples	fn	56	no	type Decoder
+src/projections/gridshift/geotiff/lazy.rs	projections::gridshift::geotiff::lazy::lazy_layout	fn	28	translated	
+src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::decode_samples	fn	56	translated	
 src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::f32_from_f64	fn	10	translated	
 src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::f32_from_i32	fn	10	translated	
 src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::f32_from_u32	fn	10	translated	
-src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::place	fn	56	opaque	opaque: iter_mut adapter
-src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::raw_samples	fn	27	opaque	opaque: block value: generic T
-src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::to_f32	fn	12	no	type DecodingResult
+src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::place	fn	56	translated	stand-in
+src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::raw_samples	fn	27	translated	stand-in
+src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::to_f32	fn	12	translated	stand-in
 src/projections/gridshift/geotiff/samples.rs	projections::gridshift::geotiff::samples::word	fn	4	no	generic T
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::first_unsigned	fn	7	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_f64s	fn	9	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_string	fn	9	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_u16s	fn	9	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_u32	fn	9	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::required_u32	fn	3	no	type Decoder
-src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::unsigned_value	fn	15	no	type Value
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::first_unsigned	fn	7	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_f64s	fn	9	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_string	fn	9	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_u16s	fn	9	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::optional_u32	fn	9	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::required_u32	fn	3	translated	
+src/projections/gridshift/geotiff/tags.rs	projections::gridshift::geotiff::tags::unsigned_value	fn	15	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::ARCSEC_TO_RAD	const	1	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::DEG_TO_RAD	const	1	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::HEADER	const	1	translated	
@@ -5697,7 +5774,7 @@ src/projections/gridshift/public.rs	projections::gridshift::public::GenericShift
 src/projections/gridshift/public.rs	projections::gridshift::public::GenericShiftGridSet::open	fn	1	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::GenericShiftGridSet::reopen	fn	1	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid	struct	10	translated	
-src/projections/gridshift/public.rs	projections::gridshift::public::Grid::description	fn	7	opaque	opaque: path String::new
+src/projections/gridshift/public.rs	projections::gridshift::public::Grid::description	fn	7	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::extent	fn	6	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::fmt	fn	7	opaque	opaque: string method debug_struct
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::has_changed	fn	6	translated	
@@ -5711,7 +5788,7 @@ src/projections/gridshift/public.rs	projections::gridshift::public::Grid::metada
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::node	fn	3	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::samples_per_pixel	fn	5	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::sub_grids	fn	15	translated	
-src/projections/gridshift/public.rs	projections::gridshift::public::Grid::unit	fn	7	opaque	opaque: path String::new
+src/projections/gridshift/public.rs	projections::gridshift::public::Grid::unit	fn	7	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::value_at	fn	12	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::values_at	fn	40	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::width	fn	6	translated	
@@ -5750,15 +5827,16 @@ src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::chun
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::data_dims	fn	15	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::expected_len	fn	11	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::locate	fn	29	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::new	fn	49	opaque	opaque: integer method is_power_of_two
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::new	fn	49	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::plane_tile	fn	4	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::ImageTiles	struct	21	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::KEPT	const	1	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Layout	enum	8	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd	struct	16	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::chunk_bytes	fn	6	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::decode_chunk	fn	30	opaque	opaque: path Decoder::new
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::decode_chunk	fn	30	translated	stand-in
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::has_changed	fn	4	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::load	fn	38	opaque	opaque: path std::mem::size_of
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::load	fn	44	translated	stand-in
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::lock	fn	3	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::new	fn	26	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::read_coded	fn	13	translated	
@@ -5768,22 +5846,27 @@ src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::read_
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::LazyIfd::release	fn	4	translated	state behind a lock not kept
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::MAX_PASSES	const	3	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::MISSING	const	1	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Outer	struct	5	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Outer::drop	fn	4	opaque	opaque: type of a closure
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Outer::enter	fn	6	opaque	opaque: effect inside an expression
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Reading	enum	8	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Resident	struct	6	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Resident::admit	fn	15	translated	fuel
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::STRIP_SIZE_DEFAULT	const	2	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples	enum	7	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get	fn	40	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get	fn	43	translated	stand-in
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Storage	enum	7	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::chop_single_strip	fn	42	opaque	opaque: closure that changes a captured variable
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::chop_single_strip	fn	42	translated	stand-in
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::decode_coded	fn	26	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::keep	fn	3	translated	flag of the thread at its first value
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::kept	fn	8	opaque	opaque: type of a closure
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::note_missing	fn	3	translated	flag of the thread at its first value
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::passes	fn	14	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::passes_watch	fn	25	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::passes	fn	19	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::passes_watch	fn	30	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::read_samples	fn	7	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::take_missing	fn	3	opaque	opaque: effect inside an expression
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::with_tiles	fn	11	translated	stand-in
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::with_tiles_watch	fn	11	translated	stand-in
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::take_missing	fn	3	translated	stand-in
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::with_tiles	fn	9	translated	stand-in
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::with_tiles_watch	fn	9	translated	stand-in
 src/projections/guyou.rs	projections::guyou::Guyou	struct	1	translated	
 src/projections/guyou.rs	projections::guyou::Guyou::forward	fn	36	translated	
 src/projections/guyou.rs	projections::guyou::Guyou::inverse	fn	3	translated	
@@ -5910,15 +5993,14 @@ src/projections/krovak.rs	projections::krovak::C9	const	1	translated
 src/projections/krovak.rs	projections::krovak::DEFAULT_LAM0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::DEFAULT_PHI0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::KEYS	const	3	translated	
-src/projections/krovak.rs	projections::krovak::Krovak	struct	27	translated	
-src/projections/krovak.rs	projections::krovak::Krovak::forward	fn	30	translated	
+src/projections/krovak.rs	projections::krovak::Krovak	struct	25	translated	
+src/projections/krovak.rs	projections::krovak::Krovak::forward	fn	29	translated	
 src/projections/krovak.rs	projections::krovak::Krovak::inverse	fn	35	translated	
-src/projections/krovak.rs	projections::krovak::Krovak::relative	fn	8	translated	
 src/projections/krovak.rs	projections::krovak::S0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::UQ	const	1	translated	
 src/projections/krovak.rs	projections::krovak::X0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::Y0	const	1	translated	
-src/projections/krovak.rs	projections::krovak::build	fn	72	translated	panic
+src/projections/krovak.rs	projections::krovak::build	fn	74	translated	panic
 src/projections/krovak.rs	projections::krovak::correction	fn	22	translated	
 src/projections/krovak.rs	projections::krovak::extra_keys	fn	6	translated	
 src/projections/labrd.rs	projections::labrd::EPS	const	1	translated	
@@ -5934,7 +6016,7 @@ src/projections/laea.rs	projections::laea::Laea::forward	fn	7	translated
 src/projections/laea.rs	projections::laea::Laea::forward_ellipsoid	fn	46	translated	
 src/projections/laea.rs	projections::laea::Laea::forward_sphere	fn	41	translated	
 src/projections/laea.rs	projections::laea::Laea::inverse	fn	7	translated	
-src/projections/laea.rs	projections::laea::Laea::inverse_ellipsoid	fn	54	translated	
+src/projections/laea.rs	projections::laea::Laea::inverse_ellipsoid	fn	58	translated	
 src/projections/laea.rs	projections::laea::Laea::inverse_sphere	fn	43	translated	
 src/projections/laea.rs	projections::laea::Mode	enum	7	translated	
 src/projections/laea.rs	projections::laea::SERIES_N	const	2	translated	
@@ -6003,8 +6085,7 @@ src/projections/mod_ster.rs	projections::mod_ster::conformal_inverse_step	fn	4	t
 src/projections/mod_ster.rs	projections::mod_ster::extra_keys	fn	6	translated	
 src/projections/mod_ster.rs	projections::mod_ster::zpoly1	fn	12	translated	
 src/projections/mod_ster.rs	projections::mod_ster::zpolyd1	fn	26	translated	fuel
-src/projections/models/mod.rs	projections::models::GLOBAL_KEYS	const	43	translated	
-src/projections/models/mod.rs	projections::models::build	fn	23	translated	
+src/projections/models/mod.rs	projections::models::build	fn	14	translated	
 src/projections/models/mod.rs	projections::models::cdn_name	fn	8	translated	
 src/projections/models/mod.rs	projections::models::extra_keys	fn	9	translated	
 src/projections/models/mod.rs	projections::models::read_resource	fn	11	translated	
@@ -6014,10 +6095,11 @@ src/projections/models/defmodel.rs	projections::models::defmodel::Bound	enum	11	
 src/projections/models/defmodel.rs	projections::models::defmodel::Bound::as_str	fn	8	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Bound::parse	fn	8	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Bounds	struct	7	translated	
-src/projections/models/defmodel.rs	projections::models::defmodel::Cell	struct	9	no	type T
-src/projections/models/defmodel.rs	projections::models::defmodel::Cell::interpolate	fn	3	no	type T
-src/projections/models/defmodel.rs	projections::models::defmodel::Cell::map	fn	8	no	type T
-src/projections/models/defmodel.rs	projections::models::defmodel::Cell::read	fn	11	no	type T
+src/projections/models/defmodel.rs	projections::models::defmodel::Cell	struct	9	translated	
+src/projections/models/defmodel.rs	projections::models::defmodel::Cell::first	fn	3	translated	
+src/projections/models/defmodel.rs	projections::models::defmodel::Cell::read	fn	11	translated	
+src/projections/models/defmodel.rs	projections::models::defmodel::Cell::second	fn	3	translated	
+src/projections/models/defmodel.rs	projections::models::defmodel::Cell::third	fn	3	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Component	struct	12	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Component::description	fn	4	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Component::displacement	fn	4	translated	
@@ -6046,7 +6128,7 @@ src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator	stru
 src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::evaluate	fn	7	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::evaluate_inverse	fn	19	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::fmt	fn	8	opaque	opaque: string method debug_struct
-src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::forward	fn	151	opaque	opaque: type T
+src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::forward	fn	151	translated	fuel
 src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::master_file	fn	4	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Evaluator::new	fn	52	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::Grid	trait	45	translated	
@@ -6121,7 +6203,7 @@ src/projections/models/defmodel.rs	projections::models::defmodel::dim	fn	8	trans
 src/projections/models/defmodel.rs	projections::models::defmodel::east_north_to_lonlat	fn	9	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::enu	fn	9	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::eval_error	fn	3	translated	
-src/projections/models/defmodel.rs	projections::models::defmodel::geocentric_cell	fn	30	opaque	opaque: field c00 of an unknown type
+src/projections/models/defmodel.rs	projections::models::defmodel::geocentric_cell	fn	30	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::geocentric_to_geodetic	fn	19	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::geodetic_to_geocentric	fn	10	translated	
 src/projections/models/defmodel.rs	projections::models::defmodel::is_geographic	fn	17	translated	
@@ -6376,10 +6458,14 @@ src/projections/nzmg.rs	projections::nzmg::FALSE_EASTING	const	1	translated
 src/projections/nzmg.rs	projections::nzmg::FALSE_NORTHING	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg	struct	5	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::distance_ellipsoid	fn	3	translated	
-src/projections/nzmg.rs	projections::nzmg::Nzmg::forward	fn	25	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::forward	fn	18	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::input_kind	fn	3	translated	
-src/projections/nzmg.rs	projections::nzmg::Nzmg::inverse	fn	45	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::inverse	fn	23	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::lam0	fn	3	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::output_kind	fn	3	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::unit_forward	fn	11	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::unit_inverse	fn	25	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::unit_projection	fn	6	translated	
 src/projections/nzmg.rs	projections::nzmg::RAD_TO_SEC5	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::SEC5_TO_RAD	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::TPHI	const	11	translated	
@@ -6390,32 +6476,34 @@ src/projections/nzmg.rs	projections::nzmg::geographic	fn	36	translated
 src/projections/nzmg.rs	projections::nzmg::horner	fn	7	translated	
 src/projections/nzmg.rs	projections::nzmg::zpoly1	fn	12	translated	
 src/projections/nzmg.rs	projections::nzmg::zpolyd1	fn	26	translated	fuel
-src/projections/ob_tran.rs	projections::ob_tran::EPS_LAT	const	1	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ONE_TOL	const	1	translated	
-src/projections/ob_tran.rs	projections::ob_tran::ObTran	struct	12	translated	
+src/projections/ob_tran.rs	projections::ob_tran::ObTran	struct	8	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ObTran::distance_ellipsoid	fn	3	translated	
-src/projections/ob_tran.rs	projections::ob_tran::ObTran::forward	fn	26	translated	
+src/projections/ob_tran.rs	projections::ob_tran::ObTran::forward	fn	27	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ObTran::input_kind	fn	3	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ObTran::inverse	fn	29	translated	
-src/projections/ob_tran.rs	projections::ob_tran::ObTran::output_kind	fn	3	translated	
+src/projections/ob_tran.rs	projections::ob_tran::ObTran::output_kind	fn	6	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ObTran::rotate	fn	27	translated	
 src/projections/ob_tran.rs	projections::ob_tran::ObTran::rotate_transverse	fn	20	translated	
+src/projections/ob_tran.rs	projections::ob_tran::ObTran::unit	fn	12	translated	
+src/projections/ob_tran.rs	projections::ob_tran::Same	struct	1	translated	
+src/projections/ob_tran.rs	projections::ob_tran::Same::lam0	fn	3	translated	
+src/projections/ob_tran.rs	projections::ob_tran::Same::unit_forward	fn	3	translated	
+src/projections/ob_tran.rs	projections::ob_tran::Same::unit_inverse	fn	3	translated	
 src/projections/ob_tran.rs	projections::ob_tran::TOL	const	1	translated	
+src/projections/ob_tran.rs	projections::ob_tran::Target	enum	9	translated	
 src/projections/ob_tran.rs	projections::ob_tran::asin_checked	fn	10	translated	
 src/projections/ob_tran.rs	projections::ob_tran::asin_clamped	fn	3	translated	
 src/projections/ob_tran.rs	projections::ob_tran::atan2_small	fn	7	translated	
-src/projections/ob_tran.rs	projections::ob_tran::build	fn	53	translated	
-src/projections/ob_tran.rs	projections::ob_tran::child_definition	fn	31	translated	
-src/projections/ob_tran.rs	projections::ob_tran::child_is_cartesian	fn	6	translated	
+src/projections/ob_tran.rs	projections::ob_tran::build	fn	47	translated	
+src/projections/ob_tran.rs	projections::ob_tran::child_definition	fn	35	translated	
 src/projections/ob_tran.rs	projections::ob_tran::extra_keys	fn	10	translated	
-src/projections/ob_tran.rs	projections::ob_tran::geographic	fn	25	translated	
 src/projections/ob_tran.rs	projections::ob_tran::pole	fn	35	translated	
 src/projections/ocea.rs	projections::ocea::KEYS	const	1	translated	
-src/projections/ocea.rs	projections::ocea::Ocea	struct	8	translated	
-src/projections/ocea.rs	projections::ocea::Ocea::forward	fn	12	translated	
+src/projections/ocea.rs	projections::ocea::Ocea	struct	6	translated	
+src/projections/ocea.rs	projections::ocea::Ocea::forward	fn	11	translated	
 src/projections/ocea.rs	projections::ocea::Ocea::inverse	fn	9	translated	
-src/projections/ocea.rs	projections::ocea::Ocea::relative	fn	8	translated	
-src/projections/ocea.rs	projections::ocea::build	fn	51	translated	
+src/projections/ocea.rs	projections::ocea::build	fn	53	translated	
 src/projections/ocea.rs	projections::ocea::extra_keys	fn	7	translated	
 src/projections/oea.rs	projections::oea::KEYS	const	1	translated	
 src/projections/oea.rs	projections::oea::Oea	struct	13	translated	
@@ -6427,13 +6515,12 @@ src/projections/oea.rs	projections::oea::build	fn	36	translated
 src/projections/oea.rs	projections::oea::extra_keys	fn	7	translated	
 src/projections/omerc.rs	projections::omerc::EPS	const	1	translated	
 src/projections/omerc.rs	projections::omerc::KEYS	const	3	translated	
-src/projections/omerc.rs	projections::omerc::Omerc	struct	19	translated	
-src/projections/omerc.rs	projections::omerc::Omerc::forward	fn	36	translated	
+src/projections/omerc.rs	projections::omerc::Omerc	struct	17	translated	
+src/projections/omerc.rs	projections::omerc::Omerc::forward	fn	35	translated	
 src/projections/omerc.rs	projections::omerc::Omerc::inverse	fn	29	translated	
-src/projections/omerc.rs	projections::omerc::Omerc::relative	fn	8	translated	
 src/projections/omerc.rs	projections::omerc::TOL	const	1	translated	
 src/projections/omerc.rs	projections::omerc::asin_arg	fn	3	translated	
-src/projections/omerc.rs	projections::omerc::build	fn	178	translated	
+src/projections/omerc.rs	projections::omerc::build	fn	180	translated	
 src/projections/omerc.rs	projections::omerc::extra_keys	fn	7	translated	
 src/projections/ortho.rs	projections::ortho::EPS10	const	1	translated	
 src/projections/ortho.rs	projections::ortho::KEYS	const	1	translated	
@@ -6601,12 +6688,13 @@ src/projections/s2.rs	projections::s2::S2::distance_ellipsoid	fn	3	translated
 src/projections/s2.rs	projections::s2::S2::forward	fn	26	translated	
 src/projections/s2.rs	projections::s2::S2::geodetic_latitude	fn	15	translated	
 src/projections/s2.rs	projections::s2::S2::input_kind	fn	3	translated	
-src/projections/s2.rs	projections::s2::S2::inverse	fn	20	translated	
+src/projections/s2.rs	projections::s2::S2::inverse	fn	22	translated	
 src/projections/s2.rs	projections::s2::S2::lam0	fn	3	translated	
 src/projections/s2.rs	projections::s2::S2::output_kind	fn	3	translated	
 src/projections/s2.rs	projections::s2::S2::prepare	fn	24	translated	
 src/projections/s2.rs	projections::s2::S2::sphere_latitude	fn	8	translated	
 src/projections/s2.rs	projections::s2::S2::unit_forward	fn	11	translated	
+src/projections/s2.rs	projections::s2::S2::unit_inverse	fn	5	translated	
 src/projections/s2.rs	projections::s2::S2::unit_projection	fn	6	translated	
 src/projections/s2.rs	projections::s2::TAN_EPS	const	1	translated	
 src/projections/s2.rs	projections::s2::Uv	enum	7	translated	
@@ -6694,14 +6782,14 @@ src/projections/simple.rs	projections::simple::unit	fn	6	translated
 src/projections/som.rs	projections::som::DEG	const	1	translated	
 src/projections/som.rs	projections::som::PI_HALFPI	const	1	translated	
 src/projections/som.rs	projections::som::Series	struct	7	translated	
-src/projections/som.rs	projections::som::Som	struct	21	translated	
-src/projections/som.rs	projections::som::Som::forward	fn	70	translated	fuel
+src/projections/som.rs	projections::som::Som	struct	20	translated	
+src/projections/som.rs	projections::som::Som::forward	fn	69	translated	fuel
 src/projections/som.rs	projections::som::Som::inverse	fn	54	translated	fuel
-src/projections/som.rs	projections::som::Som::new	fn	58	translated	fuel
+src/projections/som.rs	projections::som::Som::new	fn	57	translated	fuel
 src/projections/som.rs	projections::som::TOL	const	1	translated	
 src/projections/som.rs	projections::som::TWOPI	const	1	translated	
 src/projections/som.rs	projections::som::TWOPI_HALFPI	const	1	translated	
-src/projections/som.rs	projections::som::build	fn	65	translated	
+src/projections/som.rs	projections::som::build	fn	66	translated	
 src/projections/som.rs	projections::som::extra_keys	fn	8	translated	
 src/projections/som.rs	projections::som::require_range	fn	7	translated	
 src/projections/som.rs	projections::som::seraz0	fn	29	translated	
@@ -6851,14 +6939,12 @@ src/projections/spilhaus.rs	projections::spilhaus::ELL_C	const	9	translated
 src/projections/spilhaus.rs	projections::spilhaus::ELL_C0	const	1	translated	
 src/projections/spilhaus.rs	projections::spilhaus::KEYS	const	1	translated	
 src/projections/spilhaus.rs	projections::spilhaus::RSQRT2	const	2	translated	
-src/projections/spilhaus.rs	projections::spilhaus::Spilhaus	struct	15	translated	
-src/projections/spilhaus.rs	projections::spilhaus::Spilhaus::forward	fn	26	translated	fuel
+src/projections/spilhaus.rs	projections::spilhaus::Spilhaus	struct	11	translated	
+src/projections/spilhaus.rs	projections::spilhaus::Spilhaus::forward	fn	25	translated	fuel
 src/projections/spilhaus.rs	projections::spilhaus::Spilhaus::inverse	fn	20	translated	
-src/projections/spilhaus.rs	projections::spilhaus::Spilhaus::reduced_lon	fn	11	translated	
-src/projections/spilhaus.rs	projections::spilhaus::Spilhaus::restore_lon	fn	6	translated	
 src/projections/spilhaus.rs	projections::spilhaus::adams_ws2_forward	fn	19	translated	
 src/projections/spilhaus.rs	projections::spilhaus::adams_ws2_inverse	fn	10	translated	
-src/projections/spilhaus.rs	projections::spilhaus::build	fn	51	translated	
+src/projections/spilhaus.rs	projections::spilhaus::build	fn	53	translated	
 src/projections/spilhaus.rs	projections::spilhaus::conformal_lat	fn	11	translated	
 src/projections/spilhaus.rs	projections::spilhaus::conformal_lat_inverse	fn	7	translated	
 src/projections/spilhaus.rs	projections::spilhaus::domain_err	fn	3	translated	
@@ -6867,20 +6953,19 @@ src/projections/spilhaus.rs	projections::spilhaus::extra_keys	fn	7	translated
 src/projections/stere.rs	projections::stere::CONV	const	1	translated	
 src/projections/stere.rs	projections::stere::EPS10	const	1	translated	
 src/projections/stere.rs	projections::stere::Mode	enum	7	translated	
-src/projections/stere.rs	projections::stere::Origin	struct	8	translated	
-src/projections/stere.rs	projections::stere::Stere	struct	16	translated	
-src/projections/stere.rs	projections::stere::Stere::forward	fn	9	translated	
+src/projections/stere.rs	projections::stere::Origin	struct	5	translated	
+src/projections/stere.rs	projections::stere::Stere	struct	11	translated	
+src/projections/stere.rs	projections::stere::Stere::forward	fn	8	translated	
 src/projections/stere.rs	projections::stere::Stere::forward_ellipsoid	fn	48	translated	
 src/projections/stere.rs	projections::stere::Stere::forward_sphere	fn	36	translated	
-src/projections/stere.rs	projections::stere::Stere::inverse	fn	10	translated	
+src/projections/stere.rs	projections::stere::Stere::inverse	fn	8	translated	
 src/projections/stere.rs	projections::stere::Stere::inverse_ellipsoid	fn	42	translated	
 src/projections/stere.rs	projections::stere::Stere::inverse_sphere	fn	53	translated	
-src/projections/stere.rs	projections::stere::Stere::relative	fn	8	translated	
 src/projections/stere.rs	projections::stere::TOL	const	1	translated	
-src/projections/stere.rs	projections::stere::build	fn	85	translated	
+src/projections/stere.rs	projections::stere::build	fn	91	translated	
 src/projections/stere.rs	projections::stere::extra_keys	fn	7	translated	
-src/projections/stere.rs	projections::stere::origin_stere	fn	11	translated	
-src/projections/stere.rs	projections::stere::origin_ups	fn	20	translated	
+src/projections/stere.rs	projections::stere::origin_stere	fn	8	translated	
+src/projections/stere.rs	projections::stere::origin_ups	fn	17	translated	
 src/projections/stere.rs	projections::stere::ssfn	fn	4	translated	
 src/projections/sterea.rs	projections::sterea::Gauss	struct	9	translated	
 src/projections/sterea.rs	projections::sterea::Gauss::forward	fn	9	translated	
@@ -6910,7 +6995,7 @@ src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::Pred
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::put	fn	10	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_float	fn	23	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_horizontal	fn	18	translated	
-src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_predictor	fn	34	opaque	opaque: slice method chunks_exact_mut
+src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_predictor	fn	40	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::word	fn	11	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::KEYS	const	1	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::Zoned	struct	7	translated	
@@ -6930,13 +7015,12 @@ src/projections/topocentric.rs	projections::topocentric::Topo::output_kind	fn	3	
 src/projections/topocentric.rs	projections::topocentric::build	fn	50	translated	
 src/projections/topocentric.rs	projections::topocentric::extra_keys	fn	7	translated	
 src/projections/tpeqd.rs	projections::tpeqd::KEYS	const	1	translated	
-src/projections/tpeqd.rs	projections::tpeqd::Tpeqd	struct	22	translated	
-src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::forward	fn	19	translated	
+src/projections/tpeqd.rs	projections::tpeqd::Tpeqd	struct	19	translated	
+src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::forward	fn	18	translated	
 src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::inverse	fn	18	translated	
-src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::relative	fn	8	translated	
 src/projections/tpeqd.rs	projections::tpeqd::acos_or	fn	3	translated	
 src/projections/tpeqd.rs	projections::tpeqd::asin_or	fn	3	translated	
-src/projections/tpeqd.rs	projections::tpeqd::build	fn	63	translated	
+src/projections/tpeqd.rs	projections::tpeqd::build	fn	65	translated	
 src/projections/tpeqd.rs	projections::tpeqd::extra_keys	fn	7	translated	
 src/projections/unit_batch.rs	projections::unit_batch::Forward	struct	1	no	type K
 src/projections/unit_batch.rs	projections::unit_batch::Forward::point	fn	7	no	type K
@@ -6990,7 +7074,7 @@ src/projinfo.rs	projinfo::Warnings::push_bytes	fn	3	translated
 src/projinfo.rs	projinfo::build_crs	fn	18	translated	
 src/projinfo.rs	projinfo::build_object	fn	47	translated	panic
 src/projinfo.rs	projinfo::candidate_area	fn	55	translated	
-src/projinfo.rs	projinfo::candidate_operations	fn	49	opaque	opaque: assignment to `context . set_area_of_interest (area . cloned ())`
+src/projinfo.rs	projinfo::candidate_operations	fn	48	translated	
 src/projinfo.rs	projinfo::candidates	fn	76	translated	
 src/projinfo.rs	projinfo::checks_grids	fn	4	translated	
 src/projinfo.rs	projinfo::classify_dialect	fn	34	translated	
@@ -7034,7 +7118,7 @@ src/projinfo.rs	projinfo::read_wkt	fn	37	translated
 src/projinfo.rs	projinfo::reason	fn	10	translated	ascii case
 src/projinfo.rs	projinfo::remote_data	fn	12	translated	
 src/projinfo.rs	projinfo::render	fn	44	translated	
-src/projinfo.rs	projinfo::render_metadata	fn	38	opaque	opaque: Option/Result method extend
+src/projinfo.rs	projinfo::render_metadata	fn	38	translated	
 src/projinfo.rs	projinfo::run	fn	11	translated	
 src/projinfo.rs	projinfo::run_on	fn	11	opaque	opaque: path std::thread::Builder::new
 src/projinfo.rs	projinfo::run_with_callback	fn	31	translated	
@@ -7084,6 +7168,7 @@ src/projmath.rs	projmath::sinhpsi2tanphi	fn	33	translated	fuel
 src/projmath.rs	projmath::tsfn	fn	11	translated	
 src/projsync.rs	projsync::Bbox	struct	12	translated	
 src/projsync.rs	projsync::Bbox::new	fn	23	translated	
+src/projsync.rs	projsync::DOWNLOADS	const	1	translated	
 src/projsync.rs	projsync::Decision	enum	21	translated	
 src/projsync.rs	projsync::DownloadError	struct	5	translated	
 src/projsync.rs	projsync::DownloadError::fmt	fn	3	translated	
@@ -7120,7 +7205,7 @@ src/projsync.rs	projsync::WorldCoverage	enum	9	translated
 src/projsync.rs	projsync::atoi	fn	10	translated	
 src/projsync.rs	projsync::bbox_matches	fn	48	translated	
 src/projsync.rs	projsync::database_data_version	fn	17	opaque	opaque: type of a closure
-src/projsync.rs	projsync::download	fn	34	opaque	opaque: path fs::create_dir_all
+src/projsync.rs	projsync::download	fn	42	opaque	opaque: path fs::create_dir_all
 src/projsync.rs	projsync::entry_of	fn	31	translated	
 src/projsync.rs	projsync::file_name_of	fn	7	translated	
 src/projsync.rs	projsync::geometry_of	fn	31	translated	

@@ -50,28 +50,28 @@ deriving Inhabited, Repr, DecidableEq
 structure Gen.projections.more.Vandg4 where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.more.VANDG_TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_TOL {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.more.VANDG_C2_27 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_C2_27 {α : Type} [Num α] : α :=
   (0.07407407407407407407 : α)
 
-def Gen.projections.more.VANDG_HPISQ {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_HPISQ {α : Type} [Num α] : α :=
   (4.93480220054467930934 : α)
 
-def Gen.projections.more.VANDG_PI4_3 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_PI4_3 {α : Type} [Num α] : α :=
   (4.18879020478639098458 : α)
 
-def Gen.projections.more.VANDG_PISQ {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_PISQ {α : Type} [Num α] : α :=
   (9.86960440108935861869 : α)
 
-def Gen.projections.more.VANDG_THIRD {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_THIRD {α : Type} [Num α] : α :=
   (0.33333333333333333333 : α)
 
-def Gen.projections.more.VANDG_TPISQ {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.more.VANDG_TPISQ {α : Type} [Num α] : α :=
   (19.73920880217871723738 : α)
 
-def Gen.projections.more.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.more.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "urm5" =>

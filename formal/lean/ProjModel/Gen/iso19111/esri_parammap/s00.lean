@@ -7,6 +7,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+inductive Gen.iso19111.esri_parammap.EsriRowChoice where
+  | Guessed
+  | AnyScore
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.esri_parammap.EsriRowChoice.toIdx : Gen.iso19111.esri_parammap.EsriRowChoice → Int
+  | .Guessed => 0
+  | .AnyScore => 1
+
 inductive Gen.iso19111.esri_parammap.ReferenceSurface where
   | Sphere
   | Ellipsoid
@@ -15,46 +23,17 @@ def Gen.iso19111.esri_parammap.ReferenceSurface.toIdx : Gen.iso19111.esri_paramm
   | .Sphere => 0
   | .Ellipsoid => 1
 
+structure Gen.iso19111.esri_parammap.EsriImportedParam (α : Type) where
+  name : String
+  epsg_code : Int
+  value : α
+deriving Inhabited
+
 inductive Gen.iso19111.esri_parammap.EsriParam where
   | Value (esri_name : String) (wkt2_name : String) (epsg_code : Int)
   | Fixed (esri_name : String) (text : String)
   | Defaulted (esri_name : String) (wkt2_name : String) (epsg_code : Int) (text : String)
 deriving Inhabited, Repr, DecidableEq
-
-structure Gen.iso19111.esri_parammap.EsriChoice where
-  name : String
-  params : (Array Gen.iso19111.esri_parammap.EsriParam)
-deriving Inhabited, Repr, DecidableEq
-
-def Gen.iso19111.esri_parammap.EsriParam.value {α : Type} [Num α] (esri_name : String) (wkt2_name : String) (epsg_code : Int) : Gen.iso19111.esri_parammap.EsriParam :=
-  Gen.iso19111.esri_parammap.EsriParam.Value esri_name wkt2_name epsg_code
-
-def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CYLINDRICAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_GAUSS_KRUGER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_AZIMUTH_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_AZIMUTH_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_PLATE_CARREE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_RECTIFIED_SKEW_ORTHOMORPHIC_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "XY_Plane_Rotation" "Angle from Rectified to Skew Grid" (8814 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_RECTIFIED_SKEW_ORTHOMORPHIC_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "XY_Plane_Rotation" "Angle from Rectified to Skew Grid" (8814 : Int)]
-
-def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
-  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
-
-def Gen.iso19111.esri_parammap.contains_ci {α : Type} [Num α] (text : String) (needle : String) : Bool :=
-  Rs.contains (Rs.lower text) (Rs.pStr (Rs.lower needle))
 
 structure Gen.iso19111.esri_parammap.EsriMethod where
   esri_name : String
@@ -63,234 +42,261 @@ structure Gen.iso19111.esri_parammap.EsriMethod where
   params : (Array Gen.iso19111.esri_parammap.EsriParam)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.esri_parammap.PARAMS_AITOFF {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.EsriParam.value {α : Type} [Num α] (esri_name : String) (wkt2_name : String) (epsg_code : Int) : Gen.iso19111.esri_parammap.EsriParam :=
+  Gen.iso19111.esri_parammap.EsriParam.Value esri_name wkt2_name epsg_code
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_AITOFF {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ALBERS {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ALBERS {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at false origin" (8826 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at false origin" (8827 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of false origin" (8822 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_2" "Latitude of 2nd standard parallel" (8824 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of false origin" (8821 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_AZIMUTHAL_EQUIDISTANT {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_AZIMUTHAL_EQUIDISTANT {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.EsriParam.defaulted {α : Type} [Num α] (esri_name : String) (wkt2_name : String) (epsg_code : Int) (text : String) : Gen.iso19111.esri_parammap.EsriParam :=
+@[nospecialize] def Gen.iso19111.esri_parammap.EsriParam.defaulted {α : Type} [Num α] (esri_name : String) (wkt2_name : String) (epsg_code : Int) (text : String) : Gen.iso19111.esri_parammap.EsriParam :=
   Gen.iso19111.esri_parammap.EsriParam.Defaulted esri_name wkt2_name epsg_code text
 
-def Gen.iso19111.esri_parammap.PARAMS_BEHRMANN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_BEHRMANN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.defaulted (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int) "0.0", (Gen.iso19111.esri_parammap.EsriParam.defaulted (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int) "30.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_BONNE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_BONNE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.EsriParam.fixed {α : Type} [Num α] (esri_name : String) (text : String) : Gen.iso19111.esri_parammap.EsriParam :=
+@[nospecialize] def Gen.iso19111.esri_parammap.EsriParam.fixed {α : Type} [Num α] (esri_name : String) (text : String) : Gen.iso19111.esri_parammap.EsriParam :=
   Gen.iso19111.esri_parammap.EsriParam.Fixed esri_name text
 
-def Gen.iso19111.esri_parammap.PARAMS_CASSINI {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_CASSINI {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Scale_Factor" "1.0", (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_COMPACT_MILLER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_COMPACT_MILLER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_CRASTER_PARABOLIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_CRASTER_PARABOLIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_CYLINDRICAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_CYLINDRICAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_DOUBLE_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_DOUBLE_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_III {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_III {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_IV {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_IV {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_V {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_V {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ECKERT_VI {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ECKERT_VI {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_EQUAL_EARTH {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_EQUAL_EARTH {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at false origin" (8826 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at false origin" (8827 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of false origin" (8822 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_2" "Latitude of 2nd standard parallel" (8824 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of false origin" (8821 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CYLINDRICAL_ELLIPSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CYLINDRICAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_FLAT_POLAR_QUARTIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CYLINDRICAL_ELLIPSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_FLAT_POLAR_QUARTIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_GALL_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GALL_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_GEOSTATIONARY_SATELLITE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GAUSS_KRUGER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GEOSTATIONARY_SATELLITE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Height" "Satellite Height" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_GNOMONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GNOMONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_GNOMONIC_ELLIPSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GNOMONIC_ELLIPSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "1.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT3 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_GOODE_HOMOLOSINE_ALT3 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "2.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_TWO_POINT_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_AZIMUTH_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_AZIMUTH_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_TWO_POINT_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_1st_Point" "Latitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_2nd_Point" "Latitude of 2nd point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_1st_Point" "Longitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_2nd_Point" "Longitude of 2nd point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_TWO_POINT_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_HOTINE_OBLIQUE_MERCATOR_TWO_POINT_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_1st_Point" "Latitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_2nd_Point" "Latitude of 2nd point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_1st_Point" "Longitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_2nd_Point" "Longitude of 2nd point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_IGAC_PLANO_CARTESIANO {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_IGAC_PLANO_CARTESIANO {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of natural origin" (8801 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Height" "Projection plane origin height" (1039 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_KROVAK_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_KROVAK_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Pseudo_Standard_Parallel_1" "Latitude of pseudo standard parallel" (8818 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor on pseudo standard parallel" (8819 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Co-latitude of cone axis" (1036 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of origin" (8833 : Int),
     (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "X_Scale" "1.0", (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Y_Scale" "1.0", (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "XY_Plane_Rotation" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_KROVAK_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_KROVAK_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Pseudo_Standard_Parallel_1" "Latitude of pseudo standard parallel" (8818 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor on pseudo standard parallel" (8819 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Co-latitude of cone axis" (1036 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of origin" (8833 : Int),
     (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "X_Scale" "-1.0", (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Y_Scale" "1.0", (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "XY_Plane_Rotation" "90.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_LABORDE_OBLIQUE_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LABORDE_OBLIQUE_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_AZIMUTHAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_AZIMUTHAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of natural origin" (8801 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at false origin" (8826 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at false origin" (8827 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of false origin" (8822 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_2" "Latitude of 2nd standard parallel" (8824 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of false origin" (8821 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT3 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT3 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at false origin" (8826 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at false origin" (8827 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of false origin" (8822 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_2" "Latitude of 2nd standard parallel" (8824 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Scale_Factor" "1.0", (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of false origin" (8821 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT4 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LAMBERT_CONFORMAL_CONIC_ALT4 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at false origin" (8826 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at false origin" (8827 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of false origin" (8822 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_2" "Latitude of 2nd standard parallel" (8824 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Ellipsoid scaling factor" (1038 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of false origin" (8821 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LOCAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LOCAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_LOXIMUTHAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_LOXIMUTHAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Parallel" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_AUXILIARY_SPHERE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_AUXILIARY_SPHERE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of natural origin" (8801 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Auxiliary_Sphere_Type" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_A {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_A {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_C {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_C {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Latitude_Of_Origin" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_MILLER_CYLINDRICAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MILLER_CYLINDRICAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_MOLLWEIDE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_MOLLWEIDE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_NATURAL_EARTH {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_NATURAL_EARTH {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_NATURAL_EARTH_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_NATURAL_EARTH_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_NEW_ZEALAND_MAP_GRID {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_NEW_ZEALAND_MAP_GRID {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Origin" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ORTHOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ORTHOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_PATTERSON {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_PATTERSON {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT1 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT2 {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Option" "1.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_POLAR_STEREOGRAPHIC_VARIANT_A {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_PLATE_CARREE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_POLAR_STEREOGRAPHIC_VARIANT_A {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_POLYCONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_POLYCONIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_QUARTIC_AUTHALIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_QUARTIC_AUTHALIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_ROBINSON {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_RECTIFIED_SKEW_ORTHOMORPHIC_CENTER {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "Easting at projection centre" (8816 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "Northing at projection centre" (8817 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "XY_Plane_Rotation" "Angle from Rectified to Skew Grid" (8814 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_RECTIFIED_SKEW_ORTHOMORPHIC_NATURAL_ORIGIN {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at projection centre" (8815 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Azimuth" "Azimuth at projection centre" (8813 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of projection centre" (8812 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of projection centre" (8811 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "XY_Plane_Rotation" "Angle from Rectified to Skew Grid" (8814 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_ROBINSON {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_SINUSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_SINUSOIDAL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC_NORTH_POLE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC_NORTH_POLE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of origin" (8833 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of standard parallel" (8832 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC_SOUTH_POLE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_STEREOGRAPHIC_SOUTH_POLE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of origin" (8833 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of standard parallel" (8832 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_TIMES {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_TIMES {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_CYLINDRICAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_CYLINDRICAL_EQUAL_AREA {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR_COMPLEX {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_TWO_POINT_EQUIDISTANT {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR_COMPLEX {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+  #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Scale_Factor" "Scale factor at natural origin" (8805 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Origin" "Latitude of natural origin" (8801 : Int)]
+
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_TWO_POINT_EQUIDISTANT {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_1st_Point" "Latitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_2nd_Point" "Latitude of 2nd point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_1st_Point" "Longitude of 1st point" (0 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_2nd_Point" "Longitude of 2nd point" (0 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_VAN_DER_GRINTEN_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_VAN_DER_GRINTEN_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_VERTICAL_NEAR_SIDE_PERSPECTIVE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_VERTICAL_NEAR_SIDE_PERSPECTIVE {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Longitude_Of_Center" "Longitude of topocentric origin" (8835 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Latitude_Of_Center" "Latitude of topocentric origin" (8834 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Height" "Viewpoint height" (8840 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_WAGNER_IV {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WAGNER_IV {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.fixed (α := α)) "Latitude_Of_Origin" "0.0"]
 
-def Gen.iso19111.esri_parammap.PARAMS_WAGNER_V {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WAGNER_V {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_WAGNER_VII {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WAGNER_VII {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_WINKEL_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WINKEL_I {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_WINKEL_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WINKEL_II {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.PARAMS_WINKEL_TRIPEL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.PARAMS_WINKEL_TRIPEL {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriParam) :=
   #[(Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Easting" "False easting" (8806 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "False_Northing" "False northing" (8807 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Central_Meridian" "Longitude of natural origin" (8802 : Int), (Gen.iso19111.esri_parammap.EsriParam.value (α := α)) "Standard_Parallel_1" "Latitude of 1st standard parallel" (8823 : Int)]
 
-def Gen.iso19111.esri_parammap.ESRI_METHODS {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriMethod) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.ESRI_METHODS {α : Type} [Num α] : (Array Gen.iso19111.esri_parammap.EsriMethod) :=
   #[({ esri_name := "Equidistant_Cylindrical", wkt2_name := "Equidistant Cylindrical", epsg_code := (1028 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_EQUIDISTANT_CYLINDRICAL (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Plate_Carree", wkt2_name := "Equidistant Cylindrical", epsg_code := (1028 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_PLATE_CARREE (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Plate_Carree", wkt2_name := "Equidistant Cylindrical (Spherical)", epsg_code := (1029 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_PLATE_CARREE (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Miller_Cylindrical", wkt2_name := "Miller Cylindrical", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_MILLER_CYLINDRICAL (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Mercator", wkt2_name := "Mercator (variant B)", epsg_code := (9805 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_MERCATOR (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Gauss_Kruger", wkt2_name := "Transverse Mercator", epsg_code := (9807 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_GAUSS_KRUGER (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod),
     ({ esri_name := "Transverse_Mercator", wkt2_name := "Transverse Mercator", epsg_code := (9807 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Transverse_Mercator_Complex", wkt2_name := "Transverse Mercator", epsg_code := (9807 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_MERCATOR_COMPLEX (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Albers", wkt2_name := "Albers Equal Area", epsg_code := (9822 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ALBERS (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Sinusoidal", wkt2_name := "Sinusoidal", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_SINUSOIDAL (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Mollweide", wkt2_name := "Mollweide", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_MOLLWEIDE (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Eckert_I", wkt2_name := "Eckert I", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_I (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod),
     ({ esri_name := "Eckert_II", wkt2_name := "Eckert II", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_II (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Eckert_III", wkt2_name := "Eckert III", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_III (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Eckert_IV", wkt2_name := "Eckert IV", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_IV (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Eckert_V", wkt2_name := "Eckert V", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_V (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Eckert_VI", wkt2_name := "Eckert VI", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_ECKERT_VI (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Gall_Stereographic", wkt2_name := "Gall Stereographic", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_GALL_STEREOGRAPHIC (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod),
@@ -307,15 +313,6 @@ def Gen.iso19111.esri_parammap.ESRI_METHODS {α : Type} [Num α] : (Array Gen.is
     ({ esri_name := "Mercator_Variant_A", wkt2_name := "Mercator (variant A)", epsg_code := (9804 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_A (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Mercator_Variant_C", wkt2_name := "Mercator (variant B)", epsg_code := (9805 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_MERCATOR_VARIANT_C (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Transverse_Cylindrical_Equal_Area", wkt2_name := "Transverse Cylindrical Equal Area", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_TRANSVERSE_CYLINDRICAL_EQUAL_AREA (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "IGAC_Plano_Cartesiano", wkt2_name := "Colombia Urban", epsg_code := (1052 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_IGAC_PLANO_CARTESIANO (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Equal_Earth", wkt2_name := "Equal Earth", epsg_code := (1078 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_EQUAL_EARTH (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod), ({ esri_name := "Peirce_Quincuncial", wkt2_name := "Peirce Quincuncial (Square)", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT1 (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod),
     ({ esri_name := "Peirce_Quincuncial", wkt2_name := "Peirce Quincuncial (Diamond)", epsg_code := (0 : Int), params := (Gen.iso19111.esri_parammap.PARAMS_PEIRCE_QUINCUNCIAL_ALT2 (α := α) : (Array Gen.iso19111.esri_parammap.EsriParam)) } : Gen.iso19111.esri_parammap.EsriMethod)]
 
-def Gen.iso19111.esri_parammap.first_mapping {α : Type} [Num α] (name : String) (epsg_code : Int) : (Option Gen.iso19111.esri_parammap.EsriMethod) :=
-  (Gen.iso19111.esri_parammap.ESRI_METHODS (α := α) : (Array Gen.iso19111.esri_parammap.EsriMethod)).find? (fun (method : Gen.iso19111.esri_parammap.EsriMethod) => ((decide (epsg_code ≠ (0 : Int))) && (decide (method.epsg_code = epsg_code))) || (Rs.eqIgnoreCase method.wkt2_name name))
-
-structure Gen.iso19111.esri_parammap.EsriImportedParam (α : Type) where
-  name : String
-  epsg_code : Int
-  value : α
-deriving Inhabited
-
 structure Gen.iso19111.esri_parammap.EsriImported (α : Type) where
   method_name : String
   epsg_code : Int
@@ -323,32 +320,24 @@ structure Gen.iso19111.esri_parammap.EsriImported (α : Type) where
   parameters : (Array (Gen.iso19111.esri_parammap.EsriImportedParam α))
 deriving Inhabited
 
-inductive Gen.iso19111.esri_parammap.EsriRowChoice where
-  | Guessed
-  | AnyScore
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.esri_parammap.EsriRowChoice.toIdx : Gen.iso19111.esri_parammap.EsriRowChoice → Int
-  | .Guessed => 0
-  | .AnyScore => 1
+@[nospecialize] def Gen.iso19111.esri_parammap.position_ci {α : Type} [Num α] (present : (Array (String × String))) (name : String) : (Option Int) :=
+  (present.findIdx? (fun ((got, _) : (String × String)) => Rs.eqIgnoreCase got name)).map Int.ofNat
+
+@[nospecialize] def Gen.iso19111.esri_parammap.param_text {α : Type} [Num α] (present : (Array (String × String))) (name : String) : (Option String) :=
+  Option.map (fun (index : Int) => (Rs.idx present index).2) ((Gen.iso19111.esri_parammap.position_ci (α := α)) present name)
 
 structure Gen.iso19111.esri_parammap.RowScore where
   hits : Int
   misses : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.esri_parammap.esri_param_name {α : Type} [Num α] (param : Gen.iso19111.esri_parammap.EsriParam) : String :=
+@[nospecialize] def Gen.iso19111.esri_parammap.esri_param_name {α : Type} [Num α] (param : Gen.iso19111.esri_parammap.EsriParam) : String :=
   match param with | Gen.iso19111.esri_parammap.EsriParam.Value esri_name _ _ | Gen.iso19111.esri_parammap.EsriParam.Fixed esri_name _ | Gen.iso19111.esri_parammap.EsriParam.Defaulted esri_name _ _ _ => esri_name
 
-def Gen.iso19111.esri_parammap.position_ci {α : Type} [Num α] (present : (Array (String × String))) (name : String) : (Option Int) :=
-  (present.findIdx? (fun ((got, _) : (String × String)) => Rs.eqIgnoreCase got name)).map Int.ofNat
-
-def Gen.iso19111.esri_parammap.param_text {α : Type} [Num α] (present : (Array (String × String))) (name : String) : (Option String) :=
-  Option.map (fun (index : Int) => (Rs.idx present index).2) ((Gen.iso19111.esri_parammap.position_ci (α := α)) present name)
-
-def Gen.iso19111.esri_parammap.numbers_equal {α : Type} [Num α] (left : String) (right : String) : Bool :=
+@[nospecialize] def Gen.iso19111.esri_parammap.numbers_equal {α : Type} [Num α] (left : String) (right : String) : Bool :=
   match ((Rs.parseF (Rs.trim left) : Except Unit α), (Rs.parseF (Rs.trim right) : Except Unit α)) with | (.ok left'1, .ok right'2) => (if (Num.eq left'1 right'2) then true else (match ((Rs.parseF (Rs.trim left) : Except Unit α), (Rs.parseF (Rs.trim right) : Except Unit α)) with | _ => false)) | _ => (match ((Rs.parseF (Rs.trim left) : Except Unit α), (Rs.parseF (Rs.trim right) : Except Unit α)) with | _ => false)
 
-def Gen.iso19111.esri_parammap.score_esri_row {α : Type} [Num α] (mapping : Gen.iso19111.esri_parammap.EsriMethod) (present : (Array (String × String))) : ((Option Gen.iso19111.esri_parammap.RowScore) × (Array (String × String))) := Id.run do
+@[nospecialize] def Gen.iso19111.esri_parammap.score_esri_row {α : Type} [Num α] (mapping : Gen.iso19111.esri_parammap.EsriMethod) (present : (Array (String × String))) : ((Option Gen.iso19111.esri_parammap.RowScore) × (Array (String × String))) := Id.run do
   let mut present := present
   let mut hits := (0 : Int)
   let mut misses := (0 : Int)
@@ -371,9 +360,16 @@ def Gen.iso19111.esri_parammap.score_esri_row {α : Type} [Num α] (mapping : Ge
         misses := misses + (1 : Int)
   return (some ({ hits := hits, misses := misses } : Gen.iso19111.esri_parammap.RowScore), present)
 
-opaque Gen.iso19111.esri_parammap.set_alias {α : Type} [Num α] (a0 : (Array (String × String))) (a1 : String) (a2 : String) : (Array (String × String))
+@[nospecialize] def Gen.iso19111.esri_parammap.set_alias {α : Type} [Num α] (alias : (Array (String × String))) (wkt2 : String) (esri : String) : (Array (String × String)) := Id.run do
+  let mut alias := alias
+  for index in Rs.rangeI (0 : Int) (Int.ofNat alias.size) do
+    if (Rs.idx alias index).1 = wkt2 then
+      alias := Rs.setIdx alias index ((Rs.idx alias index).1, esri)
+      return alias
+  alias := alias.push (wkt2, esri)
+  return alias
 
-def Gen.iso19111.esri_parammap.set_param {α : Type} [Num α] (present : (Array (String × String))) (name : String) (value : String) : (Array (String × String)) := Id.run do
+@[nospecialize] def Gen.iso19111.esri_parammap.set_param {α : Type} [Num α] (present : (Array (String × String))) (name : String) (value : String) : (Array (String × String)) := Id.run do
   let mut present := present
   match (Gen.iso19111.esri_parammap.position_ci (α := α)) present name with
   | some index =>
@@ -382,7 +378,18 @@ def Gen.iso19111.esri_parammap.set_param {α : Type} [Num α] (present : (Array 
     present := present.push (name, value)
   return present
 
-def Gen.iso19111.esri_parammap.wkt2_link {α : Type} [Num α] (param : Gen.iso19111.esri_parammap.EsriParam) : (Option (String × String)) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.wkt2_link {α : Type} [Num α] (param : Gen.iso19111.esri_parammap.EsriParam) : (Option (String × String)) :=
   match param with | Gen.iso19111.esri_parammap.EsriParam.Value esri_name wkt2_name _ | Gen.iso19111.esri_parammap.EsriParam.Defaulted esri_name wkt2_name _ _ => some (esri_name, wkt2_name) | Gen.iso19111.esri_parammap.EsriParam.Fixed _ _ => none
+
+structure Gen.iso19111.esri_parammap.EsriChoice where
+  name : String
+  params : (Array Gen.iso19111.esri_parammap.EsriParam)
+deriving Inhabited, Repr, DecidableEq
+
+@[nospecialize] def Gen.iso19111.esri_parammap.contains_ci {α : Type} [Num α] (text : String) (needle : String) : Bool :=
+  Rs.contains (Rs.lower text) (Rs.pStr (Rs.lower needle))
+
+@[nospecialize] def Gen.iso19111.esri_parammap.first_mapping {α : Type} [Num α] (name : String) (epsg_code : Int) : (Option Gen.iso19111.esri_parammap.EsriMethod) :=
+  (Gen.iso19111.esri_parammap.ESRI_METHODS (α := α) : (Array Gen.iso19111.esri_parammap.EsriMethod)).find? (fun (method : Gen.iso19111.esri_parammap.EsriMethod) => ((decide (epsg_code ≠ (0 : Int))) && (decide (method.epsg_code = epsg_code))) || (Rs.eqIgnoreCase method.wkt2_name name))
 
 end ProjModel

@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.datum_ops.helmert_batch.Fixed.new {α : Type} [Num α] (shift : (Gen.engine.datum_ops.EpochShift α)) : (Option (Gen.engine.datum_ops.helmert_batch.Fixed α)) := Id.run do
+@[nospecialize] def Gen.engine.datum_ops.helmert_batch.Fixed.new {α : Type} [Num α] (shift : (Gen.engine.datum_ops.EpochShift α)) : (Option (Gen.engine.datum_ops.helmert_batch.Fixed α)) := Id.run do
   let Gen.engine.datum_ops.Law.Spatial angles convention ppm dppm rx ry rz drx dry drz px py pz := shift.law
     | return none
   let rates := #[shift.dtx, shift.dty, shift.dtz, dppm, drx, dry, drz]

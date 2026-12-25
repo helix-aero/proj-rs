@@ -9,6 +9,7 @@ import ProjModel.Gen.proj.proj_export.s01
 import ProjModel.Gen.proj.proj_export.s02
 import ProjModel.Gen.proj.proj_export.s16
 import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj.s01
 import ProjModel.Gen.proj.s05
 
 set_option linter.unusedVariables false
@@ -17,7 +18,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.proj_export.as_wkt {α : Type} [Num α] (proj : (Gen.proj.Proj α)) (version : (Option Gen.proj.WktVersion)) (options : (Option Gen.proj.WktOptions)) : (Except Gen.proj.ProjError String) := do
+@[nospecialize] def Gen.proj.proj_export.as_wkt {α : Type} [Num α] (proj : (Gen.proj.Proj α)) (version : (Option Gen.proj.WktVersion)) (options : (Option Gen.proj.WktOptions)) : (Except Gen.proj.ProjError String) := do
   let t'1 ← Rs.okOr ((Gen.proj.proj_export.exportable_of (α := α)) proj) Gen.proj.ProjError.ExportToWkt
   let (object, db) := t'1
   let version'2 := version.getD Gen.proj.WktVersion.Wkt2_2019

@@ -10,13 +10,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.bound.hub_is_wgs84 {α : Type} [Num α] (hub : (Gen.iso19111.model.Crs α)) : Bool :=
-  (match hub with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ => true | _ => false) && (Rs.eqIgnoreCase (Gen.iso19111.model.Crs.name (α := α) hub) "WGS 84")
-
-def Gen.iso19111.bound.bind' {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (hub : (Gen.iso19111.model.Crs α)) (transformation : (Gen.iso19111.model.Transformation α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.iso19111.bound.bind' {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (hub : (Gen.iso19111.model.Crs α)) (transformation : (Gen.iso19111.model.Transformation α)) : (Gen.iso19111.model.Crs α) :=
   Gen.iso19111.model.Crs.Bound ((Gen.iso19111.model.BoundCRS.create (α := α)) source hub (Gen.iso19111.model.CoordinateOperation.Transformation transformation))
 
-def Gen.iso19111.bound.single_towgs84_candidate {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
+@[nospecialize] def Gen.iso19111.bound.hub_is_wgs84 {α : Type} [Num α] (hub : (Gen.iso19111.model.Crs α)) : Bool :=
+  (match hub with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ => true | _ => false) && (Rs.eqIgnoreCase (Gen.iso19111.model.Crs.name (α := α) hub) "WGS 84")
+
+@[nospecialize] def Gen.iso19111.bound.single_towgs84_candidate {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
   let mut count := (0 : Int)
   let mut candidate : (Option (Gen.iso19111.model.Transformation α)) := none
   for operation in operations do

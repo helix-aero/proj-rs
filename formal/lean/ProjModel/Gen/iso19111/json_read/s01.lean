@@ -10,12 +10,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-opaque Gen.iso19111.json_read.get_value {α : Type} [Num α] (a0 : (Gen.crs_text.Object α)) (a1 : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Value α))
-
-def Gen.iso19111.json_read.invalid {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.iso19111.model.FactoryError T') :=
+@[nospecialize] def Gen.iso19111.json_read.invalid {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.iso19111.model.FactoryError T') :=
   .error (Gen.iso19111.model.FactoryError.Invalid message)
 
-def Gen.iso19111.json_read.get_number {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError α) := do
+@[nospecialize] def Gen.iso19111.json_read.get_value {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Value α)) :=
+  (Option.map .ok (Gen.crs_text.Object.get (α := α) object key)).getD ((fun (_ : Unit) => ((Gen.iso19111.json_read.invalid (α := α)) ("Missing \"" ++ key ++ "\" key") : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Value α)))) ())
+
+@[nospecialize] def Gen.iso19111.json_read.get_number {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError α) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.Number number =>
@@ -23,10 +24,10 @@ def Gen.iso19111.json_read.get_number {α : Type} [Num α] (object : (Gen.crs_te
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a number") : (Except Gen.iso19111.model.FactoryError α))
 
-def Gen.iso19111.json_read.code_text {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.json_read.code_text {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError String) :=
   (let t'1 := value; match t'1 with | Gen.crs_text.Value.String text => .ok text | Gen.crs_text.Value.Number number => (if (((Gen.iso19111.json_read.is_integral (α := α)) number) = true) then (.ok (Num.fixed 0 number)) else (match t'1 with | _ => ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"code\"" : (Except Gen.iso19111.model.FactoryError String)))) | _ => (match t'1 with | _ => ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"code\"" : (Except Gen.iso19111.model.FactoryError String))))
 
-def Gen.iso19111.json_read.get_string {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.json_read.get_string {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError String) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.String text =>
@@ -34,7 +35,7 @@ def Gen.iso19111.json_read.get_string {α : Type} [Num α] (object : (Gen.crs_te
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a string") : (Except Gen.iso19111.model.FactoryError String))
 
-def Gen.iso19111.json_read.get_unit {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
+@[nospecialize] def Gen.iso19111.json_read.get_unit {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.String name =>
@@ -79,12 +80,12 @@ def Gen.iso19111.json_read.get_unit {α : Type} [Num α] (object : (Gen.crs_text
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a string or an object") : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)))
 
-def Gen.iso19111.json_read.get_measure {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
+@[nospecialize] def Gen.iso19111.json_read.get_measure {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_number (α := α)) object "value"
   let t'2 ← (Gen.iso19111.json_read.get_unit (α := α)) object "unit"
   return ({ value := t'1, unit := t'2 } : (Gen.iso19111.model.Measure α))
 
-def Gen.iso19111.json_read.Reader.build_meridian {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α)) := do
+@[nospecialize] def Gen.iso19111.json_read.Reader.build_meridian {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α)) := do
   let mut t'1 : (Gen.iso19111.model.Measure α) := default
   let t'2 ← (Gen.iso19111.json_read.get_value (α := α)) object "longitude"
   match t'2 with
@@ -98,7 +99,7 @@ def Gen.iso19111.json_read.Reader.build_meridian {α : Type} [Num α] (object : 
   let longitude := t'1
   return ({ longitude := longitude } : (Gen.iso19111.model.Meridian α))
 
-def Gen.iso19111.json_read.get_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
+@[nospecialize] def Gen.iso19111.json_read.get_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.Object inner =>
@@ -106,7 +107,7 @@ def Gen.iso19111.json_read.get_object {α : Type} [Num α] (object : (Gen.crs_te
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a object") : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)))
 
-def Gen.iso19111.json_read.Reader.build_vertical_extent {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.VerticalExtent α))) := do
+@[nospecialize] def Gen.iso19111.json_read.Reader.build_vertical_extent {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.VerticalExtent α))) := do
   if ¬ (((Gen.iso19111.json_read.contains (α := α)) object "vertical_extent") = true) then
     return none
   let t'1 ← (Gen.iso19111.json_read.get_object (α := α)) object "vertical_extent"
@@ -124,7 +125,7 @@ def Gen.iso19111.json_read.Reader.build_vertical_extent {α : Type} [Num α] (ob
   let unit := t'4
   return some ({ minimum := minimum, maximum := maximum, unit := unit } : (Gen.iso19111.model.VerticalExtent α))
 
-def Gen.iso19111.json_read.Reader.build_domain {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.ObjectDomain α))) := do
+@[nospecialize] def Gen.iso19111.json_read.Reader.build_domain {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.ObjectDomain α))) := do
   let mut t'1 : (Option String) := default
   if ((Gen.iso19111.json_read.contains (α := α)) object "scope") = true then
     let t'2 ← (Gen.iso19111.json_read.get_string (α := α)) object "scope"
@@ -170,7 +171,7 @@ def Gen.iso19111.json_read.Reader.build_domain {α : Type} [Num α] (object : (G
     return none
   return some ({ scope := scope, area := area, south := Option.map (fun (b : (α × α × α × α)) => b.1) bounds, west := Option.map (fun (b : (α × α × α × α)) => b.2.1) bounds, north := Option.map (fun (b : (α × α × α × α)) => b.2.2.1) bounds, east := Option.map (fun (b : (α × α × α × α)) => b.2.2.2) bounds, vertical := vertical, temporal := temporal } : (Gen.iso19111.model.ObjectDomain α))
 
-def Gen.iso19111.json_read.get_array {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.crs_text.Value α))) := do
+@[nospecialize] def Gen.iso19111.json_read.get_array {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.crs_text.Value α))) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.Array items =>
@@ -178,10 +179,10 @@ def Gen.iso19111.json_read.get_array {α : Type} [Num α] (object : (Gen.crs_tex
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a array") : (Except Gen.iso19111.model.FactoryError (Array (Gen.crs_text.Value α))))
 
-def Gen.iso19111.json_read.get_optional_number {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Option α)) :=
+@[nospecialize] def Gen.iso19111.json_read.get_optional_number {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Option α)) :=
   if ((Gen.iso19111.json_read.contains (α := α)) object key) = true then (Except.map some ((Gen.iso19111.json_read.get_number (α := α)) object key)) else (.ok none)
 
-def Gen.iso19111.json_read.get_integer {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError Int) := do
+@[nospecialize] def Gen.iso19111.json_read.get_integer {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError Int) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   let t'2 := t'1
   match t'2 with
@@ -197,7 +198,7 @@ def Gen.iso19111.json_read.get_integer {α : Type} [Num α] (object : (Gen.crs_t
     | _ =>
       ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be an integer") : (Except Gen.iso19111.model.FactoryError Int))
 
-def Gen.iso19111.json_read.accuracy_of {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError ((Option α) × (Option String))) := do
+@[nospecialize] def Gen.iso19111.json_read.accuracy_of {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError ((Option α) × (Option String))) := do
   if ¬ (((Gen.iso19111.json_read.contains (α := α)) object "accuracy") = true) then
     return (none, none)
   let t'1 ← (Gen.iso19111.json_read.get_string (α := α)) object "accuracy"
@@ -205,7 +206,7 @@ def Gen.iso19111.json_read.accuracy_of {α : Type} [Num α] (object : (Gen.crs_t
   let parsed := (Rs.parseF text : Except Unit α).toOption
   return (parsed, some text)
 
-def Gen.iso19111.json_read.get_length {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
+@[nospecialize] def Gen.iso19111.json_read.get_length {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
   match t'1 with
   | Gen.crs_text.Value.Number number =>
@@ -215,14 +216,14 @@ def Gen.iso19111.json_read.get_length {α : Type} [Num α] (object : (Gen.crs_te
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a number or an object") : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)))
 
-def Gen.iso19111.json_read.Reader.anchor {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
+@[nospecialize] def Gen.iso19111.json_read.Reader.anchor {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
   if ((Gen.iso19111.json_read.contains (α := α)) object "anchor") = true then
     let t'1 ← (Gen.iso19111.json_read.get_string (α := α)) object "anchor"
     return some t'1
   else
     return none
 
-def Gen.iso19111.json_read.Reader.anchor_epoch {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option α)) :=
+@[nospecialize] def Gen.iso19111.json_read.Reader.anchor_epoch {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option α)) :=
   (Gen.iso19111.json_read.get_optional_number (α := α)) object "anchor_epoch"
 
 end ProjModel

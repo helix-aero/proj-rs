@@ -2,27 +2,22 @@
 import ProjModel.World
 import ProjModel.Gen.crs.s15
 import ProjModel.Gen.iso19111.bound.s04
-import ProjModel.Gen.iso19111.bound_ops.s18
-import ProjModel.Gen.iso19111.compound.s12
-import ProjModel.Gen.iso19111.coordinate_metadata.s02
 import ProjModel.Gen.iso19111.equiv.s00
-import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
-import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.factory.s16
 import ProjModel.Gen.iso19111.identify.s00
 import ProjModel.Gen.iso19111.identify.s02
 import ProjModel.Gen.iso19111.identify.s04
-import ProjModel.Gen.iso19111.identify.s05
 import ProjModel.Gen.iso19111.identify.s06
 import ProjModel.Gen.iso19111.identify.s09
+import ProjModel.Gen.iso19111.identify.s16
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
-import ProjModel.Gen.iso19111.model.s04
+import ProjModel.Gen.iso19111.model.s05
 import ProjModel.Gen.iso19111.model.s08
 import ProjModel.Gen.iso19111.model.s10
 import ProjModel.Gen.iso19111.model.s13
@@ -39,7 +34,39 @@ namespace ProjModel
 
 mutual
 
-partial def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Array (Gen.iso19111.model.ProjectedCRS α)) := Id.run do
+@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)) : (Array (Gen.iso19111.model.CompoundCRS α)) := Id.run do
+  let components := Gen.iso19111.model.CompoundCRS.components' (α := α) crs
+  if (Int.ofNat components.size) ≠ (2 : Int) then
+    return #[]
+  let horizontal := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (0 : Int)) (some self)
+  let vertical := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (1 : Int)) (some self)
+  if (horizontal.isEmpty = true) ∧ (vertical.isEmpty = true) then
+    return #[]
+  let mut sql := "SELECT auth_name, code FROM compound_crs WHERE deprecated = 0 AND "
+  let mut params : (Array String) := #[]
+  let mut add_and := false
+  if ¬ (horizontal.isEmpty = true) then
+    let (t'1, t'2) := Gen.iso19111.factory.auth_name_code_in (α := α) horizontal params "horiz_crs_"
+    params := t'2
+    sql := sql ++ t'1
+    add_and := true
+  if ¬ (vertical.isEmpty = true) then
+    if add_and = true then
+      sql := sql ++ " AND "
+    let (t'3, t'4) := Gen.iso19111.factory.auth_name_code_in (α := α) vertical params "vertical_crs_"
+    params := t'4
+    sql := sql ++ t'3
+    add_and := true
+  if ((Gen.iso19111.factory.authority_restricts (α := α)) self.authority) = true then
+    if add_and = true then
+      sql := sql ++ " AND "
+    sql := sql ++ "auth_name = ?"
+    params := params.push self.authority
+  let .ok rows := Gen.iso19111.factory.DatabaseContext.text_rows (α := α) self.db sql params
+    | return #[]
+  return rows.filterMap (fun (row : (Array String)) => (Gen.iso19111.factory.AuthorityFactory.create_compound_crs (α := α) (Gen.iso19111.factory.AuthorityFactory.child (α := α) self (Rs.idx row (0 : Int))) (Rs.idx row (1 : Int))).toOption)
+
+@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Array (Gen.iso19111.model.ProjectedCRS α)) := Id.run do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) crs
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
   let method_code := (Gen.iso19111.factory.epsg_code_of_identifiers (α := α)) (Gen.iso19111.model.OperationMethod.identifiers (α := α) method)
@@ -205,10 +232,10 @@ partial def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_exis
         pure ()
   return res
 
-partial def Gen.iso19111.identify.identify_base {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+@[nospecialize] partial def Gen.iso19111.identify.identify_base {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
   (let swapped := match base with | Gen.iso19111.model.GeodeticCRS.Geographic crs => (Gen.iso19111.identify.latitude_longitude_base (α := α)) crs | _ => none; match swapped with | some crs => Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geographic crs) factory | none => Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geodetic base) factory)
 
-partial def Gen.iso19111.identify.identify_projected_general {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int)) := Id.run do
+@[nospecialize] partial def Gen.iso19111.identify.identify_projected_general {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int)) := Id.run do
   let some factory'1 := factory
     | return #[]
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -281,7 +308,7 @@ partial def Gen.iso19111.identify.identify_projected_general {α : Type} [Num α
     res := res.filter (fun ((_, confidence) : ((Gen.iso19111.model.ProjectedCRS α) × Int)) => decide (confidence = highest))
   return res
 
-partial def Gen.iso19111.model.BoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] partial def Gen.iso19111.model.BoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let some factory'1 := factory
     | return #[]
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -349,10 +376,101 @@ partial def Gen.iso19111.model.BoundCRS.identify_with {α : Type} [Num α] (self
   else
     return res_match_transf
 
-partial def Gen.iso19111.model.Crs.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+@[nospecialize] partial def Gen.iso19111.model.CompoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.CompoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+  let some factory'1 := factory
+    | return #[]
+  let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
+  let this_name := Gen.iso19111.model.CompoundCRS.name (α := α) self
+  let components := Gen.iso19111.model.CompoundCRS.components' (α := α) self
+  let criterion := if (((Gen.iso19111.identify.has_implicit_cs (α := α)) (Rs.idx components (0 : Int))) = true) ∨ ((match Rs.idx components (0 : Int) with | Gen.iso19111.model.Crs.Projected projected => (if (((Gen.iso19111.identify.has_implicit_cs (α := α)) (Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected))) = true) then true else (match Rs.idx components (0 : Int) with | _ => false)) | _ => (match Rs.idx components (0 : Int) with | _ => false)) = true) then Gen.iso19111.equiv.Equivalence.ExceptAxisOrder else Gen.iso19111.equiv.Equivalence.Equivalent
+  let insignificant_name := (Gen.iso19111.identify.insignificant (α := α)) this_name
+  let mut found_equivalent_name := false
+  let mut res : (Array ((Gen.iso19111.model.CompoundCRS α) × Int)) := #[]
+  if ((Gen.iso19111.identify.compatible_authority (α := α)) (Gen.iso19111.model.CompoundCRS.identifiers (α := α) self) factory'1) = true then
+    for identifier in Gen.iso19111.model.CompoundCRS.identifiers (α := α) self do
+      if ¬ (((Gen.iso19111.factory.AuthorityFactory.authority' (α := α) factory'1).isEmpty = true) ∨ ((Gen.iso19111.model.Identifier.code_space' (α := α) identifier) = (Gen.iso19111.factory.AuthorityFactory.authority' (α := α) factory'1))) then
+        continue
+      let looked := Gen.iso19111.factory.AuthorityFactory.create_compound_crs (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db (Gen.iso19111.model.Identifier.code_space' (α := α) identifier)) (Gen.iso19111.model.Identifier.code' (α := α) identifier)
+      match looked with
+      | .ok found =>
+        let matched := Gen.iso19111.model.CompoundCRS.is_equivalent_to_with (α := α) self found criterion
+        return #[(Gen.iso19111.model.Crs.Compound found, if matched = true then (100 : Int) else (25 : Int))]
+      | _ =>
+        pure ()
+  else
+    if ¬ (insignificant_name = true) then
+      for approximate in #[false, true] do
+        let mode := if approximate = true then Gen.iso19111.factory.NameMatch.Approximate else Gen.iso19111.factory.NameMatch.Exact
+        let .ok objects := Gen.iso19111.factory.AuthorityFactory.create_compound_crs_by_name (α := α) factory'1 this_name mode
+          | break
+        for found in objects do
+          let equivalent_name_match := (Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) this_name (Gen.iso19111.model.CompoundCRS.name (α := α) found)
+          found_equivalent_name := found_equivalent_name || equivalent_name_match
+          if (Gen.iso19111.model.CompoundCRS.is_equivalent_to_with (α := α) self found criterion) = true then
+            if (Gen.iso19111.model.CompoundCRS.name (α := α) found) = this_name then
+              return #[(Gen.iso19111.model.Crs.Compound found, (100 : Int))]
+            let confidence := if equivalent_name_match = true then (90 : Int) else (70 : Int)
+            res := res.push (found, confidence)
+          else
+            res := res.push (found, (25 : Int))
+        if ¬ (res.isEmpty = true) then
+          break
+  let t'6 := Gen.iso19111.identify.sort_compound_hits (α := α) this_name res
+  res := t'6
+  if (((Gen.iso19111.model.CompoundCRS.identifiers (α := α) self).isEmpty = true) ∧ (¬ (found_equivalent_name = true))) ∧ (((Option.map (fun ((_, confidence) : ((Gen.iso19111.model.CompoundCRS α) × Int)) => decide (confidence < (50 : Int))) (Rs.getO res 0)).getD true) = true) then
+    let mut already_known : (Array (String × String)) := #[]
+    for (found, _) in res do
+      match Rs.getO (Gen.iso19111.model.CompoundCRS.identifiers (α := α) found) 0 with
+      | some identifier =>
+        let t'8 := !(already_known.contains (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier))
+        already_known := Rs.setPut (some (fun (a b : (String × String)) => Ordering.then (Rs.cmpS a.1 b.1) (Rs.cmpS a.2 b.2))) already_known (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
+      | _ =>
+        pure ()
+    for candidate in Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing (α := α) factory'1 self do
+      match Rs.getO (Gen.iso19111.model.CompoundCRS.identifiers (α := α) candidate) 0 with
+      | some identifier =>
+        let key := (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
+        if (already_known.contains key) = true then
+          continue
+      | _ =>
+        pure ()
+      let confidence := if (Gen.iso19111.model.CompoundCRS.is_equivalent_to_with (α := α) self candidate criterion) = true then (if insignificant_name = true then (90 : Int) else (70 : Int)) else (25 : Int)
+      res := res.push (candidate, confidence)
+    let t'13 := Gen.iso19111.identify.sort_compound_hits (α := α) this_name res
+    res := t'13
+    if (((Int.ofNat res.size) = (1 : Int)) ∧ ((Rs.idx res (0 : Int)).2 = (90 : Int))) ∧ ((Gen.iso19111.model.CompoundCRS.name (α := α) (Rs.idx res (0 : Int)).1) = this_name) then
+      res := Rs.setIdx res (0 : Int) ((Rs.idx res (0 : Int)).1, (100 : Int))
+  if (((Gen.iso19111.model.CompoundCRS.identifiers (α := α) self).isEmpty = true) ∧ (res.isEmpty = true)) ∧ ((Int.ofNat components.size) = (2 : Int)) then
+    let horizontal := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (0 : Int)) (some factory'1)
+    let vertical := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (1 : Int)) (some factory'1)
+    let t'14 := (horizontal, vertical)
+    let (part__15, part__16) := t'14
+    if ((part__15.size = 1)) ∧ ((part__16.size = 1)) then
+      let horizontal_crs := (Rs.idx part__15 0).1
+      let horizontal_confidence := (Rs.idx part__15 0).2
+      let vertical_crs := (Rs.idx part__16 0).1
+      let vertical_confidence := (Rs.idx part__16 0).2
+      if (horizontal_confidence ≥ (70 : Int)) ∧ (vertical_confidence ≥ (70 : Int)) then
+        let name := (Gen.iso19111.model.Crs.name (α := α) horizontal_crs) ++ " + " ++ (Gen.iso19111.model.Crs.name (α := α) vertical_crs)
+        match (Gen.iso19111.model.CompoundCRS.create (α := α)) name #[horizontal_crs, vertical_crs] with
+        | .ok new_crs =>
+          let base := if this_name = name then (100 : Int) else (if ((Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) this_name name) = true then (90 : Int) else (70 : Int))
+          res := res.push (new_crs, Rs.imin base (Rs.imin horizontal_confidence vertical_confidence))
+        | _ =>
+          pure ()
+    else
+      match t'14 with
+      | _ =>
+        pure ()
+  if (Int.ofNat res.size) ≥ (2 : Int) then
+    let highest := (Rs.idx res (0 : Int)).2
+    res := res.filter (fun ((_, confidence) : ((Gen.iso19111.model.CompoundCRS α) × Int)) => decide (confidence = highest))
+  return res.map (fun ((crs, confidence) : ((Gen.iso19111.model.CompoundCRS α) × Int)) => (Gen.iso19111.model.Crs.Compound crs, confidence))
+
+@[nospecialize] partial def Gen.iso19111.model.Crs.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.ProjectedCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Compound crs => Gen.iso19111.model.CompoundCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.BoundCRS.identify_with (α := α) crs factory | _ => #[]
 
-partial def Gen.iso19111.model.ProjectedCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] partial def Gen.iso19111.model.ProjectedCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let base := (Gen.iso19111.identify.identify_base (α := α)) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self) factory
   match (Gen.iso19111.identify.identify_utm_zone (α := α)) self base factory with
   | some found =>
@@ -362,91 +480,5 @@ partial def Gen.iso19111.model.ProjectedCRS.identify_with {α : Type} [Num α] (
   return ((Gen.iso19111.identify.identify_projected_general (α := α)) self factory).map (fun ((crs, confidence) : ((Gen.iso19111.model.ProjectedCRS α) × Int)) => (Gen.iso19111.model.Crs.Projected crs, confidence))
 
 end
-
-def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (source_epoch : (Option α)) (target : (Gen.iso19111.model.Crs α)) (target_epoch : (Option α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
-  let epochs := ({ source := source_epoch, target := target_epoch } : (Gen.iso19111.factory.Epochs α))
-  let t'1 ← Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_epochs (α := α) self source target epochs context
-  let operations := t'1
-  return operations.map (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => (Gen.iso19111.factory.with_epochs (α := α)) operation source_epoch target_epoch)
-
-def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)) : (Array (Gen.iso19111.model.CompoundCRS α)) := Id.run do
-  let components := Gen.iso19111.model.CompoundCRS.components' (α := α) crs
-  if (Int.ofNat components.size) ≠ (2 : Int) then
-    return #[]
-  let horizontal := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (0 : Int)) (some self)
-  let vertical := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (1 : Int)) (some self)
-  if (horizontal.isEmpty = true) ∧ (vertical.isEmpty = true) then
-    return #[]
-  let mut sql := "SELECT auth_name, code FROM compound_crs WHERE deprecated = 0 AND "
-  let mut params : (Array String) := #[]
-  let mut add_and := false
-  if ¬ (horizontal.isEmpty = true) then
-    let (t'1, t'2) := Gen.iso19111.factory.auth_name_code_in (α := α) horizontal params "horiz_crs_"
-    params := t'2
-    sql := sql ++ t'1
-    add_and := true
-  if ¬ (vertical.isEmpty = true) then
-    if add_and = true then
-      sql := sql ++ " AND "
-    let (t'3, t'4) := Gen.iso19111.factory.auth_name_code_in (α := α) vertical params "vertical_crs_"
-    params := t'4
-    sql := sql ++ t'3
-    add_and := true
-  if ((Gen.iso19111.factory.authority_restricts (α := α)) self.authority) = true then
-    if add_and = true then
-      sql := sql ++ " AND "
-    sql := sql ++ "auth_name = ?"
-    params := params.push self.authority
-  let .ok rows := Gen.iso19111.factory.DatabaseContext.text_rows (α := α) self.db sql params
-    | return #[]
-  return rows.filterMap (fun (row : (Array String)) => (Gen.iso19111.factory.AuthorityFactory.create_compound_crs (α := α) (Gen.iso19111.factory.AuthorityFactory.child (α := α) self (Rs.idx row (0 : Int))) (Rs.idx row (1 : Int))).toOption)
-
-def Gen.iso19111.factory.CoordinateOperationFactory.create_operation {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.CoordinateOperation α))) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.create (α := α)
-  let db := t'1
-  let mut context := (Gen.iso19111.factory.CoordinateOperationContext.create (α := α)) db ""
-  context := ({ context with registry := Gen.iso19111.factory.RegistryUse.None } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  let t'2 ← Gen.iso19111.factory.CoordinateOperationFactory.create_operations (α := α) self source target context
-  return Rs.getO t'2 0
-
-def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
-
-def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_from_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) target none context
-
-def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_to_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self source none (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
-
-def Gen.iso19111.factory.intermediate_through_candidates {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
-  let some frame := (Gen.iso19111.equiv.geodetic_frame (α := α)) source
-    | return #[]
-  if ((Gen.iso19111.model.GeodeticReferenceFrame.identifiers (α := α) frame).isEmpty = true) ∧ (((Rs.eqIgnoreCase (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame) "unknown") = true) ∨ ((Rs.startsWith (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame) (Rs.pStr "Unknown based on ")) = true)) then
-    return #[]
-  let some datum := (Gen.iso19111.factory.datum_identity (α := α)) source context.db
-    | return #[]
-  let originating := ((Rs.stripPrefix (Gen.iso19111.model.Crs.remarks (α := α) source) (Rs.pStr "Promoted to 3D from ")).bind (fun (rest : String) => Rs.getO (Rs.split rest (Rs.pChar ':')) 0)).getD ""
-  let source_axes := (Gen.iso19111.factory.axis_count (α := α)) source
-  let mut inner := context
-  inner := ({ inner with guards := Rs.bitOr inner.guards (Gen.iso19111.factory.GUARD_DATUM_INTERMEDIATE (α := α) : Int) } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  for candidate in (Gen.iso19111.factory.candidate_geodetic_crs (α := α)) context.db context.authority datum source do
-    let ids := Gen.iso19111.model.Crs.identifiers (α := α) candidate
-    let same_authority := (originating.isEmpty || ((decide ((Int.ofNat ids.size) = (1 : Int))) && (decide ((Gen.iso19111.model.Identifier.code_space' (α := α) (Rs.idx ids (0 : Int))) = originating)))) || (decide ((Int.ofNat ids.size) > (1 : Int)))
-    if ((¬ (same_authority = true)) ∨ (((Gen.iso19111.factory.axis_count (α := α)) candidate) ≠ source_axes)) ∨ (((Gen.iso19111.factory.geographic_of (α := α)) source).isSome ≠ ((Gen.iso19111.factory.geographic_of (α := α)) candidate).isSome) then
-      continue
-    if ((Gen.iso19111.equiv.same_geodetic_datum (α := α)) candidate target) = true then
-      continue
-    let t'1 ← (Gen.iso19111.factory.datum_based_intermediate_operations (α := α)) candidate target inner
-    let with_intermediate := t'1
-    if with_intermediate.isEmpty = true then
-      continue
-    let mut res : (Array (Gen.iso19111.model.CoordinateOperation α)) := #[]
-    let t'2 ← Gen.iso19111.factory.CoordinateOperationFactory.create_candidates (α := α) (Gen.iso19111.factory.CoordinateOperationFactory.create (α := α)) source candidate inner
-    for first in t'2 do
-      for second in with_intermediate do
-        res := res.push ((Gen.iso19111.compound.compute_metadata_unchecked (α := α)) #[first, second])
-    if ¬ (res.isEmpty = true) then
-      return res
-  return #[]
 
 end ProjModel

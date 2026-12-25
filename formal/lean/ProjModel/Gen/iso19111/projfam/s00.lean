@@ -15,7 +15,7 @@ def Gen.iso19111.projfam.Pole.toIdx : Gen.iso19111.projfam.Pole → Int
   | .North => 0
   | .South => 1
 
-def Gen.iso19111.projfam.spherical_method_code {α : Type} [Num α] (proj : String) (inverse_flattening : α) : (Option Int) :=
+@[nospecialize] def Gen.iso19111.projfam.spherical_method_code {α : Type} [Num α] (proj : String) (inverse_flattening : α) : (Option Int) :=
   (let sphere := decide (Num.eq inverse_flattening (0.0 : α)); match (proj, sphere) with | ("laea", true) => some (1027 : Int) | ("eqc", true) => some (1029 : Int) | _ => none)
 
 end ProjModel

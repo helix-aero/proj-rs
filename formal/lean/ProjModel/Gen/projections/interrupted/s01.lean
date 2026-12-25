@@ -16,26 +16,26 @@ structure Gen.projections.interrupted.ExactTmerc (α : Type) where
   es : α
 deriving Inhabited
 
-def Gen.projections.interrupted.ExactTmerc.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (α × α) :=
+@[nospecialize] def Gen.projections.interrupted.ExactTmerc.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : (α × α) :=
   (self.a, self.es)
 
-def Gen.projections.interrupted.ExactTmerc.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.interrupted.ExactTmerc.forward {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.forward_rad (α := α) self.tmerc coord.x coord.y)
   let projected := t'1
   return ({ x := projected.east, y := projected.north, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.interrupted.ExactTmerc.input_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.interrupted.ExactTmerc.input_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.projections.interrupted.ExactTmerc.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.interrupted.ExactTmerc.inverse {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.inverse (α := α) self.tmerc ({ east := coord.x, north := coord.y } : (Gen.coord.Projected α)))
   let geographic := t'1
   return ({ x := Rs.toRadians geographic.lon_deg, y := Rs.toRadians geographic.lat_deg, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.interrupted.ExactTmerc.output_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.interrupted.ExactTmerc.output_kind {α : Type} [Num α] (self : (Gen.projections.interrupted.ExactTmerc α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def Gen.projections.interrupted.child_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.engine.Frame α) := Id.run do
+@[nospecialize] def Gen.projections.interrupted.child_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.engine.Frame α) := Id.run do
   let mut child := frame
   child := ({ child with lam0 := (0.0 : α) } : (Gen.engine.Frame α))
   child := ({ child with phi0 := (0.0 : α) } : (Gen.engine.Frame α))
@@ -51,7 +51,7 @@ def Gen.projections.interrupted.child_frame {α : Type} [Num α] (frame : (Gen.e
   child := ({ child with vfr_meter := (1.0 : α) } : (Gen.engine.Frame α))
   return child
 
-def Gen.projections.interrupted.equal_gore_count {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError Int) := do
+@[nospecialize] def Gen.projections.interrupted.equal_gore_count {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError Int) := do
   if (¬ ((Num.isFinite value) = true)) ∨ (value < (0.0 : α)) then
     throw (Gen.engine.CreateError.IllegalValue "gores")
   let truncated := Num.trunc value
@@ -59,7 +59,7 @@ def Gen.projections.interrupted.equal_gore_count {α : Type} [Num α] (value : �
     throw (Gen.engine.CreateError.IllegalValue "gores")
   return Rs.satInt 0 (2 ^ 64 - 1) truncated
 
-def Gen.projections.interrupted.parse_gore_list {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
+@[nospecialize] def Gen.projections.interrupted.parse_gore_list {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
   let mut sizes : (Array α) := #[]
   for piece in Rs.split text (Rs.pChar ',') do
     if piece.isEmpty = true then
@@ -74,7 +74,7 @@ def Gen.projections.interrupted.parse_gore_list {α : Type} [Num α] (text : Str
     sizes := sizes.push value
   return sizes
 
-def Gen.projections.interrupted.gore_sizes {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Array α)) := do
+@[nospecialize] def Gen.projections.interrupted.gore_sizes {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Array α)) := do
   let mut t'1 : (Array α) := default
   if (Gen.engine.Params.flag (α := α) params "gores") = true then
     let t'2 ← (Gen.projections.interrupted.parse_gore_list (α := α)) ((Gen.engine.Params.text (α := α) params "gores").getD "")

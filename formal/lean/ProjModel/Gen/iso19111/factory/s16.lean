@@ -1,17 +1,16 @@
 -- Written by formal/extract from src/iso19111/factory.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.crs.s15
-import ProjModel.Gen.iso19111.compound.s12
+import ProjModel.Gen.iso19111.coordinate_metadata.s02
 import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
-import ProjModel.Gen.iso19111.model.s03
-import ProjModel.Gen.iso19111.model.s05
-import ProjModel.Gen.iso19111.model.s10
+import ProjModel.Gen.iso19111.projstring.s04
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -19,7 +18,19 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs_from_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (ellipsoid_auth : String) (ellipsoid_code : String) (crs_type : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.GeodeticCRS α))) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs_by_name {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (name : String) (mode : Gen.iso19111.factory.NameMatch) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.GeodeticCRS α))) := do
+  let t'1 ← Gen.iso19111.factory.AuthorityFactory.objects_from_name (α := α) self name #["geodetic_crs"] mode (0 : Int) (fun (factory : (Gen.iso19111.factory.AuthorityFactory α)) (row : Gen.iso19111.factory.NameRow) => Except.map (fun (crs : (Gen.iso19111.model.GeodeticCRS α)) => Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Geodetic crs)) (Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs (α := α) factory row.code))
+  let found := t'1
+  let mut out : (Array (Gen.iso19111.model.GeodeticCRS α)) := #[]
+  for object in found do
+    match object with
+    | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Geodetic crs) =>
+      out := out.push crs
+    | _ =>
+      pure ()
+  return out
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs_from_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (ellipsoid_auth : String) (ellipsoid_code : String) (crs_type : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.GeodeticCRS α))) := do
   let mut sql := "SELECT geodetic_crs.auth_name, geodetic_crs.code FROM geodetic_crs JOIN geodetic_datum ON geodetic_crs.datum_auth_name = geodetic_datum.auth_name AND geodetic_crs.datum_code = geodetic_datum.code WHERE geodetic_datum.ellipsoid_auth_name = ? AND geodetic_datum.ellipsoid_code = ? AND geodetic_datum.deprecated = 0 AND geodetic_crs.deprecated = 0"
   let mut params := #[ellipsoid_auth, ellipsoid_code]
   if ((Gen.iso19111.factory.authority_restricts (α := α)) self.authority) = true then
@@ -30,139 +41,25 @@ def Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs_from_ellipsoid {α
     params := params.push crs_type
   Gen.iso19111.factory.AuthorityFactory.collect_geodetic_crs (α := α) self sql params
 
-def Gen.iso19111.factory.grid_name_operations {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (grid : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) context.db "SELECT auth_name, code FROM grid_transformation WHERE grid_name = ? OR grid_name IN (SELECT original_grid_name FROM grid_alternatives WHERE proj_grid_name = ?) ORDER BY auth_name, code" #[grid, grid]
-  let rows := t'1
-  Rs.sequence (rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => Gen.iso19111.factory.AuthorityFactory.create_coordinate_operation (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)))) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))) Gen.iso19111.factory.AlternativeGridNames.Proj))
-
-def Gen.iso19111.factory.geoid_model_operations {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (name : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) context.db "SELECT operation_auth_name, operation_code FROM geoid_model WHERE name = ?" #[name]
-  let rows := t'1
-  Rs.sequence (rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => Gen.iso19111.factory.AuthorityFactory.create_coordinate_operation (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)))) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))) Gen.iso19111.factory.AlternativeGridNames.Proj))
-
-def Gen.iso19111.factory.registered_operation {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (authority : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)) :=
-  Gen.iso19111.factory.AuthorityFactory.create_coordinate_operation (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db authority) code Gen.iso19111.factory.AlternativeGridNames.Proj
-
-def Gen.iso19111.factory.candidate_geodetic_crs {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (context_authority : String) (datum : (String × String)) (crs : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.Crs α)) :=
-  (let authority := (let t'1 := Gen.iso19111.model.Crs.identifiers (α := α) crs; (let part__2 := t'1; if ((part__2.size = 1)) ∧ (let only := Rs.idx part__2 0; ((Gen.iso19111.model.Identifier.code_space' (α := α) only) = datum.1)) then (let only := Rs.idx part__2 0; datum.1) else (match t'1 with | _ => context_authority))); ((Gen.iso19111.factory.AuthorityFactory.create_geodetic_crs_from_datum (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db authority) datum.1 datum.2 "").toOption.getD default).map (Gen.iso19111.model.Crs.from_GeodeticCRS (α := α)))
-
-def Gen.iso19111.factory.point_motion_candidates {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Transformation α))) := do
-  let some geodetic := (Gen.iso19111.factory.geodetic_of_crs (α := α)) crs
-    | return #[]
-  Gen.iso19111.factory.AuthorityFactory.get_point_motion_operations_for (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db context.authority) geodetic Gen.iso19111.factory.AlternativeGridNames.Proj
-
-def Gen.iso19111.factory.promote_crs_to_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.model.Crs α) :=
-  match crs with | Gen.iso19111.model.Crs.Geographic geographic => Gen.iso19111.model.Crs.Geographic (Gen.iso19111.model.GeographicCRS.promote_to_3d_with_db (α := α) geographic (some db)) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.promote_to_3d_with_db (α := α) geographic (some db))) | other => other
-
-partial def Gen.iso19111.factory.promote_operation_to_3d {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
-  let promote := fun (crs : (Option (Gen.iso19111.model.Crs α))) => Option.map (fun (crs'1 : (Gen.iso19111.model.Crs α)) => (Gen.iso19111.factory.promote_crs_to_3d (α := α)) crs'1 db) crs
-  let t'2 := operation
-  match t'2 with
-  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
-    let mut transformation := transformation
-    transformation := ({ transformation with source := promote transformation.source } : (Gen.iso19111.model.Transformation α))
-    transformation := ({ transformation with target := promote transformation.target } : (Gen.iso19111.model.Transformation α))
-    return Gen.iso19111.model.CoordinateOperation.Transformation transformation
-  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
-    let mut concatenated := concatenated
-    concatenated := ({ concatenated with steps := concatenated.steps.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => ({ operation := (Gen.iso19111.factory.promote_operation_to_3d (α := α)) step.operation db, reverse := step.reverse } : (Gen.iso19111.model.ConcatenatedStep α))) } : (Gen.iso19111.model.ConcatenatedOperation α))
-    return Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
-  | _ =>
-    let part__6 := t'2
-    if ((match part__6 with | Gen.iso19111.model.CoordinateOperation.Conversion _ => true | _ => false) = true) then
-      let other := part__6
-      return other
-    else
-      return default
-
-def Gen.iso19111.factory.promote_pivot_operation_to_3d {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.model.CoordinateOperation α) :=
-  (let t'1 := operation; match t'1 with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (if (concatenated.proj_based.isNone = true) then (let steps := concatenated.steps.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.factory.promote_operation_to_3d (α := α)) (Gen.iso19111.model.ConcatenatedStep.oriented_operation (α := α) step) db); (Gen.iso19111.compound.compute_metadata_unchecked (α := α)) steps) else (match t'1 with | other => (Gen.iso19111.factory.promote_operation_to_3d (α := α)) other db)) | _ => (match t'1 with | other => (Gen.iso19111.factory.promote_operation_to_3d (α := α)) other db))
-
-partial def Gen.iso19111.factory.resolve_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : ((Gen.iso19111.model.Crs α) × (Option (Gen.iso19111.model.ObjectDomain α)) × Bool) := Id.run do
-  let mut extent := (Gen.iso19111.factory.crs_extent (α := α)) crs
-  if context.registry ≠ Gen.iso19111.factory.RegistryUse.Database then
-    return (Gen.iso19111.model.Crs.share (α := α) crs, extent, false)
-  let original_has_extent := extent.isSome
-  let approximate := extent.isNone || (match crs with | Gen.iso19111.model.Crs.Compound _ => true | _ => false)
-  let mut t'1 : Gen.iso19111.factory.ObjectType := default
-  match crs with
-  | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) =>
-    if (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (2 : Int) then
-      t'1 := Gen.iso19111.factory.ObjectType.Geographic2dCrs
-    else
-      t'1 := Gen.iso19111.factory.ObjectType.Geographic3dCrs
-  | Gen.iso19111.model.Crs.Projected _ =>
-    t'1 := Gen.iso19111.factory.ObjectType.ProjectedCrs
-  | Gen.iso19111.model.Crs.Compound _ =>
-    t'1 := Gen.iso19111.factory.ObjectType.CompoundCrs
-  | _ =>
-    return (Gen.iso19111.model.Crs.share (α := α) crs, extent, false)
-  let object_type := t'1
-  let axis_directions : ((Gen.iso19111.model.Crs α) → (Array String)) := fun (crs'6 : (Gen.iso19111.model.Crs α)) => (Option.map (fun (geographic : (Gen.iso19111.model.GeographicCRS α)) => (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.Axis.direction' (α := α) axis)) ((Gen.iso19111.factory.geographic_of (α := α)) crs'6)).getD default
-  let equivalent := fun (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) => (Gen.iso19111.model.Crs.is_equivalent_to_with (α := α) left right Gen.iso19111.equiv.Equivalence.Equivalent) || ((Gen.iso19111.model.Crs.is_equivalent_to_db (α := α) left right context.db) && (decide ((axis_directions left) = (axis_directions right))))
-  let has_geoid : Bool := match crs with | Gen.iso19111.model.Crs.Compound compound => (if ((let part__7 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; if ((part__7.size = 2) ∧ ((match Rs.idx part__7 1 with | Gen.iso19111.model.Crs.Vertical vertical => true | _ => false) = true)) ∧ (let (vertical) := (match Rs.idx part__7 1 with | Gen.iso19111.model.Crs.Vertical vertical => (vertical) | _ => default : (Gen.iso19111.model.VerticalCRS α)); (¬ ((Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) vertical).isEmpty = true))) then (let (vertical) := (match Rs.idx part__7 1 with | Gen.iso19111.model.Crs.Vertical vertical => (vertical) | _ => default : (Gen.iso19111.model.VerticalCRS α)); true) else (match Gen.iso19111.model.CompoundCRS.components' (α := α) compound with | _ => false)) = true) then true else (match crs with | _ => false)) | _ => (match crs with | _ => false)
-  match Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) crs) 0 with
-  | some id' =>
-    let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db (Gen.iso19111.model.Identifier.code_space' (α := α) id')
-    match Gen.iso19111.factory.AuthorityFactory.create_shared_crs (α := α) factory (Gen.iso19111.model.Identifier.code' (α := α) id') with
-    | .ok resolved =>
-      let mut changed := false
-      if approximate = true then
-        match (Gen.iso19111.factory.crs_extent (α := α)) resolved with
-        | some registered =>
-          extent := some registered
-          changed := !original_has_extent
-        | _ =>
-          pure ()
-      if ((equivalent resolved crs) = true) ∧ (¬ (has_geoid = true)) then
-        return (resolved, extent, true)
-      return (Gen.iso19111.model.Crs.share (α := α) crs, extent, changed)
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_by_name {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (name : String) (mode : Gen.iso19111.factory.NameMatch) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CompoundCRS α))) := do
+  let t'1 ← Gen.iso19111.factory.AuthorityFactory.objects_from_name (α := α) self name #["compound_crs"] mode (0 : Int) (fun (factory : (Gen.iso19111.factory.AuthorityFactory α)) (row : Gen.iso19111.factory.NameRow) => Except.map (fun (crs : (Gen.iso19111.model.CompoundCRS α)) => Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Compound crs)) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs (α := α) factory row.code))
+  let found := t'1
+  let mut out : (Array (Gen.iso19111.model.CompoundCRS α)) := #[]
+  for object in found do
+    match object with
+    | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Compound crs) =>
+      out := out.push crs
     | _ =>
       pure ()
-    return (Gen.iso19111.model.Crs.share (α := α) crs, extent, false)
-  | _ =>
-    pure ()
-  let name := Gen.iso19111.model.Crs.name (α := α) crs
-  if (name ≠ "unknown") ∧ (name ≠ "unnamed") then
-    let authority := if context.authority = "any" then "" else context.authority
-    match Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) context.db authority) name #[object_type] Gen.iso19111.factory.NameMatch.Exact (2 : Int) with
-    | .ok matches' =>
-      let t'10 := matches'
-      let part__11 := t'10
-      if ((part__11.size = 1) ∧ ((match Rs.idx part__11 0 with | Gen.iso19111.factory.AuthorityObject.Crs found => true | _ => false) = true)) then
-        let (found) := (match Rs.idx part__11 0 with | Gen.iso19111.factory.AuthorityObject.Crs found => (found) | _ => default : (Gen.iso19111.model.Crs α))
-        let mut changed := false
-        if approximate = true then
-          match (Gen.iso19111.factory.crs_extent (α := α)) found with
-          | some registered =>
-            extent := some registered
-            changed := !original_has_extent
-          | _ =>
-            pure ()
-        if ((equivalent found crs) = true) ∧ (¬ (has_geoid = true)) then
-          return (found, extent, true)
-        if ¬ ((match crs with | Gen.iso19111.model.Crs.Compound _ => true | _ => false) = true) then
-          return (Gen.iso19111.model.Crs.share (α := α) crs, extent, changed)
-      else
-        match t'10 with
-        | _ =>
-          pure ()
-    | _ =>
-      pure ()
-  match crs with
-  | Gen.iso19111.model.Crs.Compound compound =>
-    if approximate = true then
-      let mut resolved : (Option (Gen.iso19111.model.ObjectDomain α)) := none
-      for component in Gen.iso19111.model.CompoundCRS.components' (α := α) compound do
-        let (_, component_extent, _) := (Gen.iso19111.factory.resolve_crs (α := α)) component context
-        resolved := match (resolved, component_extent) with | (some sofar, some part) => (Gen.iso19111.factory.intersect_extents (α := α)) sofar part | (none, some part) => some part | (sofar, none) => sofar
-      let changed := decide ((match resolved, extent with | some x, some y => (Gen.iso19111.model.ObjectDomain.beq (α := α) x y) | none, none => true | _, _ => false) = false)
-      return (Gen.iso19111.model.Crs.share (α := α) crs, resolved, changed)
-  | _ =>
-    pure ()
-  return (Gen.iso19111.model.Crs.share (α := α) crs, extent, false)
+  return out
 
-def Gen.iso19111.factory.AuthorityFactory.projected_deriving_conversion {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) : (Option (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (source_epoch : (Option α)) (target : (Gen.iso19111.model.Crs α)) (target_epoch : (Option α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
+  let epochs := ({ source := source_epoch, target := target_epoch } : (Gen.iso19111.factory.Epochs α))
+  let t'1 ← Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_epochs (α := α) self source target epochs context
+  let operations := t'1
+  return operations.map (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => (Gen.iso19111.factory.with_epochs (α := α)) operation source_epoch target_epoch)
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.projected_deriving_conversion {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) : (Option (Gen.iso19111.model.Conversion α)) := do
   if target.1.isEmpty = true then
     return (← none)
   let t'1 ← (Gen.iso19111.factory.AuthorityFactory.create_projected_crs (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) self.db target.1) target.2).toOption
@@ -178,7 +75,7 @@ def Gen.iso19111.factory.AuthorityFactory.projected_deriving_conversion {α : Ty
   conversion := ({ conversion with target := some (Gen.iso19111.model.Crs.Projected projected) } : (Gen.iso19111.model.Conversion α))
   some conversion
 
-def Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_system_codes_in {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) (superseded : Gen.iso19111.factory.SupersededOperations) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_system_codes_in {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) (superseded : Gen.iso19111.factory.SupersededOperations) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
   let u_lookups := (Gen.iso19111.factory.SearchScope.lookups (α := α)) self.db
   match Gen.iso19111.factory.AuthorityFactory.projected_deriving_conversion (α := α) self source target with
   | some conversion =>
@@ -187,10 +84,10 @@ def Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_syste
     pure ()
   (Gen.iso19111.factory.operations_between (α := α)) self.db self.authority source target (none, none) (match superseded with | Gen.iso19111.factory.SupersededOperations.Keep => Gen.iso19111.factory.RegistrySearch.Forward | Gen.iso19111.factory.SupersededOperations.Discard => Gen.iso19111.factory.RegistrySearch.ForwardWithoutSuperseded) Gen.iso19111.factory.AlternativeGridNames.Official
 
-def Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_system_codes {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source_code : String) (target_code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_system_codes {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source_code : String) (target_code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
   Gen.iso19111.factory.AuthorityFactory.create_from_coordinate_reference_system_codes_in (α := α) self (self.authority, source_code) (self.authority, target_code) Gen.iso19111.factory.SupersededOperations.Keep
 
-def Gen.iso19111.factory.AuthorityFactory.create_from_crs_codes_with_intermediates {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) (intermediates : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_from_crs_codes_with_intermediates {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) (intermediates : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) := do
   if source = target then
     return #[]
   let u_lookups := (Gen.iso19111.factory.SearchScope.lookups (α := α)) self.db
@@ -203,7 +100,7 @@ def Gen.iso19111.factory.AuthorityFactory.create_from_crs_codes_with_intermediat
   context := ({ context with grid_names := Gen.iso19111.factory.AlternativeGridNames.Official } : (Gen.iso19111.factory.CoordinateOperationContext α))
   (Gen.iso19111.factory.crs_codes_intermediate_operations (α := α)) source_crs target_crs context (Gen.iso19111.factory.PivotScope.Listed intermediates)
 
-def Gen.iso19111.factory.AuthorityFactory.create_object {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.AuthorityObject α)) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_object {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.AuthorityObject α)) := do
   let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self.db "SELECT table_name, type FROM object_view WHERE auth_name = ? AND code = ?" #[self.authority, code]
   let rows := t'1
   if rows.isEmpty = true then
@@ -388,71 +285,67 @@ def Gen.iso19111.factory.AuthorityFactory.create_object {α : Type} [Num α] (se
   let object := t'2
   return object
 
-def Gen.iso19111.factory.CoordinateOperationContext.resolved_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.resolved_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   ((Gen.iso19111.factory.resolve_crs (α := α)) crs self).1
 
-def Gen.iso19111.factory.load_named {α : Type} [Num α] (factory : (Gen.iso19111.factory.AuthorityFactory α)) (row : Gen.iso19111.factory.NameRow) (types : (Array Gen.iso19111.factory.ObjectType)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.AuthorityObject α)) := do
-  let (table, filter) := (Rs.splitOnce row.table (Rs.pChar ':')).getD (row.table, "")
-  let code := row.code
-  let ensemble_allowed := types.isEmpty || (types.contains Gen.iso19111.factory.ObjectType.DatumEnsemble)
-  let mut t'1 : (Gen.iso19111.factory.AuthorityObject α) := default
-  let t'2 := (table, filter)
-  match t'2 with
-  | ("prime_meridian", _) =>
-    let t'3 ← Gen.iso19111.factory.AuthorityFactory.create_prime_meridian (α := α) factory code
-    t'1 := Gen.iso19111.factory.AuthorityObject.PrimeMeridian t'3
-  | ("conversion", _) =>
-    let t'4 ← Gen.iso19111.factory.AuthorityFactory.create_conversion (α := α) factory code
-    t'1 := Gen.iso19111.factory.AuthorityObject.Operation (Gen.iso19111.model.CoordinateOperation.Conversion t'4)
-  | ("helmert_transformation", _) | ("grid_transformation", _) | ("other_transformation", _) | ("concatenated_operation", _) =>
-    let t'5 ← Gen.iso19111.factory.AuthorityFactory.create_coordinate_operation (α := α) factory code Gen.iso19111.factory.AlternativeGridNames.Proj
-    t'1 := Gen.iso19111.factory.AuthorityObject.Operation t'5
-  | ("ellipsoid", _) =>
-    let t'6 ← Gen.iso19111.factory.AuthorityFactory.create_ellipsoid (α := α) factory code
-    t'1 := Gen.iso19111.factory.AuthorityObject.Ellipsoid t'6
-  | ("geodetic_datum", "ensemble") | ("vertical_datum", "ensemble") =>
-    let t'7 ← Gen.iso19111.factory.AuthorityFactory.create_datum_ensemble (α := α) factory code
-    t'1 := Gen.iso19111.factory.AuthorityObject.DatumEnsemble t'7
-  | ("geodetic_datum", "") =>
-    if (ensemble_allowed = true) then
-      match Gen.iso19111.factory.AuthorityFactory.create_datum_ensemble (α := α) factory code with
-      | .ok ensemble =>
-        t'1 := Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble
-      | .error _ =>
-        let t'8 ← Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum (α := α) factory code
-        t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic t'8)
-    else
-      match t'2 with
-      | ("geodetic_datum", _) =>
-        let t'9 ← Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum (α := α) factory code
-        t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic t'9)
-      | ("vertical_datum", _) =>
-        let t'10 ← Gen.iso19111.factory.AuthorityFactory.create_vertical_datum (α := α) factory code
-        t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical t'10)
-      | ("engineering_datum", _) =>
-        let t'11 ← Gen.iso19111.factory.AuthorityFactory.create_engineering_datum (α := α) factory code
-        t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Engineering t'11)
-      | ("geodetic_crs", _) | ("projected_crs", _) | ("vertical_crs", _) | ("compound_crs", _) | ("engineering_crs", _) | ("derived_projected_crs", _) =>
-        let t'12 ← Gen.iso19111.factory.AuthorityFactory.create_coordinate_reference_system (α := α) factory code
-        t'1 := Gen.iso19111.factory.AuthorityObject.Crs t'12
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_from_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) target none context
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_to_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self source none (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.wkt1_datum_name {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (datum_name : (Option String)) : String := Id.run do
+  let datum_name'1 := datum_name.getD "unnamed"
+  if datum_name'1 = "WGS_1984" then
+    return "World Geodetic System 1984"
+  if ¬ ((Rs.contains datum_name'1 (Rs.pChar '_')) = true) then
+    return datum_name'1
+  let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) self ""
+  match Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) factory datum_name'1 #[Gen.iso19111.factory.ObjectType.GeodeticReferenceFrame] Gen.iso19111.factory.NameMatch.Approximate (1 : Int) with
+  | .ok found =>
+    match Rs.getO found 0 with
+    | some (Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic frame)) =>
+      if ((Gen.iso19111.equiv.equivalent_name (α := α)) datum_name'1 (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame)) = true then
+        return Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame
+      match Rs.getO (Gen.iso19111.model.GeodeticReferenceFrame.identifiers (α := α) frame) 0 with
+      | some identifier =>
+        let aliases := Gen.iso19111.factory.DatabaseContext.get_aliases (α := α) self (Gen.iso19111.model.Identifier.code_space' (α := α) identifier) (Gen.iso19111.model.Identifier.code' (α := α) identifier) (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame) "geodetic_datum" ""
+        if (aliases.any (fun (alias : String) => (Gen.iso19111.equiv.equivalent_name (α := α)) datum_name'1 alias)) = true then
+          return Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame
       | _ =>
-        throw ((Gen.iso19111.model.FactoryError.missing (α := α)) "object" row.authority code)
-  | _ =>
-    match t'2 with
-    | ("geodetic_datum", _) =>
-      let t'13 ← Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum (α := α) factory code
-      t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic t'13)
-    | ("vertical_datum", _) =>
-      let t'14 ← Gen.iso19111.factory.AuthorityFactory.create_vertical_datum (α := α) factory code
-      t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical t'14)
-    | ("engineering_datum", _) =>
-      let t'15 ← Gen.iso19111.factory.AuthorityFactory.create_engineering_datum (α := α) factory code
-      t'1 := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Engineering t'15)
-    | ("geodetic_crs", _) | ("projected_crs", _) | ("vertical_crs", _) | ("compound_crs", _) | ("engineering_crs", _) | ("derived_projected_crs", _) =>
-      let t'16 ← Gen.iso19111.factory.AuthorityFactory.create_coordinate_reference_system (α := α) factory code
-      t'1 := Gen.iso19111.factory.AuthorityObject.Crs t'16
+        pure ()
     | _ =>
-      throw ((Gen.iso19111.model.FactoryError.missing (α := α)) "object" row.authority code)
-  return t'1
+      pure ()
+  | _ =>
+    pure ()
+  match Gen.iso19111.factory.AuthorityFactory.official_name_from_alias (α := α) factory datum_name'1 (some "geodetic_datum") none Gen.iso19111.factory.NameSpelling.Equivalent with
+  | .ok (some official) =>
+    return official.name
+  | _ =>
+    pure ()
+  return datum_name'1
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.geodetic_reference_frame {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (parts : (Gen.iso19111.factory.GeodeticComponents α)) : (Gen.iso19111.model.GeodeticReferenceFrame α) := Id.run do
+  let angular := (Gen.iso19111.factory.angular_unit (α := α)) parts.angular_unit_name parts.angular_unit_to_radian
+  let ellipsoid_name := parts.ellipsoid_name.getD "unnamed"
+  let mut ellipsoid := if Num.eq parts.inverse_flattening (0.0 : α) then ((Gen.iso19111.model.Ellipsoid.create_two_axis (α := α)) ellipsoid_name parts.semi_major_metre parts.semi_major_metre) else ((Gen.iso19111.model.Ellipsoid.create_flattened_sphere (α := α)) ellipsoid_name parts.semi_major_metre parts.inverse_flattening)
+  ellipsoid := ({ ellipsoid with body := (Gen.iso19111.projstring.guess_body_in (α := α)) parts.semi_major_metre (some self) } : (Gen.iso19111.model.Ellipsoid α))
+  let meridian_name : String := (let t'1 := parts.prime_meridian_name; match t'1 with | some name => name | none => (if ((Num.eq parts.prime_meridian_offset (0.0 : α)) ∧ (ellipsoid.body = "Earth")) then "Greenwich" else (match t'1 with | none => (if (Num.eq parts.prime_meridian_offset (0.0 : α)) then "Reference meridian" else (match t'1 with | none => "unnamed" | _ => default)) | _ => (match t'1 with | none => "unnamed" | _ => default))) | _ => (match t'1 with | none => (if (Num.eq parts.prime_meridian_offset (0.0 : α)) then "Reference meridian" else (match t'1 with | none => "unnamed" | _ => default)) | _ => (match t'1 with | none => "unnamed" | _ => default)))
+  return (Gen.iso19111.model.GeodeticReferenceFrame.create (α := α)) (Gen.iso19111.factory.DatabaseContext.wkt1_datum_name (α := α) self parts.datum_name) ellipsoid ({ identified := (Gen.iso19111.model.Identified.named (α := α)) meridian_name, longitude := ({ value := parts.prime_meridian_offset, unit := angular } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.PrimeMeridian α))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.create_geocentric_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (parts : (Gen.iso19111.factory.GeodeticComponents α)) (linear_unit_name : (Option String)) (linear_unit_to_metre : α) : (Gen.iso19111.model.GeodeticCRS α) := Id.run do
+  let (name, deprecated) := (Gen.iso19111.factory.object_name (α := α)) parts.crs_name
+  let mut identified := (Gen.iso19111.model.Identified.named (α := α)) name
+  identified := ({ identified with deprecated := deprecated } : (Gen.iso19111.model.Identified α))
+  return Gen.iso19111.model.GeodeticCRS.Geocentric ({ identified := identified, datum := some (Gen.iso19111.factory.DatabaseContext.geodetic_reference_frame (α := α) self parts), ensemble := none, coordinate_system := (Gen.iso19111.model.CartesianCS.create_geocentric (α := α)) ((Gen.iso19111.factory.linear_unit (α := α)) linear_unit_name linear_unit_to_metre) } : (Gen.iso19111.model.GeocentricCRS α))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.create_geographic_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (parts : (Gen.iso19111.factory.GeodeticComponents α)) (coordinate_system : (Gen.iso19111.model.EllipsoidalCS α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
+  let (name, deprecated) := (Gen.iso19111.factory.object_name (α := α)) parts.crs_name
+  let mut identified := (Gen.iso19111.model.Identified.named (α := α)) name
+  identified := ({ identified with deprecated := deprecated } : (Gen.iso19111.model.Identified α))
+  return ({ identified := identified, datum := some (Gen.iso19111.factory.DatabaseContext.geodetic_reference_frame (α := α) self parts), ensemble := none, coordinate_system := coordinate_system, implicit_cs := false } : (Gen.iso19111.model.GeographicCRS α))
 
 end ProjModel

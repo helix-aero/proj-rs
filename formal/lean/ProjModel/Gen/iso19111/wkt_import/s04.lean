@@ -39,7 +39,7 @@ structure Gen.iso19111.wkt_import.WktParser (α : Type) where
   compound_geographic : (Option (Gen.iso19111.model.GeographicCRS α))
 deriving Inhabited
 
-def Gen.iso19111.wkt_import.WktParser.anchor_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option String) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.anchor_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option String) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let some anchor := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["ANCHOR"]
     | return (none, self)
@@ -48,11 +48,11 @@ def Gen.iso19111.wkt_import.WktParser.anchor_of {α : Type} [Num α] (self : (Ge
   else
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) "not enough children in ANCHOR node")
 
-def Gen.iso19111.wkt_import.WktParser.alias {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (name : String) (table : String) : (Option (String × String × String)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.alias {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (name : String) (table : String) : (Option (String × String × String)) := do
   let t'1 ← self.db
   Gen.iso19111.factory.DatabaseContext.official_from_alias (α := α) t'1 name table "ESRI"
 
-def Gen.iso19111.wkt_import.WktParser.recover {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.recover {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
   let mut self := self
   let message'1 := message
   if self.strict = true then
@@ -61,7 +61,7 @@ def Gen.iso19111.wkt_import.WktParser.recover {α : Type} [Num α] (self : (Gen.
     self := ({ self with warnings := self.warnings.push message'1 } : (Gen.iso19111.wkt_import.WktParser α))
     return self
 
-def Gen.iso19111.wkt_import.WktParser.build_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (kind : Gen.iso19111.model.UnitKind) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (kind : Gen.iso19111.model.UnitKind) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let mut kind := kind
   if ((Int.ofNat node.children.size) < (2 : Int)) ∧ (kind ≠ Gen.iso19111.model.UnitKind.Time) then
@@ -113,7 +113,7 @@ def Gen.iso19111.wkt_import.WktParser.build_unit {α : Type} [Num α] (self : (G
       factor := (Gen.iso19111.wkt_import.US_FOOT (α := α) : α)
   return (({ name := unit_name, factor := factor, kind := kind, code_space := code_space, code := code } : (Gen.iso19111.model.UnitOfMeasure α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_vertical_extent {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalExtent α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_vertical_extent {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalExtent α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   if ((Int.ofNat node.children.size) < (2 : Int)) ∨ ((Int.ofNat node.children.size) > (3 : Int)) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) "not the required number of children in VERTICALEXTENT node")
@@ -132,7 +132,7 @@ def Gen.iso19111.wkt_import.WktParser.build_vertical_extent {α : Type} [Num α]
   let unit := t'3
   return (({ minimum := minimum, maximum := maximum, unit := unit } : (Gen.iso19111.model.VerticalExtent α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_domain {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.ObjectDomain α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_domain {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.ObjectDomain α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let scope := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["SCOPE"]
   let area := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["AREA"]
@@ -220,7 +220,7 @@ def Gen.iso19111.wkt_import.WktParser.build_domain {α : Type} [Num α] (self : 
   let temporal'36 := t'28
   return (some ({ scope := scope'3, area := area'12, south := south, west := west, north := north, east := east, vertical := vertical'27, temporal := temporal'36 } : (Gen.iso19111.model.ObjectDomain α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identifier × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identifier × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   if (Int.ofNat node.children.size) < (2 : Int) then
     let t'2 ← Gen.iso19111.wkt_import.WktParser.recover (α := α) self ("not enough children in " ++ node.value ++ " node")
@@ -268,7 +268,7 @@ def Gen.iso19111.wkt_import.WktParser.build_id {α : Type} [Num α] (self : (Gen
     pure ()
   return (identifier, self)
 
-def Gen.iso19111.wkt_import.WktParser.properties {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (name_in_node : Gen.iso19111.wkt_import.NameInNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.properties {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (name_in_node : Gen.iso19111.wkt_import.NameInNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let mut identifiers : (Array Gen.iso19111.model.Identifier) := #[]
   for child in node.children do
@@ -363,7 +363,7 @@ def Gen.iso19111.wkt_import.WktParser.properties {α : Type} [Num α] (self : (G
   let extension_proj4 : String := if (#["GEOGCS", "GEOCCS", "PROJCS"].any (fun (keyword : String) => (Gen.iso19111.wkt_import.ci_eq (α := α)) node.value keyword)) = true then ((Option.map (fun (extension : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx extension.children (1 : Int))) ((Gen.iso19111.wkt_import.WktNode.child (α := α) node #["EXTENSION"]).filter (fun (extension : Gen.iso19111.wkt_import.WktNode) => (decide ((Int.ofNat extension.children.size) = (2 : Int))) && ((Gen.iso19111.wkt_import.ci_eq (α := α)) ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx extension.children (0 : Int))) "PROJ4")))).getD default) else ""
   return (({ name := name, identifiers := identifiers, remarks := remarks, deprecated := deprecated, domains := domains, version := version, extension_proj4 := extension_proj4 } : (Gen.iso19111.wkt_import.Props α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_properties_without_name {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_properties_without_name {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let t'3 := Gen.iso19111.wkt_import.WktParser.properties (α := α) self node Gen.iso19111.wkt_import.NameInNode.Absent
   match t'3 with
@@ -373,7 +373,7 @@ def Gen.iso19111.wkt_import.WktParser.build_properties_without_name {α : Type} 
   let t'4 ← Except.map (fun x => x.1) t'3
   return (t'4, self)
 
-def Gen.iso19111.wkt_import.WktParser.build_properties {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_properties {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.Props α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let t'3 := Gen.iso19111.wkt_import.WktParser.properties (α := α) self node Gen.iso19111.wkt_import.NameInNode.Present
   match t'3 with
@@ -383,7 +383,7 @@ def Gen.iso19111.wkt_import.WktParser.build_properties {α : Type} [Num α] (sel
   let t'4 ← Except.map (fun x => x.1) t'3
   return (t'4, self)
 
-def Gen.iso19111.wkt_import.WktParser.unit_in {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (kind : Gen.iso19111.model.UnitKind) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.UnitOfMeasure α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.unit_in {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (kind : Gen.iso19111.model.UnitKind) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.UnitOfMeasure α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   for (keyword, found) in #[("LENGTHUNIT", Gen.iso19111.model.UnitKind.Linear), ("ANGLEUNIT", Gen.iso19111.model.UnitKind.Angular), ("SCALEUNIT", Gen.iso19111.model.UnitKind.Scale), ("TIMEUNIT", Gen.iso19111.model.UnitKind.Time), ("PARAMETRICUNIT", Gen.iso19111.model.UnitKind.Parametric), ("UNIT", kind), ("LINUNIT", Gen.iso19111.model.UnitKind.Linear)] do
     match Gen.iso19111.wkt_import.WktNode.child (α := α) node #[keyword] with
@@ -395,7 +395,7 @@ def Gen.iso19111.wkt_import.WktParser.unit_in {α : Type} [Num α] (self : (Gen.
       pure ()
   return (none, self)
 
-def Gen.iso19111.wkt_import.WktParser.parameters_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (linear : (Gen.iso19111.model.UnitOfMeasure α)) (angular : (Gen.iso19111.model.UnitOfMeasure α)) (syntax' : Gen.iso19111.wkt_import.ParameterSyntax) : (Except Gen.iso19111.model.FactoryError ((Array (Gen.iso19111.model.Parameter α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.parameters_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (linear : (Gen.iso19111.model.UnitOfMeasure α)) (angular : (Gen.iso19111.model.UnitOfMeasure α)) (syntax' : Gen.iso19111.wkt_import.ParameterSyntax) : (Except Gen.iso19111.model.FactoryError ((Array (Gen.iso19111.model.Parameter α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let mut parameters : (Array (Gen.iso19111.model.Parameter α)) := #[]
   for child in node.children do
@@ -456,7 +456,7 @@ def Gen.iso19111.wkt_import.WktParser.parameters_of {α : Type} [Num α] (self :
         parameters := parameters.push ({ name := props.name, code_space := code_space, code := code, value := Gen.iso19111.model.ParameterValue.Filename ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx child.children (1 : Int))) } : (Gen.iso19111.model.Parameter α))
   return (parameters, self)
 
-def Gen.iso19111.wkt_import.WktParser.missing_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : String) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.missing_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : String) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
   let mut self := self
   let mut message := "buildCS: missing UNIT in " ++ parent
   if ¬ (self.strict = true) then
@@ -473,7 +473,7 @@ def Gen.iso19111.wkt_import.WktParser.missing_unit {α : Type} [Num α] (self : 
   Except.map (fun _ => ()) t'3
   return self
 
-def Gen.iso19111.wkt_import.WktParser.angular_or_warn {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.angular_or_warn {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.unit_in (α := α) self node Gen.iso19111.model.UnitKind.Angular
   self := t'2
@@ -487,7 +487,7 @@ def Gen.iso19111.wkt_import.WktParser.angular_or_warn {α : Type} [Num α] (self
   self := t'4
   return (fallback, self)
 
-def Gen.iso19111.wkt_import.WktParser.build_axis {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (unit_in : (Option (Gen.iso19111.model.UnitOfMeasure α))) (unit_kind : Gen.iso19111.model.UnitKind) (frame : Gen.iso19111.wkt_import.AxisFrame) (order : Int) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Axis α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_axis {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (unit_in : (Option (Gen.iso19111.model.UnitOfMeasure α))) (unit_kind : Gen.iso19111.model.UnitKind) (frame : Gen.iso19111.wkt_import.AxisFrame) (order : Int) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Axis α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let geocentric := decide (frame = Gen.iso19111.wkt_import.AxisFrame.Geocentric)
   if (Int.ofNat node.children.size) < (2 : Int) then
@@ -671,7 +671,7 @@ def Gen.iso19111.wkt_import.WktParser.build_axis {α : Type} [Num α] (self : (G
   let range_meaning := t'35
   return (({ name := axis_name, abbreviation := abbreviation, direction := direction'4, unit := unit'28, meridian := meridian, minimum := minimum, maximum := maximum, range_meaning := range_meaning } : (Gen.iso19111.model.Axis α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.linear_or_warn {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.linear_or_warn {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (fallback : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.unit_in (α := α) self node Gen.iso19111.model.UnitKind.Linear
   self := t'2
@@ -684,7 +684,7 @@ def Gen.iso19111.wkt_import.WktParser.linear_or_warn {α : Type} [Num α] (self 
   self := t'4
   return (fallback, self)
 
-def Gen.iso19111.wkt_import.WktParser.build_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (cs_node : (Option Gen.iso19111.wkt_import.WktNode)) (parent : Gen.iso19111.wkt_import.WktNode) (default_angular : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.CoordinateSystem α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (cs_node : (Option Gen.iso19111.wkt_import.WktNode)) (parent : Gen.iso19111.wkt_import.WktNode) (default_angular : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.CoordinateSystem α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let axis_count := Gen.iso19111.wkt_import.WktNode.count_named (α := α) parent "AXIS"
   let parent_name := parent.value
@@ -862,7 +862,7 @@ def Gen.iso19111.wkt_import.WktParser.build_cs {α : Type} [Num α] (self : (Gen
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("buildCS: invalid CS axis count for " ++ cs_type))
   throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("unhandled CS type: " ++ cs_type))
 
-def Gen.iso19111.wkt_import.WktParser.bind_towgs84 {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (source : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.bind_towgs84 {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (source : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let t'1 := self.towgs84
   self := ({ self with towgs84 := default } : (Gen.iso19111.wkt_import.WktParser α))
@@ -874,7 +874,7 @@ def Gen.iso19111.wkt_import.WktParser.bind_towgs84 {α : Type} [Num α] (self : 
   let transformation := ({ identified := (Gen.iso19111.model.Identified.named (α := α)) ("Transformation from " ++ (Gen.iso19111.model.Crs.name (α := α) transformation_source) ++ " to WGS84"), method := ({ name := "Position Vector transformation (geog2D domain)", code_space := "EPSG", code := "9606", parameters := #[] } : (Gen.iso19111.model.OperationMethod α)), parameters := parameters, source := some transformation_source, target := some target, interpolation := none, accuracy := none, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
   return (Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Bound ((Gen.iso19111.model.BoundCRS.create (α := α)) source target (Gen.iso19111.model.CoordinateOperation.Transformation transformation))), self)
 
-def Gen.iso19111.wkt_import.WktParser.grammar_bytes {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : (Array Int)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_bytes {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : (Array Int)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
   let mut self := self
   let text := Rs.fromUtf8Lossy message
   if self.strict = true then
@@ -885,7 +885,7 @@ def Gen.iso19111.wkt_import.WktParser.grammar_bytes {α : Type} [Num α] (self :
     self := ({ self with grammar_error_bytes := self.grammar_error_bytes.push message } : (Gen.iso19111.wkt_import.WktParser α))
     return self
 
-def Gen.iso19111.wkt_import.WktParser.grammar {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (message : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
   let mut self := self
   let t'3 := Gen.iso19111.wkt_import.WktParser.grammar_bytes (α := α) self (Rs.bytes message)
   match t'3 with
@@ -895,7 +895,7 @@ def Gen.iso19111.wkt_import.WktParser.grammar {α : Type} [Num α] (self : (Gen.
   Except.map (fun _ => ()) t'3
   return self
 
-def Gen.iso19111.wkt_import.WktParser.anchor_epoch_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.anchor_epoch_of {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Option α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let some epoch := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["ANCHOREPOCH"]
     | return (none, self)
@@ -904,7 +904,7 @@ def Gen.iso19111.wkt_import.WktParser.anchor_epoch_of {α : Type} [Num α] (self
   let t'1 ← Except.map some ((Gen.iso19111.wkt_import.as_f64 (α := α)) (Rs.idx epoch.children (0 : Int)))
   return (t'1, self)
 
-def Gen.iso19111.wkt_import.WktParser.parse_dynamic {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((α × (Option String)) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.parse_dynamic {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((α × (Option String)) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let some epoch := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["FRAMEEPOCH"]
     | throw ((Gen.iso19111.wkt_import.invalid (α := α)) "missing FRAMEEPOCH")
@@ -915,7 +915,7 @@ def Gen.iso19111.wkt_import.WktParser.parse_dynamic {α : Type} [Num α] (self :
   let model := (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["MODEL", "VELOCITYGRID"]).bind (fun (model : Gen.iso19111.wkt_import.WktNode) => Option.map (Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.getO model.children 0))
   return ((value, model), self)
 
-def Gen.iso19111.wkt_import.WktParser.read_towgs84 {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.read_towgs84 {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktParser α)) := do
   let mut self := self
   let some towgs84 := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["TOWGS84"]
     | return self
@@ -943,7 +943,7 @@ def Gen.iso19111.wkt_import.WktParser.read_towgs84 {α : Type} [Num α] (self : 
   self := ({ self with towgs84 := values } : (Gen.iso19111.wkt_import.WktParser α))
   return self
 
-def Gen.iso19111.wkt_import.WktParser.build_prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.PrimeMeridian α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.PrimeMeridian α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   if (Int.ofNat node.children.size) < (2 : Int) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("not enough children in " ++ node.value ++ " node"))
@@ -983,48 +983,38 @@ def Gen.iso19111.wkt_import.WktParser.build_prime_meridian {α : Type} [Num α] 
   props := ({ props with name := name } : (Gen.iso19111.wkt_import.Props α))
   return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, longitude := ({ value := angle, unit := unit } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.PrimeMeridian α)), self)
 
-opaque Gen.iso19111.wkt_import.WktParser.reconcile_geographic_id {α : Type} [Num α] (a0 : (Gen.iso19111.wkt_import.WktParser α)) (a1 : (Gen.iso19111.model.GeographicCRS α)) (a2 : Gen.iso19111.wkt_import.WktNode) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.model.GeographicCRS α))
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.warn_unset_geographic_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (crs : (Gen.iso19111.model.GeographicCRS α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.model.GeographicCRS α)) := Id.run do
+  let mut self := self
+  let mut crs := crs
+  self := ({ self with warnings := self.warnings.push "Coordinate system of GeographicCRS in the WKT definition is different from the one of the authority. Unsetting the identifier to avoid confusion" } : (Gen.iso19111.wkt_import.WktParser α))
+  crs := ({ crs with identified := ({ crs.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.GeographicCRS α))
+  return (self, crs)
 
-def Gen.iso19111.wkt_import.WktParser.derived {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (base : (Gen.iso19111.model.Crs α)) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.derived {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (base : (Gen.iso19111.model.Crs α)) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_properties (α := α) self node
   self := t'2
   let props := t'1
   return (Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Derived ({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, base := base, conversion := conversion, coordinate_system := coordinate_system } : (Gen.iso19111.niche.DerivedCRS α))), self)
 
-opaque Gen.iso19111.wkt_import.WktParser.build_wkt1_projection {α : Type} [Num α] (a0 : (Gen.iso19111.wkt_import.WktParser α)) (a1 : Gen.iso19111.wkt_import.WktNode) (a2 : Gen.iso19111.wkt_import.WktNode) (a3 : (Gen.iso19111.model.UnitOfMeasure α)) (a4 : (Gen.iso19111.model.UnitOfMeasure α)) (a5 : Gen.iso19111.esri_parammap.ReferenceSurface) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.wkt_import.WktParser α)))
-
-def Gen.iso19111.wkt_import.WktParser.projected_bound {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (props : (Gen.iso19111.wkt_import.Props α)) (bound : (Gen.iso19111.model.BoundCRS α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.conversion_from_esri {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (esri_name : String) (crs_name : String) (units : ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.model.UnitOfMeasure α))) (surface : Gen.iso19111.esri_parammap.ReferenceSurface) (choice : Gen.iso19111.esri_parammap.EsriRowChoice) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.Conversion α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
-  let Gen.iso19111.model.Crs.Geographic base_geo := Gen.iso19111.model.BoundCRS.source_crs (α := α) bound
-    | throw ((Gen.iso19111.wkt_import.invalid (α := α)) "bound base is not geographic")
-  let angular := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.Axis.unit' (α := α) axis) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) base_geo)) 0)).getD (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
-  let (t'2, t'3) ← Gen.iso19111.wkt_import.WktParser.build_cs (α := α) self (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["CS"]) node angular
-  self := t'3
-  let cs := t'2
-  let Gen.iso19111.model.CoordinateSystem.Cartesian coordinate_system := cs
-    | throw ((Gen.iso19111.wkt_import.invalid (α := α)) "projected CRS requires a Cartesian CS")
-  let linear := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => axis.unit) (Rs.getO coordinate_system.axes 0)).getD (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
-  let mut t'4 : (Gen.iso19111.model.Conversion α) := default
-  match Gen.iso19111.wkt_import.WktNode.child (α := α) node #["PROJECTION"] with
-  | some projection =>
-    let (t'5, t'6) ← Gen.iso19111.wkt_import.WktParser.build_wkt1_projection (α := α) self node projection linear angular ((Gen.iso19111.wkt_import.reference_surface (α := α)) (Gen.iso19111.model.GeographicCRS.ellipsoid (α := α) base_geo))
-    self := t'6
-    t'4 := t'5
-  | _ =>
-    throw ((Gen.iso19111.wkt_import.invalid (α := α)) "missing PROJECTION")
-  let conversion := t'4
-  let projected := ({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, base := Gen.iso19111.model.GeodeticCRS.Geographic base_geo, conversion := conversion, coordinate_system := coordinate_system, implicit_cs := ((Gen.iso19111.wkt_import.ci_eq (α := α)) (Gen.iso19111.wkt_import.WktNode.value' (α := α) node) "PROJCS") && (decide ((Gen.iso19111.wkt_import.WktNode.count_named (α := α) node "AXIS") = (0 : Int))) } : (Gen.iso19111.model.ProjectedCRS α))
-  let mut bound'7 := bound
-  let t'8 := ({ (Gen.iso19111.model.BoundCRS.identified_mut (α := α) bound'7) with name := projected.identified.name } : (Gen.iso19111.model.Identified α))
-  let t'10 := t'8
-  bound'7 := ({ bound'7 with identified := t'10 } : (Gen.iso19111.model.BoundCRS α))
-  let t'12 := Gen.iso19111.model.Crs.Projected projected
-  let t'14 := t'12
-  bound'7 := ({ bound'7 with source := t'14 } : (Gen.iso19111.model.BoundCRS α))
-  return (Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Bound bound'7), self)
+  let mut texts : (Array (String × String)) := #[]
+  for child in node.children do
+    if ¬ (((Gen.iso19111.wkt_import.ci_eq (α := α)) child.value "PARAMETER") = true) then
+      continue
+    if (Int.ofNat child.children.size) < (2 : Int) then
+      throw ((Gen.iso19111.wkt_import.invalid (α := α)) "not enough children in PARAMETER node")
+    texts := texts.push ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx child.children (0 : Int)), (Rs.idx child.children (1 : Int)).value)
+  let pairs := texts.map (fun ((name, value) : (String × String)) => (name, value))
+  let t'1 ← (Gen.iso19111.esri_parammap.import_esri_projection (α := α)) esri_name crs_name pairs surface choice
+  let some imported := t'1
+    | return (none, self)
+  let (linear, angular) := units
+  let parameters := imported.parameters.map (fun (param : (Gen.iso19111.esri_parammap.EsriImportedParam α)) => (let unit := ((Gen.iso19111.wkt_import.guess_parameter_unit (α := α)) param.name linear angular).getD ({ name := "", factor := (1.0 : α), kind := Gen.iso19111.model.UnitKind.Unknown, code_space := "", code := "" } : (Gen.iso19111.model.UnitOfMeasure α)); let (code_space, code) := if param.epsg_code = (0 : Int) then ("", "") else ("EPSG", toString param.epsg_code); ({ name := param.name, code_space := code_space, code := code, value := Gen.iso19111.model.ParameterValue.Measure ({ value := param.value, unit := unit } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.Parameter α))))
+  return (some ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.model.Identified.named (α := α)) imported.conversion_name, method := ({ name := imported.method_name, code_space := if imported.epsg_code = (0 : Int) then "" else "EPSG", code := if imported.epsg_code = (0 : Int) then "" else (toString imported.epsg_code), parameters := #[] } : (Gen.iso19111.model.OperationMethod α)), parameters := parameters, source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.pseudo_mercator_projected {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (props : (Gen.iso19111.wkt_import.Props α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.pseudo_mercator_projected {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (props : (Gen.iso19111.wkt_import.Props α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   self := ({ self with towgs84 := #[] } : (Gen.iso19111.wkt_import.WktParser α))
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_cs (α := α) self (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["CS"]) node (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
@@ -1036,7 +1026,7 @@ def Gen.iso19111.wkt_import.WktParser.pseudo_mercator_projected {α : Type} [Num
   let conversion := t'3
   return (Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Projected ({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, base := Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.epsg_4326 (α := α)), conversion := conversion, coordinate_system := coordinate_system, implicit_cs := false } : (Gen.iso19111.model.ProjectedCRS α))), self)
 
-def Gen.iso19111.wkt_import.wkt1_utm_named {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : (Gen.iso19111.model.Conversion α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.wkt1_utm_named {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : (Gen.iso19111.model.Conversion α) := Id.run do
   if ((Gen.iso19111.wkt_import.conversion_has_foreign_parameter (α := α)) conversion) = true then
     return conversion
   let mut t'1 : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := default
@@ -1050,7 +1040,7 @@ def Gen.iso19111.wkt_import.wkt1_utm_named {α : Type} [Num α] (conversion : (G
   let named := t'1
   return named.toOption.getD conversion
 
-def Gen.iso19111.wkt_import.WktParser.apply_las_vertical {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (props : (Gen.iso19111.wkt_import.Props α)) (axis : (Gen.iso19111.model.Axis α)) : (Gen.iso19111.wkt_import.Props α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.apply_las_vertical {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (props : (Gen.iso19111.wkt_import.Props α)) (axis : (Gen.iso19111.model.Axis α)) : (Gen.iso19111.wkt_import.Props α) := Id.run do
   let mut props := props
   if (Gen.iso19111.model.Axis.direction' (α := α) axis) ≠ "up" then
     return props
@@ -1067,7 +1057,7 @@ def Gen.iso19111.wkt_import.WktParser.apply_las_vertical {α : Type} [Num α] (s
   props := ({ props with identifiers := #[(Gen.iso19111.model.Identifier.new (α := α)) "EPSG" code] } : (Gen.iso19111.wkt_import.Props α))
   return props
 
-def Gen.iso19111.wkt_import.WktParser.build_vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (dynamic : (Option Gen.iso19111.wkt_import.WktNode)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalReferenceFrame α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (dynamic : (Option Gen.iso19111.wkt_import.WktNode)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalReferenceFrame α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_properties (α := α) self node
   self := t'2
@@ -1100,7 +1090,7 @@ def Gen.iso19111.wkt_import.WktParser.build_vertical_datum {α : Type} [Num α] 
   let (frame_epoch, deformation_model) := t'7
   return (({ realization_method := none, identified := identified, wkt1_type := wkt1_type, frame_epoch := frame_epoch, deformation_model := deformation_model } : (Gen.iso19111.model.VerticalReferenceFrame α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_engineering_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.EngineeringDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_engineering_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.EngineeringDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_properties (α := α) self node
   self := t'2
@@ -1111,7 +1101,7 @@ def Gen.iso19111.wkt_import.WktParser.build_engineering_datum {α : Type} [Num �
   identified := ({ identified with anchor := t'3 } : (Gen.iso19111.model.Identified α))
   return (({ identified := identified } : (Gen.iso19111.model.EngineeringDatum α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_engineering {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_engineering {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_properties (α := α) self node
   self := t'2
@@ -1143,7 +1133,7 @@ def Gen.iso19111.wkt_import.WktParser.build_engineering {α : Type} [Num α] (se
   let cs := t'6
   return (Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Engineering ({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, datum := datum, coordinate_system := cs } : (Gen.iso19111.model.EngineeringCRS α))), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_parametric_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_parametric_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_properties (α := α) self node
   self := t'2
@@ -1154,7 +1144,7 @@ def Gen.iso19111.wkt_import.WktParser.build_parametric_datum {α : Type} [Num α
   identified := ({ identified with anchor := t'3 } : (Gen.iso19111.model.Identified α))
   return (({ identified := identified } : (Gen.iso19111.niche.ParametricDatum α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_parametric_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricCS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_parametric_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricCS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let cs_node := Gen.iso19111.wkt_import.WktNode.child (α := α) parent #["CS"]
   if (cs_node.isNone = true) ∧ (¬ (((Gen.iso19111.wkt_import.ci_eq (α := α)) parent.value "BASEPARAMCRS") = true)) then
@@ -1167,7 +1157,7 @@ def Gen.iso19111.wkt_import.WktParser.build_parametric_cs {α : Type} [Num α] (
   | other =>
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("buildCS: parametric CS expected, but found " ++ (Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) other)))
 
-def Gen.iso19111.wkt_import.WktParser.build_parametric_crs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_parametric_crs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.ParametricCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let some datum := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["PDATUM", "PARAMETRICDATUM"]
     | throw ((Gen.iso19111.wkt_import.invalid (α := α)) "Missing PDATUM / PARAMETRICDATUM node")
@@ -1180,7 +1170,7 @@ def Gen.iso19111.wkt_import.WktParser.build_parametric_crs {α : Type} [Num α] 
   self := t'6
   return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, datum := t'3, coordinate_system := t'5 } : (Gen.iso19111.niche.ParametricCRS α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_temporal_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_temporal_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalDatum α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let calendar := (let t'1 := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["CALENDAR"]; match t'1 with | some calendar => (if ((Int.ofNat calendar.children.size) = (1 : Int)) then ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx calendar.children (0 : Int))) else (match t'1 with | _ => (Gen.iso19111.niche.PROLEPTIC_GREGORIAN (α := α) : String))) | _ => (match t'1 with | _ => (Gen.iso19111.niche.PROLEPTIC_GREGORIAN (α := α) : String)))
   let origin := (let t'2 := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["TIMEORIGIN"]; match t'2 with | some origin => (if ((Int.ofNat origin.children.size) = (1 : Int)) then ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx origin.children (0 : Int))) else (match t'2 with | _ => "")) | _ => (match t'2 with | _ => ""))
@@ -1189,7 +1179,7 @@ def Gen.iso19111.wkt_import.WktParser.build_temporal_datum {α : Type} [Num α] 
   let props := t'3
   return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, calendar := calendar, origin := origin } : (Gen.iso19111.niche.TemporalDatum α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_temporal_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalCS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_temporal_cs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (parent : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalCS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let cs_node := Gen.iso19111.wkt_import.WktNode.child (α := α) parent #["CS"]
   if (cs_node.isNone = true) ∧ (¬ (((Gen.iso19111.wkt_import.ci_eq (α := α)) parent.value "BASETIMECRS") = true)) then
@@ -1202,7 +1192,7 @@ def Gen.iso19111.wkt_import.WktParser.build_temporal_cs {α : Type} [Num α] (se
   | other =>
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("buildCS: temporal CS expected, but found " ++ (Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) other)))
 
-def Gen.iso19111.wkt_import.WktParser.build_temporal_crs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_temporal_crs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.niche.TemporalCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let some datum := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["TDATUM", "TIMEDATUM"]
     | throw ((Gen.iso19111.wkt_import.invalid (α := α)) "Missing TDATUM / TIMEDATUM node")
@@ -1215,7 +1205,7 @@ def Gen.iso19111.wkt_import.WktParser.build_temporal_crs {α : Type} [Num α] (s
   self := t'6
   return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, datum := t'3, coordinate_system := t'5 } : (Gen.iso19111.niche.TemporalCRS α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_standalone_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identifier × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_standalone_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identifier × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let (t'1, t'2) ← Gen.iso19111.wkt_import.WktParser.build_id (α := α) self node node
   self := t'2
@@ -1228,7 +1218,7 @@ def Gen.iso19111.wkt_import.WktParser.build_standalone_id {α : Type} [Num α] (
         identifier := ({ identifier with uri := Option.map (Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.getO child.children 0) } : Gen.iso19111.model.Identifier)
   return (identifier, self)
 
-def Gen.iso19111.wkt_import.WktParser.vertcs_follows {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (wkt : String) (index : Int) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.vertcs_follows {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (wkt : String) (index : Int) : Bool := Id.run do
   let mut index := index
   index := (Gen.iso19111.wkt_import.skip_space (α := α)) wkt index
   if ¬ ((Rs.startsWith (Rs.sliceStr wkt index (Rs.slen wkt)) (Rs.pChar ',')) = true) then
@@ -1236,64 +1226,40 @@ def Gen.iso19111.wkt_import.WktParser.vertcs_follows {α : Type} [Num α] (self 
   index := (Gen.iso19111.wkt_import.skip_space (α := α)) wkt (index + (1 : Int))
   return (Gen.iso19111.wkt_import.ci_starts (α := α)) (Rs.sliceStr wkt index (Rs.slen wkt)) "VERTCS"
 
-def Gen.iso19111.wkt_import.WktParser.new {α : Type} [Num α] : (Gen.iso19111.wkt_import.WktParser α) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.new {α : Type} [Num α] : (Gen.iso19111.wkt_import.WktParser α) :=
   ({ strict := true, id_conflict := Gen.iso19111.wkt_import.IdConflict.Unset, db := none, esri := false, maybe_esri := false, warnings := #[], grammar_errors := #[], grammar_error_bytes := #[], failure_bytes := none, towgs84 := #[], grids := "", vertical_grids := "", compound_geographic_name := none, compound_geographic := none } : (Gen.iso19111.wkt_import.WktParser α))
 
-def Gen.iso19111.wkt_import.WktParser.attach_database {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.attach_database {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
   let mut self := self
   self := ({ self with db := some db } : (Gen.iso19111.wkt_import.WktParser α))
   return (self, self)
 
-def Gen.iso19111.wkt_import.WktParser.set_strictness {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (strictness : Gen.iso19111.wkt.WktStrictness) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.set_strictness {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (strictness : Gen.iso19111.wkt.WktStrictness) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
   let mut self := self
   self := ({ self with strict := decide (strictness = Gen.iso19111.wkt.WktStrictness.Strict) } : (Gen.iso19111.wkt_import.WktParser α))
   return (self, self)
 
-def Gen.iso19111.wkt_import.WktParser.conversion_from_esri {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (esri_name : String) (crs_name : String) (units : ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.model.UnitOfMeasure α))) (surface : Gen.iso19111.esri_parammap.ReferenceSurface) (choice : Gen.iso19111.esri_parammap.EsriRowChoice) : (Except Gen.iso19111.model.FactoryError ((Option (Gen.iso19111.model.Conversion α)) × (Gen.iso19111.wkt_import.WktParser α))) := do
-  let mut self := self
-  let mut texts : (Array (String × String)) := #[]
-  for child in node.children do
-    if ¬ (((Gen.iso19111.wkt_import.ci_eq (α := α)) child.value "PARAMETER") = true) then
-      continue
-    if (Int.ofNat child.children.size) < (2 : Int) then
-      throw ((Gen.iso19111.wkt_import.invalid (α := α)) "not enough children in PARAMETER node")
-    texts := texts.push ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx child.children (0 : Int)), (Rs.idx child.children (1 : Int)).value)
-  let pairs := texts.map (fun ((name, value) : (String × String)) => (name, value))
-  let t'1 ← (Gen.iso19111.esri_parammap.import_esri_projection (α := α)) esri_name crs_name pairs surface choice
-  let some imported := t'1
-    | return (none, self)
-  let (linear, angular) := units
-  let parameters := imported.parameters.map (fun (param : (Gen.iso19111.esri_parammap.EsriImportedParam α)) => (let unit := ((Gen.iso19111.wkt_import.guess_parameter_unit (α := α)) param.name linear angular).getD ({ name := "", factor := (1.0 : α), kind := Gen.iso19111.model.UnitKind.Unknown, code_space := "", code := "" } : (Gen.iso19111.model.UnitOfMeasure α)); let (code_space, code) := if param.epsg_code = (0 : Int) then ("", "") else ("EPSG", toString param.epsg_code); ({ name := param.name, code_space := code_space, code := code, value := Gen.iso19111.model.ParameterValue.Measure ({ value := param.value, unit := unit } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.Parameter α))))
-  return (some ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.model.Identified.named (α := α)) imported.conversion_name, method := ({ name := imported.method_name, code_space := if imported.epsg_code = (0 : Int) then "" else "EPSG", code := if imported.epsg_code = (0 : Int) then "" else (toString imported.epsg_code), parameters := #[] } : (Gen.iso19111.model.OperationMethod α)), parameters := parameters, source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α)), self)
-
-def Gen.iso19111.wkt_import.WktParser.datum_grids {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : String :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.datum_grids {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : String :=
   self.grids
 
-def Gen.iso19111.wkt_import.WktParser.default' {α : Type} [Num α] : (Gen.iso19111.wkt_import.WktParser α) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.default' {α : Type} [Num α] : (Gen.iso19111.wkt_import.WktParser α) :=
   Gen.iso19111.wkt_import.WktParser.new (α := α)
 
-def Gen.iso19111.wkt_import.WktParser.failure_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Option (Array Int)) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.failure_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Option (Array Int)) :=
   self.failure_bytes
 
-def Gen.iso19111.wkt_import.WktParser.grammar_error_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array (Array Int)) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_error_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array (Array Int)) :=
   self.grammar_error_bytes
 
-def Gen.iso19111.wkt_import.WktParser.grammar_errors' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_errors' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
   self.grammar_errors
 
-def Gen.iso19111.wkt_import.WktParser.keep_incompatible_identifiers {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.keep_incompatible_identifiers {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.wkt_import.WktParser α)) := Id.run do
   let mut self := self
   self := ({ self with id_conflict := Gen.iso19111.wkt_import.IdConflict.Keep } : (Gen.iso19111.wkt_import.WktParser α))
   return (self, self)
 
-def Gen.iso19111.wkt_import.WktParser.warn_unset_geographic_id {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (crs : (Gen.iso19111.model.GeographicCRS α)) : ((Gen.iso19111.wkt_import.WktParser α) × (Gen.iso19111.model.GeographicCRS α)) := Id.run do
-  let mut self := self
-  let mut crs := crs
-  self := ({ self with warnings := self.warnings.push "Coordinate system of GeographicCRS in the WKT definition is different from the one of the authority. Unsetting the identifier to avoid confusion" } : (Gen.iso19111.wkt_import.WktParser α))
-  crs := ({ crs with identified := ({ crs.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.GeographicCRS α))
-  return (self, crs)
-
-def Gen.iso19111.wkt_import.WktParser.warnings' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.warnings' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
   self.warnings
 
 end ProjModel

@@ -19,10 +19,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.api.context.Context.crs_catalog {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Gen.api.catalog.CrsCatalog α) :=
+@[nospecialize] def Gen.api.context.Context.crs_catalog {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Gen.api.catalog.CrsCatalog α) :=
   ({ context := self } : (Gen.api.catalog.CrsCatalog α))
 
-def Gen.api.context.Context.database_metadata {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Except Gen.api.error.Error Gen.api.metadata.DatabaseMetadata) := do
+@[nospecialize] def Gen.api.context.Context.database_metadata {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Except Gen.api.error.Error Gen.api.metadata.DatabaseMetadata) := do
   let t'1 ← Except.mapError (fun x => (Gen.api.catalog.database_error (α := α)) ((Gen.iso19111.model.FactoryError.fmt (α := α) x "").toOption.getD "")) (Gen.context.Context.database (α := α) self.legacy)
   let db := t'1
   let value := fun (key : String) => Except.mapError (fun x => (Gen.api.catalog.database_error (α := α)) ((Gen.iso19111.model.FactoryError.fmt (α := α) x "").toOption.getD "")) (Gen.iso19111.factory.DatabaseContext.metadata (α := α) db key)
@@ -36,7 +36,7 @@ def Gen.api.context.Context.database_metadata {α : Type} [Num α] (self : (Gen.
   let t'7 ← value "PROJ_DATA.VERSION"
   return ({ layout_version := t'3.bind fun x => t'4.map fun y => (x, y), epsg_version := t'5, proj_version := t'6, proj_data_version := t'7 } : Gen.api.metadata.DatabaseMetadata)
 
-def Gen.api.context.ContextBuilder.build {α : Type} [Num α] (self : Gen.api.context.ContextBuilder) : (Gen.api.context.Context α) := Id.run do
+@[nospecialize] def Gen.api.context.ContextBuilder.build {α : Type} [Num α] (self : Gen.api.context.ContextBuilder) : (Gen.api.context.Context α) := Id.run do
   let mut net := if self.hermetic = true then ((Gen.network.GridContext.hermetic' (α := α)) self.search_paths self.user_directory) else ((Gen.network.GridContext.load_with (α := α)) self.search_paths self.user_directory)
   net := ({ net with enabled := self.network } : (Gen.network.GridContext α))
   net := ({ net with cache_enabled := self.cache } : (Gen.network.GridContext α))
@@ -47,10 +47,10 @@ def Gen.api.context.ContextBuilder.build {α : Type} [Num α] (self : Gen.api.co
     pure ()
   return ({ legacy := self.legacy, net := net } : (Gen.api.context.Context α))
 
-def Gen.api.context.Context.default' {α : Type} [Num α] : (Gen.api.context.Context α) :=
+@[nospecialize] def Gen.api.context.Context.default' {α : Type} [Num α] : (Gen.api.context.Context α) :=
   Gen.api.context.ContextBuilder.build (α := α) (Gen.api.context.Context.builder (α := α))
 
-def Gen.api.context.Context.from_environment {α : Type} [Num α] : (Gen.api.context.Context α) :=
+@[nospecialize] def Gen.api.context.Context.from_environment {α : Type} [Num α] : (Gen.api.context.Context α) :=
   ({ legacy := Gen.context.Context.new (α := α), net := Gen.network.GridContext.load (α := α) } : (Gen.api.context.Context α))
 
 end ProjModel

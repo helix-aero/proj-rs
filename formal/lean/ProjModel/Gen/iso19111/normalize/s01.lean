@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.normalize.axes_are_switched {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.normalize.axes_are_switched {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : Bool := Id.run do
   let t'1 := axes
   if ¬ ((2 ≤ t'1.size)) then
     return false

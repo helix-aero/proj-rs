@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.concatenation_interpolation {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Crs α)) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.concatenation_interpolation {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Crs α)) := Id.run do
   let mut interpolation : (Option (Gen.iso19111.model.Crs α)) := none
   let mut valid := true
   for step in steps do
@@ -61,7 +61,7 @@ def Gen.iso19111.buildop.concatenation_interpolation {α : Type} [Num α] (steps
       pure ()
   return interpolation
 
-def Gen.iso19111.buildop.concatenation_interpolation_of_steps {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.buildop.concatenation_interpolation_of_steps {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) : (Option (Gen.iso19111.model.Crs α)) :=
   (let operations := steps.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => step.operation); Option.map (fun x => x) ((Gen.iso19111.buildop.concatenation_interpolation (α := α)) operations))
 
 end ProjModel

@@ -18,7 +18,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.compound.flatten_steps {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.flatten_steps {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
   let mut steps : (Array (Gen.iso19111.model.CoordinateOperation α)) := #[]
   for operation in operations do
     let t'1 := operation
@@ -36,7 +36,7 @@ def Gen.iso19111.compound.flatten_steps {α : Type} [Num α] (operations : (Arra
         steps := steps.push other
   return steps
 
-def Gen.iso19111.compound.compatible_transformations {α : Type} [Num α] (first : (Gen.iso19111.model.CoordinateOperation α)) (second : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.compound.compatible_transformations {α : Type} [Num α] (first : (Gen.iso19111.model.CoordinateOperation α)) (second : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
   for step_a in (Gen.iso19111.compound.flat_operations (α := α)) first do
     if ¬ (((Gen.iso19111.compound.is_transformation_step (α := α)) step_a) = true) then
       continue
@@ -66,7 +66,7 @@ def Gen.iso19111.compound.compatible_transformations {α : Type} [Num α] (first
             return false
   return true
 
-def Gen.iso19111.compound.same_datum_derived_vertical {α : Type} [Num α] (vertical : (Gen.iso19111.model.Crs α)) (geographic : (Gen.iso19111.model.Crs α)) (horizontal : (Gen.iso19111.model.GeographicCRS α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
+@[nospecialize] def Gen.iso19111.compound.same_datum_derived_vertical {α : Type} [Num α] (vertical : (Gen.iso19111.model.Crs α)) (geographic : (Gen.iso19111.model.Crs α)) (horizontal : (Gen.iso19111.model.GeographicCRS α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
   let Gen.iso19111.model.Crs.Derived derived := vertical
     | return (← none)
   if (Gen.iso19111.niche.DerivedCRS.kind (α := α) derived) ≠ Gen.iso19111.niche.DerivedKind.Vertical then
@@ -78,7 +78,7 @@ def Gen.iso19111.compound.same_datum_derived_vertical {α : Type} [Num α] (vert
   let same_datum := (decide (((Gen.iso19111.compound.vertical_datum_name (α := α)) base'3) = (some "Ellipsoid"))) && ((Gen.iso19111.equiv.same_geodetic_datum (α := α)) (Gen.iso19111.model.Crs.Geographic horizontal) geographic)
   if same_datum then some (Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.inverse (α := α) conversion)) else none
 
-def Gen.iso19111.compound.vertical_geog_synthesized {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
+@[nospecialize] def Gen.iso19111.compound.vertical_geog_synthesized {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
   let mut t'1 : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α) × Bool) := default
   match (source, target) with
   | (Gen.iso19111.model.Crs.Vertical _, other) =>

@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.airy.Airy.forward {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.airy.Airy.forward {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   let sinlam := Num.sin lam
   let coslam := Num.cos lam
@@ -47,10 +47,10 @@ def Gen.projections.airy.Airy.forward {α : Type} [Num α] (self : (Gen.projecti
     else
       return ((0.0 : α), (0.0 : α))
 
-def Gen.projections.airy.Airy.inverse {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.airy.Airy.inverse {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-def Gen.projections.airy.Airy.toKernel {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.airy.Airy.toKernel {α : Type} [Num α] (self : (Gen.projections.airy.Airy α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.airy.Airy.forward (α := α) self, inverse := Gen.projections.airy.Airy.inverse (α := α) self }
   base
 

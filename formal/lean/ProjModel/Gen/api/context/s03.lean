@@ -15,19 +15,19 @@ structure Gen.api.context.Context (α : Type) where
   net : (Gen.network.GridContext α)
 deriving Inhabited
 
-def Gen.api.context.Context.cache {α : Type} [Num α] (self : (Gen.api.context.Context α)) : Gen.api.context.Cache :=
+@[nospecialize] def Gen.api.context.Context.cache {α : Type} [Num α] (self : (Gen.api.context.Context α)) : Gen.api.context.Cache :=
   if (Gen.network.GridContext.chunk_cache (α := α) self.net).isSome = true then Gen.api.context.Cache.Enabled else Gen.api.context.Cache.Disabled
 
-def Gen.api.context.Context.endpoint {α : Type} [Num α] (self : (Gen.api.context.Context α)) : String :=
+@[nospecialize] def Gen.api.context.Context.endpoint {α : Type} [Num α] (self : (Gen.api.context.Context α)) : String :=
   self.net.endpoint
 
-def Gen.api.context.Context.network {α : Type} [Num α] (self : (Gen.api.context.Context α)) : Gen.api.context.Network :=
+@[nospecialize] def Gen.api.context.Context.network {α : Type} [Num α] (self : (Gen.api.context.Context α)) : Gen.api.context.Network :=
   if self.net.enabled = true then Gen.api.context.Network.Enabled else Gen.api.context.Network.Disabled
 
-def Gen.api.context.Context.search_paths {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Array String) :=
+@[nospecialize] def Gen.api.context.Context.search_paths {α : Type} [Num α] (self : (Gen.api.context.Context α)) : (Array String) :=
   Gen.network.GridContext.added_search_paths (α := α) self.net
 
-def Gen.api.context.Context.user_directory {α : Type} [Num α] (self : (Gen.api.context.Context α)) : String :=
+@[nospecialize] def Gen.api.context.Context.user_directory {α : Type} [Num α] (self : (Gen.api.context.Context α)) : String :=
   Gen.network.GridContext.cache_directory (α := α) self.net
 
 end ProjModel

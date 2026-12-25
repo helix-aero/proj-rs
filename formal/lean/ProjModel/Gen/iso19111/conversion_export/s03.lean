@@ -15,7 +15,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.conversion_export.export_proj_based {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
+@[nospecialize] def Gen.iso19111.conversion_export.export_proj_based {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
   let mut formatter := formatter
   let some text := Gen.iso19111.model.OperationMethod.proj_based_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)
     | return (false, formatter)
@@ -50,7 +50,7 @@ def Gen.iso19111.conversion_export.export_proj_based {α : Type} [Num α] (conve
   formatter := t'24
   return (true, formatter)
 
-def Gen.iso19111.conversion_export.export_proj_method {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
+@[nospecialize] def Gen.iso19111.conversion_export.export_proj_method {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
   let mut formatter := formatter
   let some method := Rs.stripPrefix (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) (Rs.pStr "PROJ ")
     | return (false, formatter)

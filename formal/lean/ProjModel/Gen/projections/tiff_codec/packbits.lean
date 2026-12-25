@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.tiff_codec.packbits.decode {α : Type} [Num α] (input : (Array Int)) (expected : Int) : (Except Unit (Array Int)) := do
+@[nospecialize] def Gen.projections.tiff_codec.packbits.decode {α : Type} [Num α] (input : (Array Int)) (expected : Int) : (Except Unit (Array Int)) := do
   let mut out : (Array Int) := #[]
   let mut index := (0 : Int)
   for _ in [0:Rs.loopFuel] do

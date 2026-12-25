@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.bonne.Bonne.forward {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.bonne.Bonne.forward {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let sinphi := Num.sin phi
   let cosphi := Num.cos phi
   let (rh, scale) := match self.meridian with | some meridian => (let rh := (self.am1 + self.m1) - (Gen.projmath.Meridian.forward (α := α) meridian phi); let scale := Num.sqrt ((1.0 : α) - ((self.es * sinphi) * sinphi)); (rh, scale)) | _ => ((self.am1 + self.phi1) - phi, (1.0 : α))
@@ -20,7 +20,7 @@ def Gen.projections.bonne.Bonne.forward {α : Type} [Num α] (self : (Gen.projec
   let y0 := if self.meridian.isSome = true then self.am1 else self.am1
   return (rh * (Num.sin angle), y0 - (rh * (Num.cos angle)))
 
-def Gen.projections.bonne.Bonne.inverse {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.bonne.Bonne.inverse {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut y := y
   let origin := if self.meridian.isSome = true then self.am1 else self.am1
   y := origin - y
@@ -44,7 +44,7 @@ def Gen.projections.bonne.Bonne.inverse {α : Type} [Num α] (self : (Gen.projec
   let lam := if self.phi1 > (0.0 : α) then (lm * (Num.atan2 x y)) else (lm * (Num.atan2 (-x) (-y)))
   return (lam, phi)
 
-def Gen.projections.bonne.Bonne.toKernel {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.bonne.Bonne.toKernel {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.bonne.Bonne.forward (α := α) self, inverse := Gen.projections.bonne.Bonne.inverse (α := α) self }
   base
 

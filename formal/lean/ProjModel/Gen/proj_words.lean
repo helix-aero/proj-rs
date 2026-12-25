@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj_words.shrink {α : Type} [Num α] (text : String) : String := Id.run do
+@[nospecialize] def Gen.proj_words.shrink {α : Type} [Num α] (text : String) : String := Id.run do
   let mut collapsed : String := ""
   let mut blank := false
   let mut quoted := false
@@ -57,7 +57,7 @@ def Gen.proj_words.shrink {α : Type} [Num α] (text : String) : String := Id.ru
           out := out.push ch'3
   return Rs.trimEnd out
 
-def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
+@[nospecialize] def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) := Id.run do
   let mut words : (Array String) := #[]
   let mut current : String := ""
   let mut in_string := false
@@ -95,7 +95,7 @@ def Gen.proj_words.split {α : Type} [Num α] (text : String) : (Array String) :
     words := words.push current
   return words
 
-def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.run do
+@[nospecialize] def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.run do
   let some equal := Rs.find word (Rs.pStr "=\"")
     | return word
   if (equal = (0 : Int)) ∨ (¬ ((Rs.endsWith word (Rs.pChar '"')) = true)) then
@@ -117,7 +117,7 @@ def Gen.proj_words.unquote {α : Type} [Num α] (word : String) : String := Id.r
     out := out.push ch
   return out
 
-def Gen.proj_words.words {α : Type} [Num α] (text : String) : (Array String) :=
+@[nospecialize] def Gen.proj_words.words {α : Type} [Num α] (text : String) : (Array String) :=
   ((Gen.proj_words.split (α := α)) ((Gen.proj_words.shrink (α := α)) text)).map (Gen.proj_words.unquote (α := α))
 
 end ProjModel

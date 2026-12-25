@@ -1,8 +1,7 @@
 -- Written by formal/extract from src/iso19111/json.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.crs_text
-import ProjModel.Gen.iso19111.equiv.s00
-import ProjModel.Gen.iso19111.factory.s00
+import ProjModel.Gen.iso19111.buildop.s00
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.json.s00
@@ -24,14 +23,59 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-opaque Gen.iso19111.json.implicit_compound {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) (a1 : (Gen.iso19111.factory.AuthorityFactory α)) (a2 : String) (a3 : (Gen.iso19111.factory.AuthorityFactory α)) (a4 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
-
-opaque Gen.iso19111.json.crs_from_init_with_parameters {α : Type} [Num α] (a0 : String) (a1 : (Option String)) (a2 : (Gen.iso19111.model.Crs α)) (a3 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
-
-def Gen.iso19111.json.require_database {α : Type} [Num α] (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
+@[nospecialize] def Gen.iso19111.json.require_database {α : Type} [Num α] (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
   Rs.okOr db (Gen.iso19111.model.FactoryError.Format "no database context specified")
 
-def Gen.iso19111.json.read_id {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.model.Identifier)) := do
+@[nospecialize] def Gen.iso19111.json.auto_conversion {α : Type} [Num α] (method : Int) (longitude : α) (latitude : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+  let props := Gen.iso19111.buildop.OpProps.new (α := α)
+  let mut t'1 : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := default
+  match method with
+  | 42001 =>
+    if ¬ ((longitude ≥ (-180.0 : α)) ∧ (longitude < (180.0 : α))) then
+      throw (Gen.iso19111.json.wms_invalid (α := α))
+    let t'3 ← Rs.okOr ((Gen.iso19111.json.finite_integer (α := α)) (Num.floor ((longitude + (180.0 : α)) / (6.0 : α)))) ((fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) ())
+    let zone_index := t'3
+    let zone := zone_index + (1 : Int)
+    if latitude ≥ (0.0 : α) then
+      t'1 := (Gen.iso19111.model.Conversion.create_utm_north (α := α)) props zone
+    else
+      t'1 := (Gen.iso19111.model.Conversion.create_utm_south (α := α)) props zone
+  | 42002 =>
+    let northing := if latitude ≥ (0.0 : α) then (0.0 : α) else (10000000.0 : α)
+    t'1 := (Gen.iso19111.model.Conversion.create_transverse_mercator (α := α)) props (0.0 : α) longitude (0.9996 : α) (500000.0 : α) northing
+  | 42003 =>
+    t'1 := (Gen.iso19111.model.Conversion.create_orthographic (α := α)) props latitude longitude (0.0 : α) (0.0 : α)
+  | 42004 =>
+    t'1 := (Gen.iso19111.model.Conversion.create_equidistant_cylindrical (α := α)) props latitude longitude (0.0 : α) (0.0 : α)
+  | 42005 =>
+    t'1 := (Gen.iso19111.model.Conversion.create_mollweide (α := α)) props longitude (0.0 : α) (0.0 : α)
+  | _ =>
+    throw (Gen.iso19111.json.wms_invalid (α := α))
+  Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.iso19111.json.wms_invalid (α := α)) t'1
+
+@[nospecialize] def Gen.iso19111.json.import_wms_auto {α : Type} [Num α] (text : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+  let t'1 ← Rs.okOr (Rs.getStr text (5 : Int) (Rs.slen text)) ((fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) ())
+  let body := t'1
+  let parts := Rs.split body (Rs.pChar ',')
+  let t'2 ← Rs.okOr (Rs.getO parts 0) ((fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) ())
+  let t'3 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) t'2)
+  let method := t'3
+  let t'4 ← (Gen.iso19111.json.auto_arguments (α := α)) method parts
+  let (unit_code, longitude, latitude) := t'4
+  let t'5 ← (Gen.iso19111.json.auto_conversion (α := α)) method longitude latitude
+  let conversion := t'5
+  let t'6 ← (Gen.iso19111.json.auto_unit (α := α)) unit_code
+  let crs := (Gen.iso19111.model.ProjectedCRS.create (α := α)) "unknown" (Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.epsg_4326 (α := α))) conversion ((Gen.iso19111.model.CartesianCS.create_easting_northing (α := α)) t'6)
+  return Gen.iso19111.model.Crs.Projected crs
+
+@[nospecialize] def Gen.iso19111.json.crs_from_ogc_auto {α : Type} [Num α] (text : String) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Crs α))) := do
+  if ((Option.map (fun (prefix' : String) => Rs.eqIgnoreCase prefix' "AUTO:") (Rs.getStr text 0 (5 : Int))).getD false) = true then
+    return (← Except.map some ((Gen.iso19111.json.import_wms_auto (α := α)) text))
+  let some normalized := (Gen.iso19111.json.auto_from_urn (α := α)) text
+    | return none
+  Except.map some ((Gen.iso19111.json.import_wms_auto (α := α)) normalized)
+
+@[nospecialize] def Gen.iso19111.json.read_id {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.model.Identifier)) := do
   let some authority := (Gen.crs_text.Object.get (α := α) object "authority").bind (Gen.crs_text.Value.as_str (α := α))
     | return none
   let some code_value := Gen.crs_text.Object.get (α := α) object "code"
@@ -42,7 +86,7 @@ def Gen.iso19111.json.read_id {α : Type} [Num α] (object : (Gen.crs_text.Objec
   let code_space := (version.bind (fun (version'2 : String) => Gen.iso19111.factory.DatabaseContext.versioned_authority (α := α) db authority version'2)).getD authority
   return some ((Gen.iso19111.model.Identifier.new (α := α)) code_space code)
 
-def Gen.iso19111.json.read_name_id {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identified α)) := do
+@[nospecialize] def Gen.iso19111.json.read_name_id {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identified α)) := do
   let t'1 ← (Gen.iso19111.json.required_str (α := α)) object "name"
   let mut identified := (Gen.iso19111.model.Identified.named (α := α)) t'1
   let t'2 ← Rs.transposeO (Option.map (fun (id' : (Gen.crs_text.Object α)) => (Gen.iso19111.json.read_id (α := α)) id' db) ((Gen.crs_text.Object.get (α := α) object "id").bind (Gen.crs_text.Value.as_object (α := α))))
@@ -53,7 +97,7 @@ def Gen.iso19111.json.read_name_id {α : Type} [Num α] (object : (Gen.crs_text.
     pure ()
   return identified
 
-def Gen.iso19111.json.id_parts {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (String × String)) := do
+@[nospecialize] def Gen.iso19111.json.id_parts {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (String × String)) := do
   let some id' := (Gen.crs_text.Object.get (α := α) object "id").bind (Gen.crs_text.Value.as_object (α := α))
     | return ("", "")
   let t'1 ← (Gen.iso19111.json.read_id (α := α)) id' db
@@ -63,9 +107,27 @@ def Gen.iso19111.json.id_parts {α : Type} [Num α] (object : (Gen.crs_text.Obje
   | none =>
     return ("", "")
 
-opaque Gen.iso19111.json.read_parameter {α : Type} [Num α] (a0 : (Gen.crs_text.Object α)) (a1 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Parameter α))
+@[nospecialize] def Gen.iso19111.json.read_parameter {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Parameter α)) := do
+  let t'1 ← Rs.okOr ((Gen.crs_text.Object.get (α := α) object "value").bind (Gen.crs_text.Value.as_f64 (α := α))) ((Gen.iso19111.json.invalid (α := α)) ("PROJJSON parameter " ++ (((Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "unknown") ++ " has no numeric value"))
+  let value := t'1
+  let t'2 ← (Gen.iso19111.json.id_parts (α := α)) object db
+  let (code_space, code) := t'2
+  let mut t'3 : (Gen.iso19111.model.ParameterValue α) := default
+  match Gen.crs_text.Object.get (α := α) object "unit" with
+  | some unit =>
+    let t'4 ← (Gen.iso19111.json.read_unit_value (α := α)) unit
+    t'3 := Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := t'4 } : (Gen.iso19111.model.Measure α))
+  | _ =>
+    match (Gen.iso19111.json.finite_integer (α := α)) value with
+    | some integer =>
+      t'3 := Gen.iso19111.model.ParameterValue.Integer integer
+    | _ =>
+      t'3 := Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := Gen.iso19111.model.UnitOfMeasure.unity (α := α) } : (Gen.iso19111.model.Measure α))
+  let stored := t'3
+  let t'5 ← (Gen.iso19111.json.required_str (α := α)) object "name"
+  return ({ name := t'5, code_space := code_space, code := code, value := stored } : (Gen.iso19111.model.Parameter α))
 
-def Gen.iso19111.json.read_datum_identified {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identified α)) := do
+@[nospecialize] def Gen.iso19111.json.read_datum_identified {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Identified α)) := do
   let t'1 ← (Gen.iso19111.json.read_name_id (α := α)) object db
   let mut identified := t'1
   match (Gen.crs_text.Object.get (α := α) object "anchor").bind (Gen.crs_text.Value.as_str (α := α)) with
@@ -75,18 +137,18 @@ def Gen.iso19111.json.read_datum_identified {α : Type} [Num α] (object : (Gen.
     pure ()
   return identified
 
-def Gen.iso19111.json.read_engineering_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.EngineeringDatum α)) := do
+@[nospecialize] def Gen.iso19111.json.read_engineering_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.EngineeringDatum α)) := do
   let t'1 ← (Gen.iso19111.json.read_datum_identified (α := α)) object db
   return ({ identified := t'1 } : (Gen.iso19111.model.EngineeringDatum α))
 
-def Gen.iso19111.json.read_engineering_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.EngineeringCRS α)) := do
+@[nospecialize] def Gen.iso19111.json.read_engineering_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.EngineeringCRS α)) := do
   let t'1 ← (Gen.iso19111.json.read_name_id (α := α)) object db
   let t'2 ← (Gen.iso19111.json.child_object (α := α)) object "datum"
   let t'3 ← (Gen.iso19111.json.read_engineering_datum (α := α)) t'2 db
   let t'4 ← (Gen.iso19111.json.read_cs_object (α := α)) object
   return ({ identified := t'1, datum := t'3, coordinate_system := t'4 } : (Gen.iso19111.model.EngineeringCRS α))
 
-def Gen.iso19111.json.read_ellipsoid {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Ellipsoid α)) := do
+@[nospecialize] def Gen.iso19111.json.read_ellipsoid {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Ellipsoid α)) := do
   let name := (Gen.iso19111.json.optional_name (α := α)) object
   let semi_major := ((Gen.crs_text.Object.get (α := α) object "semi_major_axis").bind (Gen.crs_text.Value.as_f64 (α := α))).getD (6378137.0 : α)
   let inverse := ((Gen.crs_text.Object.get (α := α) object "inverse_flattening").bind (Gen.crs_text.Value.as_f64 (α := α))).getD (0.0 : α)
@@ -99,7 +161,7 @@ def Gen.iso19111.json.read_ellipsoid {α : Type} [Num α] (object : (Gen.crs_tex
     pure ()
   return ({ identified := identified, semi_major := (Gen.iso19111.model.Measure.length (α := α)) semi_major, inverse_flattening := some inverse, semi_minor := none, body := "" } : (Gen.iso19111.model.Ellipsoid α))
 
-def Gen.iso19111.json.read_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) := do
+@[nospecialize] def Gen.iso19111.json.read_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) := do
   let name := (Gen.iso19111.json.optional_name (α := α)) object
   let t'1 ← Rs.transposeO (Option.map (fun (ellipsoid : (Gen.crs_text.Object α)) => (Gen.iso19111.json.read_ellipsoid (α := α)) ellipsoid db) ((Gen.crs_text.Object.get (α := α) object "ellipsoid").bind (Gen.crs_text.Value.as_object (α := α))))
   let ellipsoid := t'1.getD (Gen.iso19111.model.Ellipsoid.wgs84 (α := α))
@@ -120,7 +182,7 @@ def Gen.iso19111.json.read_datum {α : Type} [Num α] (object : (Gen.crs_text.Ob
     pure ()
   return ({ identified := identified, ellipsoid := ellipsoid, prime_meridian := prime_meridian, frame_epoch := none, deformation_model := none } : (Gen.iso19111.model.GeodeticReferenceFrame α))
 
-def Gen.iso19111.json.read_ensemble {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.DatumEnsemble α)) := do
+@[nospecialize] def Gen.iso19111.json.read_ensemble {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.DatumEnsemble α)) := do
   let t'1 ← (Gen.iso19111.json.required_str (α := α)) object "name"
   let name := t'1
   let t'2 ← Rs.okOr ((Gen.crs_text.Object.get (α := α) object "members").bind (Gen.crs_text.Value.as_array (α := α))) (Gen.iso19111.model.FactoryError.Invalid "PROJJSON ensemble has no members")
@@ -142,7 +204,7 @@ def Gen.iso19111.json.read_ensemble {α : Type} [Num α] (object : (Gen.crs_text
     pure ()
   return ensemble
 
-def Gen.iso19111.json.read_geographic {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeographicCRS α)) := do
+@[nospecialize] def Gen.iso19111.json.read_geographic {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeographicCRS α)) := do
   let name := (Gen.iso19111.json.optional_name (α := α)) object
   let mut t'1 : ((Option (Gen.iso19111.model.GeodeticReferenceFrame α)) × (Option (Gen.iso19111.model.DatumEnsemble α))) := default
   if (Gen.crs_text.Object.get (α := α) object "datum").isSome = true then
@@ -166,11 +228,11 @@ def Gen.iso19111.json.read_geographic {α : Type} [Num α] (object : (Gen.crs_te
     pure ()
   return ({ identified := identified, datum := datum, ensemble := ensemble, coordinate_system := coordinate_system, implicit_cs := false } : (Gen.iso19111.model.GeographicCRS α))
 
-def Gen.iso19111.json.read_parametric_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.ParametricDatum α)) := do
+@[nospecialize] def Gen.iso19111.json.read_parametric_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.ParametricDatum α)) := do
   let t'1 ← (Gen.iso19111.json.read_datum_identified (α := α)) object db
   return ({ identified := t'1 } : (Gen.iso19111.niche.ParametricDatum α))
 
-def Gen.iso19111.json.read_parametric_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.ParametricCRS α)) := do
+@[nospecialize] def Gen.iso19111.json.read_parametric_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.ParametricCRS α)) := do
   let mut t'1 : (Gen.iso19111.niche.ParametricCS α) := default
   let t'2 ← (Gen.iso19111.json.read_cs_object (α := α)) object
   match t'2 with
@@ -184,11 +246,11 @@ def Gen.iso19111.json.read_parametric_crs {α : Type} [Num α] (object : (Gen.cr
   let t'5 ← (Gen.iso19111.json.read_parametric_datum (α := α)) t'4 db
   return ({ identified := t'3, datum := t'5, coordinate_system := system } : (Gen.iso19111.niche.ParametricCRS α))
 
-def Gen.iso19111.json.read_temporal_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.TemporalDatum α)) := do
+@[nospecialize] def Gen.iso19111.json.read_temporal_datum {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.TemporalDatum α)) := do
   let t'1 ← (Gen.iso19111.json.read_datum_identified (α := α)) object db
   return ({ identified := t'1, calendar := ((Gen.crs_text.Object.get (α := α) object "calendar").bind (Gen.crs_text.Value.as_str (α := α))).getD (Gen.iso19111.niche.PROLEPTIC_GREGORIAN (α := α) : String), origin := ((Gen.crs_text.Object.get (α := α) object "time_origin").bind (Gen.crs_text.Value.as_str (α := α))).getD "" } : (Gen.iso19111.niche.TemporalDatum α))
 
-def Gen.iso19111.json.read_temporal_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.TemporalCRS α)) := do
+@[nospecialize] def Gen.iso19111.json.read_temporal_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.niche.TemporalCRS α)) := do
   let mut t'1 : (Gen.iso19111.niche.TemporalCS α) := default
   let t'2 ← (Gen.iso19111.json.read_cs_object (α := α)) object
   match t'2 with
@@ -202,11 +264,11 @@ def Gen.iso19111.json.read_temporal_crs {α : Type} [Num α] (object : (Gen.crs_
   let t'5 ← (Gen.iso19111.json.read_temporal_datum (α := α)) t'4 db
   return ({ identified := t'3, datum := t'5, coordinate_system := system } : (Gen.iso19111.niche.TemporalCRS α))
 
-def Gen.iso19111.json.read_vertical_frame {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α)) := do
+@[nospecialize] def Gen.iso19111.json.read_vertical_frame {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α)) := do
   let t'1 ← (Gen.iso19111.json.read_datum_identified (α := α)) object db
   return ({ realization_method := none, identified := t'1, wkt1_type := "2005", frame_epoch := none, deformation_model := none } : (Gen.iso19111.model.VerticalReferenceFrame α))
 
-def Gen.iso19111.json.read_vertical_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalCRS α)) := do
+@[nospecialize] def Gen.iso19111.json.read_vertical_crs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalCRS α)) := do
   let mut t'1 : (Gen.iso19111.model.VerticalCS α) := default
   let t'2 ← (Gen.iso19111.json.read_cs_object (α := α)) object
   match t'2 with
@@ -220,12 +282,7 @@ def Gen.iso19111.json.read_vertical_crs {α : Type} [Num α] (object : (Gen.crs_
   let t'4 ← (Gen.iso19111.json.read_name_id (α := α)) object db
   return ({ identified := t'4, datum := datum, ensemble := none, coordinate_system := system, geoid_models := #[] } : (Gen.iso19111.model.VerticalCRS α))
 
-def Gen.iso19111.json.ensemble_members_by_name {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α))) := do
-  let t'1 ← Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "") name #[Gen.iso19111.factory.ObjectType.DatumEnsemble] Gen.iso19111.factory.NameMatch.Approximate (1 : Int)
-  let found := t'1
-  return match Rs.getO found 0 with | some (Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble) => Gen.iso19111.model.DatumEnsemble.members' (α := α) ensemble | _ => #[]
-
-def Gen.iso19111.json.read_method {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.OperationMethod α) × Gen.iso19111.parammap.MethodMap)) := do
+@[nospecialize] def Gen.iso19111.json.read_method {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.OperationMethod α) × Gen.iso19111.parammap.MethodMap)) := do
   let name := (Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))
   let t'1 ← Rs.transposeO (Option.map (fun (id' : (Gen.crs_text.Object α)) => (Gen.iso19111.json.read_id (α := α)) id' db) ((Gen.crs_text.Object.get (α := α) object "id").bind (Gen.crs_text.Value.as_object (α := α))))
   let identifier := t'1.join
@@ -236,7 +293,7 @@ def Gen.iso19111.json.read_method {α : Type} [Num α] (object : (Gen.crs_text.O
   let method_name := name.getD mapped.wkt2_name
   return ((Gen.iso19111.model.OperationMethod.named_code (α := α)) method_name code_space code, mapped)
 
-def Gen.iso19111.json.read_parameters {α : Type} [Num α] (items : (Array (Gen.crs_text.Value α))) (method : Gen.iso19111.parammap.MethodMap) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Parameter α))) := do
+@[nospecialize] def Gen.iso19111.json.read_parameters {α : Type} [Num α] (items : (Array (Gen.crs_text.Value α))) (method : Gen.iso19111.parammap.MethodMap) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Parameter α))) := do
   let mut parameters : (Array (Gen.iso19111.model.Parameter α)) := #[]
   for item in items do
     let t'1 ← Rs.okOr (Gen.crs_text.Value.as_object (α := α) item) (Gen.iso19111.model.FactoryError.Invalid "PROJJSON parameter is not an object")
@@ -259,7 +316,7 @@ def Gen.iso19111.json.read_parameters {α : Type} [Num α] (items : (Array (Gen.
     parameters := parameters.push ({ name := name, code_space := code_space, code := code, value := Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := unit } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.Parameter α))
   return parameters
 
-def Gen.iso19111.json.read_conversion {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.json.read_conversion {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let name := (Gen.iso19111.json.optional_name (α := α)) object
   let t'1 ← Rs.okOr ((Gen.crs_text.Object.get (α := α) object "method").bind (Gen.crs_text.Value.as_object (α := α))) (Gen.iso19111.model.FactoryError.Invalid "PROJJSON conversion has no method")
   let method_object := t'1
@@ -276,7 +333,7 @@ def Gen.iso19111.json.read_conversion {α : Type} [Num α] (object : (Gen.crs_te
     pure ()
   return ({ source_epoch := none, target_epoch := none, identified := identified, method := method, parameters := parameters, source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
 
-def Gen.iso19111.json.read_projected {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.json.read_projected {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let name := (Gen.iso19111.json.optional_name (α := α)) object
   let t'1 ← Rs.okOr ((Gen.crs_text.Object.get (α := α) object "base_crs").bind (Gen.crs_text.Value.as_object (α := α))) (Gen.iso19111.model.FactoryError.Invalid "PROJJSON projected CRS has no base_crs")
   let base := t'1
@@ -300,7 +357,7 @@ def Gen.iso19111.json.read_projected {α : Type} [Num α] (object : (Gen.crs_tex
     pure ()
   return Gen.iso19111.model.Crs.Projected crs
 
-def Gen.iso19111.json.lenient_projected_json {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.json.lenient_projected_json {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← Except.mapError (fun (error : String) => Gen.iso19111.model.FactoryError.Invalid ("PROJJSON: " ++ error)) ((Gen.crs_text.parse_json (α := α)) text)
   let value := t'1
   let t'2 ← Rs.okOr (Gen.crs_text.Value.as_object (α := α) value) (Gen.iso19111.model.FactoryError.Invalid "PROJJSON root is not an object")
@@ -310,91 +367,10 @@ def Gen.iso19111.json.lenient_projected_json {α : Type} [Num α] (text : String
     throw (Gen.iso19111.model.FactoryError.Invalid "PROJJSON type is not a projected CRS")
   (Gen.iso19111.json.read_projected (α := α)) object db
 
-def Gen.iso19111.json.authority_object_name {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : String :=
+@[nospecialize] def Gen.iso19111.json.authority_object_name {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : String :=
   match object with | Gen.iso19111.factory.AuthorityObject.Crs crs => Gen.iso19111.model.Crs.name (α := α) crs | Gen.iso19111.factory.AuthorityObject.PrimeMeridian meridian => Gen.iso19111.model.PrimeMeridian.name (α := α) meridian | Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid => Gen.iso19111.model.Ellipsoid.name (α := α) ellipsoid | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic frame) => Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical frame) => Gen.iso19111.model.VerticalReferenceFrame.name (α := α) frame | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Engineering datum) => Gen.iso19111.model.EngineeringDatum.name (α := α) datum | Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble | Gen.iso19111.factory.AuthorityObject.Operation operation => Gen.iso19111.model.CoordinateOperation.name (α := α) operation | Gen.iso19111.factory.AuthorityObject.Extent _ | Gen.iso19111.factory.AuthorityObject.Unit _ => ""
 
-def Gen.iso19111.json.search_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (mode : Gen.iso19111.factory.NameMatch) (types : (Array Gen.iso19111.factory.ObjectType)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.factory.AuthorityObject α))) := do
-  let t'1 ← Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "") name types mode (10 : Int)
-  let mut found := t'1
-  if (Int.ofNat found.size) ≤ (1 : Int) then
-    let t'2 := found.back?
-    found := found.pop
-    return t'2
-  if (let part__3 := types; if ((part__3.size = 1) ∧ ((match Rs.idx part__3 0 with | Gen.iso19111.factory.ObjectType.Crs => true | _ => false) = true)) then true else (match types with | _ => false)) = true then
-    for dimension in #[(2 : Int), (3 : Int)] do
-      let geographic := (found.findIdx? (fun (object : (Gen.iso19111.factory.AuthorityObject α)) => match object with | Gen.iso19111.factory.AuthorityObject.Crs crs => (if (((Gen.iso19111.json.geographic_dimension (α := α)) crs) = (some dimension)) then true else (match object with | _ => false)) | _ => (match object with | _ => false))).map Int.ofNat
-      match geographic with
-      | some index =>
-        let t'5 := index
-        let t'6 := Rs.idx found t'5
-        found := (Rs.setIdx found t'5 (Rs.idx found (Int.ofNat found.size - 1))).pop
-        return some t'6
-      | _ =>
-        pure ()
-  for comparison in #[Gen.iso19111.equiv.NameComparison.Exact, Gen.iso19111.equiv.NameComparison.BiggerDifferences] do
-    let equivalent := ((found.mapIdx fun k x => ((k : Int), x)).filter (fun ((_, object) : (Int × (Gen.iso19111.factory.AuthorityObject α))) => (Gen.iso19111.equiv.equivalent_name_with (α := α)) ((Gen.iso19111.json.authority_object_name (α := α)) object) name comparison)).map (fun ((index, _) : (Int × (Gen.iso19111.factory.AuthorityObject α))) => index)
-    let t'8 := equivalent
-    let part__9 := t'8
-    if ((part__9.size = 1)) then
-      let only := Rs.idx part__9 0
-      let t'10 := only
-      let t'11 := Rs.idx found t'10
-      found := (Rs.setIdx found t'10 (Rs.idx found (Int.ofNat found.size - 1))).pop
-      return some t'11
-    else
-      match t'8 with
-      | _ =>
-        pure ()
-  let names := found.map (Gen.iso19111.json.authority_object_name (α := α))
-  throw (Gen.iso19111.model.FactoryError.Invalid ("several objects matching this name: " ++ (Rs.join names ", ")))
-
-def Gen.iso19111.json.crs_of_compound_name {α : Type} [Num α] (name : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Crs α))) := do
-  for mode in #[Gen.iso19111.factory.NameMatch.Exact, Gen.iso19111.factory.NameMatch.Approximate] do
-    let t'1 ← (Gen.iso19111.json.search_object (α := α)) db name mode #[Gen.iso19111.factory.ObjectType.Crs]
-    match t'1 with
-    | some (Gen.iso19111.factory.AuthorityObject.Crs crs) =>
-      return some crs
-    | _ =>
-      pure ()
-  return none
-
-def Gen.iso19111.json.compound_of_names {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Option (Gen.iso19111.model.Crs α)) := do
-  let parts := Rs.split text (Rs.pStr " + ")
-  let t'1 := parts
-  if ¬ ((t'1.size = 2)) then
-    return (← none)
-  let left := Rs.idx t'1 0
-  let right := Rs.idx t'1 1
-  let t'2 ← ((Gen.iso19111.json.crs_of_compound_name (α := α)) left db).toOption.join
-  let first := t'2
-  let t'3 ← ((Gen.iso19111.json.crs_of_compound_name (α := α)) right db).toOption.join
-  let second := t'3
-  let name := (Gen.iso19111.model.Crs.name (α := α) first) ++ " + " ++ (Gen.iso19111.model.Crs.name (α := α) second)
-  Option.map Gen.iso19111.model.Crs.Compound ((Gen.iso19111.model.CompoundCRS.create (α := α)) name #[first, second]).toOption
-
-def Gen.iso19111.json.object_from_name {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.json.UserObject α))) := do
-  let compound := (Gen.iso19111.json.compound_of_names (α := α)) text db
-  let passes := if (Rs.slen text) ≤ (4 : Int) then (2 : Int) else (4 : Int)
-  for pass in Rs.rangeI (0 : Int) passes do
-    let approximate := decide (pass ≥ (2 : Int))
-    let mode := if approximate = true then Gen.iso19111.factory.NameMatch.Approximate else Gen.iso19111.factory.NameMatch.Exact
-    let types := if (pass = (0 : Int)) ∨ (pass = (2 : Int)) then #[Gen.iso19111.factory.ObjectType.Crs] else #[Gen.iso19111.factory.ObjectType.Ellipsoid, Gen.iso19111.factory.ObjectType.Datum, Gen.iso19111.factory.ObjectType.DatumEnsemble, Gen.iso19111.factory.ObjectType.CoordinateOperation]
-    let t'1 ← (Gen.iso19111.json.search_object (α := α)) db text mode types
-    match t'1 with
-    | some object =>
-      if (¬ (approximate = true)) ∨ ((Rs.slen ((Gen.iso19111.json.authority_object_name (α := α)) object)) < ((2 : Int) * (Rs.slen text))) then
-        return (← Except.map some ((Gen.iso19111.json.user_object_of (α := α)) object))
-    | _ =>
-      pure ()
-    match compound with
-    | some crs =>
-      if (¬ (approximate = true)) ∨ ((Rs.slen (Gen.iso19111.model.Crs.name (α := α) crs)) < ((2 : Int) * (Rs.slen text))) then
-        return some (Gen.iso19111.json.UserObject.Crs crs)
-    | _ =>
-      pure ()
-  return none
-
-partial def Gen.iso19111.json.read_urn_object {α : Type} [Num α] {T' : Type} [Inhabited T'] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))) : (Except Gen.iso19111.model.FactoryError T') := do
+@[nospecialize] partial def Gen.iso19111.json.read_urn_object {α : Type} [Num α] {T' : Type} [Inhabited T'] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))) : (Except Gen.iso19111.model.FactoryError T') := do
   let mut t'1 : Gen.iso19111.model.FactoryError := default
   match read ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db authority) with
   | .ok object =>
@@ -416,7 +392,7 @@ partial def Gen.iso19111.json.read_urn_object {α : Type} [Num α] {T' : Type} [
   | none =>
     throw error
 
-def Gen.iso19111.json.wkt_object {α : Type} [Num α] (object : (Gen.iso19111.wkt_import.WktObject α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
+@[nospecialize] def Gen.iso19111.json.wkt_object {α : Type} [Num α] (object : (Gen.iso19111.wkt_import.WktObject α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
   let mut t'1 : (Gen.iso19111.json.UserObject α) := default
   match object with
   | Gen.iso19111.wkt_import.WktObject.Crs crs =>
@@ -447,7 +423,7 @@ def Gen.iso19111.json.wkt_object {α : Type} [Num α] (object : (Gen.iso19111.wk
     throw (Gen.iso19111.model.FactoryError.Invalid "WKT is not a CRS")
   return t'1
 
-def Gen.iso19111.json.write_identifier {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identifier : Gen.iso19111.model.Identifier) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_identifier {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identifier : Gen.iso19111.model.Identifier) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let (authority, version) := (Option.map (fun ((authority, version) : (String × String)) => (authority, some version)) (Gen.iso19111.factory.DatabaseContext.authority_and_version (α := α) db (Gen.iso19111.model.Identifier.code_space' (α := α) identifier))).getD (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, identifier.version)
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
@@ -492,7 +468,7 @@ def Gen.iso19111.json.write_identifier {α : Type} [Num α] (writer : Gen.iso191
   writer := t'33
   return writer
 
-def Gen.iso19111.json.write_id {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identifiers : (Array Gen.iso19111.model.Identifier)) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_id {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identifiers : (Array Gen.iso19111.model.Identifier)) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let written := identifiers.filter (fun (identifier : Gen.iso19111.model.Identifier) => (!(Gen.iso19111.model.Identifier.code_space' (α := α) identifier).isEmpty) && (!(Gen.iso19111.model.Identifier.code' (α := α) identifier).isEmpty))
   let t'1 := written
@@ -521,14 +497,14 @@ def Gen.iso19111.json.write_id {α : Type} [Num α] (writer : Gen.iso19111.json.
         writer := t'16
   return writer
 
-def Gen.iso19111.json.write_id_if {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (place : Gen.iso19111.json.Place) (identifiers : (Array Gen.iso19111.model.Identifier)) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_id_if {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (place : Gen.iso19111.json.Place) (identifiers : (Array Gen.iso19111.model.Identifier)) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   if place.id_out = true then
     let t'2 := Gen.iso19111.json.write_id (α := α) writer identifiers db
     writer := t'2
   return writer
 
-def Gen.iso19111.json.write_base {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identified : (Gen.iso19111.model.Identified α)) (place : Gen.iso19111.json.Place) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_base {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (identified : (Gen.iso19111.model.Identified α)) (place : Gen.iso19111.json.Place) (db : (Gen.iso19111.factory.DatabaseContext α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.write_usage (α := α) writer identified.domains identified.vertical_extent place
   writer := t'2
@@ -541,7 +517,7 @@ def Gen.iso19111.json.write_base {α : Type} [Num α] (writer : Gen.iso19111.jso
     writer := t'8
   return writer
 
-def Gen.iso19111.json.write_conversion_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_conversion_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.write_name (α := α) writer (Gen.iso19111.model.Conversion.name (α := α) conversion)
   writer := t'2
@@ -573,7 +549,7 @@ def Gen.iso19111.json.write_conversion_members {α : Type} [Num α] (writer : Ge
   writer := t'20
   return writer
 
-def Gen.iso19111.json.write_conversion {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_conversion {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -583,7 +559,7 @@ def Gen.iso19111.json.write_conversion {α : Type} [Num α] (writer : Gen.iso191
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_deriving_conversion {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_deriving_conversion {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (conversion : (Gen.iso19111.model.Conversion α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "conversion"
   writer := t'2
@@ -596,7 +572,7 @@ def Gen.iso19111.json.write_deriving_conversion {α : Type} [Num α] (writer : G
   Except.map (fun _ => ()) t'5
   return writer
 
-def Gen.iso19111.json.write_cs {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (system : (Gen.iso19111.json.SystemParts α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_cs {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (system : (Gen.iso19111.json.SystemParts α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let place := (Gen.iso19111.json.Place.inside (α := α)) parent ((Gen.iso19111.json.ident (α := α)) system.identifiers) Gen.iso19111.json.Allow.Plain
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
@@ -620,7 +596,7 @@ def Gen.iso19111.json.write_cs {α : Type} [Num α] (writer : Gen.iso19111.json.
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_system {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (system : (Gen.iso19111.model.CoordinateSystem α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_system {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (system : (Gen.iso19111.model.CoordinateSystem α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let owned := Gen.iso19111.model.CoordinateSystem.axes (α := α) system
   let t'3 := Gen.iso19111.json.write_cs (α := α) writer ({ subtype := Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) system, axes := owned, identifiers := Gen.iso19111.model.CoordinateSystem.identifiers (α := α) system } : (Gen.iso19111.json.SystemParts α)) db parent
@@ -631,7 +607,7 @@ def Gen.iso19111.json.write_system {α : Type} [Num α] (writer : Gen.iso19111.j
   Except.map (fun _ => ()) t'3
   return writer
 
-def Gen.iso19111.json.write_ellipsoid_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_ellipsoid_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.write_name (α := α) writer (Gen.iso19111.model.Ellipsoid.name (α := α) ellipsoid)
   writer := t'2
@@ -657,7 +633,7 @@ def Gen.iso19111.json.write_ellipsoid_members {α : Type} [Num α] (writer : Gen
   writer := t'16
   return writer
 
-def Gen.iso19111.json.write_ellipsoid {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_ellipsoid {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -667,7 +643,7 @@ def Gen.iso19111.json.write_ellipsoid {α : Type} [Num α] (writer : Gen.iso1911
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_meridian_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_meridian_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "name"
   writer := t'2
@@ -685,7 +661,7 @@ def Gen.iso19111.json.write_meridian_members {α : Type} [Num α] (writer : Gen.
   writer := t'12
   return writer
 
-def Gen.iso19111.json.write_meridian {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_meridian {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -695,7 +671,7 @@ def Gen.iso19111.json.write_meridian {α : Type} [Num α] (writer : Gen.iso19111
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_datum_fields {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_datum_fields {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let dynamic := (Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch (α := α) datum).isSome
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
@@ -733,7 +709,7 @@ def Gen.iso19111.json.write_datum_fields {α : Type} [Num α] (writer : Gen.iso1
   writer := t'26
   return writer
 
-def Gen.iso19111.json.write_datum {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_datum {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -743,7 +719,7 @@ def Gen.iso19111.json.write_datum {α : Type} [Num α] (writer : Gen.iso19111.js
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_ensemble_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_ensemble_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let chain := (Gen.iso19111.json.chain_of (α := α)) ((Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.DatumEnsemble.identifiers (α := α) ensemble))
   let t'2 := Gen.iso19111.json.write_name (α := α) writer (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)
@@ -795,7 +771,7 @@ def Gen.iso19111.json.write_ensemble_members {α : Type} [Num α] (writer : Gen.
   writer := t'36
   return writer
 
-def Gen.iso19111.json.write_ensemble {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_ensemble {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -805,7 +781,7 @@ def Gen.iso19111.json.write_ensemble {α : Type} [Num α] (writer : Gen.iso19111
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_datum_or_ensemble {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (ensemble : (Option (Gen.iso19111.model.DatumEnsemble α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_datum_or_ensemble {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (ensemble : (Option (Gen.iso19111.model.DatumEnsemble α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match datum with
   | some datum'1 =>
@@ -825,7 +801,7 @@ def Gen.iso19111.json.write_datum_or_ensemble {α : Type} [Num α] (writer : Gen
       pure ()
   return writer
 
-def Gen.iso19111.json.write_geocentric {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.GeocentricCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_geocentric {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.GeocentricCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -845,7 +821,7 @@ def Gen.iso19111.json.write_geocentric {α : Type} [Num α] (writer : Gen.iso191
   writer := t'16
   return writer
 
-def Gen.iso19111.json.write_geographic {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.GeographicCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_geographic {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.GeographicCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -865,7 +841,7 @@ def Gen.iso19111.json.write_geographic {α : Type} [Num α] (writer : Gen.iso191
   writer := t'16
   return writer
 
-def Gen.iso19111.json.write_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.ProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.ProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -904,7 +880,7 @@ def Gen.iso19111.json.write_projected {α : Type} [Num α] (writer : Gen.iso1911
   writer := t'29
   return writer
 
-def Gen.iso19111.json.write_derived_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.DerivedProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_derived_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.DerivedProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -934,7 +910,7 @@ def Gen.iso19111.json.write_derived_projected {α : Type} [Num α] (writer : Gen
   writer := t'24
   return writer
 
-def Gen.iso19111.json.write_plain_datum_fields {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : Gen.iso19111.json.PlainDatum) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_plain_datum_fields {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : Gen.iso19111.json.PlainDatum) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match datum.type_name with
   | some type_name =>
@@ -968,7 +944,7 @@ def Gen.iso19111.json.write_plain_datum_fields {α : Type} [Num α] (writer : Ge
   writer := t'20
   return writer
 
-def Gen.iso19111.json.write_plain_datum_object {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : Gen.iso19111.json.PlainDatum) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_plain_datum_object {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : Gen.iso19111.json.PlainDatum) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -978,7 +954,7 @@ def Gen.iso19111.json.write_plain_datum_object {α : Type} [Num α] (writer : Ge
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_engineering {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.EngineeringCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_engineering {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.EngineeringCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -1001,7 +977,7 @@ def Gen.iso19111.json.write_engineering {α : Type} [Num α] (writer : Gen.iso19
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_parametric {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.ParametricCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_parametric {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.ParametricCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -1024,7 +1000,7 @@ def Gen.iso19111.json.write_parametric {α : Type} [Num α] (writer : Gen.iso191
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_spherical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.SphericalGeodeticCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_spherical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.SphericalGeodeticCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -1044,7 +1020,7 @@ def Gen.iso19111.json.write_spherical {α : Type} [Num α] (writer : Gen.iso1911
   writer := t'16
   return writer
 
-def Gen.iso19111.json.write_temporal {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.TemporalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_temporal {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.TemporalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -1068,7 +1044,7 @@ def Gen.iso19111.json.write_temporal {α : Type} [Num α] (writer : Gen.iso19111
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_vertical_datum_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_vertical_datum_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let dynamic := (Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch (α := α) datum).isSome
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
@@ -1091,7 +1067,7 @@ def Gen.iso19111.json.write_vertical_datum_members {α : Type} [Num α] (writer 
   writer := t'16
   return writer
 
-def Gen.iso19111.json.write_vertical_datum {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_vertical_datum {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -1101,13 +1077,22 @@ def Gen.iso19111.json.write_vertical_datum {α : Type} [Num α] (writer : Gen.is
   writer := t'6
   return writer
 
-opaque Gen.iso19111.json.UserObject.export_to_json {α : Type} [Num α] (a0 : (Gen.iso19111.json.UserObject α)) (a1 : (Gen.iso19111.factory.DatabaseContext α)) (a2 : Gen.iso19111.json.JsonFormat) : (Except Gen.iso19111.model.FactoryError String)
-
-def Gen.iso19111.json.datum_by_name {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Datum α))) := do
-  let t'1 ← Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "") name #[Gen.iso19111.factory.ObjectType.Datum] Gen.iso19111.factory.NameMatch.Exact (1 : Int)
-  let found := t'1
-  return found.findSome? (fun (object : (Gen.iso19111.factory.AuthorityObject α)) => match object with | Gen.iso19111.factory.AuthorityObject.Datum datum => some datum | _ => none)
-
-opaque Gen.iso19111.json.export_plain {α : Type} [Num α] (a0 : Gen.iso19111.json.JsonFormat) (a1 : Gen.iso19111.json.PlainDatum) (a2 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError String)
+@[nospecialize] def Gen.iso19111.json.export_plain {α : Type} [Num α] (format : Gen.iso19111.json.JsonFormat) (datum : Gen.iso19111.json.PlainDatum) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError String) := do
+  if True then
+    let mut writer_c := (Gen.iso19111.json.Writer.new (α := α)) format
+    let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer_c
+    writer_c := t'2
+    if ¬ (format.schema.isEmpty = true) then
+      let t'4 := Gen.iso19111.json.Writer.key (α := α) writer_c "$schema"
+      writer_c := t'4
+      let t'6 := Gen.iso19111.json.Writer.string (α := α) writer_c format.schema
+      writer_c := t'6
+    let t'8 ← Gen.iso19111.json.write_plain_datum_fields (α := α) writer_c datum db ((Gen.iso19111.json.Place.top' (α := α)) ((Gen.iso19111.json.ident (α := α)) datum.identifiers))
+    writer_c := t'8
+    let t'10 := Gen.iso19111.json.Writer.end_object (α := α) writer_c
+    writer_c := t'10
+    return Gen.iso19111.json.Writer.finish (α := α) writer_c
+  else
+    throw default
 
 end ProjModel

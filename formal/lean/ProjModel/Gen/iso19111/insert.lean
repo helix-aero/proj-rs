@@ -1,10 +1,12 @@
 -- Written by formal/extract from src/iso19111/insert.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.crs.s15
 import ProjModel.Gen.iso19111.equiv.s01
 import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.factory.s19
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
@@ -38,14 +40,16 @@ structure Gen.iso19111.insert.InsertSession (α : Type) where
   db : (Gen.iso19111.factory.DatabaseContext α)
 deriving Inhabited
 
-def Gen.iso19111.insert.SESSION_SAVEPOINT {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.insert.SESSION_SAVEPOINT {α : Type} [Num α] : String :=
   "proj_insert_session"
 
-def Gen.iso19111.insert.InsertSession.drop {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) : (Gen.iso19111.insert.InsertSession α) := Id.run do
+@[nospecialize] def Gen.iso19111.insert.InsertSession.drop {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) : (Gen.iso19111.insert.InsertSession α) := Id.run do
   let mut self := self
   return self
 
-opaque Gen.iso19111.insert.InsertSession.start {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α))
+@[noinline, nospecialize] def Gen.iso19111.insert.InsertSession.start.hit {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α)) :=
+  dbgTrace "opaque iso19111::insert::InsertSession::start" fun _ => default
+@[implemented_by Gen.iso19111.insert.InsertSession.start.hit] opaque Gen.iso19111.insert.InsertSession.start {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α))
 
 structure Gen.iso19111.insert.Writer (α : Type) where
   db : (Gen.iso19111.factory.DatabaseContext α)
@@ -54,15 +58,15 @@ structure Gen.iso19111.insert.Writer (α : Type) where
   statements : (Array String)
 deriving Inhabited
 
-def Gen.iso19111.insert.Writer.authorities {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (parent : String) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.insert.Writer.authorities {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (parent : String) : (Array String) := Id.run do
   let mut authorities := self.allowed
   authorities := authorities.push parent
   return authorities
 
-def Gen.iso19111.insert.atoi {α : Type} [Num α] (text : String) : Int :=
+@[nospecialize] def Gen.iso19111.insert.atoi {α : Type} [Num α] (text : String) : Int :=
   (let text'1 := Rs.trimStart text; let (negative, digits) := match Rs.stripPrefix text'1 (Rs.pChar '-') with | some rest => (true, rest) | none => (false, (Rs.stripPrefix text'1 (Rs.pChar '+')).getD text'1); let value := (Rs.takeWhileA (fun (x__ : Int) => Rs.isDigit x__) (Rs.bytes digits)).foldl (fun (value : Int) (digit : Int) => Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) ((Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) (value * (10 : Int)))) + (digit - (48 : Int))))) (0 : Int); if negative = true then (-value) else value)
 
-def Gen.iso19111.insert.find_free_code {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (table : String) (auth : String) (prototype : String) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.insert.find_free_code {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (table : String) (auth : String) (prototype : String) : (Except Gen.iso19111.model.FactoryError String) := do
   for counter in Rs.rangeI (1 : Int) (10 : Int) do
     let candidate := if counter = (1 : Int) then prototype else (prototype ++ "_" ++ (toString counter))
     let t'1 ← Gen.iso19111.factory.DatabaseContext.text_rows (α := α) db ("SELECT 1 FROM " ++ table ++ " WHERE auth_name = ? AND code = ?") #[auth, candidate]
@@ -71,10 +75,10 @@ def Gen.iso19111.insert.find_free_code {α : Type} [Num α] (db : (Gen.iso19111.
       return candidate
   throw (Gen.iso19111.model.FactoryError.Format ("Cannot insert " ++ table ++ ": too many similar codes"))
 
-def Gen.iso19111.insert.unsupported {α : Type} [Num α] (what : String) : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.insert.unsupported {α : Type} [Num α] (what : String) : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format ("cannot insert " ++ what ++ " into a database")
 
-def Gen.iso19111.insert.suggested_table {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.insert.suggested_table {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError String) := do
   let mut t'1 : String := default
   match object with
   | Gen.iso19111.factory.AuthorityObject.PrimeMeridian _ =>
@@ -99,7 +103,7 @@ def Gen.iso19111.insert.suggested_table {α : Type} [Num α] (object : (Gen.iso1
     throw ((Gen.iso19111.insert.unsupported (α := α)) "a code suggestion for this object")
   return t'1
 
-partial def Gen.iso19111.insert.suggests_code_for {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] partial def Gen.iso19111.insert.suggests_code_for {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm) : (Except Gen.iso19111.model.FactoryError String) := do
   match object with
   | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Bound bound) =>
     let source := Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
@@ -125,25 +129,25 @@ partial def Gen.iso19111.insert.suggests_code_for {α : Type} [Num α] (db : (Ge
       insert_underscore := true
   (Gen.iso19111.insert.find_free_code (α := α)) db table auth_name code
 
-def Gen.iso19111.insert.Writer.part_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (derived : (Unit → String)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.insert.Writer.part_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (derived : (Unit → String)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self.components with | Gen.iso19111.insert.ComponentCodes.Numeric => (Gen.iso19111.insert.suggests_code_for (α := α)) self.db object auth Gen.iso19111.insert.CodeForm.Numeric | Gen.iso19111.insert.ComponentCodes.FromParentCode => .ok (derived ())
 
-def Gen.iso19111.insert.Writer.push {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (sql : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.push {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (sql : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let t'1 ← Gen.iso19111.factory.DatabaseContext.execute_batch (α := α) self.db sql
   self := ({ self with statements := self.statements.push sql } : (Gen.iso19111.insert.Writer α))
   return self
 
-def Gen.iso19111.insert.in_list {α : Type} [Num α] (count : Int) : String :=
+@[nospecialize] def Gen.iso19111.insert.in_list {α : Type} [Num α] (count : Int) : String :=
   "auth_name IN (" ++ (Rs.join (Array.replicate (Int.toNat count) "?") ",") ++ ")"
 
-def Gen.iso19111.insert.number {α : Type} [Num α] (value : α) : String :=
+@[nospecialize] def Gen.iso19111.insert.number {α : Type} [Num α] (value : α) : String :=
   (let text := (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int); if (Rs.contains text (Rs.pStr "9999999999")) = true then ((Gen.iso19111.wkt.format_g (α := α)) value (14 : Int)) else text)
 
-def Gen.iso19111.insert.quote {α : Type} [Num α] (text : String) : String :=
+@[nospecialize] def Gen.iso19111.insert.quote {α : Type} [Num α] (text : String) : String :=
   Rs.replace text (Rs.pChar '\'') "''"
 
-def Gen.iso19111.insert.Writer.usages {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (table : String) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.usages {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (table : String) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let upper := Rs.upper table
   let mut usage_code := "USAGE_"
@@ -229,13 +233,13 @@ def Gen.iso19111.insert.Writer.usages {α : Type} [Num α] (self : (Gen.iso19111
     self := t'24
   return self
 
-def Gen.iso19111.insert.Writer.free_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (table : String) (auth : String) (prototype : String) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.insert.Writer.free_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (table : String) (auth : String) (prototype : String) : (Except Gen.iso19111.model.FactoryError String) :=
   (Gen.iso19111.insert.find_free_code (α := α)) self.db table auth prototype
 
-def Gen.iso19111.insert.unit_database_type {α : Type} [Num α] (kind : Gen.iso19111.model.UnitKind) : (Option String) :=
+@[nospecialize] def Gen.iso19111.insert.unit_database_type {α : Type} [Num α] (kind : Gen.iso19111.model.UnitKind) : (Option String) :=
   match kind with | Gen.iso19111.model.UnitKind.Linear => some "length" | Gen.iso19111.model.UnitKind.Angular => some "angle" | Gen.iso19111.model.UnitKind.Scale => some "scale" | Gen.iso19111.model.UnitKind.Time => some "time" | Gen.iso19111.model.UnitKind.Parametric => some "parametric" | Gen.iso19111.model.UnitKind.None | Gen.iso19111.model.UnitKind.Unknown => none
 
-def Gen.iso19111.insert.Writer.unit {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (owner : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.unit {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (owner : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
   let mut self := self
   if ¬ ((Gen.iso19111.model.UnitOfMeasure.code_space' (α := α) unit).isEmpty = true) then
     return ((Gen.iso19111.model.UnitOfMeasure.code_space' (α := α) unit, Gen.iso19111.model.UnitOfMeasure.code' (α := α) unit), self)
@@ -275,10 +279,10 @@ def Gen.iso19111.insert.Writer.unit {α : Type} [Num α] (self : (Gen.iso19111.i
   self := t'12
   return ((owner, code), self)
 
-def Gen.iso19111.insert.same_system {α : Type} [Num α] (candidate : (Gen.iso19111.model.CoordinateSystem α)) (system : (Gen.iso19111.model.CoordinateSystem α)) : Bool :=
+@[nospecialize] def Gen.iso19111.insert.same_system {α : Type} [Num α] (candidate : (Gen.iso19111.model.CoordinateSystem α)) (system : (Gen.iso19111.model.CoordinateSystem α)) : Bool :=
   (let owned := fun (system'1 : (Gen.iso19111.model.CoordinateSystem α)) => Gen.iso19111.model.CoordinateSystem.axes (α := α) system'1; (decide ((Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) candidate) = (Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) system))) && ((Gen.iso19111.equiv.directions_and_units (α := α)) (owned candidate) (owned system)))
 
-def Gen.iso19111.insert.Writer.coordinate_system {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (system : (Gen.iso19111.model.CoordinateSystem α)) (owner_type : String) (owner : String) (owner_code : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.coordinate_system {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (system : (Gen.iso19111.model.CoordinateSystem α)) (owner_type : String) (owner : String) (owner_code : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
   let mut self := self
   let axes := Gen.iso19111.model.CoordinateSystem.axes (α := α) system
   let t'1 := axes
@@ -336,16 +340,16 @@ def Gen.iso19111.insert.Writer.coordinate_system {α : Type} [Num α] (self : (G
     self := t'19
   return ((owner, code), self)
 
-def Gen.iso19111.insert.equivalent {α : Type} [Num α] (candidate : (Gen.iso19111.factory.AuthorityObject α)) (object : (Gen.iso19111.factory.AuthorityObject α)) : Bool :=
+@[nospecialize] def Gen.iso19111.insert.equivalent {α : Type} [Num α] (candidate : (Gen.iso19111.factory.AuthorityObject α)) (object : (Gen.iso19111.factory.AuthorityObject α)) : Bool :=
   match (candidate, object) with | (Gen.iso19111.factory.AuthorityObject.Ellipsoid known, Gen.iso19111.factory.AuthorityObject.Ellipsoid other) => (Gen.iso19111.equiv.ellipsoid_equivalent_loose (α := α)) known other | (Gen.iso19111.factory.AuthorityObject.PrimeMeridian known, Gen.iso19111.factory.AuthorityObject.PrimeMeridian other) => Gen.iso19111.model.PrimeMeridian.is_equivalent_to (α := α) known other | (Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic known), Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic other)) => Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to (α := α) known other | (Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical known), Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical other)) => Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to (α := α) known other | (Gen.iso19111.factory.AuthorityObject.DatumEnsemble known, Gen.iso19111.factory.AuthorityObject.DatumEnsemble other) => Gen.iso19111.model.DatumEnsemble.is_equivalent_to (α := α) known other | _ => false
 
-def Gen.iso19111.insert.identifiers_of {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Array Gen.iso19111.model.Identifier) :=
+@[nospecialize] def Gen.iso19111.insert.identifiers_of {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Array Gen.iso19111.model.Identifier) :=
   match object with | Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid => Gen.iso19111.model.Ellipsoid.identifiers (α := α) ellipsoid | Gen.iso19111.factory.AuthorityObject.PrimeMeridian meridian => Gen.iso19111.model.PrimeMeridian.identifiers (α := α) meridian | Gen.iso19111.factory.AuthorityObject.Datum datum => Gen.iso19111.model.Datum.identifiers (α := α) datum | Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble => Gen.iso19111.model.DatumEnsemble.identifiers (α := α) ensemble | _ => #[]
 
-def Gen.iso19111.insert.object_type {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : Gen.iso19111.factory.ObjectType :=
+@[nospecialize] def Gen.iso19111.insert.object_type {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : Gen.iso19111.factory.ObjectType :=
   match object with | Gen.iso19111.factory.AuthorityObject.Ellipsoid _ => Gen.iso19111.factory.ObjectType.Ellipsoid | Gen.iso19111.factory.AuthorityObject.PrimeMeridian _ => Gen.iso19111.factory.ObjectType.PrimeMeridian | Gen.iso19111.factory.AuthorityObject.DatumEnsemble _ => Gen.iso19111.factory.ObjectType.DatumEnsemble | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical _) => Gen.iso19111.factory.ObjectType.VerticalReferenceFrame | _ => Gen.iso19111.factory.ObjectType.GeodeticReferenceFrame
 
-def Gen.iso19111.insert.same_kind {α : Type} [Num α] (factory : (Gen.iso19111.factory.AuthorityFactory α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.AuthorityObject α)) := do
+@[nospecialize] def Gen.iso19111.insert.same_kind {α : Type} [Num α] (factory : (Gen.iso19111.factory.AuthorityFactory α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.AuthorityObject α)) := do
   let mut t'1 : (Gen.iso19111.factory.AuthorityObject α) := default
   match object with
   | Gen.iso19111.factory.AuthorityObject.Ellipsoid _ =>
@@ -367,7 +371,7 @@ def Gen.iso19111.insert.same_kind {α : Type} [Num α] (factory : (Gen.iso19111.
     throw ((Gen.iso19111.insert.unsupported (α := α)) "this kind of object")
   return t'1
 
-def Gen.iso19111.insert.Writer.existing {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (parent : String) (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError (Option (String × String))) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.existing {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (parent : String) (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError (Option (String × String))) := do
   let authorities := Gen.iso19111.insert.Writer.authorities (α := α) self parent
   for id' in (Gen.iso19111.insert.identifiers_of (α := α)) object do
     if ¬ ((authorities.any (fun (authority : String) => decide (authority = (Gen.iso19111.model.Identifier.code_space' (α := α) id')))) = true) then
@@ -404,7 +408,7 @@ def Gen.iso19111.insert.Writer.existing {α : Type} [Num α] (self : (Gen.iso191
         return some (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')
   return none
 
-def Gen.iso19111.insert.Writer.celestial_body {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (semi_major : α) (name : String) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.celestial_body {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (semi_major : α) (name : String) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError ((String × String) × (Gen.iso19111.insert.Writer α))) := do
   let mut self := self
   let TOLERANCE : α := (0.005 : α)
   let t'1 ← Gen.iso19111.factory.DatabaseContext.text_rows (α := α) self.db ("SELECT auth_name, code, (ABS(semi_major_axis - ?) / semi_major_axis) AS rel_error FROM celestial_body WHERE rel_error <= " ++ (Num.disp TOLERANCE)) #[Num.disp semi_major]
@@ -427,7 +431,7 @@ def Gen.iso19111.insert.Writer.celestial_body {α : Type} [Num α] (self : (Gen.
   self := t'8
   return ((auth, code), self)
 
-def Gen.iso19111.insert.Writer.ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let object := Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid
   let t'1 ← Gen.iso19111.insert.Writer.existing (α := α) self auth object
@@ -446,7 +450,7 @@ def Gen.iso19111.insert.Writer.ellipsoid {α : Type} [Num α] (self : (Gen.iso19
   self := t'9
   return self
 
-def Gen.iso19111.insert.Writer.prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let object := Gen.iso19111.factory.AuthorityObject.PrimeMeridian meridian
   let t'1 ← Gen.iso19111.insert.Writer.existing (α := α) self auth object
@@ -460,10 +464,10 @@ def Gen.iso19111.insert.Writer.prime_meridian {α : Type} [Num α] (self : (Gen.
   self := t'5
   return self
 
-def Gen.iso19111.insert.optional {α : Type} [Num α] (text : (Option String)) : String :=
+@[nospecialize] def Gen.iso19111.insert.optional {α : Type} [Num α] (text : (Option String)) : String :=
   match text with | some text'1 => "'" ++ ((Gen.iso19111.insert.quote (α := α)) text'1) ++ "'" | none => "NULL"
 
-def Gen.iso19111.insert.Writer.geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let object := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic datum)
   let t'1 ← Gen.iso19111.insert.Writer.existing (α := α) self auth object
@@ -510,7 +514,7 @@ def Gen.iso19111.insert.Writer.geodetic_datum {α : Type} [Num α] (self : (Gen.
   Except.map (fun _ => ()) t'18
   return self
 
-def Gen.iso19111.insert.Writer.vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let object := Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical datum)
   let t'1 ← Gen.iso19111.insert.Writer.existing (α := α) self auth object
@@ -529,7 +533,7 @@ def Gen.iso19111.insert.Writer.vertical_datum {α : Type} [Num α] (self : (Gen.
   Except.map (fun _ => ()) t'6
   return self
 
-def Gen.iso19111.insert.Writer.statements_of_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.Datum α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.statements_of_datum {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (datum : (Gen.iso19111.model.Datum α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   match datum with
   | Gen.iso19111.model.Datum.Geodetic geodetic =>
@@ -551,7 +555,7 @@ def Gen.iso19111.insert.Writer.statements_of_datum {α : Type} [Num α] (self : 
   | Gen.iso19111.model.Datum.Engineering _ =>
     throw ((Gen.iso19111.insert.unsupported (α := α)) "an engineering datum")
 
-def Gen.iso19111.insert.Writer.datum_ensemble {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.datum_ensemble {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let object := Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble
   let t'1 ← Gen.iso19111.insert.Writer.existing (α := α) self auth object
@@ -600,7 +604,7 @@ def Gen.iso19111.insert.Writer.datum_ensemble {α : Type} [Num α] (self : (Gen.
     self := t'19
   return self
 
-def Gen.iso19111.insert.Writer.geodetic {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.GeodeticCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.geodetic {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.GeodeticCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let mut t'1 : (String × String) := default
   match Gen.iso19111.model.GeodeticCRS.datum_ensemble (α := α) crs with
@@ -696,9 +700,11 @@ def Gen.iso19111.insert.Writer.geodetic {α : Type} [Num α] (self : (Gen.iso191
   Except.map (fun _ => ()) t'33
   return self
 
-opaque Gen.iso19111.insert.Writer.projected {α : Type} [Num α] (a0 : (Gen.iso19111.insert.Writer α)) (a1 : (Gen.iso19111.model.ProjectedCRS α)) (a2 : String) (a3 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
+@[noinline, nospecialize] def Gen.iso19111.insert.Writer.projected.hit {α : Type} [Num α] (a0 : (Gen.iso19111.insert.Writer α)) (a1 : (Gen.iso19111.model.ProjectedCRS α)) (a2 : String) (a3 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
+  dbgTrace "opaque iso19111::insert::Writer::projected" fun _ => default
+@[implemented_by Gen.iso19111.insert.Writer.projected.hit] opaque Gen.iso19111.insert.Writer.projected {α : Type} [Num α] (a0 : (Gen.iso19111.insert.Writer α)) (a1 : (Gen.iso19111.model.ProjectedCRS α)) (a2 : String) (a3 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
 
-def Gen.iso19111.insert.Writer.vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.VerticalCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.VerticalCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let mut t'1 : (String × String) := default
   match Gen.iso19111.model.VerticalCRS.datum_ensemble (α := α) crs with
@@ -746,7 +752,7 @@ def Gen.iso19111.insert.Writer.vertical_crs {α : Type} [Num α] (self : (Gen.is
 
 mutual
 
-partial def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] partial def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let components := Gen.iso19111.model.CompoundCRS.components' (α := α) crs
   let t'1 := components
@@ -801,7 +807,7 @@ partial def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self :
   Except.map (fun _ => ()) t'15
   return self
 
-partial def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] partial def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   for authority in Gen.iso19111.insert.Writer.authorities (α := α) self auth do
     let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) self.db authority
@@ -866,7 +872,7 @@ partial def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso
 
 end
 
-def Gen.iso19111.insert.Writer.object {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.object {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   match object with
   | Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid =>
@@ -920,13 +926,13 @@ def Gen.iso19111.insert.Writer.object {α : Type} [Num α] (self : (Gen.iso19111
   | _ =>
     throw ((Gen.iso19111.insert.unsupported (α := α)) "this kind of object")
 
-def Gen.iso19111.insert.InsertSession.statements_for {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (code : String) (components : Gen.iso19111.insert.ComponentCodes) (allowed : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
+@[nospecialize] def Gen.iso19111.insert.InsertSession.statements_for {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (code : String) (components : Gen.iso19111.insert.ComponentCodes) (allowed : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   let mut writer := ({ db := self.db, allowed := allowed, components := components, statements := #[] } : (Gen.iso19111.insert.Writer α))
   let t'2 ← Gen.iso19111.insert.Writer.object (α := α) writer object auth_name code
   writer := t'2
   return writer.statements
 
-def Gen.iso19111.insert.Writer.conversion {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (conversion : (Gen.iso19111.model.Conversion α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.conversion {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (conversion : (Gen.iso19111.model.Conversion α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let MAX_PARAMS : Int := (7 : Int)
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
@@ -996,7 +1002,7 @@ def Gen.iso19111.insert.Writer.conversion {α : Type} [Num α] (self : (Gen.iso1
   Except.map (fun _ => ()) t'15
   return self
 
-def Gen.iso19111.insert.insert_statements {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (code : String) (components : Gen.iso19111.insert.ComponentCodes) (allowed : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
+@[nospecialize] def Gen.iso19111.insert.insert_statements {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (code : String) (components : Gen.iso19111.insert.ComponentCodes) (allowed : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   let t'1 ← (Gen.iso19111.insert.InsertSession.start (α := α)) db
   Gen.iso19111.insert.InsertSession.statements_for (α := α) t'1 object auth_name code components allowed
 

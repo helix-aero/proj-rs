@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.tiff_codec.lzw.CLEAR {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.tiff_codec.lzw.CLEAR {α : Type} [Num α] : Int :=
   (256 : Int)
 
 structure Gen.projections.tiff_codec.lzw.Codes where
@@ -15,7 +15,7 @@ structure Gen.projections.tiff_codec.lzw.Codes where
   bit : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.tiff_codec.lzw.Codes.read {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Codes) (width : Int) : ((Option Int) × Gen.projections.tiff_codec.lzw.Codes) := Id.run do
+@[nospecialize] def Gen.projections.tiff_codec.lzw.Codes.read {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Codes) (width : Int) : ((Option Int) × Gen.projections.tiff_codec.lzw.Codes) := Id.run do
   let mut self := self
   let some t'1 := (if 0 ≤ width ∧ width ≤ (2 ^ 64 - 1) then Except.ok width else Except.error ()).toOption
     | return (none, self)
@@ -30,13 +30,13 @@ def Gen.projections.tiff_codec.lzw.Codes.read {α : Type} [Num α] (self : Gen.p
     self := ({ self with bit := self.bit + (1 : Int) } : Gen.projections.tiff_codec.lzw.Codes)
   return (some value, self)
 
-def Gen.projections.tiff_codec.lzw.END {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.tiff_codec.lzw.END {α : Type} [Num α] : Int :=
   (257 : Int)
 
-def Gen.projections.tiff_codec.lzw.FIRST {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.tiff_codec.lzw.FIRST {α : Type} [Num α] : Int :=
   (258 : Int)
 
-def Gen.projections.tiff_codec.lzw.TABLE {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.tiff_codec.lzw.TABLE {α : Type} [Num α] : Int :=
   (4096 : Int)
 
 structure Gen.projections.tiff_codec.lzw.Table where
@@ -47,7 +47,7 @@ structure Gen.projections.tiff_codec.lzw.Table where
   next : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.tiff_codec.lzw.Table.add {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Table) (prefix' : Int) (byte : Int) : Gen.projections.tiff_codec.lzw.Table := Id.run do
+@[nospecialize] def Gen.projections.tiff_codec.lzw.Table.add {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Table) (prefix' : Int) (byte : Int) : Gen.projections.tiff_codec.lzw.Table := Id.run do
   let mut self := self
   let index := self.next
   let before := prefix'
@@ -58,12 +58,14 @@ def Gen.projections.tiff_codec.lzw.Table.add {α : Type} [Num α] (self : Gen.pr
   self := ({ self with next := self.next + (1 : Int) } : Gen.projections.tiff_codec.lzw.Table)
   return self
 
-opaque Gen.projections.tiff_codec.lzw.Table.emit {α : Type} [Num α] (a0 : Gen.projections.tiff_codec.lzw.Table) (a1 : Int) (a2 : (Array Int)) : (Array Int)
+@[noinline, nospecialize] def Gen.projections.tiff_codec.lzw.Table.emit.hit {α : Type} [Num α] (a0 : Gen.projections.tiff_codec.lzw.Table) (a1 : Int) (a2 : (Array Int)) : (Array Int) :=
+  dbgTrace "opaque projections::tiff_codec::lzw::Table::emit" fun _ => default
+@[implemented_by Gen.projections.tiff_codec.lzw.Table.emit.hit] opaque Gen.projections.tiff_codec.lzw.Table.emit {α : Type} [Num α] (a0 : Gen.projections.tiff_codec.lzw.Table) (a1 : Int) (a2 : (Array Int)) : (Array Int)
 
-def Gen.projections.tiff_codec.lzw.Table.new {α : Type} [Num α] : Gen.projections.tiff_codec.lzw.Table :=
+@[nospecialize] def Gen.projections.tiff_codec.lzw.Table.new {α : Type} [Num α] : Gen.projections.tiff_codec.lzw.Table :=
   (let last := (Rs.rangeI (0 : Int) (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)).map (fun (index : Int) => (if 0 ≤ (Int.tmod index (256 : Int)) ∧ (Int.tmod index (256 : Int)) ≤ (2 ^ 8 - 1) then Except.ok (Int.tmod index (256 : Int)) else Except.error ()).toOption.getD default); ({ prefix' := Array.replicate (Int.toNat (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)) (0 : Int), first := last, last := last, len := Array.replicate (Int.toNat (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)) (1 : Int), next := (Gen.projections.tiff_codec.lzw.FIRST (α := α) : Int) } : Gen.projections.tiff_codec.lzw.Table))
 
-def Gen.projections.tiff_codec.lzw.decode {α : Type} [Num α] (input : (Array Int)) (expected : Int) : (Except Unit (Array Int)) := do
+@[nospecialize] def Gen.projections.tiff_codec.lzw.decode {α : Type} [Num α] (input : (Array Int)) (expected : Int) : (Except Unit (Array Int)) := do
   let mut codes := ({ bytes := input, bit := (0 : Int) } : Gen.projections.tiff_codec.lzw.Codes)
   let mut table := Gen.projections.tiff_codec.lzw.Table.new (α := α)
   let mut out : (Array Int) := #[]

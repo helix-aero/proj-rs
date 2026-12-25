@@ -13,7 +13,7 @@ inductive Gen.engine.failure_log.Gate where
   | Silent
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.engine.failure_log.skips_prepare {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.engine.failure_log.skips_prepare {α : Type} [Num α] (name : String) : Bool :=
   match name with | "unitconvert" | "axisswap" | "pipeline" => true | _ => false
 
 end ProjModel

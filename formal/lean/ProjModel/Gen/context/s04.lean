@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.context.Context.database {α : Type} [Num α] (self : Gen.context.Context) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
+@[nospecialize] def Gen.context.Context.database {α : Type} [Num α] (self : Gen.context.Context) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
   (let t'1 := Gen.context.Context.sqlite_vfs_name (α := α) self; match t'1 with | none => (Gen.iso19111.factory.DatabaseContext.create_with_auxiliary (α := α)) (Gen.context.Context.database_path (α := α) self) self.settings.auxiliary | some vfs => (if (self.settings.auxiliary.isEmpty = true) then ((Gen.iso19111.factory.DatabaseContext.open_with_vfs (α := α)) (Gen.context.Context.database_path (α := α) self) vfs) else (match t'1 with | some _ => .error (Gen.iso19111.model.FactoryError.Invalid "auxiliary databases with a SQLite VFS are not supported yet") | _ => default)) | _ => (match t'1 with | some _ => .error (Gen.iso19111.model.FactoryError.Invalid "auxiliary databases with a SQLite VFS are not supported yet") | _ => default))
 
 end ProjModel

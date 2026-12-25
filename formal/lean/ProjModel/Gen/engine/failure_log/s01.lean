@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.failure_log.gate {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : Gen.engine.failure_log.Gate := Id.run do
+@[nospecialize] def Gen.engine.failure_log.gate {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : Gen.engine.failure_log.Gate := Id.run do
   if (Num.abs coord.y) > (Rs.fracPi2 : α) then
     if (Num.eq coord.x (Num.infinity : α)) ∨ (Num.eq coord.y (Num.infinity : α)) then
       return Gen.engine.failure_log.Gate.Silent

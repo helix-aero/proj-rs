@@ -25,14 +25,14 @@ structure Gen.projections.aeqd.Aeqd (α : Type) where
   guam : Bool
 deriving Inhabited
 
-def Gen.projections.aeqd.Aeqd.forward_geodesic {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (earth : (Gen.geodesic.Geodesic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.forward_geodesic {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (earth : (Gen.geodesic.Geodesic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ((Num.abs lam) < (Gen.projections.aeqd.EPS10 (α := α) : α)) ∧ ((Num.abs (phi - self.phi0)) < (Gen.projections.aeqd.EPS10 (α := α) : α)) then
     return ((0.0 : α), (0.0 : α))
   let (distance, azimuth) := Gen.geodesic.Geodesic.inverse (α := α) earth ((Gen.geodesic.degrees (α := α)) self.phi0) (0.0 : α) ((Gen.geodesic.degrees (α := α)) phi) ((Gen.geodesic.degrees (α := α)) lam)
   let azimuth'1 := (Gen.geodesic.radians (α := α)) azimuth
   return (distance * (Num.sin azimuth'1), distance * (Num.cos azimuth'1))
 
-def Gen.projections.aeqd.Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   if (match self.mode with | Gen.projections.aeqd.Mode.Equator | Gen.projections.aeqd.Mode.Oblique => true | _ => false) = true then
     let cosphi := Num.cos phi
@@ -57,7 +57,7 @@ def Gen.projections.aeqd.Aeqd.forward_sphere {α : Type} [Num α] (self : (Gen.p
   let y := (Rs.fracPi2 : α) + phi
   return (y * sinlam, y * coslam)
 
-def Gen.projections.aeqd.Aeqd.forward {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.forward {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.geodesic with
   | some earth =>
     return (← Gen.projections.aeqd.Aeqd.forward_geodesic (α := α) self earth lam phi)
@@ -80,7 +80,7 @@ def Gen.projections.aeqd.Aeqd.forward {α : Type} [Num α] (self : (Gen.projecti
   let rho := Num.abs (self.mp - (Gen.projmath.Meridian.forward (α := α) meridian phi))
   return (rho * (Num.sin lam), rho * coslam)
 
-def Gen.projections.aeqd.Aeqd.inverse_geodesic {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (earth : (Gen.geodesic.Geodesic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.inverse_geodesic {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (earth : (Gen.geodesic.Geodesic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let distance := Num.hypot x y
   if distance < (Gen.projections.aeqd.EPS10 (α := α) : α) then
     return ((0.0 : α), self.phi0)
@@ -88,10 +88,10 @@ def Gen.projections.aeqd.Aeqd.inverse_geodesic {α : Type} [Num α] (self : (Gen
   let (lat, lon) := Gen.geodesic.Geodesic.direct (α := α) earth ((Gen.geodesic.degrees (α := α)) self.phi0) (0.0 : α) azimuth distance
   return ((Gen.geodesic.radians (α := α)) lon, (Gen.geodesic.radians (α := α)) lat)
 
-def Gen.projections.aeqd.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.aeqd.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
-def Gen.projections.aeqd.Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut distance := Num.hypot x y
   if distance > (Num.pi : α) then
     if (distance - (Gen.projections.aeqd.EPS10 (α := α) : α)) > (Num.pi : α) then
@@ -121,7 +121,7 @@ def Gen.projections.aeqd.Aeqd.inverse_sphere {α : Type} [Num α] (self : (Gen.p
   else
     return (Num.atan2 x y, distance - (Rs.fracPi2 : α))
 
-def Gen.projections.aeqd.Aeqd.inverse {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aeqd.Aeqd.inverse {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.geodesic with
   | some earth =>
     return (← Gen.projections.aeqd.Aeqd.inverse_geodesic (α := α) self earth x y)
@@ -148,7 +148,7 @@ def Gen.projections.aeqd.Aeqd.inverse {α : Type} [Num α] (self : (Gen.projecti
   let lam := Num.atan2 x (if self.mode = Gen.projections.aeqd.Mode.North then (-y) else y)
   return (lam, phi)
 
-def Gen.projections.aeqd.Aeqd.toKernel {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.aeqd.Aeqd.toKernel {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aeqd.Aeqd.forward (α := α) self, inverse := Gen.projections.aeqd.Aeqd.inverse (α := α) self }
   base
 

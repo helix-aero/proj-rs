@@ -10,13 +10,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.oea.acos_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.oea.acos_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aacos (α := α)) v)
 
-def Gen.projections.oea.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.oea.asin_or {α : Type} [Num α] (v : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) v)
 
-def Gen.projections.oea.Oea.forward {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.oea.Oea.forward {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cp := Num.cos phi
   let sp := Num.sin phi
   let cl := Num.cos lam
@@ -31,7 +31,7 @@ def Gen.projections.oea.Oea.forward {α : Type} [Num α] (self : (Gen.projection
   let x := ((self.m * (Num.sin (m * self.two_r_m))) * (Num.cos n)) / (Num.cos (n * self.two_r_n))
   return (x, y)
 
-def Gen.projections.oea.Oea.inverse {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.oea.Oea.inverse {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← (Gen.projections.oea.asin_or (α := α)) (y * self.rn)
   let n := self.hn * t'1
   let t'2 ← (Gen.projections.oea.asin_or (α := α)) (((x * self.rm) * (Num.cos (n * self.two_r_n))) / (Num.cos n))
@@ -49,7 +49,7 @@ def Gen.projections.oea.Oea.inverse {α : Type} [Num α] (self : (Gen.projection
   let lam := (Gen.projmath.aatan2 (α := α)) (sz * (Num.sin az)) ((self.cp0 * cz) - ((self.sp0 * sz) * caz))
   return (lam, phi)
 
-def Gen.projections.oea.Oea.toKernel {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.oea.Oea.toKernel {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.oea.Oea.forward (α := α) self, inverse := Gen.projections.oea.Oea.inverse (α := α) self }
   base
 

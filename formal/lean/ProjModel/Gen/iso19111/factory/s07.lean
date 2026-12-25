@@ -3,13 +3,9 @@ import ProjModel.World
 import ProjModel.Gen.grid_info.s00
 import ProjModel.Gen.grid_info.s01
 import ProjModel.Gen.gridpath.s05
-import ProjModel.Gen.iso19111.compound.s02
-import ProjModel.Gen.iso19111.compound.s06
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s03
-import ProjModel.Gen.iso19111.factory.s06
 import ProjModel.Gen.iso19111.model.s00
-import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.network.s02
 import ProjModel.Gen.network.s04
 import ProjModel.Gen.network.s06
@@ -22,7 +18,7 @@ namespace ProjModel
 
 mutual
 
-partial def Gen.iso19111.factory.DatabaseContext.grid_lookup {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.factory.GridLookup) := do
+@[nospecialize] partial def Gen.iso19111.factory.DatabaseContext.grid_lookup {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.factory.GridLookup) := do
   if name = "null" then
     return ({ in_database := true, info := ({ full_name := "", package_name := "", url := "", direct_download := false, open_license := true, available := true } : Gen.iso19111.factory.GridInfo) } : Gen.iso19111.factory.GridLookup)
   let ctx := Gen.network.context (α := α)
@@ -32,11 +28,12 @@ partial def Gen.iso19111.factory.DatabaseContext.grid_lookup {α : Type} [Num α
     return found
   | _ =>
     pure ()
+  let ticket := Gen.grid_info.GridInfoCache.ticket (α := α) (Gen.network.GridContext.grid_info' (α := α) ctx)
   let t'1 ← Gen.iso19111.factory.DatabaseContext.look_for_grid_uncached (α := α) self name known ctx.endpoint
   let lookup := t'1
   return lookup
 
-partial def Gen.iso19111.factory.DatabaseContext.look_for_grid_uncached {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) (endpoint : String) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.factory.GridLookup) := do
+@[nospecialize] partial def Gen.iso19111.factory.DatabaseContext.look_for_grid_uncached {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) (endpoint : String) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.factory.GridLookup) := do
   let known'1 := decide (known = Gen.iso19111.factory.GridAvailabilityUse.KnownAvailable)
   let t'2 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self "SELECT grid_packages.package_name, grid_alternatives.url, grid_packages.url, grid_alternatives.open_license, grid_packages.open_license, grid_alternatives.direct_download, grid_packages.direct_download, grid_alternatives.proj_grid_name, grid_alternatives.old_proj_grid_name FROM grid_alternatives LEFT JOIN grid_packages ON grid_alternatives.package_name = grid_packages.package_name WHERE proj_grid_name = ? OR old_proj_grid_name = ?" #[name, name]
   let rows := t'2
@@ -89,7 +86,7 @@ partial def Gen.iso19111.factory.DatabaseContext.look_for_grid_uncached {α : Ty
       pure ()
   return ({ in_database := true, info := ({ full_name := full_name, package_name := package_name, url := url, direct_download := direct_download, open_license := open_license, available := available } : Gen.iso19111.factory.GridInfo) } : Gen.iso19111.factory.GridLookup)
 
-partial def Gen.iso19111.factory.DatabaseContext.open_resource_file {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Option String) := Id.run do
+@[nospecialize] partial def Gen.iso19111.factory.DatabaseContext.open_resource_file {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Option String) := Id.run do
   match (Gen.gridpath.resolve (α := α)) name with
   | some path =>
     return some path
@@ -101,18 +98,12 @@ partial def Gen.iso19111.factory.DatabaseContext.open_resource_file {α : Type} 
 
 end
 
-def Gen.iso19111.factory.append_vertical_ballpark {α : Type} [Num α] (found : (Array (Gen.iso19111.model.CoordinateOperation α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
-  let mut found := found
-  if ((((match source with | Gen.iso19111.model.Crs.Vertical _ => true | _ => false) = true) ∨ (found.isEmpty = true)) ∧ (¬ ((found.any (Gen.iso19111.compound.is_synthesized_ballpark (α := α))) = true))) ∧ (¬ (((Gen.iso19111.factory.ends_with_perfect_registry_result (α := α)) found source target context) = true)) then
-    found := found ++ ((Gen.iso19111.compound.vertical_geog_synthesized (α := α)) source target).toArray
-  return found
-
-def Gen.iso19111.factory.DatabaseContext.look_for_grid_info {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.factory.GridInfo)) := do
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.look_for_grid_info {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) (known : Gen.iso19111.factory.GridAvailabilityUse) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.factory.GridInfo)) := do
   let t'1 ← Gen.iso19111.factory.DatabaseContext.grid_lookup (α := α) self name known
   let lookup := t'1
   return if lookup.in_database then some lookup.info else none
 
-def Gen.iso19111.factory.DatabaseContext.grid_info {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.factory.GridInfo)) :=
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.grid_info {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (name : String) : (Except Gen.iso19111.model.FactoryError (Option Gen.iso19111.factory.GridInfo)) :=
   Gen.iso19111.factory.DatabaseContext.look_for_grid_info (α := α) self name Gen.iso19111.factory.GridAvailabilityUse.UseForSorting
 
 end ProjModel

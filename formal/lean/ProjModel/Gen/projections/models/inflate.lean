@@ -14,10 +14,10 @@ structure Gen.projections.models.inflate.Bits where
   bits : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.models.inflate.Bits.new {α : Type} [Num α] (data : (Array Int)) : Gen.projections.models.inflate.Bits :=
+@[nospecialize] def Gen.projections.models.inflate.Bits.new {α : Type} [Num α] (data : (Array Int)) : Gen.projections.models.inflate.Bits :=
   ({ data := data, pos := (0 : Int), acc := (0 : Int), bits := (0 : Int) } : Gen.projections.models.inflate.Bits)
 
-def Gen.projections.models.inflate.Bits.pull {α : Type} [Num α] (self : Gen.projections.models.inflate.Bits) (n : Int) : ((Option Int) × Gen.projections.models.inflate.Bits) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.Bits.pull {α : Type} [Num α] (self : Gen.projections.models.inflate.Bits) (n : Int) : ((Option Int) × Gen.projections.models.inflate.Bits) := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
     if ¬ (self.bits < n) then break
@@ -38,10 +38,10 @@ structure Gen.projections.models.inflate.Huff where
   symbol : (Array Int)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.models.inflate.MAX_BITS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.models.inflate.MAX_BITS {α : Type} [Num α] : Int :=
   (15 : Int)
 
-def Gen.projections.models.inflate.Bits.decode {α : Type} [Num α] (self : Gen.projections.models.inflate.Bits) (huff : Gen.projections.models.inflate.Huff) : ((Option Int) × Gen.projections.models.inflate.Bits) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.Bits.decode {α : Type} [Num α] (self : Gen.projections.models.inflate.Bits) (huff : Gen.projections.models.inflate.Huff) : ((Option Int) × Gen.projections.models.inflate.Bits) := Id.run do
   let mut self := self
   let mut code := (0 : Int)
   let mut first := (0 : Int)
@@ -65,13 +65,13 @@ def Gen.projections.models.inflate.Bits.decode {α : Type} [Num α] (self : Gen.
     code := Rs.shl code (1 : Int)
   return (none, self)
 
-def Gen.projections.models.inflate.ORDER {α : Type} [Num α] : (Array Int) :=
+@[nospecialize] def Gen.projections.models.inflate.ORDER {α : Type} [Num α] : (Array Int) :=
   #[(16 : Int), (17 : Int), (18 : Int), (0 : Int), (8 : Int), (7 : Int),
     (9 : Int), (6 : Int), (10 : Int), (5 : Int), (11 : Int), (4 : Int),
     (12 : Int), (3 : Int), (13 : Int), (2 : Int), (14 : Int), (1 : Int),
     (15 : Int)]
 
-def Gen.projections.models.inflate.construct {α : Type} [Num α] (lengths : (Array Int)) : (Option Gen.projections.models.inflate.Huff) := do
+@[nospecialize] def Gen.projections.models.inflate.construct {α : Type} [Num α] (lengths : (Array Int)) : (Option Gen.projections.models.inflate.Huff) := do
   let mut count := Array.replicate (Int.toNat ((Gen.projections.models.inflate.MAX_BITS (α := α) : Int) + (1 : Int))) (0 : Int)
   for length in lengths do
     if length > (Gen.projections.models.inflate.MAX_BITS (α := α) : Int) then
@@ -98,145 +98,114 @@ def Gen.projections.models.inflate.construct {α : Type} [Num α] (lengths : (Ar
       let code := t'2
       let t'3 ← Rs.getO symbol slot
       let t'4 := code
-      let t'5 ← Rs.getO symbol slot
-      let t'7 := slot
-      symbol := Rs.setIdx symbol t'7 t'4
+      let t'6 := slot
+      symbol := Rs.setIdx symbol t'6 t'4
   some ({ count := count, symbol := symbol } : Gen.projections.models.inflate.Huff)
 
-def Gen.projections.models.inflate.dynamic_pair {α : Type} [Num α] (bits : Gen.projections.models.inflate.Bits) : ((Option (Gen.projections.models.inflate.Huff × Gen.projections.models.inflate.Huff)) × Gen.projections.models.inflate.Bits) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.dynamic_pair {α : Type} [Num α] (bits : Gen.projections.models.inflate.Bits) : ((Option (Gen.projections.models.inflate.Huff × Gen.projections.models.inflate.Huff)) × Gen.projections.models.inflate.Bits) := Id.run do
   let mut bits := bits
   let (t'1, t'2) := Gen.projections.models.inflate.Bits.pull (α := α) bits (5 : Int)
   bits := t'2
   let some t'3 := t'1
     | return (none, bits)
-  let (t'4, t'5) := Gen.projections.models.inflate.Bits.pull (α := α) bits (5 : Int)
-  bits := t'5
-  let some t'6 := t'4
+  let some t'4 := (if 0 ≤ (t'3 + (257 : Int)) ∧ (t'3 + (257 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'3 + (257 : Int)) else Except.error ()).toOption
     | return (none, bits)
-  let some t'7 := (if 0 ≤ (t'6 + (257 : Int)) ∧ (t'6 + (257 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'6 + (257 : Int)) else Except.error ()).toOption
+  let n_lit := t'4
+  let (t'5, t'6) := Gen.projections.models.inflate.Bits.pull (α := α) bits (5 : Int)
+  bits := t'6
+  let some t'7 := t'5
     | return (none, bits)
-  let n_lit := t'7
-  let (t'8, t'9) := Gen.projections.models.inflate.Bits.pull (α := α) bits (5 : Int)
-  bits := t'9
-  let some t'10 := t'8
+  let some t'8 := (if 0 ≤ (t'7 + (1 : Int)) ∧ (t'7 + (1 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'7 + (1 : Int)) else Except.error ()).toOption
     | return (none, bits)
-  let (t'11, t'12) := Gen.projections.models.inflate.Bits.pull (α := α) bits (5 : Int)
-  bits := t'12
-  let some t'13 := t'11
+  let n_dist := t'8
+  let (t'9, t'10) := Gen.projections.models.inflate.Bits.pull (α := α) bits (4 : Int)
+  bits := t'10
+  let some t'11 := t'9
     | return (none, bits)
-  let some t'14 := (if 0 ≤ (t'13 + (1 : Int)) ∧ (t'13 + (1 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'13 + (1 : Int)) else Except.error ()).toOption
+  let some t'12 := (if 0 ≤ (t'11 + (4 : Int)) ∧ (t'11 + (4 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'11 + (4 : Int)) else Except.error ()).toOption
     | return (none, bits)
-  let n_dist := t'14
-  let (t'15, t'16) := Gen.projections.models.inflate.Bits.pull (α := α) bits (4 : Int)
-  bits := t'16
-  let some t'17 := t'15
-    | return (none, bits)
-  let (t'18, t'19) := Gen.projections.models.inflate.Bits.pull (α := α) bits (4 : Int)
-  bits := t'19
-  let some t'20 := t'18
-    | return (none, bits)
-  let some t'21 := (if 0 ≤ (t'20 + (4 : Int)) ∧ (t'20 + (4 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'20 + (4 : Int)) else Except.error ()).toOption
-    | return (none, bits)
-  let n_code := t'21
+  let n_code := t'12
   if ((n_lit > (286 : Int)) ∨ (n_dist > (30 : Int))) ∨ (n_code > (19 : Int)) then
     return (none, bits)
   let mut code_len := Array.replicate (Int.toNat (19 : Int)) (0 : Int)
   for index in Rs.rangeI (0 : Int) n_code do
-    let (t'22, t'23) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
-    bits := t'23
-    let some t'24 := t'22
+    let (t'13, t'14) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
+    bits := t'14
+    let some t'15 := t'13
       | return (none, bits)
-    let (t'25, t'26) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
-    bits := t'26
-    let some t'27 := t'25
+    let some t'16 := (if 0 ≤ t'15 ∧ t'15 ≤ (2 ^ 16 - 1) then Except.ok t'15 else Except.error ()).toOption
       | return (none, bits)
-    let some t'28 := (if 0 ≤ t'27 ∧ t'27 ≤ (2 ^ 16 - 1) then Except.ok t'27 else Except.error ()).toOption
-      | return (none, bits)
-    code_len := Rs.setIdx code_len (Rs.idx (Gen.projections.models.inflate.ORDER (α := α) : (Array Int)) index) t'28
-  let some t'29 := (Gen.projections.models.inflate.construct (α := α)) code_len
+    code_len := Rs.setIdx code_len (Rs.idx (Gen.projections.models.inflate.ORDER (α := α) : (Array Int)) index) t'16
+  let some t'17 := (Gen.projections.models.inflate.construct (α := α)) code_len
     | return (none, bits)
-  let coder := t'29
+  let coder := t'17
   let mut lengths := Array.replicate (Int.toNat (n_lit + n_dist)) (0 : Int)
   let mut index := (0 : Int)
   for _ in [0:Rs.loopFuel] do
     if ¬ (index < (Int.ofNat lengths.size)) then break
-    let (t'30, t'31) := Gen.projections.models.inflate.Bits.decode (α := α) bits coder
-    bits := t'31
-    let some t'32 := t'30
+    let (t'18, t'19) := Gen.projections.models.inflate.Bits.decode (α := α) bits coder
+    bits := t'19
+    let some t'20 := t'18
       | return (none, bits)
-    let symbol := t'32
-    let t'33 := symbol
-    let part__34 := t'33
-    if ((0 : Int) ≤ part__34 ∧ part__34 ≤ (15 : Int)) then
+    let symbol := t'20
+    let t'21 := symbol
+    let part__22 := t'21
+    if ((0 : Int) ≤ part__22 ∧ part__22 ≤ (15 : Int)) then
       lengths := Rs.setIdx lengths index symbol
       index := index + (1 : Int)
     else
-      match t'33 with
+      match t'21 with
       | 16 =>
         if index = (0 : Int) then
           return (none, bits)
-        let (t'36, t'37) := Gen.projections.models.inflate.Bits.pull (α := α) bits (2 : Int)
-        bits := t'37
-        let some t'38 := t'36
+        let (t'24, t'25) := Gen.projections.models.inflate.Bits.pull (α := α) bits (2 : Int)
+        bits := t'25
+        let some t'26 := t'24
           | return (none, bits)
-        let (t'39, t'40) := Gen.projections.models.inflate.Bits.pull (α := α) bits (2 : Int)
+        let some t'27 := (if 0 ≤ (t'26 + (3 : Int)) ∧ (t'26 + (3 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'26 + (3 : Int)) else Except.error ()).toOption
+          | return (none, bits)
+        let run := t'27
+        let previous := Rs.idx lengths (index - (1 : Int))
+        for _ in Rs.rangeI (0 : Int) run do
+          let some t'28 := Rs.getO lengths index
+            | return (none, bits)
+          let t'29 := previous
+          let t'31 := index
+          lengths := Rs.setIdx lengths t'31 t'29
+          index := index + (1 : Int)
+      | 17 =>
+        let (t'33, t'34) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
+        bits := t'34
+        let some t'35 := t'33
+          | return (none, bits)
+        let some t'36 := (if 0 ≤ (t'35 + (3 : Int)) ∧ (t'35 + (3 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'35 + (3 : Int)) else Except.error ()).toOption
+          | return (none, bits)
+        let run := t'36
+        let some t'37 := Rs.checkedI 0 (2 ^ 64 - 1) (index + run)
+          | return (none, bits)
+        index := t'37
+      | 18 =>
+        let (t'39, t'40) := Gen.projections.models.inflate.Bits.pull (α := α) bits (7 : Int)
         bits := t'40
         let some t'41 := t'39
           | return (none, bits)
-        let some t'42 := (if 0 ≤ (t'41 + (3 : Int)) ∧ (t'41 + (3 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'41 + (3 : Int)) else Except.error ()).toOption
+        let some t'42 := (if 0 ≤ (t'41 + (11 : Int)) ∧ (t'41 + (11 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'41 + (11 : Int)) else Except.error ()).toOption
           | return (none, bits)
         let run := t'42
-        let previous := Rs.idx lengths (index - (1 : Int))
-        for _ in Rs.rangeI (0 : Int) run do
-          let some t'43 := Rs.getO lengths index
-            | return (none, bits)
-          let t'44 := previous
-          let some t'45 := Rs.getO lengths index
-            | return (none, bits)
-          let t'47 := index
-          lengths := Rs.setIdx lengths t'47 t'44
-          index := index + (1 : Int)
-      | 17 =>
-        let (t'49, t'50) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
-        bits := t'50
-        let some t'51 := t'49
+        let some t'43 := Rs.checkedI 0 (2 ^ 64 - 1) (index + run)
           | return (none, bits)
-        let (t'52, t'53) := Gen.projections.models.inflate.Bits.pull (α := α) bits (3 : Int)
-        bits := t'53
-        let some t'54 := t'52
-          | return (none, bits)
-        let some t'55 := (if 0 ≤ (t'54 + (3 : Int)) ∧ (t'54 + (3 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'54 + (3 : Int)) else Except.error ()).toOption
-          | return (none, bits)
-        let run := t'55
-        let some t'56 := Rs.checkedI 0 (2 ^ 64 - 1) (index + run)
-          | return (none, bits)
-        index := t'56
-      | 18 =>
-        let (t'58, t'59) := Gen.projections.models.inflate.Bits.pull (α := α) bits (7 : Int)
-        bits := t'59
-        let some t'60 := t'58
-          | return (none, bits)
-        let (t'61, t'62) := Gen.projections.models.inflate.Bits.pull (α := α) bits (7 : Int)
-        bits := t'62
-        let some t'63 := t'61
-          | return (none, bits)
-        let some t'64 := (if 0 ≤ (t'63 + (11 : Int)) ∧ (t'63 + (11 : Int)) ≤ (2 ^ 64 - 1) then Except.ok (t'63 + (11 : Int)) else Except.error ()).toOption
-          | return (none, bits)
-        let run := t'64
-        let some t'65 := Rs.checkedI 0 (2 ^ 64 - 1) (index + run)
-          | return (none, bits)
-        index := t'65
+        index := t'43
       | _ =>
         return (none, bits)
   if index ≠ (Int.ofNat lengths.size) then
     return (none, bits)
-  let some t'67 := (Gen.projections.models.inflate.construct (α := α)) (Rs.slice lengths (0 : Int) n_lit)
+  let some t'45 := (Gen.projections.models.inflate.construct (α := α)) (Rs.slice lengths (0 : Int) n_lit)
     | return (none, bits)
-  let some t'68 := (Gen.projections.models.inflate.construct (α := α)) (Rs.slice lengths n_lit (Int.ofNat lengths.size))
+  let some t'46 := (Gen.projections.models.inflate.construct (α := α)) (Rs.slice lengths n_lit (Int.ofNat lengths.size))
     | return (none, bits)
-  return (some (t'67, t'68), bits)
+  return (some (t'45, t'46), bits)
 
-def Gen.projections.models.inflate.fixed_pair {α : Type} [Num α] : (Option (Gen.projections.models.inflate.Huff × Gen.projections.models.inflate.Huff)) := do
+@[nospecialize] def Gen.projections.models.inflate.fixed_pair {α : Type} [Num α] : (Option (Gen.projections.models.inflate.Huff × Gen.projections.models.inflate.Huff)) := do
   let mut lit := Array.replicate (Int.toNat (288 : Int)) (0 : Int)
   for t'2 in Rs.rangeI 0 (Int.ofNat lit.size) do
     let index := t'2
@@ -247,38 +216,38 @@ def Gen.projections.models.inflate.fixed_pair {α : Type} [Num α] : (Option (Ge
   let t'11 ← (Gen.projections.models.inflate.construct (α := α)) dist
   some (t'10, t'11)
 
-def Gen.projections.models.inflate.DIST_BASE {α : Type} [Num α] : (Array Int) :=
+@[nospecialize] def Gen.projections.models.inflate.DIST_BASE {α : Type} [Num α] : (Array Int) :=
   #[(1 : Int), (2 : Int), (3 : Int), (4 : Int), (5 : Int), (7 : Int),
     (9 : Int), (13 : Int), (17 : Int), (25 : Int), (33 : Int), (49 : Int),
     (65 : Int), (97 : Int), (129 : Int), (193 : Int), (257 : Int), (385 : Int),
     (513 : Int), (769 : Int), (1025 : Int), (1537 : Int), (2049 : Int), (3073 : Int),
     (4097 : Int), (6145 : Int), (8193 : Int), (12289 : Int), (16385 : Int), (24577 : Int)]
 
-def Gen.projections.models.inflate.DIST_EXTRA {α : Type} [Num α] : (Array Int) :=
+@[nospecialize] def Gen.projections.models.inflate.DIST_EXTRA {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (0 : Int), (0 : Int), (0 : Int), (1 : Int), (1 : Int),
     (2 : Int), (2 : Int), (3 : Int), (3 : Int), (4 : Int), (4 : Int),
     (5 : Int), (5 : Int), (6 : Int), (6 : Int), (7 : Int), (7 : Int),
     (8 : Int), (8 : Int), (9 : Int), (9 : Int), (10 : Int), (10 : Int),
     (11 : Int), (11 : Int), (12 : Int), (12 : Int), (13 : Int), (13 : Int)]
 
-def Gen.projections.models.inflate.LEN_BASE {α : Type} [Num α] : (Array Int) :=
+@[nospecialize] def Gen.projections.models.inflate.LEN_BASE {α : Type} [Num α] : (Array Int) :=
   #[(3 : Int), (4 : Int), (5 : Int), (6 : Int), (7 : Int), (8 : Int),
     (9 : Int), (10 : Int), (11 : Int), (13 : Int), (15 : Int), (17 : Int),
     (19 : Int), (23 : Int), (27 : Int), (31 : Int), (35 : Int), (43 : Int),
     (51 : Int), (59 : Int), (67 : Int), (83 : Int), (99 : Int), (115 : Int),
     (131 : Int), (163 : Int), (195 : Int), (227 : Int), (258 : Int)]
 
-def Gen.projections.models.inflate.LEN_EXTRA {α : Type} [Num α] : (Array Int) :=
+@[nospecialize] def Gen.projections.models.inflate.LEN_EXTRA {α : Type} [Num α] : (Array Int) :=
   #[(0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int), (0 : Int),
     (0 : Int), (0 : Int), (1 : Int), (1 : Int), (1 : Int), (1 : Int),
     (2 : Int), (2 : Int), (2 : Int), (2 : Int), (3 : Int), (3 : Int),
     (3 : Int), (3 : Int), (4 : Int), (4 : Int), (4 : Int), (4 : Int),
     (5 : Int), (5 : Int), (5 : Int), (5 : Int), (0 : Int)]
 
-def Gen.projections.models.inflate.MAX_OUT {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.models.inflate.MAX_OUT {α : Type} [Num α] : Int :=
   ((32 : Int) * (1024 : Int)) * (1024 : Int)
 
-def Gen.projections.models.inflate.inflate_codes {α : Type} [Num α] (bits : Gen.projections.models.inflate.Bits) (lit : Gen.projections.models.inflate.Huff) (dist : Gen.projections.models.inflate.Huff) (out : (Array Int)) : ((Option Unit) × Gen.projections.models.inflate.Bits × (Array Int)) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.inflate_codes {α : Type} [Num α] (bits : Gen.projections.models.inflate.Bits) (lit : Gen.projections.models.inflate.Huff) (dist : Gen.projections.models.inflate.Huff) (out : (Array Int)) : ((Option Unit) × Gen.projections.models.inflate.Bits × (Array Int)) := Id.run do
   let mut bits := bits
   let mut out := out
   for _ in [0:Rs.loopFuel] do
@@ -286,70 +255,54 @@ def Gen.projections.models.inflate.inflate_codes {α : Type} [Num α] (bits : Ge
     bits := t'2
     let some t'3 := t'1
       | return (none, bits, out)
-    let (t'4, t'5) := Gen.projections.models.inflate.Bits.decode (α := α) bits lit
-    bits := t'5
-    let some t'6 := t'4
-      | return (none, bits, out)
-    let symbol := t'6
+    let symbol := t'3
     if symbol < (256 : Int) then
-      let some t'7 := (if 0 ≤ symbol ∧ symbol ≤ (2 ^ 8 - 1) then Except.ok symbol else Except.error ()).toOption
+      let some t'4 := (if 0 ≤ symbol ∧ symbol ≤ (2 ^ 8 - 1) then Except.ok symbol else Except.error ()).toOption
         | return (none, bits, out)
-      out := out.push t'7
+      out := out.push t'4
     else
       if symbol = (256 : Int) then
         return (some (), bits, out)
       else
         let length_index := symbol - (257 : Int)
-        let some t'8 := Rs.getO (Gen.projections.models.inflate.LEN_BASE (α := α) : (Array Int)) length_index
+        let some t'5 := Rs.getO (Gen.projections.models.inflate.LEN_BASE (α := α) : (Array Int)) length_index
           | return (none, bits, out)
-        let base := t'8
-        let some t'9 := Rs.getO (Gen.projections.models.inflate.LEN_EXTRA (α := α) : (Array Int)) length_index
+        let base := t'5
+        let some t'6 := Rs.getO (Gen.projections.models.inflate.LEN_EXTRA (α := α) : (Array Int)) length_index
           | return (none, bits, out)
-        let extra := t'9
-        let (t'10, t'11) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra
-        bits := t'11
-        let some t'12 := t'10
+        let extra := t'6
+        let (t'7, t'8) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra
+        bits := t'8
+        let some t'9 := t'7
           | return (none, bits, out)
-        let (t'13, t'14) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra
-        bits := t'14
-        let some t'15 := t'13
+        let some t'10 := (if 0 ≤ t'9 ∧ t'9 ≤ (2 ^ 64 - 1) then Except.ok t'9 else Except.error ()).toOption
           | return (none, bits, out)
-        let some t'16 := (if 0 ≤ t'15 ∧ t'15 ≤ (2 ^ 64 - 1) then Except.ok t'15 else Except.error ()).toOption
+        let length := base + t'10
+        let (t'11, t'12) := Gen.projections.models.inflate.Bits.decode (α := α) bits dist
+        bits := t'12
+        let some t'13 := t'11
           | return (none, bits, out)
-        let length := base + t'16
-        let (t'17, t'18) := Gen.projections.models.inflate.Bits.decode (α := α) bits dist
-        bits := t'18
-        let some t'19 := t'17
+        let dist_symbol := t'13
+        let some t'14 := Rs.getO (Gen.projections.models.inflate.DIST_BASE (α := α) : (Array Int)) dist_symbol
           | return (none, bits, out)
-        let (t'20, t'21) := Gen.projections.models.inflate.Bits.decode (α := α) bits dist
-        bits := t'21
-        let some t'22 := t'20
+        let base'15 := t'14
+        let some t'16 := Rs.getO (Gen.projections.models.inflate.DIST_EXTRA (α := α) : (Array Int)) dist_symbol
           | return (none, bits, out)
-        let dist_symbol := t'22
-        let some t'23 := Rs.getO (Gen.projections.models.inflate.DIST_BASE (α := α) : (Array Int)) dist_symbol
+        let extra'17 := t'16
+        let (t'18, t'19) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra'17
+        bits := t'19
+        let some t'20 := t'18
           | return (none, bits, out)
-        let base'24 := t'23
-        let some t'25 := Rs.getO (Gen.projections.models.inflate.DIST_EXTRA (α := α) : (Array Int)) dist_symbol
+        let some t'21 := (if 0 ≤ t'20 ∧ t'20 ≤ (2 ^ 64 - 1) then Except.ok t'20 else Except.error ()).toOption
           | return (none, bits, out)
-        let extra'26 := t'25
-        let (t'27, t'28) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra'26
-        bits := t'28
-        let some t'29 := t'27
-          | return (none, bits, out)
-        let (t'30, t'31) := Gen.projections.models.inflate.Bits.pull (α := α) bits extra'26
-        bits := t'31
-        let some t'32 := t'30
-          | return (none, bits, out)
-        let some t'33 := (if 0 ≤ t'32 ∧ t'32 ≤ (2 ^ 64 - 1) then Except.ok t'32 else Except.error ()).toOption
-          | return (none, bits, out)
-        let distance := base'24 + t'33
+        let distance := base'15 + t'21
         if (distance = (0 : Int)) ∨ (distance > (Int.ofNat out.size)) then
           return (none, bits, out)
         for _ in Rs.rangeI (0 : Int) length do
           let source := (Int.ofNat out.size) - distance
-          let some t'34 := Rs.getO out source
+          let some t'22 := Rs.getO out source
             | return (none, bits, out)
-          let byte := t'34
+          let byte := t'22
           out := out.push byte
           if (Int.ofNat out.size) > (Gen.projections.models.inflate.MAX_OUT (α := α) : Int) then
             return (none, bits, out)
@@ -357,7 +310,7 @@ def Gen.projections.models.inflate.inflate_codes {α : Type} [Num α] (bits : Ge
       return (none, bits, out)
   return default
 
-def Gen.projections.models.inflate.inflate_blocks {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := do
+@[nospecialize] def Gen.projections.models.inflate.inflate_blocks {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := do
   let mut bits := (Gen.projections.models.inflate.Bits.new (α := α)) data
   let mut out : (Array Int) := #[]
   let t'1 ← Gen.projections.models.inflate.fixed_pair (α := α)
@@ -426,7 +379,7 @@ def Gen.projections.models.inflate.inflate_blocks {α : Type} [Num α] (data : (
       return (← some out)
   return default
 
-def Gen.projections.models.inflate.zlib_decode {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.zlib_decode {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := Id.run do
   if (Int.ofNat data.size) < (6 : Int) then
     return none
   let cmf := Rs.idx data (0 : Int)

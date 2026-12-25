@@ -17,7 +17,7 @@ inductive Gen.engine.plan.Exec (α : Type) where
   | Affine (f0 : (Gen.engine.plan.Affine α))
 deriving Inhabited
 
-def Gen.engine.plan.run {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.plan.run {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut coord := coord
   for exec in plan do
     let mut t'1 : (Gen.engine.Coord α) := default
@@ -33,7 +33,7 @@ def Gen.engine.plan.run {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exe
     coord := t'1
   return coord
 
-def Gen.engine.plan.run_in_pipeline {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
+@[nospecialize] def Gen.engine.plan.run_in_pipeline {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
   let mut coord := coord
   let mut stack := stack
   for exec in plan do
@@ -52,7 +52,7 @@ def Gen.engine.plan.run_in_pipeline {α : Type} [Num α] (plan : (Array (Gen.eng
     coord := t'1
   return (coord, stack)
 
-def Gen.engine.plan.flush {α : Type} [Num α] (out : (Array (Gen.engine.plan.Exec α))) (pending : (Option (Gen.engine.plan.Affine α))) : (Array (Gen.engine.plan.Exec α)) := Id.run do
+@[nospecialize] def Gen.engine.plan.flush {α : Type} [Num α] (out : (Array (Gen.engine.plan.Exec α))) (pending : (Option (Gen.engine.plan.Affine α))) : (Array (Gen.engine.plan.Exec α)) := Id.run do
   let mut out := out
   match pending.filter (fun (affine : (Gen.engine.plan.Affine α)) => decide ((Gen.engine.plan.Affine.beq (α := α) affine (Gen.engine.plan.Affine.IDENTITY (α := α) : (Gen.engine.plan.Affine α))) = false)) with
   | some affine =>
@@ -61,7 +61,7 @@ def Gen.engine.plan.flush {α : Type} [Num α] (out : (Array (Gen.engine.plan.Ex
     pure ()
   return out
 
-def Gen.engine.plan.plan {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) (inverse_chain : Bool) : (Array (Gen.engine.plan.Exec α)) := Id.run do
+@[nospecialize] def Gen.engine.plan.plan {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) (inverse_chain : Bool) : (Array (Gen.engine.plan.Exec α)) := Id.run do
   let ordered := if inverse_chain = true then (steps.reverse.filter (fun (step : (Gen.engine.PipeStep α)) => !step.omit_inv)) else (steps.filter (fun (step : (Gen.engine.PipeStep α)) => !step.omit_fwd))
   let mut out : (Array (Gen.engine.plan.Exec α)) := #[]
   let mut pending : (Option (Gen.engine.plan.Affine α)) := none
@@ -82,7 +82,7 @@ def Gen.engine.plan.plan {α : Type} [Num α] (steps : (Array (Gen.engine.PipeSt
   out := t'5
   return out
 
-def Gen.engine.plan.stack_balanced {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) : Bool := Id.run do
+@[nospecialize] def Gen.engine.plan.stack_balanced {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) : Bool := Id.run do
   let mut depth := Array.replicate (Int.toNat (4 : Int)) (0 : Int)
   for exec in plan do
     let mut t'1 : ((Gen.engine.Step α) × Bool) := default
@@ -105,10 +105,10 @@ def Gen.engine.plan.stack_balanced {α : Type} [Num α] (plan : (Array (Gen.engi
           return false
   return decide (depth = (Array.replicate (Int.toNat (4 : Int)) (0 : Int)))
 
-def Gen.engine.plan.run_batch {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+@[nospecialize] def Gen.engine.plan.run_batch {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
-  let mut stack : (Gen.engine.plan.BatchStack α) := (default : (Gen.engine.plan.BatchStack α))
+  let mut stack : (Gen.engine.plan.BatchStack α) := ({ (default : (Gen.engine.plan.BatchStack α)) with axes := Array.replicate 4 default } : (Gen.engine.plan.BatchStack α))
   for exec in plan do
     let (step, inverse) := match exec with | Gen.engine.plan.Exec.Forward step => (some step, false) | Gen.engine.plan.Exec.Inverse step => (some step, true) | Gen.engine.plan.Exec.Affine _ => (none, false)
     match step.bind (fun (step'1 : (Gen.engine.Step α)) => step'1.stack_op inverse) with

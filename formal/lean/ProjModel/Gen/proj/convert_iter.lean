@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.convert_iter.BLOCK {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.proj.convert_iter.BLOCK {α : Type} [Num α] : Int :=
   (1024 : Int)
 
 end ProjModel

@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.cass.Cass.inverse {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.cass.Cass.inverse {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let some meridian := self.meridian
     | let dd := y + self.phi0
       let phi := Num.asin ((Num.sin dd) * (Num.cos x))
@@ -33,11 +33,11 @@ def Gen.projections.cass.Cass.inverse {α : Type} [Num α] (self : (Gen.projecti
   let lam := (d * ((1.0 : α) + ((t1 * d2) * ((-(Gen.projections.cass.C4 (α := α) : α)) + ((((1.0 : α) + ((3.0 : α) * t1)) * d2) * (Gen.projections.cass.C5 (α := α) : α)))))) / (Num.cos phi1)
   (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y lam phi (1.0e-12 : α) (fun (lam'2 : α) (phi'3 : α) => .ok (Gen.projections.cass.Cass.forward_ellipsoid (α := α) self lam'2 phi'3))
 
-def Gen.projections.cass.Cass.toKernel {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.cass.Cass.toKernel {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.cass.Cass.forward (α := α) self, inverse := Gen.projections.cass.Cass.inverse (α := α) self }
   base
 
-def Gen.projections.cass.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.cass.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "cass" then
     return none
   let meridian := if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α) then none else (let meridian := (Gen.projmath.Meridian.new (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth); some meridian)

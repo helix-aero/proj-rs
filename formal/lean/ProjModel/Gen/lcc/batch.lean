@@ -13,14 +13,14 @@ structure Gen.lcc.batch.Forward (α : Type) where
   f0 : (Gen.lcc.Lcc α)
 deriving Inhabited
 
-def Gen.lcc.batch.Forward.point {α : Type} [Num α] (self : (Gen.lcc.batch.Forward α)) (lon_deg : α) (lat_deg : α) : (α × α) :=
+@[nospecialize] def Gen.lcc.batch.Forward.point {α : Type} [Num α] (self : (Gen.lcc.batch.Forward α)) (lon_deg : α) (lat_deg : α) : (α × α) :=
   (Option.map (fun (xy : (Gen.coord.Projected α)) => (xy.east, xy.north)) (Gen.lcc.Lcc.forward (α := α) self.f0 lon_deg lat_deg).toOption).getD ((Num.nan : α), (Num.nan : α))
 
 structure Gen.lcc.batch.Inverse (α : Type) where
   f0 : (Gen.lcc.Lcc α)
 deriving Inhabited
 
-def Gen.lcc.batch.Inverse.point {α : Type} [Num α] (self : (Gen.lcc.batch.Inverse α)) (east : α) (north : α) : (α × α) :=
+@[nospecialize] def Gen.lcc.batch.Inverse.point {α : Type} [Num α] (self : (Gen.lcc.batch.Inverse α)) (east : α) (north : α) : (α × α) :=
   (Option.map (fun (geo : (Gen.coord.Geographic α)) => (geo.lon_deg, geo.lat_deg)) (Gen.lcc.Lcc.inverse (α := α) self.f0 ({ east := east, north := north } : (Gen.coord.Projected α))).toOption).getD ((Num.nan : α), (Num.nan : α))
 
 end ProjModel

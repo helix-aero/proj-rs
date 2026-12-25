@@ -10,10 +10,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.bound_ops.datums_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] def Gen.iso19111.bound_ops.datums_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
   (Option.map (fun (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.equiv.datum_equivalent_to_frame (α := α)) right frame) ((Gen.iso19111.equiv.geodetic_frame (α := α)) left)).getD false
 
-def Gen.iso19111.bound_ops.with_endpoints {α : Type} [Num α] (bound : (Gen.iso19111.model.BoundCRS α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.bound_ops.is_clarke_66_nad27_to_nad83 {α : Type} [Num α] (base_geog : (Gen.iso19111.model.Crs α)) (hub : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : Bool :=
+  (((Option.map (fun (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.equiv.ellipsoid_equivalent_loose (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame) (Gen.iso19111.model.Ellipsoid.clarke_1866 (α := α))) ((Gen.iso19111.equiv.geodetic_frame (α := α)) base_geog)).getD false) && ((Gen.iso19111.equiv.datum_equivalent_to_frame (α := α)) hub (Gen.iso19111.model.GeodeticReferenceFrame.epsg_6326 (α := α)))) && ((Gen.iso19111.equiv.datum_equivalent_to_frame (α := α)) target (Gen.iso19111.model.GeodeticReferenceFrame.epsg_6269 (α := α)))
+
+@[nospecialize] def Gen.iso19111.bound_ops.with_endpoints {α : Type} [Num α] (bound : (Gen.iso19111.model.BoundCRS α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := Gen.iso19111.model.BoundCRS.transformation' (α := α) bound
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
@@ -29,8 +32,5 @@ def Gen.iso19111.bound_ops.with_endpoints {α : Type} [Num α] (bound : (Gen.iso
   | _ =>
     pure ()
   return operation
-
-def Gen.iso19111.bound_ops.is_clarke_66_nad27_to_nad83 {α : Type} [Num α] (base_geog : (Gen.iso19111.model.Crs α)) (hub : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : Bool :=
-  (((Option.map (fun (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.equiv.ellipsoid_equivalent_loose (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame) (Gen.iso19111.model.Ellipsoid.clarke_1866 (α := α))) ((Gen.iso19111.equiv.geodetic_frame (α := α)) base_geog)).getD false) && ((Gen.iso19111.equiv.datum_equivalent_to_frame (α := α)) hub (Gen.iso19111.model.GeodeticReferenceFrame.epsg_6326 (α := α)))) && ((Gen.iso19111.equiv.datum_equivalent_to_frame (α := α)) target (Gen.iso19111.model.GeodeticReferenceFrame.epsg_6269 (α := α)))
 
 end ProjModel

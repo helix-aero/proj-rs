@@ -2,12 +2,19 @@
 import ProjModel.World
 import ProjModel.Gen.datadir.s00
 import ProjModel.Gen.network.s00
+import ProjModel.Gen.outside.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.datadir.home_is_writable {α : Type} [Num α] (path : String) : Bool :=
+  (Gen.outside.is_dir (α := α)) path
+
+@[nospecialize] def Gen.datadir.user_directory {α : Type} [Num α] : String :=
+  (Gen.datadir.user_directory_from (α := α)) (Gen.datadir.Os.current (α := α)) (fun (key : String) => (Gen.outside.var_os (α := α)) key) (Gen.datadir.home_is_writable (α := α))
 
 structure Gen.datadir.Lookup where
   home : (Option String)
@@ -20,7 +27,7 @@ structure Gen.datadir.Lookup where
   hermetic : Bool
 deriving Inhabited
 
-def Gen.datadir.Lookup.find {α : Type} [Num α] (self : Gen.datadir.Lookup) (name : String) (exists' : (String → Bool)) : (Option String) := do
+@[nospecialize] def Gen.datadir.Lookup.find {α : Type} [Num α] (self : Gen.datadir.Lookup) (name : String) (exists' : (String → Bool)) : (Option String) := do
   let hit := fun (candidate : String) => if (exists' candidate) then some candidate else none
   if ((Gen.datadir.is_tilde_slash (α := α)) name) = true then
     let t'1 ← self.home
@@ -46,8 +53,8 @@ def Gen.datadir.Lookup.find {α : Type} [Num α] (self : Gen.datadir.Lookup) (na
     pure ()
   match (self.relative_share.bind (fun (dir : String) => (Id.run do
           let mut path := dir
-          path := Rs.pathJoin path "/"
-          path := Rs.pathJoin path name
+          path := path ++ "/"
+          path := path ++ name
           return hit path))) with
   | some found =>
     return (← some found)
@@ -62,7 +69,13 @@ def Gen.datadir.Lookup.find {α : Type} [Num α] (self : Gen.datadir.Lookup) (na
     return (← none)
   hit name
 
-def Gen.datadir.Lookup.directories {α : Type} [Num α] (self : Gen.datadir.Lookup) : (Array String) := Id.run do
+@[nospecialize] def Gen.datadir.proj_data_env {α : Type} [Num α] : (Option String) :=
+  (((Gen.outside.var_os (α := α)) "PROJ_DATA").or ((Gen.outside.var_os (α := α)) "PROJ_LIB")).filter (fun (value : String) => !value.isEmpty)
+
+@[nospecialize] def Gen.datadir.skip_user_directory {α : Type} [Num α] : Bool :=
+  (Option.map (fun (value : String) => !value.isEmpty) ((Gen.outside.var_os (α := α)) "PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY")).getD false
+
+@[nospecialize] def Gen.datadir.Lookup.directories {α : Type} [Num α] (self : Gen.datadir.Lookup) : (Array String) := Id.run do
   if ¬ (self.search_paths.isEmpty = true) then
     return self.search_paths
   let mut dirs := self.user_dir.toArray
@@ -74,7 +87,7 @@ def Gen.datadir.Lookup.directories {α : Type} [Num α] (self : Gen.datadir.Look
     dirs := dirs ++ self.compiled.toArray
   return dirs
 
-def Gen.datadir.Lookup.searchpath {α : Type} [Num α] (self : Gen.datadir.Lookup) : String := Id.run do
+@[nospecialize] def Gen.datadir.Lookup.searchpath {α : Type} [Num α] (self : Gen.datadir.Lookup) : String := Id.run do
   let mut t'1 : (Array String) := default
   if self.search_paths.isEmpty = true then
     let mut entries := self.user_dir.toArray.map (fun (dir : String) => dir)

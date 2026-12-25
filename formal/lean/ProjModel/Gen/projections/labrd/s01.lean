@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.labrd.Labrd.forward {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.labrd.Labrd.forward {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let v1 := self.big_a * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi))))
   let e_sin := self.e * (Num.sin phi)
   let v2 := (((0.5 : α) * self.e) * self.big_a) * (Num.ln (((1.0 : α) + e_sin) / ((1.0 : α) - e_sin)))
@@ -36,7 +36,7 @@ def Gen.projections.labrd.Labrd.forward {α : Type} [Num α] (self : (Gen.projec
   y := y + ((self.ca * rot2) - (self.cb * rot1))
   return (x, y)
 
-def Gen.projections.labrd.Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.labrd.Labrd.inverse {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   let x2 := x * x
@@ -76,7 +76,7 @@ def Gen.projections.labrd.Labrd.inverse {α : Type} [Num α] (self : (Gen.projec
   let lam := x * (i9 + (x2'3 * ((-i10) + (x2'3 * i11))))
   return (lam, phi)
 
-def Gen.projections.labrd.Labrd.toKernel {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.labrd.Labrd.toKernel {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.labrd.Labrd.forward (α := α) self, inverse := Gen.projections.labrd.Labrd.inverse (α := α) self }
   base
 

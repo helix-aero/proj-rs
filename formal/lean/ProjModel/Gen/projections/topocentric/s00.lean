@@ -17,10 +17,10 @@ structure Gen.projections.topocentric.Topo (α : Type) where
   coslam : α
 deriving Inhabited
 
-def Gen.projections.topocentric.Topo.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (α × α) :=
+@[nospecialize] def Gen.projections.topocentric.Topo.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.topocentric.Topo α)) : (α × α) :=
   ((1.0 : α), (0.0 : α))
 
-def Gen.projections.topocentric.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.topocentric.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "topocentric" then (some #["X_0", "Y_0", "Z_0", "h_0"]) else none
 
 end ProjModel

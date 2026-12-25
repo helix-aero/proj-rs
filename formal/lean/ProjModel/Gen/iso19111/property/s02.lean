@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.property.set_identified_properties {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (properties : Gen.iso19111.property.PropertyMap) : (Except Gen.iso19111.property.InvalidValueTypeError (Gen.iso19111.model.Identified α)) := do
+@[nospecialize] def Gen.iso19111.property.set_identified_properties {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (properties : Gen.iso19111.property.PropertyMap) : (Except Gen.iso19111.property.InvalidValueTypeError (Gen.iso19111.model.Identified α)) := do
   let mut identified := identified
   match Gen.iso19111.property.PropertyMap.get (α := α) properties (Gen.iso19111.property.NAME_KEY (α := α) : String) with
   | some value =>

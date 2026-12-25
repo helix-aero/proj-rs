@@ -10,19 +10,19 @@ namespace ProjModel
 structure Gen.projections.guyou.Guyou where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.guyou.POLE_Y {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.guyou.POLE_Y {α : Type} [Num α] : α :=
   (1.85407 : α)
 
-def Gen.projections.guyou.RSQRT2 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.guyou.RSQRT2 {α : Type} [Num α] : α :=
   (0.7071067811865475244008443620 : α)
 
-def Gen.projections.guyou.TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.guyou.TOL {α : Type} [Num α] : α :=
   (1.0e-9 : α)
 
-def Gen.projections.guyou.M_2_PI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.guyou.M_2_PI {α : Type} [Num α] : α :=
   (0.63661977236758134308 : α)
 
-def Gen.projections.guyou.ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.run do
+@[nospecialize] def Gen.projections.guyou.ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.run do
   let C0 : α := (2.19174570831038 : α)
   let C : (Array α) := #[(-8.58691003636495e-07 : α), (2.02692115653689e-07 : α), (3.12960480765314e-05 : α), (5.30394739921063e-05 : α), (-0.0012804644680613 : α), (-0.00575574836830288 : α), (0.0914203033408211 : α)]
   let y := phi * (Gen.projections.guyou.M_2_PI (α := α) : α)
@@ -36,7 +36,7 @@ def Gen.projections.guyou.ell_int_5 {α : Type} [Num α] (phi : α) : α := Id.r
     d2 := temp
   return phi * (((y'1 * d1) - d2) + ((0.5 : α) * C0))
 
-def Gen.projections.guyou.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.guyou.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "guyou" then (some #[]) else none
 
 end ProjModel

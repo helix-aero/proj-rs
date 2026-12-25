@@ -14,17 +14,17 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.interpolation_crs_of {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.buildop.interpolation_crs_of {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => Gen.iso19111.model.Conversion.interpolation_crs (α := α) conversion | Gen.iso19111.model.CoordinateOperation.Transformation transformation => Gen.iso19111.model.Transformation.interpolation_crs (α := α) transformation | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Gen.iso19111.model.ConcatenatedOperation.interpolation_crs (α := α) concatenated
 
-def Gen.iso19111.buildop.epsg_code_of_parameter_name {α : Type} [Num α] (name : String) : (Option Int) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.epsg_code_of_parameter_name {α : Type} [Num α] (name : String) : (Option Int) := Id.run do
   if ((Gen.iso19111.buildop.names_match (α := α)) name "Latitude of origin") = true then
     return some (8801 : Int)
   if ((Gen.iso19111.buildop.names_match (α := α)) name "Scale factor") = true then
     return some (8805 : Int)
   return ((Gen.iso19111.parammap.PROJECTION_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap)) ++ (Gen.iso19111.parammap.OTHER_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap))).findSome? (fun (method : Gen.iso19111.parammap.MethodMap) => method.params.findSome? (fun (param : Gen.iso19111.parammap.ParamMap) => if ((decide (param.epsg_code ≠ (0 : Int))) && ((Gen.iso19111.buildop.names_match (α := α)) param.wkt2_name name)) then some param.epsg_code else none))
 
-def Gen.iso19111.buildop.identified_from {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (default_name : String) : (Gen.iso19111.model.Identified α) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.identified_from {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (default_name : String) : (Gen.iso19111.model.Identified α) := Id.run do
   let mut identified : (Gen.iso19111.model.Identified α) := (Gen.iso19111.model.Identified.named (α := α)) (props.name.getD default_name)
   match (props.code_space, props.code) with
   | (some space, some code) =>
@@ -34,7 +34,7 @@ def Gen.iso19111.buildop.identified_from {α : Type} [Num α] (props : Gen.iso19
   identified := ({ identified with remarks := props.remarks } : (Gen.iso19111.model.Identified α))
   return identified
 
-def Gen.iso19111.buildop.mapped_method {α : Type} [Num α] (mapped : Gen.iso19111.parammap.MethodMap) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.OperationMethod α) × (Array (Gen.iso19111.model.Parameter α)))) := do
+@[nospecialize] def Gen.iso19111.buildop.mapped_method {α : Type} [Num α] (mapped : Gen.iso19111.parammap.MethodMap) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.OperationMethod α) × (Array (Gen.iso19111.model.Parameter α)))) := do
   if (Int.ofNat values.size) ≠ (Int.ofNat mapped.params.size) then
     throw (Gen.iso19111.model.FactoryError.Invalid "Inconsistent number of parameters and parameter values")
   let parameters := (mapped.params.zip values).map (fun ((param, value) : (Gen.iso19111.parammap.ParamMap × (Gen.iso19111.model.ParameterValue α))) => ({ name := param.wkt2_name, code_space := if param.epsg_code = (0 : Int) then "" else "EPSG", code := if param.epsg_code = (0 : Int) then "" else (toString param.epsg_code), value := value } : (Gen.iso19111.model.Parameter α)))
@@ -43,7 +43,7 @@ def Gen.iso19111.buildop.mapped_method {α : Type} [Num α] (mapped : Gen.iso191
   let method := (Gen.iso19111.model.OperationMethod.named_code (α := α)) mapped.wkt2_name method_space method_code
   return (method, parameters)
 
-def Gen.iso19111.buildop.adams_measure {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
+@[nospecialize] def Gen.iso19111.buildop.adams_measure {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
   (conversion.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (Id.run do
           let same := ((Gen.iso19111.equiv.equivalent_name (α := α)) parameter.name name) || ((Gen.iso19111.equiv.are_equivalent_parameters (α := α)) parameter.name name)
           if ¬ (same = true) then
@@ -54,18 +54,18 @@ def Gen.iso19111.buildop.adams_measure {α : Type} [Num α] (conversion : (Gen.i
           | _ =>
             return none)))
 
-def Gen.iso19111.buildop.adams_degrees {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : α :=
+@[nospecialize] def Gen.iso19111.buildop.adams_degrees {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : α :=
   (Option.map (fun (measure : (Gen.iso19111.model.Measure α)) => Gen.iso19111.model.Measure.convert_to (α := α) measure (Gen.iso19111.model.UnitOfMeasure.degree (α := α))) ((Gen.iso19111.buildop.adams_measure (α := α)) conversion name)).getD (0.0 : α)
 
-def Gen.iso19111.buildop.adams_metres {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : α :=
+@[nospecialize] def Gen.iso19111.buildop.adams_metres {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : α :=
   (Option.map (Gen.iso19111.model.Measure.si_value (α := α)) ((Gen.iso19111.buildop.adams_measure (α := α)) conversion name)).getD (0.0 : α)
 
-def Gen.iso19111.buildop.push_number {α : Type} [Num α] (parts : (Array String)) (name : String) (value : α) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.push_number {α : Type} [Num α] (parts : (Array String)) (name : String) (value : α) : (Array String) := Id.run do
   let mut parts := parts
   parts := parts.push ("+" ++ name ++ "=" ++ ((Gen.iso19111.pipeline.proj_number (α := α)) value))
   return parts
 
-def Gen.iso19111.buildop.adams_square_ii_proj {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.adams_square_ii_proj {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : String := Id.run do
   let mut parts := #["+proj=spilhaus"]
   let t'2 := Gen.iso19111.buildop.push_number (α := α) parts "lat_0" ((Gen.iso19111.buildop.adams_degrees (α := α)) conversion "Latitude_Of_Center")
   parts := t'2
@@ -84,7 +84,7 @@ def Gen.iso19111.buildop.adams_square_ii_proj {α : Type} [Num α] (conversion :
   parts := t'14
   return Rs.join parts " "
 
-def Gen.iso19111.buildop.export_proj_based_definition {α : Type} [Num α] (text : String) (direction : Gen.iso19111.buildop.ProjBasedDirection) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.buildop.export_proj_based_definition {α : Type} [Num α] (text : String) (direction : Gen.iso19111.buildop.ProjBasedDirection) : (Except Gen.iso19111.model.FactoryError String) := do
   let normalized := Rs.join (Rs.words text) " "
   if (normalized.isEmpty = true) ∨ (normalized = "+proj=noop") then
     return "+proj=noop"
@@ -102,7 +102,7 @@ def Gen.iso19111.buildop.export_proj_based_definition {α : Type} [Num α] (text
   formatter := t'8
   return Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single
 
-def Gen.iso19111.buildop.lookup_method {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) : (Option Gen.iso19111.parammap.MethodMap) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.lookup_method {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) : (Option Gen.iso19111.parammap.MethodMap) := Id.run do
   let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) method.code).toOption.getD (0 : Int)
   if code ≠ (0 : Int) then
     let named := ((Gen.iso19111.parammap.PROJECTION_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap)) ++ (Gen.iso19111.parammap.OTHER_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap))).find? (fun (mapped : Gen.iso19111.parammap.MethodMap) => (decide (mapped.epsg_code = code)) && ((Gen.iso19111.buildop.names_match (α := α)) mapped.wkt2_name method.name))
@@ -115,10 +115,10 @@ def Gen.iso19111.buildop.lookup_method {α : Type} [Num α] (method : (Gen.iso19
       pure ()
   return (Gen.iso19111.parammap.method_by_name (α := α)) method.name
 
-def Gen.iso19111.buildop.find_for_validate {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) : (Option Gen.iso19111.parammap.MethodMap) :=
+@[nospecialize] def Gen.iso19111.buildop.find_for_validate {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) : (Option Gen.iso19111.parammap.MethodMap) :=
   (let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) method.code).toOption.getD (0 : Int); let find := fun (table : (Array Gen.iso19111.parammap.MethodMap)) => (let known := fun (_ : Unit) => table.filter (fun (mapped : Gen.iso19111.parammap.MethodMap) => decide (mapped.epsg_code ≠ (Gen.iso19111.buildop.US_GTX_METHOD (α := α) : Int))); let by_code := if code ≠ (0 : Int) then ((known ()).find? (fun (mapped : Gen.iso19111.parammap.MethodMap) => decide (mapped.epsg_code = code))) else none; by_code.or ((known ()).find? (fun (mapped : Gen.iso19111.parammap.MethodMap) => (Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) mapped.wkt2_name method.name))); (find (Gen.iso19111.parammap.PROJECTION_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap))).or (find (Gen.iso19111.parammap.OTHER_METHODS (α := α) : (Array Gen.iso19111.parammap.MethodMap))))
 
-def Gen.iso19111.buildop.validate_method_parameters {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) (parameters : (Array (Gen.iso19111.model.Parameter α))) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.buildop.validate_method_parameters {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) (parameters : (Array (Gen.iso19111.model.Parameter α))) : (Array String) := Id.run do
   let some mapped := (Gen.iso19111.buildop.find_for_validate (α := α)) method
     | return #["Unknown method " ++ (Gen.iso19111.model.OperationMethod.name' (α := α) method)]
   let mut messages : (Array String) := #[]

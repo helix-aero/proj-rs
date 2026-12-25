@@ -20,28 +20,28 @@ structure Gen.projections.webmerc_batch.WebMercStep (α : Type) where
   merc : (Gen.merc.Mercator α)
 deriving Inhabited
 
-def Gen.projections.webmerc_batch.WebMercStep.angular_input_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.angular_input_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.angular_input_forward
 
-def Gen.projections.webmerc_batch.WebMercStep.angular_output_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.angular_output_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.angular_output_forward
 
-def Gen.projections.webmerc_batch.WebMercStep.computes_height {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.computes_height {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.computes_height
 
-def Gen.projections.webmerc_batch.WebMercStep.degree_input_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.degree_input_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.degree_input_forward
 
-def Gen.projections.webmerc_batch.WebMercStep.degree_output_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.degree_output_forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.degree_output_forward
 
-def Gen.projections.webmerc_batch.WebMercStep.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (α × α) :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (α × α) :=
   self.scalar.distance_ellipsoid
 
-def Gen.projections.webmerc_batch.WebMercStep.forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.forward {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   self.scalar.forward coord
 
-def Gen.projections.webmerc_batch.WebMercStep.forward_in_pipeline {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.forward_in_pipeline {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
   let mut stack := stack
   let t'3 := self.scalar.forward_in_pipeline coord stack
   match t'3 with
@@ -51,13 +51,13 @@ def Gen.projections.webmerc_batch.WebMercStep.forward_in_pipeline {α : Type} [N
   let t'4 ← Except.map (fun x => x.1) t'3
   return (t'4, stack)
 
-def Gen.projections.webmerc_batch.WebMercStep.input_kind {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.input_kind {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Gen.engine.IoKind :=
   self.scalar.input_kind
 
-def Gen.projections.webmerc_batch.WebMercStep.inverse {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.inverse {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   self.scalar.inverse coord
 
-def Gen.projections.webmerc_batch.WebMercStep.inverse_in_pipeline {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.inverse_in_pipeline {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coord : (Gen.engine.Coord α)) (stack : (Gen.engine.PipelineStack α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))) := do
   let mut stack := stack
   let t'3 := self.scalar.inverse_in_pipeline coord stack
   match t'3 with
@@ -67,32 +67,34 @@ def Gen.projections.webmerc_batch.WebMercStep.inverse_in_pipeline {α : Type} [N
   let t'4 ← Except.map (fun x => x.1) t'3
   return (t'4, stack)
 
-def Gen.projections.webmerc_batch.WebMercStep.needs_pipeline_stack {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.needs_pipeline_stack {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Bool :=
   self.scalar.needs_pipeline_stack
 
-def Gen.projections.webmerc_batch.WebMercStep.output_kind {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.output_kind {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : Gen.engine.IoKind :=
   self.scalar.output_kind
 
-def Gen.projections.webmerc_batch.WebMercStep.output_to_metre {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : α :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.output_to_metre {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : α :=
   self.scalar.output_to_metre
 
-def Gen.projections.webmerc_batch.WebMercStep.unit_projection {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (Option (Gen.engine.UnitProjection α)) :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.unit_projection {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (Option (Gen.engine.UnitProjection α)) :=
   self.scalar.unit_projection
 
-def Gen.projections.webmerc_batch.WebMercStep.toStep {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (Gen.engine.Step α) :=
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.toStep {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.projections.webmerc_batch.WebMercStep.forward (α := α) self, inverse := Gen.projections.webmerc_batch.WebMercStep.inverse (α := α) self, angular_input_forward := Gen.projections.webmerc_batch.WebMercStep.angular_input_forward (α := α) self, angular_output_forward := Gen.projections.webmerc_batch.WebMercStep.angular_output_forward (α := α) self, degree_input_forward := Gen.projections.webmerc_batch.WebMercStep.degree_input_forward (α := α) self, degree_output_forward := Gen.projections.webmerc_batch.WebMercStep.degree_output_forward (α := α) self, input_kind := Gen.projections.webmerc_batch.WebMercStep.input_kind (α := α) self, output_kind := Gen.projections.webmerc_batch.WebMercStep.output_kind (α := α) self, distance_ellipsoid := Gen.projections.webmerc_batch.WebMercStep.distance_ellipsoid (α := α) self, output_to_metre := Gen.projections.webmerc_batch.WebMercStep.output_to_metre (α := α) self, unit_projection := Gen.projections.webmerc_batch.WebMercStep.unit_projection (α := α) self, computes_height := Gen.projections.webmerc_batch.WebMercStep.computes_height (α := α) self, needs_pipeline_stack := Gen.projections.webmerc_batch.WebMercStep.needs_pipeline_stack (α := α) self, forward_in_pipeline := Gen.projections.webmerc_batch.WebMercStep.forward_in_pipeline (α := α) self, inverse_in_pipeline := Gen.projections.webmerc_batch.WebMercStep.inverse_in_pipeline (α := α) self }
   { base with pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
-def Gen.projections.webmerc_batch.wrap {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (scalar : (Gen.engine.Step α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.webmerc_batch.wrap {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (scalar : (Gen.engine.Step α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   if frame.over = true then
     return scalar
   let t'1 ← Except.mapError (fun (_ : Gen.error.ProjectionError) => Gen.engine.CreateError.IllegalValue "a") ((Gen.merc.Mercator.try_sphere (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) (0.0 : α) (1.0 : α) (0.0 : α) (0.0 : α))
   let merc := t'1
   return Gen.projections.webmerc_batch.WebMercStep.toStep (α := α) ({ scalar := scalar, frame := frame, merc := merc } : (Gen.projections.webmerc_batch.WebMercStep α))
 
-opaque Gen.projections.webmerc_batch.WebMercStep.forward_batch {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
+@[noinline, nospecialize] def Gen.projections.webmerc_batch.WebMercStep.forward_batch.hit {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
+  dbgTrace "opaque projections::webmerc_batch::WebMercStep::forward_batch" fun _ => default
+@[implemented_by Gen.projections.webmerc_batch.WebMercStep.forward_batch.hit] opaque Gen.projections.webmerc_batch.WebMercStep.forward_batch {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
 
-def Gen.projections.webmerc_batch.WebMercStep.forward_chunk {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.forward_chunk {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
   let count := Int.ofNat coords.size
@@ -139,9 +141,11 @@ def Gen.projections.webmerc_batch.WebMercStep.forward_chunk {α : Type} [Num α]
     coords := Rs.setIdx coords t'15 ({ x := frame.fr_meter * ((Rs.idx east slot) + frame.x0), y := frame.fr_meter * ((Rs.idx north slot) + frame.y0), z := frame.vfr_meter * ((Rs.idx coords t'15).z + frame.z0), t := (Rs.idx coords t'15).t } : (Gen.engine.Coord α))
   return (coords, failed)
 
-opaque Gen.projections.webmerc_batch.WebMercStep.inverse_batch {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
+@[noinline, nospecialize] def Gen.projections.webmerc_batch.WebMercStep.inverse_batch.hit {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
+  dbgTrace "opaque projections::webmerc_batch::WebMercStep::inverse_batch" fun _ => default
+@[implemented_by Gen.projections.webmerc_batch.WebMercStep.inverse_batch.hit] opaque Gen.projections.webmerc_batch.WebMercStep.inverse_batch {α : Type} [Num α] (a0 : (Gen.projections.webmerc_batch.WebMercStep α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
 
-def Gen.projections.webmerc_batch.WebMercStep.inverse_chunk {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+@[nospecialize] def Gen.projections.webmerc_batch.WebMercStep.inverse_chunk {α : Type} [Num α] (self : (Gen.projections.webmerc_batch.WebMercStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
   let count := Int.ofNat coords.size

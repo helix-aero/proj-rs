@@ -8,12 +8,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj_meta.with_epoch {α : Type} [Num α] (crs : (Gen.proj.Proj α)) (epoch : α) : (Gen.proj.Proj α) := Id.run do
+@[nospecialize] def Gen.proj_meta.with_epoch {α : Type} [Num α] (crs : (Gen.proj.Proj α)) (epoch : α) : (Gen.proj.Proj α) := Id.run do
   let mut object := crs
   object := ({ object with epoch := some epoch } : (Gen.proj.Proj α))
   return object
 
-def Gen.proj_meta.epoch_of {α : Type} [Num α] (object : (Gen.proj.Proj α)) : α :=
+@[nospecialize] def Gen.proj_meta.epoch_of {α : Type} [Num α] (object : (Gen.proj.Proj α)) : α :=
   object.epoch.getD (Num.nan : α)
 
 end ProjModel

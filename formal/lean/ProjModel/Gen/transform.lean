@@ -1,6 +1,5 @@
 -- Written by formal/extract from src/transform.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.proj.s00
 import ProjModel.Gen.proj.s01
 
 set_option linter.unusedVariables false
@@ -14,10 +13,10 @@ inductive Gen.transform.TransformError where
   | ProjError (f0 : Gen.proj.ProjError)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.transform.TransformError.code {α : Type} [Num α] (self : Gen.transform.TransformError) : Int :=
+@[nospecialize] def Gen.transform.TransformError.code {α : Type} [Num α] (self : Gen.transform.TransformError) : Int :=
   match self with | Gen.transform.TransformError.ProjCreateError error => Gen.proj.ProjCreateError.code (α := α) error | Gen.transform.TransformError.ProjError error => Gen.proj.ProjError.code (α := α) error
 
-def Gen.transform.TransformError.fmt {α : Type} [Num α] (self : Gen.transform.TransformError) (formatter : String) : (Except Unit String) := do
+@[nospecialize] def Gen.transform.TransformError.fmt {α : Type} [Num α] (self : Gen.transform.TransformError) (formatter : String) : (Except Unit String) := do
   let mut formatter := formatter
   match self with
   | Gen.transform.TransformError.ProjCreateError error =>
@@ -37,10 +36,10 @@ def Gen.transform.TransformError.fmt {α : Type} [Num α] (self : Gen.transform.
     Except.map (fun _ => ()) t'8
     return formatter
 
-def Gen.transform.TransformError.from_ProjCreateError {α : Type} [Num α] (error : Gen.proj.ProjCreateError) : Gen.transform.TransformError :=
+@[nospecialize] def Gen.transform.TransformError.from_ProjCreateError {α : Type} [Num α] (error : Gen.proj.ProjCreateError) : Gen.transform.TransformError :=
   Gen.transform.TransformError.ProjCreateError error
 
-def Gen.transform.TransformError.from_ProjError {α : Type} [Num α] (error : Gen.proj.ProjError) : Gen.transform.TransformError :=
+@[nospecialize] def Gen.transform.TransformError.from_ProjError {α : Type} [Num α] (error : Gen.proj.ProjError) : Gen.transform.TransformError :=
   Gen.transform.TransformError.ProjError error
 
 end ProjModel

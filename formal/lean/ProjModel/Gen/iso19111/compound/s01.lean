@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.compound.ballpark_scale {α : Type} [Num α] (src : (Gen.iso19111.model.Axis α)) (dst : (Option (Gen.iso19111.model.Axis α))) : (Option α) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.ballpark_scale {α : Type} [Num α] (src : (Gen.iso19111.model.Axis α)) (dst : (Option (Gen.iso19111.model.Axis α))) : (Option α) := Id.run do
   let conv_src := Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) src)
   let conv_dst := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) axis)) dst).getD (1.0 : α)
   if Num.eq conv_dst (0.0 : α) then

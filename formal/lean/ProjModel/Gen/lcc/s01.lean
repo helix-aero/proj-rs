@@ -9,13 +9,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.lcc.Lcc.Kernel_forward {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.lcc.Lcc.Kernel_forward {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.lcc.Lcc.fwd_unit (α := α) self lam phi)
 
-def Gen.lcc.Lcc.Kernel_inverse {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.lcc.Lcc.Kernel_inverse {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.lcc.Lcc.inv_unit (α := α) self x y)
 
-def Gen.lcc.Lcc.toKernel {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.lcc.Lcc.toKernel {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.lcc.Lcc.Kernel_forward (α := α) self, inverse := Gen.lcc.Lcc.Kernel_inverse (α := α) self }
   base
 

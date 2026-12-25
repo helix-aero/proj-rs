@@ -10,13 +10,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.guyou.acos_proj {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.guyou.acos_proj {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aacos (α := α)) value)
 
-def Gen.projections.guyou.asin_proj {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.guyou.asin_proj {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) value)
 
-def Gen.projections.guyou.Guyou.forward {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.guyou.Guyou.forward {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ((Num.abs lam) - (Gen.projections.guyou.TOL (α := α) : α)) > (Rs.fracPi2 : α) then
     throw Gen.engine.TransformError.OutsideDomain
   if (Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) < (Gen.projections.guyou.TOL (α := α) : α) then
@@ -45,10 +45,10 @@ def Gen.projections.guyou.Guyou.forward {α : Type} [Num α] (self : Gen.project
     n := -n
   return ((Gen.projections.guyou.ell_int_5 (α := α)) m, (Gen.projections.guyou.ell_int_5 (α := α)) n)
 
-def Gen.projections.guyou.Guyou.inverse {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.guyou.Guyou.inverse {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-def Gen.projections.guyou.Guyou.toKernel {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.guyou.Guyou.toKernel {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.guyou.Guyou.forward (α := α) self, inverse := Gen.projections.guyou.Guyou.inverse (α := α) self }
   base
 

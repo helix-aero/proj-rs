@@ -18,7 +18,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.select.grid_descriptions {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (names : (Array String)) (known : Gen.iso19111.factory.GridAvailabilityUse) (endpoint : String) : (Except Gen.iso19111.model.FactoryError (Array Gen.iso19111.factory.GridDescription)) := do
+@[nospecialize] def Gen.iso19111.select.grid_descriptions {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (names : (Array String)) (known : Gen.iso19111.factory.GridAvailabilityUse) (endpoint : String) : (Except Gen.iso19111.model.FactoryError (Array Gen.iso19111.factory.GridDescription)) := do
   let mut found : (Array Gen.iso19111.factory.GridDescription) := #[]
   for short_name in names do
     let t'1 ← Gen.iso19111.factory.DatabaseContext.grid_lookup (α := α) db short_name known
@@ -29,7 +29,7 @@ def Gen.iso19111.select.grid_descriptions {α : Type} [Num α] (db : (Gen.iso191
   found := Rs.sortBy (fun (a : Gen.iso19111.factory.GridDescription) (b : Gen.iso19111.factory.GridDescription) => Rs.cmpS a.short_name b.short_name) found
   return found
 
-def Gen.iso19111.select.sort_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (availability : Gen.iso19111.factory.GridAvailabilityUse) (names : Gen.iso19111.factory.AlternativeGridNames) : (Array Gen.iso19111.factory.GridDescription) := Id.run do
+@[nospecialize] def Gen.iso19111.select.sort_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (availability : Gen.iso19111.factory.GridAvailabilityUse) (names : Gen.iso19111.factory.AlternativeGridNames) : (Array Gen.iso19111.factory.GridDescription) := Id.run do
   let mut parameters : (Array String) := #[]
   let t'2 := Gen.iso19111.select.collect_file_parameters (α := α) operation parameters
   parameters := t'2
@@ -43,16 +43,16 @@ def Gen.iso19111.select.sort_grids {α : Type} [Num α] (operation : (Gen.iso191
         pure ()
   return ((Gen.iso19111.select.grid_descriptions (α := α)) db parameters availability "").toOption.getD default
 
-def Gen.iso19111.select.missing_grid_message {α : Type} [Num α] (name : String) (grids : (Array String)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.select.missing_grid_message {α : Type} [Num α] (name : String) (grids : (Array String)) : String := Id.run do
   let mut message := "Attempt to use coordinate operation " ++ name ++ " failed."
   for grid in grids.filter (fun (grid : String) => !((Gen.gridpath.known_available (α := α)) grid)) do
     message := message ++ (" Grid " ++ grid ++ " is not available. Consult https://proj.org/resource_files.html for guidance.")
   return message
 
-def Gen.iso19111.select.grid_serves {α : Type} [Num α] (grid : String) : Bool :=
+@[nospecialize] def Gen.iso19111.select.grid_serves {α : Type} [Num α] (grid : String) : Bool :=
   ((Gen.gridpath.known_available (α := α)) grid) || (Rs.startsWith grid (Rs.pChar '@'))
 
-def Gen.iso19111.select.first_instantiable {α : Type} [Num α] (ranked : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) (policy : Gen.iso19111.alternatives.BestPolicy) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := Id.run do
+@[nospecialize] def Gen.iso19111.select.first_instantiable {α : Type} [Num α] (ranked : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) (policy : Gen.iso19111.alternatives.BestPolicy) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := Id.run do
   let mut ranked := ranked
   let serves := fun ((operation, characteristics) : ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) => (let grids := ((Gen.iso19111.select.proj_grids (α := α)) operation db).toOption.getD ((Gen.iso19111.select.grid_names (α := α)) operation); characteristics.exportable && (grids.all (fun (grid : String) => (Gen.iso19111.select.grid_serves (α := α)) grid)))
   let reruns := (decide (policy = Gen.iso19111.alternatives.BestPolicy.Warn)) && (!(Gen.network.active_or_environment (α := α)).enabled)

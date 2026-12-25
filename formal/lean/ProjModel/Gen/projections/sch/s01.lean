@@ -17,13 +17,13 @@ structure Gen.projections.sch.Sch (α : Type) where
   rot : (Array α)
 deriving Inhabited
 
-def Gen.projections.sch.Sch.computes_height {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Bool :=
+@[nospecialize] def Gen.projections.sch.Sch.computes_height {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Bool :=
   true
 
-def Gen.projections.sch.Sch.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (α × α) :=
+@[nospecialize] def Gen.projections.sch.Sch.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.projections.sch.Sch.forward {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.sch.Sch.forward {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let (x, y, z) := (Gen.engine.geodetic_to_cartesian (α := α)) self.frame.earth lam phi coord.z
@@ -40,10 +40,10 @@ def Gen.projections.sch.Sch.forward {α : Type} [Num α] (self : (Gen.projection
   let frame := self.frame
   return ({ x := frame.fr_meter * ((self.rcurv * slam) + frame.x0), y := frame.fr_meter * ((self.rcurv * sphi) + frame.y0), z := frame.vfr_meter * (height + frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.sch.Sch.input_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.sch.Sch.input_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.projections.sch.Sch.inverse {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.sch.Sch.inverse {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let frame := self.frame
   let x := (frame.to_meter * coord.x) - frame.x0
   let y := (frame.to_meter * coord.y) - frame.y0
@@ -61,7 +61,7 @@ def Gen.projections.sch.Sch.inverse {α : Type} [Num α] (self : (Gen.projection
   let (lam'2, phi'3) := (Gen.engine.finish_angular (α := α)) self.frame lam phi
   return ({ x := lam'2, y := phi'3, z := height, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.sch.Sch.output_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.sch.Sch.output_kind {α : Type} [Num α] (self : (Gen.projections.sch.Sch α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
 end ProjModel

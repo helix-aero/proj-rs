@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.chamb.aacos {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.chamb.aacos {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
   let magnitude := Num.abs value
   if magnitude ≥ (1.0 : α) then
     if magnitude > (Gen.projections.chamb.ONE_TOL (α := α) : α) then
@@ -18,10 +18,10 @@ def Gen.projections.chamb.aacos {α : Type} [Num α] (value : α) : (Except Gen.
     return if value < (0.0 : α) then (Num.pi : α) else (0.0 : α)
   return Num.acos value
 
-def Gen.projections.chamb.lc {α : Type} [Num α] (b : α) (c : α) (a : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.chamb.lc {α : Type} [Num α] (b : α) (c : α) (a : α) : (Except Gen.engine.TransformError α) :=
   (Gen.projections.chamb.aacos (α := α)) (((0.5 : α) * (((b * b) + (c * c)) - (a * a))) / (b * c))
 
-def Gen.projections.chamb.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.chamb.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
   let magnitude := Num.abs value
   if magnitude ≥ (1.0 : α) then
     if magnitude > (Gen.projections.chamb.ONE_TOL (α := α) : α) then
@@ -29,7 +29,7 @@ def Gen.projections.chamb.aasin {α : Type} [Num α] (value : α) : (Except Gen.
     return if value < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return Num.asin value
 
-def Gen.projections.chamb.vect {α : Type} [Num α] (dphi : α) (c1 : α) (s1 : α) (c2 : α) (s2 : α) (dlam : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.chamb.vect {α : Type} [Num α] (dphi : α) (c1 : α) (s1 : α) (c2 : α) (s2 : α) (dlam : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cdl := Num.cos dlam
   let mut t'1 : α := default
   if ((Num.abs dphi) > (1.0 : α)) ∨ ((Num.abs dlam) > (1.0 : α)) then
@@ -50,7 +50,7 @@ def Gen.projections.chamb.vect {α : Type} [Num α] (dphi : α) (c1 : α) (s1 : 
   let azimuth := t'4
   return (distance, azimuth)
 
-def Gen.projections.chamb.Chamb.forward {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.chamb.Chamb.forward {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (sinphi, cosphi) := (Num.sin phi, Num.cos phi)
   let mut legs := Array.replicate (Int.toNat (3 : Int)) ((0.0 : α), (0.0 : α))
   for (index, station) in self.station.mapIdx fun k x => ((k : Int), x) do
@@ -82,10 +82,10 @@ def Gen.projections.chamb.Chamb.forward {α : Type} [Num α] (self : (Gen.projec
         y := y + (distance * (Num.sin angle))
   return (x * (Gen.projections.chamb.THIRD (α := α) : α), y * (Gen.projections.chamb.THIRD (α := α) : α))
 
-def Gen.projections.chamb.Chamb.inverse {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.chamb.Chamb.inverse {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-def Gen.projections.chamb.Chamb.toKernel {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.chamb.Chamb.toKernel {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.chamb.Chamb.forward (α := α) self, inverse := Gen.projections.chamb.Chamb.inverse (α := α) self }
   base
 

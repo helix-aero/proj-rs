@@ -7,20 +7,20 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.search_cache.OFF {α : Type} [Num α] : Bool :=
+@[nospecialize] def Gen.iso19111.search_cache.OFF {α : Type} [Num α] : Bool :=
   false
 
 structure Gen.iso19111.search_cache.Ticket where
   f0 : (Option Int)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.search_cache.CRS_CAPACITY {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.search_cache.CRS_CAPACITY {α : Type} [Num α] : Int :=
   (64 : Int)
 
-def Gen.iso19111.search_cache.MAX_ROWS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.search_cache.MAX_ROWS {α : Type} [Num α] : Int :=
   (64 : Int)
 
-def Gen.iso19111.search_cache.ROW_BUDGET {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.search_cache.ROW_BUDGET {α : Type} [Num α] : Int :=
   Rs.shl (512 : Int) (10 : Int)
 
 end ProjModel

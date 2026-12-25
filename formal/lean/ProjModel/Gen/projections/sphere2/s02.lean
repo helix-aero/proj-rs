@@ -14,23 +14,23 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sphere2.Wink2.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.sphere2.Wink2.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let cosphi1 := self.cosphi1; (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y x y (1.0e-10 : α) (fun (lam : α) (phi : α) => .ok ((Gen.projections.sphere2.wink2_xy (α := α)) cosphi1 lam phi)))
 
-def Gen.projections.sphere2.Wink2.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sphere2.Wink2.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Wink2.forward (α := α) self, inverse := Gen.projections.sphere2.Wink2.inverse (α := α) self }
   base
 
-def Gen.projections.sphere2.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
+@[nospecialize] def Gen.projections.sphere2.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
   (Gen.engine.classic_step (α := α)) frame kernel
 
-def Gen.projections.sphere2.moll_from_p {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) : (Gen.engine.Step α) :=
+@[nospecialize] def Gen.projections.sphere2.moll_from_p {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) : (Gen.engine.Step α) :=
   (let p2 := p + p; let sp := Num.sin p; let r := Num.sqrt ((((2.0 : α) * (Num.pi : α)) * sp) / (p2 + (Num.sin p2))); (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Moll.toKernel (α := α) ({ c_x := ((2.0 : α) * r) / (Num.pi : α), c_y := r / sp, c_p := p2 + (Num.sin p2) } : (Gen.projections.sphere2.Moll α))))
 
-def Gen.projections.sphere2.sts {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) (q : α) (tan_mode : Bool) : (Gen.engine.Step α) :=
+@[nospecialize] def Gen.projections.sphere2.sts {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) (q : α) (tan_mode : Bool) : (Gen.engine.Step α) :=
   (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Sts.toKernel (α := α) ({ c_x := q / p, c_y := p, c_p := (1.0 : α) / q, tan_mode := tan_mode } : (Gen.projections.sphere2.Sts α)))
 
-def Gen.projections.sphere2.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.sphere2.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.engine.Step α) := default
   match name with
   | "kav5" =>

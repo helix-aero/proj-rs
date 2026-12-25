@@ -10,15 +10,15 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.deformation.index {α : Type} [Num α] (value : Int) : (Except Gen.engine.TransformError Int) :=
+@[nospecialize] def Gen.projections.models.deformation.index {α : Type} [Num α] (value : Int) : (Except Gen.engine.TransformError Int) :=
   Except.mapError (fun (_ : Unit) => Gen.engine.TransformError.OutsideGrid) (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ())
 
-def Gen.projections.models.deformation.node {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.deformation.node {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Rs.okOr (Gen.projections.models.grid.Grid.value (α := α) grid x y east_band) Gen.engine.TransformError.OutsideGrid
   let t'2 ← Rs.okOr (Gen.projections.models.grid.Grid.value (α := α) grid x y north_band) Gen.engine.TransformError.OutsideGrid
   return (t'1, t'2)
 
-def Gen.projections.models.deformation.hgrid_interpolate {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : α) (y : α) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.deformation.hgrid_interpolate {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : α) (y : α) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
   let lam := x / grid.res_x
   let phi := y / grid.res_y
   let mut ix := (Gen.projections.models.deformation.trunc_i32 (α := α)) (Num.floor lam)
@@ -69,7 +69,7 @@ def Gen.projections.models.deformation.hgrid_interpolate {α : Type} [Num α] (g
   let m00 := ((1.0 : α) - frct_x) * ((1.0 : α) - frct_y)
   return ((((m00 * s00.1) + (m10 * s10.1)) + (m01 * s01.1)) + (m11 * s11.1), (((m00 * s00.2) + (m10 * s10.2)) + (m01 * s01.2)) + (m11 * s11.2))
 
-def Gen.projections.models.deformation.horizontal_layout {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) : (Int × Int × α) := Id.run do
+@[nospecialize] def Gen.projections.models.deformation.horizontal_layout {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) : (Int × Int × α) := Id.run do
   let mut east := (0 : Int)
   let mut north := (1 : Int)
   for sample in Rs.rangeI (0 : Int) grid.samples do
@@ -83,10 +83,10 @@ def Gen.projections.models.deformation.horizontal_layout {α : Type} [Num α] (g
   let factor := match Gen.projections.models.grid.Grid.unit' (α := α) grid east with | "arc-second" | "arc-seconds per year" => ((Num.pi : α) / (180.0 : α)) / (3600.0 : α) | "degree" => (Num.pi : α) / (180.0 : α) | _ => (1.0 : α)
   return (east, north, factor)
 
-def Gen.projections.models.deformation.pick {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Gen.projections.models.grid.Grid α)) :=
+@[nospecialize] def Gen.projections.models.deformation.pick {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Gen.projections.models.grid.Grid α)) :=
   Rs.okOr (grids.find? (fun (grid : (Gen.projections.models.grid.Grid α)) => (let eps := (grid.res_x + grid.res_y) * (Gen.projections.models.deformation.REL (α := α) : α); Gen.projections.models.grid.Grid.contains (α := α) grid lam phi eps))) Gen.engine.TransformError.OutsideGrid
 
-def Gen.projections.models.deformation.sample_horizontal {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.deformation.sample_horizontal {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← (Gen.projections.models.deformation.pick (α := α)) grids lam phi
   let grid := t'1
   let eps := (grid.res_x + grid.res_y) * (Gen.projections.models.deformation.REL (α := α) : α)
@@ -102,7 +102,7 @@ def Gen.projections.models.deformation.sample_horizontal {α : Type} [Num α] (g
   let (east, north) := t'2
   return (east * factor, north * factor)
 
-def Gen.projections.models.deformation.sample_vertical {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.models.deformation.sample_vertical {α : Type} [Num α] (grids : (Array (Gen.projections.models.grid.Grid α))) (lam : α) (phi : α) : (Except Gen.engine.TransformError α) := do
   let t'1 ← (Gen.projections.models.deformation.pick (α := α)) grids lam phi
   let grid := t'1
   if ¬ (grid.geographic = true) then

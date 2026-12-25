@@ -16,7 +16,7 @@ def Gen.iso19111.json_read.Motion.toIdx : Gen.iso19111.json_read.Motion → Int
   | .Stationary => 0
   | .Point => 1
 
-def Gen.iso19111.json_read.AXIS_DIRECTIONS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.iso19111.json_read.AXIS_DIRECTIONS {α : Type} [Num α] : (Array String) :=
   #["north", "northNorthEast", "northEast", "eastNorthEast", "east", "eastSouthEast",
     "southEast", "southSouthEast", "south", "southSouthWest", "southWest", "westSouthWest",
     "west", "westNorthWest", "northWest", "northNorthWest", "up", "down",
@@ -25,10 +25,10 @@ def Gen.iso19111.json_read.AXIS_DIRECTIONS {α : Type} [Num α] : (Array String)
     "aft", "port", "starboard", "clockwise", "counterClockwise", "towards",
     "awayFrom", "future", "past", "unspecified"]
 
-def Gen.iso19111.json_read.is_integral {α : Type} [Num α] (number : α) : Bool :=
+@[nospecialize] def Gen.iso19111.json_read.is_integral {α : Type} [Num α] (number : α) : Bool :=
   ((decide (Num.eq (number - Num.trunc number) (0.0 : α))) && (decide (number ≥ (Num.ofInt ((-(2 ^ 31)) : Int) : α)))) && (decide (number ≤ (Num.ofInt ((2 ^ 31 - 1) : Int) : α)))
 
-def Gen.iso19111.json_read.contains {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : Bool :=
+@[nospecialize] def Gen.iso19111.json_read.contains {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : Bool :=
   (Gen.crs_text.Object.get (α := α) object key).isSome
 
 end ProjModel

@@ -4,7 +4,7 @@ import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.errno
 import ProjModel.Gen.projections.models.deformation.s07
-import ProjModel.Gen.projections.models.deformation.s08
+import ProjModel.Gen.projections.models.deformation.s09
 import ProjModel.Gen.projections.models.deformation.s10
 import ProjModel.Gen.projections.models.deformation_generic.s12
 
@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.deformation.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.models.deformation.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let has_grids := Gen.engine.Params.flag (α := α) params "grids"
   let has_xy := Gen.engine.Params.flag (α := α) params "xy_grids"
   let has_z := Gen.engine.Params.flag (α := α) params "z_grids"

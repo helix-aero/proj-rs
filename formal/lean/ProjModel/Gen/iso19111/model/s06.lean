@@ -19,7 +19,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-partial def Gen.iso19111.model.Conversion.is_equivalent_to_with_source {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] partial def Gen.iso19111.model.Conversion.is_equivalent_to_with_source {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if (Gen.iso19111.model.Conversion.is_equivalent_to_with (α := α) self other criterion) = true then
     return true
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
@@ -43,10 +43,10 @@ partial def Gen.iso19111.model.Conversion.is_equivalent_to_with_source {α : Typ
         | _ =>
           return false
 
-def Gen.iso19111.model.Crs.export_to_proj_string_with_database {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.Crs.export_to_proj_string_with_database {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self with | Gen.iso19111.model.Crs.Bound crs => (Gen.iso19111.bound_export.export_bound (α := α)) crs none (some db) | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.bound_export.export_compound (α := α)) crs (some db) | other => Gen.iso19111.model.Crs.export_to_proj_string (α := α) other
 
-def Gen.iso19111.model.Conversion.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
   let t'2 ← Gen.iso19111.wkt.export_conversion (α := α) self formatter Gen.iso19111.wkt.BaseShape.NotSphere none
   formatter := t'2

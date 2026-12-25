@@ -19,19 +19,19 @@ def Gen.iso19111.geodetic_ops.NamedOperationKind.toIdx : Gen.iso19111.geodetic_o
   | .Concatenated => 2
   | .ProjBased => 3
 
-def Gen.iso19111.geodetic_ops.BALLPARK_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.BALLPARK_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
   "Ballpark geocentric translation"
 
-def Gen.iso19111.geodetic_ops.BALLPARK_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.BALLPARK_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
   "Ballpark geographic offset"
 
-def Gen.iso19111.geodetic_ops.NULL_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.NULL_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
   "Null geocentric translation"
 
-def Gen.iso19111.geodetic_ops.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
   "Null geographic offset"
 
-def Gen.iso19111.geodetic_ops.inverse_joined_name {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.geodetic_ops.inverse_joined_name {α : Type} [Num α] (name : String) : String := Id.run do
   let INVERSE_OF : String := "Inverse of "
   let AXIS_2D : String := "axis order change (2D)"
   let AXIS_3D : String := "axis order change (geographic3D horizontal)"
@@ -76,7 +76,7 @@ def Gen.iso19111.geodetic_ops.inverse_joined_name {α : Type} [Num α] (name : S
         result := result ++ token
   return result
 
-def Gen.iso19111.geodetic_ops.prefixed_inverse_name {α : Type} [Num α] (name : String) : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.prefixed_inverse_name {α : Type} [Num α] (name : String) : String :=
   if (Rs.contains name (Rs.pStr " + ")) = true then ("Inverse of '" ++ name ++ "'") else (match Rs.stripPrefix name (Rs.pStr "Inverse of ") with | some rest => (let quoted := (Rs.stripPrefix rest (Rs.pChar '\'')).bind (fun (inner : String) => Rs.stripSuffix inner (Rs.pChar '\'')); quoted.getD rest) | _ => "Inverse of " ++ name)
 
 inductive Gen.iso19111.geodetic_ops.BallparkRule where
@@ -84,22 +84,22 @@ inductive Gen.iso19111.geodetic_ops.BallparkRule where
   | Forced
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.geodetic_ops.BallparkRule.same_datum {α : Type} [Num α] (self : Gen.iso19111.geodetic_ops.BallparkRule) : Bool :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.BallparkRule.same_datum {α : Type} [Num α] (self : Gen.iso19111.geodetic_ops.BallparkRule) : Bool :=
   match self with | Gen.iso19111.geodetic_ops.BallparkRule.ByDatum true => true | _ => false
 
-def Gen.iso19111.geodetic_ops.transformation_name {α : Type} [Num α] (source : String) (target : String) : String :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.transformation_name {α : Type} [Num α] (source : String) (target : String) : String :=
   "Transformation from " ++ source ++ " to " ++ target
 
-def Gen.iso19111.geodetic_ops.METHOD_GEOGRAPHIC2D_OFFSETS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_GEOGRAPHIC2D_OFFSETS {α : Type} [Num α] : Int :=
   (9619 : Int)
 
-def Gen.iso19111.geodetic_ops.METHOD_GEOGRAPHIC3D_OFFSETS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_GEOGRAPHIC3D_OFFSETS {α : Type} [Num α] : Int :=
   (9660 : Int)
 
-def Gen.iso19111.geodetic_ops.METHOD_LONGITUDE_ROTATION {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_LONGITUDE_ROTATION {α : Type} [Num α] : Int :=
   (9601 : Int)
 
-def Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS {α : Type} [Num α] : Int :=
   (1031 : Int)
 
 end ProjModel

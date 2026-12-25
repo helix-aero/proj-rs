@@ -24,13 +24,13 @@ structure Gen.projections.sterea.Sterea (α : Type) where
   k0 : α
 deriving Inhabited
 
-def Gen.projections.sterea.srat {α : Type} [Num α] (esinp : α) (ratexp : α) : α :=
+@[nospecialize] def Gen.projections.sterea.srat {α : Type} [Num α] (esinp : α) (ratexp : α) : α :=
   Num.powf (((1.0 : α) - esinp) / ((1.0 : α) + esinp)) ratexp
 
-def Gen.projections.sterea.Gauss.forward {α : Type} [Num α] (self : (Gen.projections.sterea.Gauss α)) (lam : α) (phi : α) : (α × α) :=
+@[nospecialize] def Gen.projections.sterea.Gauss.forward {α : Type} [Num α] (self : (Gen.projections.sterea.Gauss α)) (lam : α) (phi : α) : (α × α) :=
   (let phi'1 := ((2.0 : α) * (Num.atan ((self.k * (Num.powf (Num.tan (((0.5 : α) * phi) + (Rs.fracPi4 : α))) self.c)) * ((Gen.projections.sterea.srat (α := α)) (self.e * (Num.sin phi)) self.ratexp)))) - (Rs.fracPi2 : α); (self.c * lam, phi'1))
 
-def Gen.projections.sterea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.sterea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "sterea" then (some #[]) else none
 
 end ProjModel

@@ -10,10 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.cea.Cea.forward {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.cea.Cea.forward {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let x := self.k0 * lam; let y := if self.ellips = true then (((0.5 : α) * ((Gen.projmath.authalic_q (α := α)) (Num.sin phi) self.e self.one_es)) / self.k0) else ((Num.sin phi) / self.k0); .ok (x, y))
 
-def Gen.projections.cea.Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.cea.Cea.inverse {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut y := y
   let lam := x / self.k0
   if self.ellips = true then
@@ -27,7 +27,7 @@ def Gen.projections.cea.Cea.inverse {α : Type} [Num α] (self : (Gen.projection
   let phi := if t ≥ (1.0 : α) then (if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)) else (Num.asin y)
   return (lam, phi)
 
-def Gen.projections.cea.Cea.toKernel {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.cea.Cea.toKernel {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.cea.Cea.forward (α := α) self, inverse := Gen.projections.cea.Cea.inverse (α := α) self }
   base
 

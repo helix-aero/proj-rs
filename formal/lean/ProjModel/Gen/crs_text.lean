@@ -25,7 +25,7 @@ end
 instance Gen.crs_text.Object.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Object α) := ⟨⟨default⟩⟩
 instance Gen.crs_text.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Value α) := ⟨.Null⟩
 
-def Gen.crs_text.Value.as_object {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (Gen.crs_text.Object α)) :=
+@[nospecialize] def Gen.crs_text.Value.as_object {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (Gen.crs_text.Object α)) :=
   match self with | Gen.crs_text.Value.Object object => some object | _ => none
 
 structure Gen.crs_text.JsonParser where
@@ -33,20 +33,20 @@ structure Gen.crs_text.JsonParser where
   index : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.crs_text.JsonParser.skip {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : Gen.crs_text.JsonParser := Id.run do
+@[nospecialize] def Gen.crs_text.JsonParser.skip {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : Gen.crs_text.JsonParser := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
     if ¬ (((Option.map (fun (x__ : Int) => Rs.isAsciiWs x__) (Rs.getO self.bytes self.index)).getD false) = true) then break
     self := ({ self with index := self.index + (1 : Int) } : Gen.crs_text.JsonParser)
   return self
 
-def Gen.crs_text.JsonParser.peek {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : ((Option Int) × Gen.crs_text.JsonParser) := Id.run do
+@[nospecialize] def Gen.crs_text.JsonParser.peek {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : ((Option Int) × Gen.crs_text.JsonParser) := Id.run do
   let mut self := self
   let t'2 := Gen.crs_text.JsonParser.skip (α := α) self
   self := t'2
   return (Rs.getO self.bytes self.index, self)
 
-def Gen.crs_text.JsonParser.eat {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (expected : Int) : (Except String Gen.crs_text.JsonParser) := do
+@[nospecialize] def Gen.crs_text.JsonParser.eat {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (expected : Int) : (Except String Gen.crs_text.JsonParser) := do
   let mut self := self
   let (t'1, t'2) := Gen.crs_text.JsonParser.peek (α := α) self
   self := t'2
@@ -56,7 +56,7 @@ def Gen.crs_text.JsonParser.eat {α : Type} [Num α] (self : Gen.crs_text.JsonPa
   else
     throw "PROJJSON syntax is not valid"
 
-def Gen.crs_text.JsonParser.literal {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (text : (Array Int)) (value : (Gen.crs_text.Value α)) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
+@[nospecialize] def Gen.crs_text.JsonParser.literal {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (text : (Array Int)) (value : (Gen.crs_text.Value α)) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 := Gen.crs_text.JsonParser.skip (α := α) self
   self := t'2
@@ -66,7 +66,7 @@ def Gen.crs_text.JsonParser.literal {α : Type} [Num α] (self : Gen.crs_text.Js
   else
     throw "PROJJSON literal is not valid"
 
-def Gen.crs_text.JsonParser.number {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
+@[nospecialize] def Gen.crs_text.JsonParser.number {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 := Gen.crs_text.JsonParser.skip (α := α) self
   self := t'2
@@ -103,7 +103,7 @@ def Gen.crs_text.JsonParser.number {α : Type} [Num α] (self : Gen.crs_text.Jso
   let value := t'4
   return (Gen.crs_text.Value.Number value, self)
 
-def Gen.crs_text.JsonParser.string {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (String × Gen.crs_text.JsonParser)) := do
+@[nospecialize] def Gen.crs_text.JsonParser.string {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (String × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 ← Gen.crs_text.JsonParser.eat (α := α) self (34 : Int)
   self := t'2
@@ -155,18 +155,17 @@ def Gen.crs_text.JsonParser.string {α : Type} [Num α] (self : Gen.crs_text.Jso
         | _ =>
           self := ({ self with index := self.index - (1 : Int) } : Gen.crs_text.JsonParser)
           let t'23 ← Rs.okOr (if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none) "PROJJSON string is not closed"
-          let t'24 ← Rs.okOr (if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none) "PROJJSON string is not closed"
-          let t'25 ← Except.mapError (fun (_ : Unit) => "PROJJSON string is not UTF-8") (Rs.fromUtf8 t'24)
-          let rest := t'25
-          let t'26 ← Rs.okOr (Rs.getO (Rs.chars rest) 0) "PROJJSON string is not closed"
-          let ch := t'26
+          let t'24 ← Except.mapError (fun (_ : Unit) => "PROJJSON string is not UTF-8") (Rs.fromUtf8 t'23)
+          let rest := t'24
+          let t'25 ← Rs.okOr (Rs.getO (Rs.chars rest) 0) "PROJJSON string is not closed"
+          let ch := t'25
           out := out.push ch
           self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.JsonParser)
   throw default
 
 mutual
 
-partial def Gen.crs_text.JsonParser.array {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
+@[nospecialize] partial def Gen.crs_text.JsonParser.array {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 ← Gen.crs_text.JsonParser.eat (α := α) self (91 : Int)
   self := t'2
@@ -192,7 +191,7 @@ partial def Gen.crs_text.JsonParser.array {α : Type} [Num α] (self : Gen.crs_t
       throw "PROJJSON array is not closed"
   return (Gen.crs_text.Value.Array items, self)
 
-partial def Gen.crs_text.JsonParser.object {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
+@[nospecialize] partial def Gen.crs_text.JsonParser.object {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 ← Gen.crs_text.JsonParser.eat (α := α) self (123 : Int)
   self := t'2
@@ -224,7 +223,7 @@ partial def Gen.crs_text.JsonParser.object {α : Type} [Num α] (self : Gen.crs_
       throw "PROJJSON object is not closed"
   return (Gen.crs_text.Value.Object (Gen.crs_text.Object.mk pairs), self)
 
-partial def Gen.crs_text.JsonParser.value {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
+@[nospecialize] partial def Gen.crs_text.JsonParser.value {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (depth : Int) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
   if depth > (32 : Int) then
     throw "PROJJSON is too deep"
@@ -296,7 +295,7 @@ partial def Gen.crs_text.JsonParser.value {α : Type} [Num α] (self : Gen.crs_t
 
 end
 
-def Gen.crs_text.parse_json {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Value α)) := do
+@[nospecialize] def Gen.crs_text.parse_json {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Value α)) := do
   let mut parser := ({ bytes := Rs.bytes text, index := (0 : Int) } : Gen.crs_text.JsonParser)
   let (t'1, t'2) ← Gen.crs_text.JsonParser.value (α := α) parser (0 : Int)
   parser := t'2
@@ -307,28 +306,28 @@ def Gen.crs_text.parse_json {α : Type} [Num α] (text : String) : (Except Strin
     throw "PROJJSON has trailing text"
   return value
 
-def Gen.crs_text.Object.get {α : Type} [Num α] (self : (Gen.crs_text.Object α)) (key : String) : (Option (Gen.crs_text.Value α)) :=
+@[nospecialize] def Gen.crs_text.Object.get {α : Type} [Num α] (self : (Gen.crs_text.Object α)) (key : String) : (Option (Gen.crs_text.Value α)) :=
   Option.map (fun ((_, value) : (String × (Gen.crs_text.Value α))) => value) (self.f0.find? (fun ((name, _) : (String × (Gen.crs_text.Value α))) => decide (name = key)))
 
-def Gen.crs_text.Value.as_f64 {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option α) :=
+@[nospecialize] def Gen.crs_text.Value.as_f64 {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option α) :=
   match self with | Gen.crs_text.Value.Number value => some value | Gen.crs_text.Value.String text => (Rs.parseF text : Except Unit α).toOption | _ => none
 
-def Gen.crs_text.Value.as_array {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (_root_.Array (Gen.crs_text.Value α))) :=
+@[nospecialize] def Gen.crs_text.Value.as_array {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (_root_.Array (Gen.crs_text.Value α))) :=
   match self with | Gen.crs_text.Value.Array items => some items | _ => none
 
-def Gen.crs_text.Value.as_str {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option _root_.String) :=
+@[nospecialize] def Gen.crs_text.Value.as_str {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option _root_.String) :=
   match self with | Gen.crs_text.Value.String text => some text | _ => none
 
-def Gen.crs_text.trim_bom {α : Type} [Num α] (text : String) : String :=
+@[nospecialize] def Gen.crs_text.trim_bom {α : Type} [Num α] (text : String) : String :=
   Rs.trimStartMatches (Rs.trim text) (Rs.pChar '﻿')
 
-def Gen.crs_text.is_derived_projected {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.crs_text.is_derived_projected {α : Type} [Num α] (text : String) : Bool :=
   (let text'1 := (Gen.crs_text.trim_bom (α := α)) text; let head := String.ofList (Rs.takeWhileA (fun (ch : Char) => (Rs.isAlnum (Rs.cp ch)) || (decide (ch = '_'))) (Rs.chars text'1)).toList; (Rs.eqIgnoreCase head "DERIVEDPROJCRS") && (Rs.startsWith (Rs.trimStart (Rs.sliceStr text'1 (Rs.slen head) (Rs.slen text'1))) (Rs.pChar '[')))
 
-def Gen.crs_text.wkt_keyword {α : Type} [Num α] (head : String) : Bool :=
+@[nospecialize] def Gen.crs_text.wkt_keyword {α : Type} [Num α] (head : String) : Bool :=
   match Rs.upper head with | "GEOGCS" | "GEOGCRS" | "GEODCRS" | "GEOGRAPHICCRS" | "BASEGEOGCRS" | "BASEGEODCRS" | "PROJCS" | "PROJCRS" | "PROJECTEDCRS" | "BASEPROJCRS" | "BOUNDCRS" | "COMPOUNDCRS" | "VERTCRS" | "VERT_CS" | "VERTICALCRS" | "GEOCCS" | "GEOCENTRICCRS" | "ENGCRS" | "ENGINEERINGCRS" | "TIMECRS" | "DERIVEDPROJCRS" => true | _ => false
 
-def Gen.crs_text.is_wkt_head {α : Type} [Num α] (text : String) : Bool := Id.run do
+@[nospecialize] def Gen.crs_text.is_wkt_head {α : Type} [Num α] (text : String) : Bool := Id.run do
   let head := String.ofList (Rs.takeWhileA (fun (ch : Char) => (Rs.isAlnum (Rs.cp ch)) || (decide (ch = '_'))) (Rs.chars text)).toList
   if head.isEmpty = true then
     return false
@@ -341,7 +340,7 @@ structure Gen.crs_text.Shape (α : Type) where
   b : (Option α)
 deriving Inhabited
 
-def Gen.crs_text.format_number {α : Type} [Num α] (value : α) : String := Id.run do
+@[nospecialize] def Gen.crs_text.format_number {α : Type} [Num α] (value : α) : String := Id.run do
   let mut text := Num.fixed 15 value
   match Rs.find text (Rs.pChar '.') with
   | some dot =>
@@ -353,7 +352,7 @@ def Gen.crs_text.format_number {α : Type} [Num α] (value : α) : String := Id.
     pure ()
   return text
 
-def Gen.crs_text.Shape.clause {α : Type} [Num α] (self : (Gen.crs_text.Shape α)) : String :=
+@[nospecialize] def Gen.crs_text.Shape.clause {α : Type} [Num α] (self : (Gen.crs_text.Shape α)) : String :=
   match self.rf.filter (fun (rf : α) => decide (rf > (0.0 : α))) with | some rf => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +rf=" ++ ((Gen.crs_text.format_number (α := α)) rf) | _ => (match self.b with | some b => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +b=" ++ ((Gen.crs_text.format_number (α := α)) b) | _ => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +b=" ++ ((Gen.crs_text.format_number (α := α)) self.a))
 
 inductive Gen.crs_text.Quantity where
@@ -366,10 +365,10 @@ def Gen.crs_text.Quantity.toIdx : Gen.crs_text.Quantity → Int
   | .Length => 1
   | .Scale => 2
 
-def Gen.crs_text.DEG_TO_RAD {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.crs_text.DEG_TO_RAD {α : Type} [Num α] : α :=
   (Num.pi : α) / (180.0 : α)
 
-def Gen.crs_text.norm {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] def Gen.crs_text.norm {α : Type} [Num α] (name : String) : String := Id.run do
   let mut out : String := ""
   let mut space := false
   for ch in Rs.chars name do
@@ -383,10 +382,10 @@ def Gen.crs_text.norm {α : Type} [Num α] (name : String) : String := Id.run do
       out := out.push ch'1
   return out
 
-def Gen.crs_text.named_factor {α : Type} [Num α] (name : String) : (Except String α) :=
+@[nospecialize] def Gen.crs_text.named_factor {α : Type} [Num α] (name : String) : (Except String α) :=
   match (Gen.crs_text.norm (α := α)) name with | "degree" | "degrees" | "deg" => .ok (Gen.crs_text.DEG_TO_RAD (α := α) : α) | "radian" | "radians" | "rad" => .ok (1.0 : α) | "grad" | "grads" | "gon" => .ok ((Num.pi : α) / (200.0 : α)) | "metre" | "meter" | "m" | "unity" => .ok (1.0 : α) | _ => .error ("parameter unit `" ++ name ++ "` is not built")
 
-def Gen.crs_text.scale_quantity {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (factor : α) : (Except String α) := do
+@[nospecialize] def Gen.crs_text.scale_quantity {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (factor : α) : (Except String α) := do
   if (¬ ((Num.isFinite factor) = true)) ∨ (Num.eq factor (0.0 : α)) then
     throw "parameter unit is not built"
   let scaled := match quantity with | Gen.crs_text.Quantity.Angle => (value * factor) / (Gen.crs_text.DEG_TO_RAD (α := α) : α) | Gen.crs_text.Quantity.Length | Gen.crs_text.Quantity.Scale => value * factor
@@ -395,7 +394,7 @@ def Gen.crs_text.scale_quantity {α : Type} [Num α] (value : α) (quantity : Ge
   else
     throw "parameter value is not finite"
 
-def Gen.crs_text.apply_json_unit {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (unit : (Gen.crs_text.Value α)) : (Except String α) := do
+@[nospecialize] def Gen.crs_text.apply_json_unit {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (unit : (Gen.crs_text.Value α)) : (Except String α) := do
   let mut t'1 : α := default
   match unit with
   | Gen.crs_text.Value.Number factor =>
@@ -419,7 +418,7 @@ def Gen.crs_text.apply_json_unit {α : Type} [Num α] (value : α) (quantity : G
   let factor := t'1
   (Gen.crs_text.scale_quantity (α := α)) value quantity factor
 
-def Gen.crs_text.emit_method {α : Type} [Num α] (name : String) (shape : (Gen.crs_text.Shape α)) (params : (Array (String × α))) : (Except String (String × (Array (String × α)))) := do
+@[nospecialize] def Gen.crs_text.emit_method {α : Type} [Num α] (name : String) (shape : (Gen.crs_text.Shape α)) (params : (Array (String × α))) : (Except String (String × (Array (String × α)))) := do
   let mut params := params
   let method := (Gen.crs_text.norm (α := α)) name
   let mut t'1 : (String × Bool × Bool × Bool) := default
@@ -495,14 +494,14 @@ def Gen.crs_text.emit_method {α : Type} [Num α] (name : String) (shape : (Gen.
   parts := parts.push "+no_defs"
   return (Rs.join parts " ", params)
 
-def Gen.crs_text.Shape.new {α : Type} [Num α] (a : α) (rf : (Option α)) (b : (Option α)) : (Option (Gen.crs_text.Shape α)) := Id.run do
+@[nospecialize] def Gen.crs_text.Shape.new {α : Type} [Num α] (a : α) (rf : (Option α)) (b : (Option α)) : (Option (Gen.crs_text.Shape α)) := Id.run do
   if (¬ ((Num.isFinite a) = true)) ∨ (a ≤ (0.0 : α)) then
     return none
   if (rf.isNone = true) ∧ (b.isNone = true) then
     return none
   return some ({ a := a, rf := rf, b := b } : (Gen.crs_text.Shape α))
 
-partial def Gen.crs_text.walk_ellipsoid {α : Type} [Num α] (value : (Gen.crs_text.Value α)) (found : (Option (Gen.crs_text.Shape α))) : (Option (Gen.crs_text.Shape α)) := Id.run do
+@[nospecialize] partial def Gen.crs_text.walk_ellipsoid {α : Type} [Num α] (value : (Gen.crs_text.Value α)) (found : (Option (Gen.crs_text.Shape α))) : (Option (Gen.crs_text.Shape α)) := Id.run do
   let mut found := found
   if found.isSome = true then
     return found
@@ -531,16 +530,16 @@ partial def Gen.crs_text.walk_ellipsoid {α : Type} [Num α] (value : (Gen.crs_t
     pure ()
   return found
 
-def Gen.crs_text.json_ellipsoid {α : Type} [Num α] (root : (Gen.crs_text.Object α)) : (Except String (Gen.crs_text.Shape α)) := do
+@[nospecialize] def Gen.crs_text.json_ellipsoid {α : Type} [Num α] (root : (Gen.crs_text.Object α)) : (Except String (Gen.crs_text.Shape α)) := do
   let mut found : (Option (Gen.crs_text.Shape α)) := none
   let t'2 := Gen.crs_text.walk_ellipsoid (α := α) (Gen.crs_text.Value.Object root) found
   found := t'2
   Rs.okOr found "CRS has no ellipsoid"
 
-def Gen.crs_text.json_method {α : Type} [Num α] (conversion : (Gen.crs_text.Object α)) : (Except String String) :=
+@[nospecialize] def Gen.crs_text.json_method {α : Type} [Num α] (conversion : (Gen.crs_text.Object α)) : (Except String String) :=
   match Gen.crs_text.Object.get (α := α) conversion "method" with | some (Gen.crs_text.Value.String text) => .ok text | some (Gen.crs_text.Value.Object object) => Rs.okOr ((Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))) "conversion method has no name" | _ => .error "conversion method has no name"
 
-def Gen.crs_text.param_key {α : Type} [Num α] (name : String) : (Except String (String × Gen.crs_text.Quantity)) := do
+@[nospecialize] def Gen.crs_text.param_key {α : Type} [Num α] (name : String) : (Except String (String × Gen.crs_text.Quantity)) := do
   let mut t'1 : (String × Gen.crs_text.Quantity) := default
   match (Gen.crs_text.norm (α := α)) name with
   | "latitude of natural origin" | "latitude of origin" | "latitude of false origin" =>
@@ -570,7 +569,7 @@ def Gen.crs_text.param_key {α : Type} [Num α] (name : String) : (Except String
   let key := t'1
   return key
 
-def Gen.crs_text.json_proj {α : Type} [Num α] (text : String) : (Except String String) := do
+@[nospecialize] def Gen.crs_text.json_proj {α : Type} [Num α] (text : String) : (Except String String) := do
   let t'1 ← (Gen.crs_text.parse_json (α := α)) text
   let value := t'1
   let t'2 ← Rs.okOr (Gen.crs_text.Value.as_object (α := α) value) "PROJJSON root is not an object"
@@ -639,7 +638,7 @@ end
 instance Gen.crs_text.Item.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Item α) := ⟨.String default⟩
 instance Gen.crs_text.Node.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Node α) := ⟨⟨default, default⟩⟩
 
-partial def Gen.crs_text.collect {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) (out : (Array (Gen.crs_text.Node α))) : (Array (Gen.crs_text.Node α)) := Id.run do
+@[nospecialize] partial def Gen.crs_text.collect {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) (out : (Array (Gen.crs_text.Node α))) : (Array (Gen.crs_text.Node α)) := Id.run do
   let mut out := out
   if (Rs.eqIgnoreCase node.keyword keyword) = true then
     out := out.push node
@@ -652,13 +651,13 @@ partial def Gen.crs_text.collect {α : Type} [Num α] (node : (Gen.crs_text.Node
       pure ()
   return out
 
-def Gen.crs_text.find_all {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) : (Array (Gen.crs_text.Node α)) := Id.run do
+@[nospecialize] def Gen.crs_text.find_all {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) : (Array (Gen.crs_text.Node α)) := Id.run do
   let mut out : (Array (Gen.crs_text.Node α)) := #[]
   let t'2 := Gen.crs_text.collect (α := α) node keyword out
   out := t'2
   return out
 
-def Gen.crs_text.find_one {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keywords : (Array String)) : (Option (Gen.crs_text.Node α)) := Id.run do
+@[nospecialize] def Gen.crs_text.find_one {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keywords : (Array String)) : (Option (Gen.crs_text.Node α)) := Id.run do
   for keyword in keywords do
     let found := (Gen.crs_text.find_all (α := α)) node keyword
     match Rs.getO found 0 with
@@ -668,10 +667,10 @@ def Gen.crs_text.find_one {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (
       pure ()
   return none
 
-def Gen.crs_text.numbers_of {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Array α) :=
+@[nospecialize] def Gen.crs_text.numbers_of {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Array α) :=
   node.values.filterMap (fun (item : (Gen.crs_text.Item α)) => match item with | Gen.crs_text.Item.Number value => some value | _ => none)
 
-def Gen.crs_text.ellipsoid_of {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String (Gen.crs_text.Shape α)) := do
+@[nospecialize] def Gen.crs_text.ellipsoid_of {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String (Gen.crs_text.Shape α)) := do
   let t'1 ← Rs.okOr ((Gen.crs_text.find_one (α := α)) node #["SPHEROID", "ELLIPSOID"]) "CRS has no ellipsoid"
   let spheroid := t'1
   let numbers := (Gen.crs_text.numbers_of (α := α)) spheroid
@@ -680,7 +679,7 @@ def Gen.crs_text.ellipsoid_of {α : Type} [Num α] (node : (Gen.crs_text.Node α
   let rf := Rs.getO numbers (1 : Int)
   Rs.okOr ((Gen.crs_text.Shape.new (α := α)) a rf none) "ellipsoid axes are not usable"
 
-def Gen.crs_text.greenwich {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String Unit) := do
+@[nospecialize] def Gen.crs_text.greenwich {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String Unit) := do
   let some prime := (Gen.crs_text.find_one (α := α)) node #["PRIMEM", "PRIMEMERIDIAN"]
     | return ()
   let some longitude := Rs.getO ((Gen.crs_text.numbers_of (α := α)) prime) 0
@@ -689,7 +688,7 @@ def Gen.crs_text.greenwich {α : Type} [Num α] (node : (Gen.crs_text.Node α)) 
     throw ("prime meridian " ++ (Num.disp longitude) ++ " is not built")
   return ()
 
-partial def Gen.crs_text.has_keyword {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) : Bool := Id.run do
+@[nospecialize] partial def Gen.crs_text.has_keyword {α : Type} [Num α] (node : (Gen.crs_text.Node α)) (keyword : String) : Bool := Id.run do
   if (Rs.eqIgnoreCase node.keyword keyword) = true then
     return true
   return node.values.any (fun (item : (Gen.crs_text.Item α)) => match item with | Gen.crs_text.Item.Node child => (Gen.crs_text.has_keyword (α := α)) child keyword | _ => false)
@@ -699,7 +698,7 @@ structure Gen.crs_text.WktParser where
   index : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.crs_text.WktParser.bump {α : Type} [Num α] (self : Gen.crs_text.WktParser) : ((Option Char) × Gen.crs_text.WktParser) := Id.run do
+@[nospecialize] def Gen.crs_text.WktParser.bump {α : Type} [Num α] (self : Gen.crs_text.WktParser) : ((Option Char) × Gen.crs_text.WktParser) := Id.run do
   let mut self := self
   let some t'1 := Rs.getO (Rs.chars (Rs.sliceStr self.text self.index (Rs.slen self.text))) 0
     | return (none, self)
@@ -707,14 +706,14 @@ def Gen.crs_text.WktParser.bump {α : Type} [Num α] (self : Gen.crs_text.WktPar
   self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.WktParser)
   return (some ch, self)
 
-def Gen.crs_text.WktParser.skip {α : Type} [Num α] (self : Gen.crs_text.WktParser) : Gen.crs_text.WktParser := Id.run do
+@[nospecialize] def Gen.crs_text.WktParser.skip {α : Type} [Num α] (self : Gen.crs_text.WktParser) : Gen.crs_text.WktParser := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
     if ¬ (((Option.map (fun (ch : Char) => Rs.isAsciiWs (Rs.cp ch)) (Rs.getO (Rs.chars (Rs.sliceStr self.text self.index (Rs.slen self.text))) 0)).getD false) = true) then break
     self := ({ self with index := self.index + (1 : Int) } : Gen.crs_text.WktParser)
   return self
 
-def Gen.crs_text.WktParser.number {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String (α × Gen.crs_text.WktParser)) := do
+@[nospecialize] def Gen.crs_text.WktParser.number {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String (α × Gen.crs_text.WktParser)) := do
   let mut self := self
   let t'2 := Gen.crs_text.WktParser.skip (α := α) self
   self := t'2
@@ -749,13 +748,13 @@ def Gen.crs_text.WktParser.number {α : Type} [Num α] (self : Gen.crs_text.WktP
   let t'3 ← Except.mapError (fun (_ : Unit) => "WKT number is not finite") (Rs.parseF (Rs.sliceStr self.text start self.index) : Except Unit α)
   return (t'3, self)
 
-def Gen.crs_text.WktParser.peek {α : Type} [Num α] (self : Gen.crs_text.WktParser) : ((Option Char) × Gen.crs_text.WktParser) := Id.run do
+@[nospecialize] def Gen.crs_text.WktParser.peek {α : Type} [Num α] (self : Gen.crs_text.WktParser) : ((Option Char) × Gen.crs_text.WktParser) := Id.run do
   let mut self := self
   let t'2 := Gen.crs_text.WktParser.skip (α := α) self
   self := t'2
   return (Rs.getO (Rs.chars (Rs.sliceStr self.text self.index (Rs.slen self.text))) 0, self)
 
-def Gen.crs_text.WktParser.string {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String (String × Gen.crs_text.WktParser)) := do
+@[nospecialize] def Gen.crs_text.WktParser.string {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String (String × Gen.crs_text.WktParser)) := do
   let mut self := self
   let (t'1, t'2) := Gen.crs_text.WktParser.bump (α := α) self
   self := t'2
@@ -780,7 +779,7 @@ def Gen.crs_text.WktParser.string {α : Type} [Num α] (self : Gen.crs_text.WktP
 
 mutual
 
-partial def Gen.crs_text.WktParser.item {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) := do
+@[nospecialize] partial def Gen.crs_text.WktParser.item {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) := do
   let mut self := self
   let (t'1, t'2) := Gen.crs_text.WktParser.peek (α := α) self
   self := t'2
@@ -826,7 +825,7 @@ partial def Gen.crs_text.WktParser.item {α : Type} [Num α] (self : Gen.crs_tex
       | _ =>
         throw "WKT value is not a string, number, or node"
 
-partial def Gen.crs_text.WktParser.node {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) := do
+@[nospecialize] partial def Gen.crs_text.WktParser.node {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) := do
   let mut self := self
   let t'2 := Gen.crs_text.WktParser.skip (α := α) self
   self := t'2
@@ -878,7 +877,7 @@ partial def Gen.crs_text.WktParser.node {α : Type} [Num α] (self : Gen.crs_tex
 
 end
 
-def Gen.crs_text.parse_wkt {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Node α)) := do
+@[nospecialize] def Gen.crs_text.parse_wkt {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Node α)) := do
   let mut parser := ({ text := text, index := (0 : Int) } : Gen.crs_text.WktParser)
   let (t'1, t'2) ← Gen.crs_text.WktParser.node (α := α) parser
   parser := t'2
@@ -889,17 +888,17 @@ def Gen.crs_text.parse_wkt {α : Type} [Num α] (text : String) : (Except String
     throw "WKT has trailing text"
   return node
 
-def Gen.crs_text.apply_unit {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (unit : (Option (Gen.crs_text.Node α))) : (Except String α) := do
+@[nospecialize] def Gen.crs_text.apply_unit {α : Type} [Num α] (value : α) (quantity : Gen.crs_text.Quantity) (unit : (Option (Gen.crs_text.Node α))) : (Except String α) := do
   let some unit'1 := unit
     | return value
   let t'3 ← Rs.okOr (Rs.getO ((Gen.crs_text.numbers_of (α := α)) unit'1) 0) "parameter unit has no factor"
   let factor := t'3
   (Gen.crs_text.scale_quantity (α := α)) value quantity factor
 
-def Gen.crs_text.first_string {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Option String) :=
+@[nospecialize] def Gen.crs_text.first_string {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Option String) :=
   node.values.findSome? (fun (item : (Gen.crs_text.Item α)) => match item with | Gen.crs_text.Item.String text => some text | _ => none)
 
-def Gen.crs_text.parameter_number {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String (α × (Option (Gen.crs_text.Node α)))) := do
+@[nospecialize] def Gen.crs_text.parameter_number {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String (α × (Option (Gen.crs_text.Node α)))) := do
   let mut number : (Option α) := none
   let mut unit : (Option (Gen.crs_text.Node α)) := none
   let mut seen_name := false
@@ -973,7 +972,7 @@ def Gen.crs_text.parameter_number {α : Type} [Num α] (node : (Gen.crs_text.Nod
             pure ()
   Rs.okOr (Option.map (fun (value : α) => (value, unit)) number) "parameter has no value"
 
-def Gen.crs_text.projected_wkt {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String String) := do
+@[nospecialize] def Gen.crs_text.projected_wkt {α : Type} [Num α] (node : (Gen.crs_text.Node α)) : (Except String String) := do
   let t'1 ← (Gen.crs_text.ellipsoid_of (α := α)) node
   let shape := t'1
   let t'2 ← (Gen.crs_text.greenwich (α := α)) node
@@ -999,7 +998,7 @@ def Gen.crs_text.projected_wkt {α : Type} [Num α] (node : (Gen.crs_text.Node �
   | .error _ => pure ()
   Except.map (fun x => x.1) t'10
 
-def Gen.crs_text.wkt_proj {α : Type} [Num α] (text : String) : (Except String String) := do
+@[nospecialize] def Gen.crs_text.wkt_proj {α : Type} [Num α] (text : String) : (Except String String) := do
   let t'1 ← (Gen.crs_text.parse_wkt (α := α)) text
   let node := t'1
   if ((Gen.crs_text.has_keyword (α := α)) node "TOWGS84") = true then
@@ -1015,7 +1014,7 @@ def Gen.crs_text.wkt_proj {α : Type} [Num α] (text : String) : (Except String 
   | _ =>
     throw (node.keyword ++ " is not a geographic or projected CRS")
 
-def Gen.crs_text.to_proj {α : Type} [Num α] (text : String) : (Except String String) := do
+@[nospecialize] def Gen.crs_text.to_proj {α : Type} [Num α] (text : String) : (Except String String) := do
   let text'1 := (Gen.crs_text.trim_bom (α := α)) text
   if (Rs.startsWith text'1 (Rs.pChar '{')) = true then
     return (← (Gen.crs_text.json_proj (α := α)) text'1)
@@ -1023,7 +1022,7 @@ def Gen.crs_text.to_proj {α : Type} [Num α] (text : String) : (Except String S
     return (← (Gen.crs_text.wkt_proj (α := α)) text'1)
   throw "not WKT or PROJJSON"
 
-def Gen.crs_text.is_crs_text {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.crs_text.is_crs_text {α : Type} [Num α] (text : String) : Bool :=
   (let text'1 := (Gen.crs_text.trim_bom (α := α)) text; ((Gen.crs_text.is_wkt_head (α := α)) text'1) || (Rs.startsWith text'1 (Rs.pChar '{')))
 
 end ProjModel

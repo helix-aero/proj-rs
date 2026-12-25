@@ -17,10 +17,10 @@ structure Gen.projections.lcca.Lcca (α : Type) where
   k0 : α
 deriving Inhabited
 
-def Gen.projections.lcca.DEL_TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.lcca.DEL_TOL {α : Type} [Num α] : α :=
   (1.0e-12 : α)
 
-def Gen.projections.lcca.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.lcca.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "lcca" then (some #["lat_1", "lat_2"]) else none
 
 end ProjModel

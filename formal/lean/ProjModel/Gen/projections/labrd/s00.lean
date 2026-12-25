@@ -22,10 +22,10 @@ structure Gen.projections.labrd.Labrd (α : Type) where
   one_es : α
 deriving Inhabited
 
-def Gen.projections.labrd.EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.labrd.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.labrd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.labrd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "labrd" then (some #["azi"]) else none
 
 end ProjModel

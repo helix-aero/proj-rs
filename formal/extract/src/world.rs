@@ -62,6 +62,11 @@ fn type_key(t: &Ty) -> String {
     }
 }
 
+/// The variant marked `#[default]`.
+pub fn default_variant(e: &syn::ItemEnum) -> Option<usize> {
+    e.variants.iter().position(|v| v.attrs.iter().any(|a| a.path().is_ident("default")))
+}
+
 impl<'a> World<'a> {
     pub fn new(krate: &'a Crate) -> Self {
         let mut w = Self {
@@ -281,12 +286,34 @@ impl<'a> World<'a> {
     }
 
     /// `derive(Default)` gives what Lean's `Inhabited` gives: zeros, empties and the first variant.
+    /// `Default::default()` of a type that derives it: Lean's default array is empty, a Rust one is full.
+    pub fn default_value(&self, id: &Id, lean: &str) -> String {
+        let Some(Def::Struct(s)) = self.defs.get(id) else { return format!("(default : {lean})") };
+        let full: Vec<String> = s
+            .fields
+            .iter()
+            .filter_map(|f| match (&f.ident, &f.ty) {
+                (Some(name), Type::Array(a)) => match &a.len {
+                    syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Int(n), .. }) => {
+                        Some(format!("{} := Array.replicate {} default", crate::ty::ident(&name.to_string()), n.base10_digits()))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        if full.is_empty() {
+            return format!("(default : {lean})");
+        }
+        format!("({{ (default : {lean}) with {} }} : {lean})", full.join(", "))
+    }
+
     pub fn derives_default(&self, id: &Id) -> bool {
         if !self.derives(id, "Default") {
             return false;
         }
         match self.defs.get(id) {
-            Some(Def::Enum(e)) => e.variants.first().is_some_and(|v| v.attrs.iter().any(|a| a.path().is_ident("default"))),
+            Some(Def::Enum(e)) => default_variant(e).is_some(),
             Some(Def::Struct(s)) => s.fields.iter().all(|f| match self.ty(&id.module, Some(id), &f.ty) {
                 Ok(Ty::Named(n)) => self.derives_default(&n),
                 Ok(_) => true,

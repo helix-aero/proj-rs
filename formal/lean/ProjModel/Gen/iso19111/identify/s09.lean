@@ -20,7 +20,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.identify.add_projected_candidate {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (res : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int))) (candidate : (Gen.iso19111.model.ProjectedCRS α)) (flags : Gen.iso19111.identify.CandidateFlags) : (Int × (Array ((Gen.iso19111.model.ProjectedCRS α) × Int))) := Id.run do
+@[nospecialize] def Gen.iso19111.identify.add_projected_candidate {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (res : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int))) (candidate : (Gen.iso19111.model.ProjectedCRS α)) (flags : Gen.iso19111.identify.CandidateFlags) : (Int × (Array ((Gen.iso19111.model.ProjectedCRS α) × Int))) := Id.run do
   let mut res := res
   let { name_equivalent := eq_name, non_matching_id := has_non_matching_id } := flags
   let this_name := Gen.iso19111.model.ProjectedCRS.name (α := α) source

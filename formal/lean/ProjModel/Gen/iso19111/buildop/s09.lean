@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.crs_option {α : Type} [Num α] (left : (Option (Gen.iso19111.model.Crs α))) (right : (Option (Gen.iso19111.model.Crs α))) : Bool :=
+@[nospecialize] def Gen.iso19111.buildop.crs_option {α : Type} [Num α] (left : (Option (Gen.iso19111.model.Crs α))) (right : (Option (Gen.iso19111.model.Crs α))) : Bool :=
   match (left, right) with | (some left'1, some right'2) => Gen.iso19111.model.Crs.is_equivalent_to (α := α) left'1 right'2 | (none, none) => true | _ => false
 
 end ProjModel

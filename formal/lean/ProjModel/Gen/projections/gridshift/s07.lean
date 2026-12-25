@@ -15,10 +15,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.gridshift.missing_downloadable {α : Type} [Num α] (grids : String) : Bool :=
+@[nospecialize] def Gen.projections.gridshift.missing_downloadable {α : Type} [Num α] (grids : String) : Bool :=
   (Rs.split grids (Rs.pChar ',')).any (fun (raw : String) => (let name := (Rs.stripPrefix raw (Rs.pChar '@')).getD raw; let bare := (!name.isEmpty) && (!(Rs.contains name (Rs.pAny #['/', '\\', ':']))); (bare && ((Gen.gridpath.resolve (α := α)) name).isNone) && ((Gen.network.decide_download (α := α)) name).isSome))
 
-def Gen.projections.gridshift.deferred {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (make : (Gen.engine.Params → (Gen.engine.Frame α) → String → (Except Gen.engine.CreateError (Gen.engine.Step α)))) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.gridshift.deferred {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (make : (Gen.engine.Params → (Gen.engine.Frame α) → String → (Except Gen.engine.CreateError (Gen.engine.Step α)))) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let t'1 ← (Gen.projections.gridshift.required_grids (α := α)) params
   let grids := t'1
   let defer_now := (Gen.network.grids_defer_at_creation (α := α)) && ((Gen.projections.gridshift.missing_downloadable (α := α)) grids)

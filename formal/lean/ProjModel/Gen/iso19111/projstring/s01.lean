@@ -13,13 +13,59 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.projstring.geographic_axis {α : Type} [Num α] (letter : Char) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) :=
+@[nospecialize] def Gen.iso19111.projstring.geographic_axis {α : Type} [Num α] (letter : Char) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) :=
   match letter with | 'n' => .ok ((Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "north" unit) | 's' => .ok ((Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "south" unit) | 'e' => .ok ((Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "east" unit) | 'w' => .ok ((Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "west" unit) | _ => .error (Gen.iso19111.model.FactoryError.Invalid ("Unhandled axis letter " ++ (String.singleton letter)))
 
-def Gen.iso19111.projstring.parse_proj_number {α : Type} [Num α] (text : String) (message : String) : (Except Gen.iso19111.model.FactoryError α) :=
+@[nospecialize] def Gen.iso19111.projstring.parse_proj_number {α : Type} [Num α] (text : String) (message : String) : (Except Gen.iso19111.model.FactoryError α) :=
   Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid message) (Rs.parseF text : Except Unit α)
 
-def Gen.iso19111.projstring.proj_based_method {α : Type} [Num α] (tokens : (Array (String × String))) : (String × (Array (Gen.iso19111.model.Parameter α))) := Id.run do
+@[nospecialize] def Gen.iso19111.projstring.proj_unit_name {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Option String) :=
+  match Gen.iso19111.model.UnitOfMeasure.kind' (α := α) unit with | Gen.iso19111.model.UnitKind.Linear => (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) | Gen.iso19111.model.UnitKind.Angular => (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) | _ => none
+
+@[nospecialize] def Gen.iso19111.projstring.axes_order {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := do
+  if (Int.ofNat axes.size) < (2 : Int) then
+    return (← none)
+  let first := Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int))
+  let second := Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int))
+  if (first = "east") ∧ (second = "north") then
+    return (← none)
+  if first ≠ second then
+    let t'1 ← (Gen.iso19111.projstring.axis_slot (α := α)) first
+    let left := t'1
+    let t'2 ← (Gen.iso19111.projstring.axis_slot (α := α)) second
+    let right := t'2
+    return (← some (left ++ "," ++ right))
+  let northing_easting := (Rs.startsWith (Rs.lower (Gen.iso19111.model.Axis.name' (α := α) (Rs.idx axes (0 : Int)))) (Rs.pStr "northing")) && (Rs.startsWith (Rs.lower (Gen.iso19111.model.Axis.name' (α := α) (Rs.idx axes (1 : Int)))) (Rs.pStr "easting"))
+  if (northing_easting = true) ∧ ((first = "north") ∨ (first = "south")) then
+    some "2,1"
+  else
+    none
+
+@[nospecialize] def Gen.iso19111.projstring.linear_out_name {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
+  (Option.map (fun (x__ : String) => x__) ((Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit))).getD ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
+
+@[nospecialize] def Gen.iso19111.projstring.axis_order_text {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := do
+  if (Int.ofNat axes.size) < (2 : Int) then
+    return (← none)
+  let t'1 ← (Gen.iso19111.projstring.axis_slot (α := α)) (Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int)))
+  let first := t'1
+  let t'2 ← (Gen.iso19111.projstring.axis_slot (α := α)) (Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int)))
+  let second := t'2
+  if (first = "1") ∧ (second = "2") then
+    none
+  else
+    some (first ++ "," ++ second)
+
+@[nospecialize] def Gen.iso19111.projstring.epsg_code {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : (Option String) :=
+  Option.map (Gen.iso19111.model.Identifier.code' (α := α)) (identifiers.find? (fun (identifier : Gen.iso19111.model.Identifier) => decide ((Gen.iso19111.model.Identifier.code_space' (α := α) identifier) = "EPSG")))
+
+@[nospecialize] def Gen.iso19111.projstring.towgs84_clause {α : Type} [Num α] (values : (Array α)) : String :=
+  (let numbers := values.map (fun (value : α) => (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int)); "+towgs84=" ++ (Rs.join numbers ","))
+
+@[nospecialize] def Gen.iso19111.projstring.linear_unit_clause {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
+  match (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) with | some id' => "+units=" ++ id' | none => "+to_meter=" ++ ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
+
+@[nospecialize] def Gen.iso19111.projstring.proj_based_method {α : Type} [Num α] (tokens : (Array (String × String))) : (String × (Array (Gen.iso19111.model.Parameter α))) := Id.run do
   let proj := (Gen.iso19111.projstring.token (α := α)) tokens "proj"
   let mut method_name := "PROJ " ++ proj
   let mut parameters : (Array (Gen.iso19111.model.Parameter α)) := #[]
@@ -44,7 +90,7 @@ def Gen.iso19111.projstring.proj_based_method {α : Type} [Num α] (tokens : (Ar
     parameters := parameters.push ((Gen.iso19111.model.Conversion.parameter (α := α)) key "" "" measure)
   return (method_name, parameters)
 
-def Gen.iso19111.projstring.unit_from_xy_out {α : Type} [Num α] (xy_out : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
+@[nospecialize] def Gen.iso19111.projstring.unit_from_xy_out {α : Type} [Num α] (xy_out : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
   let named := match xy_out with | "km" => some ("kilometre", (1000.0 : α)) | "m" => some ("metre", (1.0 : α)) | "ft" => some ("foot", (0.3048 : α)) | "us-ft" => some ("US survey foot", (0.304800609601219 : α)) | _ => none
   match named with
   | some (name, factor) =>
@@ -55,7 +101,7 @@ def Gen.iso19111.projstring.unit_from_xy_out {α : Type} [Num α] (xy_out : Stri
   let factor := t'3
   return (Gen.iso19111.model.UnitOfMeasure.new (α := α)) xy_out factor Gen.iso19111.model.UnitKind.Linear
 
-def Gen.iso19111.projstring.angular_unit {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (i_step : Int) (i_unit : (Option Int)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
+@[nospecialize] def Gen.iso19111.projstring.angular_unit {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (i_step : Int) (i_unit : (Option Int)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
   let some i_unit'1 := i_unit
     | return Gen.iso19111.model.UnitOfMeasure.degree (α := α)
   let step := Rs.idx steps i_unit'1
@@ -73,7 +119,7 @@ def Gen.iso19111.projstring.angular_unit {α : Type} [Num α] (steps : (Array Ge
     throw (Gen.iso19111.model.FactoryError.Invalid "unhandled values for xy_in and/or xy_out")
   return match xy_out with | "rad" => (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "radian" (1.0 : α) Gen.iso19111.model.UnitKind.Angular | "grad" => Gen.iso19111.model.UnitOfMeasure.grad (α := α) | _ => Gen.iso19111.model.UnitOfMeasure.degree (α := α)
 
-def Gen.iso19111.projstring.axis_for_slot {α : Type} [Num α] (slot : String) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (kind : Gen.iso19111.projstring.AxisKind) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
+@[nospecialize] def Gen.iso19111.projstring.axis_for_slot {α : Type} [Num α] (slot : String) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (kind : Gen.iso19111.projstring.AxisKind) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let mut t'1 : (String × String × String) := default
   match (slot, kind) with
   | ("1", Gen.iso19111.projstring.AxisKind.Geographic) =>
@@ -97,13 +143,13 @@ def Gen.iso19111.projstring.axis_for_slot {α : Type} [Num α] (slot : String) (
   let (name, abbreviation, direction) := t'1
   return (Gen.iso19111.model.Axis.new (α := α)) name abbreviation direction unit
 
-def Gen.iso19111.projstring.axis_pair {α : Type} [Num α] (order : (Option String)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (kind : Gen.iso19111.projstring.AxisKind) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) := do
+@[nospecialize] def Gen.iso19111.projstring.axis_pair {α : Type} [Num α] (order : (Option String)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (kind : Gen.iso19111.projstring.AxisKind) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) := do
   let slots := match order with | none => #["1", "2"] | some order'1 => Rs.split order'1 (Rs.pChar ',')
   if (Int.ofNat slots.size) < (2 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid ("Unhandled order=" ++ (order.getD "")))
   Rs.sequence ((Rs.slice slots 0 (2 : Int)).map (fun (slot : String) => (Gen.iso19111.projstring.axis_for_slot (α := α)) slot unit kind))
 
-def Gen.iso19111.projstring.swap_order {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (index : (Option Int)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
+@[nospecialize] def Gen.iso19111.projstring.swap_order {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (index : (Option Int)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
   let some index'1 := index
     | return none
   let step := Rs.idx steps index'1
@@ -114,53 +160,7 @@ def Gen.iso19111.projstring.swap_order {α : Type} [Num α] (steps : (Array Gen.
     throw (Gen.iso19111.model.FactoryError.Invalid ("Unhandled order=" ++ order))
   return some order
 
-def Gen.iso19111.projstring.epsg_code {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : (Option String) :=
-  Option.map (Gen.iso19111.model.Identifier.code' (α := α)) (identifiers.find? (fun (identifier : Gen.iso19111.model.Identifier) => decide ((Gen.iso19111.model.Identifier.code_space' (α := α) identifier) = "EPSG")))
-
-def Gen.iso19111.projstring.towgs84_clause {α : Type} [Num α] (values : (Array α)) : String :=
-  (let numbers := values.map (fun (value : α) => (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int)); "+towgs84=" ++ (Rs.join numbers ","))
-
-def Gen.iso19111.projstring.proj_unit_name {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Option String) :=
-  match Gen.iso19111.model.UnitOfMeasure.kind' (α := α) unit with | Gen.iso19111.model.UnitKind.Linear => (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) | Gen.iso19111.model.UnitKind.Angular => (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) | _ => none
-
-def Gen.iso19111.projstring.linear_unit_clause {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
-  match (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) with | some id' => "+units=" ++ id' | none => "+to_meter=" ++ ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
-
-def Gen.iso19111.projstring.frame_reason {α : Type} [Num α] (error : Gen.engine.CreateError) (tokens : (Array (String × String))) : (Option String) :=
+@[nospecialize] def Gen.iso19111.projstring.frame_reason {α : Type} [Num α] (error : Gen.engine.CreateError) (tokens : (Array (String × String))) : (Option String) :=
   (let lat_0 := Option.map (fun (text : String) => (Gen.dms.dmstor (α := α)) (Rs.bytes text)) ((Gen.iso19111.projstring.param_token (α := α)) tokens "lat_0"); let k_0 := Option.map (fun (text : String) => (Rs.parseF (Rs.trim text) : Except Unit α).toOption.getD (0.0 : α)) (((Gen.iso19111.projstring.param_token (α := α)) tokens "k_0").or ((Gen.iso19111.projstring.param_token (α := α)) tokens "k")); (let t'1 := error; match t'1 with | Gen.engine.CreateError.IllegalValue "lat_0" => (if (((Option.map (fun (phi : α) => !(decide ((Num.abs phi) ≤ (Rs.fracPi2 : α)))) lat_0).getD false) = true) then (some "Invalid value for lat_0: |lat_0| should be <= 90°") else (match t'1 with | Gen.engine.CreateError.IllegalValue "k_0" => (if (((Option.map (fun (k : α) => !(decide (k > (0.0 : α)))) k_0).getD false) = true) then (some "Invalid value for k/k_0: it should be > 0") else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))) | _ => (match t'1 with | Gen.engine.CreateError.IllegalValue "k_0" => (if (((Option.map (fun (k : α) => !(decide (k > (0.0 : α)))) k_0).getD false) = true) then (some "Invalid value for k/k_0: it should be > 0") else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))))
-
-def Gen.iso19111.projstring.axes_order {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := do
-  if (Int.ofNat axes.size) < (2 : Int) then
-    return (← none)
-  let first := Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int))
-  let second := Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int))
-  if (first = "east") ∧ (second = "north") then
-    return (← none)
-  if first ≠ second then
-    let t'1 ← (Gen.iso19111.projstring.axis_slot (α := α)) first
-    let left := t'1
-    let t'2 ← (Gen.iso19111.projstring.axis_slot (α := α)) second
-    let right := t'2
-    return (← some (left ++ "," ++ right))
-  let northing_easting := (Rs.startsWith (Rs.lower (Gen.iso19111.model.Axis.name' (α := α) (Rs.idx axes (0 : Int)))) (Rs.pStr "northing")) && (Rs.startsWith (Rs.lower (Gen.iso19111.model.Axis.name' (α := α) (Rs.idx axes (1 : Int)))) (Rs.pStr "easting"))
-  if (northing_easting = true) ∧ ((first = "north") ∨ (first = "south")) then
-    some "2,1"
-  else
-    none
-
-def Gen.iso19111.projstring.linear_out_name {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
-  (Option.map (fun (x__ : String) => x__) ((Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit))).getD ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
-
-def Gen.iso19111.projstring.axis_order_text {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := do
-  if (Int.ofNat axes.size) < (2 : Int) then
-    return (← none)
-  let t'1 ← (Gen.iso19111.projstring.axis_slot (α := α)) (Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int)))
-  let first := t'1
-  let t'2 ← (Gen.iso19111.projstring.axis_slot (α := α)) (Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int)))
-  let second := t'2
-  if (first = "1") ∧ (second = "2") then
-    none
-  else
-    some (first ++ "," ++ second)
 
 end ProjModel

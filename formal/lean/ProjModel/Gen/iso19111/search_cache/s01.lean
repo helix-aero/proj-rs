@@ -8,6 +8,8 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-opaque Gen.iso19111.search_cache.size_of_rows {α : Type} [Num α] (a0 : (Array (Array (Gen.iso19111.factory.Cell α)))) : Int
+@[noinline, nospecialize] def Gen.iso19111.search_cache.size_of_rows.hit {α : Type} [Num α] (a0 : (Array (Array (Gen.iso19111.factory.Cell α)))) : Int :=
+  dbgTrace "opaque iso19111::search_cache::size_of_rows" fun _ => default
+@[implemented_by Gen.iso19111.search_cache.size_of_rows.hit] opaque Gen.iso19111.search_cache.size_of_rows {α : Type} [Num α] (a0 : (Array (Array (Gen.iso19111.factory.Cell α)))) : Int
 
 end ProjModel

@@ -15,11 +15,15 @@ structure Gen.engine.classic_batch.Vectorized (α : Type) where
   batch : (Gen.engine.ProjectedBatch α)
 deriving Inhabited
 
-opaque Gen.engine.classic_batch.forward {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
+@[noinline, nospecialize] def Gen.engine.classic_batch.forward.hit {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
+  dbgTrace "opaque engine::classic_batch::forward" fun _ => default
+@[implemented_by Gen.engine.classic_batch.forward.hit] opaque Gen.engine.classic_batch.forward {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
 
-opaque Gen.engine.classic_batch.inverse {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
+@[noinline, nospecialize] def Gen.engine.classic_batch.inverse.hit {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
+  dbgTrace "opaque engine::classic_batch::inverse" fun _ => default
+@[implemented_by Gen.engine.classic_batch.inverse.hit] opaque Gen.engine.classic_batch.inverse {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
 
-def Gen.engine.classic_batch.forward_chunk {α : Type} [Num α] (step : (Gen.engine.classic_batch.Vectorized α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+@[nospecialize] def Gen.engine.classic_batch.forward_chunk {α : Type} [Num α] (step : (Gen.engine.classic_batch.Vectorized α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
   let count := Int.ofNat coords.size

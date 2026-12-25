@@ -11,10 +11,10 @@ structure Gen.iso19111.metadata.Citation where
   title : (Option String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.iso19111.metadata.Citation.new {α : Type} [Num α] (title : String) : Gen.iso19111.metadata.Citation :=
+@[nospecialize] def Gen.iso19111.metadata.Citation.new {α : Type} [Num α] (title : String) : Gen.iso19111.metadata.Citation :=
   ({ title := some title } : Gen.iso19111.metadata.Citation)
 
-def Gen.iso19111.metadata.Citation.title' {α : Type} [Num α] (self : Gen.iso19111.metadata.Citation) : (Option String) :=
+@[nospecialize] def Gen.iso19111.metadata.Citation.title' {α : Type} [Num α] (self : Gen.iso19111.metadata.Citation) : (Option String) :=
   self.title
 
 end ProjModel

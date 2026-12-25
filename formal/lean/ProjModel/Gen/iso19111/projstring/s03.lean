@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.projstring.standard_parallel_of_scale {α : Type} [Num α] (k_text : String) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Except Gen.iso19111.model.FactoryError α) := do
+@[nospecialize] def Gen.iso19111.projstring.standard_parallel_of_scale {α : Type} [Num α] (k_text : String) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Except Gen.iso19111.model.FactoryError α) := do
   let t'1 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "invalid value for k/k_0") (Rs.parseF k_text : Except Unit α)
   let k := t'1
   if ¬ ((decide ((0.0 : α) ≤ k) && decide (k ≤ (1.0 : α))) = true) then
@@ -23,7 +23,7 @@ def Gen.iso19111.projstring.standard_parallel_of_scale {α : Type} [Num α] (k_t
     throw (Gen.iso19111.model.FactoryError.Invalid "Invalid flattening")
   return Rs.toDegrees (Num.acos (k * (Num.sqrt (((1.0 : α) - es) / ((1.0 : α) - ((k * k) * es))))))
 
-def Gen.iso19111.projstring.method_spelling {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Except Gen.iso19111.model.FactoryError (String × (Array (String × String)))) := do
+@[nospecialize] def Gen.iso19111.projstring.method_spelling {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Except Gen.iso19111.model.FactoryError (String × (Array (String × String)))) := do
   let mut tokens'1 := tokens
   let mut proj'2 := proj
   if proj'2 = "etmerc" then
@@ -50,7 +50,7 @@ def Gen.iso19111.projstring.method_spelling {α : Type} [Num α] (proj : String)
       pure ()
   return (proj'2, tokens'1)
 
-def Gen.iso19111.projstring.parameter_default {α : Type} [Num α] (proj : String) (param : Gen.iso19111.parammap.ParamMap) (tokens : (Array (String × String))) : α := Id.run do
+@[nospecialize] def Gen.iso19111.projstring.parameter_default {α : Type} [Num α] (proj : String) (param : Gen.iso19111.parammap.ParamMap) (tokens : (Array (String × String))) : α := Id.run do
   match (Gen.iso19111.projfam.default_value (α := α)) proj param with
   | some value =>
     return value

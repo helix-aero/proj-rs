@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.robin.Robin.forward {α : Type} [Num α] (self : Gen.projections.robin.Robin) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.robin.Robin.forward {α : Type} [Num α] (self : Gen.projections.robin.Robin) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut width := Num.abs phi
   if (Num.isNan width) = true then
     throw Gen.engine.TransformError.OutsideDomain
@@ -25,7 +25,7 @@ def Gen.projections.robin.Robin.forward {α : Type} [Num α] (self : Gen.project
     y := -y
   return (x, y)
 
-def Gen.projections.robin.Robin.inverse {α : Type} [Num α] (self : Gen.projections.robin.Robin) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.robin.Robin.inverse {α : Type} [Num α] (self : Gen.projections.robin.Robin) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := x / (Gen.projections.robin.FXC (α := α) : α)
   let mut phi := Num.abs (y / (Gen.projections.robin.FYC (α := α) : α))
   if phi ≥ (1.0 : α) then
@@ -67,7 +67,7 @@ def Gen.projections.robin.Robin.inverse {α : Type} [Num α] (self : Gen.project
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-def Gen.projections.robin.Robin.toKernel {α : Type} [Num α] (self : Gen.projections.robin.Robin) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.robin.Robin.toKernel {α : Type} [Num α] (self : Gen.projections.robin.Robin) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.robin.Robin.forward (α := α) self, inverse := Gen.projections.robin.Robin.inverse (α := α) self }
   base
 

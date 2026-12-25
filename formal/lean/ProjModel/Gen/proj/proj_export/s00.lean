@@ -7,10 +7,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.proj_export.WKT_INDENT {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.proj.proj_export.WKT_INDENT {α : Type} [Num α] : Int :=
   (4 : Int)
 
-def Gen.proj.proj_export.has_crs_token {α : Type} [Num α] (definition : String) : Bool :=
+@[nospecialize] def Gen.proj.proj_export.has_crs_token {α : Type} [Num α] (definition : String) : Bool :=
   (Rs.words definition).any (fun (token : String) => (let bare := (Rs.stripPrefix token (Rs.pChar '+')).getD token; decide (bare = "type=crs")))
 
 end ProjModel

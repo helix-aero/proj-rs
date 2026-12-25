@@ -18,10 +18,10 @@ structure Gen.projections.geos.Geos (α : Type) where
   ellips : Bool
 deriving Inhabited
 
-def Gen.projections.geos.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.geos.KEYS {α : Type} [Num α] : (Array String) :=
   #["h", "sweep"]
 
-def Gen.projections.geos.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.geos.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "geos" then (some (Gen.projections.geos.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

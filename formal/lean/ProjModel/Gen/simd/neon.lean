@@ -7,13 +7,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.simd.neon.MANTISSA_BITS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.simd.neon.MANTISSA_BITS {α : Type} [Num α] : Int :=
   (4503599627370495 : Int)
 
-def Gen.simd.neon.ONE_BITS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.simd.neon.ONE_BITS {α : Type} [Num α] : Int :=
   (4607182418800017408 : Int)
 
-def Gen.simd.neon.SIGN_BIT {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.simd.neon.SIGN_BIT {α : Type} [Num α] : Int :=
   (9223372036854775808 : Int)
 
 end ProjModel

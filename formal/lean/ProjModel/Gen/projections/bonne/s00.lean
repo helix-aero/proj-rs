@@ -16,10 +16,10 @@ structure Gen.projections.bonne.Bonne (α : Type) where
   meridian : (Option (Gen.projmath.Meridian α))
 deriving Inhabited
 
-def Gen.projections.bonne.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.bonne.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.bonne.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.bonne.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1"]
 
 end ProjModel

@@ -10,12 +10,19 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.compound.is_null_offset {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+@[nospecialize] def Gen.iso19111.compound.cgvd_transition {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) : Bool :=
+  (let grid := Option.map (Gen.iso19111.model.GeoidModel.name' (α := α)) (Rs.getO (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) vertical) 0); let to_2013a := fun (year : String) => (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) other) = ("CGVD2013a(" ++ year ++ ") height"))) && (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) other).isEmpty; (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) vertical) = "CGVD28 height")) && (match grid with | some "HT2_1997" => to_2013a "1997" | some "HT2_2002" => to_2013a "2002" | some "HT2_2010" => to_2013a "2010" | _ => false))
+
+@[nospecialize] def Gen.iso19111.compound.get_step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat concatenated.steps.size | _ => (1 : Int)
+
+@[nospecialize] def Gen.iso19111.compound.is_null_offset {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
   (Rs.startsWith (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr (Gen.iso19111.compound.NULL_GEOGRAPHIC_OFFSET (α := α) : String))) && (!(Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr " + ")))
 
-opaque Gen.iso19111.compound.accuracy_sum {α : Type} [Num α] (a0 : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option α)
+@[nospecialize] def Gen.iso19111.compound.accuracy_sum {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option α) :=
+  Option.map (fun x => Rs.sumF x) (Rs.sequenceO (operations.map (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => match operation with | Gen.iso19111.model.CoordinateOperation.Conversion _ => some (0.0 : α) | other => Gen.iso19111.model.CoordinateOperation.accuracy (α := α) other)))
 
-def Gen.iso19111.compound.get_remarks {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : String := Id.run do
+@[nospecialize] def Gen.iso19111.compound.get_remarks {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : String := Id.run do
   let mut remarks : String := ""
   for operation in operations do
     let own := Gen.iso19111.model.CoordinateOperation.remarks (α := α) operation
@@ -46,7 +53,7 @@ def Gen.iso19111.compound.get_remarks {α : Type} [Num α] (operations : (Array 
     remarks := remarks ++ own
   return remarks
 
-def Gen.iso19111.compound.with_remarks {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.with_remarks {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
@@ -57,36 +64,12 @@ def Gen.iso19111.compound.with_remarks {α : Type} [Num α] (operation : (Gen.is
     pure ()
   return operation
 
-partial def Gen.iso19111.compound.flat_operations {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).flatMap (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.flat_operations (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) | other => #[other]
-
-def Gen.iso19111.compound.is_transformation_step {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if (((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) ≠ "9602") ∧ (¬ ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true))) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
-
-partial def Gen.iso19111.compound.has_identifiers {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
-  if ¬ ((Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation).isEmpty = true) then
-    return true
-  match operation with
-  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
-    return (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.has_identifiers (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step))
-  | _ =>
-    return false
-
-def Gen.iso19111.compound.is_same_datum_unit_change {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) : Bool :=
-  (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "1069")) && (!(Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) transformation)) (Rs.pStr "ballpark")))
-
-def Gen.iso19111.compound.geographic_datum_name {α : Type} [Num α] (geog : (Gen.iso19111.model.GeographicCRS α)) : (Option String) :=
-  (Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) datum) (Gen.iso19111.model.GeographicCRS.datum' (α := α) geog)).or (Option.map (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble) (Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) geog))
-
-def Gen.iso19111.compound.is_synthesized_ballpark {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr "(ballpark vertical transformation, without ellipsoid height to vertical height correction)")
-
-def Gen.iso19111.compound.vertical_datum_name {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) : (Option String) :=
-  (Option.map (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => Gen.iso19111.model.VerticalReferenceFrame.name (α := α) datum) (Gen.iso19111.model.VerticalCRS.datum' (α := α) vertical)).or (Option.map (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble) (Gen.iso19111.model.VerticalCRS.datum_ensemble (α := α) vertical))
+@[nospecialize] def Gen.iso19111.compound.is_ballpark_vertical {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr (Gen.iso19111.compound.BALLPARK_VERTICAL_TRANSFORMATION (α := α) : String))
 
 mutual
 
-partial def Gen.iso19111.compound.set_crss_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.compound.set_crss_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   let (source'1, target'2) := (Gen.iso19111.model.Crs.share (α := α) source, Gen.iso19111.model.Crs.share (α := α) target)
   match operation with
@@ -122,7 +105,7 @@ partial def Gen.iso19111.compound.set_crss_update_inverse {α : Type} [Num α] (
       operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
   return operation
 
-partial def Gen.iso19111.compound.update_step_end {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.compound.update_step_end {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
   let mut step := step
   let stored_source := Gen.iso19111.model.CoordinateOperation.source_shared (α := α) step.operation
   let stored_target := Gen.iso19111.model.CoordinateOperation.target_shared (α := α) step.operation
@@ -140,13 +123,40 @@ partial def Gen.iso19111.compound.update_step_end {α : Type} [Num α] (step : (
 
 end
 
-def Gen.iso19111.compound.with_endpoints {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.with_endpoints {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   let t'2 := Gen.iso19111.compound.set_crss_update_inverse (α := α) operation source target
   operation := t'2
   return operation
 
-def Gen.iso19111.compound.horizontal_axes_reversed {α : Type} [Num α] (src : (Gen.iso19111.model.GeographicCRS α)) (dst : (Gen.iso19111.model.GeographicCRS α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.compound.is_same_datum_unit_change {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) : Bool :=
+  (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "1069")) && (!(Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) transformation)) (Rs.pStr "ballpark")))
+
+@[nospecialize] partial def Gen.iso19111.compound.flat_operations {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).flatMap (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.flat_operations (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) | other => #[other]
+
+@[nospecialize] def Gen.iso19111.compound.is_transformation_step {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if (((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) ≠ "9602") ∧ (¬ ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true))) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
+
+@[nospecialize] partial def Gen.iso19111.compound.has_identifiers {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
+  if ¬ ((Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation).isEmpty = true) then
+    return true
+  match operation with
+  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
+    return (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.has_identifiers (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step))
+  | _ =>
+    return false
+
+@[nospecialize] def Gen.iso19111.compound.geographic_datum_name {α : Type} [Num α] (geog : (Gen.iso19111.model.GeographicCRS α)) : (Option String) :=
+  (Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) datum) (Gen.iso19111.model.GeographicCRS.datum' (α := α) geog)).or (Option.map (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble) (Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) geog))
+
+@[nospecialize] def Gen.iso19111.compound.is_synthesized_ballpark {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr "(ballpark vertical transformation, without ellipsoid height to vertical height correction)")
+
+@[nospecialize] def Gen.iso19111.compound.vertical_datum_name {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) : (Option String) :=
+  (Option.map (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => Gen.iso19111.model.VerticalReferenceFrame.name (α := α) datum) (Gen.iso19111.model.VerticalCRS.datum' (α := α) vertical)).or (Option.map (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble) (Gen.iso19111.model.VerticalCRS.datum_ensemble (α := α) vertical))
+
+@[nospecialize] def Gen.iso19111.compound.horizontal_axes_reversed {α : Type} [Num α] (src : (Gen.iso19111.model.GeographicCRS α)) (dst : (Gen.iso19111.model.GeographicCRS α)) : Bool := Id.run do
   let first := fun (geographic : (Gen.iso19111.model.GeographicCRS α)) => Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Rs.lower (Gen.iso19111.model.Axis.direction' (α := α) axis)) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) 0)
   let (some src'1, some dst'2) := (first src, first dst)
     | return false
@@ -154,19 +164,10 @@ def Gen.iso19111.compound.horizontal_axes_reversed {α : Type} [Num α] (src : (
   let longitude := fun (direction : String) => (decide (direction = "east")) || (decide (direction = "west"))
   return ((latitude src'1) && (longitude dst'2)) || ((longitude src'1) && (latitude dst'2))
 
-def Gen.iso19111.compound.vertical_si {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : α :=
+@[nospecialize] def Gen.iso19111.compound.vertical_si {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : α :=
   (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) axis)) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) (2 : Int))).getD (1.0 : α)
 
-def Gen.iso19111.compound.vertical_metre_crs {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) : (Gen.iso19111.model.VerticalCRS α) :=
+@[nospecialize] def Gen.iso19111.compound.vertical_metre_crs {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) : (Gen.iso19111.model.VerticalCRS α) :=
   ({ identified := (Gen.iso19111.model.Identified.named (α := α)) ((Gen.iso19111.compound.vertical_metre_name (α := α)) (Gen.iso19111.model.VerticalCRS.name (α := α) vertical)), datum := vertical.datum, ensemble := vertical.ensemble, coordinate_system := (Gen.iso19111.model.VerticalCS.create_gravity_related_height (α := α)) (Gen.iso19111.model.UnitOfMeasure.metre (α := α)), geoid_models := #[] } : (Gen.iso19111.model.VerticalCRS α))
-
-def Gen.iso19111.compound.cgvd_transition {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) : Bool :=
-  (let grid := Option.map (Gen.iso19111.model.GeoidModel.name' (α := α)) (Rs.getO (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) vertical) 0); let to_2013a := fun (year : String) => (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) other) = ("CGVD2013a(" ++ year ++ ") height"))) && (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) other).isEmpty; (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) vertical) = "CGVD28 height")) && (match grid with | some "HT2_1997" => to_2013a "1997" | some "HT2_2002" => to_2013a "2002" | some "HT2_2010" => to_2013a "2010" | _ => false))
-
-def Gen.iso19111.compound.get_step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat concatenated.steps.size | _ => (1 : Int)
-
-def Gen.iso19111.compound.is_ballpark_vertical {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr (Gen.iso19111.compound.BALLPARK_VERTICAL_TRANSFORMATION (α := α) : String))
 
 end ProjModel

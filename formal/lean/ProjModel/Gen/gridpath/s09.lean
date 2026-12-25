@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.gridpath.read {α : Type} [Num α] (name : String) : (Option (Array Int)) := Id.run do
+@[nospecialize] def Gen.gridpath.read {α : Type} [Num α] (name : String) : (Option (Array Int)) := Id.run do
   match (Gen.gridpath.resolve (α := α)) name with
   | some path =>
     return ((Gen.network.read_file (α := α)) path).toOption

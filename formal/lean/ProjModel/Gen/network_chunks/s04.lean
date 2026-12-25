@@ -2,7 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.grid_file.s03
 import ProjModel.Gen.network_chunks.s00
-import ProjModel.Gen.outside
+import ProjModel.Gen.outside.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -16,13 +16,13 @@ structure Gen.network_chunks.RemoteReader (α : Type) where
   window : (Option (Int × (Array Int)))
 deriving Inhabited
 
-def Gen.network_chunks.RemoteReader.file' {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) : (Gen.grid_file.GridFile α) :=
+@[nospecialize] def Gen.network_chunks.RemoteReader.file' {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) : (Gen.grid_file.GridFile α) :=
   (.ok self.file : Except Unit _).toOption.getD default
 
-def Gen.network_chunks.RemoteReader.new {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) : (Gen.network_chunks.RemoteReader α) :=
+@[nospecialize] def Gen.network_chunks.RemoteReader.new {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) : (Gen.network_chunks.RemoteReader α) :=
   ({ file := file, position := (0 : Int), window := none } : (Gen.network_chunks.RemoteReader α))
 
-def Gen.network_chunks.RemoteReader.window_read {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (len : Int) : ((Option (Array Int)) × (Gen.network_chunks.RemoteReader α)) := Id.run do
+@[nospecialize] def Gen.network_chunks.RemoteReader.window_read {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (len : Int) : ((Option (Array Int)) × (Gen.network_chunks.RemoteReader α)) := Id.run do
   let mut self := self
   let some t'1 := self.window
     | return (none, self)
@@ -31,7 +31,7 @@ def Gen.network_chunks.RemoteReader.window_read {α : Type} [Num α] (self : (Ge
   let served : (Array Int) := (Option.map (fun (rest : (Array Int)) => Rs.slice rest (0 : Int) (Rs.imin (Int.ofNat rest.size) len)) (if from' ≤ (Int.ofNat bytes.size) ∧ (Int.ofNat bytes.size) ≤ Int.ofNat bytes.size then some (Rs.slice bytes from' (Int.ofNat bytes.size)) else none)).getD default
   return (some served, self)
 
-def Gen.network_chunks.RemoteReader.read {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (buf : (Array Int)) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α) × (Array Int))) := do
+@[nospecialize] def Gen.network_chunks.RemoteReader.read {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (buf : (Array Int)) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α) × (Array Int))) := do
   let mut self := self
   let mut buf := buf
   if buf.isEmpty = true then
@@ -53,9 +53,11 @@ def Gen.network_chunks.RemoteReader.read {α : Type} [Num α] (self : (Gen.netwo
   self := ({ self with position := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.position + ((Gen.network_chunks.len_u64 (α := α)) (Rs.slice bytes (0 : Int) count)))) } : (Gen.network_chunks.RemoteReader α))
   return (count, self, buf)
 
-opaque Gen.network_chunks.RemoteReader.seek {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteReader α)) (a1 : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α)))
+@[noinline, nospecialize] def Gen.network_chunks.RemoteReader.seek.hit {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteReader α)) (a1 : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α))) :=
+  dbgTrace "opaque network_chunks::RemoteReader::seek" fun _ => default
+@[implemented_by Gen.network_chunks.RemoteReader.seek.hit] opaque Gen.network_chunks.RemoteReader.seek {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteReader α)) (a1 : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α)))
 
-def Gen.network_chunks.RemoteReader.set_window {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (start : Int) (bytes : (Array Int)) : (Gen.network_chunks.RemoteReader α) := Id.run do
+@[nospecialize] def Gen.network_chunks.RemoteReader.set_window {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (start : Int) (bytes : (Array Int)) : (Gen.network_chunks.RemoteReader α) := Id.run do
   let mut self := self
   self := ({ self with window := some (start, bytes) } : (Gen.network_chunks.RemoteReader α))
   return self

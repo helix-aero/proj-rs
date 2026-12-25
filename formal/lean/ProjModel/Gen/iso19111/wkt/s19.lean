@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt.nonconformant_geographic_2d {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.nonconformant_geographic_2d {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
   let demoted := (Gen.iso19111.wkt.geographic_without_height (α := α)) (Gen.iso19111.model.GeographicCRS.demote_to_2d (α := α) crs db)
   match db with
   | some db'1 =>

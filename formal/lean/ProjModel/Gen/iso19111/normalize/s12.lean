@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.normalize.concatenated_of {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.normalize.concatenated_of {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedOperation α) := Id.run do
   let mut identified := (Gen.iso19111.model.Identified.named (α := α)) ((Gen.iso19111.model.CoordinateOperation.name (α := α) operation) ++ (Gen.iso19111.normalize.NORMALIZED_SUFFIX (α := α) : String))
   identified := ({ identified with domains := Gen.iso19111.model.CoordinateOperation.domains (α := α) operation } : (Gen.iso19111.model.Identified α))
   identified := ({ identified with remarks := (Gen.iso19111.normalize.remarks_of (α := α)) operation } : (Gen.iso19111.model.Identified α))
@@ -24,7 +24,7 @@ def Gen.iso19111.normalize.concatenated_of {α : Type} [Num α] (operation : (Ge
   let (source_epoch, target_epoch) := Gen.iso19111.model.CoordinateOperation.epochs (α := α) operation
   return ({ identified := identified, steps := steps, source := some source, target := some target, accuracy := Gen.iso19111.model.CoordinateOperation.accuracy (α := α) operation, accuracy_text := accuracy_text, version := none, computed_name := false, proj_based := none, source_epoch := source_epoch, target_epoch := target_epoch, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α))
 
-def Gen.iso19111.normalize.normalize_for_visualization {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
+@[nospecialize] def Gen.iso19111.normalize.normalize_for_visualization {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
   let t'1 ← (Gen.iso19111.normalize.operation_crs_pair (α := α)) operation
   let (source, target) := t'1
   let (swap_source, swap_target) := (Gen.iso19111.normalize.ends_to_switch (α := α)) source target

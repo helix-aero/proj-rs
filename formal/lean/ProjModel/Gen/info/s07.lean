@@ -13,13 +13,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.info.describe_grid {α : Type} [Num α] (name : String) (format : String) (grids : (Array (Gen.projections.gridshift.public'.Grid α))) : (Option (Gen.info.GridFileInfo α)) := do
+@[nospecialize] def Gen.info.describe_grid {α : Type} [Num α] (name : String) (format : String) (grids : (Array (Gen.projections.gridshift.public'.Grid α))) : (Option (Gen.info.GridFileInfo α)) := do
   let t'1 ← Rs.getO grids 0
   let grid := t'1
   let extent := Gen.projections.gridshift.public'.Grid.extent (α := α) grid
   some ({ gridname := name, filename := (Gen.gridpath.resolve (α := α)) name, format := format, n_lon := Gen.projections.gridshift.public'.Grid.width (α := α) grid, n_lat := Gen.projections.gridshift.public'.Grid.height (α := α) grid, cs_lon := extent.res_x, cs_lat := extent.res_y, lower_left := ({ lon := extent.west, lat := extent.south } : (Gen.info.Corner α)), upper_right := ({ lon := extent.east, lat := extent.north } : (Gen.info.Corner α)) } : (Gen.info.GridFileInfo α))
 
-def Gen.info.init_info {α : Type} [Num α] (name : String) : (Option Gen.info.InitInfo) := Id.run do
+@[nospecialize] def Gen.info.init_info {α : Type} [Num α] (name : String) : (Option Gen.info.InitInfo) := Id.run do
   if (Rs.slen name) ≤ (64 : Int) then
     match (Gen.network.find_file (α := α)) name with
     | some path =>

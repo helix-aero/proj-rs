@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.proj_crs.named_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) (title : (Option String)) : (Gen.iso19111.model.GeodeticReferenceFrame α) := Id.run do
+@[nospecialize] def Gen.iso19111.proj_crs.named_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) (title : (Option String)) : (Gen.iso19111.model.GeodeticReferenceFrame α) := Id.run do
   let from_ellipsoid := #["R", "ellps", "a", "b", "rf", "f", "e", "es"].any (fun (key : String) => !((Gen.iso19111.projstring.token (α := α)) tokens key).isEmpty)
   if (¬ (from_ellipsoid = true)) ∨ (¬ (((Gen.iso19111.projstring.token (α := α)) tokens "datum").isEmpty = true)) then
     return frame
@@ -63,10 +63,10 @@ def Gen.iso19111.proj_crs.named_datum {α : Type} [Num α] (frame : (Gen.iso1911
   frame'12 := ({ frame'12 with identified := (Gen.iso19111.model.Identified.named (α := α)) name } : (Gen.iso19111.model.GeodeticReferenceFrame α))
   return frame'12
 
-def Gen.iso19111.proj_crs.titled_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) : (Gen.iso19111.model.GeodeticReferenceFrame α) :=
+@[nospecialize] def Gen.iso19111.proj_crs.titled_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) : (Gen.iso19111.model.GeodeticReferenceFrame α) :=
   (Gen.iso19111.proj_crs.named_datum (α := α)) frame tokens ((Gen.iso19111.proj_crs.title (α := α)) tokens)
 
-def Gen.iso19111.proj_crs.grid_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) : (Gen.iso19111.model.GeodeticReferenceFrame α) :=
+@[nospecialize] def Gen.iso19111.proj_crs.grid_datum {α : Type} [Num α] (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) (tokens : (Array (String × String))) : (Gen.iso19111.model.GeodeticReferenceFrame α) :=
   (Gen.iso19111.proj_crs.named_datum (α := α)) frame tokens none
 
 end ProjModel

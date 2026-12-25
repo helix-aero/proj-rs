@@ -14,10 +14,10 @@ structure Gen.projections.axisswap.AxisSwap (α : Type) where
   plain_swap : Bool
 deriving Inhabited
 
-def Gen.projections.axisswap.AxisSwap.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : (α × α) :=
+@[nospecialize] def Gen.projections.axisswap.AxisSwap.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.axisswap.AxisSwap α)) : (α × α) :=
   ((1.0 : α), (0.0 : α))
 
-def Gen.projections.axisswap.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.axisswap.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "axisswap" then (some #["order", "axis"]) else none
 
 end ProjModel

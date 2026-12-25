@@ -15,7 +15,7 @@ structure Gen.projections.eqc.Eqc (α : Type) where
   origin : α
 deriving Inhabited
 
-def Gen.projections.eqc.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.eqc.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_ts"]
 
 end ProjModel

@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.context.Context.create_from_user_input {α : Type} [Num α] (self : Gen.context.Context) (text : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.context.Context.create_from_user_input {α : Type} [Num α] (self : Gen.context.Context) (text : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← Gen.context.Context.database (α := α) self
   let db := t'1
   (Gen.iso19111.json.create_from_user_input_with_init_rules (α := α)) text db self.settings.init_rules

@@ -26,16 +26,16 @@ structure Gen.projections.chamb.Chamb (α : Type) where
   beta_2 : α
 deriving Inhabited
 
-def Gen.projections.chamb.THIRD {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.chamb.THIRD {α : Type} [Num α] : α :=
   (1.0 : α) / (3.0 : α)
 
-def Gen.projections.chamb.ONE_TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.chamb.ONE_TOL {α : Type} [Num α] : α :=
   (1.00000000000001 : α)
 
-def Gen.projections.chamb.TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.chamb.TOL {α : Type} [Num α] : α :=
   (1.0e-9 : α)
 
-def Gen.projections.chamb.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.chamb.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "chamb" then (some #["lat_1", "lon_1", "lat_2", "lon_2", "lat_3", "lon_3"]) else none
 
 end ProjModel

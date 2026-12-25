@@ -16,13 +16,13 @@ structure Gen.projections.lagrng.Lagrange (α : Type) where
   w : α
 deriving Inhabited
 
-def Gen.projections.lagrng.TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.lagrng.TOL {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.lagrng.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.lagrng.KEYS {α : Type} [Num α] : (Array String) :=
   #["W", "lat_1"]
 
-def Gen.projections.lagrng.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.lagrng.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "lagrng" then (some (Gen.projections.lagrng.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.coordinate_metadata.CoordinateMetadata.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.coordinate_metadata.CoordinateMetadata.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
   if (¬ (formatter.wkt2 = true)) ∨ (¬ (formatter.keywords_2019 = true)) then
     throw (Gen.iso19111.model.FactoryError.Format "CoordinateMetadata can only be exported since WKT2:2019")

@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.proj_grid_substitution.epsg_parameter {α : Type} [Num α] (code : Int) (name : String) (filename : String) : (Gen.iso19111.model.Parameter α) :=
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.epsg_parameter {α : Type} [Num α] (code : Int) (name : String) (filename : String) : (Gen.iso19111.model.Parameter α) :=
   ({ name := name, code_space := "EPSG", code := toString code, value := (Gen.iso19111.model.ParameterValue.filename (α := α)) filename } : (Gen.iso19111.model.Parameter α))
 
 end ProjModel

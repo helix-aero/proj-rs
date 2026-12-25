@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.proj_crs.geocentric_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.proj_crs.geocentric_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← (Gen.iso19111.projstring.datum_from_proj (α := α)) tokens
   let datum := (Gen.iso19111.proj_crs.titled_datum (α := α)) t'1 tokens
   let t'2 ← (Gen.iso19111.bound_import.build_unit (α := α)) tokens "units" "to_meter"

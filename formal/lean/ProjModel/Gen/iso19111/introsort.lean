@@ -12,10 +12,51 @@ structure Gen.iso19111.introsort.Sorter where
   less : (Int → Int → Bool)
 deriving Inhabited
 
-def Gen.iso19111.introsort.Sorter.lt {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (left : Int) (right : Int) : Bool :=
+@[nospecialize] def Gen.iso19111.introsort.Sorter.lt {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (left : Int) (right : Int) : Bool :=
   self.less (Rs.idx self.order left) (Rs.idx self.order right)
 
-def Gen.iso19111.introsort.Sorter.adjust_heap {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (hole : Int) (len : Int) (value : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.unguarded_linear_insert {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (index : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+  let mut self := self
+  let mut index := index
+  for _ in [0:Rs.loopFuel] do
+    if ¬ ((Gen.iso19111.introsort.Sorter.lt (α := α) self index (index - (1 : Int))) = true) then break
+    self := ({ self with order := Rs.setIdx (Rs.setIdx self.order index (Rs.idx self.order (index - (1 : Int)))) (index - (1 : Int)) (Rs.idx self.order index) } : Gen.iso19111.introsort.Sorter)
+    index := index - (1 : Int)
+  return self
+
+@[nospecialize] def Gen.iso19111.introsort.Sorter.insertion_sort {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+  let mut self := self
+  for index in Rs.rangeI (first + (1 : Int)) last do
+    if (Gen.iso19111.introsort.Sorter.lt (α := α) self index first) = true then
+      let moved := Rs.idx self.order index
+      let mut at' := index
+      for _ in [0:Rs.loopFuel] do
+        if ¬ (at' > first) then break
+        self := ({ self with order := Rs.setIdx self.order at' (Rs.idx self.order (at' - (1 : Int))) } : Gen.iso19111.introsort.Sorter)
+        at' := at' - (1 : Int)
+      self := ({ self with order := Rs.setIdx self.order first moved } : Gen.iso19111.introsort.Sorter)
+    else
+      let t'2 := Gen.iso19111.introsort.Sorter.unguarded_linear_insert (α := α) self index
+      self := t'2
+  return self
+
+@[nospecialize] def Gen.iso19111.introsort.THRESHOLD {α : Type} [Num α] : Int :=
+  (16 : Int)
+
+@[nospecialize] def Gen.iso19111.introsort.Sorter.final_insertion_sort {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+  let mut self := self
+  if last > (Gen.iso19111.introsort.THRESHOLD (α := α) : Int) then
+    let t'2 := Gen.iso19111.introsort.Sorter.insertion_sort (α := α) self (0 : Int) (Gen.iso19111.introsort.THRESHOLD (α := α) : Int)
+    self := t'2
+    for index in Rs.rangeI (Gen.iso19111.introsort.THRESHOLD (α := α) : Int) last do
+      let t'4 := Gen.iso19111.introsort.Sorter.unguarded_linear_insert (α := α) self index
+      self := t'4
+  else
+    let t'6 := Gen.iso19111.introsort.Sorter.insertion_sort (α := α) self (0 : Int) last
+    self := t'6
+  return self
+
+@[nospecialize] def Gen.iso19111.introsort.Sorter.adjust_heap {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (hole : Int) (len : Int) (value : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   let top := hole
   let mut hole'1 := hole
@@ -40,34 +81,7 @@ def Gen.iso19111.introsort.Sorter.adjust_heap {α : Type} [Num α] (self : Gen.i
   self := ({ self with order := Rs.setIdx self.order (first + hole'1) value } : Gen.iso19111.introsort.Sorter)
   return self
 
-opaque Gen.iso19111.introsort.Sorter.insertion_sort {α : Type} [Num α] (a0 : Gen.iso19111.introsort.Sorter) (a1 : Int) (a2 : Int) : Gen.iso19111.introsort.Sorter
-
-def Gen.iso19111.introsort.Sorter.unguarded_linear_insert {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (index : Int) : Gen.iso19111.introsort.Sorter := Id.run do
-  let mut self := self
-  let mut index := index
-  for _ in [0:Rs.loopFuel] do
-    if ¬ ((Gen.iso19111.introsort.Sorter.lt (α := α) self index (index - (1 : Int))) = true) then break
-    self := ({ self with order := Rs.setIdx (Rs.setIdx self.order index (Rs.idx self.order (index - (1 : Int)))) (index - (1 : Int)) (Rs.idx self.order index) } : Gen.iso19111.introsort.Sorter)
-    index := index - (1 : Int)
-  return self
-
-def Gen.iso19111.introsort.THRESHOLD {α : Type} [Num α] : Int :=
-  (16 : Int)
-
-def Gen.iso19111.introsort.Sorter.final_insertion_sort {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
-  let mut self := self
-  if last > (Gen.iso19111.introsort.THRESHOLD (α := α) : Int) then
-    let t'2 := Gen.iso19111.introsort.Sorter.insertion_sort (α := α) self (0 : Int) (Gen.iso19111.introsort.THRESHOLD (α := α) : Int)
-    self := t'2
-    for index in Rs.rangeI (Gen.iso19111.introsort.THRESHOLD (α := α) : Int) last do
-      let t'4 := Gen.iso19111.introsort.Sorter.unguarded_linear_insert (α := α) self index
-      self := t'4
-  else
-    let t'6 := Gen.iso19111.introsort.Sorter.insertion_sort (α := α) self (0 : Int) last
-    self := t'6
-  return self
-
-def Gen.iso19111.introsort.Sorter.make_heap {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.make_heap {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   let len := last - first
   if len < (2 : Int) then
@@ -82,7 +96,7 @@ def Gen.iso19111.introsort.Sorter.make_heap {α : Type} [Num α] (self : Gen.iso
     parent := parent - (1 : Int)
   return self
 
-def Gen.iso19111.introsort.Sorter.partial_sort {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.partial_sort {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.introsort.Sorter.make_heap (α := α) self first last
   self := t'2
@@ -96,7 +110,7 @@ def Gen.iso19111.introsort.Sorter.partial_sort {α : Type} [Num α] (self : Gen.
     self := t'4
   return self
 
-def Gen.iso19111.introsort.Sorter.move_median_to_first {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (result : Int) (a : Int) (b : Int) (c : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.move_median_to_first {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (result : Int) (a : Int) (b : Int) (c : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   if (Gen.iso19111.introsort.Sorter.lt (α := α) self a b) = true then
     if (Gen.iso19111.introsort.Sorter.lt (α := α) self b c) = true then
@@ -116,7 +130,7 @@ def Gen.iso19111.introsort.Sorter.move_median_to_first {α : Type} [Num α] (sel
         self := ({ self with order := Rs.setIdx (Rs.setIdx self.order result (Rs.idx self.order b)) b (Rs.idx self.order result) } : Gen.iso19111.introsort.Sorter)
   return self
 
-def Gen.iso19111.introsort.Sorter.unguarded_partition {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (pivot : Int) : (Int × Gen.iso19111.introsort.Sorter) := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.unguarded_partition {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (pivot : Int) : (Int × Gen.iso19111.introsort.Sorter) := Id.run do
   let mut self := self
   let mut first := first
   let mut last := last
@@ -134,7 +148,7 @@ def Gen.iso19111.introsort.Sorter.unguarded_partition {α : Type} [Num α] (self
     first := first + (1 : Int)
   return default
 
-def Gen.iso19111.introsort.Sorter.unguarded_partition_pivot {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : (Int × Gen.iso19111.introsort.Sorter) := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.unguarded_partition_pivot {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) : (Int × Gen.iso19111.introsort.Sorter) := Id.run do
   let mut self := self
   let mid := first + (Int.tdiv (last - first) (2 : Int))
   let t'2 := Gen.iso19111.introsort.Sorter.move_median_to_first (α := α) self first (first + (1 : Int)) mid (last - (1 : Int))
@@ -143,7 +157,7 @@ def Gen.iso19111.introsort.Sorter.unguarded_partition_pivot {α : Type} [Num α]
   self := t'4
   return (t'3, self)
 
-partial def Gen.iso19111.introsort.Sorter.introsort_loop {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] partial def Gen.iso19111.introsort.Sorter.introsort_loop {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   let mut last := last
   let mut depth := depth
@@ -162,6 +176,21 @@ partial def Gen.iso19111.introsort.Sorter.introsort_loop {α : Type} [Num α] (s
     last := cut
   return self
 
-opaque Gen.iso19111.introsort.sorted_indices {α : Type} [Num α] (a0 : Int) (a1 : (Int → Int → Bool)) : (Array Int)
+@[nospecialize] def Gen.iso19111.introsort.sorted_indices {α : Type} [Num α] (len : Int) (less : (Int → Int → Bool)) : (Array Int) := Id.run do
+  let mut order := Rs.rangeI (0 : Int) len
+  if len > (1 : Int) then
+    let mut log := (0 : Int)
+    let mut rest := len
+    for _ in [0:Rs.loopFuel] do
+      if ¬ (rest > (1 : Int)) then break
+      rest := Int.tdiv rest (2 : Int)
+      log := log + (1 : Int)
+    let mut sorter := ({ order := order, less := less } : Gen.iso19111.introsort.Sorter)
+    let t'2 := Gen.iso19111.introsort.Sorter.introsort_loop (α := α) sorter (0 : Int) len ((2 : Int) * log)
+    sorter := t'2
+    let t'4 := Gen.iso19111.introsort.Sorter.final_insertion_sort (α := α) sorter len
+    sorter := t'4
+    order := sorter.order
+  return order
 
 end ProjModel

@@ -7,10 +7,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.transformations.transformation_name {α : Type} [Num α] (source : String) (target : String) : String :=
+@[nospecialize] def Gen.iso19111.buildop.transformations.transformation_name {α : Type} [Num α] (source : String) (target : String) : String :=
   "Transformation from " ++ source ++ " to " ++ target
 
-def Gen.iso19111.buildop.transformations.YEAR {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.buildop.transformations.YEAR {α : Type} [Num α] : α :=
   (31556925.445 : α)
 
 end ProjModel

@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.esri_parammap.mercator_variant_b {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (squared_eccentricity : (Option α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Conversion α))) := do
+@[nospecialize] def Gen.iso19111.esri_parammap.mercator_variant_b {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (squared_eccentricity : (Option α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Conversion α))) := do
   if conversion.method.code ≠ "9804" then
     return none
   let some e2 := squared_eccentricity

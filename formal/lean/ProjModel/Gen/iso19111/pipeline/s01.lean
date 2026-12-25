@@ -9,10 +9,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.pipeline.g15 {α : Type} [Num α] (value : α) : String :=
+@[nospecialize] def Gen.iso19111.pipeline.g15 {α : Type} [Num α] (value : α) : String :=
   (let text := (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int); if (Rs.contains text (Rs.pStr "9999999999")) = true then ((Gen.iso19111.wkt.format_g (α := α)) value (14 : Int)) else text)
 
-def Gen.iso19111.pipeline.adjacent_rule {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.adjacent_rule {α : Type} [Num α] (steps : (Array Gen.iso19111.pipeline.Step)) (cur : Int) : ((Option Int) × (Array Gen.iso19111.pipeline.Step)) := Id.run do
   let mut steps := steps
   let prev := cur - (1 : Int)
   let len := Int.ofNat steps.size
@@ -121,7 +121,7 @@ def Gen.iso19111.pipeline.adjacent_rule {α : Type} [Num α] (steps : (Array Gen
     return (some t'38, steps)
   return (none, steps)
 
-def Gen.iso19111.pipeline.PipelineFormatter.merge_adjacent {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.merge_adjacent {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let mut cur := (1 : Int)
   for _ in [0:Rs.loopFuel] do
@@ -137,7 +137,7 @@ def Gen.iso19111.pipeline.PipelineFormatter.merge_adjacent {α : Type} [Num α] 
     cur := t'1
   return self
 
-def Gen.iso19111.pipeline.PipelineFormatter.finish_layout {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.finish_layout {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.drop_noops (α := α) self
   self := t'2
@@ -149,10 +149,10 @@ def Gen.iso19111.pipeline.PipelineFormatter.finish_layout {α : Type} [Num α] (
   self := t'8
   return Gen.iso19111.pipeline.PipelineFormatter.render (α := α) self layout
 
-def Gen.iso19111.pipeline.PipelineFormatter.finish {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (lines : Gen.iso19111.pipeline.ProjLines) : String :=
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.finish {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (lines : Gen.iso19111.pipeline.ProjLines) : String :=
   Gen.iso19111.pipeline.PipelineFormatter.finish_layout (α := α) self (Gen.iso19111.pipeline.ProjStringLayout.from_ProjLines (α := α) lines)
 
-def Gen.iso19111.pipeline.inverted_string {α : Type} [Num α] (text : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.inverted_string {α : Type} [Num α] (text : String) : String := Id.run do
   let mut formatter := (Gen.iso19111.pipeline.PipelineFormatter.with_grid_names (α := α)) #[]
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
   formatter := t'2
@@ -162,7 +162,7 @@ def Gen.iso19111.pipeline.inverted_string {α : Type} [Num α] (text : String) :
   formatter := t'6
   return Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single
 
-def Gen.iso19111.pipeline.proj_number {α : Type} [Num α] (value : α) : String := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.proj_number {α : Type} [Num α] (value : α) : String := Id.run do
   if Num.eq value (0.0 : α) then
     return "0"
   let scaled := value * (10.0 : α)
@@ -170,13 +170,13 @@ def Gen.iso19111.pipeline.proj_number {α : Type} [Num α] (value : α) : String
   let value'1 := if (Num.abs (scaled - nearest)) < (1.0e-8 : α) then (nearest / (10.0 : α)) else value
   return (Gen.iso19111.pipeline.g15 (α := α)) value'1
 
-def Gen.iso19111.pipeline.PipelineFormatter.add_number {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : α) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.add_number {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (key : String) (value : α) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.push_param (α := α) self key ((Gen.iso19111.pipeline.proj_number (α := α)) value)
   self := t'2
   return self
 
-def Gen.iso19111.pipeline.Pipeline.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.Pipeline) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String :=
+@[nospecialize] def Gen.iso19111.pipeline.Pipeline.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.Pipeline) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String :=
   Gen.iso19111.pipeline.PipelineFormatter.finish_layout (α := α) ({ (default : Gen.iso19111.pipeline.PipelineFormatter) with steps := self.steps } : Gen.iso19111.pipeline.PipelineFormatter) layout
 
 end ProjModel

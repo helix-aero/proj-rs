@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.GLOBAL_KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.engine.GLOBAL_KEYS {α : Type} [Num α] : (Array String) :=
   #["proj", "ellps", "datum", "a", "b", "rf",
     "f", "es", "e", "R", "r_a", "R_A",
     "R_V", "R_a", "R_g", "R_h", "R_lat_a", "R_lat_g",
@@ -22,7 +22,7 @@ def Gen.engine.GLOBAL_KEYS {α : Type} [Num α] : (Array String) :=
     "t_0", "k", "k_0", "units", "to_meter", "vunits",
     "vto_meter", "no_defs", "nodefs", "wktext", "type", "pm",
     "axis", "over", "geoc", "lon_wrap", "inv", "omit_fwd",
-    "omit_inv", "step", "towgs84", "nadgrids", "geoidgrids"]
+    "omit_inv", "step", "towgs84", "nadgrids", "geoidgrids", "break_cs2cs_recursion"]
 
 inductive Gen.engine.CreateError where
   | UnknownProj (f0 : String)
@@ -36,52 +36,13 @@ inductive Gen.engine.CreateError where
   | Syntax (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.engine.CreateError.fmt {α : Type} [Num α] (self : Gen.engine.CreateError) (f : String) : (Except Unit String) := do
-  let mut f := f
-  match self with
-  | Gen.engine.CreateError.UnknownProj name =>
-    let t'2 := f
-    f := f ++ ("unknown +proj=" ++ name)
-    .ok ()
-    return f
-  | Gen.engine.CreateError.UnknownParameter name =>
-    let t'4 := f
-    f := f ++ ("unknown parameter +" ++ name)
-    .ok ()
-    return f
-  | Gen.engine.CreateError.IllegalValue name =>
-    let t'6 := f
-    f := f ++ ("illegal value for +" ++ name)
-    .ok ()
-    return f
-  | Gen.engine.CreateError.MissingArgument name =>
-    let t'8 := f
-    f := f ++ ("missing +" ++ name)
-    .ok ()
-    return f
-  | Gen.engine.CreateError.Unsupported what =>
-    let t'10 := f
-    f := f ++ (what ++ " is not built")
-    .ok ()
-    return f
-  | Gen.engine.CreateError.NoInverse name =>
-    let t'12 := f
-    f := f ++ ("Pipeline: Inverse operation for " ++ name ++ " is not available")
-    .ok ()
-    return f
-  | Gen.engine.CreateError.Rejected _ text | Gen.engine.CreateError.Syntax text =>
-    let t'14 := f
-    f := f ++ text
-    .ok ()
-    return f
-  | Gen.engine.CreateError.NoShape =>
-    let t'16 := f
-    f := f ++ "Must specify ellipsoid or sphere"
-    .ok ()
-    return f
-
-def Gen.engine.CreateError.is_missing_file {α : Type} [Num α] (self : Gen.engine.CreateError) : Bool :=
-  match self with | Gen.engine.CreateError.Unsupported what => decide (what = "grid") | Gen.engine.CreateError.Rejected code _ => decide (code = (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int)) | _ => false
+inductive Gen.engine.DatumMode where
+  | Shift
+  | Projection
+deriving Inhabited, Repr, DecidableEq
+def Gen.engine.DatumMode.toIdx : Gen.engine.DatumMode → Int
+  | .Shift => 0
+  | .Projection => 1
 
 structure Gen.engine.ParamUse where
   text : String
@@ -131,6 +92,14 @@ def Gen.engine.TransformError.toIdx : Gen.engine.TransformError → Int
   | .NonFinite => 5
   | .NetworkUnavailable => 6
 
+inductive Gen.engine.Prepare where
+  | Run
+  | Skip
+deriving Inhabited, Repr, DecidableEq
+def Gen.engine.Prepare.toIdx : Gen.engine.Prepare → Int
+  | .Run => 0
+  | .Skip => 1
+
 structure Gen.engine.Frame (α : Type) where
   earth : (Gen.ellipsoid.Ellipsoid α)
   factor_es : α
@@ -149,11 +118,13 @@ structure Gen.engine.Frame (α : Type) where
   geoc : Bool
   from_greenwich : α
   lon_wrap : (Option α)
+  prepare : Gen.engine.Prepare
 deriving Inhabited
 
 structure Gen.engine.UnitForward (α : Type) where
   lam0 : α
   unit_forward : (α → α → (Except Gen.engine.TransformError (α × α)))
+  unit_inverse : (α → α → (Except Gen.engine.TransformError (α × α)))
 deriving Inhabited
 
 structure Gen.engine.UnitProjection (α : Type) where
@@ -161,18 +132,10 @@ structure Gen.engine.UnitProjection (α : Type) where
   forward : (Gen.engine.UnitForward α)
 deriving Inhabited
 
-inductive Gen.engine.DatumMode where
-  | Shift
-  | Projection
-deriving Inhabited, Repr, DecidableEq
-def Gen.engine.DatumMode.toIdx : Gen.engine.DatumMode → Int
-  | .Shift => 0
-  | .Projection => 1
-
-def Gen.engine.CreateError.rejected {α : Type} [Num α] (code : Int) (text : String) : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.CreateError.rejected {α : Type} [Num α] (code : Int) (text : String) : Gen.engine.CreateError :=
   Gen.engine.CreateError.Rejected code text
 
-def Gen.engine.CreateError.illegal {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.CreateError.illegal {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE (α := α) : Int) text
 
 structure Gen.engine.Item where
@@ -187,27 +150,41 @@ structure Gen.engine.Params where
   items : (Array Gen.engine.Item)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.engine.Item.mark_used {α : Type} [Num α] (self : Gen.engine.Item) : Unit := Id.run do
+@[nospecialize] def Gen.engine.Item.mark_used {α : Type} [Num α] (self : Gen.engine.Item) : Unit := Id.run do
   return ()
 
-def Gen.engine.Params.lookup {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option Gen.engine.Item) :=
+@[nospecialize] def Gen.engine.Params.lookup {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option Gen.engine.Item) :=
   self.items.find? (fun (item : Gen.engine.Item) => item.visible && (decide (item.key = key)))
 
-def Gen.engine.Params.read {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option Gen.engine.Item) := do
+@[nospecialize] def Gen.engine.Params.read {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option Gen.engine.Item) := do
   let t'1 ← Gen.engine.Params.lookup (α := α) self key
   let item := t'1
   some item
 
-def Gen.engine.Params.flag {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Bool :=
+@[nospecialize] def Gen.engine.Params.flag {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Bool :=
   (Gen.engine.Params.read (α := α) self key).isSome
 
-def Gen.engine.Params.text {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option String) :=
-  (Gen.engine.Params.read (α := α) self key).bind (fun (item : Gen.engine.Item) => item.value)
+@[nospecialize] def Gen.engine.Params.switch {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError Bool) := do
+  let some item := Gen.engine.Params.read (α := α) self key
+    | return false
+  match Rs.getO (Rs.bytes (item.value.getD "")) 0 with
+  | none | some 84 | some 116 =>
+    return true
+  | some 70 | some 102 =>
+    return false
+  | some _ =>
+    throw ((Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE (α := α) : Int) "")
 
-def Gen.engine.leak_key {α : Type} [Num α] (key : String) : String :=
+@[nospecialize] def Gen.engine.Params.is_on {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Bool :=
+  (Gen.engine.Params.switch (α := α) self key).toOption.getD false
+
+@[nospecialize] def Gen.engine.Params.text {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option String) :=
+  Option.map (fun (item : Gen.engine.Item) => item.value.getD "") (Gen.engine.Params.read (α := α) self key)
+
+@[nospecialize] def Gen.engine.leak_key {α : Type} [Num α] (key : String) : String :=
   match key with | "lat_0" => "lat_0" | "lat_1" => "lat_1" | "lat_2" => "lat_2" | "lon_0" => "lon_0" | "k" | "k_0" => "k_0" | "x_0" => "x_0" | "y_0" => "y_0" | "a" | "R" => "a" | "b" => "b" | "rf" => "rf" | "f" => "f" | "es" => "es" | "e" => "e" | "ellps" => "ellps" | "zone" => "zone" | "pm" => "pm" | "units" => "units" | "to_meter" => "to_meter" | _ => "parameter"
 
-def Gen.engine.proj_number {α : Type} [Num α] (text : String) : (Option α) := Id.run do
+@[nospecialize] def Gen.engine.proj_number {α : Type} [Num α] (text : String) : (Option α) := Id.run do
   let text'1 := Rs.trim text
   if text'1.isEmpty = true then
     return none
@@ -289,22 +266,26 @@ def Gen.engine.proj_number {α : Type} [Num α] (text : String) : (Option α) :=
           | _ =>
             let t'24 := end'
             break
-  if ¬ (saw_digit = true) then
+  let digits := Rs.trimStartMatches filtered (Rs.pAny #['+', '-'])
+  let hexadecimal := (Rs.startsWith digits (Rs.pStr "0x")) || (Rs.startsWith digits (Rs.pStr "0X"))
+  if (¬ (saw_digit = true)) ∨ (hexadecimal = true) then
     return none
   return (Rs.parseF (Rs.sliceStr filtered 0 end') : Except Unit α).toOption
 
-def Gen.engine.Params.number {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option α)) := do
+@[nospecialize] def Gen.engine.Params.number {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option α)) := do
   let some text := Gen.engine.Params.text (α := α) self key
     | return none
-  Rs.okOr (Option.map some ((Gen.engine.proj_number (α := α)) text)) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
+  if text.isEmpty = true then
+    return some (0.0 : α)
+  Rs.okOr (Option.map some (((Gen.engine.proj_number (α := α)) text).filter (fun (value : α) => (Num.isFinite value) && (!(Rs.contains text (Rs.pChar '_')))))) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
 
-def Gen.engine.hemisphere {α : Type} [Num α] (text : String) : (Option α) :=
+@[nospecialize] def Gen.engine.hemisphere {α : Type} [Num α] (text : String) : (Option α) :=
   match Rs.trim text with | "" => none | "N" | "n" | "E" | "e" => some (1.0 : α) | "S" | "s" | "W" | "w" => some (-1.0 : α) | _ => none
 
-def Gen.engine.hemisphere_only {α : Type} [Num α] (signed : α) (rest : String) : (Option α) :=
+@[nospecialize] def Gen.engine.hemisphere_only {α : Type} [Num α] (signed : α) (rest : String) : (Option α) :=
   Option.map (fun (hemi : α) => (Num.abs signed) * hemi) ((Gen.engine.hemisphere (α := α)) rest)
 
-def Gen.engine.take_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
+@[nospecialize] def Gen.engine.take_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
   let trimmed := Rs.trimStart text
   let offset := (Rs.slen text) - (Rs.slen trimmed)
   let mut end' := (0 : Int)
@@ -388,7 +369,7 @@ def Gen.engine.take_number {α : Type} [Num α] (text : String) : (Option (α ×
   let value := t'27
   some (value, Rs.sliceStr text (offset + end') (Rs.slen text))
 
-def Gen.engine.assemble_dms {α : Type} [Num α] (text : String) : (Option α) := do
+@[nospecialize] def Gen.engine.assemble_dms {α : Type} [Num α] (text : String) : (Option α) := do
   let t'1 ← (Gen.engine.take_number (α := α)) (Rs.trim text)
   let (signed, rest) := t'1
   let sign := if (Num.isSignNegative signed) = true then (-1.0 : α) else (1.0 : α)
@@ -425,39 +406,40 @@ def Gen.engine.assemble_dms {α : Type} [Num α] (text : String) : (Option α) :
     return (← none)
   some (degrees * sign)
 
-def Gen.engine.parse_dms_degrees {α : Type} [Num α] (text : String) : (Option α) :=
+@[nospecialize] def Gen.engine.parse_dms_degrees {α : Type} [Num α] (text : String) : (Option α) :=
   (Gen.engine.assemble_dms (α := α)) (Rs.trim text)
 
-def Gen.engine.Params.radians {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option α)) := do
+@[nospecialize] def Gen.engine.Params.radians {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option α)) := do
   let some text := Gen.engine.Params.text (α := α) self key
     | return none
   let text'1 := Rs.trim text
-  match Rs.stripSuffix text'1 (Rs.pAny #['r', 'R']) with
-  | some stem =>
-    return (← Rs.okOr (Option.map some ((Gen.engine.proj_number (α := α)) (Rs.trim stem))) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key)))
-  | _ =>
-    pure ()
-  Rs.okOr (Option.map (fun (deg : α) => some (Rs.toRadians deg)) ((Gen.engine.parse_dms_degrees (α := α)) text'1)) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
+  if text'1.isEmpty = true then
+    return some (0.0 : α)
+  let value := match Rs.stripSuffix text'1 (Rs.pAny #['r', 'R']) with | some stem => (Gen.engine.proj_number (α := α)) (Rs.trim stem) | _ => Option.map (fun (x__ : α) => Rs.toRadians x__) ((Gen.engine.parse_dms_degrees (α := α)) text'1)
+  Rs.okOr (Option.map some (value.filter (fun (value'2 : α) => (Num.isFinite value'2) && (!(Rs.contains text'1 (Rs.pChar '_')))))) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
 
-def Gen.engine.ell_err {α : Type} [Num α] (error : Gen.error.EllipsoidError) : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.WITHOUT_ELLIPSOID {α : Type} [Num α] : (Array String) :=
+  #["affine", "axisswap", "geocent", "geogoffset", "gridshift", "helmert",
+    "hgridshift", "molobadekas", "noop", "pipeline", "pop", "push",
+    "set", "unitconvert", "vgridshift", "xyzgridshift"]
+
+@[nospecialize] def Gen.engine.ell_err {α : Type} [Num α] (error : Gen.error.EllipsoidError) : Gen.engine.CreateError :=
   match error with | Gen.error.EllipsoidError.NonFiniteParameter | Gen.error.EllipsoidError.NonPositiveSemiMajorAxis | Gen.error.EllipsoidError.InvalidFlattening => Gen.engine.CreateError.NoShape
 
-def Gen.engine.has_shape {α : Type} [Num α] (params : Gen.engine.Params) : Bool :=
-  ((((Gen.engine.Params.flag (α := α) params "rf") || (Gen.engine.Params.flag (α := α) params "f")) || (Gen.engine.Params.flag (α := α) params "es")) || (Gen.engine.Params.flag (α := α) params "e")) || (Gen.engine.Params.flag (α := α) params "b")
+@[nospecialize] def Gen.engine.DEFAULTS_INHIBITED {α : Type} [Num α] : (Array String) :=
+  #["no_defs", "datum", "ellps", "a", "b", "rf",
+    "f", "e", "es"]
 
-def Gen.engine.has_size {α : Type} [Num α] (params : Gen.engine.Params) : Bool :=
-  (((Gen.engine.Params.flag (α := α) params "R") || (Gen.engine.Params.flag (α := α) params "a")) || (Gen.engine.Params.flag (α := α) params "ellps")) || (Gen.engine.Params.flag (α := α) params "b")
-
-def Gen.engine.named_ellipsoid {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
+@[nospecialize] def Gen.engine.named_ellipsoid {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
   let some (_, _, first, second, rf) := (Gen.ellipsoid.PJ_ELLPS (α := α) : (Array (String × String × α × α × Bool))).find? (fun ((id', _, _, _, _) : (String × String × α × α × Bool)) => decide (id' = name))
     | throw Gen.engine.CreateError.NoShape
   let built := if rf = true then (let f := (1.0 : α) / second; (Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) first (f * ((2.0 : α) - f))) else (if Num.eq first second then ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) first (0.0 : α)) else (let f := (first - second) / first; (Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) first (f * ((2.0 : α) - f))))
   Except.mapError (Gen.engine.ell_err (α := α)) built
 
-def Gen.engine.shape_in_range {α : Type} [Num α] (value : α) : Bool :=
+@[nospecialize] def Gen.engine.shape_in_range {α : Type} [Num α] (value : α) : Bool :=
   (decide (value ≥ (0.0 : α))) && (decide (value < (1.0 : α)))
 
-def Gen.engine.shape_es {α : Type} [Num α] (params : Gen.engine.Params) (previous_es : α) (previous_a : α) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.shape_es {α : Type} [Num α] (params : Gen.engine.Params) (previous_es : α) (previous_a : α) : (Except Gen.engine.CreateError α) := do
   let t'1 ← Gen.engine.Params.number (α := α) params "rf"
   match t'1 with
   | some rf =>
@@ -507,43 +489,50 @@ def Gen.engine.shape_es {α : Type} [Num α] (params : Gen.engine.Params) (previ
     pure ()
   return previous_es
 
-def Gen.engine.earth_from_params {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
-  let ellps := if (Gen.engine.Params.flag (α := α) params "R") = true then none else (Gen.engine.Params.text (α := α) params "ellps")
-  let mut t'1 : (Gen.ellipsoid.Ellipsoid α) := default
-  match ellps with
+@[nospecialize] def Gen.engine.given_ellipsoid {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
+  if (Gen.engine.Params.flag (α := α) params "R") = true then
+    let t'1 ← Gen.engine.Params.number (α := α) params "R"
+    let radius := t'1.getD (0.0 : α)
+    return (← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) radius (0.0 : α)))
+  let mut t'2 : (Gen.ellipsoid.Ellipsoid α) := default
+  match Gen.engine.Params.text (α := α) params "ellps" with
   | some name =>
     let t'3 ← (Gen.engine.named_ellipsoid (α := α)) name
-    t'1 := t'3
+    t'2 := t'3
   | _ =>
-    if ¬ (((Gen.engine.has_size (α := α)) params) = true) then
-      t'1 := Gen.ellipsoid.Ellipsoid.grs80 (α := α)
+    if ¬ (((Gen.engine.DEFAULTS_INHIBITED (α := α) : (Array String)).any (fun (key : String) => Gen.engine.Params.flag (α := α) params key)) = true) then
+      t'2 := Gen.ellipsoid.Ellipsoid.grs80 (α := α)
     else
-      t'1 := ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (6378137.0 : α) (0.0 : α)).toOption.getD default
-  let mut earth := t'1
-  if (Gen.engine.Params.flag (α := α) params "R") = true then
-    let t'5 ← Gen.engine.Params.number (α := α) params "R"
-    let radius := t'5.getD (0.0 : α)
-    let t'6 ← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) radius (0.0 : α))
-    earth := t'6
-  else
-    if (Gen.engine.Params.flag (α := α) params "a") = true then
-      let t'7 ← Gen.engine.Params.number (α := α) params "a"
-      let a := t'7.getD (0.0 : α)
-      let t'8 ← (Gen.engine.shape_es (α := α)) params (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) a
-      let es := t'8
-      let t'9 ← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) a es)
-      earth := t'9
-    else
-      if ((Gen.engine.has_shape (α := α)) params) = true then
-        let t'10 ← (Gen.engine.shape_es (α := α)) params (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (Gen.ellipsoid.Ellipsoid.a' (α := α) earth)
-        let es := t'10
-        let t'11 ← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) earth) es)
-        earth := t'11
-  if (Gen.ellipsoid.Ellipsoid.a' (α := α) earth) ≤ (0.0 : α) then
+      if (Gen.engine.Params.flag (α := α) params "a") = true then
+        let t'4 ← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (1.0 : α) (0.0 : α))
+        t'2 := t'4
+      else
+        throw Gen.engine.CreateError.NoShape
+  let named := t'2
+  let t'5 ← Gen.engine.Params.number (α := α) params "a"
+  let a := t'5.getD (Gen.ellipsoid.Ellipsoid.a' (α := α) named)
+  if ((Num.isNan a) = true) ∨ (a ≤ (0.0 : α)) then
     throw Gen.engine.CreateError.NoShape
-  return earth
+  let t'6 ← (Gen.engine.shape_es (α := α)) params (Gen.ellipsoid.Ellipsoid.es' (α := α) named) a
+  let es := t'6
+  Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) a es)
 
-def Gen.engine.meter_ratio {α : Type} [Num α] (text : String) (key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.has_size {α : Type} [Num α] (params : Gen.engine.Params) : Bool := Id.run do
+  let given' := fun (key : String) => match Gen.engine.Params.number (α := α) params key with | .ok (some size) => (if (¬ Num.eq size (0.0 : α)) then true else (match Gen.engine.Params.number (α := α) params key with | _ => false)) | _ => (match Gen.engine.Params.number (α := α) params key with | _ => false)
+  if (Gen.engine.Params.flag (α := α) params "R") = true then
+    return given' "R"
+  let named := (Option.map (fun (name : String) => ((Gen.engine.named_ellipsoid (α := α)) name).toOption.isSome) (Gen.engine.Params.text (α := α) params "ellps")).getD false
+  return named || (given' "a")
+
+@[nospecialize] def Gen.engine.earth_from_params {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
+  let earth := (Gen.engine.given_ellipsoid (α := α)) params
+  let name := (Gen.engine.Params.text (α := α) params "proj").getD ""
+  if ((earth.toOption.isNone = true) ∧ (((Gen.engine.WITHOUT_ELLIPSOID (α := α) : (Array String)).contains name) = true)) ∧ (¬ (((Gen.engine.has_size (α := α)) params) = true)) then
+    let f := (1.0 : α) / (298.257223563 : α)
+    return (← Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (6378137.0 : α) (f * ((2.0 : α) - f))))
+  earth
+
+@[nospecialize] def Gen.engine.meter_ratio {α : Type} [Num α] (text : String) (key : String) : (Except Gen.engine.CreateError α) := do
   let (num, den) := (Rs.splitOnce text (Rs.pChar '/')).getD (text, "")
   let value := ((Gen.engine.proj_number (α := α)) num).getD (0.0 : α)
   if (Rs.contains text (Rs.pChar '/')) = true then
@@ -553,7 +542,7 @@ def Gen.engine.meter_ratio {α : Type} [Num α] (text : String) (key : String) :
     return value / denom
   return value
 
-def Gen.engine.linear_unit {α : Type} [Num α] (params : Gen.engine.Params) (units_key : String) (meter_key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.linear_unit {α : Type} [Num α] (params : Gen.engine.Params) (units_key : String) (meter_key : String) : (Except Gen.engine.CreateError α) := do
   let UNITS : (Array (String × α)) := #[("km", (1000.0 : α)), ("m", (1.0 : α)), ("dm", (0.1 : α)), ("cm", (0.01 : α)), ("mm", (0.001 : α)), ("kmi", (1852.0 : α)),
     ("in", (0.0254 : α)), ("ft", (0.3048 : α)), ("yd", (0.9144 : α)), ("mi", (1609.344 : α)), ("fath", (1.8288 : α)), ("ch", (20.1168 : α)),
     ("link", (0.201168 : α)), ("us-in", (100.0 : α) / (3937.0 : α)), ("us-ft", (1200.0 : α) / (3937.0 : α)), ("us-yd", (3600.0 : α) / (3937.0 : α)), ("us-ch", (79200.0 : α) / (3937.0 : α)), ("us-mi", (6336000.0 : α) / (3937.0 : α)),
@@ -575,14 +564,13 @@ def Gen.engine.linear_unit {α : Type} [Num α] (params : Gen.engine.Params) (un
     throw ((Gen.engine.CreateError.illegal (α := α)) ("Invalid value for " ++ meter_key))
   return text
 
-def Gen.engine.prime_meridian {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.prime_meridian {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError α) := do
   let some name := Gen.engine.Params.text (α := α) params "pm"
     | return (0.0 : α)
   let MERIDIANS : (Array (String × String)) := #[("greenwich", "0dE"), ("lisbon", "9d07'54.862\"W"), ("paris", "2d20'14.025\"E"), ("bogota", "74d04'51.3\"W"), ("madrid", "3d41'16.58\"W"), ("rome", "12d27'8.4\"E"),
     ("bern", "7d26'22.5\"E"), ("jakarta", "106d48'27.79\"E"), ("ferro", "17d40'W"), ("brussels", "4d22'4.71\"E"), ("stockholm", "18d3'29.8\"E"), ("athens", "23d42'58.815\"E"),
     ("oslo", "10d43'22.5\"E"), ("copenhagen", "12d34'40.35\"E")]
-  let text := (Option.map (fun ((_, def') : (String × String)) => def') (MERIDIANS.find? (fun ((id', _) : (String × String)) => decide (id' = name)))).getD name
-  Rs.okOr (Option.map (fun (deg : α) => Rs.toRadians deg) ((Gen.engine.parse_dms_degrees (α := α)) text)) ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for pm")
+  Rs.okOr (let t'1 := MERIDIANS.find? (fun ((id', _) : (String × String)) => decide (id' = name)); match t'1 with | some (_, text) => Option.map (fun (x__ : α) => Rs.toRadians x__) ((Gen.engine.parse_dms_degrees (α := α)) text) | none => (if (name.isEmpty = true) then none else (match t'1 with | none => (Gen.engine.Params.radians (α := α) params "pm").toOption.join | _ => default)) | _ => (match t'1 with | none => (Gen.engine.Params.radians (α := α) params "pm").toOption.join | _ => default)) ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for pm")
 
 inductive Gen.engine.LatitudeMean where
   | Arithmetic
@@ -592,7 +580,7 @@ def Gen.engine.LatitudeMean.toIdx : Gen.engine.LatitudeMean → Int
   | .Arithmetic => 0
   | .Geometric => 1
 
-def Gen.engine.latitude_radius {α : Type} [Num α] (params : Gen.engine.Params) (a : α) (es : α) (key : String) (kind : Gen.engine.LatitudeMean) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.latitude_radius {α : Type} [Num α] (params : Gen.engine.Params) (a : α) (es : α) (key : String) (kind : Gen.engine.LatitudeMean) : (Except Gen.engine.CreateError α) := do
   let mut t'1 : α := default
   match Gen.engine.Params.radians (α := α) params key with
   | .ok (some phi) =>
@@ -613,7 +601,7 @@ def Gen.engine.latitude_radius {α : Type} [Num α] (params : Gen.engine.Params)
     throw (Gen.engine.CreateError.IllegalValue key)
   return radius
 
-def Gen.engine.spherify {α : Type} [Num α] (params : Gen.engine.Params) (earth : (Gen.ellipsoid.Ellipsoid α)) (phi0 : α) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
+@[nospecialize] def Gen.engine.spherify {α : Type} [Num α] (params : Gen.engine.Params) (earth : (Gen.ellipsoid.Ellipsoid α)) (phi0 : α) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) earth
   let a := Gen.ellipsoid.Ellipsoid.a' (α := α) earth
   let b := Gen.ellipsoid.Ellipsoid.b (α := α) earth
@@ -645,16 +633,16 @@ def Gen.engine.spherify {α : Type} [Num α] (params : Gen.engine.Params) (earth
   let radius := t'1
   Except.mapError (Gen.engine.ell_err (α := α)) ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) radius (0.0 : α))
 
-def Gen.engine.Item.new {α : Type} [Num α] (key : String) (value : (Option String)) (text : String) (visible : Bool) : Gen.engine.Item :=
+@[nospecialize] def Gen.engine.Item.new {α : Type} [Num α] (key : String) (value : (Option String)) (text : String) (visible : Bool) : Gen.engine.Item :=
   ({ key := key, value := value, text := text, visible := visible, used := false } : Gen.engine.Item)
 
-def Gen.engine.Params.append {α : Type} [Num α] (self : Gen.engine.Params) (text : String) (visible : Bool) : (Int × Gen.engine.Params) := Id.run do
+@[nospecialize] def Gen.engine.Params.append {α : Type} [Num α] (self : Gen.engine.Params) (text : String) (visible : Bool) : (Int × Gen.engine.Params) := Id.run do
   let mut self := self
   let (key, value) := match Rs.splitOnce text (Rs.pChar '=') with | some (key, value) => (key, some value) | none => (text, none)
   self := ({ self with items := self.items.push ((Gen.engine.Item.new (α := α)) key value text visible) } : Gen.engine.Params)
   return ((Int.ofNat self.items.size) - (1 : Int), self)
 
-def Gen.engine.Params.hide {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Gen.engine.Params := Id.run do
+@[nospecialize] def Gen.engine.Params.hide {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Gen.engine.Params := Id.run do
   let mut self := self
   for t'2 in Rs.rangeI 0 (Int.ofNat self.items.size) do
     let t'5 := t'2
@@ -662,13 +650,13 @@ def Gen.engine.Params.hide {α : Type} [Num α] (self : Gen.engine.Params) (key 
       self := ({ self with items := Rs.setIdx self.items t'5 ({ (Rs.idx self.items t'5) with visible := false } : Gen.engine.Item) } : Gen.engine.Params)
   return self
 
-def Gen.engine.Item.is_used {α : Type} [Num α] (self : Gen.engine.Item) : Bool :=
+@[nospecialize] def Gen.engine.Item.is_used {α : Type} [Num α] (self : Gen.engine.Item) : Bool :=
   self.used
 
-def Gen.engine.Params.listing {α : Type} [Num α] (self : Gen.engine.Params) : (Array Gen.engine.ParamUse) :=
+@[nospecialize] def Gen.engine.Params.listing {α : Type} [Num α] (self : Gen.engine.Params) : (Array Gen.engine.ParamUse) :=
   self.items.map (fun (item : Gen.engine.Item) => ({ text := item.text, used := Gen.engine.Item.is_used (α := α) item } : Gen.engine.ParamUse))
 
-def Gen.engine.Params.parse {α : Type} [Num α] (input : String) : (Except Gen.engine.CreateError Gen.engine.Params) := do
+@[nospecialize] def Gen.engine.Params.parse {α : Type} [Num α] (input : String) : (Except Gen.engine.CreateError Gen.engine.Params) := do
   let input'1 := (Gen.proj_words.shrink (α := α)) input
   let mut items : (Array Gen.engine.Item) := #[]
   let line := (Rs.getO (Rs.split input'1 (Rs.pChar '#')) 0).getD ""
@@ -687,10 +675,10 @@ def Gen.engine.Params.parse {α : Type} [Num α] (input : String) : (Except Gen.
       items := items.push ((Gen.engine.Item.new (α := α)) token none text true)
   return ({ items := items } : Gen.engine.Params)
 
-def Gen.engine.PipelineStack.new {α : Type} [Num α] : (Gen.engine.PipelineStack α) :=
+@[nospecialize] def Gen.engine.PipelineStack.new {α : Type} [Num α] : (Gen.engine.PipelineStack α) :=
   ({ axes := #[#[], #[], #[], #[]] } : (Gen.engine.PipelineStack α))
 
-def Gen.engine.EPS_LAT {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.engine.EPS_LAT {α : Type} [Num α] : α :=
   (1.0e-12 : α)
 
 inductive Gen.engine.UnknownKeys where
@@ -701,14 +689,12 @@ def Gen.engine.UnknownKeys.toIdx : Gen.engine.UnknownKeys → Int
   | .Refuse => 0
   | .Keep => 1
 
-def Gen.engine.Params.contains {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Bool :=
+@[nospecialize] def Gen.engine.Params.contains {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Bool :=
   (Gen.engine.Params.lookup (α := α) self key).isSome
 
-def Gen.engine.append_default_ellipsoid {α : Type} [Num α] (params : Gen.engine.Params) : Gen.engine.Params := Id.run do
+@[nospecialize] def Gen.engine.append_default_ellipsoid {α : Type} [Num α] (params : Gen.engine.Params) : Gen.engine.Params := Id.run do
   let mut params := params
-  let given' := #["no_defs", "datum", "ellps", "a", "b", "rf",
-    "f", "e", "es"].any (fun (key : String) => Gen.engine.Params.flag (α := α) params key)
-  if given' = true then
+  if ((Gen.engine.DEFAULTS_INHIBITED (α := α) : (Array String)).any (fun (key : String) => Gen.engine.Params.flag (α := α) params key)) = true then
     return params
   let (t'1, t'2) := Gen.engine.Params.append (α := α) params "ellps=GRS80" false
   params := t'2
@@ -717,32 +703,32 @@ def Gen.engine.append_default_ellipsoid {α : Type} [Num α] (params : Gen.engin
     pure ()
   return params
 
-def Gen.engine.Coord.xy {α : Type} [Num α] (x : α) (y : α) : (Gen.engine.Coord α) :=
+@[nospecialize] def Gen.engine.Coord.xy {α : Type} [Num α] (x : α) (y : α) : (Gen.engine.Coord α) :=
   ({ x := x, y := y, z := (0.0 : α), t := (0.0 : α) } : (Gen.engine.Coord α))
 
-def Gen.engine.Params.first_visible {α : Type} [Num α] (self : Gen.engine.Params) : (Array Gen.engine.Item) :=
+@[nospecialize] def Gen.engine.Params.first_visible {α : Type} [Num α] (self : Gen.engine.Params) : (Array Gen.engine.Item) :=
   (self.items.mapIdx fun k x => ((k : Int), x)).filterMap (fun ((index, item) : (Int × Gen.engine.Item)) => (let shadowed := (Rs.slice self.items (0 : Int) index).any (fun (earlier : Gen.engine.Item) => earlier.visible && (decide (earlier.key = item.key))); if (item.visible && (!shadowed)) then some item else none))
 
-def Gen.engine.Params.pairs {α : Type} [Num α] (self : Gen.engine.Params) : (Array (String × (Option String))) :=
+@[nospecialize] def Gen.engine.Params.pairs {α : Type} [Num α] (self : Gen.engine.Params) : (Array (String × (Option String))) :=
   (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => (item.key, item.value))
 
 structure Gen.engine.CartStep (α : Type) where
   frame : (Gen.engine.Frame α)
 deriving Inhabited
 
-def Gen.engine.CartStep.computes_height {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Bool :=
+@[nospecialize] def Gen.engine.CartStep.computes_height {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Bool :=
   true
 
-def Gen.engine.CartStep.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (α × α) :=
+@[nospecialize] def Gen.engine.CartStep.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.geodetic_to_cartesian {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) (lam : α) (phi : α) (height : α) : (α × α × α) :=
+@[nospecialize] def Gen.engine.geodetic_to_cartesian {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) (lam : α) (phi : α) (height : α) : (α × α × α) :=
   (let sinphi := Num.sin phi; let cosphi := Num.cos phi; let n := if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (0.0 : α) then (Gen.ellipsoid.Ellipsoid.a' (α := α) earth) else ((Gen.ellipsoid.Ellipsoid.a' (α := α) earth) / (Num.sqrt ((1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) * sinphi) * sinphi)))); let x := ((n + height) * cosphi) * (Num.cos lam); let y := ((n + height) * cosphi) * (Num.sin lam); let z := ((n * ((1.0 : α) - (Gen.ellipsoid.Ellipsoid.es' (α := α) earth))) + height) * sinphi; (x, y, z))
 
-def Gen.engine.geocentric_to_geographic {α : Type} [Num α] (phi : α) (one_es : α) : α :=
+@[nospecialize] def Gen.engine.geocentric_to_geographic {α : Type} [Num α] (phi : α) (one_es : α) : α :=
   (let limit := (Rs.fracPi2 : α) - (1.0e-9 : α); if ((phi > limit) ∨ (phi < (-limit))) ∨ (Num.eq one_es (1.0 : α)) then phi else (Num.atan ((Num.tan phi) / one_es)))
 
-def Gen.engine.latitude_gate {α : Type} [Num α] (lat : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.engine.latitude_gate {α : Type} [Num α] (lat : α) : (Except Gen.engine.TransformError α) := do
   if (Num.abs lat) ≤ (Rs.fracPi2 : α) then
     return lat
   if lat > (0.0 : α) then
@@ -755,11 +741,13 @@ def Gen.engine.latitude_gate {α : Type} [Num α] (lat : α) : (Except Gen.engin
     else
       return -(Rs.fracPi2 : α)
 
-def Gen.engine.prepare_forward {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.engine.prepare_forward {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lon := lon
   let mut lat := lat
   if (¬ ((Num.isFinite lon) = true)) ∨ (¬ ((Num.isFinite lat) = true)) then
     throw Gen.engine.TransformError.NonFinite
+  if frame.prepare = Gen.engine.Prepare.Skip then
+    return (lon, lat)
   let t'1 ← (Gen.engine.latitude_gate (α := α)) lat
   lat := t'1
   if (Num.abs lon) > (Num.pi : α) then
@@ -774,25 +762,25 @@ def Gen.engine.prepare_forward {α : Type} [Num α] (frame : (Gen.engine.Frame �
     lon := (Gen.angle.adjlon (α := α)) lon
   return (lon, lat)
 
-def Gen.engine.CartStep.forward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.CartStep.forward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let (x, y, z) := (Gen.engine.geodetic_to_cartesian (α := α)) self.frame.earth lam phi coord.z
   return ({ x := self.frame.fr_meter * x, y := self.frame.fr_meter * y, z := self.frame.fr_meter * z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.CartStep.input_kind {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.CartStep.input_kind {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.geocentric_radius {α : Type} [Num α] (a : α) (b_div_a : α) (cosphi : α) (sinphi : α) : α :=
+@[nospecialize] def Gen.engine.geocentric_radius {α : Type} [Num α] (a : α) (b_div_a : α) (cosphi : α) (sinphi : α) : α :=
   (let cos2 := cosphi * cosphi; let sin2 := sinphi * sinphi; let b2 := b_div_a * b_div_a; let b2sin2 := b2 * sin2; a * (Num.sqrt ((cos2 + (b2 * b2sin2)) / (cos2 + b2sin2))))
 
-def Gen.engine.cartesian_to_geodetic {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) (x : α) (y : α) (z : α) : (α × α × α) :=
+@[nospecialize] def Gen.engine.cartesian_to_geodetic {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) (x : α) (y : α) (z : α) : (α × α × α) :=
   (let x_div := x * (Gen.ellipsoid.Ellipsoid.ra' (α := α) earth); let y_div := y * (Gen.ellipsoid.Ellipsoid.ra' (α := α) earth); let z_div := z * (Gen.ellipsoid.Ellipsoid.ra' (α := α) earth); let p_div := Num.sqrt ((x_div * x_div) + (y_div * y_div)); let b_div := (1.0 : α) - (Gen.ellipsoid.Ellipsoid.flattening (α := α) earth); let p_b := p_div * b_div; let norm := Num.sqrt ((z_div * z_div) + (p_b * p_b)); let (c, s) := if ¬ Num.eq norm (0.0 : α) then (let inv_norm := (1.0 : α) / norm; (p_b * inv_norm, z_div * inv_norm)) else ((1.0 : α), (0.0 : α)); let y_phi := z_div + (((((Gen.ellipsoid.Ellipsoid.e2s (α := α) earth) * b_div) * s) * s) * s); let x_phi := p_div - ((((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) * c) * c) * c); let norm_phi := Num.sqrt ((y_phi * y_phi) + (x_phi * x_phi)); let (cosphi, sinphi, phi) := if x_phi ≤ (0.0 : α) then (let sign := if z ≥ (0.0 : α) then (1.0 : α) else (-1.0 : α); ((0.0 : α), sign, sign * (Rs.fracPi2 : α))) else (if ¬ Num.eq norm_phi (0.0 : α) then (let inv_norm_phi := (1.0 : α) / norm_phi; let cosphi := x_phi * inv_norm_phi; let sinphi := y_phi * inv_norm_phi; (cosphi, sinphi, Num.atan (y_phi / x_phi))) else ((1.0 : α), (0.0 : α), (0.0 : α))); let lam := Num.atan2 y_div x_div; let height := if cosphi < (1.0e-6 : α) then (let r := (Gen.engine.geocentric_radius (α := α)) (Gen.ellipsoid.Ellipsoid.a' (α := α) earth) b_div cosphi sinphi; (Num.abs z) - r) else (let n := if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (0.0 : α) then (Gen.ellipsoid.Ellipsoid.a' (α := α) earth) else ((Gen.ellipsoid.Ellipsoid.a' (α := α) earth) / (Num.sqrt ((1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) * sinphi) * sinphi)))); (((Gen.ellipsoid.Ellipsoid.a' (α := α) earth) * p_div) / cosphi) - n); (lam, phi, height))
 
-def Gen.engine.geographic_to_geocentric {α : Type} [Num α] (phi : α) (one_es : α) : α :=
+@[nospecialize] def Gen.engine.geographic_to_geocentric {α : Type} [Num α] (phi : α) (one_es : α) : α :=
   (let limit := (Rs.fracPi2 : α) - (1.0e-9 : α); if ((phi > limit) ∨ (phi < (-limit))) ∨ (Num.eq one_es (1.0 : α)) then phi else (Num.atan (one_es * (Num.tan phi))))
 
-def Gen.engine.CartStep.inverse {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.CartStep.inverse {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let (lam, phi, z) := (Gen.engine.cartesian_to_geodetic (α := α)) self.frame.earth (self.frame.to_meter * coord.x) (self.frame.to_meter * coord.y) (self.frame.to_meter * coord.z)
   let mut lam := lam
   let mut phi := phi
@@ -803,20 +791,23 @@ def Gen.engine.CartStep.inverse {α : Type} [Num α] (self : (Gen.engine.CartSte
     phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
   return ({ x := lam, y := phi, z := z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.CartStep.output_kind {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.CartStep.output_kind {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Gen.engine.CartStep.lam0 {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : α :=
+@[nospecialize] def Gen.engine.CartStep.lam0 {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : α :=
   self.frame.lam0
 
-def Gen.engine.CartStep.unit_forward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.engine.CartStep.unit_forward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let (x, y, _) := (Gen.engine.geodetic_to_cartesian (α := α)) self.frame.earth lam phi (0.0 : α); .ok (x, y))
 
-def Gen.engine.CartStep.toUnitForward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Gen.engine.UnitForward α) :=
-  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.CartStep.lam0 (α := α) self, unit_forward := Gen.engine.CartStep.unit_forward (α := α) self }
+@[nospecialize] def Gen.engine.CartStep.unit_inverse {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  (let (lam, phi, _) := (Gen.engine.cartesian_to_geodetic (α := α)) self.frame.earth x y (0.0 : α); .ok (lam, phi))
+
+@[nospecialize] def Gen.engine.CartStep.toUnitForward {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.CartStep.lam0 (α := α) self, unit_forward := Gen.engine.CartStep.unit_forward (α := α) self, unit_inverse := Gen.engine.CartStep.unit_inverse (α := α) self }
   base
 
-def Gen.engine.CartStep.unit_projection {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Option (Gen.engine.UnitProjection α)) :=
+@[nospecialize] def Gen.engine.CartStep.unit_projection {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Option (Gen.engine.UnitProjection α)) :=
   some ({ frame := self.frame, forward := Gen.engine.CartStep.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
 structure Gen.engine.Kernel (α : Type) where
@@ -835,13 +826,13 @@ structure Gen.engine.Classic (α : Type) where
   batch : (Option (Gen.engine.ProjectedBatch α))
 deriving Inhabited
 
-def Gen.engine.Classic.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Classic α) :=
+@[nospecialize] def Gen.engine.Classic.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Classic α) :=
   ({ frame := frame, kernel := kernel, batch := none } : (Gen.engine.Classic α))
 
-def Gen.engine.Classic.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (α × α) :=
+@[nospecialize] def Gen.engine.Classic.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
@@ -850,10 +841,10 @@ def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic 
   let (x, y) := t'2
   return ({ x := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * x) + self.frame.x0), y := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * y) + self.frame.y0), z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.Classic.input_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.Classic.input_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let x := ((self.frame.to_meter * coord.x) - self.frame.x0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
@@ -869,44 +860,47 @@ def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic 
     phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
   return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.Classic.output_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.Classic.output_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def Gen.engine.Classic.output_to_metre {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
+@[nospecialize] def Gen.engine.Classic.output_to_metre {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
   self.frame.to_meter
 
-def Gen.engine.Classic.lam0 {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
+@[nospecialize] def Gen.engine.Classic.lam0 {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
   self.frame.lam0
 
-def Gen.engine.Classic.unit_forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.engine.Classic.unit_forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   self.kernel.forward lam phi
 
-def Gen.engine.Classic.toUnitForward {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Gen.engine.UnitForward α) :=
-  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.Classic.lam0 (α := α) self, unit_forward := Gen.engine.Classic.unit_forward (α := α) self }
+@[nospecialize] def Gen.engine.Classic.unit_inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  self.kernel.inverse x y
+
+@[nospecialize] def Gen.engine.Classic.toUnitForward {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.Classic.lam0 (α := α) self, unit_forward := Gen.engine.Classic.unit_forward (α := α) self, unit_inverse := Gen.engine.Classic.unit_inverse (α := α) self }
   base
 
-def Gen.engine.Classic.unit_projection {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Option (Gen.engine.UnitProjection α)) :=
+@[nospecialize] def Gen.engine.Classic.unit_projection {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Option (Gen.engine.UnitProjection α)) :=
   some ({ frame := self.frame, forward := Gen.engine.Classic.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
-def Gen.engine.TransformError.from_ProjectionError {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
+@[nospecialize] def Gen.engine.TransformError.from_ProjectionError {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
   match error with | Gen.error.ProjectionError.OutsideDomain | Gen.error.ProjectionError.InvalidLatitude | Gen.error.ProjectionError.InvalidParallel | Gen.error.ProjectionError.DegenerateCone => Gen.engine.TransformError.OutsideDomain | Gen.error.ProjectionError.NonFinite => Gen.engine.TransformError.NonFinite | Gen.error.ProjectionError.InvalidScale | Gen.error.ProjectionError.InvalidZone => Gen.engine.TransformError.InvalidCoord
 
 structure Gen.engine.GeocentIdentity (α : Type) where
   frame : (Gen.engine.Frame α)
 deriving Inhabited
 
-def Gen.engine.GeocentIdentity.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (α × α) :=
+@[nospecialize] def Gen.engine.GeocentIdentity.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.GeocentIdentity.forward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.GeocentIdentity.forward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   return ({ x := self.frame.fr_meter * lam, y := self.frame.fr_meter * phi, z := self.frame.fr_meter * coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.GeocentIdentity.input_kind {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.GeocentIdentity.input_kind {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.GeocentIdentity.inverse {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.GeocentIdentity.inverse {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut phi := self.frame.to_meter * coord.y
   if self.frame.geoc = true then
     phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
@@ -915,33 +909,36 @@ def Gen.engine.GeocentIdentity.inverse {α : Type} [Num α] (self : (Gen.engine.
     lam := (Gen.angle.adjlon (α := α)) lam
   return ({ x := lam, y := phi, z := (self.frame.vto_meter * (self.frame.to_meter * coord.z)) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.GeocentIdentity.output_kind {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.GeocentIdentity.output_kind {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Gen.engine.GeocentIdentity.lam0 {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : α :=
+@[nospecialize] def Gen.engine.GeocentIdentity.lam0 {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : α :=
   self.frame.lam0
 
-def Gen.engine.GeocentIdentity.unit_forward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.engine.GeocentIdentity.unit_forward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (lam, phi)
 
-def Gen.engine.GeocentIdentity.toUnitForward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (Gen.engine.UnitForward α) :=
-  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.GeocentIdentity.lam0 (α := α) self, unit_forward := Gen.engine.GeocentIdentity.unit_forward (α := α) self }
+@[nospecialize] def Gen.engine.GeocentIdentity.unit_inverse {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  .ok (x, y)
+
+@[nospecialize] def Gen.engine.GeocentIdentity.toUnitForward {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.GeocentIdentity.lam0 (α := α) self, unit_forward := Gen.engine.GeocentIdentity.unit_forward (α := α) self, unit_inverse := Gen.engine.GeocentIdentity.unit_inverse (α := α) self }
   base
 
-def Gen.engine.GeocentIdentity.unit_projection {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (Option (Gen.engine.UnitProjection α)) :=
+@[nospecialize] def Gen.engine.GeocentIdentity.unit_projection {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (Option (Gen.engine.UnitProjection α)) :=
   some ({ frame := self.frame, forward := Gen.engine.GeocentIdentity.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
-def Gen.engine.CreateError.missing {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.CreateError.missing {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_MISSING_ARG (α := α) : Int) text
 
-def Gen.engine.wrap_longitude {α : Type} [Num α] (center : (Option α)) (lam : α) : α := Id.run do
+@[nospecialize] def Gen.engine.wrap_longitude {α : Type} [Num α] (center : (Option α)) (lam : α) : α := Id.run do
   let some center'1 := center
     | return lam
   if ¬ ((Num.isFinite lam) = true) then
     return lam
   return center'1 + ((Gen.angle.adjlon (α := α)) (lam - center'1))
 
-def Gen.engine.finish_angular {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lam : α) (phi : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.engine.finish_angular {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lam : α) (phi : α) : (α × α) := Id.run do
   let mut lam := lam
   let mut phi := phi
   lam := (lam + frame.from_greenwich) + frame.lam0
@@ -955,18 +952,18 @@ structure Gen.engine.LongLat (α : Type) where
   frame : (Gen.engine.Frame α)
 deriving Inhabited
 
-def Gen.engine.LongLat.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : (α × α) :=
+@[nospecialize] def Gen.engine.LongLat.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.LongLat.forward {α : Type} [Num α] (self : (Gen.engine.LongLat α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.LongLat.forward {α : Type} [Num α] (self : (Gen.engine.LongLat α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   return ({ x := (Gen.engine.wrap_longitude (α := α)) self.frame.lon_wrap lam, y := phi, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.LongLat.input_kind {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.LongLat.input_kind {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.LongLat.inverse {α : Type} [Num α] (self : (Gen.engine.LongLat α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.LongLat.inverse {α : Type} [Num α] (self : (Gen.engine.LongLat α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut phi := coord.y
   if self.frame.geoc = true then
     phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
@@ -975,7 +972,7 @@ def Gen.engine.LongLat.inverse {α : Type} [Num α] (self : (Gen.engine.LongLat 
     lam := (Gen.angle.adjlon (α := α)) lam
   return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.LongLat.output_kind {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.LongLat.output_kind {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
 inductive Gen.engine.TmercAlgo where
@@ -988,7 +985,7 @@ def Gen.engine.TmercAlgo.toIdx : Gen.engine.TmercAlgo → Int
   | .Evenden => 1
   | .Auto => 2
 
-def Gen.engine.auto_is_exact_only {α : Type} [Num α] (es : α) (phi0 : α) (k0 : α) : Bool :=
+@[nospecialize] def Gen.engine.auto_is_exact_only {α : Type} [Num α] (es : α) (phi0 : α) (k0 : α) : Bool :=
   ((decide (es > (0.1 : α))) || (decide (¬ Num.eq phi0 (0.0 : α)))) || (decide ((Num.abs (k0 - (1.0 : α))) > (0.01 : α)))
 
 structure Gen.engine.NativeProjected (α : Type) where
@@ -997,31 +994,31 @@ structure Gen.engine.NativeProjected (α : Type) where
   inverse_xy : ((Gen.coord.Projected α) → (Except Gen.error.ProjectionError (Gen.coord.Geographic α)))
 deriving Inhabited
 
-def Gen.engine.NativeProjected.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (forward_xy : (α → α → (Except Gen.error.ProjectionError (Gen.coord.Projected α)))) (inverse_xy : ((Gen.coord.Projected α) → (Except Gen.error.ProjectionError (Gen.coord.Geographic α)))) : (Gen.engine.NativeProjected α) :=
+@[nospecialize] def Gen.engine.NativeProjected.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (forward_xy : (α → α → (Except Gen.error.ProjectionError (Gen.coord.Projected α)))) (inverse_xy : ((Gen.coord.Projected α) → (Except Gen.error.ProjectionError (Gen.coord.Geographic α)))) : (Gen.engine.NativeProjected α) :=
   ({ frame := frame, forward_xy := forward_xy, inverse_xy := inverse_xy } : (Gen.engine.NativeProjected α))
 
-def Gen.engine.NativeProjected.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : (α × α) :=
+@[nospecialize] def Gen.engine.NativeProjected.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.NativeProjected.forward {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.NativeProjected.forward {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.latitude_gate (α := α)) coord.y
   let lat := t'1
   let t'2 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.forward_xy (coord.x - self.frame.from_greenwich) lat)
   let projected := t'2
   return ({ x := self.frame.fr_meter * projected.east, y := self.frame.fr_meter * projected.north, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.NativeProjected.input_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.NativeProjected.input_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.NativeProjected.inverse {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.NativeProjected.inverse {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.inverse_xy ({ east := self.frame.to_meter * coord.x, north := self.frame.to_meter * coord.y } : (Gen.coord.Projected α)))
   let geographic := t'1
   return ({ x := (Rs.toRadians geographic.lon_deg) + self.frame.from_greenwich, y := Rs.toRadians geographic.lat_deg, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.NativeProjected.output_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.NativeProjected.output_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def Gen.engine.NativeProjected.output_to_metre {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : α :=
+@[nospecialize] def Gen.engine.NativeProjected.output_to_metre {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : α :=
   self.frame.to_meter
 
 structure Gen.engine.SphereTmerc (α : Type) where
@@ -1033,7 +1030,7 @@ structure Gen.engine.SphereTmerc (α : Type) where
   y0 : α
 deriving Inhabited
 
-def Gen.engine.sphere_tmerc_forward {α : Type} [Num α] (sphere : (Gen.engine.SphereTmerc α)) (lon : α) (lat : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+@[nospecialize] def Gen.engine.sphere_tmerc_forward {α : Type} [Num α] (sphere : (Gen.engine.SphereTmerc α)) (lon : α) (lat : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   let { a := a, k0 := k0, lam0 := lam0, phi0 := phi0, x0 := x0, y0 := y0 } := sphere
   let EPS10 : α := (1.0e-10 : α)
   let lam := (Gen.angle.adjlon (α := α)) (((Gen.angle.adjlon (α := α)) lon) - lam0)
@@ -1047,7 +1044,7 @@ def Gen.engine.sphere_tmerc_forward {α : Type} [Num α] (sphere : (Gen.engine.S
   let angle'1 := k0 * (angle - phi0)
   return ({ east := (a * x) + x0, north := (a * angle'1) + y0 } : (Gen.coord.Projected α))
 
-def Gen.engine.sphere_tmerc_inverse {α : Type} [Num α] (sphere : (Gen.engine.SphereTmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
+@[nospecialize] def Gen.engine.sphere_tmerc_inverse {α : Type} [Num α] (sphere : (Gen.engine.SphereTmerc α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   let { a := a, k0 := k0, lam0 := lam0, phi0 := phi0, x0 := x0, y0 := y0 } := sphere
   let x := (xy.east - x0) / a
   let y := (xy.north - y0) / a
@@ -1060,8 +1057,16 @@ def Gen.engine.sphere_tmerc_inverse {α : Type} [Num α] (sphere : (Gen.engine.S
   let lam := Num.atan2 g cos_d
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
 
-def Gen.engine.tmerc_algo {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError Gen.engine.TmercAlgo) := do
-  if (Gen.engine.Params.flag (α := α) params "approx") = true then
+@[nospecialize] def Gen.engine.tmerc_algo {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError Gen.engine.TmercAlgo) := do
+  let mut t'1 : Bool := default
+  if (Gen.engine.Params.flag (α := α) params "algo") = true then
+    let t'2 ← Gen.engine.Params.switch (α := α) params "south"
+    let t'3 ← Gen.engine.Params.switch (α := α) params "approx"
+    t'1 := t'3
+  else
+    t'1 := Gen.engine.Params.is_on (α := α) params "approx"
+  let approx := t'1
+  if approx = true then
     return Gen.engine.TmercAlgo.Evenden
   match Gen.engine.Params.text (α := α) params "algo" with
   | none =>
@@ -1075,10 +1080,10 @@ def Gen.engine.tmerc_algo {α : Type} [Num α] (params : Gen.engine.Params) : (E
   | some _ =>
     throw (Gen.engine.CreateError.IllegalValue "algo")
 
-def Gen.engine.Params.integer {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option Int)) := do
+@[nospecialize] def Gen.engine.Params.integer {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option Int)) := do
   let some text := Gen.engine.Params.text (α := α) self key
     | return none
-  if ¬ (((Rs.bytes text).all (fun (byte : Int) => ((Rs.isDigit byte) || (decide (byte = (43 : Int)))) || (decide (byte = (45 : Int))))) = true) then
+  if ¬ (((Rs.bytes text).all (fun (byte : Int) => Rs.isDigit byte)) = true) then
     throw (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
   let t'1 ← Gen.engine.Params.number (α := α) self key
   let some value := t'1
@@ -1087,34 +1092,37 @@ def Gen.engine.Params.integer {α : Type} [Num α] (self : Gen.engine.Params) (k
     throw (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
   return some (Rs.satInt (-(2 ^ 31)) (2 ^ 31 - 1) value)
 
-def Gen.engine.PipelineStack.pop_axis {α : Type} [Num α] (self : (Gen.engine.PipelineStack α)) (axis : Int) : ((Option α) × (Gen.engine.PipelineStack α)) := Id.run do
+@[nospecialize] def Gen.engine.PipelineStack.pop_axis {α : Type} [Num α] (self : (Gen.engine.PipelineStack α)) (axis : Int) : ((Option α) × (Gen.engine.PipelineStack α)) := Id.run do
   let mut self := self
   let t'1 := (Rs.idx self.axes axis).back?
   self := ({ self with axes := Rs.setIdx self.axes axis (Rs.idx self.axes axis).pop } : (Gen.engine.PipelineStack α))
   return (t'1, self)
 
-def Gen.engine.PipelineStack.push_axis {α : Type} [Num α] (self : (Gen.engine.PipelineStack α)) (axis : Int) (value : α) : (Gen.engine.PipelineStack α) := Id.run do
+@[nospecialize] def Gen.engine.PipelineStack.push_axis {α : Type} [Num α] (self : (Gen.engine.PipelineStack α)) (axis : Int) (value : α) : (Gen.engine.PipelineStack α) := Id.run do
   let mut self := self
   self := ({ self with axes := Rs.setIdx self.axes axis ((Rs.idx self.axes axis).push value) } : (Gen.engine.PipelineStack α))
   return self
 
-def Gen.engine.CreateError.file {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.CreateError.file {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) text
 
-def Gen.engine.Params.entries {α : Type} [Num α] (self : Gen.engine.Params) : (Array (String × (Option String))) :=
-  (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => (item.key, item.value))
-
-def Gen.engine.Params.mark_read_texts {α : Type} [Num α] (self : Gen.engine.Params) (texts : (Array String)) : Unit := Id.run do
+@[nospecialize] def Gen.engine.Params.mark_read_texts {α : Type} [Num α] (self : Gen.engine.Params) (texts : (Array String)) : Unit := Id.run do
   let texts'1 := texts
   for item in self.items do
     if (texts'1.contains item.text) = true then
       pure ()
   return ()
 
-def Gen.engine.Params.keys {α : Type} [Num α] (self : Gen.engine.Params) : (Array String) :=
+@[nospecialize] def Gen.engine.Params.entries {α : Type} [Num α] (self : Gen.engine.Params) : (Array (String × (Option String))) :=
+  (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => (item.key, item.value))
+
+@[nospecialize] def Gen.engine.Params.keys {α : Type} [Num α] (self : Gen.engine.Params) : (Array String) :=
   (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => item.key)
 
-def Gen.engine.kinds_compatible {α : Type} [Num α] (left : Gen.engine.IoKind) (right : Gen.engine.IoKind) : Bool :=
+@[nospecialize] def Gen.engine.has_inv {α : Type} [Num α] (definition : String) : Bool :=
+  ((Gen.proj_words.words (α := α)) definition).any (fun (word : String) => decide ((Rs.trimStartMatches word (Rs.pChar '+')) = "inv"))
+
+@[nospecialize] def Gen.engine.kinds_compatible {α : Type} [Num α] (left : Gen.engine.IoKind) (right : Gen.engine.IoKind) : Bool :=
   ((decide (left = Gen.engine.IoKind.Any)) || (decide (right = Gen.engine.IoKind.Any))) || (decide (left = right))
 
 inductive Gen.engine.DatumShift where
@@ -1123,7 +1131,7 @@ inductive Gen.engine.DatumShift where
   | Nadgrids (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.engine.Params.read_datum_keys {α : Type} [Num α] (self : Gen.engine.Params) : Unit := Id.run do
+@[nospecialize] def Gen.engine.Params.read_datum_keys {α : Type} [Num α] (self : Gen.engine.Params) : Unit := Id.run do
   let first := fun (key : String) => self.items.find? (fun (item : Gen.engine.Item) => decide (item.key = key))
   match (first "nadgrids").or (first "towgs84") with
   | some item =>
@@ -1137,7 +1145,7 @@ def Gen.engine.Params.read_datum_keys {α : Type} [Num α] (self : Gen.engine.Pa
     pure ()
   return ()
 
-def Gen.engine.datum_record {α : Type} [Num α] (name : String) : (Option (String × Gen.engine.DatumShift)) := Id.run do
+@[nospecialize] def Gen.engine.datum_record {α : Type} [Num α] (name : String) : (Option (String × Gen.engine.DatumShift)) := Id.run do
   let mut t'1 : (String × Gen.engine.DatumShift) := default
   match name with
   | "WGS84" =>
@@ -1164,7 +1172,7 @@ def Gen.engine.datum_record {α : Type} [Num α] (name : String) : (Option (Stri
     return none
   return some t'1
 
-def Gen.engine.expand_datum {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError Gen.engine.Params) := do
+@[nospecialize] def Gen.engine.expand_datum {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError Gen.engine.Params) := do
   let mut params := params
   match Option.map (fun (x__ : String) => x__) (Gen.engine.Params.text (α := α) params "datum") with
   | some name =>
@@ -1178,23 +1186,23 @@ def Gen.engine.expand_datum {α : Type} [Num α] (params : Gen.engine.Params) : 
       let (t'4, t'5) := Gen.engine.Params.append (α := α) params "towgs84=0,0,0" false
       params := t'5
     | Gen.engine.DatumShift.Towgs84 text =>
-      let visible'7 := (!(Gen.engine.Params.contains (α := α) params "towgs84")) && (!(Gen.engine.Params.contains (α := α) params "nadgrids"))
+      let visible'7 := !(Gen.engine.Params.contains (α := α) params "towgs84")
       let (t'8, t'9) := Gen.engine.Params.append (α := α) params ("towgs84=" ++ text) visible'7
       params := t'9
     | Gen.engine.DatumShift.Nadgrids text =>
-      let visible'11 := (!(Gen.engine.Params.contains (α := α) params "nadgrids")) && (!(Gen.engine.Params.contains (α := α) params "towgs84"))
+      let visible'11 := !(Gen.engine.Params.contains (α := α) params "nadgrids")
       let (t'12, t'13) := Gen.engine.Params.append (α := α) params ("nadgrids=" ++ text) visible'11
       params := t'13
   | _ =>
     pure ()
   return params
 
-def Gen.engine.Params.remove {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Gen.engine.Params := Id.run do
+@[nospecialize] def Gen.engine.Params.remove {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : Gen.engine.Params := Id.run do
   let mut self := self
   self := ({ self with items := self.items.filter (fun (item : Gen.engine.Item) => decide (item.key ≠ key)) } : Gen.engine.Params)
   return self
 
-def Gen.engine.split_pipeline {α : Type} [Num α] (definition : String) : (Array String) := Id.run do
+@[nospecialize] def Gen.engine.split_pipeline {α : Type} [Num α] (definition : String) : (Array String) := Id.run do
   let mut parts := #[""]
   for token in (Gen.proj_words.split (α := α)) ((Gen.proj_words.shrink (α := α)) definition) do
     if (Rs.trimStartMatches token (Rs.pChar '+')) = "step" then
@@ -1208,25 +1216,72 @@ def Gen.engine.split_pipeline {α : Type} [Num α] (definition : String) : (Arra
   parts := parts.filter (fun (part : String) => !part.isEmpty)
   return parts
 
-def Gen.engine.step_precedes_pipeline {α : Type} [Num α] (definition : String) : Bool :=
+@[nospecialize] def Gen.engine.step_precedes_pipeline {α : Type} [Num α] (definition : String) : Bool :=
   (let words := (Gen.proj_words.words (α := α)) definition; let tokens := words.map (fun (token : String) => Rs.trimStartMatches token (Rs.pChar '+')); let step := (tokens.findIdx? (fun (token : String) => decide (token = "step"))).map Int.ofNat; let pipeline := (tokens.findIdx? (fun (token : String) => Rs.startsWith token (Rs.pStr "proj=pipeline"))).map Int.ofNat; match (step, pipeline) with | (some step_at, some pipeline_at) => decide (step_at < pipeline_at) | (some _, none) => true | _ => false)
 
-def Gen.engine.BATCH_CHUNK {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.engine.CreateError.fmt {α : Type} [Num α] (self : Gen.engine.CreateError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  match self with
+  | Gen.engine.CreateError.UnknownProj name =>
+    let t'2 := f
+    f := f ++ ("unknown +proj=" ++ name)
+    .ok ()
+    return f
+  | Gen.engine.CreateError.UnknownParameter name =>
+    let t'4 := f
+    f := f ++ ("unknown parameter +" ++ name)
+    .ok ()
+    return f
+  | Gen.engine.CreateError.IllegalValue name =>
+    let t'6 := f
+    f := f ++ ("illegal value for +" ++ name)
+    .ok ()
+    return f
+  | Gen.engine.CreateError.MissingArgument name =>
+    let t'8 := f
+    f := f ++ ("missing +" ++ name)
+    .ok ()
+    return f
+  | Gen.engine.CreateError.Unsupported what =>
+    let t'10 := f
+    f := f ++ (what ++ " is not built")
+    .ok ()
+    return f
+  | Gen.engine.CreateError.NoInverse name =>
+    let t'12 := f
+    f := f ++ ("Pipeline: Inverse operation for " ++ name ++ " is not available")
+    .ok ()
+    return f
+  | Gen.engine.CreateError.Rejected _ text | Gen.engine.CreateError.Syntax text =>
+    let t'14 := f
+    f := f ++ text
+    .ok ()
+    return f
+  | Gen.engine.CreateError.NoShape =>
+    let t'16 := f
+    f := f ++ "Must specify ellipsoid or sphere"
+    .ok ()
+    return f
+
+@[nospecialize] def Gen.engine.CreateError.is_missing_file {α : Type} [Num α] (self : Gen.engine.CreateError) : Bool :=
+  match self with | Gen.engine.CreateError.Unsupported what => decide (what = "grid") | Gen.engine.CreateError.Rejected code _ => decide (code = (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int)) | _ => false
+
+@[nospecialize] def Gen.engine.BATCH_CHUNK {α : Type} [Num α] : Int :=
   (256 : Int)
 
-def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
+@[nospecialize] def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
   let mut self := self
   if ¬ (self.frame.over = true) then
     self := ({ self with batch := some batch } : (Gen.engine.Classic α))
   return self
 
-def Gen.engine.Coord.beq {α : Type} [Num α] (a b : (Gen.engine.Coord α)) : Bool :=
+@[nospecialize] def Gen.engine.Coord.beq {α : Type} [Num α] (a b : (Gen.engine.Coord α)) : Bool :=
   (decide (Num.eq a.x b.x)) && (decide (Num.eq a.y b.y)) && (decide (Num.eq a.z b.z)) && (decide (Num.eq a.t b.t))
 
-def Gen.engine.Item.clone {α : Type} [Num α] (self : Gen.engine.Item) : Gen.engine.Item :=
+@[nospecialize] def Gen.engine.Item.clone {α : Type} [Num α] (self : Gen.engine.Item) : Gen.engine.Item :=
   ({ key := self.key, value := self.value, text := self.text, visible := self.visible, used := Gen.engine.Item.is_used (α := α) self } : Gen.engine.Item)
 
-def Gen.engine.to_degrees_chunk {α : Type} [Num α] (radians : (Array α)) (degrees : (Array α)) : (Array α) := Id.run do
+@[nospecialize] def Gen.engine.to_degrees_chunk {α : Type} [Num α] (radians : (Array α)) (degrees : (Array α)) : (Array α) := Id.run do
   let mut degrees := degrees
   for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat degrees.size) (Int.ofNat radians.size)) do
     let t'5 := t'2
@@ -1234,14 +1289,14 @@ def Gen.engine.to_degrees_chunk {α : Type} [Num α] (radians : (Array α)) (deg
     degrees := Rs.setIdx degrees t'5 (Rs.toDegrees radian)
   return degrees
 
-def Gen.engine.TransformError.fmt {α : Type} [Num α] (self : Gen.engine.TransformError) (f : String) : (Except Unit String) := do
+@[nospecialize] def Gen.engine.TransformError.fmt {α : Type} [Num α] (self : Gen.engine.TransformError) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
   f := f ++ (match self with | Gen.engine.TransformError.OutsideDomain => "point is outside the projection domain" | Gen.engine.TransformError.OutsideGrid => "point is outside the grid" | Gen.engine.TransformError.MissingTime => "coordinate is missing a time" | Gen.engine.TransformError.NoInverse => "inverse is not available" | Gen.engine.TransformError.InvalidCoord => "coordinate is invalid" | Gen.engine.TransformError.NonFinite => "coordinate is not finite" | Gen.engine.TransformError.NetworkUnavailable => "a grid could not be downloaded")
   .ok ()
   return f
 
-def Gen.engine.lpz_dist {α : Type} [Num α] (a : α) (es : α) (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α := Id.run do
+@[nospecialize] def Gen.engine.lpz_dist {α : Type} [Num α] (a : α) (es : α) (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α := Id.run do
   if (¬ ((Num.isFinite left.x) = true)) ∨ (¬ ((Num.isFinite right.x) = true)) then
     return (Num.infinity : α)
   let phi := (0.5 : α) * (left.y + right.y)
@@ -1253,7 +1308,7 @@ def Gen.engine.lpz_dist {α : Type} [Num α] (a : α) (es : α) (left : (Gen.eng
   let north := (right.y - left.y) * meridional
   return Num.sqrt (((east * east) + (north * north)) + (Num.powi (right.z - left.z) (2 : Int)))
 
-def Gen.engine.parse_gie_coord {α : Type} [Num α] (text : String) : (Option ((Gen.engine.Coord α) × Int)) := Id.run do
+@[nospecialize] def Gen.engine.parse_gie_coord {α : Type} [Num α] (text : String) : (Option ((Gen.engine.Coord α) × Int)) := Id.run do
   let mut coord := ({ x := (0.0 : α), y := (0.0 : α), z := (0.0 : α), t := (0.0 : α) } : (Gen.engine.Coord α))
   let mut count := (0 : Int)
   for token in Rs.words text do
@@ -1290,7 +1345,7 @@ def Gen.engine.parse_gie_coord {α : Type} [Num α] (text : String) : (Option ((
   else
     return some (coord, count)
 
-def Gen.engine.xyz_dist {α : Type} [Num α] (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α :=
+@[nospecialize] def Gen.engine.xyz_dist {α : Type} [Num α] (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α :=
   (let dx := left.x - right.x; let dy := left.y - right.y; let dz := left.z - right.z; Num.sqrt (((dx * dx) + (dy * dy)) + (dz * dz)))
 
 end ProjModel

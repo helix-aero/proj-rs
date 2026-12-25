@@ -6,24 +6,27 @@ import ProjModel.Gen.crs.s15
 import ProjModel.Gen.iso19111.bound_export.s05
 import ProjModel.Gen.iso19111.coordinate_metadata.s02
 import ProjModel.Gen.iso19111.coordinate_metadata.s16
+import ProjModel.Gen.iso19111.coordinate_metadata.s21
 import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
-import ProjModel.Gen.iso19111.factory.s05
+import ProjModel.Gen.iso19111.factory.s04
+import ProjModel.Gen.iso19111.factory.s16
+import ProjModel.Gen.iso19111.factory.s20
 import ProjModel.Gen.iso19111.insert
 import ProjModel.Gen.iso19111.json.s00
 import ProjModel.Gen.iso19111.json.s03
 import ProjModel.Gen.iso19111.json.s16
+import ProjModel.Gen.iso19111.json.s17
+import ProjModel.Gen.iso19111.json.s19
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
-import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
-import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s05
 import ProjModel.Gen.iso19111.model.s09
-import ProjModel.Gen.iso19111.model.s11
 import ProjModel.Gen.iso19111.model.s16
+import ProjModel.Gen.iso19111.model.s17
 import ProjModel.Gen.iso19111.model.s21
 import ProjModel.Gen.iso19111.pipeline.s00
 import ProjModel.Gen.iso19111.wkt.s00
@@ -31,8 +34,9 @@ import ProjModel.Gen.iso19111.wkt.s04
 import ProjModel.Gen.iso19111.wkt_import.s00
 import ProjModel.Gen.iso19111.wkt_import.s03
 import ProjModel.Gen.iso19111.wkt_import.s04
-import ProjModel.Gen.outside
+import ProjModel.Gen.outside.s00
 import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj.s01
 import ProjModel.Gen.proj.s05
 import ProjModel.Gen.proj.s18
 
@@ -65,7 +69,7 @@ inductive Gen.projinfo.Failure where
   | Plain (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projinfo.INPUT {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.projinfo.INPUT {α : Type} [Num α] : String :=
   "input string"
 
 inductive Gen.projinfo.LogLevel where
@@ -78,7 +82,7 @@ def Gen.projinfo.LogLevel.toIdx : Gen.projinfo.LogLevel → Int
   | .Warn => 1
   | .Err => 2
 
-def Gen.projinfo.OTHER_NAME_TYPES {α : Type} [Num α] : (Array Gen.iso19111.factory.ObjectType) :=
+@[nospecialize] def Gen.projinfo.OTHER_NAME_TYPES {α : Type} [Num α] : (Array Gen.iso19111.factory.ObjectType) :=
   #[Gen.iso19111.factory.ObjectType.Ellipsoid, Gen.iso19111.factory.ObjectType.Datum, Gen.iso19111.factory.ObjectType.DatumEnsemble, Gen.iso19111.factory.ObjectType.CoordinateOperation]
 
 inductive Gen.projinfo.ObjectKind where
@@ -137,7 +141,7 @@ structure Gen.projinfo.Options (α : Type) where
   all : Bool
 deriving Inhabited
 
-def Gen.projinfo.classify_dialect {α : Type} [Num α] (text : String) : (Except String (Option Gen.projinfo.Dialect)) := do
+@[nospecialize] def Gen.projinfo.classify_dialect {α : Type} [Num α] (text : String) : (Except String (Option Gen.projinfo.Dialect)) := do
   let folded := Rs.lower (Rs.trim text)
   let UNSUPPORTED : (Array String) := #["wkt_all", "wkt-all", "wkt2_2015_simplified", "wkt2-2015_simplified", "wkt2:2015_simplified", "wkt2_2019_simplified",
     "wkt2-2019_simplified", "wkt2:2019_simplified", "wkt2_2018_simplified", "wkt2-2018_simplified", "wkt2:2018_simplified"]
@@ -167,7 +171,7 @@ def Gen.projinfo.classify_dialect {α : Type} [Num α] (text : String) : (Except
     throw ("unrecognized value for option -o: " ++ text)
   return t'1
 
-def Gen.projinfo.classify_kind {α : Type} [Num α] (text : String) : (Except String Gen.projinfo.ObjectKind) := do
+@[nospecialize] def Gen.projinfo.classify_kind {α : Type} [Num α] (text : String) : (Except String Gen.projinfo.ObjectKind) := do
   let mut t'1 : Gen.projinfo.ObjectKind := default
   match Rs.lower text with
   | "crs" | "srs" =>
@@ -184,7 +188,7 @@ def Gen.projinfo.classify_kind {α : Type} [Num α] (text : String) : (Except St
     throw ("Unrecognized value for option -k: " ++ text)
   return t'1
 
-def Gen.projinfo.Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String (Gen.projinfo.Options α)) := do
+@[nospecialize] def Gen.projinfo.Options.parse {α : Type} [Num α] (args : (Array String)) : (Except String (Gen.projinfo.Options α)) := do
   let mut help := false
   let mut version := false
   let mut quiet := false
@@ -472,7 +476,7 @@ def Gen.projinfo.Options.parse {α : Type} [Num α] (args : (Array String)) : (E
   let positional := Int.ofNat positionals.size
   return ({ help := help, version := version, quiet := quiet, single_line := single_line, summary := summary, searchpaths := searchpaths, remote_data := remote_data, dump_db_structure := dump_db_structure, format_given := saw_format, dialects := dialects, code := code, source := source, target := target, positional := positional, kind := kind, list_crs := list_crs, authorities := authorities, area := area, bbox := bbox, spatial_test := spatial_test, crs_extent_use := crs_extent_use, grid_check := grid_check, accuracy := accuracy, source_epoch := source_epoch, target_epoch := target_epoch, hide_ballpark := hide_ballpark, alternative_grid_names := alternative_grid_names, promote_3d := promote_3d, normalize_axis_order := normalize_axis_order, output_id := output_id, all := all } : (Gen.projinfo.Options α))
 
-def Gen.projinfo.RELEASE {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.projinfo.RELEASE {α : Type} [Num α] : String :=
   "Rel. 9.9.1, December 15th, 2026"
 
 inductive Gen.projinfo.Status where
@@ -491,7 +495,7 @@ structure Gen.projinfo.Report where
   status : Gen.projinfo.Status
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projinfo.STACK_SIZE {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projinfo.STACK_SIZE {α : Type} [Num α] : Int :=
   ((64 : Int) * (1024 : Int)) * (1024 : Int)
 
 inductive Gen.projinfo.Scope (α : Type) where
@@ -500,14 +504,14 @@ inductive Gen.projinfo.Scope (α : Type) where
   | AreaName (f0 : String)
 deriving Inhabited
 
-def Gen.projinfo.crs_box {α : Type} [Num α] (info : (Gen.iso19111.factory.CrsInfo α)) : (Option (Gen.iso19111.model.BoundingBox α)) := do
+@[nospecialize] def Gen.projinfo.crs_box {α : Type} [Num α] (info : (Gen.iso19111.factory.CrsInfo α)) : (Option (Gen.iso19111.model.BoundingBox α)) := do
   let t'1 ← info.west_lon
   let t'2 ← info.south_lat
   let t'3 ← info.east_lon
   let t'4 ← info.north_lat
   some ((Gen.iso19111.model.BoundingBox.new (α := α)) t'1 t'2 t'3 t'4)
 
-def Gen.projinfo.Scope.admits {α : Type} [Num α] (self : (Gen.projinfo.Scope α)) (info : (Gen.iso19111.factory.CrsInfo α)) (spatial_test : Gen.projinfo.SpatialTest) : Bool := Id.run do
+@[nospecialize] def Gen.projinfo.Scope.admits {α : Type} [Num α] (self : (Gen.projinfo.Scope α)) (info : (Gen.iso19111.factory.CrsInfo α)) (spatial_test : Gen.projinfo.SpatialTest) : Bool := Id.run do
   match self with
   | Gen.projinfo.Scope.Anywhere =>
     return true
@@ -544,38 +548,38 @@ structure Gen.projinfo.Warnings where
   f0 : (Array (Array Int))
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projinfo.Warnings.push {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : String) : Gen.projinfo.Warnings := Id.run do
+@[nospecialize] def Gen.projinfo.Warnings.push {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : String) : Gen.projinfo.Warnings := Id.run do
   let mut self := self
   self := ({ self with f0 := self.f0.push (Rs.bytes line) } : Gen.projinfo.Warnings)
   return self
 
-def Gen.projinfo.Warnings.push_bytes {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : (Array Int)) : Gen.projinfo.Warnings := Id.run do
+@[nospecialize] def Gen.projinfo.Warnings.push_bytes {α : Type} [Num α] (self : Gen.projinfo.Warnings) (line : (Array Int)) : Gen.projinfo.Warnings := Id.run do
   let mut self := self
   self := ({ self with f0 := self.f0.push line } : Gen.projinfo.Warnings)
   return self
 
-def Gen.projinfo.promote {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.projinfo.promote {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   Gen.iso19111.model.Crs.promote_to_3d (α := α) crs (some db)
 
-def Gen.projinfo.build_crs {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (crs : (Gen.iso19111.model.Crs α)) (options : (Gen.projinfo.Options α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.projinfo.build_crs {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (crs : (Gen.iso19111.model.Crs α)) (options : (Gen.projinfo.Options α)) : (Gen.iso19111.model.Crs α) :=
   (let crs'1 := if options.promote_3d = true then ((Gen.projinfo.promote (α := α)) db crs) else crs; if options.normalize_axis_order = true then (Gen.iso19111.model.Crs.normalize_for_visualization (α := α) crs'1) else crs'1)
 
-def Gen.projinfo.reason {α : Type} [Num α] (error : Gen.iso19111.model.FactoryError) : String :=
+@[nospecialize] def Gen.projinfo.reason {α : Type} [Num α] (error : Gen.iso19111.model.FactoryError) : String :=
   match error with | Gen.iso19111.model.FactoryError.NotFound object _ _ => (Rs.lower object) ++ " not found" | other => (Gen.iso19111.model.FactoryError.fmt (α := α) other "").toOption.getD ""
 
-def Gen.projinfo.unreadable {α : Type} [Num α] (label : String) (text : String) (reason : String) : String :=
+@[nospecialize] def Gen.projinfo.unreadable {α : Type} [Num α] (label : String) (text : String) (reason : String) : String :=
   label ++ ": parsing of '" ++ text ++ "' failed: " ++ reason
 
-def Gen.projinfo.create_crs {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) :=
+@[nospecialize] def Gen.projinfo.create_crs {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) :=
   Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.projinfo.unreadable (α := α)) (Gen.projinfo.INPUT (α := α) : String) text ((Gen.projinfo.reason (α := α)) error)) (Except.map Gen.iso19111.factory.AuthorityObject.Crs ((Gen.iso19111.json.create_from_user_input (α := α)) text db))
 
-def Gen.projinfo.name_like {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.projinfo.name_like {α : Type} [Num α] (text : String) : Bool :=
   (!(Rs.contains text (Rs.pAny #[':', '[', '{', '=']))) && (!(Rs.startsWith (Rs.trimStart text) (Rs.pChar '+')))
 
-def Gen.projinfo.geographic_axes {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Option Int) :=
+@[nospecialize] def Gen.projinfo.geographic_axes {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Option Int) :=
   match object with | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Geographic crs) => some (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)).size) | _ => none
 
-def Gen.projinfo.settle {α : Type} [Num α] (found : (Array (Gen.iso19111.factory.AuthorityObject α))) (text : String) (ties : Gen.projinfo.Ties) : (Except String (Option (Gen.iso19111.factory.AuthorityObject α))) := do
+@[nospecialize] def Gen.projinfo.settle {α : Type} [Num α] (found : (Array (Gen.iso19111.factory.AuthorityObject α))) (text : String) (ties : Gen.projinfo.Ties) : (Except String (Option (Gen.iso19111.factory.AuthorityObject α))) := do
   if (Int.ofNat found.size) ≤ (1 : Int) then
     return Rs.getO found 0
   if ties = Gen.projinfo.Ties.Dimension then
@@ -600,7 +604,7 @@ def Gen.projinfo.settle {α : Type} [Num α] (found : (Array (Gen.iso19111.facto
     message := message ++ (Gen.iso19111.factory.AuthorityObject.name (α := α) object)
   throw message
 
-def Gen.projinfo.search_default {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Option (Gen.iso19111.factory.AuthorityObject α))) := do
+@[nospecialize] def Gen.projinfo.search_default {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Option (Gen.iso19111.factory.AuthorityObject α))) := do
   let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) db ""
   let passes := if (Rs.slen text) ≤ (4 : Int) then (2 : Int) else (4 : Int)
   for pass in Rs.rangeI (0 : Int) passes do
@@ -618,7 +622,7 @@ def Gen.projinfo.search_default {α : Type} [Num α] (db : (Gen.iso19111.factory
       pure ()
   return none
 
-def Gen.projinfo.create_default {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
+@[nospecialize] def Gen.projinfo.create_default {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
   match (Gen.iso19111.json.proj_based_operation_of_text (α := α)) text with
   | some operation =>
     return (← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.projinfo.unreadable (α := α)) (Gen.projinfo.INPUT (α := α) : String) text ((Gen.projinfo.reason (α := α)) error)) (Except.map Gen.iso19111.factory.AuthorityObject.Operation operation))
@@ -645,13 +649,13 @@ def Gen.projinfo.create_default {α : Type} [Num α] (db : (Gen.iso19111.factory
     | _ =>
       throw default
 
-def Gen.projinfo.looks_like_wkt {α : Type} [Num α] (text : String) : Bool := Id.run do
+@[nospecialize] def Gen.projinfo.looks_like_wkt {α : Type} [Num α] (text : String) : Bool := Id.run do
   let some (keyword, _) := Rs.splitOnce (Rs.trimStart text) (Rs.pChar '[')
     | return false
   let keyword'1 := Rs.trimEnd keyword
   return (!keyword'1.isEmpty) && ((Rs.chars keyword'1).all (fun (ch : Char) => (Rs.isAlpha (Rs.cp ch)) || (decide (ch = '_'))))
 
-def Gen.projinfo.named_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (kind : Gen.projinfo.ObjectKind) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
+@[nospecialize] def Gen.projinfo.named_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (kind : Gen.projinfo.ObjectKind) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
   let object_type := match kind with | Gen.projinfo.ObjectKind.Crs => Gen.iso19111.factory.ObjectType.Crs | Gen.projinfo.ObjectKind.Operation => Gen.iso19111.factory.ObjectType.CoordinateOperation | Gen.projinfo.ObjectKind.Ellipsoid => Gen.iso19111.factory.ObjectType.Ellipsoid | Gen.projinfo.ObjectKind.Datum => Gen.iso19111.factory.ObjectType.Datum | Gen.projinfo.ObjectKind.Ensemble => Gen.iso19111.factory.ObjectType.DatumEnsemble
   let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) db ""
   for mode in #[Gen.iso19111.factory.NameMatch.Exact, Gen.iso19111.factory.NameMatch.Approximate] do
@@ -665,7 +669,7 @@ def Gen.projinfo.named_object {α : Type} [Num α] (db : (Gen.iso19111.factory.D
       pure ()
   throw ("input string: " ++ text ++ ": no matching object")
 
-def Gen.projinfo.operation_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
+@[nospecialize] def Gen.projinfo.operation_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
   let tokens := Rs.split text (Rs.pChar ':')
   let t'1 := tokens
   let part__2 := t'1
@@ -681,7 +685,7 @@ def Gen.projinfo.operation_object {α : Type} [Num α] (db : (Gen.iso19111.facto
     throw "-k operation is not supported yet: coordinate operations are not described"
   (Gen.projinfo.named_object (α := α)) db text Gen.projinfo.ObjectKind.Operation
 
-def Gen.projinfo.read_wkt {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option (Except String (Gen.iso19111.model.Crs α))) × Gen.projinfo.Warnings) := Id.run do
+@[nospecialize] def Gen.projinfo.read_wkt {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option (Except String (Gen.iso19111.model.Crs α))) × Gen.projinfo.Warnings) := Id.run do
   let mut warnings := warnings
   if ((Gen.iso19111.wkt_import.WktParser.guess_dialect (α := α)) text) = Gen.iso19111.wkt_import.WktDialect.NotWkt then
     return (none, warnings)
@@ -713,7 +717,7 @@ def Gen.projinfo.read_wkt {α : Type} [Num α] (db : (Gen.iso19111.factory.Datab
       warnings := t'12
   return (some (Rs.okOr (Gen.iso19111.wkt_import.WktObject.crs (α := α) object) "WKT is not a CRS"), warnings)
 
-def Gen.projinfo.build_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (kind : (Option Gen.projinfo.ObjectKind)) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String ((Gen.iso19111.factory.AuthorityObject α) × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.build_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (kind : (Option Gen.projinfo.ObjectKind)) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String ((Gen.iso19111.factory.AuthorityObject α) × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   if (match kind with | none | some Gen.projinfo.ObjectKind.Crs => true | _ => false) = true then
     let (t'1, t'2) := Gen.projinfo.read_wkt (α := α) db text options warnings
@@ -804,7 +808,7 @@ def Gen.projinfo.build_object {α : Type} [Num α] (db : (Gen.iso19111.factory.D
       | _ =>
         throw default
 
-def Gen.projinfo.parse_bbox {α : Type} [Num α] (text : String) : (Except String (Gen.iso19111.model.BoundingBox α)) := do
+@[nospecialize] def Gen.projinfo.parse_bbox {α : Type} [Num α] (text : String) : (Except String (Gen.iso19111.model.BoundingBox α)) := do
   if (Int.ofNat (Rs.split text (Rs.pChar ',')).size) ≠ (4 : Int) then
     throw ("Incorrect number of values for option --bbox: " ++ text)
   let t'1 ← Except.mapError (fun (_ : Unit) => "Invalid value for option --bbox: " ++ text) (Rs.sequence ((Rs.split text (Rs.pChar ',')).map (fun (value : String) => (Rs.parseF (Rs.trim value) : Except Unit α))))
@@ -818,7 +822,7 @@ def Gen.projinfo.parse_bbox {α : Type} [Num α] (text : String) : (Except Strin
   let north := Rs.idx t'2 3
   return (Gen.iso19111.model.BoundingBox.new (α := α)) west south east north
 
-def Gen.projinfo.candidate_area {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except String (Option (Gen.iso19111.model.ObjectDomain α))) := do
+@[nospecialize] def Gen.projinfo.candidate_area {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except String (Option (Gen.iso19111.model.ObjectDomain α))) := do
   match options.bbox with
   | some bbox =>
     let t'2 ← (Gen.projinfo.parse_bbox (α := α)) bbox
@@ -860,15 +864,41 @@ def Gen.projinfo.candidate_area {α : Type} [Num α] (db : (Gen.iso19111.factory
           text := text ++ ("  " ++ authority ++ ":" ++ code ++ " : " ++ ((Gen.iso19111.model.ObjectDomain.description (α := α) domain).getD default) ++ "\n")
         throw text
 
-opaque Gen.projinfo.candidate_operations {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) (a1 : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α))) (a2 : ((Option α) × (Option α))) (a3 : (Gen.projinfo.Options α)) (a4 : (Option (Gen.iso19111.model.ObjectDomain α))) (a5 : Gen.projinfo.SpatialTest) : (Except String (Array (Gen.iso19111.model.CoordinateOperation α)))
+@[nospecialize] def Gen.projinfo.candidate_operations {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (p'1 : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α))) (p'2 : ((Option α) × (Option α))) (options : (Gen.projinfo.Options α)) (area : (Option (Gen.iso19111.model.ObjectDomain α))) (spatial_test : Gen.projinfo.SpatialTest) : (Except String (Array (Gen.iso19111.model.CoordinateOperation α))) := do
+  let (source, target) := p'1
+  let (source_epoch, target_epoch) := p'2
+  let criterion := match spatial_test with | Gen.projinfo.SpatialTest.Contains => Gen.iso19111.factory.SpatialCriterion.StrictContainment | Gen.projinfo.SpatialTest.Intersects => Gen.iso19111.factory.SpatialCriterion.PartialIntersection
+  let mut context := (Gen.iso19111.factory.CoordinateOperationContext.create (α := α)) db ""
+  let (t'1, t'2) := Gen.iso19111.factory.CoordinateOperationContext.set_area_of_interest (α := α) context area
+  context := t'2
+  let (t'3, t'4) := Gen.iso19111.factory.CoordinateOperationContext.set_spatial_criterion (α := α) context criterion
+  context := t'4
+  let (t'5, t'6) := Gen.iso19111.factory.CoordinateOperationContext.set_crs_extent_use (α := α) context (options.crs_extent_use.getD default)
+  context := t'6
+  let (t'7, t'8) := Gen.iso19111.factory.CoordinateOperationContext.set_grid_availability_use (α := α) context (options.grid_check.getD default)
+  context := t'8
+  let (t'9, t'10) := Gen.iso19111.factory.CoordinateOperationContext.set_alternative_grid_names (α := α) context options.alternative_grid_names
+  context := t'10
+  let (t'11, t'12) := Gen.iso19111.factory.CoordinateOperationContext.set_desired_accuracy (α := α) context (options.accuracy.getD (0.0 : α))
+  context := t'12
+  let (t'13, t'14) := Gen.iso19111.factory.CoordinateOperationContext.set_ballpark_use (α := α) context (if options.hide_ballpark = true then Gen.iso19111.factory.BallparkUse.Forbid else Gen.iso19111.factory.BallparkUse.Allow)
+  context := t'14
+  let metadata_error := fun (error : Gen.iso19111.model.FactoryError) => "outputOperations() failed with: " ++ ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")
+  let t'15 ← Except.mapError metadata_error (Rs.transposeO (Option.map (fun (epoch : α) => (Gen.iso19111.coordinate_metadata.CoordinateMetadata.create (α := α)) source epoch db) source_epoch))
+  let source_metadata := t'15
+  let t'16 ← Except.mapError metadata_error (Rs.transposeO (Option.map (fun (epoch : α) => (Gen.iso19111.coordinate_metadata.CoordinateMetadata.create (α := α)) target epoch db) target_epoch))
+  let target_metadata := t'16
+  let factory := Gen.iso19111.factory.CoordinateOperationFactory.create (α := α)
+  let operations := match (source_metadata, target_metadata) with | (some from', some to) => Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_metadata (α := α) factory from' to context | (some from', none) => Gen.iso19111.factory.CoordinateOperationFactory.create_operations_from_metadata (α := α) factory from' target context | (none, some to) => Gen.iso19111.factory.CoordinateOperationFactory.create_operations_to_metadata (α := α) factory source to context | (none, none) => Gen.iso19111.factory.CoordinateOperationFactory.create_operations (α := α) factory source target context
+  Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") operations
 
-def Gen.projinfo.database {α : Type} [Num α] (context : (Option Gen.context.Context)) : (Except String (Gen.iso19111.factory.DatabaseContext α)) :=
+@[nospecialize] def Gen.projinfo.database {α : Type} [Num α] (context : (Option Gen.context.Context)) : (Except String (Gen.iso19111.factory.DatabaseContext α)) :=
   Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (match context with | some context'1 => Gen.context.Context.database (α := α) context'1 | none => Gen.iso19111.factory.DatabaseContext.create (α := α))
 
-def Gen.projinfo.promoted_metadata {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (metadata : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (options : (Gen.projinfo.Options α)) : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α) :=
+@[nospecialize] def Gen.projinfo.promoted_metadata {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (metadata : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (options : (Gen.projinfo.Options α)) : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α) :=
   if options.promote_3d = true then (Gen.iso19111.coordinate_metadata.CoordinateMetadata.promote_to_3d (α := α) metadata (some db)) else metadata
 
-def Gen.projinfo.read_dated {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Option (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))) := do
+@[nospecialize] def Gen.projinfo.read_dated {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Option (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))) := do
   if ¬ ((Rs.contains text (Rs.pChar '@')) = true) then
     return none
   match (Gen.iso19111.json.create_object_from_user_input (α := α)) text db with
@@ -879,7 +909,7 @@ def Gen.projinfo.read_dated {α : Type} [Num α] (db : (Gen.iso19111.factory.Dat
   | .error error =>
     throw ((Gen.projinfo.reason (α := α)) error)
 
-def Gen.projinfo.load_side {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (side : Gen.projinfo.Side) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String (((Gen.iso19111.model.Crs α) × (Option α)) × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.load_side {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (side : Gen.projinfo.Side) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String (((Gen.iso19111.model.Crs α) × (Option α)) × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   let (label, text, epoch) := match side with | Gen.projinfo.Side.Source => ("source", options.source, options.source_epoch) | Gen.projinfo.Side.Target => ("target", options.target, options.target_epoch)
   let text'1 := text.getD ""
@@ -913,7 +943,7 @@ def Gen.projinfo.load_side {α : Type} [Num α] (db : (Gen.iso19111.factory.Data
   let crs := t'9
   return (((Gen.projinfo.build_crs (α := α)) db crs options, epoch), warnings)
 
-def Gen.projinfo.operation_heading {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (operation : (Gen.iso19111.model.CoordinateOperation α)) (grid_check : (Option Gen.iso19111.factory.GridAvailabilityUse)) : String := Id.run do
+@[nospecialize] def Gen.projinfo.operation_heading {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (operation : (Gen.iso19111.model.CoordinateOperation α)) (grid_check : (Option Gen.iso19111.factory.GridAvailabilityUse)) : String := Id.run do
   let id' := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (Gen.iso19111.model.Identifier.code_space' (α := α) identifier) ++ ":" ++ (Gen.iso19111.model.Identifier.code' (α := α) identifier)) (Rs.getO (Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation) 0)).getD "unknown id"
   let stated := match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Gen.iso19111.model.ConcatenatedOperation.accuracy_text' (α := α) concatenated | _ => (Option.map (fun (x__ : String) => x__) (Gen.iso19111.model.CoordinateOperation.accuracy_text (α := α) operation)).or (Option.map (fun (value : α) => (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int)) (Gen.iso19111.model.CoordinateOperation.accuracy (α := α) operation))
   let accuracy := match (stated, operation) with | (some text, _) => text ++ " m" | (none, Gen.iso19111.model.CoordinateOperation.Conversion _) => "0 m" | _ => "unknown accuracy"
@@ -943,10 +973,10 @@ def Gen.projinfo.operation_heading {α : Type} [Num α] (db : (Gen.iso19111.fact
     line := line ++ ", time-dependent operation"
   return line
 
-def Gen.projinfo.is_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] def Gen.projinfo.is_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
   match crs with | Gen.iso19111.model.Crs.Compound _ => true | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => decide ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (3 : Int)) | Gen.iso19111.model.Crs.Projected projected => decide ((Int.ofNat (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) projected)).size) = (3 : Int)) | _ => false
 
-def Gen.projinfo.promote_by_name {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (source_text : String) (target_text : String) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α)) := Id.run do
+@[nospecialize] def Gen.projinfo.promote_by_name {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (source_text : String) (target_text : String) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α)) := Id.run do
   if (((((Gen.projinfo.is_3d (α := α)) target) = true) ∧ (¬ (((Gen.projinfo.is_3d (α := α)) source) = true))) ∧ (¬ ((Gen.iso19111.model.Crs.identifiers (α := α) source).isEmpty = true))) ∧ (((Gen.iso19111.equiv.equivalent_name (α := α)) source_text (Gen.iso19111.model.Crs.name (α := α) source)) = true) then
     let promoted := (Gen.projinfo.promote (α := α)) db source
     if ¬ ((Gen.iso19111.model.Crs.identifiers (α := α) promoted).isEmpty = true) then
@@ -958,10 +988,10 @@ def Gen.projinfo.promote_by_name {α : Type} [Num α] (db : (Gen.iso19111.factor
         return (source, promoted)
   return (source, target)
 
-def Gen.projinfo.checks_grids {α : Type} [Num α] : Bool :=
+@[nospecialize] def Gen.projinfo.checks_grids {α : Type} [Num α] : Bool :=
   ((Gen.outside.var_os (α := α)) "PROJINFO_NO_GRID_CHECK").isNone
 
-def Gen.projinfo.deprecation_notice {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : String := Id.run do
+@[nospecialize] def Gen.projinfo.deprecation_notice {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : String := Id.run do
   let mut text := "Warning: object is deprecated"
   let Gen.iso19111.factory.AuthorityObject.Crs crs := object
     | return text
@@ -977,13 +1007,13 @@ def Gen.projinfo.deprecation_notice {α : Type} [Num α] (object : (Gen.iso19111
       pure ()
   return text
 
-def Gen.projinfo.dialect_header {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
+@[nospecialize] def Gen.projinfo.dialect_header {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
   match dialect with | Gen.projinfo.Dialect.Proj => "PROJ string:" | Gen.projinfo.Dialect.Wkt2_2015 => "WKT2:2015 string:" | Gen.projinfo.Dialect.Wkt2_2019 => "WKT2:2019 string:" | Gen.projinfo.Dialect.Wkt1Gdal => "WKT1:GDAL string:" | Gen.projinfo.Dialect.Wkt1Esri => "WKT1:ESRI string:" | Gen.projinfo.Dialect.ProjJson => "PROJJSON:" | Gen.projinfo.Dialect.Sql => "SQL:"
 
-def Gen.projinfo.is_conversion {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : Bool :=
+@[nospecialize] def Gen.projinfo.is_conversion {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : Bool :=
   match object with | Gen.iso19111.factory.AuthorityObject.Operation (Gen.iso19111.model.CoordinateOperation.Conversion _) => true | _ => false
 
-def Gen.projinfo.missing_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
+@[nospecialize] def Gen.projinfo.missing_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
   let mut warnings := warnings
   let mut t'1 : (Array Gen.iso19111.factory.GridDescription) := default
   match Gen.iso19111.model.CoordinateOperation.grids_needed (α := α) operation db Gen.iso19111.factory.GridAvailabilityUse.DiscardIfMissing with
@@ -997,10 +1027,10 @@ def Gen.projinfo.missing_grids {α : Type} [Num α] (operation : (Gen.iso19111.m
   let lines := (grids.filter (fun (grid : Gen.iso19111.factory.GridDescription) => !grid.info.available)).map (fun (grid : Gen.iso19111.factory.GridDescription) => (let (package, url) := (grid.info.package_name, grid.info.url); let place := match (package.isEmpty, url.isEmpty) with | (true, true) => "" | (true, false) => " Can be obtained at " ++ url | (false, true) => " Can be obtained from the " ++ package ++ " package, or on CDN" | (false, false) => " Can be obtained from the " ++ package ++ " package at " ++ url ++ ", or on CDN"; "Grid " ++ grid.short_name ++ " needed but not found on the system." ++ place))
   return (if (!lines.isEmpty) then some (Rs.join lines "\n") else none, warnings)
 
-def Gen.projinfo.export_label {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
+@[nospecialize] def Gen.projinfo.export_label {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) : String :=
   match dialect with | Gen.projinfo.Dialect.Proj => "PROJ string" | Gen.projinfo.Dialect.ProjJson => "PROJJSON" | Gen.projinfo.Dialect.Sql => "SQL" | Gen.projinfo.Dialect.Wkt2_2015 => "WKT2:2015" | Gen.projinfo.Dialect.Wkt2_2019 => "WKT2:2019" | Gen.projinfo.Dialect.Wkt1Gdal => "WKT1:GDAL" | Gen.projinfo.Dialect.Wkt1Esri => "WKT1:ESRI"
 
-def Gen.projinfo.output_block {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) (header : String) (exported : (Except String (Option String))) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
+@[nospecialize] def Gen.projinfo.output_block {α : Type} [Num α] (dialect : Gen.projinfo.Dialect) (header : String) (exported : (Except String (Option String))) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : ((Option String) × Gen.projinfo.Warnings) := Id.run do
   let mut warnings := warnings
   let mut t'1 : String := default
   let t'2 := exported
@@ -1033,20 +1063,20 @@ def Gen.projinfo.output_block {α : Type} [Num α] (dialect : Gen.projinfo.Diale
   let body := t'1
   return (some (if options.quiet = true then body else (if body.isEmpty = true then header else (header ++ "\n" ++ body))), warnings)
 
-def Gen.projinfo.proj_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.pipeline.ProjLines :=
+@[nospecialize] def Gen.projinfo.proj_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.pipeline.ProjLines :=
   if options.single_line = true then Gen.iso19111.pipeline.ProjLines.Single else Gen.iso19111.pipeline.ProjLines.Multi
 
-def Gen.projinfo.proj_based_text {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option String) := Id.run do
+@[nospecialize] def Gen.projinfo.proj_based_text {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option String) := Id.run do
   let Gen.iso19111.model.CoordinateOperation.Conversion conversion := operation
     | return none
   if ((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isSome = true) ∨ ((Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isSome = true) then
     return none
   return Option.map (fun (x__ : String) => x__) (Gen.iso19111.model.OperationMethod.proj_based_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion))
 
-def Gen.projinfo.proj_text {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (lines : Gen.iso19111.pipeline.ProjLines) : (Except String (Option String)) :=
+@[nospecialize] def Gen.projinfo.proj_text {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (lines : Gen.iso19111.pipeline.ProjLines) : (Except String (Option String)) :=
   match object with | Gen.iso19111.factory.AuthorityObject.Crs crs => Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (Except.map some (Gen.iso19111.model.Crs.export_to_proj_string (α := α) (Gen.iso19111.model.Crs.create_bound_crs_to_wgs84_if_possible (α := α) crs db))) | Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid => .ok (some (Gen.iso19111.model.Ellipsoid.export_to_proj_string (α := α) ellipsoid)) | Gen.iso19111.factory.AuthorityObject.Operation operation => (match (Gen.projinfo.proj_based_text (α := α)) operation with | some text => .ok (some text) | none => Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (Except.map some (Gen.iso19111.model.CoordinateOperation.export_to_proj_string_with_database (α := α) operation db lines))) | _ => .ok none
 
-def Gen.projinfo.sql_text {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except String String) := do
+@[nospecialize] def Gen.projinfo.sql_text {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except String String) := do
   let some (authority, code) := options.output_id
     | throw "--output-id AUTH:CODE must be specified"
   let allowed := if options.authorities.isEmpty = true then #["EPSG", "PROJ"] else options.authorities
@@ -1054,7 +1084,7 @@ def Gen.projinfo.sql_text {α : Type} [Num α] (object : (Gen.iso19111.factory.A
   let statements := t'2
   return Rs.join statements "\n"
 
-def Gen.projinfo.wkt {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) (convention : Gen.iso19111.wkt.WktConvention) : (Except String String) := do
+@[nospecialize] def Gen.projinfo.wkt {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) (convention : Gen.iso19111.wkt.WktConvention) : (Except String String) := do
   let mut formatter := Gen.iso19111.wkt.WktFormatter.with_database (α := α) ((Gen.iso19111.wkt.WktFormatter.create (α := α)) convention) db
   if options.single_line = true then
     let (t'1, t'2) := Gen.iso19111.wkt.WktFormatter.set_lines (α := α) formatter Gen.iso19111.wkt.WktLines.Single
@@ -1101,7 +1131,7 @@ def Gen.projinfo.wkt {α : Type} [Num α] (object : (Gen.iso19111.factory.Author
   let text := t'3
   Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") text
 
-def Gen.projinfo.render {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String (String × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.render {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (Except String (String × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   let mut blocks : (Array String) := #[]
   if (¬ (options.quiet = true)) ∧ ((Gen.iso19111.factory.AuthorityObject.is_deprecated (α := α) object) = true) then
@@ -1122,13 +1152,13 @@ def Gen.projinfo.render {α : Type} [Num α] (object : (Gen.iso19111.factory.Aut
     pure ()
   return (Rs.join blocks "\n\n", warnings)
 
-def Gen.projinfo.summary_grid_check {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : (Option Gen.iso19111.factory.GridAvailabilityUse) :=
+@[nospecialize] def Gen.projinfo.summary_grid_check {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : (Option Gen.iso19111.factory.GridAvailabilityUse) :=
   if (Gen.projinfo.checks_grids (α := α)) then some (options.grid_check.getD default) else none
 
-def Gen.projinfo.without_final_newline {α : Type} [Num α] (text : String) : String :=
+@[nospecialize] def Gen.projinfo.without_final_newline {α : Type} [Num α] (text : String) : String :=
   match Rs.stripSuffix text (Rs.pChar '\n') with | some stripped => stripped | none => text
 
-def Gen.projinfo.candidates {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except String (String × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.candidates {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except String (String × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   let t'1 ← (Gen.projinfo.database (α := α)) context
   let db := t'1
@@ -1192,11 +1222,53 @@ def Gen.projinfo.candidates {α : Type} [Num α] (options : (Gen.projinfo.Option
     out := out ++ ("-------------------------------------\nOperation No. " ++ (toString (index + (1 : Int))) ++ ":\n\n" ++ heading ++ "\n\n" ++ t'17 ++ "\n")
   return ((Gen.projinfo.without_final_newline (α := α)) out, warnings)
 
-opaque Gen.projinfo.complete_shell {α : Type} [Num α] (a0 : (Array String)) (a1 : (Option Gen.context.Context)) : (Except String String)
+@[noinline, nospecialize] def Gen.projinfo.complete_shell.hit {α : Type} [Num α] (a0 : (Array String)) (a1 : (Option Gen.context.Context)) : (Except String String) :=
+  dbgTrace "opaque projinfo::complete_shell" fun _ => default
+@[implemented_by Gen.projinfo.complete_shell.hit] opaque Gen.projinfo.complete_shell {α : Type} [Num α] (a0 : (Array String)) (a1 : (Option Gen.context.Context)) : (Except String String)
 
-opaque Gen.projinfo.render_metadata {α : Type} [Num α] (a0 : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (a1 : (Gen.iso19111.factory.DatabaseContext α)) (a2 : (Gen.projinfo.Options α)) (a3 : Gen.projinfo.Warnings) : (String × Gen.projinfo.Warnings)
+@[nospecialize] def Gen.projinfo.wkt_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.wkt.WktLines :=
+  if options.single_line = true then Gen.iso19111.wkt.WktLines.Single else Gen.iso19111.wkt.WktLines.Multi
 
-def Gen.projinfo.describe {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (text : String) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except String (String × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.render_metadata {α : Type} [Num α] (metadata : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) (warnings : Gen.projinfo.Warnings) : (String × Gen.projinfo.Warnings) := Id.run do
+  let mut warnings := warnings
+  let mut blocks : (Array String) := #[]
+  for dialect in options.dialects do
+    let mut t'1 : (Option Gen.iso19111.wkt.WktConvention) := default
+    match dialect with
+    | Gen.projinfo.Dialect.Proj | Gen.projinfo.Dialect.Sql =>
+      continue
+    | Gen.projinfo.Dialect.ProjJson =>
+      t'1 := none
+    | Gen.projinfo.Dialect.Wkt2_2015 =>
+      t'1 := some Gen.iso19111.wkt.WktConvention.Wkt2_2015
+    | Gen.projinfo.Dialect.Wkt2_2019 =>
+      t'1 := some Gen.iso19111.wkt.WktConvention.Wkt2_2019
+    | Gen.projinfo.Dialect.Wkt1Gdal =>
+      t'1 := some Gen.iso19111.wkt.WktConvention.Wkt1Gdal
+    | Gen.projinfo.Dialect.Wkt1Esri =>
+      t'1 := some Gen.iso19111.wkt.WktConvention.Wkt1Esri
+    let convention := t'1
+    let mut t'8 : (Except Gen.iso19111.model.FactoryError String) := default
+    match convention with
+    | some convention'9 =>
+      let mut formatter := Gen.iso19111.wkt.WktFormatter.with_database (α := α) ((Gen.iso19111.wkt.WktFormatter.create (α := α)) convention'9) db
+      let (t'11, t'12) := Gen.iso19111.wkt.WktFormatter.set_lines (α := α) formatter ((Gen.projinfo.wkt_lines (α := α)) options)
+      formatter := t'12
+      let t'15 := Gen.iso19111.coordinate_metadata.CoordinateMetadata.export_to_wkt (α := α) metadata formatter
+      match t'15 with
+      | .ok (t'13, t'14) =>
+        formatter := t'14
+      | .error _ => pure ()
+      t'8 := Except.map (fun x => x.1) t'15
+    | none =>
+      t'8 := Gen.iso19111.json.UserObject.export_to_json (α := α) (Gen.iso19111.json.UserObject.CoordinateMetadata metadata) db (Gen.iso19111.json.JsonFormat.default' (α := α))
+    let exported := t'8
+    let (t'17, t'18) := Gen.projinfo.output_block (α := α) dialect ((Gen.projinfo.dialect_header (α := α)) dialect) (Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (Except.map some exported)) options warnings
+    warnings := t'18
+    blocks := blocks ++ t'17.toArray
+  return (Rs.join blocks "\n\n", warnings)
+
+@[nospecialize] def Gen.projinfo.describe {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (text : String) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except String (String × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   let t'1 ← (Gen.projinfo.database (α := α)) context
   let db := t'1
@@ -1228,7 +1300,7 @@ def Gen.projinfo.describe {α : Type} [Num α] (options : (Gen.projinfo.Options 
   let t'15 ← Except.map (fun x => x.1) t'14
   return (t'15, warnings)
 
-def Gen.projinfo.crs_infos {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) : (Except String (Array (Gen.iso19111.factory.CrsInfo α))) := do
+@[nospecialize] def Gen.projinfo.crs_infos {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) : (Except String (Array (Gen.iso19111.factory.CrsInfo α))) := do
   if ¬ (authority.isEmpty = true) then
     return (← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (Gen.iso19111.factory.AuthorityFactory.get_crs_info_list (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db authority)))
   let mut all : (Array (Gen.iso19111.factory.CrsInfo α)) := #[]
@@ -1238,7 +1310,7 @@ def Gen.projinfo.crs_infos {α : Type} [Num α] (db : (Gen.iso19111.factory.Data
     all := all ++ t'2
   return all
 
-def Gen.projinfo.scope {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except Gen.projinfo.Failure (Gen.projinfo.Scope α)) := do
+@[nospecialize] def Gen.projinfo.scope {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (options : (Gen.projinfo.Options α)) : (Except Gen.projinfo.Failure (Gen.projinfo.Scope α)) := do
   match options.bbox with
   | some bbox =>
     let t'2 ← Except.mapError Gen.projinfo.Failure.Usage ((Gen.projinfo.parse_bbox (α := α)) bbox)
@@ -1275,7 +1347,7 @@ def Gen.projinfo.scope {α : Type} [Num α] (db : (Gen.iso19111.factory.Database
       pure ()
   return Gen.projinfo.Scope.AreaName area
 
-def Gen.projinfo.list_crs {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (filter : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.projinfo.Failure (Array String)) := do
+@[nospecialize] def Gen.projinfo.list_crs {α : Type} [Num α] (options : (Gen.projinfo.Options α)) (filter : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.projinfo.Failure (Array String)) := do
   let mut allow_deprecated := false
   let mut types : (Array String) := #[]
   for token in (Rs.split filter (Rs.pChar ',')).filter (fun (token : String) => !token.isEmpty) do
@@ -1325,7 +1397,7 @@ def Gen.projinfo.list_crs {α : Type} [Num α] (options : (Gen.projinfo.Options 
       lines := lines.push line
   return lines
 
-def Gen.projinfo.remote_data {α : Type} [Num α] : (Except String String) := do
+@[nospecialize] def Gen.projinfo.remote_data {α : Type} [Num α] : (Except String String) := do
   let t'1 ← Except.mapError (fun (error : Gen.proj.ProjCreateError) => (Gen.proj.ProjCreateError.fmt (α := α) error "").toOption.getD "") ((Gen.proj.Proj.new (α := α)) "+proj=longlat")
   let proj := t'1
   if (Gen.proj.Proj.network_enabled (α := α) proj) = true then
@@ -1335,15 +1407,15 @@ def Gen.projinfo.remote_data {α : Type} [Num α] : (Except String String) := do
   else
     return "Status: disabled\nReason: not enabled in proj.ini or PROJ_NETWORK=ON not specified"
 
-def Gen.projinfo.searchpaths {α : Type} [Num α] : (Array String) := Id.run do
+@[nospecialize] def Gen.projinfo.searchpaths {α : Type} [Num α] : (Array String) := Id.run do
   let .ok proj := (Gen.proj.Proj.new (α := α)) "+proj=longlat"
     | return #[]
   return (Except.map (fun (info : Gen.proj.Info) => ((Rs.split info.searchpath (Rs.pChar (if false = true then ';' else ':'))).filter (fun (path : String) => !path.isEmpty)).map (fun (x__ : String) => x__)) (Gen.proj.Proj.lib_info (α := α) proj)).toOption.getD default
 
-def Gen.projinfo.usage {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.projinfo.usage {α : Type} [Num α] : String :=
   "usage: projinfo [-o formats] [-q] [--version] EPSG:code\n-o: PROJ, WKT2:2019, PROJJSON, or default (PROJ and WKT2:2019).\nOther dialects (WKT1, WKT2:2015, SQL, all) are an error."
 
-def Gen.projinfo.execute {α : Type} [Num α] (args : (Array String)) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except Gen.projinfo.Failure (String × Gen.projinfo.Warnings)) := do
+@[nospecialize] def Gen.projinfo.execute {α : Type} [Num α] (args : (Array String)) (warnings : Gen.projinfo.Warnings) (context : (Option Gen.context.Context)) : (Except Gen.projinfo.Failure (String × Gen.projinfo.Warnings)) := do
   let mut warnings := warnings
   if ((Int.ofNat args.size) ≥ (2 : Int)) ∧ ((Rs.idx args (0 : Int)) = "completion") then
     let t'1 ← Except.mapError Gen.projinfo.Failure.Plain (Except.map (fun (text : String) => Rs.trimEndMatches text (Rs.pChar '\n')) ((Gen.projinfo.complete_shell (α := α)) (Rs.slice args (2 : Int) (Int.ofNat args.size)) context))
@@ -1390,37 +1462,27 @@ def Gen.projinfo.execute {α : Type} [Num α] (args : (Array String)) (warnings 
     | .ok (t'12, t'13) =>
       warnings := t'13
     | .error _ => pure ()
-    let t'17 := Gen.projinfo.candidates (α := α) options warnings context
-    match t'17 with
-    | .ok (t'15, t'16) =>
-      warnings := t'16
-    | .error _ => pure ()
-    let t'18 ← Except.mapError Gen.projinfo.Failure.Plain (Except.map (fun x => x.1) t'17)
-    lines := lines.push t'18
+    let t'15 ← Except.mapError Gen.projinfo.Failure.Plain (Except.map (fun x => x.1) t'14)
+    lines := lines.push t'15
   else
     match options.code with
     | some code =>
       if (options.quiet = true) ∧ ((Int.ofNat options.dialects.size) ≠ (1 : Int)) then
         throw (Gen.projinfo.Failure.Usage "-q can only be used with a single output format")
-      let t'22 := Gen.projinfo.describe (α := α) options code warnings context
-      match t'22 with
-      | .ok (t'20, t'21) =>
-        warnings := t'21
+      let t'19 := Gen.projinfo.describe (α := α) options code warnings context
+      match t'19 with
+      | .ok (t'17, t'18) =>
+        warnings := t'18
       | .error _ => pure ()
-      let t'25 := Gen.projinfo.describe (α := α) options code warnings context
-      match t'25 with
-      | .ok (t'23, t'24) =>
-        warnings := t'24
-      | .error _ => pure ()
-      let t'26 ← Except.mapError Gen.projinfo.Failure.Plain (Except.map (fun x => x.1) t'25)
-      lines := lines.push t'26
+      let t'20 ← Except.mapError Gen.projinfo.Failure.Plain (Except.map (fun x => x.1) t'19)
+      lines := lines.push t'20
     | _ =>
       if ¬ ((options.dump_db_structure = true) ∨ (options.list_crs.isSome = true)) then
         throw (Gen.projinfo.Failure.Usage "missing EPSG code")
   lines := lines.filter (fun (line : String) => !line.isEmpty)
   return (Rs.join lines "\n", warnings)
 
-def Gen.projinfo.command {α : Type} [Num α] (args : (Array String)) (context : (Option Gen.context.Context)) : Gen.projinfo.Report := Id.run do
+@[nospecialize] def Gen.projinfo.command {α : Type} [Num α] (args : (Array String)) (context : (Option Gen.context.Context)) : Gen.projinfo.Report := Id.run do
   let mut collected : Gen.projinfo.Warnings := (default : Gen.projinfo.Warnings)
   let t'3 := Gen.projinfo.execute (α := α) args collected context
   match t'3 with
@@ -1438,7 +1500,7 @@ def Gen.projinfo.command {α : Type} [Num α] (args : (Array String)) (context :
   | .error (Gen.projinfo.Failure.Plain message) =>
     return ({ output := "", warnings := warnings, warning_bytes := warning_bytes, errors := #[message], status := Gen.projinfo.Status.Failure } : Gen.projinfo.Report)
 
-def Gen.projinfo.completion_phrase {α : Type} [Num α] (args : (Array String)) : String := Id.run do
+@[nospecialize] def Gen.projinfo.completion_phrase {α : Type} [Num α] (args : (Array String)) : String := Id.run do
   let mut phrase : String := (args.back?).getD default
   for index in (Rs.rangeI (0 : Int) (Int.ofNat args.size)).reverse do
     let word := Rs.idx args index
@@ -1452,18 +1514,20 @@ def Gen.projinfo.completion_phrase {α : Type} [Num α] (args : (Array String)) 
       break
   return phrase
 
-def Gen.projinfo.cut_at_dash {α : Type} [Num α] (text : String) : String :=
+@[nospecialize] def Gen.projinfo.cut_at_dash {α : Type} [Num α] (text : String) : String :=
   match Rs.find text (Rs.pStr " -") with | some pos => Rs.sliceStr text 0 pos | none => text
 
-def Gen.projinfo.escape_space {α : Type} [Num α] (text : String) : String :=
+@[nospecialize] def Gen.projinfo.escape_space {α : Type} [Num α] (text : String) : String :=
   Rs.replace text (Rs.pChar ' ') "\\ "
 
-opaque Gen.projinfo.run_on {α : Type} [Num α] (a0 : (Option Gen.context.Context)) (a1 : (Array String)) : Gen.projinfo.Report
+@[noinline, nospecialize] def Gen.projinfo.run_on.hit {α : Type} [Num α] (a0 : (Option Gen.context.Context)) (a1 : (Array String)) : Gen.projinfo.Report :=
+  dbgTrace "opaque projinfo::run_on" fun _ => default
+@[implemented_by Gen.projinfo.run_on.hit] opaque Gen.projinfo.run_on {α : Type} [Num α] (a0 : (Option Gen.context.Context)) (a1 : (Array String)) : Gen.projinfo.Report
 
-def Gen.projinfo.run {α : Type} [Num α] (args : (Array String)) : Gen.projinfo.Report :=
+@[nospecialize] def Gen.projinfo.run {α : Type} [Num α] (args : (Array String)) : Gen.projinfo.Report :=
   (Gen.projinfo.run_on (α := α)) none args
 
-def Gen.projinfo.run_with_callback {α : Type} [Num α] (context : (Option Gen.context.Context)) (args : (Array String)) (callback : (Option (Gen.projinfo.LogLevel → String → Unit))) : Gen.projinfo.Status := Id.run do
+@[nospecialize] def Gen.projinfo.run_with_callback {α : Type} [Num α] (context : (Option Gen.context.Context)) (args : (Array String)) (callback : (Option (Gen.projinfo.LogLevel → String → Unit))) : Gen.projinfo.Status := Id.run do
   let report := (Gen.projinfo.run_on (α := α)) context args
   match callback with
   | some callback'1 =>
@@ -1477,10 +1541,10 @@ def Gen.projinfo.run_with_callback {α : Type} [Num α] (context : (Option Gen.c
     pure ()
   return report.status
 
-def Gen.projinfo.run_with_context {α : Type} [Num α] (context : Gen.context.Context) (args : (Array String)) : Gen.projinfo.Report :=
+@[nospecialize] def Gen.projinfo.run_with_context {α : Type} [Num α] (context : Gen.context.Context) (args : (Array String)) : Gen.projinfo.Report :=
   (Gen.projinfo.run_on (α := α)) (some context) args
 
-def Gen.projinfo.vertical_suggestions {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (horizontal : String) : (Except String String) := do
+@[nospecialize] def Gen.projinfo.vertical_suggestions {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (horizontal : String) : (Except String String) := do
   let t'1 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "") (Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "") horizontal #[Gen.iso19111.factory.ObjectType.Geographic2dCrs, Gen.iso19111.factory.ObjectType.ProjectedCrs, Gen.iso19111.factory.ObjectType.EngineeringCrs] Gen.iso19111.factory.NameMatch.Approximate (2 : Int))
   let candidates := t'1
   let some (Gen.iso19111.factory.AuthorityObject.Crs crs) := Rs.getO candidates 0
@@ -1508,8 +1572,5 @@ def Gen.projinfo.vertical_suggestions {α : Type} [Num α] (db : (Gen.iso19111.f
   if words.isEmpty = true then
     return ""
   return (Rs.join words " ") ++ "\n"
-
-def Gen.projinfo.wkt_lines {α : Type} [Num α] (options : (Gen.projinfo.Options α)) : Gen.iso19111.wkt.WktLines :=
-  if options.single_line = true then Gen.iso19111.wkt.WktLines.Single else Gen.iso19111.wkt.WktLines.Multi
 
 end ProjModel

@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.nsper.NsPer.forward {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.nsper.NsPer.forward {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let sinphi := Num.sin phi
   let cosphi := Num.cos phi
   let mut coslam := Num.cos lam
@@ -37,7 +37,7 @@ def Gen.projections.nsper.NsPer.forward {α : Type} [Num α] (self : (Gen.projec
     y := yt * ba
   return (x, y)
 
-def Gen.projections.nsper.NsPer.inverse {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.nsper.NsPer.inverse {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   if self.tilt = true then
@@ -74,7 +74,7 @@ def Gen.projections.nsper.NsPer.inverse {α : Type} [Num α] (self : (Gen.projec
   let phi := t'2
   return (Num.atan2 x y, phi)
 
-def Gen.projections.nsper.NsPer.toKernel {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.nsper.NsPer.toKernel {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.nsper.NsPer.forward (α := α) self, inverse := Gen.projections.nsper.NsPer.inverse (α := α) self }
   base
 

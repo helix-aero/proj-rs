@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.deformation_generic.load {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array (Gen.projections.gridshift.public'.GenericShiftGridSet α))) := do
+@[nospecialize] def Gen.projections.models.deformation_generic.load {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array (Gen.projections.gridshift.public'.GenericShiftGridSet α))) := do
   if text.isEmpty = true then
     throw (Gen.engine.CreateError.MissingArgument "grids")
   let mut sets : (Array (Gen.projections.gridshift.public'.GenericShiftGridSet α)) := #[]

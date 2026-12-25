@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.som.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.som.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (α × α × α × α) := default
   match name with
   | "som" =>
@@ -52,6 +52,7 @@ def Gen.projections.som.build {α : Type} [Num α] (name : String) (params : Gen
   | _ =>
     return none
   let (asc, alf, p22, rlm) := t'1
-  return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.som.Som.toKernel (α := α) ((Gen.projections.som.Som.new (α := α)) asc alf p22 rlm frame)))
+  let placed := ({ frame with lam0 := asc } : (Gen.engine.Frame α))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.som.Som.toKernel (α := α) ((Gen.projections.som.Som.new (α := α)) alf p22 rlm frame)))
 
 end ProjModel

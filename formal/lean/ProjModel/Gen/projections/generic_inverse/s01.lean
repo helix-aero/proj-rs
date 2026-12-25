@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.generic_inverse.generic_inverse_2d {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.generic_inverse.generic_inverse_2d {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (Except Gen.engine.TransformError (α × α)))) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let mut phi := phi
   let mut forward := forward

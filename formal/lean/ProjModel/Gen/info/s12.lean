@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.info.grid_info {α : Type} [Num α] (name : String) : (Option (Gen.info.GridFileInfo α)) := do
+@[nospecialize] def Gen.info.grid_info {α : Type} [Num α] (name : String) : (Option (Gen.info.GridFileInfo α)) := do
   match (Gen.projections.gridshift.public'.VerticalShiftGridSet.open' (α := α)) name with
   | .ok set =>
     match (Gen.info.describe_grid (α := α)) name (Gen.projections.gridshift.public'.VerticalShiftGridSet.format (α := α) set) (Gen.projections.gridshift.public'.VerticalShiftGridSet.grids (α := α) set) with

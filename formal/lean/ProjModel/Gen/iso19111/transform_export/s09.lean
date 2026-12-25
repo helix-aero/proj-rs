@@ -15,10 +15,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.transform_export.vertical_pair {α : Type} [Num α] (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.model.UnitOfMeasure α))) :=
+@[nospecialize] def Gen.iso19111.transform_export.vertical_pair {α : Type} [Num α] (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.UnitOfMeasure α) × (Gen.iso19111.model.UnitOfMeasure α))) :=
   (let (source'2, target'3) := (let t'1 := (source, target); match t'1 with | (some (Gen.iso19111.model.Crs.Compound source_crs), some (Gen.iso19111.model.Crs.Compound target_crs)) => (if (((Option.map (fun (left : (Gen.iso19111.model.Crs α)) => (Option.map (fun (right : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.is_equivalent_to (α := α) left right) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) target_crs) 0)).getD false) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) source_crs) 0)).getD false) = true) then (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) source_crs) (1 : Int), Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) target_crs) (1 : Int)) else (match t'1 with | other => other)) | _ => (match t'1 with | other => other)); match ((Gen.iso19111.transform_export.vertical_unit (α := α)) source'2, (Gen.iso19111.transform_export.vertical_unit (α := α)) target'3) with | (some source'4, some target'5) => .ok (source'4, target'5) | _ => .error (Gen.iso19111.model.FactoryError.Format "Can apply Vertical offset only to VerticalCRS"))
 
-def Gen.iso19111.transform_export.vertical_offset {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
+@[nospecialize] def Gen.iso19111.transform_export.vertical_offset {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
   let t'1 ← (Gen.iso19111.transform_export.vertical_pair (α := α)) source target
   let (source'2, target'3) := t'1
@@ -38,7 +38,7 @@ def Gen.iso19111.transform_export.vertical_offset {α : Type} [Num α] (paramete
   formatter := t'15
   return formatter
 
-def Gen.iso19111.transform_export.vertical_offset_and_slope {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
+@[nospecialize] def Gen.iso19111.transform_export.vertical_offset_and_slope {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.iso19111.model.FactoryError.Format "Can apply Vertical offset and slope only to VerticalCRS") ((Gen.iso19111.transform_export.vertical_pair (α := α)) source target)
   let (source'2, target'3) := t'1

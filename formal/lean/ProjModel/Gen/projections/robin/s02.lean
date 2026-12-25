@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.robin.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
+@[nospecialize] def Gen.projections.robin.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
   if name = "robin" then (.ok (some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.robin.Robin.toKernel (α := α) Gen.projections.robin.Robin.mk)))) else (.ok none)
 
 end ProjModel

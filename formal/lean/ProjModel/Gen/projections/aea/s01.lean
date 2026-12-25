@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.aea.Aea.forward {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aea.Aea.forward {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let rho_arg := self.c - (if self.ellips = true then (self.cone_n * ((Gen.projmath.authalic_q (α := α)) (Num.sin phi) self.e self.one_es)) else (self.n2 * (Num.sin phi)))
   if rho_arg < (0.0 : α) then
     throw Gen.engine.TransformError.OutsideDomain
@@ -18,7 +18,7 @@ def Gen.projections.aea.Aea.forward {α : Type} [Num α] (self : (Gen.projection
   let lam_n := lam * self.cone_n
   return (rho * (Num.sin lam_n), self.rho0 - (rho * (Num.cos lam_n)))
 
-def Gen.projections.aea.Aea.inverse {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.aea.Aea.inverse {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := self.rho0 - y
@@ -55,7 +55,7 @@ def Gen.projections.aea.Aea.inverse {α : Type} [Num α] (self : (Gen.projection
   let phi := t'1
   return ((Num.atan2 x y) / self.cone_n, phi)
 
-def Gen.projections.aea.Aea.toKernel {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.aea.Aea.toKernel {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aea.Aea.forward (α := α) self, inverse := Gen.projections.aea.Aea.inverse (α := α) self }
   base
 

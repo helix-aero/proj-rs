@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.tmerczoned.build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.tmerczoned.build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "width"
   let some zone_width := t'1
     | throw (Gen.engine.CreateError.MissingArgument "width")
@@ -23,7 +23,7 @@ def Gen.projections.tmerczoned.build_zoned {α : Type} [Num α] (params : Gen.en
   let tmerc := t'2
   return (Gen.engine.classic_step (α := α)) frame (Gen.projections.tmerczoned.Zoned.toKernel (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α)))
 
-def Gen.projections.tmerczoned.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.tmerczoned.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tmerczoned" then
     return none
   let t'1 ← (Gen.projections.tmerczoned.build_zoned (α := α)) params frame

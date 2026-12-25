@@ -9,13 +9,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.ccon.Ccon.forward {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.ccon.Ccon.forward {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let radius := self.cot_phi1 - (Num.tan (phi - self.phi1)); let angle := lam * self.sin_phi1; .ok (radius * (Num.sin angle), self.cot_phi1 - (radius * (Num.cos angle))))
 
-def Gen.projections.ccon.Ccon.inverse {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.ccon.Ccon.inverse {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let y'1 := self.cot_phi1 - y; let phi := self.phi1 - (Num.atan ((Num.hypot x y'1) - self.cot_phi1)); let lam := (Num.atan2 x y'1) / self.sin_phi1; .ok (lam, phi))
 
-def Gen.projections.ccon.Ccon.toKernel {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.ccon.Ccon.toKernel {α : Type} [Num α] (self : (Gen.projections.ccon.Ccon α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ccon.Ccon.forward (α := α) self, inverse := Gen.projections.ccon.Ccon.inverse (α := α) self }
   base
 

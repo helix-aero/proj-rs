@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/iso19111/select.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.iso19111.factory.s01
+import ProjModel.Gen.iso19111.introsort
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.pipeline.s00
@@ -12,38 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-partial def Gen.iso19111.select.collect_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
-  let mut names := names
-  match operation with
-  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
-    match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) transformation.method with
-    | some text =>
-      names := names ++ ((Gen.iso19111.pipeline.used_grid_names (α := α)) text)
-    | _ =>
-      pure ()
-    for parameter in Gen.iso19111.model.Transformation.parameters' (α := α) transformation do
-      if (Gen.iso19111.model.Parameter.code' (α := α) parameter) = (Gen.iso19111.select.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String) then
-        continue
-      match Gen.iso19111.model.Parameter.value' (α := α) parameter with
-      | Gen.iso19111.model.ParameterValue.Filename text =>
-        names := names ++ (((Rs.split text (Rs.pChar ',')).filter (fun (name : String) => (!name.isEmpty) && (decide (name ≠ "null")))).map (fun (x__ : String) => x__))
-      | _ =>
-        pure ()
-  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
-    for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
-      let t'8 := Gen.iso19111.select.collect_grids (α := α) step.operation names
-      names := t'8
-  | Gen.iso19111.model.CoordinateOperation.Conversion _ =>
-    pure ()
-  return names
-
-def Gen.iso19111.select.grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array String) := Id.run do
-  let mut names : (Array String) := #[]
-  let t'2 := Gen.iso19111.select.collect_grids (α := α) operation names
-  names := t'2
-  return names
-
-partial def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+@[nospecialize] partial def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
   let mut names := names
   let mut t'1 : (Array (Gen.iso19111.model.ParameterValue α)) := default
   match operation with
@@ -76,7 +46,38 @@ partial def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (op
       pure ()
   return names
 
-def Gen.iso19111.select.pseudo_area_of {α : Type} [Num α] (operation : (Option (Gen.iso19111.model.BoundingBox α))) (extents : (Gen.iso19111.factory.SortExtents α)) : α := Id.run do
+@[nospecialize] partial def Gen.iso19111.select.collect_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+  let mut names := names
+  match operation with
+  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
+    match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) transformation.method with
+    | some text =>
+      names := names ++ ((Gen.iso19111.pipeline.used_grid_names (α := α)) text)
+    | _ =>
+      pure ()
+    for parameter in Gen.iso19111.model.Transformation.parameters' (α := α) transformation do
+      if (Gen.iso19111.model.Parameter.code' (α := α) parameter) = (Gen.iso19111.select.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String) then
+        continue
+      match Gen.iso19111.model.Parameter.value' (α := α) parameter with
+      | Gen.iso19111.model.ParameterValue.Filename text =>
+        names := names ++ (((Rs.split text (Rs.pChar ',')).filter (fun (name : String) => (!name.isEmpty) && (decide (name ≠ "null")))).map (fun (x__ : String) => x__))
+      | _ =>
+        pure ()
+  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
+    for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
+      let t'8 := Gen.iso19111.select.collect_grids (α := α) step.operation names
+      names := t'8
+  | Gen.iso19111.model.CoordinateOperation.Conversion _ =>
+    pure ()
+  return names
+
+@[nospecialize] def Gen.iso19111.select.grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array String) := Id.run do
+  let mut names : (Array String) := #[]
+  let t'2 := Gen.iso19111.select.collect_grids (α := α) operation names
+  names := t'2
+  return names
+
+@[nospecialize] def Gen.iso19111.select.pseudo_area_of {α : Type} [Num α] (operation : (Option (Gen.iso19111.model.BoundingBox α))) (extents : (Gen.iso19111.factory.SortExtents α)) : α := Id.run do
   let some operation'1 := operation
     | return (0.0 : α)
   let bbox_of := fun (domain : (Option (Gen.iso19111.model.ObjectDomain α))) => domain.bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α))
@@ -101,15 +102,20 @@ def Gen.iso19111.select.pseudo_area_of {α : Type} [Num α] (operation : (Option
   | (none, none) =>
     return Gen.iso19111.model.BoundingBox.pseudo_area (α := α) operation'1
 
-def Gen.iso19111.select.step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
+@[nospecialize] def Gen.iso19111.select.step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).size | _ => (1 : Int)
 
-opaque Gen.iso19111.select.sort {α : Type} [Num α] (a0 : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))
+@[nospecialize] def Gen.iso19111.select.sort {α : Type} [Num α] (candidates : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := Id.run do
+  let order := (Gen.iso19111.introsort.sorted_indices (α := α)) (Int.ofNat candidates.size) (fun (left : Int) (right : Int) => (Gen.iso19111.select.precedes (α := α)) (Rs.idx candidates left).2 (Rs.idx candidates right).2)
+  let mut out : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := #[]
+  for index in order do
+    out := out.push (Rs.idx candidates index)
+  return out
 
-def Gen.iso19111.select.discard_missing {α : Type} [Num α] (ranked : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) :=
+@[nospecialize] def Gen.iso19111.select.discard_missing {α : Type} [Num α] (ranked : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) :=
   ranked.filter (fun ((_, characteristics) : ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) => characteristics.grids_available)
 
-def Gen.iso19111.select.lat_or_northing_first {α : Type} [Num α] (target : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.select.lat_or_northing_first {α : Type} [Num α] (target : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
   let mut t'1 : (Array (Gen.iso19111.model.Axis α)) := default
   match target with
   | Gen.iso19111.model.Crs.Geographic crs =>
@@ -128,7 +134,7 @@ structure Gen.iso19111.select.ExactChoice (α : Type) where
   target : (Gen.iso19111.model.Crs α)
 deriving Inhabited
 
-def Gen.iso19111.select.horizontal_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.iso19111.select.horizontal_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; horizontal) else (match t'1 with | _ => crs))) | other => other
 
 end ProjModel

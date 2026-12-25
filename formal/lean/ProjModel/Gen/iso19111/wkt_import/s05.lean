@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.normalize.s04
 import ProjModel.Gen.iso19111.projstring.s04
 import ProjModel.Gen.iso19111.wkt_import.s00
 import ProjModel.Gen.iso19111.wkt_import.s01
@@ -17,7 +18,28 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt_import.WktParser.guess_body {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (semi_major : α) (name : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.fix_axis_order_ends {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
+  let mut steps := steps
+  if (Int.ofNat steps.size) < (2 : Int) then
+    return steps
+  let last := (Int.ofNat steps.size) - (1 : Int)
+  if ((Gen.iso19111.wkt_import.is_bare_axis_order_reversal (α := α)) (Rs.idx steps (0 : Int)).operation) = true then
+    match (Gen.iso19111.normalize.reversed (α := α)) source with
+    | some reversed_source =>
+      let t'2 := Gen.iso19111.wkt_import.set_operation_crss (α := α) (Rs.idx steps (0 : Int)).operation source reversed_source
+      steps := Rs.setIdx steps (0 : Int) ({ (Rs.idx steps (0 : Int)) with operation := t'2 } : (Gen.iso19111.model.ConcatenatedStep α))
+    | _ =>
+      pure ()
+  if ((Gen.iso19111.wkt_import.is_bare_axis_order_reversal (α := α)) (Rs.idx steps last).operation) = true then
+    match (Gen.iso19111.normalize.reversed (α := α)) target with
+    | some reversed_target =>
+      let t'4 := Gen.iso19111.wkt_import.set_operation_crss (α := α) (Rs.idx steps last).operation reversed_target target
+      steps := Rs.setIdx steps last ({ (Rs.idx steps last) with operation := t'4 } : (Gen.iso19111.model.ConcatenatedStep α))
+    | _ =>
+      pure ()
+  return steps
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.guess_body {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (semi_major : α) (name : String) : String := Id.run do
   if (Num.abs (semi_major - (Gen.iso19111.wkt_import.EARTH_RADIUS (α := α) : α))) < ((Gen.iso19111.wkt_import.BODY_RELATIVE (α := α) : α) * (Gen.iso19111.wkt_import.EARTH_RADIUS (α := α) : α)) then
     return "Earth"
   match (self.db, name.isEmpty) with
@@ -29,7 +51,7 @@ def Gen.iso19111.wkt_import.WktParser.guess_body {α : Type} [Num α] (self : (G
     pure ()
   return (Gen.iso19111.projstring.guess_body_in (α := α)) semi_major self.db
 
-def Gen.iso19111.wkt_import.WktParser.build_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Ellipsoid α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Ellipsoid α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   if (Int.ofNat node.children.size) < (3 : Int) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("not enough children in " ++ node.value ++ " node"))
@@ -71,7 +93,7 @@ def Gen.iso19111.wkt_import.WktParser.build_ellipsoid {α : Type} [Num α] (self
   let body := Gen.iso19111.wkt_import.WktParser.guess_body (α := α) self si props.name
   return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, semi_major := ({ value := semi_major, unit := unit } : (Gen.iso19111.model.Measure α)), inverse_flattening := some inverse, semi_minor := none, body := body } : (Gen.iso19111.model.Ellipsoid α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_ensemble {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (meridian : (Option (Gen.iso19111.model.PrimeMeridian α))) (body : Gen.iso19111.wkt_import.EnsembleBody) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.DatumEnsemble α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_ensemble {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (meridian : (Option (Gen.iso19111.model.PrimeMeridian α))) (body : Gen.iso19111.wkt_import.EnsembleBody) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.DatumEnsemble α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let ellipsoid_node := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["ELLIPSOID", "SPHEROID"]
   if (body = Gen.iso19111.wkt_import.EnsembleBody.Ellipsoid) ∧ (ellipsoid_node.isNone = true) then
@@ -123,7 +145,7 @@ def Gen.iso19111.wkt_import.WktParser.build_ensemble {α : Type} [Num α] (self 
   ensemble := ({ ensemble with accuracy_text := some (Rs.idx accuracy_node.children (0 : Int)).value } : (Gen.iso19111.model.DatumEnsemble α))
   return (ensemble, self)
 
-def Gen.iso19111.wkt_import.WktParser.build_geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (dynamic : (Option Gen.iso19111.wkt_import.WktNode)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (meridian : (Gen.iso19111.model.PrimeMeridian α)) (dynamic : (Option Gen.iso19111.wkt_import.WktNode)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt_import.WktObject α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   let mut meridian := meridian
   let some ellipsoid_node := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["ELLIPSOID", "SPHEROID"]
@@ -236,7 +258,7 @@ def Gen.iso19111.wkt_import.WktParser.build_geodetic_datum {α : Type} [Num α] 
   let (frame_epoch, deformation_model) := t'20
   return (Gen.iso19111.wkt_import.WktObject.GeodeticDatum ({ identified := identified, ellipsoid := ellipsoid, prime_meridian := meridian, frame_epoch := frame_epoch, deformation_model := deformation_model } : (Gen.iso19111.model.GeodeticReferenceFrame α)), self)
 
-def Gen.iso19111.wkt_import.WktParser.build_vertical {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_vertical {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
   self := ({ self with vertical_grids := "" } : (Gen.iso19111.wkt_import.WktParser α))
   let datum_node := Gen.iso19111.wkt_import.WktNode.child (α := α) node #["VDATUM", "VERT_DATUM", "VERTICALDATUM", "VRF"]

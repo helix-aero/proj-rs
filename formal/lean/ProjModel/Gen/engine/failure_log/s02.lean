@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.failure_log.resolved_lefts {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) : (Array Gen.engine.IoKind) := Id.run do
+@[nospecialize] def Gen.engine.failure_log.resolved_lefts {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) : (Array Gen.engine.IoKind) := Id.run do
   let mut units := steps.map (fun (step : (Gen.engine.PipeStep α)) => (step.inner.input_kind, step.inner.output_kind))
   let left := fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) (inverted : Bool) => if inverted = true then unit.2 else unit.1
   let right := fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) (inverted : Bool) => if inverted = true then unit.1 else unit.2
@@ -30,7 +30,7 @@ def Gen.engine.failure_log.resolved_lefts {α : Type} [Num α] (steps : (Array (
         units := Rs.setIdx units index (previous_right, previous_right)
   return units.map (fun (unit : (Gen.engine.IoKind × Gen.engine.IoKind)) => unit.1)
 
-def Gen.engine.failure_log.pipeline_failure {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) (coord : (Gen.engine.Coord α)) (inverse_chain : Bool) : (Option String) := do
+@[nospecialize] def Gen.engine.failure_log.pipeline_failure {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) (coord : (Gen.engine.Coord α)) (inverse_chain : Bool) : (Option String) := do
   let lefts := (Gen.engine.failure_log.resolved_lefts (α := α)) steps
   let order := if inverse_chain = true then ((Rs.rangeI (0 : Int) (Int.ofNat steps.size)).reverse.filter (fun (index : Int) => !(Rs.idx steps index).omit_inv)) else ((Rs.rangeI (0 : Int) (Int.ofNat steps.size)).filter (fun (index : Int) => !(Rs.idx steps index).omit_fwd))
   let mut stack := Gen.engine.PipelineStack.new (α := α)
@@ -80,7 +80,7 @@ def Gen.engine.failure_log.pipeline_failure {α : Type} [Num α] (steps : (Array
     coord'1 := t'16
   none
 
-def Gen.engine.failure_log.operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.Step α)) (coord : (Gen.engine.Coord α)) : (Option String) := Id.run do
+@[nospecialize] def Gen.engine.failure_log.operation_failure {α : Type} [Num α] (name : String) (step : (Gen.engine.Step α)) (coord : (Gen.engine.Coord α)) : (Option String) := Id.run do
   if (((Gen.engine.failure_log.skips_prepare (α := α)) name) = true) ∨ (step.input_kind ≠ Gen.engine.IoKind.Angular) then
     return none
   match (Gen.engine.failure_log.gate (α := α)) coord with

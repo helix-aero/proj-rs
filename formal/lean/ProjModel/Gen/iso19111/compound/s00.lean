@@ -7,14 +7,17 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.compound.stored_accuracy {α : Type} [Num α] (accuracy : α) : α :=
+@[nospecialize] def Gen.iso19111.compound.stored_accuracy {α : Type} [Num α] (accuracy : α) : α :=
   (let fifteen := Num.expo 14 accuracy; let text := if (Rs.contains fifteen (Rs.pStr "9999999999")) = true then (Num.expo 13 accuracy) else fifteen; (Rs.parseF text : Except Unit α).toOption.getD accuracy)
 
-def Gen.iso19111.compound.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.compound.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
   "Null geographic offset"
 
-def Gen.iso19111.compound.normalize_2d_3d_in_name {α : Type} [Num α] (name : String) : String :=
-  #[" (2D)", " (geographic3D horizontal)", " (geog2D)", " (geog3D)"].foldl (fun (out : String) (pattern : String) => Rs.replace out (Rs.pStr pattern) "") name
+@[nospecialize] def Gen.iso19111.compound.improves {α : Type} [Num α] (accuracy : α) (steps : Int) (best : (α × Int)) : Bool :=
+  (decide (accuracy ≥ (0.0 : α))) && (((decide (best.1 < (0.0 : α))) || (decide (accuracy < best.1))) || ((decide (Num.eq accuracy best.1)) && (decide (steps < best.2))))
+
+@[nospecialize] def Gen.iso19111.compound.BALLPARK_VERTICAL_TRANSFORMATION {α : Type} [Num α] : String :=
+  "ballpark vertical transformation"
 
 inductive Gen.iso19111.compound.EndOfStep where
   | Source
@@ -24,7 +27,10 @@ def Gen.iso19111.compound.EndOfStep.toIdx : Gen.iso19111.compound.EndOfStep → 
   | .Source => 0
   | .Target => 1
 
-def Gen.iso19111.compound.vertical_metre_name {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.compound.normalize_2d_3d_in_name {α : Type} [Num α] (name : String) : String :=
+  #[" (2D)", " (geographic3D horizontal)", " (geog2D)", " (geog3D)"].foldl (fun (out : String) (pattern : String) => Rs.replace out (Rs.pStr pattern) "") name
+
+@[nospecialize] def Gen.iso19111.compound.vertical_metre_name {α : Type} [Num α] (name : String) : String := Id.run do
   if name.isEmpty = true then
     return "unnamed"
   let mut ret := name
@@ -45,11 +51,5 @@ def Gen.iso19111.compound.vertical_metre_name {α : Type} [Num α] (name : Strin
   if ¬ (have_original_unit = true) then
     ret := ret ++ " (metre)"
   return ret
-
-def Gen.iso19111.compound.BALLPARK_VERTICAL_TRANSFORMATION {α : Type} [Num α] : String :=
-  "ballpark vertical transformation"
-
-def Gen.iso19111.compound.improves {α : Type} [Num α] (accuracy : α) (steps : Int) (best : (α × Int)) : Bool :=
-  (decide (accuracy ≥ (0.0 : α))) && (((decide (best.1 < (0.0 : α))) || (decide (accuracy < best.1))) || ((decide (Num.eq accuracy best.1)) && (decide (steps < best.2))))
 
 end ProjModel

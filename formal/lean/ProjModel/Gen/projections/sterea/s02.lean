@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sterea.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.sterea.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "sterea" then
     return none
   let t'1 ← (Gen.projections.sterea.gauss_ini (α := α)) (Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth) frame.phi0

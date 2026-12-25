@@ -10,10 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.eqdc.Eqdc.forward {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.eqdc.Eqdc.forward {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let along := match self.meridian with | some meridian => Gen.projmath.Meridian.forward (α := α) meridian phi | _ => phi; let rho := self.c - along; let angle := lam * self.n; .ok (rho * (Num.sin angle), self.rho0 - (rho * (Num.cos angle))))
 
-def Gen.projections.eqdc.Eqdc.inverse {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.eqdc.Eqdc.inverse {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   y := self.rho0 - y
@@ -33,7 +33,7 @@ def Gen.projections.eqdc.Eqdc.inverse {α : Type} [Num α] (self : (Gen.projecti
     pure ()
   return ((Num.atan2 x y) / self.n, phi)
 
-def Gen.projections.eqdc.Eqdc.toKernel {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.eqdc.Eqdc.toKernel {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.eqdc.Eqdc.forward (α := α) self, inverse := Gen.projections.eqdc.Eqdc.inverse (α := α) self }
   base
 

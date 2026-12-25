@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.alternatives.log_failure {α : Type} [Num α] (operation : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) (way : Gen.proj.Direction) (log : (Array Gen.iso19111.alternatives.LogLine)) : (Array Gen.iso19111.alternatives.LogLine) := Id.run do
+@[nospecialize] def Gen.iso19111.alternatives.log_failure {α : Type} [Num α] (operation : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) (way : Gen.proj.Direction) (log : (Array Gen.iso19111.alternatives.LogLine)) : (Array Gen.iso19111.alternatives.LogLine) := Id.run do
   let mut log := log
   match Gen.engine.Operation.failure_message (α := α) operation coord way with
   | some text =>

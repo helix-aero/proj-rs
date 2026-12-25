@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.ortho.Ortho.sphere_forward {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.ortho.Ortho.sphere_forward {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cosphi := Num.cos phi
   let coslam := Num.cos lam
   let sinphi := Num.sin phi
@@ -35,7 +35,7 @@ def Gen.projections.ortho.Ortho.sphere_forward {α : Type} [Num α] (self : (Gen
   let y := t'1
   return Gen.projections.ortho.Ortho.rotate_fwd (α := α) self (cosphi * (Num.sin lam)) y
 
-def Gen.projections.ortho.Ortho.forward {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.ortho.Ortho.forward {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ¬ (self.ellips = true) then
     return (← Gen.projections.ortho.Ortho.sphere_forward (α := α) self lam phi)
   let cosphi := Num.cos phi
@@ -49,7 +49,7 @@ def Gen.projections.ortho.Ortho.forward {α : Type} [Num α] (self : (Gen.projec
   let y := (nu * ((sinphi * self.cosph0) - ((cosphi * self.sinph0) * coslam))) + ((self.es * ((self.nu0 * self.sinph0) - (nu * sinphi))) * self.cosph0)
   return Gen.projections.ortho.Ortho.rotate_fwd (α := α) self x y
 
-def Gen.projections.ortho.Ortho.sphere_inverse_unrotated {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.ortho.Ortho.sphere_inverse_unrotated {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let rh := Num.hypot x y
   let mut sinc := rh
   if sinc > (1.0 : α) then
@@ -63,10 +63,10 @@ def Gen.projections.ortho.Ortho.sphere_inverse_unrotated {α : Type} [Num α] (s
   let lam := if (Num.eq yy (0.0 : α)) ∧ ((match self.mode with | Gen.projections.ortho.Mode.Oblique | Gen.projections.ortho.Mode.Equator => true | _ => false) = true) then (if Num.eq xx (0.0 : α) then (0.0 : α) else (if xx < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α))) else (Num.atan2 xx yy)
   return (lam, phi)
 
-def Gen.projections.ortho.Ortho.sphere_inverse {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.ortho.Ortho.sphere_inverse {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let (x'1, y'2) := Gen.projections.ortho.Ortho.rotate_inv (α := α) self x y; Gen.projections.ortho.Ortho.sphere_inverse_unrotated (α := α) self x'1 y'2)
 
-def Gen.projections.ortho.Ortho.inverse {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.ortho.Ortho.inverse {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ¬ (self.ellips = true) then
     return (← Gen.projections.ortho.Ortho.sphere_inverse (α := α) self x y)
   let (x'1, y'2) := Gen.projections.ortho.Ortho.rotate_inv (α := α) self x y
@@ -134,7 +134,7 @@ def Gen.projections.ortho.Ortho.inverse {α : Type} [Num α] (self : (Gen.projec
         return guess
     throw Gen.engine.TransformError.OutsideDomain
 
-def Gen.projections.ortho.Ortho.toKernel {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.ortho.Ortho.toKernel {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ortho.Ortho.forward (α := α) self, inverse := Gen.projections.ortho.Ortho.inverse (α := α) self }
   base
 

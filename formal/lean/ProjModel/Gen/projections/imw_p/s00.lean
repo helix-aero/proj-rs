@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.imw_p.EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.imw_p.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 inductive Gen.projections.imw_p.Mode where
@@ -38,7 +38,7 @@ structure Gen.projections.imw_p.Imw (α : Type) where
   meridian : (Gen.projmath.Meridian α)
 deriving Inhabited
 
-def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) (yc_in : α) : (α × α × α) := Id.run do
+@[nospecialize] def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) (yc_in : α) : (α × α × α) := Id.run do
   if Num.eq phi (0.0 : α) then
     return (lam, (0.0 : α), yc_in)
   let sine := Num.sin phi
@@ -64,13 +64,13 @@ def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projectio
   y := y + (c + radius)
   return (x, y, yc)
 
-def Gen.projections.imw_p.TOL {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.imw_p.TOL {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.imw_p.standard_parallel {α : Type} [Num α] (es : α) (phi : α) (lam1 : α) : (α × α × α × α) :=
+@[nospecialize] def Gen.projections.imw_p.standard_parallel {α : Type} [Num α] (es : α) (phi : α) (lam1 : α) : (α × α × α × α) :=
   (let sine := Num.sin phi; let radius := (1.0 : α) / ((Num.tan phi) * (Num.sqrt ((1.0 : α) - ((es * sine) * sine)))); let angle := lam1 * sine; let y := radius * ((1.0 : α) - (Num.cos angle)); let x := radius * (Num.sin angle); (x, y, sine, radius))
 
-def Gen.projections.imw_p.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.imw_p.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "imw_p" then (some #["lat_1", "lat_2", "lon_1"]) else none
 
 end ProjModel

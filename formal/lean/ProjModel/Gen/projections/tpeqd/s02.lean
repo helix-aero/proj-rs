@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.tpeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.tpeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tpeqd" then
     return none
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
@@ -46,6 +46,7 @@ def Gen.projections.tpeqd.build {α : Type} [Num α] (name : String) (params : G
   let lp := (Gen.angle.adjlon (α := α)) ((Num.atan2 (cp1 * (Num.cos a12)) sp1) - hz0)
   dlam2 := dlam2 * (0.5 : α)
   let lamc := ((Rs.fracPi2 : α) - (Num.atan2 ((Num.sin a12) * sp1) (Num.cos a12))) - dlam2
-  return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.tpeqd.Tpeqd.toKernel (α := α) ({ cp1 := cp1, sp1 := sp1, cp2 := cp2, sp2 := sp2, ccs := ccs, cs := cs, sc := sc, r2z0 := (0.5 : α) / z02, z02 := z02 * z02, dlam2 := dlam2, hz0 := hz0, thz0 := Num.tan hz0, rhshz0 := (0.5 : α) / (Num.sin hz0), ca := Num.cos pp, sa := Num.sin pp, lp := lp, lamc := lamc, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.tpeqd.Tpeqd α))))
+  let placed := ({ frame with lam0 := lam0 } : (Gen.engine.Frame α))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.tpeqd.Tpeqd.toKernel (α := α) ({ cp1 := cp1, sp1 := sp1, cp2 := cp2, sp2 := sp2, ccs := ccs, cs := cs, sc := sc, r2z0 := (0.5 : α) / z02, z02 := z02 * z02, dlam2 := dlam2, hz0 := hz0, thz0 := Num.tan hz0, rhshz0 := (0.5 : α) / (Num.sin hz0), ca := Num.cos pp, sa := Num.sin pp, lp := lp, lamc := lamc } : (Gen.projections.tpeqd.Tpeqd α))))
 
 end ProjModel

@@ -10,7 +10,7 @@ import ProjModel.Gen.iso19111.bound_export.s05
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
-import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -18,7 +18,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-partial def Gen.gie_api.crs_factors_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
+@[nospecialize] partial def Gen.gie_api.crs_factors_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
   let mut t'1 : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := default
   match crs with
   | Gen.iso19111.model.Crs.Compound compound =>
@@ -42,7 +42,7 @@ partial def Gen.gie_api.crs_factors_of {α : Type} [Num α] (crs : (Gen.iso19111
   let factors := t'1
   Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.proj.ProjError.InvalidCoordinate) factors
 
-def Gen.gie_api.crs_factors {α : Type} [Num α] (text : String) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
+@[nospecialize] def Gen.gie_api.crs_factors {α : Type} [Num α] (text : String) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.Definition) (Gen.iso19111.factory.DatabaseContext.create (α := α))
   let db := t'1
   let t'2 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.Definition) ((Gen.iso19111.json.create_from_user_input (α := α)) text db)

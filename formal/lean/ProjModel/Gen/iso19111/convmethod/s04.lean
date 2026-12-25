@@ -16,16 +16,16 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.convmethod.build {α : Type} [Num α] (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Option (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.convmethod.build {α : Type} [Num α] (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Option (Gen.iso19111.model.Conversion α)) :=
   ((Gen.iso19111.model.Conversion.from_code (α := α)) (Gen.iso19111.buildop.OpProps.new (α := α)) code values).toOption
 
-def Gen.iso19111.convmethod.measure {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Measure α) :=
+@[nospecialize] def Gen.iso19111.convmethod.measure {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Measure α) :=
   (Gen.iso19111.model.Conversion.measure_of_code (α := α) conversion code).getD ({ value := (0.0 : α), unit := default_unit } : (Gen.iso19111.model.Measure α))
 
-def Gen.iso19111.convmethod.si {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
+@[nospecialize] def Gen.iso19111.convmethod.si {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
   Gen.iso19111.model.Conversion.numeric_si (α := α) conversion code
 
-def Gen.iso19111.convmethod.lcc_1sp_to_2sp {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) (a : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
+@[nospecialize] def Gen.iso19111.convmethod.lcc_1sp_to_2sp {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) (a : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
   let latitude_of_origin := (Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_NATURAL_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.degree (α := α))
   let phi0 := Gen.iso19111.model.Measure.si_value (α := α) latitude_of_origin
   let k0 := (Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.SCALE_FACTOR (α := α) : Int)
@@ -63,7 +63,7 @@ def Gen.iso19111.convmethod.lcc_1sp_to_2sp {α : Type} [Num α] (conversion : (G
       return (Gen.iso19111.convmethod.build (α := α)) (Gen.iso19111.convmethod.LCC_2SP (α := α) : Int) #[(Gen.iso19111.convmethod.angle_value (α := α)) rounded_lat_of_origin, (Gen.iso19111.convmethod.passthrough (α := α)) longitude_of_origin, (Gen.iso19111.convmethod.angle_value (α := α)) phi1_deg, (Gen.iso19111.convmethod.angle_value (α := α)) phi2_deg, (Gen.iso19111.convmethod.passthrough (α := α)) easting, (Gen.iso19111.convmethod.length_value (α := α)) fn_corrected_rounded]
   return (Gen.iso19111.convmethod.build (α := α)) (Gen.iso19111.convmethod.LCC_2SP (α := α) : Int) #[(Gen.iso19111.convmethod.passthrough (α := α)) latitude_of_origin, (Gen.iso19111.convmethod.passthrough (α := α)) longitude_of_origin, (Gen.iso19111.convmethod.angle_value (α := α)) phi1_deg, (Gen.iso19111.convmethod.angle_value (α := α)) phi2_deg, (Gen.iso19111.convmethod.passthrough (α := α)) easting, (Gen.iso19111.convmethod.length_value (α := α)) northing_si]
 
-def Gen.iso19111.convmethod.lcc_2sp_to_1sp {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) (a : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
+@[nospecialize] def Gen.iso19111.convmethod.lcc_2sp_to_1sp {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) (a : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
   let phi_f := Gen.iso19111.model.Measure.si_value (α := α) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_FALSE_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.degree (α := α)))
   let phi1 := (Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_1ST_STD_PARALLEL (α := α) : Int)
   let phi2 := (Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_2ND_STD_PARALLEL (α := α) : Int)
@@ -90,7 +90,7 @@ def Gen.iso19111.convmethod.lcc_2sp_to_1sp {α : Type} [Num α] (conversion : (G
   let northing := ((Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.NORTHING_FALSE_ORIGIN (α := α) : Int)) + (if (Num.abs fn_correction) > (1.0e-8 : α) then fn_correction else (0.0 : α))
   return (Gen.iso19111.convmethod.build (α := α)) (Gen.iso19111.convmethod.LCC_1SP (α := α) : Int) #[(Gen.iso19111.convmethod.angle_value (α := α)) phi0_deg, (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.LONGITUDE_FALSE_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.degree (α := α))), Gen.iso19111.model.ParameterValue.Measure ((Gen.iso19111.model.Measure.scale (α := α)) k0), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.EASTING_FALSE_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.metre (α := α))), (Gen.iso19111.convmethod.length_value (α := α)) northing]
 
-def Gen.iso19111.convmethod.mercator_a_to_b {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
+@[nospecialize] def Gen.iso19111.convmethod.mercator_a_to_b {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
   if ¬ Num.eq ((Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_NATURAL_ORIGIN (α := α) : Int)) (0.0 : α) then
     return none
   let k0 := (Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.SCALE_FACTOR (α := α) : Int)
@@ -99,14 +99,14 @@ def Gen.iso19111.convmethod.mercator_a_to_b {α : Type} [Num α] (conversion : (
   let phi1 := if k0 ≥ (1.0 : α) then (0.0 : α) else (Num.acos (Num.sqrt (((1.0 : α) - e2) / (((1.0 : α) / (k0 * k0)) - e2))))
   return (Gen.iso19111.convmethod.build (α := α)) (Gen.iso19111.convmethod.MERCATOR_B (α := α) : Int) #[(Gen.iso19111.convmethod.angle_value (α := α)) (phi1 / (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.convmethod.degree (α := α)))), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.LONGITUDE_NATURAL_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.degree (α := α))), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.FALSE_EASTING (α := α) : Int) (Gen.iso19111.convmethod.metre (α := α))), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.FALSE_NORTHING (α := α) : Int) (Gen.iso19111.convmethod.metre (α := α)))]
 
-def Gen.iso19111.convmethod.mercator_b_to_a {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
+@[nospecialize] def Gen.iso19111.convmethod.mercator_b_to_a {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (e2 : α) : (Option (Gen.iso19111.model.Conversion α)) := Id.run do
   let phi1 := (Gen.iso19111.convmethod.si (α := α)) conversion (Gen.iso19111.convmethod.LATITUDE_1ST_STD_PARALLEL (α := α) : Int)
   if ¬ ((Num.abs phi1) < (Rs.fracPi2 : α)) then
     return none
   let k0 := (Gen.projmath.msfn (α := α)) (Num.sin phi1) (Num.cos phi1) e2
   return (Gen.iso19111.convmethod.build (α := α)) (Gen.iso19111.convmethod.MERCATOR_A (α := α) : Int) #[(Gen.iso19111.convmethod.angle_value (α := α)) (0.0 : α), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.LONGITUDE_NATURAL_ORIGIN (α := α) : Int) (Gen.iso19111.convmethod.degree (α := α))), Gen.iso19111.model.ParameterValue.Measure ((Gen.iso19111.model.Measure.scale (α := α)) k0), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.FALSE_EASTING (α := α) : Int) (Gen.iso19111.convmethod.metre (α := α))), (Gen.iso19111.convmethod.passthrough (α := α)) ((Gen.iso19111.convmethod.measure (α := α)) conversion (Gen.iso19111.convmethod.FALSE_NORTHING (α := α) : Int) (Gen.iso19111.convmethod.metre (α := α)))]
 
-def Gen.iso19111.convmethod.convert_to_other_method {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (conversion : (Gen.iso19111.model.Conversion α)) (target : Int) : (Option (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.convmethod.convert_to_other_method {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (conversion : (Gen.iso19111.model.Conversion α)) (target : Int) : (Option (Gen.iso19111.model.Conversion α)) := do
   let t'1 ← (Gen.iso19111.convmethod.method_code (α := α)) conversion
   let current := t'1
   if current = target then

@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.ctor.identify {α : Type} [Num α] (stored : (Array (Gen.iso19111.model.Parameter α))) (method : (Gen.iso19111.model.OperationMethod α)) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) (method_space : String) (method_code : String) : ((Array (Gen.iso19111.model.Parameter α)) × (Gen.iso19111.model.OperationMethod α)) := Id.run do
+@[nospecialize] def Gen.iso19111.ctor.identify {α : Type} [Num α] (stored : (Array (Gen.iso19111.model.Parameter α))) (method : (Gen.iso19111.model.OperationMethod α)) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) (method_space : String) (method_code : String) : ((Array (Gen.iso19111.model.Parameter α)) × (Gen.iso19111.model.OperationMethod α)) := Id.run do
   let mut stored := stored
   let mut method := method
   method := ({ method with code_space := method_space } : (Gen.iso19111.model.OperationMethod α))
@@ -23,10 +23,10 @@ def Gen.iso19111.ctor.identify {α : Type} [Num α] (stored : (Array (Gen.iso191
     stored := Rs.setIdx stored t'5 ({ (Rs.idx stored t'5) with code := spec.code } : (Gen.iso19111.model.Parameter α))
   return (stored, method)
 
-def Gen.iso19111.ctor.method_epsg_code {α : Type} [Num α] (name : String) : (Option Int) :=
+@[nospecialize] def Gen.iso19111.ctor.method_epsg_code {α : Type} [Num α] (name : String) : (Option Int) :=
   (Option.map (fun (method : Gen.iso19111.parammap.MethodMap) => method.epsg_code) ((Gen.iso19111.parammap.method_by_name (α := α)) name)).filter (fun (code : Int) => decide (code ≠ (0 : Int)))
 
-def Gen.iso19111.ctor.parameters_of {α : Type} [Num α] (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) : ((Array (Gen.iso19111.model.OperationParameter α)) × (Array (Gen.iso19111.model.ParameterValue α))) :=
+@[nospecialize] def Gen.iso19111.ctor.parameters_of {α : Type} [Num α] (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) : ((Array (Gen.iso19111.model.OperationParameter α)) × (Array (Gen.iso19111.model.ParameterValue α))) :=
   (let parameters := specs.map (fun (spec : (Gen.iso19111.ctor.ParameterSpec α)) => (Gen.iso19111.model.OperationParameter.create (α := α)) spec.name); let values := specs.map (fun (spec : (Gen.iso19111.ctor.ParameterSpec α)) => spec.value); (parameters, values))
 
 end ProjModel

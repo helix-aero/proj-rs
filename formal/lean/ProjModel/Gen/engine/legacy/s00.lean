@@ -8,10 +8,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.legacy.number {α : Type} [Num α] (value : α) : String :=
-  Num.fixed 16 value
-
-def Gen.engine.legacy.wgs84_earth {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
+@[nospecialize] def Gen.engine.legacy.wgs84_earth {α : Type} [Num α] (earth : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
   (decide ((Num.abs ((Gen.ellipsoid.Ellipsoid.a' (α := α) earth) - (6378137.0 : α))) < (1.0e-8 : α))) && (decide ((Num.abs ((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) - (0.0066943799901413 : α))) < (1.0e-15 : α)))
+
+@[nospecialize] def Gen.engine.legacy.quoted {α : Type} [Num α] (grids : String) : String :=
+  if (Rs.contains grids (Rs.pFn (fun (x__ : Char) => Rs.isWs x__))) = true then ("\"" ++ grids ++ "\"") else grids
 
 end ProjModel

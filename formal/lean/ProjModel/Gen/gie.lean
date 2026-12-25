@@ -57,10 +57,10 @@ structure Gen.gie.Report where
   notes : (Array String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.gie.config_from_env {α : Type} [Num α] : Gen.gie.Config :=
+@[nospecialize] def Gen.gie.config_from_env {α : Type} [Num α] : Gen.gie.Config :=
   ({ network := (Gen.network.context (α := α)).enabled, grid_dirs := Gen.datadir.Lookup.directories (α := α) ((Gen.datadir.Lookup.of (α := α)) (Gen.network.context (α := α))) } : Gen.gie.Config)
 
-def Gen.gie.decorative {α : Type} [Num α] (line : String) : Bool := Id.run do
+@[nospecialize] def Gen.gie.decorative {α : Type} [Num α] (line : String) : Bool := Id.run do
   let mut chars := Rs.chars line
   let t'1 := Rs.getO chars 0
   chars := Rs.slice chars 1 (Int.ofNat chars.size)
@@ -70,10 +70,10 @@ def Gen.gie.decorative {α : Type} [Num α] (line : String) : Bool := Id.run do
     return false
   return decide ((Int.ofNat ((Rs.slice (Rs.chars line) 0 (5 : Int)).filter (fun (ch : Char) => decide (ch = first))).size) ≥ (5 : Int))
 
-def Gen.gie.deg_to_rad {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : (Gen.engine.Coord α) :=
+@[nospecialize] def Gen.gie.deg_to_rad {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : (Gen.engine.Coord α) :=
   ({ x := Rs.toRadians coord.x, y := Rs.toRadians coord.y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.gie.deviation {α : Type} [Num α] (state : (Gen.gie.OpState α)) (operation : (Gen.engine.Operation α)) (got : (Gen.engine.Coord α)) (expected : (Gen.engine.Coord α)) (inverse : Bool) : α := Id.run do
+@[nospecialize] def Gen.gie.deviation {α : Type} [Num α] (state : (Gen.gie.OpState α)) (operation : (Gen.engine.Operation α)) (got : (Gen.engine.Coord α)) (expected : (Gen.engine.Coord α)) (inverse : Bool) : α := Id.run do
   let mut got := got
   let mut expected := expected
   if ((Num.isNan got.x) = true) ∧ ((Num.isNan expected.x) = true) then
@@ -96,9 +96,11 @@ def Gen.gie.deviation {α : Type} [Num α] (state : (Gen.gie.OpState α)) (opera
     return (Gen.engine.lpz_dist (α := α)) a es expected got
   return (Gen.engine.xyz_dist (α := α)) expected got
 
-opaque Gen.gie.grid_present {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : Bool
+@[noinline, nospecialize] def Gen.gie.grid_present.hit {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : Bool :=
+  dbgTrace "opaque gie::grid_present" fun _ => default
+@[implemented_by Gen.gie.grid_present.hit] opaque Gen.gie.grid_present {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : Bool
 
-def Gen.gie.open_crs {α : Type} [Num α] (state : (Gen.gie.OpState α)) : (Gen.gie.OpState α) := Id.run do
+@[nospecialize] def Gen.gie.open_crs {α : Type} [Num α] (state : (Gen.gie.OpState α)) : (Gen.gie.OpState α) := Id.run do
   let mut state := state
   if (state.crs_src.isEmpty = true) ∨ (state.crs_dst.isEmpty = true) then
     return state
@@ -131,7 +133,7 @@ def Gen.gie.open_crs {α : Type} [Num α] (state : (Gen.gie.OpState α)) : (Gen.
     state := ({ state with readiness := Gen.gie.Readiness.RejectedNoInverse } : (Gen.gie.OpState α))
   return state
 
-def Gen.gie.take_tolerance_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
+@[nospecialize] def Gen.gie.take_tolerance_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
   let mut end' := (0 : Int)
   let bytes := Rs.bytes text
   if ((Rs.getO bytes 0) = (some (43 : Int))) ∨ ((Rs.getO bytes 0) = (some (45 : Int))) then
@@ -213,7 +215,7 @@ def Gen.gie.take_tolerance_number {α : Type} [Num α] (text : String) : (Option
   let value := t'27
   some (value, Rs.sliceStr text end' (Rs.slen text))
 
-def Gen.gie.scaled_tolerance {α : Type} [Num α] (args : String) : (Option α) := do
+@[nospecialize] def Gen.gie.scaled_tolerance {α : Type} [Num α] (args : String) : (Option α) := do
   let args'1 := Rs.trim args
   let t'2 ← (Gen.gie.take_tolerance_number (α := α)) args'1
   let (number, rest) := t'2
@@ -221,20 +223,20 @@ def Gen.gie.scaled_tolerance {α : Type} [Num α] (args : String) : (Option α) 
   let scale := match unit with | "km" => (1000.0 : α) | "m" => (1.0 : α) | "dm" => (0.1 : α) | "cm" => (0.01 : α) | "mm" => (0.001 : α) | "um" => (1.0e-6 : α) | "nm" => (1.0e-9 : α) | "rad" => (111319.4908 : α) * ((180.0 : α) / (Num.pi : α)) | "deg" => (111319.4908 : α) | _ => (1.0 : α)
   some (number * scale)
 
-def Gen.gie.errno_name {α : Type} [Num α] (error : Gen.engine.TransformError) : String :=
+@[nospecialize] def Gen.gie.errno_name {α : Type} [Num α] (error : Gen.engine.TransformError) : String :=
   match error with | Gen.engine.TransformError.OutsideDomain => "coord_transfm_outside_projection_domain" | Gen.engine.TransformError.OutsideGrid => "coord_transfm_outside_grid" | Gen.engine.TransformError.MissingTime => "coord_transfm_missing_time" | Gen.engine.TransformError.InvalidCoord => "coord_transfm_invalid_coord" | Gen.engine.TransformError.NoInverse => "no_inverse_op" | Gen.engine.TransformError.NonFinite => "coord_transfm_invalid_coord" | Gen.engine.TransformError.NetworkUnavailable => "network_error"
 
-def Gen.gie.step {α : Type} [Num α] (operation : (Gen.engine.Operation α)) (inverse : Bool) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.gie.step {α : Type} [Num α] (operation : (Gen.engine.Operation α)) (inverse : Bool) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   if inverse = true then (Gen.engine.Operation.inverse (α := α) operation coord) else (Gen.engine.Operation.forward (α := α) operation coord)
 
-def Gen.gie.transform {α : Type} [Num α] (state : (Gen.gie.OpState α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.gie.transform {α : Type} [Num α] (state : (Gen.gie.OpState α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Rs.okOr state.operation Gen.engine.TransformError.NoInverse
   let operation := t'1
   let inverse := state.inverse
   let input := if (Gen.engine.Operation.angular_input (α := α) operation inverse) = true then ((Gen.gie.deg_to_rad (α := α)) state.accepted) else state.accepted
   (Gen.gie.step (α := α)) operation inverse input
 
-def Gen.gie.score_expect {α : Type} [Num α] (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : (Gen.gie.Counts × (Array String)) := Id.run do
+@[nospecialize] def Gen.gie.score_expect {α : Type} [Num α] (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : (Gen.gie.Counts × (Array String)) := Id.run do
   let mut counts := counts
   let mut notes := notes
   if (state.skip_rest = true) ∨ ((match state.readiness with | Gen.gie.Readiness.Unsupported => true | _ => false) = true) then
@@ -283,7 +285,7 @@ def Gen.gie.score_expect {α : Type} [Num α] (args : String) (state : (Gen.gie.
     notes := notes.push ("deviation " ++ (Num.disp distance) ++ " m > " ++ (Num.disp state.tolerance) ++ " m [" ++ state.definition ++ "] expected " ++ args ++ " got " ++ (Num.fixed 6 got.x) ++ " " ++ (Num.fixed 6 got.y))
   return (counts, notes)
 
-def Gen.gie.score_roundtrip {α : Type} [Num α] (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : (Gen.gie.Counts × (Array String)) := Id.run do
+@[nospecialize] def Gen.gie.score_roundtrip {α : Type} [Num α] (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : (Gen.gie.Counts × (Array String)) := Id.run do
   let mut counts := counts
   let mut notes := notes
   if (state.skip_rest = true) ∨ (¬ ((match state.readiness with | Gen.gie.Readiness.Ready => true | _ => false) = true)) then
@@ -340,7 +342,7 @@ def Gen.gie.score_roundtrip {α : Type} [Num α] (args : String) (state : (Gen.g
     notes := notes.push ("roundtrip deviation " ++ (Num.disp distance) ++ " m > " ++ (Num.disp tolerance) ++ " m")
   return (counts, notes)
 
-def Gen.gie.dispatch {α : Type} [Num α] (tag : String) (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : ((Gen.gie.OpState α) × Gen.gie.Counts × (Array String)) := Id.run do
+@[nospecialize] def Gen.gie.dispatch {α : Type} [Num α] (tag : String) (args : String) (state : (Gen.gie.OpState α)) (counts : Gen.gie.Counts) (notes : (Array String)) : ((Gen.gie.OpState α) × Gen.gie.Counts × (Array String)) := Id.run do
   let mut state := state
   let mut counts := counts
   let mut notes := notes
@@ -408,12 +410,14 @@ def Gen.gie.dispatch {α : Type} [Num α] (tag : String) (args : String) (state 
     pure ()
   return (state, counts, notes)
 
-opaque Gen.gie.run_gie {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : (Gen.gie.Counts × (Array String))
+@[noinline, nospecialize] def Gen.gie.run_gie.hit {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : (Gen.gie.Counts × (Array String)) :=
+  dbgTrace "opaque gie::run_gie" fun _ => default
+@[implemented_by Gen.gie.run_gie.hit] opaque Gen.gie.run_gie {α : Type} [Num α] (a0 : String) (a1 : Gen.gie.Config) : (Gen.gie.Counts × (Array String))
 
-def Gen.gie.run_text {α : Type} [Num α] (text : String) (config : Gen.gie.Config) : Gen.gie.Report :=
+@[nospecialize] def Gen.gie.run_text {α : Type} [Num α] (text : String) (config : Gen.gie.Config) : Gen.gie.Report :=
   (let (counts, notes) := (Gen.gie.run_gie (α := α)) text config; ({ counts := counts, notes := notes } : Gen.gie.Report))
 
-def Gen.gie.split_tag {α : Type} [Num α] (line : String) : (String × String) := Id.run do
+@[nospecialize] def Gen.gie.split_tag {α : Type} [Num α] (line : String) : (String × String) := Id.run do
   let TAGS : (Array String) := #["operation", "accept", "expect", "roundtrip", "direction", "tolerance",
     "require_grid", "ignore", "skip", "banner", "verbose", "echo",
     "crs_src", "crs_dst", "use_proj4_init_rules"]
@@ -422,7 +426,7 @@ def Gen.gie.split_tag {α : Type} [Num α] (line : String) : (String × String) 
       return (tag, Rs.trim (Rs.sliceStr line (Rs.slen tag) (Rs.slen line)))
   return ("", line)
 
-def Gen.gie.strip_comment {α : Type} [Num α] (line : String) : String :=
+@[nospecialize] def Gen.gie.strip_comment {α : Type} [Num α] (line : String) : String :=
   (Rs.getO (Rs.split line (Rs.pChar '#')) 0).getD line
 
 end ProjModel

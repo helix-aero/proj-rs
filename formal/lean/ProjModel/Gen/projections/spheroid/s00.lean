@@ -7,10 +7,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.spheroid.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.spheroid.KEYS {α : Type} [Num α] : (Array String) :=
   #[]
 
-def Gen.projections.spheroid.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.spheroid.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "geoc" then (some (Gen.projections.spheroid.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

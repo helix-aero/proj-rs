@@ -13,10 +13,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.factory.same_registered_crs {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] def Gen.iso19111.factory.same_registered_crs {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
   (let t'1 := (Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) left) 0, Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) right) 0); match t'1 with | (some left_id, some right_id) => (if (((Rs.eqIgnoreCase (Gen.iso19111.model.Identifier.code_space' (α := α) left_id) (Gen.iso19111.model.Identifier.code_space' (α := α) right_id)) = true) ∧ ((Gen.iso19111.model.Identifier.code' (α := α) left_id) = (Gen.iso19111.model.Identifier.code' (α := α) right_id))) then true else (match t'1 with | _ => Gen.iso19111.model.Crs.is_equivalent_to (α := α) left right)) | _ => (match t'1 with | _ => Gen.iso19111.model.Crs.is_equivalent_to (α := α) left right))
 
-def Gen.iso19111.factory.link_geographic_geocentric {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
+@[nospecialize] def Gen.iso19111.factory.link_geographic_geocentric {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
   let mut steps := steps
   let mut index := (0 : Int)
   for _ in [0:Rs.loopFuel] do
@@ -48,7 +48,7 @@ def Gen.iso19111.factory.link_geographic_geocentric {α : Type} [Num α] (steps 
     index := index + (1 : Int)
   return steps
 
-def Gen.iso19111.factory.fix_unspecified_step_directions {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
+@[nospecialize] def Gen.iso19111.factory.fix_unspecified_step_directions {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
   let mut steps := steps
   if (Int.ofNat steps.size) < (2 : Int) then
     return steps

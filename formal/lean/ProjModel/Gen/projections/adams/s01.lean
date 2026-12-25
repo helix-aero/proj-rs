@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.adams.adams_forward {α : Type} [Num α] (mode : Gen.projections.adams.Mode) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Gen.projections.adams.Raw α)) := do
+@[nospecialize] def Gen.projections.adams.adams_forward {α : Type} [Num α] (mode : Gen.projections.adams.Mode) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Gen.projections.adams.Raw α)) := do
   let mut outside := false
   let mut t'1 : (α × α × Bool × Bool) := default
   match mode with
@@ -69,7 +69,7 @@ def Gen.projections.adams.adams_forward {α : Type} [Num α] (mode : Gen.project
     y := (Gen.projections.adams.RSQRT2 (α := α) : α) * (temp + y)
   return ({ x := x, y := y, outside := outside } : (Gen.projections.adams.Raw α))
 
-def Gen.projections.adams.Adams.forward {α : Type} [Num α] (self : Gen.projections.adams.Adams) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.adams.Adams.forward {α : Type} [Num α] (self : Gen.projections.adams.Adams) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← (Gen.projections.adams.adams_forward (α := α)) self.mode lam phi
   let raw := t'1
   if raw.outside = true then
@@ -77,7 +77,7 @@ def Gen.projections.adams.Adams.forward {α : Type} [Num α] (self : Gen.project
   else
     return (raw.x, raw.y)
 
-def Gen.projections.adams.ws2_inverse {α : Type} [Num α] (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.adams.ws2_inverse {α : Type} [Num α] (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := ((Gen.projections.adams.cpp_max (α := α)) ((Gen.projections.adams.cpp_min (α := α)) (y / (Gen.projections.adams.WS2_PHI_SCALE (α := α) : α)) (1.0 : α)) (-1.0 : α)) * (Rs.fracPi2 : α)
   let mut lam := if (Num.abs phi) ≥ (Rs.fracPi2 : α) then (0.0 : α) else (((Gen.projections.adams.cpp_max (α := α)) ((Gen.projections.adams.cpp_min (α := α)) ((x / (Gen.projections.adams.WS2_LAM_SCALE (α := α) : α)) / (Num.cos phi)) (1.0 : α)) (-1.0 : α)) * (Num.pi : α))
   let mut poisoned := false
@@ -129,10 +129,10 @@ def Gen.projections.adams.ws2_inverse {α : Type} [Num α] (x : α) (y : α) : (
         phi := (Rs.fracPi2 : α)
   throw Gen.engine.TransformError.OutsideDomain
 
-def Gen.projections.adams.Adams.inverse {α : Type} [Num α] (self : Gen.projections.adams.Adams) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.adams.Adams.inverse {α : Type} [Num α] (self : Gen.projections.adams.Adams) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   if self.mode = Gen.projections.adams.Mode.Ws2 then ((Gen.projections.adams.ws2_inverse (α := α)) x y) else (.error Gen.engine.TransformError.NoInverse)
 
-def Gen.projections.adams.Adams.toKernel {α : Type} [Num α] (self : Gen.projections.adams.Adams) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.adams.Adams.toKernel {α : Type} [Num α] (self : Gen.projections.adams.Adams) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.adams.Adams.forward (α := α) self, inverse := Gen.projections.adams.Adams.inverse (α := α) self }
   base
 

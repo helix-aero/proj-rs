@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.convmethod.method_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : (Option Int) :=
+@[nospecialize] def Gen.iso19111.convmethod.method_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : (Option Int) :=
   (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) conversion.method.code).toOption
 
 end ProjModel

@@ -1,14 +1,18 @@
 -- Written by formal/extract from src/iso19111/model.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.iso19111.crs_ops.s17
 import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s16
 import ProjModel.Gen.iso19111.identify.s00
 import ProjModel.Gen.iso19111.identify.s02
 import ProjModel.Gen.iso19111.identify.s04
 import ProjModel.Gen.iso19111.identify.s16
 import ProjModel.Gen.iso19111.identify.s17
+import ProjModel.Gen.iso19111.json.s00
+import ProjModel.Gen.iso19111.json.s02
+import ProjModel.Gen.iso19111.json.s17
+import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
 
@@ -18,7 +22,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.model.GeodeticCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let some factory'1 := factory
     | return Gen.iso19111.model.GeodeticCRS.identify (α := α) self
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -73,10 +77,22 @@ def Gen.iso19111.model.GeodeticCRS.identify_with {α : Type} [Num α] (self : (G
     hits := kept
   return hits.map (fun (hit : (Gen.iso19111.identify.Hit α)) => ((Gen.iso19111.identify.to_crs (α := α)) hit.crs, hit.confidence))
 
-def Gen.iso19111.model.GeographicCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
   Gen.iso19111.model.GeodeticCRS.identify_with (α := α) (Gen.iso19111.model.GeodeticCRS.Geographic self) factory
 
-def Gen.iso19111.model.Crs.strip_vertical_component {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
-  Gen.iso19111.model.Crs.demote_to_2d (α := α) self none
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.export_to_json_with {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (format : Gen.iso19111.json.JsonFormat) : (Except Gen.iso19111.model.FactoryError String) := do
+  let mut writer := (Gen.iso19111.json.Writer.new (α := α)) format
+  let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
+  writer := t'2
+  if ¬ (format.schema.isEmpty = true) then
+    let t'4 := Gen.iso19111.json.Writer.key (α := α) writer "$schema"
+    writer := t'4
+    let t'6 := Gen.iso19111.json.Writer.string (α := α) writer format.schema
+    writer := t'6
+  let t'8 ← Gen.iso19111.json.write_operation (α := α) writer self db ((Gen.iso19111.json.Place.top' (α := α)) ((Gen.iso19111.json.operation_ident (α := α)) self))
+  writer := t'8
+  let t'10 := Gen.iso19111.json.Writer.end_object (α := α) writer
+  writer := t'10
+  return Gen.iso19111.json.Writer.finish (α := α) writer
 
 end ProjModel

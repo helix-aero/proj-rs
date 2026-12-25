@@ -7,10 +7,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.interrupted.gore_index {α : Type} [Num α] (borders : (Array α)) (value : α) : (Option Int) :=
+@[nospecialize] def Gen.projections.interrupted.gore_index {α : Type} [Num α] (borders : (Array α)) (value : α) : (Option Int) :=
   (borders.findIdx? (fun (border : α) => decide (value ≤ border))).map Int.ofNat
 
-def Gen.projections.interrupted.format_f64 {α : Type} [Num α] (value : α) : String :=
+@[nospecialize] def Gen.projections.interrupted.format_f64 {α : Type} [Num α] (value : α) : String :=
   "{value:?}"
 
 structure Gen.projections.interrupted.Layout (α : Type) where
@@ -20,7 +20,7 @@ structure Gen.projections.interrupted.Layout (α : Type) where
   x_centers : (Array α)
 deriving Inhabited
 
-def Gen.projections.interrupted.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.interrupted.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "interrupted" then (some #["base", "gores"]) else none
 
 end ProjModel

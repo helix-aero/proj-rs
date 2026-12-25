@@ -15,7 +15,11 @@ impl Random {
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
         let word = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D);
-        #[expect(clippy::cast_precision_loss, clippy::as_conversions, reason = "a random fraction")]
+        #[expect(
+            clippy::cast_precision_loss,
+            clippy::as_conversions,
+            reason = "a random fraction"
+        )]
         let fraction = (word >> 11) as f64 / (1_u64 << 53) as f64;
         fraction
     }
@@ -40,8 +44,11 @@ fn read_gie(text: &str) -> Vec<(String, Vec<[f64; 4]>)> {
             "accept" => {
                 open = false;
                 let mut point = [0.0; 4];
-                let numbers: Vec<Option<f64>> =
-                    rest.split_whitespace().take(4).map(|n| n.replace('_', "").parse().ok()).collect();
+                let numbers: Vec<Option<f64>> = rest
+                    .split_whitespace()
+                    .take(4)
+                    .map(|n| n.replace('_', "").parse().ok())
+                    .collect();
                 if numbers.iter().all(Option::is_some) {
                     for (slot, number) in point.iter_mut().zip(numbers) {
                         *slot = number.unwrap_or(0.0);
@@ -51,10 +58,16 @@ fn read_gie(text: &str) -> Vec<(String, Vec<[f64; 4]>)> {
                     }
                 }
             }
-            "expect" | "tolerance" | "roundtrip" | "direction" | "ignore" | "require_grid" | "echo" | "skip" => {
+            "expect" | "tolerance" | "roundtrip" | "direction" | "ignore" | "require_grid"
+            | "echo" | "skip" => {
                 open = false;
             }
-            _ if open && !line.is_empty() && !line.starts_with('<') && !line.starts_with('-') && !line.starts_with('=') => {
+            _ if open
+                && !line.is_empty()
+                && !line.starts_with('<')
+                && !line.starts_with('-')
+                && !line.starts_with('=') =>
+            {
                 if let Some(last) = out.last_mut() {
                     last.0.push(' ');
                     last.0.push_str(line);
@@ -127,7 +140,12 @@ fn write_the_cases() {
                 .take(12)
                 .map(|p| {
                     let turn = |v: f64| if angular { v.to_radians() } else { v };
-                    Coord { x: turn(p[0]), y: turn(p[1]), z: p[2], t: p[3] }
+                    Coord {
+                        x: turn(p[0]),
+                        y: turn(p[1]),
+                        z: p[2],
+                        t: p[3],
+                    }
                 })
                 .collect();
             for _ in 0..12 {
@@ -156,6 +174,117 @@ fn write_the_cases() {
                 write_case(&mut out, "inverse", c, &operation.inverse(c));
             }
         }
+    }
+    std::fs::write(target, out).expect("the cases");
+}
+
+/// One line of the case file: tabs, line ends and backslashes escaped.
+fn escape(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+}
+
+/// What a `projinfo` run wrote, as one text.
+fn report(args: &[&str]) -> String {
+    let report = crate::projinfo::run(args);
+    format!(
+        "{:?}\n{}\n--\n{}\n--\n{}",
+        report.status,
+        report.output,
+        report.warnings.join("\n"),
+        report.errors.join("\n")
+    )
+}
+
+/// `projinfo` reads a CRS or a pair, searches the database and writes every format: the ISO 19111 half of
+/// the crate, whole.
+#[test]
+#[ignore = "writes the cases of formal/check.sh"]
+fn write_the_projinfo_cases() {
+    const FORMATS: &str = "PROJ,WKT2:2015,WKT2:2019,WKT1:GDAL,WKT1:ESRI,PROJJSON";
+    const PAIRS: &[(&str, &str)] = &[
+        ("EPSG:4326", "EPSG:3857"),
+        ("EPSG:4326", "EPSG:32631"),
+        ("EPSG:4326", "EPSG:2154"),
+        ("EPSG:4171", "EPSG:2154"),
+        ("EPSG:4275", "EPSG:4326"),
+        ("EPSG:27572", "EPSG:2154"),
+        ("EPSG:4267", "EPSG:4269"),
+        ("EPSG:4230", "EPSG:4326"),
+        ("EPSG:4277", "EPSG:4326"),
+        ("EPSG:27700", "EPSG:4326"),
+        ("EPSG:4289", "EPSG:28992"),
+        ("EPSG:4258", "EPSG:3035"),
+        ("EPSG:7789", "EPSG:9000"),
+        ("EPSG:4326+5773", "EPSG:4979"),
+        ("EPSG:4979", "EPSG:2154+5720"),
+        ("EPSG:11053", "EPSG:11047"),
+        ("EPSG:11163", "EPSG:11070"),
+        ("EPSG:4283", "EPSG:7844"),
+        ("EPSG:4978", "EPSG:4979"),
+        ("EPSG:21781", "EPSG:2056"),
+        ("EPSG:5514", "EPSG:4326"),
+        ("EPSG:31370", "EPSG:3812"),
+        ("EPSG:2193", "EPSG:27200"),
+        ("ESRI:102100", "EPSG:4326"),
+    ];
+    const TEXTS: &[&str] = &[
+        "+proj=utm +zone=31 +datum=WGS84 +type=crs",
+        "+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +type=crs",
+        "+proj=longlat +ellps=clrk80ign +pm=paris +type=crs",
+        "+proj=merc +a=6378137 +b=6378137 +units=us-ft +axis=neu +type=crs",
+        "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]",
+        "WGS 84 / UTM zone 31N",
+        "NTF (Paris)",
+        "urn:ogc:def:crs:EPSG::4326",
+        "EPSG:0",
+        "GEOGCS[\"WGS 84\",DATUM[\"x\"",
+    ];
+    let target =
+        std::env::var("PROJ_FORMAL_PROJINFO").expect("PROJ_FORMAL_PROJINFO: the file to write");
+    let mut runs: Vec<Vec<String>> = Vec::new();
+    let mut add = |args: &[&str]| runs.push(args.iter().map(|word| (*word).to_owned()).collect());
+    let codes: Vec<String> = crate::projdb::with_db(|connection| {
+        let mut statement = connection.prepare(
+            "SELECT auth_name || ':' || code FROM crs_view WHERE deprecated = 0 \
+             ORDER BY auth_name, code",
+        )?;
+        let rows = statement.query_map([], |row| row.get(0))?;
+        rows.collect()
+    })
+    .expect("the CRS of proj.db");
+    for code in codes.iter().step_by(173) {
+        add(&[code, "-o", FORMATS]);
+    }
+    for text in TEXTS {
+        add(&[text, "-o", FORMATS]);
+        add(&[text, "--identify"]);
+    }
+    for (source, target) in PAIRS {
+        for test in ["contains", "intersects"] {
+            add(&[
+                "-s",
+                source,
+                "-t",
+                target,
+                "--spatial-test",
+                test,
+                "--summary",
+            ]);
+        }
+        add(&["-s", source, "-t", target, "-o", "PROJ,WKT2:2019,PROJJSON"]);
+    }
+    let mut out = String::new();
+    for run in runs {
+        let args: Vec<&str> = run.iter().map(String::as_str).collect();
+        writeln!(
+            out,
+            "projinfo\t{}\t{}",
+            escape(&run.join("\u{1f}")),
+            escape(&report(&args))
+        )
+        .expect("a string");
     }
     std::fs::write(target, out).expect("the cases");
 }

@@ -33,10 +33,10 @@ def Gen.iso19111.niche.DerivedKind.toIdx : Gen.iso19111.niche.DerivedKind → In
   | .Parametric => 4
   | .Temporal => 5
 
-def Gen.iso19111.niche.PROLEPTIC_GREGORIAN {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.niche.PROLEPTIC_GREGORIAN {α : Type} [Num α] : String :=
   "proleptic Gregorian"
 
-def Gen.iso19111.niche.CALENDAR_PROLEPTIC_GREGORIAN {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.niche.CALENDAR_PROLEPTIC_GREGORIAN {α : Type} [Num α] : String :=
   (Gen.iso19111.niche.PROLEPTIC_GREGORIAN (α := α) : String)
 
 end ProjModel

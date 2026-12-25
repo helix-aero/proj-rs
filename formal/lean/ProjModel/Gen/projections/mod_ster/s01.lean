@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.mod_ster.ModSter.forward {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.mod_ster.ModSter.forward {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let chi := (Gen.projections.mod_ster.conformal (α := α)) phi self.e
   let (schi, cchi) := (Num.sin chi, Num.cos chi)
   let (sinlon, coslon) := (Num.sin lam, Num.cos lam)
@@ -20,7 +20,7 @@ def Gen.projections.mod_ster.ModSter.forward {α : Type} [Num α] (self : (Gen.p
   let point := (Gen.projections.mod_ster.zpoly1 (α := α)) ({ re := (scale * cchi) * sinlon, im := scale * ((self.cchio * schi) - ((self.schio * cchi) * coslon)) } : (Gen.projections.mod_ster.Complex α)) self.coeff
   return (point.re, point.im)
 
-def Gen.projections.mod_ster.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.mod_ster.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
   let magnitude := Num.abs value
   if magnitude ≥ (1.0 : α) then
     if magnitude > (Gen.projections.mod_ster.ONE_TOL (α := α) : α) then
@@ -28,7 +28,7 @@ def Gen.projections.mod_ster.aasin {α : Type} [Num α] (value : α) : (Except G
     return if value < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return Num.asin value
 
-def Gen.projections.mod_ster.ModSter.inverse {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.mod_ster.ModSter.inverse {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (x'1, y'2) := (x * self.inverse_scale, y * self.inverse_scale)
   let mut point := ({ re := x'1, im := y'2 } : (Gen.projections.mod_ster.Complex α))
   let mut converged := false
@@ -70,7 +70,7 @@ def Gen.projections.mod_ster.ModSter.inverse {α : Type} [Num α] (self : (Gen.p
   let lam := Num.atan2 (point.re * sinz) (((rh * self.cchio) * cosz) - ((point.im * self.schio) * sinz))
   return (lam, phi)
 
-def Gen.projections.mod_ster.ModSter.toKernel {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.mod_ster.ModSter.toKernel {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.mod_ster.ModSter.forward (α := α) self, inverse := Gen.projections.mod_ster.ModSter.inverse (α := α) self }
   base
 

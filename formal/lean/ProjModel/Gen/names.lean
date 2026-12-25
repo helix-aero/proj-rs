@@ -24,50 +24,50 @@ instance Gen.names.LocalName.instInhabited : Inhabited Gen.names.LocalName := �
 
 mutual
 
-partial def Gen.names.LocalName.beq {α : Type} [Num α] (a b : Gen.names.LocalName) : Bool :=
+@[nospecialize] partial def Gen.names.LocalName.beq {α : Type} [Num α] (a b : Gen.names.LocalName) : Bool :=
   (decide (a.name = b.name)) && (Gen.names.NameSpace.beq (α := α) a.scope b.scope)
 
-partial def Gen.names.NameSpace.beq {α : Type} [Num α] (a b : Gen.names.NameSpace) : Bool :=
+@[nospecialize] partial def Gen.names.NameSpace.beq {α : Type} [Num α] (a b : Gen.names.NameSpace) : Bool :=
   (match a.name, b.name with | some x, some y => (Gen.names.LocalName.beq (α := α) x y) | none, none => true | _, _ => false) && (decide (a.separator = b.separator))
 
 end
 
-def Gen.names.LocalName.fmt {α : Type} [Num α] (self : Gen.names.LocalName) (f : String) : (Except Unit String) := do
+@[nospecialize] def Gen.names.LocalName.fmt {α : Type} [Num α] (self : Gen.names.LocalName) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
   f := f ++ self.name
   .ok ()
   return f
 
-def Gen.names.LocalName.name' {α : Type} [Num α] (self : Gen.names.LocalName) : String :=
+@[nospecialize] def Gen.names.LocalName.name' {α : Type} [Num α] (self : Gen.names.LocalName) : String :=
   self.name
 
-def Gen.names.NameSpace.global {α : Type} [Num α] : Gen.names.NameSpace :=
+@[nospecialize] def Gen.names.NameSpace.global {α : Type} [Num α] : Gen.names.NameSpace :=
   ({ name := none, separator := "/" } : Gen.names.NameSpace)
 
-def Gen.names.LocalName.new {α : Type} [Num α] (name : String) (scope : (Option Gen.names.NameSpace)) : Gen.names.LocalName :=
+@[nospecialize] def Gen.names.LocalName.new {α : Type} [Num α] (name : String) (scope : (Option Gen.names.NameSpace)) : Gen.names.LocalName :=
   ({ name := name, scope := scope.getD (Gen.names.NameSpace.global (α := α)) } : Gen.names.LocalName)
 
-def Gen.names.LocalName.scope' {α : Type} [Num α] (self : Gen.names.LocalName) : Gen.names.NameSpace :=
+@[nospecialize] def Gen.names.LocalName.scope' {α : Type} [Num α] (self : Gen.names.LocalName) : Gen.names.NameSpace :=
   self.scope
 
-def Gen.names.NameSpace.is_global {α : Type} [Num α] (self : Gen.names.NameSpace) : Bool :=
+@[nospecialize] def Gen.names.NameSpace.is_global {α : Type} [Num α] (self : Gen.names.NameSpace) : Bool :=
   self.name.isNone
 
-def Gen.names.NameSpace.name' {α : Type} [Num α] (self : Gen.names.NameSpace) : Gen.names.LocalName :=
+@[nospecialize] def Gen.names.NameSpace.name' {α : Type} [Num α] (self : Gen.names.NameSpace) : Gen.names.LocalName :=
   match self.name with | some name => name | none => ({ name := "global", scope := Gen.names.NameSpace.global (α := α) } : Gen.names.LocalName)
 
-def Gen.names.NameSpace.separator' {α : Type} [Num α] (self : Gen.names.NameSpace) : String :=
+@[nospecialize] def Gen.names.NameSpace.separator' {α : Type} [Num α] (self : Gen.names.NameSpace) : String :=
   self.separator
 
-partial def Gen.names.LocalName.to_fully_qualified_name {α : Type} [Num α] (self : Gen.names.LocalName) : Gen.names.LocalName := Id.run do
+@[nospecialize] partial def Gen.names.LocalName.to_fully_qualified_name {α : Type} [Num α] (self : Gen.names.LocalName) : Gen.names.LocalName := Id.run do
   if (Gen.names.NameSpace.is_global (α := α) self.scope) = true then
     return self
   let parent := Gen.names.LocalName.to_fully_qualified_name (α := α) (Gen.names.NameSpace.name' (α := α) self.scope)
   let joined := ((Gen.names.LocalName.fmt (α := α) parent "").toOption.getD "") ++ (Gen.names.NameSpace.separator' (α := α) self.scope) ++ self.name
   return ({ name := joined, scope := Gen.names.NameSpace.global (α := α) } : Gen.names.LocalName)
 
-def Gen.names.NameSpace.new {α : Type} [Num α] (name : Gen.names.LocalName) (separator : String) : Gen.names.NameSpace :=
+@[nospecialize] def Gen.names.NameSpace.new {α : Type} [Num α] (name : Gen.names.LocalName) (separator : String) : Gen.names.NameSpace :=
   ({ name := some name, separator := separator } : Gen.names.NameSpace)
 
 end ProjModel

@@ -21,14 +21,14 @@ structure Gen.api.metadata.ProjVersion where
   patch : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.api.metadata.ProjVersion.fmt {α : Type} [Num α] (self : Gen.api.metadata.ProjVersion) (f : String) : (Except Unit String) := do
+@[nospecialize] def Gen.api.metadata.ProjVersion.fmt {α : Type} [Num α] (self : Gen.api.metadata.ProjVersion) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
   f := f ++ ((toString self.major) ++ "." ++ (toString self.minor) ++ "." ++ (toString self.patch))
   .ok ()
   return f
 
-def Gen.api.metadata.proj_version {α : Type} [Num α] : Gen.api.metadata.ProjVersion :=
+@[nospecialize] def Gen.api.metadata.proj_version {α : Type} [Num α] : Gen.api.metadata.ProjVersion :=
   ({ major := (Gen.version.MAJOR (α := α) : Int), minor := (Gen.version.MINOR (α := α) : Int), patch := (Gen.version.PATCH (α := α) : Int) } : Gen.api.metadata.ProjVersion)
 
 end ProjModel

@@ -24,16 +24,16 @@ structure Gen.projections.gridshift.Deferred (α : Type) where
   failed : Bool
 deriving Inhabited
 
-def Gen.projections.gridshift.Deferred.computes_height {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.computes_height {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
   self.placeholder.computes_height
 
-def Gen.projections.gridshift.Deferred.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (α × α) :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (α × α) :=
   self.placeholder.distance_ellipsoid
 
-def Gen.projections.gridshift.Deferred.only_probed {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.only_probed {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
   self.loaded.isNone && (Gen.network.inverse_probe_only (α := α))
 
-def Gen.projections.gridshift.Deferred.resolve {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (Except Gen.engine.TransformError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.gridshift.Deferred.resolve {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (Except Gen.engine.TransformError (Gen.engine.Step α)) := do
   match self.loaded with
   | some step =>
     return step
@@ -46,28 +46,28 @@ def Gen.projections.gridshift.Deferred.resolve {α : Type} [Num α] (self : (Gen
   let step := t'3
   return self.loaded.getD ((fun (_ : Unit) => step) ())
 
-def Gen.projections.gridshift.Deferred.forward {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.gridshift.Deferred.forward {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (Gen.projections.gridshift.Deferred.only_probed (α := α) self) = true then
     return (← self.placeholder.forward coord)
   let t'1 ← Gen.projections.gridshift.Deferred.resolve (α := α) self
   t'1.forward coord
 
-def Gen.projections.gridshift.Deferred.input_kind {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.input_kind {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Gen.engine.IoKind :=
   self.placeholder.input_kind
 
-def Gen.projections.gridshift.Deferred.inverse {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.gridshift.Deferred.inverse {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (Gen.projections.gridshift.Deferred.only_probed (α := α) self) = true then
     return (← self.placeholder.inverse coord)
   let t'1 ← Gen.projections.gridshift.Deferred.resolve (α := α) self
   t'1.inverse coord
 
-def Gen.projections.gridshift.Deferred.needs_pipeline_stack {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.needs_pipeline_stack {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Bool :=
   self.placeholder.needs_pipeline_stack
 
-def Gen.projections.gridshift.Deferred.output_kind {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.output_kind {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : Gen.engine.IoKind :=
   self.placeholder.output_kind
 
-def Gen.projections.gridshift.Deferred.toStep {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (Gen.engine.Step α) :=
+@[nospecialize] def Gen.projections.gridshift.Deferred.toStep {α : Type} [Num α] (self : (Gen.projections.gridshift.Deferred α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.projections.gridshift.Deferred.forward (α := α) self, inverse := Gen.projections.gridshift.Deferred.inverse (α := α) self, input_kind := Gen.projections.gridshift.Deferred.input_kind (α := α) self, output_kind := Gen.projections.gridshift.Deferred.output_kind (α := α) self, distance_ellipsoid := Gen.projections.gridshift.Deferred.distance_ellipsoid (α := α) self, computes_height := Gen.projections.gridshift.Deferred.computes_height (α := α) self, needs_pipeline_stack := Gen.projections.gridshift.Deferred.needs_pipeline_stack (α := α) self }
   { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 

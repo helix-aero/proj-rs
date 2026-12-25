@@ -15,7 +15,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.api.crs.Crs.to_wkt {α : Type} [Num α] (self : (Gen.api.crs.Crs α)) (version : Gen.api.crs.WktVersion) : (Except Gen.api.error.Error String) := do
+@[nospecialize] def Gen.api.crs.Crs.to_wkt {α : Type} [Num α] (self : (Gen.api.crs.Crs α)) (version : Gen.api.crs.WktVersion) : (Except Gen.api.error.Error String) := do
   let t'1 ← Gen.api.crs.Crs.database (α := α) self
   let db := t'1
   let mut formatter := Gen.iso19111.wkt.WktFormatter.with_database (α := α) ((Gen.iso19111.wkt.WktFormatter.create (α := α)) (Gen.api.crs.WktVersion.convention (α := α) version)) db

@@ -1,6 +1,5 @@
 -- Written by formal/extract from src/projections/tpeqd.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.angle
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -26,17 +25,12 @@ structure Gen.projections.tpeqd.Tpeqd (α : Type) where
   sa : α
   lp : α
   lamc : α
-  shift : α
-  over : Bool
 deriving Inhabited
 
-def Gen.projections.tpeqd.Tpeqd.relative {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) (lam : α) : α :=
-  (let lam'1 := lam - self.shift; if self.over = true then lam'1 else ((Gen.angle.adjlon (α := α)) lam'1))
-
-def Gen.projections.tpeqd.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.tpeqd.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lon_1", "lat_2", "lon_2"]
 
-def Gen.projections.tpeqd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.tpeqd.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "tpeqd" then (some (Gen.projections.tpeqd.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

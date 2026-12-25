@@ -25,15 +25,15 @@ structure Gen.projections.models.grid_tiff.Placed (α : Type) where
   bottom_up : Bool
 deriving Inhabited
 
-def Gen.projections.models.grid_tiff.find {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Gen.projections.models.grid_tiff.Entry) :=
+@[nospecialize] def Gen.projections.models.grid_tiff.find {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Gen.projections.models.grid_tiff.Entry) :=
   entries.find? (fun (entry : Gen.projections.models.grid_tiff.Entry) => decide (entry.tag = tag))
 
-def Gen.projections.models.grid_tiff.u16_at {α : Type} [Num α] (bytes : (Array Int)) (offset : Int) : (Option Int) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.u16_at {α : Type} [Num α] (bytes : (Array Int)) (offset : Int) : (Option Int) := do
   let t'1 ← if offset ≤ (offset + (2 : Int)) ∧ (offset + (2 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes offset (offset + (2 : Int))) else none
   let chunk := t'1
   some (Rs.leInt #[Rs.idx chunk (0 : Int), Rs.idx chunk (1 : Int)])
 
-def Gen.projections.models.grid_tiff.entry_shorts {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option (Array Int)) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.entry_shorts {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option (Array Int)) := do
   let t'1 ← (Gen.projections.models.grid_tiff.find (α := α)) entries tag
   let entry := t'1
   if entry.kind ≠ (3 : Int) then
@@ -59,7 +59,7 @@ def Gen.projections.models.grid_tiff.entry_shorts {α : Type} [Num α] (entries 
     out := out.push t'7
   some out
 
-def Gen.projections.models.grid_tiff.entry_u16 {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Int) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.entry_u16 {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Int) := do
   let t'1 ← (Gen.projections.models.grid_tiff.find (α := α)) entries tag
   let entry := t'1
   if (entry.kind = (3 : Int)) ∧ (entry.n = (1 : Int)) then
@@ -70,12 +70,12 @@ def Gen.projections.models.grid_tiff.entry_u16 {α : Type} [Num α] (entries : (
     else
       none
 
-def Gen.projections.models.grid_tiff.u32_at {α : Type} [Num α] (bytes : (Array Int)) (offset : Int) : (Option Int) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.u32_at {α : Type} [Num α] (bytes : (Array Int)) (offset : Int) : (Option Int) := do
   let t'1 ← if offset ≤ (offset + (4 : Int)) ∧ (offset + (4 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes offset (offset + (4 : Int))) else none
   let chunk := t'1
   some (Rs.leInt #[Rs.idx chunk (0 : Int), Rs.idx chunk (1 : Int), Rs.idx chunk (2 : Int), Rs.idx chunk (3 : Int)])
 
-def Gen.projections.models.grid_tiff.entry_u32s {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option (Array Int)) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.entry_u32s {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option (Array Int)) := do
   let t'1 ← (Gen.projections.models.grid_tiff.find (α := α)) entries tag
   let entry := t'1
   let t'2 ← (if 0 ≤ entry.n ∧ entry.n ≤ (2 ^ 64 - 1) then Except.ok entry.n else Except.error ()).toOption
@@ -95,7 +95,7 @@ def Gen.projections.models.grid_tiff.entry_u32s {α : Type} [Num α] (entries : 
     out := out.push t'5
   some out
 
-def Gen.projections.models.grid_tiff.entry_usize {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option Int) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.entry_usize {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (tag : Int) : (Option Int) := do
   let t'1 ← (Gen.projections.models.grid_tiff.find (α := α)) entries tag
   let entry := t'1
   let mut t'2 : Int := default
@@ -112,7 +112,7 @@ def Gen.projections.models.grid_tiff.entry_usize {α : Type} [Num α] (entries :
   let value := t'2
   (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ()).toOption
 
-def Gen.projections.models.grid_tiff.attr {α : Type} [Num α] (tag : String) (key : String) : (Option String) := do
+@[nospecialize] def Gen.projections.models.grid_tiff.attr {α : Type} [Num α] (tag : String) (key : String) : (Option String) := do
   let needle := key ++ "=\""
   let t'1 ← Rs.find tag (Rs.pStr needle)
   let start := t'1 + (Rs.slen needle)
@@ -120,7 +120,7 @@ def Gen.projections.models.grid_tiff.attr {α : Type} [Num α] (tag : String) (k
   let end' := t'2 + start
   some (Rs.sliceStr tag start end')
 
-def Gen.projections.models.grid_tiff.gdal_bands {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (samples : Int) : ((Array String) × (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.models.grid_tiff.gdal_bands {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (bytes : (Array Int)) (samples : Int) : ((Array String) × (Array String)) := Id.run do
   let mut desc := Array.replicate (Int.toNat samples) ""
   let mut unit := Array.replicate (Int.toNat samples) ""
   let some entry := (Gen.projections.models.grid_tiff.find (α := α)) entries (42112 : Int)

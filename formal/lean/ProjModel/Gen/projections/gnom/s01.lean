@@ -18,7 +18,7 @@ structure Gen.projections.gnom.Gnom (α : Type) where
   geodesic : (Option (Gen.geodesic.Geodesic α))
 deriving Inhabited
 
-def Gen.projections.gnom.ellipsoid_forward {α : Type} [Num α] (earth : (Gen.geodesic.Geodesic α)) (phi0 : α) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.gnom.ellipsoid_forward {α : Type} [Num α] (earth : (Gen.geodesic.Geodesic α)) (phi0 : α) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (azimuth, reduced, scale) := Gen.geodesic.Geodesic.inverse_scale (α := α) earth ((Gen.geodesic.degrees (α := α)) phi0) (0.0 : α) ((Gen.geodesic.degrees (α := α)) phi) ((Gen.geodesic.degrees (α := α)) lam)
   if scale ≤ (0.0 : α) then
     throw Gen.engine.TransformError.OutsideDomain
@@ -26,7 +26,7 @@ def Gen.projections.gnom.ellipsoid_forward {α : Type} [Num α] (earth : (Gen.ge
   let azimuth'1 := (Gen.geodesic.radians (α := α)) azimuth
   return (rho * (Num.sin azimuth'1), rho * (Num.cos azimuth'1))
 
-def Gen.projections.gnom.Gnom.forward {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.gnom.Gnom.forward {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.geodesic with
   | some earth =>
     return (← (Gen.projections.gnom.ellipsoid_forward (α := α)) earth self.phi0 lam phi)
@@ -43,7 +43,7 @@ def Gen.projections.gnom.Gnom.forward {α : Type} [Num α] (self : (Gen.projecti
   y := match self.mode with | Gen.projections.gnom.Mode.Equator => y * sinphi | Gen.projections.gnom.Mode.Oblique => y * ((self.cosph0 * sinphi) - ((self.sinph0 * cosphi) * coslam)) | Gen.projections.gnom.Mode.North => (y * cosphi) * (-coslam) | Gen.projections.gnom.Mode.South => (y * cosphi) * coslam
   return (x, y)
 
-def Gen.projections.gnom.ellipsoid_inverse {α : Type} [Num α] (earth : (Gen.geodesic.Geodesic α)) (phi0 : α) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.gnom.ellipsoid_inverse {α : Type} [Num α] (earth : (Gen.geodesic.Geodesic α)) (phi0 : α) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let eps := (0.01 : α) * (Num.sqrt (Num.epsilon : α))
   let azimuth := (Gen.geodesic.degrees (α := α)) (Num.atan2 x y)
   let mut rho := Num.hypot x y
@@ -73,7 +73,7 @@ def Gen.projections.gnom.ellipsoid_inverse {α : Type} [Num α] (earth : (Gen.ge
   else
     throw Gen.engine.TransformError.OutsideDomain
 
-def Gen.projections.gnom.Gnom.inverse {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.gnom.Gnom.inverse {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   match self.geodesic with
@@ -105,7 +105,7 @@ def Gen.projections.gnom.Gnom.inverse {α : Type} [Num α] (self : (Gen.projecti
     y := -y
   return (Num.atan2 x y, phi)
 
-def Gen.projections.gnom.Gnom.toKernel {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.gnom.Gnom.toKernel {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.gnom.Gnom.forward (α := α) self, inverse := Gen.projections.gnom.Gnom.inverse (α := α) self }
   base
 

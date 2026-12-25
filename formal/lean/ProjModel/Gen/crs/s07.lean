@@ -5,7 +5,7 @@ import ProjModel.Gen.crs.s01
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.network.s04
 import ProjModel.Gen.network.s06
-import ProjModel.Gen.outside
+import ProjModel.Gen.outside.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.crs.dictionary_section {α : Type} [Num α] (spec : String) : (Except Gen.engine.CreateError String) := do
+@[nospecialize] def Gen.crs.dictionary_section {α : Type} [Num α] (spec : String) : (Except Gen.engine.CreateError String) := do
   let t'1 ← Rs.okOr (Rs.splitOnce spec (Rs.pChar ':')) (Gen.engine.CreateError.IllegalValue "init")
   let (file, section') := t'1
   let t'2 ← Rs.okOr ((Gen.network.find_file (α := α)) file) (Gen.engine.CreateError.IllegalValue "init")
@@ -22,7 +22,7 @@ def Gen.crs.dictionary_section {α : Type} [Num α] (spec : String) : (Except Ge
   let text := t'3
   (Gen.crs.init_section_from_text (α := α)) (Rs.fromUtf8Lossy text) section'
 
-def Gen.crs.expand_dictionary_init {α : Type} [Num α] (definition : String) : (Except Gen.engine.CreateError (Option String)) := do
+@[nospecialize] def Gen.crs.expand_dictionary_init {α : Type} [Num α] (definition : String) : (Except Gen.engine.CreateError (Option String)) := do
   let mut changed := false
   let mut tokens : (Array String) := #[]
   for token in Rs.words definition do

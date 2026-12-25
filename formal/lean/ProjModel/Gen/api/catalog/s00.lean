@@ -30,7 +30,7 @@ def Gen.api.catalog.CatalogKind.toIdx : Gen.api.catalog.CatalogKind → Int
   | .Engineering => 7
   | .Other => 8
 
-def Gen.api.catalog.CatalogKind.from_type_name {α : Type} [Num α] (name : String) : Gen.api.catalog.CatalogKind :=
+@[nospecialize] def Gen.api.catalog.CatalogKind.from_type_name {α : Type} [Num α] (name : String) : Gen.api.catalog.CatalogKind :=
   match name with | "geographic 2D" => Gen.api.catalog.CatalogKind.Geographic2D | "geographic 3D" => Gen.api.catalog.CatalogKind.Geographic3D | "geocentric" => Gen.api.catalog.CatalogKind.Geocentric | "projected" => Gen.api.catalog.CatalogKind.Projected | "derived projected" => Gen.api.catalog.CatalogKind.DerivedProjected | "vertical" => Gen.api.catalog.CatalogKind.Vertical | "compound" => Gen.api.catalog.CatalogKind.Compound | "engineering" => Gen.api.catalog.CatalogKind.Engineering | _ => Gen.api.catalog.CatalogKind.Other
 
 inductive Gen.api.catalog.DeprecatedCrs where
@@ -47,26 +47,26 @@ structure Gen.api.catalog.CrsFilter where
   authority : (Option String)
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.api.catalog.database_error {α : Type} [Num α] (error : String) : Gen.api.error.Error :=
+@[nospecialize] def Gen.api.catalog.database_error {α : Type} [Num α] (error : String) : Gen.api.error.Error :=
   Gen.api.error.Error.Database error
 
-def Gen.api.catalog.CrsFilter.authority' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (authority : String) : Gen.api.catalog.CrsFilter := Id.run do
+@[nospecialize] def Gen.api.catalog.CrsFilter.authority' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (authority : String) : Gen.api.catalog.CrsFilter := Id.run do
   let mut self := self
   let authority'1 := authority
   self := ({ self with authority := if (!authority'1.isEmpty) then some authority'1 else none } : Gen.api.catalog.CrsFilter)
   return self
 
-def Gen.api.catalog.CrsFilter.deprecated' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (deprecated : Gen.api.catalog.DeprecatedCrs) : Gen.api.catalog.CrsFilter := Id.run do
+@[nospecialize] def Gen.api.catalog.CrsFilter.deprecated' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (deprecated : Gen.api.catalog.DeprecatedCrs) : Gen.api.catalog.CrsFilter := Id.run do
   let mut self := self
   self := ({ self with deprecated := deprecated } : Gen.api.catalog.CrsFilter)
   return self
 
-def Gen.api.catalog.CrsFilter.kinds' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (kinds : (Array Gen.api.catalog.CatalogKind)) : Gen.api.catalog.CrsFilter := Id.run do
+@[nospecialize] def Gen.api.catalog.CrsFilter.kinds' {α : Type} [Num α] (self : Gen.api.catalog.CrsFilter) (kinds : (Array Gen.api.catalog.CatalogKind)) : Gen.api.catalog.CrsFilter := Id.run do
   let mut self := self
   self := ({ self with kinds := kinds.foldl (fun m x => Rs.setPut (some (fun a b => Rs.cmpI (Gen.api.catalog.CatalogKind.toIdx a) (Gen.api.catalog.CatalogKind.toIdx b))) m x) #[] } : Gen.api.catalog.CrsFilter)
   return self
 
-def Gen.api.catalog.CrsFilter.new {α : Type} [Num α] : Gen.api.catalog.CrsFilter :=
+@[nospecialize] def Gen.api.catalog.CrsFilter.new {α : Type} [Num α] : Gen.api.catalog.CrsFilter :=
   (default : Gen.api.catalog.CrsFilter)
 
 end ProjModel

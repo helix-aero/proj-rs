@@ -13,18 +13,24 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (leac : Bool) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (leac : Bool) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let mut t'1 : (α × α) := default
   if leac = true then
     let t'2 ← Gen.engine.Params.radians (α := α) params "lat_1"
     let phi2 := t'2.getD (0.0 : α)
-    let phi1 := if (Gen.engine.Params.flag (α := α) params "south") = true then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
+    let mut t'3 : α := default
+    let t'4 ← Gen.engine.Params.switch (α := α) params "south"
+    if t'4 = true then
+      t'3 := -(Rs.fracPi2 : α)
+    else
+      t'3 := (Rs.fracPi2 : α)
+    let phi1 := t'3
     t'1 := (phi1, phi2)
   else
-    let t'3 ← Gen.engine.Params.radians (α := α) params "lat_1"
-    let phi1 := t'3.getD (0.0 : α)
-    let t'4 ← Gen.engine.Params.radians (α := α) params "lat_2"
-    let phi2 := t'4.getD (0.0 : α)
+    let t'5 ← Gen.engine.Params.radians (α := α) params "lat_1"
+    let phi1 := t'5.getD (0.0 : α)
+    let t'6 ← Gen.engine.Params.radians (α := α) params "lat_2"
+    let phi2 := t'6.getD (0.0 : α)
     t'1 := (phi1, phi2)
   let (phi1, phi2) := t'1
   if (Num.abs phi1) > (Rs.fracPi2 : α) then
@@ -39,7 +45,7 @@ def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) 
   let cosphi := Num.cos phi1
   let secant := decide ((Num.abs (phi1 - phi2)) ≥ (Gen.projections.aea.EPS10 (α := α) : α))
   let ellips := decide ((Gen.ellipsoid.Ellipsoid.es' (α := α) earth) > (0.0 : α))
-  let mut t'5 : (α × α × α × α × α × α) := default
+  let mut t'7 : (α × α × α × α × α × α) := default
   if ellips = true then
     let m1 := (Gen.projmath.msfn (α := α)) sinphi cosphi (Gen.ellipsoid.Ellipsoid.es' (α := α) earth)
     let ml1 := (Gen.projmath.authalic_q (α := α)) sinphi (Gen.ellipsoid.Ellipsoid.e' (α := α) earth) (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth)
@@ -60,7 +66,7 @@ def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) 
     if rho_arg < (0.0 : α) then
       throw (Gen.engine.CreateError.IllegalValue "lat_0")
     let rho0 := dd * (Num.sqrt rho_arg)
-    t'5 := ((0.0 : α), c, dd, rho0, ec, (Gen.projmath.authalic_q (α := α)) (1.0 : α) (Gen.ellipsoid.Ellipsoid.e' (α := α) earth) (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth))
+    t'7 := ((0.0 : α), c, dd, rho0, ec, (Gen.projmath.authalic_q (α := α)) (1.0 : α) (Gen.ellipsoid.Ellipsoid.e' (α := α) earth) (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth))
   else
     if secant = true then
       cone_n := (0.5 : α) * (cone_n + (Num.sin phi2))
@@ -73,8 +79,8 @@ def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) 
     if rho_arg < (0.0 : α) then
       throw (Gen.engine.CreateError.IllegalValue "lat_0")
     let rho0 := dd * (Num.sqrt rho_arg)
-    t'5 := (n2, c, dd, rho0, (0.0 : α), (0.0 : α))
-  let (n2, c, dd, rho0, ec, qp) := t'5
+    t'7 := (n2, c, dd, rho0, (0.0 : α), (0.0 : α))
+  let (n2, c, dd, rho0, ec, qp) := t'7
   return (Gen.engine.classic_step (α := α)) frame (Gen.projections.aea.Aea.toKernel (α := α) ({ ellips := ellips, cone_n := cone_n, n2 := n2, c := c, dd := dd, rho0 := rho0, ec := ec, qp := qp, e := Gen.ellipsoid.Ellipsoid.e' (α := α) earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) earth, one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) earth, third_n := Gen.ellipsoid.Ellipsoid.n' (α := α) earth } : (Gen.projections.aea.Aea α)))
 
 end ProjModel

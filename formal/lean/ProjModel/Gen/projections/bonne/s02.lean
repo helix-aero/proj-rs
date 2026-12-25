@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.bonne.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.bonne.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"
   let phi1 := t'1.getD (0.0 : α)
   if (Num.abs phi1) < (Gen.projections.bonne.EPS10 (α := α) : α) then

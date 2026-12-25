@@ -23,16 +23,16 @@ structure Gen.projections.models.deformation.Deformation (α : Type) where
   earth : (Gen.ellipsoid.Ellipsoid α)
 deriving Inhabited
 
-def Gen.projections.models.deformation.Deformation.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : (α × α) :=
+@[nospecialize] def Gen.projections.models.deformation.Deformation.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.earth)
 
-def Gen.projections.models.deformation.Deformation.delta_t {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) (time : α) : (Except Gen.engine.TransformError α) :=
+@[nospecialize] def Gen.projections.models.deformation.Deformation.delta_t {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) (time : α) : (Except Gen.engine.TransformError α) :=
   match self.dt with | some dt => .ok dt | _ => (if ¬ ((Num.isFinite time) = true) then (.error Gen.engine.TransformError.MissingTime) else (.ok (time - (self.t_epoch.getD (0.0 : α)))))
 
-def Gen.projections.models.deformation.Deformation.input_kind {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.models.deformation.Deformation.input_kind {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
-def Gen.projections.models.deformation.Deformation.output_kind {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.models.deformation.Deformation.output_kind {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Cartesian
 
 end ProjModel

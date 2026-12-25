@@ -112,6 +112,7 @@ impl Tr<'_> {
                 let (lo, hi) = Ty::bounds(*b, *g);
                 (format!("(Rs.parseRadix {lo} {hi} {s} {r})"), Ty::Res(Box::new(t), Box::new(Ty::Unit)))
             }
+            "f32::from_bits" => (format!("(Num.ofBits32 {} : α)", self.ex(a0.unwrap(), None)?.0), Ty::F),
             "f64::from_bits" => (format!("(Num.ofBits {} : α)", self.ex(a0.unwrap(), None)?.0), Ty::F),
             "Arc::clone" | "Rc::clone" | "Arc::unwrap_or_clone" | "Rc::new" | "Mutex::new" | "RwLock::new" | "RefCell::new" | "Cell::new"
             | "PathBuf::from" | "Path::new" | "OsString::from" | "Box::from" => self.ex(a0.unwrap(), want)?,
@@ -200,7 +201,6 @@ impl Tr<'_> {
                 (format!("#[{}]", strip(&s)), arr(t))
             }
             "iter::empty" => ("#[]".into(), want.cloned().unwrap_or(arr(Ty::Unknown))),
-            "ptr::eq" => return no("identity of two references"),
             _ if segs.len() == 2 && matches!(segs[1].as_str(), "from_le_bytes" | "from_be_bytes") => {
                 let (s, _) = self.ex(a0.unwrap(), None)?;
                 let big = segs[1] == "from_be_bytes";
@@ -224,7 +224,7 @@ impl Tr<'_> {
                     } else {
                         let t = Ty::Named(id.clone());
                         let lt = self.lean_ty(&t)?;
-                        (format!("(default : {lt})"), t)
+                        (self.world.default_value(id, &lt), t)
                     }
                 }
                 Some(w) if w.known() && !matches!(w, Ty::Named(_)) => ("default".into(), w.clone()),
@@ -776,6 +776,8 @@ impl Tr<'_> {
                 let f = if name == "checked_div" { "Int.tdiv" } else { "Int.tmod" };
                 (format!("(if {b} = 0 then none else some ({f} {s} {b}))"), opt(t))
             }
+            "is_power_of_two" => (format!("(Rs.isPowerOfTwo {})", self.ex(&m.receiver, None)?.0), Ty::Bool),
+            "trailing_zeros" => (format!("(Rs.trailingZeros {})", self.ex(&m.receiver, None)?.0), Ty::Int(32, false)),
             "div_ceil" => {
                 let (s, b) = one(self)?;
                 (format!("(Int.tdiv ({s} + {b} - 1) {b})"), t)
@@ -848,8 +850,8 @@ impl Tr<'_> {
             "map_or_else" => {
                 let (s, _) = self.ex(&m.receiver, None)?;
                 let (f, r) = self.fun(&m.args[1], &[v])?;
-                let (d, _) = self.fun(&m.args[0], &[])?;
-                (format!("((Option.map {f} {s}).getD ({d} ()))"), r)
+                let (d, w) = self.fun_to(&m.args[0], &[], Some(&Ty::Fun(vec![], Box::new(r.clone()))))?;
+                (format!("((Option.map {f} {s}).getD ({d} ()))"), r.or(&w))
             }
             _ => return Ok(None),
         }))
@@ -960,6 +962,7 @@ impl Tr<'_> {
                 let c = self.cmp_fn(&v)?;
                 (format!("(Rs.{}By {c} {s})", name), opt(v))
             }
+            "sum" if v == opt(Ty::F) => (format!("(Option.map (fun x => Rs.sumF x) (Rs.sequenceO {}))", s(self)?), v),
             "sum" if v.is_int() => (format!("(Rs.sumI {})", s(self)?), v),
             "product" if v == Ty::F => (format!("({}.foldl (fun p x => p * x) (1.0 : α))", s(self)?), v),
             "join" | "concat" if v == Ty::Str => {
@@ -1133,8 +1136,8 @@ impl Tr<'_> {
                     }
                     "push" => {
                         let (a, t) = self.ex(a0.unwrap(), None)?;
-                        // `PathBuf::push` takes a path.
-                        if t == Ty::Str { format!("(Rs.pathJoin {s} {a})") } else { format!("({s}.push {a})") }
+                        // `OsString::push`: the crate pushes no path onto a `PathBuf`.
+                        if t == Ty::Str { format!("({s} ++ {a})") } else { format!("({s}.push {a})") }
                     }
                     "clear" => "\"\"".into(),
                     "make_ascii_lowercase" => format!("(Rs.lower {s})"),

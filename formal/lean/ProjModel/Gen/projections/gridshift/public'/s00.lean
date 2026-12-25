@@ -17,7 +17,7 @@ structure Gen.projections.gridshift.public'.ExtentAndRes (α : Type) where
   res_y : α
 deriving Inhabited
 
-def Gen.projections.gridshift.public'.NULL_EXTENT {α : Type} [Num α] : (Gen.projections.gridshift.public'.ExtentAndRes α) :=
+@[nospecialize] def Gen.projections.gridshift.public'.NULL_EXTENT {α : Type} [Num α] : (Gen.projections.gridshift.public'.ExtentAndRes α) :=
   ({ is_geographic := true, west := -(Num.pi : α), south := -(Rs.fracPi2 : α), east := (Num.pi : α), north := (Rs.fracPi2 : α), res_x := (Num.pi : α), res_y := (Rs.fracPi2 : α) } : (Gen.projections.gridshift.public'.ExtentAndRes α))
 
 inductive Gen.projections.gridshift.public'.GridError where
@@ -35,7 +35,7 @@ def Gen.projections.gridshift.public'.Kind.toIdx : Gen.projections.gridshift.pub
   | .Vertical => 1
   | .Generic => 2
 
-def Gen.projections.gridshift.public'.ExtentAndRes.beq {α : Type} [Num α] (a b : (Gen.projections.gridshift.public'.ExtentAndRes α)) : Bool :=
+@[nospecialize] def Gen.projections.gridshift.public'.ExtentAndRes.beq {α : Type} [Num α] (a b : (Gen.projections.gridshift.public'.ExtentAndRes α)) : Bool :=
   (decide (a.is_geographic = b.is_geographic)) && (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north)) && (decide (Num.eq a.res_x b.res_x)) && (decide (Num.eq a.res_y b.res_y))
 
 inductive Gen.projections.gridshift.public'.NtConvention where
@@ -54,7 +54,7 @@ def Gen.projections.gridshift.public'.Nodata.toIdx : Gen.projections.gridshift.p
   | .Absent => 0
   | .Found => 1
 
-def Gen.projections.gridshift.public'.GridError.fmt {α : Type} [Num α] (self : Gen.projections.gridshift.public'.GridError) (f : String) : (Except Unit String) := do
+@[nospecialize] def Gen.projections.gridshift.public'.GridError.fmt {α : Type} [Num α] (self : Gen.projections.gridshift.public'.GridError) (f : String) : (Except Unit String) := do
   let mut f := f
   match self with
   | Gen.projections.gridshift.public'.GridError.NotFound name =>

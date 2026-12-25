@@ -18,7 +18,7 @@ structure Gen.iso19111.suggest.Prepared (α : Type) where
   priority : Bool
 deriving Inhabited
 
-def Gen.iso19111.suggest.inside {α : Type} [Num α] (bounds : (Gen.iso19111.alternatives.Bounds α)) (x : α) (y : α) : Bool :=
+@[nospecialize] def Gen.iso19111.suggest.inside {α : Type} [Num α] (bounds : (Gen.iso19111.alternatives.Bounds α)) (x : α) (y : α) : Bool :=
   (((decide (x ≥ bounds.min_x)) && (decide (x ≤ bounds.max_x))) && (decide (y ≥ bounds.min_y))) && (decide (y ≤ bounds.max_y))
 
 end ProjModel

@@ -7,10 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.select.NADCON_LONGITUDE_FILE_PARAMETER {α : Type} [Num α] : String :=
-  "8658"
-
-def Gen.iso19111.select.proj_based_grid_names {α : Type} [Num α] (text : String) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.select.proj_based_grid_names {α : Type} [Num α] (text : String) : (Array String) := Id.run do
   let mut names : (Array String) := #[]
   for token in Rs.words text do
     let token'1 := Rs.trimStartMatches token (Rs.pChar '+')
@@ -20,22 +17,25 @@ def Gen.iso19111.select.proj_based_grid_names {α : Type} [Num α] (text : Strin
       names := names ++ (((Rs.split value (Rs.pChar ',')).filter (fun (name : String) => !name.isEmpty)).map (fun (x__ : String) => x__))
   return names
 
-def Gen.iso19111.select.endpoint_url {α : Type} [Num α] (endpoint : String) (url : String) : String :=
+@[nospecialize] def Gen.iso19111.select.endpoint_url {α : Type} [Num α] (endpoint : String) (url : String) : String :=
   (let CDN : String := "https://cdn.proj.org/"; (let t'1 := Rs.stripPrefix url (Rs.pStr CDN); match t'1 with | some rest => (if (¬ (endpoint.isEmpty = true)) then (if (Rs.endsWith endpoint (Rs.pChar '/')) = true then (endpoint ++ rest) else (endpoint ++ "/" ++ rest)) else (match t'1 with | _ => url)) | _ => (match t'1 with | _ => url)))
 
-def Gen.iso19111.select.BALLPARK_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.select.NADCON_LONGITUDE_FILE_PARAMETER {α : Type} [Num α] : String :=
+  "8658"
+
+@[nospecialize] def Gen.iso19111.select.BALLPARK_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
   "Ballpark geocentric translation"
 
-def Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
   "Ballpark geographic offset"
 
-def Gen.iso19111.select.NULL_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.select.NULL_GEOCENTRIC_TRANSLATION {α : Type} [Num α] : String :=
   "Null geocentric translation"
 
-def Gen.iso19111.select.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.select.NULL_GEOGRAPHIC_OFFSET {α : Type} [Num α] : String :=
   "Null geographic offset"
 
-def Gen.iso19111.select.is_null_transformation {α : Type} [Num α] (name : String) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.select.is_null_transformation {α : Type} [Num α] (name : String) : Bool := Id.run do
   if (Rs.contains name (Rs.pStr " + ")) = true then
     return false
   return #[(Gen.iso19111.select.BALLPARK_GEOCENTRIC_TRANSLATION (α := α) : String), (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String), (Gen.iso19111.select.NULL_GEOGRAPHIC_OFFSET (α := α) : String), (Gen.iso19111.select.NULL_GEOCENTRIC_TRANSLATION (α := α) : String)].any (fun (prefix' : String) => Rs.startsWith name (Rs.pStr prefix'))
@@ -59,48 +59,15 @@ structure Gen.iso19111.select.Characteristics (α : Type) where
   uses_etrs89_generic : Bool
 deriving Inhabited
 
-def Gen.iso19111.select.BALLPARK_VERTICAL_TRANSFORMATION {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.iso19111.select.BALLPARK_VERTICAL_TRANSFORMATION {α : Type} [Num α] : String :=
   "ballpark vertical transformation"
 
-def Gen.iso19111.select.proj_steps {α : Type} [Num α] (text : String) : Int := Id.run do
+@[nospecialize] def Gen.iso19111.select.proj_steps {α : Type} [Num α] (text : String) : Int := Id.run do
   if ¬ ((Rs.contains text (Rs.pStr "+proj=pipeline")) = true) then
     return (1 : Int)
   return Int.ofNat ((Rs.words text).filter (fun (token : String) => decide (token = "+step"))).size
 
-inductive Gen.iso19111.select.Ballpark where
-  | Allowed
-  | Forbidden
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.select.Ballpark.toIdx : Gen.iso19111.select.Ballpark → Int
-  | .Allowed => 0
-  | .Forbidden => 1
-
-inductive Gen.iso19111.select.BestOperation (α : Type) where
-  | Pipeline (definition : String) (lat_or_northing_first : Bool) (name : String) (accuracy : (Option α)) (ballpark : Bool)
-  | MissingGrid (message : String)
-  | Refused (message : String)
-deriving Inhabited
-
-def Gen.iso19111.select.BestOperation.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.BestOperation α)) : Bool :=
-  match a, b with
-  | .Pipeline x0 x1 x2 x3 x4, .Pipeline y0 y1 y2 y3 y4 => (decide (x0 = y0)) && (decide (x1 = y1)) && (decide (x2 = y2)) && (match x3, y3 with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (x4 = y4))
-  | .MissingGrid x0, .MissingGrid y0 => (decide (x0 = y0))
-  | .Refused x0, .Refused y0 => (decide (x0 = y0))
-  | _, _ => false
-
-inductive Gen.iso19111.select.OnlyBest where
-  | Off
-  | Unset
-  | On
-  | Discard
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.select.OnlyBest.toIdx : Gen.iso19111.select.OnlyBest → Int
-  | .Off => 0
-  | .Unset => 1
-  | .On => 2
-  | .Discard => 3
-
-def Gen.iso19111.select.ballpark_similarity {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := do
+@[nospecialize] def Gen.iso19111.select.ballpark_similarity {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := do
   let from_of := (fun (name : String) => (do
           let t'1 ← Rs.find name (Rs.pStr (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String))
           let start := t'1 + (Rs.slen (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String))
@@ -126,7 +93,7 @@ def Gen.iso19111.select.ballpark_similarity {α : Type} [Num α] (a : String) (b
   | _ =>
     none
 
-def Gen.iso19111.select.ntf_preference {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := Id.run do
+@[nospecialize] def Gen.iso19111.select.ntf_preference {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := Id.run do
   let PAIRS : (Array (String × String)) := #[("NTF (Paris) to NTF (1)", "NTF (Paris) to NTF (2)"), ("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)", "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)")]
   for (first, second) in PAIRS do
     if ((Rs.contains a (Rs.pStr first)) = true) ∧ ((Rs.contains b (Rs.pStr second)) = true) then
@@ -135,7 +102,7 @@ def Gen.iso19111.select.ntf_preference {α : Type} [Num α] (a : String) (b : St
       return some false
   return none
 
-def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.Characteristics α)) (b : (Gen.iso19111.select.Characteristics α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.Characteristics α)) (b : (Gen.iso19111.select.Characteristics α)) : Bool := Id.run do
   if a.exportable ≠ b.exportable then
     return a.exportable
   if a.approx ≠ b.approx then
@@ -169,8 +136,6 @@ def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.
   if a.xyz_gridshift ≠ b.xyz_gridshift then
     return a.xyz_gridshift
   if (a.etrs_pair = true) ∧ (b.etrs_pair = true) then
-    if (((b.uses_etrs89_generic = true) ∧ (¬ (b.uses_etrf2000 = true))) ∧ (a.uses_etrf2000 = true)) ∧ (¬ (a.uses_etrs89_generic = true)) then
-      return true
     if (((a.uses_etrs89_generic = true) ∧ (¬ (a.uses_etrf2000 = true))) ∧ (b.uses_etrf2000 = true)) ∧ (¬ (b.uses_etrs89_generic = true)) then
       return false
   if a.step_count ≠ b.step_count then
@@ -190,5 +155,38 @@ def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.
   | _ =>
     pure ()
   return decide (a.name > b.name)
+
+inductive Gen.iso19111.select.Ballpark where
+  | Allowed
+  | Forbidden
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.select.Ballpark.toIdx : Gen.iso19111.select.Ballpark → Int
+  | .Allowed => 0
+  | .Forbidden => 1
+
+inductive Gen.iso19111.select.BestOperation (α : Type) where
+  | Pipeline (definition : String) (lat_or_northing_first : Bool) (name : String) (accuracy : (Option α)) (ballpark : Bool)
+  | MissingGrid (message : String)
+  | Refused (message : String)
+deriving Inhabited
+
+@[nospecialize] def Gen.iso19111.select.BestOperation.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.BestOperation α)) : Bool :=
+  match a, b with
+  | .Pipeline x0 x1 x2 x3 x4, .Pipeline y0 y1 y2 y3 y4 => (decide (x0 = y0)) && (decide (x1 = y1)) && (decide (x2 = y2)) && (match x3, y3 with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (x4 = y4))
+  | .MissingGrid x0, .MissingGrid y0 => (decide (x0 = y0))
+  | .Refused x0, .Refused y0 => (decide (x0 = y0))
+  | _, _ => false
+
+inductive Gen.iso19111.select.OnlyBest where
+  | Off
+  | Unset
+  | On
+  | Discard
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.select.OnlyBest.toIdx : Gen.iso19111.select.OnlyBest → Int
+  | .Off => 0
+  | .Unset => 1
+  | .On => 2
+  | .Discard => 3
 
 end ProjModel

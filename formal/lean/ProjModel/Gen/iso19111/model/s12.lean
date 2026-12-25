@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.model.ConcatenatedOperation.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.ConcatenatedOperation α)) := do
+@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.ConcatenatedOperation α)) := do
   if (Int.ofNat steps.size) < (2 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "ConcatenatedOperation must have at least 2 operations")
   for pair in Rs.windowsA steps (2 : Int) do

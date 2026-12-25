@@ -17,13 +17,13 @@ structure Gen.projections.cea.Cea (α : Type) where
   qp : α
 deriving Inhabited
 
-def Gen.projections.cea.EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cea.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.cea.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.cea.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_ts"]
 
-def Gen.projections.cea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.cea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "cea" then (some (Gen.projections.cea.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

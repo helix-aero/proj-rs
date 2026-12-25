@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.gridshift.ntv1.load {α : Type} [Num α] (bytes : (Array Int)) : (Except Unit (Gen.projections.gridshift.ntv2.NtvGrid α)) := do
+@[nospecialize] def Gen.projections.gridshift.ntv1.load {α : Type} [Num α] (bytes : (Array Int)) : (Except Unit (Gen.projections.gridshift.ntv2.NtvGrid α)) := do
   if ((Int.ofNat bytes.size) < (Gen.projections.gridshift.ntv1.HEADER (α := α) : Int)) ∨ (((Gen.projections.gridshift.ntv1.read_i32 (α := α)) (Rs.slice bytes (8 : Int) (12 : Int))) ≠ (12 : Int)) then
     throw ()
   let south := ((Gen.projections.gridshift.ntv1.read_f64 (α := α)) (Rs.slice bytes (24 : Int) (32 : Int))) * (Gen.projections.gridshift.ntv1.DEG_TO_RAD (α := α) : α)

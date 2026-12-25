@@ -11,19 +11,19 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.engine.datum_ops.WebMerc.forward {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.engine.datum_ops.WebMerc.forward {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let y := Num.asinh (Num.tan phi)
   if (¬ ((Num.isFinite lam) = true)) ∨ (¬ ((Num.isFinite y) = true)) then
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, y)
 
-def Gen.engine.datum_ops.WebMerc.inverse {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.engine.datum_ops.WebMerc.inverse {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let phi := Num.atan (Num.sinh y)
   if (¬ ((Num.isFinite x) = true)) ∨ (¬ ((Num.isFinite phi) = true)) then
     throw Gen.engine.TransformError.OutsideDomain
   return (x, phi)
 
-def Gen.engine.datum_ops.WebMerc.toKernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.engine.datum_ops.WebMerc.toKernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.engine.datum_ops.WebMerc.forward (α := α) self, inverse := Gen.engine.datum_ops.WebMerc.inverse (α := α) self }
   base
 
@@ -40,31 +40,31 @@ structure Gen.engine.datum_ops.EpochShift (α : Type) where
   fixed : (Option (Gen.engine.datum_ops.helmert_batch.Fixed α))
 deriving Inhabited
 
-def Gen.engine.datum_ops.EpochShift.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : (α × α) :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.datum_ops.EpochShift.observed_dt {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (t : α) : α :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.observed_dt {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (t : α) : α :=
   (let observed := if (Num.isFinite t) = true then t else self.t_epoch; observed - self.t_epoch)
 
-def Gen.engine.datum_ops.EpochShift.apply {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) (sense : Gen.engine.datum_ops.Sense) : (Gen.engine.Coord α) :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.apply {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) (sense : Gen.engine.datum_ops.Sense) : (Gen.engine.Coord α) :=
   (let dt := Gen.engine.datum_ops.EpochShift.observed_dt (α := α) self coord.t; let (x, y, z) := match self.law with | Gen.engine.datum_ops.Law.Planar scale dscale theta dtheta => (let now := ({ tx := self.tx, ty := self.ty, scale := scale + (dscale * dt), theta := theta + (dtheta * dt) } : (Gen.engine.datum_ops.PlanarNow α)); match sense with | Gen.engine.datum_ops.Sense.Forward => (let (x, y, z) := (Gen.engine.datum_ops.planar_kernel (α := α)) now coord.x coord.y coord.z sense; let frame := self.frame; (frame.fr_meter * (x + frame.x0), frame.fr_meter * (y + frame.y0), frame.vfr_meter * (z + frame.z0))) | Gen.engine.datum_ops.Sense.Inverse => (let frame := self.frame; (Gen.engine.datum_ops.planar_kernel (α := α)) now ((frame.to_meter * coord.x) - frame.x0) ((frame.to_meter * coord.y) - frame.y0) ((frame.vto_meter * coord.z) - frame.z0) sense)) | Gen.engine.datum_ops.Law.Spatial angles convention ppm dppm rx ry rz drx dry drz px py pz => (let now := ({ tx := self.tx + (self.dtx * dt), ty := self.ty + (self.dty * dt), tz := self.tz + (self.dtz * dt), ppm := ppm + (dppm * dt), rx := rx + (drx * dt), ry := ry + (dry * dt), rz := rz + (drz * dt), px := px, py := py, pz := pz, angles := angles, convention := convention } : (Gen.engine.datum_ops.SpatialNow α)); let meter := match sense with | Gen.engine.datum_ops.Sense.Forward => (1.0 : α) | Gen.engine.datum_ops.Sense.Inverse => self.frame.to_meter; let (x, y, z) := (Gen.engine.datum_ops.spatial_kernel (α := α)) now (meter * coord.x) (meter * coord.y) (meter * coord.z) sense; match sense with | Gen.engine.datum_ops.Sense.Forward => (let out := self.frame.fr_meter; (out * x, out * y, out * z)) | Gen.engine.datum_ops.Sense.Inverse => (x, y, z)); ({ x := x, y := y, z := z, t := coord.t } : (Gen.engine.Coord α)))
 
-def Gen.engine.datum_ops.EpochShift.forward {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.forward {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   .ok (Gen.engine.datum_ops.EpochShift.apply (α := α) self coord Gen.engine.datum_ops.Sense.Forward)
 
-def Gen.engine.datum_ops.EpochShift.input_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.input_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : Gen.engine.IoKind :=
   match self.law with | Gen.engine.datum_ops.Law.Planar _ _ _ _ => Gen.engine.IoKind.Projected | Gen.engine.datum_ops.Law.Spatial _ _ _ _ _ _ _ _ _ _ _ _ _ => Gen.engine.IoKind.Cartesian
 
-def Gen.engine.datum_ops.EpochShift.inverse {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.inverse {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   .ok (Gen.engine.datum_ops.EpochShift.apply (α := α) self coord Gen.engine.datum_ops.Sense.Inverse)
 
-def Gen.engine.datum_ops.EpochShift.output_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.datum_ops.EpochShift.output_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.EpochShift α)) : Gen.engine.IoKind :=
   Gen.engine.datum_ops.EpochShift.input_kind (α := α) self
 
-def Gen.engine.datum_ops.invalid_convention {α : Type} [Num α] : Gen.engine.CreateError :=
+@[nospecialize] def Gen.engine.datum_ops.invalid_convention {α : Type} [Num α] : Gen.engine.CreateError :=
   (Gen.engine.CreateError.illegal (α := α)) "helmert: invalid value for 'convention' argument"
 
-def Gen.engine.datum_ops.convention_of {α : Type} [Num α] (params : Gen.engine.Params) (helmert_towgs84 : Bool) : (Except Gen.engine.CreateError Gen.engine.datum_ops.Convention) := do
+@[nospecialize] def Gen.engine.datum_ops.convention_of {α : Type} [Num α] (params : Gen.engine.Params) (helmert_towgs84 : Bool) : (Except Gen.engine.CreateError Gen.engine.datum_ops.Convention) := do
   let mut t'1 : Gen.engine.datum_ops.Convention := default
   let t'2 := Gen.engine.Params.text (α := α) params "convention"
   match t'2 with
@@ -100,7 +100,7 @@ def Gen.engine.datum_ops.convention_of {α : Type} [Num α] (params : Gen.engine
     throw ((Gen.engine.CreateError.illegal (α := α)) "helmert: towgs84 should only be used with convention=position_vector")
   return convention
 
-def Gen.engine.datum_ops.optional_number {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.datum_ops.optional_number {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     return (0.0 : α)
   let t'1 ← Gen.engine.Params.number (α := α) params key
@@ -109,7 +109,7 @@ def Gen.engine.datum_ops.optional_number {α : Type} [Num α] (params : Gen.engi
     throw (Gen.engine.CreateError.IllegalValue ((Gen.engine.datum_ops.key_name (α := α)) key))
   return value
 
-def Gen.engine.datum_ops.switch {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option Gen.engine.datum_ops.Switch)) := do
+@[nospecialize] def Gen.engine.datum_ops.switch {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option Gen.engine.datum_ops.Switch)) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     return none
   let some text := Gen.engine.Params.text (α := α) params key
@@ -122,7 +122,7 @@ def Gen.engine.datum_ops.switch {α : Type} [Num α] (params : Gen.engine.Params
   | _ =>
     throw (Gen.engine.CreateError.IllegalValue ((Gen.engine.datum_ops.key_name (α := α)) key))
 
-def Gen.engine.datum_ops.towgs84_values {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
+@[nospecialize] def Gen.engine.datum_ops.towgs84_values {α : Type} [Num α] (text : String) : (Except Gen.engine.CreateError (Array α)) := do
   let mut values := Array.replicate (Int.toNat (7 : Int)) (0.0 : α)
   if text.isEmpty = true then
     return values
@@ -134,7 +134,7 @@ def Gen.engine.datum_ops.towgs84_values {α : Type} [Num α] (text : String) : (
       continue
     let some value := (Gen.engine.proj_number (α := α)) piece'1
       | throw (Gen.engine.CreateError.IllegalValue "towgs84")
-    if ¬ ((Num.isFinite value) = true) then
+    if (¬ ((Num.isFinite value) = true)) ∨ ((Rs.contains piece'1 (Rs.pChar '_')) = true) then
       throw (Gen.engine.CreateError.IllegalValue "towgs84")
     values := Rs.setIdx values index value
   return values
@@ -149,10 +149,10 @@ structure Gen.engine.datum_ops.Molodensky (α : Type) where
   form : Gen.engine.datum_ops.MolodenskyForm
 deriving Inhabited
 
-def Gen.engine.datum_ops.Molodensky.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : (α × α) :=
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.engine.datum_ops.Molodensky.deltas {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (lam : α) (phi : α) (height : α) : (Except Gen.engine.TransformError (α × α × α)) := do
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.deltas {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (lam : α) (phi : α) (height : α) : (Except Gen.engine.TransformError (α × α × α)) := do
   let earth := self.frame.earth
   let a := Gen.ellipsoid.Ellipsoid.a' (α := α) earth
   let f := Gen.ellipsoid.Ellipsoid.flattening (α := α) earth
@@ -189,7 +189,7 @@ def Gen.engine.datum_ops.Molodensky.deltas {α : Type} [Num α] (self : (Gen.eng
   let (dphi, dlam, dh) := t'1
   return (dlam, dphi, dh)
 
-def Gen.engine.datum_ops.Molodensky.forward {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.forward {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
@@ -198,10 +198,10 @@ def Gen.engine.datum_ops.Molodensky.forward {α : Type} [Num α] (self : (Gen.en
   let (dlam, dphi, dh) := t'2
   return ({ x := (Gen.engine.wrap_longitude (α := α)) self.frame.lon_wrap (lam + dlam), y := phi + dphi, z := self.frame.vfr_meter * ((coord.z + dh) + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.datum_ops.Molodensky.input_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.input_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.datum_ops.Molodensky.inverse {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.inverse {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let height := (self.frame.vto_meter * coord.z) - self.frame.z0
@@ -210,10 +210,10 @@ def Gen.engine.datum_ops.Molodensky.inverse {α : Type} [Num α] (self : (Gen.en
   let (lam, phi) := (Gen.engine.finish_angular (α := α)) self.frame (coord.x - dlam) (coord.y - dphi)
   return ({ x := lam, y := phi, z := height - dh, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.engine.datum_ops.Molodensky.output_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.output_kind {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.engine.datum_ops.required_number {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.engine.datum_ops.required_number {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     throw ((Gen.engine.CreateError.missing (α := α)) ("missing " ++ key))
   (Gen.engine.datum_ops.optional_number (α := α)) params key

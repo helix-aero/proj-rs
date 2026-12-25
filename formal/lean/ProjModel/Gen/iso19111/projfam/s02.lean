@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.projfam.east_north {α : Type} [Num α] (pole : (Option Gen.iso19111.projfam.Pole)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : ((Gen.iso19111.model.Axis α) × (Gen.iso19111.model.Axis α)) := Id.run do
+@[nospecialize] def Gen.iso19111.projfam.east_north {α : Type} [Num α] (pole : (Option Gen.iso19111.projfam.Pole)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : ((Gen.iso19111.model.Axis α) × (Gen.iso19111.model.Axis α)) := Id.run do
   let polar := match pole with | some Gen.iso19111.projfam.Pole.North => (Gen.iso19111.model.CartesianCS.create_north_pole_easting_south_northing_south (α := α)) unit | some Gen.iso19111.projfam.Pole.South => (Gen.iso19111.model.CartesianCS.create_south_pole_easting_north_northing_north (α := α)) unit | none => (Gen.iso19111.model.CartesianCS.create_easting_northing (α := α)) unit
   let mut axes := polar.axes
   let t'1 := Rs.getO axes 0
@@ -24,7 +24,7 @@ def Gen.iso19111.projfam.east_north {α : Type} [Num α] (pole : (Option Gen.iso
   let north : (Gen.iso19111.model.Axis α) := t'2.getD default
   return (east, north)
 
-def Gen.iso19111.projfam.axis_cartesian_cs {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (pole : (Option Gen.iso19111.projfam.Pole)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.CartesianCS α))) := do
+@[nospecialize] def Gen.iso19111.projfam.axis_cartesian_cs {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (pole : (Option Gen.iso19111.projfam.Pole)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.CartesianCS α))) := do
   let axis := (Gen.iso19111.projstring.token (α := α)) tokens "axis"
   let czech := (match proj with | "krovak" | "mod_krovak" => true | _ => false) && (tokens.any (fun ((key, _) : (String × String)) => decide (key = "czech")))
   let mut t'1 : (Array Char) := default
@@ -42,7 +42,7 @@ def Gen.iso19111.projfam.axis_cartesian_cs {α : Type} [Num α] (proj : String) 
   let axes := t'2
   Except.map some ((Gen.iso19111.model.CartesianCS.create (α := α)) axes)
 
-def Gen.iso19111.projfam.projected_cs {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CartesianCS α)) := do
+@[nospecialize] def Gen.iso19111.projfam.projected_cs {α : Type} [Num α] (proj : String) (tokens : (Array (String × String))) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CartesianCS α)) := do
   let pole := (Gen.iso19111.projfam.polar_axes (α := α)) proj tokens
   let t'1 ← (Gen.iso19111.projfam.axis_cartesian_cs (α := α)) proj tokens unit pole
   match t'1 with
@@ -52,7 +52,7 @@ def Gen.iso19111.projfam.projected_cs {α : Type} [Num α] (proj : String) (toke
     pure ()
   return match pole with | some Gen.iso19111.projfam.Pole.North => (Gen.iso19111.model.CartesianCS.create_north_pole_easting_south_northing_south (α := α)) unit | some Gen.iso19111.projfam.Pole.South => (Gen.iso19111.model.CartesianCS.create_south_pole_easting_north_northing_north (α := α)) unit | none => (Gen.iso19111.model.CartesianCS.create_easting_northing (α := α)) unit
 
-def Gen.iso19111.projfam.default_value {α : Type} [Num α] (proj : String) (param : Gen.iso19111.parammap.ParamMap) : (Option α) :=
+@[nospecialize] def Gen.iso19111.projfam.default_value {α : Type} [Num α] (proj : String) (param : Gen.iso19111.parammap.ParamMap) : (Option α) :=
   if ((decide (proj = "peirce_q")) && (decide (param.proj_name = (some "lat_0")))) then some (90.0 : α) else none
 
 end ProjModel

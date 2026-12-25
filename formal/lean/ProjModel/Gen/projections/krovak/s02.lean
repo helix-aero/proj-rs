@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.krovak.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.krovak.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : Bool := default
   match name with
   | "krovak" =>
@@ -42,6 +42,7 @@ def Gen.projections.krovak.build {α : Type} [Num α] (name : String) (params : 
   let n := Num.sin (Gen.projections.krovak.S0 (α := α) : α)
   let tan_s0 := Num.tan (((Gen.projections.krovak.S0 (α := α) : α) / (2.0 : α)) + (Rs.fracPi4 : α))
   let rho0 := (k0 * n0) / (Num.tan (Gen.projections.krovak.S0 (α := α) : α))
-  return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.krovak.Krovak.toKernel (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, shift := lam0 - frame.lam0, over := frame.over, scale := (Gen.projections.krovak.BESSEL_A (α := α) : α) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))))
+  let placed := ({ frame with lam0 := lam0 } : (Gen.engine.Frame α))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.krovak.Krovak.toKernel (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, scale := (Gen.projections.krovak.BESSEL_A (α := α) : α) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))))
 
 end ProjModel

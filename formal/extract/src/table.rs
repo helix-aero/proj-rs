@@ -23,7 +23,7 @@ pub struct Crate {
 /// The names of `model/outside.rs` that differ from the ones of the crates it stands for.
 fn outside_name(path: &[String]) -> Option<String> {
     let root = path.first()?;
-    if !matches!(root.as_str(), "std" | "rusqlite") {
+    if !matches!(root.as_str(), "std" | "rusqlite" | "tiff") {
         return None;
     }
     let last = path.last()?;
@@ -81,6 +81,25 @@ pub fn excluded(attrs: &[syn::Attribute]) -> bool {
     })
 }
 
+/// The changes of `model/patches.txt` to a file: the same program in the subset the translation reads. A
+/// passage the source no longer has is an error, so a patch never outlives what it stands for.
+fn patched(name: &str, mut text: String, base: &Path) -> String {
+    let patches = std::fs::read_to_string(base.join("formal/extract/model/patches.txt")).unwrap_or_default();
+    for file in patches.split("\n@ ").skip(1) {
+        let (at, rest) = file.split_once('\n').expect("a patch names a file");
+        if at != name {
+            continue;
+        }
+        for one in rest.split("<<<\n").skip(1) {
+            let (from, to) = one.split_once("===\n").expect("===");
+            let to = to.split_once(">>>").expect(">>>").0;
+            assert_eq!(text.matches(from).count(), 1, "patches.txt: {name} has not this passage once:\n{from}");
+            text = text.replacen(from, to, 1);
+        }
+    }
+    text
+}
+
 impl Crate {
     pub fn load(src: &Path, base: &Path) -> Self {
         let mut this = Self { modules: BTreeMap::new(), replaced: BTreeMap::new() };
@@ -101,8 +120,9 @@ impl Crate {
 
     fn load_file(&mut self, file: &Path, path: Vec<String>, dir: &Path, base: &Path) {
         let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-        let parsed = syn::parse_file(&text).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let name = file.strip_prefix(base).unwrap_or(file).display().to_string();
+        let text = patched(&name, text, base);
+        let parsed = syn::parse_file(&text).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         self.add(parsed.items, path, dir, file, &name, base);
     }
 

@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.parammap.canonical_name {α : Type} [Num α] (name : String) : String :=
+@[nospecialize] def Gen.iso19111.parammap.canonical_name {α : Type} [Num α] (name : String) : String :=
   String.ofList (((Rs.chars name).filter (fun (ch : Char) => !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/') ∨ (ch = '{') ∨ (ch = '}'))))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList
 
 end ProjModel

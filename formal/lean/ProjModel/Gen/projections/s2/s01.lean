@@ -17,10 +17,10 @@ structure Gen.projections.s2.S2 (α : Type) where
   uv : Gen.projections.s2.Uv
 deriving Inhabited
 
-def Gen.projections.s2.S2.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (α × α) :=
+@[nospecialize] def Gen.projections.s2.S2.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
-def Gen.projections.s2.S2.prepare {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.s2.S2.prepare {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lon := lon
   let mut lat := lat
   if (¬ ((Num.isFinite lon) = true)) ∨ (¬ ((Num.isFinite lat) = true)) then
@@ -41,10 +41,10 @@ def Gen.projections.s2.S2.prepare {α : Type} [Num α] (self : (Gen.projections.
     lon := (Gen.angle.adjlon (α := α)) lon
   return (lon, lat)
 
-def Gen.projections.s2.S2.sphere_latitude {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (phi : α) : α :=
+@[nospecialize] def Gen.projections.s2.S2.sphere_latitude {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (phi : α) : α :=
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth) (0.0 : α) then phi else (let ratio := (Gen.ellipsoid.Ellipsoid.b (α := α) self.frame.earth) / (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth); Num.atan ((ratio * ratio) * (Num.tan phi)))
 
-def Gen.projections.s2.S2.forward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.s2.S2.forward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let t'1 ← Gen.projections.s2.S2.prepare (α := α) self coord.x coord.y
@@ -55,10 +55,10 @@ def Gen.projections.s2.S2.forward {α : Type} [Num α] (self : (Gen.projections.
   let t := (Gen.projections.s2.uv_to_st (α := α)) v self.uv
   return ({ x := self.frame.fr_meter * (s + self.frame.x0), y := self.frame.fr_meter * (t + self.frame.y0), z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.s2.S2.input_kind {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.s2.S2.input_kind {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-def Gen.projections.s2.S2.geodetic_latitude {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (phi : α) : α := Id.run do
+@[nospecialize] def Gen.projections.s2.S2.geodetic_latitude {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (phi : α) : α := Id.run do
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth) (0.0 : α) then
     return phi
   let negative := decide (phi < (0.0 : α))
@@ -70,29 +70,35 @@ def Gen.projections.s2.S2.geodetic_latitude {α : Type} [Num α] (self : (Gen.pr
     phi'1 := -phi'1
   return phi'1
 
-def Gen.projections.s2.S2.inverse {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.s2.S2.unit_inverse {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  (let (x'1, y'2, z) := (Gen.projections.s2.face_uv_to_xyz (α := α)) self.face ((Gen.projections.s2.st_to_uv (α := α)) x self.uv) ((Gen.projections.s2.st_to_uv (α := α)) y self.uv); let phi := Gen.projections.s2.S2.geodetic_latitude (α := α) self ((Num.acos (-z)) - (Rs.fracPi2 : α)); .ok (Num.atan2 y'2 x'1, phi))
+
+@[nospecialize] def Gen.projections.s2.S2.inverse {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let s := (self.frame.to_meter * coord.x) - self.frame.x0
   let t := (self.frame.to_meter * coord.y) - self.frame.y0
-  let (x, y, z) := (Gen.projections.s2.face_uv_to_xyz (α := α)) self.face ((Gen.projections.s2.st_to_uv (α := α)) s self.uv) ((Gen.projections.s2.st_to_uv (α := α)) t self.uv)
-  let phi := Gen.projections.s2.S2.geodetic_latitude (α := α) self ((Num.acos (-z)) - (Rs.fracPi2 : α))
-  return ({ x := Num.atan2 y x, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
+  let t'1 ← Gen.projections.s2.S2.unit_inverse (α := α) self s t
+  let (lam, phi) := t'1
+  let mut phi := phi
+  if self.frame.geoc = true then
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+  return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.s2.S2.output_kind {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.s2.S2.output_kind {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Projected
 
-def Gen.projections.s2.S2.lam0 {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : α :=
+@[nospecialize] def Gen.projections.s2.S2.lam0 {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : α :=
   self.frame.lam0
 
-def Gen.projections.s2.S2.unit_forward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.s2.S2.unit_forward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let lat := Gen.projections.s2.S2.sphere_latitude (α := α) self phi; let (u, v) := (Gen.projections.s2.xyz_to_face_uv (α := α)) self.face ((Num.cos lat) * (Num.cos lam)) ((Num.cos lat) * (Num.sin lam)) (Num.sin lat); .ok ((Gen.projections.s2.uv_to_st (α := α)) u self.uv, (Gen.projections.s2.uv_to_st (α := α)) v self.uv))
 
-def Gen.projections.s2.S2.toUnitForward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (Gen.engine.UnitForward α) :=
-  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.projections.s2.S2.lam0 (α := α) self, unit_forward := Gen.projections.s2.S2.unit_forward (α := α) self }
+@[nospecialize] def Gen.projections.s2.S2.toUnitForward {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.projections.s2.S2.lam0 (α := α) self, unit_forward := Gen.projections.s2.S2.unit_forward (α := α) self, unit_inverse := Gen.projections.s2.S2.unit_inverse (α := α) self }
   base
 
-def Gen.projections.s2.S2.unit_projection {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (Option (Gen.engine.UnitProjection α)) :=
+@[nospecialize] def Gen.projections.s2.S2.unit_projection {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : (Option (Gen.engine.UnitProjection α)) :=
   some ({ frame := self.frame, forward := Gen.projections.s2.S2.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
 end ProjModel

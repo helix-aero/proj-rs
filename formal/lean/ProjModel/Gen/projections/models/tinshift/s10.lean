@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.tinshift.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.models.tinshift.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let some file := (Gen.engine.Params.text (α := α) params "file").filter (fun (file : String) => !file.isEmpty)
     | throw ((Gen.engine.CreateError.missing (α := α)) "+file= should be specified.")
   let mut t'1 : (Gen.projections.models.tinshift.Tin α) := default

@@ -2,8 +2,6 @@
 import ProjModel.World
 import ProjModel.Gen.iso19111.esri_parammap.s00
 import ProjModel.Gen.iso19111.esri_parammap.s02
-import ProjModel.Gen.iso19111.factory.s00
-import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
@@ -59,7 +57,7 @@ structure Gen.iso19111.wkt.WktFormatter (α : Type) where
   db : (Option (Gen.iso19111.factory.DatabaseContext α))
 deriving Inhabited
 
-def Gen.iso19111.wkt.WktFormatter.start_child {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.start_child {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Int.ofNat self.stack_has_child.size - 1
   if 0 ≤ t'2 ∧ t'2 < Int.ofNat self.stack_has_child.size then
@@ -69,7 +67,7 @@ def Gen.iso19111.wkt.WktFormatter.start_child {α : Type} [Num α] (self : (Gen.
     self := ({ self with stack_has_child := Rs.setIdx self.stack_has_child t'5 true } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.WktFormatter.add_quoted {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (text : String) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.add_quoted {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (text : String) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_child (α := α) self
   self := t'2
@@ -81,7 +79,7 @@ def Gen.iso19111.wkt.WktFormatter.add_quoted {α : Type} [Num α] (self : (Gen.i
   self := ({ self with result := self.result.push '"' } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.WktFormatter.end_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.end_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'1 := self.stack_has_id.back?
   self := ({ self with stack_has_id := self.stack_has_id.pop } : (Gen.iso19111.wkt.WktFormatter α))
@@ -97,7 +95,7 @@ def Gen.iso19111.wkt.WktFormatter.end_node {α : Type} [Num α] (self : (Gen.iso
     self := ({ self with result := self.result.push ']' } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.format_number {α : Type} [Num α] (value : α) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.format_number {α : Type} [Num α] (value : α) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
   let esri := formatter.esri
   if Num.eq value (0.0 : α) then
     if esri = true then
@@ -112,30 +110,30 @@ def Gen.iso19111.wkt.format_number {α : Type} [Num α] (value : α) (formatter 
     text := text ++ ".0"
   return text
 
-def Gen.iso19111.wkt.WktFormatter.add_number {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (value : α) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.add_number {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (value : α) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_child (α := α) self
   self := t'2
   self := ({ self with result := self.result ++ ((Gen.iso19111.wkt.format_number (α := α)) value self) } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.WktFormatter.add_raw {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (text : String) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.add_raw {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (text : String) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_child (α := α) self
   self := t'2
   self := ({ self with result := self.result ++ text } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.WktFormatter.output_id_now {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.output_id_now {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
   (!self.esri) && ((self.output_id.back?).getD false)
 
-def Gen.iso19111.wkt.WktFormatter.write_indent {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.write_indent {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let width := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.indent_width * ((if 0 ≤ self.indent_level ∧ self.indent_level ≤ (2 ^ 64 - 1) then Except.ok self.indent_level else Except.error ()).toOption.getD (0 : Int))))
   self := ({ self with result := self.result ++ String.ofList (Array.replicate (Int.toNat width) ' ').toList } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.WktFormatter.start_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (keyword : String) (id' : Gen.iso19111.wkt.NodeId) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.start_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (keyword : String) (id' : Gen.iso19111.wkt.NodeId) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let has_id := decide (id' = Gen.iso19111.wkt.NodeId.Present)
   let t'2 := Int.ofNat self.stack_has_child.size - 1
@@ -168,7 +166,7 @@ def Gen.iso19111.wkt.WktFormatter.start_node {α : Type} [Num α] (self : (Gen.i
   self := ({ self with stack_has_id := self.stack_has_id.push (has_id || parent_has_id) } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.esri_unit_name {α : Type} [Num α] (name : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.esri_unit_name {α : Type} [Num α] (name : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
   if ¬ (formatter.esri = true) then
     return name
   if (Rs.eqIgnoreCase name "degree") = true then
@@ -182,7 +180,7 @@ def Gen.iso19111.wkt.esri_unit_name {α : Type} [Num α] (name : String) (format
       else
         return name
 
-def Gen.iso19111.wkt.WktFormatter.export_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (keyword : (Option String)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.export_unit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (keyword : (Option String)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let has_id := !unit.code_space.isEmpty
   let node := match keyword with | some keyword'1 => keyword'1 | _ => (if (self.force_unit_keyword = true) ∧ (unit.kind ≠ Gen.iso19111.model.UnitKind.None) then "UNIT" else (match (self.wkt2, unit.kind) with | (true, Gen.iso19111.model.UnitKind.Linear) => "LENGTHUNIT" | (true, Gen.iso19111.model.UnitKind.Angular) => "ANGLEUNIT" | (true, Gen.iso19111.model.UnitKind.Scale) => "SCALEUNIT" | (true, Gen.iso19111.model.UnitKind.Time) => "TIMEUNIT" | (true, Gen.iso19111.model.UnitKind.Parametric) => "PARAMETRICUNIT" | _ => "UNIT"))
@@ -210,7 +208,7 @@ def Gen.iso19111.wkt.WktFormatter.export_unit {α : Type} [Num α] (self : (Gen.
   self := t'19
   return self
 
-def Gen.iso19111.wkt.WktFormatter.export_domain {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (domain : (Gen.iso19111.model.ObjectDomain α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.export_domain {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (domain : (Gen.iso19111.model.ObjectDomain α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   if (domain.scope.isSome = true) ∨ (self.keywords_2019 = true) then
     let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) self "SCOPE" Gen.iso19111.wkt.NodeId.Absent
@@ -273,7 +271,7 @@ def Gen.iso19111.wkt.WktFormatter.export_domain {α : Type} [Num α] (self : (Ge
     pure ()
   return self
 
-def Gen.iso19111.wkt.WktFormatter.split_authority {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (code_space : String) : (String × (Option String)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.split_authority {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (code_space : String) : (String × (Option String)) := Id.run do
   match self.db with
   | some db =>
     match Gen.iso19111.factory.DatabaseContext.authority_and_version (α := α) db code_space with
@@ -285,7 +283,7 @@ def Gen.iso19111.wkt.WktFormatter.split_authority {α : Type} [Num α] (self : (
     pure ()
   return (code_space, none)
 
-def Gen.iso19111.wkt.WktFormatter.format_ids {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (identifiers : (Array Gen.iso19111.model.Identifier)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.format_ids {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (identifiers : (Array Gen.iso19111.model.Identifier)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   if ¬ ((Gen.iso19111.wkt.WktFormatter.output_id_now (α := α) self) = true) then
     return self
@@ -317,7 +315,7 @@ def Gen.iso19111.wkt.WktFormatter.format_ids {α : Type} [Num α] (self : (Gen.i
       break
   return self
 
-def Gen.iso19111.wkt.WktFormatter.base_usage {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.base_usage {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let usage := (self.wkt2 && (Gen.iso19111.wkt.WktFormatter.output_id_now (α := α) self)) && (decide (self.usage_disabled = (0 : Int)))
   if usage = true then
@@ -347,7 +345,7 @@ def Gen.iso19111.wkt.WktFormatter.base_usage {α : Type} [Num α] (self : (Gen.i
     self := t'18
   return self
 
-def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id_cleared {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id_cleared {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Int.ofNat self.stack_has_id.size - 1
   if 0 ≤ t'2 ∧ t'2 < Int.ofNat self.stack_has_id.size then
@@ -355,10 +353,10 @@ def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id_cleared {α : Type} [Num
     self := ({ self with stack_has_id := Rs.setIdx self.stack_has_id t'5 false } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.top_has_id {α : Type} [Num α] (formatter : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.top_has_id {α : Type} [Num α] (formatter : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
   (Rs.getO formatter.stack_has_id (1 : Int)).getD false
 
-def Gen.iso19111.wkt.add_measure {α : Type} [Num α] (measure : (Gen.iso19111.model.Measure α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.add_measure {α : Type} [Num α] (measure : (Gen.iso19111.model.Measure α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if formatter.abridged = true then
     let t'1 := measure.unit.kind
@@ -415,7 +413,7 @@ def Gen.iso19111.wkt.add_measure {α : Type} [Num α] (measure : (Gen.iso19111.m
     formatter := t'29
   return formatter
 
-def Gen.iso19111.wkt.add_parameter_value {α : Type} [Num α] (parameter : (Gen.iso19111.model.Parameter α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.add_parameter_value {α : Type} [Num α] (parameter : (Gen.iso19111.model.Parameter α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   match parameter.value with
   | Gen.iso19111.model.ParameterValue.Measure measure =>
@@ -437,7 +435,7 @@ def Gen.iso19111.wkt.add_parameter_value {α : Type} [Num α] (parameter : (Gen.
   | Gen.iso19111.model.ParameterValue.Boolean _ =>
     throw (Gen.iso19111.model.FactoryError.Format "boolean parameter value not handled")
 
-def Gen.iso19111.wkt.export_parameter {α : Type} [Num α] (parameter : (Gen.iso19111.model.Parameter α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_parameter {α : Type} [Num α] (parameter : (Gen.iso19111.model.Parameter α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let keyword := if (formatter.wkt2 = true) ∧ ((match parameter.value with | Gen.iso19111.model.ParameterValue.Filename _ => true | _ => false) = true) then "PARAMETERFILE" else "PARAMETER"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_text (α := α)) parameter.code)
@@ -463,7 +461,7 @@ def Gen.iso19111.wkt.export_parameter {α : Type} [Num α] (parameter : (Gen.iso
   formatter := t'18
   return formatter
 
-def Gen.iso19111.wkt.export_interpolation_parameter {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_interpolation_parameter {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let present := transformation.parameters.any (fun (parameter : (Gen.iso19111.model.Parameter α)) => ((match Gen.iso19111.model.Parameter.code' (α := α) parameter with | "1048" | "1037" => true | _ => false) || (decide ((Gen.iso19111.model.Parameter.name' (α := α) parameter) = "EPSG code for Interpolation CRS"))) || (decide ((Gen.iso19111.model.Parameter.name' (α := α) parameter) = "EPSG code for Horizontal CRS")))
   if present = true then
@@ -486,7 +484,7 @@ def Gen.iso19111.wkt.export_interpolation_parameter {α : Type} [Num α] (transf
   Except.map (fun _ => ()) t'4
   return formatter
 
-def Gen.iso19111.wkt.export_method {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_method {α : Type} [Num α] (method : (Gen.iso19111.model.OperationMethod α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let keyword := if formatter.wkt2 = true then "METHOD" else "PROJECTION"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_text (α := α)) method.code)
@@ -517,7 +515,7 @@ def Gen.iso19111.wkt.export_method {α : Type} [Num α] (method : (Gen.iso19111.
   formatter := t'18
   return formatter
 
-def Gen.iso19111.wkt.write_esri_value {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (esri_name : String) (wkt2_name : String) (epsg_code : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.write_esri_value {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (esri_name : String) (wkt2_name : String) (epsg_code : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let some (Gen.iso19111.model.ParameterValue.Measure measure) := Option.map (fun (parameter : (Gen.iso19111.model.Parameter α)) => parameter.value) ((Gen.iso19111.esri_parammap.find_parameter (α := α)) conversion wkt2_name epsg_code)
     | let scale := Rs.contains (Rs.lower esri_name) (Rs.pStr "scale")
@@ -545,7 +543,7 @@ def Gen.iso19111.wkt.write_esri_value {α : Type} [Num α] (conversion : (Gen.is
     formatter := t'11
   return formatter
 
-def Gen.iso19111.wkt.export_esri_method {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (choice : Gen.iso19111.esri_parammap.EsriChoice) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_esri_method {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (choice : Gen.iso19111.esri_parammap.EsriChoice) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PROJECTION" Gen.iso19111.wkt.NodeId.Absent
   formatter := t'2
@@ -571,7 +569,7 @@ def Gen.iso19111.wkt.export_esri_method {α : Type} [Num α] (conversion : (Gen.
     formatter := t'20
   return formatter
 
-def Gen.iso19111.wkt.write_wkt1_parameter {α : Type} [Num α] (formatter : (Gen.iso19111.wkt.WktFormatter α)) (name : String) (value : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.write_wkt1_parameter {α : Type} [Num α] (formatter : (Gen.iso19111.wkt.WktFormatter α)) (name : String) (value : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PARAMETER" Gen.iso19111.wkt.NodeId.Absent
   formatter := t'2
@@ -583,7 +581,7 @@ def Gen.iso19111.wkt.write_wkt1_parameter {α : Type} [Num α] (formatter : (Gen
   formatter := t'8
   return formatter
 
-def Gen.iso19111.wkt.export_interpolation_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_interpolation_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let some crs := Gen.iso19111.model.Conversion.interpolation_crs (α := α) conversion
     | return formatter
@@ -601,7 +599,7 @@ def Gen.iso19111.wkt.export_interpolation_code {α : Type} [Num α] (conversion 
   Except.map (fun _ => ()) t'4
   return formatter
 
-def Gen.iso19111.wkt.cs_wkt2_type {α : Type} [Num α] (cs : (Gen.iso19111.model.CoordinateSystem α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.cs_wkt2_type {α : Type} [Num α] (cs : (Gen.iso19111.model.CoordinateSystem α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
   match cs with
   | Gen.iso19111.model.CoordinateSystem.Temporal cs'1 =>
     if ¬ (formatter.keywords_2019 = true) then
@@ -617,10 +615,10 @@ def Gen.iso19111.wkt.cs_wkt2_type {α : Type} [Num α] (cs : (Gen.iso19111.model
     pure ()
   return Gen.iso19111.model.CoordinateSystem.wkt2_type (α := α) cs
 
-def Gen.iso19111.wkt.WktFormatter.output_unit_now {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.output_unit_now {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
   (self.output_unit.back?).getD false
 
-def Gen.iso19111.wkt.export_axis {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) (order : Int) (abbrev' : Gen.iso19111.wkt.AxisAbbrev) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_axis {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) (order : Int) (abbrev' : Gen.iso19111.wkt.AxisAbbrev) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let suppress_abbrev := decide (abbrev' = Gen.iso19111.wkt.AxisAbbrev.Hide)
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "AXIS" Gen.iso19111.wkt.NodeId.Absent
@@ -729,7 +727,7 @@ def Gen.iso19111.wkt.export_axis {α : Type} [Num α] (axis : (Gen.iso19111.mode
   formatter := t'53
   return formatter
 
-def Gen.iso19111.wkt.export_cs {α : Type} [Num α] (cs : (Gen.iso19111.model.CoordinateSystem α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_cs {α : Type} [Num α] (cs : (Gen.iso19111.model.CoordinateSystem α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   if formatter.output_axis ≠ Gen.iso19111.wkt.OutputAxisRule.Yes then
     return formatter
@@ -764,7 +762,7 @@ def Gen.iso19111.wkt.export_cs {α : Type} [Num α] (cs : (Gen.iso19111.model.Co
     formatter := t'17
   return formatter
 
-def Gen.iso19111.wkt.export_engineering_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.EngineeringDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_engineering_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.EngineeringDatum α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let keyword := if formatter.wkt2 = true then "EDATUM" else "LOCAL_DATUM"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) datum.identified.identifiers)
@@ -789,7 +787,7 @@ def Gen.iso19111.wkt.export_engineering_datum {α : Type} [Num α] (datum : (Gen
   formatter := t'16
   return formatter
 
-def Gen.iso19111.wkt.export_engineering {α : Type} [Num α] (crs : (Gen.iso19111.model.EngineeringCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_engineering {α : Type} [Num α] (crs : (Gen.iso19111.model.EngineeringCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let keyword := if formatter.wkt2 = true then "ENGCRS" else "LOCAL_CS"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) crs.identified.identifiers)
@@ -817,7 +815,7 @@ def Gen.iso19111.wkt.export_engineering {α : Type} [Num α] (crs : (Gen.iso1911
   formatter := t'16
   return formatter
 
-def Gen.iso19111.wkt.export_extension_proj4 {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_extension_proj4 {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let some extension := identified.extension_proj4
     | return formatter
@@ -833,7 +831,7 @@ def Gen.iso19111.wkt.export_extension_proj4 {α : Type} [Num α] (identified : (
   formatter := t'9
   return formatter
 
-def Gen.iso19111.wkt.esri_alias {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (table : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.wkt.esri_alias {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (table : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option String) := do
   let t'1 ← formatter.db
   let db := t'1
   match Rs.getO identified.identifiers 0 with
@@ -848,10 +846,10 @@ def Gen.iso19111.wkt.esri_alias {α : Type} [Num α] (identified : (Gen.iso19111
     pure ()
   (Gen.iso19111.factory.DatabaseContext.alias_from_official_name (α := α) db identified.name table "ESRI").toOption.filter (fun (alias : String) => !alias.isEmpty)
 
-def Gen.iso19111.wkt.esri_official_name {α : Type} [Num α] (name : String) (table : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.esri_official_name {α : Type} [Num α] (name : String) (table : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
   (Option.map (fun (db : (Gen.iso19111.factory.DatabaseContext α)) => Gen.iso19111.factory.DatabaseContext.has_single_esri_name (α := α) db table name) formatter.db).getD false
 
-def Gen.iso19111.wkt.export_ellipsoid {α : Type} [Num α] (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_ellipsoid {α : Type} [Num α] (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let keyword := if formatter.wkt2 = true then "ELLIPSOID" else "SPHEROID"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) ellipsoid.identified.identifiers)
@@ -887,7 +885,7 @@ def Gen.iso19111.wkt.export_ellipsoid {α : Type} [Num α] (ellipsoid : (Gen.iso
   formatter := t'16
   return formatter
 
-def Gen.iso19111.wkt.export_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ENSEMBLE" Gen.iso19111.wkt.NodeId.Absent
   formatter := t'2
@@ -927,198 +925,7 @@ def Gen.iso19111.wkt.export_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19
   formatter := t'30
   return formatter
 
-def Gen.iso19111.wkt.esri_datum_epsg_old_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Option String) := do
-  let t'1 ← Rs.getO identified.identifiers 0
-  let identifier := t'1
-  let t'2 ← (Gen.iso19111.factory.DatabaseContext.aliases (α := α) db identifier.code_space identifier.code "geodetic_datum" "EPSG_OLD").toOption
-  let old_names := t'2
-  let t'3 := old_names
-  if ¬ ((t'3.size = 1)) then
-    return (← none)
-  let old_name := Rs.idx t'3 0
-  let mut name := old_name
-  if name = "European Terrestrial Reference System 1989" then
-    name := name ++ " ensemble"
-  let t'4 ← (Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "EPSG") name #[Gen.iso19111.factory.ObjectType.GeodeticReferenceFrame] Gen.iso19111.factory.NameMatch.Exact (0 : Int)).toOption
-  let candidates := t'4
-  (candidates.findSome? (fun (object : (Gen.iso19111.factory.AuthorityObject α)) => (do
-          let mut t'5 : (Array Gen.iso19111.model.Identifier) := default
-          match object with
-          | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic frame) =>
-            t'5 := Gen.iso19111.model.GeodeticReferenceFrame.identifiers (α := α) frame
-          | Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble =>
-            t'5 := Gen.iso19111.model.DatumEnsemble.identifiers (α := α) ensemble
-          | _ =>
-            return (← none)
-          let identifiers := t'5
-          let t'9 ← Rs.getO identifiers 0
-          let first := t'9
-          let t'10 ← (Gen.iso19111.factory.DatabaseContext.aliases (α := α) db first.code_space first.code "geodetic_datum" "ESRI").toOption
-          let aliases := t'10
-          let t'11 := aliases
-          if ¬ ((t'11.size = 1)) then
-            return (← none)
-          let alias := Rs.idx t'11 0
-          some alias)))
-
-def Gen.iso19111.wkt.wkt1_datum_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
-  if formatter.esri = true then
-    if identified.name = "World Geodetic System 1984" then
-      return "D_WGS_1984"
-    match formatter.db with
-    | some db =>
-      let alias_of := fun (name : String) => (Gen.iso19111.factory.DatabaseContext.alias_from_official_name (α := α) db name "geodetic_datum" "ESRI").toOption.filter (fun (alias : String) => !alias.isEmpty)
-      let without_qualifier := (Rs.find identified.name (Rs.pStr " (")).bind (fun (position : Int) => alias_of (Rs.sliceStr identified.name 0 position))
-      match (alias_of identified.name).or without_qualifier with
-      | some alias =>
-        return alias
-      | _ =>
-        pure ()
-    | _ =>
-      pure ()
-    if ((Gen.iso19111.wkt.esri_official_name (α := α)) identified.name "geodetic_datum" formatter) = true then
-      return identified.name
-    match formatter.db.bind (fun (db : (Gen.iso19111.factory.DatabaseContext α)) => (Gen.iso19111.wkt.esri_datum_epsg_old_name (α := α)) identified db) with
-    | some name =>
-      return name
-    | _ =>
-      pure ()
-    let mut name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) identified.name
-    if ¬ ((Rs.startsWith name (Rs.pStr "D_")) = true) then
-      name := Rs.sliceStr name 0 (0 : Int) ++ "D_" ++ Rs.sliceStr name (0 : Int) (Rs.slen name)
-    return name
-  let mut name := identified.name
-  let epsg := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => decide (identifier.code_space = "EPSG")) (Rs.getO identified.identifiers 0)).getD false
-  let matched := identified.identifiers.isEmpty && ((Option.map (fun (db : (Gen.iso19111.factory.DatabaseContext α)) => Gen.iso19111.factory.DatabaseContext.single_epsg_geodetic_datum (α := α) db name) formatter.db).getD false)
-  if (epsg = true) ∨ (matched = true) then
-    name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) name
-  if name = "World_Geodetic_System_1984" then
-    name := "WGS_1984"
-  return name
-
-def Gen.iso19111.wkt.export_geodetic_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  if (formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true) then
-    match datum.frame_epoch with
-    | some epoch =>
-      let t'3 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "DYNAMIC" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'3
-      let t'5 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "FRAMEEPOCH" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'5
-      let t'7 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
-      formatter := t'7
-      let t'9 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'9
-      match datum.deformation_model with
-      | some model =>
-        if ¬ (model.isEmpty = true) then
-          let t'12 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "MODEL" Gen.iso19111.wkt.NodeId.Absent
-          formatter := t'12
-          let t'14 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter model
-          formatter := t'14
-          let t'16 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-          formatter := t'16
-      | _ =>
-        pure ()
-      let t'19 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'19
-    | _ =>
-      pure ()
-  let mut name := if datum.identified.name.isEmpty = true then "unnamed" else datum.identified.name
-  if ¬ (formatter.wkt2 = true) then
-    name := (Gen.iso19111.wkt.wkt1_datum_name (α := α)) datum.identified formatter
-  let t'22 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "DATUM" ((Gen.iso19111.wkt.node_from_ids (α := α)) datum.identified.identifiers)
-  formatter := t'22
-  let t'24 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
-  formatter := t'24
-  let t'26 := Gen.iso19111.wkt.export_ellipsoid (α := α) datum.ellipsoid formatter
-  formatter := t'26
-  if ¬ (formatter.wkt2 = true) then
-    match formatter.towgs84 with
-    | some params =>
-      let t'29 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "TOWGS84" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'29
-      for value in params do
-        let t'31 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter value
-        formatter := t'31
-      let t'33 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'33
-    | _ =>
-      pure ()
-    match formatter.hdatum_grid with
-    | some grid =>
-      let t'37 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "EXTENSION" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'37
-      let t'39 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "PROJ4_GRIDS"
-      formatter := t'39
-      let t'41 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter grid
-      formatter := t'41
-      let t'43 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'43
-    | _ =>
-      pure ()
-  if formatter.wkt2 = true then
-    match datum.identified.anchor with
-    | some anchor =>
-      let t'47 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOR" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'47
-      let t'49 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter anchor
-      formatter := t'49
-      let t'51 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'51
-    | _ =>
-      pure ()
-    if formatter.keywords_2019 = true then
-      match datum.identified.anchor_epoch with
-      | some epoch =>
-        let t'55 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOREPOCH" Gen.iso19111.wkt.NodeId.Absent
-        formatter := t'55
-        let t'57 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
-        formatter := t'57
-        let t'59 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-        formatter := t'59
-      | _ =>
-        pure ()
-  let t'62 := Gen.iso19111.wkt.WktFormatter.format_ids (α := α) formatter datum.identified.identifiers
-  formatter := t'62
-  let t'64 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'64
-  return formatter
-
-def Gen.iso19111.wkt.export_ensemble_as_datum {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  let name := ((Gen.iso19111.model.ensemble_name_as_datum (α := α)) (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)).getD (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)
-  let mut identified := ensemble.identified
-  identified := ({ identified with name := name } : (Gen.iso19111.model.Identified α))
-  match Rs.getO ensemble.members 0 with
-  | some (Gen.iso19111.model.Datum.Geodetic frame) =>
-    let synthetic := ({ identified := identified, ellipsoid := frame.ellipsoid, prime_meridian := frame.prime_meridian, frame_epoch := none, deformation_model := none } : (Gen.iso19111.model.GeodeticReferenceFrame α))
-    let t'3 := Gen.iso19111.wkt.export_geodetic_datum (α := α) synthetic formatter
-    formatter := t'3
-  | _ =>
-    pure ()
-  return formatter
-
-def Gen.iso19111.wkt.export_geodetic_anchor {α : Type} [Num α] (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (ensemble : (Option (Gen.iso19111.model.DatumEnsemble α))) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  match datum with
-  | some datum'1 =>
-    let t'4 := Gen.iso19111.wkt.export_geodetic_datum (α := α) datum'1 formatter
-    formatter := t'4
-  | _ =>
-    match ensemble with
-    | some ensemble'6 =>
-      if (¬ (formatter.wkt2 = true)) ∨ (¬ (formatter.keywords_2019 = true)) then
-        let t'9 := Gen.iso19111.wkt.export_ensemble_as_datum (α := α) ensemble'6 formatter
-        formatter := t'9
-      else
-        let t'11 := Gen.iso19111.wkt.export_ensemble (α := α) ensemble'6 formatter
-        formatter := t'11
-    | _ =>
-      pure ()
-  return formatter
-
-def Gen.iso19111.wkt.export_prime_meridian {α : Type} [Num α] (meridian : (Gen.iso19111.model.PrimeMeridian α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_prime_meridian {α : Type} [Num α] (meridian : (Gen.iso19111.model.PrimeMeridian α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   let mut name := if (Gen.iso19111.model.PrimeMeridian.name (α := α) meridian).isEmpty = true then "Greenwich" else (Gen.iso19111.model.PrimeMeridian.name (α := α) meridian)
   if ((formatter.wkt2 = true) ∧ (formatter.omit_greenwich = true)) ∧ (name = "Greenwich") then
@@ -1148,149 +955,7 @@ def Gen.iso19111.wkt.export_prime_meridian {α : Type} [Num α] (meridian : (Gen
   formatter := t'12
   return formatter
 
-def Gen.iso19111.wkt.export_geocentric {α : Type} [Num α] (crs : (Gen.iso19111.model.GeocentricCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
-  let mut formatter := formatter
-  if formatter.esri = true then
-    throw (Gen.iso19111.model.FactoryError.Format "a geocentric CRS is not supported in WKT1 Esri")
-  let keyword := if formatter.wkt2 = true then "GEODCRS" else "GEOCCS"
-  let mut name := crs.identified.name
-  if (¬ (formatter.wkt2 = true)) ∧ (crs.identified.deprecated = true) then
-    name := name ++ " (deprecated)"
-  let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) crs.identified.identifiers)
-  formatter := t'2
-  let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
-  formatter := t'4
-  match Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO crs.coordinate_system.axes 0) with
-  | some unit =>
-    formatter := ({ formatter with axis_angular := formatter.axis_angular.push (Gen.iso19111.model.UnitOfMeasure.degree (α := α)) } : (Gen.iso19111.wkt.WktFormatter α))
-  | _ =>
-    pure ()
-  let t'6 := Gen.iso19111.wkt.export_geodetic_anchor (α := α) crs.datum crs.ensemble formatter
-  formatter := t'6
-  match (Gen.iso19111.wkt.geodetic_meridian (α := α)) crs.datum crs.ensemble with
-  | some meridian =>
-    let t'8 := Gen.iso19111.wkt.export_prime_meridian (α := α) meridian formatter
-    formatter := t'8
-  | _ =>
-    pure ()
-  let t'9 := formatter.axis_angular.back?
-  formatter := ({ formatter with axis_angular := formatter.axis_angular.pop } : (Gen.iso19111.wkt.WktFormatter α))
-  if ¬ (formatter.wkt2 = true) then
-    match Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO crs.coordinate_system.axes 0) with
-    | some unit =>
-      let t'11 := Gen.iso19111.wkt.WktFormatter.export_unit (α := α) formatter unit none
-      formatter := t'11
-    | _ =>
-      pure ()
-  let previous := formatter.output_axis
-  if previous = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle then
-    formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
-  let t'13 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Cartesian crs.coordinate_system) formatter
-  formatter := t'13
-  formatter := ({ formatter with output_axis := previous } : (Gen.iso19111.wkt.WktFormatter α))
-  let t'15 := Gen.iso19111.wkt.export_extension_proj4 (α := α) crs.identified formatter
-  formatter := t'15
-  let t'17 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter crs.identified
-  formatter := t'17
-  let t'19 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'19
-  return formatter
-
-def Gen.iso19111.wkt.esri_crs_epsg_old_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (table : String) (nature : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Option String) := do
-  let t'1 ← Rs.getO identified.identifiers 0
-  let identifier := t'1
-  let t'2 ← (Gen.iso19111.factory.DatabaseContext.aliases (α := α) db identifier.code_space identifier.code table "EPSG_OLD").toOption
-  let old_names := t'2
-  let t'3 := old_names
-  if ¬ ((t'3.size = 1)) then
-    return (← none)
-  let old_name := Rs.idx t'3 0
-  let t'4 ← (Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "EPSG") old_name #[Gen.iso19111.factory.ObjectType.GeodeticCrs] Gen.iso19111.factory.NameMatch.Exact (0 : Int)).toOption
-  let candidates := t'4
-  (candidates.findSome? (fun (object : (Gen.iso19111.factory.AuthorityObject α)) => (do
-          let Gen.iso19111.factory.AuthorityObject.Crs crs := object
-            | return (← none)
-          let mut t'6 : (String × (Array Gen.iso19111.model.Identifier)) := default
-          match crs with
-          | Gen.iso19111.model.Crs.Geographic geographic =>
-            let axes := Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) geographic.coordinate_system).size
-            let candidate_nature := if axes = (3 : Int) then "geographic_3D" else "geographic_2D"
-            t'6 := (candidate_nature, Gen.iso19111.model.GeographicCRS.identifiers (α := α) geographic)
-          | Gen.iso19111.model.Crs.Geodetic geodetic =>
-            let candidate_nature := if (match geodetic with | Gen.iso19111.model.GeodeticCRS.Geocentric _ => true | _ => false) = true then "geocentric" else "geographic_2D"
-            t'6 := (candidate_nature, Gen.iso19111.model.GeodeticCRS.identifiers (α := α) geodetic)
-          | _ =>
-            return (← none)
-          let (candidate_nature, identifiers) := t'6
-          if candidate_nature ≠ nature then
-            return (← none)
-          let t'10 ← Rs.getO identifiers 0
-          let first := t'10
-          let t'11 ← (Gen.iso19111.factory.DatabaseContext.aliases (α := α) db first.code_space first.code table "ESRI").toOption
-          let aliases := t'11
-          let t'12 := aliases
-          if ¬ ((t'12.size = 1)) then
-            return (← none)
-          let alias := Rs.idx t'12 0
-          some alias)))
-
-def Gen.iso19111.wkt.esri_geographic_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (axis_count : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String := Id.run do
-  if identified.name = "WGS 84" then
-    if axis_count = (3 : Int) then
-      return "WGS_1984_3D"
-    else
-      return "GCS_WGS_1984"
-  let table := if axis_count = (3 : Int) then "geographic_3D_crs" else "geodetic_crs"
-  match (Gen.iso19111.wkt.esri_alias (α := α)) identified table formatter with
-  | some alias =>
-    return alias
-  | _ =>
-    pure ()
-  if ((Gen.iso19111.wkt.esri_official_name (α := α)) identified.name table formatter) = true then
-    return identified.name
-  let nature := if axis_count = (3 : Int) then "geographic_3D" else "geographic_2D"
-  match formatter.db.bind (fun (db : (Gen.iso19111.factory.DatabaseContext α)) => (Gen.iso19111.wkt.esri_crs_epsg_old_name (α := α)) identified table nature db) with
-  | some name =>
-    return name
-  | _ =>
-    pure ()
-  let mut name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) identified.name
-  if ¬ ((Rs.startsWith name (Rs.pStr "GCS_")) = true) then
-    name := Rs.sliceStr name 0 (0 : Int) ++ "GCS_" ++ Rs.sliceStr name (0 : Int) (Rs.slen name)
-  return name
-
-def Gen.iso19111.wkt.export_esri_type_2002_by_name {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Bool × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
-  let mut formatter := formatter
-  let some db := formatter.db
-    | return (false, formatter)
-  let .ok found := Gen.iso19111.factory.AuthorityFactory.create_geodetic_datums_by_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "EPSG") (Gen.iso19111.model.VerticalReferenceFrame.name (α := α) datum)
-    | return (false, formatter)
-  let some geodetic := Rs.getO found 0
-    | return (false, formatter)
-  let t'3 := Gen.iso19111.wkt.export_geodetic_datum (α := α) geodetic formatter
-  formatter := t'3
-  return (true, formatter)
-
-def Gen.iso19111.wkt.export_esri_type_2002_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Bool × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
-  let mut formatter := formatter
-  let some code := Option.map (Gen.iso19111.model.Identifier.code' (α := α)) (Rs.getO (Gen.iso19111.model.VerticalReferenceFrame.identifiers (α := α) datum) 0)
-    | return (false, formatter)
-  let some rest := Rs.stripPrefix code (Rs.pStr "from_geogdatum_")
-    | return (false, formatter)
-  let some (authority, geodetic_code) := Rs.rsplitOnce rest (Rs.pChar '_')
-    | return (false, formatter)
-  let some db := formatter.db
-    | return (false, formatter)
-  match Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db authority) geodetic_code with
-  | .ok geodetic =>
-    let t'3 := Gen.iso19111.wkt.export_geodetic_datum (α := α) geodetic formatter
-    formatter := t'3
-    return (true, formatter)
-  | _ =>
-    pure ()
-  return (false, formatter)
-
-def Gen.iso19111.wkt.export_vertical_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_vertical_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   if (formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true) then
     match datum.frame_epoch with
@@ -1374,7 +1039,7 @@ def Gen.iso19111.wkt.export_vertical_datum {α : Type} [Num α] (datum : (Gen.is
   formatter := t'56
   return formatter
 
-def Gen.iso19111.wkt.export_vertical_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.export_vertical_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut formatter := formatter
   if (¬ (formatter.wkt2 = true)) ∨ (¬ (formatter.keywords_2019 = true)) then
     let name := ((Gen.iso19111.model.ensemble_name_as_datum (α := α)) (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)).getD (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)
@@ -1388,87 +1053,7 @@ def Gen.iso19111.wkt.export_vertical_ensemble {α : Type} [Num α] (ensemble : (
     formatter := t'4
   return formatter
 
-def Gen.iso19111.wkt.export_vertical {α : Type} [Num α] (crs : (Gen.iso19111.model.VerticalCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
-  let mut formatter := formatter
-  let keyword := if formatter.wkt2 = true then "VERTCRS" else (if formatter.esri = true then "VERTCS" else "VERT_CS")
-  let mut name := crs.identified.name
-  if formatter.esri = true then
-    match (Gen.iso19111.wkt.esri_alias (α := α)) crs.identified "vertical_crs" formatter with
-    | some alias =>
-      name := alias
-    | _ =>
-      if ¬ (((Gen.iso19111.wkt.esri_official_name (α := α)) name "vertical_crs" formatter) = true) then
-        name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) name
-  let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) crs.identified.identifiers)
-  formatter := t'2
-  let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
-  formatter := t'4
-  match crs.datum with
-  | some datum =>
-    let mut t'6 : Bool := formatter.esri && (decide (datum.wkt1_type = "2002"))
-    if t'6 then
-      let (t'7, t'8) := Gen.iso19111.wkt.export_esri_type_2002_datum (α := α) datum formatter
-      formatter := t'8
-      let mut t'9 : Bool := t'7
-      if ¬ t'9 then
-        let (t'10, t'11) := Gen.iso19111.wkt.export_esri_type_2002_by_name (α := α) datum formatter
-        formatter := t'11
-        t'9 := t'10
-      t'6 := t'9
-    if ¬ (t'6 = true) then
-      let t'13 := Gen.iso19111.wkt.export_vertical_datum (α := α) datum formatter
-      formatter := t'13
-  | _ =>
-    match crs.ensemble with
-    | some ensemble =>
-      let t'17 := Gen.iso19111.wkt.export_vertical_ensemble (α := α) ensemble formatter
-      formatter := t'17
-    | _ =>
-      pure ()
-  if formatter.esri = true then
-    let t'20 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PARAMETER" Gen.iso19111.wkt.NodeId.Absent
-    formatter := t'20
-    let t'22 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "Vertical_Shift"
-    formatter := t'22
-    let t'24 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter (0.0 : α)
-    formatter := t'24
-    let t'26 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-    formatter := t'26
-    let t'28 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PARAMETER" Gen.iso19111.wkt.NodeId.Absent
-    formatter := t'28
-    let t'30 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "Direction"
-    formatter := t'30
-    let up := decide ((Gen.iso19111.model.Axis.direction' (α := α) crs.coordinate_system.axis) = "up")
-    let t'32 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter (if up = true then (1.0 : α) else (-1.0 : α))
-    formatter := t'32
-    let t'34 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-    formatter := t'34
-  if ¬ (formatter.wkt2 = true) then
-    let t'36 := Gen.iso19111.wkt.WktFormatter.export_unit (α := α) formatter (Gen.iso19111.model.Axis.unit' (α := α) crs.coordinate_system.axis) none
-    formatter := t'36
-  let previous := formatter.output_axis
-  if previous = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle then
-    formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
-  let t'38 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Vertical crs.coordinate_system) formatter
-  formatter := t'38
-  formatter := ({ formatter with output_axis := previous } : (Gen.iso19111.wkt.WktFormatter α))
-  if (formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true) then
-    for model in crs.geoid_models do
-      let t'40 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "GEOIDMODEL" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'40
-      let t'42 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter model.name
-      formatter := t'42
-      let t'44 := Gen.iso19111.wkt.WktFormatter.format_ids (α := α) formatter model.identifiers
-      formatter := t'44
-      let t'46 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'46
-  let t'48 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter crs.identified
-  formatter := t'48
-  let t'50 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'50
-  return formatter
-
-def Gen.iso19111.wkt.esri_ellipsoidal_vertical {α : Type} [Num α] (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option (Gen.iso19111.model.VerticalCRS α)) := do
+@[nospecialize] def Gen.iso19111.wkt.esri_ellipsoidal_vertical {α : Type} [Num α] (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option (Gen.iso19111.model.VerticalCRS α)) := do
   let t'1 ← formatter.db
   let db := t'1
   let t'2 ← datum
@@ -1479,7 +1064,7 @@ def Gen.iso19111.wkt.esri_ellipsoidal_vertical {α : Type} [Num α] (datum : (Op
   let code := t'5
   (Gen.iso19111.factory.AuthorityFactory.create_vertical_crs (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "ESRI") code).toOption
 
-partial def Gen.iso19111.wkt.WktFormatter.ingest_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.wkt.WktFormatter.ingest_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) self (Gen.iso19111.wkt_import.WktNode.value' (α := α) node) Gen.iso19111.wkt.NodeId.Absent
   self := t'2
@@ -1494,44 +1079,15 @@ partial def Gen.iso19111.wkt.WktFormatter.ingest_node {α : Type} [Num α] (self
   self := t'8
   return self
 
-def Gen.iso19111.wkt.esri_registered_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option String) :=
+@[nospecialize] def Gen.iso19111.wkt.esri_registered_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option String) :=
   (((Gen.iso19111.wkt.esri_alias (α := α)) identified "projected_crs" formatter).or (do
           let t'1 ← formatter.db
           Option.map (fun (_ : String) => identified.name) (Gen.iso19111.factory.DatabaseContext.single_esri_projected_code (α := α) t'1 identified.name)))
 
-def Gen.iso19111.wkt.esri_projected_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String :=
+@[nospecialize] def Gen.iso19111.wkt.esri_projected_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : String :=
   ((Gen.iso19111.wkt.esri_registered_name (α := α)) identified formatter).getD ((Gen.iso19111.wkt.morph_name_to_esri (α := α)) identified.name)
 
-def Gen.iso19111.wkt.export_base_datum {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  let t'2 := Gen.iso19111.wkt.export_geodetic_anchor (α := α) (Gen.iso19111.model.GeodeticCRS.datum (α := α) crs) (Gen.iso19111.model.GeodeticCRS.datum_ensemble (α := α) crs) formatter
-  formatter := t'2
-  return formatter
-
-def Gen.iso19111.wkt.export_spherical {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (ensemble : (Option (Gen.iso19111.model.DatumEnsemble α))) (cs : (Gen.iso19111.model.SphericalCS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
-  let mut formatter := formatter
-  let keyword := if formatter.wkt2 = true then "GEODCRS" else "GEOGCS"
-  let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) identified.identifiers)
-  formatter := t'2
-  let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter identified.name
-  formatter := t'4
-  let t'6 := Gen.iso19111.wkt.export_geodetic_anchor (α := α) datum ensemble formatter
-  formatter := t'6
-  match (Gen.iso19111.wkt.geodetic_meridian (α := α)) datum ensemble with
-  | some meridian =>
-    let t'8 := Gen.iso19111.wkt.export_prime_meridian (α := α) meridian formatter
-    formatter := t'8
-  | _ =>
-    pure ()
-  let t'10 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Spherical cs) formatter
-  formatter := t'10
-  let t'12 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter identified
-  formatter := t'12
-  let t'14 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'14
-  return formatter
-
-def Gen.iso19111.wkt.projected_proj4_extension {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.wkt.projected_proj4_extension {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let approx := match crs.conversion.identified.proj_method_override with | some ("tmerc approx") | some ("utm approx") => true | _ => false
   if (crs.identified.extension_proj4.isNone = true) ∧ (¬ (approx = true)) then
     return (← none)
@@ -1539,29 +1095,18 @@ def Gen.iso19111.wkt.projected_proj4_extension {α : Type} [Num α] (crs : (Gen.
   let text := t'1
   some (Rs.replace text (Rs.pStr " +type=crs") "")
 
-def Gen.iso19111.wkt.WktFormatter.create {α : Type} [Num α] (convention : Gen.iso19111.wkt.WktConvention) : (Gen.iso19111.wkt.WktFormatter α) :=
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.create {α : Type} [Num α] (convention : Gen.iso19111.wkt.WktConvention) : (Gen.iso19111.wkt.WktFormatter α) :=
   (let (wkt2, keywords_2019, omissions) := match convention with | Gen.iso19111.wkt.WktConvention.Wkt2_2015 => (true, false, false) | Gen.iso19111.wkt.WktConvention.Wkt2_2015Simplified => (true, false, true) | Gen.iso19111.wkt.WktConvention.Wkt2_2019 => (true, true, false) | Gen.iso19111.wkt.WktConvention.Wkt2_2019Simplified => (true, true, true) | Gen.iso19111.wkt.WktConvention.Wkt1Gdal | Gen.iso19111.wkt.WktConvention.Wkt1Esri => (false, false, false); let esri := decide (convention = Gen.iso19111.wkt.WktConvention.Wkt1Esri); ({ convention := convention, wkt2 := wkt2, keywords_2019 := keywords_2019, esri := esri, multi_line := !esri, strict := true, indent_width := (4 : Int), id_on_top_only := omissions, output_axis_order := wkt2 && (!omissions), omit_greenwich := omissions, omit_ellipsoid_metre := omissions, omit_parameter_unit_if_axis := omissions, force_unit_keyword := omissions || (!wkt2), cs_unit_once := omissions, prime_meridian_degree := !wkt2, output_axis := match convention with | Gen.iso19111.wkt.WktConvention.Wkt1Gdal => Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle | Gen.iso19111.wkt.WktConvention.Wkt1Esri => Gen.iso19111.wkt.OutputAxisRule.No | _ => Gen.iso19111.wkt.OutputAxisRule.Yes, allow_ellipsoidal_height := false, allow_linunit := esri, towgs84 := none, vdatum_grid := none, hdatum_grid := none, compound_geog_name := none, result := "", indent_level := (0 : Int), stack_has_child := #[], stack_has_id := #[false], stack_empty := #[], output_id := #[true], output_unit := #[true], axis_linear := #[Gen.iso19111.model.UnitOfMeasure.metre (α := α)], axis_angular := #[Gen.iso19111.model.UnitOfMeasure.degree (α := α)], abridged := false, use_deriving_conversion := false, usage_disabled := (0 : Int), db := none } : (Gen.iso19111.wkt.WktFormatter α)))
 
-def Gen.iso19111.wkt.WktFormatter.with_database {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.with_database {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   self := ({ self with db := some db } : (Gen.iso19111.wkt.WktFormatter α))
   return self
 
-def Gen.iso19111.wkt.export_datum_standalone {α : Type} [Num α] (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
-  let mut formatter := formatter
-  let t'2 := Gen.iso19111.wkt.export_geodetic_datum (α := α) datum formatter
-  formatter := t'2
-  if (Gen.iso19111.model.PrimeMeridian.name (α := α) datum.prime_meridian) ≠ "Greenwich" then
-    let t'4 := Gen.iso19111.wkt.export_prime_meridian (α := α) datum.prime_meridian formatter
-    formatter := t'4
-  let t'5 := formatter.result
-  formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
-  return (t'5, formatter)
-
-def Gen.iso19111.wkt.WktFormatter.convention' {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Gen.iso19111.wkt.WktConvention :=
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.convention' {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Gen.iso19111.wkt.WktConvention :=
   self.convention
 
-def Gen.iso19111.wkt.WktFormatter.hide_identifiers {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.hide_identifiers {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut self := self
   if self.indent_level ≠ (0 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "setOutputId() shall only be called when the stack state is empty")
@@ -1571,37 +1116,37 @@ def Gen.iso19111.wkt.WktFormatter.hide_identifiers {α : Type} [Num α] (self : 
     self := ({ self with output_id := Rs.setIdx self.output_id t'5 false } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_ellipsoidal_height {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.EllipsoidalHeightPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_ellipsoidal_height {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.EllipsoidalHeightPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with allow_ellipsoidal_height := decide (policy = Gen.iso19111.wkt.EllipsoidalHeightPolicy.AllowAsVertical) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_indentation_width {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (width : Int) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_indentation_width {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (width : Int) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with indent_width := width } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_lines {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (lines : Gen.iso19111.wkt.WktLines) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_lines {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (lines : Gen.iso19111.wkt.WktLines) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with multi_line := decide (lines = Gen.iso19111.wkt.WktLines.Multi) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_linunit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.LinunitPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_linunit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.LinunitPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with allow_linunit := decide (policy = Gen.iso19111.wkt.LinunitPolicy.Allow) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_output_axis {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (rule : Gen.iso19111.wkt.OutputAxisRule) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_output_axis {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (rule : Gen.iso19111.wkt.OutputAxisRule) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with output_axis := rule } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.set_strictness {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (strictness : Gen.iso19111.wkt.WktStrictness) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_strictness {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (strictness : Gen.iso19111.wkt.WktStrictness) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with strict := decide (strictness = Gen.iso19111.wkt.WktStrictness.Strict) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   let t'2 := Int.ofNat self.stack_has_id.size - 1
   if 0 ≤ t'2 ∧ t'2 < Int.ofNat self.stack_has_id.size then
@@ -1609,7 +1154,7 @@ def Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id {α : Type} [Num α] (se
     self := ({ self with stack_has_id := Rs.setIdx self.stack_has_id t'5 true } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
-def Gen.iso19111.wkt.WktFormatter.to_wkt {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : String :=
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.to_wkt {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : String :=
   self.result
 
 end ProjModel

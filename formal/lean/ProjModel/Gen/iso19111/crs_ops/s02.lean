@@ -10,10 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.crs_ops.anchor_of_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) : ((Option (Gen.iso19111.model.GeodeticReferenceFrame α)) × (Option (Gen.iso19111.model.DatumEnsemble α))) :=
+@[nospecialize] def Gen.iso19111.crs_ops.anchor_of_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) : ((Option (Gen.iso19111.model.GeodeticReferenceFrame α)) × (Option (Gen.iso19111.model.DatumEnsemble α))) :=
   (Gen.iso19111.model.GeodeticCRS.datum (α := α) crs, Gen.iso19111.model.GeodeticCRS.datum_ensemble (α := α) crs)
 
-def Gen.iso19111.crs_ops.cartesian_with_unit {α : Type} [Num α] (cs : (Gen.iso19111.model.CartesianCS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.CartesianCS α) := Id.run do
+@[nospecialize] def Gen.iso19111.crs_ops.cartesian_with_unit {α : Type} [Num α] (cs : (Gen.iso19111.model.CartesianCS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.CartesianCS α) := Id.run do
   let mut cs'1 := cs
   for t'3 in Rs.rangeI 0 (Int.ofNat cs'1.axes.size) do
     let t'6 := t'3
@@ -21,7 +21,7 @@ def Gen.iso19111.crs_ops.cartesian_with_unit {α : Type} [Num α] (cs : (Gen.iso
     cs'1 := ({ cs'1 with axes := Rs.setIdx cs'1.axes t'6 t'8 } : (Gen.iso19111.model.CartesianCS α))
   return cs'1
 
-def Gen.iso19111.crs_ops.engineering_linear_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.EngineeringCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.crs_ops.engineering_linear_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.EngineeringCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let mut crs'1 := crs
   match crs'1.coordinate_system with
   | Gen.iso19111.model.CoordinateSystem.Cartesian cs =>
@@ -37,7 +37,7 @@ def Gen.iso19111.crs_ops.engineering_linear_unit {α : Type} [Num α] (crs : (Ge
     return Gen.iso19111.model.Crs.Engineering crs'1
   return Gen.iso19111.model.Crs.Engineering crs'1
 
-def Gen.iso19111.crs_ops.geographic_angular_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.crs_ops.geographic_angular_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
   let mut crs'1 := crs
   for t'3 in Rs.rangeI 0 (Int.ofNat crs'1.coordinate_system.axes.size) do
     let t'6 := t'3
@@ -46,7 +46,7 @@ def Gen.iso19111.crs_ops.geographic_angular_unit {α : Type} [Num α] (crs : (Ge
   crs'1 := ({ crs'1 with identified := ({ crs'1.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.GeographicCRS α))
   return crs'1
 
-def Gen.iso19111.crs_ops.geographic_linear_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.crs_ops.geographic_linear_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
   let mut crs'1 := crs
   for t'3 in Rs.rangeI 0 (Int.ofNat crs'1.coordinate_system.axes.size) do
     let t'6 := t'3

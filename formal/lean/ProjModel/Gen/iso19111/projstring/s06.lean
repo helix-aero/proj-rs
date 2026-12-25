@@ -19,7 +19,58 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.projstring.krovak_from_pipeline {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Crs α))) := do
+@[nospecialize] def Gen.iso19111.projstring.write_proj_extension_end {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
+  let mut formatter := formatter
+  match (Gen.iso19111.projstring.proj_extension (α := α)) crs with
+  | some text =>
+    let t'2 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter text
+    formatter := t'2
+  | _ =>
+    let t'3 ← Gen.iso19111.model.Crs.export_with (α := α) crs ({ (default : (Gen.iso19111.projstring.ProjExtras α)) with legacy_crs_to_crs := true } : (Gen.iso19111.projstring.ProjExtras α))
+    let text := t'3
+    let geocentric := match (Gen.iso19111.projstring.base_of (α := α)) crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
+    let body := Rs.join ((Rs.words text).filter (fun (token : String) => (!(match token with | "+type=crs" | "+no_defs" => true | _ => false)) && (geocentric || (decide (token ≠ "+units=m"))))) " "
+    let t'5 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter body
+    formatter := t'5
+    match crs with
+    | Gen.iso19111.model.Crs.Projected projected =>
+      if ((Gen.iso19111.projstring.has_north_east_axes (α := α)) projected) = true then
+        let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
+        formatter := t'8
+        let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "2,1"
+        formatter := t'10
+    | _ =>
+      pure ()
+  match (Gen.iso19111.projstring.geographic_of (α := α)) ((Gen.iso19111.projstring.base_of (α := α)) crs) with
+  | some geographic =>
+    let mut angular : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
+    let t'13 ← Gen.iso19111.transform_export.angular_unit_and_axis_swap (α := α) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) angular
+    angular := t'13
+    let t'15 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter (Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) angular Gen.iso19111.pipeline.ProjLines.Single)
+    formatter := t'15
+  | _ =>
+    pure ()
+  return formatter
+
+@[nospecialize] def Gen.iso19111.projstring.operation_from_proj_extensions {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.CoordinateOperation α))) := do
+  if ¬ (((Gen.iso19111.projstring.has_proj_extension (α := α)) source target) = true) then
+    return none
+  let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
+  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
+  formatter := t'2
+  let t'4 ← Gen.iso19111.projstring.write_proj_extension_end (α := α) source formatter
+  formatter := t'4
+  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.stop_inversion (α := α) formatter
+  formatter := t'6
+  let t'8 ← Gen.iso19111.projstring.write_proj_extension_end (α := α) target formatter
+  formatter := t'8
+  let text := Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single
+  let props := Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ("Transformation from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target))
+  let t'9 ← (Gen.iso19111.model.Conversion.create_proj_based (α := α)) props text
+  let operation := Gen.iso19111.model.Conversion.with_endpoints (α := α) t'9 source target
+  return some (Gen.iso19111.model.CoordinateOperation.Conversion operation)
+
+@[nospecialize] def Gen.iso19111.projstring.krovak_from_pipeline {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Crs α))) := do
   let mut steps : (Array (Array (String × String))) := #[]
   let mut current : (Option (Array (String × String))) := none
   for (key, value) in tokens do
@@ -72,7 +123,7 @@ def Gen.iso19111.projstring.krovak_from_pipeline {α : Type} [Num α] (tokens : 
   let t'9 ← (Gen.iso19111.projstring.projected_from_proj_string (α := α)) projection'8
   return some t'9
 
-def Gen.iso19111.projstring.projected_from_pipeline {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (hits : Gen.iso19111.projstring.PipelineProj) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.projstring.projected_from_pipeline {α : Type} [Num α] (steps : (Array Gen.iso19111.projstring.PipeStep)) (hits : Gen.iso19111.projstring.PipelineProj) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let step := Rs.idx steps hits.proj
   if hits.anchor ≠ hits.proj then
     let geog_pm := (Gen.iso19111.projstring.step_value (α := α)) (Rs.idx steps hits.anchor) "pm"
@@ -119,7 +170,7 @@ def Gen.iso19111.projstring.projected_from_pipeline {α : Type} [Num α] (steps 
       pure ()
   return crs
 
-def Gen.iso19111.projstring.pipeline_crs {α : Type} [Num α] (definition : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.projstring.pipeline_crs {α : Type} [Num α] (definition : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← Rs.okOr ((Gen.iso19111.projstring.parse_pipeline (α := α)) definition) (Gen.iso19111.model.FactoryError.Invalid (Gen.iso19111.projstring.UNSUPPORTED_PIPELINE_CRS (α := α) : String))
   let parsed := t'1
   let steps := parsed.steps
@@ -170,62 +221,5 @@ def Gen.iso19111.projstring.pipeline_crs {α : Type} [Num α] (definition : Stri
   | _ =>
     pure ()
   throw (Gen.iso19111.model.FactoryError.Invalid (Gen.iso19111.projstring.UNSUPPORTED_PIPELINE_CRS (α := α) : String))
-
-def Gen.iso19111.projstring.write_proj_extension_end {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
-  let mut formatter := formatter
-  match (Gen.iso19111.projstring.proj_extension (α := α)) crs with
-  | some text =>
-    let t'2 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter text
-    formatter := t'2
-  | _ =>
-    let t'3 ← Gen.iso19111.model.Crs.export_with (α := α) crs ({ (default : (Gen.iso19111.projstring.ProjExtras α)) with legacy_crs_to_crs := true } : (Gen.iso19111.projstring.ProjExtras α))
-    let text := t'3
-    let geocentric := match (Gen.iso19111.projstring.base_of (α := α)) crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
-    let body := Rs.join ((Rs.words text).filter (fun (token : String) => (!(match token with | "+type=crs" | "+no_defs" => true | _ => false)) && (geocentric || (decide (token ≠ "+units=m"))))) " "
-    let t'5 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter body
-    formatter := t'5
-    match crs with
-    | Gen.iso19111.model.Crs.Projected projected =>
-      if ((Gen.iso19111.projstring.has_north_east_axes (α := α)) projected) = true then
-        let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
-        formatter := t'8
-        let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "2,1"
-        formatter := t'10
-    | _ =>
-      pure ()
-  match (Gen.iso19111.projstring.geographic_of (α := α)) ((Gen.iso19111.projstring.base_of (α := α)) crs) with
-  | some geographic =>
-    let mut angular : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
-    let t'13 ← Gen.iso19111.transform_export.angular_unit_and_axis_swap (α := α) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) angular
-    angular := t'13
-    let t'15 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter (Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) angular Gen.iso19111.pipeline.ProjLines.Single)
-    formatter := t'15
-  | _ =>
-    pure ()
-  return formatter
-
-def Gen.iso19111.projstring.operation_from_proj_extensions {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.CoordinateOperation α))) := do
-  if ¬ (((Gen.iso19111.projstring.has_proj_extension (α := α)) source target) = true) then
-    return none
-  let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
-  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
-  formatter := t'2
-  let t'4 ← Gen.iso19111.projstring.write_proj_extension_end (α := α) source formatter
-  formatter := t'4
-  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.stop_inversion (α := α) formatter
-  formatter := t'6
-  let t'8 ← Gen.iso19111.projstring.write_proj_extension_end (α := α) target formatter
-  formatter := t'8
-  let text := Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single
-  let props := Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ("Transformation from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target))
-  let t'9 ← (Gen.iso19111.model.Conversion.create_proj_based (α := α)) props text
-  let operation := Gen.iso19111.model.Conversion.with_endpoints (α := α) t'9 source target
-  return some (Gen.iso19111.model.CoordinateOperation.Conversion operation)
-
-def Gen.iso19111.projstring.pipeline_reads_as_operation {α : Type} [Num α] (definition : String) : Bool := Id.run do
-  let tokens := (Gen.iso19111.projstring.keys_read_by_proj (α := α)) definition ((Gen.iso19111.projstring.proj_tokens (α := α)) definition)
-  if ¬ ((match (Gen.iso19111.projstring.krovak_from_pipeline (α := α)) tokens with | .ok none => true | _ => false) = true) then
-    return false
-  return match (Gen.iso19111.projstring.pipeline_crs (α := α)) definition with | .error (Gen.iso19111.model.FactoryError.Invalid text) => (if (text = (Gen.iso19111.projstring.UNSUPPORTED_PIPELINE_CRS (α := α) : String)) then true else (match (Gen.iso19111.projstring.pipeline_crs (α := α)) definition with | _ => false)) | _ => (match (Gen.iso19111.projstring.pipeline_crs (α := α)) definition with | _ => false)
 
 end ProjModel

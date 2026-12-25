@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.buildop.step_operation {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Gen.iso19111.model.CoordinateOperation α) :=
+@[nospecialize] def Gen.iso19111.buildop.step_operation {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Gen.iso19111.model.CoordinateOperation α) :=
   if (Gen.iso19111.model.ConcatenatedStep.is_reverse (α := α) step) = true then (Gen.iso19111.model.CoordinateOperation.inverse (α := α) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) else (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)
 
 end ProjModel

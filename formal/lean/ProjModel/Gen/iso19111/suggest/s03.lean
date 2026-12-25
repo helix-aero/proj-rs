@@ -16,7 +16,7 @@ inductive Gen.iso19111.suggest.SourceKind (α : Type) where
   | Geocentric (f0 : (Gen.engine.Operation α))
 deriving Inhabited
 
-def Gen.iso19111.suggest.covers {α : Type} [Num α] (candidate : (Gen.iso19111.suggest.Prepared α)) (point : (Option (α × α))) (kind : (Gen.iso19111.suggest.SourceKind α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.suggest.covers {α : Type} [Num α] (candidate : (Gen.iso19111.suggest.Prepared α)) (point : (Option (α × α))) (kind : (Gen.iso19111.suggest.SourceKind α)) : Bool := Id.run do
   let bounds := candidate.bounds
   match kind with
   | Gen.iso19111.suggest.SourceKind.Projected _ =>

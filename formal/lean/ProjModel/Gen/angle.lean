@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.angle.adjlon {α : Type} [Num α] (lon : α) : α := Id.run do
+@[nospecialize] def Gen.angle.adjlon {α : Type} [Num α] (lon : α) : α := Id.run do
   let mut lon := lon
   if (Num.abs lon) < ((Num.pi : α) + (1.0e-12 : α)) then
     return lon

@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.network_chunks.callback_file {α : Type} [Num α] (name : String) : (Option (Gen.network_chunks.RemoteFile α)) := do
+@[nospecialize] def Gen.network_chunks.callback_file {α : Type} [Num α] (name : String) : (Option (Gen.network_chunks.RemoteFile α)) := do
   let t'1 ← Gen.network.GridContext.reading_callbacks (α := α) (Gen.network.context (α := α))
   let callbacks := t'1
   let t'2 ← (Gen.network.decide_download (α := α)) name

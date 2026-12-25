@@ -10,10 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.hourglass.Hourglass.forward {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.hourglass.Hourglass.forward {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let beta := if self.ellips = true then ((Gen.projmath.authalic_forward (α := α)) phi (Num.sin phi) self.en self.e self.one_es self.qp) else phi; let sign := if phi ≥ (0.0 : α) then (1.0 : α) else (-1.0 : α); let q := self.qp * (Num.abs (Num.sin beta)); let lead := ((Rs.fracPi2 : α) * self.np1) / self.n; let x := ((lam / self.sqrts) / (Num.pi : α)) * (Num.powf ((lead * (Num.powf self.l (self.n - (1.0 : α)))) * q) ((1.0 : α) / self.np1)); let y := (sign * self.sqrts) * (Num.powf ((lead * (Num.powf self.l (((1.0 : α) - self.n) / self.n))) * q) (self.n / self.np1)); .ok (x, y))
 
-def Gen.projections.hourglass.Hourglass.inverse {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.hourglass.Hourglass.inverse {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   if (Num.abs y) ≤ (Gen.projections.hourglass.ORIGIN_Y (α := α) : α) then
     return ((0.0 : α), (0.0 : α))
   let sign := if y ≥ (0.0 : α) then (1.0 : α) else (-1.0 : α)
@@ -32,11 +32,11 @@ def Gen.projections.hourglass.Hourglass.inverse {α : Type} [Num α] (self : (Ge
       throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-def Gen.projections.hourglass.Hourglass.toKernel {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.hourglass.Hourglass.toKernel {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.hourglass.Hourglass.forward (α := α) self, inverse := Gen.projections.hourglass.Hourglass.inverse (α := α) self }
   base
 
-def Gen.projections.hourglass.positive_param {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.projections.hourglass.positive_param {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   let mut t'1 : α := default
   if (Gen.engine.Params.flag (α := α) params key) = true then
     let t'2 ← Gen.engine.Params.number (α := α) params key

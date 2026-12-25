@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sterea.Sterea.forward {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sterea.Sterea.forward {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let (lam'1, phi'2) := Gen.projections.sterea.Gauss.forward (α := α) self.gauss lam phi
   let sinc := Num.sin phi'2
   let cosc := Num.cos phi'2
@@ -22,7 +22,7 @@ def Gen.projections.sterea.Sterea.forward {α : Type} [Num α] (self : (Gen.proj
   let k := (self.k0 * self.r2) / denom
   return ((k * cosc) * (Num.sin lam'1), k * ((self.cosc0 * sinc) - ((self.sinc0 * cosc) * cosl)))
 
-def Gen.projections.sterea.Gauss.inverse {α : Type} [Num α] (self : (Gen.projections.sterea.Gauss α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sterea.Gauss.inverse {α : Type} [Num α] (self : (Gen.projections.sterea.Gauss α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let tan_conformal := Num.powf ((Num.tan (((0.5 : α) * phi) + (Rs.fracPi4 : α))) / self.k) self.inv_c
   let conformal := ((2.0 : α) * (Num.atan tan_conformal)) - (Rs.fracPi2 : α)
   let phi'1 := (Gen.projmath.auxlat_convert (α := α)) conformal self.cgb
@@ -30,7 +30,7 @@ def Gen.projections.sterea.Gauss.inverse {α : Type} [Num α] (self : (Gen.proje
     throw Gen.engine.TransformError.OutsideDomain
   return (lam / self.c, phi'1)
 
-def Gen.projections.sterea.Sterea.inverse {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sterea.Sterea.inverse {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   x := x / self.k0
@@ -39,14 +39,14 @@ def Gen.projections.sterea.Sterea.inverse {α : Type} [Num α] (self : (Gen.proj
   let (lam, phi) := if ¬ Num.eq rho (0.0 : α) then (let c := (2.0 : α) * (Num.atan2 rho self.r2); let sinc := Num.sin c; let cosc := Num.cos c; let phi := Num.asin ((cosc * self.sinc0) + (((y * sinc) * self.cosc0) / rho)); let lam := Num.atan2 (x * sinc) (((rho * self.cosc0) * cosc) - ((y * self.sinc0) * sinc)); (lam, phi)) else ((0.0 : α), Num.atan2 self.sinc0 self.cosc0)
   Gen.projections.sterea.Gauss.inverse (α := α) self.gauss lam phi
 
-def Gen.projections.sterea.Sterea.toKernel {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sterea.Sterea.toKernel {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sterea.Sterea.forward (α := α) self, inverse := Gen.projections.sterea.Sterea.inverse (α := α) self }
   base
 
-def Gen.projections.sterea.gauss_failure {α : Type} [Num α] : Gen.engine.CreateError :=
+@[nospecialize] def Gen.projections.sterea.gauss_failure {α : Type} [Num α] : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_OTHER (α := α) : Int) ""
 
-def Gen.projections.sterea.gauss_ini {α : Type} [Num α] (e : α) (n : α) (phi0 : α) : (Except Gen.engine.CreateError ((Gen.projections.sterea.Gauss α) × α × α)) := do
+@[nospecialize] def Gen.projections.sterea.gauss_ini {α : Type} [Num α] (e : α) (n : α) (phi0 : α) : (Except Gen.engine.CreateError ((Gen.projections.sterea.Gauss α) × α × α)) := do
   let es := e * e
   let sphi := Num.sin phi0
   let cphi := Num.cos phi0

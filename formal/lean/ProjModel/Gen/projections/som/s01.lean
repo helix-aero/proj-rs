@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.som.Som.new {α : Type} [Num α] (asc : α) (alf : α) (p22 : α) (rlm : α) (frame : (Gen.engine.Frame α)) : (Gen.projections.som.Som α) := Id.run do
+@[nospecialize] def Gen.projections.som.Som.new {α : Type} [Num α] (alf : α) (p22 : α) (rlm : α) (frame : (Gen.engine.Frame α)) : (Gen.projections.som.Som α) := Id.run do
   let mut ca := Num.cos alf
   if (Num.abs ca) < (1.0e-9 : α) then
     ca := (1.0e-9 : α)
@@ -44,11 +44,10 @@ def Gen.projections.som.Som.new {α : Type} [Num α] (asc : α) (alf : α) (p22 
     lam := lam + (18.0 : α)
   let t'8 := Gen.projections.som.seraz0 (α := α) series (90.0 : α) (1.0 : α) p22 sa ca t w q xj
   series := t'8
-  return ({ shift := asc - frame.lam0, a2 := series.a2 / (30.0 : α), a4 := series.a4 / (60.0 : α), b := series.b / (30.0 : α), c1 := series.c1 / (15.0 : α), c3 := series.c3 / (45.0 : α), q := q, t := t, u := u, w := w, p22 := p22, sa := sa, ca := ca, xj := xj, rlm := rlm, rlm2 := rlm + (Gen.projections.som.TWOPI (α := α) : α), one_es := one_es, es := es, rone_es := rone_es } : (Gen.projections.som.Som α))
+  return ({ a2 := series.a2 / (30.0 : α), a4 := series.a4 / (60.0 : α), b := series.b / (30.0 : α), c1 := series.c1 / (15.0 : α), c3 := series.c3 / (45.0 : α), q := q, t := t, u := u, w := w, p22 := p22, sa := sa, ca := ca, xj := xj, rlm := rlm, rlm2 := rlm + (Gen.projections.som.TWOPI (α := α) : α), one_es := one_es, es := es, rone_es := rone_es } : (Gen.projections.som.Som α))
 
-def Gen.projections.som.Som.forward {α : Type} [Num α] (self : (Gen.projections.som.Som α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.som.Som.forward {α : Type} [Num α] (self : (Gen.projections.som.Som α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
-  let lam'1 := lam - self.shift
   if phi > (Rs.fracPi2 : α) then
     phi := (Rs.fracPi2 : α)
   else
@@ -61,13 +60,13 @@ def Gen.projections.som.Som.forward {α : Type} [Num α] (self : (Gen.projection
   let mut l : Int := default
   let mut nn := (0 : Int)
   for _ in [0:Rs.loopFuel] do
-    let lamtp := lam'1 + (self.p22 * lampp)
+    let lamtp := lam + (self.p22 * lampp)
     let cl := Num.cos lamtp
     let fac := if cl < (0.0 : α) then (lampp + ((Num.sin lampp) * (Rs.fracPi2 : α))) else (lampp - ((Num.sin lampp) * (Rs.fracPi2 : α)))
     let mut sav := lampp
     l := (50 : Int)
     for _ in [0:Rs.loopFuel] do
-      lamt := lam'1 + (self.p22 * sav)
+      lamt := lam + (self.p22 * sav)
       let c := Num.cos lamt
       let lamt_sin := if (Num.abs c) < (Gen.projections.som.TOL (α := α) : α) then (lamt - (Gen.projections.som.TOL (α := α) : α)) else lamt
       let xlam := (((self.one_es * tanphi) * self.sa) + ((Num.sin lamt_sin) * self.ca)) / c
@@ -89,8 +88,8 @@ def Gen.projections.som.Som.forward {α : Type} [Num α] (self : (Gen.projection
   if l = (0 : Int) then
     throw Gen.engine.TransformError.OutsideDomain
   let sp := Num.sin phi
-  let t'2 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) ((((self.one_es * self.ca) * sp) - ((self.sa * (Num.cos phi)) * (Num.sin lamt))) / (Num.sqrt ((1.0 : α) - ((self.es * sp) * sp)))))
-  let phidp := t'2
+  let t'1 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) ((((self.one_es * self.ca) * sp) - ((self.sa * (Num.cos phi)) * (Num.sin lamt))) / (Num.sqrt ((1.0 : α) - ((self.es * sp) * sp)))))
+  let phidp := t'1
   let tanph := Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phidp)))
   let sd := Num.sin lamdp
   let sdsq := sd * sd
@@ -100,7 +99,7 @@ def Gen.projections.som.Som.forward {α : Type} [Num α] (self : (Gen.projection
   let y := ((self.c1 * sd) + (self.c3 * (Num.sin (lamdp * (3.0 : α))))) + ((tanph * self.xj) / d)
   return (x, y)
 
-def Gen.projections.som.Som.inverse {α : Type} [Num α] (self : (Gen.projections.som.Som α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.som.Som.inverse {α : Type} [Num α] (self : (Gen.projections.som.Som α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lamdp := x / self.b
   let mut s : α := default
   let mut nn := (50 : Int)
@@ -129,7 +128,7 @@ def Gen.projections.som.Som.inverse {α : Type} [Num α] (self : (Gen.projection
   let sign := if lamt ≥ (0.0 : α) then (1.0 : α) else (-1.0 : α)
   let scl := if (Num.cos lamdp) ≥ (0.0 : α) then (1.0 : α) else (-1.0 : α)
   lamt := lamt - (((Rs.fracPi2 : α) * ((1.0 : α) - scl)) * sign)
-  let lam := (lamt - (self.p22 * lamdp)) + self.shift
+  let lam := lamt - (self.p22 * lamdp)
   let mut t'1 : α := default
   if (Num.abs self.sa) < (Gen.projections.som.TOL (α := α) : α) then
     let t'2 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) (spp / (Num.sqrt ((self.one_es * self.one_es) + (self.es * sppsq)))))
@@ -139,11 +138,11 @@ def Gen.projections.som.Som.inverse {α : Type} [Num α] (self : (Gen.projection
   let phi := t'1
   return (lam, phi)
 
-def Gen.projections.som.Som.toKernel {α : Type} [Num α] (self : (Gen.projections.som.Som α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.som.Som.toKernel {α : Type} [Num α] (self : (Gen.projections.som.Som α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.som.Som.forward (α := α) self, inverse := Gen.projections.som.Som.inverse (α := α) self }
   base
 
-def Gen.projections.som.require_range {α : Type} [Num α] (value : α) (lo : α) (hi : α) (name : String) : (Except Gen.engine.CreateError α) :=
+@[nospecialize] def Gen.projections.som.require_range {α : Type} [Num α] (value : α) (lo : α) (hi : α) (name : String) : (Except Gen.engine.CreateError α) :=
   if (value < lo) ∨ (value > hi) then (.error (Gen.engine.CreateError.IllegalValue name)) else (.ok value)
 
 end ProjModel

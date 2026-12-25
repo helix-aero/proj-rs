@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.derived.remove_consecutive_inverse {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
+@[nospecialize] def Gen.iso19111.derived.remove_consecutive_inverse {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
   if (Int.ofNat steps.size) ≤ (2 : Int) then
     return steps
   let mut indices := Rs.rangeI (0 : Int) (Int.ofNat steps.size)

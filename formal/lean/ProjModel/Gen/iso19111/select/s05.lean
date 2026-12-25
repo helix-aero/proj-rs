@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.select.only_best_default {α : Type} [Num α] : Gen.iso19111.select.OnlyBest :=
+@[nospecialize] def Gen.iso19111.select.only_best_default {α : Type} [Num α] : Gen.iso19111.select.OnlyBest :=
   match (Gen.network.GridContext.load (α := α)).only_best_default with | some true => Gen.iso19111.select.OnlyBest.On | some false => Gen.iso19111.select.OnlyBest.Discard | none => Gen.iso19111.select.OnlyBest.Unset
 
 end ProjModel

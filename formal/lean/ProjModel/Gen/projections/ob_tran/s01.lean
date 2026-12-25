@@ -1,6 +1,5 @@
 -- Written by formal/extract from src/projections/ob_tran.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.angle
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.projections.ob_tran.s00
 
@@ -10,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.ob_tran.asin_checked {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.ob_tran.asin_checked {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
   let magnitude := Num.abs value
   if magnitude ≥ (1.0 : α) then
     if magnitude > (Gen.projections.ob_tran.ONE_TOL (α := α) : α) then
@@ -18,32 +17,20 @@ def Gen.projections.ob_tran.asin_checked {α : Type} [Num α] (value : α) : (Ex
     return if value < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return Num.asin value
 
-def Gen.projections.ob_tran.geographic {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut lon := lon
-  let mut lat := lat
-  if (¬ ((Num.isFinite lon) = true)) ∨ (¬ ((Num.isFinite lat) = true)) then
-    throw Gen.engine.TransformError.NonFinite
-  if (Num.abs lat) > (Rs.fracPi2 : α) then
-    if lat > (0.0 : α) then
-      if (lat - (Rs.fracPi2 : α)) > (Gen.projections.ob_tran.EPS_LAT (α := α) : α) then
-        throw Gen.engine.TransformError.InvalidCoord
-      lat := (Rs.fracPi2 : α)
-    else
-      if (lat - (Rs.fracPi2 : α)) < (-(Gen.projections.ob_tran.EPS_LAT (α := α) : α)) then
-        throw Gen.engine.TransformError.InvalidCoord
-      else
-        lat := -(Rs.fracPi2 : α)
-  if ((Num.abs lon) > (Num.pi : α)) ∧ ((Num.abs lon) > (10.0 : α)) then
-    throw Gen.engine.TransformError.InvalidCoord
-  lon := (lon - frame.from_greenwich) - frame.lam0
-  if ¬ (frame.over = true) then
-    lon := (Gen.angle.adjlon (α := α)) lon
-  return (lon, lat)
+@[nospecialize] def Gen.projections.ob_tran.Same.unit_forward {α : Type} [Num α] (self : Gen.projections.ob_tran.Same) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+  .ok (lam, phi)
 
-def Gen.projections.ob_tran.child_definition {α : Type} [Num α] (target : String) (params : Gen.engine.Params) : String := Id.run do
+@[nospecialize] def Gen.projections.ob_tran.Same.unit_inverse {α : Type} [Num α] (self : Gen.projections.ob_tran.Same) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  .ok (x, y)
+
+@[nospecialize] def Gen.projections.ob_tran.Same.toUnitForward {α : Type} [Num α] (self : Gen.projections.ob_tran.Same) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.projections.ob_tran.Same.lam0 (α := α) self, unit_forward := Gen.projections.ob_tran.Same.unit_forward (α := α) self, unit_inverse := Gen.projections.ob_tran.Same.unit_inverse (α := α) self }
+  base
+
+@[nospecialize] def Gen.projections.ob_tran.child_definition {α : Type} [Num α] (target : String) (params : Gen.engine.Params) : String := Id.run do
   let mut parts := #["proj=" ++ target]
   for (key, value) in Gen.engine.Params.entries (α := α) params do
-    if (match key with | "proj" | "break_cs2cs_recursion" | "o_proj" | "o_lat_p" | "o_lon_p" | "o_alpha" | "o_lon_c" | "o_lat_c" | "o_lon_1" | "o_lat_1" | "o_lon_2" | "o_lat_2" | "inv" | "lon_0" | "pm" => true | _ => false) = true then
+    if (match key with | "proj" | "break_cs2cs_recursion" | "o_proj" | "o_lat_p" | "o_lon_p" | "o_alpha" | "o_lon_c" | "o_lat_c" | "o_lon_1" | "o_lat_1" | "o_lon_2" | "o_lat_2" | "inv" | "axis" | "datum" | "geoc" | "towgs84" | "nadgrids" | "geoidgrids" => true | _ => false) = true then
       continue
     match value with
     | some text =>
@@ -52,10 +39,10 @@ def Gen.projections.ob_tran.child_definition {α : Type} [Num α] (target : Stri
       parts := parts.push key
   return Rs.join parts " "
 
-def Gen.projections.ob_tran.asin_clamped {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError α) :=
+@[nospecialize] def Gen.projections.ob_tran.asin_clamped {α : Type} [Num α] (value : α) : (Except Gen.engine.CreateError α) :=
   Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.engine.CreateError.IllegalValue "o_alpha") ((Gen.projections.ob_tran.asin_checked (α := α)) value)
 
-def Gen.projections.ob_tran.pole {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
+@[nospecialize] def Gen.projections.ob_tran.pole {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
   if (Gen.engine.Params.flag (α := α) params "o_alpha") = true then
     let t'1 ← Gen.engine.Params.radians (α := α) params "o_lon_c"
     let lamc := t'1.getD (0.0 : α)

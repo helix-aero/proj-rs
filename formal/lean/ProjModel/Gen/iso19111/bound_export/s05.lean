@@ -21,7 +21,7 @@ namespace ProjModel
 
 mutual
 
-partial def Gen.iso19111.bound_export.export_bound {α : Type} [Num α] (bound : (Gen.iso19111.model.BoundCRS α)) (compound_geographic : (Option (Gen.iso19111.model.GeographicCRS α))) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] partial def Gen.iso19111.bound_export.export_bound {α : Type} [Num α] (bound : (Gen.iso19111.model.BoundCRS α)) (compound_geographic : (Option (Gen.iso19111.model.GeographicCRS α))) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError String) := do
   let hub := Gen.iso19111.model.BoundCRS.target_crs (α := α) bound
   let transformation := match Gen.iso19111.model.BoundCRS.transformation' (α := α) bound with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => some transformation | _ => none
   let mut t'1 : (Array (String × String)) := default
@@ -61,7 +61,7 @@ partial def Gen.iso19111.bound_export.export_bound {α : Type} [Num α] (bound :
     extras := ({ extras with towgs84 := t'9 } : (Gen.iso19111.projstring.ProjExtras α))
   Gen.iso19111.model.Crs.export_with (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) extras
 
-partial def Gen.iso19111.bound_export.export_compound {α : Type} [Num α] (compound : (Gen.iso19111.model.CompoundCRS α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] partial def Gen.iso19111.bound_export.export_compound {α : Type} [Num α] (compound : (Gen.iso19111.model.CompoundCRS α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError String) := do
   let geographic := (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) 0).bind (Gen.iso19111.bound.extract_geographic (α := α))
   let mut parts : (Array String) := #[]
   for component in Gen.iso19111.model.CompoundCRS.components' (α := α) compound do
@@ -77,10 +77,10 @@ partial def Gen.iso19111.bound_export.export_compound {α : Type} [Num α] (comp
     parts := parts.push ((Rs.stripSuffix text (Rs.pStr (Gen.iso19111.bound_export.TAIL (α := α) : String))).getD text)
   return (Rs.join parts " ") ++ (Gen.iso19111.bound_export.TAIL (α := α) : String)
 
-partial def Gen.iso19111.model.Crs.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] partial def Gen.iso19111.model.Crs.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.Crs.export_with (α := α) self (default : (Gen.iso19111.projstring.ProjExtras α))
 
-partial def Gen.iso19111.model.Crs.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] partial def Gen.iso19111.model.Crs.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => .ok ((Gen.iso19111.projstring.geographic_proj (α := α)) crs extras) | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.export_with (α := α) crs extras | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.ProjectedCRS.export_with (α := α) crs extras | Gen.iso19111.model.Crs.Vertical crs => .ok ((Gen.iso19111.projstring.vertical_proj (α := α)) crs extras) | Gen.iso19111.model.Crs.Bound crs => (Gen.iso19111.bound_export.export_bound (α := α)) crs none none | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.bound_export.export_compound (α := α)) crs none | Gen.iso19111.model.Crs.Derived crs => (Gen.iso19111.projstring.derived_geographic_proj (α := α)) crs | _ => .error (Gen.iso19111.model.FactoryError.Format "this CRS kind has no PROJ string export")
 
 end

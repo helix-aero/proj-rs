@@ -1,7 +1,5 @@
 -- Written by formal/extract from src/projections/models/defmodel.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.outside
-import ProjModel.Gen.projdb
 import ProjModel.Gen.projections.models.json
 
 set_option linter.unusedVariables false
@@ -9,9 +7,6 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
-
-def Gen.projections.models.defmodel.keys {α : Type} [Num α] : (Array String) :=
-  #["model"]
 
 inductive Gen.projections.models.defmodel.Displacement where
   | None
@@ -169,13 +164,13 @@ structure Gen.projections.models.defmodel.GridProvider (α : Type) where
   is_geographic_crs : (String → Bool)
 deriving Inhabited
 
-def Gen.projections.models.defmodel.MasterFile.definition_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.definition_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
   self.definition_crs
 
-def Gen.projections.models.defmodel.eval_error {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.projections.models.defmodel.DefmodelError T') :=
+@[nospecialize] def Gen.projections.models.defmodel.eval_error {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.projections.models.defmodel.DefmodelError T') :=
   .error (Gen.projections.models.defmodel.DefmodelError.Evaluator message)
 
-def Gen.projections.models.defmodel.Evaluator.new {α : Type} [Num α] (model : (Gen.projections.models.defmodel.MasterFile α)) (provider : (Gen.projections.models.defmodel.GridProvider α)) (a : α) (b : α) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Evaluator α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.new {α : Type} [Num α] (model : (Gen.projections.models.defmodel.MasterFile α)) (provider : (Gen.projections.models.defmodel.GridProvider α)) (a : α) (b : α) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Evaluator α)) := do
   let geographic := provider.is_geographic_crs (Gen.projections.models.defmodel.MasterFile.definition_crs' (α := α) model)
   let horizontal_degree := decide (model.horizontal_offset_unit = "degree")
   let addition := decide (model.horizontal_offset_method = "addition")
@@ -200,28 +195,28 @@ def Gen.projections.models.defmodel.Evaluator.new {α : Type} [Num α] (model : 
     slots := slots.push ({ bilinear := bilinear, grid_set := grid_set } : (Gen.projections.models.defmodel.Slot α))
   return ({ model := model, slots := slots, geographic := geographic, horizontal_degree := horizontal_degree, addition := addition, a := a, b := b, es := (1.0 : α) - ((b * b) / (a * a)) } : (Gen.projections.models.defmodel.Evaluator α))
 
-def Gen.projections.models.defmodel.parsing {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.projections.models.defmodel.DefmodelError T') :=
+@[nospecialize] def Gen.projections.models.defmodel.parsing {α : Type} [Num α] {T' : Type} [Inhabited T'] (message : String) : (Except Gen.projections.models.defmodel.DefmodelError T') :=
   .error (Gen.projections.models.defmodel.DefmodelError.Parsing message)
 
-def Gen.projections.models.defmodel.Displacement.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Displacement) :=
+@[nospecialize] def Gen.projections.models.defmodel.Displacement.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Displacement) :=
   match text with | "none" => .ok Gen.projections.models.defmodel.Displacement.None | "horizontal" => .ok Gen.projections.models.defmodel.Displacement.Horizontal | "vertical" => .ok Gen.projections.models.defmodel.Displacement.Vertical | "3d" => .ok Gen.projections.models.defmodel.Displacement.ThreeD | _ => ((Gen.projections.models.defmodel.parsing (α := α)) "Unsupported value for displacement_type" : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Displacement))
 
-def Gen.projections.models.defmodel.member {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.json.Value α)) :=
+@[nospecialize] def Gen.projections.models.defmodel.member {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.json.Value α)) :=
   Rs.okOr (Rs.mapGet object key) (Gen.projections.models.defmodel.DefmodelError.Parsing ("Missing \"" ++ key ++ "\" key"))
 
-def Gen.projections.models.defmodel.req_array {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Array (Gen.projections.models.json.Value α))) := do
+@[nospecialize] def Gen.projections.models.defmodel.req_array {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Array (Gen.projections.models.json.Value α))) := do
   let t'1 ← (Gen.projections.models.defmodel.member (α := α)) object key
   Rs.okOr (Gen.projections.models.json.Value.as_array (α := α) t'1) (Gen.projections.models.defmodel.DefmodelError.Parsing ("The value of \"" ++ key ++ "\" should be a array"))
 
-def Gen.projections.models.defmodel.req_object {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Array (String × (Gen.projections.models.json.Value α)))) := do
+@[nospecialize] def Gen.projections.models.defmodel.req_object {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError (Array (String × (Gen.projections.models.json.Value α)))) := do
   let t'1 ← (Gen.projections.models.defmodel.member (α := α)) object key
   Rs.okOr (Gen.projections.models.json.Value.as_object (α := α) t'1) (Gen.projections.models.defmodel.DefmodelError.Parsing ("The value of \"" ++ key ++ "\" should be a object"))
 
-def Gen.projections.models.defmodel.req_string {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError String) := do
+@[nospecialize] def Gen.projections.models.defmodel.req_string {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError String) := do
   let t'1 ← (Gen.projections.models.defmodel.member (α := α)) object key
   Rs.okOr (Option.map (fun (x__ : String) => x__) (Gen.projections.models.json.Value.as_str (α := α) t'1)) (Gen.projections.models.defmodel.DefmodelError.Parsing ("The value of \"" ++ key ++ "\" should be a string"))
 
-def Gen.projections.models.defmodel.SpatialExtent.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.SpatialExtent α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.SpatialExtent α)) := do
   let t'1 ← (Gen.projections.models.defmodel.req_string (α := α)) object "type"
   if t'1 ≠ "bbox" then
     return (← ((Gen.projections.models.defmodel.parsing (α := α)) "unsupported type of extent" : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.SpatialExtent α))))
@@ -238,10 +233,10 @@ def Gen.projections.models.defmodel.SpatialExtent.parse {α : Type} [Num α] (ob
     values := Rs.setIdx values t'8 t'9
   return ({ minx := Rs.idx values (0 : Int), miny := Rs.idx values (1 : Int), maxx := Rs.idx values (2 : Int), maxy := Rs.idx values (3 : Int) } : (Gen.projections.models.defmodel.SpatialExtent α))
 
-def Gen.projections.models.defmodel.opt_string {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError String) :=
+@[nospecialize] def Gen.projections.models.defmodel.opt_string {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError String) :=
   if (Rs.mapHas object key) = true then ((Gen.projections.models.defmodel.req_string (α := α)) object key) else (.ok "")
 
-def Gen.projections.models.defmodel.SpatialModel.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.SpatialModel) := do
+@[nospecialize] def Gen.projections.models.defmodel.SpatialModel.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.SpatialModel) := do
   let t'1 ← (Gen.projections.models.defmodel.req_string (α := α)) object "type"
   let model_type := t'1
   let t'2 ← (Gen.projections.models.defmodel.req_string (α := α)) object "interpolation_method"
@@ -252,10 +247,10 @@ def Gen.projections.models.defmodel.SpatialModel.parse {α : Type} [Num α] (obj
   let t'4 ← (Gen.projections.models.defmodel.opt_string (α := α)) object "md5_checksum"
   return ({ model_type := model_type, interpolation_method := interpolation_method, filename := t'3, md5_checksum := t'4 } : Gen.projections.models.defmodel.SpatialModel)
 
-def Gen.projections.models.defmodel.Bound.parse {α : Type} [Num α] (text : String) (message : String) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Bound) :=
+@[nospecialize] def Gen.projections.models.defmodel.Bound.parse {α : Type} [Num α] (text : String) (message : String) : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Bound) :=
   match text with | "zero" => .ok Gen.projections.models.defmodel.Bound.Zero | "constant" => .ok Gen.projections.models.defmodel.Bound.Constant | "linear" => .ok Gen.projections.models.defmodel.Bound.Linear | _ => ((Gen.projections.models.defmodel.parsing (α := α)) message : (Except Gen.projections.models.defmodel.DefmodelError Gen.projections.models.defmodel.Bound))
 
-def Gen.projections.models.defmodel.iso8601_to_decimal_year {α : Type} [Num α] (text : String) : (Option α) := do
+@[nospecialize] def Gen.projections.models.defmodel.iso8601_to_decimal_year {α : Type} [Num α] (text : String) : (Option α) := do
   let bytes := Rs.bytes text
   if (((((((Int.ofNat bytes.size) ≠ (20 : Int)) ∨ ((Rs.idx bytes (4 : Int)) ≠ (45 : Int))) ∨ ((Rs.idx bytes (7 : Int)) ≠ (45 : Int))) ∨ ((Rs.idx bytes (10 : Int)) ≠ (84 : Int))) ∨ ((Rs.idx bytes (13 : Int)) ≠ (58 : Int))) ∨ ((Rs.idx bytes (16 : Int)) ≠ (58 : Int))) ∨ ((Rs.idx bytes (19 : Int)) ≠ (90 : Int)) then
     return (← none)
@@ -289,10 +284,10 @@ def Gen.projections.models.defmodel.iso8601_to_decimal_year {α : Type} [Num α]
   let length := if leap = true then ((86400.0 : α) * (366.0 : α)) else ((86400.0 : α) * (365.0 : α))
   some ((Num.ofInt year : α) + (seconds / length))
 
-def Gen.projections.models.defmodel.decimal_year_from_iso8601 {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError α) :=
+@[nospecialize] def Gen.projections.models.defmodel.decimal_year_from_iso8601 {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError α) :=
   Rs.okOr ((Gen.projections.models.defmodel.iso8601_to_decimal_year (α := α)) text) (Gen.projections.models.defmodel.DefmodelError.Parsing ("Wrong formatting / invalid date-time for " ++ text))
 
-def Gen.projections.models.defmodel.Epoch.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Epoch α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.Epoch.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Epoch α)) := do
   let mut t'1 : α := default
   if text.isEmpty = true then
     t'1 := (0.0 : α)
@@ -302,11 +297,11 @@ def Gen.projections.models.defmodel.Epoch.parse {α : Type} [Num α] (text : Str
   let decimal_year := t'1
   return ({ text := text, decimal_year := decimal_year } : (Gen.projections.models.defmodel.Epoch α))
 
-def Gen.projections.models.defmodel.req_number {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError α) := do
+@[nospecialize] def Gen.projections.models.defmodel.req_number {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError α) := do
   let t'1 ← (Gen.projections.models.defmodel.member (α := α)) object key
   Rs.okOr (Gen.projections.models.json.Value.as_f64 (α := α) t'1) (Gen.projections.models.defmodel.DefmodelError.Parsing ("The value of \"" ++ key ++ "\" should be a number"))
 
-def Gen.projections.models.defmodel.TimeFunction.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.TimeFunction α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.TimeFunction.parse {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.TimeFunction α)) := do
   let t'1 ← (Gen.projections.models.defmodel.req_string (α := α)) object "type"
   let kind := t'1
   if kind = "constant" then
@@ -367,10 +362,10 @@ def Gen.projections.models.defmodel.TimeFunction.parse {α : Type} [Num α] (obj
   | other =>
     ((Gen.projections.models.defmodel.parsing (α := α)) ("Unsupported type of time function: " ++ other) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.TimeFunction α)))
 
-def Gen.projections.models.defmodel.opt_number {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError α) :=
+@[nospecialize] def Gen.projections.models.defmodel.opt_number {α : Type} [Num α] (object : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Except Gen.projections.models.defmodel.DefmodelError α) :=
   if (Rs.mapHas object key) = true then ((Gen.projections.models.defmodel.req_number (α := α)) object key) else (.ok (Num.nan : α))
 
-def Gen.projections.models.defmodel.Component.parse {α : Type} [Num α] (value : (Gen.projections.models.json.Value α)) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Component α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.Component.parse {α : Type} [Num α] (value : (Gen.projections.models.json.Value α)) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.Component α)) := do
   let t'1 ← Rs.okOr (Gen.projections.models.json.Value.as_object (α := α) value) (Gen.projections.models.defmodel.DefmodelError.Parsing "component is not an object")
   let object := t'1
   let t'2 ← (Gen.projections.models.defmodel.opt_string (α := α)) object "description"
@@ -395,7 +390,7 @@ def Gen.projections.models.defmodel.Component.parse {α : Type} [Num α] (value 
   let time_function := t'13
   return ({ description := description, displacement := displacement, uncertainty_type := uncertainty_type, horizontal_uncertainty := horizontal_uncertainty, vertical_uncertainty := vertical_uncertainty, extent := extent, spatial_model := spatial_model, time_function := time_function } : (Gen.projections.models.defmodel.Component α))
 
-def Gen.projections.models.defmodel.MasterFile.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.MasterFile α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.defmodel.DefmodelError (Gen.projections.models.defmodel.MasterFile α)) := do
   let t'1 ← Rs.okOr ((Gen.projections.models.json.parse (α := α)) text) (Gen.projections.models.defmodel.DefmodelError.Parsing "Invalid JSON")
   let root := t'1
   let t'2 ← Rs.okOr (Gen.projections.models.json.Value.as_object (α := α) root) (Gen.projections.models.defmodel.DefmodelError.Parsing "Not an object")
@@ -511,8 +506,45 @@ structure Gen.projections.models.defmodel.Model (α : Type) where
   evaluator : (Gen.projections.models.defmodel.Evaluator α)
 deriving Inhabited
 
-def Gen.projections.models.defmodel.Model.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Model α)) : (α × α) :=
+@[nospecialize] def Gen.projections.models.defmodel.Model.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Model α)) : (α × α) :=
   (self.a, self.es)
+
+structure Gen.projections.models.defmodel.Cell (α : Type) where
+  c00 : (α × α × α)
+  c10 : (α × α × α)
+  c01 : (α × α × α)
+  c11 : (α × α × α)
+deriving Inhabited
+
+structure Gen.projections.models.defmodel.Weights (α : Type) where
+  m00 : α
+  m10 : α
+  m01 : α
+  m11 : α
+deriving Inhabited
+
+@[nospecialize] def Gen.projections.models.defmodel.Cell.first {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Cell α)) (w : (Gen.projections.models.defmodel.Weights α)) : α :=
+  (((self.c00.1 * w.m00) + (self.c01.1 * w.m01)) + (self.c10.1 * w.m10)) + (self.c11.1 * w.m11)
+
+@[nospecialize] def Gen.projections.models.defmodel.Cell.read {α : Type} [Num α] (p'0 : (Int × Int × Int × Int)) (value : (Int → Int → (Option (α × α × α)))) : (Option (Gen.projections.models.defmodel.Cell α)) := do
+  let (ix0, iy0, ix1, iy1) := p'0
+  let t'1 ← value ix0 iy0
+  let t'2 ← value ix1 iy0
+  let t'3 ← value ix0 iy1
+  let t'4 ← value ix1 iy1
+  some ({ c00 := t'1, c10 := t'2, c01 := t'3, c11 := t'4 } : (Gen.projections.models.defmodel.Cell α))
+
+@[nospecialize] def Gen.projections.models.defmodel.Cell.second {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Cell α)) (w : (Gen.projections.models.defmodel.Weights α)) : α :=
+  (((self.c00.2.1 * w.m00) + (self.c01.2.1 * w.m01)) + (self.c10.2.1 * w.m10)) + (self.c11.2.1 * w.m11)
+
+@[nospecialize] def Gen.projections.models.defmodel.Cell.third {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Cell α)) (w : (Gen.projections.models.defmodel.Weights α)) : α :=
+  (((self.c00.2.2 * w.m00) + (self.c01.2.2 * w.m01)) + (self.c10.2.2 * w.m10)) + (self.c11.2.2 * w.m11)
+
+@[nospecialize] def Gen.projections.models.defmodel.DEG_TO_RAD {α : Type} [Num α] : α :=
+  (Num.pi : α) / (180.0 : α)
+
+@[nospecialize] def Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE {α : Type} [Num α] : α :=
+  (1.0e4 : α)
 
 inductive Gen.projections.models.defmodel.Pass where
   | Forward
@@ -522,47 +554,6 @@ def Gen.projections.models.defmodel.Pass.toIdx : Gen.projections.models.defmodel
   | .Forward => 0
   | .Inverse => 1
 
-opaque Gen.projections.models.defmodel.Evaluator.forward {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : α) (a2 : α) (a3 : α) (a4 : α) (a5 : Gen.projections.models.defmodel.Pass) : (Option (Array α))
-
-def Gen.projections.models.defmodel.Evaluator.evaluate {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (x : α) (y : α) (z : α) (t : α) : (Option (Array α)) :=
-  Gen.projections.models.defmodel.Evaluator.forward (α := α) self x y z t Gen.projections.models.defmodel.Pass.Forward
-
-def Gen.projections.models.defmodel.Evaluator.evaluate_inverse {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (x : α) (y : α) (z : α) (t : α) : (Option (Array α)) := do
-  let (x_out, y_out, z_out) := (x, y, z)
-  let mut x_out := x_out
-  let mut y_out := y_out
-  let mut z_out := z_out
-  for _ in Rs.rangeI (0 : Int) (10 : Int) do
-    let t'1 ← Gen.projections.models.defmodel.Evaluator.forward (α := α) self x_out y_out z_out t Gen.projections.models.defmodel.Pass.Inverse
-    let t'2 := t'1
-    let x_new := Rs.idx t'2 0
-    let y_new := Rs.idx t'2 1
-    let z_new := Rs.idx t'2 2
-    let dx := x_new - x
-    let dy := y_new - y
-    let dz := z_new - z
-    x_out := x_out - dx
-    y_out := y_out - dy
-    z_out := z_out - dz
-    if ((Num.max (Num.abs dx) (Num.abs dy)) < (1.0e-12 : α)) ∧ ((Num.abs dz) < (1.0e-3 : α)) then
-      return (← some #[x_out, y_out, z_out])
-  none
-
-def Gen.projections.models.defmodel.DEG_TO_RAD {α : Type} [Num α] : α :=
-  (Num.pi : α) / (180.0 : α)
-
-def Gen.projections.models.defmodel.is_geographic {α : Type} [Num α] (definition : String) : Bool := Id.run do
-  let some (auth, code) := Rs.splitOnce definition (Rs.pChar ':')
-    | return true
-  match ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (Gen.outside.Connection.query_row (α := α) connection "SELECT 1 FROM projected_crs WHERE auth_name = ?1 AND code = ?2" #[(Gen.outside.ValueRef.Text (Rs.bytes auth)), (Gen.outside.ValueRef.Text (Rs.bytes code))] (fun (_ : (Gen.outside.Row α)) => .ok ()) : (Except Gen.outside.SqlError Unit))) : (Except Gen.projdb.DbFail Unit)) with
-  | .ok () =>
-    return false
-  | .error _ =>
-    return true
-
-def Gen.projections.models.defmodel.Bound.as_str {α : Type} [Num α] (self : Gen.projections.models.defmodel.Bound) : String :=
-  match self with | Gen.projections.models.defmodel.Bound.Zero => "zero" | Gen.projections.models.defmodel.Bound.Constant => "constant" | Gen.projections.models.defmodel.Bound.Linear => "linear"
-
 structure Gen.projections.models.defmodel.Bounds (α : Type) where
   minx : α
   miny : α
@@ -570,211 +561,10 @@ structure Gen.projections.models.defmodel.Bounds (α : Type) where
   maxy : α
 deriving Inhabited
 
-def Gen.projections.models.defmodel.SpatialExtent.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.SpatialExtent α)) : Bool :=
-  (decide (Num.eq a.minx b.minx)) && (decide (Num.eq a.miny b.miny)) && (decide (Num.eq a.maxx b.maxx)) && (decide (Num.eq a.maxy b.maxy))
-
-def Gen.projections.models.defmodel.Epoch.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.Epoch α)) : Bool :=
-  (decide (a.text = b.text)) && (decide (Num.eq a.decimal_year b.decimal_year))
-
-def Gen.projections.models.defmodel.EpochScaleFactor.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.EpochScaleFactor α)) : Bool :=
-  (Gen.projections.models.defmodel.Epoch.beq (α := α) a.epoch b.epoch) && (decide (Num.eq a.scale_factor b.scale_factor))
-
-def Gen.projections.models.defmodel.TimeFunction.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.TimeFunction α)) : Bool :=
-  match a, b with
-  | .Constant , .Constant  => true
-  | .Velocity x0, .Velocity y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
-  | .Step x0, .Step y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
-  | .ReverseStep x0, .ReverseStep y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
-  | .Piecewise x0 x1 x2, .Piecewise y0 y1 y2 => (decide (x0 = y0)) && (decide (x1 = y1)) && (x2.size == y2.size && (x2.zip y2).all fun x => (Gen.projections.models.defmodel.EpochScaleFactor.beq (α := α) x.1 x.2))
-  | .Exponential x0 x1 x2 x3 x4 x5, .Exponential y0 y1 y2 y3 y4 y5 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0) && (match x1, y1 with | some x, some y => (Gen.projections.models.defmodel.Epoch.beq (α := α) x y) | none, none => true | _, _ => false) && (decide (Num.eq x2 y2)) && (decide (Num.eq x3 y3)) && (decide (Num.eq x4 y4)) && (decide (Num.eq x5 y5))
-  | _, _ => false
-
-def Gen.projections.models.defmodel.Component.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.Component α)) : Bool :=
-  (decide (a.description = b.description)) && (decide (a.displacement = b.displacement)) && (decide (a.uncertainty_type = b.uncertainty_type)) && (decide (Num.eq a.horizontal_uncertainty b.horizontal_uncertainty)) && (decide (Num.eq a.vertical_uncertainty b.vertical_uncertainty)) && (Gen.projections.models.defmodel.SpatialExtent.beq (α := α) a.extent b.extent) && (decide (a.spatial_model = b.spatial_model)) && (Gen.projections.models.defmodel.TimeFunction.beq (α := α) a.time_function b.time_function)
-
-def Gen.projections.models.defmodel.Component.description' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
-  self.description
-
-def Gen.projections.models.defmodel.Component.displacement' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : Gen.projections.models.defmodel.Displacement :=
-  self.displacement
-
-def Gen.projections.models.defmodel.Displacement.as_str {α : Type} [Num α] (self : Gen.projections.models.defmodel.Displacement) : String :=
-  match self with | Gen.projections.models.defmodel.Displacement.None => "none" | Gen.projections.models.defmodel.Displacement.Horizontal => "horizontal" | Gen.projections.models.defmodel.Displacement.Vertical => "vertical" | Gen.projections.models.defmodel.Displacement.ThreeD => "3d"
-
-def Gen.projections.models.defmodel.Component.displacement_type {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
-  Gen.projections.models.defmodel.Displacement.as_str (α := α) self.displacement
-
-def Gen.projections.models.defmodel.Component.extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : (Gen.projections.models.defmodel.SpatialExtent α) :=
-  self.extent
-
-def Gen.projections.models.defmodel.Component.horizontal_uncertainty' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : α :=
-  self.horizontal_uncertainty
-
-def Gen.projections.models.defmodel.Component.spatial_model' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : Gen.projections.models.defmodel.SpatialModel :=
-  self.spatial_model
-
-def Gen.projections.models.defmodel.Component.time_function' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : (Gen.projections.models.defmodel.TimeFunction α) :=
-  self.time_function
-
-def Gen.projections.models.defmodel.Component.uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
-  self.uncertainty_type
-
-def Gen.projections.models.defmodel.Component.vertical_uncertainty' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : α :=
-  self.vertical_uncertainty
-
-def Gen.projections.models.defmodel.DefmodelError.fmt {α : Type} [Num α] (self : Gen.projections.models.defmodel.DefmodelError) (f : String) : (Except Unit String) := do
-  let mut f := f
-  match self with
-  | Gen.projections.models.defmodel.DefmodelError.Parsing message | Gen.projections.models.defmodel.DefmodelError.Evaluator message =>
-    let t'2 := f
-    f := f ++ message
-    .ok ()
-    return f
-
-def Gen.projections.models.defmodel.Epoch.as_str {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Epoch α)) : String :=
-  self.text
-
-def Gen.projections.models.defmodel.Epoch.decimal_year' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Epoch α)) : α :=
-  self.decimal_year
-
-def Gen.projections.models.defmodel.EpochScaleFactor.epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.EpochScaleFactor α)) : (Gen.projections.models.defmodel.Epoch α) :=
-  self.epoch
-
-def Gen.projections.models.defmodel.EpochScaleFactor.scale_factor' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.EpochScaleFactor α)) : α :=
-  self.scale_factor
-
-opaque Gen.projections.models.defmodel.Evaluator.fmt {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : String) : (Except Unit String)
-
-def Gen.projections.models.defmodel.Evaluator.master_file {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) : (Gen.projections.models.defmodel.MasterFile α) :=
-  self.model
-
-def Gen.projections.models.defmodel.Grid.easting_northing_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α)) :=
-  none
-
-def Gen.projections.models.defmodel.Grid.easting_northing_z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α × α)) :=
-  none
-
-def Gen.projections.models.defmodel.Grid.long_lat_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α)) :=
-  none
-
-def Gen.projections.models.defmodel.Grid.long_lat_z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α × α)) :=
-  none
-
-def Gen.projections.models.defmodel.Grid.z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option α) :=
-  none
-
-def Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE {α : Type} [Num α] : α :=
-  (1.0e4 : α)
-
-def Gen.projections.models.defmodel.MasterFile.authority' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : Gen.projections.models.defmodel.Authority :=
-  self.authority
-
-def Gen.projections.models.defmodel.TimeExtent.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.TimeExtent α)) : Bool :=
-  (Gen.projections.models.defmodel.Epoch.beq (α := α) a.first b.first) && (Gen.projections.models.defmodel.Epoch.beq (α := α) a.last b.last)
-
-def Gen.projections.models.defmodel.MasterFile.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.MasterFile α)) : Bool :=
-  (decide (a.file_type = b.file_type)) && (decide (a.format_version = b.format_version)) && (decide (a.name = b.name)) && (decide (a.version = b.version)) && (decide (a.license = b.license)) && (decide (a.description = b.description)) && (decide (a.publication_date = b.publication_date)) && (decide (a.authority = b.authority)) && (decide (a.links = b.links)) && (decide (a.source_crs = b.source_crs)) && (decide (a.target_crs = b.target_crs)) && (decide (a.definition_crs = b.definition_crs)) && (decide (a.reference_epoch = b.reference_epoch)) && (decide (a.uncertainty_reference_epoch = b.uncertainty_reference_epoch)) && (decide (a.horizontal_offset_unit = b.horizontal_offset_unit)) && (decide (a.vertical_offset_unit = b.vertical_offset_unit)) && (decide (a.horizontal_uncertainty_type = b.horizontal_uncertainty_type)) && (decide (a.horizontal_uncertainty_unit = b.horizontal_uncertainty_unit)) && (decide (a.vertical_uncertainty_type = b.vertical_uncertainty_type)) && (decide (a.vertical_uncertainty_unit = b.vertical_uncertainty_unit)) && (decide (a.horizontal_offset_method = b.horizontal_offset_method)) && (Gen.projections.models.defmodel.SpatialExtent.beq (α := α) a.extent b.extent) && (Gen.projections.models.defmodel.TimeExtent.beq (α := α) a.time_extent b.time_extent) && (a.components.size == b.components.size && (a.components.zip b.components).all fun x => (Gen.projections.models.defmodel.Component.beq (α := α) x.1 x.2))
-
-def Gen.projections.models.defmodel.MasterFile.components' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Array (Gen.projections.models.defmodel.Component α)) :=
-  self.components
-
-def Gen.projections.models.defmodel.MasterFile.description' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.description
-
-def Gen.projections.models.defmodel.MasterFile.extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Gen.projections.models.defmodel.SpatialExtent α) :=
-  self.extent
-
-def Gen.projections.models.defmodel.MasterFile.file_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.file_type
-
-def Gen.projections.models.defmodel.MasterFile.format_version' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.format_version
-
-def Gen.projections.models.defmodel.MasterFile.horizontal_offset_method' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.horizontal_offset_method
-
-def Gen.projections.models.defmodel.MasterFile.horizontal_offset_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.horizontal_offset_unit
-
-def Gen.projections.models.defmodel.MasterFile.horizontal_uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.horizontal_uncertainty_type
-
-def Gen.projections.models.defmodel.MasterFile.horizontal_uncertainty_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.horizontal_uncertainty_unit
-
-def Gen.projections.models.defmodel.MasterFile.license' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.license
-
-def Gen.projections.models.defmodel.MasterFile.links' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Array Gen.projections.models.defmodel.Link) :=
-  self.links
-
-def Gen.projections.models.defmodel.MasterFile.name' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.name
-
-def Gen.projections.models.defmodel.MasterFile.publication_date' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.publication_date
-
-def Gen.projections.models.defmodel.MasterFile.reference_epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.reference_epoch
-
-def Gen.projections.models.defmodel.MasterFile.source_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.source_crs
-
-def Gen.projections.models.defmodel.MasterFile.target_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.target_crs
-
-def Gen.projections.models.defmodel.MasterFile.time_extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Gen.projections.models.defmodel.TimeExtent α) :=
-  self.time_extent
-
-def Gen.projections.models.defmodel.MasterFile.uncertainty_reference_epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.uncertainty_reference_epoch
-
-def Gen.projections.models.defmodel.MasterFile.version' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.version
-
-def Gen.projections.models.defmodel.MasterFile.vertical_offset_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.vertical_offset_unit
-
-def Gen.projections.models.defmodel.MasterFile.vertical_uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.vertical_uncertainty_type
-
-def Gen.projections.models.defmodel.MasterFile.vertical_uncertainty_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
-  self.vertical_uncertainty_unit
-
-def Gen.projections.models.defmodel.SpatialExtent.maxx' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
-  self.maxx
-
-def Gen.projections.models.defmodel.SpatialExtent.maxy' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
-  self.maxy
-
-def Gen.projections.models.defmodel.SpatialExtent.minx' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
-  self.minx
-
-def Gen.projections.models.defmodel.SpatialExtent.miny' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
-  self.miny
-
-def Gen.projections.models.defmodel.SpatialExtent.normalized {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) (geographic : Bool) : (Gen.projections.models.defmodel.Bounds α) :=
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.normalized {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) (geographic : Bool) : (Gen.projections.models.defmodel.Bounds α) :=
   (let scale := if geographic = true then (Gen.projections.models.defmodel.DEG_TO_RAD (α := α) : α) else (1.0 : α); ({ minx := self.minx * scale, miny := self.miny * scale, maxx := self.maxx * scale, maxy := self.maxy * scale } : (Gen.projections.models.defmodel.Bounds α)))
 
-def Gen.projections.models.defmodel.SpatialModel.filename' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
-  self.filename
-
-def Gen.projections.models.defmodel.SpatialModel.interpolation_method' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
-  self.interpolation_method
-
-def Gen.projections.models.defmodel.SpatialModel.md5_checksum' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
-  self.md5_checksum
-
-def Gen.projections.models.defmodel.SpatialModel.model_type' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
-  self.model_type
-
-def Gen.projections.models.defmodel.TimeExtent.first' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeExtent α)) : (Gen.projections.models.defmodel.Epoch α) :=
-  self.first
-
-def Gen.projections.models.defmodel.TimeExtent.last' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeExtent α)) : (Gen.projections.models.defmodel.Epoch α) :=
-  self.last
-
-def Gen.projections.models.defmodel.piecewise {α : Type} [Num α] (before : Gen.projections.models.defmodel.Bound) (after : Gen.projections.models.defmodel.Bound) (model : (Array (Gen.projections.models.defmodel.EpochScaleFactor α))) (time : α) : α := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel.piecewise {α : Type} [Num α] (before : Gen.projections.models.defmodel.Bound) (after : Gen.projections.models.defmodel.Bound) (model : (Array (Gen.projections.models.defmodel.EpochScaleFactor α))) (time : α) : α := Id.run do
   let row := fun (index : Int) => ((Rs.idx model index).epoch.decimal_year, (Rs.idx model index).scale_factor)
   if model.isEmpty = true then
     return (0.0 : α)
@@ -813,7 +603,7 @@ def Gen.projections.models.defmodel.piecewise {α : Type} [Num α] (before : Gen
     else
       return ((f_prev * (t_last - time)) + (f_last * (time - t_prev))) / (t_last - t_prev)
 
-def Gen.projections.models.defmodel.TimeFunction.evaluate_at {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeFunction α)) (decimal_year : α) : α := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel.TimeFunction.evaluate_at {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeFunction α)) (decimal_year : α) : α := Id.run do
   match self with
   | Gen.projections.models.defmodel.TimeFunction.Constant =>
     return (1.0 : α)
@@ -838,17 +628,7 @@ def Gen.projections.models.defmodel.TimeFunction.evaluate_at {α : Type} [Num α
     let t := match end_epoch with | some end' => Num.min decimal_year end'.decimal_year | none => decimal_year
     return initial_scale_factor + ((final_scale_factor - initial_scale_factor) * ((1.0 : α) - (Num.exp ((-(t - t0)) / relaxation_constant))))
 
-def Gen.projections.models.defmodel.TimeFunction.type_name {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeFunction α)) : String :=
-  match self with | Gen.projections.models.defmodel.TimeFunction.Constant => "constant" | Gen.projections.models.defmodel.TimeFunction.Velocity _ => "velocity" | Gen.projections.models.defmodel.TimeFunction.Step _ => "step" | Gen.projections.models.defmodel.TimeFunction.ReverseStep _ => "reverse_step" | Gen.projections.models.defmodel.TimeFunction.Piecewise _ _ _ => "piecewise" | Gen.projections.models.defmodel.TimeFunction.Exponential _ _ _ _ _ _ => "exponential"
-
-structure Gen.projections.models.defmodel.Weights (α : Type) where
-  m00 : α
-  m10 : α
-  m01 : α
-  m11 : α
-deriving Inhabited
-
-def Gen.projections.models.defmodel.bbox_check {α : Type} [Num α] (x : α) (y : α) (pass : Gen.projections.models.defmodel.Pass) (bounds : (Gen.projections.models.defmodel.Bounds α)) (eps : α) (margin : α) : (Bool × α × α) := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel.bbox_check {α : Type} [Num α] (x : α) (y : α) (pass : Gen.projections.models.defmodel.Pass) (bounds : (Gen.projections.models.defmodel.Bounds α)) (eps : α) (margin : α) : (Bool × α × α) := Id.run do
   let mut x := x
   let mut y := y
   let { minx := minx, miny := miny, maxx := maxx, maxy := maxy } := bounds
@@ -886,18 +666,19 @@ def Gen.projections.models.defmodel.bbox_check {α : Type} [Num α] (x : α) (y 
   let y_ok := t'2
   return (x_ok && y_ok, x, y)
 
-def Gen.projections.models.defmodel.dim {α : Type} [Num α] (value : Int) : α :=
+@[nospecialize] def Gen.projections.models.defmodel.dim {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
 
-def Gen.projections.models.defmodel.east_north_to_lonlat {α : Type} [Num α] (cosphi : α) (de : α) (dn : α) (a : α) (b : α) (es : α) : (α × α) :=
+@[nospecialize] def Gen.projections.models.defmodel.east_north_to_lonlat {α : Type} [Num α] (cosphi : α) (de : α) (dn : α) (a : α) (b : α) (es : α) : (α × α) :=
   (let one_minus_x := es * ((1.0 : α) - (cosphi * cosphi)); let x := (1.0 : α) - one_minus_x; let sqrt_x := Num.sqrt x; let dlam := (de * sqrt_x) / (a * cosphi); let dphi := (((dn * a) * sqrt_x) * x) / (b * b); (dlam, dphi))
 
-def Gen.projections.models.defmodel.enu {α : Type} [Num α] (sinlam : α) (coslam : α) (sinphi : α) (cosphi : α) (de : α) (dn : α) : (α × α × α) :=
+@[nospecialize] def Gen.projections.models.defmodel.enu {α : Type} [Num α] (sinlam : α) (coslam : α) (sinphi : α) (cosphi : α) (de : α) (dn : α) : (α × α × α) :=
   (let north_sin := dn * sinphi; (((-de) * sinlam) - (north_sin * coslam), (de * coslam) - (north_sin * sinlam), dn * cosphi))
 
-opaque Gen.projections.models.defmodel.geocentric_cell {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Grid α)) (a1 : Int) (a2 : (α × α × α)) (a3 : (Gen.projections.models.defmodel.Weights α)) : (α × α × α)
+@[nospecialize] def Gen.projections.models.defmodel.geocentric_cell {α : Type} [Num α] (grid : (Gen.projections.models.defmodel.Grid α)) (iy0 : Int) (cell : (Gen.projections.models.defmodel.Cell α)) (w : (Gen.projections.models.defmodel.Weights α)) : (α × α × α) :=
+  (let y0 := grid.min_y + (((Gen.projections.models.defmodel.dim (α := α)) iy0) * grid.res_y); let sinphi0 := Num.sin y0; let cosphi0 := Num.cos y0; let sin_res := Num.sin grid.res_y; let cos_res := Num.cos grid.res_y; let sinphi1 := (sinphi0 * cos_res) + (cosphi0 * sin_res); let cosphi1 := (cosphi0 * cos_res) - (sinphi0 * sin_res); let sin_half := Num.sin (grid.res_x / (2.0 : α)); let cos_half := Num.cos (grid.res_x / (2.0 : α)); let corner := fun (sinlam : α) (coslam : α) (sinphi : α) (cosphi : α) (value : (α × α × α)) => (Gen.projections.models.defmodel.enu (α := α)) sinlam coslam sinphi cosphi value.1 value.2.1; let c00 := corner (-sin_half) cos_half sinphi0 cosphi0 cell.c00; let c01 := corner (-sin_half) cos_half sinphi1 cosphi1 cell.c01; let c10 := corner sin_half cos_half sinphi0 cosphi0 cell.c10; let c11 := corner sin_half cos_half sinphi1 cosphi1 cell.c11; ((((w.m00 * c00.1) + (w.m01 * c01.1)) + (w.m10 * c10.1)) + (w.m11 * c11.1), (((w.m00 * c00.2.1) + (w.m01 * c01.2.1)) + (w.m10 * c10.2.1)) + (w.m11 * c11.2.1), (((w.m00 * c00.2.2) + (w.m01 * c01.2.2)) + (w.m10 * c10.2.2)) + (w.m11 * c11.2.2)))
 
-def Gen.projections.models.defmodel.geocentric_to_geodetic {α : Type} [Num α] (x : α) (y : α) (z : α) (a : α) (es : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel.geocentric_to_geodetic {α : Type} [Num α] (x : α) (y : α) (z : α) (a : α) (es : α) : (α × α) := Id.run do
   let lam := Num.atan2 y x
   let p := Num.hypot x y
   let mut phi := Num.atan2 z (p * ((1.0 : α) - es))
@@ -911,10 +692,361 @@ def Gen.projections.models.defmodel.geocentric_to_geodetic {α : Type} [Num α] 
       break
   return (lam, phi)
 
-def Gen.projections.models.defmodel.geodetic_to_geocentric {α : Type} [Num α] (lam : α) (phi : α) (a : α) (es : α) : (α × α × α) :=
+@[nospecialize] def Gen.projections.models.defmodel.geodetic_to_geocentric {α : Type} [Num α] (lam : α) (phi : α) (a : α) (es : α) : (α × α × α) :=
   (let sinphi := Num.sin phi; let n := a / (Num.sqrt ((1.0 : α) - ((es * sinphi) * sinphi))); ((n * (Num.cos phi)) * (Num.cos lam), (n * (Num.cos phi)) * (Num.sin lam), (n * ((1.0 : α) - es)) * sinphi))
 
-def Gen.projections.models.defmodel.trunc_nonneg {α : Type} [Num α] (value : α) : Int :=
+@[nospecialize] def Gen.projections.models.defmodel.trunc_nonneg {α : Type} [Num α] (value : α) : Int :=
   (let truncated := Rs.satInt (-(2 ^ 31)) (2 ^ 31 - 1) value; if truncated ≤ (0 : Int) then (0 : Int) else (Rs.wrapU 64 truncated))
+
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.forward {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (x_in : α) (y_in : α) (z_in : α) (t : α) (pass : Gen.projections.models.defmodel.Pass) : (Option (Array α)) := do
+  let eps := if self.geographic = true then (1.0e-10 : α) else (1.0e-5 : α)
+  let (x, y) := (x_in, y_in)
+  let mut x := x
+  let mut y := y
+  let model_bounds := Gen.projections.models.defmodel.SpatialExtent.normalized (α := α) self.model.extent self.geographic
+  if self.geographic = true then
+    if ¬ ((Num.abs x) ≤ (Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE (α := α) : α)) then
+      return (← none)
+    for _ in [0:Rs.loopFuel] do
+      if ¬ (x < (model_bounds.minx - eps)) then break
+      x := x + ((2.0 : α) * (Num.pi : α))
+    for _ in [0:Rs.loopFuel] do
+      if ¬ (x > (model_bounds.maxx + eps)) then break
+      x := x - ((2.0 : α) * (Num.pi : α))
+  let margin := if self.geographic = true then ((0.1 : α) * (Gen.projections.models.defmodel.DEG_TO_RAD (α := α) : α)) else (10000.0 : α)
+  let (t'1, t'2, t'3) := Gen.projections.models.defmodel.bbox_check (α := α) x y pass model_bounds eps margin
+  x := t'2
+  y := t'3
+  if ¬ (t'1 = true) then
+    return (← none)
+  let time := self.model.time_extent
+  if (t < time.first.decimal_year) ∨ (t > time.last.decimal_year) then
+    return (← none)
+  let (sinphi, cosphi) := (Num.sin y, Num.cos y)
+  let (dlam, dphi, de, dn, dz) := ((0.0 : α), (0.0 : α), (0.0 : α), (0.0 : α), (0.0 : α))
+  let mut dlam := dlam
+  let mut dphi := dphi
+  let mut de := de
+  let mut dn := dn
+  let mut dz := dz
+  for (component, slot) in self.model.components.zip self.slots do
+    let some grid_set := slot.grid_set
+      | continue
+    let bounds := Gen.projections.models.defmodel.SpatialExtent.normalized (α := α) component.extent self.geographic
+    let (x_grid, y_grid) := (x, y)
+    let mut x_grid := x_grid
+    let mut y_grid := y_grid
+    let (t'5, t'6, t'7) := Gen.projections.models.defmodel.bbox_check (α := α) x_grid y_grid pass bounds eps (0.0 : α)
+    x_grid := t'6
+    y_grid := t'7
+    if ¬ (t'5 = true) then
+      continue
+    x_grid := Num.min (Num.max x_grid bounds.minx) bounds.maxx
+    y_grid := Num.min (Num.max y_grid bounds.miny) bounds.maxy
+    let factor := Gen.projections.models.defmodel.TimeFunction.evaluate_at (α := α) component.time_function t
+    if Num.eq factor (0.0 : α) then
+      continue
+    let some grid := grid_set.grid_at x_grid y_grid
+      | continue
+    if (grid.width < (2 : Int)) ∨ (grid.height < (2 : Int)) then
+      return (← none)
+    let ix_d := (x_grid - grid.min_x) / grid.res_x
+    let iy_d := (y_grid - grid.min_y) / grid.res_y
+    if (((ix_d < (-eps)) ∨ (iy_d < (-eps))) ∨ ((ix_d + (1.0 : α)) ≥ (((Gen.projections.models.defmodel.dim (α := α)) grid.width) + eps))) ∨ ((iy_d + (1.0 : α)) ≥ (((Gen.projections.models.defmodel.dim (α := α)) grid.height) + eps)) then
+      continue
+    let ix0 := Rs.imin ((Gen.projections.models.defmodel.trunc_nonneg (α := α)) ix_d) (grid.width - (2 : Int))
+    let iy0 := Rs.imin ((Gen.projections.models.defmodel.trunc_nonneg (α := α)) iy_d) (grid.height - (2 : Int))
+    let (ix1, iy1) := (ix0 + (1 : Int), iy0 + (1 : Int))
+    let frct_x := ix_d - ((Gen.projections.models.defmodel.dim (α := α)) ix0)
+    let frct_y := iy_d - ((Gen.projections.models.defmodel.dim (α := α)) iy0)
+    let (one_minus_x, one_minus_y) := ((1.0 : α) - frct_x, (1.0 : α) - frct_y)
+    let w := ({ m00 := one_minus_x * one_minus_y, m10 := frct_x * one_minus_y, m01 := one_minus_x * frct_y, m11 := frct_x * frct_y } : (Gen.projections.models.defmodel.Weights α))
+    let nodes := (ix0, iy0, ix1, iy1)
+    let displacement := component.displacement
+    if displacement = Gen.projections.models.defmodel.Displacement.Vertical then
+      let t'8 ← (Gen.projections.models.defmodel.Cell.read (α := α)) nodes (fun (ix : Int) (iy : Int) => Option.map (fun (z : α) => (z, (0.0 : α), (0.0 : α))) (grid.z_offset ix iy))
+      let z := t'8
+      dz := dz + (factor * (Gen.projections.models.defmodel.Cell.first (α := α) z w))
+    else
+      if self.horizontal_degree = true then
+        let t'9 ← (Gen.projections.models.defmodel.Cell.read (α := α)) nodes (fun (ix : Int) (iy : Int) => if displacement = Gen.projections.models.defmodel.Displacement.ThreeD then (grid.long_lat_z_offset ix iy) else (Option.map (fun ((lam, phi) : (α × α)) => (lam, phi, (0.0 : α))) (grid.long_lat_offset ix iy)))
+        let cell := t'9
+        if displacement = Gen.projections.models.defmodel.Displacement.ThreeD then
+          dz := dz + (factor * (Gen.projections.models.defmodel.Cell.third (α := α) cell w))
+        dlam := dlam + (factor * (Gen.projections.models.defmodel.Cell.first (α := α) cell w))
+        dphi := dphi + (factor * (Gen.projections.models.defmodel.Cell.second (α := α) cell w))
+      else
+        let t'10 ← (Gen.projections.models.defmodel.Cell.read (α := α)) nodes (fun (ix : Int) (iy : Int) => if displacement = Gen.projections.models.defmodel.Displacement.ThreeD then (grid.easting_northing_z_offset ix iy) else (Option.map (fun ((e, n) : (α × α)) => (e, n, (0.0 : α))) (grid.easting_northing_offset ix iy)))
+        let cell := t'10
+        if displacement = Gen.projections.models.defmodel.Displacement.ThreeD then
+          dz := dz + (factor * (Gen.projections.models.defmodel.Cell.third (α := α) cell w))
+        if slot.bilinear = true then
+          de := de + (factor * (Gen.projections.models.defmodel.Cell.first (α := α) cell w))
+          dn := dn + (factor * (Gen.projections.models.defmodel.Cell.second (α := α) cell w))
+        else
+          let (d_x, d_y, d_z) := (Gen.projections.models.defmodel.geocentric_cell (α := α)) grid iy0 cell w
+          let lam := (frct_x - (0.5 : α)) * grid.res_x
+          let small := decide (grid.res_x < (Gen.projections.models.defmodel.DEG_TO_RAD (α := α) : α))
+          let (sinlam, coslam) := if small = true then (lam * ((1.0 : α) - (((1.0 : α) / (6.0 : α)) * (lam * lam))), (1.0 : α) - ((0.5 : α) * (lam * lam))) else (Num.sin lam, Num.cos lam)
+          de := de + (factor * (((-d_x) * sinlam) + (d_y * coslam)))
+          dn := dn + (factor * (((((-d_x) * coslam) - (d_y * sinlam)) * sinphi) + (d_z * cosphi)))
+  let mut x_out := x_in
+  let mut y_out := y_in
+  if self.horizontal_degree = true then
+    x_out := x_out + dlam
+    y_out := y_out + dphi
+  else
+    if (self.addition = true) ∧ (¬ (self.geographic = true)) then
+      x_out := x_out + de
+      y_out := y_out + dn
+    else
+      if self.addition = true then
+        let (dlam'11, dphi'12) := (Gen.projections.models.defmodel.east_north_to_lonlat (α := α)) cosphi de dn self.a self.b self.es
+        x_out := x_out + dlam'11
+        y_out := y_out + dphi'12
+      else
+        let (sinlam, coslam) := (Num.sin x, Num.cos x)
+        let dnsinphi := dn * sinphi
+        let d_x := ((-de) * sinlam) - (dnsinphi * coslam)
+        let d_y := (de * coslam) - (dnsinphi * sinlam)
+        let d_z := dn * cosphi
+        let (gx, gy, gz) := (Gen.projections.models.defmodel.geodetic_to_geocentric (α := α)) x y self.a self.es
+        let (lam, phi) := (Gen.projections.models.defmodel.geocentric_to_geodetic (α := α)) (gx + d_x) (gy + d_y) (gz + d_z) self.a self.es
+        x_out := lam
+        y_out := phi
+  some #[x_out, y_out, z_in + dz]
+
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.evaluate {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (x : α) (y : α) (z : α) (t : α) : (Option (Array α)) :=
+  Gen.projections.models.defmodel.Evaluator.forward (α := α) self x y z t Gen.projections.models.defmodel.Pass.Forward
+
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.evaluate_inverse {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (x : α) (y : α) (z : α) (t : α) : (Option (Array α)) := do
+  let (x_out, y_out, z_out) := (x, y, z)
+  let mut x_out := x_out
+  let mut y_out := y_out
+  let mut z_out := z_out
+  for _ in Rs.rangeI (0 : Int) (10 : Int) do
+    let t'1 ← Gen.projections.models.defmodel.Evaluator.forward (α := α) self x_out y_out z_out t Gen.projections.models.defmodel.Pass.Inverse
+    let t'2 := t'1
+    let x_new := Rs.idx t'2 0
+    let y_new := Rs.idx t'2 1
+    let z_new := Rs.idx t'2 2
+    let dx := x_new - x
+    let dy := y_new - y
+    let dz := z_new - z
+    x_out := x_out - dx
+    y_out := y_out - dy
+    z_out := z_out - dz
+    if ((Num.max (Num.abs dx) (Num.abs dy)) < (1.0e-12 : α)) ∧ ((Num.abs dz) < (1.0e-3 : α)) then
+      return (← some #[x_out, y_out, z_out])
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.keys {α : Type} [Num α] : (Array String) :=
+  #["model"]
+
+@[nospecialize] def Gen.projections.models.defmodel.Bound.as_str {α : Type} [Num α] (self : Gen.projections.models.defmodel.Bound) : String :=
+  match self with | Gen.projections.models.defmodel.Bound.Zero => "zero" | Gen.projections.models.defmodel.Bound.Constant => "constant" | Gen.projections.models.defmodel.Bound.Linear => "linear"
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.SpatialExtent α)) : Bool :=
+  (decide (Num.eq a.minx b.minx)) && (decide (Num.eq a.miny b.miny)) && (decide (Num.eq a.maxx b.maxx)) && (decide (Num.eq a.maxy b.maxy))
+
+@[nospecialize] def Gen.projections.models.defmodel.Epoch.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.Epoch α)) : Bool :=
+  (decide (a.text = b.text)) && (decide (Num.eq a.decimal_year b.decimal_year))
+
+@[nospecialize] def Gen.projections.models.defmodel.EpochScaleFactor.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.EpochScaleFactor α)) : Bool :=
+  (Gen.projections.models.defmodel.Epoch.beq (α := α) a.epoch b.epoch) && (decide (Num.eq a.scale_factor b.scale_factor))
+
+@[nospecialize] def Gen.projections.models.defmodel.TimeFunction.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.TimeFunction α)) : Bool :=
+  match a, b with
+  | .Constant , .Constant  => true
+  | .Velocity x0, .Velocity y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
+  | .Step x0, .Step y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
+  | .ReverseStep x0, .ReverseStep y0 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0)
+  | .Piecewise x0 x1 x2, .Piecewise y0 y1 y2 => (decide (x0 = y0)) && (decide (x1 = y1)) && (x2.size == y2.size && (x2.zip y2).all fun x => (Gen.projections.models.defmodel.EpochScaleFactor.beq (α := α) x.1 x.2))
+  | .Exponential x0 x1 x2 x3 x4 x5, .Exponential y0 y1 y2 y3 y4 y5 => (Gen.projections.models.defmodel.Epoch.beq (α := α) x0 y0) && (match x1, y1 with | some x, some y => (Gen.projections.models.defmodel.Epoch.beq (α := α) x y) | none, none => true | _, _ => false) && (decide (Num.eq x2 y2)) && (decide (Num.eq x3 y3)) && (decide (Num.eq x4 y4)) && (decide (Num.eq x5 y5))
+  | _, _ => false
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.Component α)) : Bool :=
+  (decide (a.description = b.description)) && (decide (a.displacement = b.displacement)) && (decide (a.uncertainty_type = b.uncertainty_type)) && (decide (Num.eq a.horizontal_uncertainty b.horizontal_uncertainty)) && (decide (Num.eq a.vertical_uncertainty b.vertical_uncertainty)) && (Gen.projections.models.defmodel.SpatialExtent.beq (α := α) a.extent b.extent) && (decide (a.spatial_model = b.spatial_model)) && (Gen.projections.models.defmodel.TimeFunction.beq (α := α) a.time_function b.time_function)
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.description' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
+  self.description
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.displacement' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : Gen.projections.models.defmodel.Displacement :=
+  self.displacement
+
+@[nospecialize] def Gen.projections.models.defmodel.Displacement.as_str {α : Type} [Num α] (self : Gen.projections.models.defmodel.Displacement) : String :=
+  match self with | Gen.projections.models.defmodel.Displacement.None => "none" | Gen.projections.models.defmodel.Displacement.Horizontal => "horizontal" | Gen.projections.models.defmodel.Displacement.Vertical => "vertical" | Gen.projections.models.defmodel.Displacement.ThreeD => "3d"
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.displacement_type {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
+  Gen.projections.models.defmodel.Displacement.as_str (α := α) self.displacement
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : (Gen.projections.models.defmodel.SpatialExtent α) :=
+  self.extent
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.horizontal_uncertainty' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : α :=
+  self.horizontal_uncertainty
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.spatial_model' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : Gen.projections.models.defmodel.SpatialModel :=
+  self.spatial_model
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.time_function' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : (Gen.projections.models.defmodel.TimeFunction α) :=
+  self.time_function
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : String :=
+  self.uncertainty_type
+
+@[nospecialize] def Gen.projections.models.defmodel.Component.vertical_uncertainty' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Component α)) : α :=
+  self.vertical_uncertainty
+
+@[nospecialize] def Gen.projections.models.defmodel.DefmodelError.fmt {α : Type} [Num α] (self : Gen.projections.models.defmodel.DefmodelError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  match self with
+  | Gen.projections.models.defmodel.DefmodelError.Parsing message | Gen.projections.models.defmodel.DefmodelError.Evaluator message =>
+    let t'2 := f
+    f := f ++ message
+    .ok ()
+    return f
+
+@[nospecialize] def Gen.projections.models.defmodel.Epoch.as_str {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Epoch α)) : String :=
+  self.text
+
+@[nospecialize] def Gen.projections.models.defmodel.Epoch.decimal_year' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Epoch α)) : α :=
+  self.decimal_year
+
+@[nospecialize] def Gen.projections.models.defmodel.EpochScaleFactor.epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.EpochScaleFactor α)) : (Gen.projections.models.defmodel.Epoch α) :=
+  self.epoch
+
+@[nospecialize] def Gen.projections.models.defmodel.EpochScaleFactor.scale_factor' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.EpochScaleFactor α)) : α :=
+  self.scale_factor
+
+@[noinline, nospecialize] def Gen.projections.models.defmodel.Evaluator.fmt.hit {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : String) : (Except Unit String) :=
+  dbgTrace "opaque projections::models::defmodel::Evaluator::fmt" fun _ => default
+@[implemented_by Gen.projections.models.defmodel.Evaluator.fmt.hit] opaque Gen.projections.models.defmodel.Evaluator.fmt {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : String) : (Except Unit String)
+
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.master_file {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) : (Gen.projections.models.defmodel.MasterFile α) :=
+  self.model
+
+@[nospecialize] def Gen.projections.models.defmodel.Grid.easting_northing_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α)) :=
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.Grid.easting_northing_z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α × α)) :=
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.Grid.long_lat_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α)) :=
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.Grid.long_lat_z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option (α × α × α)) :=
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.Grid.z_offset' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Grid α)) (u_ix : Int) (u_iy : Int) : (Option α) :=
+  none
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.authority' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : Gen.projections.models.defmodel.Authority :=
+  self.authority
+
+@[nospecialize] def Gen.projections.models.defmodel.TimeExtent.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.TimeExtent α)) : Bool :=
+  (Gen.projections.models.defmodel.Epoch.beq (α := α) a.first b.first) && (Gen.projections.models.defmodel.Epoch.beq (α := α) a.last b.last)
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.beq {α : Type} [Num α] (a b : (Gen.projections.models.defmodel.MasterFile α)) : Bool :=
+  (decide (a.file_type = b.file_type)) && (decide (a.format_version = b.format_version)) && (decide (a.name = b.name)) && (decide (a.version = b.version)) && (decide (a.license = b.license)) && (decide (a.description = b.description)) && (decide (a.publication_date = b.publication_date)) && (decide (a.authority = b.authority)) && (decide (a.links = b.links)) && (decide (a.source_crs = b.source_crs)) && (decide (a.target_crs = b.target_crs)) && (decide (a.definition_crs = b.definition_crs)) && (decide (a.reference_epoch = b.reference_epoch)) && (decide (a.uncertainty_reference_epoch = b.uncertainty_reference_epoch)) && (decide (a.horizontal_offset_unit = b.horizontal_offset_unit)) && (decide (a.vertical_offset_unit = b.vertical_offset_unit)) && (decide (a.horizontal_uncertainty_type = b.horizontal_uncertainty_type)) && (decide (a.horizontal_uncertainty_unit = b.horizontal_uncertainty_unit)) && (decide (a.vertical_uncertainty_type = b.vertical_uncertainty_type)) && (decide (a.vertical_uncertainty_unit = b.vertical_uncertainty_unit)) && (decide (a.horizontal_offset_method = b.horizontal_offset_method)) && (Gen.projections.models.defmodel.SpatialExtent.beq (α := α) a.extent b.extent) && (Gen.projections.models.defmodel.TimeExtent.beq (α := α) a.time_extent b.time_extent) && (a.components.size == b.components.size && (a.components.zip b.components).all fun x => (Gen.projections.models.defmodel.Component.beq (α := α) x.1 x.2))
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.components' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Array (Gen.projections.models.defmodel.Component α)) :=
+  self.components
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.description' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.description
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Gen.projections.models.defmodel.SpatialExtent α) :=
+  self.extent
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.file_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.file_type
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.format_version' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.format_version
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.horizontal_offset_method' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.horizontal_offset_method
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.horizontal_offset_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.horizontal_offset_unit
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.horizontal_uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.horizontal_uncertainty_type
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.horizontal_uncertainty_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.horizontal_uncertainty_unit
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.license' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.license
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.links' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Array Gen.projections.models.defmodel.Link) :=
+  self.links
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.name' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.name
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.publication_date' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.publication_date
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.reference_epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.reference_epoch
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.source_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.source_crs
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.target_crs' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.target_crs
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.time_extent' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : (Gen.projections.models.defmodel.TimeExtent α) :=
+  self.time_extent
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.uncertainty_reference_epoch' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.uncertainty_reference_epoch
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.version' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.version
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.vertical_offset_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.vertical_offset_unit
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.vertical_uncertainty_type' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.vertical_uncertainty_type
+
+@[nospecialize] def Gen.projections.models.defmodel.MasterFile.vertical_uncertainty_unit' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.MasterFile α)) : String :=
+  self.vertical_uncertainty_unit
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.maxx' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
+  self.maxx
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.maxy' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
+  self.maxy
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.minx' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
+  self.minx
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialExtent.miny' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.SpatialExtent α)) : α :=
+  self.miny
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialModel.filename' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
+  self.filename
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialModel.interpolation_method' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
+  self.interpolation_method
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialModel.md5_checksum' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
+  self.md5_checksum
+
+@[nospecialize] def Gen.projections.models.defmodel.SpatialModel.model_type' {α : Type} [Num α] (self : Gen.projections.models.defmodel.SpatialModel) : String :=
+  self.model_type
+
+@[nospecialize] def Gen.projections.models.defmodel.TimeExtent.first' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeExtent α)) : (Gen.projections.models.defmodel.Epoch α) :=
+  self.first
+
+@[nospecialize] def Gen.projections.models.defmodel.TimeExtent.last' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeExtent α)) : (Gen.projections.models.defmodel.Epoch α) :=
+  self.last
+
+@[nospecialize] def Gen.projections.models.defmodel.TimeFunction.type_name {α : Type} [Num α] (self : (Gen.projections.models.defmodel.TimeFunction α)) : String :=
+  match self with | Gen.projections.models.defmodel.TimeFunction.Constant => "constant" | Gen.projections.models.defmodel.TimeFunction.Velocity _ => "velocity" | Gen.projections.models.defmodel.TimeFunction.Step _ => "step" | Gen.projections.models.defmodel.TimeFunction.ReverseStep _ => "reverse_step" | Gen.projections.models.defmodel.TimeFunction.Piecewise _ _ _ => "piecewise" | Gen.projections.models.defmodel.TimeFunction.Exponential _ _ _ _ _ _ => "exponential"
 
 end ProjModel

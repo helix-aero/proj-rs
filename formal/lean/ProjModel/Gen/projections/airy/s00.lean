@@ -28,13 +28,13 @@ structure Gen.projections.airy.Airy (α : Type) where
   no_cut : Bool
 deriving Inhabited
 
-def Gen.projections.airy.EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.airy.EPS {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.airy.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.airy.KEYS {α : Type} [Num α] : (Array String) :=
   #["no_cut", "lat_b"]
 
-def Gen.projections.airy.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.airy.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "airy" then (some (Gen.projections.airy.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

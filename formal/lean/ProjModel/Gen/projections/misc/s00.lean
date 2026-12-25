@@ -31,7 +31,7 @@ deriving Inhabited, Repr, DecidableEq
 structure Gen.projections.misc.Wag7 where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.misc.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.misc.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "august" | "boggs" | "denoy" | "larr" | "lask" | "nell" | "putp2" | "wag7" => some #[] | _ => none
 
 end ProjModel

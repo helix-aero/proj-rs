@@ -25,57 +25,13 @@ structure Gen.proj_iso.Times (α : Type) where
   normalized : ((Option α) × (Option α))
 deriving Inhabited
 
-inductive Gen.proj_iso.AxisOrder where
-  | Normalized
-  | Authority
-deriving Inhabited, Repr, DecidableEq
-def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
-  | .Normalized => 0
-  | .Authority => 1
-
-def Gen.proj_iso.DEFERRED_TEXT {α : Type} [Num α] : String :=
-  "unavailable until proj_trans is called"
-
-def Gen.proj_iso.format_year {α : Type} [Num α] (year : α) : String :=
-  if ((Num.isFinite year) = true) ∧ (Num.eq (year - Num.trunc year) (0.0 : α)) then (Num.fixed 0 year) else (Num.disp year)
-
-def Gen.proj_iso.is_switched {α : Type} [Num α] (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : Bool :=
+@[nospecialize] def Gen.proj_iso.is_switched {α : Type} [Num α] (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : Bool :=
   #[source, target].any (fun (side : Gen.proj_iso.Side) => decide (side.lead = Gen.proj_iso.Lead.LatOrNorthing))
 
-def Gen.proj_iso.bare_tokens {α : Type} [Num α] (definition : String) : (Array String) :=
-  (Rs.words definition).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
+@[nospecialize] def Gen.proj_iso.format_year {α : Type} [Num α] (year : α) : String :=
+  if ((Num.isFinite year) = true) ∧ (Num.eq (year - Num.trunc year) (0.0 : α)) then (Num.fixed 0 year) else (Num.disp year)
 
-opaque Gen.proj_iso.drop_leading_swap {α : Type} [Num α] (a0 : (Array String)) : (Array String)
-
-def Gen.proj_iso.drop_trailing_swap {α : Type} [Num α] (tokens : (Array String)) : (Array String) := Id.run do
-  let mut tokens := tokens
-  let len := Int.ofNat tokens.size
-  if (((len ≥ (3 : Int)) ∧ ((Rs.idx tokens (len - (3 : Int))) = "step")) ∧ ((Rs.idx tokens (len - (2 : Int))) = "proj=axisswap")) ∧ ((Rs.idx tokens (len - (1 : Int))) = "order=2,1") then
-    tokens := Rs.slice tokens 0 (len - (3 : Int))
-  return tokens
-
-def Gen.proj_iso.visualization_definition {α : Type} [Num α] (definition : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
-  let mut tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
-  if source.lead = Gen.proj_iso.Lead.LatOrNorthing then
-    tokens := (Gen.proj_iso.drop_leading_swap (α := α)) tokens
-  if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
-    tokens := (Gen.proj_iso.drop_trailing_swap (α := α)) tokens
-  return Rs.join tokens " "
-
-def Gen.proj_iso.with_authority_swaps {α : Type} [Num α] (visualized : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
-  let tokens := (Gen.proj_iso.bare_tokens (α := α)) visualized
-  if (Option.map (fun (x__ : String) => x__) (Rs.getO tokens 0)) ≠ (some "proj=pipeline") then
-    return visualized
-  let swap := #["step", "proj=axisswap", "order=2,1"]
-  let mut out := #["proj=pipeline"]
-  if source.lead = Gen.proj_iso.Lead.LatOrNorthing then
-    out := out ++ (swap.map (fun (x__ : String) => x__))
-  out := out ++ (Rs.slice tokens (1 : Int) (Int.ofNat tokens.size))
-  if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
-    out := out ++ (swap.map (fun (x__ : String) => x__))
-  return Rs.join out " "
-
-def Gen.proj_iso.with_epoch_steps {α : Type} [Num α] (definition : String) (p'1 : (String × String)) : String := Id.run do
+@[nospecialize] def Gen.proj_iso.with_epoch_steps {α : Type} [Num α] (definition : String) (p'1 : (String × String)) : String := Id.run do
   let (year, last) := p'1
   let plus := (Rs.words definition).any (fun (token : String) => Rs.startsWith token (Rs.pChar '+'))
   let mark := fun (token : String) => if plus = true then ("+" ++ token) else token
@@ -105,7 +61,63 @@ def Gen.proj_iso.with_epoch_steps {α : Type} [Num α] (definition : String) (p'
     out := out.push (mark token)
   return Rs.join out " "
 
-def Gen.proj_iso.without_epoch_steps {α : Type} [Num α] (definition : String) : (String × (Option (String × String))) := Id.run do
+@[nospecialize] def Gen.proj_iso.Side.VERTICAL {α : Type} [Num α] : Gen.proj_iso.Side :=
+  ({ lead := Gen.proj_iso.Lead.LonOrEasting, geographic := false } : Gen.proj_iso.Side)
+
+inductive Gen.proj_iso.AxisOrder where
+  | Normalized
+  | Authority
+deriving Inhabited, Repr, DecidableEq
+def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
+  | .Normalized => 0
+  | .Authority => 1
+
+@[nospecialize] def Gen.proj_iso.DEFERRED_TEXT {α : Type} [Num α] : String :=
+  "unavailable until proj_trans is called"
+
+@[nospecialize] def Gen.proj_iso.bare_tokens {α : Type} [Num α] (definition : String) : (Array String) :=
+  (Rs.words definition).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
+
+@[nospecialize] def Gen.proj_iso.drop_leading_swap {α : Type} [Num α] (tokens : (Array String)) : (Array String) := Id.run do
+  let mut tokens := tokens
+  if (((((Int.ofNat tokens.size) ≥ (4 : Int)) ∧ ((Rs.idx tokens (0 : Int)) = "proj=pipeline")) ∧ ((Rs.idx tokens (1 : Int)) = "step")) ∧ ((Rs.idx tokens (2 : Int)) = "proj=axisswap")) ∧ ((Rs.idx tokens (3 : Int)) = "order=2,1") then
+    let rest := Rs.slice tokens (4 : Int) (Int.ofNat tokens.size)
+    if (Option.map (fun (x__ : String) => x__) (Rs.getO rest 0)) = (some "step") then
+      let mut out := #["proj=pipeline"]
+      out := out ++ rest
+      return out
+    return rest
+  return tokens
+
+@[nospecialize] def Gen.proj_iso.drop_trailing_swap {α : Type} [Num α] (tokens : (Array String)) : (Array String) := Id.run do
+  let mut tokens := tokens
+  let len := Int.ofNat tokens.size
+  if (((len ≥ (3 : Int)) ∧ ((Rs.idx tokens (len - (3 : Int))) = "step")) ∧ ((Rs.idx tokens (len - (2 : Int))) = "proj=axisswap")) ∧ ((Rs.idx tokens (len - (1 : Int))) = "order=2,1") then
+    tokens := Rs.slice tokens 0 (len - (3 : Int))
+  return tokens
+
+@[nospecialize] def Gen.proj_iso.visualization_definition {α : Type} [Num α] (definition : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
+  let mut tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
+  if source.lead = Gen.proj_iso.Lead.LatOrNorthing then
+    tokens := (Gen.proj_iso.drop_leading_swap (α := α)) tokens
+  if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
+    tokens := (Gen.proj_iso.drop_trailing_swap (α := α)) tokens
+  return Rs.join tokens " "
+
+@[nospecialize] def Gen.proj_iso.with_authority_swaps {α : Type} [Num α] (visualized : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
+  let tokens := (Gen.proj_iso.bare_tokens (α := α)) visualized
+  if (Option.map (fun (x__ : String) => x__) (Rs.getO tokens 0)) ≠ (some "proj=pipeline") then
+    return visualized
+  let swap := #["step", "proj=axisswap", "order=2,1"]
+  let mut out := #["proj=pipeline"]
+  if source.lead = Gen.proj_iso.Lead.LatOrNorthing then
+    out := out ++ (swap.map (fun (x__ : String) => x__))
+  out := out ++ (Rs.slice tokens (1 : Int) (Int.ofNat tokens.size))
+  if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
+    out := out ++ (swap.map (fun (x__ : String) => x__))
+  return Rs.join out " "
+
+@[nospecialize] def Gen.proj_iso.without_epoch_steps {α : Type} [Num α] (definition : String) : (String × (Option (String × String))) := Id.run do
   let tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
   let tokens'1 := tokens.map (fun (x__ : String) => x__)
   let t'2 := tokens'1
@@ -125,10 +137,5 @@ def Gen.proj_iso.without_epoch_steps {α : Type} [Num α] (definition : String) 
     | _ =>
       pure ()
   return (definition, none)
-
-def Gen.proj_iso.Side.VERTICAL {α : Type} [Num α] : Gen.proj_iso.Side :=
-  ({ lead := Gen.proj_iso.Lead.LonOrEasting, geographic := false } : Gen.proj_iso.Side)
-
-opaque Gen.proj_iso.Times.new {α : Type} [Num α] (a0 : ((Option α) × (Option α))) (a1 : Gen.proj_iso.Side) (a2 : Gen.proj_iso.Side) : (Option (Gen.proj_iso.Times α))
 
 end ProjModel

@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.suggest.priority_operation {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.iso19111.suggest.priority_operation {α : Type} [Num α] (name : String) : Bool :=
   (((((Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (47)")) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (48)"))) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (49)"))) || (Rs.contains name (Rs.pStr "NAD83 to NAD83(HARN) (50)"))) || (Rs.contains name (Rs.pStr "GDA94 to WGS 84 (1)"))) || (Rs.contains name (Rs.pStr "GDA2020 to WGS 84 (2)"))
 
 inductive Gen.iso19111.suggest.AxisOrder where
@@ -18,7 +18,7 @@ def Gen.iso19111.suggest.AxisOrder.toIdx : Gen.iso19111.suggest.AxisOrder → In
   | .LatitudeFirst => 0
   | .LongitudeFirst => 1
 
-def Gen.iso19111.suggest.normalize_longitude {α : Type} [Num α] (x : α) : α := Id.run do
+@[nospecialize] def Gen.iso19111.suggest.normalize_longitude {α : Type} [Num α] (x : α) : α := Id.run do
   let mut x := x
   if x > (180.0 : α) then
     x := x - (360.0 : α)

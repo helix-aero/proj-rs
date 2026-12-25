@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.webmerc_batch.CHUNK {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.webmerc_batch.CHUNK {α : Type} [Num α] : Int :=
   (256 : Int)
 
 end ProjModel

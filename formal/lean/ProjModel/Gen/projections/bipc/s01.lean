@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.bipc.clamp_acos {α : Type} [Num α] (z : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.bipc.clamp_acos {α : Type} [Num α] (z : α) : (Except Gen.engine.TransformError α) := do
   let mut z := z
   if (Num.abs z) > (1.0 : α) then
     if (Num.abs z) > (Gen.projections.bipc.ONEEPS (α := α) : α) then
@@ -19,7 +19,7 @@ def Gen.projections.bipc.clamp_acos {α : Type} [Num α] (z : α) : (Except Gen.
   else
     return Num.acos z
 
-def Gen.projections.bipc.Bipc.forward {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.bipc.Bipc.forward {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cphi := Num.cos phi
   let sphi := Num.sin phi
   let mut cdlam := Num.cos ((Gen.projections.bipc.LAM_B (α := α) : α) - lam)
@@ -64,7 +64,7 @@ def Gen.projections.bipc.Bipc.forward {α : Type} [Num α] (self : Gen.projectio
     y := ((-y) * (Gen.projections.bipc.C_AZC (α := α) : α)) + (saved * (Gen.projections.bipc.S_AZC (α := α) : α))
   return (x, y)
 
-def Gen.projections.bipc.Bipc.inverse {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.bipc.Bipc.inverse {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   if self.noskew = true then
@@ -108,7 +108,7 @@ def Gen.projections.bipc.Bipc.inverse {α : Type} [Num α] (self : Gen.projectio
     lam := (Gen.projections.bipc.LAM_B (α := α) : α) - lam
   return (lam, phi)
 
-def Gen.projections.bipc.Bipc.toKernel {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.bipc.Bipc.toKernel {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.bipc.Bipc.forward (α := α) self, inverse := Gen.projections.bipc.Bipc.inverse (α := α) self }
   base
 

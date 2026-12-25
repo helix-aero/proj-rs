@@ -18,25 +18,25 @@ structure Gen.iso19111.alternatives_index.BoxIndex (α : Type) where
   any_lat_lon : Bool
 deriving Inhabited
 
-def Gen.iso19111.alternatives_index.COLUMNS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.alternatives_index.COLUMNS {α : Type} [Num α] : Int :=
   (48 : Int)
 
-def Gen.iso19111.alternatives_index.COLUMNS_F {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.alternatives_index.COLUMNS_F {α : Type} [Num α] : α :=
   (48.0 : α)
 
-def Gen.iso19111.alternatives_index.ROWS_F {α : Type} [Num α] : α :=
-  (24.0 : α)
-
-def Gen.iso19111.alternatives_index.cell {α : Type} [Num α] (value : α) (origin : α) (scale : α) (count : α) : Int :=
-  Rs.satInt 0 (2 ^ 64 - 1) (Rs.clampF (Num.floor ((value - origin) * scale)) (0.0 : α) (count - (1.0 : α)))
-
-def Gen.iso19111.alternatives_index.EXTENT_LIMIT {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.alternatives_index.EXTENT_LIMIT {α : Type} [Num α] : α :=
   (1.0e8 : α)
 
-def Gen.iso19111.alternatives_index.ROWS {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.iso19111.alternatives_index.ROWS {α : Type} [Num α] : Int :=
   (24 : Int)
 
-def Gen.iso19111.alternatives_index.scale {α : Type} [Num α] (min' : α) (max' : α) (count : α) : α :=
+@[nospecialize] def Gen.iso19111.alternatives_index.ROWS_F {α : Type} [Num α] : α :=
+  (24.0 : α)
+
+@[nospecialize] def Gen.iso19111.alternatives_index.cell {α : Type} [Num α] (value : α) (origin : α) (scale : α) (count : α) : Int :=
+  Rs.satInt 0 (2 ^ 64 - 1) (Rs.clampF (Num.floor ((value - origin) * scale)) (0.0 : α) (count - (1.0 : α)))
+
+@[nospecialize] def Gen.iso19111.alternatives_index.scale {α : Type} [Num α] (min' : α) (max' : α) (count : α) : α :=
   if (max' > min') ∧ ((Num.isFinite (max' - min')) = true) then (count / (max' - min')) else (0.0 : α)
 
 end ProjModel

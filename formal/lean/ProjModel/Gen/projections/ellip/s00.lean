@@ -26,7 +26,7 @@ structure Gen.projections.ellip.Somerc (α : Type) where
   rone_es : α
 deriving Inhabited
 
-def Gen.projections.ellip.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.ellip.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if (name = "somerc") ∨ (name = "gstmerc") then (some #[]) else none
 
 end ProjModel

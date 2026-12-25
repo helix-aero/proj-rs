@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.equiv.projected_conversion_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.ProjectedCRS α)) (right : (Gen.iso19111.model.ProjectedCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.equiv.projected_conversion_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.ProjectedCRS α)) (right : (Gen.iso19111.model.ProjectedCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   let (own, other) := (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) left, Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) right)
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return (Gen.iso19111.equiv.conversion_equivalent_for (α := α)) own other criterion

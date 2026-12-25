@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt.niche.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.niche.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
   (Option.map (fun (ch : Char) => Rs.isDigit (Rs.cp ch)) (Rs.getO (Rs.chars text) 0)).getD false
 
 end ProjModel

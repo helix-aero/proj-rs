@@ -8,19 +8,19 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.convmethod.degree {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
+@[nospecialize] def Gen.iso19111.convmethod.degree {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
   Gen.iso19111.model.UnitOfMeasure.degree (α := α)
 
-def Gen.iso19111.convmethod.angle_value {α : Type} [Num α] (value : α) : (Gen.iso19111.model.ParameterValue α) :=
+@[nospecialize] def Gen.iso19111.convmethod.angle_value {α : Type} [Num α] (value : α) : (Gen.iso19111.model.ParameterValue α) :=
   Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := Gen.iso19111.convmethod.degree (α := α) } : (Gen.iso19111.model.Measure α))
 
-def Gen.iso19111.convmethod.metre {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
+@[nospecialize] def Gen.iso19111.convmethod.metre {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
   Gen.iso19111.model.UnitOfMeasure.metre (α := α)
 
-def Gen.iso19111.convmethod.length_value {α : Type} [Num α] (value : α) : (Gen.iso19111.model.ParameterValue α) :=
+@[nospecialize] def Gen.iso19111.convmethod.length_value {α : Type} [Num α] (value : α) : (Gen.iso19111.model.ParameterValue α) :=
   Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := Gen.iso19111.convmethod.metre (α := α) } : (Gen.iso19111.model.Measure α))
 
-def Gen.iso19111.convmethod.passthrough {α : Type} [Num α] (measure : (Gen.iso19111.model.Measure α)) : (Gen.iso19111.model.ParameterValue α) :=
+@[nospecialize] def Gen.iso19111.convmethod.passthrough {α : Type} [Num α] (measure : (Gen.iso19111.model.Measure α)) : (Gen.iso19111.model.ParameterValue α) :=
   Gen.iso19111.model.ParameterValue.Measure measure
 
 end ProjModel

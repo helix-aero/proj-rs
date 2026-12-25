@@ -55,32 +55,25 @@ structure Gen.projections.gridshift.tiles.Resident where
   bytes : Int
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.gridshift.tiles.Geometry.locate {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (x : Int) (y : Int) (sample : Int) : (Option (Int × Int)) := do
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.locate {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (x : Int) (y : Int) (sample : Int) : (Option (Int × Int)) := do
   if sample ≥ self.spp then
     return (← none)
   let (col, row, in_x, in_y) := match self.shifts with | some (across, down) => (Rs.shr x across, Rs.shr y down, Rs.bitAnd x (self.tile_w - (1 : Int)), Rs.bitAnd y (self.tile_h - (1 : Int))) | none => (let col := Int.tdiv x self.tile_w; let row := Int.tdiv y self.tile_h; (col, row, x - (col * self.tile_w), y - (row * self.tile_h)))
   let t'1 ← Rs.checkedI 0 (2 ^ 64 - 1) (row * self.across)
-  let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (row * self.across)
-  let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'2 + col)
-  let tile := t'3
-  let t'4 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
-  let t'5 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
-  let t'6 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'5 + in_x)
-  let within := t'6
+  let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'1 + col)
+  let tile := t'2
+  let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (in_y * self.tile_w)
+  let t'4 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'3 + in_x)
+  let within := t'4
   match self.storage with
   | Gen.projections.gridshift.tiles.Storage.Chunky =>
-    let t'8 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
-    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
-    let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'9 + sample)
-    some (tile, t'10)
+    let t'6 ← Rs.checkedI 0 (2 ^ 64 - 1) (within * self.spp)
+    let t'7 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'6 + sample)
+    some (tile, t'7)
   | Gen.projections.gridshift.tiles.Storage.Separate =>
-    let t'12 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
-    let t'13 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
-    let t'14 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'13 + tile)
-    some (t'14, within)
-
-def Gen.projections.gridshift.tiles.CHUNK_BUDGET {α : Type} [Num α] : Int :=
-  Rs.shl (24 : Int) (20 : Int)
+    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (sample * self.per_plane)
+    let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'9 + tile)
+    some (t'10, within)
 
 structure Gen.projections.gridshift.tiles.Chunk where
   len : Int
@@ -91,19 +84,39 @@ structure Gen.projections.gridshift.tiles.Chunk where
   order : Gen.projections.tiff_codec.ByteOrder
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.gridshift.tiles.Geometry.chunk_count {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) : (Except Unit Int) :=
-  (let planes := match self.storage with | Gen.projections.gridshift.tiles.Storage.Chunky => (1 : Int) | Gen.projections.gridshift.tiles.Storage.Separate => self.spp; Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (self.per_plane * planes)) ())
-
-def Gen.projections.gridshift.tiles.Geometry.data_dims {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (tile : Int) : (Int × Int) :=
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.data_dims {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (tile : Int) : (Int × Int) :=
   (let col := Int.tmod tile self.across; let row := Int.tdiv tile self.across; let width := Rs.imin (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.width - (col * self.tile_w)))) self.tile_w; let height := Rs.imin (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.height - (row * self.tile_h)))) self.tile_h; (width, height))
 
-def Gen.projections.gridshift.tiles.Geometry.expected_len {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (tile : Int) : Int :=
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.expected_len {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (tile : Int) : Int :=
   match self.layout with | Gen.projections.gridshift.tiles.Layout.Tiles => (self.tile_w * self.tile_h) * self.chunk_spp | Gen.projections.gridshift.tiles.Layout.Strips => (let (width, rows) := Gen.projections.gridshift.tiles.Geometry.data_dims (α := α) self tile; (width * rows) * self.chunk_spp)
 
-opaque Gen.projections.gridshift.tiles.Geometry.new {α : Type} [Num α] (a0 : (Int × Int)) (a1 : (Int × Int)) (a2 : Gen.projections.gridshift.tiles.Layout) (a3 : Int) (a4 : Gen.projections.gridshift.tiles.Storage) : (Except Unit Gen.projections.gridshift.tiles.Geometry)
-
-def Gen.projections.gridshift.tiles.Geometry.plane_tile {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (chunk : Int) : Int :=
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.plane_tile {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) (chunk : Int) : Int :=
   Int.tmod chunk self.per_plane
+
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.chunk_count {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Geometry) : (Except Unit Int) :=
+  (let planes := match self.storage with | Gen.projections.gridshift.tiles.Storage.Chunky => (1 : Int) | Gen.projections.gridshift.tiles.Storage.Separate => self.spp; Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (self.per_plane * planes)) ())
+
+@[nospecialize] def Gen.projections.gridshift.tiles.Geometry.new {α : Type} [Num α] (size : (Int × Int)) (tile : (Int × Int)) (layout : Gen.projections.gridshift.tiles.Layout) (spp : Int) (storage : Gen.projections.gridshift.tiles.Storage) : (Except Unit Gen.projections.gridshift.tiles.Geometry) := do
+  let t'1 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ size.1 ∧ size.1 ≤ (2 ^ 64 - 1) then Except.ok size.1 else Except.error ())
+  let width := t'1
+  let t'2 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ size.2 ∧ size.2 ≤ (2 ^ 64 - 1) then Except.ok size.2 else Except.error ())
+  let height := t'2
+  let t'3 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ tile.1 ∧ tile.1 ≤ (2 ^ 64 - 1) then Except.ok tile.1 else Except.error ())
+  let tile_w := t'3
+  let t'4 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ tile.2 ∧ tile.2 ≤ (2 ^ 64 - 1) then Except.ok tile.2 else Except.error ())
+  let tile_h := t'4
+  let tile_h'5 := match layout with | Gen.projections.gridshift.tiles.Layout.Tiles => tile_h | Gen.projections.gridshift.tiles.Layout.Strips => Rs.imin tile_h height
+  if ((((width = (0 : Int)) ∨ (height = (0 : Int))) ∨ (tile_w = (0 : Int))) ∨ (tile_h'5 = (0 : Int))) ∨ (spp = (0 : Int)) then
+    throw ()
+  if (layout = Gen.projections.gridshift.tiles.Layout.Strips) ∧ (tile_w ≠ width) then
+    throw ()
+  let across := Int.tdiv (width + tile_w - 1) tile_w
+  let t'6 ← Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (across * (Int.tdiv (height + tile_h'5 - 1) tile_h'5))) ()
+  let per_plane := t'6
+  let chunk_spp := match storage with | Gen.projections.gridshift.tiles.Storage.Chunky => spp | Gen.projections.gridshift.tiles.Storage.Separate => (1 : Int)
+  let t'7 ← Rs.okOr ((Rs.checkedI 0 (2 ^ 64 - 1) (tile_w * tile_h'5)).bind (fun (pixels : Int) => Rs.checkedI 0 (2 ^ 64 - 1) (pixels * chunk_spp))) ()
+  let shifts := if ((Rs.isPowerOfTwo tile_w) && (Rs.isPowerOfTwo tile_h'5)) then some (Rs.trailingZeros tile_w, Rs.trailingZeros tile_h'5) else none
+  return ({ width := width, height := height, tile_w := tile_w, tile_h := tile_h'5, shifts := shifts, across := across, per_plane := per_plane, layout := layout, spp := spp, chunk_spp := chunk_spp, storage := storage } : Gen.projections.gridshift.tiles.Geometry)
 
 structure Gen.projections.gridshift.tiles.ImageTiles where
   size : (Int × Int)
@@ -119,12 +132,42 @@ structure Gen.projections.gridshift.tiles.ImageTiles where
   places : (Array (Int × Int))
 deriving Inhabited, Repr, DecidableEq
 
-opaque Gen.projections.gridshift.tiles.chop_single_strip {α : Type} [Num α] (a0 : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles)
+@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
+  if (Int.ofNat image.places.size) ≠ (1 : Int) then
+    return image
+  let (offset, count) := Rs.idx image.places (0 : Int)
+  let single := ((decide (image.layout = Gen.projections.gridshift.tiles.Layout.Strips)) && (decide (image.storage = Gen.projections.gridshift.tiles.Storage.Chunky))) && (match image.reading with | Gen.projections.gridshift.tiles.Reading.Raw => true | _ => false)
+  if ¬ (single = true) then
+    return image
+  let row_bits := (image.size.1 * image.spp) * image.bits
+  let row_bytes := Int.tdiv (row_bits + (8 : Int) - 1) (8 : Int)
+  if row_bytes = (0 : Int) then
+    return image
+  let rows := Rs.imax (Int.tdiv (8192 : Int) row_bytes) (1 : Int)
+  let strip_bytes := rows * row_bytes
+  if rows ≥ image.tile.2 then
+    return image
+  let strips := Int.tdiv (image.size.2 + rows - 1) rows
+  let mut places : (Array (Int × Int)) := #[]
+  let mut left := count
+  let mut at' := offset
+  for _ in Rs.rangeI (0 : Int) strips do
+    let bytes := Rs.imin strip_bytes left
+    places := places.push (if bytes = (0 : Int) then (0 : Int) else at', bytes)
+    at' := at' + bytes
+    left := left - bytes
+  let mut out := image
+  out := ({ out with places := places } : Gen.projections.gridshift.tiles.ImageTiles)
+  out := ({ out with tile := (out.tile.1, Rs.wrapU 32 rows) } : Gen.projections.gridshift.tiles.ImageTiles)
+  return out
 
-def Gen.projections.gridshift.tiles.MAX_PASSES {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.gridshift.tiles.CHUNK_BUDGET {α : Type} [Num α] : Int :=
+  Rs.shl (24 : Int) (20 : Int)
+
+@[nospecialize] def Gen.projections.gridshift.tiles.MAX_PASSES {α : Type} [Num α] : Int :=
   (16 : Int)
 
-def Gen.projections.gridshift.tiles.Resident.admit {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Resident) (chunk : Int) (bytes : Int) (budget : Int) : ((Array Int) × Gen.projections.gridshift.tiles.Resident) := Id.run do
+@[nospecialize] def Gen.projections.gridshift.tiles.Resident.admit {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Resident) (chunk : Int) (bytes : Int) (budget : Int) : ((Array Int) × Gen.projections.gridshift.tiles.Resident) := Id.run do
   let mut self := self
   self := ({ self with order := self.order.push (chunk, bytes) } : Gen.projections.gridshift.tiles.Resident)
   self := ({ self with bytes := self.bytes + bytes } : Gen.projections.gridshift.tiles.Resident)
@@ -139,7 +182,7 @@ def Gen.projections.gridshift.tiles.Resident.admit {α : Type} [Num α] (self : 
     dropped := dropped.push old
   return (dropped, self)
 
-def Gen.projections.gridshift.tiles.STRIP_SIZE_DEFAULT {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.gridshift.tiles.STRIP_SIZE_DEFAULT {α : Type} [Num α] : Int :=
   (8192 : Int)
 
 end ProjModel

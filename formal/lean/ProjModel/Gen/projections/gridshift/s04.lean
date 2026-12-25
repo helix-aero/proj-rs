@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.gridshift.lock_file {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) : (Gen.grid_file.GridFile α) :=
+@[nospecialize] def Gen.projections.gridshift.lock_file {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) : (Gen.grid_file.GridFile α) :=
   (.ok file : Except Unit _).toOption.getD default
 
 end ProjModel

@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.resolve {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError String) := do
+@[nospecialize] def Gen.projections.models.resolve {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError String) := do
   let name'1 := ((Gen.projections.models.cdn_name (α := α)) name).getD name
   if ((Rs.startsWith name'1 (Rs.pStr "http://")) = true) ∨ ((Rs.startsWith name'1 (Rs.pStr "https://")) = true) then
     throw (Gen.engine.CreateError.IllegalValue "file")

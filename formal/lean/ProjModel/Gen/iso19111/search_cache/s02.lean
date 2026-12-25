@@ -23,18 +23,18 @@ structure Gen.iso19111.search_cache.SearchCache (α : Type) where
   hits : Int
 deriving Inhabited
 
-def Gen.iso19111.search_cache.SearchCache.begin {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.begin {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
   return ()
 
-def Gen.iso19111.search_cache.SearchCache.active {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.active {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Bool := Id.run do
   if (Gen.iso19111.search_cache.OFF (α := α) : Bool) = true then
     return false
   return decide (self.searching > (0 : Int))
 
-def Gen.iso19111.search_cache.SearchCache.state' {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : (Gen.iso19111.search_cache.State α) :=
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.state' {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : (Gen.iso19111.search_cache.State α) :=
   (.ok self.state : Except Unit _).toOption.getD default
 
-def Gen.iso19111.search_cache.SearchCache.crs {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (key : (String × String)) : (Option (Gen.iso19111.model.Crs α)) := Id.run do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.crs {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (key : (String × String)) : (Option (Gen.iso19111.model.Crs α)) := Id.run do
   if ¬ ((Gen.iso19111.search_cache.SearchCache.active (α := α) self) = true) then
     return none
   let crs := Option.map (fun ((_, crs) : ((String × String) × (Gen.iso19111.model.Crs α))) => crs) ((Gen.iso19111.search_cache.SearchCache.state' (α := α) self).crs.find? (fun ((known, _) : ((String × String) × (Gen.iso19111.model.Crs α))) => decide (known = key)))
@@ -42,20 +42,21 @@ def Gen.iso19111.search_cache.SearchCache.crs {α : Type} [Num α] (self : (Gen.
     pure ()
   return crs
 
-opaque Gen.iso19111.search_cache.SearchCache.store_crs {α : Type} [Num α] (a0 : (Gen.iso19111.search_cache.SearchCache α)) (a1 : Gen.iso19111.search_cache.Ticket) (a2 : (String × String)) (a3 : (Gen.iso19111.model.Crs α)) : Unit
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.store_crs {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (ticket : Gen.iso19111.search_cache.Ticket) (key : (String × String)) (crs : (Gen.iso19111.model.Crs α)) : Unit :=
+  ()
 
-def Gen.iso19111.search_cache.SearchCache.ticket {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Gen.iso19111.search_cache.Ticket :=
-  Gen.iso19111.search_cache.Ticket.mk (if (Gen.iso19111.search_cache.SearchCache.active (α := α) self) then some self.generation else none)
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.ticket {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Gen.iso19111.search_cache.Ticket :=
+  (let generation := self.generation; Gen.iso19111.search_cache.Ticket.mk (if (Gen.iso19111.search_cache.SearchCache.active (α := α) self) then some generation else none))
 
-def Gen.iso19111.search_cache.SearchCache.clear {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.clear {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
   return ()
 
-def Gen.iso19111.search_cache.SearchCache.end' {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.end' {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) : Unit := Id.run do
   if self.searching = (1 : Int) then
     pure ()
   return ()
 
-def Gen.iso19111.search_cache.SearchCache.rows {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (sql : String) (params : (Array String)) : (Option (Array (Array (Gen.iso19111.factory.Cell α)))) := do
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.rows {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (sql : String) (params : (Array String)) : (Option (Array (Array (Gen.iso19111.factory.Cell α)))) := do
   if ¬ ((Gen.iso19111.search_cache.SearchCache.active (α := α) self) = true) then
     return (← none)
   let t'1 ← Rs.mapGet (Gen.iso19111.search_cache.SearchCache.state' (α := α) self).rows sql
@@ -64,6 +65,7 @@ def Gen.iso19111.search_cache.SearchCache.rows {α : Type} [Num α] (self : (Gen
     pure ()
   rows
 
-opaque Gen.iso19111.search_cache.SearchCache.store_rows {α : Type} [Num α] (a0 : (Gen.iso19111.search_cache.SearchCache α)) (a1 : Gen.iso19111.search_cache.Ticket) (a2 : String) (a3 : (Array String)) (a4 : (Array (Array (Gen.iso19111.factory.Cell α)))) : Unit
+@[nospecialize] def Gen.iso19111.search_cache.SearchCache.store_rows {α : Type} [Num α] (self : (Gen.iso19111.search_cache.SearchCache α)) (ticket : Gen.iso19111.search_cache.Ticket) (sql : String) (params : (Array String)) (rows : (Array (Array (Gen.iso19111.factory.Cell α)))) : Unit :=
+  ()
 
 end ProjModel

@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.gridpath.known_available {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.gridpath.known_available {α : Type} [Num α] (name : String) : Bool :=
   ((Gen.gridpath.resolve (α := α)) name).isSome || ((Gen.network.decide_download (α := α)) name).isSome
 
 end ProjModel

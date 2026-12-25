@@ -17,7 +17,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.select.proj_grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array (String × String × Bool))) := do
+@[nospecialize] def Gen.iso19111.select.proj_grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array (String × String × Bool))) := do
   let mut renamed : (Array (String × String × Bool)) := #[]
   for grid in (Gen.iso19111.select.grid_names (α := α)) operation do
     let t'1 ← Gen.iso19111.factory.DatabaseContext.proj_grid_alternative (α := α) db grid
@@ -28,7 +28,7 @@ def Gen.iso19111.select.proj_grid_names {α : Type} [Num α] (operation : (Gen.i
       pure ()
   return renamed
 
-def Gen.iso19111.select.etrs_pair {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.select.etrs_pair {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
   let mut t'1 : ((Option (Gen.iso19111.model.Crs α)) × (Option (Gen.iso19111.model.Crs α))) := default
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
@@ -62,7 +62,7 @@ structure Gen.iso19111.select.Preparer (α : Type) where
   optional_grids_serve : Bool
 deriving Inhabited
 
-def Gen.iso19111.select.proj_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
+@[nospecialize] def Gen.iso19111.select.proj_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   let t'1 ← (Gen.iso19111.select.proj_grid_names (α := α)) operation db
   let renamed := t'1
   let mut names := ((Gen.iso19111.select.grid_names (α := α)) operation).map (fun (grid : String) => (Option.map (fun ((_, proj, _) : (String × String × Bool)) => proj) (renamed.find? (fun ((original, _, _) : (String × String × Bool)) => decide (original = grid)))).getD grid)
@@ -70,7 +70,7 @@ def Gen.iso19111.select.proj_grids {α : Type} [Num α] (operation : (Gen.iso191
   names := Rs.dedupBy (fun x y => decide (x = y)) names
   return names
 
-partial def Gen.iso19111.select.lon_lat_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] partial def Gen.iso19111.select.lon_lat_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
   let mut t'1 : (Gen.iso19111.model.GeographicCRS α) := default
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) =>
@@ -102,7 +102,7 @@ partial def Gen.iso19111.select.lon_lat_base {α : Type} [Num α] (crs : (Gen.is
   let datum := (Gen.iso19111.model.GeodeticReferenceFrame.create (α := α)) "unnamed datum" ellipsoid (Gen.iso19111.model.PrimeMeridian.greenwich (α := α))
   Option.map Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.model.GeographicCRS.create (α := α)) "unnamed crs" (some datum) none ((Gen.iso19111.model.EllipsoidalCS.create_longitude_latitude (α := α)) (Gen.iso19111.model.UnitOfMeasure.degree (α := α)))).toOption
 
-def Gen.iso19111.select.reference_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.select.reference_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => some crs | _ => (Gen.iso19111.select.lon_lat_base (α := α)) crs
 
 structure Gen.iso19111.select.FacadeCandidates (α : Type) where
@@ -115,7 +115,7 @@ structure Gen.iso19111.select.FacadeCandidates (α : Type) where
   target : (Gen.iso19111.model.Crs α)
 deriving Inhabited
 
-def Gen.iso19111.select.area_of_interest_from_name {α : Type} [Num α] (name : String) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
+@[nospecialize] def Gen.iso19111.select.area_of_interest_from_name {α : Type} [Num α] (name : String) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
   let t'1 ← (Gen.iso19111.factory.DatabaseContext.create (α := α)).toOption
   let db := t'1
   let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) db ""

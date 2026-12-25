@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.proj_grid_substitution.geocentric_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.geocentric_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   if ((Gen.iso19111.proj_grid_substitution.epsg_method_code (α := α)) transformation) ≠ (Gen.iso19111.proj_grid_substitution.METHOD_GEOCENTRIC_TRANSLATIONS_BY_GRID_IGN (α := α) : Int) then
     return none
   let some filename := (Gen.iso19111.proj_grid_substitution.file_value (α := α)) transformation (Gen.iso19111.proj_grid_substitution.PARAMETER_GEOCENTRIC_TRANSLATION_FILE (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_GEOCENTRIC_TRANSLATION_FILE (α := α) : String)
@@ -28,7 +28,7 @@ def Gen.iso19111.proj_grid_substitution.geocentric_grid {α : Type} [Num α] (tr
   let method'2 := (Gen.iso19111.model.OperationMethod.named_code (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method) (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) (Gen.iso19111.model.OperationMethod.code' (α := α) method)
   return some ((Gen.iso19111.proj_grid_substitution.similar_operation (α := α)) transformation method'2 #[(Gen.iso19111.proj_grid_substitution.epsg_parameter (α := α)) (Gen.iso19111.proj_grid_substitution.PARAMETER_GEOCENTRIC_TRANSLATION_FILE (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_GEOCENTRIC_TRANSLATION_FILE (α := α) : String) proj_filename] transformation.source transformation.target)
 
-def Gen.iso19111.proj_grid_substitution.geoid_model {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.geoid_model {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   if ¬ (((Gen.iso19111.bound.is_gravity_related_height (α := α)) transformation) = true) then
     return none
   let some filename := (Gen.iso19111.proj_grid_substitution.file_value (α := α)) transformation (Gen.iso19111.proj_grid_substitution.PARAMETER_GEOID_CORRECTION_FILENAME (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_GEOID_CORRECTION_FILENAME (α := α) : String)
@@ -42,7 +42,7 @@ def Gen.iso19111.proj_grid_substitution.geoid_model {α : Type} [Num α] (transf
   let method'2 := (Gen.iso19111.model.OperationMethod.named_code (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method) (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) (Gen.iso19111.model.OperationMethod.code' (α := α) method)
   return some ((Gen.iso19111.proj_grid_substitution.similar_operation (α := α)) transformation method'2 #[(Gen.iso19111.proj_grid_substitution.epsg_parameter (α := α)) (Gen.iso19111.proj_grid_substitution.PARAMETER_GEOID_CORRECTION_FILENAME (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_GEOID_CORRECTION_FILENAME (α := α) : String) proj_filename] transformation.source transformation.target)
 
-def Gen.iso19111.proj_grid_substitution.horizontal_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.horizontal_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   let method := (Gen.iso19111.proj_grid_substitution.epsg_method_code (α := α)) transformation
   let ntv1 := if method = (Gen.iso19111.proj_grid_substitution.METHOD_NTV1 (α := α) : Int) then ((Gen.iso19111.proj_grid_substitution.file_value (α := α)) transformation (Gen.iso19111.proj_grid_substitution.PARAMETER_LATITUDE_LONGITUDE_DIFFERENCE_FILE (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_LATITUDE_LONGITUDE_DIFFERENCE_FILE (α := α) : String)) else none
   let ntv2 := if method = (Gen.iso19111.proj_grid_substitution.METHOD_NTV2 (α := α) : Int) then ((Gen.iso19111.proj_grid_substitution.file_value (α := α)) transformation (Gen.iso19111.proj_grid_substitution.PARAMETER_LATITUDE_LONGITUDE_DIFFERENCE_FILE (α := α) : Int) (Gen.iso19111.proj_grid_substitution.NAME_LATITUDE_LONGITUDE_DIFFERENCE_FILE (α := α) : String)) else none
@@ -61,7 +61,7 @@ def Gen.iso19111.proj_grid_substitution.horizontal_grid {α : Type} [Num α] (tr
   replacement := ({ replacement with inverted := inverse } : (Gen.iso19111.model.Transformation α))
   return some replacement
 
-def Gen.iso19111.proj_grid_substitution.point_motion_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.point_motion_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   if ¬ ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true) then
     return none
   let mut t'1 : (Int × String) := default
@@ -91,7 +91,7 @@ def Gen.iso19111.proj_grid_substitution.point_motion_grid {α : Type} [Num α] (
   replacement := ({ replacement with point_motion := true } : (Gen.iso19111.model.Transformation α))
   return some replacement
 
-def Gen.iso19111.proj_grid_substitution.single_file_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.single_file_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   let mut t'1 : (Int × String) := default
   let t'2 := (Gen.iso19111.proj_grid_substitution.epsg_method_code (α := α)) transformation
   let part__3 := t'2
@@ -115,7 +115,7 @@ def Gen.iso19111.proj_grid_substitution.single_file_grid {α : Type} [Num α] (t
     return none
   return some ((Gen.iso19111.proj_grid_substitution.similar_operation (α := α)) transformation ((Gen.iso19111.proj_grid_substitution.similar_method (α := α)) transformation) #[(Gen.iso19111.proj_grid_substitution.epsg_parameter (α := α)) code name proj_filename] transformation.source transformation.target)
 
-def Gen.iso19111.proj_grid_substitution.velocity_grids {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.velocity_grids {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   let velocity_file := ((Gen.iso19111.proj_grid_substitution.PARAMETER_POINT_MOTION_VELOCITY_GRID_FILE (α := α) : Int), (Gen.iso19111.proj_grid_substitution.NAME_POINT_MOTION_VELOCITY_GRID_FILE (α := α) : String))
   let mut t'1 : (Array (Int × String)) := default
   let t'2 := (Gen.iso19111.proj_grid_substitution.epsg_method_code (α := α)) transformation
@@ -146,7 +146,7 @@ def Gen.iso19111.proj_grid_substitution.velocity_grids {α : Type} [Num α] (tra
   let parameters := transformation.parameters.map (fun (parameter : (Gen.iso19111.model.Parameter α)) => (let replacement := replaced.find? (fun ((code, _, _) : (Int × String × String)) => (decide (parameter.code_space = "EPSG")) && (decide (parameter.code = (toString code)))); match replacement with | some (_, _, proj_filename) => ({ parameter with value := (Gen.iso19111.model.ParameterValue.filename (α := α)) proj_filename } : (Gen.iso19111.model.Parameter α)) | none => parameter))
   return some ((Gen.iso19111.proj_grid_substitution.similar_operation (α := α)) transformation ((Gen.iso19111.proj_grid_substitution.similar_method (α := α)) transformation) parameters transformation.source transformation.target)
 
-def Gen.iso19111.proj_grid_substitution.vertical_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.vertical_grid {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   let method := (Gen.iso19111.proj_grid_substitution.epsg_method_code (α := α)) transformation
   if (method ≠ (Gen.iso19111.proj_grid_substitution.METHOD_VERTCON (α := α) : Int)) ∧ (¬ (((Gen.iso19111.proj_grid_substitution.REGULAR_VERTICAL_GRID_METHODS (α := α) : (Array Int)).contains method) = true)) then
     return none
@@ -170,7 +170,7 @@ def Gen.iso19111.proj_grid_substitution.vertical_grid {α : Type} [Num α] (tran
   let method'4 := (Gen.iso19111.model.OperationMethod.named_code (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method'3) (Gen.iso19111.model.OperationMethod.code_space' (α := α) method'3) (Gen.iso19111.model.OperationMethod.code' (α := α) method'3)
   return some ((Gen.iso19111.proj_grid_substitution.similar_operation (α := α)) transformation method'4 #[(Gen.iso19111.proj_grid_substitution.epsg_parameter (α := α)) code name proj_filename] transformation.source transformation.target)
 
-def Gen.iso19111.proj_grid_substitution.substitute_proj_alternative_grid_names {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
+@[nospecialize] def Gen.iso19111.proj_grid_substitution.substitute_proj_alternative_grid_names {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Transformation α))) := do
   let t'1 ← (Gen.iso19111.proj_grid_substitution.point_motion_grid (α := α)) transformation db
   match t'1 with
   | some replacement =>

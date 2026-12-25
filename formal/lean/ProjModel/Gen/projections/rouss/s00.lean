@@ -13,7 +13,7 @@ structure Gen.projections.rouss.Mdist (α : Type) where
   coeff : (Array α)
 deriving Inhabited
 
-def Gen.projections.rouss.Mdist.forward {α : Type} [Num α] (self : (Gen.projections.rouss.Mdist α)) (phi : α) : α := Id.run do
+@[nospecialize] def Gen.projections.rouss.Mdist.forward {α : Type} [Num α] (self : (Gen.projections.rouss.Mdist α)) (phi : α) : α := Id.run do
   let sine := Num.sin phi
   let cosine := Num.cos phi
   let product := sine * cosine
@@ -27,7 +27,7 @@ def Gen.projections.rouss.Mdist.forward {α : Type} [Num α] (self : (Gen.projec
     sum := (Rs.idx self.coeff index) + (sine2 * sum)
   return direct + (product * sum)
 
-def Gen.projections.rouss.Mdist.new {α : Type} [Num α] (es : α) : (Gen.projections.rouss.Mdist α) := Id.run do
+@[nospecialize] def Gen.projections.rouss.Mdist.new {α : Type} [Num α] (es : α) : (Gen.projections.rouss.Mdist α) := Id.run do
   let MAX : Int := (20 : Int)
   let mut series := Array.replicate (Int.toNat MAX) (0.0 : α)
   series := Rs.setIdx series (0 : Int) (1.0 : α)
@@ -111,7 +111,7 @@ structure Gen.projections.rouss.Rouss (α : Type) where
   meridian : (Gen.projections.rouss.Mdist α)
 deriving Inhabited
 
-def Gen.projections.rouss.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.rouss.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "rouss" then (some #[]) else none
 
 end ProjModel

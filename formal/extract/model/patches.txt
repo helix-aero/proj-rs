@@ -1,0 +1,1099 @@
+Passages of the source rewritten before the translation: the same program, in the subset it reads.
+Each block is `@ file`, then `<<<` old `===` new `>>>`. The old text must be in the file exactly once.
+
+@ src/projinfo.rs
+<<<
+    context
+        .set_area_of_interest(area.cloned())
+        .set_spatial_criterion(criterion)
+        .set_crs_extent_use(options.crs_extent_use.unwrap_or_default())
+        .set_grid_availability_use(options.grid_check.unwrap_or_default())
+        .set_alternative_grid_names(options.alternative_grid_names)
+        .set_desired_accuracy(options.accuracy.unwrap_or(0.0))
+        .set_ballpark_use(if options.hide_ballpark {
+            crate::BallparkUse::Forbid
+        } else {
+            crate::BallparkUse::Allow
+        });
+===
+    context.set_area_of_interest(area.cloned());
+    context.set_spatial_criterion(criterion);
+    context.set_crs_extent_use(options.crs_extent_use.unwrap_or_default());
+    context.set_grid_availability_use(options.grid_check.unwrap_or_default());
+    context.set_alternative_grid_names(options.alternative_grid_names);
+    context.set_desired_accuracy(options.accuracy.unwrap_or(0.0));
+    context.set_ballpark_use(if options.hide_ballpark {
+        crate::BallparkUse::Forbid
+    } else {
+        crate::BallparkUse::Allow
+    });
+>>>
+
+@ src/iso19111/factory.rs
+<<<
+                    left.object
+                        .identifiers()
+                        .iter()
+                        .zip(right.object.identifiers())
+                        .find_map(|(left_id, right_id)| {
+                            let space = left_id.code_space().cmp(right_id.code_space());
+                            if space != std::cmp::Ordering::Equal {
+                                return Some(space);
+                            }
+                            let code = left_id.code().cmp(right_id.code());
+                            if code != std::cmp::Ordering::Equal {
+                                return Some(code);
+                            }
+                            None
+                        })
+                        .unwrap_or(std::cmp::Ordering::Equal)
+===
+                    order_of_identifiers(left.object.identifiers(), right.object.identifiers())
+>>>
+<<<
+        let rows = self.name_rows(tables, name, mode, limit, deprecated)?;
+        let mut seen = BTreeSet::new();
+===
+        let rows = self.name_rows(tables, name, mode, limit, deprecated)?;
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+>>>
+<<<
+        self.objects_from_name(name, &["vertical_crs"], mode, 0, |factory, row| {
+            factory.create_vertical_crs(&row.code)
+        })
+===
+        let found = self.objects_from_name(name, &["vertical_crs"], mode, 0, |factory, row| {
+            factory.create_vertical_crs(&row.code).map(|crs| AuthorityObject::Crs(Crs::Vertical(crs)))
+        })?;
+        let mut out: Vec<VerticalCRS> = Vec::new();
+        for object in found {
+            if let AuthorityObject::Crs(Crs::Vertical(crs)) = object {
+                out.push(crs);
+            }
+        }
+        Ok(out)
+>>>
+<<<
+        self.objects_from_name(name, &["geodetic_crs"], mode, 0, |factory, row| {
+            factory.create_geodetic_crs(&row.code)
+        })
+===
+        let found = self.objects_from_name(name, &["geodetic_crs"], mode, 0, |factory, row| {
+            factory.create_geodetic_crs(&row.code).map(|crs| AuthorityObject::Crs(Crs::Geodetic(crs)))
+        })?;
+        let mut out: Vec<GeodeticCRS> = Vec::new();
+        for object in found {
+            if let AuthorityObject::Crs(Crs::Geodetic(crs)) = object {
+                out.push(crs);
+            }
+        }
+        Ok(out)
+>>>
+<<<
+        self.objects_from_name(name, &["compound_crs"], mode, 0, |factory, row| {
+            factory.create_compound_crs(&row.code)
+        })
+===
+        let found = self.objects_from_name(name, &["compound_crs"], mode, 0, |factory, row| {
+            factory.create_compound_crs(&row.code).map(|crs| AuthorityObject::Crs(Crs::Compound(crs)))
+        })?;
+        let mut out: Vec<CompoundCRS> = Vec::new();
+        for object in found {
+            if let AuthorityObject::Crs(Crs::Compound(crs)) = object {
+                out.push(crs);
+            }
+        }
+        Ok(out)
+>>>
+<<<
+        self.objects_from_name_matched(name, &["projected_crs"], mode, 0, |factory, row| {
+            factory.create_projected_crs(&row.code)
+        })
+===
+        let found = self.objects_from_name_matched(name, &["projected_crs"], mode, 0, |factory, row| {
+            factory.create_projected_crs(&row.code).map(|crs| AuthorityObject::Crs(Crs::Projected(crs)))
+        })?;
+        let mut out: Vec<(ProjectedCRS, String)> = Vec::new();
+        for (object, matched) in found {
+            if let AuthorityObject::Crs(Crs::Projected(crs)) = object {
+                out.push((crs, matched));
+            }
+        }
+        Ok(out)
+>>>
+<<<
+        self.objects_from_name(
+            name,
+            &["geodetic_datum"],
+            NameMatch::Exact,
+            0,
+            |factory, row| factory.create_geodetic_datum(&row.code),
+        )
+===
+        let found = self.objects_from_name(name, &["geodetic_datum"], NameMatch::Exact, 0, |factory, row| {
+            factory.create_geodetic_datum(&row.code).map(|datum| AuthorityObject::Datum(Datum::Geodetic(datum)))
+        })?;
+        let mut out: Vec<GeodeticReferenceFrame> = Vec::new();
+        for object in found {
+            if let AuthorityObject::Datum(Datum::Geodetic(datum)) = object {
+                out.push(datum);
+            }
+        }
+        Ok(out)
+>>>
+<<<
+struct BuiltObject<T> {
+    matched_name: String,
+    object: T,
+}
+===
+struct BuiltObject {
+    matched_name: String,
+    object: AuthorityObject,
+}
+
+fn order_of_identifiers(left: &[Identifier], right: &[Identifier]) -> std::cmp::Ordering {
+    for (left_id, right_id) in left.iter().zip(right) {
+        let space = left_id.code_space().cmp(right_id.code_space());
+        if space != std::cmp::Ordering::Equal {
+            return space;
+        }
+        let code = left_id.code().cmp(right_id.code());
+        if code != std::cmp::Ordering::Equal {
+            return code;
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+>>>
+<<<
+    fn objects_from_name<T>(
+        &self,
+        name: &str,
+        tables: &[&str],
+        mode: NameMatch,
+        limit: usize,
+        load: impl Fn(&Self, &NameRow) -> Result<T, FactoryError>,
+    ) -> Result<Vec<T>, FactoryError>
+    where
+        T: NamedAuthorityObject,
+    {
+===
+    fn objects_from_name(
+        &self,
+        name: &str,
+        tables: &[&str],
+        mode: NameMatch,
+        limit: usize,
+        load: impl Fn(&Self, &NameRow) -> Result<AuthorityObject, FactoryError>,
+    ) -> Result<Vec<AuthorityObject>, FactoryError>
+    {
+>>>
+<<<
+    fn objects_from_name_matched<T>(
+        &self,
+        name: &str,
+        tables: &[&str],
+        mode: NameMatch,
+        limit: usize,
+        load: impl Fn(&Self, &NameRow) -> Result<T, FactoryError>,
+    ) -> Result<Vec<(T, String)>, FactoryError>
+    where
+        T: NamedAuthorityObject,
+    {
+===
+    fn objects_from_name_matched(
+        &self,
+        name: &str,
+        tables: &[&str],
+        mode: NameMatch,
+        limit: usize,
+        load: impl Fn(&Self, &NameRow) -> Result<AuthorityObject, FactoryError>,
+    ) -> Result<Vec<(AuthorityObject, String)>, FactoryError>
+    {
+>>>
+<<<
+        let mut built: Vec<BuiltObject<T>> = Vec::new();
+===
+        let mut built: Vec<BuiltObject> = Vec::new();
+>>>
+<<<
+            if *first_class.get_or_insert(class) != class {
+                one_class = false;
+            }
+===
+            if let Some(kept) = first_class {
+                if kept != class {
+                    one_class = false;
+                }
+            } else {
+                first_class = Some(class);
+            }
+>>>
+<<<
+    /// The object's name, or `""` for a kind that has none in this port.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        NamedAuthorityObject::name(self)
+    }
+===
+
+>>>
+<<<
+    use super::niche::{TemporalCRS, TemporalCS, TemporalCsKind, TemporalDatum};
+===
+>>>
+<<<
+    let datum = TemporalDatum::create(datum_name, origin, super::niche::PROLEPTIC_GREGORIAN);
+    let axis = Axis::new("Time", "T", "future", unit);
+    let coordinate_system = TemporalCS::create(TemporalCsKind::Count, axis);
+    let mut crs = TemporalCRS::create(name, datum, coordinate_system);
+===
+    let datum = super::niche::TemporalDatum::create(datum_name, origin, super::niche::PROLEPTIC_GREGORIAN);
+    let axis = Axis::new("Time", "T", "future", unit);
+    let coordinate_system = super::niche::TemporalCS::create(super::niche::TemporalCsKind::Count, axis);
+    let mut crs = super::niche::TemporalCRS::create(name, datum, coordinate_system);
+>>>
+<<<
+    let (identifiers, keeps_forward) = match &mut operation {
+        CoordinateOperation::Conversion(conversion) => {
+            (&mut conversion.identified.identifiers, conversion.inverted)
+        }
+        CoordinateOperation::Transformation(transformation) => (
+            &mut transformation.identified.identifiers,
+            transformation.inverted,
+        ),
+        CoordinateOperation::Concatenated(concatenated) => {
+            (&mut concatenated.identified.identifiers, false)
+        }
+    };
+    if let [identifier] = identifiers.as_mut_slice() {
+        let code_space===
+    let (identifiers, keeps_forward): (Vec<Identifier>, bool) = match &operation {
+        CoordinateOperation::Conversion(conversion) => {
+            (conversion.identified.identifiers.clone(), conversion.inverted)
+        }
+        CoordinateOperation::Transformation(transformation) => (
+            transformation.identified.identifiers.clone(),
+            transformation.inverted,
+        ),
+        CoordinateOperation::Concatenated(concatenated) => {
+            (concatenated.identified.identifiers.clone(), false)
+        }
+    };
+    if identifiers.len() == 1 {
+        let identifier = &identifiers[0];
+        let code_space>>>
+<<<
+            *identifier = Identifier::new(derived, identifier.code());
+===
+            let kept: Vec<Identifier> = vec![Identifier::new(derived, identifier.code())];
+            match &mut operation {
+                CoordinateOperation::Conversion(conversion) => conversion.identified.identifiers = kept,
+                CoordinateOperation::Transformation(transformation) => {
+                    transformation.identified.identifiers = kept;
+                }
+                CoordinateOperation::Concatenated(concatenated) => {
+                    concatenated.identified.identifiers = kept;
+                }
+            }
+>>>
+<<<
+    let mut instantiable = Vec::new();
+===
+    let mut instantiable: Vec<(&DatumTrfm, &DatumTrfm, CoordinateOperation, CoordinateOperation)> = Vec::new();
+>>>
+<<<
+    let described = context.area_of_interest.as_ref().and_then(|area| {
+        let text = area.description()?;
+        operations
+            .iter()
+            .any(|operation| {
+                operation_extent(operation).is_some_and(|extent| extent.description() == Some(text))
+            })
+            .then_some(text)
+    });
+===
+    let text: Option<&str> = match context.area_of_interest.as_ref() {
+        Some(area) => area.description(),
+        None => None,
+    };
+    let mut described: Option<&str> = None;
+    for operation in operations {
+        if let Some(extent) = operation_extent(operation) {
+            if text.is_some() && extent.description() == text {
+                described = text;
+            }
+        }
+    }
+>>>
+<<<
+        (Some(source_date), Some(target_date)) => Some(source_date.min(target_date)),
+===
+        (Some(source_date), Some(target_date)) => {
+            Some(if target_date < source_date { target_date } else { source_date })
+        }
+>>>
+<<<
+    let mut operations: BTreeMap<String, Option<CoordinateOperation>> = BTreeMap::new();
+    let mut operation_of = |trfm: &DatumTrfm| -> Option<CoordinateOperation> {
+        let key = format!("{}_{}_{}", trfm.table, trfm.auth, trfm.code);
+        operations
+            .entry(key)
+            .or_insert_with(|| {
+                let operation = AuthorityFactory::create(db, trfm.auth.clone())
+                    .create_coordinate_operation_typed(
+                        &trfm.code,
+                        ConcatenatedSteps::Allow,
+                        context.alternative_grid_names(),
+                        &trfm.table,
+                    )
+                    .ok()?;
+                let irrelevant = useless_pivot(&operation, source_id, target_id);
+                (!irrelevant).then_some(operation)
+            })
+            .clone()
+    };
+===
+    let operation_of = |trfm: &DatumTrfm| -> Option<CoordinateOperation> {
+        let operation = AuthorityFactory::create(db, trfm.auth.clone())
+            .create_coordinate_operation_typed(
+                &trfm.code,
+                ConcatenatedSteps::Allow,
+                context.alternative_grid_names(),
+                &trfm.table,
+            )
+            .ok()?;
+        let irrelevant = useless_pivot(&operation, source_id, target_id);
+        (!irrelevant).then_some(operation)
+    };
+>>>
+<<<
+    let mut seen = BTreeSet::new();
+    let mut operations = Vec::new();
+    for row in kept {
+        if (intersecting===
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut operations: Vec<CoordinateOperation> = Vec::new();
+    for row in kept {
+        if (intersecting>>>
+
+@ src/iso19111/compound.rs
+<<<
+    let mut vertical_transforms = Vec::new();
+    let mut tried_vertical = false;
+===
+    let mut vertical_transforms: Vec<CoordinateOperation> = Vec::new();
+    let mut tried_vertical = false;
+>>>
+
+@ src/iso19111/normalize.rs
+<<<
+            let CoordinateSystem::Cartesian(cs) = &mut engineering.coordinate_system else {
+                return None;
+            };
+            if cs.axes.len() < 2 {
+                return None;
+            }
+            reverse_cartesian(cs);
+===
+            let CoordinateSystem::Cartesian(kept) = &engineering.coordinate_system else {
+                return None;
+            };
+            let mut cs = kept.clone();
+            if cs.axes.len() < 2 {
+                return None;
+            }
+            reverse_cartesian(&mut cs);
+            engineering.coordinate_system = CoordinateSystem::Cartesian(cs);
+>>>
+
+@ src/iso19111/projstring.rs
+<<<
+    let identified = match crs {
+        Crs::Projected(projected) => &mut projected.identified,
+        Crs::Geographic(geographic) => &mut geographic.identified,
+        Crs::Geodetic(GeodeticCRS::Geocentric(geocentric)) => &mut geocentric.identified,
+        Crs::Geodetic(GeodeticCRS::Spherical(spherical)) => &mut spherical.identified,
+        _ => return,
+    };
+    let bare = cleaned_proj_string(&kept).replace(" +type=crs", "");
+===
+    let bare = cleaned_proj_string(&kept).replace(" +type=crs", "");
+    match crs {
+        Crs::Projected(projected) => extend_identified(&mut projected.identified, bare),
+        Crs::Geographic(geographic) => extend_identified(&mut geographic.identified, bare),
+        Crs::Geodetic(GeodeticCRS::Geocentric(geocentric)) => {
+            extend_identified(&mut geocentric.identified, bare);
+        }
+        Crs::Geodetic(GeodeticCRS::Spherical(spherical)) => {
+            extend_identified(&mut spherical.identified, bare);
+        }
+        _ => {}
+    }
+}
+
+fn extend_identified(identified: &mut Identified, bare: String) {
+>>>
+<<<
+    let mut steps = Vec::new();
+    let mut global_type_crs = false;
+===
+    let mut steps: Vec<PipeStep> = Vec::new();
+    let mut global_type_crs = false;
+>>>
+<<<
+            if let Some(step) = steps.last_mut().filter(|step| step.name.is_empty()) {
+                step.name = name.to_owned();
+                continue;
+            }
+===
+            if let Some(step) = steps.last_mut() {
+                if step.name.is_empty() {
+                    step.name = name.to_owned();
+                    continue;
+                }
+            }
+>>>
+
+@ src/iso19111/select.rs
+<<<
+        let current = bounds.get_or_insert(Bounds {
+            min_x: point.x,
+            min_y: point.y,
+            max_x: point.x,
+            max_y: point.y,
+        });
+        current.min_x = current.min_x.min(point.x);
+        current.min_y = current.min_y.min(point.y);
+        current.max_x = current.max_x.max(point.x);
+        current.max_y = current.max_y.max(point.y);
+===
+        let current = bounds.clone().unwrap_or(Bounds {
+            min_x: point.x,
+            min_y: point.y,
+            max_x: point.x,
+            max_y: point.y,
+        });
+        bounds = Some(Bounds {
+            min_x: current.min_x.min(point.x),
+            min_y: current.min_y.min(point.y),
+            max_x: current.max_x.max(point.x),
+            max_y: current.max_y.max(point.y),
+        });
+>>>
+
+@ src/iso19111/json.rs
+<<<
+    let component = |factory: &AuthorityFactory, code: &str| {
+===
+    let component = |factory: &AuthorityFactory, code: &str| -> Result<Crs, FactoryError> {
+>>>
+
+@ src/iso19111/identify.rs
+<<<
+            if let [(found, confidence)] = res.as_mut_slice() {
+                if *confidence == 90 && found.name() == this_name {
+                    *confidence = 100;
+                }
+            }
+===
+            if res.len() == 1 && res[0].1 == 90 && res[0].0.name() == this_name {
+                res[0].1 = 100;
+            }
+>>>
+<<<
+                hits.sort_by_key(|hit| std::cmp::Reverse(hit.1));
+===
+                hits.sort_by(|a, b| b.1.cmp(&a.1));
+>>>
+
+@ src/iso19111/esri_parammap.rs
+<<<
+    if let Some(slot) = alias.iter_mut().find(|(name, _)| *name == wkt2) {
+        slot.1 = esri;
+    } else {
+        alias.push((wkt2, esri));
+    }
+===
+    for index in 0..alias.len() {
+        if alias[index].0 == wkt2 {
+            alias[index].1 = esri;
+            return;
+        }
+    }
+    alias.push((wkt2, esri));
+>>>
+
+@ src/iso19111/wkt_import.rs
+<<<
+    let [first, .., last] = steps else {
+        return;
+    };
+    if is_bare_axis_order_reversal(&first.operation) {
+        if let Some(reversed_source) = reversed(source) {
+            set_operation_crss(&mut first.operation, source.clone(), reversed_source);
+        }
+    }
+    if is_bare_axis_order_reversal(&last.operation) {
+        if let Some(reversed_target) = reversed(target) {
+            set_operation_crss(&mut last.operation, reversed_target, target.clone());
+        }
+    }
+===
+    if steps.len() < 2 {
+        return;
+    }
+    let last = steps.len() - 1;
+    if is_bare_axis_order_reversal(&steps[0].operation) {
+        if let Some(reversed_source) = reversed(source) {
+            set_operation_crss(&mut steps[0].operation, source.clone(), reversed_source);
+        }
+    }
+    if is_bare_axis_order_reversal(&steps[last].operation) {
+        if let Some(reversed_target) = reversed(target) {
+            set_operation_crss(&mut steps[last].operation, reversed_target, target.clone());
+        }
+    }
+>>>
+<<<
+        let CoordinateOperation::Conversion(conversion) = &mut steps[index].operation else {
+            continue;
+        };
+===
+        let CoordinateOperation::Conversion(kept) = &steps[index].operation else {
+            continue;
+        };
+        let mut conversion: Conversion = kept.clone();
+>>>
+<<<
+                    if conversion.inverted {
+                        set_step_crss(conversion, step_source, other);
+                    } else {
+                        set_step_crss(conversion, other, step_source);
+                        *conversion = conversion.inverse();
+                    }
+===
+                    if conversion.inverted {
+                        set_step_crss(&mut conversion, step_source, other);
+                    } else {
+                        set_step_crss(&mut conversion, other, step_source);
+                        conversion = conversion.inverse();
+                    }
+>>>
+<<<
+                        set_step_crss(conversion, source.clone(), other);
+                    }
+===
+                        set_step_crss(&mut conversion, source.clone(), other);
+                    }
+>>>
+<<<
+                    let other = leading_crs(previous_target.unwrap_or(base));
+                    set_step_crss(conversion, other, step_target);
+                }
+                None => {
+                    if let Some(other) = previous_target {
+                        set_step_crss(conversion, other, step_target);
+                    }
+                }
+            }
+        }
+===
+                    let other = leading_crs(previous_target.unwrap_or(base));
+                    set_step_crss(&mut conversion, other, step_target);
+                }
+                None => {
+                    if let Some(other) = previous_target {
+                        set_step_crss(&mut conversion, other, step_target);
+                    }
+                }
+            }
+        }
+        steps[index].operation = CoordinateOperation::Conversion(conversion);
+>>>
+<<<
+            for axis in system.axes.iter_mut().take(2) {
+                axis.unit = unit.clone();
+            }
+===
+            for index in 0..system.axes.len().min(2) {
+                system.axes[index].unit = unit.clone();
+            }
+>>>
+<<<
+            let negative = parameters
+                .iter_mut()
+                .find(|parameter| ci_eq(parameter.name(), "scale_factor"))
+                .is_some_and(|parameter| match &mut parameter.value {
+                    ParameterValue::Measure(measure) if measure.value == -1.0 => {
+                        measure.value = 1.0;
+                        true
+                    }
+                    _ => false,
+                });
+===
+            let mut negative = false;
+            for index in 0..parameters.len() {
+                if ci_eq(parameters[index].name(), "scale_factor") {
+                    if let ParameterValue::Measure(kept) = &parameters[index].value {
+                        if kept.value == -1.0 {
+                            let mut measure: Measure = kept.clone();
+                            measure.value = 1.0;
+                            parameters[index].value = ParameterValue::Measure(measure);
+                            negative = true;
+                        }
+                    }
+                    break;
+                }
+            }
+>>>
+
+@ src/dms.rs
+<<<
+    let suffix = letter.map(String::from).unwrap_or_default();
+===
+    let suffix: String = match letter {
+        Some(letter) => letter.to_string(),
+        None => String::new(),
+    };
+>>>
+
+@ src/iso19111/alternatives.rs
+<<<
+        apply(operation, coord, way).map_err(|error| {
+            log_failure(operation, coord, way, log);
+===
+        let done = apply(operation, coord, way);
+        if done.is_err() {
+            log_failure(operation, coord, way, log);
+        }
+        done.map_err(|error| {
+>>>
+<<<
+                    if self.warn.swap(false, Ordering::Relaxed) {
+===
+                    let warned = self.warn.load(Ordering::Relaxed);
+                    self.warn.store(false, Ordering::Relaxed);
+                    if warned {
+>>>
+<<<
+        *self.warn.get_mut() = false;
+===
+        self.warn.store(false, Ordering::Relaxed);
+>>>
+
+@ src/crs.rs
+<<<
+    let raws = {
+        let mut binds = Vec::new();
+        let from_sql===
+    let raws: Vec<HelmertRaw> = {
+        let mut binds = Vec::new();
+        let from_sql>>>
+<<<
+            let method = column_i64(row, 0)?;
+            let mut slots = Vec::new();
+            for slot in 0..7 {===
+            let method = column_i64(row, 0)?;
+            let mut slots: Vec<(i64, f64, Option<String>, Option<String>)> = Vec::new();
+            for slot in 0..7 {>>>
+<<<
+    let (ellipsoid, origin): (Vec<&str>, Vec<&str>) = definition
+        .split_whitespace()
+        .filter(|token| {
+            let bare = token.trim_start_matches('+');
+            !bare.starts_with("proj=") && bare != "type=crs"
+        })
+        .partition(|token| is_ellipsoid_key(token.trim_start_matches('+')));
+===
+    let mut ellipsoid: Vec<&str> = Vec::new();
+    let mut origin: Vec<&str> = Vec::new();
+    for token in definition.split_whitespace() {
+        let bare = token.trim_start_matches('+');
+        if bare.starts_with("proj=") || bare == "type=crs" {
+            continue;
+        }
+        if is_ellipsoid_key(bare) {
+            ellipsoid.push(token);
+        } else {
+            origin.push(token);
+        }
+    }
+>>>
+
+@ src/proj_iso.rs
+<<<
+                item.operation = OnceLock::from(
+                    crate::network::with_candidate_grids(|| {
+                        Operation::create_over(definition, over)
+                    })
+                    .ok(),
+                );
+===
+                let made: Option<Operation> = crate::network::with_candidate_grids(|| {
+                    Operation::create_over(definition, over)
+                })
+                .ok();
+                item.operation = Some(made);
+>>>
+<<<
+        let rest = tokens.split_off(4);
+===
+        let rest: Vec<String> = tokens[4..].to_vec();
+>>>
+<<<
+            point: first.xor(last),
+===
+            point: if first.is_some() && last.is_some() { None } else { first.or(last) },
+>>>
+<<<
+            Route::Alternatives(alternatives) => alternatives
+                .transform_logged(coord, way, log)
+                .map_err(|error| match error {
+                    // `pj_warn_about_missing_grid` logs it at error level under `ONLY_BEST=YES`.
+                    AlternativeError::MissingGrid(message) => {
+                        log.push(LogLine::error(message));
+                        PairError::NoOperation
+                    }
+                    AlternativeError::NoOperation => PairError::Step(TransformError::OutsideDomain),
+                    AlternativeError::Network => {
+                        PairError::Step(TransformError::NetworkUnavailable)
+                    }
+                    AlternativeError::Fallback(error) => PairError::Step(error),
+                }),
+===
+            Route::Alternatives(alternatives) => {
+                let done = alternatives.transform_logged(coord, way, log);
+                if let Err(AlternativeError::MissingGrid(message)) = &done {
+                    log.push(LogLine::error(message.clone()));
+                }
+                done.map_err(|error| match error {
+                    AlternativeError::MissingGrid(_) => PairError::NoOperation,
+                    AlternativeError::NoOperation => PairError::Step(TransformError::OutsideDomain),
+                    AlternativeError::Network => {
+                        PairError::Step(TransformError::NetworkUnavailable)
+                    }
+                    AlternativeError::Fallback(error) => PairError::Step(error),
+                })
+            }
+>>>
+
+@ src/projections/nkg.rs
+<<<
+    definition
+        .split_whitespace()
+        .filter_map(|token| {
+            let (key, value) = token.trim_start_matches('+').split_once('=')?;
+            matches!(key, "grids" | "xy_grids" | "z_grids").then_some(value)
+        })
+        .flat_map(|value| value.split(','))
+        .filter(|name| !name.is_empty() && !name.starts_with('@'))
+        .all(crate::gridpath::known_available)
+===
+    for token in definition.split_whitespace() {
+        let Some((key, value)) = token.trim_start_matches('+').split_once('=') else {
+            continue;
+        };
+        if !matches!(key, "grids" | "xy_grids" | "z_grids") {
+            continue;
+        }
+        for name in value.split(',') {
+            if !name.is_empty()
+                && !name.starts_with('@')
+                && !crate::gridpath::known_available(name)
+            {
+                return false;
+            }
+        }
+    }
+    true
+>>>
+
+@ src/listing.rs
+<<<
+    with_db(|connection| {
+        let mut statement = connection.prepare(
+            "SELECT name, type, COALESCE(conv_factor, 0)===
+    with_db(|connection| -> Result<Vec<LinearUnit>, rusqlite::Error> {
+        let mut statement = connection.prepare(
+            "SELECT name, type, COALESCE(conv_factor, 0)>>>
+
+@ src/iso19111/wkt_grammar/mod.rs
+<<<
+    yyparse(&wkt1_tables::TABLES, &mut Context::new(wkt), wkt1::lex)
+===
+    let mut context = Context::new(wkt);
+    yyparse(&wkt1_tables::TABLES, &mut context, false)
+>>>
+<<<
+    yyparse(&wkt2_tables::TABLES, &mut Context::new(wkt), wkt2::lex)
+===
+    let mut context = Context::new(wkt);
+    yyparse(&wkt2_tables::TABLES, &mut context, true)
+>>>
+<<<
+    lex: fn(&mut Context<'_>) -> i32,
+===
+    second: bool,
+>>>
+<<<
+                yychar = lex(context);
+===
+                if second {
+                    yychar = wkt2::lex(context);
+                } else {
+                    yychar = wkt1::lex(context);
+                }
+>>>
+<<<
+        i32::from(i8::from_ne_bytes([self.at(start)]))
+===
+        let byte = i32::from(self.at(start));
+        if byte >= 128 {
+            byte - 256
+        } else {
+            byte
+        }
+>>>
+
+@ src/iso19111/model.rs
+<<<
+        let identified = match &mut self {
+            Self::Geographic(crs) => &mut crs.identified,
+            Self::Geocentric(crs) => &mut crs.identified,
+            Self::Spherical(crs) => &mut crs.identified,
+        };
+        identified
+            .identifiers
+            .push(Identifier::new(code_space, code));
+        self
+===
+        let identifier = Identifier::new(code_space, code);
+        match &mut self {
+            Self::Geographic(crs) => crs.identified.identifiers.push(identifier),
+            Self::Geocentric(crs) => crs.identified.identifiers.push(identifier),
+            Self::Spherical(crs) => crs.identified.identifiers.push(identifier),
+        }
+        self
+>>>
+
+@ src/iso19111/alternatives_index.rs
+<<<
+            for (low, high, lo, hi) in [
+                (bounds.min_x, bounds.max_x, &mut min_x, &mut max_x),
+                (bounds.min_y, bounds.max_y, &mut min_y, &mut max_y),
+            ] {
+                if low.abs() <= EXTENT_LIMIT {
+                    *lo = lo.min(low);
+                    *hi = hi.max(low);
+                }
+                if high.abs() <= EXTENT_LIMIT {
+                    *lo = lo.min(high);
+                    *hi = hi.max(high);
+                }
+            }
+===
+            for value in [bounds.min_x, bounds.max_x] {
+                if value.abs() <= EXTENT_LIMIT {
+                    min_x = min_x.min(value);
+                    max_x = max_x.max(value);
+                }
+            }
+            for value in [bounds.min_y, bounds.max_y] {
+                if value.abs() <= EXTENT_LIMIT {
+                    min_y = min_y.min(value);
+                    max_y = max_y.max(value);
+                }
+            }
+>>>
+<<<
+                    let slot = &mut fill[row * COLUMNS + column];
+                    entries[*slot] = index;
+                    *slot += 1;
+===
+                    let at = row * COLUMNS + column;
+                    entries[fill[at]] = index;
+                    fill[at] += 1;
+>>>
+
+@ src/projections/gridshift/mod.rs
+<<<
+enum Hit {
+    Null,
+===
+/// The reference is to the same set: the sets of a list do not have the same grids.
+fn same_set(a: &GridSet, b: &GridSet) -> bool {
+    if a.nodes.len() != b.nodes.len() {
+        return false;
+    }
+    for index in 0..a.nodes.len() {
+        let (x, y) = (&a.nodes[index].extent, &b.nodes[index].extent);
+        if x.west != y.west || x.south != y.south || x.east != y.east || x.north != y.north {
+            return false;
+        }
+    }
+    true
+}
+
+enum Hit {
+    Null,
+>>>
+<<<
+                    if next_id == id && std::ptr::eq(next, set) {
+                        failed = true;
+                        break;
+                    }
+                    if !std::ptr::eq(next, set) {
+===
+                    if next_id == id && same_set(next, set) {
+                        failed = true;
+                        break;
+                    }
+                    if !same_set(next, set) {
+>>>
+<<<
+                        if !std::ptr::eq(*set, next) || next_id == id {
+===
+                        if !same_set(set, next) || next_id == id {
+>>>
+
+@ src/projections/models/defmodel.rs
+<<<
+struct Cell<T> {
+    c00: T,
+    c10: T,
+    c01: T,
+    c11: T,
+}
+
+impl<T> Cell<T> {
+    fn read(
+        (ix0, iy0, ix1, iy1): (usize, usize, usize, usize),
+        mut value: impl FnMut(usize, usize) -> Option<T>,
+    ) -> Option<Self> {
+        Some(Self {
+            c00: value(ix0, iy0)?,
+            c10: value(ix1, iy0)?,
+            c01: value(ix0, iy1)?,
+            c11: value(ix1, iy1)?,
+        })
+    }
+
+    fn map<U>(self, mut f: impl FnMut(T) -> U) -> Cell<U> {
+        Cell {
+            c00: f(self.c00),
+            c10: f(self.c10),
+            c01: f(self.c01),
+            c11: f(self.c11),
+        }
+    }
+}
+
+impl Cell<f64> {
+    fn interpolate(&self, w: Weights) -> f64 {
+        self.c00 * w.m00 + self.c01 * w.m01 + self.c10 * w.m10 + self.c11 * w.m11
+    }
+}
+
+===
+struct Cell {
+    c00: (f64, f64, f64),
+    c10: (f64, f64, f64),
+    c01: (f64, f64, f64),
+    c11: (f64, f64, f64),
+}
+
+impl Cell {
+    fn read(
+        (ix0, iy0, ix1, iy1): (usize, usize, usize, usize),
+        value: impl Fn(usize, usize) -> Option<(f64, f64, f64)>,
+    ) -> Option<Cell> {
+        Some(Cell {
+            c00: value(ix0, iy0)?,
+            c10: value(ix1, iy0)?,
+            c01: value(ix0, iy1)?,
+            c11: value(ix1, iy1)?,
+        })
+    }
+
+    fn first(&self, w: Weights) -> f64 {
+        self.c00.0 * w.m00 + self.c01.0 * w.m01 + self.c10.0 * w.m10 + self.c11.0 * w.m11
+    }
+
+    fn second(&self, w: Weights) -> f64 {
+        self.c00.1 * w.m00 + self.c01.1 * w.m01 + self.c10.1 * w.m10 + self.c11.1 * w.m11
+    }
+
+    fn third(&self, w: Weights) -> f64 {
+        self.c00.2 * w.m00 + self.c01.2 * w.m01 + self.c10.2 * w.m10 + self.c11.2 * w.m11
+    }
+}
+
+>>>
+<<<
+                let z = Cell::read(nodes, |ix, iy| grid.z_offset(ix, iy))?;
+                dz += factor * z.interpolate(w);
+===
+                let z = Cell::read(nodes, |ix, iy| grid.z_offset(ix, iy).map(|z| (z, 0.0, 0.0)))?;
+                dz += factor * z.first(w);
+>>>
+<<<
+                if displacement == Displacement::ThreeD {
+                    dz += factor * cell.map(|v| v.2).interpolate(w);
+                }
+                dlam += factor * cell.map(|v| v.0).interpolate(w);
+                dphi += factor * cell.map(|v| v.1).interpolate(w);
+===
+                if displacement == Displacement::ThreeD {
+                    dz += factor * cell.third(w);
+                }
+                dlam += factor * cell.first(w);
+                dphi += factor * cell.second(w);
+>>>
+<<<
+                if displacement == Displacement::ThreeD {
+                    dz += factor * cell.map(|v| v.2).interpolate(w);
+                }
+                if slot.bilinear {
+                    de += factor * cell.map(|v| v.0).interpolate(w);
+                    dn += factor * cell.map(|v| v.1).interpolate(w);
+===
+                if displacement == Displacement::ThreeD {
+                    dz += factor * cell.third(w);
+                }
+                if slot.bilinear {
+                    de += factor * cell.first(w);
+                    dn += factor * cell.second(w);
+>>>
+<<<
+    cell: &Cell<(f64, f64, f64)>,
+===
+    cell: &Cell,
+>>>
+
+@ src/projections/tiff_codec/predictor.rs
+<<<
+            for row in out.chunks_exact_mut(row_bytes) {
+                undo_horizontal(row, stride, size, order)?;
+            }
+===
+            for index in 0..out.len() / row_bytes {
+                let from = index * row_bytes;
+                let mut row: Vec<u8> = out[from..from + row_bytes].to_vec();
+                undo_horizontal(&mut row, stride, size, order)?;
+                out[from..from + row_bytes].copy_from_slice(&row);
+            }
+>>>
+<<<
+            for row in out.chunks_exact_mut(row_bytes) {
+                undo_float(row, stride, size, order)?;
+            }
+===
+            for index in 0..out.len() / row_bytes {
+                let from = index * row_bytes;
+                let mut row: Vec<u8> = out[from..from + row_bytes].to_vec();
+                undo_float(&mut row, stride, size, order)?;
+                out[from..from + row_bytes].copy_from_slice(&row);
+            }
+>>>

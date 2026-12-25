@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sphere_ops.bertin_step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.sphere_ops.bertin_step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let mut placed := frame
   placed := ({ placed with lam0 := (0.0 : α) } : (Gen.engine.Frame α))
   placed := ({ placed with phi0 := (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α) } : (Gen.engine.Frame α))
@@ -22,7 +22,7 @@ def Gen.projections.sphere_ops.bertin_step {α : Type} [Num α] (frame : (Gen.en
   placed := ({ placed with factor_es := (0.0 : α) } : (Gen.engine.Frame α))
   return (Gen.engine.classic_step (α := α)) placed (Gen.projections.sphere_ops.Bertin1953.toKernel (α := α) ({ cos_delta_phi := Num.cos (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), sin_delta_phi := Num.sin (Gen.projections.sphere_ops.DELTA_PHI (α := α) : α), cos_delta_gamma := (1.0 : α), sin_delta_gamma := (0.0 : α) } : (Gen.projections.sphere_ops.Bertin1953 α)))
 
-def Gen.projections.sphere_ops.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.sphere_ops.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "eqearth" =>
     return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.sphere_ops.EqEarth.toKernel (α := α) ((Gen.projections.sphere_ops.eqearth_kernel (α := α)) frame)))

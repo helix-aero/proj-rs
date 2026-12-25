@@ -2,7 +2,8 @@
 import ProjModel.World
 import ProjModel.Gen.network.s00
 import ProjModel.Gen.network.s01
-import ProjModel.Gen.network_cache
+import ProjModel.Gen.network_cache.s00
+import ProjModel.Gen.network_cache.s01
 import ProjModel.Gen.network_chunks.s00
 import ProjModel.Gen.network_chunks.s01
 
@@ -17,13 +18,126 @@ structure Gen.network_chunks.RemoteFile (α : Type) where
   callbacks : (Gen.network.Callbacks α)
   handle : (Option Gen.network.NetworkHandle)
   total : (Option Int)
+  version : (Option Gen.network_chunks.Validators)
   changed : Bool
   disk : (Option Gen.network_cache.Settings)
+  short_replies : Int
   blocks : Int
   last_downloaded : (Option Int)
 deriving Inhabited
 
-def Gen.network_chunks.RemoteFile.release {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
+@[nospecialize] def Gen.network_chunks.RemoteFile.cache {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Gen.network_chunks.ChunkCache :=
+  (.ok self.callbacks.chunks : Except Unit _).toOption.getD default
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.cached {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (index : Int) : (Except Gen.network.NetworkError ((Option (Array Int)) × (Gen.network_chunks.RemoteFile α))) := do
+  let mut self := self
+  let shared := self.callbacks.chunks
+  let cache : Gen.network_chunks.ChunkCache := (.ok shared : Except Unit _).toOption.getD default
+  match Rs.mapGet cache.properties self.url with
+  | some known =>
+    if self.version ≠ (some known) then
+      self := ({ self with total := some known.size } : (Gen.network_chunks.RemoteFile α))
+      let t'1 := self.version
+      self := ({ self with version := some known } : (Gen.network_chunks.RemoteFile α))
+      if t'1.isSome = true then
+        self := ({ self with changed := true } : (Gen.network_chunks.RemoteFile α))
+        throw (Gen.network.NetworkError.ReadRange (self.url ++ ": changed"))
+  | _ =>
+    pure ()
+  return (Option.map (fun x => x) (Gen.network_chunks.ChunkCache.get (α := α) cache self.url index), self)
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.store_on_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (first : Int) (data : (Array Int)) (reply : Gen.network_chunks.Validators) : Unit := Id.run do
+  let some settings := self.disk
+    | return ()
+  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
+    | return ()
+  if (Option.map (Gen.network_chunks.Validators.from_FileProperties (α := α)) (Gen.network_cache.DiskChunkCache.properties (α := α) disk self.url)) ≠ (some reply) then
+    return ()
+  for (position, piece) in (Rs.chunksUp data (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)).mapIdx fun k x => ((k : Int), x) do
+    let index := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (first + ((if 0 ≤ position ∧ position ≤ (2 ^ 64 - 1) then Except.ok position else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int))))
+    let u_stored := Gen.network_cache.DiskChunkCache.insert_chunk (α := α) disk self.url index piece settings.max_bytes
+  return ()
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.keep {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (low : Int) (data : (Array Int)) : Unit := Id.run do
+  if True then
+    let mut cache := Gen.network_chunks.RemoteFile.cache (α := α) self
+    if (Rs.mapGet cache.properties self.url) ≠ self.version then
+      return ()
+    let t'2 := Gen.network_chunks.ChunkCache.store (α := α) cache self.url low data
+    cache := t'2
+  match self.version with
+  | some version =>
+    pure ()
+  | _ =>
+    pure ()
+  return ()
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.load_from_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (first : Int) (last : Int) : Unit := Id.run do
+  let some settings := self.disk
+    | return ()
+  let mut t'2 : (Gen.network_chunks.Validators × (Array Int)) := default
+  if True then
+    let cache := Gen.network_chunks.RemoteFile.cache (α := α) self
+    let some known := Rs.mapGet cache.properties self.url
+      | return ()
+    let missing := (Rs.rangeI first (last + 1)).filter (fun (index : Int) => (Gen.network_chunks.ChunkCache.get (α := α) cache self.url index).isNone)
+    t'2 := (known, missing)
+  let (known, missing) := t'2
+  if missing.isEmpty = true then
+    return ()
+  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
+    | return ()
+  if (Option.map (Gen.network_chunks.Validators.from_FileProperties (α := α)) (Gen.network_cache.DiskChunkCache.properties (α := α) disk self.url)) ≠ (some known) then
+    return ()
+  for index in missing do
+    match Gen.network_cache.DiskChunkCache.chunk (α := α) disk self.url index with
+    | some chunk =>
+      let mut cache := Gen.network_chunks.RemoteFile.cache (α := α) self
+      if (Rs.mapGet cache.properties self.url) = (some known) then
+        let t'4 := Gen.network_chunks.ChunkCache.store (α := α) cache self.url index chunk
+        cache := t'4
+    | _ =>
+      pure ()
+  return ()
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.properties_to_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (now : Gen.network_chunks.Validators) : Unit := Id.run do
+  let some settings := self.disk
+    | return ()
+  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
+    | return ()
+  let u_stored := Gen.network_cache.DiskChunkCache.insert_properties (α := α) disk self.url ({ size := now.size, last_checked := Gen.network_cache.unix_now (α := α), last_modified := now.last_modified, etag := now.etag } : Gen.network_cache.FileProperties)
+  return ()
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.observe {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (handle : Gen.network.NetworkHandle) : (Gen.network_chunks.RemoteFile α) := Id.run do
+  let mut self := self
+  let imp := Gen.network.Callbacks.imp' (α := α) self.callbacks
+  let total := (imp.header handle "Content-Range").bind (fun (value : String) => (Gen.network.content_range_total (α := α)) value)
+  let last_modified := imp.header handle "Last-Modified"
+  let etag := imp.header handle "ETag"
+  let some size := total
+    | return self
+  self := ({ self with total := some size } : (Gen.network_chunks.RemoteFile α))
+  let now : Gen.network_chunks.Validators := ({ size := size, last_modified := last_modified.getD default, etag := etag.getD default } : Gen.network_chunks.Validators)
+  let t'1 := self.version
+  self := ({ self with version := some now } : (Gen.network_chunks.RemoteFile α))
+  let before := t'1
+  if before = (some now) then
+    return self
+  if before.isSome = true then
+    self := ({ self with changed := true } : (Gen.network_chunks.RemoteFile α))
+  let mut t'2 : Bool := default
+  if True then
+    let mut cache := Gen.network_chunks.RemoteFile.cache (α := α) self
+    let new := decide ((Rs.mapGet cache.properties self.url) ≠ (some now))
+    let t'4 := Gen.network_chunks.ChunkCache.set_properties (α := α) cache self.url now
+    cache := t'4
+    t'2 := new
+  let new := t'2
+  if new = true then
+    pure ()
+  return self
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.release {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
   let mut self := self
   let t'1 := self.handle
   self := ({ self with handle := none } : (Gen.network_chunks.RemoteFile α))
@@ -36,80 +150,32 @@ def Gen.network_chunks.RemoteFile.release {α : Type} [Num α] (self : (Gen.netw
   self := ({ self with last_downloaded := none } : (Gen.network_chunks.RemoteFile α))
   return self
 
-def Gen.network_chunks.RemoteFile.cache {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Gen.network_chunks.ChunkCache :=
-  (.ok self.callbacks.chunks : Except Unit _).toOption.getD default
-
-def Gen.network_chunks.RemoteFile.load_from_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (first : Int) (last : Int) : Unit := Id.run do
-  let some settings := self.disk
-    | return ()
-  let mut t'2 : (Array Int) := default
+@[nospecialize] def Gen.network_chunks.RemoteFile.short_reply {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
+  let mut self := self
+  self := ({ self with short_replies := self.short_replies + (1 : Int) } : (Gen.network_chunks.RemoteFile α))
+  if (self.short_replies < (2 : Int)) ∨ (self.version.isNone = true) then
+    return self
+  self := ({ self with changed := true } : (Gen.network_chunks.RemoteFile α))
   if True then
-    let cache := Gen.network_chunks.RemoteFile.cache (α := α) self
-    if ¬ ((Rs.mapHas cache.properties self.url) = true) then
-      return ()
-    t'2 := (Rs.rangeI first (last + 1)).filter (fun (index : Int) => (Gen.network_chunks.ChunkCache.get (α := α) cache self.url index).isNone)
-  let missing := t'2
-  if missing.isEmpty = true then
-    return ()
-  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
-    | return ()
-  for index in missing do
-    match Gen.network_cache.DiskChunkCache.chunk (α := α) disk self.url index with
-    | some chunk =>
-      let t'4 := Gen.network_chunks.ChunkCache.store (α := α) (Gen.network_chunks.RemoteFile.cache (α := α) self) self.url index chunk
+    let mut cache := Gen.network_chunks.RemoteFile.cache (α := α) self
+    if (Rs.mapGet cache.properties self.url) ≠ self.version then
+      return self
+    let t'2 := Gen.network_chunks.ChunkCache.forget_chunks (α := α) cache self.url
+    cache := t'2
+    let t'3 := Rs.mapGet cache.properties self.url
+    cache := ({ cache with properties := Rs.mapDel cache.properties self.url } : Gen.network_chunks.ChunkCache)
+  match self.disk with
+  | some settings =>
+    match (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path with
+    | some disk =>
+      let u_expired := Gen.network_cache.DiskChunkCache.expire (α := α) disk self.url
     | _ =>
       pure ()
-  return ()
-
-def Gen.network_chunks.RemoteFile.properties_to_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (now : Gen.network_chunks.Validators) : Unit := Id.run do
-  let some settings := self.disk
-    | return ()
-  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
-    | return ()
-  let u_stored := Gen.network_cache.DiskChunkCache.insert_properties (α := α) disk self.url ({ size := now.size, last_checked := Gen.network_cache.unix_now (α := α), last_modified := now.last_modified, etag := now.etag } : Gen.network_cache.FileProperties)
-  return ()
-
-def Gen.network_chunks.RemoteFile.observe {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (handle : Gen.network.NetworkHandle) : (Gen.network_chunks.RemoteFile α) := Id.run do
-  let mut self := self
-  if self.changed = true then
-    return self
-  let imp := Gen.network.Callbacks.imp' (α := α) self.callbacks
-  let total := (imp.header handle "Content-Range").bind (fun (value : String) => (Gen.network.content_range_total (α := α)) value)
-  let last_modified := imp.header handle "Last-Modified"
-  let etag := imp.header handle "ETag"
-  let some size := total
-    | return self
-  self := ({ self with total := some size } : (Gen.network_chunks.RemoteFile α))
-  let now : Gen.network_chunks.Validators := ({ size := size, last_modified := last_modified.getD default, etag := etag.getD default } : Gen.network_chunks.Validators)
-  let shared := self.callbacks.chunks
-  let mut cache : Gen.network_chunks.ChunkCache := (.ok shared : Except Unit _).toOption.getD default
-  let known := Rs.mapGet cache.properties self.url
-  let differs := (Option.map (fun (known'1 : Gen.network_chunks.Validators) => decide (known'1 ≠ now)) known).getD false
-  if ¬ (differs = true) then
-    let t'2 := Rs.mapGet cache.properties self.url
-    cache := ({ cache with properties := Rs.mapPut none cache.properties self.url now } : Gen.network_chunks.ChunkCache)
-  else
-    if ¬ (self.changed = true) then
-      self := ({ self with changed := true } : (Gen.network_chunks.RemoteFile α))
-      let t'4 := Gen.network_chunks.ChunkCache.forget_chunks (α := α) cache self.url
-      cache := t'4
-      let t'5 := Rs.mapGet cache.properties self.url
-      cache := ({ cache with properties := Rs.mapPut none cache.properties self.url now } : Gen.network_chunks.ChunkCache)
-  if (known.isNone = true) ∨ (differs = true) then
+  | _ =>
     pure ()
   return self
 
-def Gen.network_chunks.RemoteFile.store_on_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (first : Int) (data : (Array Int)) : Unit := Id.run do
-  let some settings := self.disk
-    | return ()
-  let some disk := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
-    | return ()
-  for (position, piece) in (Rs.chunksUp data (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)).mapIdx fun k x => ((k : Int), x) do
-    let index := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (first + ((if 0 ≤ position ∧ position ≤ (2 ^ 64 - 1) then Except.ok position else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int))))
-    let u_stored := Gen.network_cache.DiskChunkCache.insert_chunk (α := α) disk self.url index piece settings.max_bytes
-  return ()
-
-def Gen.network_chunks.RemoteFile.fetch {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (low : Int) (high : Int) : (Except Gen.network.NetworkError ((Array Int) × (Gen.network_chunks.RemoteFile α))) := do
+@[nospecialize] def Gen.network_chunks.RemoteFile.fetch {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (low : Int) (high : Int) : (Except Gen.network.NetworkError ((Array Int) × (Gen.network_chunks.RemoteFile α))) := do
   let mut self := self
   let chunk := Gen.network_chunks.chunk_bytes (α := α)
   let start := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low * chunk))
@@ -146,27 +212,32 @@ def Gen.network_chunks.RemoteFile.fetch {α : Type} [Num α] (self : (Gen.networ
     self := ({ self with handle := some reply.handle } : (Gen.network_chunks.RemoteFile α))
     t'4 := (reply.handle, reply.data)
   let (handle, data) := t'4
+  let mut data := data
   let first_open := self.total.isNone
   match self.total with
   | some total =>
     let wanted := Rs.imin (stop - start) (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (total - start)))
     if ((Gen.network_chunks.len_u64 (α := α)) data) < wanted then
-      throw ((Gen.network_chunks.short_reply (α := α)) self.url start)
+      data := Rs.slice data 0 ((Int.ofNat data.size) - (Int.tmod (Int.ofNat data.size) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)))
+      if data.isEmpty = true then
+        let t'11 := Gen.network_chunks.RemoteFile.short_reply (α := α) self
+        self := t'11
+        throw ((Gen.network_chunks.short_reply (α := α)) self.url start)
   | _ =>
     pure ()
-  let t'12 := Gen.network_chunks.RemoteFile.observe (α := α) self handle
-  self := t'12
+  self := ({ self with short_replies := (0 : Int) } : (Gen.network_chunks.RemoteFile α))
+  let t'14 := Gen.network_chunks.RemoteFile.observe (α := α) self handle
+  self := t'14
   if (first_open = true) ∧ (self.total.isNone = true) then
-    let t'14 := Gen.network_chunks.RemoteFile.release (α := α) self
-    self := t'14
+    let t'16 := Gen.network_chunks.RemoteFile.release (α := α) self
+    self := t'16
     throw (Gen.network.NetworkError.Open (self.url ++ ": no Content-Range in the reply"))
   if (self.total.isNone = true) ∧ ((Int.ofNat data.size) < size) then
     self := ({ self with total := some (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (start + ((if 0 ≤ (Int.ofNat data.size) ∧ (Int.ofNat data.size) ≤ (2 ^ 64 - 1) then Except.ok (Int.ofNat data.size) else Except.error ()).toOption.getD (0 : Int))))) } : (Gen.network_chunks.RemoteFile α))
   self := ({ self with last_downloaded := some (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (start + ((Gen.network_chunks.len_u64 (α := α)) data)))) } : (Gen.network_chunks.RemoteFile α))
-  let t'16 := Gen.network_chunks.ChunkCache.store (α := α) (Gen.network_chunks.RemoteFile.cache (α := α) self) self.url low data
   return (data, self)
 
-def Gen.network_chunks.RemoteFile.read_at {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (offset : Int) (len : Int) : (Except Gen.network.NetworkError ((Array Int) × (Gen.network_chunks.RemoteFile α))) := do
+@[nospecialize] def Gen.network_chunks.RemoteFile.read_at {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (offset : Int) (len : Int) : (Except Gen.network.NetworkError ((Array Int) × (Gen.network_chunks.RemoteFile α))) := do
   let mut self := self
   if len = (0 : Int) then
     return (#[], self)
@@ -185,9 +256,10 @@ def Gen.network_chunks.RemoteFile.read_at {α : Type} [Num α] (self : (Gen.netw
   for _ in [0:Rs.loopFuel] do
     if ¬ (left > (0 : Int)) then break
     let index := Int.tdiv at' chunk
-    let cached := Option.map (fun x => x) (Gen.network_chunks.ChunkCache.get (α := α) (Gen.network_chunks.RemoteFile.cache (α := α) self) self.url index)
     let mut t'5 : (Array Int) := default
-    match cached with
+    let (t'6, t'7) ← Gen.network_chunks.RemoteFile.cached (α := α) self index
+    self := t'7
+    match t'6 with
     | some piece =>
       t'5 := piece
     | none =>
@@ -209,69 +281,59 @@ def Gen.network_chunks.RemoteFile.read_at {α : Type} [Num α] (self : (Gen.netw
       break
   return (out, self)
 
-def Gen.network_chunks.RemoteFile.read_whole {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (max' : Int) : ((Option (Array Int)) × (Gen.network_chunks.RemoteFile α)) := Id.run do
+@[nospecialize] def Gen.network_chunks.RemoteFile.read_whole_once {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (max' : Int) : ((Option (Array Int)) × (Gen.network_chunks.RemoteFile α)) := Id.run do
   let mut self := self
   let t'3 := Gen.network_chunks.RemoteFile.read_at (α := α) self (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
   match t'3 with
   | .ok (t'1, t'2) =>
     self := t'2
   | .error _ => pure ()
-  let t'6 := Gen.network_chunks.RemoteFile.read_at (α := α) self (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
-  match t'6 with
-  | .ok (t'4, t'5) =>
-    self := t'5
-  | .error _ => pure ()
-  let some t'7 := (Except.map (fun x => x.1) t'6).toOption
+  let some t'4 := (Except.map (fun x => x.1) t'3).toOption
     | return (none, self)
-  let some t'8 := self.total
+  let some t'5 := self.total
     | return (none, self)
-  let total := t'8
+  let total := t'5
   if total > max' then
     return (none, self)
-  let some t'9 := (if 0 ≤ total ∧ total ≤ (2 ^ 64 - 1) then Except.ok total else Except.error ()).toOption
+  let some t'6 := (if 0 ≤ total ∧ total ≤ (2 ^ 64 - 1) then Except.ok total else Except.error ()).toOption
     | return (none, self)
-  let t'12 := Gen.network_chunks.RemoteFile.read_at (α := α) self (0 : Int) t'9
-  match t'12 with
-  | .ok (t'10, t'11) =>
-    self := t'11
+  let t'9 := Gen.network_chunks.RemoteFile.read_at (α := α) self (0 : Int) t'6
+  match t'9 with
+  | .ok (t'7, t'8) =>
+    self := t'8
   | .error _ => pure ()
-  let some t'13 := (if 0 ≤ total ∧ total ≤ (2 ^ 64 - 1) then Except.ok total else Except.error ()).toOption
+  let some t'10 := (Except.map (fun x => x.1) t'9).toOption
     | return (none, self)
-  let t'16 := Gen.network_chunks.RemoteFile.read_at (α := α) self (0 : Int) t'13
-  match t'16 with
-  | .ok (t'14, t'15) =>
-    self := t'15
-  | .error _ => pure ()
-  let some t'17 := (Except.map (fun x => x.1) t'16).toOption
-    | return (none, self)
-  let bytes := t'17
+  let bytes := t'10
   return (if ((!bytes.isEmpty) && (decide (((Gen.network_chunks.len_u64 (α := α)) bytes) = total))) then some bytes else none, self)
 
-def Gen.network_chunks.RemoteFile.url' {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : String :=
+@[nospecialize] def Gen.network_chunks.RemoteFile.read_whole {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) (max' : Int) : ((Option (Array Int)) × (Gen.network_chunks.RemoteFile α)) := Id.run do
+  let mut self := self
+  for _ in Rs.rangeI (0 : Int) (Gen.network_chunks.MAX_WHOLE_READS (α := α) : Int) do
+    let (t'1, t'2) := Gen.network_chunks.RemoteFile.read_whole_once (α := α) self max'
+    self := t'2
+    let bytes := t'1
+    if ¬ (self.changed = true) then
+      return (bytes, self)
+    let t'4 := Gen.network_chunks.RemoteFile.release (α := α) self
+    self := t'4
+    self := ({ self with changed := false } : (Gen.network_chunks.RemoteFile α))
+  return (none, self)
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.url' {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : String :=
   self.url
 
-def Gen.network_chunks.RemoteFile.properties_from_disk {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
-  let mut self := self
-  let some settings := self.disk
-    | return self
-  let mut settings := settings
-  let some cache := (Gen.network_cache.DiskChunkCache.open' (α := α)) settings.path
-    | return self
-  let some props := Gen.network_cache.DiskChunkCache.properties (α := α) cache self.url
-    | return self
-  if ((Gen.network_cache.is_expired (α := α)) props settings.ttl_seconds) = true then
-    return self
-  self := ({ self with total := some props.size } : (Gen.network_chunks.RemoteFile α))
-  let t'2 := Rs.mapGet (Gen.network_chunks.RemoteFile.cache (α := α) self).properties self.url
-  return self
+@[noinline, nospecialize] def Gen.network_chunks.RemoteFile.properties_from_disk.hit {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) :=
+  dbgTrace "opaque network_chunks::RemoteFile::properties_from_disk" fun _ => default
+@[implemented_by Gen.network_chunks.RemoteFile.properties_from_disk.hit] opaque Gen.network_chunks.RemoteFile.properties_from_disk {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α)
 
-def Gen.network_chunks.RemoteFile.has_changed {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Bool :=
+@[nospecialize] def Gen.network_chunks.RemoteFile.has_changed {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Bool :=
   self.changed
 
-def Gen.network_chunks.RemoteFile.size {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Option Int) :=
+@[nospecialize] def Gen.network_chunks.RemoteFile.size {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Option Int) :=
   self.total
 
-def Gen.network_chunks.RemoteFile.drop {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
+@[nospecialize] def Gen.network_chunks.RemoteFile.drop {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
   let mut self := self
   let t'2 := Gen.network_chunks.RemoteFile.release (α := α) self
   self := t'2

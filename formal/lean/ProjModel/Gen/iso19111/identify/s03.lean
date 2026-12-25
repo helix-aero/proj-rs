@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.identify.datum_equivalent_loose {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (candidate : (Gen.iso19111.model.ProjectedCRS α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.identify.datum_equivalent_loose {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (candidate : (Gen.iso19111.model.ProjectedCRS α)) : Bool := Id.run do
   let (some left, some right) := ((Gen.iso19111.identify.owning_frame (α := α)) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) source), (Gen.iso19111.identify.owning_frame (α := α)) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) candidate))
     | return false
   let names_match := (((Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left) (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) right)) || ((decide ((Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left) = "unknown")) && (decide ((Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) right) = "unnamed")))) || ((decide ((Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left) = "unnamed")) && (decide ((Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) right) = "unknown")))

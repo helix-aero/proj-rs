@@ -13,10 +13,10 @@ structure Gen.projections.ccon.Ccon (α : Type) where
   sin_phi1 : α
 deriving Inhabited
 
-def Gen.projections.ccon.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.ccon.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.ccon.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.ccon.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "ccon" then (some #["lat_1"]) else none
 
 end ProjModel

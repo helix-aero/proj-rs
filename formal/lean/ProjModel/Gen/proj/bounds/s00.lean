@@ -7,16 +7,16 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj.bounds.FORWARD_LAT_LON {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.proj.bounds.FORWARD_LAT_LON {α : Type} [Num α] : String :=
   "+step +proj=unitconvert +xy_in=rad +xy_out=deg +step +proj=axisswap +order=2,1"
 
-def Gen.proj.bounds.FORWARD_LON_LAT {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.proj.bounds.FORWARD_LON_LAT {α : Type} [Num α] : String :=
   "+step +proj=unitconvert +xy_in=rad +xy_out=deg"
 
-def Gen.proj.bounds.INVERSE_LAT_LON {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.proj.bounds.INVERSE_LAT_LON {α : Type} [Num α] : String :=
   "+proj=pipeline +step +proj=axisswap +order=2,1 +step +proj=unitconvert +xy_in=deg +xy_out=rad"
 
-def Gen.proj.bounds.INVERSE_LON_LAT {α : Type} [Num α] : String :=
+@[nospecialize] def Gen.proj.bounds.INVERSE_LON_LAT {α : Type} [Num α] : String :=
   "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad"
 
 inductive Gen.proj.bounds.Order where
@@ -27,7 +27,7 @@ def Gen.proj.bounds.Order.toIdx : Gen.proj.bounds.Order → Int
   | .LonLat => 0
   | .LatLon => 1
 
-def Gen.proj.bounds.HUGE {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.proj.bounds.HUGE {α : Type} [Num α] : α :=
   (Num.infinity : α)
 
 inductive Gen.proj.bounds.Dims where
@@ -46,7 +46,7 @@ structure Gen.proj.bounds.Sides where
   input_geocentric : Bool
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.proj.bounds.find_previous_index {α : Type} [Num α] (index : Int) (data : (Array α)) : Int := Id.run do
+@[nospecialize] def Gen.proj.bounds.find_previous_index {α : Type} [Num α] (index : Int) (data : (Array α)) : Int := Id.run do
   let last := (Int.ofNat data.size) - (1 : Int)
   let mut previous := if index = (0 : Int) then last else (index - (1 : Int))
   for _ in [0:Rs.loopFuel] do
@@ -54,7 +54,7 @@ def Gen.proj.bounds.find_previous_index {α : Type} [Num α] (index : Int) (data
     previous := if previous = (0 : Int) then last else (previous - (1 : Int))
   return previous
 
-def Gen.proj.bounds.antimeridian_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+@[nospecialize] def Gen.proj.bounds.antimeridian_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut negative_max := -(Gen.proj.bounds.HUGE (α := α) : α)
   let mut max_value := -(Gen.proj.bounds.HUGE (α := α) : α)
   let mut negative_meridian := false
@@ -87,7 +87,7 @@ def Gen.proj.bounds.antimeridian_max {α : Type} [Num α] (data : (Array α)) : 
     else
       return max_value
 
-def Gen.proj.bounds.antimeridian_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+@[nospecialize] def Gen.proj.bounds.antimeridian_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut positive_min := (Gen.proj.bounds.HUGE (α := α) : α)
   let mut min_value := (Gen.proj.bounds.HUGE (α := α) : α)
   let mut crossed := (0 : Int)
@@ -120,16 +120,16 @@ def Gen.proj.bounds.antimeridian_min {α : Type} [Num α] (data : (Array α)) : 
     else
       return min_value
 
-def Gen.proj.bounds.cmax {α : Type} [Num α] (a : α) (b : α) : α :=
+@[nospecialize] def Gen.proj.bounds.cmax {α : Type} [Num α] (a : α) (b : α) : α :=
   if a < b then b else a
 
-def Gen.proj.bounds.cmin {α : Type} [Num α] (a : α) (b : α) : α :=
+@[nospecialize] def Gen.proj.bounds.cmin {α : Type} [Num α] (a : α) (b : α) : α :=
   if b < a then b else a
 
-def Gen.proj.bounds.index_f64 {α : Type} [Num α] (index : Int) : α :=
+@[nospecialize] def Gen.proj.bounds.index_f64 {α : Type} [Num α] (index : Int) : α :=
   (Num.ofInt index : α)
 
-def Gen.proj.bounds.map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × α))) (x : (Array α)) (y : (Array α)) (z : (Array α)) : ((Array α) × (Array α) × (Array α)) := Id.run do
+@[nospecialize] def Gen.proj.bounds.map_all {α : Type} [Num α] (forward : (α → α → α → (α × α × α))) (x : (Array α)) (y : (Array α)) (z : (Array α)) : ((Array α) × (Array α) × (Array α)) := Id.run do
   let mut x := x
   let mut y := y
   let mut z := z
@@ -143,7 +143,7 @@ def Gen.proj.bounds.map_all {α : Type} [Num α] (forward : (α → α → α �
     z := Rs.setIdx z t'11 t'14
   return (x, y, z)
 
-def Gen.proj.bounds.pole_in_box {α : Type} [Num α] (backward : (α → α → α → (α × α × α))) (order : Gen.proj.bounds.Order) (latitude : α) (p'3 : (Array α)) : Bool := Id.run do
+@[nospecialize] def Gen.proj.bounds.pole_in_box {α : Type} [Num α] (backward : (α → α → α → (α × α × α))) (order : Gen.proj.bounds.Order) (latitude : α) (p'3 : (Array α)) : Bool := Id.run do
   let xmin := Rs.idx p'3 0
   let ymin := Rs.idx p'3 1
   let xmax := Rs.idx p'3 2
@@ -152,14 +152,14 @@ def Gen.proj.bounds.pole_in_box {α : Type} [Num α] (backward : (α → α → 
   let (pole_x'1, pole_y'2, _) := backward pole_x pole_y (0.0 : α)
   return (((decide (xmin < pole_x'1)) && (decide (pole_x'1 < xmax))) && (decide (ymax > pole_y'2))) && (decide (pole_y'2 > ymin))
 
-def Gen.proj.bounds.simple_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+@[nospecialize] def Gen.proj.bounds.simple_max {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut max_value := Rs.idx data (0 : Int)
   for value in Rs.slice data (1 : Int) (Int.ofNat data.size) do
     if ((value > max_value) ∨ (Num.eq max_value (Gen.proj.bounds.HUGE (α := α) : α))) ∧ (¬ Num.eq value (Gen.proj.bounds.HUGE (α := α) : α)) then
       max_value := value
   return max_value
 
-def Gen.proj.bounds.simple_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
+@[nospecialize] def Gen.proj.bounds.simple_min {α : Type} [Num α] (data : (Array α)) : α := Id.run do
   let mut min_value := Rs.idx data (0 : Int)
   for value in Rs.slice data (1 : Int) (Int.ofNat data.size) do
     if value < min_value then

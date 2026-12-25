@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.nsper.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.nsper.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 inductive Gen.projections.nsper.Mode where
@@ -39,7 +39,7 @@ structure Gen.projections.nsper.NsPer (α : Type) where
   tilt : Bool
 deriving Inhabited
 
-def Gen.projections.nsper.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.nsper.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "nsper" => some #["h"] | "tpers" => some #["h", "tilt", "azi"] | _ => none
 
 end ProjModel

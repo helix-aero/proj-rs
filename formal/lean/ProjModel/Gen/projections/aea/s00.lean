@@ -22,13 +22,13 @@ structure Gen.projections.aea.Aea (α : Type) where
   third_n : α
 deriving Inhabited
 
-def Gen.projections.aea.TOL7 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.aea.TOL7 {α : Type} [Num α] : α :=
   (1.0e-7 : α)
 
-def Gen.projections.aea.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.aea.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.projections.aea.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.aea.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2", "south"]
 
 end ProjModel

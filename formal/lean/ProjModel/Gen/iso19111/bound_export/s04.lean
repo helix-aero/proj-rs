@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.bound_export.horizontal_grids {α : Type} [Num α] (hub : (Gen.iso19111.model.Crs α)) (transformation : (Option (Gen.iso19111.model.Transformation α))) : (Option String) := do
+@[nospecialize] def Gen.iso19111.bound_export.horizontal_grids {α : Type} [Num α] (hub : (Gen.iso19111.model.Crs α)) (transformation : (Option (Gen.iso19111.model.Transformation α))) : (Option String) := do
   if ¬ ((Rs.eqIgnoreCase (Gen.iso19111.model.Crs.name (α := α) hub) "WGS 84") = true) then
     return (← none)
   let t'1 ← transformation

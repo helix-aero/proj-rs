@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.stere.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.stere.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.projections.stere.Origin α) := default
   match name with
   | "stere" =>
@@ -60,6 +60,7 @@ def Gen.projections.stere.build {α : Type} [Num α] (name : String) (params : G
       let akm1 := if (Num.abs (origin.phits - (Rs.fracPi2 : α))) ≥ (Gen.projections.stere.EPS10 (α := α) : α) then ((Num.cos origin.phits) / (Num.tan ((Rs.fracPi4 : α) - ((0.5 : α) * origin.phits)))) else ((2.0 : α) * origin.k0)
       t'7 := (akm1, (0.0 : α), (0.0 : α), (0.0 : α), (0.0 : α))
   let (akm1, sin_x1, cos_x1, sinph0, cosph0) := t'7
-  return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.stere.Stere.toKernel (α := α) ({ mode := mode, sin_x1 := sin_x1, cos_x1 := cos_x1, akm1 := akm1, sinph0 := sinph0, cosph0 := cosph0, phi0 := origin.phi0, e := e, ellips := ellips, shift := origin.shift, over := frame.over, false_x := origin.false_x, false_y := origin.false_y } : (Gen.projections.stere.Stere α))))
+  let placed := if name = "ups" then ({ frame with lam0 := (0.0 : α), x0 := (2000000.0 : α), y0 := (2000000.0 : α) } : (Gen.engine.Frame α)) else frame
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.stere.Stere.toKernel (α := α) ({ mode := mode, sin_x1 := sin_x1, cos_x1 := cos_x1, akm1 := akm1, sinph0 := sinph0, cosph0 := cosph0, phi0 := origin.phi0, e := e, ellips := ellips } : (Gen.projections.stere.Stere α))))
 
 end ProjModel

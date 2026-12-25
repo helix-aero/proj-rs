@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.ortho.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.ortho.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 inductive Gen.projections.ortho.Mode where
@@ -38,16 +38,16 @@ structure Gen.projections.ortho.Ortho (α : Type) where
   ellips : Bool
 deriving Inhabited
 
-def Gen.projections.ortho.Ortho.rotate_fwd {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (α × α) :=
+@[nospecialize] def Gen.projections.ortho.Ortho.rotate_fwd {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (α × α) :=
   (((x * self.cosalpha) - (y * self.sinalpha)) * self.k0, ((x * self.sinalpha) + (y * self.cosalpha)) * self.k0)
 
-def Gen.projections.ortho.Ortho.rotate_inv {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (α × α) :=
+@[nospecialize] def Gen.projections.ortho.Ortho.rotate_inv {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) (x : α) (y : α) : (α × α) :=
   (((self.cosalpha * x) + (self.sinalpha * y)) / self.k0, (((-self.sinalpha) * x) + (self.cosalpha * y)) / self.k0)
 
-def Gen.projections.ortho.clamp_asin {α : Type} [Num α] (phi : α) : α :=
+@[nospecialize] def Gen.projections.ortho.clamp_asin {α : Type} [Num α] (phi : α) : α :=
   if (Num.abs phi) ≥ (1.0 : α) then (if phi < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)) else (Num.asin phi)
 
-def Gen.projections.ortho.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.ortho.KEYS {α : Type} [Num α] : (Array String) :=
   #["alpha"]
 
 end ProjModel

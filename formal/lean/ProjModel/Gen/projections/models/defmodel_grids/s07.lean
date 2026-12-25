@@ -1,7 +1,6 @@
 -- Written by formal/extract from src/projections/models/defmodel_grids.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.projections.gridshift.public'.s06
-import ProjModel.Gen.projections.models.defmodel.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -20,7 +19,7 @@ structure Gen.projections.models.defmodel_grids.ShiftGridFile (α : Type) where
   grids : (Array (Option (Gen.projections.models.defmodel_grids.ShiftGridNode α)))
 deriving Inhabited
 
-def Gen.projections.models.defmodel_grids.ShiftGridFile.grid_at {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridFile α)) (x : α) (y : α) : (Option (Gen.projections.models.defmodel_grids.ShiftGridNode α)) := do
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridFile.grid_at {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridFile α)) (x : α) (y : α) : (Option (Gen.projections.models.defmodel_grids.ShiftGridNode α)) := do
   let t'1 ← Gen.projections.gridshift.public'.GenericShiftGridSet.grid_id_at (α := α) self.set x y
   let id' := t'1
   let mut t'2 : (Option (Gen.projections.models.defmodel_grids.ShiftGridNode α)) := default
@@ -33,13 +32,10 @@ def Gen.projections.models.defmodel_grids.ShiftGridFile.grid_at {α : Type} [Num
   let cell := t'2
   some (cell.getD ((fun (_ : Unit) => ({ set := self.set, id' := id' } : (Gen.projections.models.defmodel_grids.ShiftGridNode α))) ()))
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.grid {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : (Gen.projections.gridshift.public'.Grid α) :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.grid {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : (Gen.projections.gridshift.public'.Grid α) :=
   Gen.projections.gridshift.public'.GenericShiftGridSet.grid_by_id (α := α) self.set self.id'
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.value {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) (sample : Int) : (Option α) :=
-  Option.map (fun x => x) (Gen.projections.gridshift.public'.Grid.value_at (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self) ix iy sample)
-
-def Gen.projections.models.defmodel_grids.band_pair {α : Type} [Num α] (grid : (Gen.projections.gridshift.public'.Grid α)) : (Option (Int × Int)) := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel_grids.band_pair {α : Type} [Num α] (grid : (Gen.projections.gridshift.public'.Grid α)) : (Option (Int × Int)) := Id.run do
   let samples := Gen.projections.gridshift.public'.Grid.samples_per_pixel (α := α) grid
   if samples < (2 : Int) then
     return none
@@ -65,14 +61,7 @@ def Gen.projections.models.defmodel_grids.band_pair {α : Type} [Num α] (grid :
     return none
   return some (x, y)
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.easting_northing_offset {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) : (Option (α × α)) := do
-  let t'1 ← (Gen.projections.models.defmodel_grids.band_pair (α := α)) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)
-  let (sample_x, sample_y) := t'1
-  let t'2 ← Gen.projections.models.defmodel_grids.ShiftGridNode.value (α := α) self ix iy sample_x
-  let t'3 ← Gen.projections.models.defmodel_grids.ShiftGridNode.value (α := α) self ix iy sample_y
-  some (t'2, t'3)
-
-def Gen.projections.models.defmodel_grids.band_z {α : Type} [Num α] (grid : (Gen.projections.gridshift.public'.Grid α)) : (Option Int) := Id.run do
+@[nospecialize] def Gen.projections.models.defmodel_grids.band_z {α : Type} [Num α] (grid : (Gen.projections.gridshift.public'.Grid α)) : (Option Int) := Id.run do
   let samples := Gen.projections.gridshift.public'.Grid.samples_per_pixel (α := α) grid
   if samples = (1 : Int) then
     return some (0 : Int)
@@ -95,56 +84,22 @@ def Gen.projections.models.defmodel_grids.band_z {α : Type} [Num α] (grid : (G
     return none
   return some sample_z
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.z_offset {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) : (Option α) := do
-  let t'1 ← (Gen.projections.models.defmodel_grids.band_z (α := α)) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)
-  let sample := t'1
-  Gen.projections.models.defmodel_grids.ShiftGridNode.value (α := α) self ix iy sample
-
-def Gen.projections.models.defmodel_grids.ShiftGridNode.easting_northing_z_offset {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) : (Option (α × α × α)) := do
-  let t'1 ← Gen.projections.models.defmodel_grids.ShiftGridNode.easting_northing_offset (α := α) self ix iy
-  let (east, north) := t'1
-  let t'2 ← Gen.projections.models.defmodel_grids.ShiftGridNode.z_offset (α := α) self ix iy
-  some (east, north, t'2)
-
-def Gen.projections.models.defmodel_grids.ShiftGridNode.height {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : Int :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.height {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : Int :=
   Gen.projections.gridshift.public'.Grid.height (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.long_lat_offset {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) : (Option (α × α)) := do
-  let t'1 ← (Gen.projections.models.defmodel_grids.band_pair (α := α)) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)
-  let (sample_x, sample_y) := t'1
-  let t'2 ← Gen.projections.models.defmodel_grids.ShiftGridNode.value (α := α) self ix iy sample_x
-  let east := t'2 * (Gen.projections.models.defmodel.DEG_TO_RAD (α := α) : α)
-  let t'3 ← Gen.projections.models.defmodel_grids.ShiftGridNode.value (α := α) self ix iy sample_y
-  let north := t'3 * (Gen.projections.models.defmodel.DEG_TO_RAD (α := α) : α)
-  some (east, north)
-
-def Gen.projections.models.defmodel_grids.ShiftGridNode.long_lat_z_offset {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) (ix : Int) (iy : Int) : (Option (α × α × α)) := do
-  let t'1 ← Gen.projections.models.defmodel_grids.ShiftGridNode.long_lat_offset (α := α) self ix iy
-  let (lam, phi) := t'1
-  let t'2 ← Gen.projections.models.defmodel_grids.ShiftGridNode.z_offset (α := α) self ix iy
-  some (lam, phi, t'2)
-
-def Gen.projections.models.defmodel_grids.ShiftGridNode.min_x {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.min_x {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
   (Gen.projections.gridshift.public'.Grid.extent (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)).west
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.min_y {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.min_y {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
   (Gen.projections.gridshift.public'.Grid.extent (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)).south
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.res_x {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.res_x {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
   (Gen.projections.gridshift.public'.Grid.extent (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)).res_x
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.res_y {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.res_y {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : α :=
   (Gen.projections.gridshift.public'.Grid.extent (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)).res_y
 
-def Gen.projections.models.defmodel_grids.ShiftGridNode.width {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : Int :=
+@[nospecialize] def Gen.projections.models.defmodel_grids.ShiftGridNode.width {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : Int :=
   Gen.projections.gridshift.public'.Grid.width (α := α) (Gen.projections.models.defmodel_grids.ShiftGridNode.grid (α := α) self)
-
-def Gen.projections.models.defmodel_grids.ShiftGridNode.toGrid {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridNode α)) : (Gen.projections.models.defmodel.Grid α) :=
-  let base : (Gen.projections.models.defmodel.Grid α) := { (default : (Gen.projections.models.defmodel.Grid α)) with min_x := Gen.projections.models.defmodel_grids.ShiftGridNode.min_x (α := α) self, min_y := Gen.projections.models.defmodel_grids.ShiftGridNode.min_y (α := α) self, res_x := Gen.projections.models.defmodel_grids.ShiftGridNode.res_x (α := α) self, res_y := Gen.projections.models.defmodel_grids.ShiftGridNode.res_y (α := α) self, width := Gen.projections.models.defmodel_grids.ShiftGridNode.width (α := α) self, height := Gen.projections.models.defmodel_grids.ShiftGridNode.height (α := α) self, long_lat_offset := Gen.projections.models.defmodel_grids.ShiftGridNode.long_lat_offset (α := α) self, long_lat_z_offset := Gen.projections.models.defmodel_grids.ShiftGridNode.long_lat_z_offset (α := α) self, easting_northing_offset := Gen.projections.models.defmodel_grids.ShiftGridNode.easting_northing_offset (α := α) self, easting_northing_z_offset := Gen.projections.models.defmodel_grids.ShiftGridNode.easting_northing_z_offset (α := α) self, z_offset := Gen.projections.models.defmodel_grids.ShiftGridNode.z_offset (α := α) self }
-  base
-
-def Gen.projections.models.defmodel_grids.ShiftGridFile.toGridSet {α : Type} [Num α] (self : (Gen.projections.models.defmodel_grids.ShiftGridFile α)) : (Gen.projections.models.defmodel.GridSet α) :=
-  let base : (Gen.projections.models.defmodel.GridSet α) := { (default : (Gen.projections.models.defmodel.GridSet α)) with grid_at := fun x1 x2 => (Gen.projections.models.defmodel_grids.ShiftGridFile.grid_at (α := α) self x1 x2).map (Gen.projections.models.defmodel_grids.ShiftGridNode.toGrid (α := α)) }
-  base
 
 end ProjModel

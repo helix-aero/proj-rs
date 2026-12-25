@@ -18,7 +18,7 @@ namespace ProjModel
 
 mutual
 
-partial def Gen.iso19111.wkt.export_conversion {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] partial def Gen.iso19111.wkt.export_conversion {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if (¬ (formatter.wkt2 = true)) ∧ ((Rs.startsWith (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) (Rs.pStr "PROJ-based operation method")) = true) then
     throw (Gen.iso19111.model.FactoryError.Format "PROJBasedOperation can only be exported to WKT2")
@@ -61,7 +61,7 @@ partial def Gen.iso19111.wkt.export_conversion {α : Type} [Num α] (conversion 
   Except.map (fun _ => ()) t'20
   return formatter
 
-partial def Gen.iso19111.wkt.export_conversion_wkt1 {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] partial def Gen.iso19111.wkt.export_conversion_wkt1 {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if formatter.esri = true then
     let squared := owner.bind (fun (owner'1 : (Gen.iso19111.wkt.OwnerCrs α)) => owner'1.squared_eccentricity)

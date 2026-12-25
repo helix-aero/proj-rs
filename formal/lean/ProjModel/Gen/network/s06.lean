@@ -15,10 +15,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.network.find_file {α : Type} [Num α] (name : String) : (Option String) :=
+@[nospecialize] def Gen.network.find_file {α : Type} [Num α] (name : String) : (Option String) :=
   (Gen.gridpath.resolve (α := α)) name
 
-def Gen.network.decide_download {α : Type} [Num α] (name : String) : (Option Gen.network.Download) := do
+@[nospecialize] def Gen.network.decide_download {α : Type} [Num α] (name : String) : (Option Gen.network.Download) := do
   let ctx := Gen.network.context (α := α)
   if (¬ (ctx.enabled = true)) ∨ (((Gen.gridpath.resolve (α := α)) name).isSome = true) then
     return (← none)
@@ -27,7 +27,7 @@ def Gen.network.decide_download {α : Type} [Num α] (name : String) : (Option G
   let t'2 ← (Gen.network.cache_file_name_for (α := α)) url name
   some ({ url := url } : Gen.network.Download)
 
-def Gen.network.open_remote_grid_with {α : Type} [Num α] (name : String) (look_up : (String → Unit)) : (Option String) := do
+@[nospecialize] def Gen.network.open_remote_grid_with {α : Type} [Num α] (name : String) (look_up : (String → Unit)) : (Option String) := do
   let t'1 ← (Gen.network.decide_download (α := α)) name
   let download := t'1
   let t'2 ← Gen.network.GridContext.reading_callbacks (α := α) (Gen.network.context (α := α))
@@ -49,7 +49,7 @@ def Gen.network.open_remote_grid_with {α : Type} [Num α] (name : String) (look
   file := t'8
   if opened then some download.url else none
 
-def Gen.network.fetch_with_callbacks {α : Type} [Num α] (callbacks : (Gen.network.Callbacks α)) (url : String) : (Option (Array Int)) := Id.run do
+@[nospecialize] def Gen.network.fetch_with_callbacks {α : Type} [Num α] (callbacks : (Gen.network.Callbacks α)) (url : String) : (Option (Array Int)) := Id.run do
   let mut file := (Gen.network_chunks.RemoteFile.new (α := α)) url callbacks
   let t'3 := Gen.network_chunks.RemoteFile.read_at (α := α) file (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
   match t'3 with

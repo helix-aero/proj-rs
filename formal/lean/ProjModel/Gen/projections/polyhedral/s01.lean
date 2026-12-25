@@ -11,19 +11,19 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.polyhedral.Poly.project_net {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Array α)) := do
+@[nospecialize] def Gen.projections.polyhedral.Poly.project_net {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (Array α)) := do
   let vector := Gen.projections.polyhedral.Poly.to_cart (α := α) self lam phi
   let t'1 ← Rs.okOr ((Gen.projections.polyhedral.find_triangle (α := α)) self.tris vector) Gen.engine.TransformError.OutsideDomain
   let index := t'1
   let tri := Rs.idx self.tris index
   return (Gen.projections.polyhedral.snyder_fwd (α := α)) vector tri.sph tri.face
 
-def Gen.projections.polyhedral.Poly.forward {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.polyhedral.Poly.forward {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Gen.projections.polyhedral.Poly.project_net (α := α) self lam phi
   let point := t'1
   return (((Rs.idx point (0 : Int)) - self.x_off) * self.rq, ((Rs.idx point (1 : Int)) - self.y_off) * self.rq)
 
-def Gen.projections.polyhedral.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
+@[nospecialize] def Gen.projections.polyhedral.aasin {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) := do
   let magnitude := Num.abs value
   if magnitude ≥ (1.0 : α) then
     if magnitude > (Gen.projections.polyhedral.ONE_TOL (α := α) : α) then
@@ -31,14 +31,14 @@ def Gen.projections.polyhedral.aasin {α : Type} [Num α] (value : α) : (Except
     return if value < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
   return Num.asin value
 
-def Gen.projections.polyhedral.Poly.to_lonlat {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (vector : (Array α)) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.polyhedral.Poly.to_lonlat {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (vector : (Array α)) : (Except Gen.engine.TransformError (α × α)) := do
   let geographic := (Gen.projections.polyhedral.mat_vec (α := α)) self.orient_inv vector
   let t'1 ← (Gen.projections.polyhedral.aasin (α := α)) (Rs.idx geographic (2 : Int))
   let auth := t'1
   let phi := if self.ellipsoidal = true then ((Gen.projmath.authalic_inverse (α := α)) auth self.n self.e self.es self.one_es self.qp) else auth
   return ((Gen.projections.polyhedral.aatan2 (α := α)) (Rs.idx geographic (1 : Int)) (Rs.idx geographic (0 : Int)), phi)
 
-def Gen.projections.polyhedral.Poly.inverse {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.polyhedral.Poly.inverse {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let point := #[(x / self.rq) + self.x_off, (y / self.rq) + self.y_off]
   for tri in self.tris do
     let bary := (Gen.projections.polyhedral.face_to_bary (α := α)) point tri.face
@@ -47,11 +47,11 @@ def Gen.projections.polyhedral.Poly.inverse {α : Type} [Num α] (self : (Gen.pr
       return (← Gen.projections.polyhedral.Poly.to_lonlat (α := α) self vector)
   throw Gen.engine.TransformError.OutsideDomain
 
-def Gen.projections.polyhedral.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.polyhedral.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.polyhedral.Poly.forward (α := α) self, inverse := Gen.projections.polyhedral.Poly.inverse (α := α) self }
   base
 
-def Gen.projections.polyhedral.unfold {α : Type} [Num α] (poly : (Gen.projections.polyhedral.Mesh α)) (parents : (Array Int)) (up : (Array α)) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Mesh α)) := do
+@[nospecialize] def Gen.projections.polyhedral.unfold {α : Type} [Num α] (poly : (Gen.projections.polyhedral.Mesh α)) (parents : (Array Int)) (up : (Array α)) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Mesh α)) := do
   let face_count := Int.ofNat poly.faces.size
   let nfv := (Option.map (fun (x__ : (Array Int)) => Int.ofNat x__.size) (Rs.getO poly.faces 0)).getD (0 : Int)
   let some root := (parents.findIdx? (fun (parent : Int) => decide (parent = (0 : Int)))).map Int.ofNat
@@ -118,7 +118,7 @@ def Gen.projections.polyhedral.unfold {α : Type} [Num α] (poly : (Gen.projecti
     verts := Rs.setIdx verts t'8 ((Gen.projections.polyhedral.scale (α := α)) ((Gen.projections.polyhedral.sub (α := α)) (Rs.idx verts t'8) center) factor)
   return ({ verts := verts, faces := faces } : (Gen.projections.polyhedral.Mesh α))
 
-def Gen.projections.polyhedral.assemble {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (spec : (Gen.projections.polyhedral.Spec α)) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Poly α)) := do
+@[nospecialize] def Gen.projections.polyhedral.assemble {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (spec : (Gen.projections.polyhedral.Spec α)) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Poly α)) := do
   let earth := frame.earth
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) earth
   let ellipsoidal := decide (¬ Num.eq es (0.0 : α))
@@ -173,7 +173,7 @@ def Gen.projections.polyhedral.assemble {α : Type} [Num α] (params : Gen.engin
   poly := ({ poly with y_off := y_off } : (Gen.projections.polyhedral.Poly α))
   return poly
 
-def Gen.projections.polyhedral.dodeca_spec {α : Type} [Num α] (params : Gen.engine.Params) (dual : Bool) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
+@[nospecialize] def Gen.projections.polyhedral.dodeca_spec {α : Type} [Num α] (params : Gen.engine.Params) (dual : Bool) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
   let mut orient_lon := (-36.0 : α)
   let mut t'1 : (Array Int) := default
   match Gen.engine.Params.text (α := α) params "net" with
@@ -195,7 +195,7 @@ def Gen.projections.polyhedral.dodeca_spec {α : Type} [Num α] (params : Gen.en
     throw (Gen.engine.CreateError.IllegalValue "net")
   return ({ mesh := Gen.projections.polyhedral.dodecahedron (α := α), parents := parents, dual := dual, orient_lat := Gen.projections.polyhedral.dodeca_orient_lat (α := α), orient_lon := orient_lon, azi := (240.0 : α), bbox_origin := false } : (Gen.projections.polyhedral.Spec α))
 
-def Gen.projections.polyhedral.icosa_spec {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (dual : Bool) (shorthand : Bool) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
+@[nospecialize] def Gen.projections.polyhedral.icosa_spec {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (dual : Bool) (shorthand : Bool) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
   let mut spec := ({ mesh := Gen.projections.polyhedral.icosahedron (α := α), parents := (Gen.projections.polyhedral.ISEA (α := α) : (Array Int)), dual := dual, orient_lat := (58.282525588539 : α), orient_lon := if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α) then (11.25 : α) else (11.20 : α), azi := (0.0 : α), bbox_origin := true } : (Gen.projections.polyhedral.Spec α))
   if shorthand = true then
     match Gen.engine.Params.text (α := α) params "orient" with
@@ -212,7 +212,7 @@ def Gen.projections.polyhedral.icosa_spec {α : Type} [Num α] (params : Gen.eng
       throw (Gen.engine.CreateError.IllegalValue "orient")
   return spec
 
-def Gen.projections.polyhedral.tsea_spec {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
+@[nospecialize] def Gen.projections.polyhedral.tsea_spec {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Spec α)) := do
   let mut t'1 : (Array Int) := default
   match Gen.engine.Params.text (α := α) params "net" with
   | none =>
@@ -226,6 +226,7 @@ def Gen.projections.polyhedral.tsea_spec {α : Type} [Num α] (params : Gen.engi
   let parents := t'1
   if ((Gen.engine.Params.flag (α := α) params "net") = true) ∧ ((Gen.engine.Params.text (α := α) params "net").isNone = true) then
     throw (Gen.engine.CreateError.IllegalValue "net")
-  return ({ mesh := Gen.projections.polyhedral.tetrahedron (α := α), parents := parents, dual := Gen.engine.Params.flag (α := α) params "dual", orient_lat := (90.0 : α), orient_lon := (0.0 : α), azi := (0.0 : α), bbox_origin := false } : (Gen.projections.polyhedral.Spec α))
+  let t'2 ← Gen.engine.Params.switch (α := α) params "dual"
+  return ({ mesh := Gen.projections.polyhedral.tetrahedron (α := α), parents := parents, dual := t'2, orient_lat := (90.0 : α), orient_lon := (0.0 : α), azi := (0.0 : α), bbox_origin := false } : (Gen.projections.polyhedral.Spec α))
 
 end ProjModel

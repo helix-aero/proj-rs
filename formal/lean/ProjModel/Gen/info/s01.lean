@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.info.set_module_path {α : Type} [Num α] (path : String) : Unit := Id.run do
+@[nospecialize] def Gen.info.set_module_path {α : Type} [Num α] (path : String) : Unit := Id.run do
   return ()
 
 end ProjModel

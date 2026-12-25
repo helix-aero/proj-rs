@@ -61,10 +61,6 @@ def stripFront (p : Pattern) : Nat → List Char → List Char
     | some (n + 1) => stripFront p fuel (s.drop (n + 1))
     | _ => s
 def trimStartMatches (s : String) (p : Pattern) : String := String.ofList (stripFront p s.length s.toList)
-/-- For patterns of one character. -/
-def trimEndMatches (s : String) (p : Pattern) : String :=
-  String.ofList (stripFront p s.length s.toList.reverse).reverse
-def trimMatches (s : String) (p : Pattern) : String := trimEndMatches (trimStartMatches s p) p
 
 def startsWith (s : String) (p : Pattern) : Bool := (p s.toList).isSome
 def stripPrefix (s : String) (p : Pattern) : Option String :=
@@ -86,6 +82,16 @@ def endsWith (s : String) (p : Pattern) : Bool :=
 def stripSuffix (s : String) (p : Pattern) : Option String :=
   ((List.range (s.length + 1)).find? fun k => p (s.toList.drop k) == some (s.length - k)).map
     fun k => String.ofList (s.toList.take k)
+
+def trimEndMatches (s : String) (p : Pattern) : String :=
+  go s.length s
+where
+  go : Nat → String → String
+    | 0, s => s
+    | n + 1, s => match stripSuffix s p with
+      | some t => if t.length < s.length then go n t else s
+      | none => s
+def trimMatches (s : String) (p : Pattern) : String := trimEndMatches (trimStartMatches s p) p
 
 def contains (s : String) (p : Pattern) : Bool := (locate p s.toList 0).isSome
 def find (s : String) (p : Pattern) : Option Int :=

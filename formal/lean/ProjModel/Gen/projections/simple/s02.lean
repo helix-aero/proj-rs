@@ -11,10 +11,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.simple.unit {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) :=
+@[nospecialize] def Gen.projections.simple.unit {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) :=
   .ok ((Gen.engine.classic_step (α := α)) frame kernel)
 
-def Gen.projections.simple.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.simple.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.engine.Step α) := default
   match name with
   | "mill" =>

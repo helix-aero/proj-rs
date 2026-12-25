@@ -9,13 +9,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.tmerc.Tmerc.Kernel_forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.tmerc.Tmerc.Kernel_forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.fwd_unit (α := α) self lam phi)
 
-def Gen.tmerc.Tmerc.Kernel_inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.tmerc.Tmerc.Kernel_inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.inv_unit (α := α) self x y)
 
-def Gen.tmerc.Tmerc.toKernel {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.tmerc.Tmerc.toKernel {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.tmerc.Tmerc.Kernel_forward (α := α) self, inverse := Gen.tmerc.Tmerc.Kernel_inverse (α := α) self }
   base
 

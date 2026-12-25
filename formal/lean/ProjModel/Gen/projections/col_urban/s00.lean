@@ -18,13 +18,13 @@ structure Gen.projections.col_urban.Urban (α : Type) where
   es : α
 deriving Inhabited
 
-def Gen.projections.col_urban.nu {α : Type} [Num α] (es : α) (sinphi : α) : α :=
+@[nospecialize] def Gen.projections.col_urban.nu {α : Type} [Num α] (es : α) (sinphi : α) : α :=
   (1.0 : α) / (Num.sqrt ((1.0 : α) - ((es * sinphi) * sinphi)))
 
-def Gen.projections.col_urban.rho {α : Type} [Num α] (es : α) (sinphi : α) : α :=
+@[nospecialize] def Gen.projections.col_urban.rho {α : Type} [Num α] (es : α) (sinphi : α) : α :=
   ((1.0 : α) - es) / (Num.powf ((1.0 : α) - ((es * sinphi) * sinphi)) (1.5 : α))
 
-def Gen.projections.col_urban.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.col_urban.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "col_urban" then (some #["h_0"]) else none
 
 end ProjModel

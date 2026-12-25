@@ -7,22 +7,22 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.version.MAJOR {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.version.MAJOR {α : Type} [Num α] : Int :=
   (9 : Int)
 
-def Gen.version.MINOR {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.version.MINOR {α : Type} [Num α] : Int :=
   (9 : Int)
 
-def Gen.version.PATCH {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.version.PATCH {α : Type} [Num α] : Int :=
   (1 : Int)
 
-def Gen.version.compute {α : Type} [Num α] (major : Int) (minor : Int) (patch : Int) : Int :=
+@[nospecialize] def Gen.version.compute {α : Type} [Num α] (major : Int) (minor : Int) (patch : Int) : Int :=
   ((major * (10000 : Int)) + (minor * (100 : Int))) + patch
 
-def Gen.version.NUMBER {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.version.NUMBER {α : Type} [Num α] : Int :=
   (Gen.version.compute (α := α)) (Gen.version.MAJOR (α := α) : Int) (Gen.version.MINOR (α := α) : Int) (Gen.version.PATCH (α := α) : Int)
 
-def Gen.version.at_least {α : Type} [Num α] (major : Int) (minor : Int) (patch : Int) : Bool :=
+@[nospecialize] def Gen.version.at_least {α : Type} [Num α] (major : Int) (minor : Int) (patch : Int) : Bool :=
   decide ((Gen.version.NUMBER (α := α) : Int) ≥ ((Gen.version.compute (α := α)) major minor patch))
 
 end ProjModel

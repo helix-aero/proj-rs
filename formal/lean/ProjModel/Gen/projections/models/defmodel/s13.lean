@@ -15,7 +15,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.defmodel.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.models.defmodel.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let some file := (Gen.engine.Params.text (α := α) params "model").filter (fun (file : String) => !file.isEmpty)
     | throw ((Gen.engine.CreateError.missing (α := α)) "+model= should be specified.")
   let t'1 ← Except.mapError (fun (_ : Gen.engine.CreateError) => (Gen.engine.CreateError.file (α := α)) ("Cannot open " ++ file)) ((Gen.projections.models.read_resource (α := α)) file)

@@ -7,9 +7,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-opaque Gen.compat.next_up {α : Type} [Num α] (a0 : α) : α
+@[nospecialize] def Gen.compat.next_up {α : Type} [Num α] (x : α) : α := Id.run do
+  if ((Num.isNan x) = true) ∨ (Num.eq x (Num.infinity : α)) then
+    return x
+  if Num.eq x (0.0 : α) then
+    return (Num.ofBits (1 : Int) : α)
+  return x + ((Num.abs x) * (1.1102230246251568e-16 : α))
 
-def Gen.compat.next_down {α : Type} [Num α] (x : α) : α :=
+@[nospecialize] def Gen.compat.next_down {α : Type} [Num α] (x : α) : α :=
   -((Gen.compat.next_up (α := α)) (-x))
 
 end ProjModel

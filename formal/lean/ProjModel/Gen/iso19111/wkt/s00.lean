@@ -7,14 +7,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt.c_exponent {α : Type} [Num α] (scientific : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.c_exponent {α : Type} [Num α] (scientific : String) : String := Id.run do
   let some (mantissa, exponent) := Rs.splitOnce scientific (Rs.pChar 'e')
     | return scientific
   let exponent'1 := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) exponent).toOption.getD (0 : Int)
   let sign := if exponent'1 < (0 : Int) then '-' else '+'
   return mantissa ++ "e" ++ (String.singleton sign) ++ (Rs.padLeft 2 '0' (toString (Int.ofNat exponent'1.natAbs)))
 
-def Gen.iso19111.wkt.strip_fixed {α : Type} [Num α] (text : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.strip_fixed {α : Type} [Num α] (text : String) : String := Id.run do
   let mut text := text
   if (Rs.contains text (Rs.pChar '.')) = true then
     for _ in [0:Rs.loopFuel] do
@@ -26,7 +26,7 @@ def Gen.iso19111.wkt.strip_fixed {α : Type} [Num α] (text : String) : String :
       text := String.ofList text.toList.dropLast
   return text
 
-def Gen.iso19111.wkt.strip_trailing_zeros {α : Type} [Num α] (text : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.strip_trailing_zeros {α : Type} [Num α] (text : String) : String := Id.run do
   let mut text := text
   let split := Rs.find text (Rs.pAny #['e', 'E'])
   match split with
@@ -43,7 +43,7 @@ def Gen.iso19111.wkt.strip_trailing_zeros {α : Type} [Num α] (text : String) :
     text := t'6
   return text
 
-def Gen.iso19111.wkt.format_g {α : Type} [Num α] (value : α) (precision : Int) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.format_g {α : Type} [Num α] (value : α) (precision : Int) : String := Id.run do
   let precision'1 := Rs.imax precision (1 : Int)
   let negative := Num.isSignNegative value
   let abs := Num.abs value
@@ -102,13 +102,13 @@ def Gen.iso19111.wkt.NodeId.toIdx : Gen.iso19111.wkt.NodeId → Int
   | .Present => 0
   | .Absent => 1
 
-def Gen.iso19111.wkt.is_integer_code {α : Type} [Num α] (code : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.is_integer_code {α : Type} [Num α] (code : String) : Bool :=
   (!code.isEmpty) && ((Rs.chars code).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))
 
-def Gen.iso19111.wkt.node_from_text {α : Type} [Num α] (text : String) : Gen.iso19111.wkt.NodeId :=
+@[nospecialize] def Gen.iso19111.wkt.node_from_text {α : Type} [Num α] (text : String) : Gen.iso19111.wkt.NodeId :=
   if text.isEmpty = true then Gen.iso19111.wkt.NodeId.Absent else Gen.iso19111.wkt.NodeId.Present
 
-def Gen.iso19111.wkt.is_number_token {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.is_number_token {α : Type} [Num α] (text : String) : Bool :=
   (!text.isEmpty) && ((Rs.chars text).all (fun (ch : Char) => (((Rs.isDigit (Rs.cp ch)) || (decide (ch = '.'))) || (decide (ch = '-'))) || (decide (ch = '+'))))
 
 inductive Gen.iso19111.wkt.BaseShape where
@@ -119,13 +119,13 @@ def Gen.iso19111.wkt.BaseShape.toIdx : Gen.iso19111.wkt.BaseShape → Int
   | .Sphere => 0
   | .NotSphere => 1
 
-def Gen.iso19111.wkt.has_code {α : Type} [Num α] (code : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.has_code {α : Type} [Num α] (code : String) : Bool :=
   (!code.isEmpty) && (decide (code ≠ "0"))
 
-def Gen.iso19111.wkt.canonical_name {α : Type} [Num α] (name : String) : String :=
+@[nospecialize] def Gen.iso19111.wkt.canonical_name {α : Type} [Num α] (name : String) : String :=
   String.ofList (((Rs.chars name).filter (fun (ch : Char) => !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/') ∨ (ch = '{') ∨ (ch = '}'))))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList
 
-def Gen.iso19111.wkt.names_match {α : Type} [Num α] (left : String) (right : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.names_match {α : Type} [Num α] (left : String) (right : String) : Bool :=
   decide (((Gen.iso19111.wkt.canonical_name (α := α)) left) = ((Gen.iso19111.wkt.canonical_name (α := α)) right))
 
 structure Gen.iso19111.wkt.OwnerCrs (α : Type) where
@@ -141,7 +141,7 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
   | .Show => 0
   | .Hide => 1
 
-partial def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] partial def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String := Id.run do
   for suffix in #["(m)", "(ftUS)", "(E-N)", "(N-E)"] do
     match Rs.stripSuffix name (Rs.pStr suffix) with
     | some prefix' =>
@@ -162,7 +162,7 @@ partial def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : Str
       underscore := true
   return out
 
-def Gen.iso19111.wkt.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
   (Rs.startsWith text (Rs.pFn (fun (c : Char) => Rs.isDigit (Rs.cp c)))) && (!(Rs.contains text (Rs.pChar ' ')))
 
 inductive Gen.iso19111.wkt.EllipsoidalHeightPolicy where

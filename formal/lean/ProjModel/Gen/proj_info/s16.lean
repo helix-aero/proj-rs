@@ -6,8 +6,9 @@ import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj.s01
 import ProjModel.Gen.proj_info.s00
-import ProjModel.Gen.proj_info.s01
+import ProjModel.Gen.proj_info.s02
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -15,7 +16,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.proj_info.crs_area_of_use {α : Type} [Num α] (text : String) : (Except Gen.proj.ProjError ((Option (Gen.proj.Area α)) × (Option String))) := do
+@[nospecialize] def Gen.proj_info.crs_area_of_use {α : Type} [Num α] (text : String) : (Except Gen.proj.ProjError ((Option (Gen.proj.Area α)) × (Option String))) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.UnknownAreaOfUse) (Gen.iso19111.factory.DatabaseContext.create (α := α))
   let db := t'1
   let t'2 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.UnknownAreaOfUse) ((Gen.iso19111.json.create_from_user_input (α := α)) text db)
@@ -25,7 +26,7 @@ def Gen.proj_info.crs_area_of_use {α : Type} [Num α] (text : String) : (Except
   let area := match (Gen.iso19111.model.ObjectDomain.west_bound_longitude (α := α) usage, Gen.iso19111.model.ObjectDomain.south_bound_latitude (α := α) usage, Gen.iso19111.model.ObjectDomain.east_bound_longitude (α := α) usage, Gen.iso19111.model.ObjectDomain.north_bound_latitude (α := α) usage) with | (some west, some south, some east, some north) => some ((Gen.proj.Area.new (α := α)) west south east north) | _ => none
   return (area, Option.map (fun (x__ : String) => x__) (Gen.iso19111.model.ObjectDomain.description (α := α) usage))
 
-def Gen.proj_info.operation_definition {α : Type} [Num α] (text : String) (parameters : (Array Gen.engine.ParamUse)) : (Except Gen.proj.ProjError String) := do
+@[nospecialize] def Gen.proj_info.operation_definition {α : Type} [Num α] (text : String) (parameters : (Array Gen.engine.ParamUse)) : (Except Gen.proj.ProjError String) := do
   match (Gen.proj_info.lone_init (α := α)) text with
   | some spec =>
     let t'1 ← Except.mapError (fun (_ : Gen.engine.CreateError) => Gen.proj.ProjError.Definition) ((Gen.crs.init_definition (α := α)) spec)

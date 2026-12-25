@@ -14,11 +14,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.aeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.aeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "aeqd" then
     return none
   let (mode, sinph0, cosph0) := if (Num.abs ((Num.abs frame.phi0) - (Rs.fracPi2 : α))) < (Gen.projections.aeqd.EPS10 (α := α) : α) then (if frame.phi0 < (0.0 : α) then (Gen.projections.aeqd.Mode.South, (-1.0 : α), (0.0 : α)) else (Gen.projections.aeqd.Mode.North, (1.0 : α), (0.0 : α))) else (if (Num.abs frame.phi0) < (Gen.projections.aeqd.EPS10 (α := α) : α) then (Gen.projections.aeqd.Mode.Equator, (0.0 : α), (1.0 : α)) else (Gen.projections.aeqd.Mode.Oblique, Num.sin frame.phi0, Num.cos frame.phi0))
-  let guam := Gen.engine.Params.flag (α := α) params "guam"
+  let t'1 ← Gen.engine.Params.switch (α := α) params "guam"
+  let guam := t'1
   let geodesic := if ((¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α)) ∧ (¬ (guam = true))) ∧ ((match mode with | Gen.projections.aeqd.Mode.Equator | Gen.projections.aeqd.Mode.Oblique => true | _ => false) = true) then (some ((Gen.geodesic.Geodesic.unit (α := α)) (Gen.ellipsoid.Ellipsoid.flattening (α := α) frame.earth))) else none
   let meridian := if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) (0.0 : α) then none else (some ((Gen.projmath.Meridian.new (α := α)) (Gen.ellipsoid.Ellipsoid.n' (α := α) frame.earth)))
   let m1 := (Option.map (fun (m : (Gen.projmath.Meridian α)) => Gen.projmath.Meridian.forward (α := α) m frame.phi0) meridian).getD (0.0 : α)

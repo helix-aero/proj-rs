@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt_import.fix_intermediate_conversion {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (index : Int) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.fix_intermediate_conversion {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (index : Int) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
   let mut steps := steps
   if ¬ ((match (Rs.idx steps index).operation with | Gen.iso19111.model.CoordinateOperation.Conversion _ => true | _ => false) = true) then
     return steps

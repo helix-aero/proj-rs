@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.laea.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.laea.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 inductive Gen.projections.laea.Mode where
@@ -42,13 +42,13 @@ structure Gen.projections.laea.Laea (α : Type) where
   inv_coeffs : (Array α)
 deriving Inhabited
 
-def Gen.projections.laea.Laea.beta {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (phi : α) : α :=
+@[nospecialize] def Gen.projections.laea.Laea.beta {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (phi : α) : α :=
   (Gen.projmath.authalic_forward (α := α)) phi (Num.sin phi) self.n self.e self.one_es self.qp
 
-def Gen.projections.laea.SERIES_N {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.laea.SERIES_N {α : Type} [Num α] : α :=
   (0.01 : α)
 
-def Gen.projections.laea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.laea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "laea" then (some #[]) else none
 
 end ProjModel

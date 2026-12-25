@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.geos.Geos.forward {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.geos.Geos.forward {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := phi
   let mut t'1 : (α × α × α) := default
   if self.ellips = true then
@@ -29,7 +29,7 @@ def Gen.projections.geos.Geos.forward {α : Type} [Num α] (self : (Gen.projecti
   let (x, y) := if self.flip_axis = true then (self.radius_g_1 * (Num.atan (vy / (Num.hypot vz tmp))), self.radius_g_1 * (Num.atan (vz / tmp))) else (self.radius_g_1 * (Num.atan (vy / tmp)), self.radius_g_1 * (Num.atan (vz / (Num.hypot vy tmp))))
   return (x, y)
 
-def Gen.projections.geos.Geos.inverse {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.geos.Geos.inverse {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let vx0 := (-1.0 : α)
   let (vy, vz) := if self.flip_axis = true then (let vz := Num.tan (y / self.radius_g_1); ((Num.tan (x / self.radius_g_1)) * (Num.sqrt ((1.0 : α) + (vz * vz))), vz)) else (let vy := Num.tan (x / self.radius_g_1); (vy, (Num.tan (y / self.radius_g_1)) * (Num.sqrt ((1.0 : α) + (vy * vy)))))
   let a := if self.ellips = true then (let scaled := vz / self.radius_p; ((vy * vy) + (scaled * scaled)) + (vx0 * vx0)) else (((vy * vy) + (vz * vz)) + (vx0 * vx0))
@@ -45,7 +45,7 @@ def Gen.projections.geos.Geos.inverse {α : Type} [Num α] (self : (Gen.projecti
   let phi := if self.ellips = true then (Num.atan ((self.radius_p_inv2 * vz'2) / (Num.hypot vx vy'1))) else (Num.atan (vz'2 / (Num.hypot vx vy'1)))
   return (lam, phi)
 
-def Gen.projections.geos.Geos.toKernel {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.geos.Geos.toKernel {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.geos.Geos.forward (α := α) self, inverse := Gen.projections.geos.Geos.inverse (α := α) self }
   base
 

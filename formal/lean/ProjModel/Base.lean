@@ -41,3 +41,19 @@ def chunksA {β : Type} (a : Array β) (n : Int) : Array (Array β) :=
   (Array.range (a.size / n.toNat)).map fun k => a.extract (k * n.toNat) ((k + 1) * n.toNat)
 
 end ProjModel.Rs
+
+namespace ProjModel.Rs
+
+def isPowerOfTwo (n : Int) : Bool := n > 0 && 2 ^ n.toNat.log2 == n.toNat
+
+/-- Of a positive number. -/
+def trailingZeros (n : Int) : Int := Id.run do
+  let mut n := n.toNat
+  let mut k : Int := 0
+  for _ in [0:64] do
+    if n % 2 == 1 then break
+    n := n / 2
+    k := k + 1
+  return k
+
+end ProjModel.Rs

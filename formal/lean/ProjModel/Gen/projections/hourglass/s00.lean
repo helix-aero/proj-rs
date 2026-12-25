@@ -23,13 +23,13 @@ structure Gen.projections.hourglass.Hourglass (α : Type) where
   one_es : α
 deriving Inhabited
 
-def Gen.projections.hourglass.LAM_SLOP {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.hourglass.LAM_SLOP {α : Type} [Num α] : α :=
   (1.0e-7 : α)
 
-def Gen.projections.hourglass.ORIGIN_Y {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.hourglass.ORIGIN_Y {α : Type} [Num α] : α :=
   (1.0e-8 : α)
 
-def Gen.projections.hourglass.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.hourglass.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "hourglass" then (some #["n", "s", "outinvalid"]) else none
 
 end ProjModel

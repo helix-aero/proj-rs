@@ -35,10 +35,10 @@ structure Gen.iso19111.wkt_import.WktNode where
 
 instance Gen.iso19111.wkt_import.WktNode.instInhabited : Inhabited Gen.iso19111.wkt_import.WktNode := ⟨⟨default, default⟩⟩
 
-def Gen.iso19111.wkt_import.ci_eq {α : Type} [Num α] (left : String) (right : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.ci_eq {α : Type} [Num α] (left : String) (right : String) : Bool :=
   Rs.eqIgnoreCase left right
 
-def Gen.iso19111.wkt_import.WktNode.child {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (names : (Array String)) : (Option Gen.iso19111.wkt_import.WktNode) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.child {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (names : (Array String)) : (Option Gen.iso19111.wkt_import.WktNode) :=
   self.children.find? (fun (child : Gen.iso19111.wkt_import.WktNode) => names.any (fun (name : String) => (Gen.iso19111.wkt_import.ci_eq (α := α)) child.value name))
 
 inductive Gen.iso19111.wkt_import.EnsembleBody where
@@ -49,7 +49,7 @@ def Gen.iso19111.wkt_import.EnsembleBody.toIdx : Gen.iso19111.wkt_import.Ensembl
   | .Ellipsoid => 0
   | .Vertical => 1
 
-def Gen.iso19111.wkt_import.strip_quotes {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : String :=
+@[nospecialize] def Gen.iso19111.wkt_import.strip_quotes {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : String :=
   (let value := node.value; if (((Rs.slen value) ≥ (2 : Int)) ∧ ((Rs.startsWith value (Rs.pChar '"')) = true)) ∧ ((Rs.endsWith value (Rs.pChar '"')) = true) then (Rs.sliceStr value (1 : Int) ((Rs.slen value) - (1 : Int))) else value)
 
 inductive Gen.iso19111.wkt_import.NameInNode where
@@ -60,16 +60,16 @@ def Gen.iso19111.wkt_import.NameInNode.toIdx : Gen.iso19111.wkt_import.NameInNod
   | .Present => 0
   | .Absent => 1
 
-def Gen.iso19111.wkt_import.WktNode.children_named {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (name : String) : (Array Gen.iso19111.wkt_import.WktNode) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.children_named {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (name : String) : (Array Gen.iso19111.wkt_import.WktNode) :=
   self.children.filter (fun (child : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.ci_eq (α := α)) child.value name)
 
-def Gen.iso19111.wkt_import.DEGREE_SI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.wkt_import.DEGREE_SI {α : Type} [Num α] : α :=
   (Num.pi : α) / (180.0 : α)
 
-def Gen.iso19111.wkt_import.REL_UNIT {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.wkt_import.REL_UNIT {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
-def Gen.iso19111.wkt_import.US_FOOT {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.wkt_import.US_FOOT {α : Type} [Num α] : α :=
   (12.0 : α) / (39.37 : α)
 
 inductive Gen.iso19111.wkt_import.ParameterSyntax where
@@ -80,26 +80,26 @@ def Gen.iso19111.wkt_import.ParameterSyntax.toIdx : Gen.iso19111.wkt_import.Para
   | .Wkt => 0
   | .Abridged => 1
 
-def Gen.iso19111.wkt_import.ci_contains {α : Type} [Num α] (text : String) (needle : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.ci_contains {α : Type} [Num α] (text : String) (needle : String) : Bool :=
   Rs.contains (Rs.lower text) (Rs.pStr (Rs.lower needle))
 
-def Gen.iso19111.wkt_import.interpolation_code {α : Type} [Num α] (number : α) : (Option Int) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.interpolation_code {α : Type} [Num α] (number : α) : (Option Int) := Id.run do
   if (¬ ((Num.isFinite number) = true)) ∨ (¬ Num.eq (number - Num.trunc number) (0.0 : α)) then
     return none
   return (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) (Num.fixed 0 number)).toOption
 
-def Gen.iso19111.wkt_import.matches_any {α : Type} [Num α] (name : String) (keywords : (Array String)) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.matches_any {α : Type} [Num α] (name : String) (keywords : (Array String)) : Bool :=
   keywords.any (fun (keyword : String) => (Gen.iso19111.wkt_import.ci_eq (α := α)) name keyword)
 
-def Gen.iso19111.wkt_import.is_geodetic_keyword {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.is_geodetic_keyword {α : Type} [Num α] (name : String) : Bool :=
   (Gen.iso19111.wkt_import.matches_any (α := α)) name #["GEODCRS", "GEODETICCRS", "GEOGCRS", "GEOGRAPHICCRS", "GEOGCS", "GEOCCS", "BASEGEODCRS", "BASEGEOGCRS"]
 
-def Gen.iso19111.wkt_import.is_crs_keyword {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.is_crs_keyword {α : Type} [Num α] (name : String) : Bool :=
   ((Gen.iso19111.wkt_import.is_geodetic_keyword (α := α)) name) || ((Gen.iso19111.wkt_import.matches_any (α := α)) name #["PROJCS", "PROJCRS", "PROJECTEDCRS", "VERTCRS", "VERTICALCRS", "VERT_CS",
     "VERTCS", "COMPOUNDCRS", "COMPD_CS", "BOUNDCRS", "ENGCRS", "ENGINEERINGCRS",
     "LOCAL_CS", "TIMECRS", "PARAMETRICCRS", "DERIVEDPROJCRS"])
 
-def Gen.iso19111.wkt_import.same_parameter_name {α : Type} [Num α] (left : String) (right : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.same_parameter_name {α : Type} [Num α] (left : String) (right : String) : Bool :=
   (let fold := fun (name : String) => String.ofList (((Rs.chars name).filter (fun (ch : Char) => Rs.isAlnum (Rs.cp ch))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList; decide ((fold left) = (fold right)))
 
 inductive Gen.iso19111.wkt_import.AxisFrame where
@@ -110,10 +110,10 @@ def Gen.iso19111.wkt_import.AxisFrame.toIdx : Gen.iso19111.wkt_import.AxisFrame 
   | .Geocentric => 0
   | .Other => 1
 
-def Gen.iso19111.wkt_import.WktNode.count_named {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (name : String) : Int :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.count_named {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) (name : String) : Int :=
   Int.ofNat (self.children.filter (fun (child : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.ci_eq (α := α)) child.value name)).size
 
-def Gen.iso19111.wkt_import.canonical_direction {α : Type} [Num α] (token : String) : (Option String) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.canonical_direction {α : Type} [Num α] (token : String) : (Option String) := Id.run do
   let NAMES : (Array String) := #["north", "northNorthEast", "northEast", "eastNorthEast", "east", "eastSouthEast",
     "southEast", "southSouthEast", "south", "southSouthWest", "southWest", "westSouthWest",
     "west", "westNorthWest", "northWest", "northNorthWest", "up", "down",
@@ -142,7 +142,7 @@ def Gen.iso19111.wkt_import.canonical_direction {α : Type} [Num α] (token : St
   | _ =>
     return none
 
-def Gen.iso19111.wkt_import.normalize_axis {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.normalize_axis {α : Type} [Num α] (name : String) : String := Id.run do
   let mut chars := Rs.chars name
   let t'1 := Rs.getO chars 0
   chars := Rs.slice chars 1 (Int.ofNat chars.size)
@@ -155,7 +155,7 @@ def Gen.iso19111.wkt_import.normalize_axis {α : Type} [Num α] (name : String) 
   | none =>
     return ""
 
-def Gen.iso19111.wkt_import.split_axis {α : Type} [Num α] (designation : String) : (String × String) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.split_axis {α : Type} [Num α] (designation : String) : (String × String) := Id.run do
   match Rs.rfind designation (Rs.pStr " (") with
   | some open' =>
     if (Rs.endsWith designation (Rs.pChar ')')) = true then
@@ -172,27 +172,44 @@ def Gen.iso19111.wkt_import.split_axis {α : Type} [Num α] (designation : Strin
   let abbreviation := if name = "Latitude" then "lat" else (if name = "Longitude" then "lon" else (if name = "Ellipsoidal height" then "h" else ""))
   return (name, abbreviation)
 
-def Gen.iso19111.wkt_import.is_temporal_cs_type {α : Type} [Num α] (cs_type : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.is_temporal_cs_type {α : Type} [Num α] (cs_type : String) : Bool :=
   (Gen.iso19111.wkt_import.matches_any (α := α)) cs_type #["temporal", "TemporalDateTime", "TemporalCount", "TemporalMeasure"]
 
-def Gen.iso19111.wkt_import.BODY_RELATIVE {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.wkt_import.BODY_RELATIVE {α : Type} [Num α] : α :=
   (0.007 : α)
 
-def Gen.iso19111.wkt_import.EARTH_RADIUS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.iso19111.wkt_import.EARTH_RADIUS {α : Type} [Num α] : α :=
   (6375000.0 : α)
 
-def Gen.iso19111.wkt_import.canonical_name {α : Type} [Num α] (name : String) : String :=
+@[nospecialize] def Gen.iso19111.wkt_import.canonical_name {α : Type} [Num α] (name : String) : String :=
   String.ofList (((Rs.chars name).filter (fun (ch : Char) => Rs.isAlnum (Rs.cp ch))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList
 
-def Gen.iso19111.wkt_import.dms_prime_meridian {α : Type} [Num α] (name : String) : (Option (Int × α × α)) :=
+@[nospecialize] def Gen.iso19111.wkt_import.dms_prime_meridian {α : Type} [Num α] (name : String) : (Option (Int × α × α)) :=
   (let TABLE : (Array (String × Int × α × α)) := #[("Lisbon", (-9 : Int), (7.0 : α), (54.862 : α)), ("Bogota", (-74 : Int), (4.0 : α), (51.3 : α)), ("Madrid", (-3 : Int), (41.0 : α), (14.55 : α)), ("Rome", (12 : Int), (27.0 : α), (8.4 : α)), ("Bern", (7 : Int), (26.0 : α), (22.5 : α)), ("Jakarta", (106 : Int), (48.0 : α), (27.79 : α)),
     ("Ferro", (-17 : Int), (40.0 : α), (0.0 : α)), ("Brussels", (4 : Int), (22.0 : α), (4.71 : α)), ("Stockholm", (18 : Int), (3.0 : α), (29.8 : α)), ("Athens", (23 : Int), (42.0 : α), (58.815 : α)), ("Oslo", (10 : Int), (43.0 : α), (22.5 : α)), ("Paris RGS", (2 : Int), (20.0 : α), (13.95 : α)),
     ("Paris_RGS", (2 : Int), (20.0 : α), (13.95 : α))]; Option.map (fun ((_, degrees, minutes, seconds) : (String × Int × α × α)) => (degrees, minutes, seconds)) (TABLE.find? (fun ((entry, _, _, _) : (String × Int × α × α)) => decide (entry = name))))
 
-def Gen.iso19111.wkt_import.WktNode.value' {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.value' {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String :=
   self.value
 
-def Gen.iso19111.wkt_import.has_web_merc_proj4 {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) (projection : Gen.iso19111.wkt_import.WktNode) : Bool := Id.run do
+inductive Gen.iso19111.wkt_import.PolarVariant where
+  | A
+  | B
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.wkt_import.PolarVariant.toIdx : Gen.iso19111.wkt_import.PolarVariant → Int
+  | .A => 0
+  | .B => 1
+
+@[nospecialize] def Gen.iso19111.wkt_import.axes_are {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) (first : String) (second : String) : Bool :=
+  (let axes := Gen.iso19111.wkt_import.WktNode.children_named (α := α) node "AXIS"; let direction := fun (index : Int) => Option.map (fun (token : Gen.iso19111.wkt_import.WktNode) => token.value) ((Rs.getO axes index).bind (fun (axis : Gen.iso19111.wkt_import.WktNode) => Rs.getO axis.children (1 : Int))); (decide ((Int.ofNat axes.size) = (2 : Int))) && (match (direction (0 : Int), direction (1 : Int)) with | (some one, some two) => (if ((((Gen.iso19111.wkt_import.ci_eq (α := α)) one first) = true) ∧ (((Gen.iso19111.wkt_import.ci_eq (α := α)) two second) = true)) then true else (match (direction (0 : Int), direction (1 : Int)) with | _ => false)) | _ => (match (direction (0 : Int), direction (1 : Int)) with | _ => false)))
+
+@[nospecialize] def Gen.iso19111.wkt_import.has_center_latitude {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : Bool :=
+  node.children.any (fun (child : Gen.iso19111.wkt_import.WktNode) => ((Gen.iso19111.wkt_import.ci_eq (α := α)) child.value "PARAMETER") && ((Option.map (fun (name : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.ci_eq (α := α)) ((Gen.iso19111.wkt_import.strip_quotes (α := α)) name) "center_latitude") (Rs.getO child.children 0)).getD false))
+
+@[nospecialize] def Gen.iso19111.wkt_import.wkt1_method {α : Type} [Num α] (name : String) : (String × String) :=
+  if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Transverse_Mercator") = true then ("Transverse Mercator", "9807") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Transverse_Mercator_South_Orientated") = true then ("Transverse Mercator (South Orientated)", "9808") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Lambert_Conformal_Conic_1SP") = true then ("Lambert Conic Conformal (1SP)", "9801") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Lambert_Conformal_Conic_2SP") = true then ("Lambert Conic Conformal (2SP)", "9802") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Albers_Conic_Equal_Area") = true then ("Albers Equal Area", "9822") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Mercator_1SP") = true then ("Mercator (variant A)", "9804") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Mercator_2SP") = true then ("Mercator (variant B)", "9805") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Polar_Stereographic") = true then ("Polar Stereographic (variant A)", "9810") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Oblique_Stereographic") = true then ("Oblique Stereographic", "9809") else (if (((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator") = true) ∨ (((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator_Azimuth_Natural_Origin") = true) then ("Hotine Oblique Mercator (variant A)", "9812") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator_Azimuth_Center") = true then ("Hotine Oblique Mercator (variant B)", "9815") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Krovak") = true then ("Krovak", "9819") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Cassini_Soldner") = true then ("Cassini-Soldner", "9806") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Equidistant_Cylindrical") = true then ("Equidistant Cylindrical", "1028") else ("", ""))))))))))))))
+
+@[nospecialize] def Gen.iso19111.wkt_import.has_web_merc_proj4 {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) (projection : Gen.iso19111.wkt_import.WktNode) : Bool := Id.run do
   let some name := Rs.getO projection.children 0
     | return false
   if ¬ (((Gen.iso19111.wkt_import.ci_eq (α := α)) (Rs.replace ((Gen.iso19111.wkt_import.strip_quotes (α := α)) name) (Rs.pAny #['_', ' ', '-']) "") "Mercator1SP") = true) then
@@ -210,7 +227,7 @@ def Gen.iso19111.wkt_import.has_web_merc_proj4 {α : Type} [Num α] (node : Gen.
   let absent_or := fun (key'3 : String) (expected : String) => (!(Rs.contains text (Rs.pStr key'3))) || (Rs.contains text (Rs.pStr expected))
   return (((#["+proj=merc", "+a=6378137", "+b=6378137", "+lon_0=0", "+x_0=0", "+y_0=0", "+nadgrids=@null"].all (fun (needle : String) => Rs.contains text (Rs.pStr needle))) && (absent_or "+lat_ts=" "+lat_ts=0")) && (absent_or "+k=" "+k=1")) && (absent_or "+units=" "+units=m")
 
-def Gen.iso19111.wkt_import.las_geoid_name {α : Type} [Num α] (name : String) (compound_geographic : (Option String)) : (Option String) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.las_geoid_name {α : Type} [Num α] (name : String) (compound_geographic : (Option String)) : (Option String) := Id.run do
   for prefix' in #["NAVD88 - ", "NAVD88 via ", "NAVD88 height - ", "NAVD88 height (ftUS) - "] do
     match Rs.stripPrefix name (Rs.pStr prefix') with
     | some rest =>
@@ -226,7 +243,7 @@ def Gen.iso19111.wkt_import.las_geoid_name {α : Type} [Num α] (name : String) 
     return some compact
   return none
 
-def Gen.iso19111.wkt_import.proj4_grids_of {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : (Option String) := do
+@[nospecialize] def Gen.iso19111.wkt_import.proj4_grids_of {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : (Option String) := do
   let t'1 ← Gen.iso19111.wkt_import.WktNode.child (α := α) node #["EXTENSION"]
   let extension := t'1
   if ((Int.ofNat extension.children.size) = (2 : Int)) ∧ (((Gen.iso19111.wkt_import.ci_eq (α := α)) ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx extension.children (0 : Int))) "PROJ4_GRIDS") = true) then
@@ -234,10 +251,10 @@ def Gen.iso19111.wkt_import.proj4_grids_of {α : Type} [Num α] (node : Gen.iso1
   else
     none
 
-def Gen.iso19111.wkt_import.gdal_hardcoded_geoid {α : Type} [Num α] (name : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.gdal_hardcoded_geoid {α : Type} [Num α] (name : String) : Bool :=
   (decide (name = "g2003conus.gtx,g2003alaska.gtx,g2003h01.gtx,g2003p01.gtx")) || (decide (name = "g2012a_conus.gtx,g2012a_alaska.gtx,g2012a_guam.gtx,g2012a_hawaii.gtx,g2012a_puertorico.gtx,g2012a_samoa.gtx"))
 
-def Gen.iso19111.wkt_import.point_motion_epochs {α : Type} [Num α] (name : String) : (Option (α × α)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.point_motion_epochs {α : Type} [Num α] (name : String) : (Option (α × α)) := do
   let t'1 ← Rs.splitOnce name (Rs.pStr " from epoch ")
   let (_, rest) := t'1
   let t'2 ← Rs.splitOnce rest (Rs.pStr " to epoch ")
@@ -246,17 +263,17 @@ def Gen.iso19111.wkt_import.point_motion_epochs {α : Type} [Num α] (name : Str
   let t'4 ← (Rs.parseF (Rs.trim target) : Except Unit α).toOption
   some (t'3, t'4)
 
-def Gen.iso19111.wkt_import.ci_starts {α : Type} [Num α] (text : String) (prefix' : String) : Bool :=
+@[nospecialize] def Gen.iso19111.wkt_import.ci_starts {α : Type} [Num α] (text : String) (prefix' : String) : Bool :=
   (decide ((Rs.slen text) ≥ (Rs.slen prefix'))) && (decide ((Rs.slice (Rs.bytes text) (0 : Int) (Rs.slen prefix')).map Rs.lowerI = (Rs.bytes prefix').map Rs.lowerI))
 
-def Gen.iso19111.wkt_import.skip_space {α : Type} [Num α] (text : String) (index : Int) : Int := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.skip_space {α : Type} [Num α] (text : String) (index : Int) : Int := Id.run do
   let mut index := index
   for _ in [0:Rs.loopFuel] do
     if ¬ (((Option.map (fun (ch : Char) => Rs.isAsciiWs (Rs.cp ch)) (Rs.getO (Rs.chars (Rs.sliceStr text index (Rs.slen text))) 0)).getD false) = true) then break
     index := index + (1 : Int)
   return index
 
-def Gen.iso19111.wkt_import.guess_dialect {α : Type} [Num α] (input : String) : Gen.iso19111.wkt_import.WktDialect := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.guess_dialect {α : Type} [Num α] (input : String) : Gen.iso19111.wkt_import.WktDialect := Id.run do
   let wkt := Rs.trimStartMatches input (Rs.pAny #[' ', '\t', '\r', '\n'])
   if ((Gen.iso19111.wkt_import.ci_starts (α := α)) wkt "VERTCS") = true then
     return Gen.iso19111.wkt_import.WktDialect.Wkt1Esri
@@ -297,10 +314,10 @@ def Gen.iso19111.wkt_import.guess_dialect {α : Type} [Num α] (input : String) 
         return Gen.iso19111.wkt_import.WktDialect.Wkt2_2015
   return Gen.iso19111.wkt_import.WktDialect.NotWkt
 
-def Gen.iso19111.wkt_import.WktNode.children' {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : (Array Gen.iso19111.wkt_import.WktNode) :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.children' {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : (Array Gen.iso19111.wkt_import.WktNode) :=
   self.children
 
-def Gen.iso19111.wkt_import.escape_quoted {α : Type} [Num α] (value : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.escape_quoted {α : Type} [Num α] (value : String) : String := Id.run do
   if (((Rs.slen value) > (2 : Int)) ∧ ((Rs.startsWith value (Rs.pChar '"')) = true)) ∧ ((Rs.endsWith value (Rs.pChar '"')) = true) then
     let mut out := "\""
     out := out ++ (Rs.replace (Rs.sliceStr value (1 : Int) ((Rs.slen value) - (1 : Int))) (Rs.pChar '"') "\"\"")
@@ -309,7 +326,7 @@ def Gen.iso19111.wkt_import.escape_quoted {α : Type} [Num α] (value : String) 
   else
     return value
 
-partial def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String := Id.run do
+@[nospecialize] partial def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String := Id.run do
   let mut out := (Gen.iso19111.wkt_import.escape_quoted (α := α)) self.value
   if ¬ (self.children.isEmpty = true) then
     out := out.push '['
@@ -320,27 +337,10 @@ partial def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : 
     out := out.push ']'
   return out
 
-inductive Gen.iso19111.wkt_import.PolarVariant where
-  | A
-  | B
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.wkt_import.PolarVariant.toIdx : Gen.iso19111.wkt_import.PolarVariant → Int
-  | .A => 0
-  | .B => 1
-
-partial def Gen.iso19111.wkt_import.WktNode.beq {α : Type} [Num α] (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
+@[nospecialize] partial def Gen.iso19111.wkt_import.WktNode.beq {α : Type} [Num α] (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
   (decide (a.value = b.value)) && (a.children.size == b.children.size && (a.children.zip b.children).all fun x => (Gen.iso19111.wkt_import.WktNode.beq (α := α) x.1 x.2))
 
-def Gen.iso19111.wkt_import.WktParser.guess_dialect {α : Type} [Num α] (wkt : String) : Gen.iso19111.wkt_import.WktDialect :=
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.guess_dialect {α : Type} [Num α] (wkt : String) : Gen.iso19111.wkt_import.WktDialect :=
   (Gen.iso19111.wkt_import.guess_dialect (α := α)) wkt
-
-def Gen.iso19111.wkt_import.axes_are {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) (first : String) (second : String) : Bool :=
-  (let axes := Gen.iso19111.wkt_import.WktNode.children_named (α := α) node "AXIS"; let direction := fun (index : Int) => Option.map (fun (token : Gen.iso19111.wkt_import.WktNode) => token.value) ((Rs.getO axes index).bind (fun (axis : Gen.iso19111.wkt_import.WktNode) => Rs.getO axis.children (1 : Int))); (decide ((Int.ofNat axes.size) = (2 : Int))) && (match (direction (0 : Int), direction (1 : Int)) with | (some one, some two) => (if ((((Gen.iso19111.wkt_import.ci_eq (α := α)) one first) = true) ∧ (((Gen.iso19111.wkt_import.ci_eq (α := α)) two second) = true)) then true else (match (direction (0 : Int), direction (1 : Int)) with | _ => false)) | _ => (match (direction (0 : Int), direction (1 : Int)) with | _ => false)))
-
-def Gen.iso19111.wkt_import.has_center_latitude {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) : Bool :=
-  node.children.any (fun (child : Gen.iso19111.wkt_import.WktNode) => ((Gen.iso19111.wkt_import.ci_eq (α := α)) child.value "PARAMETER") && ((Option.map (fun (name : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.ci_eq (α := α)) ((Gen.iso19111.wkt_import.strip_quotes (α := α)) name) "center_latitude") (Rs.getO child.children 0)).getD false))
-
-def Gen.iso19111.wkt_import.wkt1_method {α : Type} [Num α] (name : String) : (String × String) :=
-  if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Transverse_Mercator") = true then ("Transverse Mercator", "9807") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Transverse_Mercator_South_Orientated") = true then ("Transverse Mercator (South Orientated)", "9808") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Lambert_Conformal_Conic_1SP") = true then ("Lambert Conic Conformal (1SP)", "9801") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Lambert_Conformal_Conic_2SP") = true then ("Lambert Conic Conformal (2SP)", "9802") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Albers_Conic_Equal_Area") = true then ("Albers Equal Area", "9822") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Mercator_1SP") = true then ("Mercator (variant A)", "9804") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Mercator_2SP") = true then ("Mercator (variant B)", "9805") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Polar_Stereographic") = true then ("Polar Stereographic (variant A)", "9810") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Oblique_Stereographic") = true then ("Oblique Stereographic", "9809") else (if (((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator") = true) ∨ (((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator_Azimuth_Natural_Origin") = true) then ("Hotine Oblique Mercator (variant A)", "9812") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Hotine_Oblique_Mercator_Azimuth_Center") = true then ("Hotine Oblique Mercator (variant B)", "9815") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Krovak") = true then ("Krovak", "9819") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Cassini_Soldner") = true then ("Cassini-Soldner", "9806") else (if ((Gen.iso19111.wkt_import.ci_eq (α := α)) name "Equidistant_Cylindrical") = true then ("Equidistant Cylindrical", "1028") else ("", ""))))))))))))))
 
 end ProjModel

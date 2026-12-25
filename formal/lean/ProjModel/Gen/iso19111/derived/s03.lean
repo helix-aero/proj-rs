@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.derived.joint_extent {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Option (Gen.iso19111.model.ObjectDomain α))) := do
+@[nospecialize] def Gen.iso19111.derived.joint_extent {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Option (Gen.iso19111.model.ObjectDomain α))) := do
   let mut extent : (Option (Gen.iso19111.model.ObjectDomain α)) := none
   for part in steps.filterMap (Gen.iso19111.factory.operation_extent (α := α)) do
     let mut t'1 : (Option (Gen.iso19111.model.ObjectDomain α)) := default
@@ -25,7 +25,7 @@ def Gen.iso19111.derived.joint_extent {α : Type} [Num α] (steps : (Array (Gen.
     extent := t'1
   some extent
 
-def Gen.iso19111.derived.derived_parts {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.model.Crs α))) := Id.run do
+@[nospecialize] def Gen.iso19111.derived.derived_parts {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.model.Crs α))) := Id.run do
   let mut t'1 : ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.model.Crs α)) := default
   match crs with
   | Gen.iso19111.model.Crs.Projected projected =>
@@ -40,10 +40,10 @@ def Gen.iso19111.derived.derived_parts {α : Type} [Num α] (crs : (Gen.iso19111
   let conversion'6 := Gen.iso19111.model.Conversion.with_endpoints (α := α) conversion base crs
   return some (conversion'6, base)
 
-def Gen.iso19111.derived.derived_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.derived.derived_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   Option.map (fun ((_, base) : ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.model.Crs α))) => base) ((Gen.iso19111.derived.derived_parts (α := α)) crs)
 
-def Gen.iso19111.derived.is_derived {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] def Gen.iso19111.derived.is_derived {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
   ((Gen.iso19111.derived.derived_parts (α := α)) crs).isSome
 
 end ProjModel

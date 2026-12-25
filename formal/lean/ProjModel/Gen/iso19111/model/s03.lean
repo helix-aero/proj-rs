@@ -38,18 +38,19 @@ import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.tmerc.s00
 
 set_option linter.unusedVariables false
+set_option maxHeartbeats 4000000
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-partial def Gen.iso19111.model.Crs.is_horizontal {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] partial def Gen.iso19111.model.Crs.is_horizontal {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
   match self with | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => false | Gen.iso19111.model.Crs.Derived crs => !(match Gen.iso19111.niche.DerivedCRS.kind (α := α) crs with | Gen.iso19111.niche.DerivedKind.Vertical | Gen.iso19111.niche.DerivedKind.Temporal | Gen.iso19111.niche.DerivedKind.Parametric => true | _ => false) | Gen.iso19111.model.Crs.Compound crs => crs.components.any (Gen.iso19111.model.Crs.is_horizontal (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.is_horizontal (α := α) crs.source | _ => true
 
-def Gen.iso19111.model.Crs.name {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : String :=
+@[nospecialize] def Gen.iso19111.model.Crs.name {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : String :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.name (α := α) crs | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.name (α := α) crs | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.ProjectedCRS.name (α := α) crs | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.name (α := α) crs | Gen.iso19111.model.Crs.Compound crs => Gen.iso19111.model.CompoundCRS.name (α := α) crs | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.BoundCRS.name (α := α) crs | Gen.iso19111.model.Crs.Engineering crs => Gen.iso19111.model.EngineeringCRS.name (α := α) crs | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.DerivedProjectedCRS.name (α := α) crs | Gen.iso19111.model.Crs.Temporal crs => Gen.iso19111.niche.TemporalCRS.name (α := α) crs | Gen.iso19111.model.Crs.Parametric crs => Gen.iso19111.niche.ParametricCRS.name (α := α) crs | Gen.iso19111.model.Crs.Derived crs => Gen.iso19111.niche.DerivedCRS.name (α := α) crs
 
-def Gen.iso19111.model.CompoundCRS.create {α : Type} [Num α] (name : String) (components : (Array (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CompoundCRS α)) := do
+@[nospecialize] def Gen.iso19111.model.CompoundCRS.create {α : Type} [Num α] (name : String) (components : (Array (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CompoundCRS α)) := do
   if (Int.ofNat components.size) < (2 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "compound CRS should have at least 2 components")
   let horizontal := Int.ofNat (components.filter (fun (crs : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.is_horizontal (α := α) crs)).size
@@ -63,70 +64,70 @@ def Gen.iso19111.model.CompoundCRS.create {α : Type} [Num α] (name : String) (
   let name'2 := if name'1.isEmpty = true then (Rs.join (components.map (Gen.iso19111.model.Crs.name (α := α))) " + ") else name'1
   return ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name'2, components := components } : (Gen.iso19111.model.CompoundCRS α))
 
-def Gen.iso19111.model.Conversion.measure_of_code {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : (Option (Gen.iso19111.model.Measure α)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.measure_of_code {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : (Option (Gen.iso19111.model.Measure α)) := Id.run do
   let by_code := self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) parameter.code).toOption = (some code) then ((Gen.iso19111.buildop.measure_ref (α := α)) parameter.value) else none)
   if by_code.isSome = true then
     return by_code
   return self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.epsg_code_of_parameter_name (α := α)) parameter.name) = (some code) then ((Gen.iso19111.buildop.measure_ref (α := α)) parameter.value) else none)
 
-def Gen.iso19111.model.Conversion.numeric_degrees {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
+@[nospecialize] def Gen.iso19111.model.Conversion.numeric_degrees {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
   (Option.map (fun (measure : (Gen.iso19111.model.Measure α)) => Gen.iso19111.model.Measure.convert_to (α := α) measure (Gen.iso19111.model.UnitOfMeasure.degree (α := α))) (Gen.iso19111.model.Conversion.measure_of_code (α := α) self code)).getD (0.0 : α)
 
-def Gen.iso19111.model.Conversion.numeric_si {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
+@[nospecialize] def Gen.iso19111.model.Conversion.numeric_si {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
   (Option.map (Gen.iso19111.model.Measure.si_value (α := α)) (Gen.iso19111.model.Conversion.measure_of_code (α := α) self code)).getD (0.0 : α)
 
-def Gen.iso19111.model.EngineeringCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (other : (Gen.iso19111.model.EngineeringCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.model.EngineeringCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (other : (Gen.iso19111.model.EngineeringCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return (((Gen.iso19111.equiv.same_name (α := α)) (Gen.iso19111.model.EngineeringCRS.name (α := α) self) (Gen.iso19111.model.EngineeringCRS.name (α := α) other)) && (Gen.iso19111.model.EngineeringDatum.is_equivalent_to (α := α) (Gen.iso19111.model.EngineeringCRS.datum' (α := α) self) (Gen.iso19111.model.EngineeringCRS.datum' (α := α) other))) && ((Gen.iso19111.equiv.coordinate_system_equivalent (α := α)) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) self) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) other))
   return ((Gen.iso19111.equiv.engineering_datum_equivalent (α := α)) (Gen.iso19111.model.EngineeringCRS.datum' (α := α) self) (Gen.iso19111.model.EngineeringCRS.datum' (α := α) other)) && (((Gen.iso19111.equiv.axes_direction_and_unit (α := α)) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) self) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) other)) || ((Gen.iso19111.equiv.cartesian_xy_versus_en (α := α)) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) self) (Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) other)))
 
-def Gen.iso19111.model.EngineeringCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (other : (Gen.iso19111.model.EngineeringCRS α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.EngineeringCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (other : (Gen.iso19111.model.EngineeringCRS α)) : Bool :=
   Gen.iso19111.model.EngineeringCRS.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
-def Gen.iso19111.model.GeodeticCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (other : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (other : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.geodetic_equivalent (α := α)) self other criterion
 
-def Gen.iso19111.model.GeodeticCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (other : (Gen.iso19111.model.GeodeticCRS α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (other : (Gen.iso19111.model.GeodeticCRS α)) : Bool :=
   Gen.iso19111.model.GeodeticCRS.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
-def Gen.iso19111.model.GeographicCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.geographic_equivalent (α := α)) self other criterion
 
-def Gen.iso19111.model.GeographicCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) : Bool :=
   Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
-def Gen.iso19111.model.Conversion.from_mapped {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (mapped : Gen.iso19111.parammap.MethodMap) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.from_mapped {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (mapped : Gen.iso19111.parammap.MethodMap) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let t'1 ← (Gen.iso19111.buildop.mapped_method (α := α)) mapped values
   let (method, parameters) := t'1
   return ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.buildop.identified_from (α := α)) props mapped.wkt2_name, method := method, parameters := parameters, source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
 
-def Gen.iso19111.model.Conversion.from_code {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.from_code {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_code (α := α)) code) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method EPSG:" ++ (toString code)))
   let mapped := t'1
   (Gen.iso19111.model.Conversion.from_mapped (α := α)) props mapped values
 
-def Gen.iso19111.model.VerticalCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.VerticalCRS.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) : Bool :=
   (((Gen.iso19111.equiv.same_name (α := α)) (Gen.iso19111.model.VerticalCRS.name (α := α) self) (Gen.iso19111.model.VerticalCRS.name (α := α) other)) && ((Gen.iso19111.equiv.vertical_anchor (α := α)) self other)) && ((Gen.iso19111.equiv.cs_axes_match (α := α)) #[Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) self)] #[Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) other)])
 
-def Gen.iso19111.model.CoordinateSystem.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateSystem α)) (other : (Gen.iso19111.model.CoordinateSystem α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.CoordinateSystem.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateSystem α)) (other : (Gen.iso19111.model.CoordinateSystem α)) : Bool :=
   (Gen.iso19111.equiv.coordinate_system_equivalent (α := α)) self other
 
-def Gen.iso19111.model.Conversion.create_axis_order_reversal {α : Type} [Num α] (kind : Gen.iso19111.buildop.AxisOrderReversal) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_axis_order_reversal {α : Type} [Num α] (kind : Gen.iso19111.buildop.AxisOrderReversal) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (let (code, name, id') := match kind with | Gen.iso19111.buildop.AxisOrderReversal.TwoD => ((9843 : Int), "axis order change (2D)", "15498") | Gen.iso19111.buildop.AxisOrderReversal.Geographic3d => ((9844 : Int), "axis order change (geographic3D horizontal)", "15499"); (Gen.iso19111.model.Conversion.from_code (α := α)) (Gen.iso19111.buildop.OpProps.identifier (α := α) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) name) "EPSG" id') code #[])
 
-def Gen.iso19111.model.Conversion.create_change_vertical_unit {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (factor : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_change_vertical_unit {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (factor : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1069 : Int) #[(Gen.iso19111.model.ParameterValue.scale (α := α)) factor]
 
-def Gen.iso19111.model.Conversion.create_change_vertical_unit_no_conv_factor {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_change_vertical_unit_no_conv_factor {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1104 : Int) #[]
 
-def Gen.iso19111.model.Conversion.create_geographic_geocentric {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_geographic_geocentric {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9602 : Int) #[]
 
-def Gen.iso19111.model.Conversion.create_height_depth_reversal {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_height_depth_reversal {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1068 : Int) #[]
 
-def Gen.iso19111.model.Transformation.approximate_inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Gen.iso19111.model.Transformation α)) := do
+@[nospecialize] def Gen.iso19111.model.Transformation.approximate_inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Gen.iso19111.model.Transformation α)) := do
   if ¬ (self.inverted = true) then
     return (← none)
   let t'1 ← (Gen.iso19111.transform_export.helmert_kind (α := α)) self
@@ -149,7 +150,7 @@ def Gen.iso19111.model.Transformation.approximate_inverse {α : Type} [Num α] (
     approximate := ({ approximate with identified := ({ approximate.identified with name := approximate.identified.name ++ " (approx. inversion)" } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Transformation α))
   some approximate
 
-partial def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) := do
+@[nospecialize] partial def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) := do
   if self.inverted = true then
     return (← (Option.map (fun (approximate : (Gen.iso19111.model.Transformation α)) => Gen.iso19111.model.Transformation.towgs84_strict (α := α) approximate) (Gen.iso19111.model.Transformation.approximate_inverse (α := α) self)).getD ((fun (_ : Unit) => .error (Gen.iso19111.model.FactoryError.Format "Transformation cannot be formatted as WKT1 TOWGS84 parameters")) ()))
   let some kind := (Gen.iso19111.bound.helmert_kind (α := α)) self
@@ -174,34 +175,34 @@ partial def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α
   else
     throw (Gen.iso19111.model.FactoryError.Format "Missing required parameter values in transformation")
 
-def Gen.iso19111.model.VerticalCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.model.VerticalCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return Gen.iso19111.model.VerticalCRS.is_equivalent_to (α := α) self other
   return (((Gen.iso19111.equiv.equivalent_name (α := α)) (Gen.iso19111.model.VerticalCRS.name (α := α) self) (Gen.iso19111.model.VerticalCRS.name (α := α) other)) && ((Gen.iso19111.equiv.vertical_anchor (α := α)) self other)) && ((Gen.iso19111.equiv.axes_direction_and_unit (α := α)) (Gen.iso19111.model.CoordinateSystem.Vertical (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) self)) (Gen.iso19111.model.CoordinateSystem.Vertical (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) other)))
 
-def Gen.iso19111.model.BoundCRS.create {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (transformation : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.BoundCRS α) :=
+@[nospecialize] def Gen.iso19111.model.BoundCRS.create {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (transformation : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.BoundCRS α) :=
   (let name := Gen.iso19111.model.Crs.name (α := α) source; ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, source := source, target := target, transformation := transformation } : (Gen.iso19111.model.BoundCRS α)))
 
-partial def Gen.iso19111.model.Crs.geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+@[nospecialize] partial def Gen.iso19111.model.Crs.geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) crs | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => Gen.iso19111.model.Crs.geodetic_frame (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.geodetic_frame (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.geodetic_frame (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Engineering _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => none
 
-def Gen.iso19111.model.Crs.is_dynamic {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.Crs.is_dynamic {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
   ((Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.geodetic_frame (α := α) self)).getD false) || ((Option.map (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => (Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.vertical_frame (α := α) self)).getD false)
 
-def Gen.iso19111.model.Transformation.create_gravity_related_height_to_geographic_3d {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (filename : String) (accuracy : (Option α)) : (Gen.iso19111.model.Transformation α) :=
+@[nospecialize] def Gen.iso19111.model.Transformation.create_gravity_related_height_to_geographic_3d {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (filename : String) (accuracy : (Option α)) : (Gen.iso19111.model.Transformation α) :=
   (let name := props.name.getD ((Gen.iso19111.buildop.transformations.transformation_name (α := α)) (Gen.iso19111.model.Crs.name (α := α) source) (Gen.iso19111.model.Crs.name (α := α) target)); ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, method := (Gen.iso19111.model.OperationMethod.create (α := α)) "GravityRelatedHeight to Geographic3D" #[], parameters := #[({ name := "Geoid (height correction) model file", code_space := "EPSG", code := "8666", value := (Gen.iso19111.model.ParameterValue.filename (α := α)) filename } : (Gen.iso19111.model.Parameter α))], source := some source, target := some target, interpolation := none, accuracy := accuracy, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α)))
 
-def Gen.iso19111.model.Transformation.towgs84_lenient {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Array α)) :=
+@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_lenient {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Array α)) :=
   (Gen.iso19111.model.Transformation.towgs84_strict (α := α) self).toOption.join
 
-def Gen.iso19111.model.GeographicCRS.is_2d_part_of_3d {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.is_2d_part_of_3d {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) : Bool := Id.run do
   let left := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) self)
   let right := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) other)
   if ((Int.ofNat left.size) ≠ (2 : Int)) ∨ ((Int.ofNat right.size) ≠ (3 : Int)) then
     return false
   return (((Gen.iso19111.equiv.axis_direction_unit (α := α)) (Rs.idx left (0 : Int)) (Rs.idx right (0 : Int))) && ((Gen.iso19111.equiv.axis_direction_unit (α := α)) (Rs.idx left (1 : Int)) (Rs.idx right (1 : Int)))) && (match ((Gen.iso19111.equiv.datum_frame (α := α)) self, (Gen.iso19111.equiv.datum_frame (α := α)) other) with | (some left'1, some right'2) => (Gen.iso19111.equiv.frame_equivalent (α := α)) left'1 right'2 | _ => false)
 
-def Gen.iso19111.model.ProjectedCRS.promote_with_base {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (base : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.ProjectedCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.promote_with_base {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (base : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.ProjectedCRS α) := Id.run do
   if (Int.ofNat self.coordinate_system.axes.size) ≠ (2 : Int) then
     return self
   let unit := Gen.iso19111.model.Axis.unit' (α := α) (Rs.idx self.coordinate_system.axes (0 : Int))
@@ -209,7 +210,7 @@ def Gen.iso19111.model.ProjectedCRS.promote_with_base {α : Type} [Num α] (self
   coordinate_system := ({ coordinate_system with axes := coordinate_system.axes.push ((Gen.iso19111.model.Axis.new (α := α)) "Ellipsoidal height" "h" "up" unit) } : (Gen.iso19111.model.CartesianCS α))
   return ({ identified := (Gen.iso19111.identify.promoted_properties (α := α)) self.identified, base := base, conversion := self.conversion, coordinate_system := coordinate_system, implicit_cs := self.implicit_cs } : (Gen.iso19111.model.ProjectedCRS α))
 
-def Gen.iso19111.model.EngineeringCRS.promote_to_3d_with_axis {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (axis : (Gen.iso19111.model.Axis α)) : (Gen.iso19111.model.EngineeringCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.EngineeringCRS.promote_to_3d_with_axis {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) (axis : (Gen.iso19111.model.Axis α)) : (Gen.iso19111.model.EngineeringCRS α) := Id.run do
   let t'1 := Rs.slice (Gen.iso19111.model.CoordinateSystem.axes (α := α) self.coordinate_system) (0 : Int) (Int.ofNat (Gen.iso19111.model.CoordinateSystem.axes (α := α) self.coordinate_system).size)
   if ¬ ((t'1.size = 2)) then
     return self
@@ -217,23 +218,23 @@ def Gen.iso19111.model.EngineeringCRS.promote_to_3d_with_axis {α : Type} [Num �
   let second := Rs.idx t'1 1
   return ({ identified := (Gen.iso19111.identify.promoted_properties (α := α)) self.identified, datum := self.datum, coordinate_system := Gen.iso19111.model.CoordinateSystem.Cartesian ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[first, second, axis] } : (Gen.iso19111.model.CartesianCS α)) } : (Gen.iso19111.model.EngineeringCRS α))
 
-def Gen.iso19111.model.EngineeringCRS.promote_to_3d {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) : (Gen.iso19111.model.EngineeringCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.EngineeringCRS.promote_to_3d {α : Type} [Num α] (self : (Gen.iso19111.model.EngineeringCRS α)) : (Gen.iso19111.model.EngineeringCRS α) := Id.run do
   let t'1 := Rs.slice (Gen.iso19111.model.CoordinateSystem.axes (α := α) self.coordinate_system) (0 : Int) (Int.ofNat (Gen.iso19111.model.CoordinateSystem.axes (α := α) self.coordinate_system).size)
   if ¬ ((t'1.size = 2)) then
     return self
   let first := Rs.idx t'1 0
   return Gen.iso19111.model.EngineeringCRS.promote_to_3d_with_axis (α := α) self ((Gen.iso19111.model.Axis.new (α := α)) "Up" "Z" "up" (Gen.iso19111.model.Axis.unit' (α := α) first))
 
-def Gen.iso19111.model.Ellipsoid.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (other : (Gen.iso19111.model.Ellipsoid α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.Ellipsoid.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (other : (Gen.iso19111.model.Ellipsoid α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.ellipsoid_equivalent_criterion (α := α)) self other criterion
 
-def Gen.iso19111.model.Ellipsoid.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (other : (Gen.iso19111.model.Ellipsoid α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.Ellipsoid.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (other : (Gen.iso19111.model.Ellipsoid α)) : Bool :=
   Gen.iso19111.model.Ellipsoid.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
-def Gen.iso19111.model.PrimeMeridian.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) (other : (Gen.iso19111.model.PrimeMeridian α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.PrimeMeridian.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) (other : (Gen.iso19111.model.PrimeMeridian α)) : Bool :=
   (Gen.iso19111.equiv.meridian_equivalent (α := α)) self other
 
-def Gen.iso19111.model.DatumEnsemble.create {α : Type} [Num α] (name : String) (members : (Array (Gen.iso19111.model.Datum α))) (accuracy : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.DatumEnsemble α)) := do
+@[nospecialize] def Gen.iso19111.model.DatumEnsemble.create {α : Type} [Num α] (name : String) (members : (Array (Gen.iso19111.model.Datum α))) (accuracy : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.DatumEnsemble α)) := do
   if (Int.ofNat members.size) < (2 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "a datum ensemble needs at least two members")
   let kind := Int.ofNat (Gen.iso19111.model.Datum.ctorIdx (Rs.idx members (0 : Int)))
@@ -252,104 +253,7 @@ def Gen.iso19111.model.DatumEnsemble.create {α : Type} [Num α] (name : String)
     pure ()
   return ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, members := members, accuracy := accuracy, accuracy_text := none } : (Gen.iso19111.model.DatumEnsemble α))
 
-def Gen.iso19111.model.Conversion.create_popular_visualisation_pseudo_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.from_code (α := α)) props (1024 : Int) ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
-
-def Gen.iso19111.model.Conversion.create_utm_hemisphere {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) (hemisphere : Gen.iso19111.buildop.UtmHemisphere) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
-  if ¬ ((decide ((1 : Int) ≤ zone) && decide (zone ≤ (60 : Int))) = true) then
-    throw (Gen.iso19111.model.FactoryError.Invalid "Invalid zone number")
-  let mut props'1 := props
-  if props'1.name.isNone = true then
-    let letter := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => 'N' | Gen.iso19111.buildop.UtmHemisphere.South => 'S'
-    let base := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => (16000 : Int) | Gen.iso19111.buildop.UtmHemisphere.South => (16100 : Int)
-    props'1 := ({ props'1 with name := some ("UTM zone " ++ (toString zone) ++ (String.singleton letter)) } : Gen.iso19111.buildop.OpProps)
-    props'1 := ({ props'1 with code_space := some "EPSG" } : Gen.iso19111.buildop.OpProps)
-    props'1 := ({ props'1 with code := some (toString (base + zone)) } : Gen.iso19111.buildop.OpProps)
-  let longitude := ((Num.ofInt zone : α) * (6.0 : α)) - (183.0 : α)
-  let northing := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => (0.0 : α) | Gen.iso19111.buildop.UtmHemisphere.South => (10000000.0 : α)
-  (Gen.iso19111.model.Conversion.from_code (α := α)) props'1 (9807 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) (0.0 : α), (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.scale (α := α)) (0.9996 : α), (Gen.iso19111.model.ParameterValue.length (α := α)) (500000.0 : α), (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
-
-def Gen.iso19111.model.Conversion.create_utm_north {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.create_utm_hemisphere (α := α)) props zone Gen.iso19111.buildop.UtmHemisphere.North
-
-def Gen.iso19111.model.Conversion.create_utm_south {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.create_utm_hemisphere (α := α)) props zone Gen.iso19111.buildop.UtmHemisphere.South
-
-def Gen.iso19111.model.Transformation.nadgrids_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
-  let file := fun (code : String) => (Gen.iso19111.model.Transformation.parameters' (α := α) self).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (let t'1 := Gen.iso19111.model.Parameter.value' (α := α) parameter; match t'1 with | Gen.iso19111.model.ParameterValue.Filename name => (if ((toString (Gen.iso19111.model.Parameter.epsg_code (α := α) parameter)) = code) then (some name) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))
-  if ((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NTV2 (α := α) : Int) then
-    match file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String) with
-    | some grid =>
-      return some grid
-    | _ =>
-      pure ()
-  if (((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NADCON (α := α) : Int)) ∧ ((file (Gen.iso19111.bound.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String)).isSome = true) then
-    match file (Gen.iso19111.bound.NADCON_LATITUDE_FILE_PARAMETER (α := α) : String) with
-    | some grid =>
-      return some grid
-    | _ =>
-      pure ()
-  if (Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HORIZONTAL_SHIFT_GTIFF (α := α) : String)) = true then
-    return file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String)
-  return none
-
-def Gen.iso19111.model.Transformation.height_to_geographic_3d_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
-  let proj_method := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HEIGHT_TO_GEOG3D_METHOD (α := α) : String)
-  if (¬ (proj_method = true)) ∧ (¬ (((Gen.iso19111.bound.is_gravity_related_height (α := α)) self) = true)) then
-    return none
-  return (Gen.iso19111.bound.geoid_file_parameter (α := α)) self
-
-def Gen.iso19111.model.GeocentricCRS.frame {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
-  self.datum.or (self.ensemble.bind (Gen.iso19111.projstring.geodetic_member (α := α)))
-
-def Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Array String) := Id.run do
-  let some frame := Gen.iso19111.model.GeocentricCRS.frame (α := α) self
-    | return #[]
-  let mut clauses := #[(Gen.iso19111.projstring.ellipsoid_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame)]
-  clauses := clauses ++ ((Gen.iso19111.projstring.prime_meridian_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame)).toArray
-  return clauses
-
-def Gen.iso19111.model.GeocentricCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Except Gen.iso19111.model.FactoryError String) := do
-  match (Gen.iso19111.projstring.extension_proj (α := α)) self.identified with
-  | some text =>
-    return text
-  | _ =>
-    pure ()
-  let t'1 ← Rs.okOr (Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) self.coordinate_system) 0)) (Gen.iso19111.model.FactoryError.Format "a geocentric CRS has no axis")
-  let unit := t'1
-  if (Gen.iso19111.model.UnitOfMeasure.name' (α := α) unit) ≠ "metre" then
-    throw (Gen.iso19111.model.FactoryError.Format "geocentric CRS PROJ export requires a metre unit")
-  let mut parts := #["+proj=geocent"]
-  let token := (((Gen.iso19111.model.GeocentricCRS.datum' (α := α) self).bind (Gen.iso19111.projstring.datum_code_token (α := α))).or (self.ensemble.bind (Gen.iso19111.projstring.ensemble_code_token (α := α)))).or (self.ensemble.bind (Gen.iso19111.projstring.ensemble_as_datum_token (α := α)))
-  match token with
-  | some token'2 =>
-    parts := parts.push ("+datum=" ++ token'2)
-  | _ =>
-    parts := parts ++ (Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses (α := α) self)
-  parts := parts.push "+units=m"
-  parts := parts.push "+no_defs"
-  parts := parts.push "+type=crs"
-  return Rs.join parts " "
-
-def Gen.iso19111.model.GeocentricCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
-  let some values := extras.towgs84
-    | return (← Gen.iso19111.model.GeocentricCRS.export_to_proj_string (α := α) self)
-  let t'2 ← Rs.okOr (Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) self.coordinate_system) 0)) (Gen.iso19111.model.FactoryError.Format "a geocentric CRS has no axis")
-  let unit := t'2
-  if (Gen.iso19111.model.UnitOfMeasure.name' (α := α) unit) ≠ "metre" then
-    throw (Gen.iso19111.model.FactoryError.Format "geocentric CRS PROJ export requires a metre unit")
-  let mut parts := #["+proj=geocent"]
-  parts := parts ++ (Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses (α := α) self)
-  parts := parts.push ((Gen.iso19111.projstring.towgs84_clause (α := α)) values)
-  parts := parts.push "+units=m"
-  parts := parts.push "+no_defs"
-  parts := parts.push "+type=crs"
-  return Rs.join parts " "
-
-def Gen.iso19111.model.GeodeticCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) :=
-  match self with | Gen.iso19111.model.GeodeticCRS.Geographic crs => .ok ((Gen.iso19111.projstring.geographic_proj (α := α)) crs extras) | Gen.iso19111.model.GeodeticCRS.Geocentric crs => Gen.iso19111.model.GeocentricCRS.export_with (α := α) crs extras | Gen.iso19111.model.GeodeticCRS.Spherical _ => .error (Gen.iso19111.model.FactoryError.Format "a spherical CRS has no PROJ string in this build")
-
-def Gen.iso19111.model.Conversion.adams_square_ii_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : String := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.adams_square_ii_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : String := Id.run do
   let value := fun (name : String) (unit : (Gen.iso19111.model.UnitOfMeasure α)) => (Option.map (fun (measure : (Gen.iso19111.model.Measure α)) => Gen.iso19111.model.Measure.convert_to (α := α) measure unit) ((self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => Rs.eqIgnoreCase parameter.name name)).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => (Gen.iso19111.buildop.measure_ref (α := α)) parameter.value))).getD (0.0 : α)
   let metre := Gen.iso19111.model.UnitOfMeasure.metre (α := α)
   let degree := Gen.iso19111.model.UnitOfMeasure.degree (α := α)
@@ -372,7 +276,7 @@ def Gen.iso19111.model.Conversion.adams_square_ii_proj_string {α : Type} [Num �
   parts := t'14
   return Rs.join parts " "
 
-def Gen.iso19111.model.Conversion.affine_parametric_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.affine_parametric_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := Id.run do
   let three_d := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) "3D Affine parametric transformation"
   let two_d := (decide (self.method.code = "9624")) || (Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) "Affine parametric transformation")
   if (¬ (two_d = true)) ∧ (¬ (three_d = true)) then
@@ -408,7 +312,7 @@ def Gen.iso19111.model.Conversion.affine_parametric_proj_string {α : Type} [Num
     parts := t'24
   return some (Rs.join parts " ")
 
-def Gen.iso19111.model.Conversion.measure_of {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (param : Gen.iso19111.parammap.ParamMap) : (Option (Gen.iso19111.model.Measure α)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.measure_of {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (param : Gen.iso19111.parammap.ParamMap) : (Option (Gen.iso19111.model.Measure α)) := Id.run do
   if param.epsg_code ≠ (0 : Int) then
     match Gen.iso19111.model.Conversion.measure_of_code (α := α) self param.epsg_code with
     | some measure =>
@@ -418,7 +322,7 @@ def Gen.iso19111.model.Conversion.measure_of {α : Type} [Num α] (self : (Gen.i
   let by_name := self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.names_match (α := α)) parameter.name param.wkt2_name) = true then (match parameter.value with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
   return by_name.or (self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.are_equivalent_parameters (α := α)) param.wkt2_name parameter.name) = true then ((Gen.iso19111.buildop.measure_ref (α := α)) parameter.value) else none))
 
-def Gen.iso19111.model.Conversion.pole_rotation_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.pole_rotation_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := Id.run do
   let grib := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) "Pole rotation (GRIB convention)"
   let netcdf := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) "Pole rotation (netCDF CF convention)"
   if (¬ (grib = true)) ∧ (¬ (netcdf = true)) then
@@ -434,7 +338,7 @@ def Gen.iso19111.model.Conversion.pole_rotation_proj_string {α : Type} [Num α]
   parts := t'6
   return some (Rs.join parts " ")
 
-def Gen.iso19111.model.Conversion.proj_based_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.proj_based_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
   let t'1 ← Rs.stripPrefix (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) (Rs.pStr "PROJ ")
   let rest := t'1
   let mut words := (Rs.split rest (Rs.pChar ' ')).filter (fun (word : String) => !word.isEmpty)
@@ -451,7 +355,7 @@ def Gen.iso19111.model.Conversion.proj_based_string {α : Type} [Num α] (self :
     parts := t'6
   some (Rs.join parts " ")
 
-def Gen.iso19111.model.Conversion.proj_ob_tran_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.proj_ob_tran_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
   let t'1 ← Rs.stripPrefix (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) (Rs.pStr "PROJ ob_tran o_proj=")
   let rest := t'1
   let mut parts := #["+proj=ob_tran +o_proj=" ++ rest]
@@ -463,7 +367,7 @@ def Gen.iso19111.model.Conversion.proj_ob_tran_string {α : Type} [Num α] (self
     parts := t'4
   some (Rs.join parts " ")
 
-def Gen.iso19111.model.Conversion.proj_value {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (param : Gen.iso19111.parammap.ParamMap) : α := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.proj_value {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (param : Gen.iso19111.parammap.ParamMap) : α := Id.run do
   let some measure := Gen.iso19111.model.Conversion.measure_of (α := α) self param
     | if param.epsg_code = (8805 : Int) then
         return (1.0 : α)
@@ -473,7 +377,7 @@ def Gen.iso19111.model.Conversion.proj_value {α : Type} [Num α] (self : (Gen.i
   else
     return Gen.iso19111.model.Measure.si_value (α := α) measure
 
-def Gen.iso19111.model.Conversion.utm_zone {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Int × Gen.iso19111.buildop.UtmHemisphere)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.utm_zone {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Int × Gen.iso19111.buildop.UtmHemisphere)) := do
   let is_tmerc := (decide (self.method.code = "9807")) || (self.method.code.isEmpty && ((Gen.iso19111.buildop.names_match (α := α)) ((Rs.stripSuffix self.method.name (Rs.pStr " (3D)")).getD self.method.name) "Transverse Mercator"))
   if ¬ (is_tmerc = true) then
     return (← none)
@@ -513,7 +417,7 @@ def Gen.iso19111.model.Conversion.utm_zone {α : Type} [Num α] (self : (Gen.iso
   let zone_number := t'7
   some (zone_number, hemisphere)
 
-def Gen.iso19111.model.Conversion.vertical_unit_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.vertical_unit_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
   if (Gen.iso19111.model.OperationMethod.code_space' (α := α) self.method) ≠ "EPSG" then
     return (← none)
   let t'1 ← (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) self.method)).toOption
@@ -534,7 +438,7 @@ def Gen.iso19111.model.Conversion.vertical_unit_proj_string {α : Type} [Num α]
     return (← none)
   some (Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single)
 
-partial def Gen.iso19111.model.Conversion.export_to_proj_inner {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] partial def Gen.iso19111.model.Conversion.export_to_proj_inner {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport) : (Except Gen.iso19111.model.FactoryError String) := do
   match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) self.method with
   | some text =>
     let direction := if self.inverted = true then Gen.iso19111.buildop.ProjBasedDirection.Inverse else Gen.iso19111.buildop.ProjBasedDirection.Forward
@@ -676,16 +580,121 @@ partial def Gen.iso19111.model.Conversion.export_to_proj_inner {α : Type} [Num 
       parts := t'45
   return Rs.join parts " "
 
-def Gen.iso19111.model.Conversion.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.Conversion.export_to_proj_inner (α := α) self Gen.iso19111.pipeline.TmercExport.Exact
 
-def Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.Conversion.export_to_proj_inner (α := α) self Gen.iso19111.pipeline.TmercExport.Approximate
 
-def Gen.iso19111.model.ProjectedCRS.conversion_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.conversion_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self.conversion.identified.proj_method_override with | some ("tmerc approx") | some ("utm approx") => Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self) | _ => Gen.iso19111.model.Conversion.export_to_proj_string (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self)
 
-def Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.model.Transformation.create_from_code {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) (domain : (Gen.iso19111.model.ObjectDomain α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_code (α := α)) code) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method EPSG:" ++ (toString code)))
+  let mapped := t'1
+  let t'2 ← (Gen.iso19111.buildop.mapped_method (α := α)) mapped values
+  let (method, parameters) := t'2
+  let mut identified := (Gen.iso19111.buildop.identified_from (α := α)) props mapped.wkt2_name
+  identified := ({ identified with domains := #[domain] } : (Gen.iso19111.model.Identified α))
+  return ({ identified := identified, method := method, parameters := parameters, source := some (Gen.iso19111.model.Crs.share (α := α) source), target := some (Gen.iso19111.model.Crs.share (α := α) target), interpolation := none, accuracy := none, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
+
+@[nospecialize] partial def Gen.iso19111.model.Crs.extract_geographic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Geographic crs | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => some crs | Gen.iso19111.model.Crs.Projected crs => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'2 => some crs'2 | _ => none) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.Crs.Projected (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Geographic) then (Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
+
+@[nospecialize] partial def Gen.iso19111.model.Crs.extract_vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
+  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Vertical crs => some crs | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Vertical) then (Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
+
+@[nospecialize] def Gen.iso19111.model.Transformation.create_shared {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  if (Int.ofNat parameters.size) ≠ (Int.ofNat values.size) then
+    throw (Gen.iso19111.model.FactoryError.Invalid "Inconsistent number of parameters and parameter values")
+  let stored := (parameters.zip values).map (fun ((parameter, value) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.ParameterValue α))) => (let (code_space, code) := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (identifier.code_space, identifier.code)) (Rs.getO parameter.identified.identifiers 0)).getD ("", ""); ({ name := Gen.iso19111.model.OperationParameter.name (α := α) parameter, code_space := code_space, code := code, value := value } : (Gen.iso19111.model.Parameter α))))
+  return ({ identified := (Gen.iso19111.buildop.identified_from (α := α)) props "", method := (Gen.iso19111.model.OperationMethod.create (α := α)) method_name parameters, parameters := stored, source := some source, target := some target, interpolation := interpolation, accuracy := accuracy, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
+
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) : Bool :=
+  (Gen.iso19111.equiv.frame_equivalent (α := α)) self other
+
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to_datum {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
+  match other with | Gen.iso19111.model.Datum.Geodetic datum => (if (((Gen.iso19111.equiv.frame_equivalent (α := α)) self datum) = true) then true else (match other with | _ => false)) | _ => (match other with | _ => false)
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_proj_based {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (proj_string : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+  let t'1 ← (Gen.iso19111.buildop.reject_nested_pipeline (α := α)) proj_string
+  return ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.buildop.identified_from (α := α)) props "PROJ-based coordinate operation", method := (Gen.iso19111.model.OperationMethod.proj_based (α := α)) proj_string, parameters := #[], source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
+
+@[nospecialize] def Gen.iso19111.model.Transformation.nadgrids_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
+  let file := fun (code : String) => (Gen.iso19111.model.Transformation.parameters' (α := α) self).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (let t'1 := Gen.iso19111.model.Parameter.value' (α := α) parameter; match t'1 with | Gen.iso19111.model.ParameterValue.Filename name => (if ((toString (Gen.iso19111.model.Parameter.epsg_code (α := α) parameter)) = code) then (some name) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))
+  if ((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NTV2 (α := α) : Int) then
+    match file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String) with
+    | some grid =>
+      return some grid
+    | _ =>
+      pure ()
+  if (((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NADCON (α := α) : Int)) ∧ ((file (Gen.iso19111.bound.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String)).isSome = true) then
+    match file (Gen.iso19111.bound.NADCON_LATITUDE_FILE_PARAMETER (α := α) : String) with
+    | some grid =>
+      return some grid
+    | _ =>
+      pure ()
+  if (Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HORIZONTAL_SHIFT_GTIFF (α := α) : String)) = true then
+    return file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String)
+  return none
+
+@[nospecialize] def Gen.iso19111.model.Transformation.height_to_geographic_3d_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
+  let proj_method := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HEIGHT_TO_GEOG3D_METHOD (α := α) : String)
+  if (¬ (proj_method = true)) ∧ (¬ (((Gen.iso19111.bound.is_gravity_related_height (α := α)) self) = true)) then
+    return none
+  return (Gen.iso19111.bound.geoid_file_parameter (α := α)) self
+
+@[nospecialize] def Gen.iso19111.model.GeocentricCRS.frame {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+  self.datum.or (self.ensemble.bind (Gen.iso19111.projstring.geodetic_member (α := α)))
+
+@[nospecialize] def Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Array String) := Id.run do
+  let some frame := Gen.iso19111.model.GeocentricCRS.frame (α := α) self
+    | return #[]
+  let mut clauses := #[(Gen.iso19111.projstring.ellipsoid_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame)]
+  clauses := clauses ++ ((Gen.iso19111.projstring.prime_meridian_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame)).toArray
+  return clauses
+
+@[nospecialize] def Gen.iso19111.model.GeocentricCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Except Gen.iso19111.model.FactoryError String) := do
+  match (Gen.iso19111.projstring.extension_proj (α := α)) self.identified with
+  | some text =>
+    return text
+  | _ =>
+    pure ()
+  let t'1 ← Rs.okOr (Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) self.coordinate_system) 0)) (Gen.iso19111.model.FactoryError.Format "a geocentric CRS has no axis")
+  let unit := t'1
+  if (Gen.iso19111.model.UnitOfMeasure.name' (α := α) unit) ≠ "metre" then
+    throw (Gen.iso19111.model.FactoryError.Format "geocentric CRS PROJ export requires a metre unit")
+  let mut parts := #["+proj=geocent"]
+  let token := (((Gen.iso19111.model.GeocentricCRS.datum' (α := α) self).bind (Gen.iso19111.projstring.datum_code_token (α := α))).or (self.ensemble.bind (Gen.iso19111.projstring.ensemble_code_token (α := α)))).or (self.ensemble.bind (Gen.iso19111.projstring.ensemble_as_datum_token (α := α)))
+  match token with
+  | some token'2 =>
+    parts := parts.push ("+datum=" ++ token'2)
+  | _ =>
+    parts := parts ++ (Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses (α := α) self)
+  parts := parts.push "+units=m"
+  parts := parts.push "+no_defs"
+  parts := parts.push "+type=crs"
+  return Rs.join parts " "
+
+@[nospecialize] def Gen.iso19111.model.GeocentricCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
+  let some values := extras.towgs84
+    | return (← Gen.iso19111.model.GeocentricCRS.export_to_proj_string (α := α) self)
+  let t'2 ← Rs.okOr (Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) self.coordinate_system) 0)) (Gen.iso19111.model.FactoryError.Format "a geocentric CRS has no axis")
+  let unit := t'2
+  if (Gen.iso19111.model.UnitOfMeasure.name' (α := α) unit) ≠ "metre" then
+    throw (Gen.iso19111.model.FactoryError.Format "geocentric CRS PROJ export requires a metre unit")
+  let mut parts := #["+proj=geocent"]
+  parts := parts ++ (Gen.iso19111.model.GeocentricCRS.ellipsoid_and_meridian_clauses (α := α) self)
+  parts := parts.push ((Gen.iso19111.projstring.towgs84_clause (α := α)) values)
+  parts := parts.push "+units=m"
+  parts := parts.push "+no_defs"
+  parts := parts.push "+type=crs"
+  return Rs.join parts " "
+
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) :=
+  match self with | Gen.iso19111.model.GeodeticCRS.Geographic crs => .ok ((Gen.iso19111.projstring.geographic_proj (α := α)) crs extras) | Gen.iso19111.model.GeodeticCRS.Geocentric crs => Gen.iso19111.model.GeocentricCRS.export_with (α := α) crs extras | Gen.iso19111.model.GeodeticCRS.Spherical _ => .error (Gen.iso19111.model.FactoryError.Format "a spherical CRS has no PROJ string in this build")
+
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
   let pseudo := (decide ((Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG")) && (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) method) = "1024"))
@@ -703,7 +712,7 @@ def Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj {α : Type} [Num α] (s
   text := text ++ " +nadgrids=@null +wktext +no_defs +type=crs"
   some text
 
-def Gen.iso19111.model.ProjectedCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
   match (Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj (α := α) self).filter (fun (_ : String) => !(Gen.iso19111.projstring.ProjExtras.has_shift (α := α) extras)) with
   | some text =>
     let mut text := text
@@ -738,10 +747,50 @@ def Gen.iso19111.model.ProjectedCRS.export_with {α : Type} [Num α] (self : (Ge
   text := text ++ " +no_defs +type=crs"
   return text
 
-def Gen.iso19111.model.Conversion.create_mercator_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_utm_hemisphere {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) (hemisphere : Gen.iso19111.buildop.UtmHemisphere) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+  if ¬ ((decide ((1 : Int) ≤ zone) && decide (zone ≤ (60 : Int))) = true) then
+    throw (Gen.iso19111.model.FactoryError.Invalid "Invalid zone number")
+  let mut props'1 := props
+  if props'1.name.isNone = true then
+    let letter := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => 'N' | Gen.iso19111.buildop.UtmHemisphere.South => 'S'
+    let base := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => (16000 : Int) | Gen.iso19111.buildop.UtmHemisphere.South => (16100 : Int)
+    props'1 := ({ props'1 with name := some ("UTM zone " ++ (toString zone) ++ (String.singleton letter)) } : Gen.iso19111.buildop.OpProps)
+    props'1 := ({ props'1 with code_space := some "EPSG" } : Gen.iso19111.buildop.OpProps)
+    props'1 := ({ props'1 with code := some (toString (base + zone)) } : Gen.iso19111.buildop.OpProps)
+  let longitude := ((Num.ofInt zone : α) * (6.0 : α)) - (183.0 : α)
+  let northing := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => (0.0 : α) | Gen.iso19111.buildop.UtmHemisphere.South => (10000000.0 : α)
+  (Gen.iso19111.model.Conversion.from_code (α := α)) props'1 (9807 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) (0.0 : α), (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.scale (α := α)) (0.9996 : α), (Gen.iso19111.model.ParameterValue.length (α := α)) (500000.0 : α), (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_utm_north {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.create_utm_hemisphere (α := α)) props zone Gen.iso19111.buildop.UtmHemisphere.North
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_utm_south {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (zone : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.create_utm_hemisphere (α := α)) props zone Gen.iso19111.buildop.UtmHemisphere.South
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_popular_visualisation_pseudo_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.from_code (α := α)) props (1024 : Int) ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
+
+@[nospecialize] def Gen.iso19111.model.Conversion.from_name {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (name : String) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+  let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_name (α := α)) name) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method " ++ name))
+  let mapped := t'1
+  (Gen.iso19111.model.Conversion.from_mapped (α := α)) props mapped values
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_equidistant_cylindrical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Equidistant Cylindrical" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) (0.0 : α), (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_mollweide {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Mollweide" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_orthographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Orthographic" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_transverse_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+  (Gen.iso19111.model.Conversion.from_code (α := α)) props (9807 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
+
+@[nospecialize] def Gen.iso19111.model.Conversion.create_mercator_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9805 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.GeodeticCRS.identify {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.identify {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let name := Gen.iso19111.model.GeodeticCRS.name (α := α) self
   let axis_order := (let t'1 := self; match t'1 with | Gen.iso19111.model.GeodeticCRS.Geographic crs => (if (crs.implicit_cs = true) then Gen.iso19111.equiv.IdentifyAxisOrder.Implicit else (match t'1 with | _ => Gen.iso19111.equiv.IdentifyAxisOrder.Exact)) | _ => (match t'1 with | _ => Gen.iso19111.equiv.IdentifyAxisOrder.Exact))
   let candidates := #[Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.epsg_4326 (α := α)), Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.epsg_4267 (α := α)), Gen.iso19111.model.GeodeticCRS.Geographic (Gen.iso19111.model.GeographicCRS.epsg_4269 (α := α))]
@@ -768,7 +817,7 @@ def Gen.iso19111.model.GeodeticCRS.identify {α : Type} [Num α] (self : (Gen.is
     return #[((Gen.iso19111.equiv.candidate_as_crs (α := α)) candidate, confidence)]
   return #[]
 
-def Gen.iso19111.model.ProjectedCRS.wkt1_extension_proj4 {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.wkt1_extension_proj4 {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let suffix := " +type=crs"
   match Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj (α := α) self with
   | some text =>
@@ -781,79 +830,43 @@ def Gen.iso19111.model.ProjectedCRS.wkt1_extension_proj4 {α : Type} [Num α] (s
     return (← Option.map (fun (x__ : String) => x__) (Rs.stripSuffix text (Rs.pStr suffix)))
   none
 
-def Gen.iso19111.model.Transformation.create_from_code {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) (domain : (Gen.iso19111.model.ObjectDomain α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
-  let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_code (α := α)) code) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method EPSG:" ++ (toString code)))
-  let mapped := t'1
-  let t'2 ← (Gen.iso19111.buildop.mapped_method (α := α)) mapped values
-  let (method, parameters) := t'2
-  let mut identified := (Gen.iso19111.buildop.identified_from (α := α)) props mapped.wkt2_name
-  identified := ({ identified with domains := #[domain] } : (Gen.iso19111.model.Identified α))
-  return ({ identified := identified, method := method, parameters := parameters, source := some (Gen.iso19111.model.Crs.share (α := α) source), target := some (Gen.iso19111.model.Crs.share (α := α) target), interpolation := none, accuracy := none, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
-
-partial def Gen.iso19111.model.Crs.extract_vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
-  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Vertical crs => some crs | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Vertical) then (Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
-
-def Gen.iso19111.model.Transformation.create_shared {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
-  if (Int.ofNat parameters.size) ≠ (Int.ofNat values.size) then
-    throw (Gen.iso19111.model.FactoryError.Invalid "Inconsistent number of parameters and parameter values")
-  let stored := (parameters.zip values).map (fun ((parameter, value) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.ParameterValue α))) => (let (code_space, code) := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (identifier.code_space, identifier.code)) (Rs.getO parameter.identified.identifiers 0)).getD ("", ""); ({ name := Gen.iso19111.model.OperationParameter.name (α := α) parameter, code_space := code_space, code := code, value := value } : (Gen.iso19111.model.Parameter α))))
-  return ({ identified := (Gen.iso19111.buildop.identified_from (α := α)) props "", method := (Gen.iso19111.model.OperationMethod.create (α := α)) method_name parameters, parameters := stored, source := some source, target := some target, interpolation := interpolation, accuracy := accuracy, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
-
-def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) : Bool :=
-  (Gen.iso19111.equiv.frame_equivalent (α := α)) self other
-
-def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to_datum {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
-  match other with | Gen.iso19111.model.Datum.Geodetic datum => (if (((Gen.iso19111.equiv.frame_equivalent (α := α)) self datum) = true) then true else (match other with | _ => false)) | _ => (match other with | _ => false)
-
-def Gen.iso19111.model.Conversion.create_proj_based {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (proj_string : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
-  let t'1 ← (Gen.iso19111.buildop.reject_nested_pipeline (α := α)) proj_string
-  return ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.buildop.identified_from (α := α)) props "PROJ-based coordinate operation", method := (Gen.iso19111.model.OperationMethod.proj_based (α := α)) proj_string, parameters := #[], source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
-
-def Gen.iso19111.model.ProjectedCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.ProjectedCRS.export_with (α := α) self (default : (Gen.iso19111.projstring.ProjExtras α))
 
-partial def Gen.iso19111.model.Crs.extract_geographic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
-  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Geographic crs | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => some crs | Gen.iso19111.model.Crs.Projected crs => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'2 => some crs'2 | _ => none) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.Crs.Projected (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Geographic) then (Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
-
-def Gen.iso19111.model.DatumEnsemble.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.DatumEnsemble α)) (other : (Gen.iso19111.model.DatumEnsemble α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.DatumEnsemble.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.DatumEnsemble α)) (other : (Gen.iso19111.model.DatumEnsemble α)) : Bool :=
   (Gen.iso19111.equiv.ensemble_equivalent (α := α)) self other
 
-def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.VerticalReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.VerticalReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.vertical_equivalent (α := α)) self other criterion
 
-def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.VerticalReferenceFrame α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.VerticalReferenceFrame α)) : Bool :=
   Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
-def Gen.iso19111.model.Conversion.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   if (Int.ofNat parameters.size) ≠ (Int.ofNat values.size) then
     throw (Gen.iso19111.model.FactoryError.Invalid "Inconsistent number of parameters and parameter values")
   let stored := (parameters.zip values).map (fun ((parameter, value) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.ParameterValue α))) => ({ name := Gen.iso19111.model.OperationParameter.name (α := α) parameter, code_space := "", code := "", value := value } : (Gen.iso19111.model.Parameter α)))
   return ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.buildop.identified_from (α := α)) props "", method := (Gen.iso19111.model.OperationMethod.create (α := α)) method_name parameters, parameters := stored, source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
 
-def Gen.iso19111.model.Conversion.create_albers_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_albers_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9822 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.from_name {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (name : String) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
-  let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_name (α := α)) name) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method " ++ name))
-  let mapped := t'1
-  (Gen.iso19111.model.Conversion.from_mapped (α := α)) props mapped values
-
-def Gen.iso19111.model.Conversion.create_american_polyconic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_american_polyconic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "American Polyconic" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_azimuthal_equidistant {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_azimuthal_equidistant {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Azimuthal Equidistant" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_bonne {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_bonne {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Bonne" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_by_name {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (name : String) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_by_name {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (name : String) (values : (Array (Gen.iso19111.model.ParameterValue α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props name values
 
-def Gen.iso19111.model.Conversion.create_cassini_soldner {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_cassini_soldner {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Cassini-Soldner" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_eckert {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (which : Int) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.create_eckert {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (which : Int) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let mut t'1 : String := default
   match which with
   | 1 =>
@@ -873,49 +886,46 @@ def Gen.iso19111.model.Conversion.create_eckert {α : Type} [Num α] (props : Ge
   let name := t'1
   (Gen.iso19111.model.Conversion.from_name (α := α)) props name #[(Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_equal_earth {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_equal_earth {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Equal Earth" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_equidistant_conic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_equidistant_conic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Equidistant Conic" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_equidistant_cylindrical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Equidistant Cylindrical" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) (0.0 : α), (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
-
-def Gen.iso19111.model.Conversion.create_equidistant_cylindrical_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_equidistant_cylindrical_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Equidistant Cylindrical (Spherical)" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) (0.0 : α), (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_gall {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_gall {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Gall Stereographic" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_gauss_schreiber_transverse_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_gauss_schreiber_transverse_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Gauss Schreiber Transverse Mercator" ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_geostationary_satellite_sweep_x {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_geostationary_satellite_sweep_x {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Geostationary Satellite (Sweep X)" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) height, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_geostationary_satellite_sweep_y {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_geostationary_satellite_sweep_y {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Geostationary Satellite (Sweep Y)" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) height, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_gnomonic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_gnomonic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Gnomonic" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_goode_homolosine {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_goode_homolosine {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Goode Homolosine" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_guam_projection {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_guam_projection {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Guam Projection" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_two_point_natural_origin {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_centre : α) (latitude_1 : α) (longitude_1 : α) (latitude_2 : α) (longitude_2 : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_two_point_natural_origin {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_centre : α) (latitude_1 : α) (longitude_1 : α) (latitude_2 : α) (longitude_2 : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Hotine Oblique Mercator Two Point Natural Origin" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_centre, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_2, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (gamma : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (gamma : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9812 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) azimuth, (Gen.iso19111.model.ParameterValue.angle (α := α)) gamma, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (gamma : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_hotine_oblique_mercator_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (gamma : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9815 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) azimuth, (Gen.iso19111.model.ParameterValue.angle (α := α)) gamma, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_identified {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (method_name : String) (method_code_space : String) (method_code : String) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.create_identified {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (method_name : String) (method_code_space : String) (method_code : String) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let (parameters, values) := (Gen.iso19111.ctor.parameters_of (α := α)) specs
   let t'1 ← (Gen.iso19111.model.Conversion.create (α := α)) props method_name parameters values
   let mut conversion := t'1
@@ -924,136 +934,127 @@ def Gen.iso19111.model.Conversion.create_identified {α : Type} [Num α] (props 
   conversion := ({ conversion with method := t'4 } : (Gen.iso19111.model.Conversion α))
   return conversion
 
-def Gen.iso19111.model.Conversion.create_international_map_world_polyconic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (latitude_1 : α) (latitude_2 : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_international_map_world_polyconic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (latitude_1 : α) (latitude_2 : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "International Map of the World Polyconic" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_interrupted_goode_homolosine {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_interrupted_goode_homolosine {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Interrupted Goode Homolosine" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_krovak {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (colatitude : α) (pseudo_parallel : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_krovak {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (colatitude : α) (pseudo_parallel : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9819 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) colatitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) pseudo_parallel, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_krovak_north_oriented {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (colatitude : α) (pseudo_parallel : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_krovak_north_oriented {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (colatitude : α) (pseudo_parallel : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1041 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) colatitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) pseudo_parallel, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_laborde_oblique_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_laborde_oblique_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9813 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) azimuth, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_lambert_azimuthal_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_azimuthal_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Lambert Azimuthal Equal Area" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_1sp {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_1sp {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9801 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_1sp_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (scale : α) (latitude_false : α) (longitude_false : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_1sp_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (scale : α) (latitude_false : α) (longitude_false : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1102 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_false, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_false, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9802 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp_belgium {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp_belgium {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9803 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp_michigan {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) (ellipsoid_scale : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_conic_conformal_2sp_michigan {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_origin : α) (longitude_origin : α) (latitude_1 : α) (latitude_2 : α) (easting : α) (northing : α) (ellipsoid_scale : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1051 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_origin, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing, (Gen.iso19111.model.ParameterValue.scale (α := α)) ellipsoid_scale]
 
-def Gen.iso19111.model.Conversion.create_lambert_cylindrical_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_cylindrical_equal_area {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Lambert Cylindrical Equal Area" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_lambert_cylindrical_equal_area_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_lambert_cylindrical_equal_area_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Lambert Cylindrical Equal Area (Spherical)" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_local_orthographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_local_orthographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (azimuth : α) (scale : α) (easting : α) (northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Local Orthographic" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) azimuth, (Gen.iso19111.model.ParameterValue.scale (α := α)) scale, (Gen.iso19111.model.ParameterValue.length (α := α)) easting, (Gen.iso19111.model.ParameterValue.length (α := α)) northing]
 
-def Gen.iso19111.model.Conversion.create_mercator_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_mercator_spherical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1026 : Int) ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_mercator_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_mercator_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9804 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_miller_cylindrical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_miller_cylindrical {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Miller Cylindrical" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_mollweide {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Mollweide" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
-
-def Gen.iso19111.model.Conversion.create_new_zealand_mapping_grid {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_new_zealand_mapping_grid {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "New Zealand Map Grid" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_oblique_stereographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_oblique_stereographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Oblique Stereographic" ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_orthographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.from_name (α := α)) props "Orthographic" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
-
-def Gen.iso19111.model.Conversion.create_polar_stereographic_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_polar_stereographic_variant_a {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9810 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_polar_stereographic_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_polar_stereographic_variant_b {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9829 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_quadrilateralized_spherical_cube {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_quadrilateralized_spherical_cube {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Quadrilateralized Spherical Cube" ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_robinson {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_robinson {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Robinson" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_sinusoidal {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_sinusoidal {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Sinusoidal" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_spherical_cross_track_height {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (peg_latitude : α) (peg_longitude : α) (peg_heading : α) (peg_height : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_spherical_cross_track_height {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (peg_latitude : α) (peg_longitude : α) (peg_heading : α) (peg_height : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Spherical Cross-Track Height" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) peg_latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) peg_longitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) peg_heading, (Gen.iso19111.model.ParameterValue.length (α := α)) peg_height]
 
-def Gen.iso19111.model.Conversion.create_stereographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_stereographic {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Stereographic" ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_transverse_mercator {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
-  (Gen.iso19111.model.Conversion.from_code (α := α)) props (9807 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
-
-def Gen.iso19111.model.Conversion.create_transverse_mercator_south_oriented {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_transverse_mercator_south_oriented {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (scale : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9808 : Int) ((Gen.iso19111.buildop.angles_scale_lengths (α := α)) latitude longitude scale false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_tunisia_mining_grid {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_tunisia_mining_grid {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (9816 : Int) ((Gen.iso19111.buildop.angles_lengths (α := α)) latitude longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_two_point_equidistant {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_1 : α) (longitude_1 : α) (latitude_2 : α) (longitude_2 : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_two_point_equidistant {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_1 : α) (longitude_1 : α) (latitude_2 : α) (longitude_2 : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Two Point Equidistant" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_1, (Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_2, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude_2, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_van_der_grinten {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_van_der_grinten {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Van Der Grinten" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_vertical_perspective {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (topocentric_height : α) (viewpoint_height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_vertical_perspective {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude : α) (longitude : α) (topocentric_height : α) (viewpoint_height : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Vertical Perspective" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) topocentric_height, (Gen.iso19111.model.ParameterValue.length (α := α)) viewpoint_height, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_wagner_i {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_i {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner I" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_wagner_ii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_ii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner II" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_wagner_iii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_true_scale : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_iii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (latitude_true_scale : α) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner III" #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude_true_scale, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude, (Gen.iso19111.model.ParameterValue.length (α := α)) false_easting, (Gen.iso19111.model.ParameterValue.length (α := α)) false_northing]
 
-def Gen.iso19111.model.Conversion.create_wagner_iv {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_iv {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner IV" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_wagner_v {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_v {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner V" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_wagner_vi {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_vi {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner VI" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.create_wagner_vii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.create_wagner_vii {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (longitude : α) (false_easting : α) (false_northing : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_name (α := α)) props "Wagner VII" ((Gen.iso19111.buildop.long_lengths (α := α)) longitude false_easting false_northing)
 
-def Gen.iso19111.model.Conversion.is_utm {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Int × Gen.tmerc.Hemisphere)) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.is_utm {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Int × Gen.tmerc.Hemisphere)) :=
   Option.map (fun ((zone, hemisphere) : (Int × Gen.iso19111.buildop.UtmHemisphere)) => (let hemisphere'1 := match hemisphere with | Gen.iso19111.buildop.UtmHemisphere.North => Gen.tmerc.Hemisphere.North | Gen.iso19111.buildop.UtmHemisphere.South => Gen.tmerc.Hemisphere.South; (zone, hemisphere'1))) (Gen.iso19111.model.Conversion.utm_zone (α := α) self)
 
-def Gen.iso19111.model.Conversion.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Array String) :=
+@[nospecialize] def Gen.iso19111.model.Conversion.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Array String) :=
   (Gen.iso19111.buildop.validate_method_parameters (α := α)) self.method self.parameters
 
-partial def Gen.iso19111.model.Crs.add_horizontal_derived_conversion {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] partial def Gen.iso19111.model.Crs.add_horizontal_derived_conversion {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let name'1 := name
   match self with
   | Gen.iso19111.model.Crs.Projected base =>
@@ -1083,10 +1084,10 @@ partial def Gen.iso19111.model.Crs.add_horizontal_derived_conversion {α : Type}
   | _ =>
     throw (Gen.iso19111.model.FactoryError.Invalid "a horizontal derived conversion applies to a projected CRS")
 
-def Gen.iso19111.model.Crs.alter_cs_angular_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) :=
+@[nospecialize] def Gen.iso19111.model.Crs.alter_cs_angular_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.crs_ops.geographic_angular_unit (α := α)) crs unit) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.crs_ops.geographic_angular_unit (α := α)) crs unit) | _ => self
 
-partial def Gen.iso19111.model.Crs.alter_cs_linear_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.model.Crs.alter_cs_linear_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let t'1 := self
   match t'1 with
   | Gen.iso19111.model.Crs.Projected crs =>
@@ -1249,7 +1250,7 @@ partial def Gen.iso19111.model.Crs.alter_cs_linear_unit {α : Type} [Num α] (se
       | _ =>
         return self
 
-partial def Gen.iso19111.model.Crs.alter_geodetic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.model.Crs.alter_geodetic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
   match self with
   | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ =>
     return Gen.iso19111.model.Crs.from_GeodeticCRS (α := α) new_geodetic
@@ -1276,46 +1277,46 @@ partial def Gen.iso19111.model.Crs.alter_geodetic_crs {α : Type} [Num α] (self
   | _ =>
     return self
 
-def Gen.iso19111.model.Datum.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.Datum α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.Datum.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.Datum α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
   (Gen.iso19111.equiv.datum_equivalent (α := α)) self other
 
-def Gen.iso19111.model.DerivedProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.DerivedProjectedCRS α)) : (Gen.iso19111.model.DerivedProjectedCRS α) :=
+@[nospecialize] def Gen.iso19111.model.DerivedProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.DerivedProjectedCRS α)) : (Gen.iso19111.model.DerivedProjectedCRS α) :=
   (let t'1 := Gen.iso19111.model.DerivedProjectedCRS.coordinate_system' (α := α) self; match t'1 with | Gen.iso19111.model.CoordinateSystem.Cartesian cs => (if (((Gen.iso19111.normalize.axes_are_switched (α := α)) (Gen.iso19111.model.CartesianCS.axes' (α := α) cs)) = true) then ((Gen.iso19111.normalize.reversed_derived_projected (α := α)) self) else (match t'1 with | _ => self)) | _ => (match t'1 with | _ => self))
 
-def Gen.iso19111.model.Ellipsoid.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) : String :=
+@[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) : String :=
   (Gen.iso19111.projstring.ellipsoid_proj (α := α)) self
 
-def Gen.iso19111.model.GeodeticCRS.class' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : Int :=
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.class' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : Int :=
   (Gen.iso19111.factory.geodetic_class (α := α)) self
 
-def Gen.iso19111.model.GeodeticCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
+@[nospecialize] def Gen.iso19111.model.GeodeticCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.GeodeticCRS.export_with (α := α) self (default : (Gen.iso19111.projstring.ProjExtras α))
 
-def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.frame_equivalent_by (α := α)) self other criterion
 
-def Gen.iso19111.model.GeographicCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) : String :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) : String :=
   (Gen.iso19111.projstring.geographic_proj (α := α)) self (default : (Gen.iso19111.projstring.ProjExtras α))
 
-def Gen.iso19111.model.GeographicCRS.is_equivalent_to_geographic {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Option (Gen.iso19111.model.GeographicCRS α))) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.is_equivalent_to_geographic {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Option (Gen.iso19111.model.GeographicCRS α))) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Option.map (fun (other'1 : (Gen.iso19111.model.GeographicCRS α)) => Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) self other'1 criterion) other).getD false
 
-def Gen.iso19111.model.GeographicCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) : (Gen.iso19111.model.GeographicCRS α) :=
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) : (Gen.iso19111.model.GeographicCRS α) :=
   if ((Gen.iso19111.normalize.axes_are_switched (α := α)) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) self))) = true then ((Gen.iso19111.normalize.reversed_geographic (α := α)) self) else self
 
-def Gen.iso19111.model.OperationParameter.create_from_properties {α : Type} [Num α] (properties : Gen.iso19111.property.PropertyMap) : (Except Gen.iso19111.property.InvalidValueTypeError (Gen.iso19111.model.OperationParameter α)) := do
+@[nospecialize] def Gen.iso19111.model.OperationParameter.create_from_properties {α : Type} [Num α] (properties : Gen.iso19111.property.PropertyMap) : (Except Gen.iso19111.property.InvalidValueTypeError (Gen.iso19111.model.OperationParameter α)) := do
   let mut identified := (Gen.iso19111.model.Identified.named (α := α)) ""
   let t'2 ← Gen.iso19111.property.set_identified_properties (α := α) identified properties
   identified := t'2
   return ({ identified := identified } : (Gen.iso19111.model.OperationParameter α))
 
-def Gen.iso19111.model.PrimeMeridian.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) : String :=
+@[nospecialize] def Gen.iso19111.model.PrimeMeridian.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) : String :=
   ((Gen.iso19111.projstring.prime_meridian_proj (α := α)) self).getD "+proj=noop"
 
-def Gen.iso19111.model.PrimeMeridian.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) (other : (Gen.iso19111.model.PrimeMeridian α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+@[nospecialize] def Gen.iso19111.model.PrimeMeridian.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) (other : (Gen.iso19111.model.PrimeMeridian α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.meridian_equivalent_criterion (α := α)) self other criterion
 
-def Gen.iso19111.model.ProjectedCRS.axis_order {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option (Array Int)) := do
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.axis_order {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option (Array Int)) := do
   let t'1 ← (Gen.iso19111.projstring.projected_axis_order (α := α)) self
   let order := t'1
   let t'2 ← Rs.splitOnce order (Rs.pChar ',')
@@ -1324,16 +1325,16 @@ def Gen.iso19111.model.ProjectedCRS.axis_order {α : Type} [Num α] (self : (Gen
   let t'4 ← (Rs.parseInt (-(2 ^ 7)) (2 ^ 7 - 1) second).toOption
   some #[t'3, t'4]
 
-def Gen.iso19111.model.ProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Gen.iso19111.model.ProjectedCRS α) :=
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Gen.iso19111.model.ProjectedCRS α) :=
   if ((Gen.iso19111.normalize.axes_are_switched (α := α)) (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) self))) = true then ((Gen.iso19111.normalize.reversed_projected (α := α)) self) else self
 
-def Gen.iso19111.model.ProjectedCRS.promote_to_3d_on {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (base : (Gen.iso19111.model.GeographicCRS α)) : (Gen.iso19111.model.ProjectedCRS α) :=
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.promote_to_3d_on {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (base : (Gen.iso19111.model.GeographicCRS α)) : (Gen.iso19111.model.ProjectedCRS α) :=
   Gen.iso19111.model.ProjectedCRS.promote_with_base (α := α) self (Gen.iso19111.model.GeodeticCRS.Geographic base)
 
-def Gen.iso19111.model.Transformation.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
+@[nospecialize] def Gen.iso19111.model.Transformation.create {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
   (Gen.iso19111.model.Transformation.create_shared (α := α)) props source target (Option.map (fun x => x) interpolation) method_name parameters values accuracy
 
-def Gen.iso19111.model.Transformation.create_identified {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (method_code_space : String) (method_code : String) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+@[nospecialize] def Gen.iso19111.model.Transformation.create_identified {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (method_code_space : String) (method_code : String) (specs : (Array (Gen.iso19111.ctor.ParameterSpec α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   let (parameters, values) := (Gen.iso19111.ctor.parameters_of (α := α)) specs
   let t'1 ← (Gen.iso19111.model.Transformation.create (α := α)) props source target interpolation method_name parameters values accuracy
   let mut transformation := t'1
@@ -1342,19 +1343,19 @@ def Gen.iso19111.model.Transformation.create_identified {α : Type} [Num α] (pr
   transformation := ({ transformation with method := t'4 } : (Gen.iso19111.model.Transformation α))
   return transformation
 
-def Gen.iso19111.model.Transformation.create_with_operation_method {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method : (Gen.iso19111.model.OperationMethod α)) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+@[nospecialize] def Gen.iso19111.model.Transformation.create_with_operation_method {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method : (Gen.iso19111.model.OperationMethod α)) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   let t'1 ← (Gen.iso19111.model.Transformation.create (α := α)) props source target interpolation method.name method.parameters values accuracy
   let mut transformation := t'1
   transformation := ({ transformation with method := method } : (Gen.iso19111.model.Transformation α))
   return transformation
 
-def Gen.iso19111.model.Transformation.towgs84_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
+@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
   Gen.iso19111.model.Transformation.towgs84_strict (α := α) self
 
-def Gen.iso19111.model.Transformation.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Array String) :=
+@[nospecialize] def Gen.iso19111.model.Transformation.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Array String) :=
   (Gen.iso19111.buildop.validate_method_parameters (α := α)) self.method self.parameters
 
-def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_datum {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
+@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_datum {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
   match other with | Gen.iso19111.model.Datum.Vertical datum => (if (((Gen.iso19111.equiv.vertical_equivalent (α := α)) self datum Gen.iso19111.equiv.Equivalence.Strict) = true) then true else (match other with | _ => false)) | _ => (match other with | _ => false)
 
 end ProjModel

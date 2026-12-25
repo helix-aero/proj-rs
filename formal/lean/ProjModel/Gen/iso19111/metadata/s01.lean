@@ -12,13 +12,13 @@ structure Gen.iso19111.metadata.DataEpoch (α : Type) where
   coordinate_epoch : (Gen.iso19111.model.Measure α)
 deriving Inhabited
 
-def Gen.iso19111.metadata.DataEpoch.beq {α : Type} [Num α] (a b : (Gen.iso19111.metadata.DataEpoch α)) : Bool :=
+@[nospecialize] def Gen.iso19111.metadata.DataEpoch.beq {α : Type} [Num α] (a b : (Gen.iso19111.metadata.DataEpoch α)) : Bool :=
   (Gen.iso19111.model.Measure.beq (α := α) a.coordinate_epoch b.coordinate_epoch)
 
-def Gen.iso19111.metadata.DataEpoch.coordinate_epoch' {α : Type} [Num α] (self : (Gen.iso19111.metadata.DataEpoch α)) : (Gen.iso19111.model.Measure α) :=
+@[nospecialize] def Gen.iso19111.metadata.DataEpoch.coordinate_epoch' {α : Type} [Num α] (self : (Gen.iso19111.metadata.DataEpoch α)) : (Gen.iso19111.model.Measure α) :=
   self.coordinate_epoch
 
-def Gen.iso19111.metadata.DataEpoch.new {α : Type} [Num α] (coordinate_epoch : (Gen.iso19111.model.Measure α)) : (Gen.iso19111.metadata.DataEpoch α) :=
+@[nospecialize] def Gen.iso19111.metadata.DataEpoch.new {α : Type} [Num α] (coordinate_epoch : (Gen.iso19111.model.Measure α)) : (Gen.iso19111.metadata.DataEpoch α) :=
   ({ coordinate_epoch := coordinate_epoch } : (Gen.iso19111.metadata.DataEpoch α))
 
 structure Gen.iso19111.metadata.Extent (α : Type) where
@@ -28,26 +28,26 @@ structure Gen.iso19111.metadata.Extent (α : Type) where
   temporal : (Array Gen.iso19111.model.TemporalExtent)
 deriving Inhabited
 
-def Gen.iso19111.metadata.Extent.beq {α : Type} [Num α] (a b : (Gen.iso19111.metadata.Extent α)) : Bool :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.beq {α : Type} [Num α] (a b : (Gen.iso19111.metadata.Extent α)) : Bool :=
   (decide (a.description = b.description)) && (a.geographic.size == b.geographic.size && (a.geographic.zip b.geographic).all fun x => (Gen.iso19111.model.BoundingBox.beq (α := α) x.1 x.2)) && (a.vertical.size == b.vertical.size && (a.vertical.zip b.vertical).all fun x => (Gen.iso19111.model.VerticalExtent.eq (α := α) x.1 x.2)) && (decide (a.temporal = b.temporal))
 
-def Gen.iso19111.metadata.Extent.contains {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.contains {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
   (let t'1 := (self.geographic, other.geographic); (let (part__2, part__3) := t'1; if ((part__2.size = 1)) ∧ ((part__3.size = 1)) then (let left := Rs.idx part__2 0; let right := Rs.idx part__3 0; Gen.iso19111.model.BoundingBox.contains (α := α) left right) else (match t'1 with | _ => true)))
 
-def Gen.iso19111.metadata.Extent.create {α : Type} [Num α] (description : (Option String)) (geographic : (Array (Gen.iso19111.model.BoundingBox α))) (vertical : (Array (Gen.iso19111.model.VerticalExtent α))) (temporal : (Array Gen.iso19111.model.TemporalExtent)) : (Gen.iso19111.metadata.Extent α) :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.create {α : Type} [Num α] (description : (Option String)) (geographic : (Array (Gen.iso19111.model.BoundingBox α))) (vertical : (Array (Gen.iso19111.model.VerticalExtent α))) (temporal : (Array Gen.iso19111.model.TemporalExtent)) : (Gen.iso19111.metadata.Extent α) :=
   ({ description := description, geographic := geographic, vertical := vertical, temporal := temporal } : (Gen.iso19111.metadata.Extent α))
 
-def Gen.iso19111.metadata.Extent.description' {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) : (Option String) :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.description' {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) : (Option String) :=
   self.description
 
-def Gen.iso19111.metadata.Extent.from_bbox {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.metadata.Extent α)) := do
+@[nospecialize] def Gen.iso19111.metadata.Extent.from_bbox {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.metadata.Extent α)) := do
   let t'1 ← (Gen.iso19111.model.BoundingBox.create (α := α)) west south east north
   return (Gen.iso19111.metadata.Extent.create (α := α)) none #[t'1] #[] #[]
 
-def Gen.iso19111.metadata.Extent.geographic_elements {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) : (Array (Gen.iso19111.model.BoundingBox α)) :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.geographic_elements {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) : (Array (Gen.iso19111.model.BoundingBox α)) :=
   self.geographic
 
-def Gen.iso19111.metadata.Extent.intersection {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : (Option (Gen.iso19111.metadata.Extent α)) := do
+@[nospecialize] def Gen.iso19111.metadata.Extent.intersection {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : (Option (Gen.iso19111.metadata.Extent α)) := do
   let t'1 := (self.geographic, other.geographic)
   if ¬ (((t'1.1.size = 1)) ∧ ((t'1.2.size = 1))) then
     return (← none)
@@ -61,10 +61,10 @@ def Gen.iso19111.metadata.Extent.intersection {α : Type} [Num α] (self : (Gen.
   let common := t'2
   some ((Gen.iso19111.metadata.Extent.create (α := α)) none #[common] #[] #[])
 
-def Gen.iso19111.metadata.Extent.intersects {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.intersects {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
   (let t'1 := (self.geographic, other.geographic); (let (part__2, part__3) := t'1; if ((part__2.size = 1)) ∧ ((part__3.size = 1)) then (let left := Rs.idx part__2 0; let right := Rs.idx part__3 0; Gen.iso19111.model.BoundingBox.intersects (α := α) left right) else (match t'1 with | _ => true)))
 
-def Gen.iso19111.metadata.Extent.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
+@[nospecialize] def Gen.iso19111.metadata.Extent.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
   (((decide (self.description = other.description)) && (decide ((self.geographic.size == other.geographic.size && (self.geographic.zip other.geographic).all fun x => (Gen.iso19111.model.BoundingBox.beq (α := α) x.1 x.2)) = true))) && (decide ((Int.ofNat self.vertical.size) = (Int.ofNat other.vertical.size)))) && (decide ((Int.ofNat self.temporal.size) = (Int.ofNat other.temporal.size)))
 
 end ProjModel

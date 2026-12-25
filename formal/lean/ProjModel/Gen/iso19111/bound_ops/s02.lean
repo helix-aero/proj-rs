@@ -8,29 +8,50 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.bound_ops.operation_source {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.bound_ops.operation_source {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => Gen.iso19111.model.Conversion.source_crs (α := α) conversion | Gen.iso19111.model.CoordinateOperation.Transformation transformation => Gen.iso19111.model.Transformation.source_crs (α := α) transformation | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Gen.iso19111.model.ConcatenatedOperation.source_crs (α := α) concatenated
 
-def Gen.iso19111.bound_ops.operation_target {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.bound_ops.operation_target {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => Gen.iso19111.model.Conversion.target_crs (α := α) conversion | Gen.iso19111.model.CoordinateOperation.Transformation transformation => Gen.iso19111.model.Transformation.target_crs (α := α) transformation | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Gen.iso19111.model.ConcatenatedOperation.target_crs (α := α) concatenated
 
-def Gen.iso19111.bound_ops.extract_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.bound_ops.extract_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match crs with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ => some crs | Gen.iso19111.model.Crs.Projected projected => some (Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected)) | _ => none
 
-opaque Gen.iso19111.bound_ops.set_endpoints {α : Type} [Num α] (a0 : (Gen.iso19111.model.CoordinateOperation α)) (a1 : (Gen.iso19111.model.Crs α)) (a2 : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α)
+@[nospecialize] def Gen.iso19111.bound_ops.set_endpoints {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+  let mut operation := operation
+  match operation with
+  | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
+    let mut conversion := conversion
+    conversion := ({ conversion with source := some (Gen.iso19111.model.Crs.share (α := α) source) } : (Gen.iso19111.model.Conversion α))
+    operation := Gen.iso19111.model.CoordinateOperation.Conversion conversion
+    conversion := ({ conversion with target := some (Gen.iso19111.model.Crs.share (α := α) target) } : (Gen.iso19111.model.Conversion α))
+    operation := Gen.iso19111.model.CoordinateOperation.Conversion conversion
+  | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
+    let mut transformation := transformation
+    transformation := ({ transformation with source := some (Gen.iso19111.model.Crs.share (α := α) source) } : (Gen.iso19111.model.Transformation α))
+    operation := Gen.iso19111.model.CoordinateOperation.Transformation transformation
+    transformation := ({ transformation with target := some (Gen.iso19111.model.Crs.share (α := α) target) } : (Gen.iso19111.model.Transformation α))
+    operation := Gen.iso19111.model.CoordinateOperation.Transformation transformation
+  | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
+    let mut concatenated := concatenated
+    concatenated := ({ concatenated with source := some (Gen.iso19111.model.Crs.share (α := α) source) } : (Gen.iso19111.model.ConcatenatedOperation α))
+    operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
+    concatenated := ({ concatenated with target := some (Gen.iso19111.model.Crs.share (α := α) target) } : (Gen.iso19111.model.ConcatenatedOperation α))
+    operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
+  return operation
 
-def Gen.iso19111.bound_ops.single_axis_count {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option Int) :=
+@[nospecialize] def Gen.iso19111.bound_ops.single_axis_count {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option Int) :=
   match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => some (3 : Int) | Gen.iso19111.model.Crs.Projected projected => some (Int.ofNat (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) projected)).size) | Gen.iso19111.model.Crs.Vertical _ => some (1 : Int) | _ => none
 
-def Gen.iso19111.bound_ops.step_source {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.bound_ops.step_source {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Option (Gen.iso19111.model.Crs α)) :=
   if step.reverse = true then (Gen.iso19111.model.CoordinateOperation.target_shared (α := α) step.operation) else (Gen.iso19111.model.CoordinateOperation.source_shared (α := α) step.operation)
 
-def Gen.iso19111.bound_ops.step_target {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Option (Gen.iso19111.model.Crs α)) :=
+@[nospecialize] def Gen.iso19111.bound_ops.step_target {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Option (Gen.iso19111.model.Crs α)) :=
   if step.reverse = true then (Gen.iso19111.model.CoordinateOperation.source_shared (α := α) step.operation) else (Gen.iso19111.model.CoordinateOperation.target_shared (α := α) step.operation)
 
 mutual
 
-partial def Gen.iso19111.bound_ops.set_endpoints_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.bound_ops.set_endpoints_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   let (source'1, target'2) := (Gen.iso19111.model.Crs.share (α := α) source, Gen.iso19111.model.Crs.share (α := α) target)
   let t'4 := Gen.iso19111.bound_ops.set_endpoints (α := α) operation source'1 target'2
@@ -62,7 +83,7 @@ partial def Gen.iso19111.bound_ops.set_endpoints_update_inverse {α : Type} [Num
     pure ()
   return operation
 
-partial def Gen.iso19111.bound_ops.set_step_endpoints {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
+@[nospecialize] partial def Gen.iso19111.bound_ops.set_step_endpoints {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
   let mut step := step
   if step.reverse = true then
     let t'2 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) step.operation target source

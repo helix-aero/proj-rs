@@ -22,7 +22,7 @@ inductive Gen.iso19111.json_read.JsonObject (α : Type) where
   | Crs (f0 : (Gen.iso19111.model.Crs α))
 deriving Inhabited
 
-def Gen.iso19111.json_read.set_geodetic_identified {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.GeodeticCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.json_read.set_geodetic_identified {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.GeodeticCRS α) := Id.run do
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.GeodeticCRS.Geographic crs'1 =>

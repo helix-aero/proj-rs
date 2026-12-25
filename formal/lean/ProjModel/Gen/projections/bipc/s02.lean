@@ -11,7 +11,11 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.bipc.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) :=
-  if name = "bipc" then (.ok (some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.bipc.Bipc.toKernel (α := α) ({ noskew := Gen.engine.Params.flag (α := α) params "ns" } : Gen.projections.bipc.Bipc))))) else (.ok none)
+@[nospecialize] def Gen.projections.bipc.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+  if name = "bipc" then
+    let t'1 ← Gen.engine.Params.switch (α := α) params "ns"
+    return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.bipc.Bipc.toKernel (α := α) ({ noskew := t'1 } : Gen.projections.bipc.Bipc)))
+  else
+    return none
 
 end ProjModel

@@ -15,7 +15,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.api.catalog.CrsCatalog.list {α : Type} [Num α] (self : (Gen.api.catalog.CrsCatalog α)) (filter : Gen.api.catalog.CrsFilter) : (Except Gen.api.error.Error (Array (Gen.api.catalog.CrsEntry α))) := do
+@[nospecialize] def Gen.api.catalog.CrsCatalog.list {α : Type} [Num α] (self : (Gen.api.catalog.CrsCatalog α)) (filter : Gen.api.catalog.CrsFilter) : (Except Gen.api.error.Error (Array (Gen.api.catalog.CrsEntry α))) := do
   let t'1 ← Except.mapError (fun x => (Gen.api.catalog.database_error (α := α)) ((Gen.iso19111.model.FactoryError.fmt (α := α) x "").toOption.getD "")) (Gen.context.Context.database (α := α) self.context.legacy)
   let db := t'1
   let authority : String := filter.authority.getD default

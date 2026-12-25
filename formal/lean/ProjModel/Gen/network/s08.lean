@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.network.fetch_missing {α : Type} [Num α] (name : String) : (Option (Array Int)) := do
+@[nospecialize] def Gen.network.fetch_missing {α : Type} [Num α] (name : String) : (Option (Array Int)) := do
   let t'1 ← (Gen.network.decide_download (α := α)) name
   let download := t'1
   let t'2 ← Gen.network.GridContext.reading_callbacks (α := α) (Gen.network.context (α := α))

@@ -11,13 +11,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.json.invalid {α : Type} [Num α] (text : String) : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.json.invalid {α : Type} [Num α] (text : String) : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Invalid text
 
-def Gen.iso19111.json.wms_invalid {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.json.wms_invalid {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
   (Gen.iso19111.json.invalid (α := α)) "invalid WMS AUTO CRS definition"
 
-def Gen.iso19111.json.auto_arguments {α : Type} [Num α] (method : Int) (parts : (Array String)) : (Except Gen.iso19111.model.FactoryError (Int × α × α)) := do
+@[nospecialize] def Gen.iso19111.json.auto_arguments {α : Type} [Num α] (method : Int) (parts : (Array String)) : (Except Gen.iso19111.model.FactoryError (Int × α × α)) := do
   let number := (fun (index : Int) => (do
           let t'1 ← Rs.okOr (Rs.getO parts index) ((fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) ())
           Except.mapError (fun (_ : Unit) => Gen.iso19111.json.wms_invalid (α := α)) (Rs.parseF t'1 : Except Unit α)))
@@ -46,20 +46,20 @@ def Gen.iso19111.json.auto_arguments {α : Type} [Num α] (method : Int) (parts 
         else
           throw (Gen.iso19111.json.wms_invalid (α := α))
 
-def Gen.iso19111.json.auto_unit {α : Type} [Num α] (code : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) :=
+@[nospecialize] def Gen.iso19111.json.auto_unit {α : Type} [Num α] (code : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) :=
   match code with | 9001 => .ok (Gen.iso19111.model.UnitOfMeasure.metre (α := α)) | 9002 => .ok (Gen.iso19111.model.UnitOfMeasure.foot (α := α)) | 9003 => .ok ({ name := "US survey foot", factor := (1200.0 : α) / (3937.0 : α), kind := Gen.iso19111.model.UnitKind.Linear, code_space := "EPSG", code := "9003" } : (Gen.iso19111.model.UnitOfMeasure α)) | _ => .error (Gen.iso19111.json.wms_invalid (α := α))
 
-def Gen.iso19111.json.required {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Value α)) :=
+@[nospecialize] def Gen.iso19111.json.required {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Value α)) :=
   Rs.okOr (Gen.crs_text.Object.get (α := α) object key) ((Gen.iso19111.json.invalid (α := α)) ("Missing \"" ++ key ++ "\" key"))
 
-def Gen.iso19111.json.wrong_type {α : Type} [Num α] (key : String) (expected : String) : Gen.iso19111.model.FactoryError :=
+@[nospecialize] def Gen.iso19111.json.wrong_type {α : Type} [Num α] (key : String) (expected : String) : Gen.iso19111.model.FactoryError :=
   (Gen.iso19111.json.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a " ++ expected)
 
-def Gen.iso19111.json.child_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
+@[nospecialize] def Gen.iso19111.json.child_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
   let t'1 ← (Gen.iso19111.json.required (α := α)) object key
   Rs.okOr (Gen.crs_text.Value.as_object (α := α) t'1) ((Gen.iso19111.json.wrong_type (α := α)) key "object")
 
-def Gen.iso19111.json.one_axis {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
+@[nospecialize] def Gen.iso19111.json.one_axis {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let mut axes := axes
   if (Int.ofNat axes.size) = (1 : Int) then
     let t'1 := (0 : Int)
@@ -68,7 +68,7 @@ def Gen.iso19111.json.one_axis {α : Type} [Num α] (axes : (Array (Gen.iso19111
     return t'2
   throw ((Gen.iso19111.json.invalid (α := α)) "this coordinate system has one axis")
 
-def Gen.iso19111.json.named_unit {α : Type} [Num α] (name : String) (factor : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
+@[nospecialize] def Gen.iso19111.json.named_unit {α : Type} [Num α] (name : String) (factor : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
   if (Rs.eqIgnoreCase name "degree") = true then
     return Gen.iso19111.model.UnitOfMeasure.degree (α := α)
   if ((Rs.eqIgnoreCase name "metre") = true) ∨ ((Rs.eqIgnoreCase name "meter") = true) then
@@ -77,10 +77,10 @@ def Gen.iso19111.json.named_unit {α : Type} [Num α] (name : String) (factor : 
     return Gen.iso19111.model.UnitOfMeasure.unity (α := α)
   return (Gen.iso19111.model.UnitOfMeasure.new (α := α)) name (factor.getD (1.0 : α)) Gen.iso19111.model.UnitKind.Unknown
 
-def Gen.iso19111.json.unit_kind_name {α : Type} [Num α] (type_name : String) : Gen.iso19111.model.UnitKind :=
+@[nospecialize] def Gen.iso19111.json.unit_kind_name {α : Type} [Num α] (type_name : String) : Gen.iso19111.model.UnitKind :=
   match type_name with | "LinearUnit" => Gen.iso19111.model.UnitKind.Linear | "AngularUnit" => Gen.iso19111.model.UnitKind.Angular | "ScaleUnit" => Gen.iso19111.model.UnitKind.Scale | "TimeUnit" => Gen.iso19111.model.UnitKind.Time | "ParametricUnit" => Gen.iso19111.model.UnitKind.Parametric | _ => Gen.iso19111.model.UnitKind.Unknown
 
-def Gen.iso19111.json.read_unit {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
+@[nospecialize] def Gen.iso19111.json.read_unit {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) := do
   let name := ((Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "degree"
   if (Rs.eqIgnoreCase name "degree") = true then
     return Gen.iso19111.model.UnitOfMeasure.degree (α := α)
@@ -92,10 +92,10 @@ def Gen.iso19111.json.read_unit {α : Type} [Num α] (object : (Gen.crs_text.Obj
   let kind := (Option.map (Gen.iso19111.json.unit_kind_name (α := α)) ((Gen.crs_text.Object.get (α := α) object "type").bind (Gen.crs_text.Value.as_str (α := α)))).getD Gen.iso19111.model.UnitKind.Unknown
   return ({ name := name, factor := factor, kind := kind, code_space := "", code := "" } : (Gen.iso19111.model.UnitOfMeasure α))
 
-def Gen.iso19111.json.read_unit_value {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) :=
+@[nospecialize] def Gen.iso19111.json.read_unit_value {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)) :=
   match value with | Gen.crs_text.Value.String name => (Gen.iso19111.json.named_unit (α := α)) name none | Gen.crs_text.Value.Object object => (Gen.iso19111.json.read_unit (α := α)) object | Gen.crs_text.Value.Null | Gen.crs_text.Value.Bool _ | Gen.crs_text.Value.Number _ | Gen.crs_text.Value.Array _ => .error (Gen.iso19111.model.FactoryError.Invalid "PROJJSON unit is not a string or an object")
 
-def Gen.iso19111.json.read_json_axis {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
+@[nospecialize] def Gen.iso19111.json.read_json_axis {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let name := ((Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "axis"
   let abbreviation := ((Gen.crs_text.Object.get (α := α) object "abbreviation").bind (Gen.crs_text.Value.as_str (α := α))).getD ""
   let direction := ((Gen.crs_text.Object.get (α := α) object "direction").bind (Gen.crs_text.Value.as_str (α := α))).getD "unspecified"
@@ -109,7 +109,7 @@ def Gen.iso19111.json.read_json_axis {α : Type} [Num α] (object : (Gen.crs_tex
   let unit := t'1
   return (Gen.iso19111.model.Axis.new (α := α)) name abbreviation direction unit
 
-def Gen.iso19111.json.read_axes {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) := do
+@[nospecialize] def Gen.iso19111.json.read_axes {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) := do
   let some items := (Gen.crs_text.Object.get (α := α) object "axis").bind (Gen.crs_text.Value.as_array (α := α))
     | throw ((Gen.iso19111.json.invalid (α := α)) "PROJJSON coordinate system has no axis")
   let mut axes : (Array (Gen.iso19111.model.Axis α)) := #[]
@@ -120,11 +120,11 @@ def Gen.iso19111.json.read_axes {α : Type} [Num α] (object : (Gen.crs_text.Obj
     axes := axes.push t'2
   return axes
 
-def Gen.iso19111.json.required_str {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.json.required_str {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError String) := do
   let t'1 ← (Gen.iso19111.json.required (α := α)) object key
   Rs.okOr (Gen.crs_text.Value.as_str (α := α) t'1) ((Gen.iso19111.json.wrong_type (α := α)) key "string")
 
-def Gen.iso19111.json.json_code {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.json.json_code {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError String) := do
   match Gen.crs_text.Value.as_str (α := α) value with
   | some text =>
     return text
@@ -137,7 +137,7 @@ def Gen.iso19111.json.json_code {α : Type} [Num α] (value : (Gen.crs_text.Valu
   else
     return Num.disp number
 
-def Gen.iso19111.json.json_version {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Option String) := do
+@[nospecialize] def Gen.iso19111.json.json_version {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Option String) := do
   match Gen.crs_text.Value.as_str (α := α) value with
   | some text =>
     return (← some text)
@@ -150,7 +150,7 @@ def Gen.iso19111.json.json_version {α : Type} [Num α] (value : (Gen.crs_text.V
   else
     some ((Gen.iso19111.wkt.format_g (α := α)) number (15 : Int))
 
-def Gen.iso19111.json.read_axis {α : Type} [Num α] (axis : (Gen.crs_text.Object α)) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
+@[nospecialize] def Gen.iso19111.json.read_axis {α : Type} [Num α] (axis : (Gen.crs_text.Object α)) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let name := ((Gen.crs_text.Object.get (α := α) axis "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "axis"
   let abbreviation := ((Gen.crs_text.Object.get (α := α) axis "abbreviation").bind (Gen.crs_text.Value.as_str (α := α))).getD ""
   let direction := ((Gen.crs_text.Object.get (α := α) axis "direction").bind (Gen.crs_text.Value.as_str (α := α))).getD "north"
@@ -164,20 +164,20 @@ def Gen.iso19111.json.read_axis {α : Type} [Num α] (axis : (Gen.crs_text.Objec
   let unit := t'1
   return (Gen.iso19111.model.Axis.new (α := α)) name abbreviation direction unit
 
-def Gen.iso19111.json.ident {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : Gen.iso19111.json.Ident :=
+@[nospecialize] def Gen.iso19111.json.ident {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : Gen.iso19111.json.Ident :=
   if identifiers.isEmpty = true then Gen.iso19111.json.Ident.Lacks else Gen.iso19111.json.Ident.Has
 
-def Gen.iso19111.json.format_json_number {α : Type} [Num α] (value : α) : String :=
+@[nospecialize] def Gen.iso19111.json.format_json_number {α : Type} [Num α] (value : α) : String :=
   if ((Num.isFinite value) = true) ∧ (Num.eq (value - Num.trunc value) (0.0 : α)) then (Num.fixed 0 value) else ((Gen.iso19111.wkt.format_g (α := α)) value (15 : Int))
 
-def Gen.iso19111.json.Writer.number {α : Type} [Num α] (self : Gen.iso19111.json.Writer) (value : α) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.Writer.number {α : Type} [Num α] (self : Gen.iso19111.json.Writer) (value : α) : Gen.iso19111.json.Writer := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.json.Writer.before_value (α := α) self
   self := t'2
   self := ({ self with out := self.out ++ ((Gen.iso19111.json.format_json_number (α := α)) value) } : Gen.iso19111.json.Writer)
   return self
 
-def Gen.iso19111.json.write_unit_object {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_unit_object {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (unit : (Gen.iso19111.model.UnitOfMeasure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -200,7 +200,7 @@ def Gen.iso19111.json.write_unit_object {α : Type} [Num α] (writer : Gen.iso19
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_parameter {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (parameter : (Gen.iso19111.model.Parameter α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_parameter {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (parameter : (Gen.iso19111.model.Parameter α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -245,7 +245,7 @@ def Gen.iso19111.json.write_parameter {α : Type} [Num α] (writer : Gen.iso1911
   writer := t'32
   return writer
 
-def Gen.iso19111.json.write_vertical_extent {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (vertical : (Gen.iso19111.model.VerticalExtent α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_vertical_extent {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (vertical : (Gen.iso19111.model.VerticalExtent α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "vertical_extent"
   writer := t'2
@@ -268,7 +268,7 @@ def Gen.iso19111.json.write_vertical_extent {α : Type} [Num α] (writer : Gen.i
   writer := t'18
   return writer
 
-def Gen.iso19111.json.write_domain_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (domain : (Gen.iso19111.model.ObjectDomain α)) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_domain_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (domain : (Gen.iso19111.model.ObjectDomain α)) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   match Gen.iso19111.model.ObjectDomain.scope' (α := α) domain with
   | some scope =>
@@ -326,7 +326,7 @@ def Gen.iso19111.json.write_domain_members {α : Type} [Num α] (writer : Gen.is
     pure ()
   return writer
 
-def Gen.iso19111.json.write_usage {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (vertical : (Option (Gen.iso19111.model.VerticalExtent α))) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_usage {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (vertical : (Option (Gen.iso19111.model.VerticalExtent α))) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   if ¬ (place.top = true) then
     return writer
@@ -375,7 +375,7 @@ structure Gen.iso19111.json.SystemParts (α : Type) where
   identifiers : (Array Gen.iso19111.model.Identifier)
 deriving Inhabited
 
-def Gen.iso19111.json.write_angle {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (angle : (Gen.iso19111.model.Measure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_angle {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (angle : (Gen.iso19111.model.Measure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   if (Gen.iso19111.model.UnitOfMeasure.name' (α := α) (Gen.iso19111.model.Measure.unit' (α := α) angle)) = "degree" then
     let t'2 := Gen.iso19111.json.Writer.number (α := α) writer (Gen.iso19111.model.Measure.value' (α := α) angle)
@@ -395,7 +395,7 @@ def Gen.iso19111.json.write_angle {α : Type} [Num α] (writer : Gen.iso19111.js
     writer := t'14
   return writer
 
-def Gen.iso19111.json.write_axis_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (axis : (Gen.iso19111.model.Axis α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_axis_members {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (axis : (Gen.iso19111.model.Axis α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "name"
   writer := t'2
@@ -462,7 +462,7 @@ def Gen.iso19111.json.write_axis_members {α : Type} [Num α] (writer : Gen.iso1
     pure ()
   return writer
 
-def Gen.iso19111.json.write_axis {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (axis : (Gen.iso19111.model.Axis α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_axis {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (axis : (Gen.iso19111.model.Axis α)) (parent : Gen.iso19111.json.Chain) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -472,7 +472,7 @@ def Gen.iso19111.json.write_axis {α : Type} [Num α] (writer : Gen.iso19111.jso
   writer := t'6
   return writer
 
-def Gen.iso19111.json.write_anchor {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (anchor : (Option String)) (anchor_epoch : (Option α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_anchor {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (anchor : (Option String)) (anchor_epoch : (Option α)) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match anchor with
   | some anchor'1 =>
@@ -492,7 +492,7 @@ def Gen.iso19111.json.write_anchor {α : Type} [Num α] (writer : Gen.iso19111.j
     pure ()
   return writer
 
-def Gen.iso19111.json.write_length {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (key : String) (length : (Gen.iso19111.model.Measure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
+@[nospecialize] def Gen.iso19111.json.write_length {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (key : String) (length : (Gen.iso19111.model.Measure α)) (place : Gen.iso19111.json.Place) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer key
   writer := t'2
@@ -525,6 +525,8 @@ structure Gen.iso19111.json.PlainDatum where
   identifiers : (Array Gen.iso19111.model.Identifier)
 deriving Inhabited, Repr, DecidableEq
 
-opaque Gen.iso19111.json.export_wrapped {α : Type} [Num α] (a0 : Gen.iso19111.json.JsonFormat) (a1 : (Gen.iso19111.json.Writer → (Except Gen.iso19111.model.FactoryError Unit))) : (Except Gen.iso19111.model.FactoryError String)
+@[noinline, nospecialize] def Gen.iso19111.json.export_wrapped.hit {α : Type} [Num α] (a0 : Gen.iso19111.json.JsonFormat) (a1 : (Gen.iso19111.json.Writer → (Except Gen.iso19111.model.FactoryError Unit))) : (Except Gen.iso19111.model.FactoryError String) :=
+  dbgTrace "opaque iso19111::json::export_wrapped" fun _ => default
+@[implemented_by Gen.iso19111.json.export_wrapped.hit] opaque Gen.iso19111.json.export_wrapped {α : Type} [Num α] (a0 : Gen.iso19111.json.JsonFormat) (a1 : (Gen.iso19111.json.Writer → (Except Gen.iso19111.model.FactoryError Unit))) : (Except Gen.iso19111.model.FactoryError String)
 
 end ProjModel

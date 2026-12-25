@@ -9,10 +9,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.horner.Polynomials.in_range {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (n : α) (e : α) : (Except Gen.engine.TransformError Unit) :=
+@[nospecialize] def Gen.projections.models.horner.Polynomials.in_range {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (n : α) (e : α) : (Except Gen.engine.TransformError Unit) :=
   if ((Num.abs n) > self.range) ∨ ((Num.abs e) > self.range) then (.error Gen.engine.TransformError.OutsideDomain) else (.ok ())
 
-def Gen.projections.models.horner.Polynomials.direct {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (forward : Bool) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.horner.Polynomials.direct {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (forward : Bool) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let origin := if forward = true then self.fwd_origin else self.inv_origin
   let mut e := u - origin.1
   let mut n := v - origin.2
@@ -33,17 +33,17 @@ def Gen.projections.models.horner.Polynomials.direct {α : Type} [Num α] (self 
   let (cx, cy) := if forward = true then (r.fwd_u, r.fwd_v) else (r.inv_u, r.inv_v)
   return (Gen.projections.models.horner.double_real_eval (α := α)) self.order cx cy e n (0 : Int)
 
-def Gen.projections.models.horner.Horner.forward {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.models.horner.Horner.forward {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
     throw Gen.engine.TransformError.NonFinite
   let t'1 ← Gen.projections.models.horner.Polynomials.direct (α := α) self.poly true coord.x coord.y
   let (x, y) := t'1
   return ({ x := x, y := y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.models.horner.Horner.input_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.models.horner.Horner.input_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Any
 
-def Gen.projections.models.horner.Polynomials.iterative_complex {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.horner.Polynomials.iterative_complex {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self v u
   let t'2 ← Rs.okOr self.complex Gen.engine.TransformError.NoInverse
   let c := t'2
@@ -69,7 +69,7 @@ def Gen.projections.models.horner.Polynomials.iterative_complex {α : Type} [Num
     big_n := -big_n
   return (big_e + self.fwd_origin.1, big_n + self.fwd_origin.2)
 
-def Gen.projections.models.horner.Polynomials.iterative_real {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.models.horner.Polynomials.iterative_real {α : Type} [Num α] (self : (Gen.projections.models.horner.Polynomials α)) (u : α) (v : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Gen.projections.models.horner.Polynomials.in_range (α := α) self v u
   let t'2 ← Rs.okOr self.real Gen.engine.TransformError.NoInverse
   let r := t'2
@@ -98,7 +98,7 @@ def Gen.projections.models.horner.Polynomials.iterative_real {α : Type} [Num α
     throw Gen.engine.TransformError.InvalidCoord
   return (x0 + self.fwd_origin.1, y0 + self.fwd_origin.2)
 
-def Gen.projections.models.horner.Horner.inverse {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.projections.models.horner.Horner.inverse {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
     throw Gen.engine.TransformError.NonFinite
   let mut t'1 : (α × α) := default
@@ -115,10 +115,10 @@ def Gen.projections.models.horner.Horner.inverse {α : Type} [Num α] (self : (G
   let (x, y) := t'1
   return ({ x := x, y := y, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
 
-def Gen.projections.models.horner.Horner.output_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
+@[nospecialize] def Gen.projections.models.horner.Horner.output_kind {α : Type} [Num α] (self : (Gen.projections.models.horner.Horner α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Any
 
-def Gen.projections.models.horner.coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (count : Int) : (Except Gen.engine.CreateError (Option (Array α))) := do
+@[nospecialize] def Gen.projections.models.horner.coefficients {α : Type} [Num α] (params : Gen.engine.Params) (key : String) (count : Int) : (Except Gen.engine.CreateError (Option (Array α))) := do
   let some text := Gen.engine.Params.text (α := α) params key
     | return none
   let mut values : (Array α) := #[]
@@ -130,7 +130,7 @@ def Gen.projections.models.horner.coefficients {α : Type} [Num α] (params : Ge
     throw (Gen.engine.CreateError.IllegalValue "horner coefficient count")
   return some values
 
-def Gen.projections.models.horner.pair {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option (α × α))) := do
+@[nospecialize] def Gen.projections.models.horner.pair {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option (α × α))) := do
   let t'1 ← (Gen.projections.models.horner.coefficients (α := α)) params key (2 : Int)
   return Option.map (fun (v : (Array α)) => (Rs.idx v (0 : Int), Rs.idx v (1 : Int))) t'1
 

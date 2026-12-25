@@ -12,7 +12,7 @@ structure Gen.projections.sphere3.Aitoff (α : Type) where
   cosphi1 : α
 deriving Inhabited
 
-def Gen.projections.sphere3.aitoff_forward {α : Type} [Num α] (lam : α) (phi : α) : (α × α) :=
+@[nospecialize] def Gen.projections.sphere3.aitoff_forward {α : Type} [Num α] (lam : α) (phi : α) : (α × α) :=
   (let sin_half_lam := Num.sin ((0.5 : α) * lam); let sin_phi := Num.sin phi; let cos_phi := Num.cos phi; let sin_alpha := Num.hypot (cos_phi * sin_half_lam) sin_phi; let scale := if Num.eq sin_alpha (0.0 : α) then (1.0 : α) else ((Num.atan2 sin_alpha (cos_phi * (Num.cos ((0.5 : α) * lam)))) / sin_alpha); ((((2.0 : α) * cos_phi) * sin_half_lam) * scale, sin_phi * scale))
 
 inductive Gen.projections.sphere3.ConicKind where
@@ -43,16 +43,16 @@ structure Gen.projections.sphere3.Sconic (α : Type) where
   kind : Gen.projections.sphere3.ConicKind
 deriving Inhabited
 
-def Gen.projections.sphere3.LAT_1 {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere3.LAT_1 {α : Type} [Num α] : (Array String) :=
   #["lat_1"]
 
-def Gen.projections.sphere3.LAT_12 {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere3.LAT_12 {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
-def Gen.projections.sphere3.NONE {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere3.NONE {α : Type} [Num α] : (Array String) :=
   #[]
 
-def Gen.projections.sphere3.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.sphere3.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "euler" | "murd1" | "murd2" | "murd3" | "pconic" | "tissot" | "vitk1" =>

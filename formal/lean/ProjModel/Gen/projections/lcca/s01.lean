@@ -10,10 +10,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.lcca.Lcca.forward {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.lcca.Lcca.forward {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let distance := (Gen.projmath.Meridian.forward (α := α) self.meridian phi) - self.m0; let radius := self.r0 - (distance * ((1.0 : α) + ((distance * distance) * self.c_coeff))); let angle := lam * self.cone; .ok ((self.k0 * radius) * (Num.sin angle), self.k0 * (self.r0 - (radius * (Num.cos angle)))))
 
-def Gen.projections.lcca.Lcca.inverse {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.lcca.Lcca.inverse {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let x'1 := x / self.k0
   let y'2 := y / self.k0
   let theta := Num.atan2 x'1 (self.r0 - y'2)
@@ -32,7 +32,7 @@ def Gen.projections.lcca.Lcca.inverse {α : Type} [Num α] (self : (Gen.projecti
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, Gen.projmath.Meridian.inverse (α := α) self.meridian (distance + self.m0))
 
-def Gen.projections.lcca.Lcca.toKernel {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.lcca.Lcca.toKernel {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.lcca.Lcca.forward (α := α) self, inverse := Gen.projections.lcca.Lcca.inverse (α := α) self }
   base
 

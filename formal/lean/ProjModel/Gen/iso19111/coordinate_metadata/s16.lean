@@ -11,10 +11,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.coordinate_metadata.CoordinateMetadata.promote_to_3d {α : Type} [Num α] (self : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α) :=
+@[nospecialize] def Gen.iso19111.coordinate_metadata.CoordinateMetadata.promote_to_3d {α : Type} [Num α] (self : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α) :=
   ({ crs := Gen.iso19111.model.Crs.promote_to_3d (α := α) self.crs db, epoch := self.epoch } : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))
 
-def Gen.iso19111.coordinate_metadata.coordinate_metadata_from_urn {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))) := do
+@[nospecialize] def Gen.iso19111.coordinate_metadata.coordinate_metadata_from_urn {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))) := do
   let some rest := Rs.stripPrefix text (Rs.pStr "urn:ogc:def:coordinateMetadata:")
     | return none
   let parts := Rs.split rest (Rs.pChar ':')

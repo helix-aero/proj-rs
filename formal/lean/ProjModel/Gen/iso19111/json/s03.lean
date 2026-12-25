@@ -28,7 +28,7 @@ inductive Gen.iso19111.json.UserObject (α : Type) where
   | CoordinateMetadata (f0 : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α))
 deriving Inhabited
 
-def Gen.iso19111.json.user_object_of {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
+@[nospecialize] def Gen.iso19111.json.user_object_of {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
   let mut t'1 : (Gen.iso19111.json.UserObject α) := default
   match object with
   | Gen.iso19111.factory.AuthorityObject.Crs crs =>
@@ -51,10 +51,10 @@ def Gen.iso19111.json.user_object_of {α : Type} [Num α] (object : (Gen.iso1911
     throw (Gen.iso19111.model.FactoryError.Invalid "not an object of createFromUserInput")
   return t'1
 
-def Gen.iso19111.json.crs_ident {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Gen.iso19111.json.Ident :=
+@[nospecialize] def Gen.iso19111.json.crs_ident {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Gen.iso19111.json.Ident :=
   match crs with | Gen.iso19111.model.Crs.Geographic crs'1 | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs'1) => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.GeographicCRS.identifiers (α := α) crs'1) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric crs'2) => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.GeocentricCRS.identifiers (α := α) crs'2) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Spherical crs'3) => (Gen.iso19111.json.ident (α := α)) crs'3.identified.identifiers | Gen.iso19111.model.Crs.Projected crs'4 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.ProjectedCRS.identifiers (α := α) crs'4) | Gen.iso19111.model.Crs.Vertical crs'5 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.VerticalCRS.identifiers (α := α) crs'5) | Gen.iso19111.model.Crs.Compound crs'6 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.CompoundCRS.identifiers (α := α) crs'6) | Gen.iso19111.model.Crs.Bound _ => Gen.iso19111.json.Ident.Lacks | Gen.iso19111.model.Crs.Engineering crs'7 => (Gen.iso19111.json.ident (α := α)) crs'7.identified.identifiers | Gen.iso19111.model.Crs.DerivedProjected crs'8 => (Gen.iso19111.json.ident (α := α)) crs'8.identified.identifiers | Gen.iso19111.model.Crs.Temporal crs'9 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.niche.TemporalCRS.identifiers (α := α) crs'9) | Gen.iso19111.model.Crs.Parametric crs'10 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.niche.ParametricCRS.identifiers (α := α) crs'10) | Gen.iso19111.model.Crs.Derived crs'11 => (Gen.iso19111.json.ident (α := α)) (Gen.iso19111.niche.DerivedCRS.identifiers (α := α) crs'11)
 
-def Gen.iso19111.json.derived_json_type {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : String :=
+@[nospecialize] def Gen.iso19111.json.derived_json_type {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : String :=
   (let t'1 := Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs; match t'1 with | Gen.iso19111.model.Crs.Vertical _ => "DerivedVerticalCRS" | Gen.iso19111.model.Crs.Engineering _ => "DerivedEngineeringCRS" | Gen.iso19111.model.Crs.Parametric _ => "DerivedParametricCRS" | Gen.iso19111.model.Crs.Temporal _ => "DerivedTemporalCRS" | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ => (if ((match Gen.iso19111.niche.DerivedCRS.coordinate_system' (α := α) crs with | Gen.iso19111.model.CoordinateSystem.Ellipsoidal _ => true | _ => false) = true) then "DerivedGeographicCRS" else (match t'1 with | _ => "DerivedGeodeticCRS")) | _ => (match t'1 with | _ => "DerivedGeodeticCRS"))
 
 end ProjModel

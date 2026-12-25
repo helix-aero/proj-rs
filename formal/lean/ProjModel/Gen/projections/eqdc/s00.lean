@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.eqdc.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.eqdc.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 structure Gen.projections.eqdc.Eqdc (α : Type) where
@@ -18,7 +18,7 @@ structure Gen.projections.eqdc.Eqdc (α : Type) where
   meridian : (Option (Gen.projmath.Meridian α))
 deriving Inhabited
 
-def Gen.projections.eqdc.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.eqdc.KEYS {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
 end ProjModel

@@ -10,13 +10,13 @@ namespace ProjModel
 structure Gen.projections.simple.Cc where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.simple.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.simple.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 structure Gen.projections.simple.Collg where
 deriving Inhabited, Repr, DecidableEq
 
-def Gen.projections.simple.ONEEPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.simple.ONEEPS {α : Type} [Num α] : α :=
   (1.0000001 : α)
 
 structure Gen.projections.simple.Comill where
@@ -78,19 +78,19 @@ structure Gen.projections.simple.Wink1 (α : Type) where
   cosphi1 : α
 deriving Inhabited
 
-def Gen.projections.simple.LAT_PAIR {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.simple.LAT_PAIR {α : Type} [Num α] : (Array String) :=
   #["lat_1", "lat_2"]
 
-def Gen.projections.simple.LAT_TS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.simple.LAT_TS {α : Type} [Num α] : (Array String) :=
   #["lat_ts"]
 
-def Gen.projections.simple.NONE {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.simple.NONE {α : Type} [Num α] : (Array String) :=
   #[]
 
-def Gen.projections.simple.N_KEY {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.simple.N_KEY {α : Type} [Num α] : (Array String) :=
   #["n"]
 
-def Gen.projections.simple.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
+@[nospecialize] def Gen.projections.simple.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with
   | "fouc_s" =>

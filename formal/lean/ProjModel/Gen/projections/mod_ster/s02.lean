@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.mod_ster.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.mod_ster.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let input_e := Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth
   let input_es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let input_a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth

@@ -17,28 +17,28 @@ structure Gen.projections.sphere_ops.EqEarth (α : Type) where
   authalic : (Gen.projections.sphere_ops.Authalic α)
 deriving Inhabited
 
-def Gen.projections.sphere_ops.A1 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.A1 {α : Type} [Num α] : α :=
   (1.340264 : α)
 
-def Gen.projections.sphere_ops.A2 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.A2 {α : Type} [Num α] : α :=
   (-0.081106 : α)
 
-def Gen.projections.sphere_ops.A3 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.A3 {α : Type} [Num α] : α :=
   (0.000893 : α)
 
-def Gen.projections.sphere_ops.A4 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.A4 {α : Type} [Num α] : α :=
   (0.003796 : α)
 
-def Gen.projections.sphere_ops.equal_earth_m {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.equal_earth_m {α : Type} [Num α] : α :=
   (Num.sqrt (3.0 : α)) / (2.0 : α)
 
-def Gen.projections.sphere_ops.EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.EPS {α : Type} [Num α] : α :=
   (1.0e-11 : α)
 
-def Gen.projections.sphere_ops.MAX_ITER {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.projections.sphere_ops.MAX_ITER {α : Type} [Num α] : Int :=
   (12 : Int)
 
-def Gen.projections.sphere_ops.MAX_Y {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.MAX_Y {α : Type} [Num α] : α :=
   (1.3173627591574 : α)
 
 structure Gen.projections.sphere_ops.Bertin1953 (α : Type) where
@@ -48,13 +48,13 @@ structure Gen.projections.sphere_ops.Bertin1953 (α : Type) where
   sin_delta_gamma : α
 deriving Inhabited
 
-def Gen.projections.sphere_ops.DELTA_LAMBDA {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.DELTA_LAMBDA {α : Type} [Num α] : α :=
   ((-16.5 : α) * (Num.pi : α)) / (180.0 : α)
 
-def Gen.projections.sphere_ops.M_TWOPI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.M_TWOPI {α : Type} [Num α] : α :=
   (6.28318530717958647693 : α)
 
-def Gen.projections.sphere_ops.adjlon_proj {α : Type} [Num α] (longitude : α) : α := Id.run do
+@[nospecialize] def Gen.projections.sphere_ops.adjlon_proj {α : Type} [Num α] (longitude : α) : α := Id.run do
   let mut longitude := longitude
   if (Num.abs longitude) < ((Num.pi : α) + (1.0e-12 : α)) then
     return longitude
@@ -63,13 +63,13 @@ def Gen.projections.sphere_ops.adjlon_proj {α : Type} [Num α] (longitude : α)
   longitude := longitude - (Num.pi : α)
   return longitude
 
-def Gen.projections.sphere_ops.DELTA_PHI {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.sphere_ops.DELTA_PHI {α : Type} [Num α] : α :=
   ((-42.0 : α) * (Num.pi : α)) / (180.0 : α)
 
-def Gen.projections.sphere_ops.NO_KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.sphere_ops.NO_KEYS {α : Type} [Num α] : (Array String) :=
   #[]
 
-def Gen.projections.sphere_ops.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.sphere_ops.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if (name = "eqearth") ∨ (name = "bertin1953") then (some (Gen.projections.sphere_ops.NO_KEYS (α := α) : (Array String))) else none
 
 end ProjModel

@@ -27,6 +27,9 @@ fn run() {
     let krate = table::Crate::load(&root.join("src"), &root);
     let world = world::World::new(&krate);
     let files: BTreeMap<PathBuf, String> = emit::emit(&world);
+    if std::env::var_os("PROJ_FORMAL_ONLY").is_some() {
+        return;
+    }
     let mut stale = Vec::new();
     let gen = root.join("formal/lean/ProjModel/Gen");
     if !check {

@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.info.file_init_info {α : Type} [Num α] (name : String) (path : String) : Gen.info.InitInfo := Id.run do
+@[nospecialize] def Gen.info.file_init_info {α : Type} [Num α] (name : String) (path : String) : Gen.info.InitInfo := Id.run do
   let mut info := ({ name := name, filename := some path, origin := "Unknown", version := "Unknown", lastupdate := "Unknown" } : Gen.info.InitInfo)
   let section' := ((Gen.network.read_file (α := α)) path).toOption.bind (fun (bytes : (Array Int)) => (Gen.info.section_text (α := α)) bytes "metadata")
   match section' with
@@ -34,7 +34,7 @@ def Gen.info.file_init_info {α : Type} [Num α] (name : String) (path : String)
     pure ()
   return info
 
-def Gen.info.library_info {α : Type} [Num α] : Gen.proj.Info :=
+@[nospecialize] def Gen.info.library_info {α : Type} [Num α] : Gen.proj.Info :=
   (Gen.proj.port_info (α := α)) (Gen.network.default_searchpath (α := α))
 
 end ProjModel

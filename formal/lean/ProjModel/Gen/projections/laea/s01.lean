@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.laea.Laea.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.laea.Laea.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let coslam := Num.cos lam
   let sinlam := Num.sin lam
   let xi := Gen.projections.laea.Laea.beta (α := α) self phi
@@ -47,7 +47,7 @@ def Gen.projections.laea.Laea.forward_ellipsoid {α : Type} [Num α] (self : (Ge
     else
       return ((0.0 : α), (0.0 : α))
 
-def Gen.projections.laea.Laea.forward_sphere {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.laea.Laea.forward_sphere {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let sinphi := Num.sin phi
   let cosphi := Num.cos phi
   let mut coslam := Num.cos lam
@@ -69,10 +69,10 @@ def Gen.projections.laea.Laea.forward_sphere {α : Type} [Num α] (self : (Gen.p
     let y := (2.0 : α) * (if self.mode = Gen.projections.laea.Mode.South then (Num.cos reduced) else (Num.sin reduced))
     return (y * (Num.sin lam), y * coslam)
 
-def Gen.projections.laea.Laea.forward {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.laea.Laea.forward {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   if self.ellips = true then (Gen.projections.laea.Laea.forward_ellipsoid (α := α) self lam phi) else (Gen.projections.laea.Laea.forward_sphere (α := α) self lam phi)
 
-def Gen.projections.laea.Laea.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.laea.Laea.inverse_ellipsoid {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   let mut t'1 : α := default
@@ -109,11 +109,13 @@ def Gen.projections.laea.Laea.inverse_ellipsoid {α : Type} [Num α] (self : (Ge
       ab := -ab
     t'1 := ab
   let ab := t'1
+  if (Num.abs ab) > ((1.0 : α) + (Gen.projections.laea.EPS10 (α := α) : α)) then
+    throw Gen.engine.TransformError.OutsideDomain
   let beta := if (Num.abs ab) ≥ (1.0 : α) then (if ab > (0.0 : α) then (Rs.fracPi2 : α) else (-(Rs.fracPi2 : α))) else (Num.asin ab)
   let phi := (Gen.projmath.authalic_inverse (α := α)) beta self.n self.e self.es self.one_es self.qp
   return (Num.atan2 x y, phi)
 
-def Gen.projections.laea.Laea.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.laea.Laea.inverse_sphere {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   let rh := Num.hypot x y
@@ -138,10 +140,10 @@ def Gen.projections.laea.Laea.inverse_sphere {α : Type} [Num α] (self : (Gen.p
   let lam := if (Num.eq y (0.0 : α)) ∧ ((match self.mode with | Gen.projections.laea.Mode.Equator | Gen.projections.laea.Mode.Oblique => true | _ => false) = true) then (0.0 : α) else (Num.atan2 x y)
   return (lam, phi)
 
-def Gen.projections.laea.Laea.inverse {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.laea.Laea.inverse {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   if self.ellips = true then (Gen.projections.laea.Laea.inverse_ellipsoid (α := α) self x y) else (Gen.projections.laea.Laea.inverse_sphere (α := α) self x y)
 
-def Gen.projections.laea.Laea.toKernel {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.laea.Laea.toKernel {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.laea.Laea.forward (α := α) self, inverse := Gen.projections.laea.Laea.inverse (α := α) self }
   base
 

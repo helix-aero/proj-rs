@@ -3,7 +3,7 @@ import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.network.s04
 import ProjModel.Gen.network.s08
-import ProjModel.Gen.outside
+import ProjModel.Gen.outside.s00
 import ProjModel.Gen.projections.models.s06
 
 set_option linter.unusedVariables false
@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.models.read_resource {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError (Array Int)) := do
+@[nospecialize] def Gen.projections.models.read_resource {α : Type} [Num α] (name : String) : (Except Gen.engine.CreateError (Array Int)) := do
   let mut t'1 : (Array Int) := default
   match (Gen.projections.models.resolve (α := α)) name with
   | .ok path =>

@@ -9,10 +9,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.imw_p.Imw.forward {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.imw_p.Imw.forward {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let (x, y, _) := Gen.projections.imw_p.Imw.locate (α := α) self lam phi (0.0 : α); .ok (x, y))
 
-def Gen.projections.imw_p.Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.imw_p.Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := self.phi2
   let mut lam := x / (Num.cos phi)
   let mut yc := (0.0 : α)
@@ -39,7 +39,7 @@ def Gen.projections.imw_p.Imw.inverse {α : Type} [Num α] (self : (Gen.projecti
   else
     return (lam, phi)
 
-def Gen.projections.imw_p.Imw.toKernel {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.imw_p.Imw.toKernel {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.imw_p.Imw.forward (α := α) self, inverse := Gen.projections.imw_p.Imw.inverse (α := α) self }
   base
 

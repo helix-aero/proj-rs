@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.suggest.prepare {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) (kind : (Gen.iso19111.suggest.SourceKind α)) : (Array (Gen.iso19111.suggest.Prepared α)) := Id.run do
+@[nospecialize] def Gen.iso19111.suggest.prepare {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) (kind : (Gen.iso19111.suggest.SourceKind α)) : (Array (Gen.iso19111.suggest.Prepared α)) := Id.run do
   let mut candidates : (Array (Gen.iso19111.suggest.Prepared α)) := #[]
   for (index, operation) in operations.mapIdx fun k x => ((k : Int), x) do
     let (area, (west, south, east, north)) := (Gen.iso19111.suggest.area_of_use (α := α)) operation

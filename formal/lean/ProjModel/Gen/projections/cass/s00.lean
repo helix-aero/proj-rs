@@ -16,16 +16,16 @@ structure Gen.projections.cass.Cass (α : Type) where
   hyperbolic : Bool
 deriving Inhabited
 
-def Gen.projections.cass.C1 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cass.C1 {α : Type} [Num α] : α :=
   (0.16666666666666666666 : α)
 
-def Gen.projections.cass.C2 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cass.C2 {α : Type} [Num α] : α :=
   (0.00833333333333333333 : α)
 
-def Gen.projections.cass.C3 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cass.C3 {α : Type} [Num α] : α :=
   (0.04166666666666666666 : α)
 
-def Gen.projections.cass.Cass.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) (lam : α) (phi : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.projections.cass.Cass.forward_ellipsoid {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) (lam : α) (phi : α) : (α × α) := Id.run do
   let meridian : (Gen.projmath.Meridian α) := self.meridian.getD default
   let sinphi := Num.sin phi
   let cosphi := Num.cos phi
@@ -43,16 +43,16 @@ def Gen.projections.cass.Cass.forward_ellipsoid {α : Type} [Num α] (self : (Ge
     y := y - (((y * y) * y) / (((6.0 : α) * rho) * nu))
   return (x, y)
 
-def Gen.projections.cass.C4 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cass.C4 {α : Type} [Num α] : α :=
   (0.33333333333333333333 : α)
 
-def Gen.projections.cass.C5 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.cass.C5 {α : Type} [Num α] : α :=
   (0.06666666666666666666 : α)
 
-def Gen.projections.cass.KEYS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.projections.cass.KEYS {α : Type} [Num α] : (Array String) :=
   #["hyperbolic"]
 
-def Gen.projections.cass.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.cass.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "cass" then (some (Gen.projections.cass.KEYS (α := α) : (Array String))) else none
 
 end ProjModel

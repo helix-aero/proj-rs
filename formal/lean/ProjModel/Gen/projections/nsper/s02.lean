@@ -12,7 +12,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.nsper.finish {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (height : α) (tilt : Bool) (cg : α) (sg : α) (cw : α) (sw : α) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
+@[nospecialize] def Gen.projections.nsper.finish {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (height : α) (tilt : Bool) (cg : α) (sg : α) (cw : α) (sw : α) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let pn1 := height / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth)
   if (pn1 ≤ (0.0 : α)) ∨ (pn1 > (1.0e10 : α)) then
     throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for h")
@@ -21,7 +21,7 @@ def Gen.projections.nsper.finish {α : Type} [Num α] (frame : (Gen.engine.Frame
   let p := (1.0 : α) + pn1
   return (Gen.engine.classic_step (α := α)) frame (Gen.projections.nsper.NsPer.toKernel (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, phi0 := frame.phi0, p := p, rp := (1.0 : α) / p, pn1 := pn1, pfact := (p + (1.0 : α)) / pn1, h := (1.0 : α) / pn1, cg := cg, sg := sg, sw := sw, cw := cw, tilt := tilt } : (Gen.projections.nsper.NsPer α)))
 
-def Gen.projections.nsper.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.nsper.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   match name with
   | "nsper" =>
     let t'2 ← Gen.engine.Params.number (α := α) params "h"

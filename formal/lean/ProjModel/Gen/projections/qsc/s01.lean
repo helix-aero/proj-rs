@@ -9,10 +9,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.qsc.Qsc.forward {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.qsc.Qsc.forward {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let lat := if self.ellipsoidal = true then (Num.atan (self.one_minus_f_sq * (Num.tan phi))) else phi; let (phi_face, theta, area) := Gen.projections.qsc.Qsc.face_angles (α := α) self lat lam; let mu_area := Num.atan (((12.0 : α) / (Num.pi : α)) * ((theta + (Num.acos ((Num.sin theta) * (Num.cos (Rs.fracPi4 : α))))) - (Rs.fracPi2 : α))); let denom := (1.0 : α) - (Num.cos (Num.atan ((1.0 : α) / (Num.cos theta)))); let t := Num.sqrt ((((1.0 : α) - (Num.cos phi_face)) / ((Num.cos mu_area) * (Num.cos mu_area))) / denom); let mu := match area with | Gen.projections.qsc.Area.A0 => mu_area | Gen.projections.qsc.Area.A1 => mu_area + (Rs.fracPi2 : α) | Gen.projections.qsc.Area.A2 => mu_area + (Num.pi : α) | Gen.projections.qsc.Area.A3 => mu_area + (Gen.projections.qsc.PI_HALFPI (α := α) : α); .ok (t * (Num.cos mu), t * (Num.sin mu)))
 
-def Gen.projections.qsc.Qsc.inverse {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.qsc.Qsc.inverse {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let nu := Num.atan (Num.sqrt ((x * x) + (y * y)))
   let mut mu := Num.atan2 y x
   let mut t'1 : Gen.projections.qsc.Area := default
@@ -48,7 +48,7 @@ def Gen.projections.qsc.Qsc.inverse {α : Type} [Num α] (self : (Gen.projection
       phi := -phi
   return (lam, phi)
 
-def Gen.projections.qsc.Qsc.toKernel {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.qsc.Qsc.toKernel {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.qsc.Qsc.forward (α := α) self, inverse := Gen.projections.qsc.Qsc.inverse (α := α) self }
   base
 

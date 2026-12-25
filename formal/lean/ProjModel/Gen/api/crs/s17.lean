@@ -14,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.api.crs.Crs.from_user_input {α : Type} [Num α] (context : (Gen.api.context.Context α)) (input : String) : (Except Gen.api.error.Error (Gen.api.crs.Crs α)) := do
+@[nospecialize] def Gen.api.crs.Crs.from_user_input {α : Type} [Num α] (context : (Gen.api.context.Context α)) (input : String) : (Except Gen.api.error.Error (Gen.api.crs.Crs α)) := do
   if (Rs.trim input).isEmpty = true then
     throw (Gen.api.error.Error.InvalidInput "the CRS text is empty")
   if (Rs.contains input (Rs.pChar '\x00')) = true then

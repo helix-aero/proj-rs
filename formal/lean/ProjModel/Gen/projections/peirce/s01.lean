@@ -9,7 +9,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.peirce.PeirceQ.forward {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.peirce.PeirceQ.forward {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ((Gen.projections.peirce.hemisphere_rejected (α := α)) self.shape phi) = true then
     throw Gen.engine.TransformError.OutsideDomain
   let (x, y, outside) := Gen.projections.peirce.PeirceQ.project (α := α) self lam phi
@@ -18,7 +18,7 @@ def Gen.projections.peirce.PeirceQ.forward {α : Type} [Num α] (self : (Gen.pro
   else
     return (x, y)
 
-def Gen.projections.peirce.generic_inverse {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (α × α))) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.peirce.generic_inverse {α : Type} [Num α] (x : α) (y : α) (lam : α) (phi : α) (tolerance : α) (forward : (α → α → (α × α))) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
   let mut phi := phi
   let mut forward := forward
@@ -53,7 +53,7 @@ def Gen.projections.peirce.generic_inverse {α : Type} [Num α] (x : α) (y : α
     phi := Rs.clampF phi (-(Rs.fracPi2 : α)) (Rs.fracPi2 : α)
   throw Gen.engine.TransformError.OutsideDomain
 
-def Gen.projections.peirce.PeirceQ.inverse {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.peirce.PeirceQ.inverse {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut t'1 : (α × α) := default
   match self.shape with
   | Gen.projections.peirce.Shape.Square =>
@@ -73,11 +73,11 @@ def Gen.projections.peirce.PeirceQ.inverse {α : Type} [Num α] (self : (Gen.pro
   let (lam, phi) := t'1
   (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam'5 : α) (phi'6 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'5 phi'6; (px, py)))
 
-def Gen.projections.peirce.PeirceQ.toKernel {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.peirce.PeirceQ.toKernel {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.peirce.PeirceQ.forward (α := α) self, inverse := Gen.projections.peirce.PeirceQ.inverse (α := α) self }
   base
 
-def Gen.projections.peirce.scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
+@[nospecialize] def Gen.projections.peirce.scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     return (0.0 : α)
   let t'1 ← Gen.engine.Params.number (α := α) params key

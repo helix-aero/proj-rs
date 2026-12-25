@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.wkt.niche.simple_vertical_derivation {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.niche.simple_vertical_derivation {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : Bool := Id.run do
   let mut current := crs
   for _ in [0:Rs.loopFuel] do
     let code := current.conversion.method.code
@@ -32,7 +32,7 @@ def Gen.iso19111.wkt.niche.simple_vertical_derivation {α : Type} [Num α] (crs 
         return true
   return default
 
-def Gen.iso19111.wkt.niche.vertical_view {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : (Gen.iso19111.model.VerticalCRS α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.niche.vertical_view {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : (Gen.iso19111.model.VerticalCRS α) := Id.run do
   let mut innermost := Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs
   for _ in [0:Rs.loopFuel] do
     let Gen.iso19111.model.Crs.Derived next := innermost

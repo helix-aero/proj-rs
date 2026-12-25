@@ -7,7 +7,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.gnom.EPS10 {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.projections.gnom.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
 inductive Gen.projections.gnom.Mode where
@@ -22,7 +22,7 @@ def Gen.projections.gnom.Mode.toIdx : Gen.projections.gnom.Mode → Int
   | .Equator => 2
   | .Oblique => 3
 
-def Gen.projections.gnom.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
+@[nospecialize] def Gen.projections.gnom.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "gnom" then (some #[]) else none
 
 end ProjModel

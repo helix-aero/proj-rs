@@ -9,10 +9,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.iso19111.esri_parammap.equivalent_text {α : Type} [Num α] (present : (Array (String × String))) (esri_name : String) : (Option String) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.equivalent_text {α : Type} [Num α] (present : (Array (String × String))) (esri_name : String) : (Option String) :=
   Option.map (fun ((_, value) : (String × String)) => value) (present.find? (fun ((name, _) : (String × String)) => (Gen.iso19111.equiv.are_equivalent_parameters (α := α)) name esri_name))
 
-def Gen.iso19111.esri_parammap.parse_esri_number {α : Type} [Num α] (text : String) : (Except Gen.iso19111.model.FactoryError α) :=
+@[nospecialize] def Gen.iso19111.esri_parammap.parse_esri_number {α : Type} [Num α] (text : String) : (Except Gen.iso19111.model.FactoryError α) :=
   Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid ("unhandled parameter value type : " ++ text)) (Rs.parseF (Rs.trim text) : Except Unit α)
 
 end ProjModel

@@ -9,8 +9,8 @@ import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.network.s04
-import ProjModel.Gen.outside
-import ProjModel.Gen.proj.s00
+import ProjModel.Gen.outside.s00
+import ProjModel.Gen.proj.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -18,7 +18,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.crs.init_file_section {α : Type} [Num α] (file : String) (section' : String) : (Except Gen.engine.CreateError String) := do
+@[nospecialize] def Gen.crs.init_file_section {α : Type} [Num α] (file : String) (section' : String) : (Except Gen.engine.CreateError String) := do
   let some path := (Gen.gridpath.resolve (α := α)) file
     | if (file = "nad27") ∧ (section' = "3901") then
         return "proj=lcc datum=NAD27 lon_0=-81 lat_1=34d58 lat_2=33d46 lat_0=33 x_0=609601.2192024384 y_0=0"
@@ -27,7 +27,7 @@ def Gen.crs.init_file_section {α : Type} [Num α] (file : String) (section' : S
   let text := t'1
   (Gen.crs.init_section_from_text (α := α)) (Rs.fromUtf8Lossy text) section'
 
-def Gen.crs.derived_projected_pipeline {α : Type} [Num α] (derived : (Gen.iso19111.model.DerivedProjectedCRS α)) : (Except Gen.proj.ProjCreateError (String × α)) := do
+@[nospecialize] def Gen.crs.derived_projected_pipeline {α : Type} [Num α] (derived : (Gen.iso19111.model.DerivedProjectedCRS α)) : (Except Gen.proj.ProjCreateError (String × α)) := do
   let t'1 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.proj.ProjCreateError.ProjError ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Gen.iso19111.model.Crs.export_to_proj_string (α := α) (Gen.iso19111.model.Crs.Projected (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) derived)))
   let base := t'1
   let base'2 := (Rs.words base).filter (fun (token : String) => !(match token with | "+no_defs" | "+type=crs" => true | _ => false))

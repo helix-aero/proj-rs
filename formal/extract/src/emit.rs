@@ -29,10 +29,6 @@ fn has_try(b: &syn::Block) -> bool {
 
 /// Bodies the translation writes in a way Lean refuses: their type stands, not what they compute.
 const OPAQUE: &[(&str, &str)] = &[
-    ("projdb::take_spare", "a pool of connections by thread"),
-    ("iso19111::wkt_grammar::wkt1_parse", "a function pointer with a `&mut` parameter"),
-    ("iso19111::wkt_grammar::wkt2_parse", "a function pointer with a `&mut` parameter"),
-    ("iso19111::wkt_import::fix_axis_order_ends", "`&mut` places of a slice pattern"),
     ("proj::ProjBuilder::download_file", "a callback with a `&mut` parameter"),
 ];
 
@@ -95,9 +91,14 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 out.pop();
                 return Ok(Done { text: out, deps, notes: BTreeSet::new() });
             }
-            out.push_str("deriving Inhabited");
-            if w.printable(&Ty::Named(id.clone())) {
-                out.push_str(", Repr, DecidableEq");
+            // Lean takes the first constructor for the default.
+            match crate::world::default_variant(e).filter(|k| *k > 0) {
+                Some(k) => {
+                    let v = ident(&e.variants[k].ident.to_string());
+                    out.push_str(&format!("deriving Repr, DecidableEq\ninstance : Inhabited {short} := ⟨.{v}⟩"));
+                }
+                None if w.printable(&Ty::Named(id.clone())) => out.push_str("deriving Inhabited, Repr, DecidableEq"),
+                None => out.push_str("deriving Inhabited"),
             }
             if e.variants.iter().all(|v| v.fields.is_empty()) {
                 out.push_str(&format!("\ndef {short}.toIdx : {short} → Int\n"));
@@ -448,6 +449,15 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
     };
     for id in w.defs.keys() {
         if std::env::var_os("TRACE").is_some() { eprintln!("{}", show(id)); }
+        if let Ok(only) = std::env::var("PROJ_FORMAL_ONLY") {
+            if only.split(',').any(|o| show(id).contains(o)) {
+                match translate(w, id) {
+                    Ok(d) => println!("{}\n", d.text),
+                    Err(e) => println!("{}: {e}\n", show(id)),
+                }
+            }
+            continue;
+        }
         match translate(w, id) {
             Ok(mut d) => {
                 for t in hidden(id) {
@@ -462,6 +472,9 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 failed.insert(id.clone(), e);
             }
         }
+    }
+    if std::env::var_os("PROJ_FORMAL_ONLY").is_some() {
+        return BTreeMap::new();
     }
     if let Some(path) = std::env::var_os("PROJ_FORMAL_WHY") {
         let mut out = String::new();
@@ -560,11 +573,19 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             text.push_str(&format!("import ProjModel.{i}\n"));
         }
         text.push_str("\nset_option linter.unusedVariables false\nset_option maxRecDepth 100000\nset_option match.ignoreUnusedAlts true\n\nnamespace ProjModel\n");
+        if ids.iter().map(|i| done[*i].text.len()).sum::<usize>() > 100_000 {
+            text = text.replacen("\nset_option maxRecDepth", "\nset_option maxHeartbeats 4000000\nset_option maxRecDepth", 1);
+        }
         let mut open = 0usize;
         for i in ids {
             let d = &done[i];
             let recursive = d.deps.contains(i) || mutual.contains_key(i);
             let body = if recursive && !d.text.starts_with("opaque") && !matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
+            // Without this the compiler copies the whole model for each instance of `Num`.
+            let body = match body.strip_prefix("def ").or_else(|| body.strip_prefix("partial def ")) {
+                Some(_) => format!("@[nospecialize] {body}"),
+                None => body,
+            };
             // A cycle is contiguous: its members share a rank.
             if let Some(n) = mutual.get(i) {
                 if open == 0 {
@@ -608,7 +629,11 @@ fn opaque(w: &World, id: &Id, why: &str) -> R<Done> {
     let vars: String = sig.vars.iter().map(|v| format!(" {{{v}' : Type}} [Inhabited {v}']")).collect();
     let name = w.name(&id.module, id);
     Ok(Done {
-        text: format!("opaque {name} {{α : Type}} [Num α]{vars}{params} : {ret}"),
+        // The oracle names each opaque function it runs into: what follows is worth nothing.
+        text: format!(
+            "@[noinline, nospecialize] def {name}.hit {{α : Type}} [Num α]{vars}{params} : {ret} :=\n  dbgTrace \"opaque {shown}\" fun _ => default\n@[implemented_by {name}.hit] opaque {name} {{α : Type}} [Num α]{vars}{params} : {ret}",
+            shown = show(id)
+        ),
         deps,
         notes: [format!("opaque: {why}")].into(),
     })

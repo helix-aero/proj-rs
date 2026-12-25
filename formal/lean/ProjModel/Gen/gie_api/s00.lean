@@ -8,7 +8,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.gie_api.DEFAULT_STEP {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.gie_api.DEFAULT_STEP {α : Type} [Num α] : α :=
   (1.0e-5 : α)
 
 structure Gen.gie_api.Factors (α : Type) where
@@ -26,16 +26,16 @@ structure Gen.gie_api.Factors (α : Type) where
   dy_dphi : α
 deriving Inhabited
 
-def Gen.gie_api.FACTOR_EPS {α : Type} [Num α] : α :=
+@[nospecialize] def Gen.gie_api.FACTOR_EPS {α : Type} [Num α] : α :=
   (1.0e-12 : α)
 
-def Gen.gie_api.inside_pole {α : Type} [Num α] (lat : α) (h : α) : α :=
+@[nospecialize] def Gen.gie_api.inside_pole {α : Type} [Num α] (lat : α) (h : α) : α :=
   (let limit := (Rs.fracPi2 : α) - h; if (Num.abs lat) ≤ limit then lat else (if lat < (0.0 : α) then (-limit) else limit))
 
-def Gen.gie_api.Factors.beq {α : Type} [Num α] (a b : (Gen.gie_api.Factors α)) : Bool :=
+@[nospecialize] def Gen.gie_api.Factors.beq {α : Type} [Num α] (a b : (Gen.gie_api.Factors α)) : Bool :=
   (decide (Num.eq a.meridional_scale b.meridional_scale)) && (decide (Num.eq a.parallel_scale b.parallel_scale)) && (decide (Num.eq a.areal_scale b.areal_scale)) && (decide (Num.eq a.angular_distortion b.angular_distortion)) && (decide (Num.eq a.meridian_parallel_angle b.meridian_parallel_angle)) && (decide (Num.eq a.meridian_convergence b.meridian_convergence)) && (decide (Num.eq a.tissot_semimajor b.tissot_semimajor)) && (decide (Num.eq a.tissot_semiminor b.tissot_semiminor)) && (decide (Num.eq a.dx_dlam b.dx_dlam)) && (decide (Num.eq a.dx_dphi b.dx_dphi)) && (decide (Num.eq a.dy_dlam b.dy_dlam)) && (decide (Num.eq a.dy_dphi b.dy_dphi))
 
-def Gen.gie_api.OPERATIONS {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.gie_api.OPERATIONS {α : Type} [Num α] : (Array String) :=
   #["adams_hemi", "adams_ws1", "adams_ws2", "aea", "aeqd", "affine",
     "airy", "aitoff", "alsk", "apian", "august", "axisswap",
     "bacon", "bertin1953", "bipc", "boggs", "bonne", "calcofi",
@@ -69,10 +69,10 @@ def Gen.gie_api.OPERATIONS {α : Type} [Num α] : (Array String) :=
     "wag5", "wag6", "wag7", "webmerc", "weren", "wink1",
     "wink2", "wintri", "xyzgridshift"]
 
-def Gen.gie_api.list_ellps {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.gie_api.list_ellps {α : Type} [Num α] : (Array String) :=
   (Gen.ellipsoid.PJ_ELLPS (α := α) : (Array (String × String × α × α × Bool))).map (fun (row : (String × String × α × α × Bool)) => row.1)
 
-def Gen.gie_api.list_operations {α : Type} [Num α] : (Array String) :=
+@[nospecialize] def Gen.gie_api.list_operations {α : Type} [Num α] : (Array String) :=
   (Gen.gie_api.OPERATIONS (α := α) : (Array String))
 
 end ProjModel

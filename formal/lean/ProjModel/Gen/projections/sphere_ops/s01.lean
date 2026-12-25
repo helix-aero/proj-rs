@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.sphere_ops.EqEarth.forward {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere_ops.EqEarth.forward {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut sbeta := Num.sin phi
   match self.authalic with
   | Gen.projections.sphere_ops.Authalic.Ellipsoid qp _ e _ one_es =>
@@ -28,7 +28,7 @@ def Gen.projections.sphere_ops.EqEarth.forward {α : Type} [Num α] (self : (Gen
   let y := psi * (((Gen.projections.sphere_ops.A1 (α := α) : α) + ((Gen.projections.sphere_ops.A2 (α := α) : α) * psi2)) + (psi6 * ((Gen.projections.sphere_ops.A3 (α := α) : α) + ((Gen.projections.sphere_ops.A4 (α := α) : α) * psi2))))
   return (x * self.rqda, y * self.rqda)
 
-def Gen.projections.sphere_ops.EqEarth.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere_ops.EqEarth.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
   let mut y := y
   x := x / self.rqda
@@ -70,11 +70,11 @@ def Gen.projections.sphere_ops.EqEarth.inverse {α : Type} [Num α] (self : (Gen
     pure ()
   return (lam, phi)
 
-def Gen.projections.sphere_ops.EqEarth.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sphere_ops.EqEarth.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.EqEarth.forward (α := α) self, inverse := Gen.projections.sphere_ops.EqEarth.inverse (α := α) self }
   base
 
-def Gen.projections.sphere_ops.Bertin1953.forward {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+@[nospecialize] def Gen.projections.sphere_ops.Bertin1953.forward {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let fu := (1.4 : α)
   let k := (12.0 : α)
   let w := (1.68 : α)
@@ -103,14 +103,14 @@ def Gen.projections.sphere_ops.Bertin1953.forward {α : Type} [Num α] (self : (
     xy_y := xy_y * ((1.0 : α) + (((d / (1.5 : α)) * xy_x) * xy_x))
   return (xy_x, xy_y)
 
-def Gen.projections.sphere_ops.Bertin1953.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.projections.sphere_ops.Bertin1953.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-def Gen.projections.sphere_ops.Bertin1953.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.projections.sphere_ops.Bertin1953.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.Bertin1953.forward (α := α) self, inverse := Gen.projections.sphere_ops.Bertin1953.inverse (α := α) self }
   base
 
-def Gen.projections.sphere_ops.eqearth_kernel {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.projections.sphere_ops.EqEarth α) := Id.run do
+@[nospecialize] def Gen.projections.sphere_ops.eqearth_kernel {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.projections.sphere_ops.EqEarth α) := Id.run do
   let earth := frame.earth
   if Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (0.0 : α) then
     return ({ rqda := (1.0 : α), authalic := Gen.projections.sphere_ops.Authalic.Sphere } : (Gen.projections.sphere_ops.EqEarth α))

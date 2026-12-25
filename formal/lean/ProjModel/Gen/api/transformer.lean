@@ -12,11 +12,12 @@ import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s02
 import ProjModel.Gen.iso19111.alternatives.s00
 import ProjModel.Gen.iso19111.alternatives.s03
+import ProjModel.Gen.iso19111.alternatives.s16
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.select.s00
 import ProjModel.Gen.iso19111.select.s01
 import ProjModel.Gen.iso19111.select.s04
-import ProjModel.Gen.iso19111.select.s20
+import ProjModel.Gen.iso19111.select.s17
 import ProjModel.Gen.network.s02
 import ProjModel.Gen.proj.s00
 import ProjModel.Gen.proj_iso.s03
@@ -60,19 +61,19 @@ structure Gen.api.transformer.OperationInfo (α : Type) where
   ballpark : Bool
 deriving Inhabited
 
-def Gen.api.transformer.OperationInfo.accuracy' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option α) :=
+@[nospecialize] def Gen.api.transformer.OperationInfo.accuracy' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option α) :=
   self.accuracy
 
-def Gen.api.transformer.OperationInfo.beq {α : Type} [Num α] (a b : (Gen.api.transformer.OperationInfo α)) : Bool :=
+@[nospecialize] def Gen.api.transformer.OperationInfo.beq {α : Type} [Num α] (a b : (Gen.api.transformer.OperationInfo α)) : Bool :=
   (decide (a.name = b.name)) && (match a.accuracy, b.accuracy with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (a.proj_string = b.proj_string)) && (decide (a.ballpark = b.ballpark))
 
-def Gen.api.transformer.OperationInfo.is_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : Bool :=
+@[nospecialize] def Gen.api.transformer.OperationInfo.is_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : Bool :=
   self.ballpark
 
-def Gen.api.transformer.OperationInfo.name' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option String) :=
+@[nospecialize] def Gen.api.transformer.OperationInfo.name' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option String) :=
   self.name
 
-def Gen.api.transformer.OperationInfo.proj_string' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option String) :=
+@[nospecialize] def Gen.api.transformer.OperationInfo.proj_string' {α : Type} [Num α] (self : (Gen.api.transformer.OperationInfo α)) : (Option String) :=
   self.proj_string
 
 structure Gen.api.transformer.SingleInfo (α : Type) where
@@ -88,7 +89,7 @@ inductive Gen.api.transformer.Route (α : Type) where
   | Unavailable (f0 : String)
 deriving Inhabited
 
-def Gen.api.transformer.SLICE_CHUNK {α : Type} [Num α] : Int :=
+@[nospecialize] def Gen.api.transformer.SLICE_CHUNK {α : Type} [Num α] : Int :=
   (4096 : Int)
 
 inductive Gen.api.transformer.Swap where
@@ -99,7 +100,7 @@ def Gen.api.transformer.Swap.toIdx : Gen.api.transformer.Swap → Int
   | .Kept => 0
   | .Swapped => 1
 
-def Gen.api.transformer.Swap.of {α : Type} [Num α] (crs : (Gen.api.crs.Crs α)) : Gen.api.transformer.Swap :=
+@[nospecialize] def Gen.api.transformer.Swap.of {α : Type} [Num α] (crs : (Gen.api.crs.Crs α)) : Gen.api.transformer.Swap :=
   if ((Gen.proj_iso.swaps_for_visualization (α := α)) crs.object) = true then Gen.api.transformer.Swap.Swapped else Gen.api.transformer.Swap.Kept
 
 structure Gen.api.transformer.Transformer (α : Type) where
@@ -125,10 +126,10 @@ structure Gen.api.transformer.TransformerBuilder (α : Type) where
   backend : Gen.api.backend.Backend
 deriving Inhabited
 
-def Gen.api.transformer.Transformer.builder {α : Type} [Num α] (source : (Gen.api.crs.Crs α)) (target : (Gen.api.crs.Crs α)) : (Gen.api.transformer.TransformerBuilder α) :=
+@[nospecialize] def Gen.api.transformer.Transformer.builder {α : Type} [Num α] (source : (Gen.api.crs.Crs α)) (target : (Gen.api.crs.Crs α)) : (Gen.api.transformer.TransformerBuilder α) :=
   ({ source := source, target := target, area := none, only_best := Gen.api.transformer.OnlyBest.Default, ballpark := Gen.api.transformer.Ballpark.Allowed, order := Gen.api.transformer.AxisOrder.Authority, backend := Gen.api.backend.Backend.Auto } : (Gen.api.transformer.TransformerBuilder α))
 
-def Gen.api.transformer.Transformer.map {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coord : (Gen.engine.Coord α)) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.api.transformer.Transformer.map {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coord : (Gen.engine.Coord α)) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Gen.engine.Coord α)) := do
   match (self.route, way) with
   | (Gen.api.transformer.Route.Single operation _, Gen.proj.Direction.Forward) =>
     let t'1 ← Except.mapError (Gen.api.error.Error.from_TransformError (α := α)) (Gen.engine.Operation.forward (α := α) operation coord)
@@ -145,7 +146,7 @@ def Gen.api.transformer.Transformer.map {α : Type} [Num α] (self : (Gen.api.tr
   | (Gen.api.transformer.Route.Unavailable message, _) =>
     throw (Gen.api.error.Error.MissingGrid message)
 
-def Gen.api.transformer.Transformer.swaps {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (way : Gen.proj.Direction) : (Gen.api.transformer.Swap × Gen.api.transformer.Swap) := Id.run do
+@[nospecialize] def Gen.api.transformer.Transformer.swaps {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (way : Gen.proj.Direction) : (Gen.api.transformer.Swap × Gen.api.transformer.Swap) := Id.run do
   if self.order = Gen.api.transformer.AxisOrder.Authority then
     return (Gen.api.transformer.Swap.Kept, Gen.api.transformer.Swap.Kept)
   match way with
@@ -154,16 +155,16 @@ def Gen.api.transformer.Transformer.swaps {α : Type} [Num α] (self : (Gen.api.
   | Gen.proj.Direction.Inverse =>
     return (self.target_swapped, self.source_swapped)
 
-def Gen.api.transformer.from_coord {α : Type} [Num α] (coord : (Gen.engine.Coord α)) (time_in : α) (swap : Gen.api.transformer.Swap) : (Gen.api.point.Point α) :=
+@[nospecialize] def Gen.api.transformer.from_coord {α : Type} [Num α] (coord : (Gen.engine.Coord α)) (time_in : α) (swap : Gen.api.transformer.Swap) : (Gen.api.point.Point α) :=
   (let (x, y) := if swap = Gen.api.transformer.Swap.Swapped then (coord.y, coord.x) else (coord.x, coord.y); ({ x := x, y := y, z := coord.z, t := if (Num.isInfinite time_in) = true then time_in else coord.t } : (Gen.api.point.Point α)))
 
-def Gen.api.transformer.to_coord {α : Type} [Num α] (point : (Gen.api.point.Point α)) (swap : Gen.api.transformer.Swap) : (Except Gen.api.error.Error (Gen.engine.Coord α)) := do
+@[nospecialize] def Gen.api.transformer.to_coord {α : Type} [Num α] (point : (Gen.api.point.Point α)) (swap : Gen.api.transformer.Swap) : (Except Gen.api.error.Error (Gen.engine.Coord α)) := do
   if ¬ (((((Num.isFinite point.x) = true) ∧ ((Num.isFinite point.y) = true)) ∧ ((Num.isFinite point.z) = true)) ∧ (¬ ((Num.isNan point.t) = true))) then
     throw Gen.api.error.Error.InvalidCoordinate
   let (x, y) := if swap = Gen.api.transformer.Swap.Swapped then (point.y, point.x) else (point.x, point.y)
   return ({ x := x, y := y, z := point.z, t := if (Num.isInfinite point.t) = true then (0.0 : α) else point.t } : (Gen.engine.Coord α))
 
-def Gen.api.transformer.Transformer.run {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Gen.api.point.Point α)) := do
+@[nospecialize] def Gen.api.transformer.Transformer.run {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Gen.api.point.Point α)) := do
   let (from', to) := Gen.api.transformer.Transformer.swaps (α := α) self way
   let t'1 ← (Gen.api.transformer.to_coord (α := α)) point from'
   let coord := t'1
@@ -171,12 +172,14 @@ def Gen.api.transformer.Transformer.run {α : Type} [Num α] (self : (Gen.api.tr
   let out := t'2
   return (Gen.api.transformer.from_coord (α := α)) out point.t to
 
-def Gen.api.transformer.Transformer.forward {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) : (Except Gen.api.error.Error (Gen.api.point.Point α)) :=
+@[nospecialize] def Gen.api.transformer.Transformer.forward {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) : (Except Gen.api.error.Error (Gen.api.point.Point α)) :=
   Gen.api.transformer.Transformer.run (α := α) self point Gen.proj.Direction.Forward
 
-opaque Gen.api.transformer.Transformer.run_slice {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) (a1 : (Array (Gen.api.point.Point α))) (a2 : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α)))
+@[noinline, nospecialize] def Gen.api.transformer.Transformer.run_slice.hit {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) (a1 : (Array (Gen.api.point.Point α))) (a2 : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) :=
+  dbgTrace "opaque api::transformer::Transformer::run_slice" fun _ => default
+@[implemented_by Gen.api.transformer.Transformer.run_slice.hit] opaque Gen.api.transformer.Transformer.run_slice {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) (a1 : (Array (Gen.api.point.Point α))) (a2 : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α)))
 
-def Gen.api.transformer.Transformer.forward_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
+@[nospecialize] def Gen.api.transformer.Transformer.forward_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
   let mut points := points
   let t'3 := Gen.api.transformer.Transformer.run_slice (α := α) self points Gen.proj.Direction.Forward
   match t'3 with
@@ -186,10 +189,10 @@ def Gen.api.transformer.Transformer.forward_slice {α : Type} [Num α] (self : (
   Except.map (fun _ => ()) t'3
   return points
 
-def Gen.api.transformer.Transformer.inverse {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) : (Except Gen.api.error.Error (Gen.api.point.Point α)) :=
+@[nospecialize] def Gen.api.transformer.Transformer.inverse {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) : (Except Gen.api.error.Error (Gen.api.point.Point α)) :=
   Gen.api.transformer.Transformer.run (α := α) self point Gen.proj.Direction.Inverse
 
-def Gen.api.transformer.Transformer.inverse_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
+@[nospecialize] def Gen.api.transformer.Transformer.inverse_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
   let mut points := points
   let t'3 := Gen.api.transformer.Transformer.run_slice (α := α) self points Gen.proj.Direction.Inverse
   match t'3 with
@@ -199,7 +202,7 @@ def Gen.api.transformer.Transformer.inverse_slice {α : Type} [Num α] (self : (
   Except.map (fun _ => ()) t'3
   return points
 
-def Gen.api.transformer.Transformer.last_used_operation {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) : (Option (Gen.api.transformer.OperationInfo α)) := do
+@[nospecialize] def Gen.api.transformer.Transformer.last_used_operation {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) : (Option (Gen.api.transformer.OperationInfo α)) := do
   match self.route with
   | Gen.api.transformer.Route.Several alternatives =>
     let t'2 ← Gen.iso19111.alternatives.Alternatives.current_item (α := α) alternatives
@@ -210,7 +213,7 @@ def Gen.api.transformer.Transformer.last_used_operation {α : Type} [Num α] (se
   | Gen.api.transformer.Route.Unavailable _ =>
     none
 
-def Gen.api.transformer.Transformer.map_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coords : (Array (Gen.engine.Coord α))) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.engine.Coord α))) := do
+@[nospecialize] def Gen.api.transformer.Transformer.map_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coords : (Array (Gen.engine.Coord α))) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.engine.Coord α))) := do
   let mut coords := coords
   match (self.route, self.backend) with
   | (Gen.api.transformer.Route.Single operation _, Gen.api.backend.Backend.Auto) =>
@@ -236,27 +239,29 @@ def Gen.api.transformer.Transformer.map_slice {α : Type} [Num α] (self : (Gen.
       coords := Rs.setIdx coords t'15 t'16
     return coords
 
-opaque Gen.api.transformer.Transformer.operations {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α)))
+@[noinline, nospecialize] def Gen.api.transformer.Transformer.operations.hit {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α))) :=
+  dbgTrace "opaque api::transformer::Transformer::operations" fun _ => default
+@[implemented_by Gen.api.transformer.Transformer.operations.hit] opaque Gen.api.transformer.Transformer.operations {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α)))
 
-def Gen.api.transformer.TransformerBuilder.allow_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (ballpark : Gen.api.transformer.Ballpark) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.allow_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (ballpark : Gen.api.transformer.Ballpark) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
   self := ({ self with ballpark := ballpark } : (Gen.api.transformer.TransformerBuilder α))
   return self
 
-def Gen.api.transformer.TransformerBuilder.area_of_interest {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (area : (Gen.api.crs.BBox α)) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.area_of_interest {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (area : (Gen.api.crs.BBox α)) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
   self := ({ self with area := some area } : (Gen.api.transformer.TransformerBuilder α))
   return self
 
-def Gen.api.transformer.TransformerBuilder.backend' {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (backend : Gen.api.backend.Backend) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.backend' {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (backend : Gen.api.backend.Backend) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
   self := ({ self with backend := backend } : (Gen.api.transformer.TransformerBuilder α))
   return self
 
-def Gen.api.transformer.domain_of {α : Type} [Num α] (area : (Gen.api.crs.BBox α)) : (Except Gen.api.error.Error (Gen.iso19111.model.ObjectDomain α)) :=
+@[nospecialize] def Gen.api.transformer.domain_of {α : Type} [Num α] (area : (Gen.api.crs.BBox α)) : (Except Gen.api.error.Error (Gen.iso19111.model.ObjectDomain α)) :=
   Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.InvalidInput ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Except.map (Gen.iso19111.model.ObjectDomain.from_bounding_box (α := α)) ((Gen.iso19111.model.BoundingBox.create (α := α)) area.west area.south area.east area.north))
 
-def Gen.api.transformer.TransformerBuilder.select {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (policy : Gen.iso19111.alternatives.BestPolicy) : (Except Gen.api.error.Error (Gen.api.transformer.Route α)) := do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.select {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (policy : Gen.iso19111.alternatives.BestPolicy) : (Except Gen.api.error.Error (Gen.api.transformer.Route α)) := do
   let context := self.source.context
   let t'1 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.Crs ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Gen.context.Context.database (α := α) context.legacy)
   let db := t'1
@@ -279,18 +284,18 @@ def Gen.api.transformer.TransformerBuilder.select {α : Type} [Num α] (self : (
   | Gen.iso19111.select.Selection.Single (Gen.iso19111.select.BestOperation.Refused message) =>
     throw (Gen.api.error.Error.MissingGrid message)
 
-def Gen.api.transformer.TransformerBuilder.build {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) : (Except Gen.api.error.Error (Gen.api.transformer.Transformer α)) := do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.build {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) : (Except Gen.api.error.Error (Gen.api.transformer.Transformer α)) := do
   let policy : Gen.iso19111.alternatives.BestPolicy := match self.only_best with | Gen.api.transformer.OnlyBest.Default => (match self.source.context.net.only_best_default with | none => Gen.iso19111.alternatives.BestPolicy.Warn | some true => Gen.iso19111.alternatives.BestPolicy.Error | some false => Gen.iso19111.alternatives.BestPolicy.Discard) | Gen.api.transformer.OnlyBest.Yes => Gen.iso19111.alternatives.BestPolicy.Error | Gen.api.transformer.OnlyBest.No => Gen.iso19111.alternatives.BestPolicy.Discard
   let t'1 ← Gen.api.transformer.TransformerBuilder.select (α := α) self policy
   let route := t'1
   return ({ route := route, source := self.source, target := self.target, context := self.source.context, order := self.order, backend := self.backend, source_swapped := (Gen.api.transformer.Swap.of (α := α)) self.source, target_swapped := (Gen.api.transformer.Swap.of (α := α)) self.target, area := self.area, ballpark := self.ballpark } : (Gen.api.transformer.Transformer α))
 
-def Gen.api.transformer.TransformerBuilder.normalize_axis_order {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.normalize_axis_order {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
   self := ({ self with order := Gen.api.transformer.AxisOrder.Gis } : (Gen.api.transformer.TransformerBuilder α))
   return self
 
-def Gen.api.transformer.TransformerBuilder.only_best' {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (only_best : Gen.api.transformer.OnlyBest) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
+@[nospecialize] def Gen.api.transformer.TransformerBuilder.only_best' {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (only_best : Gen.api.transformer.OnlyBest) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
   self := ({ self with only_best := only_best } : (Gen.api.transformer.TransformerBuilder α))
   return self

@@ -11,7 +11,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.ocea.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
+@[nospecialize] def Gen.projections.ocea.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "ocea" then
     return none
   let mut t'1 : (α × α) := default
@@ -43,6 +43,7 @@ def Gen.projections.ocea.build {α : Type} [Num α] (name : String) (params : Ge
     t'1 := (lam_p, phi_p)
   let (lam_p, phi_p) := t'1
   let lam0 := lam_p + (Rs.fracPi2 : α)
-  return some ((Gen.engine.classic_step (α := α)) frame (Gen.projections.ocea.Ocea.toKernel (α := α) ({ rok := (1.0 : α) / frame.k0, rtk := frame.k0, sinphi := Num.sin phi_p, cosphi := Num.cos phi_p, shift := lam0 - frame.lam0, over := frame.over } : (Gen.projections.ocea.Ocea α))))
+  let placed := ({ frame with lam0 := lam0 } : (Gen.engine.Frame α))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.ocea.Ocea.toKernel (α := α) ({ rok := (1.0 : α) / frame.k0, rtk := frame.k0, sinphi := Num.sin phi_p, cosphi := Num.cos phi_p } : (Gen.projections.ocea.Ocea α))))
 
 end ProjModel

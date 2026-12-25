@@ -9,13 +9,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.merc.Mercator.Kernel_forward {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.merc.Mercator.Kernel_forward {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (Gen.merc.Mercator.fwd_unit (α := α) self lam phi)
 
-def Gen.merc.Mercator.Kernel_inverse {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+@[nospecialize] def Gen.merc.Mercator.Kernel_inverse {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.merc.Mercator.inv_unit (α := α) self x y)
 
-def Gen.merc.Mercator.toKernel {α : Type} [Num α] (self : (Gen.merc.Mercator α)) : (Gen.engine.Kernel α) :=
+@[nospecialize] def Gen.merc.Mercator.toKernel {α : Type} [Num α] (self : (Gen.merc.Mercator α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.merc.Mercator.Kernel_forward (α := α) self, inverse := Gen.merc.Mercator.Kernel_inverse (α := α) self }
   base
 

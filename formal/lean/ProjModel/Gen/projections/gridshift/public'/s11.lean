@@ -15,7 +15,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-def Gen.projections.gridshift.public'.format_of {α : Type} [Num α] (kind : Gen.projections.gridshift.public'.Kind) (request : String) : String := Id.run do
+@[nospecialize] def Gen.projections.gridshift.public'.format_of {α : Type} [Num α] (kind : Gen.projections.gridshift.public'.Kind) (request : String) : String := Id.run do
   if request = "null" then
     return "null"
   let mut t'1 : (Array Int) := default
@@ -1175,30 +1175,30 @@ def Gen.projections.gridshift.public'.format_of {α : Type} [Num α] (kind : Gen
                 | _ =>
                   return ""
 
-def Gen.projections.gridshift.public'.Opened.open' {α : Type} [Num α] (kind : Gen.projections.gridshift.public'.Kind) (request : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.Opened α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.Opened.open' {α : Type} [Num α] (kind : Gen.projections.gridshift.public'.Kind) (request : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.Opened α)) := do
   let t'1 ← Except.mapError (fun (fail : Gen.projections.gridshift.Fail) => match fail with | Gen.projections.gridshift.Fail.Missing => Gen.projections.gridshift.public'.GridError.NotFound request | Gen.projections.gridshift.Fail.Invalid => Gen.projections.gridshift.public'.GridError.Invalid request) (match kind with | Gen.projections.gridshift.public'.Kind.Horizontal => (Gen.projections.gridshift.open_horizontal (α := α)) request | Gen.projections.gridshift.public'.Kind.Vertical => (Gen.projections.gridshift.open_vertical (α := α)) request | Gen.projections.gridshift.public'.Kind.Generic => (Gen.projections.gridshift.open_generic (α := α)) request)
   let grids := t'1
   return ({ request := request, name := if request = "null" then "null" else ((Gen.projections.gridshift.opened_name (α := α)) request), format := (Gen.projections.gridshift.public'.format_of (α := α)) kind request, grids := grids } : (Gen.projections.gridshift.public'.Opened α))
 
-def Gen.projections.gridshift.public'.GenericShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.GenericShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.GenericShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.GenericShiftGridSet α)) := do
   let t'1 ← (Gen.projections.gridshift.public'.Opened.open' (α := α)) Gen.projections.gridshift.public'.Kind.Generic name
   return ({ opened := t'1 } : (Gen.projections.gridshift.public'.GenericShiftGridSet α))
 
-def Gen.projections.gridshift.public'.HorizontalShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.HorizontalShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) := do
   let t'1 ← (Gen.projections.gridshift.public'.Opened.open' (α := α)) Gen.projections.gridshift.public'.Kind.Horizontal name
   return ({ opened := t'1 } : (Gen.projections.gridshift.public'.HorizontalShiftGridSet α))
 
-def Gen.projections.gridshift.public'.VerticalShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.VerticalShiftGridSet.open' {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) := do
   let t'1 ← (Gen.projections.gridshift.public'.Opened.open' (α := α)) Gen.projections.gridshift.public'.Kind.Vertical name
   return ({ opened := t'1 } : (Gen.projections.gridshift.public'.VerticalShiftGridSet α))
 
-def Gen.projections.gridshift.public'.Opened.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Opened α)) (kind : Gen.projections.gridshift.public'.Kind) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.Opened α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.Opened.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Opened α)) (kind : Gen.projections.gridshift.public'.Kind) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.Opened α)) := do
   let mut self := self
   let t'1 ← (Gen.projections.gridshift.public'.Opened.open' (α := α)) kind self.request
   self := t'1
   return self
 
-def Gen.projections.gridshift.public'.GenericShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.GenericShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.GenericShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.GenericShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.GenericShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.GenericShiftGridSet α)) := do
   let mut self := self
   let t'3 := Gen.projections.gridshift.public'.Opened.reopen (α := α) self.opened Gen.projections.gridshift.public'.Kind.Generic
   match t'3 with
@@ -1208,7 +1208,7 @@ def Gen.projections.gridshift.public'.GenericShiftGridSet.reopen {α : Type} [Nu
   Except.map (fun _ => ()) t'3
   return self
 
-def Gen.projections.gridshift.public'.HorizontalShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.HorizontalShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) := do
   let mut self := self
   let t'3 := Gen.projections.gridshift.public'.Opened.reopen (α := α) self.opened Gen.projections.gridshift.public'.Kind.Horizontal
   match t'3 with
@@ -1218,7 +1218,7 @@ def Gen.projections.gridshift.public'.HorizontalShiftGridSet.reopen {α : Type} 
   Except.map (fun _ => ()) t'3
   return self
 
-def Gen.projections.gridshift.public'.VerticalShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) := do
+@[nospecialize] def Gen.projections.gridshift.public'.VerticalShiftGridSet.reopen {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) : (Except Gen.projections.gridshift.public'.GridError (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) := do
   let mut self := self
   let t'3 := Gen.projections.gridshift.public'.Opened.reopen (α := α) self.opened Gen.projections.gridshift.public'.Kind.Vertical
   match t'3 with
