@@ -12,7 +12,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    Coord, CreateError, Frame, IoKind, Params, Step, TransformError, UnitForward, UnitProjection,
+    geographic_to_geocentric, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
+    UnitForward, UnitProjection,
 };
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -141,7 +142,10 @@ impl Step for Nzmg {
         }
         let x = (self.frame.to_meter * coord.x - FALSE_EASTING) / AXIS;
         let y = (self.frame.to_meter * coord.y - FALSE_NORTHING) / AXIS;
-        let (lam, phi) = self.unit_inverse(x, y)?;
+        let (lam, mut phi) = self.unit_inverse(x, y)?;
+        if self.frame.geoc {
+            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+        }
         let mut lam = lam + self.frame.from_greenwich + self.lam0;
         if !self.frame.over {
             lam = adjlon(lam);
