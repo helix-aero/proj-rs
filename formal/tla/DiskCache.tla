@@ -36,8 +36,8 @@ CONSTANTS Procs, MaxRows,
   Invalidate,      \* insert_properties invalidates the rows of a url that changed
   MoveInvalid,     \* ... and moves them to the tail
   SelectFirst,     \* store_chunk looks for the row of (url, offset) first
-  Fix_StoreCheck,  \* store_chunk only when `properties` has the version of the reply
-  Fix_LoadCheck    \* chunk only when `properties` has the version in memory
+  StoreCheck,  \* store_chunk only when `properties` has the version of the reply
+  LoadCheck    \* chunk only when `properties` has the version in memory
 VARIABLES db, saved, lock, server, mem, pc, op, todo, link, foreign, crashes
 vars == <<db, saved, lock, server, mem, pc, op, todo, link, foreign, crashes>>
 
@@ -107,15 +107,15 @@ Row(p) ==
       unused == Rows \ Used(db)
   IN /\ pc[p] = "row"
      /\ IF o.kind = "load"
-        THEN IF found = {} \/ (Fix_LoadCheck /\ ~sameVersion)
+        THEN IF found = {} \/ (LoadCheck /\ ~sameVersion)
              THEN Skip(p) /\ UNCHANGED foreign
              ELSE /\ foreign' = (foreign \/ db.rows[Min(found)].ver # o.ver)
                   /\ Move(p, Min(found), "head") /\ UNCHANGED db
         ELSE /\ UNCHANGED foreign
-             /\ CASE Fix_StoreCheck /\ ~sameVersion -> Skip(p)
-                  [] ~(Fix_StoreCheck /\ ~sameVersion) /\ found # {} ->
+             /\ CASE StoreCheck /\ ~sameVersion -> Skip(p)
+                  [] ~(StoreCheck /\ ~sameVersion) /\ found # {} ->
                        SetRow(Min(found), o.key, o.ver) /\ Move(p, Min(found), "head")
-                  [] ~(Fix_StoreCheck /\ ~sameVersion) /\ found = {} /\ (tailInvalid \/ (Evict /\ full)) ->
+                  [] ~(StoreCheck /\ ~sameVersion) /\ found = {} /\ (tailInvalid \/ (Evict /\ full)) ->
                        SetRow(db.tail, o.key, o.ver) /\ Move(p, db.tail, "head")
                   [] OTHER ->
                        IF unused = {} THEN Skip(p)

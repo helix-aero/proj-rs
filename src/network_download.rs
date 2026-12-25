@@ -9,6 +9,7 @@
 //! client, as PROJ's go through `ctx->networking`: ranged reads, no chunk cache.
 
 use std::io::Write;
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::network::{self, GridContext};
@@ -131,12 +132,32 @@ pub(crate) fn download(
             return Err(error);
         }
     };
-    let _replaced = network::remove_file(ctx, &local);
-    if network::rename_file(ctx, &temporary, &local).is_err() {
+    // The database is locked from the rename to the record: two downloads of the file at once would
+    // leave the record of one for the file of the other.
+    let cache = open_cache(ctx);
+    if let Some(cache) = &cache {
+        let _forgotten = cache.forget_download(&url);
+    }
+    if put_in_place(ctx, &temporary, &local).is_err() {
         let _gone = network::remove_file(ctx, &temporary);
         return Err(ProjError::Path);
     }
-    store_record(ctx, &url, &record)
+    // Again: a lookup made during the download has recorded the grid as absent.
+    ctx.grid_info().invalidate(&file_name);
+    cache
+        .ok_or(ProjError::Network)?
+        .set_download_properties(&url, &record)
+        .map_err(|_| ProjError::Network)
+}
+
+/// Renames `temporary` to `local`. PROJ removes `local` first, and the grid is then missing for the
+/// others until the rename. Here only the file functions of an application are called so: theirs may
+/// not replace a file.
+fn put_in_place(ctx: &GridContext, temporary: &Path, local: &Path) -> std::io::Result<()> {
+    if ctx.file_api().is_some() {
+        let _replaced = network::remove_file(ctx, local);
+    }
+    network::rename_file(ctx, temporary, local)
 }
 
 /// The record of a download, as `proj_download_file`: the file is written into `out` in pieces,
@@ -165,8 +186,14 @@ fn write_download(
             .ok_or(ProjError::Network)?;
         let last_modified = imp.header(handle, "Last-Modified").unwrap_or_default();
         let etag = imp.header(handle, "ETag").unwrap_or_default();
+        // A piece of another version of the file is not written: the file would be of neither.
+        let same = |name: &str, first: &str| {
+            imp.header(handle, name)
+                .is_none_or(|now| first.is_empty() || now == first)
+        };
         copy_pieces(out, total, opened.data, chunk, report, |offset, len| {
-            imp.read_range(handle, offset, usize_of(len)).ok()
+            let piece = imp.read_range(handle, offset, usize_of(len)).ok()?;
+            (same("Last-Modified", &last_modified) && same("ETag", &etag)).then_some(piece)
         })?;
         Ok(FileProperties {
             size: total,
@@ -219,15 +246,6 @@ fn fraction(written: u64, total: u64) -> f64 {
 fn write_piece(out: &mut dyn Write, bytes: &[u8]) -> Result<u64, ProjError> {
     out.write_all(bytes).map_err(|_| ProjError::Path)?;
     Ok(u64::try_from(bytes.len()).unwrap_or(u64::MAX))
-}
-
-/// Stores the record of `url` in `cache.db`, replacing the one it had (PROJ's select, then update
-/// or insert).
-fn store_record(ctx: &GridContext, url: &str, record: &FileProperties) -> Result<(), ProjError> {
-    let cache = open_cache(ctx).ok_or(ProjError::Network)?;
-    cache
-        .set_download_properties(url, record)
-        .map_err(|_| ProjError::Network)
 }
 
 /// The record database, when the grid cache is on (PROJ's `DiskChunkCache::open`). Its directory is

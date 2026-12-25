@@ -17,7 +17,7 @@ EXTENDS Naturals, TLC
 CONSTANTS Threads, Requests, Downloads,
   ClearMap,        \* download_grid empties the map
   ClearLast,       \* ... once the grid is installed
-  Fix_Generation   \* insert only when no download emptied the map since the lookup
+  Generation   \* insert only when no download emptied the map since the lookup
 VARIABLES map, gen, grids, acked, dpc, pc, seen, built, floor, left, stale
 vars == <<map, gen, grids, acked, dpc, pc, seen, built, floor, left, stale>>
 None == 9
@@ -35,7 +35,7 @@ Build(t) == /\ pc[t] = "build" /\ pc' = [pc EXCEPT ![t] = "insert"]
             /\ built' = [built EXCEPT ![t] = grids]
             /\ UNCHANGED <<map, gen, grids, acked, dpc, seen, floor, left, stale>>
 Insert(t) == /\ pc[t] = "insert" /\ pc' = [pc EXCEPT ![t] = "idle"]
-             /\ map' = IF Fix_Generation /\ gen # seen[t] THEN map ELSE built[t]
+             /\ map' = IF Generation /\ gen # seen[t] THEN map ELSE built[t]
              /\ stale' = (stale \/ built[t] < floor[t])
              /\ UNCHANGED <<gen, grids, acked, dpc, seen, built, floor, left>>
 D(from, to) == dpc = from /\ dpc' = to /\ UNCHANGED <<pc, seen, built, floor, left, stale>>

@@ -2,3 +2,4 @@ Rerun | Complete | a pass that found a tile missing gives the answer
 FirstKept | OnceInOrder | load stores without looking at the cell again
 Evict | WithinBudget | admit drops nothing
 EmptyCell | Tracked | the cells of the dropped tiles are not emptied
+Pin | Answered | the tiles of a point larger than CHUNK_BUDGET evict each other at every pass: the point always fails

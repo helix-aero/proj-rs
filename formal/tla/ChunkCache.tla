@@ -22,10 +22,10 @@ EXTENDS Naturals, FiniteSets, TLC
 CONSTANTS Files, Chunks, MaxV,
   Compare,        \* observe compares the reply with known properties
   Forget,         \* forget_chunks on a change
-  Fix_OwnCompare, \* the reply is also compared with the validators this file was opened with
-  Fix_HitCheck,   \* a cache hit is checked against those validators
-  Fix_StoreCheck, \* store only while the properties are those of the reply
-  Fix_WholeCheck  \* read_whole refuses a buffer read across a change
+  OwnCompare, \* the reply is also compared with the validators this file was opened with
+  HitCheck,   \* a cache hit is checked against those validators
+  StoreCheck, \* store only while the properties are those of the reply
+  WholeCheck  \* read_whole refuses a buffer read across a change
 VARIABLES server, props, chunks, pc, want, reply, own, opened, changed, seen, accepted
 vars == <<server, props, chunks, pc, want, reply, own, opened, changed, seen, accepted>>
 
@@ -52,7 +52,7 @@ Start(f, c) ==
   /\ IF chunks[c] # 0
      THEN /\ Deliver(f, c, chunks[c])
           /\ own' = [own EXCEPT ![f] = IF @ = 0 THEN props ELSE @]
-          /\ changed' = [changed EXCEPT ![f] = @ \/ (Fix_HitCheck /\ own[f] \notin {0, props})]
+          /\ changed' = [changed EXCEPT ![f] = @ \/ (HitCheck /\ own[f] \notin {0, props})]
           /\ UNCHANGED <<pc, want>>
      ELSE /\ pc' = [pc EXCEPT ![f] = "ask"] /\ want' = [want EXCEPT ![f] = c]
           /\ UNCHANGED <<opened, seen, own, changed>>
@@ -66,11 +66,11 @@ Reply(f) ==
 Observe(f) ==
   LET r == reply[f]
       differs == Compare /\ props \notin {0, r}
-      mine == Fix_OwnCompare /\ own[f] \notin {0, r}
+      mine == OwnCompare /\ own[f] \notin {0, r}
   IN /\ pc[f] = "observe" /\ pc' = [pc EXCEPT ![f] = "store"]
      /\ IF changed[f] THEN UNCHANGED <<props, chunks, changed, own>>
         ELSE /\ changed' = [changed EXCEPT ![f] =
-                  IF Fix_OwnCompare THEN mine ELSE differs]
+                  IF OwnCompare THEN mine ELSE differs]
              /\ own' = [own EXCEPT ![f] = IF @ = 0 THEN r ELSE @]
              /\ props' = r
              /\ chunks' = IF differs /\ Forget THEN [c \in Chunks |-> 0] ELSE chunks
@@ -78,14 +78,14 @@ Observe(f) ==
 
 Store(f) ==
   /\ pc[f] = "store" /\ pc' = [pc EXCEPT ![f] = "idle"]
-  /\ chunks' = IF Fix_StoreCheck /\ props # reply[f] THEN chunks
+  /\ chunks' = IF StoreCheck /\ props # reply[f] THEN chunks
                ELSE [chunks EXCEPT ![want[f]] = reply[f]]
   /\ Deliver(f, want[f], reply[f])
   /\ UNCHANGED <<server, props, want, reply, own, changed, accepted>>
 
 Accept(f) ==
   /\ pc[f] = "idle" /\ opened[f] # 0 /\ ~accepted[f]
-  /\ Fix_WholeCheck => ~changed[f]
+  /\ WholeCheck => ~changed[f]
   /\ accepted' = [accepted EXCEPT ![f] = TRUE]
   /\ UNCHANGED <<server, props, chunks, pc, want, reply, own, opened, changed, seen>>
 

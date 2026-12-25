@@ -22,7 +22,7 @@ EXTENDS Naturals, FiniteSets, TLC
 CONSTANTS Threads, Probe, Points,
   Swap,                 \* the warning is taken by one atomic swap
   Exclude,              \* a candidate that refused is not tried again
-  Fix_PrivateProbe,     \* has_inverse runs on a state of its own
+  PrivateProbe,     \* has_inverse runs on a state of its own
   Fix_MissingUncounted  \* a candidate without its grid does not use up one of the three tries
 VARIABLES warn, current, logged, pc, only, tried, retry, saw, saved, answers, left
 vars == <<warn, current, logged, pc, only, tried, retry, saw, saved, answers, left>>
@@ -35,7 +35,7 @@ Init == /\ warn = TRUE /\ current = 0 /\ logged = 0
         /\ saved = [warn |-> TRUE, current |-> 0] /\ answers = {}
         /\ left = [t \in All |-> IF t = Probe THEN 1 ELSE Points]
 Go(t, l) == pc' = [pc EXCEPT ![t] = l]
-Private(t) == t = Probe /\ Fix_PrivateProbe
+Private(t) == t = Probe /\ PrivateProbe
 
 Begin(t) ==
   /\ pc[t] = "idle" /\ left[t] > 0 /\ left' = [left EXCEPT ![t] = @ - 1] /\ Go(t, "try")
@@ -67,7 +67,7 @@ Fail2(t) == /\ pc[t] = "fail2" /\ Log(t, saw[t]) /\ warn' = FALSE /\ Next1(t)
             /\ UNCHANGED <<current, only, tried, retry, saw, saved, left>>
 
 Restore == /\ pc[Probe] = "restore" /\ Go(Probe, "idle")
-           /\ IF Fix_PrivateProbe THEN UNCHANGED <<warn, current>>
+           /\ IF PrivateProbe THEN UNCHANGED <<warn, current>>
               ELSE warn' = saved.warn /\ current' = saved.current
            /\ UNCHANGED <<logged, only, tried, retry, saw, saved, answers, left>>
 

@@ -1557,8 +1557,9 @@ impl DatabaseContext {
         if let Some(found) = ctx.grid_info().get(&key) {
             return Ok(found);
         }
+        let ticket = ctx.grid_info().ticket();
         let lookup = self.look_for_grid_uncached(name, known, &ctx.endpoint)?;
-        ctx.grid_info().insert(key, lookup.clone());
+        ctx.grid_info().insert(ticket, key, lookup.clone());
         Ok(lookup)
     }
 

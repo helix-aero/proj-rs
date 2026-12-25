@@ -2,3 +2,4 @@ AskFailure | RightValues | receive does not ask the device for an error
 WaitDispatch | RightValues | receive does not wait for its submission
 TakePool | OneSession | a session leaves the slots it uses in the pool
 DropInFlight | PoolIdle | a slot in flight goes back to the pool after a failure
+Sticky | RightValues | the error is taken by the first session that asks: the one it belongs to reads the values of an earlier block

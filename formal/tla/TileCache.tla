@@ -27,7 +27,7 @@ CONSTANTS Threads, Tiles, Budget, MaxPass, Points,
   FirstKept,   \* load looks at the cell again before it stores
   Evict,       \* admit drops the oldest tiles past the budget
   EmptyCell,   \* load empties the cells of the tiles admit dropped
-  Fix_Pin      \* a point keeps the tiles it has read until its answer
+  Pin      \* a point keeps the tiles it has read until its answer
 VARIABLES held, order, pc, need, look, used, missing, dropped, pass, pinned, result, left
 vars == <<held, order, pc, need, look, used, missing, dropped, pass, pinned, result, left>>
 
@@ -53,7 +53,7 @@ Look(t) ==
   /\ pc[t] = "look" /\ look[t] # {} /\ look' = [look EXCEPT ![t] = @ \ {x}]
   /\ IF x \in held \cup pinned[t]
      THEN /\ used' = [used EXCEPT ![t] = @ \cup {x}] /\ UNCHANGED missing
-          /\ pinned' = IF Fix_Pin THEN [pinned EXCEPT ![t] = @ \cup {x}] ELSE pinned
+          /\ pinned' = IF Pin THEN [pinned EXCEPT ![t] = @ \cup {x}] ELSE pinned
      ELSE missing' = [missing EXCEPT ![t] = @ \cup {x}] /\ UNCHANGED <<used, pinned>>
   /\ UNCHANGED <<held, order, pc, need, dropped, pass, result, left>>
 
@@ -80,7 +80,7 @@ Read(t) ==
   /\ pc[t] = "read" /\ missing[t] # {}
   /\ IF x \in held THEN Next1(t) /\ UNCHANGED <<pc, pinned>>
      ELSE /\ Go(t, "put") /\ UNCHANGED missing
-          /\ pinned' = IF Fix_Pin THEN [pinned EXCEPT ![t] = @ \cup {x}] ELSE pinned
+          /\ pinned' = IF Pin THEN [pinned EXCEPT ![t] = @ \cup {x}] ELSE pinned
   /\ UNCHANGED <<held, order, need, look, used, dropped, pass, result, left>>
 Put(t) ==
   LET x == Min(missing[t]) IN

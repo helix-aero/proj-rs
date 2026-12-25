@@ -41,6 +41,15 @@ impl ChunkCache {
         self.chunks.get(url)?.get(&index).map(Vec::as_slice)
     }
 
+    /// The properties of `url` become those of its last reply. The chunks of another version go.
+    fn set_properties(&mut self, url: &str, now: &Validators) {
+        if self.properties.get(url) == Some(now) {
+            return;
+        }
+        self.forget_chunks(url);
+        self.properties.insert(url.to_owned(), now.clone());
+    }
+
     /// Forgets the chunks of `url` when its file changed. PROJ empties every chunk in memory
     /// (`clearMemoryCache`); the chunks of the other URLs are kept here.
     fn forget_chunks(&mut self, url: &str) {
@@ -91,38 +100,59 @@ pub(crate) struct RemoteFile {
     handle: Option<NetworkHandle>,
     /// The size of the file, from `Content-Range`. A reply that ends early also sets it.
     total: Option<u64>,
-    /// Set once a reply differs from the properties of the URL: the chunks of the URL were
-    /// dropped, and this file is not compared again (PROJ's `m_hasChanged`).
+    /// The version this file reads: the properties of the URL when it was opened, then those of
+    /// its last reply. PROJ's `m_props`.
+    version: Option<Validators>,
+    /// Set once a reply, or the cache, holds another version than `version` (PROJ's
+    /// `m_hasChanged`, which does not look at what the cache holds).
     changed: bool,
     /// The chunk database (`cache.db`) of the context, when its cache is on.
     disk: Option<crate::network_cache::Settings>,
+    /// The short replies since the last whole one.
+    short_replies: u32,
     /// Chunks the next request asks for, doubled on sequential reads (`m_nBlocksToDownload`).
     blocks: u64,
     /// Where the last request ended (`m_lastDownloadedOffset`).
     last_downloaded: Option<u64>,
 }
 
+impl From<crate::network_cache::FileProperties> for Validators {
+    fn from(props: crate::network_cache::FileProperties) -> Self {
+        Self {
+            size: props.size,
+            last_modified: props.last_modified,
+            etag: props.etag,
+        }
+    }
+}
+
+/// The reads of a whole file, when it changes while it is read. PROJ reads it once, and uses the
+/// bytes of two versions.
+const MAX_WHOLE_READS: usize = 3;
+
 /// The most chunks one request asks for (`MAX_CHUNKS` of PROJ).
 const MAX_CHUNKS: u64 = 64;
 
 impl RemoteFile {
     pub(crate) fn new(url: &str, callbacks: Callbacks) -> Self {
-        let total = callbacks
+        let version = callbacks
             .chunks
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .properties
             .get(url)
-            .map(|known| known.size);
+            .cloned();
         let ctx = crate::network::context();
         let disk = ctx.chunk_cache();
         let mut file = Self {
             url: url.to_owned(),
             callbacks,
             handle: None,
-            total,
+            total: version.as_ref().map(|known| known.size),
+            version,
             changed: false,
             disk,
+            short_replies: 0,
             blocks: 1,
             last_downloaded: None,
         };
@@ -147,15 +177,34 @@ impl RemoteFile {
         if crate::network_cache::is_expired(&props, settings.ttl_seconds) {
             return;
         }
-        self.total = Some(props.size);
-        self.cache().properties.insert(
-            self.url.clone(),
-            Validators {
-                size: props.size,
-                last_modified: props.last_modified,
-                etag: props.etag,
-            },
-        );
+        let known = Validators::from(props);
+        // Another file may have had a reply since the properties in memory were looked at.
+        let known = self
+            .cache()
+            .properties
+            .entry(self.url.clone())
+            .or_insert(known)
+            .clone();
+        self.total = Some(known.size);
+        self.version = Some(known);
+    }
+
+    /// Chunk `index` in memory. When the memory holds another version of the file than this one
+    /// reads, the file is marked changed, as when a reply differs, and the read fails before any
+    /// request: what it asks for is a place of the old version.
+    fn cached(&mut self, index: u64) -> Result<Option<Vec<u8>>, NetworkError> {
+        let shared = Arc::clone(&self.callbacks.chunks);
+        let cache = shared.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(known) = cache.properties.get(&self.url) {
+            if self.version.as_ref() != Some(known) {
+                self.total = Some(known.size);
+                if self.version.replace(known.clone()).is_some() {
+                    self.changed = true;
+                    return Err(NetworkError::ReadRange(format!("{}: changed", self.url)));
+                }
+            }
+        }
+        Ok(cache.get(&self.url, index).map(<[u8]>::to_vec))
     }
 
     /// `NetworkChunkCache::get` past the memory: the chunks of `first..=last` that `cache.db`
@@ -165,14 +214,15 @@ impl RemoteFile {
         let Some(settings) = &self.disk else {
             return;
         };
-        let missing: Vec<u64> = {
+        let (known, missing): (Validators, Vec<u64>) = {
             let cache = self.cache();
-            if !cache.properties.contains_key(&self.url) {
+            let Some(known) = cache.properties.get(&self.url) else {
                 return;
-            }
-            (first..=last)
+            };
+            let missing = (first..=last)
                 .filter(|&index| cache.get(&self.url, index).is_none())
-                .collect()
+                .collect();
+            (known.clone(), missing)
         };
         if missing.is_empty() {
             return;
@@ -180,21 +230,33 @@ impl RemoteFile {
         let Some(disk) = crate::network_cache::DiskChunkCache::open(&settings.path) else {
             return;
         };
+        // The chunks of the database are of the version of its properties, which another process
+        // may have replaced.
+        if disk.properties(&self.url).map(Validators::from).as_ref() != Some(&known) {
+            return;
+        }
         for index in missing {
             if let Some(chunk) = disk.chunk(&self.url, index) {
-                self.cache().store(&self.url, index, &chunk);
+                let mut cache = self.cache();
+                if cache.properties.get(&self.url) == Some(&known) {
+                    cache.store(&self.url, index, &chunk);
+                }
             }
         }
     }
 
-    /// `NetworkChunkCache::insert` on the disk: each chunk read goes to `cache.db`.
-    fn store_on_disk(&self, first: u64, data: &[u8]) {
+    /// `NetworkChunkCache::insert` on the disk: each chunk read goes to `cache.db`, when the
+    /// database holds the properties of the reply that gave it.
+    fn store_on_disk(&self, first: u64, data: &[u8], reply: &Validators) {
         let Some(settings) = &self.disk else {
             return;
         };
         let Some(disk) = crate::network_cache::DiskChunkCache::open(&settings.path) else {
             return;
         };
+        if disk.properties(&self.url).map(Validators::from).as_ref() != Some(reply) {
+            return;
+        }
         for (position, piece) in data.chunks(CHUNK_SIZE).enumerate() {
             let index = first.saturating_add(u64::try_from(position).unwrap_or(u64::MAX));
             let _stored = disk.insert_chunk(&self.url, index, piece, settings.max_bytes);
@@ -243,8 +305,7 @@ impl RemoteFile {
         while left > 0 {
             let index = at / chunk;
             self.load_from_disk(index, index);
-            let cached = self.cache().get(&self.url, index).map(<[u8]>::to_vec);
-            let region = match cached {
+            let region = match self.cached(index)? {
                 Some(piece) => piece,
                 None => self.fetch(index, (at + left - 1) / chunk)?,
             };
@@ -306,7 +367,7 @@ impl RemoteFile {
             return Ok(Vec::new());
         }
         let size = usize::try_from(stop - start).unwrap_or(usize::MAX);
-        let (handle, data) = match self.handle {
+        let (handle, mut data) = match self.handle {
             Some(handle) => (
                 handle,
                 self.callbacks.imp().read_range(handle, start, size)?,
@@ -321,9 +382,16 @@ impl RemoteFile {
         if let Some(total) = self.total {
             let wanted = (stop - start).min(total.saturating_sub(start));
             if len_u64(&data) < wanted {
-                return Err(short_reply(&self.url, start));
+                // PROJ takes a reply of one chunk or more, and asks for the rest. The part of a
+                // chunk at its end is not kept: it would pass for the last chunk of the file.
+                data.truncate(data.len() - data.len() % CHUNK_SIZE);
+                if data.is_empty() {
+                    self.short_reply();
+                    return Err(short_reply(&self.url, start));
+                }
             }
         }
+        self.short_replies = 0;
         self.observe(handle);
         if first_open && self.total.is_none() {
             // `NetworkFile::open`: a file whose first reply gives no `Content-Range` size is not
@@ -340,23 +408,44 @@ impl RemoteFile {
             self.total = Some(start.saturating_add(u64::try_from(data.len()).unwrap_or(0)));
         }
         self.last_downloaded = Some(start.saturating_add(len_u64(&data)));
-        self.cache().store(&self.url, low, &data);
-        self.store_on_disk(low, &data);
+        self.keep(low, &data);
         Ok(data)
     }
 
+    /// Counts a short reply. PROJ asks nothing more, and a grid replaced by a shorter file
+    /// never works again: its old places are past the end of the new one. Here the second one
+    /// in a row marks the file changed and forgets its version, so that the next open asks the
+    /// server for it. A server that does not answer is no sign of a change: the grid stays.
+    fn short_reply(&mut self) {
+        self.short_replies += 1;
+        if self.short_replies < 2 || self.version.is_none() {
+            return;
+        }
+        self.changed = true;
+        {
+            let mut cache = self.cache();
+            if cache.properties.get(&self.url) != self.version.as_ref() {
+                return;
+            }
+            cache.forget_chunks(&self.url);
+            cache.properties.remove(&self.url);
+        }
+        if let Some(settings) = &self.disk {
+            if let Some(disk) = crate::network_cache::DiskChunkCache::open(&settings.path) {
+                let _expired = disk.expire(&self.url);
+            }
+        }
+    }
+
     /// The headers after a call, asked in PROJ's order: `Content-Range`, then `Last-Modified` and
-    /// `ETag`, and not at all once this file has seen the change (`m_hasChanged`). `Content-Range`
+    /// `ETag`. PROJ asks them no more once the file has changed; here they still say which version
+    /// a reply is of, for the caches. `Content-Range`
     /// gives the size of the file. A reply that gives a size is compared
-    /// with the properties of the URL in the shared cache, as PROJ compares each reply with the
-    /// properties of its file (`NetworkFile::read`). Without properties for the URL, the reply
-    /// sets them. A reply that differs means the file changed while it was open: the chunks of
+    /// with the version this file reads (`NetworkFile::read`), which the first reply sets. A reply
+    /// that differs means the file changed while it was open: the chunks of
     /// the URL are dropped, the properties become the reply's, and this file is marked changed
     /// (PROJ's `gNetworkFileProperties.insert` and `clearMemoryCache`, then `m_hasChanged`).
     fn observe(&mut self, handle: NetworkHandle) {
-        if self.changed {
-            return;
-        }
         let imp = self.callbacks.imp();
         let total = imp
             .header(handle, "Content-Range")
@@ -372,22 +461,38 @@ impl RemoteFile {
             last_modified: last_modified.unwrap_or_default(),
             etag: etag.unwrap_or_default(),
         };
-        let shared = Arc::clone(&self.callbacks.chunks);
-        let mut cache = shared.lock().unwrap_or_else(PoisonError::into_inner);
-        let known = cache.properties.get(&self.url).cloned();
-        let differs = known.as_ref().is_some_and(|known| *known != now);
-        if !differs {
-            cache.properties.insert(self.url.clone(), now.clone());
-        } else if !self.changed {
-            self.changed = true;
-            cache.forget_chunks(&self.url);
-            cache.properties.insert(self.url.clone(), now.clone());
+        let before = self.version.replace(now.clone());
+        if before.as_ref() == Some(&now) {
+            return;
         }
-        drop(cache);
+        if before.is_some() {
+            self.changed = true;
+        }
+        let new = {
+            let mut cache = self.cache();
+            let new = cache.properties.get(&self.url) != Some(&now);
+            cache.set_properties(&self.url, &now);
+            new
+        };
         // `NetworkFilePropertiesCache::insert` writes the properties to `cache.db` too, which
         // invalidates the chunks it holds for an older file.
-        if known.is_none() || differs {
+        if new {
             self.properties_to_disk(&now);
+        }
+    }
+
+    /// Stores the chunks of a reply in the caches, unless they hold another version than the one
+    /// this file reads: another file has then seen a change since.
+    fn keep(&self, low: u64, data: &[u8]) {
+        {
+            let mut cache = self.cache();
+            if cache.properties.get(&self.url) != self.version.as_ref() {
+                return;
+            }
+            cache.store(&self.url, low, data);
+        }
+        if let Some(version) = &self.version {
+            self.store_on_disk(low, data, version);
         }
     }
 
@@ -413,6 +518,18 @@ impl RemoteFile {
     /// of PROJ reads it, then the file in one read, as PROJ's readers do (`seek` to the end,
     /// `tell`, one `read`). `None` when the file cannot be read or is larger than `max`.
     pub(crate) fn read_whole(&mut self, max: u64) -> Option<Vec<u8>> {
+        for _ in 0..MAX_WHOLE_READS {
+            let bytes = self.read_whole_once(max);
+            if !self.changed {
+                return bytes;
+            }
+            self.release();
+            self.changed = false;
+        }
+        None
+    }
+
+    fn read_whole_once(&mut self, max: u64) -> Option<Vec<u8>> {
         self.read_at(0, CHUNK_SIZE).ok()?;
         let total = self.total?;
         if total > max {

@@ -1,2 +1,0 @@
-Fix_KeepOut | OneVersion | src/projections/gridshift/tiles.rs load, passes_watch | a tile of the new version enters the old set: another thread finds nothing missing and mixes both
-Fix_ErrorChecks | NotLost | src/projections/gridshift/tiles.rs passes_watch | a tile that does not decode returns before has_changed is asked: the grid is never loaded again

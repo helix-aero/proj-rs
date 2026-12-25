@@ -18,9 +18,9 @@
    Bounds: 2 threads with 2 lookups each, 1 download. *)
 EXTENDS Naturals, TLC
 CONSTANTS Threads, Lookups,
-  Fix_DropRecords,  \* the download drops the records (network_download.rs does, serve.rs does not)
-  Fix_DropAfter,    \* it drops them once the file is there, not before the download
-  Fix_InsertCheck   \* a record looked up before the drop is not inserted after it
+  DropRecords,  \* the download drops the records (network_download.rs does, serve.rs does not)
+  DropAfter,    \* it drops them once the file is there, not before the download
+  InsertCheck   \* a record looked up before the drop is not inserted after it
 VARIABLES file, record, drops, dpc, pc, saw, seen, late, left, wrong
 vars == <<file, record, drops, dpc, pc, saw, seen, late, left, wrong>>
 Init == /\ file = FALSE /\ record = "none" /\ drops = 0 /\ dpc = "start" /\ wrong = FALSE
@@ -39,19 +39,19 @@ Look(t) == /\ pc[t] = "look" /\ pc' = [pc EXCEPT ![t] = "insert"]
            /\ UNCHANGED <<file, record, drops, dpc, seen, late, left, wrong>>
 Insert(t) ==
   /\ pc[t] = "insert" /\ pc' = [pc EXCEPT ![t] = "idle"]
-  /\ record' = IF Fix_InsertCheck /\ drops # seen[t] THEN record
+  /\ record' = IF InsertCheck /\ drops # seen[t] THEN record
                ELSE IF saw[t] THEN "present" ELSE "absent"
   /\ wrong' = (wrong \/ (late[t] /\ ~saw[t]))
   /\ UNCHANGED <<file, drops, dpc, saw, seen, late, left>>
 
 D(from, to) == dpc = from /\ dpc' = to /\ UNCHANGED <<pc, saw, seen, late, left, wrong>>
 Drop(from, to) == /\ D(from, to) /\ UNCHANGED file
-                  /\ IF Fix_DropRecords THEN record' = "none" /\ drops' = drops + 1
+                  /\ IF DropRecords THEN record' = "none" /\ drops' = drops + 1
                      ELSE UNCHANGED <<record, drops>>
 Install(from, to) == D(from, to) /\ file' = TRUE /\ UNCHANGED <<record, drops>>
 Download ==
-  \/ IF Fix_DropAfter THEN Install("start", "two") ELSE Drop("start", "two")
-  \/ IF Fix_DropAfter THEN Drop("two", "return") ELSE Install("two", "return")
+  \/ IF DropAfter THEN Install("start", "two") ELSE Drop("start", "two")
+  \/ IF DropAfter THEN Drop("two", "return") ELSE Install("two", "return")
   \/ D("return", "end") /\ UNCHANGED <<file, record, drops>>
 Done == /\ dpc = "end" /\ \A t \in Threads : pc[t] = "idle" /\ left[t] = 0
         /\ UNCHANGED vars

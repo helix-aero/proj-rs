@@ -27,15 +27,15 @@ CONSTANTS Procs,
   TempFile,          \* the bytes go to a temporary file first
   ShortCheck,        \* a short reply stops the download
   RecordLast,        \* the record is stored after the rename
-  Fix_UniqueTemp,    \* the temporary name is the process's own (network_download.rs has it)
-  Fix_RenameOver,    \* the rename replaces the installed file, without removing it first
-  Fix_PieceVersion,  \* a piece of another version than the first stops the download
-  Fix_RecordLock     \* under one file lock: the old record goes (Forget), rename, new record
+  UniqueTemp,    \* the temporary name is the process's own (network_download.rs has it)
+  RenameOver,    \* the rename replaces the installed file, without removing it first
+  PieceVersion,  \* a piece of another version than the first stops the download
+  RecordLock     \* under one file lock: the old record goes (Forget), rename, new record
 VARIABLES server, dir, data, record, pc, first, inode, n, crashed, installed, lock
 vars == <<server, dir, data, record, pc, first, inode, n, crashed, installed, lock>>
 
 (* Names: "dest" and the temporary names. Inode 0 is no file, 1 the file of version 1 at the start. *)
-Temp(p) == IF ~TempFile THEN "dest" ELSE IF Fix_UniqueTemp THEN p ELSE "temp"
+Temp(p) == IF ~TempFile THEN "dest" ELSE IF UniqueTemp THEN p ELSE "temp"
 Names == {"dest", "temp"} \cup Procs
 Inodes == 1..(1 + Cardinality(Procs))
 Init == /\ server = 1 /\ record \in {0, 1} /\ data = [i \in Inodes |-> IF i = 1 THEN <<1, 1>> ELSE <<>>]
@@ -57,18 +57,18 @@ Create(p) ==
   /\ UNCHANGED <<server, record, first, crashed, installed, lock>>
 
 Stop(p) == /\ Go(p, "done") /\ dir' = [dir EXCEPT ![Temp(p)] = 0]
-Install == IF Fix_RenameOver THEN "rename" ELSE "remove"
-AfterWrite == IF Fix_RecordLock THEN "forget" ELSE IF RecordLast THEN Install ELSE "record"
+Install == IF RenameOver THEN "rename" ELSE "remove"
+AfterWrite == IF RecordLock THEN "forget" ELSE IF RecordLast THEN Install ELSE "record"
 (* A writer has its own offset: two of them on one inode write over each other. 0 is a hole or a
    short piece. *)
 At(d, k) == IF Len(d) >= k THEN d[k] ELSE 0
 Piece(p) ==
   /\ pc[p] \in {"piece", "piece2"}
-  /\ \/ /\ Fix_PieceVersion /\ pc[p] = "piece2" /\ server # first[p]
+  /\ \/ /\ PieceVersion /\ pc[p] = "piece2" /\ server # first[p]
         /\ Stop(p) /\ UNCHANGED <<data, first>>
      \/ /\ ShortCheck /\ Stop(p) /\ UNCHANGED <<data, first>>
      \/ \E v \in IF ShortCheck THEN {server} ELSE {server, 0} :
-          /\ ~(Fix_PieceVersion /\ pc[p] = "piece2" /\ server # first[p])
+          /\ ~(PieceVersion /\ pc[p] = "piece2" /\ server # first[p])
           /\ data' = [data EXCEPT ![inode[p]] =
                 IF pc[p] = "piece" THEN <<v>> \o SubSeq(@, 2, Len(@)) ELSE <<At(@, 1), v>>]
           /\ first' = [first EXCEPT ![p] = IF pc[p] = "piece" THEN server ELSE @]
@@ -76,8 +76,8 @@ Piece(p) ==
           /\ UNCHANGED dir
   /\ UNCHANGED <<server, record, inode, n, crashed, installed, lock>>
 
-Mine(p) == Fix_RecordLock => lock \in {"none", p}
-Lock(p) == lock' = IF Fix_RecordLock THEN p ELSE lock
+Mine(p) == RecordLock => lock \in {"none", p}
+Lock(p) == lock' = IF RecordLock THEN p ELSE lock
 Forget(p) == /\ pc[p] = "forget" /\ Mine(p) /\ Lock(p) /\ record' = 0
              /\ Go(p, IF RecordLast THEN Install ELSE "record")
              /\ UNCHANGED <<server, dir, data, first, inode, n, crashed, installed>>

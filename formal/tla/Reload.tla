@@ -24,8 +24,8 @@ EXTENDS Naturals, FiniteSets, TLC
 CONSTANTS Threads, Tiles, MaxReloads,
   WatchChange,     \* passes_watch asks has_changed after its reads
   BoundReloads,    \* with_reloads stops after MAX_RELOADS
-  Fix_KeepOut,     \* a tile read after a change does not enter the set
-  Fix_ErrorChecks  \* a tile that cannot be read or decoded also asks has_changed
+  KeepOut,     \* a tile read after a change does not enter the set
+  ErrorChecks  \* a tile that cannot be read or decoded also asks has_changed
 VARIABLES server, slot, sets, pc, my, vals, missing, round, result
 vars == <<server, slot, sets, pc, my, vals, missing, round, result>>
 
@@ -65,11 +65,11 @@ Load(t) ==
            /\ UNCHANGED <<sets, pc, result>>
         \/ /\ s.cells[x] = None /\ missing' = [missing EXCEPT ![t] = @ \ {x}]
            /\ sets' = [sets EXCEPT ![i].changed = changed,
-                ![i].cells[x] = IF Fix_KeepOut /\ changed THEN None ELSE server]
+                ![i].cells[x] = IF KeepOut /\ changed THEN None ELSE server]
            /\ UNCHANGED <<pc, result>>
         \/ /\ s.cells[x] = None /\ server # s.head  \* it does not decode
            /\ sets' = [sets EXCEPT ![i].changed = changed]
-           /\ IF Fix_ErrorChecks THEN Go(t, "reload") /\ UNCHANGED result ELSE Fail(t)
+           /\ IF ErrorChecks THEN Go(t, "reload") /\ UNCHANGED result ELSE Fail(t)
            /\ UNCHANGED missing
      /\ UNCHANGED <<server, slot, my, vals, round>>
 

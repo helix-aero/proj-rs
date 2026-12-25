@@ -1,2 +1,0 @@
-Fix_StoreCheck | Coherent | src/network_chunks.rs store_on_disk | the properties and the chunks are written in two transactions, the second one blind (PROJ too)
-Fix_LoadCheck | NoForeign | src/network_chunks.rs load_from_disk | a chunk another process stored for a newer version is read under the old properties in memory (PROJ too)

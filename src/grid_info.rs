@@ -12,6 +12,7 @@
 //! (`factory.cpp:3389-3396`, `networkfilemanager.cpp:2704`).
 
 use std::cell::Cell;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use crate::iso19111::GridLookup;
@@ -34,7 +35,13 @@ pub(crate) struct GridKey {
 #[derive(Debug, Default)]
 pub(crate) struct GridInfoCache {
     entries: Mutex<Vec<(GridKey, GridLookup)>>,
+    /// Counts the calls of [`Self::invalidate`], under the lock of `entries`.
+    invalidations: AtomicU64,
 }
+
+/// The records as they were before a lookup, from [`GridInfoCache::ticket`].
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct LookupTicket(u64);
 
 impl GridInfoCache {
     /// `tryGet`: the record of `key`, which becomes the most recently used.
@@ -50,13 +57,22 @@ impl GridInfoCache {
         Some(found)
     }
 
+    /// To take before the lookup whose result [`Self::insert`] records.
+    pub(crate) fn ticket(&self) -> LookupTicket {
+        LookupTicket(self.invalidations.load(Ordering::Acquire))
+    }
+
     /// `insert`: the record becomes the most recently used. A new key beyond the 138 allowed
-    /// prunes the least recently used ones down to 128.
-    pub(crate) fn insert(&self, key: GridKey, lookup: GridLookup) {
+    /// prunes the least recently used ones down to 128. A record looked up before a grid was
+    /// downloaded is not kept: it may say that this grid is absent.
+    pub(crate) fn insert(&self, ticket: LookupTicket, key: GridKey, lookup: GridLookup) {
         if records_untouched() {
             return;
         }
         let mut entries = self.lock();
+        if self.invalidations.load(Ordering::Acquire) != ticket.0 {
+            return;
+        }
         if let Some(at) = entries.iter().position(|(existing, _)| *existing == key) {
             entries.remove(at);
             entries.push((key, lookup));
@@ -71,7 +87,9 @@ impl GridInfoCache {
 
     /// `invalidateGridInfo`: the four records of `name` are dropped.
     pub(crate) fn invalidate(&self, name: &str) {
-        self.lock().retain(|(key, _)| key.name != name);
+        let mut entries = self.lock();
+        self.invalidations.fetch_add(1, Ordering::AcqRel);
+        entries.retain(|(key, _)| key.name != name);
     }
 
     /// The number of records, for the tests.
@@ -179,11 +197,11 @@ mod tests {
     fn grows_to_138_then_keeps_the_128_most_recent() {
         let cache = GridInfoCache::default();
         for index in 0..138 {
-            cache.insert(key(&name(index), SORT), record(None));
+            cache.insert(cache.ticket(), key(&name(index), SORT), record(None));
         }
         assert_eq!(cache.len(), 138);
         assert!(cache.get(&key(&name(0), SORT)).is_some());
-        cache.insert(key(&name(138), SORT), record(None));
+        cache.insert(cache.ticket(), key(&name(138), SORT), record(None));
         assert_eq!(cache.len(), 128);
         // grid_0 was read last before the insert: it stays, grid_1 to grid_11 go.
         assert!(cache.get(&key(&name(0), SORT)).is_some());
@@ -198,9 +216,9 @@ mod tests {
     #[test]
     fn keys_carry_the_network_and_known_flags() {
         let cache = GridInfoCache::default();
-        cache.insert(key("a.tif", SORT), record(None));
-        cache.insert(key("a.tif", BEFORE_OPEN), record(Some(())));
-        cache.insert(key("b.tif", SORT), record(None));
+        cache.insert(cache.ticket(), key("a.tif", SORT), record(None));
+        cache.insert(cache.ticket(), key("a.tif", BEFORE_OPEN), record(Some(())));
+        cache.insert(cache.ticket(), key("b.tif", SORT), record(None));
         assert!(cache.get(&key("a.tif", DISCARD)).is_none());
         assert!(!cache.get(&key("a.tif", SORT)).expect("a").info.available);
         assert!(

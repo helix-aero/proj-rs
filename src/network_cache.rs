@@ -209,6 +209,15 @@ impl DiskChunkCache {
         Ok(())
     }
 
+    /// The next open of `url` checks its properties against the server.
+    pub(crate) fn expire(&self, url: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE properties SET lastChecked = 0 WHERE url = ?1",
+            [url],
+        )?;
+        Ok(())
+    }
+
     /// The record of a whole-file download of `url` (`downloaded_file_properties`).
     pub(crate) fn download_properties(&self, url: &str) -> Option<FileProperties> {
         self.conn
@@ -246,6 +255,18 @@ impl DiskChunkCache {
             params![url, props.last_checked, size, props.last_modified, props.etag],
         )?;
         Ok(())
+    }
+
+    /// Forgets the record of `url` for good, before its file is replaced, and keeps the lock: a
+    /// process that dies before [`Self::set_download_properties`] leaves no record for the new file.
+    pub(crate) fn forget_download(&self, url: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM downloaded_file_properties WHERE url = ?1",
+            [url],
+        )?;
+        // In this mode SQLite keeps the lock of the file between two transactions.
+        self.conn.pragma_update(None, "locking_mode", "EXCLUSIVE")?;
+        self.conn.execute_batch("COMMIT; BEGIN EXCLUSIVE")
     }
 
     /// Set the time of the last check of a whole-file download of `url` (`UPDATE ... lastChecked`).

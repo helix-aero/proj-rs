@@ -26,7 +26,7 @@ CONSTANTS Threads, Sessions,
   WaitDispatch,  \* receive waits for its submission
   TakePool,      \* the slots are moved out of the pool
   DropInFlight,  \* a slot still in flight after a failure is dropped, not pooled
-  Fix_Sticky     \* an error is counted, not taken: every session open at that time sees it
+  Sticky     \* an error is counted, not taken: every session open at that time sees it
 VARIABLES pool, sink, pc, slot, ran, start, busy, wrong, left
 vars == <<pool, sink, pc, slot, ran, start, busy, wrong, left>>
 
@@ -51,14 +51,14 @@ Send(t) ==
   /\ pc[t] = "send" /\ Go(t, "receive")
   /\ \/ ran' = [ran EXCEPT ![t] = TRUE] /\ busy' = busy \cup {slot[t]} /\ UNCHANGED sink
      \/ /\ ran' = [ran EXCEPT ![t] = FALSE] /\ UNCHANGED busy
-        /\ sink' = IF Fix_Sticky THEN sink + 1 ELSE 1
+        /\ sink' = IF Sticky THEN sink + 1 ELSE 1
   /\ UNCHANGED <<pool, slot, start, wrong, left>>
 Finish(s) == /\ s \in busy /\ busy' = busy \ {s}
              /\ UNCHANGED <<pool, sink, pc, slot, ran, start, wrong, left>>
-Failed(t) == AskFailure /\ IF Fix_Sticky THEN sink # start[t] ELSE sink # 0
+Failed(t) == AskFailure /\ IF Sticky THEN sink # start[t] ELSE sink # 0
 Receive(t) ==
   /\ pc[t] = "receive" /\ (WaitDispatch => slot[t] \notin busy)
-  /\ sink' = IF Fix_Sticky \/ ~AskFailure THEN sink ELSE 0
+  /\ sink' = IF Sticky \/ ~AskFailure THEN sink ELSE 0
   /\ Go(t, IF Failed(t) THEN "cpu" ELSE "read")
   /\ UNCHANGED <<pool, slot, ran, start, busy, wrong, left>>
 (* A failure can also come before the wait: the next block refused while this one runs. *)

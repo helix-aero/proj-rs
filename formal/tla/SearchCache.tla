@@ -24,7 +24,7 @@ CONSTANTS Readers, Writes, Queries,
   ClearAfterWrite,   \* write_batch clears once the batch ran
   ClearAtEnd,        \* the last search to end clears
   BumpFirst,         \* clear bumps the generation before it empties the state
-  Fix_TicketOrder    \* ticket reads the generation before `searching`
+  TicketOrder    \* ticket reads the generation before `searching`
 VARIABLES searching, gen, cache, own, version, acked, pc, wpc, ticket, row, floor, scope, left, bad
 vars == <<searching, gen, cache, own, version, acked, pc, wpc, ticket, row, floor, scope, left, bad>>
 rest == <<own, version, acked, wpc>>
@@ -70,12 +70,12 @@ Active(r) == IF searching > 0 THEN ticket' = ticket /\ Go(r, "ticketB")
              ELSE ticket' = [ticket EXCEPT ![r] = None] /\ Go(r, "pick")
 TicketA(r) ==
   /\ pc[r] = "ticketA"
-  /\ IF Fix_TicketOrder THEN ticket' = [ticket EXCEPT ![r] = gen] /\ Go(r, "ticketB") ELSE Active(r)
+  /\ IF TicketOrder THEN ticket' = [ticket EXCEPT ![r] = gen] /\ Go(r, "ticketB") ELSE Active(r)
   /\ UNCHANGED <<searching, gen, cache, row, floor, scope, left, bad, rest>>
 TicketB(r) ==
   /\ pc[r] = "ticketB" /\ Go(r, "pick")
   /\ ticket' = [ticket EXCEPT ![r] =
-       IF Fix_TicketOrder THEN (IF searching > 0 THEN @ ELSE None) ELSE gen]
+       IF TicketOrder THEN (IF searching > 0 THEN @ ELSE None) ELSE gen]
   /\ UNCHANGED <<searching, gen, cache, row, floor, scope, left, bad, rest>>
 (* The writer holds `own` while it writes. Without a copy, the shared image is read: version 0. *)
 Pick(r) == /\ pc[r] = "pick" /\ Go(r, "read") /\ row' = [row EXCEPT ![r] = IF own THEN version ELSE 0]
