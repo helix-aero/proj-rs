@@ -7,7 +7,7 @@ mod batch;
 
 use crate::angle::adjlon;
 use crate::fmath;
-use crate::projmath::atanh;
+use crate::projmath::{atanh, phi2};
 use crate::{Ellipsoid, Geographic, Projected, ProjectionError};
 
 pub(crate) const EPS10: f64 = 1e-10;
@@ -326,10 +326,10 @@ impl Lcc {
             x = -x;
             y = -y;
         }
-        let phi = phi2((rho / self.c).powf(1.0 / self.n), self.e);
-        if !phi.is_finite() {
-            return Err(ProjectionError::OutsideDomain);
-        }
+        let phi = phi2((rho / self.c).powf(1.0 / self.n), self.e)
+            .ok()
+            .filter(|phi| phi.is_finite())
+            .ok_or(ProjectionError::OutsideDomain)?;
         Ok((x.atan2(y) / self.n, phi))
     }
 }
@@ -346,50 +346,6 @@ pub(crate) fn tsfn(phi: f64, sin_phi: f64, e: f64) -> f64 {
         } else {
             (1.0 - sin_phi) / cos_phi
         }
-}
-
-pub(crate) fn phi2(ts: f64, e: f64) -> f64 {
-    sinhpsi2tanphi((1.0 / ts - ts) / 2.0, e).atan()
-}
-
-/// Newton de `GeographicLib`, recopié de `pj_sinhpsi2tanphi` (PROJ 9.9).
-#[expect(
-    clippy::similar_names,
-    reason = "tau, taup and tau1 are the names in PROJ pj_sinhpsi2tanphi"
-)]
-#[expect(
-    clippy::neg_cmp_op_on_partial_ord,
-    reason = "PROJ negates the comparisons so a NaN falls through unchanged"
-)]
-fn sinhpsi2tanphi(taup: f64, e: f64) -> f64 {
-    const NUMIT: i32 = 5;
-    let rooteps = f64::EPSILON.sqrt();
-    let tol = rooteps / 10.0;
-    let tmax = 2.0 / rooteps;
-    let e2m = 1.0 - e * e;
-    let stol = tol * 1.0_f64.max(taup.abs());
-    let mut tau = if taup.abs() > 70.0 {
-        taup * (e * atanh(e)).exp()
-    } else {
-        taup / e2m
-    };
-    if !(tau.abs() < tmax) {
-        return tau;
-    }
-    let mut i = NUMIT;
-    while i > 0 {
-        i -= 1;
-        let tau1 = (1.0 + tau * tau).sqrt();
-        let sig = fmath::sinh(e * atanh(e * tau / tau1));
-        let taupa = (1.0 + sig * sig).sqrt() * tau - sig * tau1;
-        let dtau = ((taup - taupa) * (1.0 + e2m * (tau * tau)))
-            / (e2m * tau1 * (1.0 + taupa * taupa).sqrt());
-        tau += dtau;
-        if !(dtau.abs() >= stol) {
-            break;
-        }
-    }
-    tau
 }
 
 #[cfg(test)]

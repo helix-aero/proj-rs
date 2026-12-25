@@ -10,7 +10,6 @@
 )]
 
 use super::generic_inverse::generic_inverse_2d;
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::projmath::{aacos, aasin, aatan2, msfn, sinhpsi2tanphi};
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2, PI};
@@ -51,15 +50,10 @@ struct Spilhaus {
     sinrot: f64,
     e: f64,
     k0: f64,
-    /// Central meridian PROJ stored in `P->lam0` because `+lon_0` was absent.
-    /// The frame has already subtracted an explicit `+lon_0`.
-    default_lam0: Option<f64>,
-    over: bool,
 }
 
 impl Kernel for Spilhaus {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.reduced_lon(lam);
         let phi_c = conformal_lat(phi, self.e);
         let cosphi_c = phi_c.cos();
         let sinphi_c = phi_c.sin();
@@ -103,28 +97,7 @@ impl Kernel for Spilhaus {
                 self.sinalpha * cosphi_s * coslam_s - self.cosalpha * sinphi_s,
             );
         let phi = conformal_lat_inverse(phi_c, self.e)?;
-        Ok((self.restore_lon(lam), phi))
-    }
-}
-
-impl Spilhaus {
-    fn reduced_lon(&self, lam: f64) -> f64 {
-        let Some(lam0) = self.default_lam0 else {
-            return lam;
-        };
-        let shifted = lam - lam0;
-        if self.over {
-            shifted
-        } else {
-            adjlon(shifted)
-        }
-    }
-
-    fn restore_lon(&self, lam: f64) -> f64 {
-        match self.default_lam0 {
-            Some(lam0) => lam + lam0,
-            None => lam,
-        }
+        Ok((lam, phi))
     }
 }
 
@@ -237,13 +210,17 @@ pub(crate) fn build(
     let lambda_0 = azimuth.tan().atan2(-chi0.sin());
     let beta = PI + (-azimuth.sin()).atan2(-chi0.tan());
     let conformal_distortion = msfn(phi0.sin(), phi0.cos(), frame.earth.es()) / chi0.cos();
-    let default_lam0 = if params.flag("lon_0") {
-        None
+    let lam0 = if params.flag("lon_0") {
+        frame.lam0
     } else {
-        Some(DEFAULT_LON0_DEG.to_radians())
+        DEFAULT_LON0_DEG.to_radians()
+    };
+    let placed = Frame {
+        lam0,
+        ..frame.clone()
     };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Spilhaus {
             cosalpha,
             sinalpha,
@@ -254,8 +231,6 @@ pub(crate) fn build(
             sinrot: rotation.sin(),
             e,
             k0: frame.k0,
-            default_lam0,
-            over: frame.over,
         },
     )))
 }

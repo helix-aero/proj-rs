@@ -5,6 +5,11 @@
 //! Chaque invocation est relancée avec notre binaire et comparée ligne à ligne.
 //! Les écarts connus sont dans `tests/parity/known.tsv`.
 
+#![allow(
+    clippy::print_stdout,
+    reason = "the parity report is read in the test log"
+)]
+
 mod common;
 #[cfg(feature = "network")]
 #[path = "net_cdn/mod.rs"]

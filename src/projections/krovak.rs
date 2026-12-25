@@ -8,7 +8,6 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ krovak.cpp")]
 
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::projmath::{auxlat_coeffs, auxlat_convert, AuxLat};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
@@ -66,8 +65,6 @@ struct Krovak {
     e: f64,
     x0: f64,
     y0: f64,
-    shift: f64,
-    over: bool,
     /// `a_bessel / a` of the caller's frame.
     scale: f64,
     sin_ad: f64,
@@ -84,20 +81,8 @@ struct Krovak {
     cgb: [f64; 6],
 }
 
-impl Krovak {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
-    }
-}
-
 impl Kernel for Krovak {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let gfi = ((1.0 + self.e * phi.sin()) / (1.0 - self.e * phi.sin()))
             .powf(self.alpha * self.e / 2.0);
         let u = 2.0
@@ -160,7 +145,7 @@ impl Kernel for Krovak {
         if !phi.is_finite() {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -220,8 +205,12 @@ pub(crate) fn build(
     let n = S0.sin();
     let tan_s0 = (S0 / 2.0 + FRAC_PI_4).tan();
     let rho0 = k0 * n0 / S0.tan();
+    let placed = Frame {
+        lam0,
+        ..frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Krovak {
             alpha,
             k,
@@ -232,8 +221,6 @@ pub(crate) fn build(
             e,
             x0: frame.x0,
             y0: frame.y0,
-            shift: lam0 - frame.lam0,
-            over: frame.over,
             scale: BESSEL_A / frame.earth.a(),
             sin_ad: ad.sin(),
             cos_ad: ad.cos(),

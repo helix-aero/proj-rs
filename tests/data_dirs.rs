@@ -6,6 +6,10 @@
 //! own, so that nothing of the machine it runs on or of the checkout is read. A grid is "found"
 //! when the operation succeeds, and "not found" when it fails: a place that holds a file that is
 //! not a grid is the one the lookup chose when the operation fails.
+#![allow(
+    clippy::print_stderr,
+    reason = "a skipped comparison is told in the test log"
+)]
 
 #[path = "common/canonical.rs"]
 mod canonical;

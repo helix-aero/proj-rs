@@ -1,5 +1,9 @@
 # Porting sheet: `ob_tran` with `+o_proj=longlat`
 
+> Remplacé pour l'opération elle-même par `docs/PORTING-cs2cs-modifiers.md` : `cct` de PROJ 9.9.1
+> rend des radians pour les quatre noms de `longlat`. Les degrés de `cs2cs` viennent du CRS, pas de
+> `ob_tran`.
+
 PROJ 9.9.0 reference: `test/cli/test_cs2cs_various.yaml`, case "Check ob_tran
 with o_proj=longlat (#1525)", and the case right after it (inverse handling).
 

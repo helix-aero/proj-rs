@@ -30,28 +30,14 @@ struct Omerc {
     u_0: f64,
     no_rot: bool,
     ecc: f64,
-    shift: f64,
-    over: bool,
 }
 
 fn asin_arg(v: f64, name: &'static str) -> Result<f64, CreateError> {
     aasin(v).map_err(|()| CreateError::IllegalValue(name))
 }
 
-impl Omerc {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
-    }
-}
-
 impl Kernel for Omerc {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let (u, v) = if (phi.abs() - FRAC_PI_2).abs() > EPS {
             let w = self.e_coef / tsfn(phi, phi.sin(), self.ecc).powf(self.b);
             let s = 0.5 * (w - 1.0 / w);
@@ -114,7 +100,7 @@ impl Kernel for Omerc {
                 -self.r_b * (sp * self.cosgam - vp * self.singam).atan2((self.br_a * u).cos());
             (lam, phi)
         };
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -285,8 +271,12 @@ pub(crate) fn build(
         u_0
     };
     let half = 0.5 * gamma0;
+    let placed = Frame {
+        lam0,
+        ..frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Omerc {
             a: a_coef,
             b: b_coef,
@@ -303,8 +293,6 @@ pub(crate) fn build(
             u_0,
             no_rot,
             ecc,
-            shift: lam0 - frame.lam0,
-            over: frame.over,
         },
     )))
 }
