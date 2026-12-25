@@ -495,16 +495,14 @@ impl Params {
         if text.is_empty() {
             return Ok(Some(0.0));
         }
-        // PROJ `r` suffix: the number is already in radians.
-        let value = if let Some(stem) = text.strip_suffix(['r', 'R']) {
-            proj_number(stem.trim())
+        let (value, end) = crate::dms::dmstor_with_end(text.as_bytes());
+        // PROJ ignores what follows the angle. Here only these marks of minutes may.
+        let rest = text.as_bytes().get(end..).unwrap_or_default();
+        if matches!(rest, b"" | b"m" | b"M" | b"mn" | b"r") && value.is_finite() {
+            Ok(Some(value))
         } else {
-            parse_dms_degrees(text).map(f64::to_radians)
-        };
-        value
-            .filter(|value| value.is_finite() && !text.contains('_'))
-            .map(Some)
-            .ok_or(CreateError::IllegalValue(leak_key(key)))
+            Err(CreateError::IllegalValue(leak_key(key)))
+        }
     }
 
     /// Integer parameter.
@@ -1453,7 +1451,7 @@ impl Operation {
                 parameters: std::sync::Arc::from(Vec::new()),
             });
         }
-        if datum == DatumMode::Shift && has_inv(definition) {
+        if datum == DatumMode::Shift && has_word(definition, &["inv", "omit_fwd", "omit_inv"]) {
             // `PROJStringParser` makes it the one step of a pipeline; `proj` ignores it.
             let definition = format!("+proj=pipeline +step {definition}");
             return Self::create_with(&definition, datum, over, unknown);
@@ -3297,9 +3295,13 @@ fn build_pipeline(
 
 /// The word `inv` alone: `inv=F` is another word to PROJ.
 fn has_inv(definition: &str) -> bool {
+    has_word(definition, &["inv"])
+}
+
+fn has_word(definition: &str, wanted: &[&str]) -> bool {
     proj_words::words(definition)
         .iter()
-        .any(|word| word.trim_start_matches('+') == "inv")
+        .any(|word| wanted.contains(&word.trim_start_matches('+')))
 }
 
 fn step_precedes_pipeline(definition: &str) -> bool {

@@ -1535,12 +1535,16 @@ fn datum_code_token(datum: &GeodeticReferenceFrame) -> Option<&'static str> {
     if datum.prime_meridian().longitude().si_value().abs() >= 1e-12 {
         return None;
     }
-    match (datum.name(), ellps) {
-        ("World Geodetic System 1984", "WGS84") => Some("WGS84"),
-        ("North American Datum 1927", "clrk66") => Some("NAD27"),
-        ("North American Datum 1983", "GRS80") => Some("NAD83"),
-        _ => None,
-    }
+    [
+        ("World Geodetic System 1984", "WGS84", "WGS84"),
+        ("North American Datum 1927", "clrk66", "NAD27"),
+        ("North American Datum 1983", "GRS80", "NAD83"),
+    ]
+    .into_iter()
+    .find(|(name, shape, _)| {
+        *shape == ellps && super::equiv::equivalent_name_bigger_differences(datum.name(), name)
+    })
+    .map(|(_, _, token)| token)
 }
 
 fn ensemble_code_token(ensemble: &DatumEnsemble) -> Option<&'static str> {

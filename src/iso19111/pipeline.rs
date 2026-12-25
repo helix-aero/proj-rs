@@ -259,13 +259,7 @@ impl PipelineFormatter {
         };
         for step in &mut self.steps[start..] {
             step.inverted = !step.inverted;
-            for param in &mut step.params {
-                if param.is("omit_fwd", "") {
-                    "omit_inv".clone_into(&mut param.key);
-                } else if param.is("omit_inv", "") {
-                    "omit_fwd".clone_into(&mut param.key);
-                }
-            }
+            swap_omitted_directions(step);
         }
         self.steps[start..].reverse();
     }
@@ -346,7 +340,7 @@ impl PipelineFormatter {
         // Columns before each `+step` line: the `INDENTATION_WIDTH` under `+proj=pipeline`.
         let mut indent = 0;
         if self.steps.len() > 1
-            || self.steps.first().is_some_and(|step| step.inverted)
+            || self.steps.first().is_some_and(needs_pipeline)
             || !self.globals.is_empty()
         {
             result.push_str("+proj=pipeline");
@@ -441,6 +435,7 @@ impl Pipeline {
             .map(|step| {
                 let mut inverse = step.clone();
                 inverse.inverted = !step.inverted;
+                swap_omitted_directions(&mut inverse);
                 if inverse.inverted && matches!(step.name.as_str(), "push" | "pop") {
                     inverse.name = if step.name == "push" { "pop" } else { "push" }.to_owned();
                     inverse.inverted = false;
@@ -458,6 +453,16 @@ impl Pipeline {
             ..PipelineFormatter::default()
         }
         .finish_layout(layout)
+    }
+}
+
+fn swap_omitted_directions(step: &mut Step) {
+    for param in &mut step.params {
+        if param.is("omit_fwd", "") {
+            "omit_inv".clone_into(&mut param.key);
+        } else if param.is("omit_inv", "") {
+            "omit_fwd".clone_into(&mut param.key);
+        }
     }
 }
 
@@ -893,7 +898,7 @@ fn adjacent_rule(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     }
     if plain && p.name == "set" && c.name == "set" && omit_inv_then_epoch(p, c) {
         steps.remove(prev);
-        return Some(prev);
+        return Some(prev.max(1));
     }
 
     if p.name == "cart"
@@ -1096,6 +1101,15 @@ fn back_up(position: usize) -> usize {
     position.saturating_sub(1).max(1)
 }
 
+/// A step alone is written without `+proj=pipeline`, unless a flag of a pipeline step is on it.
+fn needs_pipeline(step: &Step) -> bool {
+    step.inverted
+        || step
+            .params
+            .iter()
+            .any(|param| param.keyed("omit_fwd") || param.keyed("omit_inv"))
+}
+
 fn one_param_only(step: &Step) -> bool {
     step.params.len() == 1
 }
@@ -1203,9 +1217,17 @@ fn rotations_cancel_same_direction(p: &Step, c: &Step) -> bool {
         if matches!(param.key.as_str(), "convention" | "t_epoch" | "t_obs") {
             param.value == other
         } else {
-            param.value.parse::<f64>().ok() == other.parse::<f64>().ok().map(|v| -v)
+            opposite(&param.value, other)
         }
     })
+}
+
+/// Two numbers that are each other's opposite. A list, such as `towgs84=1,2,3`, is not a number.
+fn opposite(left: &str, right: &str) -> bool {
+    match (left.parse::<f64>(), right.parse::<f64>()) {
+        (Ok(left), Ok(right)) => left == -right,
+        _ => false,
+    }
 }
 
 /// Two Helmert steps with opposite inversions cancel when the translations and
@@ -1220,9 +1242,7 @@ fn rotations_cancel_opposite_direction(p: &Step, c: &Step) -> bool {
             .unwrap_or("");
         match param.key.as_str() {
             "convention" => param.value != other,
-            "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => {
-                param.value.parse::<f64>().ok() == other.parse::<f64>().ok().map(|v| -v)
-            }
+            "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => opposite(&param.value, other),
             _ => param.value == other,
         }
     })
