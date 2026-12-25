@@ -138,7 +138,7 @@ pub(crate) fn build(
     if name != "omerc" {
         return Ok(None);
     }
-    let no_rot = params.flag("no_rot");
+    let no_rot = params.switch("no_rot")?;
     let has_alpha = params.flag("alpha");
     let has_gamma = params.flag("gamma");
     let alpha_c = params.radians("alpha")?.unwrap_or(0.0);

@@ -107,7 +107,7 @@ pub(crate) fn build(
 ) -> Result<Box<dyn crate::engine::Step>, CreateError> {
     let (phi1, phi2) = if leac {
         let phi2 = params.radians("lat_1")?.unwrap_or(0.0);
-        let phi1 = if params.flag("south") {
+        let phi1 = if params.switch("south")? {
             -FRAC_PI_2
         } else {
             FRAC_PI_2

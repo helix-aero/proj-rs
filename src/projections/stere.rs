@@ -299,7 +299,7 @@ fn origin_ups(params: &Params, frame: &Frame) -> Result<Origin, CreateError> {
             "Invalid value for es: only ellipsoidal formulation supported",
         ));
     }
-    let phi0 = if params.flag("south") {
+    let phi0 = if params.switch("south")? {
         -FRAC_PI_2
     } else {
         FRAC_PI_2

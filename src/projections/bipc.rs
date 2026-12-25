@@ -162,7 +162,7 @@ pub(crate) fn build(
         Ok(Some(classic_step(
             frame,
             Bipc {
-                noskew: params.flag("ns"),
+                noskew: params.switch("ns")?,
             },
         )))
     } else {
