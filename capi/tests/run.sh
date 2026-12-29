@@ -621,11 +621,22 @@ for test in "${tests[@]}"; do
         -lproj -Wl,-rpath,"$ref/build/lib"
       env -u LD_LIBRARY_PATH PROJ_DATA="$ref/build/data" "$out/wkt_warnings_ref" export 2>/dev/null \
         | sort -u > "$out/wkt_round_trip.txt"
-      ours=$(PROJ_DATA="$ref/build/data" "$out/wkt_warnings_ours" proj < "$out/wkt_round_trip.txt" 2>/dev/null)
+      # wkt_round_trip.deviations: the answers of proj-rs where PROJ is wrong (docs/PROJ-9.9.1-DEFECTS.md).
+      # They must be written as listed; the rest is compared.
+      deviations=$here/wkt_round_trip.deviations
+      others() { awk -v list="$deviations" 'BEGIN { while ((getline l < list) > 0) { sub(/ -> .*/, " -> ", l); dev[++n] = l } }
+        { for (i = 1; i <= n; i++) if (index($0, dev[i]) == 1) next; print }'; }
+      PROJ_DATA="$ref/build/data" "$out/wkt_warnings_ours" proj < "$out/wkt_round_trip.txt" \
+        > "$out/wkt_round_trip.ours" 2>/dev/null
+      while IFS= read -r line; do
+        grep -qxF -- "$line" "$out/wkt_round_trip.ours" || { echo "deviation not written: $line" >&2; exit 1; }
+      done < "$deviations"
+      ours=$(others < "$out/wkt_round_trip.ours")
       theirs=$(env -u LD_LIBRARY_PATH PROJ_DATA="$ref/build/data" "$out/wkt_warnings_ref" proj \
-        < "$out/wkt_round_trip.txt" 2>/dev/null)
+        < "$out/wkt_round_trip.txt" 2>/dev/null | others)
       [ "$ours" = "$theirs" ] || { diff <(echo "$theirs") <(echo "$ours") | head -40 >&2; exit 1; }
-      echo "PROJ strings of $(wc -l < "$out/wkt_round_trip.txt") EPSG CRS and operation WKT identical to libproj" ;;
+      echo "PROJ strings of $(echo "$ours" | wc -l) EPSG CRS and operation WKT identical to libproj," \
+        "$(grep -c . "$deviations") deliberate deviations" ;;
     c_api)
       python3 "$here/filter_tests.py" "$unit/test_c_api.cpp" "$here/excluded.txt" "$out/test_c_api_filtered.cpp"
       g++ "${cxxflags[@]}" -DTIFF_ENABLED -include "$unit/gtest_include.h" "$out/test_c_api_filtered.cpp" "$unit/main.cpp" \

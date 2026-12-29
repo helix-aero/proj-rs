@@ -1852,7 +1852,7 @@ fn remaining_corners(
             total += weight;
         }
     }
-    (total > 0.0).then(|| sum / total)
+    (total > 0.0).then_some(sum / total)
 }
 
 /// The shift of a plan, where `take` interpolates one sample: `None` when a node it needs has no
