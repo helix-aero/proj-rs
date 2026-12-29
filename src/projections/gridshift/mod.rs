@@ -2005,11 +2005,11 @@ impl Horizontal {
         let Some(located) = find_horizontal(sets, coord.x, coord.y) else {
             return Err(TransformError::OutsideGrid);
         };
-        let Located::At(set, mut id) = located else {
+        let Located::At(mut set, mut id) = located else {
             return Ok(coord);
         };
         let (mut east, mut north) = h_normalize(set.nodes[id].extent, coord.x, coord.y);
-        let Some((mut dlon, mut dlat)) = h_interpolate(&set.nodes[id], east, north) else {
+        let Some((dlon, dlat)) = h_interpolate(&set.nodes[id], east, north) else {
             return Err(TransformError::OutsideGrid);
         };
         if !inverse {
@@ -2023,30 +2023,25 @@ impl Horizontal {
         let mut guess_e = east - dlon;
         let mut guess_n = north - dlat;
         let mut left = MAX_ITER;
-        let mut failed = false;
         while left > 0 {
             match h_interpolate(&set.nodes[id], guess_e, guess_n) {
                 None => {
                     let lon = guess_e + set.nodes[id].extent.west;
                     let lat = guess_n + set.nodes[id].extent.south;
                     let Some(Located::At(next, next_id)) = find_horizontal(sets, lon, lat) else {
-                        failed = true;
                         break;
                     };
                     if next_id == id && std::ptr::eq(next, set) {
-                        failed = true;
                         break;
                     }
-                    if !std::ptr::eq(next, set) {
-                        failed = true;
-                        break;
-                    }
+                    set = next;
                     id = next_id;
-                    (east, north) = h_normalize(set.nodes[id].extent, coord.x, coord.y);
+                    let extent = set.nodes[id].extent;
+                    guess_e = lon - extent.west;
+                    guess_n = lat - extent.south;
+                    (east, north) = h_normalize(extent, coord.x, coord.y);
                 }
                 Some((shift_e, shift_n)) => {
-                    dlon = shift_e;
-                    dlat = shift_n;
                     let dif_e = guess_e + shift_e - east;
                     let dif_n = guess_n + shift_n - north;
                     guess_e -= dif_e;
@@ -2061,7 +2056,6 @@ impl Horizontal {
         if left == 0 {
             return Err(TransformError::OutsideGrid);
         }
-        let _ = (failed, dlon, dlat);
         let extent = set.nodes[id].extent;
         Ok(Coord {
             x: adjlon(guess_e + extent.west),
@@ -2220,10 +2214,10 @@ impl Generic {
     ) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         let vertical_only = matches!(pass, Pass::Vertical);
-        let Located::At(set, mut id) = located else {
+        let Located::At(mut set, mut id) = located else {
             return Ok(coord);
         };
-        let plan = plan_for(set, id, kind, &self.model.interpolation, self.model.height)
+        let mut plan = plan_for(set, id, kind, &self.model.interpolation, self.model.height)
             .ok_or(TransformError::OutsideGrid)?;
         let mut extent = set.nodes[id].extent;
         let (mut nx, mut ny) = normalize_xy(extent, coord.x, coord.y);
@@ -2261,10 +2255,21 @@ impl Generic {
                         else {
                             break;
                         };
-                        if !std::ptr::eq(*set, next) || next_id == id {
+                        if next_id == id && std::ptr::eq(set, next) {
                             break;
                         }
+                        let Some(next_plan) = plan_for(
+                            next,
+                            next_id,
+                            kind,
+                            &self.model.interpolation,
+                            self.model.height,
+                        ) else {
+                            break;
+                        };
+                        set = next;
                         id = next_id;
+                        plan = next_plan;
                         extent = set.nodes[id].extent;
                         (nx, ny) = normalize_xy(extent, coord.x, coord.y);
                     }
