@@ -1370,10 +1370,11 @@ fn same_name(left: &str, right: &str) -> bool {
     left.eq_ignore_ascii_case(right)
 }
 
-/// `Identifier::isEquivalentName`: case-insensitive, ignoring space, `_`, `-`,
-/// `/`, parentheses, `.`, `&`, and `,`, and writing accented letters as ASCII.
+/// `Identifier::isEquivalentName` without its bigger differences: case-insensitive, ignoring
+/// space, `_`, `-`, `/`, parentheses, `.`, `&`, and `,`, writing accented letters as ASCII, and
+/// reading `19dd` as `dd`.
 pub fn equivalent_name(left: &str, right: &str) -> bool {
-    folded_name(left) == folded_name(right)
+    equivalent_name_with(left, right, NameComparison::Exact)
 }
 
 /// The two comparisons of `Identifier::isEquivalentName`: with or without its bigger differences.
@@ -1463,8 +1464,9 @@ pub fn equivalent_name_bigger_differences(left: &str, right: &str) -> bool {
 /// read only in the bigger one.
 pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComparison) -> bool {
     let bigger = comparison == NameComparison::BiggerDifferences;
-    let a: Vec<char> = left.chars().collect();
-    let b: Vec<char> = right.chars().collect();
+    // C reads the names of PROJ: they end at the first NUL.
+    let a: Vec<char> = left.chars().take_while(|ch| *ch != '\0').collect();
+    let b: Vec<char> = right.chars().take_while(|ch| *ch != '\0').collect();
     let at = |text: &[char], idx: usize| text.get(idx).copied().unwrap_or('\0');
     let (mut i, mut j) = (0usize, 0usize);
     let (mut last_a, mut last_b) = ('\0', '\0');

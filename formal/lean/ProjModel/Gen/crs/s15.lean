@@ -289,7 +289,7 @@ mutual
   if name = "pipeline" then
     let t'7 ← (Gen.engine.build_pipeline (α := α)) definition'2 over unknown
     return ({ step := Gen.engine.Pipeline.toStep (α := α) t'7, name := "pipeline", context := Gen.context.Context.new (α := α), parameters := #[] } : (Gen.engine.Operation α))
-  if (datum = Gen.engine.DatumMode.Shift) ∧ (((Gen.engine.has_inv (α := α)) definition'2) = true) then
+  if (datum = Gen.engine.DatumMode.Shift) ∧ (((Gen.engine.has_word (α := α)) definition'2 #["inv", "omit_fwd", "omit_inv"]) = true) then
     let definition'8 := "+proj=pipeline +step " ++ definition'2
     return (← (Gen.engine.Operation.create_with (α := α)) definition'8 datum over unknown)
   if over = Gen.proj.ForceOver.Yes then

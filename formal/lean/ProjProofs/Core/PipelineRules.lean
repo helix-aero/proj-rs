@@ -265,14 +265,11 @@ def Sub (l l' : List Step) : Prop :=
   ∀ s ∈ l, ∃ s' ∈ l', s.name = s'.name ∧ (s.inverted = true → s'.inverted = true) ∧ (s.name = "set" → s.params = s'.params)
 theorem Sub.of_subset {l l' : List Step} (h : l ⊆ l') : Sub l l' := fun s hs => ⟨s, h hs, rfl, id, fun _ => rfl⟩
 
-/-- A step that `omit_inv_then_epoch` may look at. -/
-def lateEpoch (s : Step) : Prop := s.name = "set" ∧ s.params.size = 2
-
 /-- What a rule must do at the pair after `pre`: keep the meaning, bring no new kind of step, and move on or shorten. -/
 def Fine (act : Step → Pt → Pt) (pre rest : List Step) (r : Option ℤ × Array Step) : Prop :=
   r = (none, (pre ++ rest).toArray) ∨ ∃ n mid, r = (some n, (pre ++ mid).toArray) ∧
     (∀ q, mid.foldl (fun p s => act s p) q = rest.foldl (fun p s => act s p) q) ∧ Sub mid rest ∧
-    (1 ≤ n ∨ n = pre.length ∧ ∃ s ∈ rest, lateEpoch s) ∧ 3 * (mid.length : ℤ) - n < 3 * (rest.length : ℤ) - (pre.length + 1)
+    1 ≤ n ∧ 3 * (mid.length : ℤ) - n < 3 * (rest.length : ℤ) - (pre.length + 1)
 
 theorem back_up_bounds {n : ℕ} (h : n < 2 ^ 64) : (1 : ℤ) ≤ back_up (α := ℝ) (n : ℤ) ∧ (n : ℤ) - 1 ≤ back_up (α := ℝ) (n : ℤ) := by
   unfold back_up Rs.imax Rs.imin

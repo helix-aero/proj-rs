@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.s00
+import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.parammap.s01
@@ -614,15 +615,7 @@ namespace ProjModel
   let ellps := t'1
   if (Num.abs (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.PrimeMeridian.longitude' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) datum)))) ≥ (1.0e-12 : α) then
     return (← none)
-  match (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) datum, ellps) with
-  | ("World Geodetic System 1984", "WGS84") =>
-    some "WGS84"
-  | ("North American Datum 1927", "clrk66") =>
-    some "NAD27"
-  | ("North American Datum 1983", "GRS80") =>
-    some "NAD83"
-  | _ =>
-    none
+  Option.map (fun ((_, _, token) : (String × String × String)) => token) (#[("World Geodetic System 1984", "WGS84", "WGS84"), ("North American Datum 1927", "clrk66", "NAD27"), ("North American Datum 1983", "GRS80", "NAD83")].find? (fun ((name, shape, _) : (String × String × String)) => (decide (shape = ellps)) && ((Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) datum) name)))
 
 @[nospecialize] def Gen.iso19111.projstring.ensemble_as_datum_token {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) : (Option String) := do
   let t'1 ← Gen.iso19111.model.DatumEnsemble.as_datum (α := α) ensemble

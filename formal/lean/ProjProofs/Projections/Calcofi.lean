@@ -11,9 +11,11 @@ theorem unit_factors : |(LINE_TO_RAD : ℝ) * RAD_TO_DEG * 5 - 1| ≤ 1e-15 ∧ 
   unfold LINE_TO_RAD STATION_TO_RAD RAD_TO_DEG
   constructor <;> rw [abs_le] <;> constructor <;> norm_num
 
-/-- On the sphere, the latitude comes back within `1e-14` radian from the line and station numbers. -/
+/-- On the sphere, the latitude comes back within `1e-14` radian from the line and station numbers, whatever the `+units` (`hu`: the
+two factors of the unit are inverse of each other). -/
 theorem Calcofi.sphere_latitude (self : Calcofi ℝ) (c d : Gen.engine.Coord ℝ)
-    (hes : Gen.ellipsoid.Ellipsoid.es' self.frame.earth = 0) (hg : self.frame.geoc = false) (h : |c.y| ≤ π / 2)
+    (hes : Gen.ellipsoid.Ellipsoid.es' self.frame.earth = 0) (hg : self.frame.geoc = false)
+    (hu : self.frame.to_meter * self.frame.fr_meter = 1) (h : |c.y| ≤ π / 2)
     (ok : Calcofi.forward self c = .ok d) : ∃ g, Calcofi.inverse self d = .ok g ∧ |g.y - c.y| ≤ 1e-14 := by
   refine ⟨_, rfl, ?_⟩
   have hrot : (ROTATION : ℝ) = 0.52359877559829882 := rfl
@@ -47,7 +49,8 @@ theorem Calcofi.sphere_latitude (self : Calcofi ℝ) (c d : Gen.engine.Coord ℝ
       generalize (PT_O_PHI : ℝ) = f
       field_simp
       ring
-    rw [key]
+    have hm (v : ℝ) : self.frame.to_meter * (self.frame.fr_meter * v) = v := by rw [← mul_assoc, hu, one_mul]
+    rw [hm, hm, key]
     have k1 : |r - PT_O_PHI| ≤ 3 := by rw [hP, abs_le]; norm_num; constructor <;> linarith
     have k2 : |r - c.y| ≤ 4 := by rw [abs_le]; constructor <;> linarith
     refine (abs_sub _ _).trans ?_

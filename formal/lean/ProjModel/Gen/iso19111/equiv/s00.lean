@@ -78,8 +78,8 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
 
 @[nospecialize] def Gen.iso19111.equiv.equivalent_name_with {α : Type} [Num α] (left : String) (right : String) (comparison : Gen.iso19111.equiv.NameComparison) : Bool := Id.run do
   let bigger := decide (comparison = Gen.iso19111.equiv.NameComparison.BiggerDifferences)
-  let a := Rs.chars left
-  let b := Rs.chars right
+  let a := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars left)
+  let b := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars right)
   let at' := fun (text : (Array Char)) (idx : Int) => (Rs.getO text idx).getD '\x00'
   let (i, j) := ((0 : Int), (0 : Int))
   let mut i := i
@@ -208,14 +208,14 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
 @[nospecialize] def Gen.iso19111.equiv.same_epoch {α : Type} [Num α] (left : (Option α)) (right : (Option α)) : Bool :=
   match (left, right) with | (some left'1, some right'2) => decide (Num.eq left'1 right'2) | (none, none) => true | _ => false
 
-@[nospecialize] def Gen.iso19111.equiv.folded_name {α : Type} [Num α] (name : String) : String :=
-  String.ofList ((((Rs.chars name).filter (fun (ch : Char) => !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/') ∨ (ch = '(') ∨ (ch = ')') ∨ (ch = '.') ∨ (ch = '&') ∨ (ch = ','))))).flatMap (fun (x__ : Char) => #[Rs.lowerU x__])).map (fun (ch : Char) => ((Gen.iso19111.equiv.accent_ascii (α := α)) ch).getD ch)).toList
-
 @[nospecialize] def Gen.iso19111.equiv.equivalent_name {α : Type} [Num α] (left : String) (right : String) : Bool :=
-  decide (((Gen.iso19111.equiv.folded_name (α := α)) left) = ((Gen.iso19111.equiv.folded_name (α := α)) right))
+  (Gen.iso19111.equiv.equivalent_name_with (α := α)) left right Gen.iso19111.equiv.NameComparison.Exact
 
 @[nospecialize] def Gen.iso19111.equiv.starts_with_ci {α : Type} [Num α] (text : String) (prefix' : String) : Bool :=
   (Option.map (fun (head : (Array Int)) => decide (head.map Rs.lowerI = (Rs.bytes prefix').map Rs.lowerI)) (if 0 ≤ (Rs.slen prefix') ∧ (Rs.slen prefix') ≤ Int.ofNat (Rs.bytes text).size then some (Rs.slice (Rs.bytes text) 0 (Rs.slen prefix')) else none)).getD false
+
+@[nospecialize] def Gen.iso19111.equiv.folded_name {α : Type} [Num α] (name : String) : String :=
+  String.ofList ((((Rs.chars name).filter (fun (ch : Char) => !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/') ∨ (ch = '(') ∨ (ch = ')') ∨ (ch = '.') ∨ (ch = '&') ∨ (ch = ','))))).flatMap (fun (x__ : Char) => #[Rs.lowerU x__])).map (fun (ch : Char) => ((Gen.iso19111.equiv.accent_ascii (α := α)) ch).getD ch)).toList
 
 @[nospecialize] def Gen.iso19111.equiv.are_equivalent_parameters {α : Type} [Num α] (left : String) (right : String) : Bool := Id.run do
   let left'1 := (Gen.iso19111.equiv.folded_name (α := α)) left

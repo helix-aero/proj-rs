@@ -262,32 +262,114 @@ theorem unitconvert_rewrite_sound (act : Step → ℝ × ℝ × ℝ → ℝ × �
     exact one _ fun q => by simp only [convert_xy, convert_z, convert_xyz]; ext <;> simp only <;> field_simp
   · rfl
 
+/-- What `swap_omitted_directions` does to one parameter. -/
+noncomputable def swapParam (p : Param) : Param :=
+  if Param.is (α := ℝ) p "omit_fwd" "" = true then { p with key := "omit_inv" }
+  else if Param.is (α := ℝ) p "omit_inv" "" = true then { p with key := "omit_fwd" } else p
+
+theorem swapParam_swapParam (p : Param) : swapParam (swapParam p) = p := by
+  obtain ⟨k, v⟩ := p
+  unfold swapParam Param.is
+  by_cases h1 : k = "omit_fwd" ∧ v = ""
+  · obtain ⟨rfl, rfl⟩ := h1; decide
+  · by_cases h2 : k = "omit_inv" ∧ v = ""
+    · obtain ⟨rfl, rfl⟩ := h2; decide
+    · simp [h1, h2]
+
+/-- The loop over the parameters changes each of them, and nothing else. -/
+theorem swap_omitted_directions_eq (s : Step) :
+    swap_omitted_directions (α := ℝ) s = { s with params := s.params.map swapParam } := by
+  unfold swap_omitted_directions
+  simp only [id_bind, id_pure]
+  refine range_inv 0 (Int.ofNat s.params.size) (by simp) s _
+    (fun i r => r.name = s.name ∧ r.inverted = s.inverted ∧ r.params.size = s.params.size ∧
+      ∀ (k : ℕ) (h : k < s.params.size) (h' : k < r.params.size),
+        r.params[k] = if (k : ℤ) < i then swapParam s.params[k] else s.params[k])
+    (fun r => r = { s with params := s.params.map swapParam }) ⟨rfl, rfl, rfl, fun k h h' => by simp⟩ ?_ ?_
+  · rintro ⟨n, i, ps⟩ ⟨h1, h2, h3, h4⟩
+    simp only at h1 h2 h3 h4
+    subst h1 h2
+    congr 1
+    apply Array.ext
+    · simpa using h3
+    · intro k k1 k2
+      have k3 : k < s.params.size := h3 ▸ k1
+      rw [h4 k k3 k1, if_pos (by simpa using k3), Array.getElem_map]
+  · rintro i ⟨n, b, ps⟩ i0 i1 ⟨h1, h2, h3, h4⟩
+    simp only at h1 h2 h3 h4
+    right
+    obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le i0
+    have js : j < s.params.size := by simpa using i1
+    have jp : j < ps.size := h3 ▸ js
+    have cur : Rs.idx ps (j : ℤ) = s.params[j] := by
+      have := h4 j js jp
+      simp only [lt_irrefl, if_false] at this
+      simp [Rs.idx, Array.getD, jp, this]
+    refine ⟨⟨n, b, Rs.setIdx ps (j : ℤ) (swapParam s.params[j])⟩, ?_, h1, h2, by simpa [Rs.setIdx] using h3, ?_⟩
+    · rw [cur]
+      unfold swapParam
+      split_ifs <;> try rfl
+      have : Rs.setIdx ps (j : ℤ) s.params[j] = ps := by
+        rw [← cur]
+        apply Array.ext
+        · simp [Rs.setIdx]
+        · intro k k1 k2
+          show (ps.setIfInBounds j (ps.getD j default))[k]'(by simpa using k2) = ps[k]
+          rw [Array.getElem_setIfInBounds (by simpa using k2)]
+          split_ifs with e
+          · subst e; simp [Array.getD, k2]
+          · rfl
+      rw [this]
+    · intro k k1 k2
+      have kp : k < ps.size := h3 ▸ k1
+      show (ps.setIfInBounds j (swapParam s.params[j]))[k]'(by simpa using kp) = _
+      rw [Array.getElem_setIfInBounds (by simpa using kp)]
+      by_cases e : j = k
+      · subst e; rw [if_pos rfl, if_pos (by omega)]
+      · rw [if_neg e, h4 k k1 kp]
+        by_cases l : (k : ℤ) < j
+        · rw [if_pos l, if_pos (by omega)]
+        · rw [if_neg l, if_neg (by omega)]
+
+/-- What `Pipeline::inverse` does to one step. -/
+noncomputable def invertStep (s : Step) : Step :=
+  if s.inverted = false ∧ (s.name = "push" ∨ s.name = "pop") then
+    ⟨if s.name = "push" then "pop" else "push", false, s.params.map swapParam⟩
+  else ⟨s.name, !s.inverted, s.params.map swapParam⟩
+
+theorem Pipeline.inverse_eq (a : Pipeline) : Pipeline.inverse (α := ℝ) a = ⟨a.steps.reverse.map invertStep⟩ := by
+  obtain ⟨steps⟩ := a
+  unfold Pipeline.inverse
+  simp only [Pipeline.mk.injEq]
+  congr 1
+  funext ⟨n, i, ps⟩
+  simp only [swap_omitted_directions_eq, id_run, id_pure, id_bind, invertStep]
+  by_cases c1 : n = "push"
+  · subst c1; cases i <;> simp
+  · by_cases c2 : n = "pop"
+    · subst c2; cases i <;> simp
+    · have m : (match n with | "push" | "pop" => true | _ => false) = false := by split <;> simp_all
+      simp [m, c1, c2]
+
 /-- The inverse of the inverse of a pipeline is the pipeline, but for a step written `+inv +proj=push`, which becomes the
 `+proj=pop` that it is. -/
 theorem Pipeline.inverse_inverse (a : Pipeline) (h : ∀ s ∈ a.steps, s.name = "push" ∨ s.name = "pop" → s.inverted = false) :
     Pipeline.inverse (α := ℝ) (Pipeline.inverse (α := ℝ) a) = a := by
-  obtain ⟨steps⟩ := a
-  unfold Pipeline.inverse
-  simp only [Pipeline.mk.injEq]
-  obtain ⟨g, hg⟩ : ∃ g : Step → Step, g = fun step => Id.run (do
-      let mut inverse := step
-      inverse := { inverse with inverted := !step.inverted }
-      if inverse.inverted = true ∧ (match step.name with | "push" | "pop" => true | _ => false) = true then
-        inverse := { inverse with name := if step.name = "push" then "pop" else "push" }
-        inverse := { inverse with inverted := false }
-      return inverse) := ⟨_, rfl⟩
-  have gg : ∀ s : Step, (s.name = "push" ∨ s.name = "pop" → s.inverted = false) → g (g s) = s := by
-    intro ⟨n, i, ps⟩ hs
+  have ss (ps : Array Param) : (ps.map swapParam).map swapParam = ps := by
+    rw [Array.map_map]
+    have : swapParam ∘ swapParam = id := funext swapParam_swapParam
+    rw [this, Array.map_id]
+  have gg : ∀ s : Step, (s.name = "push" ∨ s.name = "pop" → s.inverted = false) → invertStep (invertStep s) = s := by
+    rintro ⟨n, i, ps⟩ hs
     simp only at hs
     by_cases c1 : n = "push"
-    · subst c1; have := hs (Or.inl rfl); subst this; rw [hg]; rfl
+    · subst c1; have := hs (Or.inl rfl); subst this; simp [invertStep, ss]
     · by_cases c2 : n = "pop"
-      · subst c2; have := hs (Or.inr rfl); subst this; rw [hg]; rfl
-      · have m : (match n with | "push" | "pop" => true | _ => false) = false := by
-          split <;> simp_all
-        rw [hg]
-        simp only [m, id_run, id_pure, Bool.false_eq_true, and_false, if_false, Bool.not_not]
-  suffices e : (steps.reverse.map g).reverse.map g = steps by rw [hg] at e; exact e
+      · subst c2; have := hs (Or.inr rfl); subst this; simp [invertStep, ss]
+      · simp [invertStep, c1, c2, ss]
+  rw [Pipeline.inverse_eq, Pipeline.inverse_eq]
+  obtain ⟨steps⟩ := a
+  simp only [Pipeline.mk.injEq]
   apply Array.ext
   · simp
   · intro i h1 h2

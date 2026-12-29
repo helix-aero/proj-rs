@@ -1,7 +1,7 @@
 # Fichiers de grilles remplacés pendant leur lecture
 
 Écarts volontaires avec PROJ 9.9.1 (`networkfilemanager.cpp`), trouvés par les modèles TLA+ de
-`formal/tla` et couverts par `tests/network_file_versions.rs`. Règle : une réponse ne mélange jamais
+la branche `claude/formal` (`formal/tla`) et couverts par `tests/network_file_versions.rs`. Règle : une réponse ne mélange jamais
 deux versions d'un fichier, et une grille lisible finit par être relue.
 
 | Cas | PROJ 9.9.1 | Ici |

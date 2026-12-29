@@ -20,15 +20,41 @@ def ahead (f g : String → Array Param → P → P) (s : Step) (q : P) : P :=
 def back (f g : String → Array Param → P → P) (s : Step) (q : P) : P :=
   if has "omit_inv" s = true then q else if s.inverted = true then f s.name s.params q else g s.name s.params q
 
-/-- Without `+omit_fwd` and `+omit_inv`, the inverse of a pipeline run forward is the pipeline run backward. -/
+/-- The flags, written as PROJ writes them, without a value, change places. -/
+theorem has_swapParam (n n' : String) (i i' : Bool) (ps : Array Param) (hv : ∀ p ∈ ps, p.key = "omit_fwd" ∨ p.key = "omit_inv" → p.value = "") :
+    has "omit_fwd" ⟨n, i, ps.map swapParam⟩ = has "omit_inv" ⟨n', i', ps⟩ := by
+  unfold has
+  rw [Bool.eq_iff_iff, Array.any_eq_true', Array.any_eq_true']
+  have key (p : Param) (hp : p ∈ ps) : (swapParam p).key = "omit_fwd" ↔ p.key = "omit_inv" := by
+    obtain ⟨k, v⟩ := p
+    have hv := hv _ hp
+    simp only at hv
+    unfold swapParam Param.is
+    by_cases h1 : k = "omit_fwd"
+    · subst h1; have := hv (Or.inl rfl); subst this; decide
+    · by_cases h2 : k = "omit_inv"
+      · subst h2; have := hv (Or.inr rfl); subst this; decide
+      · simp [h1, h2]
+  constructor
+  · rintro ⟨q, hq, e⟩
+    obtain ⟨p, hp, rfl⟩ := Array.mem_map.mp hq
+    exact ⟨p, hp, by simpa using (key p hp).mp (by simpa using e)⟩
+  · rintro ⟨p, hp, e⟩
+    exact ⟨_, Array.mem_map.mpr ⟨p, hp, rfl⟩, by simpa using (key p hp).mpr (by simpa using e)⟩
+
+/-- The inverse of a pipeline run forward is the pipeline run backward, a step skipped in one direction included. `f` and `g` do
+not read the two flags (`h0`); the flags have no value (`hv`). -/
 theorem Pipeline.inverse_runs_back (f g : String → Array Param → P → P)
+    (h0 : ∀ n ps, f n (ps.map swapParam) = f n ps ∧ g n (ps.map swapParam) = g n ps)
     (h1 : ∀ ps, f "pop" ps = g "push" ps) (h2 : ∀ ps, f "push" ps = g "pop" ps) (p : Pipeline)
-    (h : ∀ s ∈ p.steps, has "omit_fwd" s = false ∧ has "omit_inv" s = false) (q : P) :
+    (hv : ∀ s ∈ p.steps, ∀ p ∈ s.params, p.key = "omit_fwd" ∨ p.key = "omit_inv" → p.value = "") (q : P) :
     run (ahead f g) (Pipeline.inverse (α := ℝ) p).steps q = p.steps.toList.reverse.foldl (fun q s => back f g s q) q := by
   obtain ⟨⟨steps⟩⟩ := p
-  unfold Pipeline.inverse run
+  rw [Pipeline.inverse_eq]
+  unfold run
   simp only [Array.toList_map, Array.toList_reverse, List.foldl_map]
-  have hr : ∀ s ∈ steps.reverse, has "omit_fwd" s = false ∧ has "omit_inv" s = false := fun s hs => h s (by simpa using hs)
+  have hr : ∀ s ∈ steps.reverse, ∀ p ∈ s.params, p.key = "omit_fwd" ∨ p.key = "omit_inv" → p.value = "" :=
+    fun s hs => hv s (by simpa using hs)
   revert q
   generalize steps.reverse = l at hr
   induction l with
@@ -37,38 +63,14 @@ theorem Pipeline.inverse_runs_back (f g : String → Array Param → P → P)
     intro q
     rw [List.foldl_cons, List.foldl_cons, ih fun s hs => hr s (List.mem_cons_of_mem _ hs)]
     congr 1
-    obtain ⟨o1, o2⟩ := hr s (by simp)
+    have o := fun n' i' => has_swapParam n' s.name i' s.inverted s.params (hr s (by simp))
     obtain ⟨n, i, ps⟩ := s
-    have o1' (n' : String) (i' : Bool) : has "omit_fwd" ⟨n', i', ps⟩ = false := o1
-    simp only [back, o2, id_run, id_pure, Bool.false_eq_true, ite_false]
+    simp only at o
+    unfold invertStep
     by_cases c1 : n = "push"
-    · subst c1; cases i <;> simp [ahead, o1', h1]
+    · subst c1; cases i <;> simp [ahead, back, o, h0, h1]
     · by_cases c2 : n = "pop"
-      · subst c2; cases i <;> simp [ahead, o1', h2]
-      · have m : (match n with | "push" | "pop" => true | _ => false) = false := by split <;> simp_all
-        cases i <;> simp [ahead, o1', m]
-
-/-- With `+omit_inv` it is wrong: a step that the pipeline skips on its way back is run by the inverse. PROJ swaps the two flags
-(`PROJStringFormatter::stopInversion`), and `stop_inversion` of the port too, but not `Pipeline::inverse`. -/
-theorem Pipeline.inverse_runs_omitted (f g : String → Array Param → P → P) (n : String) (ps : Array Param) (h1 : n ≠ "push") (h2 : n ≠ "pop")
-    (h3 : ps.any (fun p => decide (p.key = "omit_fwd")) = false) (h4 : ps.any (fun p => decide (p.key = "omit_inv")) = true) (q : P) :
-    back f g ⟨n, false, ps⟩ q = q ∧ run (ahead f g) (Pipeline.inverse (α := ℝ) ⟨#[⟨n, false, ps⟩]⟩).steps q = g n ps q := by
-  have m : (match n with | "push" | "pop" => true | _ => false) = false := by split <;> simp_all
-  constructor
-  · have o : has "omit_inv" ⟨n, false, ps⟩ = true := h4
-    simp [back, o]
-  · have o : has "omit_fwd" ⟨n, true, ps⟩ = false := h3
-    simp [Pipeline.inverse, run, ahead, o, m, id_run, id_pure]
-
-/-- And with `+omit_fwd` the inverse skips the step that the way back runs. -/
-theorem Pipeline.inverse_skips_omitted (f g : String → Array Param → P → P) (n : String) (ps : Array Param) (h1 : n ≠ "push") (h2 : n ≠ "pop")
-    (h3 : ps.any (fun p => decide (p.key = "omit_fwd")) = true) (h4 : ps.any (fun p => decide (p.key = "omit_inv")) = false) (q : P) :
-    back f g ⟨n, false, ps⟩ q = g n ps q ∧ run (ahead f g) (Pipeline.inverse (α := ℝ) ⟨#[⟨n, false, ps⟩]⟩).steps q = q := by
-  have m : (match n with | "push" | "pop" => true | _ => false) = false := by split <;> simp_all
-  constructor
-  · have o : has "omit_inv" ⟨n, false, ps⟩ = false := h4
-    simp [back, o]
-  · have o : has "omit_fwd" ⟨n, true, ps⟩ = true := h3
-    simp [Pipeline.inverse, run, ahead, o, m, id_run, id_pure]
+      · subst c2; cases i <;> simp [ahead, back, o, h0, h2]
+      · cases i <;> simp [ahead, back, o, h0, c1, c2]
 
 end ProjModel.Gen.iso19111.pipeline.rules

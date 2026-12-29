@@ -84,7 +84,7 @@ namespace ProjModel
     let t'23 := prev
     let t'24 := Rs.idx steps t'23
     steps := steps.eraseIdxIfInBounds t'23.toNat
-    return (some prev, steps)
+    return (some (Rs.imax prev (1 : Int)), steps)
   if (((((p.name = "cart") ∧ (c.name = "cart")) ∧ (c.inverted ≠ p.inverted)) ∧ (((Gen.iso19111.pipeline.one_param_only (α := α)) p) = true)) ∧ (((Gen.iso19111.pipeline.one_param_only (α := α)) c) = true)) ∧ ((((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx c.params (0 : Int)) "ellps" "WGS84") = true) ∧ ((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx p.params (0 : Int)) "ellps" "GRS80") = true)) ∨ (((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx c.params (0 : Int)) "ellps" "GRS80") = true) ∧ ((Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx p.params (0 : Int)) "ellps" "WGS84") = true))) then
     let (t'25, t'26) := Gen.iso19111.pipeline.delete_pair (α := α) steps prev
     steps := t'26

@@ -90,6 +90,9 @@ deriving Inhabited
   let y := ((self.frame.to_meter * coord.y) - (Gen.projections.nzmg.FALSE_NORTHING (α := α) : α)) / (Gen.projections.nzmg.AXIS (α := α) : α)
   let t'1 ← Gen.projections.nzmg.Nzmg.unit_inverse (α := α) self x y
   let (lam, phi) := t'1
+  let mut phi := phi
+  if self.frame.geoc = true then
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
   let mut lam'2 := (lam + self.frame.from_greenwich) + self.lam0
   if ¬ (self.frame.over = true) then
     lam'2 := (Gen.angle.adjlon (α := α)) lam'2

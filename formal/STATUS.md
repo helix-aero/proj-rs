@@ -4,13 +4,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 5643 | 103015 |
-| Translated to Lean | 5387 | 99111 |
+| In `src/` | 5648 | 103046 |
+| Translated to Lean | 5392 | 99142 |
 | Opaque: signature only | 98 | 2251 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 399 | 7476 |
+| Named by at least one theorem | 402 | 7513 |
 
-429 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+428 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/datadir.rs` | 21 | 20 | 1 | 0 | 0 | 0 |
 | `src/dms.rs` | 16 | 16 | 0 | 0 | 0 | 0 |
 | `src/ellipsoid.rs` | 14 | 14 | 0 | 0 | 8 | 5 |
-| `src/engine.rs` | 218 | 218 | 0 | 0 | 5 | 6 |
+| `src/engine.rs` | 219 | 219 | 0 | 0 | 5 | 6 |
 | `src/errno.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/error.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 1 | 1 |
@@ -76,7 +76,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/normalize.rs` | 21 | 21 | 0 | 0 | 0 | 0 |
 | `src/iso19111/param_codes.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/iso19111/parammap.rs` | 5 | 5 | 0 | 0 | 0 | 0 |
-| `src/iso19111/pipeline.rs` | 74 | 74 | 0 | 0 | 15 | 26 |
+| `src/iso19111/pipeline.rs` | 77 | 77 | 0 | 0 | 18 | 25 |
 | `src/iso19111/proj_crs.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/iso19111/proj_grid_substitution.rs` | 15 | 15 | 0 | 0 | 0 | 0 |
 | `src/iso19111/projfam.rs` | 8 | 8 | 0 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/network_chunks.rs` | 35 | 33 | 2 | 0 | 2 | 2 |
 | `src/network_download.rs` | 11 | 6 | 2 | 3 | 0 | 0 |
 | `src/ported.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
-| `src/proj.rs` | 108 | 92 | 4 | 12 | 0 | 0 |
+| `src/proj.rs` | 109 | 93 | 4 | 12 | 0 | 0 |
 | `src/proj/bounds.rs` | 16 | 16 | 0 | 0 | 0 | 0 |
 | `src/proj/convert_iter.rs` | 3 | 0 | 0 | 3 | 0 | 0 |
 | `src/proj/raw.rs` | 11 | 11 | 0 | 0 | 0 | 0 |

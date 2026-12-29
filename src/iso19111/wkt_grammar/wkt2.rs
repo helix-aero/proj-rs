@@ -26,7 +26,7 @@ pub(super) fn lex(context: &mut Context<'_>) -> i32 {
         return code;
     }
     if first.is_ascii_digit() {
-        if matches!(first, b'1' | b'2' | b'3') && !context.at(start + 1).is_ascii_digit() {
+        if matches!(first, b'1'..=b'3') && !context.at(start + 1).is_ascii_digit() {
             context.next = start + 1;
             return i32::from(first);
         }

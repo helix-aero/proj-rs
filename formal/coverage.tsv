@@ -527,7 +527,7 @@ src/engine.rs	engine::Params::mark_read_texts	fn	10	translated
 src/engine.rs	engine::Params::number	fn	18	translated	
 src/engine.rs	engine::Params::pairs	fn	5	translated	
 src/engine.rs	engine::Params::parse	fn	27	translated	
-src/engine.rs	engine::Params::radians	fn	24	translated	
+src/engine.rs	engine::Params::radians	fn	22	translated	
 src/engine.rs	engine::Params::read	fn	6	translated	
 src/engine.rs	engine::Params::read_datum_keys	fn	11	translated	
 src/engine.rs	engine::Params::remove	fn	4	translated	
@@ -613,8 +613,9 @@ src/engine.rs	engine::geocentric_to_geographic	fn	8	translated
 src/engine.rs	engine::geodetic_to_cartesian	fn	18	translated	
 src/engine.rs	engine::geographic_to_geocentric	fn	9	translated	
 src/engine.rs	engine::given_ellipsoid	fn	24	translated	
-src/engine.rs	engine::has_inv	fn	6	translated	
+src/engine.rs	engine::has_inv	fn	4	translated	
 src/engine.rs	engine::has_size	fn	11	translated	
+src/engine.rs	engine::has_word	fn	5	translated	
 src/engine.rs	engine::hemisphere	fn	8	translated	
 src/engine.rs	engine::hemisphere_only	fn	3	translated	
 src/engine.rs	engine::kind_in	fn	7	translated	
@@ -1544,9 +1545,9 @@ src/iso19111/equiv.rs	iso19111::equiv::ellipsoid_parameters_match	fn	20	translat
 src/iso19111/equiv.rs	iso19111::equiv::engineering_datum_equivalent	fn	8	translated	
 src/iso19111/equiv.rs	iso19111::equiv::ensemble_equivalent	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::epoch_equivalent	fn	16	translated	
-src/iso19111/equiv.rs	iso19111::equiv::equivalent_name	fn	5	translated	
+src/iso19111/equiv.rs	iso19111::equiv::equivalent_name	fn	6	translated	
 src/iso19111/equiv.rs	iso19111::equiv::equivalent_name_bigger_differences	fn	8	translated	
-src/iso19111/equiv.rs	iso19111::equiv::equivalent_name_with	fn	101	translated	fuel
+src/iso19111/equiv.rs	iso19111::equiv::equivalent_name_with	fn	102	translated	fuel
 src/iso19111/equiv.rs	iso19111::equiv::extensions_compatible	fn	5	translated	
 src/iso19111/equiv.rs	iso19111::equiv::folded_name	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent	fn	3	translated	
@@ -3429,7 +3430,7 @@ src/iso19111/pipeline.rs	iso19111::pipeline::Param	struct	6	translated
 src/iso19111/pipeline.rs	iso19111::pipeline::Param::is	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Param::keyed	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline	struct	9	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::inverse	fn	22	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::inverse	fn	23	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::parse	fn	6	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Pipeline::render	fn	8	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter	struct	23	translated	
@@ -3459,7 +3460,7 @@ src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::render	fn	74	tra
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::rewrite_patterns	fn	5	translated	fuel
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::set_optimize_units	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::start_inversion	fn	4	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::stop_inversion	fn	16	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::stop_inversion	fn	10	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::with_grid_names	fn	8	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::with_grid_steps	fn	5	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::with_tmerc	fn	5	translated	
@@ -3480,11 +3481,13 @@ src/iso19111/pipeline.rs	iso19111::pipeline::inverted_string	fn	9	translated
 src/iso19111/pipeline.rs	iso19111::pipeline::is_order	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::keep_z_only	fn	17	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::merge_into_cur	fn	6	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::needs_pipeline	fn	8	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::new_step	fn	7	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::normalize_inverse	fn	35	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::omit_inv_then_epoch	fn	9	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::one_param_only	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::one_param_same_key	fn	3	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::opposite	fn	7	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::parse_proj_string	fn	66	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::pattern_step	fn	7	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::proj_number	fn	15	translated	
@@ -3493,11 +3496,12 @@ src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_grid_push_pop	fn	22	transla
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_krovak_swu	fn	31	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_once	fn	12	translated	stand-in
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_push_axes_units	fn	74	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::rotations_cancel_opposite_direction	fn	19	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::rotations_cancel_opposite_direction	fn	17	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::rotations_cancel_same_direction	fn	17	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::same_keys	fn	6	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::same_params	fn	7	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::split_param	fn	8	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::swap_omitted_directions	fn	9	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::unitconvert_merge	fn	90	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::unitconvert_rewrite	fn	16	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::unitconvert_xyz_keys	fn	6	translated	
@@ -3622,7 +3626,7 @@ src/iso19111/projstring.rs	iso19111::projstring::create_crs_from_proj_string	fn	
 src/iso19111/projstring.rs	iso19111::projstring::create_crs_from_proj_string_with_database	fn	14	translated	
 src/iso19111/projstring.rs	iso19111::projstring::crs_datum_clause	fn	25	translated	
 src/iso19111/projstring.rs	iso19111::projstring::crs_from_proj_string	fn	41	translated	
-src/iso19111/projstring.rs	iso19111::projstring::datum_code_token	fn	25	translated	
+src/iso19111/projstring.rs	iso19111::projstring::datum_code_token	fn	29	translated	
 src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	fn	111	translated	
 src/iso19111/projstring.rs	iso19111::projstring::datum_token	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::derived_geographic_ob_tran	fn	20	translated	
@@ -4871,6 +4875,7 @@ src/proj.rs	proj::Proj::fill_array	fn	64	no	generic C
 src/proj.rs	proj::Proj::fill_small	fn	40	no	generic C
 src/proj_info.rs	proj::Proj::fmt	fn	11	opaque	opaque: string method debug_struct
 src/proj.rs	proj::Proj::force_over	fn	7	translated	
+src/proj.rs	proj::Proj::from_str	fn	3	translated	
 src/proj.rs	proj::Proj::get_url_endpoint	fn	9	translated	
 src/proj.rs	proj::Proj::grids_needed	fn	29	translated	
 src/proj.rs	proj::Proj::has_inverse	fn	7	translated	
@@ -5345,7 +5350,7 @@ src/projections/calcofi.rs	projections::calcofi::Calcofi	struct	3	translated
 src/projections/calcofi.rs	projections::calcofi::Calcofi::distance_ellipsoid	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	41	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::input_kind	fn	3	translated	
-src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	17	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	18	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::lam0	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::output_kind	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_forward	fn	21	translated	
@@ -6460,7 +6465,7 @@ src/projections/nzmg.rs	projections::nzmg::Nzmg	struct	5	translated
 src/projections/nzmg.rs	projections::nzmg::Nzmg::distance_ellipsoid	fn	3	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::forward	fn	18	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::input_kind	fn	3	translated	
-src/projections/nzmg.rs	projections::nzmg::Nzmg::inverse	fn	23	translated	
+src/projections/nzmg.rs	projections::nzmg::Nzmg::inverse	fn	26	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::lam0	fn	3	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::output_kind	fn	3	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg::unit_forward	fn	11	translated	

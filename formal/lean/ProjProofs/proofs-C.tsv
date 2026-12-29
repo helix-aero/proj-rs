@@ -107,8 +107,8 @@ src/iso19111/alternatives_index.rs	cell	ProjModel.Gen.iso19111.alternatives_inde
 src/iso19111/alternatives_index.rs	cell	ProjModel.Gen.iso19111.alternatives_index.cell_between	a point of a box is in a cell between those of its bounds: the grid never hides a box
 src/iso19111/alternatives_index.rs	scale	ProjModel.Gen.iso19111.alternatives_index.scale_nonneg	never negative, so the cells keep the order of the coordinates
 src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_slot	reads one of the 48 x 24 cells, that of the point
-src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_equivalence	reflexive, symmetric, transitive
-src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_year	WRONG: does not read 19dd as dd, unlike isEquivalentName of PROJ 9.9.1: a datum named North_American_Datum_27 is unknown
+src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_refl	reflexive, for a name under 400000 characters
+src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_year	North_American_Datum_27 is North American Datum 1927, both ways, and not 1983
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_refl	reflexive
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_not_symmetric	NOT symmetric: the error is relative to the left side, as in PROJ 9.9.1
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_swap	the other way round with e / (1 - e)
@@ -117,7 +117,7 @@ src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equi
 src/iso19111/property.rs	PropertyMap::set, PropertyMap::get	ProjModel.Gen.iso19111.property.PropertyMap.get_set	the new value under its key, the old ones under the others
 src/iso19111/search_cache.rs	SearchCache::rows, SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.inactive	out of a search the cache gives nothing
 src/iso19111/search_cache.rs	SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.crs_key	a CRS that comes out was stored under the key asked for
-src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivalent_name_with_refl	reflexive for a name without NUL; with a NUL the Rust loop does not end (PROJ stops there)
+src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivalent_name_with_refl	reflexive, NUL or not, for a name under 400000 characters
 src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_spec	never out of the heap, no element lost, with any comparison
 src/iso19111/introsort.rs	Sorter::partial_sort, Sorter::make_heap	ProjModel.Gen.iso19111.introsort.partial_sort_kept	the heap sort of the deep ranges is a permutation in its range, with any comparison
 src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop (not provable, it calls itself) keeps the elements and leaves its guards: every index once, sorted with a strict weak order

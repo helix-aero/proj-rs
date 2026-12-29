@@ -29,7 +29,7 @@ namespace ProjModel
   | _ =>
     pure ()
   if (Rs.isDigit first) = true then
-    if ((decide ((first = (49 : Int)) ∨ (first = (50 : Int)) ∨ (first = (51 : Int)))) = true) ∧ (¬ ((Rs.isDigit (Gen.iso19111.wkt_grammar.Context.at' (α := α) context (start + (1 : Int)))) = true)) then
+    if ((decide ((49 : Int) ≤ first ∧ first ≤ (51 : Int))) = true) ∧ (¬ ((Rs.isDigit (Gen.iso19111.wkt_grammar.Context.at' (α := α) context (start + (1 : Int)))) = true)) then
       context := ({ context with next := start + (1 : Int) } : Gen.iso19111.wkt_grammar.Context)
       return (first, context)
     let mut end' := start + (1 : Int)

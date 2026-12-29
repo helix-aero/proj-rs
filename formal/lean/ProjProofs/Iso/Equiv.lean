@@ -11,20 +11,6 @@ open LotC
 
 /-! ## Names -/
 
-/-- `equivalent_name` is an equivalence: it compares two folded names. -/
-theorem equivalent_name_equivalence : _root_.Equivalence fun a b => equivalent_name (α := ℝ) a b = true := by
-  constructor <;> simp only [equivalent_name, decide_eq_true_eq]
-  · exact fun _ => trivial
-  · exact fun h => h.symm
-  · exact fun h1 h2 => h1.trans h2
-
-/-- WRONG: `equivalent_name` is not `Identifier::isEquivalentName` of PROJ 9.9.1, which reads `19dd` as `dd` and has no smaller
-comparison. The database lookup of a datum by its name goes through it: `North_American_Datum_27` is then an unknown datum, and
-nothing is shifted. -/
-theorem equivalent_name_year : equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = false ∧
-    equivalent_name_bigger_differences (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = true := by
-  constructor <;> decide +kernel
-
 theorem same_name_refl (a : String) : same_name (α := ℝ) a a = true := by simp [same_name, Rs.eqIgnoreCase]
 
 theorem same_name_comm (a b : String) : same_name (α := ℝ) a b = same_name (α := ℝ) b a := by
@@ -211,18 +197,26 @@ theorem ite_ind {β : Type} {p : Prop} [Decidable p] {x y : β} (G : β → Prop
   · exact h1 h
   · exact h2 h
 
-/-- A name is equivalent to itself, with or without the bigger differences, when it holds no NUL: the loop does not go past one. -/
-theorem equivalent_name_with_refl (s : String) (c : NameComparison) (nul : '\x00' ∉ s.toList) (hs : s.toList.length < 400000) :
+theorem takeWhileA_eq (f : Char → Bool) (s : String) : Rs.takeWhileA f (Rs.chars s) = (s.toList.takeWhile f).toArray := by
+  apply Array.toList_inj.mp
+  simp [Rs.takeWhileA, Rs.chars, Array.toList_takeWhile]
+
+/-- A name is equivalent to itself, with or without the bigger differences. What follows a NUL is not read. -/
+theorem equivalent_name_with_refl (s : String) (c : NameComparison) (hs : s.toList.length < 400000) :
     equivalent_name_with (α := ℝ) s s c = true := by
   unfold equivalent_name_with
   simp only [id_bind]
-  obtain ⟨a, ha⟩ : ∃ a, a = Rs.chars s := ⟨_, rfl⟩
-  have sz : a.size < 400000 := by rw [ha]; simpa [Rs.chars] using hs
+  obtain ⟨a, ha⟩ : ∃ a, a = Rs.takeWhileA (fun ch : Char => decide (ch ≠ '\x00')) (Rs.chars s) := ⟨_, rfl⟩
+  have sz : a.size < 400000 := by
+    rw [ha, Rs.takeWhileA, ← Array.length_toList, Array.toList_takeWhile]
+    refine lt_of_le_of_lt (List.takeWhile_sublist _).length_le ?_
+    simpa [Rs.chars] using hs
   have nz (i : ℤ) (h : i.toNat < a.size) : (Rs.getO a i).getD '\x00' ≠ '\x00' := by
-    subst ha
     simp only [Rs.getO, Array.getElem?_eq_getElem h, Option.getD_some]
-    intro e
-    exact nul (e ▸ by simp [Rs.chars])
+    have m : a[i.toNat] ∈ a.toList := by simp
+    generalize a[i.toNat] = ch at m
+    rw [ha, Rs.takeWhileA, Array.toList_takeWhile] at m
+    simpa using List.mem_takeWhile_imp m
   rw [← ha]
   generalize hr : Id.run (forIn [0:Rs.loopFuel] _ _) = r
   have key : r.1 = none ∨ r.1 = some true := by
@@ -363,5 +357,15 @@ theorem equivalent_name_with_refl (s : String) (c : NameComparison) (nul : '\x00
         simp only [ne_eq, not_true, if_false, accent_ne _ _ ac, not_false_eq_true, if_true]
         exact last i _ (le_refl _) l rfl
   rcases key with h | h <;> rw [h] <;> rfl
+
+/-- The database lookup of a datum by its name goes through `equivalent_name`. -/
+theorem equivalent_name_refl (s : String) (hs : s.toList.length < 400000) : equivalent_name (α := ℝ) s s = true :=
+  equivalent_name_with_refl s _ hs
+
+/-- A year of two digits is read as `19dd`, as `Identifier::isEquivalentName` of PROJ 9.9.1 does, and another year is another name. -/
+theorem equivalent_name_year : equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = true ∧
+    equivalent_name (α := ℝ) "North American Datum 1927" "North_American_Datum_27" = true ∧
+    equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1983" = false := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [equivalent_name, equivalent_name_with, takeWhileA_eq] <;> decide +kernel
 
 end ProjModel.Gen.iso19111.equiv

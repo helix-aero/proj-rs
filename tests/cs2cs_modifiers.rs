@@ -9,6 +9,14 @@ mod common;
 
 type Row = [f64; 3];
 
+/// The reference comes from x86-64 Linux. The `sin`, `cos` and `acos` of the other C libraries differ in
+/// the last bit, which these definitions carry to the ninth decimal.
+const TOLERANCE: f64 = if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+    2e-9
+} else {
+    1e-8
+};
+
 fn run(operation: &Operation, way: Direction) -> Option<Row> {
     let inverse = way == Direction::Inverse;
     let angle = |yes: bool, value: f64, turn: fn(f64) -> f64| if yes { turn(value) } else { value };
@@ -42,7 +50,7 @@ fn check(definition: &str, forward: Option<Row>, inverse: Option<Row>) {
             (Some(got), Some(want)) => got
                 .iter()
                 .zip(&want)
-                .all(|(got, want)| (got - want).abs() <= 2e-9_f64.max(want.abs() * 4e-15)),
+                .all(|(got, want)| (got - want).abs() <= TOLERANCE.max(want.abs() * 4e-15)),
             (got, want) => got.is_none() && want.is_none(),
         };
         assert!(same, "{definition}, {way:?}: {got:?}, PROJ {want:?}");

@@ -1,5 +1,5 @@
 //! Remote grids replaced on their server while operations read them. No answer mixes two versions of a
-//! file, and none keeps failing once the new version can be read (`formal/tla/ChunkCache.tla`,
+//! file, and none keeps failing once the new version can be read (branch `claude/formal`: `formal/tla/ChunkCache.tla`,
 //! `Reload.tla`, `TileCache.tla`, `Download.tla`). PROJ 9.9.1 compares the replies of a file with
 //! what it knew when it opened it; here the bytes that come from a cache are compared too.
 //!

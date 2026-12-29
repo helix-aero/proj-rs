@@ -14,7 +14,7 @@ variable {u e : String → ℝ} {act : Step → Pt → Pt}
 theorem fine_delete (pre post : List Step) (a b : Step) (hp : pre.length < 2 ^ 64) (h : ∀ q, act b (act a q) = q) :
     Fine act pre (a :: b :: post) (some (back_up (α := ℝ) (pre.length : ℤ)), (pre ++ post).toArray) := by
   obtain ⟨h1, h2⟩ := back_up_bounds hp
-  refine Or.inr ⟨_, post, rfl, fun q => by simp [h], Sub.of_subset (by simp), Or.inl h1, ?_⟩
+  refine Or.inr ⟨_, post, rfl, fun q => by simp [h], Sub.of_subset (by simp), h1, ?_⟩
   simp only [List.length_cons]; push_cast; omega
 
 theorem on_ite {β : Type} (Q : β → Prop) {c : Prop} [Decidable c] {s t : β} (h1 : c → Q s) (h2 : ¬ c → Q t) :
@@ -27,7 +27,7 @@ theorem on_ite {β : Type} (Q : β → Prop) {c : Prop} [Decidable c] {s t : β}
 theorem fine_fold (pre post : List Step) (a b s : Step) (ha : a.name = "axisswap") (hn : s.name = a.name) (hi : s.inverted = false)
     (h : ∀ q, act s q = act b (act a q)) :
     Fine act pre (a :: b :: post) (some ((pre.length : ℤ) + 1), (pre ++ s :: post).toArray) := by
-  refine Or.inr ⟨_, s :: post, rfl, fun q => by simp [h], ?_, Or.inl (by omega), ?_⟩
+  refine Or.inr ⟨_, s :: post, rfl, fun q => by simp [h], ?_, by omega, ?_⟩
   · intro r hr
     rcases List.mem_cons.mp hr with rfl | hr
     · exact ⟨a, by simp, hn, fun h => absurd (hi.symm.trans h) (by decide), fun h => by rw [hn, ha] at h; exact absurd h (by decide)⟩
@@ -78,7 +78,7 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
     simp only [idx0] at h3
     subst h3
     rw [er1]
-    refine Or.inr ⟨_, a :: post, rfl, fun q => by simp [M.longlat b v h1 hb], Sub.of_subset (by simp), Or.inl (by omega), ?_⟩
+    refine Or.inr ⟨_, a :: post, rfl, fun q => by simp [M.longlat b v h1 hb], Sub.of_subset (by simp), by omega, ?_⟩
     simp only [List.length_cons]; push_cast; omega
   clear * - hu M hp x bu1 bu2
   have shape := unitconvert_rewrite_shape pre post a b
@@ -89,7 +89,7 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
     refine fine_delete pre post a b hp fun q => ?_
     rw [M.units a na ia pa, M.units b nb ib pb, hc u hu]
   · rw [h]
-    refine Or.inr ⟨_, { b with params := m } :: post, rfl, fun q => ?_, ?_, Or.inl bu1, ?_⟩
+    refine Or.inr ⟨_, { b with params := m } :: post, rfl, fun q => ?_, ?_, bu1, ?_⟩
     · simp only [List.foldl_cons]
       rw [M.units a na ia pa, M.units b nb ib pb, M.units { b with params := m } nb ib pm, hc u hu]
     · intro s hs
@@ -114,7 +114,7 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
     simp only [is_order, Bool.and_eq_true, decide_eq_true_eq] at o
     have hb := order_shape b _ o.1.2 o.2
     rw [set0, set1]
-    refine Or.inr ⟨_, b :: a :: post, rfl, fun q => ?_, ?_, Or.inl (by omega), ?_⟩
+    refine Or.inr ⟨_, b :: a :: post, rfl, fun q => ?_, ?_, by omega, ?_⟩
     · simp only [List.foldl_cons]
       rw [M.swap b nb hb, M.swap b nb hb, M.units_xy a na]
     · exact Sub.of_subset (by intro s hs; simp only [List.mem_cons] at hs ⊢; tauto)
@@ -165,7 +165,7 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
       have ha := order_shape a _ sa oa
       have hc := order_shape c _ sc oc
       rw [er2, er0]
-      refine Or.inr ⟨_, b :: t, rfl, fun q => ?_, Sub.of_subset (List.cons_subset.mpr ⟨by simp, fun s h => by simp [h]⟩), Or.inl bu1, ?_⟩
+      refine Or.inr ⟨_, b :: t, rfl, fun q => ?_, Sub.of_subset (List.cons_subset.mpr ⟨by simp, fun s h => by simp [h]⟩), bu1, ?_⟩
       · simp only [List.foldl_cons]
         rw [M.swap a na ha, M.units_xy b nb, M.swap c nc hc, swap_swap]
       · simp only [List.length_cons]; push_cast; omega
@@ -179,7 +179,7 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
       subst k2 k3 k4
       rw [er1]
       refine Or.inr ⟨_, a :: post, rfl, fun q => by simp only [List.foldl_cons]; rw [M.no_epoch b _ nb ib hb],
-        Sub.of_subset (by simp), Or.inl (by omega), ?_⟩
+        Sub.of_subset (by simp), (by omega), ?_⟩
       simp only [List.length_cons]; push_cast; omega
     refine on_ite (Fine act pre (a :: b :: post)) (fun h => ?_) (fun _ => ?_)
     · simp only [omit_inv_then_epoch, Param.keyed, Param.is, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h
@@ -193,8 +193,8 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
       rw [er0]
       refine Or.inr ⟨_, b :: post, rfl, fun q => by
         simp only [List.foldl_cons]; rw [M.epoch a _ na ia (Or.inr ha), M.epoch b _ nb ib (Or.inl hb), M.epoch b _ nb ib (Or.inl hb)],
-        Sub.of_subset (by simp), Or.inr ⟨rfl, a, by simp, na, Int.ofNat.inj s1⟩, ?_⟩
-      simp only [List.length_cons]; push_cast; omega
+        Sub.of_subset (by simp), le_max_right _ _, ?_⟩
+      simp only [List.length_cons, Rs.imax]; push_cast; omega
     refine on_ite (Fine act pre (a :: b :: post)) (fun h => ?_) (fun _ => ?_)
     · obtain ⟨⟨⟨⟨⟨na, nb⟩, -⟩, -⟩, -⟩, h⟩ := h
       refine absurd ⟨na, nb, fun e => ?_⟩ x.cart
@@ -211,26 +211,25 @@ theorem adjacent_rule_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (pre p
         (fun h => both (Or.inr (Or.inl h))) (fun h => both (Or.inr (Or.inr h))))
   )
 
-/-- The chains for which every rule keeps the numbers: no `pop`, `cart` nor `helmert`, no inverted `push` nor `set`, and no
-`set` with a second parameter. -/
+/-- The chains for which every rule keeps the numbers: no `pop`, `cart` nor `helmert`, no inverted `push` nor
+`set`. -/
 def Plain (l : List Step) : Prop :=
-  ∀ s ∈ l, s.name ≠ "pop" ∧ s.name ≠ "cart" ∧ s.name ≠ "helmert" ∧ (s.name = "push" ∨ s.name = "set" → s.inverted = false) ∧
-    (s.name = "set" → s.params.size ≠ 2)
+  ∀ s ∈ l, s.name ≠ "pop" ∧ s.name ≠ "cart" ∧ s.name ≠ "helmert" ∧ (s.name = "push" ∨ s.name = "set" → s.inverted = false)
 
 theorem Plain.sub {l l' : List Step} (h : Plain l') (hs : Sub l l') : Plain l := by
   intro s m
   obtain ⟨s', m', e1, e2, e3⟩ := hs s m
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h s' m'
-  rw [← e1] at h1 h2 h3 h4 h5
-  refine ⟨h1, h2, h3, fun hn => ?_, fun hn => by rw [e3 hn]; exact h5 hn⟩
+  obtain ⟨h1, h2, h3, h4⟩ := h s' m'
+  rw [← e1] at h1 h2 h3 h4
+  refine ⟨h1, h2, h3, fun hn => ?_⟩
   have := h4 hn
   cases hi : s.inverted
   · rfl
   · rw [e2 hi] at this; cases this
 
 theorem Plain.exact {l : List Step} (h : Plain l) {a b : Step} (ha : a ∈ l) (hb : b ∈ l) : Exact a b := by
-  obtain ⟨a1, a2, a3, a4, -⟩ := h a ha
-  obtain ⟨b1, b2, b3, b4, -⟩ := h b hb
+  obtain ⟨a1, a2, a3, a4⟩ := h a ha
+  obtain ⟨b1, b2, b3, b4⟩ := h b hb
   exact ⟨fun x => a1 x.1, fun x => a2 x.1, fun x => a3 x.1, fun x => a4 (by tauto), fun x => b4 (by tauto)⟩
 
 /-- The whole pass over the adjacent steps keeps what a plain chain does to every point; the loop ends by itself. -/
@@ -262,7 +261,7 @@ theorem merge_adjacent_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (self
   have hrest : Plain (a :: b :: post) := fun s hs => hp s (List.mem_append_right _ hs)
   have F := adjacent_rule_sound hu M pre post a b (by omega) (hrest.exact (by simp) (by simp))
   rw [← ef] at F
-  rcases F with e1 | ⟨k, mid, e1, hr1, hs1, hn1, hm1⟩
+  rcases F with e1 | ⟨k, mid, e1, hr1, hs1, hk, hm1⟩
   · rw [e1]
     refine Or.inr ⟨_, rfl, ⟨hp, ?_, ?_, ?_⟩, ?_⟩
     · simp only [List.size_toArray, List.length_append, List.length_cons]; push_cast; omega
@@ -270,10 +269,6 @@ theorem merge_adjacent_sound (hu : ∀ n, u n ≠ 0) (M : Meaning u e act) (self
     · simp only; omega
     · simp only [List.size_toArray, List.length_append, List.length_cons]; push_cast; omega
   · rw [e1]
-    have hk : 1 ≤ k := by
-      rcases hn1 with h | ⟨-, s, hs, l1, l2⟩
-      · exact h
-      · exact absurd l2 ((hrest s hs).2.2.2.2 l1)
     simp only [List.length_cons] at hm1
     push_cast at hm1
     refine Or.inr ⟨_, rfl, ⟨fun s hs => ?_, ?_, ?_, hk⟩, ?_⟩

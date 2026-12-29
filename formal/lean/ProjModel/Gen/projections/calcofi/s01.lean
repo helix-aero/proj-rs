@@ -64,7 +64,7 @@ deriving Inhabited
   let lam := coord.x - self.frame.from_greenwich
   let t'1 ← Gen.projections.calcofi.Calcofi.unit_forward (α := α) self lam phi
   let (line, station) := t'1
-  return ({ x := line, y := station, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
+  return ({ x := self.frame.fr_meter * line, y := self.frame.fr_meter * station, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.calcofi.Calcofi.input_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
@@ -75,7 +75,8 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.calcofi.Calcofi.inverse {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let t'1 ← Gen.projections.calcofi.Calcofi.unit_inverse (α := α) self coord.x coord.y
+  let to_meter := self.frame.to_meter
+  let t'1 ← Gen.projections.calcofi.Calcofi.unit_inverse (α := α) self (to_meter * coord.x) (to_meter * coord.y)
   let (lam, phi) := t'1
   return ({ x := lam + self.frame.from_greenwich, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 

@@ -23,6 +23,10 @@ modificateurs `cs2cs` sur une quarantaine d'opérations). Tests : `tests/cs2cs_m
 | `+pm` en radians (`0.5r`) | refus | lu en radians |
 | `s2 +geoc`, inverse | latitude géographique | latitude géocentrique |
 | Inverse de `lcc` quand Newton ne converge pas (aplatissement extrême) | dernière valeur calculée | refus |
+| Angles en DMS : `12d30'r`, `-12d30mn`, `10°30'W` | 12 radians, +12,5°, refus | lus par `dms::dmstor`, le même code que l'entrée des points ; une fin de texte que PROJ ignore est refusée, sauf `m`, `mn` et `r` |
+| `calcofi` avec `+units` ou `+to_meter` | ignorés | appliqués |
+| `nzmg +geoc`, inverse | latitude géographique | latitude géocentrique |
+| `+omit_fwd`, `+omit_inv` sur une opération seule | ignorés | l'opération est une chaîne d'une étape |
 | Grille `CTABLE V2` avec un autre neuvième octet | refusée | lue : PROJ compare neuf octets, le dernier est nul |
 | `cct` | `*` à chaque refus, pas de `-c`, `-s`, commentaires perdus, `-I` sans inverse accepté | texte et codes de sortie de PROJ |
 

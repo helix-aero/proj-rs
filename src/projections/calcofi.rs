@@ -123,8 +123,8 @@ impl Step for Calcofi {
         let lam = coord.x - self.frame.from_greenwich;
         let (line, station) = self.unit_forward(lam, phi)?;
         Ok(Coord {
-            x: line,
-            y: station,
+            x: self.frame.fr_meter * line,
+            y: self.frame.fr_meter * station,
             z: self.frame.vfr_meter * (coord.z + self.frame.z0),
             t: coord.t,
         })
@@ -139,7 +139,8 @@ impl Step for Calcofi {
                 t: coord.t,
             });
         }
-        let (lam, phi) = self.unit_inverse(coord.x, coord.y)?;
+        let to_meter = self.frame.to_meter;
+        let (lam, phi) = self.unit_inverse(to_meter * coord.x, to_meter * coord.y)?;
         Ok(Coord {
             x: lam + self.frame.from_greenwich,
             y: phi,

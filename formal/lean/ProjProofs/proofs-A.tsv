@@ -131,7 +131,7 @@ src/projections/peirce.rs	PeirceQ::inverse	ProjModel.Gen.projections.peirce.Peir
 src/projections/peirce.rs	ell_int_5	ProjModel.Gen.projections.peirce.ell_int_5_odd	odd
 src/projections/spheroid.rs	Geoc::forward, Geoc::inverse	ProjModel.Gen.projections.spheroid.latitude_round_trip	the two latitude conversions undo each other off the last 1e-9 rad
 src/projections/oea.rs	Oea::forward, Oea::inverse	ProjModel.Gen.projections.oea.Oea.round_trip	m, n >= 2: the forward never refuses and inverse(forward(p)) = p off the poles, the centre and its antipode
-src/projections/calcofi.rs	Calcofi::forward, Calcofi::inverse	ProjModel.Gen.projections.calcofi.Calcofi.sphere_latitude	sphere: the latitude comes back within 1e-14
+src/projections/calcofi.rs	Calcofi::forward, Calcofi::inverse	ProjModel.Gen.projections.calcofi.Calcofi.sphere_latitude	sphere: the latitude comes back within 1e-14, in any unit
 src/projections/webmerc_batch.rs	WebMercStep::forward, WebMercStep::inverse	ProjModel.Gen.projections.webmerc_batch.WebMercStep.toStep_forward	one point: the scalar step
 src/projections/webmerc_batch.rs	wrap	ProjModel.Gen.projections.webmerc_batch.wrap_over	+over keeps the scalar step
 src/projections/webmerc_batch.rs	wrap	ProjModel.Gen.projections.webmerc_batch.wrap_forward	whatever wrap answers projects a point as the scalar step does
@@ -151,14 +151,13 @@ src/iso19111/pipeline.rs	PipelineFormatter::drop_noops	ProjModel.Gen.iso19111.pi
 src/iso19111/pipeline.rs	normalize_inverse	ProjModel.Gen.iso19111.pipeline.rules.normalize_inverse_sound	an inverted step written without +inv does the same
 src/iso19111/pipeline.rs	PipelineFormatter::normalize_inverses	ProjModel.Gen.iso19111.pipeline.rules.normalize_inverses_sound	the whole pass keeps the effect on every point
 src/iso19111/pipeline.rs	PipelineFormatter::drop_noops, PipelineFormatter::normalize_inverses	ProjModel.Gen.iso19111.pipeline.rules.model_plainly	the rules asked of these two passes hold for the same steps
-src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.rules.Pipeline.inverse_runs_back	no omit flag: the inverse pipeline runs the steps backward
-src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.rules.Pipeline.inverse_runs_omitted	WRONG: the inverse runs a step that omit_inv leaves out (PROJ 9.9.1 swaps the flags)
-src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.rules.Pipeline.inverse_skips_omitted	WRONG: the inverse leaves out a step that only omit_fwd skips (PROJ 9.9.1 swaps the flags)
-src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.late_epoch_goes_to_zero	WRONG: two set steps at the start answer index 0, and the caller subtracts 1 from it
+src/iso19111/pipeline.rs	Pipeline::inverse, swap_omitted_directions	ProjModel.Gen.iso19111.pipeline.rules.Pipeline.inverse_runs_back	the inverse pipeline runs the steps backward and skips what omit_inv skips; the operations do not read the flags
+src/iso19111/pipeline.rs	swap_omitted_directions	ProjModel.Gen.iso19111.pipeline.swap_omitted_directions_eq	omit_fwd and omit_inv without a value change places, nothing else changes
+src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.late_epoch_goes_to_one	two set steps at the start: the first goes, and the scan goes on from the second
 src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.pop_push_goes	pop v_3 then push v_3 is removed, although it changes the stack (PROJ 9.9.1 has the same)
 src/iso19111/pipeline.rs	value_of	ProjModel.Gen.iso19111.pipeline.rules.towgs84_is_no_number	a list of numbers is not a number
-src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.helmert_text_cancels	WRONG: two equal helmert steps with a parameter that is not a number are removed (PROJ 9.9.1 keeps them)
-src/iso19111/pipeline.rs	PipelineFormatter::render	ProjModel.Gen.iso19111.pipeline.rules.omitted_step_runs	WRONG: a chain of one step with an omit flag is written as a bare step (PROJ 9.9.1 keeps the pipeline)
+src/iso19111/pipeline.rs	rotations_cancel_same_direction, opposite	ProjModel.Gen.iso19111.pipeline.rules.helmert_text_stays	a helmert step with a parameter that is not a number cancels with no other step
+src/iso19111/pipeline.rs	PipelineFormatter::render	ProjModel.Gen.iso19111.pipeline.rules.omitted_step_is_a_pipeline	a chain of one step with +omit_fwd is written as a pipeline (one example)
 src/projections/framed.rs	Framed::enter_forward, Framed::leave_forward, Framed::enter_inverse, Framed::leave_inverse	ProjModel.Gen.engine.framed.Framed.leave_enter	the output side of the frame undoes its input side
 src/projections/framed.rs	Framed::forward, Framed::inverse	ProjModel.Gen.engine.framed.Framed.round_trip	inverse(forward(p)) = p when the kernel comes back
 src/projections/legacy.rs	Legacy::datum_forward, Legacy::datum_inverse	ProjModel.Gen.engine.legacy.Legacy.datum_round_trip	the datum shift comes back when its parts do

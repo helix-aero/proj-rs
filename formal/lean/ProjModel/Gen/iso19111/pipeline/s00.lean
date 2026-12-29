@@ -116,11 +116,14 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.iso19111.pipeline.one_param_same_key {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   ((decide ((Int.ofNat p.params.size) = (1 : Int))) && (decide ((Int.ofNat c.params.size) = (1 : Int)))) && (decide ((Rs.idx p.params (0 : Int)).key = (Rs.idx c.params (0 : Int)).key))
 
+@[nospecialize] def Gen.iso19111.pipeline.opposite {α : Type} [Num α] (left : String) (right : String) : Bool :=
+  match ((Rs.parseF left : Except Unit α), (Rs.parseF right : Except Unit α)) with | (.ok left'1, .ok right'2) => decide (Num.eq left'1 (-right'2)) | _ => false
+
 @[nospecialize] def Gen.iso19111.pipeline.rotations_cancel_opposite_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
-  p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; match param.key with | "convention" => decide (param.value ≠ other) | "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => decide ((match (Rs.parseF param.value : Except Unit α).toOption, (Option.map (fun (v : α) => -v) (Rs.parseF other : Except Unit α).toOption) with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) = true) | _ => decide (param.value = other)))
+  p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; match param.key with | "convention" => decide (param.value ≠ other) | "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => (Gen.iso19111.pipeline.opposite (α := α)) param.value other | _ => decide (param.value = other)))
 
 @[nospecialize] def Gen.iso19111.pipeline.rotations_cancel_same_direction {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
-  p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; if (match param.key with | "convention" | "t_epoch" | "t_obs" => true | _ => false) = true then (decide (param.value = other)) else (decide ((match (Rs.parseF param.value : Except Unit α).toOption, (Option.map (fun (v : α) => -v) (Rs.parseF other : Except Unit α).toOption) with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) = true))))
+  p.params.all (fun (param : Gen.iso19111.pipeline.Param) => (let other := (Option.map (fun (other : Gen.iso19111.pipeline.Param) => other.value) (c.params.find? (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key))).getD ""; if (match param.key with | "convention" | "t_epoch" | "t_obs" => true | _ => false) = true then (decide (param.value = other)) else ((Gen.iso19111.pipeline.opposite (α := α)) param.value other)))
 
 @[nospecialize] def Gen.iso19111.pipeline.same_keys {α : Type} [Num α] (p : Gen.iso19111.pipeline.Step) (c : Gen.iso19111.pipeline.Step) : Bool :=
   (decide ((Int.ofNat p.params.size) = (Int.ofNat c.params.size))) && (p.params.all (fun (param : Gen.iso19111.pipeline.Param) => c.params.any (fun (other : Gen.iso19111.pipeline.Param) => Gen.iso19111.pipeline.Param.keyed (α := α) other param.key)))
@@ -369,11 +372,14 @@ inductive Gen.iso19111.pipeline.ProjStringLayout where
   | Multi (indentation_width : Int) (max_line_length : Int)
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.iso19111.pipeline.needs_pipeline {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Bool :=
+  step.inverted || (step.params.any (fun (param : Gen.iso19111.pipeline.Param) => (Gen.iso19111.pipeline.Param.keyed (α := α) param "omit_fwd") || (Gen.iso19111.pipeline.Param.keyed (α := α) param "omit_inv")))
+
 @[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
   let (multi, indentation, max_line_length) := match layout with | Gen.iso19111.pipeline.ProjStringLayout.Single => (false, (0 : Int), ((2 ^ 64 - 1) : Int)) | Gen.iso19111.pipeline.ProjStringLayout.Multi indentation_width max_line_length => (true, indentation_width, max_line_length)
   let mut result : String := ""
   let mut indent := (0 : Int)
-  if (((Int.ofNat self.steps.size) > (1 : Int)) ∨ (((Option.map (fun (step : Gen.iso19111.pipeline.Step) => step.inverted) (Rs.getO self.steps 0)).getD false) = true)) ∨ (¬ (self.globals.isEmpty = true)) then
+  if (((Int.ofNat self.steps.size) > (1 : Int)) ∨ (((Option.map (Gen.iso19111.pipeline.needs_pipeline (α := α)) (Rs.getO self.steps 0)).getD false) = true)) ∨ (¬ (self.globals.isEmpty = true)) then
     result := result ++ "+proj=pipeline"
     for param in self.globals do
       result := result ++ " +"
@@ -636,6 +642,17 @@ def Gen.iso19111.pipeline.ProjLines.toIdx : Gen.iso19111.pipeline.ProjLines → 
   self := ({ self with inversions := self.inversions.push (Int.ofNat self.steps.size) } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
+@[nospecialize] def Gen.iso19111.pipeline.swap_omitted_directions {α : Type} [Num α] (step : Gen.iso19111.pipeline.Step) : Gen.iso19111.pipeline.Step := Id.run do
+  let mut step := step
+  for t'2 in Rs.rangeI 0 (Int.ofNat step.params.size) do
+    let t'5 := t'2
+    if (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx step.params t'5) "omit_fwd" "") = true then
+      step := ({ step with params := Rs.setIdx step.params t'5 ({ (Rs.idx step.params t'5) with key := "omit_inv" } : Gen.iso19111.pipeline.Param) } : Gen.iso19111.pipeline.Step)
+    else
+      if (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx step.params t'5) "omit_inv" "") = true then
+        step := ({ step with params := Rs.setIdx step.params t'5 ({ (Rs.idx step.params t'5) with key := "omit_fwd" } : Gen.iso19111.pipeline.Param) } : Gen.iso19111.pipeline.Step)
+  return step
+
 @[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.stop_inversion {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut self := self
   let t'1 := self.inversions.back?
@@ -645,13 +662,8 @@ def Gen.iso19111.pipeline.ProjLines.toIdx : Gen.iso19111.pipeline.ProjLines → 
   for t'4 in Rs.rangeI 0 (Int.ofNat (Rs.slice self.steps start (Int.ofNat self.steps.size)).size) do
     let t'7 := t'4
     self := ({ self with steps := Rs.blit self.steps start (Rs.setIdx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7 ({ (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7) with inverted := !(Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).inverted } : Gen.iso19111.pipeline.Step)) } : Gen.iso19111.pipeline.PipelineFormatter)
-    for t'9 in Rs.rangeI 0 (Int.ofNat (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params.size) do
-      let t'11 := t'9
-      if (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11) "omit_fwd" "") = true then
-        self := ({ self with steps := Rs.blit self.steps start (Rs.setIdx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7 ({ (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7) with params := Rs.setIdx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11 ({ (Rs.idx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11) with key := "omit_inv" } : Gen.iso19111.pipeline.Param) } : Gen.iso19111.pipeline.Step)) } : Gen.iso19111.pipeline.PipelineFormatter)
-      else
-        if (Gen.iso19111.pipeline.Param.is (α := α) (Rs.idx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11) "omit_inv" "") = true then
-          self := ({ self with steps := Rs.blit self.steps start (Rs.setIdx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7 ({ (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7) with params := Rs.setIdx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11 ({ (Rs.idx (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7).params t'11) with key := "omit_fwd" } : Gen.iso19111.pipeline.Param) } : Gen.iso19111.pipeline.Step)) } : Gen.iso19111.pipeline.PipelineFormatter)
+    let t'9 := Gen.iso19111.pipeline.swap_omitted_directions (α := α) (Rs.idx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7)
+    self := ({ self with steps := Rs.blit self.steps start (Rs.setIdx (Rs.slice self.steps start (Int.ofNat self.steps.size)) t'7 t'9) } : Gen.iso19111.pipeline.PipelineFormatter)
   self := ({ self with steps := Rs.blit self.steps start (Rs.slice self.steps start (Int.ofNat self.steps.size)).reverse } : Gen.iso19111.pipeline.PipelineFormatter)
   return self
 
@@ -763,6 +775,8 @@ deriving Inhabited, Repr, DecidableEq
   (let steps := (self.steps.reverse.map (fun (step : Gen.iso19111.pipeline.Step) => (Id.run do
           let mut inverse := step
           inverse := ({ inverse with inverted := !step.inverted } : Gen.iso19111.pipeline.Step)
+          let t'2 := Gen.iso19111.pipeline.swap_omitted_directions (α := α) inverse
+          inverse := t'2
           if (inverse.inverted = true) ∧ ((match step.name with | "push" | "pop" => true | _ => false) = true) then
             inverse := ({ inverse with name := if step.name = "push" then "pop" else "push" } : Gen.iso19111.pipeline.Step)
             inverse := ({ inverse with inverted := false } : Gen.iso19111.pipeline.Step)

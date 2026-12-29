@@ -100,14 +100,6 @@ namespace ProjModel
 @[nospecialize] def Gen.proj.Proj.factors {α : Type} [Num α] (self : (Gen.proj.Proj α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) :=
   match self.body with | Gen.proj.Body.Native op => Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.proj.ProjError.InvalidCoordinate) (Gen.engine.Operation.factors (α := α) op lon lat) | Gen.proj.Body.Single => (Gen.gie_api.crs_factors (α := α)) self.definition lon lat | Gen.proj.Body.Iso _ => .error (Gen.proj.ProjError.Conversion "the factors of a CRS-to-CRS transform are not built")
 
-@[nospecialize] def Gen.proj.Proj.has_inverse {α : Type} [Num α] (self : (Gen.proj.Proj α)) : Bool :=
-  match self.body with | Gen.proj.Body.Single => false | Gen.proj.Body.Iso pipeline => Gen.proj_iso.IsoPipeline.has_inverse (α := α) pipeline | Gen.proj.Body.Native op => Gen.engine.Operation.has_inverse (α := α) op
-
-@[nospecialize] def Gen.proj.Proj.map_f64 {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
-  let t'1 ← Gen.proj.Proj.map_xyz (α := α) self x y (0.0 : α) way report
-  let coord := t'1
-  return (coord.x, coord.y)
-
 @[nospecialize] def Gen.proj.Proj.new {α : Type} [Num α] (definition : String) : (Except Gen.proj.ProjCreateError (Gen.proj.Proj α)) := do
   let t'1 ← (Gen.proj.reject_nul (α := α)) definition
   if (Rs.trim definition).isEmpty = true then
@@ -127,6 +119,17 @@ namespace ProjModel
   let mut proj := (Gen.proj.built (α := α)) (Gen.proj.Body.Native op) definition none
   proj := ({ proj with pipeline := some ((Gen.iso19111.pipeline.Pipeline.parse (α := α)) definition) } : (Gen.proj.Proj α))
   return proj
+
+@[nospecialize] def Gen.proj.Proj.from_str {α : Type} [Num α] (definition : String) : (Except Gen.proj.ProjCreateError (Gen.proj.Proj α)) :=
+  (Gen.proj.Proj.new (α := α)) definition
+
+@[nospecialize] def Gen.proj.Proj.has_inverse {α : Type} [Num α] (self : (Gen.proj.Proj α)) : Bool :=
+  match self.body with | Gen.proj.Body.Single => false | Gen.proj.Body.Iso pipeline => Gen.proj_iso.IsoPipeline.has_inverse (α := α) pipeline | Gen.proj.Body.Native op => Gen.engine.Operation.has_inverse (α := α) op
+
+@[nospecialize] def Gen.proj.Proj.map_f64 {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
+  let t'1 ← Gen.proj.Proj.map_xyz (α := α) self x y (0.0 : α) way report
+  let coord := t'1
+  return (coord.x, coord.y)
 
 @[nospecialize] def Gen.proj.Proj.proj_info {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Gen.proj.ProjInfo α) := Id.run do
   if (match self.body with | Gen.proj.Body.Native _ => true | _ => false) = true then

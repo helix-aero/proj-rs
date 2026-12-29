@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.angle
 import ProjModel.Gen.coord
+import ProjModel.Gen.dms
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.errno
 import ProjModel.Gen.error
@@ -279,144 +280,18 @@ deriving Inhabited, Repr, DecidableEq
     return some (0.0 : α)
   Rs.okOr (Option.map some (((Gen.engine.proj_number (α := α)) text).filter (fun (value : α) => (Num.isFinite value) && (!(Rs.contains text (Rs.pChar '_')))))) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
 
-@[nospecialize] def Gen.engine.hemisphere {α : Type} [Num α] (text : String) : (Option α) :=
-  match Rs.trim text with | "" => none | "N" | "n" | "E" | "e" => some (1.0 : α) | "S" | "s" | "W" | "w" => some (-1.0 : α) | _ => none
-
-@[nospecialize] def Gen.engine.hemisphere_only {α : Type} [Num α] (signed : α) (rest : String) : (Option α) :=
-  Option.map (fun (hemi : α) => (Num.abs signed) * hemi) ((Gen.engine.hemisphere (α := α)) rest)
-
-@[nospecialize] def Gen.engine.take_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
-  let trimmed := Rs.trimStart text
-  let offset := (Rs.slen text) - (Rs.slen trimmed)
-  let mut end' := (0 : Int)
-  let bytes := Rs.bytes trimmed
-  if ((Rs.getO bytes 0) = (some (43 : Int))) ∨ ((Rs.getO bytes 0) = (some (45 : Int))) then
-    end' := (1 : Int)
-  let mut saw := false
-  let mut dot := false
-  for _ in [0:Rs.loopFuel] do
-    if ¬ (end' < (Int.ofNat bytes.size)) then break
-    let t'1 := Rs.idx bytes end'
-    let part__2 := t'1
-    if ((48 : Int) ≤ part__2 ∧ part__2 ≤ (57 : Int)) then
-      saw := true
-      end' := end' + (1 : Int)
-    else
-      match t'1 with
-      | 95 =>
-        let t'5 := end'
-        end' := end' + (1 : Int)
-      | 46 =>
-        let t'8 := end'
-        if (¬ (dot = true)) then
-          dot := true
-          end' := end' + (1 : Int)
-        else
-          match t'1 with
-          | 101 | 69 =>
-            let t'11 := end'
-            if (saw = true) then
-              let mark := end'
-              end' := end' + (1 : Int)
-              if (end' < (Int.ofNat bytes.size)) ∧ (((Rs.idx bytes end') = (43 : Int)) ∨ ((Rs.idx bytes end') = (45 : Int))) then
-                end' := end' + (1 : Int)
-              let exp := end'
-              for _ in [0:Rs.loopFuel] do
-                if ¬ ((end' < (Int.ofNat bytes.size)) ∧ ((Rs.isDigit (Rs.idx bytes end')) = true)) then break
-                end' := end' + (1 : Int)
-              if end' = exp then
-                end' := mark
-              break
-            else
-              match t'1 with
-              | _ =>
-                let t'14 := end'
-                break
-          | _ =>
-            match t'1 with
-            | _ =>
-              let t'17 := end'
-              break
-      | _ =>
-        match t'1 with
-        | 101 | 69 =>
-          let t'20 := end'
-          if (saw = true) then
-            let mark := end'
-            end' := end' + (1 : Int)
-            if (end' < (Int.ofNat bytes.size)) ∧ (((Rs.idx bytes end') = (43 : Int)) ∨ ((Rs.idx bytes end') = (45 : Int))) then
-              end' := end' + (1 : Int)
-            let exp := end'
-            for _ in [0:Rs.loopFuel] do
-              if ¬ ((end' < (Int.ofNat bytes.size)) ∧ ((Rs.isDigit (Rs.idx bytes end')) = true)) then break
-              end' := end' + (1 : Int)
-            if end' = exp then
-              end' := mark
-            break
-          else
-            match t'1 with
-            | _ =>
-              let t'23 := end'
-              break
-        | _ =>
-          match t'1 with
-          | _ =>
-            let t'26 := end'
-            break
-  if ¬ (saw = true) then
-    return (← none)
-  let t'27 ← (Gen.engine.proj_number (α := α)) (Rs.sliceStr trimmed 0 end')
-  let value := t'27
-  some (value, Rs.sliceStr text (offset + end') (Rs.slen text))
-
-@[nospecialize] def Gen.engine.assemble_dms {α : Type} [Num α] (text : String) : (Option α) := do
-  let t'1 ← (Gen.engine.take_number (α := α)) (Rs.trim text)
-  let (signed, rest) := t'1
-  let sign := if (Num.isSignNegative signed) = true then (-1.0 : α) else (1.0 : α)
-  let mut degrees := Num.abs signed
-  let rest'2 := Rs.trimStart rest
-  if rest'2.isEmpty = true then
-    return (← some signed)
-  let bytes := Rs.bytes rest'2
-  if ((Rs.idx bytes (0 : Int)) ≠ (100 : Int)) ∧ ((Rs.idx bytes (0 : Int)) ≠ (68 : Int)) then
-    return (← (Gen.engine.hemisphere_only (α := α)) signed rest'2)
-  let mut cursor := Rs.trimStart (Rs.sliceStr rest'2 (1 : Int) (Rs.slen rest'2))
-  match (Gen.engine.take_number (α := α)) cursor with
-  | some (minutes, next) =>
-    degrees := degrees + ((Num.abs minutes) / (60.0 : α))
-    cursor := Rs.trimStart next
-    if (((Rs.startsWith cursor (Rs.pChar '\'')) = true) ∨ ((Rs.startsWith cursor (Rs.pChar 'm')) = true)) ∨ ((Rs.startsWith cursor (Rs.pChar 'M')) = true) then
-      cursor := Rs.trimStart (Rs.sliceStr cursor (1 : Int) (Rs.slen cursor))
-    match (Gen.engine.take_number (α := α)) cursor with
-    | some (seconds, next'3) =>
-      degrees := degrees + ((Num.abs seconds) / (3600.0 : α))
-      cursor := Rs.trimStart next'3
-      if ((Rs.startsWith cursor (Rs.pChar '"')) = true) ∨ ((((Rs.startsWith cursor (Rs.pChar 's')) = true) ∨ ((Rs.startsWith cursor (Rs.pChar 'S')) = true)) ∧ (((Gen.engine.hemisphere (α := α)) cursor).isNone = true)) then
-        cursor := Rs.trimStart (Rs.sliceStr cursor (1 : Int) (Rs.slen cursor))
-    | _ =>
-      pure ()
-  | _ =>
-    pure ()
-  match (Gen.engine.hemisphere (α := α)) cursor with
-  | some hemi =>
-    return (← some ((Num.abs degrees) * hemi))
-  | _ =>
-    pure ()
-  if ¬ (cursor.isEmpty = true) then
-    return (← none)
-  some (degrees * sign)
-
-@[nospecialize] def Gen.engine.parse_dms_degrees {α : Type} [Num α] (text : String) : (Option α) :=
-  (Gen.engine.assemble_dms (α := α)) (Rs.trim text)
-
 @[nospecialize] def Gen.engine.Params.radians {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError (Option α)) := do
   let some text := Gen.engine.Params.text (α := α) self key
     | return none
   let text'1 := Rs.trim text
   if text'1.isEmpty = true then
     return some (0.0 : α)
-  let value := match Rs.stripSuffix text'1 (Rs.pAny #['r', 'R']) with | some stem => (Gen.engine.proj_number (α := α)) (Rs.trim stem) | _ => Option.map (fun (x__ : α) => Rs.toRadians x__) ((Gen.engine.parse_dms_degrees (α := α)) text'1)
-  Rs.okOr (Option.map some (value.filter (fun (value'2 : α) => (Num.isFinite value'2) && (!(Rs.contains text'1 (Rs.pChar '_')))))) (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
+  let (value, end') := (Gen.dms.dmstor_with_end (α := α)) (Rs.bytes text'1)
+  let rest : (Array Int) := (if end' ≤ (Int.ofNat (Rs.bytes text'1).size) ∧ (Int.ofNat (Rs.bytes text'1).size) ≤ Int.ofNat (Rs.bytes text'1).size then some (Rs.slice (Rs.bytes text'1) end' (Int.ofNat (Rs.bytes text'1).size)) else none).getD default
+  if ((match rest with | #[] | #[(109 : Int)] | #[(77 : Int)] | #[(109 : Int), (110 : Int)] | #[(114 : Int)] => true | _ => false) = true) ∧ ((Num.isFinite value) = true) then
+    return some value
+  else
+    throw (Gen.engine.CreateError.IllegalValue ((Gen.engine.leak_key (α := α)) key))
 
 @[nospecialize] def Gen.engine.WITHOUT_ELLIPSOID {α : Type} [Num α] : (Array String) :=
   #["affine", "axisswap", "geocent", "geogoffset", "gridshift", "helmert",
@@ -563,6 +438,136 @@ deriving Inhabited, Repr, DecidableEq
   if ¬ (text > (0.0 : α)) then
     throw ((Gen.engine.CreateError.illegal (α := α)) ("Invalid value for " ++ meter_key))
   return text
+
+@[nospecialize] def Gen.engine.hemisphere {α : Type} [Num α] (text : String) : (Option α) :=
+  match Rs.trim text with | "" => none | "N" | "n" | "E" | "e" => some (1.0 : α) | "S" | "s" | "W" | "w" => some (-1.0 : α) | _ => none
+
+@[nospecialize] def Gen.engine.hemisphere_only {α : Type} [Num α] (signed : α) (rest : String) : (Option α) :=
+  Option.map (fun (hemi : α) => (Num.abs signed) * hemi) ((Gen.engine.hemisphere (α := α)) rest)
+
+@[nospecialize] def Gen.engine.take_number {α : Type} [Num α] (text : String) : (Option (α × String)) := do
+  let trimmed := Rs.trimStart text
+  let offset := (Rs.slen text) - (Rs.slen trimmed)
+  let mut end' := (0 : Int)
+  let bytes := Rs.bytes trimmed
+  if ((Rs.getO bytes 0) = (some (43 : Int))) ∨ ((Rs.getO bytes 0) = (some (45 : Int))) then
+    end' := (1 : Int)
+  let mut saw := false
+  let mut dot := false
+  for _ in [0:Rs.loopFuel] do
+    if ¬ (end' < (Int.ofNat bytes.size)) then break
+    let t'1 := Rs.idx bytes end'
+    let part__2 := t'1
+    if ((48 : Int) ≤ part__2 ∧ part__2 ≤ (57 : Int)) then
+      saw := true
+      end' := end' + (1 : Int)
+    else
+      match t'1 with
+      | 95 =>
+        let t'5 := end'
+        end' := end' + (1 : Int)
+      | 46 =>
+        let t'8 := end'
+        if (¬ (dot = true)) then
+          dot := true
+          end' := end' + (1 : Int)
+        else
+          match t'1 with
+          | 101 | 69 =>
+            let t'11 := end'
+            if (saw = true) then
+              let mark := end'
+              end' := end' + (1 : Int)
+              if (end' < (Int.ofNat bytes.size)) ∧ (((Rs.idx bytes end') = (43 : Int)) ∨ ((Rs.idx bytes end') = (45 : Int))) then
+                end' := end' + (1 : Int)
+              let exp := end'
+              for _ in [0:Rs.loopFuel] do
+                if ¬ ((end' < (Int.ofNat bytes.size)) ∧ ((Rs.isDigit (Rs.idx bytes end')) = true)) then break
+                end' := end' + (1 : Int)
+              if end' = exp then
+                end' := mark
+              break
+            else
+              match t'1 with
+              | _ =>
+                let t'14 := end'
+                break
+          | _ =>
+            match t'1 with
+            | _ =>
+              let t'17 := end'
+              break
+      | _ =>
+        match t'1 with
+        | 101 | 69 =>
+          let t'20 := end'
+          if (saw = true) then
+            let mark := end'
+            end' := end' + (1 : Int)
+            if (end' < (Int.ofNat bytes.size)) ∧ (((Rs.idx bytes end') = (43 : Int)) ∨ ((Rs.idx bytes end') = (45 : Int))) then
+              end' := end' + (1 : Int)
+            let exp := end'
+            for _ in [0:Rs.loopFuel] do
+              if ¬ ((end' < (Int.ofNat bytes.size)) ∧ ((Rs.isDigit (Rs.idx bytes end')) = true)) then break
+              end' := end' + (1 : Int)
+            if end' = exp then
+              end' := mark
+            break
+          else
+            match t'1 with
+            | _ =>
+              let t'23 := end'
+              break
+        | _ =>
+          match t'1 with
+          | _ =>
+            let t'26 := end'
+            break
+  if ¬ (saw = true) then
+    return (← none)
+  let t'27 ← (Gen.engine.proj_number (α := α)) (Rs.sliceStr trimmed 0 end')
+  let value := t'27
+  some (value, Rs.sliceStr text (offset + end') (Rs.slen text))
+
+@[nospecialize] def Gen.engine.assemble_dms {α : Type} [Num α] (text : String) : (Option α) := do
+  let t'1 ← (Gen.engine.take_number (α := α)) (Rs.trim text)
+  let (signed, rest) := t'1
+  let sign := if (Num.isSignNegative signed) = true then (-1.0 : α) else (1.0 : α)
+  let mut degrees := Num.abs signed
+  let rest'2 := Rs.trimStart rest
+  if rest'2.isEmpty = true then
+    return (← some signed)
+  let bytes := Rs.bytes rest'2
+  if ((Rs.idx bytes (0 : Int)) ≠ (100 : Int)) ∧ ((Rs.idx bytes (0 : Int)) ≠ (68 : Int)) then
+    return (← (Gen.engine.hemisphere_only (α := α)) signed rest'2)
+  let mut cursor := Rs.trimStart (Rs.sliceStr rest'2 (1 : Int) (Rs.slen rest'2))
+  match (Gen.engine.take_number (α := α)) cursor with
+  | some (minutes, next) =>
+    degrees := degrees + ((Num.abs minutes) / (60.0 : α))
+    cursor := Rs.trimStart next
+    if (((Rs.startsWith cursor (Rs.pChar '\'')) = true) ∨ ((Rs.startsWith cursor (Rs.pChar 'm')) = true)) ∨ ((Rs.startsWith cursor (Rs.pChar 'M')) = true) then
+      cursor := Rs.trimStart (Rs.sliceStr cursor (1 : Int) (Rs.slen cursor))
+    match (Gen.engine.take_number (α := α)) cursor with
+    | some (seconds, next'3) =>
+      degrees := degrees + ((Num.abs seconds) / (3600.0 : α))
+      cursor := Rs.trimStart next'3
+      if ((Rs.startsWith cursor (Rs.pChar '"')) = true) ∨ ((((Rs.startsWith cursor (Rs.pChar 's')) = true) ∨ ((Rs.startsWith cursor (Rs.pChar 'S')) = true)) ∧ (((Gen.engine.hemisphere (α := α)) cursor).isNone = true)) then
+        cursor := Rs.trimStart (Rs.sliceStr cursor (1 : Int) (Rs.slen cursor))
+    | _ =>
+      pure ()
+  | _ =>
+    pure ()
+  match (Gen.engine.hemisphere (α := α)) cursor with
+  | some hemi =>
+    return (← some ((Num.abs degrees) * hemi))
+  | _ =>
+    pure ()
+  if ¬ (cursor.isEmpty = true) then
+    return (← none)
+  some (degrees * sign)
+
+@[nospecialize] def Gen.engine.parse_dms_degrees {α : Type} [Num α] (text : String) : (Option α) :=
+  (Gen.engine.assemble_dms (α := α)) (Rs.trim text)
 
 @[nospecialize] def Gen.engine.prime_meridian {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError α) := do
   let some name := Gen.engine.Params.text (α := α) params "pm"
@@ -1119,8 +1124,11 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Params.keys {α : Type} [Num α] (self : Gen.engine.Params) : (Array String) :=
   (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => item.key)
 
+@[nospecialize] def Gen.engine.has_word {α : Type} [Num α] (definition : String) (wanted : (Array String)) : Bool :=
+  ((Gen.proj_words.words (α := α)) definition).any (fun (word : String) => wanted.contains (Rs.trimStartMatches word (Rs.pChar '+')))
+
 @[nospecialize] def Gen.engine.has_inv {α : Type} [Num α] (definition : String) : Bool :=
-  ((Gen.proj_words.words (α := α)) definition).any (fun (word : String) => decide ((Rs.trimStartMatches word (Rs.pChar '+')) = "inv"))
+  (Gen.engine.has_word (α := α)) definition #["inv"]
 
 @[nospecialize] def Gen.engine.kinds_compatible {α : Type} [Num α] (left : Gen.engine.IoKind) (right : Gen.engine.IoKind) : Bool :=
   ((decide (left = Gen.engine.IoKind.Any)) || (decide (right = Gen.engine.IoKind.Any))) || (decide (left = right))
