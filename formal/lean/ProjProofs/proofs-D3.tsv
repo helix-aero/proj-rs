@@ -1,0 +1,45 @@
+file	item	theorem	says
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_standard_refused	the standard form is refused exactly when rho+h = 0 or (nu+h) cos phi = 0
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_abridged_refused	the abridged form is refused exactly when nu cos phi = 0
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_standard_length	standard form with da = df = 0: the three displacements in metres have the length of (dx,dy,dz)
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_abridged_length	abridged form with da = df = 0 and rho != 0: the displacements in metres (radii without the height) have the length of (dx,dy,dz)
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_null	a null transformation has null deltas wherever it answers
+src/projections/datum_ops.rs	Molodensky::inverse	ProjModel.Gen.engine.datum_ops.Molodensky.inverse_subtracts	one step: deltas read at the point to undo, then subtracted
+src/projections/datum_ops.rs	Molodensky::forward	ProjModel.Gen.engine.datum_ops.Molodensky.forward_adds	adds the deltas (read at the given height) to the prepared point, longitude wrapped, height shifted by origin and unit
+src/projections/datum_ops.rs	molobadekas	ProjModel.Gen.engine.datum_ops.molobadekas_built	reference point folded into the translation, arc-seconds, no rate, t_epoch 0
+src/projections/datum_ops.rs	convention_of	ProjModel.Gen.engine.datum_ops.convention_of_ok	accepted exactly for the two names; coordinate_frame refused with towgs84 in helmert
+src/projections/datum_ops.rs	optional_number	ProjModel.Gen.engine.datum_ops.optional_number_absent	an absent parameter reads as zero
+src/projections/datum_ops.rs	required_number	ProjModel.Gen.engine.datum_ops.required_number_ok	returns v exactly when the parameter is present and optional_number returns v
+src/projections/datum_ops.rs	towgs84_values	ProjModel.Gen.engine.datum_ops.towgs84_values_empty	an empty text is seven zeros
+src/projections/datum_ops.rs	molodensky	ProjModel.Gen.engine.datum_ops.molodensky_built	the five shifts are required; abridged form exactly when +abridged is on
+src/projections/datum_ops.rs	helmert	ProjModel.Gen.engine.datum_ops.helmert_transpose_refused	+transpose on is refused
+src/projections/datum_ops.rs	rotation_matrix	ProjModel.Gen.engine.datum_ops.rotation_matrix_conventions	position_vector is the transpose of coordinate_frame
+src/projections/datum_ops.rs	rotation_matrix	ProjModel.Gen.engine.datum_ops.rotation_matrix_linear_signs	first order: the other convention is the opposite angles
+src/projections/datum_ops.rs	spatial_kernel	ProjModel.Gen.engine.datum_ops.spatial_pivot	forward, translation stored as (x+px,y+py,z+pz) as molobadekas does: the reference point moves by (x,y,z) whatever rotation and scale
+src/projections/datum_ops.rs	spatial_kernel	ProjModel.Gen.engine.datum_ops.spatial_translation	forward, translation stored as (x+px,..) as molobadekas does, no rotation and no scale: a translation by (x,y,z) whatever the reference point
+src/projections/datum_ops.rs	EpochShift::apply, EpochShift::observed_dt	ProjModel.Gen.engine.datum_ops.EpochShift.apply_at_epoch	at the reference epoch the rates of a spatial shift have no effect
+src/projections/helmert_batch.rs	Fixed::new	ProjModel.Gen.engine.datum_ops.fixed_iff_static	precomputed exactly when spatial and all seven rates are zero
+src/projections/datum_ops.rs	EpochShift::forward_batch	ProjModel.Gen.engine.datum_ops.EpochShift.forward_batch_pointwise	without precomputation: each not-yet-failed point as alone, the others untouched (equal lengths)
+src/projections/datum_ops.rs	EpochShift::inverse_batch	ProjModel.Gen.engine.datum_ops.EpochShift.inverse_batch_pointwise	same for the inverse
+src/projections/legacy.rs	Legacy::after_inner	ProjModel.Gen.engine.legacy.after_inner_not_angular	identity for a non angular input
+src/projections/legacy.rs	Legacy::before_inner	ProjModel.Gen.engine.legacy.before_inner_identity	identity for an input neither angular nor Cartesian (degrees, projected, any), or prepare Skip
+src/projections/legacy.rs	Legacy::before_inner	ProjModel.Gen.engine.legacy.before_inner_plain	angular input, prepare Run, no horizontal grid, datum or geoid: only prepare_forward (NaN input not covered over the reals)
+src/projections/models/deformation.rs	Deformation::delta_t	ProjModel.Gen.projections.models.deformation.delta_t_value	dt, else time minus t_epoch (0 if absent); over the reals the MissingTime refusal of a non-finite time is not covered
+src/projections/models/deformation.rs	Deformation::forward	ProjModel.Gen.projections.models.deformation.forward_adds	adds duration times the field at the point
+src/projections/models/deformation.rs	Deformation::inverse, reverse	ProjModel.Gen.projections.models.deformation.inverse_height	z is never iterated: the given z minus dt times the geocentric Z velocity at the given point, t kept
+src/projections/models/deformation.rs	Deformation::inverse, reverse	ProjModel.Gen.projections.models.deformation.round_trip_uniform	inverse(forward p) = p when the geocentric velocity is the same at p, its image and the first guess (much stronger than a uniform grid)
+src/projections/models/deformation.rs	hgrid_interpolate, node	ProjModel.Gen.projections.models.deformation.hgrid_constant	a horizontal grid constant on each of its two bands is read as that pair wherever it answers, edge tolerances included
+src/projections/models/deformation.rs	build	ProjModel.Gen.projections.models.deformation.build_ok	accepted only with +grids or both +xy_grids and +z_grids, no t_obs, exactly one of dt and t_epoch
+src/projections/models/deformation.rs	pick	ProjModel.Gen.projections.models.deformation.pick_contains	the grid read is one of the list and contains the point, within (res_x+res_y)*1e-5
+src/projections/models/deformation.rs	sample_vertical	ProjModel.Gen.projections.models.deformation.sample_vertical_bounded	stays between the bounds of the valid nodes; no-data never enters (width, height fit i32)
+src/projections/nkg.rs	scale_to	ProjModel.Gen.engine.nkg.scale_to_ok	value*source/target, zero gives zero with no unit; a non-zero value is refused exactly without unit or with a null target
+src/projections/nkg.rs	helmert_at	ProjModel.Gen.engine.nkg.helmert_at_static	without rates, or for time zero, the shift is taken at its epoch
+src/projections/nkg.rs	helmert_at	ProjModel.Gen.engine.nkg.helmert_at_ok	a Helmert it returns has a non zero scale factor
+src/projections/nkg.rs	apply_shift	ProjModel.Gen.engine.nkg.apply_shift_round_trip	inverse after forward misses by at most |r|^2 times the length of the point (r: rotation of the Helmert at the point time)
+src/projections/nkg.rs	Link::with_sense, flip	ProjModel.Gen.engine.nkg.with_sense_twice	reversing twice gives the link back
+src/projections/nkg.rs	Chain::forward, Chain::inverse	ProjModel.Gen.engine.nkg.Chain.round_trip	if each link is exactly undone by its inverse, the chain inverse (reverse order) undoes the forward
+src/projections/nkg.rs	geocentric_convention	ProjModel.Gen.engine.nkg.geocentric_convention_table	which EPSG methods are position vector, which coordinate frame, others refused
+src/projections/legacy.rs	one_by_one	ProjModel.Gen.engine.legacy.one_by_one_pointwise	each not-yet-failed point is run alone; a failure is recorded and keeps the coordinates (equal lengths)
+src/projections/nkg.rs	scaled_shift	ProjModel.Gen.engine.nkg.scaled_shift_zero	a record whose values and epoch are all zero needs no unit and gives the zero shift
+src/projections/models/deformation.rs	horizontal_layout	ProjModel.Gen.projections.models.deformation.horizontal_layout_factor	factor from the unit of the east band: arc-second (or arc-seconds per year) and degree become radians, any other unit gives 1
+src/projections/models/deformation.rs	index	ProjModel.Gen.projections.models.deformation.index_ok	refused exactly when negative or beyond u64, kept otherwise

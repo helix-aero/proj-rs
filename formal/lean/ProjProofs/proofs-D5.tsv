@@ -1,0 +1,62 @@
+file	item	theorem	says
+src/projections/s2.rs	uv_to_st, st_to_uv	ProjModel.Gen.projections.s2.uv_st	uv_to_st undoes st_to_uv for s in [0,1] (linear, quadratic, none)
+src/projections/s2.rs	st_to_uv	ProjModel.Gen.projections.s2.st_to_uv_range	linear and quadratic maps send [0,1] into [-1,1] and the ends to -1 and 1
+src/projections/s2.rs	face_uv_to_xyz	ProjModel.Gen.projections.s2.face_uv_unit	every (face,u,v) gives a point of the unit sphere
+src/projections/s2.rs	face_uv_to_xyz, xyz_to_face_uv	ProjModel.Gen.projections.s2.uv_xyz	face coordinates of the point built from (u,v) are (u,v), every face
+src/projections/s2.rs	face_from_origin	ProjModel.Gen.projections.s2.face_from_origin_holds	for |phi0|<=pi/2 and |lam0|<=pi the face is 0..5 and the origin lies on the side of its axis
+src/projections/s2.rs	S2::prepare	ProjModel.Gen.projections.s2.S2.prepare_in_range	latitude in range, no geoc, no over: kept, longitude reduced by adjlon
+src/projections/s2.rs	S2::prepare	ProjModel.Gen.projections.s2.S2.prepare_north	a latitude above pi/2 + 1e-12 is refused as InvalidCoord
+src/projections/s2.rs	s2::build	ProjModel.Gen.projections.s2.build_ok	without +UVtoST, stores the frame, the face of the origin and the quadratic map
+src/projections/s2.rs	s2::build	ProjModel.Gen.projections.s2.build_refuses	any other +UVtoST than quadratic, linear, tangent, none is refused
+src/projections/models/horner.rs	Polynomials::iterative_complex	ProjModel.Gen.projections.models.horner.iterative_complex_spec	complex coefficients, any order: if it answers, the input offsets are in range and the answer (signed, moved to the forward origin) is one Newton step w = dz/Q(w') from an iterate within inv_tolerance of w
+src/projections/models/horner.rs	Polynomials::iterative_complex, Polynomials::direct	ProjModel.Gen.projections.models.horner.iterative_complex_order_one	complex, order 1, no uneg/vneg, linear coefficient nonzero, answer in range of the forward origin: forward of the answer gives (u,v) exactly
+src/projections/models/horner.rs	Polynomials::iterative_real	ProjModel.Gen.projections.models.horner.iterative_real_spec	real coefficients, any order: if it answers, the input offsets are in range and the answer (moved to the forward origin) is one Newton step from an iterate within inv_tolerance
+src/projections/models/horner.rs	double_real_eval	ProjModel.Gen.projections.models.horner.double_one_zero	order 1, derivative flag off: u = cx0 + cx1 e + cx2 n and v = cy0 + cy1 n + cy2 e
+src/projections/models/horner.rs	Polynomials::iterative_real, Polynomials::direct	ProjModel.Gen.projections.models.horner.iterative_real_order_one	real coefficients only, order 1, regular linear part, answer in range of the forward origin: forward of the answer gives (u,v) exactly
+src/projections/healpix.rs	sign	ProjModel.Gen.projections.healpix.sign_spec	sign v * |v| = v, values -1, 0, 1, zero only at zero
+src/projections/healpix.rs	rotate_index	ProjModel.Gen.projections.healpix.rotate_index_spec	turns -3..3 give distinct indices in 0..6 of the rotation table
+src/projections/healpix.rs	rotate	ProjModel.Gen.projections.healpix.rotate_back	rotate keeps x^2+y^2 and the opposite angle undoes it
+src/projections/healpix.rs	pnpoly	ProjModel.Gen.projections.healpix.pnpoly_corner	a vertex of the polygon is inside
+src/projections/healpix.rs	square	ProjModel.Gen.projections.healpix.square_ok	what square returns is in 0..3
+src/projections/models/tinshift.rs	TinShift::forward	ProjModel.Gen.projections.models.tinshift.TinShift.forward_refuses	a point no triangle search finds is refused as outside the domain
+src/projections/models/tinshift.rs	TinShift::forward, TinShift::inverse	ProjModel.Gen.projections.models.tinshift.TinShift.round_trip	horizontal TIN, no fallback, both searches in the same triangle: coordinate comes back exactly
+src/projections/models/tinshift.rs	Tin::apply	ProjModel.Gen.projections.models.tinshift.Tin.apply_vertical_only	a TIN without horizontal part leaves x and y unchanged
+src/projections/models/tinshift.rs	index_of	ProjModel.Gen.projections.models.tinshift.index_of_spec	accepted vertex indices are whole numbers in 0..2^24-1 and equal the JSON number
+src/projections/models/defmodel.rs	geodetic_to_geocentric	ProjModel.Gen.projections.models.defmodel.geodetic_on_ellipsoid	0<a, 0<=es<1: the point lies on the ellipsoid
+src/projections/models/defmodel.rs	geocentric_to_geodetic, geodetic_to_geocentric	ProjModel.Gen.projections.models.defmodel.geocentric_round_trip	a > 0, 0 <= es < 1, |phi| < pi/2, lam in (-pi,pi]: geocentric_to_geodetic undoes geodetic_to_geocentric exactly
+src/projections/models/defmodel.rs	TimeFunction::evaluate_at	ProjModel.Gen.projections.models.defmodel.step_reverse	Step and ReverseStep functions: step is 0 then 1 from its epoch, monotone; reverse_step = step - 1
+src/projections/models/defmodel.rs	trunc_nonneg	ProjModel.Gen.projections.models.defmodel.trunc_nonneg_floor	below 2^31-1: max(floor v, 0)
+src/projections/models/defmodel.rs	Evaluator::evaluate_inverse	ProjModel.Gen.projections.models.defmodel.evaluate_inverse_spec	if it answers, a point maps (inverse pass) to the target within 1e-12 in x,y and 1e-3 in z, and the answer is that point minus the residual
+src/projections/models/defmodel.rs	Cell::first	ProjModel.Gen.projections.models.defmodel.cell_first_spec	unit weights read the corners; non-negative weights summing to 1 stay within the corner bounds
+src/projections/models/defmodel.rs	Cell::read	ProjModel.Gen.projections.models.defmodel.cell_read_some	a cell is read iff its four corners are, each into its field
+src/projections/sch.rs	sch::build	ProjModel.Gen.projections.sch.build_built	a successful build stores a sphere of positive radius rcurv, a rotation and an offset: the hypothesis of Sch.round_trip
+src/projections/topocentric.rs	topocentric::build	ProjModel.Gen.projections.topocentric.build_at	a successful build stores sin/cos of one lon and lat (Topo.At, assumed by the round trips); without X_0 the origin is the geocentric image of the frame lam0, phi0 at some height
+src/projections/topocentric.rs	topocentric::build	ProjModel.Gen.projections.topocentric.build_refuses	neither X_0 nor lon_0, or both, is refused
+src/projections/s2.rs	geocentric_latitude	ProjModel.Gen.projections.s2.geocentric_latitude_back	geographic_to_geocentric undoes it when input and result are within pi/2-1e-9 (k = one_es nonzero)
+src/projections/models/horner.rs	coefficients	ProjModel.Gen.projections.models.horner.coefficients_size	a list that is read has exactly count values
+src/projections/models/horner.rs	horner::build	ProjModel.Gen.projections.models.horner.build_no_degree	without +deg the build refuses with MissingArgument
+src/projections/models/horner.rs	horner::build	ProjModel.Gen.projections.models.horner.build_bad_degree	a degree outside 0..10000 is refused
+src/projections/models/defmodel_grids.rs	band_pair	ProjModel.Gen.projections.models.defmodel_grids.band_pair_in_grid	bands answered are inside the samples of the grid, which has at least 2
+src/projections/models/defmodel_grids.rs	band_z	ProjModel.Gen.projections.models.defmodel_grids.band_z_in_grid	grid with at least one sample: the band answered is inside the samples
+src/projections/models/defmodel.rs	iso8601_to_decimal_year	ProjModel.Gen.projections.models.defmodel.iso8601_in_year	a date that is read gives a value in [year, year+1] for some year >= 1582 (the year is not tied to the text)
+src/projections/models/tinshift.rs	lookup_fid	ProjModel.Gen.projections.models.tinshift.lookup_fid_ok	the index returned is that of a row with the id
+src/projections/models/tinshift.rs	lookup_fid	ProjModel.Gen.projections.models.tinshift.lookup_fid_error	refused (IllegalValue file) only when no row has the id
+src/projections/models/tinshift.rs	gpkg_xy	ProjModel.Gen.projections.models.tinshift.gpkg_xy_refuses	a blob under 8 bytes or without the GP magic gives no point
+src/projections/models/horner.rs	Horner::inverse, Horner::forward	ProjModel.Gen.projections.models.horner.Horner.forward_of_inverse	real coefficients only, no inverse coefficients, order 1, regular linear part, offset found in range: forward of the inverse gives the coordinate back
+src/projections/healpix.rs	square	ProjModel.Gen.projections.healpix.square_refuses	a square outside 0..3 is refused under its key
+src/projections/models/defmodel.rs	Model::inverse	ProjModel.Gen.projections.models.defmodel.Model.inverse_refuses	refused as outside the domain exactly when evaluate_inverse gives nothing
+src/projections/models/defmodel.rs	Model::inverse	ProjModel.Gen.projections.models.defmodel.Model.inverse_answers	an answer is the triple of evaluate_inverse, time unchanged
+src/projections/models/defmodel.rs	SpatialExtent::normalized	ProjModel.Gen.projections.models.defmodel.normalized_spec	ordered extent stays ordered; x bounds are degrees times pi/180 when geographic, unchanged when projected
+src/projections/s2.rs	S2::geodetic_latitude, S2::sphere_latitude	ProjModel.Gen.projections.s2.S2.geodetic_of_sphere_latitude	a > 0, b > 0, |phi| < pi/2: geodetic_latitude(sphere_latitude(phi)) = phi (sphere or ellipsoid)
+src/projections/models/tinshift.rs	dist_segment	ProjModel.Gen.projections.models.tinshift.dist_segment_is_min	non-degenerate segment, dist12 its squared length: the value is the least squared distance to the segment
+src/projections/models/horner.rs	cdiv	ProjModel.Gen.projections.models.horner.cdiv_mul	non-zero divisor: the result times the divisor gives the dividend
+src/projections/models/horner.rs	Polynomials::in_range	ProjModel.Gen.projections.models.horner.Polynomials.in_range_iff	accepted exactly when both offsets are within +range
+src/projections/models/defmodel.rs	Bound::parse, Bound::as_str	ProjModel.Gen.projections.models.defmodel.Bound.parse_iff	a name is read as a bound exactly when it is the name the bound is written with
+src/projections/models/defmodel.rs	Displacement::parse, Displacement::as_str	ProjModel.Gen.projections.models.defmodel.Displacement.parse_iff	a name is read as a kind exactly when it is the name the kind is written with
+src/projections/s2.rs	st_to_uv, uv_to_st	ProjModel.Gen.projections.s2.st_uv	mappings other than Tangent: st_to_uv undoes uv_to_st
+src/projections/s2.rs	face_uv_to_xyz, xyz_to_face_uv	ProjModel.Gen.projections.s2.xyz_uv	face 0..5, unit vector in front of the face: recovered from its face coordinates
+src/projections/s2.rs	S2::unit_forward, S2::unit_inverse	ProjModel.Gen.projections.s2.S2.unit_round_trip	not Tangent, a,b > 0, -pi < lam <= pi, |phi| < pi/2, point in front of face 0..5: inverse of forward is (lam, phi)
+src/projections/models/json.rs	Parser::skip	ProjModel.Gen.projections.models.json.Parser.skip_spec	skipping white space keeps the text and never goes back
+src/projections/models/json.rs	Parser::eat	ProjModel.Gen.projections.models.json.Parser.eat_iff	eat succeeds exactly when the byte after white space is the expected one
+src/projections/models/json.rs	Parser::eat	ProjModel.Gen.projections.models.json.Parser.eat_advances	eat keeps the text, never goes back, advances when it succeeds
+src/projections/models/json.rs	Parser::literal	ProjModel.Gen.projections.models.json.Parser.literal_spec	a value answered is the one passed, the text starts with the literal there and exactly it is passed
