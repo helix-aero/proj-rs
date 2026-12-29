@@ -1,0 +1,75 @@
+file	item	theorem	says
+src/iso19111/convmethod.rs	build	ProjModel.Gen.iso19111.convmethod.build_spec	for a method with non-null parameter codes and one value per parameter, build succeeds and pairs values with the codes in table order
+src/iso19111/convmethod.rs	mercator_a_to_b	ProjModel.Gen.iso19111.convmethod.merc_a_to_b_some	origin on the equator and 0 < k0 <= 1+1e-10: variant B gets the standard parallel acos(sqrt((1-e2)/(1/k0^2-e2))) (0 if k0 >= 1); longitude and false easting/northing keep value and unit
+src/iso19111/convmethod.rs	mercator_a_to_b	ProjModel.Gen.iso19111.convmethod.merc_a_to_b_refused	A to B is refused exactly when the origin latitude is not 0 or k0 is outside (0, 1+1e-10]
+src/iso19111/convmethod.rs	mercator_a_to_b	ProjModel.Gen.iso19111.convmethod.msfn_parallelOf	0 < k0 <= 1 and 0 <= e2 < 1: for the parallel formula that merc_a_to_b_some shows A to B stores, the scale on that parallel is k0 and the parallel is within (-pi/2, pi/2)
+src/iso19111/convmethod.rs	mercator_b_to_a	ProjModel.Gen.iso19111.convmethod.merc_b_to_a_spec	B to A is refused exactly when |phi1| >= pi/2; otherwise origin latitude 0, k0 = msfn at phi1, other values passed through
+src/iso19111/convmethod.rs	mercator_a_to_b,mercator_b_to_a	ProjModel.Gen.iso19111.convmethod.merc_a_b_a	0 <= e2 < 1, equator origin, 0 < k0 <= 1: A to B to A gives the same k0 and the same other values
+src/iso19111/convmethod.rs	mercator_b_to_a,mercator_a_to_b	ProjModel.Gen.iso19111.convmethod.merc_b_a_b	0 <= e2 < 1, |phi1| < pi/2: B to A to B gives |phi1| (the sign is lost) and the same other values
+src/iso19111/convmethod.rs	lcc_1sp_to_2sp,lcc_2sp_to_1sp	ProjModel.Gen.iso19111.convmethod.lcc_tangent_round_trip	tangent cone only (0 < k0, |k0-1| <= 1e-10, |sin phi0| >= 1e-10, |phi0| < pi/2, 0 <= e2 < 1): 1SP to 2SP to 1SP gives k0 = 1, latitude rounded as in round_thousandth, same longitude and easting, same northing in metres
+src/iso19111/convmethod.rs	round_thousandth_if_close	ProjModel.Gen.iso19111.convmethod.round_thousandth_close	rounding moves a value in degrees by at most 1e-11
+src/iso19111/convmethod.rs	lcc_2sp_to_1sp	ProjModel.Gen.iso19111.convmethod.lcc_2sp_symmetric_refused	standard parallels phi and -phi whose ln tsfn differ by at least 1e-10: 2SP to 1SP is refused
+src/iso19111/convmethod.rs	find_zero_lcc_1sp_to_2sp	ProjModel.Gen.iso19111.convmethod.find_zero_range	-1 <= sin phi0 <= 1: the bisection answer is in [sin phi0, 1] for the north parallel and [-1, sin phi0] for the south one (says nothing about how close it is to a zero)
+src/iso19111/convmethod.rs	find_zero_lcc_1sp_to_2sp	ProjModel.Gen.iso19111.convmethod.parallels_around_origin	|phi0| <= pi/2: the two parallels found stand on either side of the latitude of origin
+src/iso19111/convmethod.rs	convert_to_other_method	ProjModel.Gen.iso19111.convmethod.convert_to_own_method	converting to the method the conversion already has returns it unchanged, on any base
+src/iso19111/esri_parammap.rs	squared_eccentricity	ProjModel.Gen.iso19111.convmethod.squared_eccentricity_range	1/f = 0 gives e2 = 0; 1/f > 1 gives 0 < e2 < 1
+src/iso19111/model.rs	Measure::convert_to	ProjModel.Gen.iso19111.model.convert_round_trip	both factors non-zero: converting to a unit and back gives the same value
+src/iso19111/model.rs	Measure::convert_to	ProjModel.Gen.iso19111.model.convert_to_null_unit	a target unit with factor 0 leaves the value unchanged
+src/iso19111/model.rs	Measure::convert_to,UnitOfMeasure::grad,UnitOfMeasure::degree	ProjModel.Gen.iso19111.model.grad_to_degree	grads to degrees is a factor 9/10
+src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.model.measure_equivalent_any_unit	Equivalent: a measure matches its own value written in any unit with non-zero factor
+src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.model.measure_strict_needs_unit	Strict: two measures with different unit names never match
+src/iso19111/model.rs	Ellipsoid::create_flattened_sphere,Ellipsoid::computed_semi_minor_axis,Ellipsoid::inverse_flattening	ProjModel.Gen.iso19111.model.Ellipsoid.flattened_sphere_spec	from a and 1/f: reports that 1/f, b = a(1-f) (b = a when 1/f = 0), a in metres
+src/iso19111/model.rs	Ellipsoid::create_two_axis,Ellipsoid::inverse_flattening	ProjModel.Gen.iso19111.model.Ellipsoid.two_axis_spec	from a and b: 1/f = a/(a-b), 0 when equal, and b is given back
+src/iso19111/model.rs	Ellipsoid::computed_semi_minor_axis,Ellipsoid::inverse_flattening	ProjModel.Gen.iso19111.model.Ellipsoid.inverse_flattening_round_trip	a != 0, 1/f != 0: 1/f to b to 1/f is exact
+src/iso19111/model.rs	Ellipsoid::computed_semi_minor_axis,Ellipsoid::inverse_flattening	ProjModel.Gen.iso19111.model.Ellipsoid.semi_minor_round_trip	a != 0: b to 1/f to b is exact, sphere included
+src/iso19111/model.rs	Ellipsoid::is_sphere	ProjModel.Gen.iso19111.model.Ellipsoid.flattened_sphere_is_sphere	built from 1/f: a sphere exactly when 1/f = 0
+src/iso19111/model.rs	Ellipsoid::is_sphere	ProjModel.Gen.iso19111.model.Ellipsoid.two_axis_is_sphere	built from two axes: a sphere exactly when |b-a| <= 1e-10 |a|
+src/iso19111/model.rs	BoundingBox::create	ProjModel.Gen.iso19111.model.BoundingBox.create_refuses_inverted	south > north is refused (real numbers, so no NaN)
+src/iso19111/metadata.rs	Extent::intersection	ProjModel.Gen.iso19111.metadata.Extent.intersection_comm_of_contains	one box each, valid bounds in degrees (not flat in longitude), a contains b and not the reverse: both orders give the extent of b
+src/iso19111/metadata.rs	Extent::intersection,Extent::contains	ProjModel.Gen.iso19111.metadata.Extent.intersection_comm_of_mutual	one box each, valid bounds (not flat in longitude), each contains the other: each order returns its second argument, and the boxes are equal
+src/iso19111/model.rs	BoundingBox::contains	ProjModel.Gen.iso19111.metadata.Extent.box_contains_antisymm	valid bounds in degrees, not flat in longitude: mutual containment means equal boxes, antimeridian included
+src/iso19111/metadata.rs	Extent::contains,Extent::intersects,Extent::intersection	ProjModel.Gen.iso19111.metadata.Extent.unknown_area	an extent without exactly one box contains and intersects everything, and has no intersection
+src/iso19111/metadata.rs	Extent::is_equivalent_to	ProjModel.Gen.iso19111.metadata.Extent.equivalent_ignores_vertical_values	vertical and temporal elements are only counted: replacing them by others of the same number changes nothing
+src/iso19111/normalize.rs	reversed_geographic	ProjModel.Gen.iso19111.normalize.reversed_geographic_axes	at least two axes: the first two are exchanged, coordinate system identifiers are dropped
+src/iso19111/normalize.rs	reverse_cartesian	ProjModel.Gen.iso19111.normalize.reverse_cartesian_axes	at least two axes: the first two are exchanged, identifiers are dropped
+src/iso19111/normalize.rs	reversed_geographic	ProjModel.Gen.iso19111.normalize.reversed_geographic_twice	at least two axes: reversing twice gives the axes back
+src/iso19111/normalize.rs	reverse_cartesian	ProjModel.Gen.iso19111.normalize.reverse_cartesian_twice	at least two axes: reversing twice gives the axes back
+src/iso19111/normalize.rs	axes_are_switched	ProjModel.Gen.iso19111.normalize.switched_once	if the axes ask to be switched, the exchanged axes do not (the axis predicate only, not the normalisation of a CRS)
+src/iso19111/normalize.rs	reverse_identified	ProjModel.Gen.iso19111.normalize.reverse_identified_name_twice	no new name given, name ending in neither reversal suffix: reversing twice restores the name
+src/iso19111/equiv.rs	parameter_equivalent	ProjModel.Gen.iso19111.equiv.parameter_equivalent_comm	strict parameter comparison is symmetric
+src/iso19111/equiv.rs	parameter_equivalent	ProjModel.Gen.iso19111.equiv.parameter_equivalent_refl	strict parameter comparison is reflexive
+src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_missing	an epoch present on one side only is accepted exactly when the criterion is not Strict
+src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_equivalent_refl	an epoch, or none, matches itself under every criterion
+src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_strict_iff	Strict: true exactly when equal or both absent
+src/iso19111/equiv.rs	meridian_equivalent,meridian_equivalent_criterion	ProjModel.Gen.iso19111.equiv.meridian_strict_longitude	if Strict accepts two meridians their longitudes differ by at most 1e-12 rad
+src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.ellipsoid_parameters_refl	an ellipsoid matches itself (Clarke 1880 mod. needs a != 0 and 1/f != 0)
+src/iso19111/equiv.rs	axis_direction_unit	ProjModel.Gen.iso19111.equiv.axis_direction_unit_comm	symmetric
+src/iso19111/equiv.rs	axis_direction_unit	ProjModel.Gen.iso19111.equiv.axis_direction_unit_refl	reflexive
+src/iso19111/equiv.rs	direction_and_unit,axis_direction_unit	ProjModel.Gen.iso19111.equiv.metre_is_not_foot	a metre axis (first argument) and a foot axis (second) never match
+src/iso19111/normalize.rs	axes_are_switched	ProjModel.Gen.iso19111.normalize.geographic_orders	built latitude-longitude axes are reversed for display, longitude-latitude ones are not
+src/iso19111/normalize.rs	axes_are_switched	ProjModel.Gen.iso19111.normalize.projected_orders	built northing-easting axes are reversed; easting-northing and westing-southing are not
+src/iso19111/normalize.rs	axes_are_switched	ProjModel.Gen.iso19111.normalize.polar_orders	the two built polar systems that list easting first are not reversed
+src/iso19111/convmethod.rs	lcc_1sp_to_2sp	ProjModel.Gen.iso19111.convmethod.lcc_1sp_to_2sp_refused	refused exactly when |phi0| >= pi/2, k0 outside (0, 1+1e-10] or |sin phi0| < 1e-10
+src/iso19111/convmethod.rs	lcc_2sp_to_1sp	ProjModel.Gen.iso19111.convmethod.lcc_2sp_to_1sp_refused	refused exactly when the false-origin latitude or a standard parallel is at |.| >= pi/2, or the cone constant computed is under 1e-10 in absolute value
+src/iso19111/equiv.rs	axis_equivalent	ProjModel.Gen.iso19111.equiv.axis_equivalent_comm	symmetric
+src/iso19111/equiv.rs	axis_equivalent	ProjModel.Gen.iso19111.equiv.axis_equivalent_refl	reflexive
+src/iso19111/equiv.rs	cs_axes_match_refs	ProjModel.Gen.iso19111.equiv.cs_axes_match_refs_comm	symmetric
+src/iso19111/equiv.rs	coordinate_system_equivalent	ProjModel.Gen.iso19111.equiv.coordinate_system_equivalent_comm	symmetric
+src/iso19111/equiv.rs	coordinate_system_equivalent	ProjModel.Gen.iso19111.equiv.coordinate_system_equivalent_refl	reflexive
+src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.cs_axes_match_loose_one	one axis each, criterion not Strict: true exactly when direction is equal and unit factors differ by at most 1e-10 relative to the left one
+src/iso19111/equiv.rs	ellipsoid_equivalent_by	ProjModel.Gen.iso19111.equiv.ellipsoid_equivalent_by_comm	symmetric when the name comparison is symmetric
+src/iso19111/equiv.rs	are_equivalent_parameters	ProjModel.Gen.iso19111.equiv.are_equivalent_parameters_comm	symmetric
+src/iso19111/equiv.rs	are_equivalent_parameters	ProjModel.Gen.iso19111.equiv.are_equivalent_parameters_same	a name against itself returns false
+src/iso19111/model.rs	ObjectDomain::is_equivalent_to	ProjModel.Gen.iso19111.model.object_domain_equivalent	symmetric; scope, vertical and temporal extents of the left side do not affect the answer
+src/iso19111/model.rs	CartesianCS::create	ProjModel.Gen.iso19111.model.cartesian_create_ok	accepted (axes kept) exactly with 2 or 3 axes sharing the unit name of the first
+src/iso19111/model.rs	DatumEnsemble::create	ProjModel.Gen.iso19111.model.ensemble_create_ok	one direction only: an accepted ensemble has >= 2 members of one datum type and keeps members and accuracy
+src/iso19111/model.rs	GeodeticCRS::create	ProjModel.Gen.iso19111.model.geodetic_create_needs_one	neither datum nor ensemble, or both, is refused
+src/iso19111/model.rs	CompoundCRS::create	ProjModel.Gen.iso19111.model.compound_create_refuses	fewer than 2 components or 2 or more horizontal ones is refused (other refusals not covered)
+src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.measure_strict_comm	Strict is symmetric
+src/iso19111/equiv.rs	meridian_equivalent_criterion	ProjModel.Gen.iso19111.equiv.meridian_strict_comm	Strict is symmetric
+src/iso19111/equiv.rs	shares_epsg_code	ProjModel.Gen.iso19111.equiv.shares_epsg_code_comm	symmetric
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_strict_comm	Strict comparison of two geodetic datums is symmetric
+src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_comm	symmetric
+src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_refl	reflexive
+src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_strict_comm	Strict is symmetric
+src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.vertical_strict_comm	Strict comparison of two vertical datums is symmetric
