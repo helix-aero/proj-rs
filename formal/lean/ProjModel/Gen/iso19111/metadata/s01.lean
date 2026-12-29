@@ -65,6 +65,6 @@ deriving Inhabited
   (let t'1 := (self.geographic, other.geographic); (let (part__2, part__3) := t'1; if ((part__2.size = 1)) ∧ ((part__3.size = 1)) then (let left := Rs.idx part__2 0; let right := Rs.idx part__3 0; Gen.iso19111.model.BoundingBox.intersects (α := α) left right) else (match t'1 with | _ => true)))
 
 @[nospecialize] def Gen.iso19111.metadata.Extent.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.metadata.Extent α)) (other : (Gen.iso19111.metadata.Extent α)) : Bool :=
-  (((decide (self.description = other.description)) && (decide ((self.geographic.size == other.geographic.size && (self.geographic.zip other.geographic).all fun x => (Gen.iso19111.model.BoundingBox.beq (α := α) x.1 x.2)) = true))) && (decide ((Int.ofNat self.vertical.size) = (Int.ofNat other.vertical.size)))) && (decide ((Int.ofNat self.temporal.size) = (Int.ofNat other.temporal.size)))
+  (((decide (self.description = other.description)) && (decide ((self.geographic.size == other.geographic.size && (self.geographic.zip other.geographic).all fun x => (Gen.iso19111.model.BoundingBox.beq (α := α) x.1 x.2)) = true))) && (decide ((self.vertical.size == other.vertical.size && (self.vertical.zip other.vertical).all fun x => (Gen.iso19111.model.VerticalExtent.eq (α := α) x.1 x.2)) = true))) && (decide (self.temporal = other.temporal))
 
 end ProjModel
