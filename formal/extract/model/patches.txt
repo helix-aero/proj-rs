@@ -1,5 +1,6 @@
 Passages of the source rewritten before the translation: the same program, in the subset it reads.
 Each block is `@ file`, then `<<<` old `===` new `>>>`. The old text must be in the file exactly once.
+`simd::run` and `simd::run3` are written as `simd::scalar` and `simd::scalar3`, what they do without a vector unit.
 
 @ src/projinfo.rs
 <<<
@@ -1088,4 +1089,217 @@ impl Cell {
                 undo_float(&mut row, stride, size, order)?;
                 out[from..from + row_bytes].copy_from_slice(&row);
             }
+>>>
+
+@ src/merc.rs
+<<<
+        crate::simd::run(&batch::Forward(self), lon_deg, lat_deg, east, north);
+===
+        assert_eq!(lat_deg.len(), lon_deg.len());
+        assert_eq!(east.len(), lon_deg.len());
+        assert_eq!(north.len(), lon_deg.len());
+        let kernel = batch::Forward(self);
+        for slot in 0..lon_deg.len() {
+            let (first, second) = kernel.point(lon_deg[slot], lat_deg[slot]);
+            east[slot] = first;
+            north[slot] = second;
+        }
+>>>
+<<<
+        crate::simd::run(&batch::Inverse(self), east, north, lon_deg, lat_deg);
+===
+        assert_eq!(north.len(), east.len());
+        assert_eq!(lon_deg.len(), east.len());
+        assert_eq!(lat_deg.len(), east.len());
+        let kernel = batch::Inverse(self);
+        for slot in 0..east.len() {
+            let (first, second) = kernel.point(east[slot], north[slot]);
+            lon_deg[slot] = first;
+            lat_deg[slot] = second;
+        }
+>>>
+<<<
+        crate::simd::run(&batch::ForwardRad(self), lon_rad, lat_rad, east, north);
+===
+        assert_eq!(lat_rad.len(), lon_rad.len());
+        assert_eq!(east.len(), lon_rad.len());
+        assert_eq!(north.len(), lon_rad.len());
+        let kernel = batch::ForwardRad(self);
+        for slot in 0..lon_rad.len() {
+            let (first, second) = kernel.point(lon_rad[slot], lat_rad[slot]);
+            east[slot] = first;
+            north[slot] = second;
+        }
+>>>
+<<<
+        crate::simd::run(&batch::InverseUnit(self), x, y, lam, phi);
+===
+        assert_eq!(y.len(), x.len());
+        assert_eq!(lam.len(), x.len());
+        assert_eq!(phi.len(), x.len());
+        let kernel = batch::InverseUnit(self);
+        for slot in 0..x.len() {
+            let (first, second) = kernel.point(x[slot], y[slot]);
+            lam[slot] = first;
+            phi[slot] = second;
+        }
+>>>
+
+@ src/lcc.rs
+<<<
+        crate::simd::run(&batch::Forward(self), lon_deg, lat_deg, east, north);
+===
+        assert_eq!(lat_deg.len(), lon_deg.len());
+        assert_eq!(east.len(), lon_deg.len());
+        assert_eq!(north.len(), lon_deg.len());
+        let kernel = batch::Forward(self);
+        for slot in 0..lon_deg.len() {
+            let (first, second) = kernel.point(lon_deg[slot], lat_deg[slot]);
+            east[slot] = first;
+            north[slot] = second;
+        }
+>>>
+<<<
+        crate::simd::run(&batch::Inverse(self), east, north, lon_deg, lat_deg);
+===
+        assert_eq!(north.len(), east.len());
+        assert_eq!(lon_deg.len(), east.len());
+        assert_eq!(lat_deg.len(), east.len());
+        let kernel = batch::Inverse(self);
+        for slot in 0..east.len() {
+            let (first, second) = kernel.point(east[slot], north[slot]);
+            lon_deg[slot] = first;
+            lat_deg[slot] = second;
+        }
+>>>
+
+@ src/tmerc.rs
+<<<
+        crate::simd::run(&batch::ForwardRad(self), lon_rad, lat_rad, east, north);
+===
+        assert_eq!(lat_rad.len(), lon_rad.len());
+        assert_eq!(east.len(), lon_rad.len());
+        assert_eq!(north.len(), lon_rad.len());
+        let kernel = batch::ForwardRad(self);
+        for slot in 0..lon_rad.len() {
+            let (first, second) = kernel.point(lon_rad[slot], lat_rad[slot]);
+            east[slot] = first;
+            north[slot] = second;
+        }
+>>>
+<<<
+        crate::simd::run(&batch::Inverse(self), east, north, lon_deg, lat_deg);
+===
+        assert_eq!(north.len(), east.len());
+        assert_eq!(lon_deg.len(), east.len());
+        assert_eq!(lat_deg.len(), east.len());
+        let kernel = batch::Inverse(self);
+        for slot in 0..east.len() {
+            let (first, second) = kernel.point(east[slot], north[slot]);
+            lon_deg[slot] = first;
+            lat_deg[slot] = second;
+        }
+>>>
+<<<
+            crate::simd::run(&batch::Forward(self), lon_deg, lat_deg, east, north);
+===
+            assert_eq!(lat_deg.len(), lon_deg.len());
+            assert_eq!(east.len(), lon_deg.len());
+            assert_eq!(north.len(), lon_deg.len());
+            let kernel = batch::Forward(self);
+            for slot in 0..lon_deg.len() {
+                let (first, second) = kernel.point(lon_deg[slot], lat_deg[slot]);
+                east[slot] = first;
+                north[slot] = second;
+            }
+>>>
+
+@ src/projections/cart_batch.rs
+<<<
+        run3(
+            &kernel,
+            [&lam[..count], &phi[..count], &height[..count]],
+            [&mut x[..count], &mut y[..count], &mut z[..count]],
+        );
+===
+        for slot in 0..count {
+            let (first, second, third) = kernel.point(lam[slot], phi[slot], height[slot]);
+            x[slot] = first;
+            y[slot] = second;
+            z[slot] = third;
+        }
+>>>
+<<<
+        run3(
+            &kernel,
+            [&x[..count], &y[..count], &z[..count]],
+            [&mut lam[..count], &mut phi[..count], &mut height[..count]],
+        );
+===
+        for slot in 0..count {
+            let (first, second, third) = kernel.point(x[slot], y[slot], z[slot]);
+            lam[slot] = first;
+            phi[slot] = second;
+            height[slot] = third;
+        }
+>>>
+
+@ src/projections/helmert_batch.rs
+<<<
+        let input = [&x[..count], &y[..count], &z[..count]];
+        let output = [&mut ox[..count], &mut oy[..count], &mut oz[..count]];
+        if forward {
+            run3(&Forward(fixed), input, output);
+        } else {
+            run3(&Inverse(fixed), input, output);
+        }
+===
+        if forward {
+            let kernel = Forward(fixed);
+        for slot in 0..count {
+            let (first, second, third) = kernel.point(x[slot], y[slot], z[slot]);
+            ox[slot] = first;
+            oy[slot] = second;
+            oz[slot] = third;
+        }
+        } else {
+            let kernel = Inverse(fixed);
+        for slot in 0..count {
+            let (first, second, third) = kernel.point(x[slot], y[slot], z[slot]);
+            ox[slot] = first;
+            oy[slot] = second;
+            oz[slot] = third;
+        }
+        }
+>>>
+
+@ src/api/transformer.rs
+<<<
+        let mut block: Vec<Coord> = Vec::with_capacity(SLICE_CHUNK.min(points.len()));
+        crate::network::with_context(&self.context.net, || {
+            for window in points.chunks_mut(SLICE_CHUNK) {
+                block.clear();
+                for point in &*window {
+                    block.push(to_coord(*point, from)?);
+                }
+                self.map_slice(&mut block, way)?;
+                for (point, coord) in window.iter_mut().zip(&block) {
+                    *point = from_coord(*coord, point.t, to);
+                }
+            }
+            Ok(())
+        })
+===
+        let mut block: Vec<Coord> = Vec::with_capacity(SLICE_CHUNK.min(points.len()));
+        for window in points.chunks_mut(SLICE_CHUNK) {
+            block.clear();
+            for point in &*window {
+                block.push(to_coord(*point, from)?);
+            }
+            self.map_slice(&mut block, way)?;
+            for (point, coord) in window.iter_mut().zip(&block) {
+                *point = from_coord(*coord, point.t, to);
+            }
+        }
+        Ok(())
 >>>

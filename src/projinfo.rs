@@ -7,6 +7,8 @@
 //! of `classify_dialect`; `WKT_ALL` and the `_SIMPLIFIED` forms are an error. A
 //! source/target operation is not a CRS export.
 
+use crate::iso19111::UserObject;
+
 const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// Stack of the thread that runs the command. The operation factory nests a dozen calls whose
@@ -1413,10 +1415,10 @@ fn load_side(
     let mut dated = None;
     if let Some(object) = read_wkt(db, text, options, warnings) {
         match object.map_err(|error| unreadable(&label, text, &error))? {
-            crate::iso19111::UserObject::Crs(crs) => {
+            UserObject::Crs(crs) => {
                 return Ok((build_crs(db, crs, options), epoch));
             }
-            crate::iso19111::UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+            UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
             _ => return Err(not_a_crs(&label)),
         }
     }
@@ -1455,7 +1457,7 @@ fn read_dated(
         return Ok(None);
     }
     match crate::iso19111::create_object_from_user_input(text, db) {
-        Ok(crate::iso19111::UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
+        Ok(UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
         Ok(_) => Ok(None),
         Err(error) => Err(reason(&error)),
     }
@@ -1483,7 +1485,7 @@ fn read_wkt(
     text: &str,
     options: &Options,
     warnings: &mut Warnings,
-) -> Option<Result<crate::iso19111::UserObject, String>> {
+) -> Option<Result<UserObject, String>> {
     if crate::WktParser::guess_dialect(text) == crate::WktDialect::NotWkt {
         return None;
     }
@@ -1508,8 +1510,7 @@ fn read_wkt(
 }
 
 /// The object `outputObject` writes. A temporal or a parametric datum has no output here.
-fn described(object: crate::iso19111::UserObject) -> Result<crate::AuthorityObject, String> {
-    use crate::iso19111::UserObject;
+fn described(object: UserObject) -> Result<crate::AuthorityObject, String> {
     Ok(match object {
         UserObject::Crs(crs) => crate::AuthorityObject::Crs(crs),
         UserObject::GeodeticDatum(datum) => {
@@ -1683,7 +1684,7 @@ fn describe(
         let mut dated = None;
         match read_wkt(&db, text, options, warnings) {
             Some(object) => match object.map_err(failed)? {
-                crate::iso19111::UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+                UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
                 other => read = Some(described(other).map_err(failed)?),
             },
             None => dated = read_dated(&db, text).map_err(failed)?,
@@ -2065,7 +2066,7 @@ fn render_metadata(
                 formatter.set_lines(wkt_lines(options));
                 metadata.export_to_wkt(&mut formatter)
             }
-            None => crate::iso19111::UserObject::CoordinateMetadata(metadata.clone())
+            None => UserObject::CoordinateMetadata(metadata.clone())
                 .export_to_json(db, &json_format(options)),
         };
         blocks.extend(output_block(

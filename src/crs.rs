@@ -927,7 +927,7 @@ pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>,
     if !words.iter().any(|word| dictionary_spec(word).is_some()) {
         return Ok(None);
     }
-    let groups: Vec<&[&str]> = words.split(|word| bare(word) == "step").collect();
+    let groups = split_steps(&words);
     let in_pipeline = groups[0].iter().any(|word| bare(word) == "proj=pipeline");
     let header: Vec<&str> = groups[0]
         .iter()
@@ -969,6 +969,22 @@ pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>,
     Ok(Some(out.join(" ")))
 }
 
+/// The words before the first `+step`, then those of each step.
+fn split_steps<'a>(words: &[&'a str]) -> Vec<Vec<&'a str>> {
+    let mut groups: Vec<Vec<&str>> = Vec::new();
+    let mut group: Vec<&str> = Vec::new();
+    for word in words {
+        if bare(word) == "step" {
+            groups.push(group);
+            group = Vec::new();
+        } else {
+            group.push(word);
+        }
+    }
+    groups.push(group);
+    groups
+}
+
 fn bare(word: &str) -> &str {
     word.strip_prefix('+').unwrap_or(word)
 }
@@ -982,40 +998,36 @@ fn dictionary_spec(word: &str) -> Option<&str> {
 /// The steps of `section`, a pipeline that a dictionary line gives to one step of another one. The
 /// words of that step and of both headers go to every step, and `+inv` runs them backwards.
 fn inlined_steps(section: &[String], own: &[&str], header: &[&str]) -> Vec<String> {
-    let mut groups = section.split(|word| bare(word) == "step");
-    let inner = groups.next().unwrap_or_default();
-    let inverted =
-        |words: &[&str]| words.iter().filter(|word| bare(word) == "inv").count() % 2 == 1;
-    let inner: Vec<&str> = inner.iter().map(String::as_str).collect();
-    let backwards = inverted(own) != inverted(&inner);
+    let words: Vec<&str> = section.iter().map(String::as_str).collect();
+    let groups = split_steps(&words);
+    let backwards = is_inverted(own) != is_inverted(&groups[0]);
     let shared: Vec<&str> = own
         .iter()
-        .chain(&inner)
+        .chain(&groups[0])
         .chain(header)
         .copied()
         .filter(|word| !matches!(bare(word), "inv" | "proj=pipeline"))
         .collect();
-    let mut steps: Vec<Vec<String>> = groups
-        .map(|step| {
-            let words: Vec<&str> = step.iter().map(String::as_str).collect();
-            let mut text = vec!["+step".to_owned()];
-            if inverted(&words) != backwards {
-                text.push("+inv".to_owned());
-            }
-            text.extend(
-                words
-                    .iter()
-                    .filter(|word| bare(word) != "inv")
-                    .chain(&shared)
-                    .map(|word| (*word).to_owned()),
-            );
-            text
-        })
-        .collect();
+    let mut steps: Vec<&Vec<&str>> = groups.iter().skip(1).collect();
     if backwards {
         steps.reverse();
     }
-    steps.concat()
+    let mut out: Vec<String> = Vec::new();
+    for words in steps {
+        out.push("+step".to_owned());
+        if is_inverted(words) != backwards {
+            out.push("+inv".to_owned());
+        }
+        for word in words.iter().filter(|word| bare(word) != "inv") {
+            out.push((*word).to_owned());
+        }
+        out.extend(shared.iter().map(|word| (*word).to_owned()));
+    }
+    out
+}
+
+fn is_inverted(words: &[&str]) -> bool {
+    words.iter().filter(|word| bare(word) == "inv").count() % 2 == 1
 }
 
 fn is_dictionary_spec(spec: &str) -> bool {

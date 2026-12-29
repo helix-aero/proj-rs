@@ -4590,6 +4590,15 @@ impl<'a> Tr<'a> {
                 let a = &m.receiver;
                 return self.item_at(&syn::parse_quote!(&mut #a), p, k, kl);
             }
+            Expr::MethodCall(m) if m.method == "chunks_mut" => {
+                let Pat::Ident(i) = p else { return no("chunks_mut pattern") };
+                let a = &m.receiver;
+                let (al, _) = self.ex(a, None)?;
+                let (cl, _) = self.ex(&m.args[0], Some(&USIZE))?;
+                let lo = self.held(&format!("({kl} * {cl})"), USIZE)?;
+                let hi = self.held(&format!("(Rs.imin (({kl} + 1) * {cl}) (Int.ofNat {al}.size))"), USIZE)?;
+                return self.alias(&i.ident.to_string(), &syn::parse_quote!(#a[#lo..#hi]));
+            }
             Expr::MethodCall(m) if m.method == "enumerate" && has_iter_mut(&m.receiver) => {
                 let Pat::Tuple(t) = p else { return no("enumerate pattern") };
                 let (s, _) = self.pat(&t.elems[0], &USIZE)?;
@@ -4642,6 +4651,11 @@ impl<'a> Tr<'a> {
             Expr::Paren(q) => self.rounds(&q.expr)?,
             Expr::Reference(r) => format!("(Int.ofNat {}.size)", self.ex(&r.expr, None)?.0),
             Expr::MethodCall(m) if m.method == "iter_mut" => format!("(Int.ofNat {}.size)", self.ex(&m.receiver, None)?.0),
+            Expr::MethodCall(m) if m.method == "chunks_mut" => {
+                let (a, _) = self.ex(&m.receiver, None)?;
+                let (c, _) = self.ex(&m.args[0], Some(&USIZE))?;
+                format!("((Int.ofNat {a}.size + {c} - 1) / {c})")
+            }
             Expr::MethodCall(m) if m.method == "enumerate" => self.rounds(&m.receiver)?,
             Expr::MethodCall(m) if m.method == "zip" => {
                 format!("(Rs.imin {} {})", self.rounds(&m.receiver)?, self.rounds(&m.args[0])?)
@@ -5024,7 +5038,7 @@ fn has_iter_mut(e: &Expr) -> bool {
     match e {
         Expr::Reference(r) => r.mutability.is_some(),
         Expr::MethodCall(m) => {
-            m.method == "iter_mut" || has_iter_mut(&m.receiver) || m.args.iter().any(|a| matches!(m.method.to_string().as_str(), "zip") && has_iter_mut(a))
+            m.method == "iter_mut" || m.method == "chunks_mut" || has_iter_mut(&m.receiver) || m.args.iter().any(|a| matches!(m.method.to_string().as_str(), "zip") && has_iter_mut(a))
         }
         _ => false,
     }

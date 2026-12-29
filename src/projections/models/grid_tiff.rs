@@ -381,14 +381,16 @@ fn ascii(entries: &[Entry], bytes: &[u8], tag: u16) -> Option<String> {
         return None;
     }
     let len = usize::try_from(entry.n).ok()?;
-    let inline = entry.raw.to_le_bytes();
-    let raw = if len <= 4 {
-        inline.get(..len)?
+    let mut raw: Vec<u8> = Vec::new();
+    if len <= 4 {
+        for slot in 0..entry.n {
+            raw.push(u8::try_from((entry.raw >> (8 * slot)) & 0xff).ok()?);
+        }
     } else {
         let start = usize::try_from(entry.raw).ok()?;
-        bytes.get(start..start.checked_add(len)?)?
-    };
-    let text = std::str::from_utf8(raw).ok()?;
+        raw.extend_from_slice(bytes.get(start..start.checked_add(len)?)?);
+    }
+    let text = std::str::from_utf8(&raw).ok()?;
     Some(text.trim_end_matches('\0').to_owned())
 }
 
