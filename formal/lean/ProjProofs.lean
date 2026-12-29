@@ -1,3 +1,4 @@
+import ProjProofs.LotG
 import ProjProofs.LotF
 import ProjProofs.LotE
 import ProjProofs.LotD
