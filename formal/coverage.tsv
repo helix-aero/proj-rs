@@ -5315,7 +5315,7 @@ src/projections/axisswap.rs	projections::axisswap::AxisSwap::input_kind	fn	3	tra
 src/projections/axisswap.rs	projections::axisswap::AxisSwap::inverse	fn	3	translated	
 src/projections/axisswap.rs	projections::axisswap::AxisSwap::output_kind	fn	3	translated	
 src/projections/axisswap.rs	projections::axisswap::AxisSwap::permute	fn	28	translated	
-src/projections/axisswap.rs	projections::axisswap::build	fn	104	translated	
+src/projections/axisswap.rs	projections::axisswap::build	fn	109	translated	
 src/projections/axisswap.rs	projections::axisswap::extra_keys	fn	7	translated	
 src/projections/bipc.rs	projections::bipc::AZ_AB	const	1	translated	
 src/projections/bipc.rs	projections::bipc::AZ_BA	const	1	translated	
@@ -5549,7 +5549,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Generic::distance_ellip
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::input_kind	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::inverse	fn	5	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	91	translated	fuel
+src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	102	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::output_kind	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridMix	struct	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet	struct	6	translated	
@@ -5581,7 +5581,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Height	enum	5	translate
 src/projections/gridshift/mod.rs	projections::gridshift::Hit	enum	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::HorizSpec	struct	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal	struct	8	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	77	translated	fuel
+src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	71	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::distance_ellipsoid	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::input_kind	fn	3	translated	

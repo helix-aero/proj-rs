@@ -42,22 +42,24 @@ namespace ProjModel
     for piece in pieces do
       if count = (4 : Int) then
         break
-      let number := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) piece).toOption.getD (0 : Int)
-      let mut t'3 : Int := default
+      let (side, digits) := match Rs.stripPrefix piece (Rs.pChar '-') with | some rest => ((-1.0 : α), rest) | none => ((1.0 : α), piece)
+      let digits'3 := (Rs.getO (Rs.split digits (Rs.pChar '-')) 0).getD ""
+      let number := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) digits'3).toOption.getD (0 : Int)
+      let mut t'4 : Int := default
       match Int.ofNat number.natAbs with
       | 1 =>
-        t'3 := (0 : Int)
+        t'4 := (0 : Int)
       | 2 =>
-        t'3 := (1 : Int)
+        t'4 := (1 : Int)
       | 3 =>
-        t'3 := (2 : Int)
+        t'4 := (2 : Int)
       | 4 =>
-        t'3 := (3 : Int)
+        t'4 := (3 : Int)
       | other =>
         throw ((Gen.engine.CreateError.illegal (α := α)) ("invalid axis '" ++ (toString (other - (1 : Int))) ++ "'"))
-      let index := t'3
+      let index := t'4
       axis := Rs.setIdx axis count index
-      sign := Rs.setIdx sign count (if number > (0 : Int) then (1.0 : α) else (-1.0 : α))
+      sign := Rs.setIdx sign count side
       count := count + (1 : Int)
     t'1 := count
   else
@@ -66,23 +68,23 @@ namespace ProjModel
     if (Int.ofNat chars.size) ≠ (3 : Int) then
       throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for axis")
     for (slot, letter) in chars.mapIdx fun k x => ((k : Int), x) do
-      let mut t'9 : (Int × Bool) := default
+      let mut t'10 : (Int × Bool) := default
       match letter with
       | 'e' =>
-        t'9 := ((0 : Int), false)
+        t'10 := ((0 : Int), false)
       | 'w' =>
-        t'9 := ((0 : Int), true)
+        t'10 := ((0 : Int), true)
       | 'n' =>
-        t'9 := ((1 : Int), false)
+        t'10 := ((1 : Int), false)
       | 's' =>
-        t'9 := ((1 : Int), true)
+        t'10 := ((1 : Int), true)
       | 'u' =>
-        t'9 := ((2 : Int), false)
+        t'10 := ((2 : Int), false)
       | 'd' =>
-        t'9 := ((2 : Int), true)
+        t'10 := ((2 : Int), true)
       | _ =>
         throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for axis")
-      let (index, flipped) := t'9
+      let (index, flipped) := t'10
       axis := Rs.setIdx axis slot index
       sign := Rs.setIdx sign slot (if flipped = true then (-1.0 : α) else (1.0 : α))
     t'1 := (3 : Int)

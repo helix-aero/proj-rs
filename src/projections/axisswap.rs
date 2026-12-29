@@ -68,8 +68,13 @@ pub(crate) fn build(
             if count == 4 {
                 break;
             }
-            // `atoi`: a piece that is not a number reads as 0, axis -1.
-            let number: i32 = piece.parse().unwrap_or(0);
+            // `atoi`: it stops at a sign after the first place, and a piece that is not a number reads as 0, axis -1.
+            let (side, digits) = match piece.strip_prefix('-') {
+                Some(rest) => (-1.0, rest),
+                None => (1.0, piece),
+            };
+            let digits = digits.split('-').next().unwrap_or("");
+            let number: i32 = digits.parse().unwrap_or(0);
             let index = match number.unsigned_abs() {
                 1 => 0,
                 2 => 1,
@@ -83,7 +88,7 @@ pub(crate) fn build(
                 }
             };
             axis[count] = index;
-            sign[count] = if number > 0 { 1.0 } else { -1.0 };
+            sign[count] = side;
             count += 1;
         }
         count

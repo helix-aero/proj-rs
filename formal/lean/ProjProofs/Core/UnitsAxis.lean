@@ -198,7 +198,8 @@ theorem build_wellFormed (p : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
           all_goals try (simp [throw, throwThe, MonadExceptOf.throw] at ht; done)
           all_goals
             cases ht
-            refine ⟨entries_set hs n _ _ n0 (by omega) (by norm_num) (by simp [o, m]),
+            refine ⟨entries_set hs n _ _ n0 (by omega) (by norm_num)
+                (by first | (simp [o, m]; done) | (split <;> simp [o, m])),
               by simp only [ForInStep.value]; omega, by simp only [ForInStep.value]; omega, ?_⟩
             intro i i0 i1
             simp only [ForInStep.value] at i1 ⊢

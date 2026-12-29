@@ -129,9 +129,10 @@ namespace ProjModel
   let vertical_only := match pass with | Gen.projections.gridshift.Pass.Vertical => true | _ => false
   let Gen.projections.gridshift.Located.At set id' := located
     | return coord
+  let mut set := set
   let mut id' := id'
   let t'2 ← Rs.okOr ((Gen.projections.gridshift.plan_for (α := α)) set id' kind self.model.interpolation self.model.height) Gen.engine.TransformError.OutsideGrid
-  let plan := t'2
+  let mut plan := t'2
   let mut extent := (Rs.idx set.nodes id').extent
   let (nx, ny) := (Gen.projections.gridshift.normalize_xy (α := α)) extent coord.x coord.y
   let mut nx := nx
@@ -155,9 +156,13 @@ namespace ProjModel
       | none =>
         let some (Gen.projections.gridshift.Located.At next next_id) := (Gen.projections.gridshift.find_typed (α := α)) sets kind guess_x guess_y
           | break
-        if (¬ (((Gen.projections.gridshift.same_set (α := α)) set next) = true)) ∨ (next_id = id') then
+        if (next_id = id') ∧ (((Gen.projections.gridshift.same_set (α := α)) set next) = true) then
           break
+        let some next_plan := (Gen.projections.gridshift.plan_for (α := α)) next next_id kind self.model.interpolation self.model.height
+          | break
+        set := next
         id' := next_id
+        plan := next_plan
         extent := (Rs.idx set.nodes id').extent
         (nx, ny) := (Gen.projections.gridshift.normalize_xy (α := α)) extent coord.x coord.y
       | some next =>
@@ -298,20 +303,18 @@ namespace ProjModel
     | throw Gen.engine.TransformError.OutsideGrid
   let Gen.projections.gridshift.Located.At set id' := located
     | return coord'2
+  let mut set := set
   let mut id' := id'
   let (east, north) := (Gen.projections.gridshift.h_normalize (α := α)) (Rs.idx set.nodes id').extent coord'2.x coord'2.y
   let mut east := east
   let mut north := north
   let some (dlon, dlat) := (Gen.projections.gridshift.h_interpolate (α := α)) (Rs.idx set.nodes id') east north
     | throw Gen.engine.TransformError.OutsideGrid
-  let mut dlon := dlon
-  let mut dlat := dlat
   if ¬ (inverse = true) then
     return ({ x := coord'2.x + dlon, y := coord'2.y + dlat, z := coord'2.z, t := coord'2.t } : (Gen.engine.Coord α))
   let mut guess_e := east - dlon
   let mut guess_n := north - dlat
   let mut left := (Gen.projections.gridshift.MAX_ITER (α := α) : Int)
-  let mut failed := false
   for _ in [0:Rs.loopFuel] do
     if ¬ (left > (0 : Int)) then break
     match (Gen.projections.gridshift.h_interpolate (α := α)) (Rs.idx set.nodes id') guess_e guess_n with
@@ -319,19 +322,16 @@ namespace ProjModel
       let lon := guess_e + (Rs.idx set.nodes id').extent.west
       let lat := guess_n + (Rs.idx set.nodes id').extent.south
       let some (Gen.projections.gridshift.Located.At next next_id) := (Gen.projections.gridshift.find_horizontal (α := α)) sets lon lat
-        | failed := true
-          break
+        | break
       if (next_id = id') ∧ (((Gen.projections.gridshift.same_set (α := α)) next set) = true) then
-        failed := true
         break
-      if ¬ (((Gen.projections.gridshift.same_set (α := α)) next set) = true) then
-        failed := true
-        break
+      set := next
       id' := next_id
-      (east, north) := (Gen.projections.gridshift.h_normalize (α := α)) (Rs.idx set.nodes id').extent coord'2.x coord'2.y
+      let extent := (Rs.idx set.nodes id').extent
+      guess_e := lon - extent.west
+      guess_n := lat - extent.south
+      (east, north) := (Gen.projections.gridshift.h_normalize (α := α)) extent coord'2.x coord'2.y
     | some (shift_e, shift_n) =>
-      dlon := shift_e
-      dlat := shift_n
       let dif_e := (guess_e + shift_e) - east
       let dif_n := (guess_n + shift_n) - north
       guess_e := guess_e - dif_e

@@ -941,21 +941,13 @@ enum Hit {
 >>>
 <<<
                     if next_id == id && std::ptr::eq(next, set) {
-                        failed = true;
-                        break;
-                    }
-                    if !std::ptr::eq(next, set) {
 ===
                     if next_id == id && same_set(next, set) {
-                        failed = true;
-                        break;
-                    }
-                    if !same_set(next, set) {
 >>>
 <<<
-                        if !std::ptr::eq(*set, next) || next_id == id {
+                        if next_id == id && std::ptr::eq(set, next) {
 ===
-                        if !same_set(set, next) || next_id == id {
+                        if next_id == id && same_set(set, next) {
 >>>
 
 @ src/projections/models/defmodel.rs
