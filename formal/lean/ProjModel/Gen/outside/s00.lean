@@ -541,13 +541,21 @@ deriving Inhabited, Repr, DecidableEq
   let left := t'1
   return !left.isEmpty
 
-@[nospecialize] partial def Gen.outside.Value.beq {α : Type} [Num α] (a b : (Gen.outside.Value α)) : Bool :=
+@[nospecialize] def Gen.outside.Value.beq.once {α : Type} [Num α] (rec' : ∀ (a b : (Gen.outside.Value α)), Bool) (a b : (Gen.outside.Value α)) : Bool :=
   match a, b with
   | .Unsigned x0, .Unsigned y0 => (decide (x0 = y0))
   | .Double x0, .Double y0 => (decide (Num.eq x0 y0))
   | .Ascii x0, .Ascii y0 => (decide (x0 = y0))
-  | .List x0, .List y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (Gen.outside.Value.beq (α := α) x.1 x.2))
+  | .List x0, .List y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (rec' x.1 x.2))
   | _, _ => false
+
+@[nospecialize] def Gen.outside.Value.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : (Gen.outside.Value α)), Bool :=
+  match n with
+  | 0 => fun a b => default
+  | n + 1 => fun a b => Gen.outside.Value.beq.once (α := α) (Gen.outside.Value.beq.deep (α := α) n) a b
+
+@[nospecialize] def Gen.outside.Value.beq {α : Type} [Num α] (a b : (Gen.outside.Value α)) : Bool :=
+  Gen.outside.Value.beq.once (α := α) (Gen.outside.Value.beq.deep (α := α) Rs.loopFuel) a b
 
 @[nospecialize] def Gen.outside.ValueRef.beq {α : Type} [Num α] (a b : (Gen.outside.ValueRef α)) : Bool :=
   match a, b with

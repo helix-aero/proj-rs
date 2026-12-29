@@ -10,7 +10,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.normalize.reversed {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.normalize.reversed.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
   let mut t'1 : (Gen.iso19111.model.Crs α) := default
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic =>
@@ -22,7 +22,7 @@ namespace ProjModel
   | Gen.iso19111.model.Crs.Compound compound =>
     let t'6 ← (Rs.getO compound.components 0).map fun x => (x, Rs.slice compound.components 1 (Int.ofNat compound.components.size))
     let (first, rest) := t'6
-    let t'7 ← (Gen.iso19111.normalize.reversed (α := α)) first
+    let t'7 ← (rec') first
     let first'8 := t'7
     let mut name := Gen.iso19111.model.Crs.name (α := α) first'8
     let mut components := #[first'8]
@@ -53,16 +53,32 @@ namespace ProjModel
     return (← none)
   some t'1
 
-@[nospecialize] partial def Gen.iso19111.normalize.normalized_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.normalize.reversed.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.normalize.reversed.once (α := α) (Gen.iso19111.normalize.reversed.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.normalize.reversed {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.normalize.reversed.once (α := α) (Gen.iso19111.normalize.reversed.deep (α := α) Rs.loopFuel) crs
+
+@[nospecialize] def Gen.iso19111.normalize.normalized_crs.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
   if ((Gen.iso19111.normalize.must_axis_order_be_switched (α := α)) crs) = true then
     return (← (Gen.iso19111.normalize.reversed (α := α)) crs)
   let mut t'1 : (Gen.iso19111.model.Crs α) := default
   match crs with
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'3 ← (Gen.iso19111.normalize.normalized_crs (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
+    let t'3 ← (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
     t'1 := Gen.iso19111.model.Crs.Bound ((Gen.iso19111.model.BoundCRS.create (α := α)) t'3 (Gen.iso19111.model.BoundCRS.target_crs (α := α) bound) (Gen.iso19111.model.BoundCRS.transformation' (α := α) bound))
   | other =>
     t'1 := other
   some t'1
+
+@[nospecialize] def Gen.iso19111.normalize.normalized_crs.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.normalize.normalized_crs.once (α := α) (Gen.iso19111.normalize.normalized_crs.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.normalize.normalized_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.normalize.normalized_crs.once (α := α) (Gen.iso19111.normalize.normalized_crs.deep (α := α) Rs.loopFuel) crs
 
 end ProjModel

@@ -352,7 +352,7 @@ deriving Inhabited
       north'4 := (Gen.compat.next_up (α := α)) north'4
   return (Gen.iso19111.model.BoundingBox.new (α := α)) west'1 south'3 east'2 north'4
 
-@[nospecialize] partial def Gen.iso19111.model.BoundingBox.overlap {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : (Option (Gen.iso19111.model.BoundingBox α)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.BoundingBox.overlap.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), (Option (Gen.iso19111.model.BoundingBox α))) (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : (Option (Gen.iso19111.model.BoundingBox α)) := Id.run do
   let (w, e, s, n) := (self.west, self.east, self.south, self.north)
   let (ow, oe, os, on) := (other.west, other.east, other.south, other.north)
   if (n < os) ∨ (s > on) then
@@ -368,8 +368,8 @@ deriving Inhabited
       return if (decide (res_w < res_e)) then some ((Gen.iso19111.model.BoundingBox.new (α := α)) res_w (Num.max s os) res_e (Num.min n on)) else none
     if (ow > (180.0 : α)) ∨ (oe < (-180.0 : α)) then
       return none
-    let inter1 := Gen.iso19111.model.BoundingBox.overlap (α := α) self ((Gen.iso19111.model.BoundingBox.new (α := α)) ow os (180.0 : α) on)
-    let inter2 := Gen.iso19111.model.BoundingBox.overlap (α := α) self ((Gen.iso19111.model.BoundingBox.new (α := α)) (-180.0 : α) os oe on)
+    let inter1 := rec' self ((Gen.iso19111.model.BoundingBox.new (α := α)) ow os (180.0 : α) on)
+    let inter2 := rec' self ((Gen.iso19111.model.BoundingBox.new (α := α)) (-180.0 : α) os oe on)
     match (inter1, inter2) with
     | (none, inter2'1) =>
       return inter2'1
@@ -378,8 +378,16 @@ deriving Inhabited
     | (some first, some second) =>
       return some (if (first.east - first.west) > (second.east - second.west) then first else second)
   if ow ≤ oe then
-    return Gen.iso19111.model.BoundingBox.overlap (α := α) other self
+    return rec' other self
   return some ((Gen.iso19111.model.BoundingBox.new (α := α)) (Num.max w ow) (Num.max s os) (Num.min e oe) (Num.min n on))
+
+@[nospecialize] def Gen.iso19111.model.BoundingBox.overlap.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), (Option (Gen.iso19111.model.BoundingBox α)) :=
+  match n with
+  | 0 => fun self other => default
+  | n + 1 => fun self other => Gen.iso19111.model.BoundingBox.overlap.once (α := α) (Gen.iso19111.model.BoundingBox.overlap.deep (α := α) n) self other
+
+@[nospecialize] def Gen.iso19111.model.BoundingBox.overlap {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : (Option (Gen.iso19111.model.BoundingBox α)) :=
+  Gen.iso19111.model.BoundingBox.overlap.once (α := α) (Gen.iso19111.model.BoundingBox.overlap.deep (α := α) Rs.loopFuel) self other
 
 @[nospecialize] def Gen.iso19111.model.BoundingBox.intersection {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : (Option (Gen.iso19111.model.BoundingBox α)) := do
   let t'1 ← Gen.iso19111.model.BoundingBox.overlap (α := α) self other
@@ -411,7 +419,7 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.model.ParameterValue.length {α : Type} [Num α] (value : α) : (Gen.iso19111.model.ParameterValue α) :=
   Gen.iso19111.model.ParameterValue.Measure ((Gen.iso19111.model.Measure.length (α := α)) value)
 
-@[nospecialize] partial def Gen.iso19111.model.BoundingBox.intersects {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.model.BoundingBox.intersects.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), Bool) (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : Bool := Id.run do
   let (w, e) := (self.west, self.east)
   let (ow, oe) := (other.west, other.east)
   if (self.north < other.south) ∨ (self.south > other.north) then
@@ -427,10 +435,18 @@ deriving Inhabited
       return false
     let east_part := ({ other with west := ow, east := (180.0 : α) } : (Gen.iso19111.model.BoundingBox α))
     let west_part := ({ other with west := (-180.0 : α), east := oe } : (Gen.iso19111.model.BoundingBox α))
-    return (Gen.iso19111.model.BoundingBox.intersects (α := α) self east_part) || (Gen.iso19111.model.BoundingBox.intersects (α := α) self west_part)
+    return (rec' self east_part) || (rec' self west_part)
   if ow ≤ oe then
-    return Gen.iso19111.model.BoundingBox.intersects (α := α) other self
+    return rec' other self
   return true
+
+@[nospecialize] def Gen.iso19111.model.BoundingBox.intersects.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), Bool :=
+  match n with
+  | 0 => fun self other => default
+  | n + 1 => fun self other => Gen.iso19111.model.BoundingBox.intersects.once (α := α) (Gen.iso19111.model.BoundingBox.intersects.deep (α := α) n) self other
+
+@[nospecialize] def Gen.iso19111.model.BoundingBox.intersects {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : Bool :=
+  Gen.iso19111.model.BoundingBox.intersects.once (α := α) (Gen.iso19111.model.BoundingBox.intersects.deep (α := α) Rs.loopFuel) self other
 
 @[nospecialize] def Gen.iso19111.model.BoundingBox.pseudo_area {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) : α := Id.run do
   let mut east := self.east

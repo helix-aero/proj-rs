@@ -13,8 +13,16 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.proj_iso.horizontal_part {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
-  match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; (Gen.proj_iso.horizontal_part (α := α)) horizontal) else (match t'1 with | _ => none))) | Gen.iso19111.model.Crs.Bound bound => (Gen.proj_iso.horizontal_part (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | other => some other
+@[nospecialize] def Gen.proj_iso.horizontal_part.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; (rec') horizontal) else (match t'1 with | _ => none))) | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | other => some other
+
+@[nospecialize] def Gen.proj_iso.horizontal_part.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.proj_iso.horizontal_part.once (α := α) (Gen.proj_iso.horizontal_part.deep (α := α) n) crs
+
+@[nospecialize] def Gen.proj_iso.horizontal_part {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  Gen.proj_iso.horizontal_part.once (α := α) (Gen.proj_iso.horizontal_part.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.proj_iso.engineering_axes {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Array (Gen.iso19111.model.Axis α))) :=
   match crs with | Gen.iso19111.model.Crs.Engineering engineering => (match Gen.iso19111.model.EngineeringCRS.coordinate_system' (α := α) engineering with | Gen.iso19111.model.CoordinateSystem.Cartesian cartesian => some (Gen.iso19111.model.CartesianCS.axes' (α := α) cartesian) | _ => none) | _ => none

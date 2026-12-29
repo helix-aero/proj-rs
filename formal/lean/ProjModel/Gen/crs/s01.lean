@@ -484,9 +484,13 @@ namespace ProjModel
     definition := definition ++ ((Gen.crs.format_f64 (α := α)) pm_deg)
   return ({ horizontal := Gen.crs.Horizontal.Projected definition, swap := swap, earth := earth, height := Gen.crs.Height.None, pm_deg := pm_deg, angle := Gen.crs.AngleUnit.Degree } : (Gen.crs.Bound α))
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.crs.bound_of.Cycle (α : Type) [Num α] where
+  crs_bound_of : ∀ (connection : (Gen.outside.Connection α)) (code : Int), (Except Gen.outside.SqlError (Gen.crs.Bound α))
+  crs_compound_bound : ∀ (connection : (Gen.outside.Connection α)) (code : Int), (Except Gen.outside.SqlError (Gen.crs.Bound α))
 
-@[nospecialize] partial def Gen.crs.bound_of {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) := do
+@[nospecialize] def Gen.crs.bound_of.once {α : Type} [Num α] (rec' : Unit → Gen.crs.bound_of.Cycle α) (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) := do
   let t'5 ← (Gen.outside.optional (α := α) (Gen.outside.Connection.query_row (α := α) connection "SELECT table_name, type FROM crs_view WHERE auth_name = 'EPSG' AND code = ?1" #[(Gen.outside.ValueRef.Integer code)] (fun (row : (Gen.outside.Row α)) => (do
           let t'3 ← (Gen.crs.column_text (α := α)) row (0 : Int)
           let t'4 ← (Gen.crs.column_text (α := α)) row (1 : Int)
@@ -500,11 +504,11 @@ mutual
   | "projected_crs" =>
     (Gen.crs.projected_bound (α := α)) connection code
   | "compound_crs" =>
-    (Gen.crs.compound_bound (α := α)) connection code
+    ((rec' ()).crs_compound_bound) connection code
   | _ =>
     throw ((Gen.crs.unsupported (α := α)) ("EPSG:" ++ (toString code) ++ " (" ++ crs_type ++ ") is not built"))
 
-@[nospecialize] partial def Gen.crs.compound_bound {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) := do
+@[nospecialize] def Gen.crs.compound_bound.once {α : Type} [Num α] (rec' : Unit → Gen.crs.bound_of.Cycle α) (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) := do
   let t'5 ← (Gen.outside.Connection.query_row (α := α) connection "SELECT horiz_crs_auth_name, horiz_crs_code, vertical_crs_auth_name, vertical_crs_code\n         FROM compound_crs WHERE auth_name = 'EPSG' AND code = ?1" #[(Gen.outside.ValueRef.Integer code)] (fun (row : (Gen.outside.Row α)) => (do
           let t'1 ← (Gen.crs.column_text (α := α)) row (0 : Int)
           let t'2 ← (Gen.crs.column_text (α := α)) row (1 : Int)
@@ -517,7 +521,7 @@ mutual
   let t'6 ← Except.mapError (fun (_ : Unit) => (Gen.crs.unsupported (α := α)) ("EPSG:" ++ (toString code) ++ " horizontal code is not numeric")) (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) horiz_code)
   let horiz := t'6
   let t'7 ← (Gen.crs.u32_code (α := α)) horiz
-  let t'8 ← (Gen.crs.bound_of (α := α)) connection t'7
+  let t'8 ← ((rec' ()).crs_bound_of) connection t'7
   let mut bound := t'8
   if ¬ ((match bound.height with | Gen.crs.Height.None => true | _ => false) = true) then
     throw ((Gen.crs.unsupported (α := α)) ("EPSG:" ++ (toString code) ++ " horizontal CRS is not a 2D CRS"))
@@ -525,7 +529,22 @@ mutual
   bound := ({ bound with height := Gen.crs.Height.Vertical vert_auth vert_code } : (Gen.crs.Bound α))
   return bound
 
-end
+@[nospecialize] def Gen.crs.bound_of.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.crs.bound_of.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      crs_bound_of := fun connection code => default
+      crs_compound_bound := fun connection code => default
+    }
+  | n + 1 => fun _ => {
+      crs_bound_of := fun connection code => Gen.crs.bound_of.once (α := α) (Gen.crs.bound_of.deep (α := α) n) connection code
+      crs_compound_bound := fun connection code => Gen.crs.compound_bound.once (α := α) (Gen.crs.bound_of.deep (α := α) n) connection code
+    }
+
+@[nospecialize] def Gen.crs.bound_of {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) :=
+  Gen.crs.bound_of.once (α := α) (Gen.crs.bound_of.deep (α := α) Rs.loopFuel) connection code
+
+@[nospecialize] def Gen.crs.compound_bound {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (code : Int) : (Except Gen.outside.SqlError (Gen.crs.Bound α)) :=
+  Gen.crs.compound_bound.once (α := α) (Gen.crs.bound_of.deep (α := α) Rs.loopFuel) connection code
 
 @[nospecialize] def Gen.crs.conv_of {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : (Option String)) (code : (Option String)) : (Except Gen.outside.SqlError (Option α)) := do
   match (auth, code) with

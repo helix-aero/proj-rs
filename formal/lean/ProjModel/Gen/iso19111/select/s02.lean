@@ -13,7 +13,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.select.collect_file_parameters.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)), (Array String)) (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
   let mut names := names
   let mut t'1 : (Array (Gen.iso19111.model.ParameterValue α)) := default
   match operation with
@@ -34,7 +34,7 @@ namespace ProjModel
     t'1 := conversion.parameters.map (Gen.iso19111.model.Parameter.value' (α := α))
   | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
     for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
-      let t'10 := Gen.iso19111.select.collect_file_parameters (α := α) step.operation names
+      let t'10 := rec' step.operation names
       names := t'10
     return names
   let values := t'1
@@ -46,7 +46,15 @@ namespace ProjModel
       pure ()
   return names
 
-@[nospecialize] partial def Gen.iso19111.select.collect_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
+@[nospecialize] def Gen.iso19111.select.collect_file_parameters.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)), (Array String) :=
+  match n with
+  | 0 => fun operation names => default
+  | n + 1 => fun operation names => Gen.iso19111.select.collect_file_parameters.once (α := α) (Gen.iso19111.select.collect_file_parameters.deep (α := α) n) operation names
+
+@[nospecialize] def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) :=
+  Gen.iso19111.select.collect_file_parameters.once (α := α) (Gen.iso19111.select.collect_file_parameters.deep (α := α) Rs.loopFuel) operation names
+
+@[nospecialize] def Gen.iso19111.select.collect_grids.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)), (Array String)) (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
   let mut names := names
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
@@ -65,11 +73,19 @@ namespace ProjModel
         pure ()
   | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
     for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated do
-      let t'8 := Gen.iso19111.select.collect_grids (α := α) step.operation names
+      let t'8 := rec' step.operation names
       names := t'8
   | Gen.iso19111.model.CoordinateOperation.Conversion _ =>
     pure ()
   return names
+
+@[nospecialize] def Gen.iso19111.select.collect_grids.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)), (Array String) :=
+  match n with
+  | 0 => fun operation names => default
+  | n + 1 => fun operation names => Gen.iso19111.select.collect_grids.once (α := α) (Gen.iso19111.select.collect_grids.deep (α := α) n) operation names
+
+@[nospecialize] def Gen.iso19111.select.collect_grids {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) :=
+  Gen.iso19111.select.collect_grids.once (α := α) (Gen.iso19111.select.collect_grids.deep (α := α) Rs.loopFuel) operation names
 
 @[nospecialize] def Gen.iso19111.select.grid_names {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array String) := Id.run do
   let mut names : (Array String) := #[]

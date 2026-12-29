@@ -67,9 +67,13 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.compound.is_ballpark_vertical {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
   Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr (Gen.iso19111.compound.BALLPARK_VERTICAL_TRANSFORMATION (α := α) : String))
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.compound.set_crss_update_inverse.Cycle (α : Type) [Num α] where
+  iso19111_compound_set_crss_update_inverse : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.CoordinateOperation α)
+  iso19111_compound_update_step_end : ∀ (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.ConcatenatedStep α)
 
-@[nospecialize] partial def Gen.iso19111.compound.set_crss_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.set_crss_update_inverse.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.compound.set_crss_update_inverse.Cycle α) (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   let (source'1, target'2) := (Gen.iso19111.model.Crs.share (α := α) source, Gen.iso19111.model.Crs.share (α := α) target)
   match operation with
@@ -94,18 +98,18 @@ mutual
     let t'7 := (0 : Int)
     if 0 ≤ t'7 ∧ t'7 < Int.ofNat concatenated.steps.size then
       let t'10 := t'7
-      let t'12 := Gen.iso19111.compound.update_step_end (α := α) (Rs.idx concatenated.steps t'10) Gen.iso19111.compound.EndOfStep.Source source'1
+      let t'12 := (rec' ()).iso19111_compound_update_step_end (Rs.idx concatenated.steps t'10) Gen.iso19111.compound.EndOfStep.Source source'1
       concatenated := ({ concatenated with steps := Rs.setIdx concatenated.steps t'10 t'12 } : (Gen.iso19111.model.ConcatenatedOperation α))
       operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
     let t'14 := Int.ofNat concatenated.steps.size - 1
     if 0 ≤ t'14 ∧ t'14 < Int.ofNat concatenated.steps.size then
       let t'17 := t'14
-      let t'19 := Gen.iso19111.compound.update_step_end (α := α) (Rs.idx concatenated.steps t'17) Gen.iso19111.compound.EndOfStep.Target target'2
+      let t'19 := (rec' ()).iso19111_compound_update_step_end (Rs.idx concatenated.steps t'17) Gen.iso19111.compound.EndOfStep.Target target'2
       concatenated := ({ concatenated with steps := Rs.setIdx concatenated.steps t'17 t'19 } : (Gen.iso19111.model.ConcatenatedOperation α))
       operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
   return operation
 
-@[nospecialize] partial def Gen.iso19111.compound.update_step_end {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
+@[nospecialize] def Gen.iso19111.compound.update_step_end.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.compound.set_crss_update_inverse.Cycle α) (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
   let mut step := step
   let stored_source := Gen.iso19111.model.CoordinateOperation.source_shared (α := α) step.operation
   let stored_target := Gen.iso19111.model.CoordinateOperation.target_shared (α := α) step.operation
@@ -114,14 +118,29 @@ mutual
   let (some new_source'1, some new_target'2) := (new_source, new_target)
     | return step
   if step.reverse = true then
-    let t'4 := Gen.iso19111.compound.set_crss_update_inverse (α := α) step.operation new_target'2 new_source'1
+    let t'4 := (rec' ()).iso19111_compound_set_crss_update_inverse step.operation new_target'2 new_source'1
     step := ({ step with operation := t'4 } : (Gen.iso19111.model.ConcatenatedStep α))
   else
-    let t'6 := Gen.iso19111.compound.set_crss_update_inverse (α := α) step.operation new_source'1 new_target'2
+    let t'6 := (rec' ()).iso19111_compound_set_crss_update_inverse step.operation new_source'1 new_target'2
     step := ({ step with operation := t'6 } : (Gen.iso19111.model.ConcatenatedStep α))
   return step
 
-end
+@[nospecialize] def Gen.iso19111.compound.set_crss_update_inverse.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.compound.set_crss_update_inverse.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_compound_set_crss_update_inverse := fun operation source target => default
+      iso19111_compound_update_step_end := fun step end' crs => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_compound_set_crss_update_inverse := fun operation source target => Gen.iso19111.compound.set_crss_update_inverse.once (α := α) (Gen.iso19111.compound.set_crss_update_inverse.deep (α := α) n) operation source target
+      iso19111_compound_update_step_end := fun step end' crs => Gen.iso19111.compound.update_step_end.once (α := α) (Gen.iso19111.compound.set_crss_update_inverse.deep (α := α) n) step end' crs
+    }
+
+@[nospecialize] def Gen.iso19111.compound.set_crss_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) :=
+  Gen.iso19111.compound.set_crss_update_inverse.once (α := α) (Gen.iso19111.compound.set_crss_update_inverse.deep (α := α) Rs.loopFuel) operation source target
+
+@[nospecialize] def Gen.iso19111.compound.update_step_end {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (end' : Gen.iso19111.compound.EndOfStep) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) :=
+  Gen.iso19111.compound.update_step_end.once (α := α) (Gen.iso19111.compound.set_crss_update_inverse.deep (α := α) Rs.loopFuel) step end' crs
 
 @[nospecialize] def Gen.iso19111.compound.with_endpoints {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
@@ -132,20 +151,36 @@ end
 @[nospecialize] def Gen.iso19111.compound.is_same_datum_unit_change {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) : Bool :=
   (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "1069")) && (!(Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) transformation)) (Rs.pStr "ballpark")))
 
-@[nospecialize] partial def Gen.iso19111.compound.flat_operations {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).flatMap (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.flat_operations (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) | other => #[other]
+@[nospecialize] def Gen.iso19111.compound.flat_operations.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Array (Gen.iso19111.model.CoordinateOperation α))) (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).flatMap (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (rec') (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) | other => #[other]
+
+@[nospecialize] def Gen.iso19111.compound.flat_operations.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Array (Gen.iso19111.model.CoordinateOperation α)) :=
+  match n with
+  | 0 => fun operation => default
+  | n + 1 => fun operation => Gen.iso19111.compound.flat_operations.once (α := α) (Gen.iso19111.compound.flat_operations.deep (α := α) n) operation
+
+@[nospecialize] def Gen.iso19111.compound.flat_operations {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
+  Gen.iso19111.compound.flat_operations.once (α := α) (Gen.iso19111.compound.flat_operations.deep (α := α) Rs.loopFuel) operation
 
 @[nospecialize] def Gen.iso19111.compound.is_transformation_step {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if (((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) ≠ "9602") ∧ (¬ ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true))) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
 
-@[nospecialize] partial def Gen.iso19111.compound.has_identifiers {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.compound.has_identifiers.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), Bool) (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
   if ¬ ((Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation).isEmpty = true) then
     return true
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
-    return (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Gen.iso19111.compound.has_identifiers (α := α)) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step))
+    return (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (rec') (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step))
   | _ =>
     return false
+
+@[nospecialize] def Gen.iso19111.compound.has_identifiers.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), Bool :=
+  match n with
+  | 0 => fun operation => default
+  | n + 1 => fun operation => Gen.iso19111.compound.has_identifiers.once (α := α) (Gen.iso19111.compound.has_identifiers.deep (α := α) n) operation
+
+@[nospecialize] def Gen.iso19111.compound.has_identifiers {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  Gen.iso19111.compound.has_identifiers.once (α := α) (Gen.iso19111.compound.has_identifiers.deep (α := α) Rs.loopFuel) operation
 
 @[nospecialize] def Gen.iso19111.compound.geographic_datum_name {α : Type} [Num α] (geog : (Gen.iso19111.model.GeographicCRS α)) : (Option String) :=
   (Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) datum) (Gen.iso19111.model.GeographicCRS.datum' (α := α) geog)).or (Option.map (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble) (Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) geog))

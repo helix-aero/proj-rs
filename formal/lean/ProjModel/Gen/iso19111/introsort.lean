@@ -157,7 +157,7 @@ deriving Inhabited
   self := t'4
   return (t'3, self)
 
-@[nospecialize] partial def Gen.iso19111.introsort.Sorter.introsort_loop {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int) : Gen.iso19111.introsort.Sorter := Id.run do
+@[nospecialize] def Gen.iso19111.introsort.Sorter.introsort_loop.once {α : Type} [Num α] (rec' : ∀ (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int), Gen.iso19111.introsort.Sorter) (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int) : Gen.iso19111.introsort.Sorter := Id.run do
   let mut self := self
   let mut last := last
   let mut depth := depth
@@ -171,10 +171,18 @@ deriving Inhabited
     let (t'3, t'4) := Gen.iso19111.introsort.Sorter.unguarded_partition_pivot (α := α) self first last
     self := t'4
     let cut := t'3
-    let t'6 := Gen.iso19111.introsort.Sorter.introsort_loop (α := α) self cut last depth
+    let t'6 := rec' self cut last depth
     self := t'6
     last := cut
   return self
+
+@[nospecialize] def Gen.iso19111.introsort.Sorter.introsort_loop.deep {α : Type} [Num α] (n : Nat) : ∀ (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int), Gen.iso19111.introsort.Sorter :=
+  match n with
+  | 0 => fun self first last depth => default
+  | n + 1 => fun self first last depth => Gen.iso19111.introsort.Sorter.introsort_loop.once (α := α) (Gen.iso19111.introsort.Sorter.introsort_loop.deep (α := α) n) self first last depth
+
+@[nospecialize] def Gen.iso19111.introsort.Sorter.introsort_loop {α : Type} [Num α] (self : Gen.iso19111.introsort.Sorter) (first : Int) (last : Int) (depth : Int) : Gen.iso19111.introsort.Sorter :=
+  Gen.iso19111.introsort.Sorter.introsort_loop.once (α := α) (Gen.iso19111.introsort.Sorter.introsort_loop.deep (α := α) Rs.loopFuel) self first last depth
 
 @[nospecialize] def Gen.iso19111.introsort.sorted_indices {α : Type} [Num α] (len : Int) (less : (Int → Int → Bool)) : (Array Int) := Id.run do
   let mut order := Rs.rangeI (0 : Int) len

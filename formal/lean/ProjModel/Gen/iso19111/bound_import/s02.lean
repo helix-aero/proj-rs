@@ -13,8 +13,16 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.bound_import.extract_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticCRS α)) :=
-  match crs with | Gen.iso19111.model.Crs.Geographic geographic => some (Gen.iso19111.model.GeodeticCRS.Geographic geographic) | Gen.iso19111.model.Crs.Geodetic geodetic => some geodetic | Gen.iso19111.model.Crs.Projected projected => some (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected) | Gen.iso19111.model.Crs.Bound bound => (Gen.iso19111.bound_import.extract_geodetic (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | Gen.iso19111.model.Crs.Compound compound => (Gen.iso19111.model.CompoundCRS.components' (α := α) compound).findSome? (Gen.iso19111.bound_import.extract_geodetic (α := α)) | _ => none
+@[nospecialize] def Gen.iso19111.bound_import.extract_geodetic.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeodeticCRS α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticCRS α)) :=
+  match crs with | Gen.iso19111.model.Crs.Geographic geographic => some (Gen.iso19111.model.GeodeticCRS.Geographic geographic) | Gen.iso19111.model.Crs.Geodetic geodetic => some geodetic | Gen.iso19111.model.Crs.Projected projected => some (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected) | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | Gen.iso19111.model.Crs.Compound compound => (Gen.iso19111.model.CompoundCRS.components' (α := α) compound).findSome? (rec') | _ => none
+
+@[nospecialize] def Gen.iso19111.bound_import.extract_geodetic.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeodeticCRS α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.bound_import.extract_geodetic.once (α := α) (Gen.iso19111.bound_import.extract_geodetic.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.bound_import.extract_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticCRS α)) :=
+  Gen.iso19111.bound_import.extract_geodetic.once (α := α) (Gen.iso19111.bound_import.extract_geodetic.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.bound_import.geographic_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) := do
   let t'1 ← (Gen.iso19111.bound_import.extract_geodetic (α := α)) crs

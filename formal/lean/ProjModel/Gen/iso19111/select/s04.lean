@@ -70,7 +70,7 @@ deriving Inhabited
   names := Rs.dedupBy (fun x y => decide (x = y)) names
   return names
 
-@[nospecialize] partial def Gen.iso19111.select.lon_lat_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.select.lon_lat_base.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) := do
   let mut t'1 : (Gen.iso19111.model.GeographicCRS α) := default
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) =>
@@ -91,7 +91,7 @@ deriving Inhabited
     let t'10 ← (Gen.iso19111.model.CompoundCRS.components' (α := α) compound).findSome? (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) component)
     t'1 := t'10
   | Gen.iso19111.model.Crs.Bound bound =>
-    return (← (Gen.iso19111.select.lon_lat_base (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound))
+    return (← (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound))
   | Gen.iso19111.model.Crs.Geodetic _ =>
     return (← none)
   | _ =>
@@ -101,6 +101,14 @@ deriving Inhabited
   let ellipsoid := t'14
   let datum := (Gen.iso19111.model.GeodeticReferenceFrame.create (α := α)) "unnamed datum" ellipsoid (Gen.iso19111.model.PrimeMeridian.greenwich (α := α))
   Option.map Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.model.GeographicCRS.create (α := α)) "unnamed crs" (some datum) none ((Gen.iso19111.model.EllipsoidalCS.create_longitude_latitude (α := α)) (Gen.iso19111.model.UnitOfMeasure.degree (α := α)))).toOption
+
+@[nospecialize] def Gen.iso19111.select.lon_lat_base.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.select.lon_lat_base.once (α := α) (Gen.iso19111.select.lon_lat_base.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.select.lon_lat_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.select.lon_lat_base.once (α := α) (Gen.iso19111.select.lon_lat_base.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.select.reference_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => some crs | _ => (Gen.iso19111.select.lon_lat_base (α := α)) crs

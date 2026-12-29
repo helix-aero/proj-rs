@@ -49,9 +49,13 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.bound_ops.step_target {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) : (Option (Gen.iso19111.model.Crs α)) :=
   if step.reverse = true then (Gen.iso19111.model.CoordinateOperation.source_shared (α := α) step.operation) else (Gen.iso19111.model.CoordinateOperation.target_shared (α := α) step.operation)
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.bound_ops.set_endpoints_update_inverse.Cycle (α : Type) [Num α] where
+  iso19111_bound_ops_set_endpoints_update_inverse : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.CoordinateOperation α)
+  iso19111_bound_ops_set_step_endpoints : ∀ (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.ConcatenatedStep α)
 
-@[nospecialize] partial def Gen.iso19111.bound_ops.set_endpoints_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
+@[nospecialize] def Gen.iso19111.bound_ops.set_endpoints_update_inverse.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.bound_ops.set_endpoints_update_inverse.Cycle α) (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) := Id.run do
   let mut operation := operation
   let (source'1, target'2) := (Gen.iso19111.model.Crs.share (α := α) source, Gen.iso19111.model.Crs.share (α := α) target)
   let t'4 := Gen.iso19111.bound_ops.set_endpoints (α := α) operation source'1 target'2
@@ -64,7 +68,7 @@ mutual
       let t'10 := t'7
       match (Gen.iso19111.bound_ops.step_target (α := α)) (Rs.idx concatenated.steps t'10) with
       | some first_target =>
-        let t'12 := Gen.iso19111.bound_ops.set_step_endpoints (α := α) (Rs.idx concatenated.steps t'10) source'1 first_target
+        let t'12 := (rec' ()).iso19111_bound_ops_set_step_endpoints (Rs.idx concatenated.steps t'10) source'1 first_target
         concatenated := ({ concatenated with steps := Rs.setIdx concatenated.steps t'10 t'12 } : (Gen.iso19111.model.ConcatenatedOperation α))
         operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
       | _ =>
@@ -74,7 +78,7 @@ mutual
       let t'17 := t'14
       match (Gen.iso19111.bound_ops.step_source (α := α)) (Rs.idx concatenated.steps t'17) with
       | some last_source =>
-        let t'19 := Gen.iso19111.bound_ops.set_step_endpoints (α := α) (Rs.idx concatenated.steps t'17) last_source target'2
+        let t'19 := (rec' ()).iso19111_bound_ops_set_step_endpoints (Rs.idx concatenated.steps t'17) last_source target'2
         concatenated := ({ concatenated with steps := Rs.setIdx concatenated.steps t'17 t'19 } : (Gen.iso19111.model.ConcatenatedOperation α))
         operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
       | _ =>
@@ -83,16 +87,31 @@ mutual
     pure ()
   return operation
 
-@[nospecialize] partial def Gen.iso19111.bound_ops.set_step_endpoints {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
+@[nospecialize] def Gen.iso19111.bound_ops.set_step_endpoints.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.bound_ops.set_endpoints_update_inverse.Cycle α) (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) := Id.run do
   let mut step := step
   if step.reverse = true then
-    let t'2 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) step.operation target source
+    let t'2 := (rec' ()).iso19111_bound_ops_set_endpoints_update_inverse step.operation target source
     step := ({ step with operation := t'2 } : (Gen.iso19111.model.ConcatenatedStep α))
   else
-    let t'4 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) step.operation source target
+    let t'4 := (rec' ()).iso19111_bound_ops_set_endpoints_update_inverse step.operation source target
     step := ({ step with operation := t'4 } : (Gen.iso19111.model.ConcatenatedStep α))
   return step
 
-end
+@[nospecialize] def Gen.iso19111.bound_ops.set_endpoints_update_inverse.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.bound_ops.set_endpoints_update_inverse.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_bound_ops_set_endpoints_update_inverse := fun operation source target => default
+      iso19111_bound_ops_set_step_endpoints := fun step source target => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_bound_ops_set_endpoints_update_inverse := fun operation source target => Gen.iso19111.bound_ops.set_endpoints_update_inverse.once (α := α) (Gen.iso19111.bound_ops.set_endpoints_update_inverse.deep (α := α) n) operation source target
+      iso19111_bound_ops_set_step_endpoints := fun step source target => Gen.iso19111.bound_ops.set_step_endpoints.once (α := α) (Gen.iso19111.bound_ops.set_endpoints_update_inverse.deep (α := α) n) step source target
+    }
+
+@[nospecialize] def Gen.iso19111.bound_ops.set_endpoints_update_inverse {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.CoordinateOperation α) :=
+  Gen.iso19111.bound_ops.set_endpoints_update_inverse.once (α := α) (Gen.iso19111.bound_ops.set_endpoints_update_inverse.deep (α := α) Rs.loopFuel) operation source target
+
+@[nospecialize] def Gen.iso19111.bound_ops.set_step_endpoints {α : Type} [Num α] (step : (Gen.iso19111.model.ConcatenatedStep α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.ConcatenatedStep α) :=
+  Gen.iso19111.bound_ops.set_step_endpoints.once (α := α) (Gen.iso19111.bound_ops.set_endpoints_update_inverse.deep (α := α) Rs.loopFuel) step source target
 
 end ProjModel

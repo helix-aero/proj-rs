@@ -114,8 +114,16 @@ inductive Gen.iso19111.transform_export.Geodetic (α : Type) where
   | Spherical (f0 : (Gen.iso19111.model.SphericalGeodeticCRS α))
 deriving Inhabited
 
-@[nospecialize] partial def Gen.iso19111.transform_export.bound_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
-  match crs with | Gen.iso19111.model.Crs.Bound bound => (Gen.iso19111.transform_export.bound_base (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | other => some other
+@[nospecialize] def Gen.iso19111.transform_export.bound_base.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  match crs with | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | other => some other
+
+@[nospecialize] def Gen.iso19111.transform_export.bound_base.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.transform_export.bound_base.once (α := α) (Gen.iso19111.transform_export.bound_base.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.transform_export.bound_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.transform_export.bound_base.once (α := α) (Gen.iso19111.transform_export.bound_base.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.transform_export.geodetic_direct {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.transform_export.Geodetic α)) :=
   match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some (Gen.iso19111.transform_export.Geodetic.Geographic geographic) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric geocentric) => some (Gen.iso19111.transform_export.Geodetic.Geocentric geocentric) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Spherical spherical) => some (Gen.iso19111.transform_export.Geodetic.Spherical spherical) | _ => none

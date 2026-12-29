@@ -103,11 +103,11 @@ deriving Inhabited
     throw ((Gen.iso19111.insert.unsupported (α := α)) "a code suggestion for this object")
   return t'1
 
-@[nospecialize] partial def Gen.iso19111.insert.suggests_code_for {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.insert.suggests_code_for.once {α : Type} [Num α] (rec' : ∀ (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm), (Except Gen.iso19111.model.FactoryError String)) (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm) : (Except Gen.iso19111.model.FactoryError String) := do
   match object with
   | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Bound bound) =>
     let source := Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
-    return (← (Gen.iso19111.insert.suggests_code_for (α := α)) db source auth_name form)
+    return (← (rec') db source auth_name form)
   | _ =>
     pure ()
   let t'3 ← (Gen.iso19111.insert.suggested_table (α := α)) object
@@ -128,6 +128,14 @@ deriving Inhabited
     else
       insert_underscore := true
   (Gen.iso19111.insert.find_free_code (α := α)) db table auth_name code
+
+@[nospecialize] def Gen.iso19111.insert.suggests_code_for.deep {α : Type} [Num α] (n : Nat) : ∀ (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm), (Except Gen.iso19111.model.FactoryError String) :=
+  match n with
+  | 0 => fun db object auth_name form => default
+  | n + 1 => fun db object auth_name form => Gen.iso19111.insert.suggests_code_for.once (α := α) (Gen.iso19111.insert.suggests_code_for.deep (α := α) n) db object auth_name form
+
+@[nospecialize] def Gen.iso19111.insert.suggests_code_for {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (form : Gen.iso19111.insert.CodeForm) : (Except Gen.iso19111.model.FactoryError String) :=
+  Gen.iso19111.insert.suggests_code_for.once (α := α) (Gen.iso19111.insert.suggests_code_for.deep (α := α) Rs.loopFuel) db object auth_name form
 
 @[nospecialize] def Gen.iso19111.insert.Writer.part_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (derived : (Unit → String)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self.components with | Gen.iso19111.insert.ComponentCodes.Numeric => (Gen.iso19111.insert.suggests_code_for (α := α)) self.db object auth Gen.iso19111.insert.CodeForm.Numeric | Gen.iso19111.insert.ComponentCodes.FromParentCode => .ok (derived ())
@@ -750,9 +758,13 @@ deriving Inhabited
   Except.map (fun _ => ()) t'20
   return self
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] where
+  iso19111_insert_Writer_compound_crs : ∀ (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
+  iso19111_insert_Writer_crs : ∀ (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
 
-@[nospecialize] partial def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.compound_crs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α) (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   let components := Gen.iso19111.model.CompoundCRS.components' (α := α) crs
   let t'1 := components
@@ -785,7 +797,7 @@ mutual
       let object := Gen.iso19111.factory.AuthorityObject.Crs component
       let t'7 ← Gen.iso19111.insert.Writer.part_code (α := α) self object auth (fun (_ : Unit) => "COMPONENT_" ++ code ++ "_" ++ (toString (position + (1 : Int))))
       let component_code := t'7
-      let t'9 ← Gen.iso19111.insert.Writer.crs (α := α) self component auth component_code
+      let t'9 ← (rec' ()).iso19111_insert_Writer_crs self component auth component_code
       self := t'9
       t'4 := (auth, component_code)
     let (component_auth, component_code) := t'4
@@ -807,7 +819,7 @@ mutual
   Except.map (fun _ => ()) t'15
   return self
 
-@[nospecialize] partial def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+@[nospecialize] def Gen.iso19111.insert.Writer.crs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α) (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
   for authority in Gen.iso19111.insert.Writer.authorities (α := α) self auth do
     let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) self.db authority
@@ -851,7 +863,7 @@ mutual
     Except.map (fun _ => ()) t'16
     return self
   | Gen.iso19111.model.Crs.Compound compound =>
-    let t'20 := Gen.iso19111.insert.Writer.compound_crs (α := α) self compound auth code
+    let t'20 := (rec' ()).iso19111_insert_Writer_compound_crs self compound auth code
     match t'20 with
     | .ok t'19 =>
       self := t'19
@@ -860,7 +872,7 @@ mutual
     return self
   | Gen.iso19111.model.Crs.Bound bound =>
     let base := Gen.iso19111.model.BoundCRS.source_crs (α := α) bound
-    let t'24 := Gen.iso19111.insert.Writer.crs (α := α) self base auth code
+    let t'24 := (rec' ()).iso19111_insert_Writer_crs self base auth code
     match t'24 with
     | .ok t'23 =>
       self := t'23
@@ -870,7 +882,22 @@ mutual
   | _ =>
     throw ((Gen.iso19111.insert.unsupported (α := α)) "this kind of CRS")
 
-end
+@[nospecialize] def Gen.iso19111.insert.Writer.compound_crs.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_insert_Writer_compound_crs := fun self crs auth code => default
+      iso19111_insert_Writer_crs := fun self crs auth code => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_insert_Writer_compound_crs := fun self crs auth code => Gen.iso19111.insert.Writer.compound_crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) n) self crs auth code
+      iso19111_insert_Writer_crs := fun self crs auth code => Gen.iso19111.insert.Writer.crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) n) self crs auth code
+    }
+
+@[nospecialize] def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
+  Gen.iso19111.insert.Writer.compound_crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) Rs.loopFuel) self crs auth code
+
+@[nospecialize] def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
+  Gen.iso19111.insert.Writer.crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) Rs.loopFuel) self crs auth code
 
 @[nospecialize] def Gen.iso19111.insert.Writer.object {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self

@@ -21,9 +21,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.json.write_concatenated.Cycle (α : Type) [Num α] where
+  iso19111_json_write_concatenated : ∀ (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.ConcatenatedOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_operation : ∀ (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_operation_component : ∀ (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
 
-@[nospecialize] partial def Gen.iso19111.json.write_concatenated {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.ConcatenatedOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_concatenated.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_concatenated.Cycle α) (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.ConcatenatedOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -46,7 +51,7 @@ mutual
   let t'19 := Gen.iso19111.json.Writer.start_array (α := α) writer
   writer := t'19
   for step in Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) operation do
-    let t'21 ← Gen.iso19111.json.write_operation_component (α := α) writer (Gen.iso19111.model.ConcatenatedStep.oriented_operation (α := α) step) db place.chain
+    let t'21 ← (rec' ()).iso19111_json_write_operation_component writer (Gen.iso19111.model.ConcatenatedStep.oriented_operation (α := α) step) db place.chain
     writer := t'21
   let t'23 := Gen.iso19111.json.Writer.end_array (α := α) writer
   writer := t'23
@@ -62,7 +67,7 @@ mutual
   writer := t'31
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_operation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_operation.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_concatenated.Cycle α) (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
@@ -94,7 +99,7 @@ mutual
       return writer
     | _ =>
       pure ()
-    let t'19 := Gen.iso19111.json.write_concatenated (α := α) writer concatenated db place
+    let t'19 := (rec' ()).iso19111_json_write_concatenated writer concatenated db place
     match t'19 with
     | .ok t'18 =>
       writer := t'18
@@ -102,18 +107,38 @@ mutual
     Except.map (fun _ => ()) t'19
     return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_operation_component {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_operation_component.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_concatenated.Cycle α) (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let place := (Gen.iso19111.json.Place.inside (α := α)) parent ((Gen.iso19111.json.operation_ident (α := α)) operation) Gen.iso19111.json.Allow.Asked
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
-  let t'4 ← Gen.iso19111.json.write_operation (α := α) writer operation db place
+  let t'4 ← (rec' ()).iso19111_json_write_operation writer operation db place
   writer := t'4
   let t'6 := Gen.iso19111.json.Writer.end_object (α := α) writer
   writer := t'6
   return writer
 
-end
+@[nospecialize] def Gen.iso19111.json.write_concatenated.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.json.write_concatenated.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_json_write_concatenated := fun writer operation db place => default
+      iso19111_json_write_operation := fun writer operation db place => default
+      iso19111_json_write_operation_component := fun writer operation db parent => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_json_write_concatenated := fun writer operation db place => Gen.iso19111.json.write_concatenated.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) n) writer operation db place
+      iso19111_json_write_operation := fun writer operation db place => Gen.iso19111.json.write_operation.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) n) writer operation db place
+      iso19111_json_write_operation_component := fun writer operation db parent => Gen.iso19111.json.write_operation_component.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) n) writer operation db parent
+    }
+
+@[nospecialize] def Gen.iso19111.json.write_concatenated {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.ConcatenatedOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_concatenated.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) Rs.loopFuel) writer operation db place
+
+@[nospecialize] def Gen.iso19111.json.write_operation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_operation.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) Rs.loopFuel) writer operation db place
+
+@[nospecialize] def Gen.iso19111.json.write_operation_component {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_operation_component.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) Rs.loopFuel) writer operation db parent
 
 @[nospecialize] def Gen.iso19111.json.proj_based_operation_of_text {α : Type} [Num α] (text : String) : (Option (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α))) := Id.run do
   let text'1 := Rs.trim text

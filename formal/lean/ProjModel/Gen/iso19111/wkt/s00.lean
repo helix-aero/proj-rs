@@ -141,11 +141,11 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
   | .Show => 0
   | .Hide => 1
 
-@[nospecialize] partial def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri.once {α : Type} [Num α] (rec' : ∀ (name : String), String) (name : String) : String := Id.run do
   for suffix in #["(m)", "(ftUS)", "(E-N)", "(N-E)"] do
     match Rs.stripSuffix name (Rs.pStr suffix) with
     | some prefix' =>
-      let mut morphed := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) prefix'
+      let mut morphed := (rec') prefix'
       morphed := morphed ++ suffix
       return morphed
     | _ =>
@@ -161,6 +161,14 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
     else
       underscore := true
   return out
+
+@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri.deep {α : Type} [Num α] (n : Nat) : ∀ (name : String), String :=
+  match n with
+  | 0 => fun name => default
+  | n + 1 => fun name => Gen.iso19111.wkt.morph_name_to_esri.once (α := α) (Gen.iso19111.wkt.morph_name_to_esri.deep (α := α) n) name
+
+@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String :=
+  Gen.iso19111.wkt.morph_name_to_esri.once (α := α) (Gen.iso19111.wkt.morph_name_to_esri.deep (α := α) Rs.loopFuel) name
 
 @[nospecialize] def Gen.iso19111.wkt.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
   (Rs.startsWith text (Rs.pFn (fun (c : Char) => Rs.isDigit (Rs.cp c)))) && (!(Rs.contains text (Rs.pChar ' ')))

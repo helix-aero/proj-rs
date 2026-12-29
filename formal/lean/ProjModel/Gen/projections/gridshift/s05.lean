@@ -64,12 +64,20 @@ inductive Gen.projections.gridshift.Located (α : Type) where
   | At (f0 : (Gen.projections.gridshift.GridSet α)) (f1 : Int)
 deriving Inhabited
 
-@[nospecialize] partial def Gen.projections.gridshift.GridSet.deepest {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) (x : α) (y : α) (eps_mode : Gen.projections.gridshift.Eps) : Int := Id.run do
+@[nospecialize] def Gen.projections.gridshift.GridSet.deepest.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) (x : α) (y : α) (eps_mode : Gen.projections.gridshift.Eps), Int) (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) (x : α) (y : α) (eps_mode : Gen.projections.gridshift.Eps) : Int := Id.run do
   for child in (Rs.idx self.nodes id').children do
     let eps := match eps_mode with | Gen.projections.gridshift.Eps.Horizontal => Gen.projections.gridshift.Extent.epsilon (α := α) (Rs.idx self.nodes child).extent | Gen.projections.gridshift.Eps.Strict => (0.0 : α)
     if ((Gen.projections.gridshift.point_in (α := α)) (Rs.idx self.nodes child).extent x y eps) = true then
-      return Gen.projections.gridshift.GridSet.deepest (α := α) self child x y eps_mode
+      return rec' self child x y eps_mode
   return id'
+
+@[nospecialize] def Gen.projections.gridshift.GridSet.deepest.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) (x : α) (y : α) (eps_mode : Gen.projections.gridshift.Eps), Int :=
+  match n with
+  | 0 => fun self id' x y eps_mode => default
+  | n + 1 => fun self id' x y eps_mode => Gen.projections.gridshift.GridSet.deepest.once (α := α) (Gen.projections.gridshift.GridSet.deepest.deep (α := α) n) self id' x y eps_mode
+
+@[nospecialize] def Gen.projections.gridshift.GridSet.deepest {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) (x : α) (y : α) (eps_mode : Gen.projections.gridshift.Eps) : Int :=
+  Gen.projections.gridshift.GridSet.deepest.once (α := α) (Gen.projections.gridshift.GridSet.deepest.deep (α := α) Rs.loopFuel) self id' x y eps_mode
 
 @[nospecialize] def Gen.projections.gridshift.Node.own_meta {α : Type} [Num α] (self : (Gen.projections.gridshift.Node α)) (sample : Int) (key : String) : String :=
   (Rs.mapGet self.meta' (sample, key)).getD default
@@ -467,17 +475,25 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.gridshift.GridSet.local_type {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) : String :=
   Gen.projections.gridshift.Node.own_meta (α := α) (Rs.idx self.nodes id') (-1 : Int) "TYPE"
 
-@[nospecialize] partial def Gen.projections.gridshift.GridSet.nest {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (parent : Int) (id' : Int) : (Gen.projections.gridshift.GridSet α) := Id.run do
+@[nospecialize] def Gen.projections.gridshift.GridSet.nest.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.projections.gridshift.GridSet α)) (parent : Int) (id' : Int), (Gen.projections.gridshift.GridSet α)) (self : (Gen.projections.gridshift.GridSet α)) (parent : Int) (id' : Int) : (Gen.projections.gridshift.GridSet α) := Id.run do
   let mut self := self
   let extent := (Rs.idx self.nodes id').extent
   let host := (Rs.idx self.nodes parent).children.find? (fun (child : Int) => Gen.projections.gridshift.Extent.contains (α := α) (Rs.idx self.nodes child).extent extent)
   match host with
   | some child =>
-    let t'3 := Gen.projections.gridshift.GridSet.nest (α := α) self child id'
+    let t'3 := rec' self child id'
     self := t'3
   | _ =>
     self := ({ self with nodes := Rs.setIdx self.nodes parent ({ (Rs.idx self.nodes parent) with children := (Rs.idx self.nodes parent).children.push id' } : (Gen.projections.gridshift.Node α)) } : (Gen.projections.gridshift.GridSet α))
   return self
+
+@[nospecialize] def Gen.projections.gridshift.GridSet.nest.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.projections.gridshift.GridSet α)) (parent : Int) (id' : Int), (Gen.projections.gridshift.GridSet α) :=
+  match n with
+  | 0 => fun self parent id' => default
+  | n + 1 => fun self parent id' => Gen.projections.gridshift.GridSet.nest.once (α := α) (Gen.projections.gridshift.GridSet.nest.deep (α := α) n) self parent id'
+
+@[nospecialize] def Gen.projections.gridshift.GridSet.nest {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (parent : Int) (id' : Int) : (Gen.projections.gridshift.GridSet α) :=
+  Gen.projections.gridshift.GridSet.nest.once (α := α) (Gen.projections.gridshift.GridSet.nest.deep (α := α) Rs.loopFuel) self parent id'
 
 @[nospecialize] def Gen.projections.gridshift.GridSet.note_root {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) (id' : Int) : (Gen.projections.gridshift.GridSet α) := Id.run do
   let mut self := self

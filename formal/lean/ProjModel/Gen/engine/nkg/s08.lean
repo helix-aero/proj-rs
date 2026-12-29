@@ -42,21 +42,26 @@ namespace ProjModel
     return Gen.engine.nkg.Found.Grid
   return Gen.engine.nkg.Found.Unsupported "authority string"
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.engine.nkg.describe.Cycle (α : Type) [Num α] where
+  engine_nkg_describe : ∀ (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))), (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String))))
+  engine_nkg_describe_concat : ∀ (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))), (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String))))
+  engine_nkg_describe_one : ∀ (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))), (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String))))
 
-@[nospecialize] partial def Gen.engine.nkg.describe {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
+@[nospecialize] def Gen.engine.nkg.describe.once {α : Type} [Num α] (rec' : Unit → Gen.engine.nkg.describe.Cycle α) (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
   let mut stack := stack
   if (stack.any (fun ((seen_auth, seen_code) : (String × String)) => (decide (seen_auth = auth)) && (decide (seen_code = code)))) = true then
     return (Gen.engine.nkg.Found.Unsupported "authority string", stack)
   stack := stack.push (auth, code)
-  let (t'1, t'2) ← Gen.engine.nkg.describe_one (α := α) connection auth code stack
+  let (t'1, t'2) ← (rec' ()).engine_nkg_describe_one connection auth code stack
   stack := t'2
   let found := t'1
   let t'3 := stack.back?
   stack := stack.pop
   return (found, stack)
 
-@[nospecialize] partial def Gen.engine.nkg.describe_concat {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
+@[nospecialize] def Gen.engine.nkg.describe_concat.once {α : Type} [Num α] (rec' : Unit → Gen.engine.nkg.describe.Cycle α) (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
   let mut stack := stack
   let t'1 ← Gen.outside.Connection.prepare (α := α) connection "SELECT step_auth_name, step_code, step_direction\n         FROM concatenated_operation_step\n         WHERE operation_auth_name=?1 AND operation_code=?2\n         ORDER BY step_number"
   let mut statement := t'1
@@ -76,7 +81,7 @@ mutual
       | return (Gen.engine.nkg.Found.Unsupported "authority string", stack)
     saw_step := true
     let sense := (Gen.engine.nkg.sense_of (α := α)) direction
-    let (t'9, t'10) ← Gen.engine.nkg.describe (α := α) connection step_auth'7 step_code'8 stack
+    let (t'9, t'10) ← (rec' ()).engine_nkg_describe connection step_auth'7 step_code'8 stack
     stack := t'10
     match t'9 with
     | Gen.engine.nkg.Found.Grid =>
@@ -97,11 +102,11 @@ mutual
     pure ()
   return (Gen.engine.nkg.Found.Ready links, stack)
 
-@[nospecialize] partial def Gen.engine.nkg.describe_one {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
+@[nospecialize] def Gen.engine.nkg.describe_one.once {α : Type} [Num α] (rec' : Unit → Gen.engine.nkg.describe.Cycle α) (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) := do
   let mut stack := stack
   let t'1 ← (Gen.engine.nkg.table_has (α := α)) connection "SELECT 1 FROM concatenated_operation WHERE auth_name=?1 AND code=?2" auth code
   if t'1 = true then
-    let t'4 := Gen.engine.nkg.describe_concat (α := α) connection auth code stack
+    let t'4 := (rec' ()).engine_nkg_describe_concat connection auth code stack
     match t'4 with
     | .ok (t'2, t'3) =>
       stack := t'3
@@ -123,7 +128,27 @@ mutual
     return (Gen.engine.nkg.Found.Grid, stack)
   return (Gen.engine.nkg.Found.Missing, stack)
 
-end
+@[nospecialize] def Gen.engine.nkg.describe.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.engine.nkg.describe.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      engine_nkg_describe := fun connection auth code stack => default
+      engine_nkg_describe_concat := fun connection auth code stack => default
+      engine_nkg_describe_one := fun connection auth code stack => default
+    }
+  | n + 1 => fun _ => {
+      engine_nkg_describe := fun connection auth code stack => Gen.engine.nkg.describe.once (α := α) (Gen.engine.nkg.describe.deep (α := α) n) connection auth code stack
+      engine_nkg_describe_concat := fun connection auth code stack => Gen.engine.nkg.describe_concat.once (α := α) (Gen.engine.nkg.describe.deep (α := α) n) connection auth code stack
+      engine_nkg_describe_one := fun connection auth code stack => Gen.engine.nkg.describe_one.once (α := α) (Gen.engine.nkg.describe.deep (α := α) n) connection auth code stack
+    }
+
+@[nospecialize] def Gen.engine.nkg.describe {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) :=
+  Gen.engine.nkg.describe.once (α := α) (Gen.engine.nkg.describe.deep (α := α) Rs.loopFuel) connection auth code stack
+
+@[nospecialize] def Gen.engine.nkg.describe_concat {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) :=
+  Gen.engine.nkg.describe_concat.once (α := α) (Gen.engine.nkg.describe.deep (α := α) Rs.loopFuel) connection auth code stack
+
+@[nospecialize] def Gen.engine.nkg.describe_one {α : Type} [Num α] (connection : (Gen.outside.Connection α)) (auth : String) (code : String) (stack : (Array (String × String))) : (Except Gen.outside.SqlError ((Gen.engine.nkg.Found α) × (Array (String × String)))) :=
+  Gen.engine.nkg.describe_one.once (α := α) (Gen.engine.nkg.describe.deep (α := α) Rs.loopFuel) connection auth code stack
 
 @[nospecialize] def Gen.engine.nkg.load {α : Type} [Num α] (code : String) : (Except Gen.engine.CreateError (Gen.engine.nkg.Found α)) :=
   (match ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do

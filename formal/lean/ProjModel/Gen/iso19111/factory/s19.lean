@@ -32,14 +32,24 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle (α : Type) [Num α] where
+  iso19111_factory_AuthorityFactory_create_compound_crs_from_existing : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)), (Array (Gen.iso19111.model.CompoundCRS α))
+  iso19111_factory_AuthorityFactory_create_projected_crs_from_existing : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)), (Array (Gen.iso19111.model.ProjectedCRS α))
+  iso19111_identify_identify_base : ∀ (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.Crs α) × Int))
+  iso19111_identify_identify_projected_general : ∀ (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.ProjectedCRS α) × Int))
+  iso19111_model_BoundCRS_identify_with : ∀ (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.Crs α) × Int))
+  iso19111_model_CompoundCRS_identify_with : ∀ (self : (Gen.iso19111.model.CompoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.Crs α) × Int))
+  iso19111_model_Crs_identify_with : ∀ (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.Crs α) × Int))
+  iso19111_model_ProjectedCRS_identify_with : ∀ (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))), (Array ((Gen.iso19111.model.Crs α) × Int))
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)) : (Array (Gen.iso19111.model.CompoundCRS α)) := Id.run do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)) : (Array (Gen.iso19111.model.CompoundCRS α)) := Id.run do
   let components := Gen.iso19111.model.CompoundCRS.components' (α := α) crs
   if (Int.ofNat components.size) ≠ (2 : Int) then
     return #[]
-  let horizontal := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (0 : Int)) (some self)
-  let vertical := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (1 : Int)) (some self)
+  let horizontal := (rec' ()).iso19111_model_Crs_identify_with (Rs.idx components (0 : Int)) (some self)
+  let vertical := (rec' ()).iso19111_model_Crs_identify_with (Rs.idx components (1 : Int)) (some self)
   if (horizontal.isEmpty = true) ∧ (vertical.isEmpty = true) then
     return #[]
   let mut sql := "SELECT auth_name, code FROM compound_crs WHERE deprecated = 0 AND "
@@ -66,19 +76,19 @@ mutual
     | return #[]
   return rows.filterMap (fun (row : (Array String)) => (Gen.iso19111.factory.AuthorityFactory.create_compound_crs (α := α) (Gen.iso19111.factory.AuthorityFactory.child (α := α) self (Rs.idx row (0 : Int))) (Rs.idx row (1 : Int))).toOption)
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Array (Gen.iso19111.model.ProjectedCRS α)) := Id.run do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Array (Gen.iso19111.model.ProjectedCRS α)) := Id.run do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) crs
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
   let method_code := (Gen.iso19111.factory.epsg_code_of_identifiers (α := α)) (Gen.iso19111.model.OperationMethod.identifiers (α := α) method)
   if method_code = (0 : Int) then
     return #[]
   let base := Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs
-  let mut candidates := Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geodetic base) (some self)
+  let mut candidates := (rec' ()).iso19111_model_Crs_identify_with (Gen.iso19111.model.Crs.Geodetic base) (some self)
   match base with
   | Gen.iso19111.model.GeodeticCRS.Geographic geographic =>
     match (Gen.iso19111.factory.geographic_with_other_axis_order (α := α)) geographic with
     | some other =>
-      candidates := candidates ++ (Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geographic other) (some self))
+      candidates := candidates ++ ((rec' ()).iso19111_model_Crs_identify_with (Gen.iso19111.model.Crs.Geographic other) (some self))
     | _ =>
       pure ()
   | _ =>
@@ -232,10 +242,10 @@ mutual
         pure ()
   return res
 
-@[nospecialize] partial def Gen.iso19111.identify.identify_base {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
-  (let swapped := match base with | Gen.iso19111.model.GeodeticCRS.Geographic crs => (Gen.iso19111.identify.latitude_longitude_base (α := α)) crs | _ => none; match swapped with | some crs => Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geographic crs) factory | none => Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.Crs.Geodetic base) factory)
+@[nospecialize] def Gen.iso19111.identify.identify_base.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  (let swapped := match base with | Gen.iso19111.model.GeodeticCRS.Geographic crs => (Gen.iso19111.identify.latitude_longitude_base (α := α)) crs | _ => none; match swapped with | some crs => (rec' ()).iso19111_model_Crs_identify_with (Gen.iso19111.model.Crs.Geographic crs) factory | none => (rec' ()).iso19111_model_Crs_identify_with (Gen.iso19111.model.Crs.Geodetic base) factory)
 
-@[nospecialize] partial def Gen.iso19111.identify.identify_projected_general {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int)) := Id.run do
+@[nospecialize] def Gen.iso19111.identify.identify_projected_general.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int)) := Id.run do
   let some factory'1 := factory
     | return #[]
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -291,7 +301,7 @@ mutual
         already_known := Rs.setPut (some (fun (a b : (String × String)) => Ordering.then (Rs.cmpS a.1 b.1) (Rs.cmpS a.2 b.2))) already_known (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
       | _ =>
         pure ()
-    for candidate in Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing (α := α) factory'1 source do
+    for candidate in (rec' ()).iso19111_factory_AuthorityFactory_create_projected_crs_from_existing factory'1 source do
       match Rs.getO (Gen.iso19111.model.ProjectedCRS.identifiers (α := α) candidate) 0 with
       | some identifier =>
         let key := (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
@@ -308,7 +318,7 @@ mutual
     res := res.filter (fun ((_, confidence) : ((Gen.iso19111.model.ProjectedCRS α) × Int)) => decide (confidence = highest))
   return res
 
-@[nospecialize] partial def Gen.iso19111.model.BoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.BoundCRS.identify_with.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let some factory'1 := factory
     | return #[]
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -322,7 +332,7 @@ mutual
   let ref_transf := (Gen.iso19111.model.CoordinateOperation.normalize_for_visualization (α := α) transformation).getD transformation
   let ref_transf_text := (Gen.iso19111.identify.identify_proj_string (α := α)) ref_transf
   let ref_is_null_transform := ((Gen.iso19111.bound.hub_is_wgs84 (α := α)) hub) && (match transformation with | Gen.iso19111.model.CoordinateOperation.Transformation transf => (if ((match (Gen.iso19111.model.Transformation.towgs84_strict (α := α) transf).toOption.join, (some (Array.replicate (Int.toNat (7 : Int)) (0.0 : α))) with | some x, some y => (x.size == y.size && (x.zip y).all fun x => (decide (Num.eq x.1 x.2))) | none, none => true | _, _ => false) = true) then true else (match transformation with | _ => false)) | _ => (match transformation with | _ => false))
-  for (candidate, confidence) in Gen.iso19111.model.Crs.identify_with (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) self) (some factory'1) do
+  for (candidate, confidence) in (rec' ()).iso19111_model_Crs_identify_with (Gen.iso19111.model.BoundCRS.source_crs (α := α) self) (some factory'1) do
     let geodetic := match candidate with | Gen.iso19111.model.Crs.Projected projected => some (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected) | Gen.iso19111.model.Crs.Geographic crs => some (Gen.iso19111.model.GeodeticCRS.Geographic crs) | Gen.iso19111.model.Crs.Geodetic crs => some crs | _ => none
     let some geodetic'3 := geodetic
       | continue
@@ -376,7 +386,7 @@ mutual
   else
     return res_match_transf
 
-@[nospecialize] partial def Gen.iso19111.model.CompoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.CompoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+@[nospecialize] def Gen.iso19111.model.CompoundCRS.identify_with.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.model.CompoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
   let some factory'1 := factory
     | return #[]
   let db := Gen.iso19111.factory.AuthorityFactory.database_context (α := α) factory'1
@@ -426,7 +436,7 @@ mutual
         already_known := Rs.setPut (some (fun (a b : (String × String)) => Ordering.then (Rs.cmpS a.1 b.1) (Rs.cmpS a.2 b.2))) already_known (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
       | _ =>
         pure ()
-    for candidate in Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing (α := α) factory'1 self do
+    for candidate in (rec' ()).iso19111_factory_AuthorityFactory_create_compound_crs_from_existing factory'1 self do
       match Rs.getO (Gen.iso19111.model.CompoundCRS.identifiers (α := α) candidate) 0 with
       | some identifier =>
         let key := (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
@@ -441,8 +451,8 @@ mutual
     if (((Int.ofNat res.size) = (1 : Int)) ∧ ((Rs.idx res (0 : Int)).2 = (90 : Int))) ∧ ((Gen.iso19111.model.CompoundCRS.name (α := α) (Rs.idx res (0 : Int)).1) = this_name) then
       res := Rs.setIdx res (0 : Int) ((Rs.idx res (0 : Int)).1, (100 : Int))
   if (((Gen.iso19111.model.CompoundCRS.identifiers (α := α) self).isEmpty = true) ∧ (res.isEmpty = true)) ∧ ((Int.ofNat components.size) = (2 : Int)) then
-    let horizontal := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (0 : Int)) (some factory'1)
-    let vertical := Gen.iso19111.model.Crs.identify_with (α := α) (Rs.idx components (1 : Int)) (some factory'1)
+    let horizontal := (rec' ()).iso19111_model_Crs_identify_with (Rs.idx components (0 : Int)) (some factory'1)
+    let vertical := (rec' ()).iso19111_model_Crs_identify_with (Rs.idx components (1 : Int)) (some factory'1)
     let t'14 := (horizontal, vertical)
     let (part__15, part__16) := t'14
     if ((part__15.size = 1)) ∧ ((part__16.size = 1)) then
@@ -467,18 +477,63 @@ mutual
     res := res.filter (fun ((_, confidence) : ((Gen.iso19111.model.CompoundCRS α) × Int)) => decide (confidence = highest))
   return res.map (fun ((crs, confidence) : ((Gen.iso19111.model.CompoundCRS α) × Int)) => (Gen.iso19111.model.Crs.Compound crs, confidence))
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
-  match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.ProjectedCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Compound crs => Gen.iso19111.model.CompoundCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.BoundCRS.identify_with (α := α) crs factory | _ => #[]
+@[nospecialize] def Gen.iso19111.model.Crs.identify_with.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Projected crs => (rec' ()).iso19111_model_ProjectedCRS_identify_with crs factory | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.identify_with (α := α) crs factory | Gen.iso19111.model.Crs.Compound crs => (rec' ()).iso19111_model_CompoundCRS_identify_with crs factory | Gen.iso19111.model.Crs.Bound crs => (rec' ()).iso19111_model_BoundCRS_identify_with crs factory | _ => #[]
 
-@[nospecialize] partial def Gen.iso19111.model.ProjectedCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
-  let base := (Gen.iso19111.identify.identify_base (α := α)) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self) factory
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.identify_with.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α) (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) := Id.run do
+  let base := ((rec' ()).iso19111_identify_identify_base) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self) factory
   match (Gen.iso19111.identify.identify_utm_zone (α := α)) self base factory with
   | some found =>
     return found
   | _ =>
     pure ()
-  return ((Gen.iso19111.identify.identify_projected_general (α := α)) self factory).map (fun ((crs, confidence) : ((Gen.iso19111.model.ProjectedCRS α) × Int)) => (Gen.iso19111.model.Crs.Projected crs, confidence))
+  return (((rec' ()).iso19111_identify_identify_projected_general) self factory).map (fun ((crs, confidence) : ((Gen.iso19111.model.ProjectedCRS α) × Int)) => (Gen.iso19111.model.Crs.Projected crs, confidence))
 
-end
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_factory_AuthorityFactory_create_compound_crs_from_existing := fun self crs => default
+      iso19111_factory_AuthorityFactory_create_projected_crs_from_existing := fun self crs => default
+      iso19111_identify_identify_base := fun base factory => default
+      iso19111_identify_identify_projected_general := fun source factory => default
+      iso19111_model_BoundCRS_identify_with := fun self factory => default
+      iso19111_model_CompoundCRS_identify_with := fun self factory => default
+      iso19111_model_Crs_identify_with := fun self factory => default
+      iso19111_model_ProjectedCRS_identify_with := fun self factory => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_factory_AuthorityFactory_create_compound_crs_from_existing := fun self crs => Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self crs
+      iso19111_factory_AuthorityFactory_create_projected_crs_from_existing := fun self crs => Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self crs
+      iso19111_identify_identify_base := fun base factory => Gen.iso19111.identify.identify_base.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) base factory
+      iso19111_identify_identify_projected_general := fun source factory => Gen.iso19111.identify.identify_projected_general.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) source factory
+      iso19111_model_BoundCRS_identify_with := fun self factory => Gen.iso19111.model.BoundCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self factory
+      iso19111_model_CompoundCRS_identify_with := fun self factory => Gen.iso19111.model.CompoundCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self factory
+      iso19111_model_Crs_identify_with := fun self factory => Gen.iso19111.model.Crs.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self factory
+      iso19111_model_ProjectedCRS_identify_with := fun self factory => Gen.iso19111.model.ProjectedCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) n) self factory
+    }
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.CompoundCRS α)) : (Array (Gen.iso19111.model.CompoundCRS α)) :=
+  Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self crs
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Array (Gen.iso19111.model.ProjectedCRS α)) :=
+  Gen.iso19111.factory.AuthorityFactory.create_projected_crs_from_existing.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self crs
+
+@[nospecialize] def Gen.iso19111.identify.identify_base {α : Type} [Num α] (base : (Gen.iso19111.model.GeodeticCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  Gen.iso19111.identify.identify_base.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) base factory
+
+@[nospecialize] def Gen.iso19111.identify.identify_projected_general {α : Type} [Num α] (source : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.ProjectedCRS α) × Int)) :=
+  Gen.iso19111.identify.identify_projected_general.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) source factory
+
+@[nospecialize] def Gen.iso19111.model.BoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.BoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  Gen.iso19111.model.BoundCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self factory
+
+@[nospecialize] def Gen.iso19111.model.CompoundCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.CompoundCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  Gen.iso19111.model.CompoundCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self factory
+
+@[nospecialize] def Gen.iso19111.model.Crs.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  Gen.iso19111.model.Crs.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self factory
+
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.identify_with {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (factory : (Option (Gen.iso19111.factory.AuthorityFactory α))) : (Array ((Gen.iso19111.model.Crs α) × Int)) :=
+  Gen.iso19111.model.ProjectedCRS.identify_with.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existing.deep (α := α) Rs.loopFuel) self factory
 
 end ProjModel

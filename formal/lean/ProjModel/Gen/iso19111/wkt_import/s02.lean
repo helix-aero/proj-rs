@@ -49,10 +49,18 @@ namespace ProjModel
       parameters := Rs.setIdx parameters t'6 ({ (Rs.idx parameters t'6) with code_space := "EPSG" } : (Gen.iso19111.model.Parameter α))
   return parameters
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.horizontal_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
-  match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some geographic | Gen.iso19111.model.Crs.Projected projected => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected with | Gen.iso19111.model.GeodeticCRS.Geographic geographic => some geographic | _ => none) | Gen.iso19111.model.Crs.Bound bound => (Gen.iso19111.wkt_import.horizontal_geographic (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
+@[nospecialize] def Gen.iso19111.wkt_import.horizontal_geographic.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some geographic | Gen.iso19111.model.Crs.Projected projected => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected with | Gen.iso19111.model.GeodeticCRS.Geographic geographic => some geographic | _ => none) | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.add_height_axis {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (axis : (Gen.iso19111.model.Axis α)) (new_name : String) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.horizontal_geographic.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.wkt_import.horizontal_geographic.once (α := α) (Gen.iso19111.wkt_import.horizontal_geographic.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.horizontal_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  Gen.iso19111.wkt_import.horizontal_geographic.once (α := α) (Gen.iso19111.wkt_import.horizontal_geographic.deep (α := α) Rs.loopFuel) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.add_height_axis.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)) (axis : (Gen.iso19111.model.Axis α)) (new_name : String), (Gen.iso19111.model.Crs α)) (crs : (Gen.iso19111.model.Crs α)) (axis : (Gen.iso19111.model.Axis α)) (new_name : String) : (Gen.iso19111.model.Crs α) := Id.run do
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic =>
@@ -72,12 +80,20 @@ namespace ProjModel
       projected := ({ projected with coordinate_system := ({ projected.coordinate_system with axes := projected.coordinate_system.axes.push axis } : (Gen.iso19111.model.CartesianCS α)) } : (Gen.iso19111.model.ProjectedCRS α))
       crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'5 := Gen.iso19111.wkt_import.add_height_axis (α := α) bound.source axis new_name
+    let t'5 := rec' bound.source axis new_name
   | _ =>
     pure ()
   return crs
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.attach_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (compound : (Gen.iso19111.model.CompoundCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.add_height_axis.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)) (axis : (Gen.iso19111.model.Axis α)) (new_name : String), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun crs axis new_name => default
+  | n + 1 => fun crs axis new_name => Gen.iso19111.wkt_import.add_height_axis.once (α := α) (Gen.iso19111.wkt_import.add_height_axis.deep (α := α) n) crs axis new_name
+
+@[nospecialize] def Gen.iso19111.wkt_import.add_height_axis {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (axis : (Gen.iso19111.model.Axis α)) (new_name : String) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.wkt_import.add_height_axis.once (α := α) (Gen.iso19111.wkt_import.add_height_axis.deep (α := α) Rs.loopFuel) crs axis new_name
+
+@[nospecialize] def Gen.iso19111.wkt_import.attach_compound.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)) (compound : (Gen.iso19111.model.CompoundCRS α)), (Gen.iso19111.model.Crs α)) (crs : (Gen.iso19111.model.Crs α)) (compound : (Gen.iso19111.model.CompoundCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic =>
@@ -89,27 +105,51 @@ namespace ProjModel
     projected := ({ projected with identified := ({ projected.identified with original_compound := some compound } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'5 := Gen.iso19111.wkt_import.attach_compound (α := α) bound.source compound
+    let t'5 := rec' bound.source compound
   | _ =>
     pure ()
   return crs
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.default_up_axis {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Axis α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.attach_compound.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)) (compound : (Gen.iso19111.model.CompoundCRS α)), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun crs compound => default
+  | n + 1 => fun crs compound => Gen.iso19111.wkt_import.attach_compound.once (α := α) (Gen.iso19111.wkt_import.attach_compound.deep (α := α) n) crs compound
+
+@[nospecialize] def Gen.iso19111.wkt_import.attach_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (compound : (Gen.iso19111.model.CompoundCRS α)) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.wkt_import.attach_compound.once (α := α) (Gen.iso19111.wkt_import.attach_compound.deep (α := α) Rs.loopFuel) crs compound
+
+@[nospecialize] def Gen.iso19111.wkt_import.default_up_axis.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Axis α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Axis α) := Id.run do
   let mut t'1 : (Gen.iso19111.model.UnitOfMeasure α) := default
   match crs with
   | Gen.iso19111.model.Crs.Projected projected =>
     t'1 := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.Axis.unit' (α := α) axis) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) projected)) 0)).getD (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
   | Gen.iso19111.model.Crs.Bound bound =>
-    return (Gen.iso19111.wkt_import.default_up_axis (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
+    return (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound)
   | _ =>
     t'1 := Gen.iso19111.model.UnitOfMeasure.metre (α := α)
   let unit := t'1
   return (Gen.iso19111.model.Axis.new (α := α)) "Ellipsoidal height" "h" "up" unit
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.projected_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ProjectedCRS α)) :=
-  match crs with | Gen.iso19111.model.Crs.Projected projected => some projected | Gen.iso19111.model.Crs.Bound bound => (Gen.iso19111.wkt_import.projected_of (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
+@[nospecialize] def Gen.iso19111.wkt_import.default_up_axis.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Axis α) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.wkt_import.default_up_axis.once (α := α) (Gen.iso19111.wkt_import.default_up_axis.deep (α := α) n) crs
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.set_nonconformant {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.default_up_axis {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Axis α) :=
+  Gen.iso19111.wkt_import.default_up_axis.once (α := α) (Gen.iso19111.wkt_import.default_up_axis.deep (α := α) Rs.loopFuel) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.projected_of.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.ProjectedCRS α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ProjectedCRS α)) :=
+  match crs with | Gen.iso19111.model.Crs.Projected projected => some projected | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
+
+@[nospecialize] def Gen.iso19111.wkt_import.projected_of.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.ProjectedCRS α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.wkt_import.projected_of.once (α := α) (Gen.iso19111.wkt_import.projected_of.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.projected_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ProjectedCRS α)) :=
+  Gen.iso19111.wkt_import.projected_of.once (α := α) (Gen.iso19111.wkt_import.projected_of.deep (α := α) Rs.loopFuel) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.set_nonconformant.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Crs α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic =>
@@ -121,10 +161,18 @@ namespace ProjModel
     projected := ({ projected with identified := ({ projected.identified with allow_non_conformant_wkt1 := true } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'5 := Gen.iso19111.wkt_import.set_nonconformant (α := α) bound.source
+    let t'5 := rec' bound.source
   | _ =>
     pure ()
   return crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.set_nonconformant.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.wkt_import.set_nonconformant.once (α := α) (Gen.iso19111.wkt_import.set_nonconformant.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.wkt_import.set_nonconformant {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.wkt_import.set_nonconformant.once (α := α) (Gen.iso19111.wkt_import.set_nonconformant.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.wkt_import.derived_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ProjectedCRS α)) :=
   match crs with | Gen.iso19111.model.Crs.Projected projected => some projected | Gen.iso19111.model.Crs.Compound compound => (match Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) 0 with | some (Gen.iso19111.model.Crs.Projected projected) => some projected | _ => none) | _ => none

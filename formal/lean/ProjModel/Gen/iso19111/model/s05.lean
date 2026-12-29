@@ -143,10 +143,14 @@ namespace ProjModel
     inverse := ({ inverse with identified := ({ inverse.identified with identifiers := Rs.setIdx inverse.identified.identifiers t'21 ({ (Rs.idx inverse.identified.identifiers t'21) with code_space := (Gen.iso19111.buildop.inverse_code_space (α := α)) (Rs.idx inverse.identified.identifiers t'21).code_space } : Gen.iso19111.model.Identifier) } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Transformation α))
   return inverse
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Num α] where
+  iso19111_model_ConcatenatedOperation_inverse : ∀ (self : (Gen.iso19111.model.ConcatenatedOperation α)), (Gen.iso19111.model.ConcatenatedOperation α)
+  iso19111_model_CoordinateOperation_inverse : ∀ (self : (Gen.iso19111.model.CoordinateOperation α)), (Gen.iso19111.model.CoordinateOperation α)
 
-@[nospecialize] partial def Gen.iso19111.model.ConcatenatedOperation.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) : (Gen.iso19111.model.ConcatenatedOperation α) := Id.run do
-  let steps := self.steps.reverse.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => ({ operation := Gen.iso19111.model.CoordinateOperation.inverse (α := α) step.operation, reverse := step.reverse } : (Gen.iso19111.model.ConcatenatedStep α)))
+@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.inverse.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle α) (self : (Gen.iso19111.model.ConcatenatedOperation α)) : (Gen.iso19111.model.ConcatenatedOperation α) := Id.run do
+  let steps := self.steps.reverse.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => ({ operation := (rec' ()).iso19111_model_CoordinateOperation_inverse step.operation, reverse := step.reverse } : (Gen.iso19111.model.ConcatenatedStep α)))
   let mut inverse := self
   inverse := ({ inverse with identified := ({ inverse.identified with name := if self.proj_based.isSome = true then ((Gen.iso19111.geodetic_ops.inverse_operation_name (α := α)) (Gen.iso19111.model.ConcatenatedOperation.name (α := α) self) (Gen.iso19111.model.ConcatenatedOperation.source_crs (α := α) self) (Gen.iso19111.model.ConcatenatedOperation.target_crs (α := α) self) Gen.iso19111.geodetic_ops.NamedOperationKind.ProjBased) else (if self.computed_name = true then (Rs.join (steps.map (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => Gen.iso19111.model.CoordinateOperation.name (α := α) step.operation)) " + ") else ((Gen.iso19111.geodetic_ops.inverse_operation_name (α := α)) (Gen.iso19111.model.ConcatenatedOperation.name (α := α) self) (Gen.iso19111.model.ConcatenatedOperation.source_crs (α := α) self) (Gen.iso19111.model.ConcatenatedOperation.target_crs (α := α) self) Gen.iso19111.geodetic_ops.NamedOperationKind.Concatenated)) } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ConcatenatedOperation α))
   inverse := ({ inverse with steps := steps } : (Gen.iso19111.model.ConcatenatedOperation α))
@@ -170,10 +174,25 @@ mutual
     inverse := ({ inverse with identified := ({ inverse.identified with identifiers := Rs.setIdx inverse.identified.identifiers t'9 ({ (Rs.idx inverse.identified.identifiers t'9) with code_space := (Gen.iso19111.buildop.inverse_code_space (α := α)) (Rs.idx inverse.identified.identifiers t'9).code_space } : Gen.iso19111.model.Identifier) } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ConcatenatedOperation α))
   return inverse
 
-@[nospecialize] partial def Gen.iso19111.model.CoordinateOperation.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.CoordinateOperation α) :=
-  match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.inverse (α := α) operation) | Gen.iso19111.model.CoordinateOperation.Transformation operation => Gen.iso19111.model.CoordinateOperation.Transformation (Gen.iso19111.model.Transformation.inverse (α := α) operation) | Gen.iso19111.model.CoordinateOperation.Concatenated operation => Gen.iso19111.model.CoordinateOperation.Concatenated (Gen.iso19111.model.ConcatenatedOperation.inverse (α := α) operation)
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.inverse.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle α) (self : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.CoordinateOperation α) :=
+  match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.inverse (α := α) operation) | Gen.iso19111.model.CoordinateOperation.Transformation operation => Gen.iso19111.model.CoordinateOperation.Transformation (Gen.iso19111.model.Transformation.inverse (α := α) operation) | Gen.iso19111.model.CoordinateOperation.Concatenated operation => Gen.iso19111.model.CoordinateOperation.Concatenated ((rec' ()).iso19111_model_ConcatenatedOperation_inverse operation)
 
-end
+@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.inverse.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_model_ConcatenatedOperation_inverse := fun self => default
+      iso19111_model_CoordinateOperation_inverse := fun self => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_model_ConcatenatedOperation_inverse := fun self => Gen.iso19111.model.ConcatenatedOperation.inverse.once (α := α) (Gen.iso19111.model.ConcatenatedOperation.inverse.deep (α := α) n) self
+      iso19111_model_CoordinateOperation_inverse := fun self => Gen.iso19111.model.CoordinateOperation.inverse.once (α := α) (Gen.iso19111.model.ConcatenatedOperation.inverse.deep (α := α) n) self
+    }
+
+@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) : (Gen.iso19111.model.ConcatenatedOperation α) :=
+  Gen.iso19111.model.ConcatenatedOperation.inverse.once (α := α) (Gen.iso19111.model.ConcatenatedOperation.inverse.deep (α := α) Rs.loopFuel) self
+
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.CoordinateOperation α) :=
+  Gen.iso19111.model.CoordinateOperation.inverse.once (α := α) (Gen.iso19111.model.ConcatenatedOperation.inverse.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.GeographicCRS.is_equivalent_to_with_database {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) (db : (Gen.iso19111.factory.DatabaseContext α)) : Bool := Id.run do
   if (Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) self other criterion) = true then

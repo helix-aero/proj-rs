@@ -49,27 +49,46 @@ namespace ProjModel
     pure ()
   return demoted
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.wkt.export_bound.Cycle (α : Type) [Num α] where
+  iso19111_wkt_export_bound : ∀ (crs : (Gen.iso19111.model.BoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_compound : ∀ (crs : (Gen.iso19111.model.CompoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_concatenated : ∀ (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_concatenated_body : ∀ (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_crs : ∀ (crs : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_ellipsoidal_height_compound : ∀ (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_esri_geographic_3d_as_vertcs : ∀ (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_esri_projected_3d : ∀ (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Bool × (Gen.iso19111.wkt.WktFormatter α)))
+  iso19111_wkt_export_geographic : ∀ (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_nonconformant_geographic : ∀ (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_nonconformant_projected : ∀ (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_operation : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_popular_visualisation_projected : ∀ (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_projected : ∀ (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_projected_ellipsoidal_height : ∀ (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_source_and_target : ∀ (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (usage_disabled : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_transformation : ∀ (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_bound {α : Type} [Num α] (crs : (Gen.iso19111.model.BoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_bound.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.BoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if formatter.wkt2 = true then
     let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "BOUNDCRS" Gen.iso19111.wkt.NodeId.Absent
     formatter := t'2
     let t'4 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "SOURCECRS" Gen.iso19111.wkt.NodeId.Absent
     formatter := t'4
-    let t'6 ← Gen.iso19111.wkt.export_crs (α := α) crs.source formatter
+    let t'6 ← (rec' ()).iso19111_wkt_export_crs crs.source formatter
     formatter := t'6
     let t'8 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
     formatter := t'8
     let t'10 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "TARGETCRS" Gen.iso19111.wkt.NodeId.Absent
     formatter := t'10
-    let t'12 ← Gen.iso19111.wkt.export_crs (α := α) crs.target formatter
+    let t'12 ← (rec' ()).iso19111_wkt_export_crs crs.target formatter
     formatter := t'12
     let t'14 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
     formatter := t'14
     formatter := ({ formatter with abridged := true } : (Gen.iso19111.wkt.WktFormatter α))
-    let t'16 ← Gen.iso19111.wkt.export_operation (α := α) crs.transformation formatter
+    let t'16 ← (rec' ()).iso19111_wkt_export_operation crs.transformation formatter
     formatter := t'16
     formatter := ({ formatter with abridged := false } : (Gen.iso19111.wkt.WktFormatter α))
     let t'18 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter crs.identified
@@ -85,7 +104,7 @@ mutual
       let for_compound := decide (formatter.compound_geog_name = (some hub_name))
       if (((Gen.iso19111.bound.hub_is_wgs84 (α := α)) (Gen.iso19111.model.BoundCRS.target_crs (α := α) crs)) = true) ∨ (for_compound = true) then
         formatter := ({ formatter with vdatum_grid := some grid } : (Gen.iso19111.wkt.WktFormatter α))
-        let t'25 := Gen.iso19111.wkt.export_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) formatter
+        let t'25 := (rec' ()).iso19111_wkt_export_crs (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) formatter
         match t'25 with
         | .ok t'24 =>
           formatter := t'24
@@ -100,7 +119,7 @@ mutual
       match Gen.iso19111.model.Transformation.nadgrids_filename (α := α) transformation with
       | some grid =>
         formatter := ({ formatter with hdatum_grid := some grid } : (Gen.iso19111.wkt.WktFormatter α))
-        let t'30 := Gen.iso19111.wkt.export_crs (α := α) crs.source formatter
+        let t'30 := (rec' ()).iso19111_wkt_export_crs crs.source formatter
         match t'30 with
         | .ok t'29 =>
           formatter := t'29
@@ -115,7 +134,7 @@ mutual
       match Gen.iso19111.model.Transformation.towgs84_strict (α := α) transformation with
       | .ok (some params) =>
         formatter := ({ formatter with towgs84 := some params } : (Gen.iso19111.wkt.WktFormatter α))
-        let t'35 := Gen.iso19111.wkt.export_crs (α := α) crs.source formatter
+        let t'35 := (rec' ()).iso19111_wkt_export_crs crs.source formatter
         match t'35 with
         | .ok t'34 =>
           formatter := t'34
@@ -130,12 +149,12 @@ mutual
     pure ()
   throw (Gen.iso19111.model.FactoryError.Format "WKT1 bound CRS export requires a WGS 84 hub and TOWGS84 parameters")
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.CompoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_compound.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.CompoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if ((¬ (formatter.wkt2 = true)) ∧ (formatter.esri = true)) ∧ ((Int.ofNat crs.components.size) = (2 : Int)) then
-    let t'2 ← Gen.iso19111.wkt.export_crs (α := α) (Rs.idx crs.components (0 : Int)) formatter
+    let t'2 ← (rec' ()).iso19111_wkt_export_crs (Rs.idx crs.components (0 : Int)) formatter
     formatter := t'2
-    let t'4 ← Gen.iso19111.wkt.export_crs (α := α) (Rs.idx crs.components (1 : Int)) formatter
+    let t'4 ← (rec' ()).iso19111_wkt_export_crs (Rs.idx crs.components (1 : Int)) formatter
     formatter := t'4
     return formatter
   let keyword := if formatter.wkt2 = true then "COMPOUNDCRS" else "COMPD_CS"
@@ -150,7 +169,7 @@ mutual
   | _ =>
     pure ()
   for component in crs.components do
-    let t'12 ← Gen.iso19111.wkt.export_crs (α := α) component formatter
+    let t'12 ← (rec' ()).iso19111_wkt_export_crs component formatter
     formatter := t'12
   formatter := ({ formatter with compound_geog_name := previous_geog } : (Gen.iso19111.wkt.WktFormatter α))
   let t'14 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter crs.identified
@@ -159,12 +178,12 @@ mutual
   formatter := t'16
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_concatenated {α : Type} [Num α] (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_concatenated.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let t'1 ← Gen.iso19111.model.ConcatenatedOperation.proj_based_transformation (α := α) concatenated
   match t'1 with
   | some transformation =>
-    let t'4 := Gen.iso19111.wkt.export_transformation (α := α) transformation formatter
+    let t'4 := (rec' ()).iso19111_wkt_export_transformation transformation formatter
     match t'4 with
     | .ok t'3 =>
       formatter := t'3
@@ -193,7 +212,7 @@ mutual
     pure ()
   let disabled := if (!concatenated.identified.domains.isEmpty) then (1 : Int) else 0
   formatter := ({ formatter with usage_disabled := formatter.usage_disabled + disabled } : (Gen.iso19111.wkt.WktFormatter α))
-  let t'20 := Gen.iso19111.wkt.export_concatenated_body (α := α) concatenated source target formatter
+  let t'20 := (rec' ()).iso19111_wkt_export_concatenated_body concatenated source target formatter
   match t'20 with
   | .ok t'19 =>
     formatter := t'19
@@ -217,7 +236,7 @@ mutual
   formatter := t'33
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_concatenated_body {α : Type} [Num α] (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_concatenated_body.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let can_export_id := !(formatter.id_on_top_only && ((Gen.iso19111.wkt.top_has_id (α := α)) formatter))
   for (keyword, crs) in #[("SOURCECRS", source), ("TARGETCRS", target)] do
@@ -226,7 +245,7 @@ mutual
     if (can_export_id = true) ∧ (¬ ((Gen.iso19111.model.Crs.identifiers (α := α) crs).isEmpty = true)) then
       let t'4 := Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id_cleared (α := α) formatter
       formatter := t'4
-    let t'6 ← Gen.iso19111.wkt.export_crs (α := α) crs formatter
+    let t'6 ← (rec' ()).iso19111_wkt_export_crs crs formatter
     formatter := t'6
     let t'8 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
     formatter := t'8
@@ -237,20 +256,20 @@ mutual
     if (can_export_id = true) ∧ (¬ ((Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation).isEmpty = true)) then
       let t'12 := Gen.iso19111.wkt.WktFormatter.simul_cur_node_has_id_cleared (α := α) formatter
       formatter := t'12
-    let t'14 ← Gen.iso19111.wkt.export_operation (α := α) operation formatter
+    let t'14 ← (rec' ()).iso19111_wkt_export_operation operation formatter
     formatter := t'14
     let t'16 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
     formatter := t'16
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_crs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   match crs with
   | Gen.iso19111.model.Crs.Geographic crs'1 =>
-    let t'4 ← Gen.iso19111.wkt.export_geographic (α := α) crs'1 formatter
+    let t'4 ← (rec' ()).iso19111_wkt_export_geographic crs'1 formatter
     formatter := t'4
   | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs'5) =>
-    let t'8 ← Gen.iso19111.wkt.export_geographic (α := α) crs'5 formatter
+    let t'8 ← (rec' ()).iso19111_wkt_export_geographic crs'5 formatter
     formatter := t'8
   | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric crs'9) =>
     let t'12 ← Gen.iso19111.wkt.export_geocentric (α := α) crs'9 formatter
@@ -259,16 +278,16 @@ mutual
     let t'16 ← Gen.iso19111.wkt.export_spherical (α := α) crs'13.identified crs'13.datum crs'13.ensemble crs'13.coordinate_system formatter
     formatter := t'16
   | Gen.iso19111.model.Crs.Projected crs'17 =>
-    let t'20 ← Gen.iso19111.wkt.export_projected (α := α) crs'17 formatter
+    let t'20 ← (rec' ()).iso19111_wkt_export_projected crs'17 formatter
     formatter := t'20
   | Gen.iso19111.model.Crs.Vertical crs'21 =>
     let t'24 ← Gen.iso19111.wkt.export_vertical (α := α) crs'21 formatter
     formatter := t'24
   | Gen.iso19111.model.Crs.Compound crs'25 =>
-    let t'28 ← Gen.iso19111.wkt.export_compound (α := α) crs'25 formatter
+    let t'28 ← (rec' ()).iso19111_wkt_export_compound crs'25 formatter
     formatter := t'28
   | Gen.iso19111.model.Crs.Bound crs'29 =>
-    let t'32 ← Gen.iso19111.wkt.export_bound (α := α) crs'29 formatter
+    let t'32 ← (rec' ()).iso19111_wkt_export_bound crs'29 formatter
     formatter := t'32
   | Gen.iso19111.model.Crs.Engineering crs'33 =>
     let t'36 ← Gen.iso19111.wkt.export_engineering (α := α) crs'33 formatter
@@ -287,7 +306,7 @@ mutual
     formatter := t'52
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_ellipsoidal_height_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_ellipsoidal_height_compound.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let flat := (Gen.iso19111.wkt.horizontal_for_compound (α := α)) crs formatter
   let some height := Rs.getO crs.coordinate_system.axes (2 : Int)
@@ -299,7 +318,7 @@ mutual
   formatter := t'2
   let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter compound_name
   formatter := t'4
-  let t'6 ← Gen.iso19111.wkt.export_geographic (α := α) flat formatter
+  let t'6 ← (rec' ()).iso19111_wkt_export_geographic flat formatter
   formatter := t'6
   let t'8 ← Gen.iso19111.wkt.export_vertical (α := α) vertical formatter
   formatter := t'8
@@ -307,11 +326,11 @@ mutual
   formatter := t'10
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let mut flat := crs
   flat := ({ flat with coordinate_system := ({ flat.coordinate_system with axes := Rs.slice flat.coordinate_system.axes 0 (2 : Int) } : (Gen.iso19111.model.EllipsoidalCS α)) } : (Gen.iso19111.model.GeographicCRS α))
-  let t'2 ← Gen.iso19111.wkt.export_geographic (α := α) flat formatter
+  let t'2 ← (rec' ()).iso19111_wkt_export_geographic flat formatter
   formatter := t'2
   match (Gen.iso19111.wkt.esri_ellipsoidal_vertical (α := α)) crs.datum formatter with
   | some vertical =>
@@ -369,24 +388,24 @@ mutual
   formatter := t'37
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_esri_projected_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Bool × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.wkt.export_esri_projected_3d.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Bool × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
   let some vertical := (Gen.iso19111.wkt.esri_ellipsoidal_vertical (α := α)) (Gen.iso19111.model.GeodeticCRS.datum (α := α) crs.base) formatter
     | return (false, formatter)
   let flat := Gen.iso19111.model.ProjectedCRS.demote_to_2d (α := α) crs formatter.db
-  let t'2 ← Gen.iso19111.wkt.export_projected (α := α) flat formatter
+  let t'2 ← (rec' ()).iso19111_wkt_export_projected flat formatter
   formatter := t'2
   let t'4 ← Gen.iso19111.wkt.export_vertical (α := α) vertical formatter
   formatter := t'4
   return (true, formatter)
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_geographic.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let axes := crs.coordinate_system.axes
   let three_d := decide ((Int.ofNat axes.size) = (3 : Int))
   if ((((¬ (formatter.wkt2 = true)) ∧ (¬ (formatter.esri = true))) ∧ (formatter.strict = true)) ∧ (three_d = true)) ∧ (formatter.output_axis ≠ Gen.iso19111.wkt.OutputAxisRule.No) then
     if crs.identified.allow_non_conformant_wkt1 = true then
-      let t'3 := Gen.iso19111.wkt.export_nonconformant_geographic (α := α) crs formatter
+      let t'3 := (rec' ()).iso19111_wkt_export_nonconformant_geographic crs formatter
       match t'3 with
       | .ok t'2 =>
         formatter := t'2
@@ -395,7 +414,7 @@ mutual
       return formatter
     match crs.identified.original_compound with
     | some compound =>
-      let t'7 := Gen.iso19111.wkt.export_compound (α := α) compound formatter
+      let t'7 := (rec' ()).iso19111_wkt_export_compound compound formatter
       match t'7 with
       | .ok t'6 =>
         formatter := t'6
@@ -405,7 +424,7 @@ mutual
     | _ =>
       pure ()
     if formatter.allow_ellipsoidal_height = true then
-      let t'11 := Gen.iso19111.wkt.export_ellipsoidal_height_compound (α := α) crs formatter
+      let t'11 := (rec' ()).iso19111_wkt_export_ellipsoidal_height_compound crs formatter
       match t'11 with
       | .ok t'10 =>
         formatter := t'10
@@ -414,7 +433,7 @@ mutual
       return formatter
     throw (Gen.iso19111.model.FactoryError.Format "WKT1 does not support Geographic 3D CRS.")
   if (((¬ (formatter.wkt2 = true)) ∧ (formatter.esri = true)) ∧ (three_d = true)) ∧ (¬ (formatter.allow_linunit = true)) then
-    let t'14 := Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs (α := α) crs formatter
+    let t'14 := (rec' ()).iso19111_wkt_export_esri_geographic_3d_as_vertcs crs formatter
     match t'14 with
     | .ok t'13 =>
       formatter := t'13
@@ -471,7 +490,7 @@ mutual
   formatter := t'35
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_nonconformant_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_nonconformant_geographic.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let flat := (Gen.iso19111.wkt.nonconformant_geographic_2d (α := α)) crs formatter.db
   let compound_name := (Gen.iso19111.model.GeographicCRS.name (α := α) crs) ++ " + " ++ (Gen.iso19111.model.GeographicCRS.name (α := α) crs)
@@ -479,19 +498,19 @@ mutual
   formatter := t'2
   let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter compound_name
   formatter := t'4
-  let t'6 ← Gen.iso19111.wkt.export_geographic (α := α) flat formatter
+  let t'6 ← (rec' ()).iso19111_wkt_export_geographic flat formatter
   formatter := t'6
   let t'7 := formatter.towgs84
   formatter := ({ formatter with towgs84 := none } : (Gen.iso19111.wkt.WktFormatter α))
   let saved := t'7
-  let t'9 ← Gen.iso19111.wkt.export_geographic (α := α) flat formatter
+  let t'9 ← (rec' ()).iso19111_wkt_export_geographic flat formatter
   formatter := t'9
   formatter := ({ formatter with towgs84 := saved } : (Gen.iso19111.wkt.WktFormatter α))
   let t'11 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
   formatter := t'11
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_nonconformant_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_nonconformant_projected.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let db := formatter.db
   let flat := (Gen.iso19111.wkt.nonconformant_projected_2d (α := α)) crs db
@@ -500,12 +519,12 @@ mutual
   formatter := t'2
   let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter compound_name
   formatter := t'4
-  let t'6 ← Gen.iso19111.wkt.export_projected (α := α) flat formatter
+  let t'6 ← (rec' ()).iso19111_wkt_export_projected flat formatter
   formatter := t'6
   match crs.base with
   | Gen.iso19111.model.GeodeticCRS.Geographic base =>
     let base'8 := (Gen.iso19111.wkt.geographic_without_height (α := α)) (Gen.iso19111.model.GeographicCRS.demote_to_2d (α := α) base db)
-    let t'10 ← Gen.iso19111.wkt.export_geographic (α := α) base'8 formatter
+    let t'10 ← (rec' ()).iso19111_wkt_export_geographic base'8 formatter
     formatter := t'10
   | Gen.iso19111.model.GeodeticCRS.Geocentric base =>
     let t'13 ← Gen.iso19111.wkt.export_geocentric (α := α) base formatter
@@ -517,7 +536,7 @@ mutual
   formatter := t'18
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_operation {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_operation.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (operation : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
@@ -529,7 +548,7 @@ mutual
     Except.map (fun _ => ()) t'4
     return formatter
   | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
-    let t'8 := Gen.iso19111.wkt.export_transformation (α := α) transformation formatter
+    let t'8 := (rec' ()).iso19111_wkt_export_transformation transformation formatter
     match t'8 with
     | .ok t'7 =>
       formatter := t'7
@@ -537,7 +556,7 @@ mutual
     Except.map (fun _ => ()) t'8
     return formatter
   | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated =>
-    let t'12 := Gen.iso19111.wkt.export_concatenated (α := α) concatenated formatter
+    let t'12 := (rec' ()).iso19111_wkt_export_concatenated concatenated formatter
     match t'12 with
     | .ok t'11 =>
       formatter := t'11
@@ -545,7 +564,7 @@ mutual
     Except.map (fun _ => ()) t'12
     return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_popular_visualisation_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_popular_visualisation_projected.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PROJCS" ((Gen.iso19111.wkt.node_from_ids (α := α)) crs.identified.identifiers)
   formatter := t'2
@@ -557,7 +576,7 @@ mutual
   let mut t'5 : (Except Gen.iso19111.model.FactoryError Unit) := default
   match crs.base with
   | Gen.iso19111.model.GeodeticCRS.Geographic base =>
-    let t'9 := Gen.iso19111.wkt.export_geographic (α := α) base formatter
+    let t'9 := (rec' ()).iso19111_wkt_export_geographic base formatter
     match t'9 with
     | .ok t'8 =>
       formatter := t'8
@@ -627,7 +646,7 @@ mutual
   formatter := t'49
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_projected.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   match (Gen.iso19111.wkt.esri_projected_text (α := α)) crs formatter with
   | some text =>
@@ -642,7 +661,7 @@ mutual
   if ((Int.ofNat axes.size) = (3 : Int)) ∧ (¬ ((formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true))) then
     if (¬ (formatter.wkt2 = true)) ∧ (¬ (formatter.esri = true)) then
       if crs.identified.allow_non_conformant_wkt1 = true then
-        let t'6 := Gen.iso19111.wkt.export_nonconformant_projected (α := α) crs formatter
+        let t'6 := (rec' ()).iso19111_wkt_export_nonconformant_projected crs formatter
         match t'6 with
         | .ok t'5 =>
           formatter := t'5
@@ -651,7 +670,7 @@ mutual
         return formatter
       match crs.identified.original_compound with
       | some compound =>
-        let t'10 := Gen.iso19111.wkt.export_compound (α := α) compound formatter
+        let t'10 := (rec' ()).iso19111_wkt_export_compound compound formatter
         match t'10 with
         | .ok t'9 =>
           formatter := t'9
@@ -661,7 +680,7 @@ mutual
       | _ =>
         pure ()
       if formatter.allow_ellipsoidal_height = true then
-        let t'14 := Gen.iso19111.wkt.export_projected_ellipsoidal_height (α := α) crs formatter
+        let t'14 := (rec' ()).iso19111_wkt_export_projected_ellipsoidal_height crs formatter
         match t'14 with
         | .ok t'13 =>
           formatter := t'13
@@ -670,14 +689,14 @@ mutual
         return formatter
     let mut t'15 : Bool := formatter.esri
     if t'15 then
-      let (t'16, t'17) ← Gen.iso19111.wkt.export_esri_projected_3d (α := α) crs formatter
+      let (t'16, t'17) ← (rec' ()).iso19111_wkt_export_esri_projected_3d crs formatter
       formatter := t'17
       t'15 := t'16
     if t'15 = true then
       return formatter
     throw (Gen.iso19111.model.FactoryError.Format "a projected 3D CRS can only be exported as WKT2:2019")
   if ((¬ (formatter.wkt2 = true)) ∧ (¬ (formatter.esri = true))) ∧ ((Rs.startsWith crs.identified.name (Rs.pStr "Popular Visualisation CRS / Mercator")) = true) then
-    let t'20 := Gen.iso19111.wkt.export_popular_visualisation_projected (α := α) crs formatter
+    let t'20 := (rec' ()).iso19111_wkt_export_popular_visualisation_projected crs formatter
     match t'20 with
     | .ok t'19 =>
       formatter := t'19
@@ -732,7 +751,7 @@ mutual
     formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.No } : (Gen.iso19111.wkt.WktFormatter α))
     match crs.base with
     | Gen.iso19111.model.GeodeticCRS.Geographic base =>
-      let t'45 ← Gen.iso19111.wkt.export_geographic (α := α) base formatter
+      let t'45 ← (rec' ()).iso19111_wkt_export_geographic base formatter
       formatter := t'45
     | Gen.iso19111.model.GeodeticCRS.Geocentric base =>
       let t'48 ← Gen.iso19111.wkt.export_geocentric (α := α) base formatter
@@ -787,7 +806,7 @@ mutual
   formatter := t'72
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_projected_ellipsoidal_height {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_projected_ellipsoidal_height.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let mut flat := Gen.iso19111.model.ProjectedCRS.demote_to_2d (α := α) crs formatter.db
   match formatter.db with
@@ -810,7 +829,7 @@ mutual
   formatter := t'6
   let t'8 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter compound_name
   formatter := t'8
-  let t'10 ← Gen.iso19111.wkt.export_projected (α := α) flat formatter
+  let t'10 ← (rec' ()).iso19111_wkt_export_projected flat formatter
   formatter := t'10
   let t'12 ← Gen.iso19111.wkt.export_vertical (α := α) vertical formatter
   formatter := t'12
@@ -818,7 +837,7 @@ mutual
   formatter := t'14
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_source_and_target {α : Type} [Num α] (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (usage_disabled : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_source_and_target.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (usage_disabled : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let can_export_id := (formatter.wkt2 && formatter.keywords_2019) && (!(formatter.id_on_top_only && ((Gen.iso19111.wkt.top_has_id (α := α)) formatter)))
   formatter := ({ formatter with usage_disabled := formatter.usage_disabled + usage_disabled } : (Gen.iso19111.wkt.WktFormatter α))
@@ -831,7 +850,7 @@ mutual
     let fake_no_id := can_export_id && (!(Gen.iso19111.model.Crs.identifiers (α := α) crs'1).isEmpty)
     if fake_no_id = true then
       formatter := ({ formatter with stack_has_id := formatter.stack_has_id.push false } : (Gen.iso19111.wkt.WktFormatter α))
-    let t'7 := Gen.iso19111.wkt.export_crs (α := α) crs'1 formatter
+    let t'7 := (rec' ()).iso19111_wkt_export_crs crs'1 formatter
     match t'7 with
     | .ok t'6 =>
       formatter := t'6
@@ -848,7 +867,7 @@ mutual
   result
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_transformation {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_transformation.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_bound.Cycle α) (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true) ∧ (¬ ((formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true))) then
     throw (Gen.iso19111.model.FactoryError.Format "Transformation can only be exported to WKT2:2019")
@@ -856,7 +875,7 @@ mutual
     throw (Gen.iso19111.model.FactoryError.Format "Transformation can only be exported to WKT2")
   match Gen.iso19111.model.Transformation.approximate_inverse (α := α) transformation with
   | some approximate =>
-    let t'4 := Gen.iso19111.wkt.export_transformation (α := α) approximate formatter
+    let t'4 := (rec' ()).iso19111_wkt_export_transformation approximate formatter
     match t'4 with
     | .ok t'3 =>
       formatter := t'3
@@ -883,7 +902,7 @@ mutual
       pure ()
   if ¬ (formatter.abridged = true) then
     let target := if transformation.point_motion = true then none else transformation.target
-    let t'19 ← Gen.iso19111.wkt.export_source_and_target (α := α) transformation.source target (if (!transformation.identified.domains.isEmpty) then (1 : Int) else 0) formatter
+    let t'19 ← (rec' ()).iso19111_wkt_export_source_and_target transformation.source target (if (!transformation.identified.domains.isEmpty) then (1 : Int) else 0) formatter
     formatter := t'19
   if transformation.inverted = true then
     let t'21 ← Gen.iso19111.wkt.export_method (α := α) (Gen.iso19111.model.OperationMethod.inverse (α := α) transformation.method) formatter
@@ -903,7 +922,7 @@ mutual
       if ¬ (transformation.point_motion = true) then
         let t'30 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "INTERPOLATIONCRS" Gen.iso19111.wkt.NodeId.Absent
         formatter := t'30
-        let t'32 ← Gen.iso19111.wkt.export_crs (α := α) interpolation formatter
+        let t'32 ← (rec' ()).iso19111_wkt_export_crs interpolation formatter
         formatter := t'32
         let t'34 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
         formatter := t'34
@@ -931,6 +950,96 @@ mutual
   formatter := t'51
   return formatter
 
-end
+@[nospecialize] def Gen.iso19111.wkt.export_bound.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.wkt.export_bound.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_wkt_export_bound := fun crs formatter => default
+      iso19111_wkt_export_compound := fun crs formatter => default
+      iso19111_wkt_export_concatenated := fun concatenated formatter => default
+      iso19111_wkt_export_concatenated_body := fun concatenated source target formatter => default
+      iso19111_wkt_export_crs := fun crs formatter => default
+      iso19111_wkt_export_ellipsoidal_height_compound := fun crs formatter => default
+      iso19111_wkt_export_esri_geographic_3d_as_vertcs := fun crs formatter => default
+      iso19111_wkt_export_esri_projected_3d := fun crs formatter => default
+      iso19111_wkt_export_geographic := fun crs formatter => default
+      iso19111_wkt_export_nonconformant_geographic := fun crs formatter => default
+      iso19111_wkt_export_nonconformant_projected := fun crs formatter => default
+      iso19111_wkt_export_operation := fun operation formatter => default
+      iso19111_wkt_export_popular_visualisation_projected := fun crs formatter => default
+      iso19111_wkt_export_projected := fun crs formatter => default
+      iso19111_wkt_export_projected_ellipsoidal_height := fun crs formatter => default
+      iso19111_wkt_export_source_and_target := fun source target usage_disabled formatter => default
+      iso19111_wkt_export_transformation := fun transformation formatter => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_wkt_export_bound := fun crs formatter => Gen.iso19111.wkt.export_bound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_compound := fun crs formatter => Gen.iso19111.wkt.export_compound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_concatenated := fun concatenated formatter => Gen.iso19111.wkt.export_concatenated.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) concatenated formatter
+      iso19111_wkt_export_concatenated_body := fun concatenated source target formatter => Gen.iso19111.wkt.export_concatenated_body.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) concatenated source target formatter
+      iso19111_wkt_export_crs := fun crs formatter => Gen.iso19111.wkt.export_crs.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_ellipsoidal_height_compound := fun crs formatter => Gen.iso19111.wkt.export_ellipsoidal_height_compound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_esri_geographic_3d_as_vertcs := fun crs formatter => Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_esri_projected_3d := fun crs formatter => Gen.iso19111.wkt.export_esri_projected_3d.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_geographic := fun crs formatter => Gen.iso19111.wkt.export_geographic.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_nonconformant_geographic := fun crs formatter => Gen.iso19111.wkt.export_nonconformant_geographic.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_nonconformant_projected := fun crs formatter => Gen.iso19111.wkt.export_nonconformant_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_operation := fun operation formatter => Gen.iso19111.wkt.export_operation.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) operation formatter
+      iso19111_wkt_export_popular_visualisation_projected := fun crs formatter => Gen.iso19111.wkt.export_popular_visualisation_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_projected := fun crs formatter => Gen.iso19111.wkt.export_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_projected_ellipsoidal_height := fun crs formatter => Gen.iso19111.wkt.export_projected_ellipsoidal_height.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) crs formatter
+      iso19111_wkt_export_source_and_target := fun source target usage_disabled formatter => Gen.iso19111.wkt.export_source_and_target.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) source target usage_disabled formatter
+      iso19111_wkt_export_transformation := fun transformation formatter => Gen.iso19111.wkt.export_transformation.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) n) transformation formatter
+    }
+
+@[nospecialize] def Gen.iso19111.wkt.export_bound {α : Type} [Num α] (crs : (Gen.iso19111.model.BoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_bound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.CompoundCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_compound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_concatenated {α : Type} [Num α] (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_concatenated.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) concatenated formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_concatenated_body {α : Type} [Num α] (concatenated : (Gen.iso19111.model.ConcatenatedOperation α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_concatenated_body.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) concatenated source target formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_crs.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_ellipsoidal_height_compound {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_ellipsoidal_height_compound.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_esri_geographic_3d_as_vertcs.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_esri_projected_3d {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Bool × (Gen.iso19111.wkt.WktFormatter α))) :=
+  Gen.iso19111.wkt.export_esri_projected_3d.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_geographic.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_nonconformant_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_nonconformant_geographic.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_nonconformant_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_nonconformant_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_operation {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_operation.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) operation formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_popular_visualisation_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_popular_visualisation_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_projected {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_projected.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_projected_ellipsoidal_height {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_projected_ellipsoidal_height.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) crs formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_source_and_target {α : Type} [Num α] (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (usage_disabled : Int) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_source_and_target.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) source target usage_disabled formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_transformation {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_transformation.once (α := α) (Gen.iso19111.wkt.export_bound.deep (α := α) Rs.loopFuel) transformation formatter
 
 end ProjModel

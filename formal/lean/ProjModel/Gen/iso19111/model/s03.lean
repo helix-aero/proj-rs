@@ -45,8 +45,16 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.is_horizontal {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
-  match self with | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => false | Gen.iso19111.model.Crs.Derived crs => !(match Gen.iso19111.niche.DerivedCRS.kind (α := α) crs with | Gen.iso19111.niche.DerivedKind.Vertical | Gen.iso19111.niche.DerivedKind.Temporal | Gen.iso19111.niche.DerivedKind.Parametric => true | _ => false) | Gen.iso19111.model.Crs.Compound crs => crs.components.any (Gen.iso19111.model.Crs.is_horizontal (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.is_horizontal (α := α) crs.source | _ => true
+@[nospecialize] def Gen.iso19111.model.Crs.is_horizontal.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), Bool) (self : (Gen.iso19111.model.Crs α)) : Bool :=
+  match self with | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => false | Gen.iso19111.model.Crs.Derived crs => !(match Gen.iso19111.niche.DerivedCRS.kind (α := α) crs with | Gen.iso19111.niche.DerivedKind.Vertical | Gen.iso19111.niche.DerivedKind.Temporal | Gen.iso19111.niche.DerivedKind.Parametric => true | _ => false) | Gen.iso19111.model.Crs.Compound crs => crs.components.any (rec') | Gen.iso19111.model.Crs.Bound crs => rec' crs.source | _ => true
+
+@[nospecialize] def Gen.iso19111.model.Crs.is_horizontal.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), Bool :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.is_horizontal.once (α := α) (Gen.iso19111.model.Crs.is_horizontal.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.is_horizontal {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
+  Gen.iso19111.model.Crs.is_horizontal.once (α := α) (Gen.iso19111.model.Crs.is_horizontal.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.Crs.name {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : String :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.name (α := α) crs | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.name (α := α) crs | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.ProjectedCRS.name (α := α) crs | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.name (α := α) crs | Gen.iso19111.model.Crs.Compound crs => Gen.iso19111.model.CompoundCRS.name (α := α) crs | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.BoundCRS.name (α := α) crs | Gen.iso19111.model.Crs.Engineering crs => Gen.iso19111.model.EngineeringCRS.name (α := α) crs | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.DerivedProjectedCRS.name (α := α) crs | Gen.iso19111.model.Crs.Temporal crs => Gen.iso19111.niche.TemporalCRS.name (α := α) crs | Gen.iso19111.model.Crs.Parametric crs => Gen.iso19111.niche.ParametricCRS.name (α := α) crs | Gen.iso19111.model.Crs.Derived crs => Gen.iso19111.niche.DerivedCRS.name (α := α) crs
@@ -151,9 +159,9 @@ namespace ProjModel
     approximate := ({ approximate with identified := ({ approximate.identified with name := approximate.identified.name ++ " (approx. inversion)" } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Transformation α))
   some approximate
 
-@[nospecialize] partial def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) := do
+@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Transformation α)), (Except Gen.iso19111.model.FactoryError (Option (Array α)))) (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) := do
   if self.inverted = true then
-    return (← (Option.map (fun (approximate : (Gen.iso19111.model.Transformation α)) => Gen.iso19111.model.Transformation.towgs84_strict (α := α) approximate) (Gen.iso19111.model.Transformation.approximate_inverse (α := α) self)).getD ((fun (_ : Unit) => .error (Gen.iso19111.model.FactoryError.Format "Transformation cannot be formatted as WKT1 TOWGS84 parameters")) ()))
+    return (← (Option.map (fun (approximate : (Gen.iso19111.model.Transformation α)) => rec' approximate) (Gen.iso19111.model.Transformation.approximate_inverse (α := α) self)).getD ((fun (_ : Unit) => .error (Gen.iso19111.model.FactoryError.Format "Transformation cannot be formatted as WKT1 TOWGS84 parameters")) ()))
   let some kind := (Gen.iso19111.bound.helmert_kind (α := α)) self
     | return none
   let seven := decide (kind ≠ Gen.iso19111.bound.Helmert.Translation)
@@ -176,6 +184,14 @@ namespace ProjModel
   else
     throw (Gen.iso19111.model.FactoryError.Format "Missing required parameter values in transformation")
 
+@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Transformation α)), (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Transformation.towgs84_strict.once (α := α) (Gen.iso19111.model.Transformation.towgs84_strict.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
+  Gen.iso19111.model.Transformation.towgs84_strict.once (α := α) (Gen.iso19111.model.Transformation.towgs84_strict.deep (α := α) Rs.loopFuel) self
+
 @[nospecialize] def Gen.iso19111.model.VerticalCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return Gen.iso19111.model.VerticalCRS.is_equivalent_to (α := α) self other
@@ -184,8 +200,16 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.BoundCRS.create {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (transformation : (Gen.iso19111.model.CoordinateOperation α)) : (Gen.iso19111.model.BoundCRS α) :=
   (let name := Gen.iso19111.model.Crs.name (α := α) source; ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, source := source, target := target, transformation := transformation } : (Gen.iso19111.model.BoundCRS α)))
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
-  match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) crs | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => Gen.iso19111.model.Crs.geodetic_frame (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.geodetic_frame (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.geodetic_frame (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Engineering _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => none
+@[nospecialize] def Gen.iso19111.model.Crs.geodetic_frame.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+  match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.GeographicCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Geodetic crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) crs | Gen.iso19111.model.Crs.Projected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.GeodeticCRS.datum (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => rec' (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | Gen.iso19111.model.Crs.Vertical _ | Gen.iso19111.model.Crs.Engineering _ | Gen.iso19111.model.Crs.Temporal _ | Gen.iso19111.model.Crs.Parametric _ => none
+
+@[nospecialize] def Gen.iso19111.model.Crs.geodetic_frame.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.geodetic_frame.once (α := α) (Gen.iso19111.model.Crs.geodetic_frame.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+  Gen.iso19111.model.Crs.geodetic_frame.once (α := α) (Gen.iso19111.model.Crs.geodetic_frame.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.Crs.is_dynamic {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
   ((Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.geodetic_frame (α := α) self)).getD false) || ((Option.map (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => (Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.vertical_frame (α := α) self)).getD false)
@@ -464,7 +488,7 @@ namespace ProjModel
     return (← none)
   some (Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single)
 
-@[nospecialize] partial def Gen.iso19111.model.Conversion.export_to_proj_inner {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_inner.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport), (Except Gen.iso19111.model.FactoryError String)) (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport) : (Except Gen.iso19111.model.FactoryError String) := do
   match Gen.iso19111.model.OperationMethod.proj_based_text (α := α) self.method with
   | some text =>
     let direction := if self.inverted = true then Gen.iso19111.buildop.ProjBasedDirection.Inverse else Gen.iso19111.buildop.ProjBasedDirection.Forward
@@ -476,7 +500,7 @@ namespace ProjModel
       throw (Gen.iso19111.model.FactoryError.Format ("inverse conversion " ++ (Gen.iso19111.model.Conversion.name (α := α) self) ++ " has no PROJ string in this crate"))
     let mut forward := self
     forward := ({ forward with inverted := false } : (Gen.iso19111.model.Conversion α))
-    let t'3 ← Gen.iso19111.model.Conversion.export_to_proj_inner (α := α) forward approx_tmerc
+    let t'3 ← rec' forward approx_tmerc
     let forward_string := t'3
     let mut formatter := (Gen.iso19111.pipeline.PipelineFormatter.with_grid_names (α := α)) #[]
     let t'5 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
@@ -610,6 +634,14 @@ namespace ProjModel
       parts := t'45
   return Rs.join parts " "
 
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_inner.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport), (Except Gen.iso19111.model.FactoryError String) :=
+  match n with
+  | 0 => fun self approx_tmerc => default
+  | n + 1 => fun self approx_tmerc => Gen.iso19111.model.Conversion.export_to_proj_inner.once (α := α) (Gen.iso19111.model.Conversion.export_to_proj_inner.deep (α := α) n) self approx_tmerc
+
+@[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_inner {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (approx_tmerc : Gen.iso19111.pipeline.TmercExport) : (Except Gen.iso19111.model.FactoryError String) :=
+  Gen.iso19111.model.Conversion.export_to_proj_inner.once (α := α) (Gen.iso19111.model.Conversion.export_to_proj_inner.deep (α := α) Rs.loopFuel) self approx_tmerc
+
 @[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.Conversion.export_to_proj_inner (α := α) self Gen.iso19111.pipeline.TmercExport.Exact
 
@@ -641,11 +673,27 @@ namespace ProjModel
   identified := ({ identified with domains := #[domain] } : (Gen.iso19111.model.Identified α))
   return ({ identified := identified, method := method, parameters := parameters, source := some (Gen.iso19111.model.Crs.share (α := α) source), target := some (Gen.iso19111.model.Crs.share (α := α) target), interpolation := none, accuracy := none, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.extract_geographic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
-  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Geographic crs | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => some crs | Gen.iso19111.model.Crs.Projected crs => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'2 => some crs'2 | _ => none) | Gen.iso19111.model.Crs.DerivedProjected crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.Crs.Projected (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Geographic) then (Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_geographic_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_geographic_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
+@[nospecialize] def Gen.iso19111.model.Crs.extract_geographic_crs.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Geographic crs | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => some crs | Gen.iso19111.model.Crs.Projected crs => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'2 => some crs'2 | _ => none) | Gen.iso19111.model.Crs.DerivedProjected crs => rec' (Gen.iso19111.model.Crs.Projected (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs)) | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Geographic) then (rec' (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.extract_vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
-  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Vertical crs => some crs | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Vertical) then (Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.extract_vertical_crs (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.extract_vertical_crs (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
+@[nospecialize] def Gen.iso19111.model.Crs.extract_geographic_crs.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.extract_geographic_crs.once (α := α) (Gen.iso19111.model.Crs.extract_geographic_crs.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.extract_geographic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  Gen.iso19111.model.Crs.extract_geographic_crs.once (α := α) (Gen.iso19111.model.Crs.extract_geographic_crs.deep (α := α) Rs.loopFuel) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.extract_vertical_crs.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalCRS α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
+  (let t'1 := self; match t'1 with | Gen.iso19111.model.Crs.Vertical crs => some crs | Gen.iso19111.model.Crs.Derived crs => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) = Gen.iso19111.niche.DerivedKind.Vertical) then (rec' (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs)) else (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none)) | _ => (match t'1 with | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none))
+
+@[nospecialize] def Gen.iso19111.model.Crs.extract_vertical_crs.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalCRS α)) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.extract_vertical_crs.once (α := α) (Gen.iso19111.model.Crs.extract_vertical_crs.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.extract_vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
+  Gen.iso19111.model.Crs.extract_vertical_crs.once (α := α) (Gen.iso19111.model.Crs.extract_vertical_crs.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.Transformation.create_shared {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (interpolation : (Option (Gen.iso19111.model.Crs α))) (method_name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) (values : (Array (Gen.iso19111.model.ParameterValue α))) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   if (Int.ofNat parameters.size) ≠ (Int.ofNat values.size) then
@@ -1104,7 +1152,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.Conversion.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Array String) :=
   (Gen.iso19111.buildop.validate_method_parameters (α := α)) self.method self.parameters
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.add_horizontal_derived_conversion {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.model.Crs.add_horizontal_derived_conversion.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))) (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let name'1 := name
   match self with
   | Gen.iso19111.model.Crs.Projected base =>
@@ -1114,7 +1162,7 @@ namespace ProjModel
     let mut replaced := false
     for component in compound.components do
       if (¬ (replaced = true)) ∧ ((match component with | Gen.iso19111.model.Crs.Projected _ | Gen.iso19111.model.Crs.Bound _ => true | _ => false) = true) then
-        let t'4 ← Gen.iso19111.model.Crs.add_horizontal_derived_conversion (α := α) component name'1 conversion coordinate_system
+        let t'4 ← rec' component name'1 conversion coordinate_system
         components := components.push t'4
         replaced := true
       else
@@ -1124,7 +1172,7 @@ namespace ProjModel
     let t'5 ← (Gen.iso19111.model.CompoundCRS.create (α := α)) "" components
     return Gen.iso19111.model.Crs.Compound t'5
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'7 ← Gen.iso19111.model.Crs.add_horizontal_derived_conversion (α := α) bound.source name'1 conversion coordinate_system
+    let t'7 ← rec' bound.source name'1 conversion coordinate_system
     let source := t'7
     let mut identified := (Gen.iso19111.model.Identified.named (α := α)) (Gen.iso19111.model.Crs.name (α := α) source)
     identified := ({ identified with identifiers := bound.identified.identifiers } : (Gen.iso19111.model.Identified α))
@@ -1134,10 +1182,18 @@ namespace ProjModel
   | _ =>
     throw (Gen.iso19111.model.FactoryError.Invalid "a horizontal derived conversion applies to a projected CRS")
 
+@[nospecialize] def Gen.iso19111.model.Crs.add_horizontal_derived_conversion.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  match n with
+  | 0 => fun self name conversion coordinate_system => default
+  | n + 1 => fun self name conversion coordinate_system => Gen.iso19111.model.Crs.add_horizontal_derived_conversion.once (α := α) (Gen.iso19111.model.Crs.add_horizontal_derived_conversion.deep (α := α) n) self name conversion coordinate_system
+
+@[nospecialize] def Gen.iso19111.model.Crs.add_horizontal_derived_conversion {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (name : String) (conversion : (Gen.iso19111.model.Conversion α)) (coordinate_system : (Gen.iso19111.model.CoordinateSystem α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.model.Crs.add_horizontal_derived_conversion.once (α := α) (Gen.iso19111.model.Crs.add_horizontal_derived_conversion.deep (α := α) Rs.loopFuel) self name conversion coordinate_system
+
 @[nospecialize] def Gen.iso19111.model.Crs.alter_cs_angular_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.crs_ops.geographic_angular_unit (α := α)) crs unit) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs) => Gen.iso19111.model.Crs.Geographic ((Gen.iso19111.crs_ops.geographic_angular_unit (α := α)) crs unit) | _ => self
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.alter_cs_linear_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Crs.alter_cs_linear_unit.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)), (Gen.iso19111.model.Crs α)) (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let t'1 := self
   match t'1 with
   | Gen.iso19111.model.Crs.Projected crs =>
@@ -1180,7 +1236,7 @@ namespace ProjModel
             derived := ({ derived with identified := ({ derived.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DerivedProjectedCRS α))
             return Gen.iso19111.model.Crs.DerivedProjected derived
           | Gen.iso19111.model.Crs.Compound crs =>
-            let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) component unit)
+            let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => rec' component unit)
             let .ok created := (Gen.iso19111.model.CompoundCRS.create (α := α)) (Gen.iso19111.model.CompoundCRS.name (α := α) crs) components
               | return self
             let mut created := created
@@ -1188,7 +1244,7 @@ namespace ProjModel
             return Gen.iso19111.model.Crs.Compound created
           | Gen.iso19111.model.Crs.Bound crs =>
             let mut bound := crs
-            bound := ({ bound with source := Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) crs.source unit } : (Gen.iso19111.model.BoundCRS α))
+            bound := ({ bound with source := rec' crs.source unit } : (Gen.iso19111.model.BoundCRS α))
             return Gen.iso19111.model.Crs.Bound bound
           | _ =>
             return self
@@ -1214,7 +1270,7 @@ namespace ProjModel
           derived := ({ derived with identified := ({ derived.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DerivedProjectedCRS α))
           return Gen.iso19111.model.Crs.DerivedProjected derived
         | Gen.iso19111.model.Crs.Compound crs =>
-          let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) component unit)
+          let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => rec' component unit)
           let .ok created := (Gen.iso19111.model.CompoundCRS.create (α := α)) (Gen.iso19111.model.CompoundCRS.name (α := α) crs) components
             | return self
           let mut created := created
@@ -1222,7 +1278,7 @@ namespace ProjModel
           return Gen.iso19111.model.Crs.Compound created
         | Gen.iso19111.model.Crs.Bound crs =>
           let mut bound := crs
-          bound := ({ bound with source := Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) crs.source unit } : (Gen.iso19111.model.BoundCRS α))
+          bound := ({ bound with source := rec' crs.source unit } : (Gen.iso19111.model.BoundCRS α))
           return Gen.iso19111.model.Crs.Bound bound
         | _ =>
           return self
@@ -1253,7 +1309,7 @@ namespace ProjModel
           derived := ({ derived with identified := ({ derived.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DerivedProjectedCRS α))
           return Gen.iso19111.model.Crs.DerivedProjected derived
         | Gen.iso19111.model.Crs.Compound crs =>
-          let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) component unit)
+          let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => rec' component unit)
           let .ok created := (Gen.iso19111.model.CompoundCRS.create (α := α)) (Gen.iso19111.model.CompoundCRS.name (α := α) crs) components
             | return self
           let mut created := created
@@ -1261,7 +1317,7 @@ namespace ProjModel
           return Gen.iso19111.model.Crs.Compound created
         | Gen.iso19111.model.Crs.Bound crs =>
           let mut bound := crs
-          bound := ({ bound with source := Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) crs.source unit } : (Gen.iso19111.model.BoundCRS α))
+          bound := ({ bound with source := rec' crs.source unit } : (Gen.iso19111.model.BoundCRS α))
           return Gen.iso19111.model.Crs.Bound bound
         | _ =>
           return self
@@ -1287,7 +1343,7 @@ namespace ProjModel
         derived := ({ derived with identified := ({ derived.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DerivedProjectedCRS α))
         return Gen.iso19111.model.Crs.DerivedProjected derived
       | Gen.iso19111.model.Crs.Compound crs =>
-        let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) component unit)
+        let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => rec' component unit)
         let .ok created := (Gen.iso19111.model.CompoundCRS.create (α := α)) (Gen.iso19111.model.CompoundCRS.name (α := α) crs) components
           | return self
         let mut created := created
@@ -1295,12 +1351,20 @@ namespace ProjModel
         return Gen.iso19111.model.Crs.Compound created
       | Gen.iso19111.model.Crs.Bound crs =>
         let mut bound := crs
-        bound := ({ bound with source := Gen.iso19111.model.Crs.alter_cs_linear_unit (α := α) crs.source unit } : (Gen.iso19111.model.BoundCRS α))
+        bound := ({ bound with source := rec' crs.source unit } : (Gen.iso19111.model.BoundCRS α))
         return Gen.iso19111.model.Crs.Bound bound
       | _ =>
         return self
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.alter_geodetic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.Crs.alter_cs_linear_unit.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun self unit => default
+  | n + 1 => fun self unit => Gen.iso19111.model.Crs.alter_cs_linear_unit.once (α := α) (Gen.iso19111.model.Crs.alter_cs_linear_unit.deep (α := α) n) self unit
+
+@[nospecialize] def Gen.iso19111.model.Crs.alter_cs_linear_unit {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.model.Crs.alter_cs_linear_unit.once (α := α) (Gen.iso19111.model.Crs.alter_cs_linear_unit.deep (α := α) Rs.loopFuel) self unit
+
+@[nospecialize] def Gen.iso19111.model.Crs.alter_geodetic_crs.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)), (Gen.iso19111.model.Crs α)) (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.Crs α) := Id.run do
   match self with
   | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ =>
     return Gen.iso19111.model.Crs.from_GeodeticCRS (α := α) new_geodetic
@@ -1310,7 +1374,7 @@ namespace ProjModel
     projected := ({ projected with identified := ({ projected.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     return Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.DerivedProjected crs =>
-    let base := Gen.iso19111.model.Crs.alter_geodetic_crs (α := α) (Gen.iso19111.model.Crs.Projected crs.base) new_geodetic
+    let base := rec' (Gen.iso19111.model.Crs.Projected crs.base) new_geodetic
     let Gen.iso19111.model.Crs.Projected base'4 := base
       | return self
     let mut derived := crs
@@ -1318,7 +1382,7 @@ namespace ProjModel
     derived := ({ derived with identified := ({ derived.identified with identifiers := #[] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DerivedProjectedCRS α))
     return Gen.iso19111.model.Crs.DerivedProjected derived
   | Gen.iso19111.model.Crs.Compound crs =>
-    let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.alter_geodetic_crs (α := α) component new_geodetic)
+    let components := (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).map (fun (component : (Gen.iso19111.model.Crs α)) => rec' component new_geodetic)
     let .ok created := (Gen.iso19111.model.CompoundCRS.create (α := α)) (Gen.iso19111.model.CompoundCRS.name (α := α) crs) components
       | return self
     let mut created := created
@@ -1326,6 +1390,14 @@ namespace ProjModel
     return Gen.iso19111.model.Crs.Compound created
   | _ =>
     return self
+
+@[nospecialize] def Gen.iso19111.model.Crs.alter_geodetic_crs.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun self new_geodetic => default
+  | n + 1 => fun self new_geodetic => Gen.iso19111.model.Crs.alter_geodetic_crs.once (α := α) (Gen.iso19111.model.Crs.alter_geodetic_crs.deep (α := α) n) self new_geodetic
+
+@[nospecialize] def Gen.iso19111.model.Crs.alter_geodetic_crs {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (new_geodetic : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.model.Crs.alter_geodetic_crs.once (α := α) (Gen.iso19111.model.Crs.alter_geodetic_crs.deep (α := α) Rs.loopFuel) self new_geodetic
 
 @[nospecialize] def Gen.iso19111.model.Datum.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.Datum α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
   (Gen.iso19111.equiv.datum_equivalent (α := α)) self other

@@ -28,8 +28,16 @@ namespace ProjModel
     return true
   return (decide ((Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG")) && ((Option.map (fun (code : Int) => (Gen.iso19111.bound.GRAVITY_RELATED_HEIGHT_METHODS (α := α) : (Array Int)).contains code) (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) method)).toOption).getD false)
 
-@[nospecialize] partial def Gen.iso19111.bound.extract_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
-  match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some geographic | Gen.iso19111.model.Crs.Projected projected => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected with | Gen.iso19111.model.GeodeticCRS.Geographic geographic => some geographic | _ => none) | Gen.iso19111.model.Crs.Bound bound => (Gen.iso19111.bound.extract_geographic (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
+@[nospecialize] def Gen.iso19111.bound.extract_geographic.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => some geographic | Gen.iso19111.model.Crs.Projected projected => (match Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected with | Gen.iso19111.model.GeodeticCRS.Geographic geographic => some geographic | _ => none) | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) | _ => none
+
+@[nospecialize] def Gen.iso19111.bound.extract_geographic.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.bound.extract_geographic.once (α := α) (Gen.iso19111.bound.extract_geographic.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.bound.extract_geographic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeographicCRS α)) :=
+  Gen.iso19111.bound.extract_geographic.once (α := α) (Gen.iso19111.bound.extract_geographic.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.bound.bound_extent {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := Id.run do
   let domains := Gen.iso19111.model.Crs.domains (α := α) crs

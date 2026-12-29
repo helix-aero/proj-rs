@@ -26,15 +26,23 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.property.PropertyMap.get {α : Type} [Num α] (self : Gen.iso19111.property.PropertyMap) (key : String) : (Option Gen.iso19111.property.PropertyValue) :=
   Option.map (fun ((_, value) : (String × Gen.iso19111.property.PropertyValue)) => value) (self.entries.find? (fun ((stored, _) : (String × Gen.iso19111.property.PropertyValue)) => decide (stored = key)))
 
-@[nospecialize] partial def Gen.iso19111.property.PropertyValue.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyValue) : _root_.Bool :=
+@[nospecialize] def Gen.iso19111.property.PropertyValue.beq.once {α : Type} [Num α] (rec' : ∀ (a b : Gen.iso19111.property.PropertyValue), _root_.Bool) (a b : Gen.iso19111.property.PropertyValue) : _root_.Bool :=
   match a, b with
   | .Text x0, .Text y0 => (decide (x0 = y0))
   | .Bool x0, .Bool y0 => (decide (x0 = y0))
   | .Integer x0, .Integer y0 => (decide (x0 = y0))
   | .Citation x0, .Citation y0 => (decide (x0 = y0))
   | .Identifier x0, .Identifier y0 => (decide (x0 = y0))
-  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (Gen.iso19111.property.PropertyValue.beq (α := α) x.1 x.2))
+  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (rec' x.1 x.2))
   | _, _ => false
+
+@[nospecialize] def Gen.iso19111.property.PropertyValue.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : Gen.iso19111.property.PropertyValue), _root_.Bool :=
+  match n with
+  | 0 => fun a b => default
+  | n + 1 => fun a b => Gen.iso19111.property.PropertyValue.beq.once (α := α) (Gen.iso19111.property.PropertyValue.beq.deep (α := α) n) a b
+
+@[nospecialize] def Gen.iso19111.property.PropertyValue.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyValue) : _root_.Bool :=
+  Gen.iso19111.property.PropertyValue.beq.once (α := α) (Gen.iso19111.property.PropertyValue.beq.deep (α := α) Rs.loopFuel) a b
 
 @[nospecialize] def Gen.iso19111.property.PropertyMap.beq {α : Type} [Num α] (a b : Gen.iso19111.property.PropertyMap) : Bool :=
   (a.entries.size == b.entries.size && (a.entries.zip b.entries).all fun x => ((decide (x.1.1 = x.2.1)) && (Gen.iso19111.property.PropertyValue.beq (α := α) x.1.2 x.2.2)))

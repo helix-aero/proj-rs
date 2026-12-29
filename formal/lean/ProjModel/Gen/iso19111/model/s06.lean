@@ -19,7 +19,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.model.Conversion.is_equivalent_to_with_source {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.model.Conversion.is_equivalent_to_with_source.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence), Bool) (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if (Gen.iso19111.model.Conversion.is_equivalent_to_with (α := α) self other criterion) = true then
     return true
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
@@ -33,7 +33,7 @@ namespace ProjModel
   else
     let (part__4, part__5) := t'1
     if (part__4 = (Gen.iso19111.convmethod.LCC_1SP (α := α) : Int)) ∧ (part__5 = (Gen.iso19111.convmethod.LCC_2SP (α := α) : Int)) then
-      return Gen.iso19111.model.Conversion.is_equivalent_to_with_source (α := α) other self source criterion
+      return rec' other self source criterion
     else
       let part__6 := t'1
       if (((part__6.1 = (Gen.iso19111.convmethod.MERCATOR_A (α := α) : Int)) ∧ (part__6.2 = (Gen.iso19111.convmethod.MERCATOR_B (α := α) : Int))) ∨ ((part__6.1 = (Gen.iso19111.convmethod.MERCATOR_B (α := α) : Int)) ∧ (part__6.2 = (Gen.iso19111.convmethod.MERCATOR_A (α := α) : Int))) ∨ ((part__6.1 = (Gen.iso19111.convmethod.LCC_2SP (α := α) : Int)) ∧ (part__6.2 = (Gen.iso19111.convmethod.LCC_1SP (α := α) : Int)))) then
@@ -42,6 +42,14 @@ namespace ProjModel
         match t'1 with
         | _ =>
           return false
+
+@[nospecialize] def Gen.iso19111.model.Conversion.is_equivalent_to_with_source.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence), Bool :=
+  match n with
+  | 0 => fun self other source criterion => default
+  | n + 1 => fun self other source criterion => Gen.iso19111.model.Conversion.is_equivalent_to_with_source.once (α := α) (Gen.iso19111.model.Conversion.is_equivalent_to_with_source.deep (α := α) n) self other source criterion
+
+@[nospecialize] def Gen.iso19111.model.Conversion.is_equivalent_to_with_source {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (other : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.GeodeticCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
+  Gen.iso19111.model.Conversion.is_equivalent_to_with_source.once (α := α) (Gen.iso19111.model.Conversion.is_equivalent_to_with_source.deep (α := α) Rs.loopFuel) self other source criterion
 
 @[nospecialize] def Gen.iso19111.model.Crs.export_to_proj_string_with_database {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError String) :=
   match self with | Gen.iso19111.model.Crs.Bound crs => (Gen.iso19111.bound_export.export_bound (α := α)) crs none (some db) | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.bound_export.export_compound (α := α)) crs (some db) | other => Gen.iso19111.model.Crs.export_to_proj_string (α := α) other

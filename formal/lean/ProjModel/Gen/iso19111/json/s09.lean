@@ -27,13 +27,24 @@ namespace ProjModel
   let write := match source with | Gen.iso19111.model.Crs.Projected projected => (let target_is_geographic := match Gen.iso19111.model.BoundCRS.target_crs (α := α) crs with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic _) => true | _ => false; let base := Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected); target_is_geographic && (!(Gen.iso19111.model.Crs.is_equivalent_to (α := α) base operation_source))) | _ => true
   return if write then some operation_source else none
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.json.write_abridged_transformation.Cycle (α : Type) [Num α] where
+  iso19111_json_write_abridged_transformation : ∀ (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) (source_to_write : (Option (Gen.iso19111.model.Crs α))), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_bound : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.BoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_component : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) (allow : Gen.iso19111.json.Allow), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_compound : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.CompoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_crs : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_derived : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.DerivedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_geoid_model : ∀ (writer : Gen.iso19111.json.Writer) (model : (Gen.iso19111.model.GeoidModel α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_geoid_models : ∀ (writer : Gen.iso19111.json.Writer) (models : (Array (Gen.iso19111.model.GeoidModel α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
+  iso19111_json_write_vertical : ∀ (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.VerticalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)
 
-@[nospecialize] partial def Gen.iso19111.json.write_abridged_transformation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) (source_to_write : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_abridged_transformation.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) (source_to_write : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match Gen.iso19111.model.Transformation.approximate_inverse (α := α) transformation with
   | some approximate =>
-    let t'4 := Gen.iso19111.json.write_abridged_transformation (α := α) writer approximate db place source_to_write
+    let t'4 := (rec' ()).iso19111_json_write_abridged_transformation writer approximate db place source_to_write
     match t'4 with
     | .ok t'3 =>
       writer := t'3
@@ -50,7 +61,7 @@ mutual
   | some source =>
     let t'12 := Gen.iso19111.json.Writer.key (α := α) writer "source_crs"
     writer := t'12
-    let t'14 ← Gen.iso19111.json.write_component (α := α) writer source db place.chain Gen.iso19111.json.Allow.Asked
+    let t'14 ← (rec' ()).iso19111_json_write_component writer source db place.chain Gen.iso19111.json.Allow.Asked
     writer := t'14
   | _ =>
     pure ()
@@ -73,7 +84,7 @@ mutual
   writer := t'31
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_bound {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.BoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_bound.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.BoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let source := Gen.iso19111.model.BoundCRS.source_crs (α := α) crs
   let Gen.iso19111.model.CoordinateOperation.Transformation transformation := Gen.iso19111.model.BoundCRS.transformation' (α := α) crs
@@ -89,34 +100,34 @@ mutual
     writer := t'9
   let t'11 := Gen.iso19111.json.Writer.key (α := α) writer "source_crs"
   writer := t'11
-  let t'13 ← Gen.iso19111.json.write_component (α := α) writer source db place.chain Gen.iso19111.json.Allow.Asked
+  let t'13 ← (rec' ()).iso19111_json_write_component writer source db place.chain Gen.iso19111.json.Allow.Asked
   writer := t'13
   let t'15 := Gen.iso19111.json.Writer.key (α := α) writer "target_crs"
   writer := t'15
-  let t'17 ← Gen.iso19111.json.write_component (α := α) writer (Gen.iso19111.model.BoundCRS.target_crs (α := α) crs) db place.chain Gen.iso19111.json.Allow.Asked
+  let t'17 ← (rec' ()).iso19111_json_write_component writer (Gen.iso19111.model.BoundCRS.target_crs (α := α) crs) db place.chain Gen.iso19111.json.Allow.Asked
   writer := t'17
   let t'19 := Gen.iso19111.json.Writer.key (α := α) writer "transformation"
   writer := t'19
   let transformation_place := (Gen.iso19111.json.Place.inside (α := α)) place.chain ((Gen.iso19111.json.ident (α := α)) transformation.identified.identifiers) Gen.iso19111.json.Allow.Plain
   let source_to_write := (Gen.iso19111.json.bound_source_to_write (α := α)) crs transformation
-  let t'21 ← Gen.iso19111.json.write_abridged_transformation (α := α) writer transformation db transformation_place source_to_write
+  let t'21 ← (rec' ()).iso19111_json_write_abridged_transformation writer transformation db transformation_place source_to_write
   writer := t'21
   let t'23 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
   writer := t'23
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_component {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) (allow : Gen.iso19111.json.Allow) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_component.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) (allow : Gen.iso19111.json.Allow) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let place := (Gen.iso19111.json.Place.inside (α := α)) parent ((Gen.iso19111.json.crs_ident (α := α)) crs) allow
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
-  let t'4 ← Gen.iso19111.json.write_crs (α := α) writer crs db place
+  let t'4 ← (rec' ()).iso19111_json_write_crs writer crs db place
   writer := t'4
   let t'6 := Gen.iso19111.json.Writer.end_object (α := α) writer
   writer := t'6
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_compound {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.CompoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_compound.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.CompoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -129,7 +140,7 @@ mutual
   let t'10 := Gen.iso19111.json.Writer.start_array (α := α) writer
   writer := t'10
   for component in Gen.iso19111.model.CompoundCRS.components' (α := α) crs do
-    let t'12 ← Gen.iso19111.json.write_component (α := α) writer component db place.chain Gen.iso19111.json.Allow.Plain
+    let t'12 ← (rec' ()).iso19111_json_write_component writer component db place.chain Gen.iso19111.json.Allow.Plain
     writer := t'12
   let t'14 := Gen.iso19111.json.Writer.end_array (α := α) writer
   writer := t'14
@@ -137,7 +148,7 @@ mutual
   writer := t'16
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_crs {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_crs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match crs with
   | Gen.iso19111.model.Crs.Geographic crs'1 | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic crs'1) =>
@@ -173,7 +184,7 @@ mutual
     Except.map (fun _ => ()) t'20
     return writer
   | Gen.iso19111.model.Crs.Vertical crs'21 =>
-    let t'25 := Gen.iso19111.json.write_vertical (α := α) writer crs'21 db place
+    let t'25 := (rec' ()).iso19111_json_write_vertical writer crs'21 db place
     match t'25 with
     | .ok t'24 =>
       writer := t'24
@@ -181,7 +192,7 @@ mutual
     Except.map (fun _ => ()) t'25
     return writer
   | Gen.iso19111.model.Crs.Compound crs'26 =>
-    let t'30 := Gen.iso19111.json.write_compound (α := α) writer crs'26 db place
+    let t'30 := (rec' ()).iso19111_json_write_compound writer crs'26 db place
     match t'30 with
     | .ok t'29 =>
       writer := t'29
@@ -189,7 +200,7 @@ mutual
     Except.map (fun _ => ()) t'30
     return writer
   | Gen.iso19111.model.Crs.Bound crs'31 =>
-    let t'35 := Gen.iso19111.json.write_bound (α := α) writer crs'31 db place
+    let t'35 := (rec' ()).iso19111_json_write_bound writer crs'31 db place
     match t'35 with
     | .ok t'34 =>
       writer := t'34
@@ -221,7 +232,7 @@ mutual
     Except.map (fun _ => ()) t'50
     return writer
   | Gen.iso19111.model.Crs.Derived crs'51 =>
-    let t'55 := Gen.iso19111.json.write_derived (α := α) writer crs'51 db place
+    let t'55 := (rec' ()).iso19111_json_write_derived writer crs'51 db place
     match t'55 with
     | .ok t'54 =>
       writer := t'54
@@ -237,7 +248,7 @@ mutual
     Except.map (fun _ => ()) t'60
     return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_derived {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.DerivedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_derived.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.DerivedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -247,7 +258,7 @@ mutual
   writer := t'6
   let t'8 := Gen.iso19111.json.Writer.key (α := α) writer "base_crs"
   writer := t'8
-  let t'10 ← Gen.iso19111.json.write_component (α := α) writer (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) db place.chain Gen.iso19111.json.Allow.Asked
+  let t'10 ← (rec' ()).iso19111_json_write_component writer (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) db place.chain Gen.iso19111.json.Allow.Asked
   writer := t'10
   let t'12 ← Gen.iso19111.json.write_deriving_conversion (α := α) writer (Gen.iso19111.niche.DerivedCRS.deriving_conversion (α := α) crs) db place
   writer := t'12
@@ -261,7 +272,7 @@ mutual
   writer := t'20
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_geoid_model {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (model : (Gen.iso19111.model.GeoidModel α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_geoid_model.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (model : (Gen.iso19111.model.GeoidModel α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
   writer := t'2
@@ -273,7 +284,7 @@ mutual
   | (true, some crs) =>
     let t'8 := Gen.iso19111.json.Writer.key (α := α) writer "interpolation_crs"
     writer := t'8
-    let t'10 ← Gen.iso19111.json.write_component (α := α) writer crs db parent Gen.iso19111.json.Allow.Plain
+    let t'10 ← (rec' ()).iso19111_json_write_component writer crs db parent Gen.iso19111.json.Allow.Plain
     writer := t'10
   | _ =>
     pure ()
@@ -283,7 +294,7 @@ mutual
   writer := t'14
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_geoid_models {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (models : (Array (Gen.iso19111.model.GeoidModel α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_geoid_models.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (models : (Array (Gen.iso19111.model.GeoidModel α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'1 := models
   let part__2 := t'1
@@ -295,7 +306,7 @@ mutual
       let model := Rs.idx part__3 0
       let t'5 := Gen.iso19111.json.Writer.key (α := α) writer "geoid_model"
       writer := t'5
-      let t'7 ← Gen.iso19111.json.write_geoid_model (α := α) writer model db parent
+      let t'7 ← (rec' ()).iso19111_json_write_geoid_model writer model db parent
       writer := t'7
     else
       match t'1 with
@@ -305,13 +316,13 @@ mutual
         let t'12 := Gen.iso19111.json.Writer.start_array (α := α) writer
         writer := t'12
         for model in many do
-          let t'14 ← Gen.iso19111.json.write_geoid_model (α := α) writer model db parent
+          let t'14 ← (rec' ()).iso19111_json_write_geoid_model writer model db parent
           writer := t'14
         let t'16 := Gen.iso19111.json.Writer.end_array (α := α) writer
         writer := t'16
   return writer
 
-@[nospecialize] partial def Gen.iso19111.json.write_vertical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.VerticalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_vertical.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α) (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.VerticalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
   writer := t'2
@@ -341,19 +352,69 @@ mutual
   writer := t'22
   let t'24 := Gen.iso19111.json.write_deformation_models (α := α) writer (((Gen.iso19111.model.VerticalCRS.datum' (α := α) crs).filter (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => (Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch (α := α) datum).isSome)).bind (Gen.iso19111.model.VerticalReferenceFrame.deformation_model' (α := α)))
   writer := t'24
-  let t'26 ← Gen.iso19111.json.write_geoid_models (α := α) writer (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) crs) db place.chain
+  let t'26 ← (rec' ()).iso19111_json_write_geoid_models writer (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) crs) db place.chain
   writer := t'26
   let t'28 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
   writer := t'28
   return writer
 
-end
+@[nospecialize] def Gen.iso19111.json.write_abridged_transformation.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.json.write_abridged_transformation.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_json_write_abridged_transformation := fun writer transformation db place source_to_write => default
+      iso19111_json_write_bound := fun writer crs db place => default
+      iso19111_json_write_component := fun writer crs db parent allow => default
+      iso19111_json_write_compound := fun writer crs db place => default
+      iso19111_json_write_crs := fun writer crs db place => default
+      iso19111_json_write_derived := fun writer crs db place => default
+      iso19111_json_write_geoid_model := fun writer model db parent => default
+      iso19111_json_write_geoid_models := fun writer models db parent => default
+      iso19111_json_write_vertical := fun writer crs db place => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_json_write_abridged_transformation := fun writer transformation db place source_to_write => Gen.iso19111.json.write_abridged_transformation.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer transformation db place source_to_write
+      iso19111_json_write_bound := fun writer crs db place => Gen.iso19111.json.write_bound.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db place
+      iso19111_json_write_component := fun writer crs db parent allow => Gen.iso19111.json.write_component.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db parent allow
+      iso19111_json_write_compound := fun writer crs db place => Gen.iso19111.json.write_compound.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db place
+      iso19111_json_write_crs := fun writer crs db place => Gen.iso19111.json.write_crs.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db place
+      iso19111_json_write_derived := fun writer crs db place => Gen.iso19111.json.write_derived.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db place
+      iso19111_json_write_geoid_model := fun writer model db parent => Gen.iso19111.json.write_geoid_model.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer model db parent
+      iso19111_json_write_geoid_models := fun writer models db parent => Gen.iso19111.json.write_geoid_models.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer models db parent
+      iso19111_json_write_vertical := fun writer crs db place => Gen.iso19111.json.write_vertical.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) n) writer crs db place
+    }
 
-@[nospecialize] partial def Gen.iso19111.json.write_transformation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+@[nospecialize] def Gen.iso19111.json.write_abridged_transformation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) (source_to_write : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_abridged_transformation.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer transformation db place source_to_write
+
+@[nospecialize] def Gen.iso19111.json.write_bound {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.BoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_bound.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db place
+
+@[nospecialize] def Gen.iso19111.json.write_component {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) (allow : Gen.iso19111.json.Allow) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_component.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db parent allow
+
+@[nospecialize] def Gen.iso19111.json.write_compound {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.CompoundCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_compound.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db place
+
+@[nospecialize] def Gen.iso19111.json.write_crs {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_crs.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db place
+
+@[nospecialize] def Gen.iso19111.json.write_derived {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.DerivedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_derived.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db place
+
+@[nospecialize] def Gen.iso19111.json.write_geoid_model {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (model : (Gen.iso19111.model.GeoidModel α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_geoid_model.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer model db parent
+
+@[nospecialize] def Gen.iso19111.json.write_geoid_models {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (models : (Array (Gen.iso19111.model.GeoidModel α))) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_geoid_models.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer models db parent
+
+@[nospecialize] def Gen.iso19111.json.write_vertical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.VerticalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_vertical.once (α := α) (Gen.iso19111.json.write_abridged_transformation.deep (α := α) Rs.loopFuel) writer crs db place
+
+@[nospecialize] def Gen.iso19111.json.write_transformation.once {α : Type} [Num α] (rec' : ∀ (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer)) (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   match Gen.iso19111.model.Transformation.approximate_inverse (α := α) transformation with
   | some approximate =>
-    let t'4 := Gen.iso19111.json.write_transformation (α := α) writer approximate db place
+    let t'4 := rec' writer approximate db place
     match t'4 with
     | .ok t'3 =>
       writer := t'3
@@ -416,5 +477,13 @@ end
   let t'45 := Gen.iso19111.json.write_base (α := α) writer transformation.identified place db
   writer := t'45
   return writer
+
+@[nospecialize] def Gen.iso19111.json.write_transformation.deep {α : Type} [Num α] (n : Nat) : ∀ (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place), (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  match n with
+  | 0 => fun writer transformation db place => default
+  | n + 1 => fun writer transformation db place => Gen.iso19111.json.write_transformation.once (α := α) (Gen.iso19111.json.write_transformation.deep (α := α) n) writer transformation db place
+
+@[nospecialize] def Gen.iso19111.json.write_transformation {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (transformation : (Gen.iso19111.model.Transformation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
+  Gen.iso19111.json.write_transformation.once (α := α) (Gen.iso19111.json.write_transformation.deep (α := α) Rs.loopFuel) writer transformation db place
 
 end ProjModel

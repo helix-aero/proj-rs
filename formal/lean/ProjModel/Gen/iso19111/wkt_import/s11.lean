@@ -16,7 +16,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.are_more_or_less_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.are_more_or_less_equivalent.once {α : Type} [Num α] (rec' : ∀ (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)), Bool) (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
   let (left_ids, right_ids) := (Gen.iso19111.model.Crs.identifiers (α := α) left, Gen.iso19111.model.Crs.identifiers (α := α) right)
   let t'1 := (left_ids, right_ids)
   let (part__2, part__3) := t'1
@@ -36,12 +36,12 @@ namespace ProjModel
   match t'6 with
   | (Gen.iso19111.model.Crs.Compound compound, other) =>
     if (¬ ((match other with | Gen.iso19111.model.Crs.Compound _ => true | _ => false) = true)) then
-      return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (Gen.iso19111.wkt_import.are_more_or_less_equivalent (α := α)) vertical other) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
+      return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (rec') vertical other) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
     else
       match t'6 with
       | (other, Gen.iso19111.model.Crs.Compound compound) =>
         if (¬ ((match other with | Gen.iso19111.model.Crs.Compound _ => true | _ => false) = true)) then
-          return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (Gen.iso19111.wkt_import.are_more_or_less_equivalent (α := α)) other vertical) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
+          return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (rec') other vertical) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
         else
           match t'6 with
           | _ =>
@@ -54,7 +54,7 @@ namespace ProjModel
     match t'6 with
     | (other, Gen.iso19111.model.Crs.Compound compound) =>
       if (¬ ((match other with | Gen.iso19111.model.Crs.Compound _ => true | _ => false) = true)) then
-        return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (Gen.iso19111.wkt_import.are_more_or_less_equivalent (α := α)) other vertical) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
+        return (Option.map (fun (vertical : (Gen.iso19111.model.Crs α)) => (rec') other vertical) (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) (1 : Int))).getD false
       else
         match t'6 with
         | _ =>
@@ -63,6 +63,14 @@ namespace ProjModel
       match t'6 with
       | _ =>
         return false
+
+@[nospecialize] def Gen.iso19111.wkt_import.are_more_or_less_equivalent.deep {α : Type} [Num α] (n : Nat) : ∀ (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)), Bool :=
+  match n with
+  | 0 => fun left right => default
+  | n + 1 => fun left right => Gen.iso19111.wkt_import.are_more_or_less_equivalent.once (α := α) (Gen.iso19111.wkt_import.are_more_or_less_equivalent.deep (α := α) n) left right
+
+@[nospecialize] def Gen.iso19111.wkt_import.are_more_or_less_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
+  Gen.iso19111.wkt_import.are_more_or_less_equivalent.once (α := α) (Gen.iso19111.wkt_import.are_more_or_less_equivalent.deep (α := α) Rs.loopFuel) left right
 
 @[nospecialize] def Gen.iso19111.wkt_import.check_steps_chaining {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError Unit) := do
   let inconsistent := fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "Inconsistent chaining of CRS in operations"

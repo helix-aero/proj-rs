@@ -577,14 +577,24 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             text = text.replacen("\nset_option maxRecDepth", "\nset_option maxHeartbeats 4000000\nset_option maxRecDepth", 1);
         }
         let mut open = 0usize;
+        let mut tied: BTreeSet<&Id> = BTreeSet::new();
         for i in ids {
+            if tied.contains(i) {
+                continue;
+            }
             let d = &done[i];
-            let recursive = d.deps.contains(i) || mutual.contains_key(i);
-            let body = if recursive && !d.text.starts_with("opaque") && !matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) { d.text.replacen("def ", "partial def ", 1) } else { d.text.clone() };
+            let typed = |i: &Id| matches!(w.defs[i], Def::Struct(_) | Def::Enum(_));
+            let cycle = &order[rank[i]];
+            if (d.deps.contains(i) || cycle.len() > 1) && !typed(i) && !d.text.starts_with("opaque") {
+                let members: Vec<&str> = cycle.iter().map(|m| done[m].text.as_str()).collect();
+                text.push_str(&knot(&members));
+                tied.extend(cycle);
+                continue;
+            }
             // Without this the compiler copies the whole model for each instance of `Num`.
-            let body = match body.strip_prefix("def ").or_else(|| body.strip_prefix("partial def ")) {
-                Some(_) => format!("@[nospecialize] {body}"),
-                None => body,
+            let body = match d.text.strip_prefix("def ") {
+                Some(_) => format!("@[nospecialize] {}", d.text),
+                None => d.text.clone(),
             };
             // A cycle is contiguous: its members share a rank.
             if let Some(n) = mutual.get(i) {
@@ -598,12 +608,12 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 open -= 1;
                 if open == 0 {
                     text.push_str("\nend\n");
-                    if matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) {
-                        text.push_str(&inhabited(w, &order[rank[i]]));
+                    if typed(i) {
+                        text.push_str(&inhabited(w, cycle));
                     }
                 }
-            } else if matches!(w.defs[i], Def::Struct(_) | Def::Enum(_)) && w.recursive(i) {
-                text.push_str(&inhabited(w, &order[rank[i]]));
+            } else if typed(i) && w.recursive(i) {
+                text.push_str(&inhabited(w, cycle));
             }
         }
         text.push_str("\nend ProjModel\n");
@@ -613,6 +623,132 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
     }
     out.insert(PathBuf::from("lean/ProjModel/Gen.lean"), format!("-- Written by formal/extract. Do not edit.\n{all}"));
     out.insert(PathBuf::from("coverage.tsv"), ledger(w, &done, &failed));
+    out
+}
+
+/// `def NAME {α : Type} [Num α]VARS PARAMS : RET := BODY`, cut in its parts.
+struct Head<'a> {
+    name: &'a str,
+    vars: &'a str,
+    params: &'a str,
+    args: Vec<&'a str>,
+    ret: &'a str,
+    body: &'a str,
+}
+
+fn head(text: &str) -> Head<'_> {
+    const ALPHA: &str = " {α : Type} [Num α]";
+    let text = text.strip_prefix("def ").expect("a definition");
+    let (name, rest) = text.split_once(ALPHA).expect("the number type");
+    let (mut depth, mut start, mut vars) = (0usize, 0usize, 0usize);
+    let mut args = Vec::new();
+    let mut sign = 0;
+    for (k, c) in rest.char_indices() {
+        match c {
+            '(' | '{' | '[' => {
+                if depth == 0 {
+                    start = k;
+                }
+                depth += 1;
+            }
+            ')' | '}' | ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    if rest[start..].starts_with('(') {
+                        args.extend(rest[start + 1..k].split(':').next().unwrap_or("").split_whitespace());
+                    } else {
+                        vars = k + 1;
+                    }
+                }
+            }
+            ':' if depth == 0 => {
+                sign = k;
+                break;
+            }
+            _ => {}
+        }
+    }
+    let (ret, body) = rest[sign + 1..].split_once(":=").expect("a body");
+    Head { name, vars: &rest[..vars], params: rest[vars..sign].trim(), args, ret: ret.trim(), body }
+}
+
+/// Functions that call each other, without `partial`, so that a theorem can unfold them. Each body takes the
+/// functions of the cycle as an argument, and the knot is tied `Rs.loopFuel` calls deep.
+fn knot(members: &[&str]) -> String {
+    let heads: Vec<Head> = members.iter().map(|t| head(t)).collect();
+    let field = |name: &str| name.trim_start_matches("Gen.").replace('.', "_");
+    let table = heads[0].name;
+    let single = heads.len() == 1 && heads[0].vars.is_empty();
+    let known = "@[nospecialize] def";
+    let alpha = "{α : Type} [Num α]";
+    let pi = |h: &Head| {
+        let binders = [h.vars.trim(), h.params].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ");
+        if binders.is_empty() { h.ret.to_owned() } else { format!("∀ {binders}, {}", h.ret) }
+    };
+    let mut out = String::new();
+    // The compiler takes 255 fields at most in one structure.
+    const FIELDS: usize = 100;
+    let parts = if heads.len() > FIELDS { heads.len().div_ceil(FIELDS) } else { 0 };
+    let path = |k: usize| if parts == 0 { String::new() } else { format!("part{}.", k / FIELDS) };
+    let given = if single {
+        format!("(rec' : {})", pi(&heads[0]))
+    } else {
+        let mut table_of = |name: String, fields: Vec<String>| {
+            out.push_str(&format!(
+                "\nset_option genInjectivity false in\nset_option genSizeOf false in\nstructure {name} (α : Type) [Num α] where\n  {}\n",
+                fields.join("\n  ")
+            ));
+        };
+        let fields: Vec<String> = heads.iter().map(|h| format!("{} : {}", field(h.name), pi(h))).collect();
+        if parts == 0 {
+            table_of(format!("{table}.Cycle"), fields);
+        } else {
+            for (p, some) in fields.chunks(FIELDS).enumerate() {
+                table_of(format!("{table}.Cycle{p}"), some.to_vec());
+            }
+            table_of(format!("{table}.Cycle"), (0..parts).map(|p| format!("part{p} : {table}.Cycle{p} α")).collect());
+        }
+        format!("(rec' : Unit → {table}.Cycle α)")
+    };
+    for h in &heads {
+        let mut body = h.body.to_owned();
+        for (k, o) in heads.iter().enumerate() {
+            let to = if single { "rec'".to_owned() } else { format!("(rec' ()).{}{}", path(k), field(o.name)) };
+            body = body.replace(&format!("{} (α := α)", o.name), &to);
+        }
+        out.push_str(&format!("\n{known} {}.once {alpha}{} {given} {} : {} :={body}\n", h.name, h.vars, h.params, h.ret));
+    }
+    if single {
+        let h = &heads[0];
+        let args = h.args.join(" ");
+        out.push_str(&format!(
+            "\n{known} {table}.deep {alpha} (n : Nat) : {} :=\n  match n with\n  | 0 => fun {args} => default\n  | n + 1 => fun {args} => {table}.once (α := α) ({table}.deep (α := α) n) {args}\n",
+            pi(h)
+        ));
+    } else {
+        out.push_str(&format!("\n{known} {table}.deep {alpha} (n : Nat) : Unit → {table}.Cycle α :=\n  match n with\n  | 0 => fun _ => {{\n"));
+        for (k, h) in heads.iter().enumerate() {
+            let args = h.args.join(" ");
+            out.push_str(&format!("      {}{} := fun {args} => default\n", path(k), field(h.name)));
+        }
+        out.push_str("    }\n  | n + 1 => fun _ => {\n");
+        for (k, h) in heads.iter().enumerate() {
+            let args = h.args.join(" ");
+            out.push_str(&format!("      {}{} := fun {args} => {}.once (α := α) ({table}.deep (α := α) n) {args}\n", path(k), field(h.name), h.name));
+        }
+        out.push_str("    }\n");
+    }
+    for h in &heads {
+        out.push_str(&format!(
+            "\n{known} {} {alpha}{} {} : {} :=\n  {}.once (α := α) ({table}.deep (α := α) Rs.loopFuel) {}\n",
+            h.name,
+            h.vars,
+            h.params,
+            h.ret,
+            h.name,
+            h.args.join(" ")
+        ));
+    }
     out
 }
 

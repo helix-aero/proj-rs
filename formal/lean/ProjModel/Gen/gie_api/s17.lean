@@ -18,13 +18,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] partial def Gen.gie_api.crs_factors_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
+@[nospecialize] def Gen.gie_api.crs_factors_of.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α), (Except Gen.proj.ProjError (Gen.gie_api.Factors α))) (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
   let mut t'1 : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := default
   match crs with
   | Gen.iso19111.model.Crs.Compound compound =>
     let t'3 ← Rs.okOr (Rs.getO (Gen.iso19111.model.CompoundCRS.components' (α := α) compound) 0) Gen.proj.ProjError.NotATransform
     let first := t'3
-    return (← (Gen.gie_api.crs_factors_of (α := α)) first lon lat)
+    return (← (rec') first lon lat)
   | Gen.iso19111.model.Crs.Projected projected =>
     let t'5 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.Definition) (Gen.iso19111.model.Crs.export_to_proj_string (α := α) (Gen.iso19111.model.Crs.Projected projected))
     let definition := t'5
@@ -41,6 +41,14 @@ namespace ProjModel
     throw Gen.proj.ProjError.NotATransform
   let factors := t'1
   Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.proj.ProjError.InvalidCoordinate) factors
+
+@[nospecialize] def Gen.gie_api.crs_factors_of.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α), (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) :=
+  match n with
+  | 0 => fun crs lon lat => default
+  | n + 1 => fun crs lon lat => Gen.gie_api.crs_factors_of.once (α := α) (Gen.gie_api.crs_factors_of.deep (α := α) n) crs lon lat
+
+@[nospecialize] def Gen.gie_api.crs_factors_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) :=
+  Gen.gie_api.crs_factors_of.once (α := α) (Gen.gie_api.crs_factors_of.deep (α := α) Rs.loopFuel) crs lon lat
 
 @[nospecialize] def Gen.gie_api.crs_factors {α : Type} [Num α] (text : String) (lon : α) (lat : α) : (Except Gen.proj.ProjError (Gen.gie_api.Factors α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => Gen.proj.ProjError.Definition) (Gen.iso19111.factory.DatabaseContext.create (α := α))

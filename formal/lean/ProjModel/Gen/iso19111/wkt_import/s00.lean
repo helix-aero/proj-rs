@@ -326,19 +326,35 @@ def Gen.iso19111.wkt_import.PolarVariant.toIdx : Gen.iso19111.wkt_import.PolarVa
   else
     return value
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String := Id.run do
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.to_wkt.once {α : Type} [Num α] (rec' : ∀ (self : Gen.iso19111.wkt_import.WktNode), String) (self : Gen.iso19111.wkt_import.WktNode) : String := Id.run do
   let mut out := (Gen.iso19111.wkt_import.escape_quoted (α := α)) self.value
   if ¬ (self.children.isEmpty = true) then
     out := out.push '['
     for (index, child) in self.children.mapIdx fun k x => ((k : Int), x) do
       if index > (0 : Int) then
         out := out.push ','
-      out := out ++ (Gen.iso19111.wkt_import.WktNode.to_wkt (α := α) child)
+      out := out ++ (rec' child)
     out := out.push ']'
   return out
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.WktNode.beq {α : Type} [Num α] (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
-  (decide (a.value = b.value)) && (a.children.size == b.children.size && (a.children.zip b.children).all fun x => (Gen.iso19111.wkt_import.WktNode.beq (α := α) x.1 x.2))
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.to_wkt.deep {α : Type} [Num α] (n : Nat) : ∀ (self : Gen.iso19111.wkt_import.WktNode), String :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.wkt_import.WktNode.to_wkt.once (α := α) (Gen.iso19111.wkt_import.WktNode.to_wkt.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String :=
+  Gen.iso19111.wkt_import.WktNode.to_wkt.once (α := α) (Gen.iso19111.wkt_import.WktNode.to_wkt.deep (α := α) Rs.loopFuel) self
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.beq.once {α : Type} [Num α] (rec' : ∀ (a b : Gen.iso19111.wkt_import.WktNode), Bool) (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
+  (decide (a.value = b.value)) && (a.children.size == b.children.size && (a.children.zip b.children).all fun x => (rec' x.1 x.2))
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : Gen.iso19111.wkt_import.WktNode), Bool :=
+  match n with
+  | 0 => fun a b => default
+  | n + 1 => fun a b => Gen.iso19111.wkt_import.WktNode.beq.once (α := α) (Gen.iso19111.wkt_import.WktNode.beq.deep (α := α) n) a b
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktNode.beq {α : Type} [Num α] (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
+  Gen.iso19111.wkt_import.WktNode.beq.once (α := α) (Gen.iso19111.wkt_import.WktNode.beq.deep (α := α) Rs.loopFuel) a b
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.guess_dialect {α : Type} [Num α] (wkt : String) : Gen.iso19111.wkt_import.WktDialect :=
   (Gen.iso19111.wkt_import.guess_dialect (α := α)) wkt

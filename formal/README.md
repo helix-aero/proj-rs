@@ -23,13 +23,17 @@ why) or `no`.
 - `model/patches.txt` rewrites passages the translation cannot read into the same program written more simply. A
   passage the source no longer has is an error, so a patch cannot outlive its code. A stand-in or a patch is
   trusted: only the oracle checks that it says the same thing.
+- A recursive function `f` is three definitions: `f.once`, its body, takes as an argument what it calls;
+  `f.deep n` goes `n` calls deep and gives the default value below; `f` is `f.once (f.deep Rs.loopFuel)`. Functions
+  that call each other share a structure `Cycle` of all of them. No definition is `partial`: a theorem can unfold
+  every translated function.
 
 ## What a theorem is worth
 
 - It is about real numbers. Rounding, overflow, NaN and infinities are not in it: the oracle covers them on its
   cases only.
 - An index outside an array gives a default value instead of a panic.
-- A loop has fuel. When it runs out the model stops, the program does not.
+- A loop has fuel, and so has a recursion. When it runs out the model stops, the program does not.
 - `&mut` arguments are lost when a function fails.
 - State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`.
 - The SIMD and GPU paths are not translated. `tests/` compare them with the scalar path.

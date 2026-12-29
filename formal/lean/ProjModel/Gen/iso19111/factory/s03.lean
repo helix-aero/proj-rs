@@ -439,50 +439,58 @@ deriving Inhabited
   let t'4 ← Gen.iso19111.factory.AuthorityFactory.properties (α := α) self code (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (4 : Int)) "" "prime_meridian"
   return ({ identified := t'4, longitude := ({ value := value, unit := unit } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.PrimeMeridian α))
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle (α : Type) [Num α] where
+  iso19111_factory_AuthorityFactory_create_datum : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Datum α))
+  iso19111_factory_AuthorityFactory_create_geodetic_datum : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α))
+  iso19111_factory_AuthorityFactory_create_vertical_datum : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α))
+  iso19111_factory_AuthorityFactory_ensemble_members : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (sql : String) (code : String), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α)))
+  iso19111_factory_AuthorityFactory_geodetic_datum : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatumOrEnsemble α))
+  iso19111_factory_AuthorityFactory_vertical_datum : ∀ (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.VerticalOrEnsemble α))
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Datum α)) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_datum.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Datum α)) := do
   let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self.db "SELECT 'geodetic_datum' FROM geodetic_datum WHERE auth_name = ? AND code = ? UNION ALL SELECT 'vertical_datum' FROM vertical_datum WHERE auth_name = ? AND code = ? UNION ALL SELECT 'engineering_datum' FROM engineering_datum WHERE auth_name = ? AND code = ?" #[self.authority, code, self.authority, code, self.authority, code]
   let rows := t'1
   let some row := Rs.getO rows 0
     | throw ((Gen.iso19111.model.FactoryError.missing (α := α)) "datum" self.authority code)
   match Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)) with
   | "geodetic_datum" =>
-    let t'3 ← Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum (α := α) self code
+    let t'3 ← (rec' ()).iso19111_factory_AuthorityFactory_create_geodetic_datum self code
     return Gen.iso19111.model.Datum.Geodetic t'3
   | "vertical_datum" =>
-    let t'5 ← Gen.iso19111.factory.AuthorityFactory.create_vertical_datum (α := α) self code
+    let t'5 ← (rec' ()).iso19111_factory_AuthorityFactory_create_vertical_datum self code
     return Gen.iso19111.model.Datum.Vertical t'5
   | _ =>
     let t'7 ← Gen.iso19111.factory.AuthorityFactory.create_engineering_datum (α := α) self code
     return Gen.iso19111.model.Datum.Engineering t'7
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) := do
-  let t'1 ← Gen.iso19111.factory.AuthorityFactory.geodetic_datum (α := α) self code Gen.iso19111.factory.EnsembleHandling.AsDatum
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) := do
+  let t'1 ← (rec' ()).iso19111_factory_AuthorityFactory_geodetic_datum self code Gen.iso19111.factory.EnsembleHandling.AsDatum
   match t'1 with
   | Gen.iso19111.factory.DatumOrEnsemble.Datum datum =>
     return datum
   | Gen.iso19111.factory.DatumOrEnsemble.Ensemble _ =>
     throw ((Gen.iso19111.model.FactoryError.wrap (α := α)) "geodetic datum" self.authority code "ensemble was not turned into a datum")
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.create_vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α)) := do
-  let t'1 ← Gen.iso19111.factory.AuthorityFactory.vertical_datum (α := α) self code Gen.iso19111.factory.EnsembleHandling.AsDatum
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_vertical_datum.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α)) := do
+  let t'1 ← (rec' ()).iso19111_factory_AuthorityFactory_vertical_datum self code Gen.iso19111.factory.EnsembleHandling.AsDatum
   match t'1 with
   | Gen.iso19111.factory.VerticalOrEnsemble.Datum datum =>
     return datum
   | Gen.iso19111.factory.VerticalOrEnsemble.Ensemble _ =>
     throw ((Gen.iso19111.model.FactoryError.wrap (α := α)) "vertical datum" self.authority code "ensemble was not turned into a datum")
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.ensemble_members {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (sql : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α))) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.ensemble_members.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (sql : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α))) := do
   let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self.db sql #[self.authority, code]
   let rows := t'1
   let mut members : (Array (Gen.iso19111.model.Datum α)) := #[]
   for row in rows do
-    let t'2 ← Gen.iso19111.factory.AuthorityFactory.create_datum (α := α) (Gen.iso19111.factory.AuthorityFactory.child (α := α) self (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)))) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)))
+    let t'2 ← (rec' ()).iso19111_factory_AuthorityFactory_create_datum (Gen.iso19111.factory.AuthorityFactory.child (α := α) self (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)))) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)))
     members := members.push t'2
   return members
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatumOrEnsemble α)) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.geodetic_datum.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatumOrEnsemble α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "geodetic datum" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT name, ellipsoid_auth_name, ellipsoid_code, prime_meridian_auth_name, prime_meridian_code, publication_date, frame_reference_epoch, ensemble_accuracy, anchor, anchor_epoch, deprecated, CAST(ensemble_accuracy AS TEXT) FROM geodetic_datum WHERE auth_name = ? AND code = ?" code)
   let row := t'1
   let mut name := Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))
@@ -493,7 +501,7 @@ mutual
     | _ =>
       pure ()
   if (handling = Gen.iso19111.factory.EnsembleHandling.Keep) ∧ (¬ ((Gen.iso19111.factory.Cell.empty (α := α) (Rs.idx row (7 : Int))) = true)) then
-    let t'2 ← Gen.iso19111.factory.AuthorityFactory.ensemble_members (α := α) self "SELECT member_auth_name, member_code FROM geodetic_datum_ensemble_member WHERE ensemble_auth_name = ? AND ensemble_code = ? ORDER BY sequence" code
+    let t'2 ← (rec' ()).iso19111_factory_AuthorityFactory_ensemble_members self "SELECT member_auth_name, member_code FROM geodetic_datum_ensemble_member WHERE ensemble_auth_name = ? AND ensemble_code = ? ORDER BY sequence" code
     let members := t'2
     let t'3 ← Gen.iso19111.factory.AuthorityFactory.properties (α := α) self code name (Rs.idx row (10 : Int)) "" "geodetic_datum"
     let identified := t'3
@@ -521,11 +529,11 @@ mutual
   let frame_epoch := t'9
   return Gen.iso19111.factory.DatumOrEnsemble.Datum ({ identified := identified, ellipsoid := ellipsoid, prime_meridian := prime_meridian, frame_epoch := frame_epoch, deformation_model := none } : (Gen.iso19111.model.GeodeticReferenceFrame α))
 
-@[nospecialize] partial def Gen.iso19111.factory.AuthorityFactory.vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.VerticalOrEnsemble α)) := do
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.vertical_datum.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.VerticalOrEnsemble α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "vertical datum" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT name, publication_date, frame_reference_epoch, ensemble_accuracy, anchor, anchor_epoch, deprecated, CAST(ensemble_accuracy AS TEXT) FROM vertical_datum WHERE auth_name = ? AND code = ?" code)
   let row := t'1
   if (handling = Gen.iso19111.factory.EnsembleHandling.Keep) ∧ (¬ ((Gen.iso19111.factory.Cell.empty (α := α) (Rs.idx row (3 : Int))) = true)) then
-    let t'2 ← Gen.iso19111.factory.AuthorityFactory.ensemble_members (α := α) self "SELECT member_auth_name, member_code FROM vertical_datum_ensemble_member WHERE ensemble_auth_name = ? AND ensemble_code = ? ORDER BY sequence" code
+    let t'2 ← (rec' ()).iso19111_factory_AuthorityFactory_ensemble_members self "SELECT member_auth_name, member_code FROM vertical_datum_ensemble_member WHERE ensemble_auth_name = ? AND ensemble_code = ? ORDER BY sequence" code
     let members := t'2
     let t'3 ← Gen.iso19111.factory.AuthorityFactory.properties (α := α) self code (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (6 : Int)) "" "vertical_datum"
     let t'4 ← Gen.iso19111.factory.Cell.f64 (α := α) (Rs.idx row (3 : Int))
@@ -548,7 +556,42 @@ mutual
     t'7 := some t'8
   return Gen.iso19111.factory.VerticalOrEnsemble.Datum ({ realization_method := none, identified := identified, wkt1_type := wkt1_type, frame_epoch := t'7, deformation_model := none } : (Gen.iso19111.model.VerticalReferenceFrame α))
 
-end
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_datum.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.factory.AuthorityFactory.create_datum.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_factory_AuthorityFactory_create_datum := fun self code => default
+      iso19111_factory_AuthorityFactory_create_geodetic_datum := fun self code => default
+      iso19111_factory_AuthorityFactory_create_vertical_datum := fun self code => default
+      iso19111_factory_AuthorityFactory_ensemble_members := fun self sql code => default
+      iso19111_factory_AuthorityFactory_geodetic_datum := fun self code handling => default
+      iso19111_factory_AuthorityFactory_vertical_datum := fun self code handling => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_factory_AuthorityFactory_create_datum := fun self code => Gen.iso19111.factory.AuthorityFactory.create_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self code
+      iso19111_factory_AuthorityFactory_create_geodetic_datum := fun self code => Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self code
+      iso19111_factory_AuthorityFactory_create_vertical_datum := fun self code => Gen.iso19111.factory.AuthorityFactory.create_vertical_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self code
+      iso19111_factory_AuthorityFactory_ensemble_members := fun self sql code => Gen.iso19111.factory.AuthorityFactory.ensemble_members.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self sql code
+      iso19111_factory_AuthorityFactory_geodetic_datum := fun self code handling => Gen.iso19111.factory.AuthorityFactory.geodetic_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self code handling
+      iso19111_factory_AuthorityFactory_vertical_datum := fun self code handling => Gen.iso19111.factory.AuthorityFactory.vertical_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) n) self code handling
+    }
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Datum α)) :=
+  Gen.iso19111.factory.AuthorityFactory.create_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self code
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
+  Gen.iso19111.factory.AuthorityFactory.create_geodetic_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self code
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  Gen.iso19111.factory.AuthorityFactory.create_vertical_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self code
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.ensemble_members {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (sql : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α))) :=
+  Gen.iso19111.factory.AuthorityFactory.ensemble_members.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self sql code
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.geodetic_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatumOrEnsemble α)) :=
+  Gen.iso19111.factory.AuthorityFactory.geodetic_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self code handling
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.vertical_datum {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (handling : Gen.iso19111.factory.EnsembleHandling) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.VerticalOrEnsemble α)) :=
+  Gen.iso19111.factory.AuthorityFactory.vertical_datum.once (α := α) (Gen.iso19111.factory.AuthorityFactory.create_datum.deep (α := α) Rs.loopFuel) self code handling
 
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.VerticalCRS α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "vertical CRS" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT name, coordinate_system_auth_name, coordinate_system_code, datum_auth_name, datum_code, deprecated FROM vertical_crs WHERE auth_name = ? AND code = ?" code)

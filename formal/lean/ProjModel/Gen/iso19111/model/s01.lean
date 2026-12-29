@@ -851,8 +851,16 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.Transformation.is_point_motion {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : Bool :=
   self.point_motion
 
-@[nospecialize] partial def Gen.iso19111.model.Crs.vertical_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
-  match self with | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (Gen.iso19111.model.Crs.vertical_frame (α := α)) | Gen.iso19111.model.Crs.Bound crs => Gen.iso19111.model.Crs.vertical_frame (α := α) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  match self with | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none
+
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.Ellipsoid.flattened {α : Type} [Num α] (name : String) (code : String) (major : α) (inverse_flattening : α) : (Gen.iso19111.model.Ellipsoid α) :=
   ({ identified := Gen.iso19111.model.Identified.with_id (α := α) ((Gen.iso19111.model.Identified.named (α := α)) name) "EPSG" code, semi_major := ({ value := major, unit := Gen.iso19111.model.UnitOfMeasure.metre (α := α) } : (Gen.iso19111.model.Measure α)), inverse_flattening := some inverse_flattening, semi_minor := none, body := "Earth" } : (Gen.iso19111.model.Ellipsoid α))
@@ -979,8 +987,16 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
     pure ()
   return ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, datum := datum, ensemble := ensemble, coordinate_system := coordinate_system, implicit_cs := false } : (Gen.iso19111.model.GeographicCRS α))
 
-@[nospecialize] partial def Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  match self with | Gen.iso19111.model.CoordinateOperation.Conversion _ => false | Gen.iso19111.model.CoordinateOperation.Transformation operation => operation.ballpark || (Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) operation)) (Rs.pStr "ballpark")) | Gen.iso19111.model.CoordinateOperation.Concatenated operation => operation.steps.any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation (α := α) step.operation)
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.CoordinateOperation α)), Bool) (self : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  match self with | Gen.iso19111.model.CoordinateOperation.Conversion _ => false | Gen.iso19111.model.CoordinateOperation.Transformation operation => operation.ballpark || (Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) operation)) (Rs.pStr "ballpark")) | Gen.iso19111.model.CoordinateOperation.Concatenated operation => operation.steps.any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => rec' step.operation)
+
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.CoordinateOperation α)), Bool :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.once (α := α) (Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.once (α := α) (Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation.deep (α := α) Rs.loopFuel) self
 
 @[nospecialize] def Gen.iso19111.model.GeoidModel.name' {α : Type} [Num α] (self : (Gen.iso19111.model.GeoidModel α)) : String :=
   self.name
@@ -1103,7 +1119,7 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
   promoted := ({ promoted with coordinate_system := ({ promoted.coordinate_system with axes := promoted.coordinate_system.axes.push ((Gen.iso19111.model.Axis.new (α := α)) "Ellipsoidal height" "h" (Gen.iso19111.model.Axis.direction' (α := α) axis) (Gen.iso19111.model.Axis.unit' (α := α) axis)) } : (Gen.iso19111.model.EllipsoidalCS α)) } : (Gen.iso19111.model.GeographicCRS α))
   return promoted
 
-@[nospecialize] partial def Gen.iso19111.model.set_non_conformant_wkt1 {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) := Id.run do
+@[nospecialize] def Gen.iso19111.model.set_non_conformant_wkt1.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Crs α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) := Id.run do
   let mut crs := crs
   match crs with
   | Gen.iso19111.model.Crs.Geographic geographic =>
@@ -1115,10 +1131,18 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
     projected := ({ projected with identified := ({ projected.identified with allow_non_conformant_wkt1 := true } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
-    let t'5 := Gen.iso19111.model.set_non_conformant_wkt1 (α := α) bound.source
+    let t'5 := rec' bound.source
   | _ =>
     pure ()
   return crs
+
+@[nospecialize] def Gen.iso19111.model.set_non_conformant_wkt1.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Gen.iso19111.model.Crs α) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.model.set_non_conformant_wkt1.once (α := α) (Gen.iso19111.model.set_non_conformant_wkt1.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.model.set_non_conformant_wkt1 {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  Gen.iso19111.model.set_non_conformant_wkt1.once (α := α) (Gen.iso19111.model.set_non_conformant_wkt1.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.model.EllipsoidalCS.create_longitude_latitude_height {α : Type} [Num α] (angular : (Gen.iso19111.model.UnitOfMeasure α)) (linear : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.EllipsoidalCS α) :=
   ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "east" angular, (Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "north" angular, (Gen.iso19111.model.Axis.new (α := α)) "Ellipsoidal height" "h" "up" linear] } : (Gen.iso19111.model.EllipsoidalCS α))

@@ -1064,7 +1064,7 @@ deriving Inhabited
   let code := t'5
   (Gen.iso19111.factory.AuthorityFactory.create_vertical_crs (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "ESRI") code).toOption
 
-@[nospecialize] partial def Gen.iso19111.wkt.WktFormatter.ingest_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.ingest_node.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode), (Gen.iso19111.wkt.WktFormatter α)) (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) self (Gen.iso19111.wkt_import.WktNode.value' (α := α) node) Gen.iso19111.wkt.NodeId.Absent
   self := t'2
@@ -1073,11 +1073,19 @@ deriving Inhabited
       let t'4 := Gen.iso19111.wkt.WktFormatter.add_raw (α := α) self (Gen.iso19111.wkt_import.WktNode.to_wkt (α := α) child)
       self := t'4
     else
-      let t'6 := Gen.iso19111.wkt.WktFormatter.ingest_node (α := α) self child
+      let t'6 := rec' self child
       self := t'6
   let t'8 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) self
   self := t'8
   return self
+
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.ingest_node.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode), (Gen.iso19111.wkt.WktFormatter α) :=
+  match n with
+  | 0 => fun self node => default
+  | n + 1 => fun self node => Gen.iso19111.wkt.WktFormatter.ingest_node.once (α := α) (Gen.iso19111.wkt.WktFormatter.ingest_node.deep (α := α) n) self node
+
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.ingest_node {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (node : Gen.iso19111.wkt_import.WktNode) : (Gen.iso19111.wkt.WktFormatter α) :=
+  Gen.iso19111.wkt.WktFormatter.ingest_node.once (α := α) (Gen.iso19111.wkt.WktFormatter.ingest_node.deep (α := α) Rs.loopFuel) self node
 
 @[nospecialize] def Gen.iso19111.wkt.esri_registered_name {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option String) :=
   (((Gen.iso19111.wkt.esri_alias (α := α)) identified "projected_crs" formatter).or (do

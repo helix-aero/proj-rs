@@ -196,7 +196,7 @@ structure Gen.iso19111.factory.BuiltObject (α : Type) where
   object : (Gen.iso19111.factory.AuthorityObject α)
 deriving Inhabited
 
-@[nospecialize] partial def Gen.iso19111.factory.operation_extent {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
+@[nospecialize] def Gen.iso19111.factory.operation_extent.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Option (Gen.iso19111.model.ObjectDomain α))) (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
   let geographic_geocentric := match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9602") then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
   if ((match operation with | Gen.iso19111.model.CoordinateOperation.Conversion _ => true | _ => false) = true) ∨ (geographic_geocentric = true) then
     return (← some (Gen.iso19111.factory.world_extent (α := α)))
@@ -209,7 +209,7 @@ deriving Inhabited
     | return (← none)
   let mut extent : (Option (Gen.iso19111.model.ObjectDomain α)) := none
   for step in concatenated.steps do
-    let some part := (Gen.iso19111.factory.operation_extent (α := α)) step.operation
+    let some part := (rec') step.operation
       | continue
     let mut t'4 : (Gen.iso19111.model.ObjectDomain α) := default
     match extent with
@@ -221,7 +221,15 @@ deriving Inhabited
     extent := some t'4
   extent
 
-@[nospecialize] partial def Gen.iso19111.factory.crs_extent {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
+@[nospecialize] def Gen.iso19111.factory.operation_extent.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  match n with
+  | 0 => fun operation => default
+  | n + 1 => fun operation => Gen.iso19111.factory.operation_extent.once (α := α) (Gen.iso19111.factory.operation_extent.deep (α := α) n) operation
+
+@[nospecialize] def Gen.iso19111.factory.operation_extent {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  Gen.iso19111.factory.operation_extent.once (α := α) (Gen.iso19111.factory.operation_extent.deep (α := α) Rs.loopFuel) operation
+
+@[nospecialize] def Gen.iso19111.factory.crs_extent.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.ObjectDomain α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
   match crs with
   | Gen.iso19111.model.Crs.Compound compound =>
     match Rs.getO (Gen.iso19111.model.Crs.domains (α := α) crs) 0 with
@@ -231,7 +239,7 @@ deriving Inhabited
       pure ()
     let mut extent : (Option (Gen.iso19111.model.ObjectDomain α)) := none
     for component in Gen.iso19111.model.CompoundCRS.components' (α := α) compound do
-      let some part := (Gen.iso19111.factory.crs_extent (α := α)) component
+      let some part := (rec') component
         | continue
       let mut t'4 : (Gen.iso19111.model.ObjectDomain α) := default
       match extent with
@@ -245,6 +253,14 @@ deriving Inhabited
   | _ =>
     pure ()
   Option.map (Gen.iso19111.factory.extent_of (α := α)) (Rs.getO (Gen.iso19111.model.Crs.domains (α := α) crs) 0)
+
+@[nospecialize] def Gen.iso19111.factory.crs_extent.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.factory.crs_extent.once (α := α) (Gen.iso19111.factory.crs_extent.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.factory.crs_extent {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  Gen.iso19111.factory.crs_extent.once (α := α) (Gen.iso19111.factory.crs_extent.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.factory.geodetic_of_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticCRS α)) :=
   match crs with | Gen.iso19111.model.Crs.Geographic geographic => some (Gen.iso19111.model.GeodeticCRS.Geographic geographic) | Gen.iso19111.model.Crs.Geodetic geodetic => some geodetic | _ => none
@@ -366,8 +382,16 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.canonical_or_self {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   match Gen.iso19111.model.Crs.canonical_bound_crs (α := α) crs with | some bound => Gen.iso19111.model.Crs.Bound bound | none => crs
 
-@[nospecialize] partial def Gen.iso19111.factory.base_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Ellipsoid α)) :=
-  match crs with | Gen.iso19111.model.Crs.Geographic crs'1 => Gen.iso19111.model.GeographicCRS.ellipsoid (α := α) crs'1 | Gen.iso19111.model.Crs.Geodetic crs'2 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) crs'2 | Gen.iso19111.model.Crs.Projected crs'3 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs'3) | Gen.iso19111.model.Crs.DerivedProjected crs'4 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs'4)) | Gen.iso19111.model.Crs.Bound crs'5 => (Gen.iso19111.factory.base_ellipsoid (α := α)) (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs'5) | _ => none
+@[nospecialize] def Gen.iso19111.factory.base_ellipsoid.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Ellipsoid α))) (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Ellipsoid α)) :=
+  match crs with | Gen.iso19111.model.Crs.Geographic crs'1 => Gen.iso19111.model.GeographicCRS.ellipsoid (α := α) crs'1 | Gen.iso19111.model.Crs.Geodetic crs'2 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) crs'2 | Gen.iso19111.model.Crs.Projected crs'3 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs'3) | Gen.iso19111.model.Crs.DerivedProjected crs'4 => Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) (Gen.iso19111.model.DerivedProjectedCRS.base_crs (α := α) crs'4)) | Gen.iso19111.model.Crs.Bound crs'5 => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs'5) | _ => none
+
+@[nospecialize] def Gen.iso19111.factory.base_ellipsoid.deep {α : Type} [Num α] (n : Nat) : ∀ (crs : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.Ellipsoid α)) :=
+  match n with
+  | 0 => fun crs => default
+  | n + 1 => fun crs => Gen.iso19111.factory.base_ellipsoid.once (α := α) (Gen.iso19111.factory.base_ellipsoid.deep (α := α) n) crs
+
+@[nospecialize] def Gen.iso19111.factory.base_ellipsoid {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Ellipsoid α)) :=
+  Gen.iso19111.factory.base_ellipsoid.once (α := α) (Gen.iso19111.factory.base_ellipsoid.deep (α := α) Rs.loopFuel) crs
 
 @[nospecialize] def Gen.iso19111.factory.check_same_celestial_body {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError Unit) := do
   let NON_EARTH_BODY : String := "Non-Earth body"

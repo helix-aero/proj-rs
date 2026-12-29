@@ -16,14 +16,18 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.wkt.export_conversion.Cycle (α : Type) [Num α] where
+  iso19111_wkt_export_conversion : ∀ (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
+  iso19111_wkt_export_conversion_wkt1 : ∀ (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α))
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_conversion {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_conversion.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_conversion.Cycle α) (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if (¬ (formatter.wkt2 = true)) ∧ ((Rs.startsWith (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) (Rs.pStr "PROJ-based operation method")) = true) then
     throw (Gen.iso19111.model.FactoryError.Format "PROJBasedOperation can only be exported to WKT2")
   if (¬ (formatter.wkt2 = true)) ∧ (formatter.esri = true) then
-    let t'2 ← Gen.iso19111.wkt.export_conversion_wkt1 (α := α) conversion formatter base_shape owner
+    let t'2 ← (rec' ()).iso19111_wkt_export_conversion_wkt1 conversion formatter base_shape owner
     formatter := t'2
     return formatter
   if formatter.wkt2 = true then
@@ -53,7 +57,7 @@ mutual
     let t'17 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
     formatter := t'17
     return formatter
-  let t'20 := Gen.iso19111.wkt.export_conversion_wkt1 (α := α) conversion formatter base_shape owner
+  let t'20 := (rec' ()).iso19111_wkt_export_conversion_wkt1 conversion formatter base_shape owner
   match t'20 with
   | .ok t'19 =>
     formatter := t'19
@@ -61,14 +65,14 @@ mutual
   Except.map (fun _ => ()) t'20
   return formatter
 
-@[nospecialize] partial def Gen.iso19111.wkt.export_conversion_wkt1 {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
+@[nospecialize] def Gen.iso19111.wkt.export_conversion_wkt1.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.wkt.export_conversion.Cycle α) (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if formatter.esri = true then
     let squared := owner.bind (fun (owner'1 : (Gen.iso19111.wkt.OwnerCrs α)) => owner'1.squared_eccentricity)
     let t'2 ← (Gen.iso19111.esri_parammap.mercator_variant_b (α := α)) conversion squared
     match t'2 with
     | some variant_b =>
-      let t'5 := Gen.iso19111.wkt.export_conversion (α := α) variant_b formatter base_shape owner
+      let t'5 := (rec' ()).iso19111_wkt_export_conversion variant_b formatter base_shape owner
       match t'5 with
       | .ok t'4 =>
         formatter := t'4
@@ -196,6 +200,21 @@ mutual
   formatter := ({ formatter with output_unit := formatter.output_unit.pop } : (Gen.iso19111.wkt.WktFormatter α))
   return formatter
 
-end
+@[nospecialize] def Gen.iso19111.wkt.export_conversion.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.wkt.export_conversion.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_wkt_export_conversion := fun conversion formatter base_shape owner => default
+      iso19111_wkt_export_conversion_wkt1 := fun conversion formatter base_shape owner => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_wkt_export_conversion := fun conversion formatter base_shape owner => Gen.iso19111.wkt.export_conversion.once (α := α) (Gen.iso19111.wkt.export_conversion.deep (α := α) n) conversion formatter base_shape owner
+      iso19111_wkt_export_conversion_wkt1 := fun conversion formatter base_shape owner => Gen.iso19111.wkt.export_conversion_wkt1.once (α := α) (Gen.iso19111.wkt.export_conversion.deep (α := α) n) conversion formatter base_shape owner
+    }
+
+@[nospecialize] def Gen.iso19111.wkt.export_conversion {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_conversion.once (α := α) (Gen.iso19111.wkt.export_conversion.deep (α := α) Rs.loopFuel) conversion formatter base_shape owner
+
+@[nospecialize] def Gen.iso19111.wkt.export_conversion_wkt1 {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) (base_shape : Gen.iso19111.wkt.BaseShape) (owner : (Option (Gen.iso19111.wkt.OwnerCrs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) :=
+  Gen.iso19111.wkt.export_conversion_wkt1.once (α := α) (Gen.iso19111.wkt.export_conversion.deep (α := α) Rs.loopFuel) conversion formatter base_shape owner
 
 end ProjModel

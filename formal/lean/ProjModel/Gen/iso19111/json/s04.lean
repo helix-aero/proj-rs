@@ -370,7 +370,12 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.json.authority_object_name {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : String :=
   match object with | Gen.iso19111.factory.AuthorityObject.Crs crs => Gen.iso19111.model.Crs.name (α := α) crs | Gen.iso19111.factory.AuthorityObject.PrimeMeridian meridian => Gen.iso19111.model.PrimeMeridian.name (α := α) meridian | Gen.iso19111.factory.AuthorityObject.Ellipsoid ellipsoid => Gen.iso19111.model.Ellipsoid.name (α := α) ellipsoid | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic frame) => Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) frame | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Vertical frame) => Gen.iso19111.model.VerticalReferenceFrame.name (α := α) frame | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Engineering datum) => Gen.iso19111.model.EngineeringDatum.name (α := α) datum | Gen.iso19111.factory.AuthorityObject.DatumEnsemble ensemble => Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble | Gen.iso19111.factory.AuthorityObject.Operation operation => Gen.iso19111.model.CoordinateOperation.name (α := α) operation | Gen.iso19111.factory.AuthorityObject.Extent _ | Gen.iso19111.factory.AuthorityObject.Unit _ => ""
 
-@[nospecialize] partial def Gen.iso19111.json.read_urn_object {α : Type} [Num α] {T' : Type} [Inhabited T'] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))) : (Except Gen.iso19111.model.FactoryError T') := do
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.json.read_urn_object.Cycle (α : Type) [Num α] where
+  iso19111_json_read_urn_object : ∀ {T' : Type} [Inhabited T'] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))), (Except Gen.iso19111.model.FactoryError T')
+
+@[nospecialize] def Gen.iso19111.json.read_urn_object.once {α : Type} [Num α] {T' : Type} [Inhabited T'] (rec' : Unit → Gen.iso19111.json.read_urn_object.Cycle α) (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))) : (Except Gen.iso19111.model.FactoryError T') := do
   let mut t'1 : Gen.iso19111.model.FactoryError := default
   match read ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db authority) with
   | .ok object =>
@@ -380,7 +385,7 @@ namespace ProjModel
   let error := t'1
   if version.isEmpty = true then
     for versioned in Gen.iso19111.factory.DatabaseContext.versioned_authorities_from_name (α := α) db authority do
-      match ((Gen.iso19111.json.read_urn_object (α := α)) db versioned "" read : (Except Gen.iso19111.model.FactoryError T')) with
+      match (((rec' ()).iso19111_json_read_urn_object) db versioned "" read : (Except Gen.iso19111.model.FactoryError T')) with
       | .ok object =>
         return object
       | _ =>
@@ -388,9 +393,21 @@ namespace ProjModel
     throw error
   match Gen.iso19111.factory.DatabaseContext.versioned_authority (α := α) db authority version with
   | some versioned =>
-    ((Gen.iso19111.json.read_urn_object (α := α)) db versioned "" read : (Except Gen.iso19111.model.FactoryError T'))
+    (((rec' ()).iso19111_json_read_urn_object) db versioned "" read : (Except Gen.iso19111.model.FactoryError T'))
   | none =>
     throw error
+
+@[nospecialize] def Gen.iso19111.json.read_urn_object.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.json.read_urn_object.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_json_read_urn_object := fun db authority version read => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_json_read_urn_object := fun db authority version read => Gen.iso19111.json.read_urn_object.once (α := α) (Gen.iso19111.json.read_urn_object.deep (α := α) n) db authority version read
+    }
+
+@[nospecialize] def Gen.iso19111.json.read_urn_object {α : Type} [Num α] {T' : Type} [Inhabited T'] (db : (Gen.iso19111.factory.DatabaseContext α)) (authority : String) (version : String) (read : ((Gen.iso19111.factory.AuthorityFactory α) → (Except Gen.iso19111.model.FactoryError T'))) : (Except Gen.iso19111.model.FactoryError T') :=
+  Gen.iso19111.json.read_urn_object.once (α := α) (Gen.iso19111.json.read_urn_object.deep (α := α) Rs.loopFuel) db authority version read
 
 @[nospecialize] def Gen.iso19111.json.wkt_object {α : Type} [Num α] (object : (Gen.iso19111.wkt_import.WktObject α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
   let mut t'1 : (Gen.iso19111.json.UserObject α) := default

@@ -109,7 +109,7 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.wkt_import.is_web_mercator_node {α : Type} [Num α] (node : Gen.iso19111.wkt_import.WktNode) (props : (Gen.iso19111.wkt_import.Props α)) : Bool :=
   (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["CONVERSION"]).isNone && ((((Option.map (fun (projection : Gen.iso19111.wkt_import.WktNode) => (Gen.iso19111.wkt_import.has_web_merc_proj4 (α := α)) node projection) (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["PROJECTION"])).getD false) || ((Gen.iso19111.wkt_import.ci_eq (α := α)) props.name "WGS_84_Pseudo_Mercator")) || ((Gen.iso19111.wkt_import.ci_eq (α := α)) props.name "WGS_1984_Web_Mercator"))
 
-@[nospecialize] partial def Gen.iso19111.wkt_import.parse_node {α : Type} [Num α] (text : String) (index_start : Int) (level : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktNode × Int)) := do
+@[nospecialize] def Gen.iso19111.wkt_import.parse_node.once {α : Type} [Num α] (rec' : ∀ (text : String) (index_start : Int) (level : Int), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktNode × Int))) (text : String) (index_start : Int) (level : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktNode × Int)) := do
   if level = (16 : Int) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) "too many nesting levels")
   let mut index := (Gen.iso19111.wkt_import.skip_space (α := α)) text index_start
@@ -176,7 +176,7 @@ deriving Inhabited
     let closer : Char := (Rs.getO (Rs.chars (Rs.sliceStr text index (Rs.slen text))) 0).getD default
     if (closer = ']') ∨ (closer = ')') then
       break
-    let t'1 ← (Gen.iso19111.wkt_import.parse_node (α := α)) text index (level + (1 : Int))
+    let t'1 ← (rec') text index (level + (1 : Int))
     let (child, next) := t'1
     if next ≤ index then
       throw ((Gen.iso19111.wkt_import.invalid (α := α)) "missing ]")
@@ -188,6 +188,14 @@ deriving Inhabited
   if (index = (Rs.slen text)) ∨ (¬ ((match Rs.getO (Rs.chars (Rs.sliceStr text index (Rs.slen text))) 0 with | some ']' | some ')' => true | _ => false) = true)) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) "missing ]")
   return (node, index + (1 : Int))
+
+@[nospecialize] def Gen.iso19111.wkt_import.parse_node.deep {α : Type} [Num α] (n : Nat) : ∀ (text : String) (index_start : Int) (level : Int), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktNode × Int)) :=
+  match n with
+  | 0 => fun text index_start level => default
+  | n + 1 => fun text index_start level => Gen.iso19111.wkt_import.parse_node.once (α := α) (Gen.iso19111.wkt_import.parse_node.deep (α := α) n) text index_start level
+
+@[nospecialize] def Gen.iso19111.wkt_import.parse_node {α : Type} [Num α] (text : String) (index_start : Int) (level : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt_import.WktNode × Int)) :=
+  Gen.iso19111.wkt_import.parse_node.once (α := α) (Gen.iso19111.wkt_import.parse_node.deep (α := α) Rs.loopFuel) text index_start level
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktNode.create_from {α : Type} [Num α] (wkt : String) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.wkt_import.WktNode) := do
   let t'1 ← (Gen.iso19111.wkt_import.parse_node (α := α)) wkt (0 : Int) (0 : Int)

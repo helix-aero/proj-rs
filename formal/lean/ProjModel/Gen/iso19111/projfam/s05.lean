@@ -23,9 +23,13 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.iso19111.projfam.utm_projected.Cycle (α : Type) [Num α] where
+  iso19111_projfam_utm_projected : ∀ (tokens : (Array (String × String))), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
+  iso19111_projstring_projected_from_proj_string : ∀ (tokens : (Array (String × String))), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
 
-@[nospecialize] partial def Gen.iso19111.projfam.utm_projected {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.projfam.utm_projected.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.projfam.utm_projected.Cycle α) (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let t'1 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "Invalid zone number") (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) ((Gen.iso19111.projstring.token (α := α)) tokens "zone"))
   let zone := t'1
   let mut t'2 : (Gen.iso19111.model.Conversion α) := default
@@ -37,14 +41,14 @@ mutual
     t'2 := t'4
   let conversion := t'2
   let transverse := (tokens.filter (fun ((key, _) : (String × String)) => (decide (key ≠ "zone")) && (decide (key ≠ "south")))).map (fun ((key, value) : (String × String)) => if key = "proj" then (key, "tmerc") else (key, value))
-  let t'5 ← (Gen.iso19111.projstring.projected_from_proj_string (α := α)) transverse
+  let t'5 ← ((rec' ()).iso19111_projstring_projected_from_proj_string) transverse
   let Gen.iso19111.model.Crs.Projected base := t'5
     | throw (Gen.iso19111.model.FactoryError.Invalid "+proj=utm is not projected")
   return Gen.iso19111.model.Crs.Projected ((Gen.iso19111.model.ProjectedCRS.create (α := α)) (Gen.iso19111.model.ProjectedCRS.name (α := α) base) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) base) conversion (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) base))
 
-@[nospecialize] partial def Gen.iso19111.projstring.projected_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.projstring.projected_from_proj_string.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.projfam.utm_projected.Cycle α) (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   if ((Gen.iso19111.projstring.token (α := α)) tokens "proj") = "utm" then
-    return (← (Gen.iso19111.projfam.utm_projected (α := α)) tokens)
+    return (← ((rec' ()).iso19111_projfam_utm_projected) tokens)
   let t'1 ← (Gen.iso19111.bound_import.build_unit (α := α)) tokens "units" "to_meter"
   let unit := t'1
   let t'2 ← (Gen.iso19111.bound_import.ellipsoidal_height_axis (α := α)) tokens
@@ -134,6 +138,21 @@ mutual
   crs := ({ crs with implicit_cs := true } : (Gen.iso19111.model.ProjectedCRS α))
   return Gen.iso19111.model.Crs.Projected crs
 
-end
+@[nospecialize] def Gen.iso19111.projfam.utm_projected.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.projfam.utm_projected.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      iso19111_projfam_utm_projected := fun tokens => default
+      iso19111_projstring_projected_from_proj_string := fun tokens => default
+    }
+  | n + 1 => fun _ => {
+      iso19111_projfam_utm_projected := fun tokens => Gen.iso19111.projfam.utm_projected.once (α := α) (Gen.iso19111.projfam.utm_projected.deep (α := α) n) tokens
+      iso19111_projstring_projected_from_proj_string := fun tokens => Gen.iso19111.projstring.projected_from_proj_string.once (α := α) (Gen.iso19111.projfam.utm_projected.deep (α := α) n) tokens
+    }
+
+@[nospecialize] def Gen.iso19111.projfam.utm_projected {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.projfam.utm_projected.once (α := α) (Gen.iso19111.projfam.utm_projected.deep (α := α) Rs.loopFuel) tokens
+
+@[nospecialize] def Gen.iso19111.projstring.projected_from_proj_string {α : Type} [Num α] (tokens : (Array (String × String))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.projstring.projected_from_proj_string.once (α := α) (Gen.iso19111.projfam.utm_projected.deep (α := α) Rs.loopFuel) tokens
 
 end ProjModel

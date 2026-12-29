@@ -132,15 +132,23 @@ inductive Gen.projsync.Json (α : Type) where
 
 instance Gen.projsync.Json.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.projsync.Json α) := ⟨.Null⟩
 
-@[nospecialize] partial def Gen.projsync.Json.beq {α : Type} [Num α] (a b : (Gen.projsync.Json α)) : _root_.Bool :=
+@[nospecialize] def Gen.projsync.Json.beq.once {α : Type} [Num α] (rec' : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool) (a b : (Gen.projsync.Json α)) : _root_.Bool :=
   match a, b with
   | .Null , .Null  => true
   | .Bool , .Bool  => true
   | .Number x0 x1, .Number y0 y1 => (decide (Num.eq x0 y0)) && (decide (x1 = y1))
   | .Str x0, .Str y0 => (decide (x0 = y0))
-  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (Gen.projsync.Json.beq (α := α) x.1 x.2))
-  | .Object x0, .Object y0 => (x0.size == y0.size && (x0.zip y0).all fun x => ((decide (x.1.1 = x.2.1)) && (Gen.projsync.Json.beq (α := α) x.1.2 x.2.2)))
+  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (rec' x.1 x.2))
+  | .Object x0, .Object y0 => (x0.size == y0.size && (x0.zip y0).all fun x => ((decide (x.1.1 = x.2.1)) && (rec' x.1.2 x.2.2)))
   | _, _ => false
+
+@[nospecialize] def Gen.projsync.Json.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool :=
+  match n with
+  | 0 => fun a b => default
+  | n + 1 => fun a b => Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) n) a b
+
+@[nospecialize] def Gen.projsync.Json.beq {α : Type} [Num α] (a b : (Gen.projsync.Json α)) : _root_.Bool :=
+  Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) Rs.loopFuel) a b
 
 structure Gen.projsync.Reader where
   bytes : (Array Int)
@@ -294,9 +302,14 @@ deriving Inhabited, Repr, DecidableEq
           self := ({ self with position := self.position + (Int.ofNat ch.utf8Size) } : Gen.projsync.Reader)
   throw default
 
-mutual
+set_option genInjectivity false in
+set_option genSizeOf false in
+structure Gen.projsync.Reader.array.Cycle (α : Type) [Num α] where
+  projsync_Reader_array : ∀ (self : Gen.projsync.Reader) (depth : Int), (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader))
+  projsync_Reader_object : ∀ (self : Gen.projsync.Reader) (depth : Int), (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader))
+  projsync_Reader_value : ∀ (self : Gen.projsync.Reader) (depth : Int), (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader))
 
-@[nospecialize] partial def Gen.projsync.Reader.array {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
+@[nospecialize] def Gen.projsync.Reader.array.once {α : Type} [Num α] (rec' : Unit → Gen.projsync.Reader.array.Cycle α) (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
   let mut self := self
   let t'1 ← Gen.projsync.Reader.enter (α := α) self depth
   self := ({ self with position := self.position + (1 : Int) } : Gen.projsync.Reader)
@@ -307,7 +320,7 @@ mutual
     self := ({ self with position := self.position + (1 : Int) } : Gen.projsync.Reader)
     return (Gen.projsync.Json.Array items, self)
   for _ in [0:Rs.loopFuel] do
-    let (t'4, t'5) ← Gen.projsync.Reader.value (α := α) self depth
+    let (t'4, t'5) ← (rec' ()).projsync_Reader_value self depth
     self := t'5
     items := items.push t'4
     let t'7 := Gen.projsync.Reader.skip_space (α := α) self
@@ -322,7 +335,7 @@ mutual
       throw (Gen.projsync.Reader.error (α := α) self "expected ',' or ']'")
   throw default
 
-@[nospecialize] partial def Gen.projsync.Reader.object {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
+@[nospecialize] def Gen.projsync.Reader.object.once {α : Type} [Num α] (rec' : Unit → Gen.projsync.Reader.array.Cycle α) (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
   let mut self := self
   let t'1 ← Gen.projsync.Reader.enter (α := α) self depth
   self := ({ self with position := self.position + (1 : Int) } : Gen.projsync.Reader)
@@ -345,7 +358,7 @@ mutual
     if (Gen.projsync.Reader.peek (α := α) self) ≠ (some (58 : Int)) then
       throw (Gen.projsync.Reader.error (α := α) self "expected ':'")
     self := ({ self with position := self.position + (1 : Int) } : Gen.projsync.Reader)
-    let (t'10, t'11) ← Gen.projsync.Reader.value (α := α) self depth
+    let (t'10, t'11) ← (rec' ()).projsync_Reader_value self depth
     self := t'11
     let value := t'10
     members := members.push (key, value)
@@ -361,14 +374,14 @@ mutual
       throw (Gen.projsync.Reader.error (α := α) self "expected ',' or '}'")
   throw default
 
-@[nospecialize] partial def Gen.projsync.Reader.value {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
+@[nospecialize] def Gen.projsync.Reader.value.once {α : Type} [Num α] (rec' : Unit → Gen.projsync.Reader.array.Cycle α) (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) := do
   let mut self := self
   let t'2 := Gen.projsync.Reader.skip_space (α := α) self
   self := t'2
   let t'3 := Gen.projsync.Reader.peek (α := α) self
   match t'3 with
   | some 123 =>
-    let t'7 := Gen.projsync.Reader.object (α := α) self (depth + (1 : Int))
+    let t'7 := (rec' ()).projsync_Reader_object self (depth + (1 : Int))
     match t'7 with
     | .ok (t'5, t'6) =>
       self := t'6
@@ -376,7 +389,7 @@ mutual
     let t'8 ← Except.map (fun x => x.1) t'7
     return (t'8, self)
   | some 91 =>
-    let t'12 := Gen.projsync.Reader.array (α := α) self (depth + (1 : Int))
+    let t'12 := (rec' ()).projsync_Reader_array self (depth + (1 : Int))
     match t'12 with
     | .ok (t'10, t'11) =>
       self := t'11
@@ -433,7 +446,27 @@ mutual
     | _ =>
       throw (Gen.projsync.Reader.error (α := α) self "unexpected character")
 
-end
+@[nospecialize] def Gen.projsync.Reader.array.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.projsync.Reader.array.Cycle α :=
+  match n with
+  | 0 => fun _ => {
+      projsync_Reader_array := fun self depth => default
+      projsync_Reader_object := fun self depth => default
+      projsync_Reader_value := fun self depth => default
+    }
+  | n + 1 => fun _ => {
+      projsync_Reader_array := fun self depth => Gen.projsync.Reader.array.once (α := α) (Gen.projsync.Reader.array.deep (α := α) n) self depth
+      projsync_Reader_object := fun self depth => Gen.projsync.Reader.object.once (α := α) (Gen.projsync.Reader.array.deep (α := α) n) self depth
+      projsync_Reader_value := fun self depth => Gen.projsync.Reader.value.once (α := α) (Gen.projsync.Reader.array.deep (α := α) n) self depth
+    }
+
+@[nospecialize] def Gen.projsync.Reader.array {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) :=
+  Gen.projsync.Reader.array.once (α := α) (Gen.projsync.Reader.array.deep (α := α) Rs.loopFuel) self depth
+
+@[nospecialize] def Gen.projsync.Reader.object {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) :=
+  Gen.projsync.Reader.object.once (α := α) (Gen.projsync.Reader.array.deep (α := α) Rs.loopFuel) self depth
+
+@[nospecialize] def Gen.projsync.Reader.value {α : Type} [Num α] (self : Gen.projsync.Reader) (depth : Int) : (Except String ((Gen.projsync.Json α) × Gen.projsync.Reader)) :=
+  Gen.projsync.Reader.value.once (α := α) (Gen.projsync.Reader.array.deep (α := α) Rs.loopFuel) self depth
 
 @[nospecialize] def Gen.projsync.Json.parse {α : Type} [Num α] (text : String) : (Except String (Gen.projsync.Json α)) := do
   let mut parser := ({ bytes := Rs.bytes text, text := text, position := (0 : Int) } : Gen.projsync.Reader)
@@ -540,7 +573,7 @@ deriving Inhabited
   dbgTrace "opaque projsync::download" fun _ => default
 @[implemented_by Gen.projsync.download.hit] opaque Gen.projsync.download {α : Type} [Num α] (a0 : String) (a1 : String) : (Except Gen.projsync.DownloadError String)
 
-@[nospecialize] partial def Gen.projsync.get_bbox {α : Type} [Num α] (json : (Gen.projsync.Json α)) : (Array α) := Id.run do
+@[nospecialize] def Gen.projsync.get_bbox.once {α : Type} [Num α] (rec' : ∀ (json : (Gen.projsync.Json α)), (Array α)) (json : (Gen.projsync.Json α)) : (Array α) := Id.run do
   let Gen.projsync.Json.Array items := json
     | return #[]
   let t'2 := items
@@ -557,7 +590,7 @@ deriving Inhabited
   for item in items do
     if ¬ ((match item with | Gen.projsync.Json.Array _ => true | _ => false) = true) then
       continue
-    let sub := (Gen.projsync.get_bbox (α := α)) item
+    let sub := (rec') item
     if (Int.ofNat sub.size) ≠ (4 : Int) then
       continue
     if result.isEmpty = true then
@@ -568,6 +601,14 @@ deriving Inhabited
       result := Rs.setIdx result (2 : Int) (Num.max (Rs.idx result (2 : Int)) (Rs.idx sub (2 : Int)))
       result := Rs.setIdx result (3 : Int) (Num.max (Rs.idx result (3 : Int)) (Rs.idx sub (3 : Int)))
   return result
+
+@[nospecialize] def Gen.projsync.get_bbox.deep {α : Type} [Num α] (n : Nat) : ∀ (json : (Gen.projsync.Json α)), (Array α) :=
+  match n with
+  | 0 => fun json => default
+  | n + 1 => fun json => Gen.projsync.get_bbox.once (α := α) (Gen.projsync.get_bbox.deep (α := α) n) json
+
+@[nospecialize] def Gen.projsync.get_bbox {α : Type} [Num α] (json : (Gen.projsync.Json α)) : (Array α) :=
+  Gen.projsync.get_bbox.once (α := α) (Gen.projsync.get_bbox.deep (α := α) Rs.loopFuel) json
 
 @[nospecialize] def Gen.projsync.member {α : Type} [Num α] (members : (Array (String × (Gen.projsync.Json α)))) (key : String) : (Option (Gen.projsync.Json α)) :=
   Option.map (fun ((_, value) : (String × (Gen.projsync.Json α))) => value) (members.reverse.find? (fun ((name, _) : (String × (Gen.projsync.Json α))) => decide (name = key)))
