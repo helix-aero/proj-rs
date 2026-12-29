@@ -59,8 +59,8 @@ theorem earth_from_params_valid (params : Params) (e : Ellipsoid ℝ) (h : earth
     | (cases h; exact mapError_valid (by assumption))
 
 /-- Spherification keeps an ellipsoid an ellipsoid. -/
-theorem spherify_valid (params : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (v : earth.Valid)
-    (h : spherify params earth phi0 = .ok out) : out.Valid := by
+theorem spherify_valid (params : Params) (earth out : Ellipsoid ℝ) (v : earth.Valid)
+    (h : spherify params earth = .ok out) : out.Valid := by
   unfold spherify at h
   simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
   repeat' split at h
@@ -93,11 +93,11 @@ local macro "frame_end" : tactic => `(tactic| (
   | error err => simp only [h6] at h; cases h
   | ok pm =>
   simp only [h6] at h
-  cases h7 : spherify params earth0 (o2.getD 0.0) with
+  cases h7 : spherify params earth0 with
   | error err => simp only [h7] at h; cases h
   | ok earth1 =>
   simp only [h7] at h
-  have hv1 := spherify_valid params earth0 earth1 _ (earth_from_params_valid params earth0 h1) h7
+  have hv1 := spherify_valid params earth0 earth1 (earth_from_params_valid params earth0 h1) h7
   have hphi : |o2.getD 0.0| ≤ Real.pi / 2 := by
     simpa only [num_abs, fracPi2_real, gt_iff_lt, not_lt] using c1
   have inv : ∀ q : ℝ, 0 < q → (1.0 / q) * q = 1 := fun q hq => by

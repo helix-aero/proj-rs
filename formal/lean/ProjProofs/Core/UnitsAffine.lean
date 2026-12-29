@@ -39,10 +39,11 @@ theorem geogoffset_from_spec (p : Gen.engine.Params) (f : Gen.engine.Frame ℝ) 
   subst h
   exact ⟨rfl, rfl, rfl, rfl, by norm_num, x, y, z, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- A built `geogoffset` gives the point back, for any central meridian, prime meridian and vertical unit. -/
+/-- A built `geogoffset` without `+lon_wrap` gives the point back, for any central meridian, prime meridian and vertical unit. -/
 theorem geogoffset_round_trip (p : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (a : Affine ℝ)
     (built : geogoffset_from p f = .ok a) (c q : Gen.engine.Coord ℝ) (hr : f.prepare = .Run) (hg : f.geoc = false)
-    (hv : f.vto_meter * f.vfr_meter = 1) (h1 : |c.x| < Real.pi - 1.0e-12) (h2 : |c.y| ≤ Real.pi / 2)
+    (hv : f.vto_meter * f.vfr_meter = 1) (hw : f.lon_wrap = none)
+    (h1 : |c.x| < Real.pi - 1.0e-12) (h2 : |c.y| ≤ Real.pi / 2)
     (ok : a.forward' c = .ok q) : a.inverse q = .ok c := by
   obtain ⟨ha, hf, hfw, hrv, ht, -, -, -, -, -, -, -, -, -⟩ := geogoffset_from_spec p f a built
   obtain ⟨x, y, z, t⟩ := c
@@ -68,10 +69,11 @@ theorem geogoffset_round_trip (p : Gen.engine.Params) (f : Gen.engine.Frame ℝ)
       rw [hk, show x - f.from_greenwich - f.lam0 - 2 * Real.pi * k + f.from_greenwich + f.lam0 =
         x + 2 * Real.pi * (-k : ℤ) by push_cast; ring, angle.adjlon_add_turns x _ h1]
     · simp; ring
+  have w (l : ℝ) : engine.wrap_longitude f.lon_wrap l = l := by rw [hw]; rfl
   have zl : (0.0 : ℝ) = 0 := by norm_num
   have ol : (1.0 : ℝ) = 1 := by norm_num
   unfold Affine.forward' Affine.forward_angular Affine.forward_raw at ok
-  simp only [ha, if_true, hf, hp, bind, Except.bind, pure, Except.pure,
+  simp only [ha, if_true, hf, hp, w, bind, Except.bind, pure, Except.pure,
     apply_forward, hfw, Coeffs.identity, num_add, num_mul, zl, ol, ht, zero_mul, add_zero, zero_add, one_mul] at ok
   cases ok
   unfold Affine.inverse Affine.inverse_angular Affine.inverse_raw

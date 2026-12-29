@@ -11,8 +11,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, proj_number, Affine, Coord, CreateError, Frame, IoKind, Params,
-    PipelineStack, StackOp, Step, TransformError,
+    geographic_to_geocentric, proj_number, wrap_longitude, Affine, Coord, CreateError, Frame,
+    IoKind, Params, PipelineStack, StackOp, Step, TransformError,
 };
 
 const DEG_TO_RAD: f64 = 0.017_453_292_519_943_296;
@@ -348,6 +348,7 @@ struct UnitConvert {
     vfr_meter: f64,
     over: bool,
     geoc: bool,
+    lon_wrap: Option<f64>,
     a: f64,
     es: f64,
 }
@@ -395,6 +396,7 @@ impl UnitConvert {
             vfr_meter: frame.vfr_meter,
             over: frame.over,
             geoc: frame.geoc,
+            lon_wrap: frame.lon_wrap,
             a: frame.earth.a(),
             es: frame.earth.es(),
         })
@@ -447,6 +449,7 @@ impl Step for UnitConvert {
         let mut coord = self.convert(coord, Direction::Forward);
         // `skip_fwd_prepare` is set, but radian output still runs `fwd_finalize`.
         if self.right == Horizontal::Radians {
+            coord.x = wrap_longitude(self.lon_wrap, coord.x);
             coord.z = self.vfr_meter * (coord.z + self.z0);
         }
         Ok(coord)
@@ -469,7 +472,7 @@ impl Step for UnitConvert {
     }
 
     /// The time units and the longitude wrap of an inverse that ends in radians are not affine;
-    /// a height finalized by `+z_0` or a vertical unit is not either.
+    /// a height finalized by `+z_0` or a vertical unit, or a wrapped longitude, is not either.
     fn affine(&self, inverse: bool) -> Option<Affine> {
         if self.t_in.is_some() || self.t_out.is_some() {
             return None;
@@ -480,7 +483,9 @@ impl Step for UnitConvert {
             }
             return Some(Affine::scale(1.0 / self.xy_factor, 1.0 / self.z_factor));
         }
-        if self.right == Horizontal::Radians && (self.vfr_meter != 1.0 || self.z0 != 0.0) {
+        if self.right == Horizontal::Radians
+            && (self.vfr_meter != 1.0 || self.z0 != 0.0 || self.lon_wrap.is_some())
+        {
             return None;
         }
         Some(Affine::scale(self.xy_factor, self.z_factor))

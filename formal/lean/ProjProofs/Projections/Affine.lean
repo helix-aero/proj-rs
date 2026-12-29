@@ -73,9 +73,9 @@ theorem Affine.no_inverse (self : Affine ℝ) (hr : self.reverse = none) (c : Ge
     self.inverse_raw c = .error .NoInverse := by
   simp only [inverse_raw, hr]; rfl
 
-/-- `vertoffset` gives the point back, for any central meridian, prime meridian and vertical unit. -/
+/-- `vertoffset` without `+lon_wrap` gives the point back, for any central meridian, prime meridian and vertical unit. -/
 theorem VertOffset.round_trip (self : VertOffset ℝ) (c q : Gen.engine.Coord ℝ) (hr : self.frame.prepare = .Run) (hg : self.frame.geoc = false)
-    (hv : self.frame.vto_meter * self.frame.vfr_meter = 1)
+    (hv : self.frame.vto_meter * self.frame.vfr_meter = 1) (hw : self.frame.lon_wrap = none)
     (h1 : |c.x| < Real.pi - 1.0e-12) (h2 : |c.y| ≤ Real.pi / 2) (ok : self.forward c = .ok q) : self.inverse q = .ok c := by
   obtain ⟨x, y, z, t⟩ := c
   simp only at h1 h2
@@ -83,7 +83,8 @@ theorem VertOffset.round_trip (self : VertOffset ℝ) (c q : Gen.engine.Coord �
   have hf := Gen.engine.finish_prepare self.frame x y _ _ hr hg h1 h2 hp
   simp only [forward, hp, bind, Except.bind, pure, Except.pure] at ok
   cases ok
-  simp only [inverse, num_add, num_sub, num_mul, add_sub_cancel_right]
+  have w (l : ℝ) : engine.wrap_longitude self.frame.lon_wrap l = l := by rw [hw]; rfl
+  simp only [inverse, w, num_add, num_sub, num_mul, add_sub_cancel_right]
   rw [show finish_angular self.frame _ _ = (x, y) from hf]
   simp only [← mul_assoc, hv, one_mul, add_sub_cancel_right]
 

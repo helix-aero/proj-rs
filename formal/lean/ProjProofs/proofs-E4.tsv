@@ -68,8 +68,8 @@ src/iso19111/model.rs	CompoundCRS::create	ProjModel.Gen.iso19111.model.compound_
 src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.measure_strict_comm	Strict is symmetric
 src/iso19111/equiv.rs	meridian_equivalent_criterion	ProjModel.Gen.iso19111.equiv.meridian_strict_comm	Strict is symmetric
 src/iso19111/equiv.rs	shares_epsg_code	ProjModel.Gen.iso19111.equiv.shares_epsg_code_comm	symmetric
-src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_strict_comm	Strict comparison of two geodetic datums is symmetric
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_strict_comm	Strict comparison of two geodetic datums is symmetric, when their deformation models (if both are dynamic) compare alike in either order: always so for one same model
 src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_comm	symmetric
 src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_refl	reflexive
 src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_strict_comm	Strict is symmetric
-src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.vertical_strict_comm	Strict comparison of two vertical datums is symmetric
+src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.vertical_strict_comm	Strict comparison of two vertical datums is symmetric, when their deformation models (if both are dynamic) compare alike in either order: always so for one same model

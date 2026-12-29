@@ -55,7 +55,7 @@ src/projections/topocentric.rs	Topo::forward, Topo::inverse	ProjModel.Gen.projec
 src/projections/topocentric.rs	Topo::forward	ProjModel.Gen.projections.topocentric.Topo.isometry	distances are kept
 src/projections/affine.rs	inverse_coeffs	ProjModel.Gen.projections.affine.inverse_coeffs_spec	the inverse matrix, or none when the determinant is null
 src/projections/affine.rs	Affine::forward, Affine::inverse	ProjModel.Gen.projections.affine.Affine.round_trip	inverse(forward(p)) = p when the step has an inverse
-src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p
+src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p, no +geoc, no +lon_wrap
 src/projections/axisswap.rs	AxisSwap::permute	ProjModel.Gen.projections.axisswap.AxisSwap.round_trip	the inverse puts every axis and sign back
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_exact	exact on A + Bx + Cy + Dxy
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_between	between the smallest and the greatest of the four nodes
@@ -109,6 +109,7 @@ src/iso19111/alternatives_index.rs	scale	ProjModel.Gen.iso19111.alternatives_ind
 src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_slot	reads one of the 48 x 24 cells, that of the point
 src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_refl	reflexive, for a name under 400000 characters
 src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_year	North_American_Datum_27 is North American Datum 1927, both ways, and not 1983
+src/iso19111/equiv.rs	equivalent_name_bigger_differences	ProjModel.Gen.iso19111.equiv.equivalent_name_not_symmetric	the order of the names can decide: "x _IntlFeet" matches "x_Feet", not the other way round
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_refl	reflexive
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_not_symmetric	NOT symmetric: the error is relative to the left side, as in PROJ 9.9.1
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_swap	the other way round with e / (1 - e)
@@ -121,7 +122,7 @@ src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivale
 src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_spec	never out of the heap, no element lost, with any comparison
 src/iso19111/introsort.rs	Sorter::partial_sort, Sorter::make_heap	ProjModel.Gen.iso19111.introsort.partial_sort_kept	the heap sort of the deep ranges is a permutation in its range, with any comparison
 src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop (not provable, it calls itself) keeps the elements and leaves its guards: every index once, sorted with a strict weak order
-src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_ignores_deformation_model	WRONG: two dynamic datums with other deformation models are taken as one, unlike PROJ 9.9.1
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_compares_deformation_model	two dynamic datums taken as one name the same deformation model, no name being an empty one
 src/iso19111/alternatives_index.rs	BoxIndex::build, BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_complete	every box that holds the point is among the candidates, each one once, in the order of the list
 src/iso19111/alternatives.rs	Alternatives::suggest	ProjModel.Gen.iso19111.alternatives.suggest_eq_scan	the grid never changes the choice: the same as the scan of the whole list, for every point
 src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_filter	candidates that do not cover the point do not count

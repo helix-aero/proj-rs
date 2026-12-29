@@ -50,46 +50,28 @@ private theorem accepts {a es : ℝ} (ha : 0 < a) :
   rw [← key]
   cases hb : Ellipsoid.try_from_a_es a es <;> simp [Except.mapError]
 
-/-- `+a +rf`: the port takes every `rf` with `1/2 ≤ rf`, `rf ≠ 1`, so also inverse flattenings below 1,
-and then `b = a |1 - 1/rf|`. -/
+/-- `+a +rf` is taken exactly above 1, and then `b = a (1 - 1/rf)`. -/
 theorem rf_accepted (p : Params) (a rf : ℝ) (hR : Params.flag (α := ℝ) p "R" = false)
     (he : Params.text (α := ℝ) p "ellps" = none) (hf : Params.flag (α := ℝ) p "a" = true)
     (ha : Params.number (α := ℝ) p "a" = .ok (some a)) (hpos : 0 < a)
     (hrf : Params.number (α := ℝ) p "rf" = .ok (some rf)) :
-    ((∃ o, given_ellipsoid (α := ℝ) p = .ok o) ↔ 1 / 2 ≤ rf ∧ rf ≠ 1) ∧
-      ∀ o, given_ellipsoid (α := ℝ) p = .ok o → o.a = a ∧ Ellipsoid.b o = a * |1 - 1 / rf| := by
+    ((∃ o, given_ellipsoid (α := ℝ) p = .ok o) ↔ 1 < rf) ∧
+      ∀ o, given_ellipsoid (α := ℝ) p = .ok o → o.a = a ∧ Ellipsoid.b o = a * (1 - 1 / rf) := by
   rw [given_a p a hR he hf ha hpos, shape_es_rf p 0 a rf hrf]
-  by_cases h0 : rf ≤ 0
+  by_cases h0 : rf ≤ 1
   · simp only [if_pos h0, bind, Except.bind, reduceCtorEq, exists_false, false_iff, false_implies,
       implies_true, and_true]
-    intro h; linarith [h.1]
+    exact not_lt.mpr h0
   simp only [if_neg h0, bind, Except.bind]
   rw [not_le] at h0
   have h1 : 1 - (1 - (1 - 1 / rf) ^ 2) = (1 - 1 / rf) ^ 2 := by ring
-  have hrr : 1 / rf * rf = 1 := by field_simp
   have hx : 0 < 1 / rf := by positivity
+  have hx1 : 1 / rf < 1 := by rw [div_lt_one (by linarith)]; exact h0
   refine ⟨?_, fun o ho => ?_⟩
   · rw [accepts hpos]
-    constructor
-    · rintro ⟨hlo, hhi⟩
-      replace hlo : 0 ≤ 1 / rf * (2 - 1 / rf) := by linarith [show 1 - (1 - 1 / rf) ^ 2 = 1 / rf * (2 - 1 / rf) by ring]
-      constructor
-      · have : 1 / rf ≤ 2 := by
-          by_contra hc
-          nlinarith
-        nlinarith
-      · intro h; rw [h] at hhi; norm_num at hhi
-    · rintro ⟨hlo, hne⟩
-      have hle : 1 / rf ≤ 2 := by rw [div_le_iff₀ h0]; linarith
-      refine ⟨by nlinarith, ?_⟩
-      have : 1 - 1 / rf ≠ 0 := by
-        intro h
-        apply hne
-        have : 1 / rf = 1 := by linarith
-        rw [this] at hrr; linarith
-      nlinarith [sq_pos_of_ne_zero this]
+    exact ⟨fun _ => h0, fun _ => ⟨by nlinarith, by nlinarith⟩⟩
   · obtain ⟨hoa, hb, -, -⟩ := built ho
-    exact ⟨hoa, by rw [hb, h1, Real.sqrt_sq_eq_abs]⟩
+    exact ⟨hoa, by rw [hb, h1, Real.sqrt_sq (by linarith)]⟩
 
 /-- `+a +f` (no `+rf`): accepted exactly for `0 ≤ f < 1`, and `b = a (1 - f)`. -/
 theorem f_accepted (p : Params) (a f : ℝ) (hR : Params.flag (α := ℝ) p "R" = false)

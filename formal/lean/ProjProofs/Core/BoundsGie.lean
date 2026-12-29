@@ -134,26 +134,67 @@ theorem BoundsG.meter_ratio_spec (text key : String) (hs : Rs.contains text (Rs.
     rw [if_pos hs, if_neg (show ¬ Num.eq den (0 : ℝ) from d)]
     rfl
 
-/-- A pipeline run backwards (steps reversed, each flipped) takes what the forward one gives and gives what it
-takes. -/
-theorem BoundsG.pipeline_kinds_reverse (p q : Pipeline ℝ)
-    (h : q.steps = p.steps.reverse.map (fun s => { s with inverted := !s.inverted })) :
-    Pipeline.input_kind q = Pipeline.output_kind p ∧ Pipeline.output_kind q = Pipeline.input_kind p := by
-  have flip_in : ∀ (b : Bool) (s : Step ℝ), kind_in (!b) s = kind_out b s := by
-    intro b s; cases b <;> rfl
-  have flip_out : ∀ (b : Bool) (s : Step ℝ), kind_out (!b) s = kind_in b s := by
-    intro b s; cases b <;> rfl
-  constructor
-  · unfold Pipeline.input_kind Pipeline.output_kind
-    rw [h, Array.map_map]
-    congr 3
+private theorem forIn_still {β : Type} (l : List ℤ) (init : β) (f : ℤ → β → Id (ForInStep β))
+    (h : ∀ i ∈ l, f i init = ForInStep.yield init) : (forIn l init f : Id β) = init := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    rw [List.forIn_cons, h a (by simp)]
+    exact ih fun i hi => h i (by simp [hi])
+
+/-- What a step reads and what it writes, by its own declaration. -/
+noncomputable def ownKinds (s : PipeStep ℝ) : IoKind × IoKind := (kind_in s.inverted s.inner, kind_out s.inverted s.inner)
+
+/-- When every step declares a unit on one side at least, `step_kinds` changes nothing: only a step without any unit takes
+that of its neighbours. -/
+theorem BoundsG.step_kinds_known (steps : Array (PipeStep ℝ)) (h : ∀ s ∈ steps, ownKinds s ≠ (IoKind.Any, IoKind.Any)) :
+    step_kinds steps = steps.map ownKinds := by
+  have ne : ∀ i : ℤ, 0 ≤ i → i < Int.ofNat (steps.map ownKinds).size →
+      Rs.idx (steps.map ownKinds) i ≠ (IoKind.Any, IoKind.Any) := by
+    intro i i0 i1
+    have b : i.toNat < steps.size := by simp at i1; omega
+    unfold Rs.idx
+    rw [Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem (by simpa using b), Option.getD_some, Array.getElem_map]
+    exact h _ (Array.getElem_mem b)
+  have mem : ∀ i ∈ (Rs.rangeI 1 (Int.ofNat (steps.map ownKinds).size)).toList, 1 ≤ i ∧ i < Int.ofNat (steps.map ownKinds).size := by
+    intro i hi
+    simp only [Rs.rangeI, Array.toList_map, Array.toList_range, List.mem_map, List.mem_range] at hi
+    obtain ⟨k, hk, rfl⟩ := hi
+    omega
+  unfold step_kinds
+  simp only [id_bind, ← Array.forIn_toList, Array.toList_reverse]
+  have back : ∀ f : ℤ → Array (IoKind × IoKind) → Id (ForInStep (Array (IoKind × IoKind))),
+      (∀ i, 1 ≤ i → i < Int.ofNat (steps.map ownKinds).size → f i (steps.map ownKinds) = ForInStep.yield (steps.map ownKinds)) →
+      (forIn (Rs.rangeI 1 (Int.ofNat (steps.map ownKinds).size)).toList.reverse (steps.map ownKinds) f : Id _) = steps.map ownKinds := by
+    intro f hf
+    exact forIn_still _ _ _ fun i hi => hf i (mem i (List.mem_reverse.mp hi)).1 (mem i (List.mem_reverse.mp hi)).2
+  have forth : ∀ f : ℤ → Array (IoKind × IoKind) → Id (ForInStep (Array (IoKind × IoKind))),
+      (∀ i, 1 ≤ i → i < Int.ofNat (steps.map ownKinds).size → f i (steps.map ownKinds) = ForInStep.yield (steps.map ownKinds)) →
+      (forIn (Rs.rangeI 1 (Int.ofNat (steps.map ownKinds).size)).toList (steps.map ownKinds) f : Id _) = steps.map ownKinds := by
+    intro f hf
+    exact forIn_still _ _ _ fun i hi => hf i (mem i hi).1 (mem i hi).2
+  erw [back _ ?_]
+  · refine forth _ ?_
+    intro i i0 i1
+    exact if_neg (ne i (by omega) i1)
+  · intro i i0 i1
+    exact if_neg (ne (i - 1) (by omega) (by omega))
+
+/-- Such a chain run backwards (steps reversed, each flipped) reads at each place what the forward one writes there, and
+writes what it reads. -/
+theorem BoundsG.step_kinds_reverse (steps : Array (PipeStep ℝ)) (h : ∀ s ∈ steps, ownKinds s ≠ (IoKind.Any, IoKind.Any)) :
+    step_kinds (steps.reverse.map fun s => { s with inverted := !s.inverted }) = (step_kinds steps).reverse.map Prod.swap := by
+  have flip : ∀ s : PipeStep ℝ, ownKinds { s with inverted := !s.inverted } = (ownKinds s).swap := by
+    intro s; unfold ownKinds kind_in kind_out; cases s.inverted <;> rfl
+  rw [BoundsG.step_kinds_known steps h, BoundsG.step_kinds_known, ← Array.map_reverse, Array.map_map, Array.map_map]
+  · congr 1
     funext s
-    exact flip_in _ _
-  · unfold Pipeline.input_kind Pipeline.output_kind
-    rw [h, ← Array.map_reverse, Array.reverse_reverse, Array.map_map]
-    congr 3
-    funext s
-    exact flip_out _ _
+    exact flip s
+  · intro s hs
+    obtain ⟨x, hx, rfl⟩ := Array.mem_map.mp hs
+    rw [flip]
+    intro e
+    exact h x (by simpa using hx) (by rw [← Prod.swap_swap (ownKinds x), e]; rfl)
 
 /-- The transverse Mercator algorithm: `approx` wins, else `algo` names it, and no `algo` is the exact one. Here for
 definitions that do not carry an `algo` key. -/

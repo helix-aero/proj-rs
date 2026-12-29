@@ -211,9 +211,9 @@ theorem latitude_radius_geometric (params : Params) (a es : ℝ) (key : String) 
 
 /-- Without `+R_lat_*`, spherification leaves the ellipsoid as it is or makes a sphere whose radius is between the semi-minor
 and the semi-major axis. -/
-theorem spherify_between (params : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (v : earth.Valid)
+theorem spherify_between (params : Params) (earth out : Ellipsoid ℝ) (v : earth.Valid)
     (la : Params.flag (α := ℝ) params "R_lat_a" = false) (lg : Params.flag (α := ℝ) params "R_lat_g" = false)
-    (ok : spherify params earth phi0 = .ok out) :
+    (ok : spherify params earth = .ok out) :
     out = earth ∨ (out.es = 0 ∧ Ellipsoid.b earth ≤ out.a ∧ out.a ≤ earth.a) := by
   have ha := v.a
   have hes0 : 0 ≤ earth.es := by rw [v.es]; positivity
@@ -301,16 +301,16 @@ theorem shape_es_b (params : Params) (prev a b es : ℝ) (e : Ellipsoid ℝ) (hb
   rw [show (1.0 : ℝ) = 1 by norm_num, h2, ea]
   field_simp
 
-/-- `+rf` wins over every other shape key: it is refused exactly when not positive, and else `es = 1 - (1 - 1/rf)²`. -/
+/-- `+rf` wins over every other shape key: it is refused exactly up to 1, and else `es = 1 - (1 - 1/rf)²`. -/
 theorem shape_es_rf (params : Params) (prev a rf : ℝ) (h : Params.number (α := ℝ) params "rf" = .ok (some rf)) :
-    shape_es params prev a = if rf ≤ 0 then .error .NoShape else .ok (1 - (1 - 1 / rf) ^ 2) := by
+    shape_es params prev a = if rf ≤ 1 then .error .NoShape else .ok (1 - (1 - 1 / rf) ^ 2) := by
   unfold shape_es
   simp only [h, bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, num_le,
-    show (0.0 : ℝ) = 0 by norm_num]
+    show (1.0 : ℝ) = 1 by norm_num]
   split_ifs
   · rfl
   · congr 1
-    simp only [num_mul, num_sub, num_div, show (1.0 : ℝ) = 1 by norm_num, show (2.0 : ℝ) = 2 by norm_num]
+    simp only [num_mul, num_sub, num_div, show (2.0 : ℝ) = 2 by norm_num]
     ring
 
 /-- Without `+rf`, `+f` is refused exactly outside `[0, 1)`, and else `es = f (2 - f)`. -/

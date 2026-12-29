@@ -57,18 +57,21 @@ theorem same_geodetic_datum_exact (l r : Crs ℝ) (h : same_geodetic_datum l r =
   obtain ⟨x, y, -, z⟩ := frame_strict_exact f g e
   exact ⟨f, g, a, b, u, x, y, z⟩
 
-/-- Its answer does not depend on the order of the two CRS. -/
-theorem same_geodetic_datum_comm (l r : Crs ℝ) : same_geodetic_datum l r = same_geodetic_datum r l := by
+/-- Its answer does not depend on the order of the two CRS, when the deformation models of the datums compare alike. -/
+theorem same_geodetic_datum_comm (l r : Crs ℝ) (hm : ∀ f g, geodetic_frame l = some f → geodetic_frame r = some g →
+    ModelsAgree (geodetic_motion f) (geodetic_motion g)) : same_geodetic_datum l r = same_geodetic_datum r l := by
   unfold same_geodetic_datum
+  revert hm
   cases geodetic_frame l with
   | none => cases geodetic_frame r <;> simp [id_run]
   | some f =>
     cases geodetic_frame r with
     | none => simp [id_run]
     | some g =>
+      intro hm
       simp only [id_run, id_pure, id_bind]
       unfold frame_equivalent
-      rw [frame_strict_comm]
+      rw [frame_strict_comm _ _ (hm _ _ rfl rfl)]
       simp only [ne_comm]
 
 /-- Identification: an ellipsoid accepted by `ellipsoid_parameters_match`, "Clarke 1880 mod." apart, has the semi-major

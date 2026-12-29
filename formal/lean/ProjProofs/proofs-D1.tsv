@@ -27,7 +27,7 @@ src/engine.rs	spherify	ProjModel.Gen.engine.spherify_valid	spherification keeps 
 src/engine.rs	Frame::from_params	ProjModel.Gen.engine.Frame.from_params_sound	an accepted frame has a valid ellipsoid, k0 > 0, |lat_0| <= pi/2, to_meter > 0, inverse unit factors, factor_one_es = 1 - es, |lon_wrap| < 20 pi, prepare not skipped
 src/engine.rs	build_utm	ProjModel.Gen.engine.build_utm_zone_of_lon_0	utm on an ellipsoid (es != 0), |lon_0| <= 1000 rad, |adjlon lon_0| <= pi, no +zone, exact algorithm: tmerc with k0 0.9996, FE 500 km, FN 0 (10000 km with +south), central meridian of a zone at most 3 degrees from lon_0
 src/engine.rs	build_utm	ProjModel.Gen.engine.build_utm_refuses_zone	a +zone outside 1..60 is refused
-src/engine.rs	shape_es	ProjModel.Gen.engine.shape_es_rf	+rf wins: refused exactly when rf <= 0, else es = 1 - (1 - 1/rf)^2
+src/engine.rs	shape_es	ProjModel.Gen.engine.shape_es_rf	+rf wins: refused exactly when rf <= 1, else es = 1 - (1 - 1/rf)^2
 src/engine.rs	shape_es	ProjModel.Gen.engine.shape_es_f	without +rf, +f is refused exactly outside [0, 1), else es = f(2-f)
 src/engine.rs	hemisphere_only, hemisphere	ProjModel.Gen.engine.hemisphere_only_magnitude	a hemisphere letter keeps the magnitude and replaces the written sign
 src/engine.rs	lpz_dist	ProjModel.Gen.engine.lpz_dist_sphere_arcs	on a sphere (es = 0, a >= 0), |d| < pi: the distance is a*|d| along the equator and along a meridian from the equator

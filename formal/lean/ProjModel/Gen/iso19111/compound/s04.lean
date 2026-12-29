@@ -90,22 +90,4 @@ namespace ProjModel
   let name := "Transformation from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target)
   Option.map Gen.iso19111.model.CoordinateOperation.Transformation ((Gen.iso19111.model.Transformation.create_from_code (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) name) source target (1069 : Int) #[(Gen.iso19111.model.ParameterValue.scale (α := α)) (src_factor / dst_factor)] (Gen.iso19111.factory.world_extent (α := α))).toOption
 
-@[nospecialize] def Gen.iso19111.compound.vertical_to_vertical {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.CoordinateOperation α)) := do
-  let (Gen.iso19111.model.Crs.Vertical src, Gen.iso19111.model.Crs.Vertical dst) := (source, target)
-    | return (← none)
-  let t'1 ← (Gen.iso19111.compound.ballpark_scale (α := α)) (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) src)) (some (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) dst)))
-  let scale := t'1
-  let domain := (let t'2 := ((Gen.iso19111.factory.crs_extent (α := α)) source, (Gen.iso19111.factory.crs_extent (α := α)) target); match t'2 with | (some left, some right) => (if ((Gen.iso19111.model.ObjectDomain.is_equivalent_to (α := α) left right) = true) then left else (match t'2 with | _ => Gen.iso19111.factory.world_extent (α := α))) | _ => (match t'2 with | _ => Gen.iso19111.factory.world_extent (α := α)))
-  if ((Gen.iso19111.compound.vertical_datum_name (α := α)) src) ≠ ((Gen.iso19111.compound.vertical_datum_name (α := α)) dst) then
-    return (← Option.map Gen.iso19111.model.CoordinateOperation.Transformation ((Gen.iso19111.model.Transformation.create_from_code (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ("Transformation from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target) ++ " (ballpark vertical transformation)")) source target (1069 : Int) #[(Gen.iso19111.model.ParameterValue.scale (α := α)) scale] domain).toOption)
-  let (src_axis, dst_axis) := (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) src), Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) dst))
-  let reversal := ((decide ((Gen.iso19111.model.Axis.direction' (α := α) src_axis) = "up")) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) dst_axis) = "down"))) || ((decide ((Gen.iso19111.model.Axis.direction' (α := α) src_axis) = "down")) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) dst_axis) = "up")))
-  let unit_changes := decide (¬ Num.eq (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) src_axis)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) dst_axis)))
-  let props := Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ("Conversion from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target))
-  let conversion := if (unit_changes = true) ∨ (¬ (reversal = true)) then ((Gen.iso19111.model.Conversion.create_change_vertical_unit (α := α)) props scale) else ((Gen.iso19111.model.Conversion.create_height_depth_reversal (α := α)) props)
-  let t'3 ← conversion.toOption
-  let mut conversion'4 := Gen.iso19111.model.Conversion.with_endpoints (α := α) t'3 source target
-  conversion'4 := ({ conversion'4 with identified := ({ conversion'4.identified with domains := #[domain] } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Conversion α))
-  some (Gen.iso19111.model.CoordinateOperation.Conversion conversion'4)
-
 end ProjModel

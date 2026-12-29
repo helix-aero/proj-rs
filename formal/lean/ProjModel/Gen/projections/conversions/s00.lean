@@ -93,6 +93,7 @@ structure Gen.projections.conversions.UnitConvert (α : Type) where
   vfr_meter : α
   over : Bool
   geoc : Bool
+  lon_wrap : (Option α)
   a : α
   es : α
 deriving Inhabited

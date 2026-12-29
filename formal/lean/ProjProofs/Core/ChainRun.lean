@@ -289,18 +289,19 @@ theorem push_step_pop (p : Pipeline ℝ) (hfp : p.forward_plan = plan p.steps fa
     rfl
 
 /-- The common `push +v_3`, `unitconvert`, `pop +v_3`: horizontal coordinates and time are converted, the height
-comes out as it went in, whatever the step does to it, and the pipeline inverse gives the point back. -/
+comes out as it went in, whatever the step does to it (no `+lon_wrap`), and the pipeline inverse gives the point back. -/
 theorem push_unitconvert_pop (p : Pipeline ℝ) (hfp : p.forward_plan = plan p.steps false)
     (hip : p.inverse_plan = plan p.steps true) (hu : p.uses_stack = true)
     (s0 s1 s2 s3 : Array ℝ) (hst : p.stack = ⟨#[s0, s1, s2, s3]⟩) (n1 n2 n3 : String) (u : UnitConvert ℝ)
     (hS : p.steps = #[⟨n1, false, false, false, (PushPop.mk #[false, false, true, false] .Push).toStep⟩,
       ⟨n2, false, false, false, u.toStep⟩, ⟨n3, false, false, false, (PushPop.mk #[false, false, true, false] .Pop).toStep⟩])
-    (hk : u.xy_factor ≠ 0) (ti : u.t_in = none) (tu : u.t_out = none) (hl : u.left ≠ .Radians) (c : Coord ℝ) :
+    (hk : u.xy_factor ≠ 0) (ti : u.t_in = none) (tu : u.t_out = none) (hl : u.left ≠ .Radians)
+    (hw : u.lon_wrap = none) (c : Coord ℝ) :
     p.forward c = .ok ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z, c.t⟩ ∧
     p.inverse ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z, c.t⟩ = .ok c := by
   obtain ⟨z', hd⟩ : ∃ z', u.forward c = .ok ⟨c.x * u.xy_factor, c.y * u.xy_factor, z', c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
+    simp only [ti, tu, hw, wrap_longitude, num_mul, num_add, id_run, id_pure, pure, Except.pure]
     split_ifs <;> exact ⟨_, rfl⟩
   have hb (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / u.xy_factor), q.y * (1 / u.xy_factor), q.z * (1 / u.z_factor), q.t⟩ := by
     unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse

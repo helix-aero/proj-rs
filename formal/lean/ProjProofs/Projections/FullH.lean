@@ -48,6 +48,7 @@ theorem unitconvert_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
     (t1 : conversions.parse_time (α := ℝ) params "t_in" = .ok none)
     (t2 : conversions.parse_time (α := ℝ) params "t_out" = .ok none)
     (hg : f.geoc = false) (hm : f.from_greenwich + f.lam0 = 0) (hz : f.z0 = 0) (hv : f.vfr_meter = 1)
+    (hw : f.lon_wrap = none)
     (c q : Gen.engine.Coord ℝ) (hx : |c.x| < π) (ok : st.forward c = .ok q) : st.inverse q = .ok c := by
   unfold conversions.build at hb
   simp only [bind, Except.bind, pure, Except.pure] at hb
@@ -56,10 +57,10 @@ theorem unitconvert_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
   | ok u =>
     rw [hu] at hb
     cases hb
-    obtain ⟨a, b, c1, c2, c3, c4, -, c6, c7, c8⟩ := conversions.UnitConvert.create_spec params f u hu
+    obtain ⟨a, b, c1, c2, c3, c4, -, c6, cw, c7, c8⟩ := conversions.UnitConvert.create_spec params f u hu
     rw [t1] at c7; rw [t2] at c8
     refine conversions.UnitConvert.round_trip u c q a b (by injection c7 with h; exact h.symm)
-      (by injection c8 with h; exact h.symm) (fun _ => ⟨by rw [c4, hv], by rw [c3, hz]⟩)
+      (by injection c8 with h; exact h.symm) (fun _ => ⟨by rw [c4, hv], by rw [c3, hz], by rw [cw, hw]⟩)
       (fun _ => ⟨by rw [c6, hg], by rw [c2, c1, hm], Or.inr hx⟩) ok
 
 end ProjModel.Gen.projections.FullH

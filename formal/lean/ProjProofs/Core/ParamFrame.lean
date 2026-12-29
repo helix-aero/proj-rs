@@ -42,7 +42,7 @@ local macro "frame_end" : tactic => `(tactic| (
   | error err => simp only [h6] at h; cases h
   | ok pm =>
   simp only [h6] at h
-  cases h7 : spherify p earth0 (o2.getD 0.0) with
+  cases h7 : spherify p earth0 with
   | error err => simp only [h7] at h; cases h
   | ok earth1 =>
   simp only [h7] at h

@@ -10,7 +10,8 @@
 )]
 
 use crate::engine::{
-    Coord, CreateError, Frame, IoKind, Params, Step, TransformError, UnitForward, UnitProjection,
+    geographic_to_geocentric, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
+    UnitForward, UnitProjection,
 };
 use crate::projmath::{phi2, tsfn};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
@@ -140,7 +141,10 @@ impl Step for Calcofi {
             });
         }
         let to_meter = self.frame.to_meter;
-        let (lam, phi) = self.unit_inverse(to_meter * coord.x, to_meter * coord.y)?;
+        let (lam, mut phi) = self.unit_inverse(to_meter * coord.x, to_meter * coord.y)?;
+        if self.frame.geoc {
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
+        }
         Ok(Coord {
             x: lam + self.frame.from_greenwich,
             y: phi,

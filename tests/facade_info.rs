@@ -80,10 +80,8 @@ fn definitions_follow_libproj() {
 
 #[test]
 fn a_definition_proj_does_not_name_is_an_error() {
-    // PROJ 9.8.1 `proj_create` of this datum is error 1027. The facade refuses
-    // it instead of returning the input.
-    let proj = Proj::new("+proj=longlat +datum=GRS80").expect("created");
-    assert!(matches!(proj.def(), Err(ProjError::Definition)));
+    // PROJ 9.9.1 `proj_create` of this datum is error 1027 (`Unknown value for datum`).
+    assert!(Proj::new("+proj=longlat +datum=GRS80").is_err());
 }
 
 #[test]

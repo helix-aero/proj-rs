@@ -106,13 +106,25 @@ theorem shares_epsg_code_comm (a b : GeodeticReferenceFrame ℝ) : shares_epsg_c
   rw [Bool.eq_iff_iff, shares_epsg_code_iff, shares_epsg_code_iff]
   constructor <;> rintro ⟨x, hx, y, hy, p, q, r⟩ <;> exact ⟨y, hy, x, hx, q, p, r.symm⟩
 
-/-- Two geodetic datums compare the same way in either order under `Strict`. -/
-theorem frame_strict_comm (a b : GeodeticReferenceFrame ℝ) : frame_equivalent_by a b .Strict = frame_equivalent_by b a .Strict := by
+/-- The names of two deformation models compare alike in either order. See `equivalent_name_not_symmetric` for two that do not. -/
+def ModelsAgree (a b : Option String) : Prop := models_equivalent (α := ℝ) a b = models_equivalent (α := ℝ) b a
+
+/-- So it is when a datum is static, or when both name the same model. -/
+theorem ModelsAgree.of (a b : Option String) (h : a = none ∨ b = none ∨ a = b) : ModelsAgree a b := by
+  unfold ModelsAgree
+  rcases h with rfl | rfl | rfl
+  · cases b <;> rfl
+  · cases a <;> rfl
+  · rfl
+
+/-- Two geodetic datums compare the same way in either order under `Strict`, when their deformation models do. -/
+theorem frame_strict_comm (a b : GeodeticReferenceFrame ℝ) (hm : ModelsAgree (geodetic_motion a) (geodetic_motion b)) :
+    frame_equivalent_by a b .Strict = frame_equivalent_by b a .Strict := by
   have ep : ∀ x y : Option ℝ, epoch_equivalent (α := ℝ) x y .Strict = epoch_equivalent (α := ℝ) y x .Strict := by
     intro x y; cases x <;> cases y <;> simp [epoch_equivalent, eq_comm]
   unfold frame_equivalent_by datum_name_equivalent
   simp only [names_strict, if_true]
-  rw [same_name_comm, shares_epsg_code_comm, ep, meridian_strict_comm,
+  rw [same_name_comm, shares_epsg_code_comm, ep, meridian_strict_comm, hm,
     ellipsoid_equivalent_by_comm (same_name (α := ℝ)) same_name_comm]
 
 /-- Engineering datums: symmetric, reflexive, and two unnamed or unknown ones match each other. -/
@@ -135,13 +147,13 @@ theorem ellipsoid_strict_comm (a b : Ellipsoid ℝ) :
     cases b.declared_inverse_flattening <;>
     simp only [measure_strict_comm, eq_comm, Option.isSome_some, Option.isSome_none, Bool.true_eq_false, Bool.false_eq_true]
 
-theorem vertical_strict_comm (a b : VerticalReferenceFrame ℝ) :
+theorem vertical_strict_comm (a b : VerticalReferenceFrame ℝ) (hm : ModelsAgree (vertical_motion a) (vertical_motion b)) :
     vertical_equivalent a b .Strict = vertical_equivalent b a .Strict := by
   have ep : ∀ x y : Option ℝ, epoch_equivalent (α := ℝ) x y .Strict = epoch_equivalent (α := ℝ) y x .Strict := by
     intro x y; cases x <;> cases y <;> simp [epoch_equivalent, eq_comm]
   unfold vertical_equivalent object_name_equivalent
   simp only [names_strict]
-  rw [same_name_comm, ep]
+  rw [same_name_comm, ep, hm]
   simp only [eq_comm]
 
 end ProjModel.Gen.iso19111.equiv

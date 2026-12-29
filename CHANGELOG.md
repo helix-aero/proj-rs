@@ -9,6 +9,22 @@ rest is outside semver.
 - The inverse of `hgridshift` near the border of a subgrid was wrong, without an error: the search went on in the parent grid from
   the wrong place (1.995 44.5 instead of 2.985 45.5 on a test file). It stopped at the first guess at the border between two files
   of `+grids`, and so did `gridshift`. Both go on in the next grid, as in PROJ 9.9.1.
+- `+datum=WGS84` or `+datum=NAD83` with another ellipsoid (`+ellps=intl`, `+a`, `+R`) changes the ellipsoid of the points, as
+  `cct` and `proj_create` do: with `+ellps=intl` they were 130 m off in the plane and 200 m in height. `proj` still ignores the
+  datum. `+datum=GRS80`, which PROJ does not know, is refused.
+  With `+datum=NAD83` the points go through the datum shift, as in PROJ, and no longer through the GPU kernel. The factors of a
+  definition with a datum shift no longer depend on it, nor on `+units`.
+- `+geoc` was wrong by up to several kilometres on `alsk`, `gs50`, `bertin1953` and `peirce_q`, and ignored by the inverse of
+  `calcofi`. `+lon_wrap` was ignored on `geoc`, `geogoffset`, `vertoffset` and `unitconvert`.
+- `gridshift`: a node without height in a 3D grid gave a height shift of 0; the point is now refused. The inverse of `gridshift`
+  and `hgridshift` stops at the same iteration as PROJ, and keeps the height when it falls back at a grid edge.
+- A pipeline that starts or ends with `unitconvert` in grads (NTF Paris, Voirol, Madagascar) was read as degrees by `cct`, 4580 km
+  off. A step without a unit takes the one of its neighbours in the order of PROJ, and the pipelines that PROJ refuses for
+  mismatched units are refused.
+- `+omit_fwd` and `+omit_inv` were exchanged when `+inv` stands on the header of the pipeline: the step ran in the wrong direction.
+- `+rf` between 0.5 and 1 is refused, and `+R_lat_a` and `+R_lat_g` win over `+R_C`, as in PROJ.
+- Two dynamic datums of the same name and epoch but of different deformation models are no longer one datum: the operation
+  between them is a ballpark, not a null offset at 0 m.
 - `Transformation::create_coordinate_frame_rotation` between geocentric CRS was refused, and the time-dependent Helmert
   constructors gave them the 2D method. `Extent::is_equivalent_to` compares the heights and the dates, not only their number.
 - The embedded `proj.db` takes 830 KB less in a program, and creating a pair of CRS takes a third less

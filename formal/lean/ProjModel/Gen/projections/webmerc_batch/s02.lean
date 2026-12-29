@@ -178,7 +178,7 @@ deriving Inhabited
       continue
     let mut latitude := Rs.idx phi slot
     if frame.geoc = true then
-      latitude := (Gen.engine.geographic_to_geocentric (α := α)) latitude (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)
+      latitude := (Gen.engine.geographic_to_geocentric (α := α)) latitude frame.factor_one_es
     coords := Rs.setIdx coords t'8 ({ x := (Gen.angle.adjlon (α := α)) (((Rs.idx lam slot) + frame.from_greenwich) + frame.lam0), y := latitude, z := (frame.vto_meter * (Rs.idx coords t'8).z) - frame.z0, t := (Rs.idx coords t'8).t } : (Gen.engine.Coord α))
   return (coords, failed)
 

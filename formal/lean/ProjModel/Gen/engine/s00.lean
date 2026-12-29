@@ -318,7 +318,7 @@ deriving Inhabited, Repr, DecidableEq
   let t'1 ← Gen.engine.Params.number (α := α) params "rf"
   match t'1 with
   | some rf =>
-    if rf ≤ (0.0 : α) then
+    if rf ≤ (1.0 : α) then
       throw Gen.engine.CreateError.NoShape
     let f := (1.0 : α) / rf
     return f * ((2.0 : α) - f)
@@ -606,7 +606,7 @@ def Gen.engine.LatitudeMean.toIdx : Gen.engine.LatitudeMean → Int
     throw (Gen.engine.CreateError.IllegalValue key)
   return radius
 
-@[nospecialize] def Gen.engine.spherify {α : Type} [Num α] (params : Gen.engine.Params) (earth : (Gen.ellipsoid.Ellipsoid α)) (phi0 : α) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
+@[nospecialize] def Gen.engine.spherify {α : Type} [Num α] (params : Gen.engine.Params) (earth : (Gen.ellipsoid.Ellipsoid α)) : (Except Gen.engine.CreateError (Gen.ellipsoid.Ellipsoid α)) := do
   let es := Gen.ellipsoid.Ellipsoid.es' (α := α) earth
   let a := Gen.ellipsoid.Ellipsoid.a' (α := α) earth
   let b := Gen.ellipsoid.Ellipsoid.b (α := α) earth
@@ -626,13 +626,13 @@ def Gen.engine.LatitudeMean.toIdx : Gen.engine.LatitudeMean → Int
           if (Gen.engine.Params.flag (α := α) params "R_h") = true then
             t'1 := (((2.0 : α) * a) * b) / (a + b)
           else
-            if (Gen.engine.Params.flag (α := α) params "R_C") = true then
-              t'1 := a * (Num.sqrt ((1.0 : α) - es))
+            if ((Gen.engine.Params.flag (α := α) params "R_lat_a") = true) ∨ ((Gen.engine.Params.flag (α := α) params "R_lat_g") = true) then
+              let (key, kind) := if (Gen.engine.Params.flag (α := α) params "R_lat_a") = true then ("R_lat_a", Gen.engine.LatitudeMean.Arithmetic) else ("R_lat_g", Gen.engine.LatitudeMean.Geometric)
+              let t'2 ← (Gen.engine.latitude_radius (α := α)) params a es key kind
+              t'1 := t'2
             else
-              if ((Gen.engine.Params.flag (α := α) params "R_lat_a") = true) ∨ ((Gen.engine.Params.flag (α := α) params "R_lat_g") = true) then
-                let (key, kind) := if (Gen.engine.Params.flag (α := α) params "R_lat_a") = true then ("R_lat_a", Gen.engine.LatitudeMean.Arithmetic) else ("R_lat_g", Gen.engine.LatitudeMean.Geometric)
-                let t'2 ← (Gen.engine.latitude_radius (α := α)) params a es key kind
-                t'1 := t'2
+              if (Gen.engine.Params.flag (α := α) params "R_C") = true then
+                t'1 := a * (Num.sqrt ((1.0 : α) - es))
               else
                 return earth
   let radius := t'1
@@ -761,7 +761,7 @@ deriving Inhabited
     if ¬ (frame.over = true) then
       lon := (Gen.angle.adjlon (α := α)) lon
   if frame.geoc = true then
-    lat := (Gen.engine.geocentric_to_geographic (α := α)) lat (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)
+    lat := (Gen.engine.geocentric_to_geographic (α := α)) lat frame.factor_one_es
   lon := (lon - frame.from_greenwich) - frame.lam0
   if ¬ (frame.over = true) then
     lon := (Gen.angle.adjlon (α := α)) lon
@@ -793,7 +793,7 @@ deriving Inhabited
   if ¬ (self.frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   return ({ x := lam, y := phi, z := z, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.engine.CartStep.output_kind {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : Gen.engine.IoKind :=
@@ -862,7 +862,7 @@ deriving Inhabited
   if ¬ (self.frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.engine.Classic.output_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
@@ -908,7 +908,7 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.GeocentIdentity.inverse {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut phi := self.frame.to_meter * coord.y
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   let mut lam := ((self.frame.to_meter * coord.x) + self.frame.from_greenwich) + self.frame.lam0
   if ¬ (self.frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
@@ -950,7 +950,7 @@ deriving Inhabited
   if ¬ (frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
   if frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi frame.factor_one_es
   return (lam, phi)
 
 structure Gen.engine.LongLat (α : Type) where
@@ -971,7 +971,7 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.LongLat.inverse {α : Type} [Num α] (self : (Gen.engine.LongLat α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut phi := coord.y
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   let mut lam := (coord.x + self.frame.from_greenwich) + self.frame.lam0
   if ¬ (self.frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
@@ -1134,7 +1134,6 @@ deriving Inhabited
   ((decide (left = Gen.engine.IoKind.Any)) || (decide (right = Gen.engine.IoKind.Any))) || (decide (left = right))
 
 inductive Gen.engine.DatumShift where
-  | None
   | Towgs84 (f0 : String)
   | Nadgrids (f0 : String)
 deriving Inhabited, Repr, DecidableEq
@@ -1157,9 +1156,9 @@ deriving Inhabited, Repr, DecidableEq
   let mut t'1 : (String × Gen.engine.DatumShift) := default
   match name with
   | "WGS84" =>
-    t'1 := ("WGS84", Gen.engine.DatumShift.None)
-  | "NAD83" | "GRS80" =>
-    t'1 := ("GRS80", Gen.engine.DatumShift.None)
+    t'1 := ("WGS84", Gen.engine.DatumShift.Towgs84 "0,0,0")
+  | "NAD83" =>
+    t'1 := ("GRS80", Gen.engine.DatumShift.Towgs84 "0,0,0")
   | "GGRS87" =>
     t'1 := ("GRS80", Gen.engine.DatumShift.Towgs84 "-199.87,74.79,246.62")
   | "NAD27" =>
@@ -1190,17 +1189,14 @@ deriving Inhabited, Repr, DecidableEq
     let (t'1, t'2) := Gen.engine.Params.append (α := α) params ("ellps=" ++ ellps) visible
     params := t'2
     match shift with
-    | Gen.engine.DatumShift.None =>
-      let (t'4, t'5) := Gen.engine.Params.append (α := α) params "towgs84=0,0,0" false
-      params := t'5
     | Gen.engine.DatumShift.Towgs84 text =>
-      let visible'7 := !(Gen.engine.Params.contains (α := α) params "towgs84")
-      let (t'8, t'9) := Gen.engine.Params.append (α := α) params ("towgs84=" ++ text) visible'7
-      params := t'9
+      let visible'4 := !(Gen.engine.Params.contains (α := α) params "towgs84")
+      let (t'5, t'6) := Gen.engine.Params.append (α := α) params ("towgs84=" ++ text) visible'4
+      params := t'6
     | Gen.engine.DatumShift.Nadgrids text =>
-      let visible'11 := !(Gen.engine.Params.contains (α := α) params "nadgrids")
-      let (t'12, t'13) := Gen.engine.Params.append (α := α) params ("nadgrids=" ++ text) visible'11
-      params := t'13
+      let visible'8 := !(Gen.engine.Params.contains (α := α) params "nadgrids")
+      let (t'9, t'10) := Gen.engine.Params.append (α := α) params ("nadgrids=" ++ text) visible'8
+      params := t'10
   | _ =>
     pure ()
   return params

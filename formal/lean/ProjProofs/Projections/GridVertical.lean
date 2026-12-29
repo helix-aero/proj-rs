@@ -12,24 +12,11 @@ open LotC
 /-- A plan with no horizontal band never moves the point. -/
 theorem g_interpolate_height_only (set : GridSet ℝ) (id : ℤ) (xy : ℝ × ℝ) (plan : Plan) (hx : plan.x = none) (hy : plan.y = none)
     (s : Shift ℝ) (h : g_interpolate set id xy plan = some s) : s.x = 0 ∧ s.y = 0 := by
-  have fin : ∀ t : Shift ℝ, finish_shift t plan = t := by
-    intro t; unfold finish_shift; simp [hx]
-  have bil : ∀ ix iy fx fy, (g_bilinear (Rs.idx set.nodes id) ix iy fx fy plan).x = 0 ∧
-      (g_bilinear (Rs.idx set.nodes id) ix iy fx fy plan).y = 0 := by
-    intro ix iy fx fy
-    unfold g_bilinear
-    simp [hx, hy, fin, zero_lit]
-  have biq : ∀ ix iy fx fy t, g_biquad (Rs.idx set.nodes id) ix iy fx fy plan = some t → t.x = 0 ∧ t.y = 0 := by
-    intro ix iy fx fy t ht
-    unfold g_biquad at ht
-    simp only [hx, hy, fin, zero_lit] at ht
-    cases hz : plan.z with
-    | none => rw [hz] at ht; cases ht; exact ⟨rfl, rfl⟩
-    | some z =>
-      rw [hz] at ht
-      simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_some] at ht
-      obtain ⟨v, -, ht⟩ := Option.bind_eq_some_iff.mp ht
-      cases ht; exact ⟨rfl, rfl⟩
+  have flat : ∀ take, g_shift plan take = some s → s.x = 0 ∧ s.y = 0 := by
+    intro take ht
+    unfold g_shift at ht
+    simp only [hx, hy, zero_lit] at ht
+    cases ht; exact ⟨rfl, rfl⟩
   unfold g_interpolate at h
   dsimp only at h
   generalize floor_i32 ((xy.1 - (Rs.idx set.nodes id).extent.west) * (Rs.idx set.nodes id).extent.inv_x) = i at h
@@ -38,10 +25,9 @@ theorem g_interpolate_height_only (set : GridSet ℝ) (id : ℤ) (xy : ℝ × �
   obtain ⟨py, -, h⟩ := Option.bind_eq_some_iff.mp h
   by_cases hb : plan.bilinear = true
   · rw [if_pos hb] at h
-    cases h
-    exact bil _ _ _ _
+    exact flat _ h
   · rw [if_neg hb] at h
-    split_ifs at h <;> exact biq _ _ _ _ _ h
+    split_ifs at h <;> exact flat _ h
 
 /-- `gridshift` with a height-only grid: the inverse at the point the forward answers gives the point back. -/
 theorem Generic.height_round_trip (self : Generic ℝ) (sets : Array (GridSet ℝ)) (kind : String) (set : GridSet ℝ) (id : ℤ)

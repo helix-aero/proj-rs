@@ -18,14 +18,11 @@ theorem GridInv.biquadratic_window_jump (f0 f1 f2 f3 : ℝ) :
   norm_num
   ring
 
-/-- A biquadratic plan never answers when the first node of its height band holds no data. -/
-theorem GridInv.g_biquad_nodata (node : Node ℝ) (ix iy : ℤ) (fx fy : ℝ) (plan : Plan) (sample : ℤ)
-    (hz : plan.z = some sample) (nd : sample_raw node sample ix iy = none) :
-    g_biquad node ix iy fx fy plan = none := by
-  have r : (Rs.rangeI 0 3).toList = [0, 1, 2] := by simp [Rs.rangeI, List.range_succ]
-  unfold g_biquad
-  dsimp only
-  simp only [hz, ← Array.forIn_toList, r, List.forIn_cons, add_zero, nd, Option.bind_eq_bind, Option.bind_none]
-  cases plan.x <;> cases plan.y <;> simp
+/-- A horizontal shift read with a height band answers nothing when the height does not interpolate, bilinear or
+biquadratic. -/
+theorem GridInv.g_shift_nodata (plan : Plan) (take : ℤ → Option ℝ) (x y z : ℤ) (hx : plan.x = some x) (hy : plan.y = some y)
+    (hz : plan.z = some z) (nd : take z = none) : g_shift plan take = none := by
+  unfold g_shift
+  cases h1 : take x <;> cases h2 : take y <;> simp [hx, hy, hz, nd, h1, h2]
 
 end ProjModel.Gen.projections.gridshift

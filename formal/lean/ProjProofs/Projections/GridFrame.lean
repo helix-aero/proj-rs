@@ -54,50 +54,23 @@ theorem finish_shift_units (s : Shift ℝ) (plan : Plan) :
     · simp [h] at c2
   · exact ⟨rfl, fun a b d => absurd ⟨⟨a, b⟩, by simp [d]⟩ c, fun _ => rfl⟩
 
-/-- When the four nodes of the height band hold data the height shift of a cell is their bilinear value; when one
-of them has none, or no height band is planned, the shift is `0` and no error is raised (PROJ 9.9.1 answers the same
-way). -/
-theorem g_bilinear_height (node : Node ℝ) (ix iy : ℤ) (fx fy : ℝ) (plan : Plan) :
-    (∀ s v00 v10 v01 v11, plan.z = some s → sample_raw node s ix iy = some v00 → sample_raw node s (ix + 1) iy = some v10 →
-      sample_raw node s ix (iy + 1) = some v01 → sample_raw node s (ix + 1) (iy + 1) = some v11 →
-      (g_bilinear node ix iy fx fy plan).z = bilinear fx fy v00 v10 v01 v11) ∧
-    (∀ s, plan.z = some s → (sample_raw node s ix iy = none ∨ sample_raw node s (ix + 1) iy = none ∨
-      sample_raw node s ix (iy + 1) = none ∨ sample_raw node s (ix + 1) (iy + 1) = none) →
-      (g_bilinear node ix iy fx fy plan).z = 0) ∧
-    (plan.z = none → (g_bilinear node ix iy fx fy plan).z = 0) := by
-  have fz : ∀ (s : Shift ℝ), (finish_shift s plan).z = s.z := fun s => (finish_shift_units s plan).1
-  have zz : ∃ t : ℤ → Option ℝ, (t = fun sample => (do
-      let v00 ← sample_raw node sample ix iy
-      let v10 ← sample_raw node sample (ix + 1) iy
-      let v01 ← sample_raw node sample ix (iy + 1)
-      let v11 ← sample_raw node sample (ix + 1) (iy + 1)
-      some (bilinear fx fy v00 v10 v01 v11))) ∧ (g_bilinear node ix iy fx fy plan).z = (plan.z.bind t).getD 0 := by
-    refine ⟨_, rfl, ?_⟩
-    unfold g_bilinear
-    simp only [id_run, id_pure, zero_lit]
-    split_ifs <;> exact fz _
-  obtain ⟨t, rfl, e⟩ := zz
+/-- A height read alone is `0` where a node has no data, and no error is raised. With a horizontal shift the height is the
+interpolated value, never that `0`: a missing height gives no shift at all (PROJ 9.9.1 answers both the same way). -/
+theorem g_shift_height (plan : Plan) (take : ℤ → Option ℝ) :
+    (plan.x = none ∨ plan.y = none → g_shift plan take = some ⟨0, 0, (plan.z.bind take).getD 0⟩) ∧
+    (∀ x y z s, plan.x = some x → plan.y = some y → plan.z = some z → g_shift plan take = some s → take z = some s.z) ∧
+    (∀ x y s, plan.x = some x → plan.y = some y → plan.z = none → g_shift plan take = some s → s.z = 0) := by
   refine ⟨?_, ?_, ?_⟩
-  · intro s v00 v10 v01 v11 hz h0 h1 h2 h3
-    rw [e, hz]
-    simp [h0, h1, h2, h3]
-  · intro s hz h
-    rw [e, hz]
-    simp only [Option.bind_some]
-    cases h0 : sample_raw node s ix iy with
-    | none => rfl
-    | some a =>
-      cases h1 : sample_raw node s (ix + 1) iy with
-      | none => rfl
-      | some b =>
-        cases h2 : sample_raw node s ix (iy + 1) with
-        | none => rfl
-        | some c =>
-          cases h3 : sample_raw node s (ix + 1) (iy + 1) with
-          | none => rfl
-          | some d => simp [h0, h1, h2, h3] at h
-  · intro hz
-    rw [e, hz]
-    rfl
+  · intro h
+    unfold g_shift
+    cases hx : plan.x <;> cases hy : plan.y <;> simp [hx, hy, zero_lit] at h ⊢
+  · intro x y z s hx hy hz h
+    unfold g_shift at h
+    cases h1 : take x <;> cases h2 : take y <;> cases h3 : take z <;> simp [hx, hy, hz, h1, h2, h3] at h
+    rw [← h, (finish_shift_units _ plan).1]
+  · intro x y s hx hy hz h
+    unfold g_shift at h
+    cases h1 : take x <;> cases h2 : take y <;> simp [hx, hy, hz, h1, h2, zero_lit] at h
+    rw [← h, (finish_shift_units _ plan).1]
 
 end ProjModel.Gen.projections.gridshift

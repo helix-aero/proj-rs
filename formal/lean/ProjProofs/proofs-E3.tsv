@@ -45,5 +45,6 @@ src/engine.rs	kinds_compatible	ProjModel.Gen.engine.BoundsG.kinds_compatible_spe
 src/engine.rs	shape_in_range	ProjModel.Gen.engine.BoundsG.shape_in_range_iff	accepted iff 0 <= v < 1
 src/engine.rs	meter_ratio	ProjModel.Gen.engine.BoundsG.meter_ratio_spec	text with '/': zero or unreadable denominator refused; else numerator (0 if unreadable) over denominator
 src/projections/webmerc_batch.rs	WebMercStep::inverse_chunk	ProjModel.Gen.projections.webmerc_batch.BoundsWM.inverse_chunk_failures	equal column lengths: lengths kept and a point already failed keeps its coordinates and its failure
-src/engine.rs	Pipeline::input_kind,Pipeline::output_kind	ProjModel.Gen.engine.BoundsG.pipeline_kinds_reverse	reversing the steps and flipping each inversion swaps the pipeline's input and output kinds
+src/engine.rs	step_kinds	ProjModel.Gen.engine.BoundsG.step_kinds_known	when every step declares a unit on one side at least, the units of the chain are those the steps declare
+src/engine.rs	step_kinds	ProjModel.Gen.engine.BoundsG.step_kinds_reverse	same condition: steps reversed and each inversion flipped, every place reads what it wrote and writes what it read
 src/engine.rs	tmerc_algo	ProjModel.Gen.engine.BoundsG.tmerc_algo_no_algo	no algo key: Evenden when approx is on, else Exact

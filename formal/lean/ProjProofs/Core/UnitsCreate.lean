@@ -48,7 +48,7 @@ constants are copied, and both time units are what `parse_time` read. -/
 theorem UnitConvert.create_spec (p : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (u : UnitConvert ℝ)
     (h : UnitConvert.create p f = .ok u) :
     u.xy_factor ≠ 0 ∧ u.z_factor ≠ 0 ∧ u.lam0 = f.lam0 ∧ u.from_greenwich = f.from_greenwich ∧ u.z0 = f.z0 ∧
-      u.vfr_meter = f.vfr_meter ∧ u.over = f.over ∧ u.geoc = f.geoc ∧
+      u.vfr_meter = f.vfr_meter ∧ u.over = f.over ∧ u.geoc = f.geoc ∧ u.lon_wrap = f.lon_wrap ∧
       parse_time (α := ℝ) p "t_in" = .ok u.t_in ∧ parse_time (α := ℝ) p "t_out" = .ok u.t_out := by
   have one : (1.0 : ℝ) = 1 := by norm_num
   unfold UnitConvert.create at h
@@ -90,7 +90,7 @@ theorem UnitConvert.create_spec (p : Gen.engine.Params) (f : Gen.engine.Frame �
     (first
       | (cases h; done)
       | (try cases h
-         refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ <;>
+         refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ <;>
            simp only [one] <;>
            first
              | exact one_ne_zero

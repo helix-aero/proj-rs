@@ -1,8 +1,9 @@
 //! `+datum=` with `+R`, `+a`, `+b`, `+rf` or `+ellps`. `pj_datum_set` appends the datum's
 //! `ellps=` at the end of the list, so an earlier `+ellps` wins, and `pj_ellipsoid` then lets
 //! `+R`, `+a` and the shape keys override it. `buildDatum` turns such a string into an `unknown`
-//! datum, the SRS GMT writes for its grids. Expected values: `proj -f %.9f` and
-//! `projinfo -o WKT1_GDAL` of PROJ 9.9.0.
+//! datum, the SRS GMT writes for its grids. The zero `+towgs84` of `+datum=WGS84` then changes the
+//! ellipsoid of the points. Expected values: `cct -d 9` of PROJ 9.9.1 and `projinfo -o WKT1_GDAL` of
+//! PROJ 9.9.0.
 
 use proj_rs::wkt::WktVersion;
 use proj_rs::Proj;
@@ -18,11 +19,11 @@ fn numbers_after_a_datum_override_its_ellipsoid() {
     let cases = [
         (
             "+proj=merc +datum=WGS84 +a=6378000",
-            (333_951.299_076_595, 5_591_175.819_605_871),
+            (333_951.299_076_595, 5_591_175.171_110_94),
         ),
         (
             "+proj=merc +datum=WGS84 +a=6378137 +b=6356752.314",
-            (333_958.472_379_821, 5_591_295.918_207_046),
+            (333_958.472_379_821, 5_591_295.918_553_199),
         ),
         (
             "+proj=merc +datum=NAD27 +rf=300",
@@ -30,11 +31,11 @@ fn numbers_after_a_datum_override_its_ellipsoid() {
         ),
         (
             "+proj=merc +datum=WGS84 +R=6370000",
-            (333_532.420_056_116, 5_614_349.749_314_489),
+            (333_532.420_056_116, 5_584_145.932_475_267),
         ),
         (
             "+proj=merc +datum=WGS84 +ellps=intl",
-            (333_971.614_709_088, 5_591_388.073_922_344),
+            (333_971.614_709_088, 5_591_517.075_142_559),
         ),
     ];
     for (definition, expected) in cases {

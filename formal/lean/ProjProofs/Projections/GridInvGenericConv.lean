@@ -15,16 +15,16 @@ private def len (x y : ℝ × ℝ) : ℝ := |x.1 - y.1| + |x.2 - y.2|
 /-- The loop body of the inverse, on a single grid, run from a guess whose miss is small enough for the rounds left. -/
 private theorem loop_okG {ε β : Type} (s : ℝ × ℝ → ℝ × ℝ) (D : Set (ℝ × ℝ)) (T : ℝ × ℝ) (L A : ℝ) (L0 : 0 ≤ L)
     (hD : ∀ g ∈ D, (T.1 - (s g).1, T.2 - (s g).2) ∈ D)
-    (hL : ∀ g ∈ D, ∀ g' ∈ D, len (s g) (s g') ≤ L * len g g') (small : L ^ 10 * A ≤ 1e-12)
+    (hL : ∀ g ∈ D, ∀ g' ∈ D, len (s g) (s g') ≤ L * len g g') (small : L ^ 9 * A ≤ 1e-12)
     (S : ℝ × ℝ → Shift ℝ) (hS : ∀ g, s g = ((S g).x, (S g).y)) (mk : ℝ × ℝ → Shift ℝ → ℤ → β) (f : ℕ → β → Except ε (ForInStep β))
     (hf : ∀ a (g : ℝ × ℝ) (sh : Shift ℝ) (m : ℤ), g ∈ D → 0 < m → f a (mk g sh m) =
       if (g.1 + (s g).1 - T.1) * (g.1 + (s g).1 - T.1) + (g.2 + (s g).2 - T.2) * (g.2 + (s g).2 - T.2) ≤ 1e-12 * 1e-12
-      then .ok (.done (mk (T.1 - (s g).1, T.2 - (s g).2) (S g) m))
+      then .ok (.done (mk (T.1 - (s g).1, T.2 - (s g).2) (S g) (m - 1)))
       else .ok (.yield (mk (T.1 - (s g).1, T.2 - (s g).2) (S g) (m - 1)))) :
-    ∀ (k : ℕ) (l : List ℕ) (g : ℝ × ℝ) (sh : Shift ℝ), k < 10 → k < l.length → g ∈ D →
-      len (g.1 + (s g).1, g.2 + (s g).2) T ≤ L ^ (10 - k) * A →
+    ∀ (k : ℕ) (l : List ℕ) (g : ℝ × ℝ) (sh : Shift ℝ), k < 9 → k < l.length → g ∈ D →
+      len (g.1 + (s g).1, g.2 + (s g).2) T ≤ L ^ (9 - k) * A →
       ∃ g₀ ∈ D, ∃ m : ℤ, 0 < m ∧ |g₀.1 + (s g₀).1 - T.1| ≤ 1e-12 ∧ |g₀.2 + (s g₀).2 - T.2| ≤ 1e-12 ∧
-        forIn l (mk g sh ((k : ℤ) + 1)) f = .ok (mk (T.1 - (s g₀).1, T.2 - (s g₀).2) (S g₀) m) := by
+        forIn l (mk g sh ((k : ℤ) + 2)) f = .ok (mk (T.1 - (s g₀).1, T.2 - (s g₀).2) (S g₀) m) := by
   intro k
   induction k with
   | zero =>
@@ -48,13 +48,13 @@ private theorem loop_okG {ε β : Type} (s : ℝ × ℝ → ℝ × ℝ) (D : Set
   | succ k ih =>
     intro l g sh hk hl hg hb
     obtain ⟨a, l', rfl⟩ := List.exists_cons_of_length_pos (by omega : 0 < l.length)
-    have hm : (0 : ℤ) < ((k + 1 : ℕ) : ℤ) + 1 := by positivity
+    have hm : (0 : ℤ) < ((k + 1 : ℕ) : ℤ) + 2 := by positivity
     rw [List.forIn_cons, hf a g sh _ hg hm]
     split_ifs with near
-    · refine ⟨g, hg, _, hm, ?_, ?_, rfl⟩
+    · refine ⟨g, hg, ((k + 1 : ℕ) : ℤ) + 2 - 1, by omega, ?_, ?_, rfl⟩
       · exact abs_le_of_sq_le_sq (by nlinarith [mul_self_nonneg (g.2 + (s g).2 - T.2)]) (by norm_num)
       · exact abs_le_of_sq_le_sq (by nlinarith [mul_self_nonneg (g.1 + (s g).1 - T.1)]) (by norm_num)
-    · have eq : ((k + 1 : ℕ) : ℤ) + 1 - 1 = (k : ℤ) + 1 := by push_cast; ring
+    · have eq : ((k + 1 : ℕ) : ℤ) + 2 - 1 = (k : ℤ) + 2 := by push_cast; ring
       have hg' := hD g hg
       have step := hL _ hg' g hg
       have e1 : len (T.1 - (s g).1, T.2 - (s g).2) g = len (g.1 + (s g).1, g.2 + (s g).2) T := by
@@ -67,11 +67,11 @@ private theorem loop_okG {ε β : Type} (s : ℝ × ℝ → ℝ × ℝ) (D : Set
         simp only [len]
         congr 2 <;> ring
       have hb' : len ((T.1 - (s g).1) + (s (T.1 - (s g).1, T.2 - (s g).2)).1,
-          (T.2 - (s g).2) + (s (T.1 - (s g).1, T.2 - (s g).2)).2) T ≤ L ^ (10 - k) * A := by
+          (T.2 - (s g).2) + (s (T.1 - (s g).1, T.2 - (s g).2)).2) T ≤ L ^ (9 - k) * A := by
         rw [e2]
         refine le_trans step ?_
         rw [e1]
-        have : 10 - k = (10 - (k + 1)) + 1 := by omega
+        have : 9 - k = (9 - (k + 1)) + 1 := by omega
         rw [this, pow_succ', mul_assoc]
         exact mul_le_mul_of_nonneg_left hb L0
       obtain ⟨g₀, h₀, m, mp, r1, r2, run⟩ := ih l' _ (S g) (by omega) (by simp at hl; omega) hg' hb'
@@ -80,7 +80,7 @@ private theorem loop_okG {ε β : Type} (s : ℝ × ℝ → ℝ × ℝ) (D : Set
       exact run
 
 /-- `gridshift` inverse, bilinear, one grid. `S` is the shift the grid gives on a region `D` that the iteration does not
-leave, its horizontal part `L`-Lipschitz there. If `L ^ 10` times the horizontal shift at the point is at most `1e-12`,
+leave, its horizontal part `L`-Lipschitz there. If `L ^ 9` times the horizontal shift at the point is at most `1e-12`,
 the inverse answers with a point `g` of the region that goes forward to the point within `2e-12 * L`, and the height it
 takes off is the one read at a point `g0` within `2e-12` of `g`. -/
 theorem GridInv.generic_inverse_converges (self : Generic ℝ) (sets : Array (GridSet ℝ)) (kind : String)
@@ -92,7 +92,7 @@ theorem GridInv.generic_inverse_converges (self : Generic ℝ) (sets : Array (Gr
     (hT : T ∈ D) (hD : ∀ g ∈ D, (T.1 - (S g).x, T.2 - (S g).y) ∈ D)
     (h0 : (T.1 - (S T).x, T.2 - (S T).y) ∈ D)
     (hL : ∀ g ∈ D, ∀ g' ∈ D, |(S g).x - (S g').x| + |(S g).y - (S g').y| ≤ L * (|g.1 - g'.1| + |g.2 - g'.2|))
-    (small : L ^ 10 * (|(S T).x| + |(S T).y|) ≤ 1e-12) :
+    (small : L ^ 9 * (|(S T).x| + |(S T).y|) ≤ 1e-12) :
     ∃ g g0 : ℝ × ℝ, g ∈ D ∧ g0 ∈ D ∧ self.one sets kind .Full c .Inverse (.At set id) =
         .ok (⟨if (Rs.idx set.nodes id).extent.geographic = true then angle.adjlon g.1 else g.1, g.2,
           c.z - (S g0).z, c.t⟩ : engine.Coord ℝ) ∧
@@ -110,7 +110,7 @@ theorem GridInv.generic_inverse_converges (self : Generic ℝ) (sets : Array (Gr
     intro g hg g' hg'; rw [sS, sS]; exact hL g hg g' hg'
   have h0' : (T.1 - (S T).x, T.2 - (S T).y) ∈ D := h0
   have first : len ((T.1 - (S T).x) + (s (T.1 - (S T).x, T.2 - (S T).y)).1,
-        (T.2 - (S T).y) + (s (T.1 - (S T).x, T.2 - (S T).y)).2) T ≤ L ^ (10 - 9) * (|(S T).x| + |(S T).y|) := by
+        (T.2 - (S T).y) + (s (T.1 - (S T).x, T.2 - (S T).y)).2) T ≤ L ^ (9 - 8) * (|(S T).x| + |(S T).y|) := by
     have e2 : len ((T.1 - (S T).x) + (s (T.1 - (S T).x, T.2 - (S T).y)).1,
         (T.2 - (S T).y) + (s (T.1 - (S T).x, T.2 - (S T).y)).2) T
         = len (s (T.1 - (S T).x, T.2 - (S T).y)) (s T) := by
@@ -150,7 +150,8 @@ theorem GridInv.generic_inverse_converges (self : Generic ℝ) (sets : Array (Gr
         f i (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, sh, g.1, g.2, m) =
         if (g.1 + (s g).1 - T.1) * (g.1 + (s g).1 - T.1) + (g.2 + (s g).2 - T.2) * (g.2 + (s g).2 - T.2)
             ≤ 1e-12 * 1e-12
-        then .ok (.done (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, S g, T.1 - (s g).1, T.2 - (s g).2, m))
+        then .ok (.done (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, S g, T.1 - (s g).1, T.2 - (s g).2,
+          m - 1))
         else .ok (.yield (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, S g, T.1 - (s g).1, T.2 - (s g).2,
           m - 1))) →
       (∀ (g : ℝ × ℝ) (sh : Shift ℝ) (m : ℤ), 0 < m →
@@ -167,10 +168,10 @@ theorem GridInv.generic_inverse_converges (self : Generic ℝ) (sets : Array (Gr
     intro f K hf' hK
     obtain ⟨g₀, g0D, m, mp, r1, r2, hrun⟩ := loop_okG (ε := engine.TransformError) s D T L
       (|(S T).x| + |(S T).y|) L0 hD' hL' small S sS
-      (fun g sh m => (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, sh, g.1, g.2, m)) f hf' 9
+      (fun g sh m => (set, id, plan, (Rs.idx set.nodes id).extent, T.1, T.2, sh, g.1, g.2, m)) f hf' 8
       (List.range' [0:Rs.loopFuel].start [0:Rs.loopFuel].size [0:Rs.loopFuel].step) (T.1 - (S T).x, T.2 - (S T).y)
       (S T) (by norm_num) (by simp [Std.Legacy.Range.size, Rs.loopFuel]) h0' first
-    have ten : (MAX_ITER (α := ℝ)) = ((9 : ℕ) : ℤ) + 1 := by simp [MAX_ITER]
+    have ten : (MAX_ITER (α := ℝ)) = ((8 : ℕ) : ℤ) + 2 := by simp [MAX_ITER]
     have hg := hD' g₀ g0D
     rw [sS] at hg
     obtain ⟨res, near⟩ := finish g₀ g0D r1 r2

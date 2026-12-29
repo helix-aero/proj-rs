@@ -12,7 +12,6 @@ import ProjModel.Gen.engine.datum_ops.s01
 import ProjModel.Gen.engine.datum_ops.s03
 import ProjModel.Gen.engine.framed.s02
 import ProjModel.Gen.engine.legacy.s00
-import ProjModel.Gen.engine.legacy.s01
 import ProjModel.Gen.engine.legacy.s02
 import ProjModel.Gen.engine.nkg.s00
 import ProjModel.Gen.engine.nkg.s01
@@ -369,9 +368,6 @@ mutual
     for t'17 in Rs.rangeI 0 (Int.ofNat steps.size) do
       let t'20 := t'17
       steps := Rs.setIdx steps t'20 ({ (Rs.idx steps t'20) with inverted := !(Rs.idx steps t'20).inverted } : (Gen.engine.PipeStep α))
-      let t'21 := (Rs.idx steps t'20).omit_fwd
-      steps := Rs.setIdx steps t'20 ({ (Rs.idx steps t'20) with omit_fwd := (Rs.idx steps t'20).omit_inv } : (Gen.engine.PipeStep α))
-      steps := Rs.setIdx steps t'20 ({ (Rs.idx steps t'20) with omit_inv := t'21 } : (Gen.engine.PipeStep α))
   if steps.isEmpty = true then
     throw ((Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_WRONG_SYNTAX (α := α) : Int) "")
   for step in steps do
@@ -381,12 +377,13 @@ mutual
     if (match probe with | .error Gen.engine.TransformError.NoInverse => true | _ => false) = true then
       throw (Gen.engine.CreateError.NoInverse step.name)
   let uses_stack := steps.any (fun (step : (Gen.engine.PipeStep α)) => step.inner.needs_pipeline_stack)
-  for (index, pair) in (Rs.windowsA steps (2 : Int)).mapIdx fun k x => ((k : Int), x) do
-    if ¬ (((Gen.engine.kinds_compatible (α := α)) ((Gen.engine.kind_out (α := α)) (Rs.idx pair (0 : Int)).inverted (Rs.idx pair (0 : Int)).inner) ((Gen.engine.kind_in (α := α)) (Rs.idx pair (1 : Int)).inverted (Rs.idx pair (1 : Int)).inner)) = true) then
+  let kinds := (Gen.engine.step_kinds (α := α)) steps
+  for (index, pair) in (Rs.windowsA kinds (2 : Int)).mapIdx fun k x => ((k : Int), x) do
+    if ¬ (((Gen.engine.kinds_compatible (α := α)) (Rs.idx pair (0 : Int)).2 (Rs.idx pair (1 : Int)).1) = true) then
       throw ((Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_WRONG_SYNTAX (α := α) : Int) ("Pipeline: Mismatched units between step " ++ (toString (index + (1 : Int))) ++ " and " ++ (toString (index + (2 : Int)))))
   let forward_plan := (Gen.engine.plan.plan (α := α)) steps false
   let inverse_plan := (Gen.engine.plan.plan (α := α)) steps true
-  return ({ batch_stack_forward := (Gen.engine.plan.stack_balanced (α := α)) forward_plan, batch_stack_inverse := (Gen.engine.plan.stack_balanced (α := α)) inverse_plan, forward_plan := forward_plan, inverse_plan := inverse_plan, steps := steps, stack := Gen.engine.PipelineStack.new (α := α), uses_stack := uses_stack, a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth } : (Gen.engine.Pipeline α))
+  return ({ batch_stack_forward := (Gen.engine.plan.stack_balanced (α := α)) forward_plan, batch_stack_inverse := (Gen.engine.plan.stack_balanced (α := α)) inverse_plan, forward_plan := forward_plan, inverse_plan := inverse_plan, reads := (Option.map (fun (kind : (Gen.engine.IoKind × Gen.engine.IoKind)) => kind.1) (Rs.getO kinds 0)).getD Gen.engine.IoKind.Any, writes := (Option.map (fun (kind : (Gen.engine.IoKind × Gen.engine.IoKind)) => kind.2) (kinds.back?)).getD Gen.engine.IoKind.Any, steps := steps, stack := Gen.engine.PipelineStack.new (α := α), uses_stack := uses_stack, a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth } : (Gen.engine.Pipeline α))
 
 @[nospecialize] partial def Gen.engine.build_step {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   match (Gen.engine.catalogue (α := α)).find? (fun (spec : (Gen.engine.Built α)) => decide (spec.name = name)) with
@@ -425,7 +422,7 @@ mutual
   return params
 
 @[nospecialize] partial def Gen.engine.finish_step {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (unknown : Gen.engine.UnknownKeys) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
-  let wrapped := (Gen.engine.legacy.applies (α := α)) params
+  let wrapped := (Gen.engine.legacy.applies (α := α)) params frame
   let geodetic := if (wrapped && frame.geoc) then some ({ frame with geoc := false } : (Gen.engine.Frame α)) else none
   let inner_frame := geodetic.getD frame
   let t'1 ← (Gen.engine.build_step (α := α)) name params inner_frame
@@ -1738,7 +1735,7 @@ mutual
       if (Gen.iso19111.model.Crs.is_equivalent_to (α := α) (Gen.iso19111.model.Crs.Vertical operation_vertical) vertical_crs) = true then
         operations := operations.push operation'2
         continue
-      let some conversion := (Gen.iso19111.compound.vertical_to_vertical (α := α)) vertical_crs (Gen.iso19111.model.Crs.Vertical operation_vertical)
+      let some conversion := (Gen.iso19111.compound.vertical_to_vertical (α := α)) vertical_crs (Gen.iso19111.model.Crs.Vertical operation_vertical) (Gen.iso19111.factory.CoordinateOperationContext.database (α := α) context)
         | continue
       let steps := #[conversion, operation'2]
       operations := operations.push ((Gen.iso19111.compound.concatenate_vertical_steps (α := α)) steps vertical_crs geog)
@@ -3083,7 +3080,7 @@ mutual
     let codes := t'27
     found := found ++ ((Gen.iso19111.factory.select_candidates (α := α)) codes source target context)
   if (found.isEmpty = true) ∨ ((vertical_pair = true) ∧ (¬ (((Gen.iso19111.factory.has_perfect_accuracy_result (α := α)) found context source_extent target_extent) = true))) then
-    found := found ++ ((Gen.iso19111.compound.vertical_to_vertical (α := α)) source target).toArray
+    found := found ++ ((Gen.iso19111.compound.vertical_to_vertical (α := α)) source target context.db).toArray
   if found.isEmpty = true then
     found := found ++ ((Gen.iso19111.compound.geographic_height_change (α := α)) source target).toArray
   let t'28 ← (Gen.iso19111.compound.compound_to_geog3d (α := α)) self source target epochs context

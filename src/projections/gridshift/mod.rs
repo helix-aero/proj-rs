@@ -1792,7 +1792,13 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
     (ix, fx) = snap_index(ix, fx, node.width)?;
     (iy, fy) = snap_index(iy, fy, node.height)?;
     if plan.bilinear {
-        return Some(g_bilinear(node, ix, iy, fx, fy, plan));
+        return g_shift(plan, |sample| {
+            let v00 = sample_raw(node, sample, ix, iy)?;
+            let v10 = sample_raw(node, sample, ix + 1, iy)?;
+            let v01 = sample_raw(node, sample, ix, iy + 1)?;
+            let v11 = sample_raw(node, sample, ix + 1, iy + 1)?;
+            Some(bilinear(fx, fy, v00, v10, v01, v11))
+        });
     }
     if (fx <= 0.5 && ix > 0) || ix + 2 == node.width {
         ix -= 1;
@@ -1802,52 +1808,32 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
         iy -= 1;
         fy += 1.0;
     }
-    g_biquad(node, ix, iy, fx, fy, plan)
-}
-
-fn g_bilinear(node: &Node, ix: i32, iy: i32, fx: f64, fy: f64, plan: &Plan) -> Shift {
-    let take = |sample: usize| -> Option<f64> {
-        let v00 = sample_raw(node, sample, ix, iy)?;
-        let v10 = sample_raw(node, sample, ix + 1, iy)?;
-        let v01 = sample_raw(node, sample, ix, iy + 1)?;
-        let v11 = sample_raw(node, sample, ix + 1, iy + 1)?;
-        Some(bilinear(fx, fy, v00, v10, v01, v11))
-    };
-    let mut shift = Shift {
-        x: plan.x.and_then(take).unwrap_or(f64::NAN),
-        y: plan.y.and_then(take).unwrap_or(f64::NAN),
-        z: plan.z.and_then(take).unwrap_or(0.0),
-    };
-    if plan.x.is_none() {
-        shift.x = 0.0;
-    }
-    if plan.y.is_none() {
-        shift.y = 0.0;
-    }
-    finish_shift(shift, plan)
-}
-
-fn g_biquad(node: &Node, ix: i32, iy: i32, fx: f64, fy: f64, plan: &Plan) -> Option<Shift> {
-    let take = |sample: usize| -> Option<f64> {
+    g_shift(plan, |sample| {
         let mut rows = [0.0; 3];
-        for row in 0..3 {
-            let y = iy + row;
+        for (value, y) in rows.iter_mut().zip(iy..iy + 3) {
             let x0 = sample_raw(node, sample, ix, y)?;
             let x1 = sample_raw(node, sample, ix + 1, y)?;
             let x2 = sample_raw(node, sample, ix + 2, y)?;
-            rows[usize::try_from(row).ok()?] = quadratic(fx, x0, x1, x2);
+            *value = quadratic(fx, x0, x1, x2);
         }
         Some(quadratic(fy, rows[0], rows[1], rows[2]))
+    })
+}
+
+/// The end of `gridshiftData::grid_interpolate`, where `take` interpolates one sample. A horizontal
+/// shift needs all its samples, the height included: `None` when a node has no data. A height alone
+/// is then left as it is.
+fn g_shift(plan: &Plan, take: impl Fn(usize) -> Option<f64>) -> Option<Shift> {
+    let (Some(x), Some(y)) = (plan.x, plan.y) else {
+        return Some(Shift {
+            x: 0.0,
+            y: 0.0,
+            z: plan.z.and_then(take).unwrap_or(0.0),
+        });
     };
     let shift = Shift {
-        x: match plan.x {
-            Some(sample) => take(sample)?,
-            None => 0.0,
-        },
-        y: match plan.y {
-            Some(sample) => take(sample)?,
-            None => 0.0,
-        },
+        x: take(x)?,
+        y: take(y)?,
         z: match plan.z {
             Some(sample) => take(sample)?,
             None => 0.0,
@@ -2040,18 +2026,19 @@ impl Horizontal {
                     guess_e = lon - extent.west;
                     guess_n = lat - extent.south;
                     (east, north) = h_normalize(extent, coord.x, coord.y);
+                    left -= 1;
                 }
                 Some((shift_e, shift_n)) => {
                     let dif_e = guess_e + shift_e - east;
                     let dif_n = guess_n + shift_n - north;
                     guess_e -= dif_e;
                     guess_n -= dif_n;
+                    left -= 1;
                     if dif_e * dif_e + dif_n * dif_n <= TOL2 {
                         break;
                     }
                 }
             }
-            left -= 1;
         }
         if left == 0 {
             return Err(TransformError::OutsideGrid);
@@ -2250,6 +2237,7 @@ impl Generic {
             while left > 0 {
                 match g_interpolate(set, id, (guess_x, guess_y), &plan) {
                     None => {
+                        shift.z = 0.0;
                         let Some(Located::At(next, next_id)) =
                             find_typed(sets, kind, guess_x, guess_y)
                         else {
@@ -2272,6 +2260,7 @@ impl Generic {
                         plan = next_plan;
                         extent = set.nodes[id].extent;
                         (nx, ny) = normalize_xy(extent, coord.x, coord.y);
+                        left -= 1;
                     }
                     Some(next) => {
                         if !next.x.is_finite() {
@@ -2282,12 +2271,12 @@ impl Generic {
                         shift = next;
                         guess_x -= dif_x;
                         guess_y -= dif_y;
+                        left -= 1;
                         if dif_x * dif_x + dif_y * dif_y <= TOL2 {
                             break;
                         }
                     }
                 }
-                left -= 1;
             }
             if left == 0 {
                 return Err(TransformError::OutsideGrid);

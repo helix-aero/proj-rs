@@ -32,7 +32,7 @@ deriving Inhabited
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let shifted := Gen.projections.affine.Affine.forward_raw (α := α) self ({ x := lam, y := phi, z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  return ({ x := shifted.x, y := shifted.y, z := self.frame.vfr_meter * (shifted.z + self.frame.z0), t := shifted.t } : (Gen.engine.Coord α))
+  return ({ x := (Gen.engine.wrap_longitude (α := α)) self.frame.lon_wrap shifted.x, y := shifted.y, z := self.frame.vfr_meter * (shifted.z + self.frame.z0), t := shifted.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.affine.Affine.forward' {α : Type} [Num α] (self : (Gen.projections.affine.Affine α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
   if self.angular = true then (Gen.projections.affine.Affine.forward_angular (α := α) self coord) else (.ok (Gen.projections.affine.Affine.forward_raw (α := α) self coord))
@@ -55,7 +55,7 @@ deriving Inhabited
   if ¬ (frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
   if frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi frame.factor_one_es
   return (lam, phi)
 
 @[nospecialize] def Gen.projections.affine.Affine.inverse_angular {α : Type} [Num α] (self : (Gen.projections.affine.Affine α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
@@ -90,7 +90,7 @@ deriving Inhabited
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let z := coord.z + (Gen.projections.affine.VertOffset.offset (α := α) self phi lam)
-  return ({ x := lam + self.frame.lam0, y := phi, z := self.frame.vfr_meter * (z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
+  return ({ x := (Gen.engine.wrap_longitude (α := α)) self.frame.lon_wrap (lam + self.frame.lam0), y := phi, z := self.frame.vfr_meter * (z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.affine.VertOffset.input_kind {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular

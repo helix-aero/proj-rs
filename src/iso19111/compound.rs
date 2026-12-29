@@ -1772,9 +1772,11 @@ fn geoid_vertical_non_metre(
             }
             // `createOperationsVertToVert(op->targetCRS(), targetCRS)` in the request direction:
             // the conversion runs from this CRS to the operation's vertical side.
-            let Some(conversion) =
-                vertical_to_vertical(&vertical_crs, &Crs::Vertical(operation_vertical))
-            else {
+            let Some(conversion) = vertical_to_vertical(
+                &vertical_crs,
+                &Crs::Vertical(operation_vertical),
+                context.database(),
+            ) else {
                 continue;
             };
             let steps = vec![conversion, operation];
@@ -2247,7 +2249,11 @@ fn proj_geoid_operation(
 /// of different datums (method 1069, scale negated on a height/depth reversal), the same
 /// change between two of the same datum, or a height/depth reversal (method 1068) when the
 /// datum is the same and the unit is unchanged.
-pub(super) fn vertical_to_vertical(source: &Crs, target: &Crs) -> Option<CoordinateOperation> {
+pub(super) fn vertical_to_vertical(
+    source: &Crs,
+    target: &Crs,
+    db: &DatabaseContext,
+) -> Option<CoordinateOperation> {
     let (Crs::Vertical(src), Crs::Vertical(dst)) = (source, target) else {
         return None;
     };
@@ -2259,7 +2265,7 @@ pub(super) fn vertical_to_vertical(source: &Crs, target: &Crs) -> Option<Coordin
         (Some(left), Some(right)) if left.is_equivalent_to(&right) => left,
         _ => world_extent(),
     };
-    if vertical_datum_name(src) != vertical_datum_name(dst) {
+    if !src.same_datum(dst, db) {
         return Transformation::create_from_code(
             &OpProps::new().name(format!(
                 "Transformation from {} to {} (ballpark vertical transformation)",

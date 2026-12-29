@@ -33,8 +33,8 @@ private theorem sphere {r : ℝ} {out : Ellipsoid ℝ}
     simp [Ellipsoid.b, show (1.0 : ℝ) = 1 by norm_num, h1, ha]
 
 /-- `+R_A` builds the sphere of the series `a (1 - es/6 - 17 es²/360 - 67 es³/3024)`. -/
-theorem R_A_sphere (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (k : Picks p "R_A")
-    (h : spherify p earth phi0 = .ok out) :
+theorem R_A_sphere (p : Params) (earth out : Ellipsoid ℝ) (k : Picks p "R_A")
+    (h : spherify p earth = .ok out) :
     out.es = 0 ∧ out.a = earth.a * (1 - earth.es / 6 - 17 * earth.es ^ 2 / 360 - 67 * earth.es ^ 3 / 3024) := by
   unfold Picks at k
   unfold spherify at h
@@ -49,8 +49,8 @@ theorem R_A_sphere (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (k : Pi
   ring
 
 /-- `+R_V` (without `+R_A`) builds the sphere of the series `a (1 - es/6 - 5 es²/72 - 55 es³/1296)`. -/
-theorem R_V_sphere (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (n1 : ¬ Picks p "R_A") (k : Picks p "R_V")
-    (h : spherify p earth phi0 = .ok out) :
+theorem R_V_sphere (p : Params) (earth out : Ellipsoid ℝ) (n1 : ¬ Picks p "R_A") (k : Picks p "R_V")
+    (h : spherify p earth = .ok out) :
     out.es = 0 ∧ out.a = earth.a * (1 - earth.es / 6 - 5 * earth.es ^ 2 / 72 - 55 * earth.es ^ 3 / 1296) := by
   unfold Picks at k n1
   rw [Bool.not_eq_true] at n1
@@ -67,8 +67,8 @@ theorem R_V_sphere (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (n1 : �
 
 /-- `+R_a`, `+R_g`, `+R_h` (by precedence in that order, not the order written, without `+R_A`, `+R_V`): the arithmetic,
 geometric and harmonic means of the two semi-axes, in that order of size. -/
-theorem mean_spheres (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (v : earth.Valid)
-    (n1 : ¬ Picks p "R_A") (n2 : ¬ Picks p "R_V") (h : spherify p earth phi0 = .ok out) :
+theorem mean_spheres (p : Params) (earth out : Ellipsoid ℝ) (v : earth.Valid)
+    (n1 : ¬ Picks p "R_A") (n2 : ¬ Picks p "R_V") (h : spherify p earth = .ok out) :
     let a := earth.a
     let b := Ellipsoid.b earth
     (Picks p "R_a" → out.es = 0 ∧ out.a = (a + b) / 2) ∧
@@ -110,16 +110,16 @@ theorem mean_spheres (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (v : 
   · nlinarith [sq_nonneg (a - b)]
 
 /-- `+R_C` (none of the previous ones) always builds the sphere of radius `b`, whatever `lat_0`: the
-conformal radius is taken at latitude 0, not at the latitude of origin. `+R_lat_a`, `+R_lat_g` may be written
-too: the port still takes `b` then, where PROJ 9.9.1 takes the latitude radius. -/
-theorem R_C_sphere (p : Params) (earth out : Ellipsoid ℝ) (phi0 : ℝ) (v : earth.Valid)
+conformal radius is taken at latitude 0, not at the latitude of origin. `+R_lat_a` and `+R_lat_g` win over it,
+as in PROJ 9.9.1. -/
+theorem R_C_sphere (p : Params) (earth out : Ellipsoid ℝ) (v : earth.Valid)
     (n1 : ¬ Picks p "R_A") (n2 : ¬ Picks p "R_V") (n3 : ¬ Picks p "R_a") (n4 : ¬ Picks p "R_g")
-    (n5 : ¬ Picks p "R_h") (k : Picks p "R_C") (h : spherify p earth phi0 = .ok out) :
+    (n5 : ¬ Picks p "R_h") (n6 : ¬ Picks p "R_lat_a") (n7 : ¬ Picks p "R_lat_g") (k : Picks p "R_C") (h : spherify p earth = .ok out) :
     out.es = 0 ∧ out.a = Ellipsoid.b earth := by
   unfold Picks at *
-  rw [Bool.not_eq_true] at n1 n2 n3 n4 n5
+  rw [Bool.not_eq_true] at n1 n2 n3 n4 n5 n6 n7
   unfold spherify at h
-  simp only [n1, n2, n3, n4, n5, k, Bool.false_eq_true, if_false, if_true, bind, Except.bind, pure,
+  simp only [n1, n2, n3, n4, n5, n6, n7, k, Bool.false_eq_true, or_self, if_false, if_true, bind, Except.bind, pure,
     Except.pure] at h
   obtain ⟨h1, h2, -⟩ := sphere (by simpa only [show (0.0 : ℝ) = 0 by norm_num] using h)
   refine ⟨h2, ?_⟩

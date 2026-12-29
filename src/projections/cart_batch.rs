@@ -138,7 +138,7 @@ pub(super) fn inverse(
             }
             let mut latitude = phi[slot];
             if frame.geoc {
-                latitude = geographic_to_geocentric(latitude, frame.earth.one_es());
+                latitude = geographic_to_geocentric(latitude, frame.factor_one_es);
             }
             *coord = Coord {
                 x: lon,

@@ -4,13 +4,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 5648 | 103058 |
-| Translated to Lean | 5392 | 99154 |
+| In `src/` | 5654 | 103127 |
+| Translated to Lean | 5398 | 99223 |
 | Opaque: signature only | 98 | 2251 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 1162 | 25797 |
+| Named by at least one theorem | 1161 | 25815 |
 
-1549 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+1551 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/datadir.rs` | 21 | 20 | 1 | 0 | 0 | 0 |
 | `src/dms.rs` | 16 | 16 | 0 | 0 | 6 | 13 |
 | `src/ellipsoid.rs` | 14 | 14 | 0 | 0 | 8 | 5 |
-| `src/engine.rs` | 219 | 219 | 0 | 0 | 59 | 96 |
+| `src/engine.rs` | 220 | 220 | 0 | 0 | 58 | 97 |
 | `src/errno.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/error.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 6 | 8 |
@@ -61,7 +61,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/ctor.rs` | 14 | 14 | 0 | 0 | 0 | 0 |
 | `src/iso19111/derived.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/iso19111/engineering.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
-| `src/iso19111/equiv.rs` | 120 | 120 | 0 | 0 | 39 | 72 |
+| `src/iso19111/equiv.rs` | 123 | 123 | 0 | 0 | 40 | 73 |
 | `src/iso19111/esri_parammap.rs` | 25 | 25 | 0 | 0 | 5 | 4 |
 | `src/iso19111/factory.rs` | 364 | 356 | 7 | 1 | 0 | 0 |
 | `src/iso19111/geodetic_ops.rs` | 30 | 30 | 0 | 0 | 8 | 13 |
@@ -155,7 +155,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/gridshift/geotiff/mod.rs` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `src/projections/gridshift/geotiff/samples.rs` | 8 | 7 | 0 | 1 | 0 | 0 |
 | `src/projections/gridshift/geotiff/tags.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
-| `src/projections/gridshift/mod.rs` | 138 | 138 | 0 | 0 | 40 | 53 |
+| `src/projections/gridshift/mod.rs` | 137 | 137 | 0 | 0 | 39 | 53 |
 | `src/projections/gridshift/ntv1.rs` | 6 | 6 | 0 | 0 | 2 | 3 |
 | `src/projections/gridshift/ntv2.rs` | 9 | 9 | 0 | 0 | 3 | 4 |
 | `src/projections/gridshift/public.rs` | 47 | 45 | 2 | 0 | 0 | 0 |
@@ -172,7 +172,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/laea.rs` | 9 | 9 | 0 | 0 | 6 | 20 |
 | `src/projections/lagrng.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
 | `src/projections/lcca.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
-| `src/projections/legacy.rs` | 27 | 27 | 0 | 0 | 7 | 8 |
+| `src/projections/legacy.rs` | 30 | 30 | 0 | 0 | 7 | 8 |
 | `src/projections/misc.rs` | 20 | 20 | 0 | 0 | 9 | 11 |
 | `src/projections/mod.rs` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `src/projections/mod_ster.rs` | 10 | 10 | 0 | 0 | 8 | 10 |

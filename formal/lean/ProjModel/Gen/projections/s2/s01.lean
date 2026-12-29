@@ -82,7 +82,7 @@ deriving Inhabited
   let (lam, phi) := t'1
   let mut phi := phi
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.s2.S2.output_kind {α : Type} [Num α] (self : (Gen.projections.s2.S2 α)) : Gen.engine.IoKind :=

@@ -11,11 +11,6 @@ namespace ProjModel
 @[nospecialize] def Gen.engine.legacy.swapped {α : Type} [Num α] (params : Gen.engine.Params) : Bool :=
   (Option.map (fun (text : String) => decide (text ≠ "enu")) (Gen.engine.Params.text (α := α) params "axis")).getD false
 
-@[nospecialize] def Gen.engine.legacy.applies {α : Type} [Num α] (params : Gen.engine.Params) : Bool := Id.run do
-  if (Gen.engine.Params.flag (α := α) params "break_cs2cs_recursion") = true then
-    return false
-  return (((Gen.engine.Params.flag (α := α) params "towgs84") || (Gen.engine.Params.flag (α := α) params "nadgrids")) || (Gen.engine.Params.flag (α := α) params "geoidgrids")) || ((Gen.engine.legacy.swapped (α := α)) params)
-
 @[nospecialize] def Gen.engine.legacy.one_by_one {α : Type} [Num α] (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) (step : ((Gen.engine.Coord α) → (Except Gen.engine.TransformError (Gen.engine.Coord α)))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed

@@ -243,7 +243,7 @@ impl Step for S2 {
         let t = self.frame.to_meter * coord.y - self.frame.y0;
         let (lam, mut phi) = self.unit_inverse(s, t)?;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         Ok(Coord {
             x: lam,

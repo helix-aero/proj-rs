@@ -14,7 +14,7 @@ open LotC Real
 
 theorem Geoc.round_trip (self : Geoc ℝ) (c q : Gen.engine.Coord ℝ) (hr : self.frame.prepare = .Run)
     (hg : self.frame.geoc = false) (hv : self.frame.vto_meter * self.frame.vfr_meter = 1)
-    (he : 0 < self.frame.earth.one_es) (h1 : |c.x| < π - 1.0e-12) (h2 : |c.y| ≤ π / 2 - 1.0e-9)
+    (hw : self.frame.lon_wrap = none) (he : 0 < self.frame.earth.one_es) (h1 : |c.x| < π - 1.0e-12) (h2 : |c.y| ≤ π / 2 - 1.0e-9)
     (h3 : |arctan (self.frame.earth.one_es * tan c.y)| ≤ π / 2 - 1.0e-9)
     (ok : self.forward c = .ok q) : self.inverse q = .ok c := by
   obtain ⟨x, y, z, t⟩ := c
@@ -45,8 +45,9 @@ theorem Geoc.round_trip (self : Geoc ℝ) (c q : Gen.engine.Coord ℝ) (hr : sel
         self.frame.lam0 = x + 2 * π * (-k : ℤ) by push_cast; ring, angle.adjlon_add_turns x _ h1]
     · simp; ring
   have hlat := latitude_round_trip y self.frame.earth.one_es he h2 h3
+  have w (l : ℝ) : engine.wrap_longitude self.frame.lon_wrap l = l := by rw [hw]; rfl
   unfold Geoc.forward at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false, hp, bind, Except.bind, pure, Except.pure, num_mul,
+  simp only [w, num_isNan, Bool.false_eq_true, or_self, if_false, hp, bind, Except.bind, pure, Except.pure, num_mul,
     num_add] at ok
   cases ok
   unfold Geoc.inverse

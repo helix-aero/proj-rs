@@ -16,14 +16,14 @@ src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.Same.cs_axe
 src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.Same.polar_axes_swap_equivalent	outside Strict, two axes with one direction and unit (polar, meridians ignored) are equivalent to themselves swapped
 src/iso19111/equiv.rs	cs_axes_match_for,cs_axes_match	ProjModel.Gen.iso19111.equiv.Same.axis_strict_ignores_factor	under Strict, changing only the unit factor of an axis keeps it equivalent to the original (one-axis lists)
 src/iso19111/equiv.rs	axes_direction_and_unit	ProjModel.Gen.iso19111.equiv.Same.axes_direction_and_unit_parts	true only for the same kind of coordinate system and axes equivalent outside Strict
-src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to,geographic_equivalent	ProjModel.Gen.iso19111.equiv.Same.geographic_strict_comm	Strict equivalence of geographic CRS is symmetric
-src/iso19111/equiv.rs	geodetic_equivalent,geodetic_anchor_equivalent	ProjModel.Gen.iso19111.equiv.Same.geodetic_strict_comm	Strict equivalence of geodetic CRS (any of the three kinds) is symmetric
+src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to,geographic_equivalent	ProjModel.Gen.iso19111.equiv.Same.geographic_strict_comm	Strict equivalence of geographic CRS is symmetric, same condition on the deformation models as frame_strict_comm
+src/iso19111/equiv.rs	geodetic_equivalent,geodetic_anchor_equivalent	ProjModel.Gen.iso19111.equiv.Same.geodetic_strict_comm	Strict equivalence of geodetic CRS (any of the three kinds) is symmetric, same condition on the deformation models as frame_strict_comm
 src/iso19111/equiv.rs	transformation_equivalent	ProjModel.Gen.iso19111.equiv.Same.transformation_comm	transformation equivalence is symmetric
-src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.Same.frame_strict_refl	every geodetic datum is Strict-equivalent to itself
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.Same.frame_strict_refl	every geodetic datum is Strict-equivalent to itself (deformation model name under 400000 characters)
 src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to_with,geographic_equivalent	ProjModel.Gen.iso19111.equiv.Same.except_axis_order_not_symmetric	ExceptAxisOrder is not symmetric: 2D CRS with swapped axes and a proj4 extension on one side; yes one way, no the other
 src/iso19111/equiv.rs	frame_equivalent_by,ellipsoid_equivalent_by	ProjModel.Gen.iso19111.equiv.Same.frame_strict_exact	Strict-equivalent datums have identical SI a and 1/f, the same declared b (or none on both), and meridians within 1e-12 rad
 src/iso19111/equiv.rs	same_geodetic_datum	ProjModel.Gen.iso19111.equiv.Same.same_geodetic_datum_exact	true implies both have a datum, identical a and 1/f, meridians within 1e-12 rad, and "unknown" on both or neither
-src/iso19111/equiv.rs	same_geodetic_datum	ProjModel.Gen.iso19111.equiv.Same.same_geodetic_datum_comm	same_geodetic_datum is symmetric
+src/iso19111/equiv.rs	same_geodetic_datum	ProjModel.Gen.iso19111.equiv.Same.same_geodetic_datum_comm	same_geodetic_datum is symmetric, same condition on the deformation models as frame_strict_comm
 src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.Same.ellipsoid_parameters_bound	neither name Clarke 1880 mod.: a within 1e-10 (relative) and 1/f within 1e-10 * max(|1/f|,1)
 src/iso19111/geodetic_ops.rs	coordinate_systems_equivalent	ProjModel.Gen.iso19111.equiv.Same.coordinate_systems_comm	symmetric
 src/iso19111/geodetic_ops.rs	axis_reversal_between	ProjModel.Gen.iso19111.equiv.Same.axis_reversal_between_comm	whether an axis swap is needed is the same in both directions

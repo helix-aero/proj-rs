@@ -1,7 +1,6 @@
 -- Written by formal/extract from src/gie_api.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.angle
-import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.gie_api.s00
 import ProjModel.Gen.iso19111.projstring.s00
@@ -89,7 +88,7 @@ namespace ProjModel
 @[nospecialize] def Gen.gie_api.unit_factors {α : Type} [Num α] (unit : (Gen.engine.UnitProjection α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) := do
   let t'1 ← (Gen.gie_api.check_factor_range (α := α)) lon lat
   let frame := unit.frame
-  let lat'2 := if frame.geoc = true then ((Gen.engine.geocentric_to_geographic (α := α)) lat (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)) else lat
+  let lat'2 := if frame.geoc = true then ((Gen.engine.geocentric_to_geographic (α := α)) lat frame.factor_one_es) else lat
   let lat'3 := (Gen.gie_api.inside_pole (α := α)) lat'2 (Gen.gie_api.DEFAULT_STEP (α := α) : α)
   let mut lam := lon - unit.forward.lam0
   if ¬ (frame.over = true) then

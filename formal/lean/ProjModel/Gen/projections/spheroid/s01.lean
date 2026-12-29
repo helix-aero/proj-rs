@@ -26,7 +26,7 @@ deriving Inhabited
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
   let (lam, phi) := t'1
   let phi'2 := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
-  return ({ x := lam, y := phi'2, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
+  return ({ x := (Gen.engine.wrap_longitude (α := α)) self.frame.lon_wrap lam, y := phi'2, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.spheroid.Geoc.input_kind {α : Type} [Num α] (self : (Gen.projections.spheroid.Geoc α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
@@ -36,7 +36,7 @@ deriving Inhabited
     return (Gen.projections.spheroid.nan_plane (α := α)) coord
   let mut phi := (Gen.engine.geocentric_to_geographic (α := α)) coord.y (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   let mut lam := (coord.x + self.frame.from_greenwich) + self.frame.lam0
   if ¬ (self.frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam

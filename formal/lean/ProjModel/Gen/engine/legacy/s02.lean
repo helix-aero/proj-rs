@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/projections/legacy.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.ellipsoid
+import ProjModel.Gen.engine.datum_ops.s01
+import ProjModel.Gen.engine.legacy.s00
 import ProjModel.Gen.engine.legacy.s01
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
@@ -10,6 +11,17 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.engine.legacy.changes_datum {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : Bool := Id.run do
+  if ¬ ((Gen.engine.Params.flag (α := α) params "towgs84") = true) then
+    return false
+  let shift := (Gen.engine.datum_ops.towgs84_values (α := α)) ((Gen.engine.Params.text (α := α) params "towgs84").getD "")
+  return !(((Gen.engine.legacy.wgs84_earth (α := α)) frame.earth) && ((Option.map (fun (shift'1 : (Array α)) => shift'1.all (fun (value : α) => decide (Num.eq value (0.0 : α)))) shift.toOption).getD false))
+
+@[nospecialize] def Gen.engine.legacy.applies {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : Bool := Id.run do
+  if (Gen.engine.Params.flag (α := α) params "break_cs2cs_recursion") = true then
+    return false
+  return ((((Gen.engine.legacy.changes_datum (α := α)) params frame) || (Gen.engine.Params.flag (α := α) params "nadgrids")) || (Gen.engine.Params.flag (α := α) params "geoidgrids")) || ((Gen.engine.legacy.swapped (α := α)) params)
 
 structure Gen.engine.legacy.DatumCart (α : Type) where
   wgs84 : (Gen.engine.Step α)
@@ -150,7 +162,7 @@ deriving Inhabited
   let t'4 ← Gen.engine.legacy.Legacy.datum_inverse (α := α) self coord
   coord := t'4
   if self.entry.geoc = true then
-    coord := ({ coord with y := (Gen.engine.geographic_to_geocentric (α := α)) coord.y (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.entry.earth) } : (Gen.engine.Coord α))
+    coord := ({ coord with y := (Gen.engine.geographic_to_geocentric (α := α)) coord.y self.entry.factor_one_es } : (Gen.engine.Coord α))
   return coord
 
 @[nospecialize] def Gen.engine.legacy.Legacy.axis_back {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : (Option (Gen.engine.Step α)) :=
@@ -189,9 +201,15 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.legacy.Legacy.output_kind {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : Gen.engine.IoKind :=
   self.out_kind
 
+@[nospecialize] def Gen.engine.legacy.Legacy.output_to_metre {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : α :=
+  self.inner.output_to_metre
+
+@[nospecialize] def Gen.engine.legacy.Legacy.unit_projection {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : (Option (Gen.engine.UnitProjection α)) :=
+  self.inner.unit_projection
+
 @[nospecialize] def Gen.engine.legacy.Legacy.toStep {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) : (Gen.engine.Step α) :=
-  let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.legacy.Legacy.forward (α := α) self, inverse := Gen.engine.legacy.Legacy.inverse (α := α) self, input_kind := Gen.engine.legacy.Legacy.input_kind (α := α) self, output_kind := Gen.engine.legacy.Legacy.output_kind (α := α) self, distance_ellipsoid := Gen.engine.legacy.Legacy.distance_ellipsoid (α := α) self, computes_height := Gen.engine.legacy.Legacy.computes_height (α := α) self, needs_pipeline_stack := Gen.engine.legacy.Legacy.needs_pipeline_stack (α := α) self, forward_in_pipeline := Gen.engine.legacy.Legacy.forward_in_pipeline (α := α) self, inverse_in_pipeline := Gen.engine.legacy.Legacy.inverse_in_pipeline (α := α) self }
-  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
+  let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.legacy.Legacy.forward (α := α) self, inverse := Gen.engine.legacy.Legacy.inverse (α := α) self, input_kind := Gen.engine.legacy.Legacy.input_kind (α := α) self, output_kind := Gen.engine.legacy.Legacy.output_kind (α := α) self, distance_ellipsoid := Gen.engine.legacy.Legacy.distance_ellipsoid (α := α) self, output_to_metre := Gen.engine.legacy.Legacy.output_to_metre (α := α) self, unit_projection := Gen.engine.legacy.Legacy.unit_projection (α := α) self, computes_height := Gen.engine.legacy.Legacy.computes_height (α := α) self, needs_pipeline_stack := Gen.engine.legacy.Legacy.needs_pipeline_stack (α := α) self, forward_in_pipeline := Gen.engine.legacy.Legacy.forward_in_pipeline (α := α) self, inverse_in_pipeline := Gen.engine.legacy.Legacy.inverse_in_pipeline (α := α) self }
+  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 @[nospecialize] def Gen.engine.legacy.Legacy.after_inner_batch {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
@@ -231,7 +249,7 @@ deriving Inhabited
   if self.entry.geoc = true then
     for t'25 in Rs.rangeI 0 (Int.ofNat coords.size) do
       let t'28 := t'25
-      coords := Rs.setIdx coords t'28 ({ (Rs.idx coords t'28) with y := (Gen.engine.geographic_to_geocentric (α := α)) (Rs.idx coords t'28).y (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.entry.earth) } : (Gen.engine.Coord α))
+      coords := Rs.setIdx coords t'28 ({ (Rs.idx coords t'28) with y := (Gen.engine.geographic_to_geocentric (α := α)) (Rs.idx coords t'28).y self.entry.factor_one_es } : (Gen.engine.Coord α))
   return (coords, failed)
 
 @[nospecialize] def Gen.engine.legacy.Legacy.before_inner_batch {α : Type} [Num α] (self : (Gen.engine.legacy.Legacy α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do

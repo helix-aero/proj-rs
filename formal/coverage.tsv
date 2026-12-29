@@ -439,7 +439,7 @@ src/engine.rs	engine::CrsPipeline	struct	11	translated
 src/engine.rs	engine::CrsPipeline::create	fn	15	translated	
 src/engine.rs	engine::DEFAULTS_INHIBITED	const	2	translated	
 src/engine.rs	engine::DatumMode	enum	8	translated	
-src/engine.rs	engine::DatumShift	enum	7	translated	
+src/engine.rs	engine::DatumShift	enum	4	translated	
 src/engine.rs	engine::EPS_LAT	const	1	translated	
 src/engine.rs	engine::Frame	struct	40	translated	
 src/engine.rs	engine::Frame::from_params	fn	69	translated	
@@ -534,15 +534,15 @@ src/engine.rs	engine::Params::remove	fn	4	translated
 src/engine.rs	engine::Params::switch	fn	19	translated	
 src/engine.rs	engine::Params::text	fn	6	translated	
 src/engine.rs	engine::PipeStep	struct	8	translated	
-src/engine.rs	engine::Pipeline	struct	14	translated	
+src/engine.rs	engine::Pipeline	struct	17	translated	
 src/engine.rs	engine::Pipeline::distance_ellipsoid	fn	3	translated	
 src/engine.rs	engine::Pipeline::forward	fn	6	translated	state behind a lock not kept
 src/engine.rs	engine::Pipeline::forward_batch	fn	18	translated	
-src/engine.rs	engine::Pipeline::input_kind	fn	7	translated	
+src/engine.rs	engine::Pipeline::input_kind	fn	3	translated	
 src/engine.rs	engine::Pipeline::inverse	fn	6	translated	state behind a lock not kept
 src/engine.rs	engine::Pipeline::inverse_batch	fn	14	translated	
 src/engine.rs	engine::Pipeline::lock_stack	fn	5	translated	
-src/engine.rs	engine::Pipeline::output_kind	fn	8	translated	
+src/engine.rs	engine::Pipeline::output_kind	fn	3	translated	
 src/engine.rs	engine::Pipeline::pipeline_failure	fn	7	translated	
 src/engine.rs	engine::PipelineStack	struct	9	translated	
 src/engine.rs	engine::PipelineStack::new	fn	5	translated	
@@ -589,7 +589,7 @@ src/engine.rs	engine::build_helmert	fn	3	translated
 src/engine.rs	engine::build_lcc	fn	37	translated	the vector path is left out
 src/engine.rs	engine::build_longlat	fn	5	translated	
 src/engine.rs	engine::build_merc	fn	26	translated	the vector path is left out
-src/engine.rs	engine::build_pipeline	fn	146	translated	panic
+src/engine.rs	engine::build_pipeline	fn	145	translated	panic
 src/engine.rs	engine::build_step	fn	12	translated	
 src/engine.rs	engine::build_tmerc	fn	33	translated	panic
 src/engine.rs	engine::build_utm	fn	67	translated	panic
@@ -604,7 +604,7 @@ src/engine.rs	engine::datum_record	fn	30	translated
 src/engine.rs	engine::earth_from_params	fn	11	translated	
 src/engine.rs	engine::ell_err	fn	7	translated	
 src/engine.rs	engine::exact_from_frame	fn	11	translated	
-src/engine.rs	engine::expand_datum	fn	27	translated	
+src/engine.rs	engine::expand_datum	fn	23	translated	
 src/engine.rs	engine::expand_init	fn	19	translated	
 src/engine.rs	engine::finish_angular	fn	11	translated	
 src/engine.rs	engine::finish_step	fn	24	translated	
@@ -641,8 +641,9 @@ src/engine.rs	engine::shape_in_range	fn	9	translated
 src/engine.rs	engine::sphere_tmerc_forward	fn	29	translated	
 src/engine.rs	engine::sphere_tmerc_inverse	fn	27	translated	
 src/engine.rs	engine::sphere_tmerc_step	fn	16	translated	
-src/engine.rs	engine::spherify	fn	33	translated	
+src/engine.rs	engine::spherify	fn	32	translated	
 src/engine.rs	engine::split_pipeline	fn	18	translated	panic
+src/engine.rs	engine::step_kinds	fn	27	translated	
 src/engine.rs	engine::step_precedes_pipeline	fn	16	translated	
 src/engine.rs	engine::take_number	fn	45	translated	fuel
 src/engine.rs	engine::tmerc_algo	fn	19	translated	
@@ -762,7 +763,10 @@ src/projections/legacy.rs	engine::legacy::Legacy::inverse_batch	fn	11	translated
 src/projections/legacy.rs	engine::legacy::Legacy::inverse_in_pipeline	fn	12	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::needs_pipeline_stack	fn	3	translated	
 src/projections/legacy.rs	engine::legacy::Legacy::output_kind	fn	3	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::output_to_metre	fn	3	translated	
+src/projections/legacy.rs	engine::legacy::Legacy::unit_projection	fn	4	translated	
 src/projections/legacy.rs	engine::legacy::applies	fn	9	translated	
+src/projections/legacy.rs	engine::legacy::changes_datum	fn	8	translated	
 src/projections/legacy.rs	engine::legacy::datum_cart	fn	24	translated	
 src/projections/legacy.rs	engine::legacy::one_by_one	fn	15	translated	
 src/projections/legacy.rs	engine::legacy::open	fn	3	translated	
@@ -1370,7 +1374,7 @@ src/iso19111/compound.rs	iso19111::compound::geog_to_vertical_intermediate	fn	56
 src/iso19111/compound.rs	iso19111::compound::geographic_datum_name	fn	8	translated	
 src/iso19111/compound.rs	iso19111::compound::geographic_height_change	fn	26	translated	
 src/iso19111/compound.rs	iso19111::compound::geoid_vertical	fn	77	translated	
-src/iso19111/compound.rs	iso19111::compound::geoid_vertical_non_metre	fn	47	translated	
+src/iso19111/compound.rs	iso19111::compound::geoid_vertical_non_metre	fn	49	translated	
 src/iso19111/compound.rs	iso19111::compound::geoid_vertical_non_metre_geographic	fn	33	translated	
 src/iso19111/compound.rs	iso19111::compound::get_accuracy	fn	22	translated	
 src/iso19111/compound.rs	iso19111::compound::get_accuracy_of_steps	fn	34	translated	fuel
@@ -1423,7 +1427,7 @@ src/iso19111/compound.rs	iso19111::compound::vertical_metre_name	fn	24	translate
 src/iso19111/compound.rs	iso19111::compound::vertical_pivot	fn	71	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_si	fn	8	translated	
 src/iso19111/compound.rs	iso19111::compound::vertical_to_geog_candidates	fn	33	translated	
-src/iso19111/compound.rs	iso19111::compound::vertical_to_vertical	fn	56	translated	
+src/iso19111/compound.rs	iso19111::compound::vertical_to_vertical	fn	60	translated	
 src/iso19111/compound.rs	iso19111::compound::with_endpoints	fn	13	translated	
 src/iso19111/compound.rs	iso19111::compound::with_remarks	fn	10	translated	
 src/iso19111/conversion_export.rs	iso19111::conversion_export::export_body	fn	58	translated	
@@ -1551,13 +1555,14 @@ src/iso19111/equiv.rs	iso19111::equiv::equivalent_name_with	fn	102	translated	fu
 src/iso19111/equiv.rs	iso19111::equiv::extensions_compatible	fn	5	translated	
 src/iso19111/equiv.rs	iso19111::equiv::folded_name	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent	fn	3	translated	
-src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent_by	fn	24	translated	
+src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent_by	fn	25	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_names_equivalent_by_db	fn	37	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_of	fn	21	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_anchor_equivalent	fn	17	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_equivalent	fn	37	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_extensions_compatible	fn	9	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_frame	fn	8	translated	
+src/iso19111/equiv.rs	iso19111::equiv::geodetic_motion	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geographic_anchor	fn	20	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geographic_axes_for_identify	fn	16	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geographic_equivalent	fn	34	translated	
@@ -1574,6 +1579,7 @@ src/iso19111/equiv.rs	iso19111::equiv::measure_equivalent	fn	9	translated
 src/iso19111/equiv.rs	iso19111::equiv::meridian_equivalent	fn	3	translated	
 src/iso19111/equiv.rs	iso19111::equiv::meridian_equivalent_criterion	fn	22	translated	
 src/iso19111/equiv.rs	iso19111::equiv::meridian_value	fn	3	translated	
+src/iso19111/equiv.rs	iso19111::equiv::models_equivalent	fn	8	translated	
 src/iso19111/equiv.rs	iso19111::equiv::names_equivalent_by_identifier	fn	27	translated	
 src/iso19111/equiv.rs	iso19111::equiv::names_equivalent_with	fn	16	translated	
 src/iso19111/equiv.rs	iso19111::equiv::never_alias	fn	3	translated	
@@ -1586,7 +1592,7 @@ src/iso19111/equiv.rs	iso19111::equiv::proj_extensions_equivalent	fn	13	translat
 src/iso19111/equiv.rs	iso19111::equiv::projected_conversion_equivalent	fn	15	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_epoch	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum	fn	11	translated	
-src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum_with_database	fn	26	translated	
+src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum_with_database	fn	33	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_geographic_base	fn	22	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_name	fn	3	translated	
 src/iso19111/equiv.rs	iso19111::equiv::shares_epsg_code	fn	10	translated	
@@ -1596,8 +1602,9 @@ src/iso19111/equiv.rs	iso19111::equiv::spherical_method_pair	fn	8	translated
 src/iso19111/equiv.rs	iso19111::equiv::spherical_pair_parameters_match	fn	20	translated	
 src/iso19111/equiv.rs	iso19111::equiv::starts_with_ci	fn	6	translated	
 src/iso19111/equiv.rs	iso19111::equiv::transformation_equivalent	fn	12	translated	
-src/iso19111/equiv.rs	iso19111::equiv::vertical_anchor	fn	17	translated	
-src/iso19111/equiv.rs	iso19111::equiv::vertical_equivalent	fn	15	translated	
+src/iso19111/equiv.rs	iso19111::equiv::vertical_anchor	fn	18	translated	
+src/iso19111/equiv.rs	iso19111::equiv::vertical_equivalent	fn	16	translated	
+src/iso19111/equiv.rs	iso19111::equiv::vertical_motion	fn	6	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::ESRI_METHODS	const	512	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::EsriChoice	struct	5	translated	
 src/iso19111/esri_parammap.rs	iso19111::esri_parammap::EsriImported	struct	12	translated	
@@ -1848,7 +1855,7 @@ src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory	struct	9	t
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::candidates_at_epochs	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	436	translated	
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	440	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation_proj_string	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operations	fn	14	translated	
@@ -2185,7 +2192,7 @@ src/iso19111/identify.rs	iso19111::identify::as_geodetic	fn	7	translated
 src/iso19111/identify.rs	iso19111::identify::axis_list	fn	7	translated	
 src/iso19111/identify.rs	iso19111::identify::axis_order	fn	6	translated	
 src/iso19111/identify.rs	iso19111::identify::compatible_authority	fn	9	translated	
-src/iso19111/identify.rs	iso19111::identify::datum_equivalent_loose	fn	18	translated	
+src/iso19111/identify.rs	iso19111::identify::datum_equivalent_loose	fn	19	translated	
 src/iso19111/identify.rs	iso19111::identify::datum_names_match	fn	19	translated	
 src/iso19111/identify.rs	iso19111::identify::db_equivalent	fn	19	translated	
 src/iso19111/identify.rs	iso19111::identify::easting_northing_metre	fn	9	translated	
@@ -2193,7 +2200,7 @@ src/iso19111/identify.rs	iso19111::identify::effective_operation	fn	9	translated
 src/iso19111/identify.rs	iso19111::identify::ellipsoid_name_is_crs_name	fn	5	translated	
 src/iso19111/identify.rs	iso19111::identify::frame_matches	fn	10	translated	
 src/iso19111/identify.rs	iso19111::identify::frame_name	fn	7	translated	
-src/iso19111/identify.rs	iso19111::identify::frames_match	fn	10	translated	
+src/iso19111/identify.rs	iso19111::identify::frames_match	fn	11	translated	
 src/iso19111/identify.rs	iso19111::identify::geodetic_equivalent_with_database	fn	15	translated	
 src/iso19111/identify.rs	iso19111::identify::geodetic_type	fn	10	translated	
 src/iso19111/identify.rs	iso19111::identify::hardcoded_match	fn	22	translated	
@@ -5193,7 +5200,7 @@ src/projdb_pages.rs	projdb_pages::read_u32	fn	4	opaque	opaque: slice method try_
 src/projdb_pages.rs	projdb_pages::unfilter	fn	20	opaque	opaque: slice method as_chunks_mut
 src/projections/mod.rs	projections::build	fn	77	translated	
 src/projections/mod.rs	projections::extra_keys	fn	72	translated	
-src/projections/mod.rs	projections::forces_sphere_factors	fn	110	translated	
+src/projections/mod.rs	projections::forces_sphere_factors	fn	112	translated	
 src/projections/adams.rs	projections::adams::Adams	struct	3	translated	
 src/projections/adams.rs	projections::adams::Adams::forward	fn	8	translated	
 src/projections/adams.rs	projections::adams::Adams::inverse	fn	7	translated	
@@ -5350,7 +5357,7 @@ src/projections/calcofi.rs	projections::calcofi::Calcofi	struct	3	translated
 src/projections/calcofi.rs	projections::calcofi::Calcofi::distance_ellipsoid	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	41	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::input_kind	fn	3	translated	
-src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	18	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	21	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::lam0	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::output_kind	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_forward	fn	21	translated	
@@ -5453,12 +5460,12 @@ src/projections/conversions.rs	projections::conversions::TimeUnit	enum	7	transla
 src/projections/conversions.rs	projections::conversions::TimeUnit::leave_mjd	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::parse	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::to_mjd	fn	8	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert	struct	16	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert::affine	fn	17	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert	struct	17	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert::affine	fn	19	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::convert	fn	14	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert::create	fn	46	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert::create	fn	47	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::distance_ellipsoid	fn	3	translated	
-src/projections/conversions.rs	projections::conversions::UnitConvert::forward	fn	8	translated	
+src/projections/conversions.rs	projections::conversions::UnitConvert::forward	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::input_kind	fn	3	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::inverse	fn	15	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::output_kind	fn	3	translated	
@@ -5549,7 +5556,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Generic::distance_ellip
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::input_kind	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::inverse	fn	5	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	102	translated	fuel
+src/projections/gridshift/mod.rs	projections::gridshift::Generic::one	fn	104	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Generic::output_kind	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridMix	struct	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet	struct	6	translated	
@@ -5581,7 +5588,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::Height	enum	5	translate
 src/projections/gridshift/mod.rs	projections::gridshift::Hit	enum	4	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::HorizSpec	struct	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal	struct	8	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	71	translated	fuel
+src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::apply	fn	72	translated	fuel
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::distance_ellipsoid	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::forward	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::Horizontal::input_kind	fn	3	translated	
@@ -5643,9 +5650,8 @@ src/projections/gridshift/mod.rs	projections::gridshift::find_typed	fn	11	transl
 src/projections/gridshift/mod.rs	projections::gridshift::find_vertical	fn	11	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::finish_shift	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::floor_i32	fn	20	translated	panic
-src/projections/gridshift/mod.rs	projections::gridshift::g_bilinear	fn	21	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::g_biquad	fn	28	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::g_interpolate	fn	24	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::g_interpolate	fn	39	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::g_shift	fn	21	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::generic	fn	40	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::geographic_in	fn	21	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::grid_delta	fn	21	translated	

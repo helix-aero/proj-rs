@@ -102,11 +102,11 @@ open LotC
 open ProjModel.Gen.projections.axisswap ProjModel.Gen.projections.conversions
 
 /-- A step that is an `axisswap` (either way round), or a plain (no `+inv`) `unitconvert` of lengths or angles that
-does not start from radians and carries no time unit; into radians, only with the default vertical frame. -/
+does not start from radians and carries no time unit; into radians, only with the default vertical frame and no `+lon_wrap`. -/
 def UnitsOrAxes (s : PipeStep ℝ) : Prop :=
   (∃ a : AxisSwap ℝ, a.Valid ∧ s.inner = a.toStep) ∨
   (∃ u : UnitConvert ℝ, s.inner = u.toStep ∧ s.inverted = false ∧ u.xy_factor ≠ 0 ∧ u.z_factor ≠ 0 ∧
-    u.t_in = none ∧ u.t_out = none ∧ (u.right = .Radians → u.vfr_meter = 1 ∧ u.z0 = 0) ∧ u.left ≠ .Radians)
+    u.t_in = none ∧ u.t_out = none ∧ (u.right = .Radians → u.vfr_meter = 1 ∧ u.z0 = 0 ∧ u.lon_wrap = none) ∧ u.left ≠ .Radians)
 
 theorem UnitsOrAxes.faithful (s : PipeStep ℝ) (h : UnitsOrAxes s) : Faithful s.inner := by
   rcases h with ⟨a, ha, e⟩ | ⟨u, e, -⟩

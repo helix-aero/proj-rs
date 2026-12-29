@@ -196,6 +196,9 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
 @[nospecialize] def Gen.iso19111.equiv.object_name_equivalent {α : Type} [Num α] (left : String) (right : String) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.names_equivalent_with (α := α)) left right criterion (Gen.iso19111.equiv.never_alias (α := α))
 
+@[nospecialize] def Gen.iso19111.equiv.models_equivalent {α : Type} [Num α] (left : (Option String)) (right : (Option String)) : Bool :=
+  match (left, right) with | (some left'1, some right'2) => (Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) left'1 right'2 | _ => true
+
 @[nospecialize] def Gen.iso19111.equiv.spherical_method_pair {α : Type} [Num α] (left : String) (right : String) : Bool :=
   match (left, right) with | ("1027", "9820") | ("9820", "1027") | ("1029", "1028") | ("1028", "1029") => true | _ => false
 

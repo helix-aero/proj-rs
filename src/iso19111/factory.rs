@@ -7160,7 +7160,11 @@ impl CoordinateOperationFactory {
                     target_extent.as_ref(),
                 ))
         {
-            found.extend(super::compound::vertical_to_vertical(source, target));
+            found.extend(super::compound::vertical_to_vertical(
+                source,
+                target,
+                &context.db,
+            ));
         }
         if found.is_empty() {
             found.extend(super::compound::geographic_height_change(source, target));

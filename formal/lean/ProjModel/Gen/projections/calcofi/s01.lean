@@ -78,6 +78,9 @@ deriving Inhabited
   let to_meter := self.frame.to_meter
   let t'1 ← Gen.projections.calcofi.Calcofi.unit_inverse (α := α) self (to_meter * coord.x) (to_meter * coord.y)
   let (lam, phi) := t'1
+  let mut phi := phi
+  if self.frame.geoc = true then
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   return ({ x := lam + self.frame.from_greenwich, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.calcofi.Calcofi.output_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=

@@ -1,5 +1,5 @@
 file	item	theorem	says
-src/engine.rs	given_ellipsoid	ProjModel.Gen.engine.ParamG5.rf_accepted	+a>0 +rf, no +R/+ellps, pj_ellipsoid step: accepted iff 1/2 <= rf and rf != 1 (so rf in [1/2,1) is taken), then semi-major a, b = a|1-1/rf|
+src/engine.rs	given_ellipsoid	ProjModel.Gen.engine.ParamG5.rf_accepted	+a>0 +rf, no +R/+ellps, pj_ellipsoid step: accepted iff 1 < rf, then semi-major a, b = a(1-1/rf)
 src/engine.rs	given_ellipsoid,shape_es	ProjModel.Gen.engine.ParamG5.f_accepted	+a>0 +f, no +R/+ellps/+rf, pj_ellipsoid step: accepted iff 0 <= f < 1, then b = a(1-f)
 src/engine.rs	given_ellipsoid,shape_es	ProjModel.Gen.engine.ParamG5.es_accepted	+a>0 +es, no +R/+ellps/+rf/+f, pj_ellipsoid step: accepted iff 0 <= es < 1, then b = a sqrt(1-es)
 src/engine.rs	given_ellipsoid,shape_es	ProjModel.Gen.engine.ParamG5.e_accepted	+a>0 +e, no +R/+ellps/+rf/+f/+es, pj_ellipsoid step: accepted iff 0 <= e < 1, then b = a sqrt(1-e^2)
@@ -10,7 +10,7 @@ src/engine.rs	named_ellipsoid	ProjModel.Gen.engine.ParamG5.named_iff	+ellps=NAME
 src/engine.rs	spherify	ProjModel.Gen.engine.ParamG5.R_A_sphere	+R_A, when spherify succeeds: sphere of radius a(1-es/6-17es^2/360-67es^3/3024)
 src/engine.rs	spherify	ProjModel.Gen.engine.ParamG5.R_V_sphere	+R_V without +R_A, when spherify succeeds: sphere of radius a(1-es/6-5es^2/72-55es^3/1296)
 src/engine.rs	spherify	ProjModel.Gen.engine.ParamG5.mean_spheres	valid ellipsoid, no +R_A/+R_V, spherify succeeds: +R_a, else +R_g, else +R_h (that precedence) gives the arithmetic, geometric, harmonic mean of a and b; H <= G <= A
-src/engine.rs	spherify	ProjModel.Gen.engine.ParamG5.R_C_sphere	+R_C without +R_A/R_V/R_a/R_g/R_h (+R_lat_a/g may be written), spherify succeeds on a valid ellipsoid: sphere of radius b whatever lat_0
+src/engine.rs	spherify	ProjModel.Gen.engine.ParamG5.R_C_sphere	+R_C without +R_A/R_V/R_a/R_g/R_h/R_lat_a/R_lat_g, spherify succeeds on a valid ellipsoid: sphere of radius b whatever lat_0
 src/engine.rs	linear_unit	ProjModel.Gen.engine.ParamG5.linear_unit_named	units key written: accepted iff the name is one of 21 listed units, factor is the listed metres-per-unit, +to_meter ignored
 src/engine.rs	linear_unit	ProjModel.Gen.engine.ParamG5.linear_unit_ratio	no units key, +to_meter (or vto_meter) written: result v iff meter_ratio gives v and v > 0
 src/engine.rs	Frame::from_params	ProjModel.Gen.engine.ParamG5.frame_keeps	successful frame: x_0,y_0,z_0 kept in metres, +k_0 before +k (default 1), vertical unit = horizontal unless +vunits/+vto_meter, over and pm kept

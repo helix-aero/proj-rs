@@ -17,6 +17,8 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 structure Gen.engine.Pipeline (α : Type) where
+  reads : Gen.engine.IoKind
+  writes : Gen.engine.IoKind
   steps : (Array (Gen.engine.PipeStep α))
   forward_plan : (Array (Gen.engine.plan.Exec α))
   inverse_plan : (Array (Gen.engine.plan.Exec α))
@@ -45,7 +47,7 @@ deriving Inhabited
   Except.map (fun x => x.1) t'3
 
 @[nospecialize] def Gen.engine.Pipeline.input_kind {α : Type} [Num α] (self : (Gen.engine.Pipeline α)) : Gen.engine.IoKind :=
-  ((self.steps.map (fun (step : (Gen.engine.PipeStep α)) => (Gen.engine.kind_in (α := α)) step.inverted step.inner)).find? (fun (kind : Gen.engine.IoKind) => decide (kind ≠ Gen.engine.IoKind.Any))).getD Gen.engine.IoKind.Projected
+  self.reads
 
 @[nospecialize] def Gen.engine.Pipeline.inverse {α : Type} [Num α] (self : (Gen.engine.Pipeline α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ¬ (self.uses_stack = true) then
@@ -58,7 +60,7 @@ deriving Inhabited
   Except.map (fun x => x.1) t'3
 
 @[nospecialize] def Gen.engine.Pipeline.output_kind {α : Type} [Num α] (self : (Gen.engine.Pipeline α)) : Gen.engine.IoKind :=
-  ((self.steps.reverse.map (fun (step : (Gen.engine.PipeStep α)) => (Gen.engine.kind_out (α := α)) step.inverted step.inner)).find? (fun (kind : Gen.engine.IoKind) => decide (kind ≠ Gen.engine.IoKind.Any))).getD Gen.engine.IoKind.Projected
+  self.writes
 
 @[nospecialize] def Gen.engine.Pipeline.pipeline_failure {α : Type} [Num α] (self : (Gen.engine.Pipeline α)) (coord : (Gen.engine.Coord α)) (inverse_chain : Bool) : (Option (Option String)) :=
   some ((Gen.engine.failure_log.pipeline_failure (α := α)) self.steps coord inverse_chain)

@@ -34,14 +34,23 @@ pub(super) struct Legacy {
     es: f64,
 }
 
-pub(super) fn applies(params: &Params) -> bool {
+pub(super) fn applies(params: &Params, frame: &Frame) -> bool {
     if params.flag("break_cs2cs_recursion") {
         return false;
     }
-    params.flag("towgs84")
+    changes_datum(params, frame)
         || params.flag("nadgrids")
         || params.flag("geoidgrids")
         || swapped(params)
+}
+
+/// `cs2cs_emulation_setup` (`create.cpp`) ignores a zero `+towgs84` on the WGS84 ellipsoid.
+fn changes_datum(params: &Params, frame: &Frame) -> bool {
+    if !params.flag("towgs84") {
+        return false;
+    }
+    let shift = super::datum_ops::towgs84_values(params.text("towgs84").unwrap_or(""));
+    !(wgs84_earth(frame.earth) && shift.is_ok_and(|shift| shift.iter().all(|value| *value == 0.0)))
 }
 
 fn swapped(params: &Params) -> bool {
@@ -228,7 +237,7 @@ impl Legacy {
         }
         coord = self.datum_inverse(coord)?;
         if self.entry.geoc {
-            coord.y = geographic_to_geocentric(coord.y, self.entry.earth.one_es());
+            coord.y = geographic_to_geocentric(coord.y, self.entry.factor_one_es);
         }
         Ok(coord)
     }
@@ -306,7 +315,7 @@ impl Legacy {
         }
         if self.entry.geoc {
             for coord in coords.iter_mut() {
-                coord.y = geographic_to_geocentric(coord.y, self.entry.earth.one_es());
+                coord.y = geographic_to_geocentric(coord.y, self.entry.factor_one_es);
             }
         }
     }
@@ -365,6 +374,15 @@ impl Step for Legacy {
 
     fn distance_ellipsoid(&self) -> (f64, f64) {
         (self.a, self.es)
+    }
+
+    fn output_to_metre(&self) -> f64 {
+        self.inner.output_to_metre()
+    }
+
+    /// `pj_deriv` differentiates `P->fwd`, which knows neither the datum nor the axis order.
+    fn unit_projection(&self) -> Option<crate::engine::UnitProjection<'_>> {
+        self.inner.unit_projection()
     }
 
     /// A geoid grid sets the height. A datum shift on its own is 2D and does not.

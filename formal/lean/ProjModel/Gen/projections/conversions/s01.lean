@@ -183,7 +183,7 @@ namespace ProjModel
   let t'6 ← (Gen.projections.conversions.same_family (α := α)) z_in_linear z_out_linear "z_in"
   let t'7 ← (Gen.projections.conversions.parse_time (α := α)) params "t_in"
   let t'8 ← (Gen.projections.conversions.parse_time (α := α)) params "t_out"
-  return ({ xy_factor := xy_factor, z_factor := z_factor, t_in := t'7, t_out := t'8, left := left, right := right, lam0 := frame.lam0, from_greenwich := frame.from_greenwich, z0 := frame.z0, vfr_meter := frame.vfr_meter, over := frame.over, geoc := frame.geoc, a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth } : (Gen.projections.conversions.UnitConvert α))
+  return ({ xy_factor := xy_factor, z_factor := z_factor, t_in := t'7, t_out := t'8, left := left, right := right, lam0 := frame.lam0, from_greenwich := frame.from_greenwich, z0 := frame.z0, vfr_meter := frame.vfr_meter, over := frame.over, geoc := frame.geoc, lon_wrap := frame.lon_wrap, a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth } : (Gen.projections.conversions.UnitConvert α))
 
 @[nospecialize] def Gen.projections.conversions.UnitConvert.affine {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (inverse : Bool) : (Option (Gen.engine.plan.Affine α)) := Id.run do
   if (self.t_in.isSome = true) ∨ (self.t_out.isSome = true) then
@@ -192,7 +192,7 @@ namespace ProjModel
     if self.left = Gen.projections.conversions.Horizontal.Radians then
       return none
     return some ((Gen.engine.plan.Affine.scale (α := α)) ((1.0 : α) / self.xy_factor) ((1.0 : α) / self.z_factor))
-  if (self.right = Gen.projections.conversions.Horizontal.Radians) ∧ ((¬ Num.eq self.vfr_meter (1.0 : α)) ∨ (¬ Num.eq self.z0 (0.0 : α))) then
+  if (self.right = Gen.projections.conversions.Horizontal.Radians) ∧ (((¬ Num.eq self.vfr_meter (1.0 : α)) ∨ (¬ Num.eq self.z0 (0.0 : α))) ∨ (self.lon_wrap.isSome = true)) then
     return none
   return some ((Gen.engine.plan.Affine.scale (α := α)) self.xy_factor self.z_factor)
 
@@ -208,6 +208,7 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.conversions.UnitConvert.forward {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut coord'1 := Gen.projections.conversions.UnitConvert.convert (α := α) self coord Gen.projections.conversions.Direction.Forward
   if self.right = Gen.projections.conversions.Horizontal.Radians then
+    coord'1 := ({ coord'1 with x := (Gen.engine.wrap_longitude (α := α)) self.lon_wrap coord'1.x } : (Gen.engine.Coord α))
     coord'1 := ({ coord'1 with z := self.vfr_meter * (coord'1.z + self.z0) } : (Gen.engine.Coord α))
   return coord'1
 

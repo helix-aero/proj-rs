@@ -90,6 +90,7 @@ theorem deg_utm_pipeline_round_trip (p : Pipeline ℝ) (hfp : p.forward_plan = p
     (hip : p.inverse_plan = plan p.steps true) (hus : p.uses_stack = false)
     (u : UnitConvert ℝ) (hxy : u.xy_factor = Real.pi / 180) (hzf : u.z_factor = 1) (ti : u.t_in = none)
     (tu : u.t_out = none) (hright : u.right = .Radians) (hvf : u.vfr_meter = 1) (hz0 : u.z0 = 0)
+    (hlw : u.lon_wrap = none)
     (hleft : u.left = .Degrees) (f : Frame ℝ) (ha : f.earth.ra' * f.earth.a' = 1) (hn : |f.earth.n'| ≤ 1 / 500)
     (hk : f.k0 ≠ 0) (hu : f.fr_meter * f.to_meter = 1) (hv : f.vfr_meter * f.vto_meter = 1) (hr : f.prepare = .Run)
     (hg : f.geoc = false) (ho : f.over = false) (n1 n2 : String)
@@ -112,7 +113,7 @@ theorem deg_utm_pipeline_round_trip (p : Pipeline ℝ) (hfp : p.forward_plan = p
   have uf : u.forward c = .ok ⟨c.x * (Real.pi / 180), c.y * (Real.pi / 180), c.z, c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
     simp only [ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true, hxy, hzf, hvf, hz0,
-      mul_one, one_mul, add_zero]
+      mul_one, one_mul, add_zero, hlw, wrap_longitude]
   have ub (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / (Real.pi / 180)), q.y * (1 / (Real.pi / 180)), q.z, q.t⟩ := by
     unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
     simp only [ti, tu, hleft, hrad, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false,

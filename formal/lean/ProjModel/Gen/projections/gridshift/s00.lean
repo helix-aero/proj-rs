@@ -87,6 +87,12 @@ def Gen.projections.gridshift.Pass.toIdx : Gen.projections.gridshift.Pass → In
   | .Full => 0
   | .Vertical => 1
 
+structure Gen.projections.gridshift.Shift (α : Type) where
+  x : α
+  y : α
+  z : α
+deriving Inhabited
+
 @[nospecialize] def Gen.projections.gridshift.TOL2 {α : Type} [Num α] : α :=
   (1.0e-12 : α) * (1.0e-12 : α)
 
@@ -142,11 +148,17 @@ structure Gen.projections.gridshift.Plan where
   bilinear : Bool
 deriving Inhabited, Repr, DecidableEq
 
-structure Gen.projections.gridshift.Shift (α : Type) where
-  x : α
-  y : α
-  z : α
-deriving Inhabited
+@[nospecialize] def Gen.projections.gridshift.bilinear {α : Type} [Num α] (fx : α) (fy : α) (v00 : α) (v10 : α) (v01 : α) (v11 : α) : α := Id.run do
+  let mut west := (1.0 : α) - fx
+  let mut east := fx
+  let mut north_w := west
+  let mut north_e := east
+  north_e := north_e * fy
+  north_w := north_w * fy
+  let south := (1.0 : α) - fy
+  west := west * south
+  east := east * south
+  return (((west * v00) + (east * v10)) + (north_w * v01)) + (north_e * v11)
 
 @[nospecialize] def Gen.projections.gridshift.floor_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
   if ¬ ((Num.isFinite value) = true) then
@@ -161,18 +173,6 @@ deriving Inhabited
   else
     return default
 
-@[nospecialize] def Gen.projections.gridshift.bilinear {α : Type} [Num α] (fx : α) (fy : α) (v00 : α) (v10 : α) (v01 : α) (v11 : α) : α := Id.run do
-  let mut west := (1.0 : α) - fx
-  let mut east := fx
-  let mut north_w := west
-  let mut north_e := east
-  north_e := north_e * fy
-  north_w := north_w * fy
-  let south := (1.0 : α) - fy
-  west := west * south
-  east := east * south
-  return (((west * v00) + (east * v10)) + (north_w * v01)) + (north_e * v11)
-
 @[nospecialize] def Gen.projections.gridshift.ARCSEC {α : Type} [Num α] : α :=
   ((Num.pi : α) / (180.0 : α)) / (3600.0 : α)
 
@@ -183,11 +183,26 @@ deriving Inhabited
     shift := ({ shift with y := shift.y * (Gen.projections.gridshift.ARCSEC (α := α) : α) } : (Gen.projections.gridshift.Shift α))
   return shift
 
-@[nospecialize] def Gen.projections.gridshift.f32_from_f64 {α : Type} [Num α] (value : α) : α :=
-  Num.toF32 value
+@[nospecialize] def Gen.projections.gridshift.g_shift {α : Type} [Num α] (plan : Gen.projections.gridshift.Plan) (take : (Int → (Option α))) : (Option (Gen.projections.gridshift.Shift α)) := do
+  let (some x, some y) := (plan.x, plan.y)
+    | return (← some ({ x := (0.0 : α), y := (0.0 : α), z := (plan.z.bind take).getD (0.0 : α) } : (Gen.projections.gridshift.Shift α)))
+  let t'1 ← take x
+  let t'2 ← take y
+  let mut t'3 : α := default
+  match plan.z with
+  | some sample =>
+    let t'5 ← take sample
+    t'3 := t'5
+  | none =>
+    t'3 := (0.0 : α)
+  let shift := ({ x := t'1, y := t'2, z := t'3 } : (Gen.projections.gridshift.Shift α))
+  some ((Gen.projections.gridshift.finish_shift (α := α)) shift plan)
 
 @[nospecialize] def Gen.projections.gridshift.quadratic {α : Type} [Num α] (t : α) (f0 : α) (f1 : α) (f2 : α) : α :=
   (let df0 := f1 - f0; let df1 := f2 - f1; let d2 := df1 - df0; (f0 + (t * df0)) + ((((0.5 : α) * t) * (t - (1.0 : α))) * d2))
+
+@[nospecialize] def Gen.projections.gridshift.f32_from_f64 {α : Type} [Num α] (value : α) : α :=
+  Num.toF32 value
 
 @[nospecialize] def Gen.projections.gridshift.snap_index {α : Type} [Num α] (index : Int) (fraction : α) (limit : Int) : (Option (Int × α)) :=
   if index < (0 : Int) then (if (index = (-1 : Int)) ∧ (fraction > ((1.0 : α) - ((10.0 : α) * (Gen.projections.gridshift.REL (α := α) : α)))) then (some ((0 : Int), (0.0 : α))) else none) else (if (index + (1 : Int)) ≥ limit then (if ((index + (1 : Int)) = limit) ∧ (fraction < ((10.0 : α) * (Gen.projections.gridshift.REL (α := α) : α))) then (some (index - (1 : Int), (1.0 : α))) else none) else (some (index, fraction)))

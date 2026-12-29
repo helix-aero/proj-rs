@@ -78,10 +78,18 @@ theorem ellipsoid_equivalent_refl (e : Gen.iso19111.model.Ellipsoid ℝ) (c : Ge
     · cases Gen.iso19111.model.Ellipsoid.semi_minor_axis e <;> cases Gen.iso19111.model.Ellipsoid.declared_inverse_flattening e <;>
         simp only [measure_equivalent_refl, not_true, if_false]
 
-/-- WRONG: the deformation model of a dynamic datum is not compared, in any criterion. PROJ 9.9.1 compares the two names: with one datum name, one epoch
-and two models it gives a ballpark operation of unknown accuracy, where the port gives a null offset of 0 m. -/
-theorem frame_ignores_deformation_model (f g : Gen.iso19111.model.GeodeticReferenceFrame ℝ) (m : Option String) (c : Gen.iso19111.equiv.Equivalence) :
-    frame_equivalent_by { f with deformation_model := m } g c = frame_equivalent_by f g c := rfl
+/-- Two dynamic datums that are taken as one name the same deformation model, no name counting as an empty one, in every
+criterion (PROJ 9.9.1 does the same). -/
+theorem frame_compares_deformation_model (f g : Gen.iso19111.model.GeodeticReferenceFrame ℝ) (c : Gen.iso19111.equiv.Equivalence)
+    (hf : f.frame_epoch.isSome) (hg : g.frame_epoch.isSome) (h : frame_equivalent_by f g c = true) :
+    equivalent_name_bigger_differences (α := ℝ) (f.deformation_model.getD "") (g.deformation_model.getD "") = true := by
+  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp hf
+  obtain ⟨e', he'⟩ := Option.isSome_iff_exists.mp hg
+  unfold frame_equivalent_by at h
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨⟨⟨-, m⟩, -⟩, -⟩ := h
+  simpa [models_equivalent, geodetic_motion, Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch,
+    Gen.iso19111.model.GeodeticReferenceFrame.deformation_model', he, he'] using m
 
 /-! ## `equivalent_name_with` on one text
 
@@ -367,5 +375,11 @@ theorem equivalent_name_year : equivalent_name (α := ℝ) "North_American_Datum
     equivalent_name (α := ℝ) "North American Datum 1927" "North_American_Datum_27" = true ∧
     equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1983" = false := by
   refine ⟨?_, ?_, ?_⟩ <;> simp only [equivalent_name, equivalent_name_with, takeWhileA_eq] <;> decide +kernel
+
+/-- The order of two names can decide: `_Feet` and `_IntlFeet` are one unit only when both sides reach the underscore together,
+and only the left side is moved past a space first. -/
+theorem equivalent_name_not_symmetric : equivalent_name_bigger_differences (α := ℝ) "x _IntlFeet" "x_Feet" = true ∧
+    equivalent_name_bigger_differences (α := ℝ) "x_Feet" "x _IntlFeet" = false := by
+  refine ⟨?_, ?_⟩ <;> simp only [equivalent_name_bigger_differences, equivalent_name_with, takeWhileA_eq] <;> decide +kernel
 
 end ProjModel.Gen.iso19111.equiv

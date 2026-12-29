@@ -45,62 +45,6 @@ namespace ProjModel
     return (← none)
   some value
 
-@[nospecialize] def Gen.projections.gridshift.g_bilinear {α : Type} [Num α] (node : (Gen.projections.gridshift.Node α)) (ix : Int) (iy : Int) (fx : α) (fy : α) (plan : Gen.projections.gridshift.Plan) : (Gen.projections.gridshift.Shift α) := Id.run do
-  let take := (fun (sample : Int) => (do
-          let t'1 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix iy
-          let v00 := t'1
-          let t'2 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) iy
-          let v10 := t'2
-          let t'3 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix (iy + (1 : Int))
-          let v01 := t'3
-          let t'4 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) (iy + (1 : Int))
-          let v11 := t'4
-          some ((Gen.projections.gridshift.bilinear (α := α)) fx fy v00 v10 v01 v11)))
-  let mut shift := ({ x := (plan.x.bind take).getD (Num.nan : α), y := (plan.y.bind take).getD (Num.nan : α), z := (plan.z.bind take).getD (0.0 : α) } : (Gen.projections.gridshift.Shift α))
-  if plan.x.isNone = true then
-    shift := ({ shift with x := (0.0 : α) } : (Gen.projections.gridshift.Shift α))
-  if plan.y.isNone = true then
-    shift := ({ shift with y := (0.0 : α) } : (Gen.projections.gridshift.Shift α))
-  return (Gen.projections.gridshift.finish_shift (α := α)) shift plan
-
-@[nospecialize] def Gen.projections.gridshift.g_biquad {α : Type} [Num α] (node : (Gen.projections.gridshift.Node α)) (ix : Int) (iy : Int) (fx : α) (fy : α) (plan : Gen.projections.gridshift.Plan) : (Option (Gen.projections.gridshift.Shift α)) := do
-  let take := (fun (sample : Int) => (do
-          let mut rows := Array.replicate (Int.toNat (3 : Int)) (0.0 : α)
-          for row in Rs.rangeI (0 : Int) (3 : Int) do
-            let y := iy + row
-            let t'1 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix y
-            let x0 := t'1
-            let t'2 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) y
-            let x1 := t'2
-            let t'3 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (2 : Int)) y
-            let x2 := t'3
-            let t'4 ← (if 0 ≤ row ∧ row ≤ (2 ^ 64 - 1) then Except.ok row else Except.error ()).toOption
-            rows := Rs.setIdx rows t'4 ((Gen.projections.gridshift.quadratic (α := α)) fx x0 x1 x2)
-          some ((Gen.projections.gridshift.quadratic (α := α)) fy (Rs.idx rows (0 : Int)) (Rs.idx rows (1 : Int)) (Rs.idx rows (2 : Int)))))
-  let mut t'5 : α := default
-  match plan.x with
-  | some sample =>
-    let t'7 ← take sample
-    t'5 := t'7
-  | none =>
-    t'5 := (0.0 : α)
-  let mut t'9 : α := default
-  match plan.y with
-  | some sample =>
-    let t'11 ← take sample
-    t'9 := t'11
-  | none =>
-    t'9 := (0.0 : α)
-  let mut t'13 : α := default
-  match plan.z with
-  | some sample =>
-    let t'15 ← take sample
-    t'13 := t'15
-  | none =>
-    t'13 := (0.0 : α)
-  let shift := ({ x := t'5, y := t'9, z := t'13 } : (Gen.projections.gridshift.Shift α))
-  some ((Gen.projections.gridshift.finish_shift (α := α)) shift plan)
-
 @[nospecialize] def Gen.projections.gridshift.g_interpolate {α : Type} [Num α] (set : (Gen.projections.gridshift.GridSet α)) (id' : Int) (xy : (α × α)) (plan : Gen.projections.gridshift.Plan) : (Option (Gen.projections.gridshift.Shift α)) := do
   let node := Rs.idx set.nodes id'
   let extent := node.extent
@@ -115,14 +59,35 @@ namespace ProjModel
   let t'2 ← (Gen.projections.gridshift.snap_index (α := α)) iy fy node.height
   (iy, fy) := t'2
   if plan.bilinear = true then
-    return (← some ((Gen.projections.gridshift.g_bilinear (α := α)) node ix iy fx fy plan))
+    return (← ((Gen.projections.gridshift.g_shift (α := α)) plan (fun (sample : Int) => (do
+            let t'3 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix iy
+            let v00 := t'3
+            let t'4 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) iy
+            let v10 := t'4
+            let t'5 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix (iy + (1 : Int))
+            let v01 := t'5
+            let t'6 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) (iy + (1 : Int))
+            let v11 := t'6
+            some ((Gen.projections.gridshift.bilinear (α := α)) fx fy v00 v10 v01 v11)))))
   if ((fx ≤ (0.5 : α)) ∧ (ix > (0 : Int))) ∨ ((ix + (2 : Int)) = node.width) then
     ix := ix - (1 : Int)
     fx := fx + (1.0 : α)
   if ((fy ≤ (0.5 : α)) ∧ (iy > (0 : Int))) ∨ ((iy + (2 : Int)) = node.height) then
     iy := iy - (1 : Int)
     fy := fy + (1.0 : α)
-  (Gen.projections.gridshift.g_biquad (α := α)) node ix iy fx fy plan
+  ((Gen.projections.gridshift.g_shift (α := α)) plan (fun (sample : Int) => (do
+          let mut rows := Array.replicate (Int.toNat (3 : Int)) (0.0 : α)
+          for t'8 in Rs.rangeI 0 (Rs.imin (Int.ofNat rows.size) (Int.ofNat (Rs.rangeI iy (iy + (3 : Int))).size)) do
+            let t'11 := t'8
+            let y'12 := Rs.idx (Rs.rangeI iy (iy + (3 : Int))) t'8
+            let t'13 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix y'12
+            let x0 := t'13
+            let t'14 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) y'12
+            let x1 := t'14
+            let t'15 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (2 : Int)) y'12
+            let x2 := t'15
+            rows := Rs.setIdx rows t'11 ((Gen.projections.gridshift.quadratic (α := α)) fx x0 x1 x2)
+          some ((Gen.projections.gridshift.quadratic (α := α)) fy (Rs.idx rows (0 : Int)) (Rs.idx rows (1 : Int)) (Rs.idx rows (2 : Int))))))
 
 @[nospecialize] def Gen.projections.gridshift.Generic.one {α : Type} [Num α] (self : (Gen.projections.gridshift.Generic α)) (sets : (Array (Gen.projections.gridshift.GridSet α))) (kind : String) (pass : Gen.projections.gridshift.Pass) (coord : (Gen.engine.Coord α)) (way : Gen.projections.gridshift.Way) (located : (Gen.projections.gridshift.Located α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let inverse := match way with | Gen.projections.gridshift.Way.Inverse => true | _ => false
@@ -154,6 +119,7 @@ namespace ProjModel
       if ¬ (left > (0 : Int)) then break
       match (Gen.projections.gridshift.g_interpolate (α := α)) set id' (guess_x, guess_y) plan with
       | none =>
+        shift := ({ shift with z := (0.0 : α) } : (Gen.projections.gridshift.Shift α))
         let some (Gen.projections.gridshift.Located.At next next_id) := (Gen.projections.gridshift.find_typed (α := α)) sets kind guess_x guess_y
           | break
         if (next_id = id') ∧ (((Gen.projections.gridshift.same_set (α := α)) set next) = true) then
@@ -165,6 +131,7 @@ namespace ProjModel
         plan := next_plan
         extent := (Rs.idx set.nodes id').extent
         (nx, ny) := (Gen.projections.gridshift.normalize_xy (α := α)) extent coord.x coord.y
+        left := left - (1 : Int)
       | some next =>
         if ¬ ((Num.isFinite next.x) = true) then
           break
@@ -173,9 +140,9 @@ namespace ProjModel
         shift := next
         guess_x := guess_x - dif_x
         guess_y := guess_y - dif_y
+        left := left - (1 : Int)
         if ((dif_x * dif_x) + (dif_y * dif_y)) ≤ (Gen.projections.gridshift.TOL2 (α := α) : α) then
           break
-      left := left - (1 : Int)
     if left = (0 : Int) then
       throw Gen.engine.TransformError.OutsideGrid
   let x := if extent.geographic = true then ((Gen.angle.adjlon (α := α)) guess_x) else guess_x
@@ -331,14 +298,15 @@ namespace ProjModel
       guess_e := lon - extent.west
       guess_n := lat - extent.south
       (east, north) := (Gen.projections.gridshift.h_normalize (α := α)) extent coord'2.x coord'2.y
+      left := left - (1 : Int)
     | some (shift_e, shift_n) =>
       let dif_e := (guess_e + shift_e) - east
       let dif_n := (guess_n + shift_n) - north
       guess_e := guess_e - dif_e
       guess_n := guess_n - dif_n
+      left := left - (1 : Int)
       if ((dif_e * dif_e) + (dif_n * dif_n)) ≤ (Gen.projections.gridshift.TOL2 (α := α) : α) then
         break
-    left := left - (1 : Int)
   if left = (0 : Int) then
     throw Gen.engine.TransformError.OutsideGrid
   let extent := (Rs.idx set.nodes id').extent

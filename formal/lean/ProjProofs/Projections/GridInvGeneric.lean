@@ -50,8 +50,7 @@ theorem GridInv.generic_biquadratic_miss (self : Generic ℝ) (sets : Array (Gri
   rfl
 
 /-- Bilinear: the first guess leaves the grid and no grid of the set holds it. The inverse answers `Ok` with that first
-guess, and the height is moved by the shift read at the point. PROJ 9.9.1 keeps the guess too but takes the height shift
-of the failed read, which is zero there. -/
+guess, and leaves the height as it is, as PROJ 9.9.1 does. -/
 theorem GridInv.generic_first_approximation (self : Generic ℝ) (sets : Array (GridSet ℝ)) (kind : String)
     (c : engine.Coord ℝ) (set : GridSet ℝ) (id : ℤ) (plan : Plan) (nx ny : ℝ) (r : Shift ℝ)
     (hp : plan_for set id kind self.model.interpolation self.model.height = some plan) (bil : plan.bilinear = true)
@@ -60,7 +59,7 @@ theorem GridInv.generic_first_approximation (self : Generic ℝ) (sets : Array (
     (out : g_interpolate set id (nx - r.x, ny - r.y) plan = none)
     (lost : find_typed sets kind (nx - r.x) (ny - r.y) = none) :
     self.one sets kind .Full c .Inverse (.At set id) = .ok (⟨if (Rs.idx set.nodes id).extent.geographic = true then
-      angle.adjlon (nx - r.x) else nx - r.x, ny - r.y, c.z - r.z, c.t⟩ : engine.Coord ℝ) := by
+      angle.adjlon (nx - r.x) else nx - r.x, ny - r.y, c.z, c.t⟩ : engine.Coord ℝ) := by
   unfold Generic.one
   dsimp only
   rw [hp]
@@ -73,5 +72,6 @@ theorem GridInv.generic_first_approximation (self : Generic ℝ) (sets : Array (
   simp only [MAX_ITER, show ¬ ¬ ((10 : ℤ) > 0) by decide, if_false, out, num_add, num_sub, lost, except_pure,
     except_bind_ok]
   rw [if_neg (by decide)]
+  simp [show (0.0 : ℝ) = 0 by norm_num]
 
 end ProjModel.Gen.projections.gridshift

@@ -482,11 +482,11 @@ theorem yyyymmdd_to_mjd_1858 : yyyymmdd_to_mjd (18581117 : ℝ) = 365 := by
 /-! ## `unitconvert` -/
 
 /-- Without a time unit, a point goes and comes back, whatever the units: the factors the parser accepts are
-never zero. Radians out bring in `+vunits` and `+z_0`, radians in bring in `+lon_0`, `+pm` and `+geoc`, on one way only
+never zero. Radians out bring in `+vunits`, `+z_0` and `+lon_wrap`, radians in bring in `+lon_0`, `+pm` and `+geoc`, on one way only
 as in PROJ: the frame must then be the neutral one. -/
 theorem UnitConvert.round_trip (self : UnitConvert ℝ) (c q : Gen.engine.Coord ℝ) (hxy : self.xy_factor ≠ 0)
     (hz : self.z_factor ≠ 0) (ti : self.t_in = none) (tu : self.t_out = none)
-    (hr : self.right = .Radians → self.vfr_meter = 1 ∧ self.z0 = 0)
+    (hr : self.right = .Radians → self.vfr_meter = 1 ∧ self.z0 = 0 ∧ self.lon_wrap = none)
     (hl : self.left = .Radians → self.geoc = false ∧ self.from_greenwich + self.lam0 = 0 ∧ (self.over = true ∨ |c.x| < Real.pi))
     (hq : self.forward c = .ok q) : self.inverse q = .ok c := by
   obtain ⟨x, y, z, t⟩ := c
@@ -496,7 +496,7 @@ theorem UnitConvert.round_trip (self : UnitConvert ℝ) (c q : Gen.engine.Coord 
     unfold forward convert convert_time
     simp only [ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
     split_ifs with h
-    · rw [(hr h).1, (hr h).2, add_zero, one_mul]
+    · simp only [(hr h).1, (hr h).2.1, (hr h).2.2, engine.wrap_longitude, add_zero, one_mul, id_run, id_pure]
     · rfl
   rw [hf] at hq
   cases hq
@@ -532,15 +532,13 @@ theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ
     subst h2'
     unfold forward convert convert_time
     simp only [h1.1, h1.2, num_mul, num_add]
-    have : (if self.right = Horizontal.Radians then self.vfr_meter * (c.z * self.z_factor + self.z0) else c.z * self.z_factor) = c.z * self.z_factor := by
-      split_ifs with h5
-      · push Not at h4
-        have := h4 h5
-        rw [this.1, this.2]; norm_num
-      · rfl
     by_cases h5 : self.right = Horizontal.Radians
-    · rw [if_pos h5] at this
-      simp [Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit, h5, this]
+    · simp only [h5, true_and, not_or, not_not, Option.isSome_iff_ne_none, ne_eq] at h4
+      have this : self.vfr_meter * (c.z * self.z_factor + self.z0) = c.z * self.z_factor := by
+        rw [h4.1.1, h4.1.2]; norm_num
+      have w : ∀ l : ℝ, engine.wrap_longitude self.lon_wrap l = l := by
+        intro l; rw [h4.2]; rfl
+      simp [w, Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit, h5, this]
       rfl
     · simp [Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit, h5]
       rfl

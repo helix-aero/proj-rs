@@ -10,8 +10,8 @@ use super::bound::hub_is_wgs84;
 use super::buildop::UtmHemisphere;
 use super::equiv::{
     directions_and_units, ellipsoid_parameters_match, equivalent_name_bigger_differences,
-    identify_axes_match, identify_axes_swapped, meridian_equivalent, same_epoch, Equivalence,
-    IdentifyAxisOrder,
+    geodetic_motion, identify_axes_match, identify_axes_swapped, meridian_equivalent,
+    models_equivalent, same_epoch, Equivalence, IdentifyAxisOrder,
 };
 use super::factory::{
     same_unit, AuthorityFactory, CoordinateOperationContext, CoordinateOperationFactory,
@@ -881,6 +881,7 @@ fn frames_match(
 ) -> bool {
     datum_names_match(left, right, db)
         && same_epoch(left.frame_reference_epoch(), right.frame_reference_epoch())
+        && models_equivalent(geodetic_motion(left), geodetic_motion(right))
         && ellipsoid_parameters_match(left.ellipsoid(), right.ellipsoid())
         && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
 }
@@ -1592,6 +1593,7 @@ fn datum_equivalent_loose(source: &ProjectedCRS, candidate: &ProjectedCRS) -> bo
         && ellipsoid_parameters_match(left.ellipsoid(), right.ellipsoid())
         && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
         && same_epoch(left.frame_reference_epoch(), right.frame_reference_epoch())
+        && models_equivalent(geodetic_motion(&left), geodetic_motion(&right))
 }
 
 /// The sort of `ProjectedCRS::identify` (crs.cpp:5043-5062): confidence first, then the exact

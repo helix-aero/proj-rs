@@ -466,6 +466,12 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.Ellipsoid.declared_inverse_flattening {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) : (Option α) :=
   self.inverse_flattening
 
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.deformation_model' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option String) :=
+  self.deformation_model
+
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option α) :=
+  self.frame_epoch
+
 @[nospecialize] def Gen.iso19111.model.PrimeMeridian.longitude' {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) : (Gen.iso19111.model.Measure α) :=
   self.longitude
 
@@ -477,9 +483,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Gen.iso19111.model.Ellipsoid α) :=
   self.ellipsoid
-
-@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option α) :=
-  self.frame_epoch
 
 @[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.name {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : String :=
   self.identified.name
@@ -609,14 +612,17 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.coordinate_system' {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Gen.iso19111.model.CartesianCS α) :=
   self.coordinate_system
 
+@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.deformation_model' {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option String) :=
+  self.deformation_model
+
+@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option α) :=
+  self.frame_epoch
+
 @[nospecialize] def Gen.iso19111.model.VerticalCRS.datum' {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
   self.datum
 
 @[nospecialize] def Gen.iso19111.model.VerticalCRS.datum_ensemble {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) : (Option (Gen.iso19111.model.DatumEnsemble α)) :=
   self.ensemble
-
-@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option α) :=
-  self.frame_epoch
 
 @[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.name {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : String :=
   self.identified.name
@@ -1159,9 +1165,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.CoordinateSystem.identifiers {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateSystem α)) : (Array Gen.iso19111.model.Identifier) :=
   (Gen.iso19111.model.CoordinateSystem.identified (α := α) self).identifiers
 
-@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.deformation_model' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option String) :=
-  self.deformation_model
-
 @[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.anchor {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option String) :=
   self.identified.anchor
 
@@ -1182,9 +1185,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.anchor {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option String) :=
   self.identified.anchor
-
-@[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.deformation_model' {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option String) :=
-  self.deformation_model
 
 @[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.accuracy_text' {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) : (Option String) :=
   self.accuracy_text.or (Option.map (fun (value : α) => (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int)) self.accuracy)

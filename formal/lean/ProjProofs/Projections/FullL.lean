@@ -110,10 +110,10 @@ theorem affine_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
     obtain ⟨hr, hang⟩ := built a ha
     exact ⟨a, rfl, fun hd ht c q ok => affine.Affine.round_trip a hr hang hd ht c q ok⟩
 
-/-- `+proj=vertoffset` from the parameters. -/
+/-- `+proj=vertoffset` from the parameters, without `+lon_wrap`. -/
 theorem vertoffset_final (params frameParams : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params frameParams = .ok f) (hb : affine.build "vertoffset" params f = .ok (some st))
-    (hg : f.geoc = false) (c q : Gen.engine.Coord ℝ) (h1 : |c.x| < π - 1.0e-12) (h2 : |c.y| ≤ π / 2)
+    (hg : f.geoc = false) (hw : f.lon_wrap = none) (c q : Gen.engine.Coord ℝ) (h1 : |c.x| < π - 1.0e-12) (h2 : |c.y| ≤ π / 2)
     (ok : st.forward c = .ok q) : st.inverse q = .ok c := by
   obtain ⟨-, -, -, -, -, hv, -, -, hr⟩ := Gen.engine.Frame.from_params_sound frameParams f hf
   have built : Holds (fun a : affine.VertOffset ℝ => a.frame = f) (affine.vertoffset_from params f) := by
@@ -133,7 +133,7 @@ theorem vertoffset_final (params frameParams : Gen.engine.Params) (f : Gen.engin
     cases hb
     have e := built a ha
     exact affine.VertOffset.round_trip a c q (by rw [e]; exact hr) (by rw [e]; exact hg)
-      (by rw [e, mul_comm]; exact hv) h1 h2 ok
+      (by rw [e, mul_comm]; exact hv) (by rw [e]; exact hw) h1 h2 ok
 
 /-- `+proj=etmerc` (and the exact algorithm of `tmerc`) on the central meridian: the
 longitude comes back exactly and the latitude within `32100 n^7`. -/

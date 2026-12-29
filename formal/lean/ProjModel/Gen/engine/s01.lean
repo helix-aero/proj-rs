@@ -81,7 +81,7 @@ deriving Inhabited
   let (vto_meter, vfr_meter) := t'8
   let t'10 ← (Gen.engine.prime_meridian (α := α)) params
   let from_greenwich := t'10
-  let t'11 ← (Gen.engine.spherify (α := α)) params earth phi0
+  let t'11 ← (Gen.engine.spherify (α := α)) params earth
   let earth'12 := t'11
   let factor_es := if ((Gen.projections.forces_sphere_factors (α := α)) ((Gen.engine.Params.text (α := α) params "proj").getD "")) = true then (0.0 : α) else (Gen.ellipsoid.Ellipsoid.es' (α := α) earth'12)
   let mut t'13 : (Option α) := default
@@ -106,12 +106,6 @@ structure Gen.engine.PipeStep (α : Type) where
   omit_inv : Bool
   inner : (Gen.engine.Step α)
 deriving Inhabited
-
-@[nospecialize] def Gen.engine.kind_in {α : Type} [Num α] (inverted : Bool) (step : (Gen.engine.Step α)) : Gen.engine.IoKind :=
-  if inverted = true then step.output_kind else step.input_kind
-
-@[nospecialize] def Gen.engine.kind_out {α : Type} [Num α] (inverted : Bool) (step : (Gen.engine.Step α)) : Gen.engine.IoKind :=
-  if inverted = true then step.input_kind else step.output_kind
 
 @[nospecialize] def Gen.engine.Step.affine' {α : Type} [Num α] (self : (Gen.engine.Step α)) (inverse : Bool) : (Option (Gen.engine.plan.Affine α)) :=
   (let _ := inverse; none)
@@ -246,6 +240,23 @@ deriving Inhabited
 
 @[nospecialize] def Gen.engine.classic_step_batch {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Step α) :=
   Gen.engine.Classic.toStep (α := α) ((Gen.engine.Classic.new (α := α)) frame kernel)
+
+@[nospecialize] def Gen.engine.kind_in {α : Type} [Num α] (inverted : Bool) (step : (Gen.engine.Step α)) : Gen.engine.IoKind :=
+  if inverted = true then step.output_kind else step.input_kind
+
+@[nospecialize] def Gen.engine.kind_out {α : Type} [Num α] (inverted : Bool) (step : (Gen.engine.Step α)) : Gen.engine.IoKind :=
+  if inverted = true then step.input_kind else step.output_kind
+
+@[nospecialize] def Gen.engine.step_kinds {α : Type} [Num α] (steps : (Array (Gen.engine.PipeStep α))) : (Array (Gen.engine.IoKind × Gen.engine.IoKind)) := Id.run do
+  let UNKNOWN : (Gen.engine.IoKind × Gen.engine.IoKind) := (Gen.engine.IoKind.Any, Gen.engine.IoKind.Any)
+  let mut kinds := steps.map (fun (step : (Gen.engine.PipeStep α)) => (let inner := step.inner; ((Gen.engine.kind_in (α := α)) step.inverted inner, (Gen.engine.kind_out (α := α)) step.inverted inner)))
+  for index in (Rs.rangeI (1 : Int) (Int.ofNat kinds.size)).reverse do
+    if (Rs.idx kinds (index - (1 : Int))) = UNKNOWN then
+      kinds := Rs.setIdx kinds (index - (1 : Int)) ((Rs.idx kinds index).1, (Rs.idx kinds index).1)
+  for index in Rs.rangeI (1 : Int) (Int.ofNat kinds.size) do
+    if (Rs.idx kinds index) = UNKNOWN then
+      kinds := Rs.setIdx kinds index ((Rs.idx kinds (index - (1 : Int))).2, (Rs.idx kinds (index - (1 : Int))).2)
+  return kinds
 
 @[nospecialize] def Gen.engine.LccBatch.forward {α : Type} [Num α] (self : (Gen.engine.LccBatch α)) (lon_rad : (Array α)) (lat_rad : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
   let mut east := east

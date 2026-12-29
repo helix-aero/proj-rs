@@ -17,7 +17,7 @@ theorem Calcofi.sphere_latitude (self : Calcofi ℝ) (c d : Gen.engine.Coord ℝ
     (hes : Gen.ellipsoid.Ellipsoid.es' self.frame.earth = 0) (hg : self.frame.geoc = false)
     (hu : self.frame.to_meter * self.frame.fr_meter = 1) (h : |c.y| ≤ π / 2)
     (ok : Calcofi.forward self c = .ok d) : ∃ g, Calcofi.inverse self d = .ok g ∧ |g.y - c.y| ≤ 1e-14 := by
-  refine ⟨_, rfl, ?_⟩
+  refine ⟨_, by unfold Calcofi.inverse; simp only [hg, Bool.false_eq_true, ite_false]; rfl, ?_⟩
   have hrot : (ROTATION : ℝ) = 0.52359877559829882 := rfl
   have hp := pi_gt_three
   have hp2 := pi_lt_d2

@@ -92,7 +92,7 @@ deriving Inhabited
   let (lam, phi) := t'1
   let mut phi := phi
   if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
   let mut lam'2 := (lam + self.frame.from_greenwich) + self.lam0
   if ¬ (self.frame.over = true) then
     lam'2 := (Gen.angle.adjlon (α := α)) lam'2
