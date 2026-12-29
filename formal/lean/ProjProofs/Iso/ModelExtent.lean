@@ -64,10 +64,21 @@ theorem unknown_area (x y : Extent ℝ) (h : x.geographic.size ≠ 1) :
   · unfold Extent.intersection; simp [h]
   · unfold Extent.intersection; simp [h]
 
-/-- Equivalence of extents counts the vertical and temporal elements but does not read them. -/
-theorem equivalent_ignores_vertical_values (x y : Extent ℝ) (v : Array (VerticalExtent ℝ)) (t : Array TemporalExtent)
-    (hv : v.size = x.vertical.size) (ht : t.size = x.temporal.size) :
-    Extent.is_equivalent_to { x with vertical := v, temporal := t } y = x.is_equivalent_to y := by
-  simp [Extent.is_equivalent_to, hv, ht]
+/-- Equivalent extents have the same dates, as many height ranges, and the same bounds for each of them. -/
+theorem equivalent_same_heights_and_dates (x y : Extent ℝ) (h : x.is_equivalent_to y = true) :
+    x.temporal = y.temporal ∧ ∃ n : x.vertical.size = y.vertical.size, ∀ (i : ℕ) (hi : i < x.vertical.size),
+      x.vertical[i].minimum = (y.vertical[i]'(n ▸ hi)).minimum ∧ x.vertical[i].maximum = (y.vertical[i]'(n ▸ hi)).maximum := by
+  unfold Extent.is_equivalent_to at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨-, hv⟩, ht⟩ := h
+  obtain ⟨n, hv⟩ := hv
+  have n : x.vertical.size = y.vertical.size := by simpa using n
+  refine ⟨ht, n, fun i hi => ?_⟩
+  rw [Array.all_eq_true] at hv
+  have := hv i (by simp [Array.size_zip, ← n, hi])
+  simp only [Array.getElem_zip] at this
+  unfold VerticalExtent.eq at this
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+  exact ⟨this.1.1.1.1, this.1.1.1.2⟩
 
 end ProjModel.Gen.iso19111.metadata.Extent

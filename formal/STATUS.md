@@ -4,13 +4,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 5648 | 103056 |
-| Translated to Lean | 5392 | 99152 |
+| In `src/` | 5648 | 103058 |
+| Translated to Lean | 5392 | 99154 |
 | Opaque: signature only | 98 | 2251 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 987 | 21307 |
+| Named by at least one theorem | 989 | 21344 |
 
-1216 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+1217 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -52,7 +52,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/bound_ops.rs` | 24 | 24 | 0 | 0 | 0 | 0 |
 | `src/iso19111/buildop.rs` | 160 | 160 | 0 | 0 | 0 | 0 |
 | `src/iso19111/buildop/projections.rs` | 20 | 20 | 0 | 0 | 0 | 0 |
-| `src/iso19111/buildop/transformations.rs` | 31 | 31 | 0 | 0 | 10 | 11 |
+| `src/iso19111/buildop/transformations.rs` | 31 | 31 | 0 | 0 | 12 | 12 |
 | `src/iso19111/compound.rs` | 82 | 82 | 0 | 0 | 6 | 6 |
 | `src/iso19111/conversion_export.rs` | 9 | 9 | 0 | 0 | 0 | 0 |
 | `src/iso19111/convmethod.rs` | 22 | 22 | 0 | 0 | 10 | 15 |

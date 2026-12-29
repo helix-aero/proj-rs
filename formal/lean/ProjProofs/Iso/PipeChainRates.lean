@@ -42,9 +42,11 @@ theorem code_of (n : String) (k : ℤ) (v : ParameterValue ℝ)
   simp only [Id.run, Parameter.code_space', Parameter.code', e, ↓reduceIte, hp]
   rfl
 
-theorem method_of (code : ℤ) (h : code = 1054 ∨ code = 1057) : ∃ m, method_by_code (α := ℝ) code = some m ∧
+theorem method_of (code : ℤ) (h : code = 1054 ∨ code = 1057 ∨ code = 1053 ∨ code = 1056) : ∃ m, method_by_code (α := ℝ) code = some m ∧
     m.params.toList.map (fun p => p.epsg_code) = [8605, 8606, 8607, 8608, 8609, 8610, 8611, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047] := by
-  rcases h with rfl | rfl
+  rcases h with rfl | rfl | rfl | rfl
+  · exact ⟨_, rfl, rfl⟩
+  · exact ⟨_, rfl, rfl⟩
   · exact ⟨_, rfl, rfl⟩
   · exact ⟨_, rfl, rfl⟩
 
@@ -60,9 +62,9 @@ def ReadsBack (op : Transformation ℝ) (h r : Fin 7 → ℝ) (t : ℝ) : Prop :
     numeric (α := ℝ) op 1044 (asec / 31556925.445) = r 4 ∧ numeric (α := ℝ) op 1045 (asec / 31556925.445) = r 5 ∧
     numeric (α := ℝ) op 1046 (1 / 1000000 / 31556925.445) = r 6 ∧ numeric (α := ℝ) op 1047 31556925.445 = t
 
-/-- **Build then read, 15 parameters** (EPSG 1054 and 1057): the values given come back, and the epoch in years. -/
+/-- **Build then read, 15 parameters** (EPSG 1054 and 1057, 1053 and 1056 between geocentric CRS): the values given come back, and the epoch in years. -/
 theorem time_dependent_read_back (props : Gen.iso19111.buildop.OpProps) (source target : Crs ℝ) (code : ℤ)
-    (hc : code = 1054 ∨ code = 1057) (x y z rx ry rz s a b c d e f g t : ℝ) (acc : Option ℝ)
+    (hc : code = 1054 ∨ code = 1057 ∨ code = 1053 ∨ code = 1056) (x y z rx ry rz s a b c d e f g t : ℝ) (acc : Option ℝ)
     (op : Transformation ℝ)
     (h : build (α := ℝ) props source target code
       (time_dependent_values (α := ℝ) #[x, y, z, rx, ry, rz, s] #[a, b, c, d, e, f, g] t) acc = .ok op) :
@@ -128,5 +130,21 @@ theorem time_dependent_read_back (props : Gen.iso19111.buildop.OpProps) (source 
       exact ⟨inv_mul_cancel_right₀ ny _, inv_mul_cancel_right₀ ny _, inv_mul_cancel_right₀ ny _,
         mul_div_cancel_right₀ _ ney, mul_div_cancel_right₀ _ ney, mul_div_cancel_right₀ _ ney,
         mul_div_cancel_right₀ _ (show (1000000 : ℝ)⁻¹ / 31556925.445 ≠ 0 by norm_num), mul_div_cancel_right₀ _ ny⟩
+
+/-- Both dated constructors, whatever the source, give back what they were built from. -/
+theorem dated_constructors_read_back (props : Gen.iso19111.buildop.OpProps) (source target : Crs ℝ)
+    (x y z rx ry rz s a b c d e f g t : ℝ) (acc : Option ℝ) (op : Transformation ℝ)
+    (h : Transformation.create_time_dependent_position_vector (α := ℝ) props source target #[x, y, z, rx, ry, rz, s]
+        #[a, b, c, d, e, f, g] t acc = .ok op ∨
+      Transformation.create_time_dependent_coordinate_frame_rotation (α := ℝ) props source target #[x, y, z, rx, ry, rz, s]
+        #[a, b, c, d, e, f, g] t acc = .ok op) :
+    ReadsBack op ![x, y, z, rx, ry, rz, s] ![a, b, c, d, e, f, g] t := by
+  rcases h with h | h
+  · unfold Transformation.create_time_dependent_position_vector at h
+    refine time_dependent_read_back props source target _ ?_ x y z rx ry rz s a b c d e f g t acc op h
+    split <;> simp
+  · unfold Transformation.create_time_dependent_coordinate_frame_rotation at h
+    refine time_dependent_read_back props source target _ ?_ x y z rx ry rz s a b c d e f g t acc op h
+    split <;> simp
 
 end ProjProofs.PipeChainRates
