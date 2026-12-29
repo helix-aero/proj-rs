@@ -256,3 +256,47 @@ fn operation_transformation_create_coordinate_frame_rotation() {
          +xy_in=rad +xy_out=deg +step +proj=axisswap +order=2,1"
     );
 }
+
+/// The methods PROJ 9.9.1 gives to the same calls.
+#[test]
+fn helmert_between_geocentric_crs_uses_the_geocentric_method() {
+    let db = database();
+    let crs = || epsg(&db, "4978");
+    let helmert = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    let frame =
+        Transformation::create_coordinate_frame_rotation(&props(), crs(), crs(), helmert, None)
+            .expect("coordinate frame rotation");
+    let dated_vector = Transformation::create_time_dependent_position_vector(
+        &props(),
+        crs(),
+        crs(),
+        helmert,
+        helmert,
+        2000.0,
+        None,
+    )
+    .expect("time-dependent position vector");
+    let dated_frame = Transformation::create_time_dependent_coordinate_frame_rotation(
+        &props(),
+        crs(),
+        crs(),
+        helmert,
+        helmert,
+        2000.0,
+        None,
+    )
+    .expect("time-dependent coordinate frame rotation");
+    let names = [&frame, &dated_vector, &dated_frame].map(|transf| transf.method().name());
+    assert_eq!(
+        names,
+        [
+            "Coordinate Frame rotation (geocentric domain)",
+            "Time-dependent Position Vector tfm (geocentric)",
+            "Time-dependent Coordinate Frame rotation  geocen)",
+        ]
+    );
+    assert_eq!(
+        frame.towgs84_parameters().expect("towgs84"),
+        Some([1.0, 2.0, 3.0, -4.0, -5.0, -6.0, 7.0])
+    );
+}

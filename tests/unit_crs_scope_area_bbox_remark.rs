@@ -3,7 +3,7 @@
 //! The WKT2 text parsed here carries SCOPE, AREA, BBOX, VERTICALEXTENT,
 //! TIMEEXTENT, ID and REMARK. The expected export is copied from the C++ test.
 
-use proj_rs::unstable::Crs;
+use proj_rs::unstable::{Crs, Extent};
 use proj_rs::{GeodeticCRS, WktConvention, WktFormatter, WktParser};
 
 const IN_WKT: &str = "GEODETICCRS[\"JGD2000\",\
@@ -91,4 +91,29 @@ fn crs_scope_area_bbox_remark() {
     formatter.set_indentation_width(4);
     let got = crs.export_to_wkt(&mut formatter).expect("export");
     assert_eq!(got, EXPECTED_WKT);
+}
+
+/// `Extent::_isEquivalentTo` compares the bounds of the heights and the dates, not only their number.
+#[test]
+fn extents_with_other_heights_or_dates_are_not_equivalent() {
+    let extent = |heights: &str, dates: &str| {
+        let text = IN_WKT
+            .replace("-10000,10000", heights)
+            .replace("2002-04-01,2011-10-21", dates);
+        let crs = parse(&text);
+        let Crs::Geodetic(geodetic) = &crs else {
+            panic!("expected a geodetic CRS, got {crs:?}");
+        };
+        let domain = &geodetic.domains()[0];
+        Extent::create(
+            domain.area().map(str::to_owned),
+            Vec::new(),
+            domain.vertical_extent().cloned().into_iter().collect(),
+            domain.temporal_extent().cloned().into_iter().collect(),
+        )
+    };
+    let reference = extent("-10000,10000", "2002-04-01,2011-10-21");
+    assert!(reference.is_equivalent_to(&extent("-10000,10000", "2002-04-01,2011-10-21")));
+    assert!(!reference.is_equivalent_to(&extent("-10000,500", "2002-04-01,2011-10-21")));
+    assert!(!reference.is_equivalent_to(&extent("-10000,10000", "2002-04-01,2020-01-01")));
 }

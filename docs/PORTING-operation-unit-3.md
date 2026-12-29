@@ -43,7 +43,7 @@ Le ledger `docs/UNPORTED-UNIT.md` retire ces 6 noms de la section
 ### A. `transformation_createTimeDependentPositionVector`, `…CoordinateFrameRotation`
 
 Les constructeurs `create_time_dependent_position_vector` et
-`create_time_dependent_coordinate_frame_rotation` existent (EPSG 1054 et 1057,
+`create_time_dependent_coordinate_frame_rotation` existent (EPSG 1054 et 1057, 1053 et 1056 entre CRS géocentriques,
 sept valeurs, sept taux, époque). Le test n'est pas porté : son bloc WKT n'est
 pas sous `#ifdef`, et attend `Transformation from WGS 84 to NAD83 (approx.
 inversion)`. La crate donne à une transformation sans nom le nom de sa
@@ -111,9 +111,9 @@ Chaque changement répond à un test du lot ou à la cohérence de l'inverse.
    `buildop`) :
    - `Transformation::create_geocentric_translations` (EPSG 9603 pour un CRS
      géographique, 1031 pour un CRS géocentrique), `create_position_vector`
-     (9606 ou 1033), `create_coordinate_frame_rotation` (9607 ou 1034),
-     `create_time_dependent_position_vector` (1054),
-     `create_time_dependent_coordinate_frame_rotation` (1057),
+     (9606 ou 1033), `create_coordinate_frame_rotation` (9607 ou 1032),
+     `create_time_dependent_position_vector` (1054 ou 1053),
+     `create_time_dependent_coordinate_frame_rotation` (1057 ou 1056),
      `create_molodensky` (9604), `create_abridged_molodensky` (9605). Les
      valeurs sont en mètres, secondes d'arc et parties par million, comme les
      paramètres EPSG.
