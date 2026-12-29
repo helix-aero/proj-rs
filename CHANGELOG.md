@@ -9,6 +9,8 @@ rest is outside semver.
 - The inverse of `hgridshift` near the border of a subgrid was wrong, without an error: the search went on in the parent grid from
   the wrong place (1.995 44.5 instead of 2.985 45.5 on a test file). It stopped at the first guess at the border between two files
   of `+grids`, and so did `gridshift`. Both go on in the next grid, as in PROJ 9.9.1.
+- `Transformation::create_coordinate_frame_rotation` between geocentric CRS was refused, and the time-dependent Helmert
+  constructors gave them the 2D method. `Extent::is_equivalent_to` compares the heights and the dates, not only their number.
 - The embedded `proj.db` takes 830 KB less in a program, and creating a pair of CRS takes a third less
   time (`EPSG:4326` to `EPSG:2154`: 18.6 to 12.6 ms for the whole process). The pages of a table share
   a dictionary, and an index finds an object by its alias.

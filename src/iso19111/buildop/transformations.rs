@@ -262,7 +262,7 @@ impl Transformation {
         }
     }
 
-    /// Coordinate frame rotation (EPSG:9607, or 1034 for geocentric CRS).
+    /// Coordinate frame rotation (EPSG:9607, or 1032 for geocentric CRS).
     ///
     /// # Errors
     ///
@@ -274,7 +274,7 @@ impl Transformation {
         helmert: [f64; 7],
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1034 } else { 9607 };
+        let code = if is_geocentric(&source) { 1032 } else { 9607 };
         let values = helmert_values(
             [helmert[0], helmert[1], helmert[2]],
             [helmert[3], helmert[4], helmert[5]],
@@ -283,8 +283,8 @@ impl Transformation {
         build(props, source, target, code, values, accuracy)
     }
 
-    /// Time-dependent position vector (EPSG:1054): seven Helmert values, their
-    /// seven rates of change, then the parameter reference epoch.
+    /// Time-dependent position vector (EPSG:1054, or 1053 for geocentric CRS): seven Helmert values,
+    /// their seven rates of change, then the parameter reference epoch.
     ///
     /// # Errors
     ///
@@ -298,11 +298,12 @@ impl Transformation {
         epoch: f64,
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
+        let code = if is_geocentric(&source) { 1053 } else { 1054 };
         let values = time_dependent_values(helmert, rates, epoch);
-        build(props, source, target, 1054, values, accuracy)
+        build(props, source, target, code, values, accuracy)
     }
 
-    /// Time-dependent coordinate frame rotation (EPSG:1057).
+    /// Time-dependent coordinate frame rotation (EPSG:1057, or 1056 for geocentric CRS).
     ///
     /// # Errors
     ///
@@ -316,8 +317,9 @@ impl Transformation {
         epoch: f64,
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
+        let code = if is_geocentric(&source) { 1056 } else { 1057 };
         let values = time_dependent_values(helmert, rates, epoch);
-        build(props, source, target, 1057, values, accuracy)
+        build(props, source, target, code, values, accuracy)
     }
 
     /// Molodensky (EPSG:9604): three translations, the semi-major axis
