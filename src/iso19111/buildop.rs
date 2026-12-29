@@ -1800,7 +1800,10 @@ impl super::model::Conversion {
 
     fn proj_ob_tran_string(&self) -> Option<String> {
         let rest = self.method.name().strip_prefix("PROJ ob_tran o_proj=")?;
-        let mut parts = vec![format!("+proj=ob_tran +o_proj={rest}")];
+        let mut words = rest.split(' ').filter(|word| !word.is_empty());
+        let rotated = words.next()?;
+        let mut parts = vec![format!("+proj=ob_tran +o_proj={rotated}")];
+        parts.extend(words.map(|word| format!("+{word}")));
         for parameter in &self.parameters {
             let measure = measure_ref(&parameter.value)?;
             let degrees = measure.convert_to(&super::model::UnitOfMeasure::degree());

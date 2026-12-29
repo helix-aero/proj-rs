@@ -1357,6 +1357,14 @@ fn proj_lines(options: &Options) -> crate::ProjLines {
     }
 }
 
+fn json_format(options: &Options) -> crate::iso19111::JsonFormat {
+    crate::iso19111::JsonFormat::with_lines(if options.single_line {
+        crate::iso19111::JsonLines::Single
+    } else {
+        crate::iso19111::JsonLines::Multi
+    })
+}
+
 fn wkt_lines(options: &Options) -> crate::WktLines {
     if options.single_line {
         crate::WktLines::Single
@@ -1916,7 +1924,7 @@ fn render(
             Dialect::Wkt1Gdal | Dialect::Wkt1Esri if is_conversion(object) => Ok(None),
             Dialect::Proj => proj_text(object, db, proj_lines(options)),
             Dialect::ProjJson => object
-                .export_to_json_with(db, &crate::iso19111::JsonFormat::default())
+                .export_to_json_with(db, &json_format(options))
                 .map(Some)
                 .map_err(|error| error.to_string()),
             Dialect::Sql => sql_text(object, db, options).map(Some),
@@ -2014,7 +2022,7 @@ fn render_metadata(
                 metadata.export_to_wkt(&mut formatter)
             }
             None => crate::iso19111::UserObject::CoordinateMetadata(metadata.clone())
-                .export_to_json(db, &crate::iso19111::JsonFormat::default()),
+                .export_to_json(db, &json_format(options)),
         };
         blocks.extend(output_block(
             dialect,

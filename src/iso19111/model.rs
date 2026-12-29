@@ -4456,6 +4456,7 @@ impl Crs {
             Self::Vertical(crs) => crs.datum(),
             Self::Compound(crs) => crs.components().iter().find_map(Self::vertical_frame),
             Self::Bound(crs) => crs.source_crs().vertical_frame(),
+            Self::Derived(crs) => crs.base_crs().vertical_frame(),
             _ => None,
         }
     }

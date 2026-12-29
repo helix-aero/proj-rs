@@ -356,3 +356,117 @@ fn the_factors_ignore_the_datum_and_the_output_unit() {
         );
     }
 }
+
+/// PROJ stops at 16 levels of nodes (`WKTNode::createFrom`).
+#[test]
+fn a_wkt_nested_without_end_is_refused() {
+    let nested = |levels: usize| {
+        format!(
+            "GEOGCS[\"x\",{}\"x\"{}]",
+            "A[".repeat(levels),
+            "]".repeat(levels)
+        )
+    };
+    for levels in [16, 17, 200_000] {
+        let Err(error) = proj_rs::Proj::new(&nested(levels)) else {
+            panic!("{levels} levels are read");
+        };
+        assert!(error.to_string().contains("nesting"), "{levels}: {error}");
+    }
+}
+
+#[test]
+fn a_control_character_is_escaped_in_projjson() {
+    let wkt = "GEOGCRS[\"a\tb\u{1}c\rd\u{8}e\u{c}f\u{1f}g\",DATUM[\"World Geodetic System 1984\",\
+        ELLIPSOID[\"WGS 84\",6378137,298.257223563]],CS[ellipsoidal,2],AXIS[\"lat\",north],\
+        AXIS[\"lon\",east],ANGLEUNIT[\"degree\",0.0174532925199433]]";
+    let text = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[wkt, "-o", "PROJJSON", "-q"],
+        "",
+    );
+    assert!(
+        text.contains(r#""name": "a\tb\u0001c\rd\be\ff\u001Fg","#),
+        "{text}"
+    );
+}
+
+fn projjson_named(name: &str) -> String {
+    format!(
+        r#"{{"type":"GeographicCRS","name":"{name}","datum":{{"type":"GeodeticReferenceFrame","name":"d","ellipsoid":{{"name":"e","semi_major_axis":6378137,"inverse_flattening":298.257223563}}}},"coordinate_system":{{"subtype":"ellipsoidal","axis":[{{"name":"Latitude","abbreviation":"lat","direction":"north","unit":"degree"}},{{"name":"Longitude","abbreviation":"lon","direction":"east","unit":"degree"}}]}}}}"#
+    )
+}
+
+#[test]
+fn a_surrogate_pair_is_one_character_in_projjson() {
+    let crs = projjson_named(r"a\ud83d\ude00b");
+    let text = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[&crs, "-o", "PROJJSON", "-q"],
+        "",
+    );
+    assert!(text.contains("\"name\": \"a\u{1f600}b\","), "{text}");
+    assert!(proj_rs::Proj::new(&crs).is_ok());
+    for name in [r"a\ud83db", r"a\ud83d\u0041", r"a\ude00", "a\tb"] {
+        assert!(proj_rs::Proj::new(&projjson_named(name)).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn projjson_on_a_single_line() {
+    let text = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[
+            "EPSG:7030",
+            "-k",
+            "ellipsoid",
+            "-o",
+            "PROJJSON",
+            "-q",
+            "--single-line",
+        ],
+        "",
+    );
+    assert_eq!(
+        text.trim_end(),
+        r#"{"$schema":"https://proj.org/schemas/v0.7/projjson.schema.json","type":"Ellipsoid","name":"WGS 84","semi_major_axis":6378137,"inverse_flattening":298.257223563,"id":{"authority":"EPSG","code":7030}}"#
+    );
+}
+
+#[test]
+fn a_rotated_geographic_crs_keeps_its_datum_shift_and_its_meridian() {
+    let rotation = "+o_lat_p=39.25 +o_lon_p=0 +lon_0=18 +ellps=bessel";
+    for (input, expected) in [
+        (
+            "+towgs84=1,2,3",
+            format!("{rotation} +towgs84=1,2,3,0,0,0,0"),
+        ),
+        ("+nadgrids=@null", format!("{rotation} +nadgrids=@null")),
+        ("+pm=paris", format!("+pm=paris {rotation} +pm=paris")),
+        ("", rotation.to_owned()),
+    ] {
+        let definition = format!("+proj=ob_tran +o_proj=longlat {rotation} {input} +type=crs");
+        let text = run(
+            env!("CARGO_BIN_EXE_projinfo"),
+            &[&definition, "-o", "PROJ", "-q"],
+            "",
+        );
+        assert_eq!(
+            text.trim_end(),
+            format!("+proj=ob_tran +o_proj=longlat {expected} +no_defs +type=crs"),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn a_derived_vertical_crs_is_dynamic_when_its_base_is() {
+    let metadata = r#"COORDINATEMETADATA[VERTCRS["derived",BASEVERTCRS["base",DYNAMIC[FRAMEEPOCH[2010]],VDATUM["frame"]],DERIVINGCONVERSION["c",METHOD["Vertical Offset",ID["EPSG",9616]],PARAMETER["Vertical Offset",0.1,LENGTHUNIT["metre",1],ID["EPSG",8603]]],CS[vertical,1],AXIS["gravity-related height (H)",up],LENGTHUNIT["metre",1]],EPOCH[2020]]"#;
+    let mut parser = proj_rs::WktParser::new();
+    let object = parser.create_from_wkt(metadata).expect("PROJ reads it");
+    assert!(
+        matches!(&object, proj_rs::WktObject::CoordinateMetadata(metadata)
+            if metadata.crs().is_dynamic() && metadata.coordinate_epoch() == Some(2020.0)),
+        "{object:?}"
+    );
+}

@@ -217,7 +217,14 @@ impl Writer {
             match ch {
                 '"' => self.out.push_str("\\\""),
                 '\\' => self.out.push_str("\\\\"),
+                '\u{8}' => self.out.push_str("\\b"),
+                '\u{c}' => self.out.push_str("\\f"),
                 '\n' => self.out.push_str("\\n"),
+                '\r' => self.out.push_str("\\r"),
+                '\t' => self.out.push_str("\\t"),
+                control if control < ' ' => {
+                    self.out.push_str(&format!("\\u{:04X}", u32::from(control)));
+                }
                 other => self.out.push(other),
             }
         }

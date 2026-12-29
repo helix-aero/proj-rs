@@ -774,3 +774,15 @@ fn a_point_on_the_edge_of_a_triangle_is_inside() {
         }
     }
 }
+
+#[test]
+fn the_south_pole_of_an_interrupted_map_comes_back() {
+    for definition in ["igh", "igh_o", "imoll", "imoll_o"] {
+        let definition = format!("+proj={definition} +R=6371000");
+        for latitude in [-90.0, 90.0] {
+            let [x, y, z] = forward(&definition, 10.0, latitude).expect("a pole is on the map");
+            let back = cct(&["-I"], &definition, &[[x, y, z]])[0].expect("the pole comes back");
+            assert!((back[1] - latitude).abs() < 1e-4, "{definition}: {back:?}");
+        }
+    }
+}

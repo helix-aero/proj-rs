@@ -250,7 +250,7 @@ impl Crs {
             Self::Vertical(crs) => Ok(vertical_proj(crs, extras)),
             Self::Bound(crs) => export_bound(crs, None, None),
             Self::Compound(crs) => export_compound(crs, None),
-            Self::Derived(crs) => derived_geographic_proj(crs),
+            Self::Derived(crs) => derived_geographic_proj(crs, extras),
             _ => Err(FactoryError::Format(
                 "this CRS kind has no PROJ string export".to_owned(),
             )),
@@ -1308,7 +1308,10 @@ fn axis_slot(direction: &str) -> Option<&'static str> {
 
 /// `DerivedGeographicCRS::_exportToPROJString`: a pole-rotation conversion, then
 /// the base datum, `+no_defs` and `+type=crs`. Other derived kinds stay unexported.
-fn derived_geographic_proj(crs: &super::niche::DerivedCRS) -> Result<String, FactoryError> {
+fn derived_geographic_proj(
+    crs: &super::niche::DerivedCRS,
+    extras: &ProjExtras<'_>,
+) -> Result<String, FactoryError> {
     if crs.kind() != super::niche::DerivedKind::Geographic {
         return Err(FactoryError::Format(
             "this CRS kind has no PROJ string export".to_owned(),
@@ -1327,7 +1330,7 @@ fn derived_geographic_proj(crs: &super::niche::DerivedCRS) -> Result<String, Fac
         FactoryError::Format("DerivedGeographicCRS cannot be exported to PROJ string".to_owned())
     })?;
     let mut text = step;
-    let datum = crs_datum_clause(&base, &ProjExtras::default());
+    let datum = crs_datum_clause(&base, extras);
     if !datum.is_empty() {
         text.push(' ');
         text.push_str(&datum);

@@ -17,6 +17,12 @@ rest is outside semver.
 - Corrected projections: `laea`, `aeqd`, `ccon`, `lcca`, `geos`, `krovak` on another ellipsoid than Bessel, `tmerczoned`, `som`,
   `lsat`, `misrsom`, `omerc` at 90 degrees, `tpeqd`, `bipc`, `gs48`, `lee_os`, `mil_os`, `alsk`, `gs50`, `weren`, `putp4p`, `somerc`,
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
+- The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
+- A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- PROJJSON: control characters are escaped when written and refused when read, `\ud83d\ude00` is read as one character, and
+  `projinfo --single-line` applies.
+- A rotated geographic CRS keeps `+towgs84` and `+nadgrids` in its PROJ string, and `+pm` in a form that can be read back.
+- A derived vertical CRS is dynamic when its base is: its coordinate metadata takes an epoch.
 - Corrected operations: `hgridshift` and `gridshift` next to a node without data, the north edge of CTable2 grids, the edges of
   `tinshift` triangles, dates before 1859 in `unitconvert`, `molodensky` at a pole, `+f` and `+rf` beside `+ellps` in `cs2cs`.
 - `cct EPSG:<code>` of an operation that is not a Helmert shift returned the point unchanged.
