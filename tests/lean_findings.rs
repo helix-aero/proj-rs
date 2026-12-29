@@ -1,4 +1,4 @@
-//! Defects of the port found while proving its translation (`formal/`). Every number and every
+//! Defects of the port found while proving its translation (branch `claude/formal`). Every number and every
 //! text is an output of `cct -d 6`, `cs2cs -d 9` or `projinfo -o PROJ` of PROJ 9.9.1.
 
 use std::io::Write;

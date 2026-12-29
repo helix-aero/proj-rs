@@ -1,9 +1,9 @@
 # Défauts de PROJ 9.9.1 que le port reproduit
 
 Le port donne la même réponse que PROJ, même quand elle est fausse. Cette page liste les cas connus,
-trouvés par les preuves Lean (`formal/`) et par comparaison au hasard. Aucun n'est corrigé ici : le
+trouvés par les preuves Lean (branche `claude/formal`) et par comparaison au hasard. Aucun n'est corrigé ici : le
 faire serait un écart volontaire, à décider cas par cas. Les théorèmes cités sont dans
-`formal/lean/ProjProofs/`.
+`formal/lean/ProjProofs/` de cette branche.
 
 ## Réponse fausse, sans erreur
 
