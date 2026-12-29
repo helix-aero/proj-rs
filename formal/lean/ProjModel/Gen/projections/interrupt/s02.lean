@@ -39,7 +39,7 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.interrupt.Igh.inverse {α : Type} [Num α] (self : (Gen.projections.interrupt.Igh α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let y90 := self.dy0 + (Num.sqrt (2.0 : α))
   let d40 := (Gen.projections.interrupt.deg (α := α)) (40.0 : α)
-  let zone := if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) + (Gen.projections.interrupt.EPS (α := α) : α))) then none else (if y ≥ (Gen.projections.interrupt.PHI_B (α := α) : α) then (some (if (decide (x > (-d40))) then (1 : Int) else 0)) else (if y ≥ (0.0 : α) then (some ((2 : Int) + (if (decide (x > (-d40))) then (1 : Int) else 0))) else (if y ≥ (-(Gen.projections.interrupt.PHI_B (α := α) : α)) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-100.0 : α)) then (4 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-20.0 : α)) then (5 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (80.0 : α)) then (6 : Int) else (7 : Int))))) else (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-100.0 : α)) then (8 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-20.0 : α)) then (9 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (80.0 : α)) then (10 : Int) else (11 : Int))))))))
+  let zone := if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) - (Gen.projections.interrupt.EPS (α := α) : α))) then none else (if y ≥ (Gen.projections.interrupt.PHI_B (α := α) : α) then (some (if (decide (x > (-d40))) then (1 : Int) else 0)) else (if y ≥ (0.0 : α) then (some ((2 : Int) + (if (decide (x > (-d40))) then (1 : Int) else 0))) else (if y ≥ (-(Gen.projections.interrupt.PHI_B (α := α) : α)) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-100.0 : α)) then (4 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-20.0 : α)) then (5 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (80.0 : α)) then (6 : Int) else (7 : Int))))) else (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-100.0 : α)) then (8 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-20.0 : α)) then (9 : Int) else (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (80.0 : α)) then (10 : Int) else (11 : Int))))))))
   let some index := zone
     | throw Gen.engine.TransformError.OutsideDomain
   let t'1 ← (Gen.projections.interrupt.zone_inverse (α := α)) (Rs.idx self.zones index) x y
@@ -64,7 +64,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.IghO.inverse {α : Type} [Num α] (self : (Gen.projections.interrupt.IghO α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let y90 := self.dy0 + (Num.sqrt (2.0 : α))
-  let index := if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) + (Gen.projections.interrupt.EPS (α := α) : α))) then none else (if y ≥ (Gen.projections.interrupt.PHI_B (α := α) : α) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-90.0 : α)) then (0 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (60.0 : α)) then (2 : Int) else (1 : Int)))) else (if y ≥ (0.0 : α) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-90.0 : α)) then (3 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (60.0 : α)) then (5 : Int) else (4 : Int)))) else (if y ≥ (-(Gen.projections.interrupt.PHI_B (α := α) : α)) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-60.0 : α)) then (6 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (90.0 : α)) then (8 : Int) else (7 : Int)))) else (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-60.0 : α)) then (9 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (90.0 : α)) then (11 : Int) else (10 : Int)))))))
+  let index := if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) - (Gen.projections.interrupt.EPS (α := α) : α))) then none else (if y ≥ (Gen.projections.interrupt.PHI_B (α := α) : α) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-90.0 : α)) then (0 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (60.0 : α)) then (2 : Int) else (1 : Int)))) else (if y ≥ (0.0 : α) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-90.0 : α)) then (3 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (60.0 : α)) then (5 : Int) else (4 : Int)))) else (if y ≥ (-(Gen.projections.interrupt.PHI_B (α := α) : α)) then (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-60.0 : α)) then (6 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (90.0 : α)) then (8 : Int) else (7 : Int)))) else (some (if x ≤ ((Gen.projections.interrupt.deg (α := α)) (-60.0 : α)) then (9 : Int) else (if x ≥ ((Gen.projections.interrupt.deg (α := α)) (90.0 : α)) then (11 : Int) else (10 : Int)))))))
   let some index'1 := index
     | throw Gen.engine.TransformError.OutsideDomain
   let t'2 ← (Gen.projections.interrupt.zone_inverse (α := α)) (Rs.idx self.zones index'1) x y
@@ -111,7 +111,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.Imoll.inverse {α : Type} [Num α] (self : (Gen.projections.interrupt.Imoll α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let y90 := Num.sqrt (2.0 : α)
-  if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) + (Gen.projections.interrupt.EPS (α := α) : α))) then
+  if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) - (Gen.projections.interrupt.EPS (α := α) : α))) then
     throw Gen.engine.TransformError.OutsideDomain
   let index := if y ≥ (0.0 : α) then (if (decide (x > self.boundary12)) then (1 : Int) else 0) else (if x ≤ self.boundary34 then (2 : Int) else (if x ≤ self.boundary45 then (3 : Int) else (if x ≤ self.boundary56 then (4 : Int) else (5 : Int))))
   let t'1 ← (Gen.projections.interrupt.zone_inverse (α := α)) (Rs.idx self.zones index) x y
@@ -151,7 +151,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.ImollO.inverse {α : Type} [Num α] (self : (Gen.projections.interrupt.ImollO α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let y90 := Num.sqrt (2.0 : α)
-  if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) + (Gen.projections.interrupt.EPS (α := α) : α))) then
+  if (y > (y90 + (Gen.projections.interrupt.EPS (α := α) : α))) ∨ (y < ((-y90) - (Gen.projections.interrupt.EPS (α := α) : α))) then
     throw Gen.engine.TransformError.OutsideDomain
   let index := if y ≥ (0.0 : α) then (if x ≤ self.boundary12 then (0 : Int) else (if x ≥ self.boundary23 then (2 : Int) else (1 : Int))) else (if x ≤ self.boundary45 then (3 : Int) else (if x ≥ self.boundary56 then (5 : Int) else (4 : Int)))
   let t'1 ← (Gen.projections.interrupt.zone_inverse (α := α)) (Rs.idx self.zones index) x y

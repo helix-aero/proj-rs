@@ -103,6 +103,39 @@ deriving Inhabited, Repr, DecidableEq
   let value := t'4
   return (Gen.crs_text.Value.Number value, self)
 
+@[nospecialize] def Gen.crs_text.JsonParser.hex4 {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (Int × Gen.crs_text.JsonParser)) := do
+  let mut self := self
+  let t'1 ← Rs.okOr (if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none) "PROJJSON string escape is short"
+  let digits := t'1
+  let t'2 ← Except.mapError (fun (_ : Unit) => "PROJJSON string escape is not hex") (Rs.fromUtf8 digits)
+  let text := t'2
+  let t'3 ← Except.mapError (fun (_ : Unit) => "PROJJSON string escape is not hex") (Rs.parseRadix 0 (2 ^ 32 - 1) text (16 : Int))
+  let value := t'3
+  self := ({ self with index := self.index + (4 : Int) } : Gen.crs_text.JsonParser)
+  return (value, self)
+
+@[nospecialize] def Gen.crs_text.JsonParser.unicode_escape {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (Char × Gen.crs_text.JsonParser)) := do
+  let mut self := self
+  let (t'1, t'2) ← Gen.crs_text.JsonParser.hex4 (α := α) self
+  self := t'2
+  let first := t'1
+  let mut t'3 : Int := default
+  if (decide ((55296 : Int) ≤ first) && decide (first < (56320 : Int))) = true then
+    if (if self.index ≤ (self.index + (2 : Int)) ∧ (self.index + (2 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (2 : Int))) else none) ≠ (some #[(92 : Int), (117 : Int)]) then
+      throw "PROJJSON string escape is a lone surrogate"
+    self := ({ self with index := self.index + (2 : Int) } : Gen.crs_text.JsonParser)
+    let (t'4, t'5) ← Gen.crs_text.JsonParser.hex4 (α := α) self
+    self := t'5
+    let second := t'4
+    if ¬ ((decide ((56320 : Int) ≤ second) && decide (second < (57344 : Int))) = true) then
+      throw "PROJJSON string escape is a lone surrogate"
+    t'3 := ((65536 : Int) + (Rs.shl (first - (55296 : Int)) (10 : Int))) + (second - (56320 : Int))
+  else
+    t'3 := first
+  let code := t'3
+  let t'6 ← Rs.okOr (Rs.charOf code) "PROJJSON string escape is not a character"
+  return (t'6, self)
+
 @[nospecialize] def Gen.crs_text.JsonParser.string {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (String × Gen.crs_text.JsonParser)) := do
   let mut self := self
   let t'2 ← Gen.crs_text.JsonParser.eat (α := α) self (34 : Int)
@@ -134,33 +167,30 @@ deriving Inhabited, Repr, DecidableEq
       | 116 =>
         out := out.push '\t'
       | 117 =>
-        let t'15 ← Rs.okOr (if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none) "PROJJSON string escape is short"
-        let hex := t'15
-        self := ({ self with index := self.index + (4 : Int) } : Gen.crs_text.JsonParser)
-        let t'16 ← Except.mapError (fun (_ : Unit) => "PROJJSON string escape is not hex") (Rs.fromUtf8 hex)
-        let text := t'16
-        let t'17 ← Except.mapError (fun (_ : Unit) => "PROJJSON string escape is not hex") (Rs.parseRadix 0 (2 ^ 32 - 1) text (16 : Int))
-        let code := t'17
-        let t'18 ← Rs.okOr (Rs.charOf code) "PROJJSON string escape is not a character"
-        let ch := t'18
-        out := out.push ch
+        let (t'15, t'16) ← Gen.crs_text.JsonParser.unicode_escape (α := α) self
+        self := t'16
+        out := out.push t'15
       | _ =>
         throw "PROJJSON string escape is not valid"
     | _ =>
-      let part__21 := t'4
-      if ((32 : Int) ≤ part__21 ∧ part__21 ≤ (126 : Int)) then
-        out := out.push (Char.ofNat byte.toNat)
+      let part__19 := t'4
+      if ((0 : Int) ≤ part__19 ∧ part__19 ≤ (31 : Int)) then
+        throw "PROJJSON string has a control character"
       else
-        match t'4 with
-        | _ =>
-          self := ({ self with index := self.index - (1 : Int) } : Gen.crs_text.JsonParser)
-          let t'23 ← Rs.okOr (if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none) "PROJJSON string is not closed"
-          let t'24 ← Except.mapError (fun (_ : Unit) => "PROJJSON string is not UTF-8") (Rs.fromUtf8 t'23)
-          let rest := t'24
-          let t'25 ← Rs.okOr (Rs.getO (Rs.chars rest) 0) "PROJJSON string is not closed"
-          let ch := t'25
-          out := out.push ch
-          self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.JsonParser)
+        let part__20 := t'4
+        if ((32 : Int) ≤ part__20 ∧ part__20 ≤ (126 : Int)) then
+          out := out.push (Char.ofNat byte.toNat)
+        else
+          match t'4 with
+          | _ =>
+            self := ({ self with index := self.index - (1 : Int) } : Gen.crs_text.JsonParser)
+            let t'22 ← Rs.okOr (if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none) "PROJJSON string is not closed"
+            let t'23 ← Except.mapError (fun (_ : Unit) => "PROJJSON string is not UTF-8") (Rs.fromUtf8 t'22)
+            let rest := t'23
+            let t'24 ← Rs.okOr (Rs.getO (Rs.chars rest) 0) "PROJJSON string is not closed"
+            let ch := t'24
+            out := out.push ch
+            self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.JsonParser)
   throw default
 
 set_option genInjectivity false in
@@ -755,6 +785,9 @@ deriving Inhabited, Repr, DecidableEq
   self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.WktParser)
   return (some ch, self)
 
+@[nospecialize] def Gen.crs_text.MAX_WKT_LEVELS {α : Type} [Num α] : Int :=
+  (16 : Int)
+
 @[nospecialize] def Gen.crs_text.WktParser.skip {α : Type} [Num α] (self : Gen.crs_text.WktParser) : Gen.crs_text.WktParser := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
@@ -829,11 +862,13 @@ deriving Inhabited, Repr, DecidableEq
 set_option genInjectivity false in
 set_option genSizeOf false in
 structure Gen.crs_text.WktParser.item.Cycle (α : Type) [Num α] where
-  crs_text_WktParser_item : ∀ (self : Gen.crs_text.WktParser), (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser))
-  crs_text_WktParser_node : ∀ (self : Gen.crs_text.WktParser), (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser))
+  crs_text_WktParser_item : ∀ (self : Gen.crs_text.WktParser) (level : Int), (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser))
+  crs_text_WktParser_node : ∀ (self : Gen.crs_text.WktParser) (level : Int), (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser))
 
-@[nospecialize] def Gen.crs_text.WktParser.item.once {α : Type} [Num α] (rec' : Unit → Gen.crs_text.WktParser.item.Cycle α) (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) := do
+@[nospecialize] def Gen.crs_text.WktParser.item.once {α : Type} [Num α] (rec' : Unit → Gen.crs_text.WktParser.item.Cycle α) (self : Gen.crs_text.WktParser) (level : Int) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) := do
   let mut self := self
+  if level = (Gen.crs_text.MAX_WKT_LEVELS (α := α) : Int) then
+    throw "WKT has too many nesting levels"
   let (t'1, t'2) := Gen.crs_text.WktParser.peek (α := α) self
   self := t'2
   let t'3 := t'1
@@ -844,7 +879,7 @@ structure Gen.crs_text.WktParser.item.Cycle (α : Type) [Num α] where
     return (Gen.crs_text.Item.String t'5, self)
   | some ch =>
     if ((Rs.isAlpha (Rs.cp ch)) = true) then
-      let (t'8, t'9) ← (rec' ()).crs_text_WktParser_node self
+      let (t'8, t'9) ← (rec' ()).crs_text_WktParser_node self level
       self := t'9
       return (Gen.crs_text.Item.Node t'8, self)
     else
@@ -878,7 +913,7 @@ structure Gen.crs_text.WktParser.item.Cycle (α : Type) [Num α] where
       | _ =>
         throw "WKT value is not a string, number, or node"
 
-@[nospecialize] def Gen.crs_text.WktParser.node.once {α : Type} [Num α] (rec' : Unit → Gen.crs_text.WktParser.item.Cycle α) (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) := do
+@[nospecialize] def Gen.crs_text.WktParser.node.once {α : Type} [Num α] (rec' : Unit → Gen.crs_text.WktParser.item.Cycle α) (self : Gen.crs_text.WktParser) (level : Int) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) := do
   let mut self := self
   let t'2 := Gen.crs_text.WktParser.skip (α := α) self
   self := t'2
@@ -909,7 +944,7 @@ structure Gen.crs_text.WktParser.item.Cycle (α : Type) [Num α] where
     self := t'14
     return (({ keyword := keyword, values := values } : (Gen.crs_text.Node α)), self)
   for _ in [0:Rs.loopFuel] do
-    let (t'15, t'16) ← (rec' ()).crs_text_WktParser_item self
+    let (t'15, t'16) ← (rec' ()).crs_text_WktParser_item self (level + (1 : Int))
     self := t'16
     values := values.push t'15
     let t'18 := Gen.crs_text.WktParser.skip (α := α) self
@@ -931,23 +966,23 @@ structure Gen.crs_text.WktParser.item.Cycle (α : Type) [Num α] where
 @[nospecialize] def Gen.crs_text.WktParser.item.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.crs_text.WktParser.item.Cycle α :=
   match n with
   | 0 => fun _ => {
-      crs_text_WktParser_item := fun self => default
-      crs_text_WktParser_node := fun self => default
+      crs_text_WktParser_item := fun self level => default
+      crs_text_WktParser_node := fun self level => default
     }
   | n + 1 => fun _ => {
-      crs_text_WktParser_item := fun self => Gen.crs_text.WktParser.item.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) n) self
-      crs_text_WktParser_node := fun self => Gen.crs_text.WktParser.node.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) n) self
+      crs_text_WktParser_item := fun self level => Gen.crs_text.WktParser.item.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) n) self level
+      crs_text_WktParser_node := fun self level => Gen.crs_text.WktParser.node.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) n) self level
     }
 
-@[nospecialize] def Gen.crs_text.WktParser.item {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) :=
-  Gen.crs_text.WktParser.item.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) Rs.loopFuel) self
+@[nospecialize] def Gen.crs_text.WktParser.item {α : Type} [Num α] (self : Gen.crs_text.WktParser) (level : Int) : (Except String ((Gen.crs_text.Item α) × Gen.crs_text.WktParser)) :=
+  Gen.crs_text.WktParser.item.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) Rs.loopFuel) self level
 
-@[nospecialize] def Gen.crs_text.WktParser.node {α : Type} [Num α] (self : Gen.crs_text.WktParser) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) :=
-  Gen.crs_text.WktParser.node.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) Rs.loopFuel) self
+@[nospecialize] def Gen.crs_text.WktParser.node {α : Type} [Num α] (self : Gen.crs_text.WktParser) (level : Int) : (Except String ((Gen.crs_text.Node α) × Gen.crs_text.WktParser)) :=
+  Gen.crs_text.WktParser.node.once (α := α) (Gen.crs_text.WktParser.item.deep (α := α) Rs.loopFuel) self level
 
 @[nospecialize] def Gen.crs_text.parse_wkt {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Node α)) := do
   let mut parser := ({ text := text, index := (0 : Int) } : Gen.crs_text.WktParser)
-  let (t'1, t'2) ← Gen.crs_text.WktParser.node (α := α) parser
+  let (t'1, t'2) ← Gen.crs_text.WktParser.node (α := α) parser (0 : Int)
   parser := t'2
   let node := t'1
   let t'4 := Gen.crs_text.WktParser.skip (α := α) parser

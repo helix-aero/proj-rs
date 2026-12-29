@@ -80,7 +80,10 @@ namespace ProjModel
       projected := ({ projected with coordinate_system := ({ projected.coordinate_system with axes := projected.coordinate_system.axes.push axis } : (Gen.iso19111.model.CartesianCS α)) } : (Gen.iso19111.model.ProjectedCRS α))
       crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
+    let mut bound := bound
     let t'5 := rec' bound.source axis new_name
+    bound := ({ bound with source := t'5 } : (Gen.iso19111.model.BoundCRS α))
+    crs := Gen.iso19111.model.Crs.Bound bound
   | _ =>
     pure ()
   return crs
@@ -105,7 +108,10 @@ namespace ProjModel
     projected := ({ projected with identified := ({ projected.identified with original_compound := some compound } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
+    let mut bound := bound
     let t'5 := rec' bound.source compound
+    bound := ({ bound with source := t'5 } : (Gen.iso19111.model.BoundCRS α))
+    crs := Gen.iso19111.model.Crs.Bound bound
   | _ =>
     pure ()
   return crs
@@ -161,7 +167,10 @@ namespace ProjModel
     projected := ({ projected with identified := ({ projected.identified with allow_non_conformant_wkt1 := true } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
+    let mut bound := bound
     let t'5 := rec' bound.source
+    bound := ({ bound with source := t'5 } : (Gen.iso19111.model.BoundCRS α))
+    crs := Gen.iso19111.model.Crs.Bound bound
   | _ =>
     pure ()
   return crs

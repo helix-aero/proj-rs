@@ -181,15 +181,30 @@ deriving Inhabited, Repr, DecidableEq
   let mut self := self
   self := ({ self with out := self.out.push '"' } : Gen.iso19111.json.Writer)
   for ch in Rs.chars text do
-    match ch with
+    let t'1 := ch
+    match t'1 with
     | '"' =>
       self := ({ self with out := self.out ++ "\\\"" } : Gen.iso19111.json.Writer)
     | '\\' =>
       self := ({ self with out := self.out ++ "\\\\" } : Gen.iso19111.json.Writer)
+    | '\x08' =>
+      self := ({ self with out := self.out ++ "\\b" } : Gen.iso19111.json.Writer)
+    | '\x0c' =>
+      self := ({ self with out := self.out ++ "\\f" } : Gen.iso19111.json.Writer)
     | '\n' =>
       self := ({ self with out := self.out ++ "\\n" } : Gen.iso19111.json.Writer)
-    | other =>
-      self := ({ self with out := self.out.push other } : Gen.iso19111.json.Writer)
+    | '\r' =>
+      self := ({ self with out := self.out ++ "\\r" } : Gen.iso19111.json.Writer)
+    | '\t' =>
+      self := ({ self with out := self.out ++ "\\t" } : Gen.iso19111.json.Writer)
+    | _ =>
+      let control := t'1
+      if (control < ' ') then
+        self := ({ self with out := self.out ++ ("\\u" ++ (Rs.padLeft 4 '0' (String.ofList ((Nat.toDigits 16 (Int.toNat (Rs.cp control))).map Char.toUpper)))) } : Gen.iso19111.json.Writer)
+      else
+        match t'1 with
+        | other =>
+          self := ({ self with out := self.out.push other } : Gen.iso19111.json.Writer)
   self := ({ self with out := self.out.push '"' } : Gen.iso19111.json.Writer)
   return self
 

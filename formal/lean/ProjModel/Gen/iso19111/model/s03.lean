@@ -211,6 +211,17 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.Crs.geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
   Gen.iso19111.model.Crs.geodetic_frame.once (α := α) (Gen.iso19111.model.Crs.geodetic_frame.deep (α := α) Rs.loopFuel) self
 
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  match self with | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | Gen.iso19111.model.Crs.Derived crs => rec' (Gen.iso19111.niche.DerivedCRS.base_crs (α := α) crs) | _ => none
+
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  match n with
+  | 0 => fun self => default
+  | n + 1 => fun self => Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) n) self
+
+@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
+  Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) Rs.loopFuel) self
+
 @[nospecialize] def Gen.iso19111.model.Crs.is_dynamic {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
   ((Option.map (fun (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) => (Gen.iso19111.model.GeodeticReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.geodetic_frame (α := α) self)).getD false) || ((Option.map (fun (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) => (Gen.iso19111.model.VerticalReferenceFrame.frame_reference_epoch (α := α) datum).isSome) (Gen.iso19111.model.Crs.vertical_frame (α := α) self)).getD false)
 
@@ -408,13 +419,19 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.Conversion.proj_ob_tran_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
   let t'1 ← Rs.stripPrefix (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) (Rs.pStr "PROJ ob_tran o_proj=")
   let rest := t'1
-  let mut parts := #["+proj=ob_tran +o_proj=" ++ rest]
+  let mut words := (Rs.split rest (Rs.pChar ' ')).filter (fun (word : String) => !word.isEmpty)
+  let t'2 := Rs.getO words 0
+  words := Rs.slice words 1 (Int.ofNat words.size)
+  let t'3 ← t'2
+  let rotated := t'3
+  let mut parts := #["+proj=ob_tran +o_proj=" ++ rotated]
+  parts := parts ++ (words.map (fun (word : String) => "+" ++ word))
   for parameter in self.parameters do
-    let t'2 ← (Gen.iso19111.buildop.measure_ref (α := α)) parameter.value
-    let measure := t'2
+    let t'4 ← (Gen.iso19111.buildop.measure_ref (α := α)) parameter.value
+    let measure := t'4
     let degrees := Gen.iso19111.model.Measure.convert_to (α := α) measure (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
-    let t'4 := Gen.iso19111.buildop.push_number (α := α) parts parameter.name degrees
-    parts := t'4
+    let t'6 := Gen.iso19111.buildop.push_number (α := α) parts parameter.name degrees
+    parts := t'6
   some (Rs.join parts " ")
 
 @[nospecialize] def Gen.iso19111.model.Conversion.proj_value {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (param : Gen.iso19111.parammap.ParamMap) : α := Id.run do

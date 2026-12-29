@@ -417,7 +417,7 @@ namespace ProjModel
     return Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single
   return (Gen.iso19111.projstring.pipeline (α := α)) steps
 
-@[nospecialize] def Gen.iso19111.projstring.derived_geographic_proj {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : (Except Gen.iso19111.model.FactoryError String) := do
+@[nospecialize] def Gen.iso19111.projstring.derived_geographic_proj {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
   if (Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) ≠ Gen.iso19111.niche.DerivedKind.Geographic then
     throw (Gen.iso19111.model.FactoryError.Format "this CRS kind has no PROJ string export")
   let some step := (Gen.iso19111.model.Conversion.pole_rotation_proj_string (α := α) (Gen.iso19111.niche.DerivedCRS.deriving_conversion (α := α) crs)).or (Gen.iso19111.model.Conversion.export_to_proj_string (α := α) (Gen.iso19111.niche.DerivedCRS.deriving_conversion (α := α) crs)).toOption
@@ -425,7 +425,7 @@ namespace ProjModel
   let t'1 ← Rs.okOr (Gen.iso19111.niche.DerivedCRS.geodetic_base (α := α) crs) (Gen.iso19111.model.FactoryError.Format "DerivedGeographicCRS cannot be exported to PROJ string")
   let base := t'1
   let mut text := step
-  let datum : String := (Gen.iso19111.projstring.crs_datum_clause (α := α)) base (default : (Gen.iso19111.projstring.ProjExtras α))
+  let datum := (Gen.iso19111.projstring.crs_datum_clause (α := α)) base extras
   if ¬ (datum.isEmpty = true) then
     text := text.push ' '
     text := text ++ datum

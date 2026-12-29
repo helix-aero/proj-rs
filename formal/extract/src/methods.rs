@@ -1386,7 +1386,14 @@ impl Tr<'_> {
                         out.push(format!("({f} {n} {s})"));
                         continue;
                     }
-                    let d = self.display(s, &t)?;
+                    let hex = t.is_int() && spec.ends_with(['x', 'X']);
+                    let (d, spec) = if hex {
+                        let digits = format!("Nat.toDigits 16 (Int.toNat {s})");
+                        let digits = if spec.ends_with('X') { format!("({digits}).map Char.toUpper") } else { digits };
+                        (format!("(String.ofList ({digits}))"), spec[..spec.len() - 1].to_owned())
+                    } else {
+                        (self.display(s, &t)?, spec)
+                    };
                     out.push(match spec.as_str() {
                         "" => d,
                         w => {

@@ -851,17 +851,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.Transformation.is_point_motion {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : Bool :=
   self.point_motion
 
-@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α))) (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
-  match self with | Gen.iso19111.model.Crs.Vertical crs => Gen.iso19111.model.VerticalCRS.datum' (α := α) crs | Gen.iso19111.model.Crs.Compound crs => (Gen.iso19111.model.CompoundCRS.components' (α := α) crs).findSome? (rec') | Gen.iso19111.model.Crs.Bound crs => rec' (Gen.iso19111.model.BoundCRS.source_crs (α := α) crs) | _ => none
-
-@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Crs α)), (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
-  match n with
-  | 0 => fun self => default
-  | n + 1 => fun self => Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) n) self
-
-@[nospecialize] def Gen.iso19111.model.Crs.vertical_frame {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalReferenceFrame α)) :=
-  Gen.iso19111.model.Crs.vertical_frame.once (α := α) (Gen.iso19111.model.Crs.vertical_frame.deep (α := α) Rs.loopFuel) self
-
 @[nospecialize] def Gen.iso19111.model.Ellipsoid.flattened {α : Type} [Num α] (name : String) (code : String) (major : α) (inverse_flattening : α) : (Gen.iso19111.model.Ellipsoid α) :=
   ({ identified := Gen.iso19111.model.Identified.with_id (α := α) ((Gen.iso19111.model.Identified.named (α := α)) name) "EPSG" code, semi_major := ({ value := major, unit := Gen.iso19111.model.UnitOfMeasure.metre (α := α) } : (Gen.iso19111.model.Measure α)), inverse_flattening := some inverse_flattening, semi_minor := none, body := "Earth" } : (Gen.iso19111.model.Ellipsoid α))
 
@@ -1131,7 +1120,10 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
     projected := ({ projected with identified := ({ projected.identified with allow_non_conformant_wkt1 := true } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
     crs := Gen.iso19111.model.Crs.Projected projected
   | Gen.iso19111.model.Crs.Bound bound =>
+    let mut bound := bound
     let t'5 := rec' bound.source
+    bound := ({ bound with source := t'5 } : (Gen.iso19111.model.BoundCRS α))
+    crs := Gen.iso19111.model.Crs.Bound bound
   | _ =>
     pure ()
   return crs

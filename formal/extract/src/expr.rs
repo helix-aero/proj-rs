@@ -3755,6 +3755,7 @@ impl<'a> Tr<'a> {
         for (k, (a, t)) in args.iter().zip(&sig.args).enumerate() {
             let a = match a {
                 Expr::Reference(r) => &*r.expr,
+                Expr::Call(c) if text(&c.func).replace(' ', "").ends_with("Arc::make_mut") => lent(&c.args[0]),
                 a => a,
             };
             let (s, st) = match (a, t) {
