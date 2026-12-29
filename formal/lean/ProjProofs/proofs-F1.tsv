@@ -1,0 +1,5 @@
+file	item	theorem	says
+src/geod.rs	geod::Geod::inverse	ProjModel.Gen.geodesic.FullF1.geod_inverse_equator	over the reals, any a and f: two points of the equator whose normalised longitude difference d has 0<|d|<180 (and f<=0 or f*180<=180-|d|): distance = a*|d|*pi/180, both azimuths +-90 by the sign of d
+src/geodesic.rs	Geodesic::inverse_solution	ProjModel.Gen.geodesic.FullF1.inverse_solution_equator	over the reals, any Geodesic value, distance-only request, two equator points with normalised longitude difference d, 0<|d|<180 (and f<=0 or f*180<=180-|d|): s12 = a*|d|*pi/180, (salp,calp) = (+-1,0) at both ends by the sign of d; meridian and Newton branches not covered
+src/geod.rs	geod::Geod::new	ProjModel.Gen.geodesic.FullF1.geod_new_sphere	over the reals, Geod::new(a,0) holds f=0, f1=1, ep2=0, b=a (the sphere hypothesis of the direct theorems)
+src/geod.rs	geod::Geod::new,geod::Geod::line,geod::Line::position	ProjModel.Gen.geodesic.FullF1.geod_new_line_position	over the reals, Geod::new(a,0), start with |lat|<=90 and cos(lat)>=tiny, destination not at a pole: great circle latitude (arcsin form), azimuth and normalised longitude at arc s/a
