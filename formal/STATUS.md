@@ -10,7 +10,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | Not translated | 158 | 1653 |
 | Named by at least one theorem | 1001 | 21864 |
 
-1272 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+1273 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/error.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 6 | 6 |
 | `src/geod.rs` | 6 | 4 | 2 | 0 | 4 | 4 |
-| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 50 | 54 |
+| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 50 | 55 |
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `src/gie.rs` | 18 | 16 | 2 | 0 | 2 | 2 |
 | `src/gie_api.rs` | 15 | 14 | 0 | 1 | 8 | 12 |
