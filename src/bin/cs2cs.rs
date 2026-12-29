@@ -2705,7 +2705,7 @@ fn parse_num_fmt(fmt: &str) -> Option<NumFmt> {
 
 fn format_number(fmt: &NumFmt, value: f64) -> String {
     let precision = fmt.precision.unwrap_or(6);
-    let upper = matches!(fmt.spec, b'E' | b'F' | b'G');
+    let upper = matches!(fmt.spec, b'E'..=b'G');
     if value.is_nan() {
         let body = if upper { "NAN" } else { "nan" };
         return pad_number(body, fmt);

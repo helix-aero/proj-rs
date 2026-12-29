@@ -1392,6 +1392,14 @@ impl Proj {
     }
 }
 
+impl std::str::FromStr for Proj {
+    type Err = ProjCreateError;
+
+    fn from_str(definition: &str) -> Result<Self, Self::Err> {
+        Self::new(definition)
+    }
+}
+
 impl TryFrom<&str> for Proj {
     type Error = ProjCreateError;
 
