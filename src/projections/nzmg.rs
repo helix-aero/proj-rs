@@ -144,7 +144,7 @@ impl Step for Nzmg {
         let y = (self.frame.to_meter * coord.y - FALSE_NORTHING) / AXIS;
         let (lam, mut phi) = self.unit_inverse(x, y)?;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = lam + self.frame.from_greenwich + self.lam0;
         if !self.frame.over {

@@ -12,8 +12,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame, IoKind, Params, Step,
-    TransformError,
+    geographic_to_geocentric, prepare_forward, wrap_longitude, Coord, CreateError, Frame, IoKind,
+    Params, Step, TransformError,
 };
 
 /// `DEG_TO_RAD` in `proj_internal.h` (`0.017453292519943296`), divided by 3600.
@@ -256,7 +256,7 @@ impl Affine {
             t: coord.t,
         });
         Ok(Coord {
-            x: shifted.x,
+            x: wrap_longitude(self.frame.lon_wrap, shifted.x),
             y: shifted.y,
             z: self.frame.vfr_meter * (shifted.z + self.frame.z0),
             t: shifted.t,
@@ -335,7 +335,7 @@ impl Step for VertOffset {
         // `fwd_prepare` subtracted `lam0`. The kernel adds it back and leaves
         // `from_greenwich` subtracted. `fwd_finalize` then scales Z.
         Ok(Coord {
-            x: lam + self.frame.lam0,
+            x: wrap_longitude(self.frame.lon_wrap, lam + self.frame.lam0),
             y: phi,
             z: self.frame.vfr_meter * (z + self.frame.z0),
             t: coord.t,
@@ -376,7 +376,7 @@ fn finish_angular(frame: &Frame, mut lam: f64, mut phi: f64) -> (f64, f64) {
         lam = adjlon(lam);
     }
     if frame.geoc {
-        phi = geographic_to_geocentric(phi, frame.earth.one_es());
+        phi = geographic_to_geocentric(phi, frame.factor_one_es);
     }
     (lam, phi)
 }

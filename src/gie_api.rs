@@ -417,7 +417,7 @@ fn unit_factors(unit: UnitProjection<'_>, lon: f64, lat: f64) -> Result<Factors,
     check_factor_range(lon, lat)?;
     let frame = unit.frame;
     let lat = if frame.geoc {
-        geocentric_to_geographic(lat, frame.earth.one_es())
+        geocentric_to_geographic(lat, frame.factor_one_es)
     } else {
         lat
     };

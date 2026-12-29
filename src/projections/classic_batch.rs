@@ -123,7 +123,7 @@ pub(super) fn inverse(
             let lam = adjlon(lon[slot].to_radians() + frame.from_greenwich + frame.lam0);
             let mut phi = lat[slot].to_radians();
             if frame.geoc {
-                phi = geographic_to_geocentric(phi, frame.earth.one_es());
+                phi = geographic_to_geocentric(phi, frame.factor_one_es);
             }
             *coord = Coord {
                 x: lam,

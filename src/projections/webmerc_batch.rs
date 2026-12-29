@@ -111,7 +111,7 @@ impl WebMercStep {
             }
             let mut latitude = phi[slot];
             if frame.geoc {
-                latitude = geographic_to_geocentric(latitude, frame.earth.one_es());
+                latitude = geographic_to_geocentric(latitude, frame.factor_one_es);
             }
             *coord = Coord {
                 x: adjlon(lam[slot] + frame.from_greenwich + frame.lam0),

@@ -641,7 +641,7 @@ impl Frame {
             (to_meter, 1.0 / to_meter)
         };
         let from_greenwich = prime_meridian(params)?;
-        let earth = spherify(params, earth, phi0)?;
+        let earth = spherify(params, earth)?;
         let factor_es =
             if crate::projections::forces_sphere_factors(params.text("proj").unwrap_or("")) {
                 0.0
@@ -763,7 +763,7 @@ fn shape_in_range(value: f64) -> bool {
 
 fn shape_es(params: &Params, previous_es: f64, previous_a: f64) -> Result<f64, CreateError> {
     if let Some(rf) = params.number("rf")? {
-        if rf <= 0.0 {
+        if rf <= 1.0 {
             return Err(CreateError::NoShape);
         }
         let f = 1.0 / rf;
@@ -810,7 +810,7 @@ fn ell_err(error: EllipsoidError) -> CreateError {
     }
 }
 
-fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, CreateError> {
+fn spherify(params: &Params, earth: Ellipsoid) -> Result<Ellipsoid, CreateError> {
     let es = earth.es();
     let a = earth.a();
     let b = earth.b();
@@ -824,11 +824,6 @@ fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, C
         (a * b).sqrt()
     } else if params.flag("R_h") {
         2.0 * a * b / (a + b)
-    } else if params.flag("R_C") {
-        // PROJ spherifies before it reads lat_0, so the conformal radius is
-        // taken at latitude 0 and equals the semi-minor axis.
-        let _ = phi0;
-        a * (1.0 - es).sqrt()
     } else if params.flag("R_lat_a") || params.flag("R_lat_g") {
         // `ellps_spherification` walks R_A, R_V, R_a, R_g, R_h, R_lat_a,
         // R_lat_g, R_C and keeps the first hit. R_lat_a wins over R_lat_g.
@@ -838,6 +833,10 @@ fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, C
             ("R_lat_g", LatitudeMean::Geometric)
         };
         latitude_radius(params, a, es, key, kind)?
+    } else if params.flag("R_C") {
+        // PROJ spherifies before it reads lat_0, so the conformal radius is
+        // taken at latitude 0 and equals the semi-minor axis.
+        a * (1.0 - es).sqrt()
     } else {
         return Ok(earth);
     };
@@ -888,17 +887,14 @@ fn latitude_radius(
 }
 
 enum DatumShift {
-    /// Ellipsoid only. WGS84 and NAD83 stay this way: a zero `towgs84` on
-    /// GRS80 would otherwise run a cartesian conversion.
-    None,
     Towgs84(&'static str),
     Nadgrids(&'static str),
 }
 
 fn datum_record(name: &str) -> Option<(&'static str, DatumShift)> {
     Some(match name {
-        "WGS84" => ("WGS84", DatumShift::None),
-        "NAD83" | "GRS80" => ("GRS80", DatumShift::None),
+        "WGS84" => ("WGS84", DatumShift::Towgs84("0,0,0")),
+        "NAD83" => ("GRS80", DatumShift::Towgs84("0,0,0")),
         "GGRS87" => ("GRS80", DatumShift::Towgs84("-199.87,74.79,246.62")),
         "NAD27" => (
             "clrk66",
@@ -962,10 +958,6 @@ fn expand_datum(params: &mut Params) -> Result<(), CreateError> {
         let visible = !params.contains("ellps");
         params.append(&format!("ellps={ellps}"), visible);
         match shift {
-            // PROJ's table gives these datums `towgs84=0,0,0`: listed, and no shift applied.
-            DatumShift::None => {
-                params.append("towgs84=0,0,0", false);
-            }
             DatumShift::Towgs84(text) => {
                 let visible = !params.contains("towgs84");
                 params.append(&format!("towgs84={text}"), visible);
@@ -1679,7 +1671,7 @@ fn finish_step(
     frame: &Frame,
     unknown: UnknownKeys,
 ) -> Result<SharedStep, CreateError> {
-    let wrapped = legacy::applies(params);
+    let wrapped = legacy::applies(params, frame);
     // The geocentric latitude is read before the datum shift, which the wrapper holds.
     let geodetic = (wrapped && frame.geoc).then(|| Frame {
         geoc: false,
@@ -2440,7 +2432,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
             lam = adjlon(lam);
         }
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         Ok(Coord {
             x: lam,
@@ -2558,7 +2550,7 @@ pub(crate) fn prepare_forward(
         }
     }
     if frame.geoc {
-        lat = geocentric_to_geographic(lat, frame.earth.one_es());
+        lat = geocentric_to_geographic(lat, frame.factor_one_es);
     }
     lon = (lon - frame.from_greenwich) - frame.lam0;
     if !frame.over {
@@ -2585,7 +2577,7 @@ pub(crate) fn finish_angular(frame: &Frame, mut lam: f64, mut phi: f64) -> (f64,
         lam = adjlon(lam);
     }
     if frame.geoc {
-        phi = geographic_to_geocentric(phi, frame.earth.one_es());
+        phi = geographic_to_geocentric(phi, frame.factor_one_es);
     }
     (lam, phi)
 }
@@ -2776,7 +2768,7 @@ impl Step for CartStep {
             lam = adjlon(lam);
         }
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         Ok(Coord {
             x: lam,
@@ -2942,7 +2934,7 @@ impl Step for GeocentIdentity {
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let mut phi = self.frame.to_meter * coord.y;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = self.frame.to_meter * coord.x + self.frame.from_greenwich + self.frame.lam0;
         if !self.frame.over {
@@ -2994,7 +2986,7 @@ impl Step for LongLat {
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let mut phi = coord.y;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = coord.x + self.frame.from_greenwich + self.frame.lam0;
         if !self.frame.over {
@@ -3031,7 +3023,10 @@ struct PipeStep {
 }
 
 struct Pipeline {
-    /// The steps as the definition lists them: the units of the pipeline come from these.
+    /// The units of the first step and of the last one (`step_kinds`).
+    reads: IoKind,
+    writes: IoKind,
+    /// The steps as the definition lists them.
     steps: Vec<PipeStep>,
     /// What runs, forward and inverse (`plan`): the steps with their affine runs folded.
     forward_plan: Vec<plan::Exec>,
@@ -3125,20 +3120,11 @@ impl Step for Pipeline {
     }
 
     fn input_kind(&self) -> IoKind {
-        self.steps
-            .iter()
-            .map(|step| kind_in(step.inverted, step.inner.as_ref()))
-            .find(|kind| *kind != IoKind::Any)
-            .unwrap_or(IoKind::Projected)
+        self.reads
     }
 
     fn output_kind(&self) -> IoKind {
-        self.steps
-            .iter()
-            .rev()
-            .map(|step| kind_out(step.inverted, step.inner.as_ref()))
-            .find(|kind| *kind != IoKind::Any)
-            .unwrap_or(IoKind::Projected)
+        self.writes
     }
 
     fn distance_ellipsoid(&self) -> (f64, f64) {
@@ -3237,12 +3223,11 @@ fn build_pipeline(
     }
     // `+inv` on the pipeline inverts the whole chain: reverse order and toggle
     // each step. A step that already carries `+inv` is toggled back.
-    // `omit_fwd` / `omit_inv` name a direction of that chain, so they swap.
+    // `omit_fwd` and `omit_inv` name the direction the caller asks for: they stay.
     if has_inv(&parts[0]) {
         steps.reverse();
         for step in &mut steps {
             step.inverted = !step.inverted;
-            std::mem::swap(&mut step.omit_fwd, &mut step.omit_inv);
         }
     }
     if steps.is_empty() {
@@ -3263,11 +3248,9 @@ fn build_pipeline(
         }
     }
     let uses_stack = steps.iter().any(|step| step.inner.needs_pipeline_stack());
-    for (index, pair) in steps.windows(2).enumerate() {
-        if !kinds_compatible(
-            kind_out(pair[0].inverted, pair[0].inner.as_ref()),
-            kind_in(pair[1].inverted, pair[1].inner.as_ref()),
-        ) {
+    let kinds = step_kinds(&steps);
+    for (index, pair) in kinds.windows(2).enumerate() {
+        if !kinds_compatible(pair[0].1, pair[1].0) {
             return Err(CreateError::rejected(
                 crate::errno::PROJ_ERR_INVALID_OP_WRONG_SYNTAX,
                 format!(
@@ -3285,6 +3268,8 @@ fn build_pipeline(
         batch_stack_inverse: plan::stack_balanced(&inverse_plan),
         forward_plan,
         inverse_plan,
+        reads: kinds.first().map_or(IoKind::Any, |kind| kind.0),
+        writes: kinds.last().map_or(IoKind::Any, |kind| kind.1),
         steps,
         stack: Mutex::new(PipelineStack::new()),
         uses_stack,
@@ -3323,6 +3308,34 @@ fn step_precedes_pipeline(definition: &str) -> bool {
 
 fn kinds_compatible(left: IoKind, right: IoKind) -> bool {
     left == IoKind::Any || right == IoKind::Any || left == right
+}
+
+/// What each step reads and writes. A step without a unit on both sides takes the one of the step after it, else of the step
+/// before it (`pipeline.cpp:571-609`). One that has a unit on a single side, as `unitconvert` from grads to radians, keeps the
+/// other side unknown.
+fn step_kinds(steps: &[PipeStep]) -> Vec<(IoKind, IoKind)> {
+    const UNKNOWN: (IoKind, IoKind) = (IoKind::Any, IoKind::Any);
+    let mut kinds: Vec<(IoKind, IoKind)> = steps
+        .iter()
+        .map(|step| {
+            let inner = step.inner.as_ref();
+            (
+                kind_in(step.inverted, inner),
+                kind_out(step.inverted, inner),
+            )
+        })
+        .collect();
+    for index in (1..kinds.len()).rev() {
+        if kinds[index - 1] == UNKNOWN {
+            kinds[index - 1] = (kinds[index].0, kinds[index].0);
+        }
+    }
+    for index in 1..kinds.len() {
+        if kinds[index] == UNKNOWN {
+            kinds[index] = (kinds[index - 1].1, kinds[index - 1].1);
+        }
+    }
+    kinds
 }
 
 fn kind_in(inverted: bool, step: &dyn Step) -> IoKind {

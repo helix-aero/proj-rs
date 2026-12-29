@@ -172,7 +172,8 @@ pub(crate) fn same_geodetic_datum(left: &Crs, right: &Crs) -> bool {
 /// datums of two geodetic CRS are equivalent under the `EQUIVALENT` criterion, where a datum
 /// name may be an alias of the official name of the datum identifier, or of the other datum's.
 /// The names are compared as `IdentifiedObject::_isEquivalentTo` does, then the prime meridian and
-/// the ellipsoid (`GeodeticReferenceFrame::isEquivalentToNoExactTypeCheck`, datum.cpp:1572).
+/// the ellipsoid (`GeodeticReferenceFrame::isEquivalentToNoExactTypeCheck`, datum.cpp:1572), and
+/// the epoch and the deformation model of two dynamic datums.
 pub(crate) fn same_geodetic_datum_with_database(
     left: &Crs,
     right: &Crs,
@@ -193,6 +194,12 @@ pub(crate) fn same_geodetic_datum_with_database(
             Equivalence::Equivalent,
         )
         && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
+        && epoch_equivalent(
+            left.frame_reference_epoch(),
+            right.frame_reference_epoch(),
+            Equivalence::Equivalent,
+        )
+        && models_equivalent(geodetic_motion(&left), geodetic_motion(&right))
 }
 
 fn frame_of(
@@ -861,6 +868,7 @@ fn vertical_anchor(left: &VerticalCRS, right: &VerticalCRS) -> bool {
         (Some(left), Some(right), _, _) => {
             same_name(left.name(), right.name())
                 && same_epoch(left.frame_reference_epoch(), right.frame_reference_epoch())
+                && models_equivalent(vertical_motion(left), vertical_motion(right))
         }
         (None, None, Some(left), Some(right)) => ensemble_equivalent(left, right),
         _ => false,
@@ -886,6 +894,7 @@ fn frame_equivalent_by(
             right.frame_reference_epoch(),
             criterion,
         )
+        && models_equivalent(geodetic_motion(left), geodetic_motion(right))
         && if criterion == Equivalence::Strict {
             // The CRS layer compares the ellipsoids of its frames by exact SI values, as before
             // the criteria were ported (the unit names and the parameter presence are not read).
@@ -984,6 +993,31 @@ fn vertical_equivalent(
             right.frame_reference_epoch(),
             criterion,
         )
+        && models_equivalent(vertical_motion(left), vertical_motion(right))
+}
+
+/// The deformation model of a dynamic frame, empty when it names none, and `None` for a static
+/// frame.
+pub(super) fn geodetic_motion(frame: &GeodeticReferenceFrame) -> Option<&str> {
+    frame
+        .frame_reference_epoch()
+        .map(|_| frame.deformation_model().unwrap_or(""))
+}
+
+/// [`geodetic_motion`] for a vertical frame.
+fn vertical_motion(frame: &VerticalReferenceFrame) -> Option<&str> {
+    frame
+        .frame_reference_epoch()
+        .map(|_| frame.deformation_model().unwrap_or(""))
+}
+
+/// The end of `Dynamic*ReferenceFrame::_isEquivalentTo` (datum.cpp:1800 and :2499): two dynamic
+/// frames name the same deformation model.
+pub(super) fn models_equivalent(left: Option<&str>, right: Option<&str>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => equivalent_name_bigger_differences(left, right),
+        _ => true,
+    }
 }
 
 impl VerticalCRS {

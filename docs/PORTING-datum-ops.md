@@ -33,7 +33,7 @@ Molodensky and Molodensky-Badekas are angular and cartesian steps. Web Mercator 
 - Molodensky's inverse recomputes the same deltas at the destination and subtracts them. It is not an iterative inverse. `fwd_prepare` subtracts `lon_0` before the deltas; the forward result stays in that reduced longitude; the inverse adds `lon_0` back.
 - `RM` / `RN` keep the `es == 0`, `phi == 0` and `|phi| == π/2` branches. A zero denominator is outside the domain.
 - Web Mercator ignores flattening and `+lat_ts`. It still scales by the ellipsoid `a`. `+k` / `+k_0` are accepted as global keys and then ignored, because `webmerc` assigns `P->k0 = 1`.
-- `+lon_wrap` is degrees (a PROJ `r` parameter). It is rejected when the centre is NaN or `|centre| >= 10` turns. Forward radian output becomes `centre + adjlon(lam − centre)`. The inverse does not wrap. Longlat and Molodensky apply it; a projected forward (Mercator, Helmert) does not.
+- `+lon_wrap` is degrees (a PROJ `r` parameter). It is rejected when the centre is NaN or `|centre| >= 10` turns. Forward radian output becomes `centre + adjlon(lam − centre)`. The inverse does not wrap. Every step with an angular output applies it (longlat, Molodensky, `geoc`, `geogoffset`, `vertoffset`, the grids); a projected forward (Mercator, Helmert) does not.
 
 ## Oracles
 
