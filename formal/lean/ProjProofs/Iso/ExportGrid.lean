@@ -51,7 +51,7 @@ theorem vertical_offset_and_slope_steps (ps : Array (Parameter ℝ)) (s t : Vert
         ++ #[⟨"vertoffset", false, ((slopeParams ps).map fun kv => (⟨kv.1, kv.2⟩ : Param)).toArray⟩]
         ++ unitTail t.coordinate_system.axis.unit) } := by
   have pair : vertical_pair (α := ℝ) (some (.Vertical s)) (some (.Vertical t)) =
-      .ok (s.coordinate_system.axis.unit, t.coordinate_system.axis.unit) := rfl
+      .ok (s.coordinate_system.axis, t.coordinate_system.axis) := rfl
   have inv : PipelineFormatter.stop_inversion (α := ℝ) (linear_unit_convert (α := ℝ) s.coordinate_system.axis.unit
       (PipelineFormatter.start_inversion (α := ℝ) f)) =
       { f with steps := f.steps ++ ((unitTail s.coordinate_system.axis.unit).map flip).reverse } := by
@@ -79,7 +79,7 @@ theorem vertical_offset_and_slope_steps (ps : Array (Parameter ℝ)) (s t : Vert
   have degree : (Num.pi : ℝ) / (180.0 : ℝ) = Real.pi / 180 := by rw [hp, h180]
   have arc : ARC_SECOND (α := ℝ) = Real.pi / 180 / 3600 := (PipeHelmert.units).1
   unfold vertical_offset_and_slope slopeParams
-  simp only [pair, Except.mapError, bind, Except.bind, inv, num_div, si, degree, arc]
+  simp only [pair, Except.mapError, bind, Except.bind, Axis.unit', inv, num_div, si, degree, arc]
   rw [steps, unit_steps]
   simp only [deg, List.map_cons, List.map_nil]
   rfl

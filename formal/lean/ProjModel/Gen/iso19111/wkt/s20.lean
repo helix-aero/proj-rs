@@ -604,10 +604,8 @@ mutual
   | _ =>
     pure ()
   let previous'35 := formatter.output_axis
-  if previous'35 = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle then
-    let east_north := ((decide ((Int.ofNat axes.size) ≥ (2 : Int))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int))) = "east"))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int))) = "north"))
-    if east_north = true then
-      formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
+  if (previous'35 = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle) ∧ (((Gen.iso19111.wkt.writes_wkt1_axes (α := α)) axes (Gen.iso19111.model.Conversion.method' (α := α) crs.conversion)) = true) then
+    formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
   let t'37 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Cartesian crs.coordinate_system) formatter
   formatter := t'37
   formatter := ({ formatter with output_axis := previous'35 } : (Gen.iso19111.wkt.WktFormatter α))
@@ -686,6 +684,8 @@ mutual
     | .error _ => pure ()
     Except.map (fun _ => ()) t'20
     return formatter
+  if (formatter.esri = true) ∧ (((Gen.iso19111.wkt.loses_authalic_sphere (α := α)) crs) = true) then
+    throw (Gen.iso19111.model.FactoryError.Format "WKT1:ESRI cannot tell the Lambert azimuthal equal-area projection of the authalic sphere (EPSG:1027) from the one of the ellipsoid")
   let keyword := if formatter.wkt2 = true then "PROJCRS" else "PROJCS"
   let mut name := crs.identified.name
   if formatter.esri = true then
@@ -763,10 +763,8 @@ mutual
     | _ =>
       pure ()
   let previous := formatter.output_axis
-  if previous = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle then
-    let east_north := ((decide ((Int.ofNat axes.size) ≥ (2 : Int))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int))) = "east"))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int))) = "north"))
-    if east_north = true then
-      formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
+  if (previous = Gen.iso19111.wkt.OutputAxisRule.Wkt1GdalEpsgStyle) ∧ (((Gen.iso19111.wkt.writes_wkt1_axes (α := α)) axes (Gen.iso19111.model.Conversion.method' (α := α) crs.conversion)) = true) then
+    formatter := ({ formatter with output_axis := Gen.iso19111.wkt.OutputAxisRule.Yes } : (Gen.iso19111.wkt.WktFormatter α))
   let t'60 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Cartesian crs.coordinate_system) formatter
   formatter := t'60
   formatter := ({ formatter with output_axis := previous } : (Gen.iso19111.wkt.WktFormatter α))

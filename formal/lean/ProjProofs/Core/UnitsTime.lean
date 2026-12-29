@@ -25,10 +25,13 @@ theorem convert_time_inverse_swaps (α : Type) [Num α] (t : α) (a b : Option T
     convert_time_inverse t a b = convert_time t b a := by
   cases a <;> cases b <;> rfl
 
+/-- Through the modified Julian date; a date without its hour first rounds to the day of the unit it comes from. -/
 theorem convert_time_eq (α : Type) [Num α] (t : α) (a b : Option TimeUnit) :
     convert_time t a b =
-      b.elim (a.elim t (fun u => TimeUnit.to_mjd u t)) (fun u => TimeUnit.leave_mjd u (a.elim t (fun v => TimeUnit.to_mjd v t))) := by
-  cases a <;> cases b <;> rfl
+      b.elim (a.elim t (fun u => TimeUnit.to_mjd u t)) (fun u => TimeUnit.leave_mjd u
+        (if u = .Yyyymmdd then a.elim t (fun v => TimeUnit.to_mjd v t) + (a.map TimeUnit.day_rounding).getD 0.0
+          else a.elim t (fun v => TimeUnit.to_mjd v t))) := by
+  cases a <;> rcases b with _ | u <;> first | rfl | (cases u <;> rfl)
 
 theorem convert_time_round_trip (t : ℝ) (a b : Option TimeUnit) (ha : TimeUnit.Linear a) (hb : TimeUnit.Linear b) :
     convert_time_inverse (convert_time t a b) a b = t := by
@@ -38,7 +41,7 @@ theorem convert_time_round_trip (t : ℝ) (a b : Option TimeUnit) (ha : TimeUnit
   have g2 (x : ℝ) := (gps_week_to_mjd 0).2.2 x
   rw [convert_time_inverse_swaps, convert_time_eq, convert_time_eq]
   rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
-    simp only [Option.elim_none, Option.elim_some, m1, m2, g1, g2]
+    simp only [Option.elim_none, Option.elim_some, reduceCtorEq, ite_false, m1, m2, g1, g2]
 
 /-- Four spellings, nothing else. -/
 theorem parse_iff (α : Type) [Num α] (s : String) (u : TimeUnit) :

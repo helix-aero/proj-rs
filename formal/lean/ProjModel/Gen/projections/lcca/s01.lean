@@ -16,7 +16,8 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.lcca.Lcca.inverse {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let x'1 := x / self.k0
   let y'2 := y / self.k0
-  let theta := Num.atan2 x'1 (self.r0 - y'2)
+  let side := Num.signum self.r0
+  let theta := Num.atan2 (side * x'1) (side * (self.r0 - y'2))
   let dr := y'2 - (x'1 * (Num.tan ((0.5 : α) * theta)))
   let lam := theta / self.cone
   let mut distance := dr

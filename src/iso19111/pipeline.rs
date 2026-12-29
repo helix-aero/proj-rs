@@ -672,7 +672,9 @@ fn rewrite_once(steps: &mut Vec<Step>) -> bool {
 fn rewrite_krovak_swu(steps: &mut Vec<Step>, cur: usize) -> bool {
     let prev = cur - 1;
     let (p, c) = (&steps[prev], &steps[cur]);
-    if p.inverted == c.inverted || p.name != c.name {
+    // From one projected CRS to the other. The other way round, the projection comes first and the
+    // two steps are not a swap of axes.
+    if !p.inverted || c.inverted || p.name != c.name {
         return false;
     }
     let (sw, en) = if p.params.len() == c.params.len() + 1 {

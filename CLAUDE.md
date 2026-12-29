@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-Port Rust de PROJ 9.9.1 (projections, pipelines, proj.db embarquée). Lire
+Bibliothèque Rust de conversion de coordonnées (projections, pipelines, proj.db embarquée). Née d'un port de
+PROJ 9.9.1, elle suit maintenant sa propre voie. Lire
 [CONTRIBUTING.md](CONTRIBUTING.md) pour le processus de lot et de PR, et
 [ROADMAP.md](ROADMAP.md) pour les sujets ouverts.
 
@@ -21,6 +22,21 @@ Sans PROJ installé (session cloud), `tools/build-reference.sh` compile
 `cs2cs` et `projinfo` 9.9.1 depuis les sources du tag (2 min environ) pour
 comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
 
+## PROJ est une référence, pas un modèle
+
+Décision du 2026-12-29.
+
+- **La bonne réponse passe avant celle de PROJ.** Un bug que PROJ a aussi se corrige ici. « PROJ fait pareil » n'est pas une
+  raison de le garder.
+- **Là où PROJ a raison, on donne son résultat.** Un écart se justifie par une preuve indépendante : formule publiée (EPSG 7-2,
+  Snyder), calcul en haute précision, aller-retour, théorème Lean. Sans preuve, un écart est un bug à nous.
+- **Un défaut corrigé** a son test dans `tests/proj_defects_fixed.rs` et sa ligne dans `docs/PROJ-9.9.1-DEFECTS.md`.
+- **Un cas repris de PROJ dont la valeur est fausse** garde la valeur de PROJ dans son fichier et se nomme avec sa raison
+  (`CORRECTED` dans `tests/gie_run.rs`, `tests/parity/known.tsv`). On ne le supprime pas, on n'élargit pas sa tolérance.
+- **De temps en temps, on lit ce que PROJ ajoute et corrige**, et on reprend ce qui nous concerne
+  ([docs/PROJ-UPSTREAM.md](docs/PROJ-UPSTREAM.md)). Rien n'oblige à tout reprendre.
+- On peut ajouter ce que PROJ n'a pas.
+
 ## Règles de travail
 
 - Personne ne pousse sur `main`, sauf l'administrateur du dépôt (Maxime Randazzo, avec ses
@@ -36,9 +52,10 @@ comparer n'importe quelle paire au vrai PROJ, pas seulement les cas des yaml.
   créer sans demander.
 - Un lot = une PR, un seul sujet. Ne pas mélanger deux lots dans une branche.
 - Un port commence par les tests qui caractérisent le comportement PROJ, puis
-  l'implémentation. Les valeurs attendues viennent de PROJ 9.9.1, jamais du
-  code testé. Pas de mock de l'unité testée.
-- Un écart volontaire vers PROJ se justifie dans `docs/PORTING-<module>.md`.
+  l'implémentation. Les valeurs attendues viennent de PROJ 9.9.1 ou d'un calcul
+  indépendant, jamais du code testé. Pas de mock de l'unité testée.
+- Un écart volontaire avec PROJ se justifie dans `docs/PROJ-9.9.1-DEFECTS.md` (PROJ se
+  trompe) ou `docs/PORTING-<module>.md` (choix de conception).
 - Ne jamais renommer un cas de benchmark existant : `bench/history.jsonl` est
   indexé par nom.
 - Flux d'agents automatiques (étiquettes `agent:*`, GitHub Actions) : [docs/AGENTS.md](docs/AGENTS.md). Leurs

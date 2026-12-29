@@ -18,13 +18,13 @@ namespace ProjModel
     let vx := (r * (Num.cos lam)) * (Num.cos phi)
     let vy := (r * (Num.sin lam)) * (Num.cos phi)
     let vz := r * (Num.sin phi)
-    if ((((self.radius_g - vx) * vx) - (vy * vy)) - ((vz * vz) * self.radius_p_inv2)) < (0.0 : α) then
-      throw Gen.engine.TransformError.OutsideDomain
     t'1 := (vx, vy, vz)
   else
     let tmp := Num.cos phi
     t'1 := ((Num.cos lam) * tmp, (Num.sin lam) * tmp, Num.sin phi)
   let (vx, vy, vz) := t'1
+  if ((((self.radius_g - vx) * vx) - (vy * vy)) - ((vz * vz) * self.radius_p_inv2)) < (0.0 : α) then
+    throw Gen.engine.TransformError.OutsideDomain
   let tmp := self.radius_g - vx
   let (x, y) := if self.flip_axis = true then (self.radius_g_1 * (Num.atan (vy / (Num.hypot vz tmp))), self.radius_g_1 * (Num.atan (vz / tmp))) else (self.radius_g_1 * (Num.atan (vy / tmp)), self.radius_g_1 * (Num.atan (vz / (Num.hypot vy tmp))))
   return (x, y)

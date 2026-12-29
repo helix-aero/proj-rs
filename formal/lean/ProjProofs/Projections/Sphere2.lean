@@ -1,4 +1,5 @@
-import ProjProofs.LemmasA
+import ProjProofs.LemmasC
+import ProjProofs.Core.HalfTurn
 import ProjModel.Gen.projections.sphere2.s01
 
 /-! # `sphere2`: more projections of the sphere -/
@@ -260,9 +261,10 @@ theorem Loxim.round_trip (self : Loxim ℝ) (lam phi x y : ℝ) (h1 : |self.phi1
     generalize log (tan (π / 4 + 1 / 2 * phi) / self.tanphi1) = L at hl
     congr 2; field_simp
 
-/-- `hammer` as it is by default, `M = 1`: the inverse is exact wherever it answers. -/
-theorem Hammer.round_trip (self : Hammer ℝ) (lam phi x y : ℝ) (hw : 0 < self.w) (hm : self.m = 1 / self.w) (hrm : self.rm = 1)
-    (h : |phi| < π / 2) (h1 : |lam * self.w| < π) (h2 : 1.0e-10 ≤ |cos phi * cos (lam * self.w)|)
+/-- `hammer`, whatever `W` and `M`: the inverse is exact off the poles, the edge of the map included. PROJ 9.9.1 refuses the
+edge, and its inverse is wrong for another `M` than 1. -/
+theorem Hammer.round_trip (self : Hammer ℝ) (lam phi x y : ℝ) (hw : 0 < self.w) (hm : self.m ≠ 0) (hrm : self.rm ≠ 0)
+    (h : |phi| < π / 2) (h1 : |lam * self.w| < π) (hl : |lam| ≤ π) (h2 : 1.0e-10 ≤ cos phi)
     (ok : Hammer.forward self lam phi = .ok (x, y)) : Hammer.inverse self x y = .ok (lam, phi) := by
   have hc := cos_pos_of_abs h
   have h1' := abs_lt.mp h1
@@ -278,50 +280,33 @@ theorem Hammer.round_trip (self : Hammer ℝ) (lam phi x y : ℝ) (hw : 0 < self
   set d := √(2 / (1 + C)) with hd
   have hd0 : 0 < d := sqrt_pos.mpr (by positivity)
   have hd2 : d * d = 2 / (1 + C) := mul_self_sqrt (by positivity)
-  have hz : √(1 - 1 / 4 * self.w * self.w * (self.m * d * cos phi * sin (lam * self.w)) * (self.m * d * cos phi * sin (lam * self.w))
-      - 1 / 4 * (self.rm * d * sin phi) * (self.rm * d * sin phi)) = 1 / d := by
-    rw [sqrt_eq_iff_mul_self_eq_of_pos (by positivity), hm, hrm]
+  have ex : self.m * d * cos phi * sin (lam * self.w) / self.m = d * (cos phi * sin (lam * self.w)) := by field_simp
+  have ey : self.rm * d * sin phi / self.rm = d * sin phi := by field_simp
+  have hz : √(1 - 1 / 4 * (d * (cos phi * sin (lam * self.w))) * (d * (cos phi * sin (lam * self.w)))
+      - 1 / 4 * (d * sin phi) * (d * sin phi)) = 1 / d := by
+    rw [sqrt_eq_iff_mul_self_eq_of_pos (by positivity)]
     have e1 : (cos phi * sin (lam * self.w)) ^ 2 + sin phi ^ 2 = (1 - C) * (1 + C) := by
       rw [hC]; nlinarith [sin_sq_add_cos_sq phi, sin_sq_add_cos_sq (lam * self.w)]
     have e2 : 1 / d * (1 / d) = (1 + C) / 2 := by rw [one_div_mul_one_div, hd2]; field_simp
-    have e3 : 1 - 1 / 4 * self.w * self.w * (1 / self.w * d * cos phi * sin (lam * self.w)) * (1 / self.w * d * cos phi * sin (lam * self.w))
-      - 1 / 4 * (1 * d * sin phi) * (1 * d * sin phi) = 1 - 1 / 4 * (d * d) * ((cos phi * sin (lam * self.w)) ^ 2 + sin phi ^ 2) := by
-      field_simp; ring
+    have e3 : 1 - 1 / 4 * (d * (cos phi * sin (lam * self.w))) * (d * (cos phi * sin (lam * self.w)))
+      - 1 / 4 * (d * sin phi) * (d * sin phi) = 1 - 1 / 4 * (d * d) * ((cos phi * sin (lam * self.w)) ^ 2 + sin phi ^ 2) := by
+      ring
     rw [e2, e3, e1, hd2]; field_simp; ring
   have e2 : 2 * (1 / d) * (1 / d) - 1 = C := by
     have : 2 * (1 / d) * (1 / d) = 2 / (d * d) := by field_simp
     rw [this, hd2]; field_simp; ring
+  have e4 : 1 / d * (d * sin phi) = sin phi := by field_simp
+  have e5 : d * (cos phi * sin (lam * self.w)) * (1 / d) = cos phi * sin (lam * self.w) := by field_simp
+  have e6 : √((cos phi * sin (lam * self.w)) ^ 2 + C ^ 2) = cos phi := by
+    rw [hC, show (cos phi * sin (lam * self.w)) ^ 2 + (cos phi * cos (lam * self.w)) ^ 2 =
+      cos phi ^ 2 * (sin (lam * self.w) ^ 2 + cos (lam * self.w) ^ 2) by ring, sin_sq_add_cos_sq, mul_one, sqrt_sq hc.le]
   unfold Hammer.inverse
-  simp only [num_abs, num_sqrt, lit1, lit2, litQuarter, hz, e2]
-  rw [ite_eq_right (not_lt.mpr h2)]
-  have e4 : 1 / d * (self.rm * d * sin phi) = sin phi := by rw [hrm]; field_simp
-  rw [e4, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs h.le]
-  simp only [ok_bind, pure_ok]
-  have e5 : self.w * (self.m * d * cos phi * sin (lam * self.w)) * (1 / d) = cos phi * sin (lam * self.w) := by
-    rw [hm]; field_simp
-  rw [e5, aatan2_eq (.inr (le_trans (by norm_num) h2)), hC, arg_polar hc h1'.1 h1'.2.le]
-  congr 2; field_simp
-
-/-- What the inverse of `hammer` refuses, with the default `M`: not only the outside of the map, but its whole
-edge (`lam = ±180` when `W = 0.5`) and the poles, where the forward answers. -/
-theorem Hammer.edge_refused (self : Hammer ℝ) (phi x y : ℝ) (hw : self.w = 1 / 2) (hm : self.m = 1 / self.w) (hrm : self.rm = 1)
-    (ok : Hammer.forward self π phi = .ok (x, y)) : Hammer.inverse self x y = .error .OutsideDomain := by
-  have e : cos (π * self.w) = 0 := by rw [hw, mul_one_div, cos_pi_div_two]
-  have es : sin (π * self.w) = 1 := by rw [hw, mul_one_div, sin_pi_div_two]
-  unfold Hammer.forward at ok
-  simp only [num_eq, num_cos, num_sin, num_sqrt, lit0, lit1, lit2, e, es, mul_zero, add_zero, div_one, one_ne_zero, ite_false, pure_ok] at ok
-  cases ok
-  have h2 : √(2 : ℝ) * √2 = 2 := mul_self_sqrt (by norm_num)
-  have hz : 1 - 1 / 4 * self.w * self.w * (self.m * √2 * cos phi * 1) * (self.m * √2 * cos phi * 1)
-      - 1 / 4 * (self.rm * √2 * sin phi) * (self.rm * √2 * sin phi) = 1 / 2 := by
-    rw [hm, hrm, hw]
-    have : (1 : ℝ) - 1 / 4 * (1 / 2) * (1 / 2) * (1 / (1 / 2) * √2 * cos phi * 1) * (1 / (1 / 2) * √2 * cos phi * 1)
-      - 1 / 4 * (1 * √2 * sin phi) * (1 * √2 * sin phi) = 1 - 1 / 4 * (√2 * √2) * (sin phi ^ 2 + cos phi ^ 2) := by ring
-    rw [this, h2, sin_sq_add_cos_sq]; norm_num
-  unfold Hammer.inverse
-  simp only [num_abs, num_sqrt, lit1, lit2, litQuarter, hz]
-  have h3 : 2 * √(1 / 2 : ℝ) * √(1 / 2) = 1 := by rw [mul_assoc, mul_self_sqrt (by norm_num)]; norm_num
-  rw [h3, sub_self, abs_zero, ite_eq_left (by norm_num)]; rfl
+  simp only [num_sqrt, num_isNan, num_hypot, num_atan2, lit1, lit2, litQuarter, ex, ey, hz, e2, e4, e5, e6,
+    Bool.false_eq_true, ite_false, not_lt.mpr h2]
+  rw [asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs h.le]
+  have e7 : Complex.arg ⟨C, cos phi * sin (lam * self.w)⟩ / self.w = lam := by
+    rw [hC, arg_polar hc h1'.1 h1'.2.le]; field_simp
+  simp only [ok_bind, e7, Gen.projmath.half_turn_ok hl, Except.mapError, pure_ok]
 
 /-! ## `moll`, `wag4`, `wag5` -/
 
@@ -373,7 +358,7 @@ theorem moll_forward (self : Moll ℝ) (lam phi x y : ℝ) (ok : Moll.forward se
 within `3e-7`, `2e-14` below 60 degrees. The hypothesis on `c_p` leaves out the last arc second or so for `moll`,
 where `c_p = π`; it always holds for `wag4` and `wag5`. -/
 theorem Moll.round_trip (self : Moll ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠ 0) (hy : self.c_y ≠ 0) (hp : 1 ≤ self.c_p)
-    (h : |phi| ≤ π / 2) (hl : |lam| < π) (h1 : self.c_p * |sin phi| ≤ π - 1.0e-14)
+    (h : |phi| ≤ π / 2) (hl : |lam| ≤ π) (h1 : self.c_p * |sin phi| ≤ π - 1.0e-14)
     (ok : Moll.forward self lam phi = .ok (x, y)) :
     (x = 0 ∧ |y| = |self.c_y|) ∨ ∃ phi', Moll.inverse self x y = .ok (lam, phi') ∧ |phi' - phi| ≤ 3e-7 ∧
       (|sin phi| ≤ 0.865 → |phi' - phi| ≤ 2.0e-14) := by
@@ -405,25 +390,17 @@ theorem Moll.round_trip (self : Moll ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠
   simp only [num_sin, num_cos, num_abs, num_pi]
   rw [mul_div_cancel_left₀ _ hy, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs ht2]
   have e : self.c_x * lam * cos t / (self.c_x * cos t) = lam := by field_simp
-  simp only [ok_bind, e, hl, ite_true, asin_or_ok hv]; rfl
+  simp only [ok_bind, e, Gen.projmath.half_turn_ok hl, Except.mapError, asin_or_ok hv]; rfl
 
-/-- The inverse never answers a longitude of 180 degrees or more: the edge of the map, that the forward draws, is
-refused. -/
-theorem Moll.inverse_lt_pi (self : Moll ℝ) (x y lam phi : ℝ) (ok : Moll.inverse self x y = .ok (lam, phi)) :
-    |lam| < π := by
+/-- Every answer is a longitude of the map. PROJ 9.9.1 refuses its edge, that the forward draws. -/
+theorem Moll.inverse_in_map (self : Moll ℝ) (x y lam phi : ℝ) (ok : Moll.inverse self x y = .ok (lam, phi)) :
+    |lam| ≤ π := by
   unfold Moll.inverse at ok
-  simp only [num_sin, num_cos, num_abs, num_pi] at ok
-  match h : asin_or (y / self.c_y) with
-  | .error e => rw [h] at ok; cases ok
-  | .ok t =>
-    rw [h] at ok
-    simp only [ok_bind] at ok
-    split at ok
-    · next hl =>
-      match h2 : asin_or ((t + t + sin (t + t)) / self.c_p) with
-      | .error e => rw [h2] at ok; cases ok
-      | .ok p => rw [h2] at ok; cases ok; exact hl
-    · cases ok
+  obtain ⟨t, -, ok⟩ := LotC.bind_eq_ok ok
+  obtain ⟨l, hl, ok⟩ := LotC.bind_eq_ok ok
+  obtain ⟨p, -, ok⟩ := LotC.bind_eq_ok ok
+  cases ok
+  exact (Gen.projmath.of_half_turn hl).1
 
 theorem Moll.area (self : Moll ℝ) (x y : ℝ) (hx : self.c_x ≠ 0) (hy : self.c_y ≠ 0) (hp : self.c_p ≠ 0)
     (h : |y / self.c_y| < 1) (hl : |x / (self.c_x * cos (arcsin (y / self.c_y)))| < π)
@@ -443,7 +420,7 @@ theorem Moll.area (self : Moll ℝ) (x y : ℝ) (hx : self.c_x ≠ 0) (hy : self
     unfold Moll.inverse
     simp only [num_sin, num_cos, num_abs, num_pi]
     rw [asin_or_ok (h1.le.trans (by norm_num))]
-    simp only [ok_bind, h2, ite_true, asin_or_ok (h3.le.trans (by norm_num)), pure_ok]
+    simp only [ok_bind, Gen.projmath.half_turn_ok h2.le, Except.mapError, asin_or_ok (h3.le.trans (by norm_num)), pure_ok]
     congr 2; ring
   refine .of_arcsin' (g := fun v => 1 / (self.c_x * cos (arcsin (v / self.c_y))))
     (s := fun v => (arcsin (v / self.c_y) + arcsin (v / self.c_y) + sin (arcsin (v / self.c_y) + arcsin (v / self.c_y))) / self.c_p)
@@ -469,69 +446,35 @@ theorem Moll.area (self : Moll ℝ) (x y : ℝ) (hx : self.c_x ≠ 0) (hy : self
 /-! ## `putp4p`, `weren` -/
 
 theorem Putp4.round_trip (self : Putp4 ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠ 0) (hy : self.c_y ≠ 0) (h : |phi| ≤ π / 2)
-    (ok : Putp4.forward self lam phi = .ok (x, y)) :
-    ∃ lam' phi', Putp4.inverse self x y = .ok (lam', phi') ∧ |lam' - lam| ≤ 1e-14 * |lam| ∧ |phi' - phi| ≤ 5e-5 ∧
-      (|sin phi| ≤ 0.865 → |phi' - phi| ≤ 1e-9) := by
-  have hs1 := abs_sin_le_one phi
-  have hs : |0.883883476 * sin phi| ≤ 0.883883476 := by
-    rw [abs_mul]; norm_num [abs_of_pos] at hs1 ⊢; linarith
-  have hs2 := abs_le.mp hs
+    (ok : Putp4.forward self lam phi = .ok (x, y)) : Putp4.inverse self x y = .ok (lam, phi) := by
+  have hk : (0 : ℝ) < PUTP4_SINE := by unfold PUTP4_SINE; norm_num
+  have hs : |PUTP4_SINE * sin phi| < 0.9 := by
+    have hs1 := abs_sin_le_one phi
+    rw [abs_mul, abs_of_pos hk]
+    unfold PUTP4_SINE; norm_num at hs1 ⊢; linarith
+  have hs2 := abs_lt.mp hs
   norm_num at hs2
   unfold Putp4.forward at ok
   simp only [num_sin, num_cos] at ok
-  rw [asin_or_ok (hs.trans (by norm_num))] at ok
+  rw [asin_or_ok (hs.le.trans (by norm_num))] at ok
   simp only [ok_bind, pure_ok] at ok
   cases ok
-  set t := arcsin (0.883883476 * sin phi) with ht
-  have hst : sin t = 0.883883476 * sin phi := sin_arcsin (by norm_num; linarith) (by norm_num; linarith)
-  have ht1 : |t| ≤ π / 2 := abs_le.mpr ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩
-  have hpi := pi_lt_d2
-  have hct : 0.46 ≤ cos t := by
-    rw [ht, cos_arcsin]; apply le_sqrt_of_sq_le
-    have : (0.883883476 * sin phi) ^ 2 ≤ 0.883883476 ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hs 2
-    norm_num at this ⊢; linarith
-  set r := t * 0.333333333333333 with hr
-  have hr1 : |r| < π / 2 := by
-    rw [hr, abs_mul]; norm_num [abs_of_pos]; nlinarith [abs_nonneg t, pi_pos]
-  have hcr := cos_pos_of_abs hr1
-  have h3 : |r * 3 - t| ≤ 1.6e-15 := by
-    have : r * 3 - t = 0.333333333333333 * 3 * t - t := by rw [hr]; ring
-    rw [this]
-    refine (abs_scale_sub_le (e := 1.0e-15) (by norm_num [abs_le])).trans ?_
-    norm_num at hpi ⊢; linarith
-  have h4 := (abs_cos_sub_le (r * 3) t).trans h3
-  have h5 := (abs_sin_sub_le (r * 3) t).trans h3
-  have hc3 : 0.45 ≤ cos (r * 3) := by
-    have := (abs_le.mp h4).1; norm_num at this hct ⊢; linarith
-  have hd : |1.13137085 * sin (r * 3) - sin phi| ≤ 4.6e-10 := by
-    have e : 1.13137085 * sin (r * 3) - sin phi = 1.13137085 * (sin (r * 3) - sin t) + (1.13137085 * 0.883883476 * sin phi - sin phi) := by
-      rw [hst]; ring
-    have h6 : |1.13137085 * 0.883883476 * sin phi - sin phi| ≤ 4.5693e-10 * |sin phi| := abs_scale_sub_le (by norm_num [abs_le])
-    rw [e]; refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, show |(1.13137085 : ℝ)| = 1.13137085 by norm_num [abs_of_pos]]
-    norm_num at h5 h6 ⊢; linarith
-  have hv : |1.13137085 * sin (r * 3)| ≤ 1.00000000000001 := by
-    rw [abs_mul, show |(1.13137085 : ℝ)| = 1.13137085 by norm_num [abs_of_pos]]
-    have := abs_add_le (sin (r * 3) - sin t) (sin t)
-    rw [sub_add_cancel, hst] at this
-    have hs3 : |sin t| ≤ 0.883883476 := hst ▸ hs
-    rw [← hst] at this
-    norm_num at h5 hs3 this ⊢; linarith
-  refine ⟨self.c_x * lam * cos t / cos r * cos r / self.c_x / cos (r * 3), arcsin (1.13137085 * sin (r * 3)), ?_, ?_, ?_⟩
-  · unfold Putp4.inverse
-    simp only [num_sin, num_cos, lit3]
-    rw [mul_div_cancel_left₀ _ hy, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs hr1.le]
-    simp only [ok_bind, asin_or_ok hv]; rfl
-  · have := abs_lon_sub_le (lam := lam) (C := 1) (e := 0) (by norm_num) (abs_sub_comm (cos t) _ ▸ h4) (by norm_num) hc3
-    rw [show self.c_x * lam * cos t / cos r * cos r / self.c_x / cos (r * 3) = lam * (1 * cos t / cos (r * 3)) by field_simp]
-    refine this.trans ?_
-    rw [mul_comm]; exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
-  · obtain ⟨h1, h2⟩ := lat_of_sin' h hd
-    refine ⟨h1.trans ?_, fun hs => (h2 hs (by norm_num)).trans (by norm_num)⟩
-    have h4 : √((4.6e-10 : ℝ) / 2) ≤ 1.52e-5 := sqrt_le_iff.mpr ⟨by norm_num, by norm_num⟩
-    calc _ ≤ 3.15 * 1.52e-5 := mul_le_mul hpi.le h4 (sqrt_nonneg _) (by norm_num)
-      _ ≤ 5e-5 := by norm_num
+  set t := arcsin (PUTP4_SINE * sin phi) with ht
+  have hst : sin t = PUTP4_SINE * sin phi := sin_arcsin (by linarith) (by linarith)
+  have hct : cos t ≠ 0 := by
+    refine (cos_pos_of_abs (abs_lt.mpr ⟨neg_pi_div_two_lt_arcsin.mpr (by linarith), arcsin_lt_pi_div_two.mpr (by linarith)⟩)).ne'
+  have h3 : (3.0 : ℝ) = 3 := by norm_num
+  have hr1 : |t / 3| < π / 2 := by
+    have : |t| ≤ π / 2 := abs_le.mpr ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩
+    rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 3)]; linarith [pi_pos]
+  have hcr := (cos_pos_of_abs hr1).ne'
+  unfold Putp4.inverse
+  simp only [num_sin, num_cos, h3]
+  rw [mul_div_cancel_left₀ _ hy, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs hr1.le]
+  simp only [ok_bind, div_mul_cancel₀ t (three_ne_zero' ℝ), hst, mul_div_cancel_left₀ _ hk.ne']
+  rw [asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs h]
+  simp only [ok_bind, pure_ok]
+  congr 2; field_simp
 
 /-! ## `mbtfpp` -/
 
@@ -698,45 +641,6 @@ theorem Bacon.meridian_circle (self : Bacon) (lam phi x y : ℝ) (h0 : 1.0e-10 �
     rcases h1 with h | h
     · rw [h] at h2; cases h2
     · linarith
-
-/-- `+proj=hammer +M=2`: on the equator the inverse answers a longitude whose half has for cosine `4 c - 3`
-where the true one is `c`. The inverse formula of the source holds for `M = 1` only. -/
-theorem Hammer.inverse_wrong_M2 (self : Hammer ℝ) (lam x y : ℝ) (hw : 0 < self.w) (hm : self.m = 2 / self.w)
-    (h1 : 0.76 ≤ cos (lam * self.w)) (h2 : cos (lam * self.w) < 1) (ok : Hammer.forward self lam 0 = .ok (x, y)) :
-    ∃ lam', Hammer.inverse self x y = .ok (lam', 0) ∧ cos (lam' * self.w) = 4 * cos (lam * self.w) - 3 ∧ lam' ≠ lam := by
-  suffices ∃ lam', Hammer.inverse self x y = .ok (lam', 0) ∧ cos (lam' * self.w) = 4 * cos (lam * self.w) - 3 by
-    obtain ⟨l, h3, h4⟩ := this
-    exact ⟨l, h3, h4, fun h => by rw [h] at h4; linarith⟩
-  norm_num at h1
-  unfold Hammer.forward at ok
-  simp only [num_eq, num_cos, num_sin, num_sqrt, lit0, lit1, lit2, cos_zero, sin_zero, one_mul, mul_one, mul_zero] at ok
-  set c := cos (lam * self.w) with hc
-  have hD : 0 < 1 + c := by linarith
-  rw [ite_eq_right hD.ne'] at ok
-  cases ok
-  set d := √(2 / (1 + c)) with hd
-  have hd0 : 0 < d := sqrt_pos.mpr (by positivity)
-  have hd2 : d * d = 2 / (1 + c) := mul_self_sqrt (by positivity)
-  have hs : sin (lam * self.w) ^ 2 = (1 - c) * (1 + c) := by rw [sin_sq, ← hc]; ring
-  have hz : 1 - 1 / 4 * self.w * self.w * (self.m * d * sin (lam * self.w)) * (self.m * d * sin (lam * self.w))
-      - 0 = 2 * c - 1 := by
-    have : 1 - 1 / 4 * self.w * self.w * (self.m * d * sin (lam * self.w)) * (self.m * d * sin (lam * self.w))
-      - 0 = 1 - (d * d) * sin (lam * self.w) ^ 2 := by rw [hm]; field_simp; ring
-    rw [this, hd2, hs]; field_simp; ring
-  have hz2 : √(2 * c - 1) * √(2 * c - 1) = 2 * c - 1 := mul_self_sqrt (by linarith)
-  have e2 : 2 * √(2 * c - 1) * √(2 * c - 1) - 1 = 4 * c - 3 := by rw [mul_assoc, hz2]; ring
-  unfold Hammer.inverse
-  simp only [num_abs, num_sqrt, lit1, lit2, litQuarter, hz, e2, mul_zero]
-  have h5 : 1.0e-10 ≤ |4 * c - 3| := by rw [abs_of_pos (by linarith)]; norm_num; linarith
-  rw [ite_eq_right (not_lt.mpr h5), asin_or_ok (by norm_num), arcsin_zero, aatan2_eq (.inr (le_trans (by norm_num) h5))]
-  refine ⟨_, rfl, ?_⟩
-  rw [div_mul_cancel₀ _ hw.ne', Complex.cos_arg (by intro h; have := congrArg Complex.re h; simp at this; linarith)]
-  have hn : ‖(⟨4 * c - 3, self.w * (self.m * d * sin (lam * self.w)) * √(2 * c - 1)⟩ : ℂ)‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_mk, sqrt_eq_one]
-    have : self.w * (self.m * d * sin (lam * self.w)) * √(2 * c - 1) * (self.w * (self.m * d * sin (lam * self.w)) * √(2 * c - 1))
-      = 4 * (d * d) * sin (lam * self.w) ^ 2 * (√(2 * c - 1) * √(2 * c - 1)) := by rw [hm]; field_simp; ring
-    rw [this, hd2, hs, hz2]; field_simp; ring
-  rw [hn]; simp
 
 /-- Up to the latitude where the two halves of `goode` meet. -/
 theorem Goode.round_trip_low (self : Goode ℝ) (cx cy lam phi x y : ℝ) (hs : self.sinu = ⟨.Sphere 0 1 cx cy⟩) (hx : cx ≠ 0)

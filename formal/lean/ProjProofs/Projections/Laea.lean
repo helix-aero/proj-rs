@@ -29,12 +29,12 @@ theorem dist_facts {S C : ℝ} (hS : 0 ≤ S) (hC : 0 < 1 + C) (h : S ^ 2 + C ^ 
   · rw [cos_two_mul, cos_arcsin, sq_sqrt (by rw [hq]; linarith), hq]; ring
 
 /-- Sphere, oblique and equatorial modes: wherever the forward answers, farther than `EPS10` from the origin, the
-inverse gives the point back, except on the meridians `lam = ±90°`, where it answers `lam = 0`: the test `y == 0`
-takes them for the central meridian. PROJ 9.9.1 has the same test. -/
-theorem Laea.back_oblique (self : Laea ℝ) (hb : self.BuiltSphere) (hm : self.mode = .Oblique ∨ self.mode = .Equator)
+inverse gives the point back. PROJ 9.9.1 answers `lam = 0` on the meridians `lam = ±90°`: its test `y == 0` takes them
+for the central meridian. -/
+theorem Laea.round_trip_oblique (self : Laea ℝ) (hb : self.BuiltSphere) (hm : self.mode = .Oblique ∨ self.mode = .Equator)
     (lam phi x y : ℝ) (h1 : -π < lam) (h2 : lam ≤ π) (hp : |phi| < π / 2)
     (far : EPS10 < √(x ^ 2 + y ^ 2)) (ok : Laea.forward self lam phi = .ok (x, y)) :
-    Laea.inverse self x y = .ok (if cos lam = 0 then 0 else lam, phi) := by
+    Laea.inverse self x y = .ok (lam, phi) := by
   obtain ⟨hg, hob⟩ := hb
   have hE : (0 : ℝ) < EPS10 := by show (0 : ℝ) < 1.0e-10; norm_num
   have hcos := cos_pos' hp
@@ -58,10 +58,15 @@ theorem Laea.back_oblique (self : Laea ℝ) (hb : self.BuiltSphere) (hm : self.m
     rw [add_assoc, ← hCd] at hrh hC
     obtain ⟨hle, hsin, hcosz⟩ := dist_facts hS.le hC hSC
     rw [← hrh] at hle hsin hcosz
-    have hne : (C - sin phi * sin self.phi0) * √(x ^ 2 + y ^ 2) = 0 ↔ cos lam = 0 := by
-      rw [mul_comm (sin phi), hCd, sphere_cos]
-      simp [(hE.trans far).ne', hcos.ne', hc0'.ne']
-    simp only [ite_eq_right far', ite_eq_right (not_lt.mpr hle), hsin, hcosz, hphi, arcsin_sin' hp.le, hne]
+    have hne : ¬ (x * (S * cos self.phi0) = 0 ∧ (C - sin phi * sin self.phi0) * √(x ^ 2 + y ^ 2) = 0) := by
+      rintro ⟨a, b⟩
+      have hl : cos lam = 0 := by
+        rw [mul_comm (sin phi), hCd, sphere_cos] at b
+        simpa [(hE.trans far).ne', hcos.ne', hc0'.ne'] using b
+      have hx0 : x = 0 := (mul_eq_zero.mp a).resolve_right (mul_pos hS hc0').ne'
+      have hs : sin lam = 0 := (mul_eq_zero.mp (hx.trans hx0)).resolve_left (mul_pos hK hcos).ne'
+      simpa [hl, hs] using sin_sq_add_cos_sq lam
+    simp only [ite_eq_right far', ite_eq_right (not_lt.mpr hle), hsin, hcosz, hphi, arcsin_sin' hp.le, ite_eq_right hne]
     rw [mul_comm (sin phi), hlam]
   · simp only [hg, hm] at ok ⊢
     num_at ok; num_goal
@@ -77,18 +82,18 @@ theorem Laea.back_oblique (self : Laea ℝ) (hb : self.BuiltSphere) (hm : self.m
     rw [← hCd] at hrh hC
     obtain ⟨hle, hsin, hcosz⟩ := dist_facts hS.le hC hSC
     rw [← hrh] at hle hsin hcosz
-    have hne : C * √(x ^ 2 + y ^ 2) = 0 ↔ cos lam = 0 := by
-      rw [hCd]
-      simp [(hE.trans far).ne', hcos.ne']
-    simp only [ite_eq_right far', ite_eq_right (not_lt.mpr hle), hsin, hcosz, hphi, arcsin_sin' hp.le, hne, hlam]
-
-/-- Off these two meridians the round trip is exact. -/
-theorem Laea.round_trip_oblique (self : Laea ℝ) (hb : self.BuiltSphere)
-    (hm : self.mode = .Oblique ∨ self.mode = .Equator)
-    (lam phi x y : ℝ) (h1 : -π < lam) (h2 : lam ≤ π) (hl : cos lam ≠ 0) (hp : |phi| < π / 2)
-    (far : EPS10 < √(x ^ 2 + y ^ 2)) (ok : Laea.forward self lam phi = .ok (x, y)) :
-    Laea.inverse self x y = .ok (lam, phi) := by
-  rw [Laea.back_oblique self hb hm lam phi x y h1 h2 hp far ok, ite_eq_right hl]
+    have hne : ¬ (x * S = 0 ∧ C * √(x ^ 2 + y ^ 2) = 0) := by
+      rintro ⟨a, b⟩
+      have hl : cos lam = 0 := by
+        rw [hCd] at b
+        simpa [(hE.trans far).ne', hcos.ne'] using b
+      have hx0 : x = 0 := (mul_eq_zero.mp a).resolve_right hS.ne'
+      have hK : 0 < √(2 / (1 + C)) := by positivity
+      rw [← hCd] at hx
+      have hs : sin lam = 0 := (mul_eq_zero.mp (hx.trans hx0)).resolve_left (mul_pos hK hcos).ne'
+      simpa [hl, hs] using sin_sq_add_cos_sq lam
+    simp only [ite_eq_right far', ite_eq_right (not_lt.mpr hle), hsin, hcosz, hphi, arcsin_sin' hp.le, ite_eq_right hne,
+      hlam]
 
 /-- The polar spherical inverse gives the point back wherever the forward answers. -/
 theorem Laea.round_trip_polar (self : Laea ℝ) (hg : self.ellips = false) (hm : self.mode = .North ∨ self.mode = .South)
@@ -113,7 +118,11 @@ theorem Laea.round_trip_polar (self : Laea ℝ) (hg : self.ellips = false) (hm :
       rw [← hx, ← hy, mul_neg, neg_sq, sqrt_polar (by positivity)]
     rw [hrh, c, ite_eq_right (not_lt.mpr b), arg_of (θ := lam) (r := 2 * sin (π / 4 - phi * (1 / 2))) (by positivity)
       (by rw [← hy]; ring) hx.symm h1 h2]
-    simp
+    have hne : ¬ (x = 0 ∧ y = 0) := by
+      rintro ⟨hx0, hy0⟩
+      have : √(x ^ 2 + y ^ 2) = 0 := by simp [hx0, hy0]
+      linarith
+    simp only [neg_eq_zero, ite_eq_right hne, Except.ok.injEq, Prod.mk.injEq, true_and]
     ring
   · simp only [hg, hm] at ok ⊢
     num_at ok; num_goal
@@ -129,7 +138,11 @@ theorem Laea.round_trip_polar (self : Laea ℝ) (hg : self.ellips = false) (hm :
       rw [← hx, ← hy, sqrt_polar (by positivity)]
     rw [hrh, c, ite_eq_right (not_lt.mpr b), arg_of (θ := lam) (r := 2 * sin (π / 4 + phi * (1 / 2))) (by positivity)
       hy.symm hx.symm h1 h2]
-    simp
+    have hne : ¬ (x = 0 ∧ y = 0) := by
+      rintro ⟨hx0, hy0⟩
+      have : √(x ^ 2 + y ^ 2) = 0 := by simp [hx0, hy0]
+      linarith
+    simp only [ite_eq_right hne, Except.ok.injEq, Prod.mk.injEq, true_and]
     ring
 
 /-! ## The ellipsoid -/
@@ -194,8 +207,7 @@ theorem Laea.ellipsoid_polar (self : Laea ℝ) (β₁ : ℝ) (hb : self.BuiltEll
       ite_eq_right (abs_sin_lt hβ), arcsin_sin' hβ.le, arg_of hs (show y = _ by rw [← hy]; ring) hx.symm h1 h2,
       ite_eq_right (inside hβ)]
 
-/-- Oblique and equatorial modes on the ellipsoid: the same, also on the meridians `lam = ±90°` that the spherical
-inverse loses. -/
+/-- Oblique and equatorial modes on the ellipsoid: the same. -/
 theorem Laea.ellipsoid_oblique (self : Laea ℝ) (β₁ : ℝ) (hb : self.BuiltEllipsoid β₁)
     (hm : self.mode = .Oblique ∨ self.mode = .Equator) (lam phi x y : ℝ) (h1 : -π < lam) (h2 : lam ≤ π)
     (hβ : |Laea.beta self phi| < π / 2) (far : EPS10 ≤ √((x / self.dd) ^ 2 + (y * self.dd) ^ 2))

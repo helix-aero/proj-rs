@@ -37,6 +37,8 @@ struct Zoned {
     /// `1_000_000 / a`, in the kernel's semi-major units.
     offset: f64,
     ra: f64,
+    /// A zone reaches past the middle of the gap between two false eastings.
+    overlap: bool,
 }
 
 impl Kernel for Zoned {
@@ -61,6 +63,30 @@ impl Kernel for Zoned {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let zone = trunc_i32(x / self.offset + 0.5);
+        let (offset, lat) = self.inverse_in(zone, x, y)?;
+        if self.overlap {
+            // The easting may also be one of the next zone. Only a point that belongs to a single
+            // zone has an answer.
+            let local = x - f64::from(zone) * self.offset;
+            let next = if local < 0.0 { zone - 1 } else { zone + 1 };
+            if next >= 1 {
+                if let Ok((other, other_lat)) = self.inverse_in(next, x, y) {
+                    if self.holds(other) {
+                        if self.holds(offset) {
+                            return Err(TransformError::OutsideDomain);
+                        }
+                        return Ok((self.longitude(next, other), other_lat));
+                    }
+                }
+            }
+        }
+        Ok((self.longitude(zone, offset), lat))
+    }
+}
+
+impl Zoned {
+    /// Longitude from the centre of `zone`, and latitude.
+    fn inverse_in(&self, zone: i32, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let local = x - f64::from(zone) * self.offset;
         let geo = self
             .tmerc
@@ -69,8 +95,16 @@ impl Kernel for Zoned {
                 north: y / self.ra,
             })
             .map_err(step_err)?;
-        let center = (f64::from(zone) - 0.5) * self.zone_width;
-        Ok((geo.lon_deg.to_radians() + center, geo.lat_deg.to_radians()))
+        Ok((geo.lon_deg.to_radians(), geo.lat_deg.to_radians()))
+    }
+
+    fn holds(&self, offset: f64) -> bool {
+        const EDGE: f64 = 1e-9;
+        offset.abs() <= 0.5 * self.zone_width + EDGE
+    }
+
+    fn longitude(&self, zone: i32, offset: f64) -> f64 {
+        offset + (f64::from(zone) - 0.5) * self.zone_width
     }
 }
 
@@ -90,13 +124,18 @@ fn build_zoned(
             ProjectionError::NonFinite => CreateError::IllegalValue("a"),
             _ => CreateError::IllegalValue("parameter"),
         })?;
+    let offset = 1_000_000.0 * frame.earth.ra();
+    let half_width = tmerc
+        .forward_rad(0.5 * zone_width, 0.0)
+        .map_or(f64::INFINITY, |edge| edge.east * frame.earth.ra());
     Ok(classic_step(
         frame,
         Zoned {
             tmerc,
             zone_width,
-            offset: 1_000_000.0 * frame.earth.ra(),
+            offset,
             ra: frame.earth.ra(),
+            overlap: half_width >= 0.5 * offset,
         },
     ))
 }

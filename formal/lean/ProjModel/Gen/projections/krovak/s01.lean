@@ -17,7 +17,7 @@ namespace ProjModel
   let s := Num.asin ((self.cos_ad * (Num.sin u)) + ((self.sin_ad * (Num.cos u)) * (Num.cos deltav)))
   if (Num.cos s) < (1.0e-12 : α) then
     return ((0.0 : α), (0.0 : α))
-  let d := Num.asin (((Num.cos u) * (Num.sin deltav)) / (Num.cos s))
+  let d := (Gen.projections.krovak.asin_side (α := α)) (((Num.cos u) * (Num.sin deltav)) / (Num.cos s)) (((self.cos_ad * (Num.cos u)) * (Num.cos deltav)) - (self.sin_ad * (Num.sin u)))
   let eps := self.n * d
   let rho := self.rho_num / (Num.powf (Num.tan ((s / (2.0 : α)) + (Rs.fracPi4 : α))) self.n)
   let mut x := rho * (Num.cos eps)
@@ -34,7 +34,7 @@ namespace ProjModel
   if self.easting_northing = true then
     x := (-x) - (((2.0 : α) * self.x0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
     y := (-y) - (((2.0 : α) * self.y0) / (Gen.projections.krovak.BESSEL_A (α := α) : α))
-  return (x * self.scale, y * self.scale)
+  return (x, y)
 
 @[nospecialize] def Gen.projections.krovak.Krovak.inverse {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut x := x
@@ -56,7 +56,7 @@ namespace ProjModel
   let d := eps / self.sin_s0
   let s := if Num.eq rho (0.0 : α) then (Rs.fracPi2 : α) else ((2.0 : α) * ((Num.atan ((Num.powf (self.rho0 / rho) self.inv_n) * self.tan_s0)) - (Rs.fracPi4 : α)))
   let u := Num.asin ((self.cos_ad * (Num.sin s)) - ((self.sin_ad * (Num.cos s)) * (Num.cos d)))
-  let deltav := Num.asin (((Num.cos s) * (Num.sin d)) / (Num.cos u))
+  let deltav := (Gen.projections.krovak.asin_side (α := α)) (((Num.cos s) * (Num.sin d)) / (Num.cos u)) (((self.cos_ad * (Num.cos s)) * (Num.cos d)) + (self.sin_ad * (Num.sin s)))
   let lam := (-deltav) / self.alpha
   let tan_chi := self.k_pow * (Num.powf (Num.tan ((u / (2.0 : α)) + (Rs.fracPi4 : α))) self.inv_alpha)
   let chi := ((2.0 : α) * (Num.atan tan_chi)) - (Rs.fracPi2 : α)

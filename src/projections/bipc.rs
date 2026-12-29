@@ -31,15 +31,34 @@ fn clamp_acos(mut z: f64) -> Result<f64, TransformError> {
         if z.abs() > ONEEPS {
             return Err(TransformError::OutsideDomain);
         }
-        z = if z < 0.0 { -1.0 } else { 1.0 };
-        Ok(z)
-    } else {
-        Ok(z.acos())
+        z = z.clamp(-1.0, 1.0);
     }
+    Ok(z.acos())
 }
 
 struct Bipc {
     noskew: bool,
+}
+
+/// How far from the asked point an answer may be drawn, on the unit sphere.
+const SAME_POINT: f64 = 1e-7;
+
+impl Bipc {
+    /// Far south the cone that draws a point is not always the one on its side of the map: an
+    /// answer is kept only if it is drawn where it was asked.
+    fn checked(
+        &self,
+        place: Result<(f64, f64), TransformError>,
+        drawn: (f64, f64),
+    ) -> Result<(f64, f64), TransformError> {
+        let (lam, phi) = place?;
+        let (x, y) = self.forward(lam, phi)?;
+        if (x - drawn.0).hypot(y - drawn.1) <= SAME_POINT {
+            Ok((lam, phi))
+        } else {
+            Err(TransformError::OutsideDomain)
+        }
+    }
 }
 
 impl Kernel for Bipc {
@@ -82,7 +101,7 @@ impl Kernel for Bipc {
         if al < 0.0 {
             return Err(TransformError::OutsideDomain);
         }
-        let al = clamp_acos((t_pow + al.powf(N)) / T)?;
+        let al = clamp_acos((t_pow + al.tan().powf(N)) / T)?;
         let t = N * (av - az);
         if t.abs() < al {
             r /= (al + if tag { t } else { -t }).cos();
@@ -98,12 +117,37 @@ impl Kernel for Bipc {
     }
 
     fn inverse(&self, mut x: f64, mut y: f64) -> Result<(f64, f64), TransformError> {
+        let drawn = (x, y);
         if self.noskew {
             let saved = x;
             x = -x * C_AZC + y * S_AZC;
             y = -y * C_AZC - saved * S_AZC;
         }
-        let neg = x < 0.0;
+        let near = if x < 0.0 { Cone::B } else { Cone::A };
+        match self.checked(near.unroll(x, y), drawn) {
+            Ok(place) => Ok(place),
+            Err(_) => self.checked(near.other().unroll(x, y), drawn),
+        }
+    }
+}
+
+/// The two oblique cones of the map, by their pole.
+#[derive(Clone, Copy)]
+enum Cone {
+    A,
+    B,
+}
+
+impl Cone {
+    fn other(self) -> Self {
+        match self {
+            Self::A => Self::B,
+            Self::B => Self::A,
+        }
+    }
+
+    fn unroll(self, x: f64, mut y: f64) -> Result<(f64, f64), TransformError> {
+        let neg = matches!(self, Self::B);
         let (s, c, av) = if neg {
             y = RHO_C - y;
             (S20, C20, AZ_AB)
@@ -117,13 +161,15 @@ impl Kernel for Bipc {
         let mut r = rp;
         let mut previous = rp;
         let mut z = 0.0;
-        let mut guard = 10;
+        let mut guard = 50;
         while guard != 0 {
             z = 2.0 * (r / F).powf(1.0 / N).atan();
             let al = (((0.5 * z).tan().powf(N) + (0.5 * (R104 - z)).tan().powf(N)) / T).acos();
-            if faz < al {
-                r = rp * (al + if neg { az } else { -az }).cos();
-            }
+            r = if faz < al {
+                rp * (al + if neg { az } else { -az }).cos()
+            } else {
+                rp
+            };
             if (previous - r).abs() < EPS {
                 break;
             }

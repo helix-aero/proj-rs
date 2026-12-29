@@ -330,9 +330,14 @@ impl Kernel for Poly {
             if guard == 0 {
                 return Err(TransformError::OutsideDomain);
             }
+            if phi.abs() > FRAC_PI_2 {
+                return Err(TransformError::OutsideDomain);
+            }
             let c = phi.sin();
-            let lam = (x * phi.tan() * (1.0 - self.es * c * c).sqrt()).asin() / c;
-            Ok((lam, phi))
+            let inverse_radius = phi.tan() * (1.0 - self.es * c * c).sqrt();
+            let turn =
+                (x * inverse_radius).atan2(1.0 - (y - meridian.forward(phi)) * inverse_radius);
+            Ok((turn / c, phi))
         } else {
             let y = self.phi0 + y;
             if y.abs() <= 1e-10 {
@@ -354,7 +359,11 @@ impl Kernel for Poly {
                     return Err(TransformError::OutsideDomain);
                 }
             }
-            Ok(((x * phi.tan()).asin() / phi.sin(), phi))
+            if phi.abs() > FRAC_PI_2 {
+                return Err(TransformError::OutsideDomain);
+            }
+            let turn = (x * phi.tan()).atan2(1.0 - (y - phi) * phi.tan());
+            Ok((turn / phi.sin(), phi))
         }
     }
 }

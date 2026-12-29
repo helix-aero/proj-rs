@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.projections.sphere3.s00
+import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -82,9 +83,23 @@ namespace ProjModel
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere3.Aitoff.forward (α := α) self, inverse := Gen.projections.sphere3.Aitoff.inverse (α := α) self }
   base
 
+@[nospecialize] def Gen.projections.sphere3.tissot_radius {α : Type} [Num α] (n : α) (rho_c : α) (phi : α) : (Except Gen.engine.TransformError α) :=
+  (let square := (rho_c - ((2.0 : α) * (Num.sin phi))) / n; if square ≥ (0.0 : α) then (.ok (Num.copysign (Num.sqrt square) n)) else (.error Gen.engine.TransformError.OutsideDomain))
+
 @[nospecialize] def Gen.projections.sphere3.Sconic.forward {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
-  let rho := match self.kind with | Gen.projections.sphere3.ConicKind.Murd2 => self.rho_c + (Num.tan (self.sig - phi)) | Gen.projections.sphere3.ConicKind.Pconic => self.c2 * (self.c1 - (Num.tan (phi - self.sig))) | _ => self.rho_c - phi
+  let mut t'1 : α := default
+  match self.kind with
+  | Gen.projections.sphere3.ConicKind.Murd2 =>
+    t'1 := self.rho_c + (Num.tan (self.sig - phi))
+  | Gen.projections.sphere3.ConicKind.Pconic =>
+    t'1 := self.c2 * (self.c1 - (Num.tan (phi - self.sig)))
+  | Gen.projections.sphere3.ConicKind.Tissot =>
+    let t'5 ← (Gen.projections.sphere3.tissot_radius (α := α)) self.n self.rho_c phi
+    t'1 := t'5
+  | _ =>
+    t'1 := self.rho_c - phi
+  let rho := t'1
   lam := lam * self.n
   return (rho * (Num.sin lam), self.rho_0 - (rho * (Num.cos lam)))
 
@@ -98,7 +113,19 @@ namespace ProjModel
     x := -x
     y := -y
   let lam := (Num.atan2 x y) / self.n
-  let phi := match self.kind with | Gen.projections.sphere3.ConicKind.Pconic => (Num.atan (self.c1 - (rho / self.c2))) + self.sig | Gen.projections.sphere3.ConicKind.Murd2 => self.sig - (Num.atan (rho - self.rho_c)) | _ => self.rho_c - rho
+  let mut t'1 : α := default
+  match self.kind with
+  | Gen.projections.sphere3.ConicKind.Pconic =>
+    t'1 := (Num.atan (self.c1 - (rho / self.c2))) + self.sig
+  | Gen.projections.sphere3.ConicKind.Murd2 =>
+    t'1 := self.sig - (Num.atan (rho - self.rho_c))
+  | Gen.projections.sphere3.ConicKind.Tissot =>
+    let sine := (0.5 : α) * (self.rho_c - ((self.n * rho) * rho))
+    let t'5 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) sine)
+    t'1 := t'5
+  | _ =>
+    t'1 := self.rho_c - rho
+  let phi := t'1
   return (lam, phi)
 
 @[nospecialize] def Gen.projections.sphere3.Sconic.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) : (Gen.engine.Kernel α) :=
@@ -129,7 +156,8 @@ namespace ProjModel
     let n := Num.sin sig
     let cs := Num.cos del
     let rho_c := (n / cs) + (cs / n)
-    let rho_0 := Num.sqrt ((rho_c - ((2.0 : α) * (Num.sin phi0))) / n)
+    let t'4 ← Except.mapError (fun (_ : Gen.engine.TransformError) => Gen.engine.CreateError.IllegalValue "lat_0") ((Gen.projections.sphere3.tissot_radius (α := α)) n rho_c phi0)
+    let rho_0 := t'4
     t'2 := (n, rho_c, rho_0, (0.0 : α), (0.0 : α))
   | Gen.projections.sphere3.ConicKind.Murd1 =>
     let rho_c := ((Num.sin del) / (del * (Num.tan sig))) + sig
@@ -151,10 +179,10 @@ namespace ProjModel
     let n := Num.sin sig
     let c2 := Num.cos del
     let c1 := (1.0 : α) / (Num.tan sig)
-    let del'9 := phi0 - sig
-    if ((Num.abs del'9) - (1.0e-10 : α)) ≥ (Rs.fracPi2 : α) then
+    let del'10 := phi0 - sig
+    if ((Num.abs del'10) - (1.0e-10 : α)) ≥ (Rs.fracPi2 : α) then
       throw (Gen.engine.CreateError.IllegalValue "lat_0")
-    t'2 := (n, (0.0 : α), c2 * (c1 - (Num.tan del'9)), c1, c2)
+    t'2 := (n, (0.0 : α), c2 * (c1 - (Num.tan del'10)), c1, c2)
   | Gen.projections.sphere3.ConicKind.Vitk1 =>
     let cs := Num.tan del
     let n := (cs * (Num.sin sig)) / del

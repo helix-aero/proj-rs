@@ -62,6 +62,20 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projections.bipc.ONEEPS {α : Type} [Num α] : α :=
   (1.000000001 : α)
 
+@[nospecialize] def Gen.projections.bipc.SAME_POINT {α : Type} [Num α] : α :=
+  (1.0e-7 : α)
+
+inductive Gen.projections.bipc.Cone where
+  | A
+  | B
+deriving Inhabited, Repr, DecidableEq
+def Gen.projections.bipc.Cone.toIdx : Gen.projections.bipc.Cone → Int
+  | .A => 0
+  | .B => 1
+
+@[nospecialize] def Gen.projections.bipc.Cone.other {α : Type} [Num α] (self : Gen.projections.bipc.Cone) : Gen.projections.bipc.Cone :=
+  match self with | Gen.projections.bipc.Cone.A => Gen.projections.bipc.Cone.B | Gen.projections.bipc.Cone.B => Gen.projections.bipc.Cone.A
+
 @[nospecialize] def Gen.projections.bipc.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "bipc" then (some #["ns"]) else none
 

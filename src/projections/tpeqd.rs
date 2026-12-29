@@ -104,8 +104,9 @@ pub(crate) fn build(
     if phi1 == phi2 && lam1 == lam2 {
         return Err(CreateError::IllegalValue("lat_1"));
     }
-    let lam0 = adjlon(0.5 * (lam1 + lam2));
     let mut dlam2 = adjlon(lam2 - lam1);
+    // The middle of the short way, also across the antimeridian.
+    let lam0 = adjlon(lam1 + 0.5 * dlam2);
     let cp1 = phi1.cos();
     let cp2 = phi2.cos();
     let sp1 = phi1.sin();

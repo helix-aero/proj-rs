@@ -10,17 +10,17 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.projections.imw_p.Imw.forward {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let (x, y, _) := Gen.projections.imw_p.Imw.locate (α := α) self lam phi (0.0 : α); .ok (x, y))
+  (let (x, y, _) := Gen.projections.imw_p.Imw.locate (α := α) self lam phi; .ok (x, y))
 
 @[nospecialize] def Gen.projections.imw_p.Imw.inverse {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut phi := self.phi2
   let mut lam := x / (Num.cos phi)
-  let mut yc := (0.0 : α)
+  let mut yc : α := default
   let mut tx : α := default
   let mut ty : α := default
   let mut i := (0 : Int)
   for _ in [0:Rs.loopFuel] do
-    let located := Gen.projections.imw_p.Imw.locate (α := α) self lam phi yc
+    let located := Gen.projections.imw_p.Imw.locate (α := α) self lam phi
     tx := located.1
     ty := located.2.1
     yc := located.2.2

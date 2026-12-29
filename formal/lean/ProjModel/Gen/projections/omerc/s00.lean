@@ -11,7 +11,6 @@ namespace ProjModel
   (1.0e-10 : α)
 
 structure Gen.projections.omerc.Omerc (α : Type) where
-  a : α
   b : α
   e_coef : α
   ar_b : α

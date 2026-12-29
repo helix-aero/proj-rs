@@ -69,6 +69,9 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.som.TWOPI_HALFPI {α : Type} [Num α] : α :=
   (7.85398163397448309616 : α)
 
+@[nospecialize] def Gen.projections.som.SAME_POINT {α : Type} [Num α] : α :=
+  (1.0e-5 : α)
+
 @[nospecialize] def Gen.projections.som.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) := Id.run do
   let mut t'1 : (Array String) := default
   match name with

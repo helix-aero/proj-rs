@@ -38,19 +38,19 @@ def SouthWest (act : Step → Pt → Pt) (n : String) : Prop :=
 
 variable {u e : String → ℝ} {act : Step → Pt → Pt}
 
-/-- From a projection to the same one with `+axis=swu`, or back: one `axisswap`. It holds when the first of the two steps is the
-inverse one, so that the pair goes from plane to plane. -/
-theorem krovak_swu_sound (M : Meaning u e act) (pre post : List Step) (a b : Step) (S : SouthWest act a.name) (hi : a.inverted = true)
+/-- From a projection to the same one with `+axis=swu`, or back: one `axisswap`. The rule asks that the first of the two
+steps be the inverse one, so that the pair goes from plane to plane; PROJ 9.9.1 does not ask. -/
+theorem krovak_swu_sound (M : Meaning u e act) (pre post : List Step) (a b : Step) (S : SouthWest act a.name)
     (hn : a.name ≠ "push" ∧ a.name ≠ "pop" ∧ a.name ≠ "set") (q : Pt) :
     run act (rewrite_krovak_swu (α := ℝ) (pre ++ a :: b :: post).toArray ((pre.length : ℤ) + 1)).2 q = run act (pre ++ a :: b :: post).toArray q := by
   unfold rewrite_krovak_swu
   simp only [add_sub_cancel_right, at0, at1]
   simp only [id_run, id_pure]
-  by_cases c0 : a.inverted = b.inverted ∨ a.name ≠ b.name
+  by_cases c0 : (¬ (a.inverted = true) ∨ b.inverted = true) ∨ a.name ≠ b.name
   · rw [ite_eq_left c0]
   rw [ite_eq_right c0]
   push Not at c0
-  obtain ⟨c1, c2⟩ := c0
+  obtain ⟨⟨hi, c1⟩, c2⟩ := c0
   obtain ⟨an, ai, ap⟩ := a
   obtain ⟨bn, bi, bp⟩ := b
   simp only at hi c1 c2 hn S ⊢
@@ -101,10 +101,10 @@ theorem krovak_swu_sound (M : Meaning u e act) (pre post : List Step) (a b : Ste
         rw [e1, S, back ap q]
     · simp only [s1, s2, ite_false]
 
-/-- With the direct step first, the same rule turns a longitude and a latitude as if they were an easting and a northing. PROJ has
-the rule too, and its `cct` runs it: (10, 50) goes to (-50, -10). -/
-theorem krovak_swu_on_angles : rewrite_krovak_swu (α := ℝ) #[⟨"tmerc", false, #[⟨"axis", "swu"⟩, ⟨"lon_0", "9"⟩]⟩, ⟨"tmerc", true, #[⟨"lon_0", "9"⟩]⟩] 1 =
-    (true, #[⟨"axisswap", false, #[⟨"order", "-2,-1"⟩]⟩]) := by
+/-- With the direct step first, the pair goes from longitude and latitude to longitude and latitude, and the rule leaves it alone.
+PROJ 9.9.1 swaps the two there, and its `cct` sends (10, 50) to (-50, -10). -/
+theorem krovak_swu_keeps_angles : rewrite_krovak_swu (α := ℝ) #[⟨"tmerc", false, #[⟨"axis", "swu"⟩, ⟨"lon_0", "9"⟩]⟩, ⟨"tmerc", true, #[⟨"lon_0", "9"⟩]⟩] 1 =
+    (false, #[⟨"tmerc", false, #[⟨"axis", "swu"⟩, ⟨"lon_0", "9"⟩]⟩, ⟨"tmerc", true, #[⟨"lon_0", "9"⟩]⟩]) := by
   simp [rewrite_krovak_swu, Param.is, Rs.idx, Rs.getO, Rs.slice, Rs.setIdx]
 
 end ProjModel.Gen.iso19111.pipeline.rules

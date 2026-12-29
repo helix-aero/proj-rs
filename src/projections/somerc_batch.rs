@@ -1,6 +1,7 @@
 //! `somerc` en `N` voies : [`Somerc::forward`] et [`Somerc::inverse`], opération par
 //! opération. Passe par le scalaire, pour un groupe de `N` : une valeur non finie, un argument
-//! d'`asin` près de ±1, un Newton qui ne converge pas en six tours.
+//! d'`asin` près de ±1, un point à plus de 90° du méridien central, un Newton qui ne converge pas en
+//! six tours.
 
 use super::Somerc;
 use crate::projections::unit_batch::UnitLanes;
@@ -53,6 +54,10 @@ mod vector {
                 return None;
             }
             let phipp = kernels::asin(tok, sine_phipp);
+            let side = k(self.sinp0) * sin_phip + k(self.cosp0) * cp * cos_lamp;
+            if !side.ge(k(0.0)).all() {
+                return None;
+            }
             let sine_lampp = cp * sin_lamp / phipp.sin_cos().1;
             if !kernels::asin_in_domain(tok, sine_lampp).all() {
                 return None;
@@ -83,6 +88,10 @@ mod vector {
                 return None;
             }
             let mut phip = kernels::asin(tok, sine_phip);
+            let side = k(self.cosp0) * cp * cos_lampp - k(self.sinp0) * sin_phipp;
+            if !side.ge(k(0.0)).all() {
+                return None;
+            }
             let sine_lamp = cp * sin_lampp / phip.sin_cos().1;
             if !kernels::asin_in_domain(tok, sine_lamp).all() {
                 return None;

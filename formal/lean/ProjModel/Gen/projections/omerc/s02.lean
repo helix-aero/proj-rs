@@ -61,47 +61,33 @@ namespace ProjModel
     b_coef := Num.sqrt ((1.0 : α) + ((((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * b_coef) * b_coef) / (Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth)))
     let a_coef := ((b_coef * frame.k0) * com) / con
     let d := (b_coef * com) / (cosph0 * (Num.sqrt con))
-    let mut f_term := (d * d) - (1.0 : α)
-    if f_term ≤ (0.0 : α) then
-      f_term := (0.0 : α)
-    else
-      f_term := Num.sqrt f_term
-      if frame.phi0 < (0.0 : α) then
-        f_term := -f_term
-    f_term := f_term + d
-    let e_coef := f_term * (Num.powf ((Gen.projmath.tsfn (α := α)) frame.phi0 sinph0 ecc) b_coef)
-    t'10 := (b_coef, a_coef, d, f_term, e_coef)
+    let offset := (d * sinph0) / b_coef
+    let e_coef := (d + offset) * (Num.powf ((Gen.projmath.tsfn (α := α)) frame.phi0 sinph0 ecc) b_coef)
+    t'10 := (b_coef, a_coef, d, offset, e_coef)
   else
-    t'10 := ((1.0 : α) / com, frame.k0, (1.0 : α), (1.0 : α), (1.0 : α))
-  let (b_coef, a_coef, d, f_term, e_coef) := t'10
-  let mut f_term := f_term
+    t'10 := ((1.0 : α) / com, frame.k0, (1.0 : α), (0.0 : α), (1.0 : α))
+  let (b_coef, a_coef, d, offset, e_coef) := t'10
   let mut t'11 : (α × α × α) := default
   if (has_alpha = true) ∨ (has_gamma = true) then
+    let gamma0 := if has_alpha = true then (Num.atan2 (Num.sin alpha_c) (Num.hypot offset (Num.cos alpha_c))) else gamma
     let mut t'12 : α := default
     if has_alpha = true then
-      let t'13 ← (Gen.projections.omerc.asin_arg (α := α)) ((Num.sin alpha_c) / d) "alpha"
+      t'12 := alpha_c
+    else
+      let t'13 ← Except.mapError (fun (() : Unit) => (Gen.engine.CreateError.illegal (α := α)) ("Invalid value for gamma: given lat_0 value, |gamma| should be <= " ++ (Num.fixed 6 (Rs.toDegrees (Num.asin ((1.0 : α) / d)))) ++ "°")) ((Gen.projmath.aasin (α := α)) (d * (Num.sin gamma0)))
       t'12 := t'13
-    else
-      t'12 := gamma
-    let gamma0 := t'12
-    let mut t'14 : α := default
-    if has_alpha = true then
-      t'14 := alpha_c
-    else
-      let t'15 ← Except.mapError (fun (() : Unit) => (Gen.engine.CreateError.illegal (α := α)) ("Invalid value for gamma: given lat_0 value, |gamma| should be <= " ++ (Num.fixed 6 (Rs.toDegrees (Num.asin ((1.0 : α) / d)))) ++ "°")) ((Gen.projmath.aasin (α := α)) (d * (Num.sin gamma0)))
-      t'14 := t'15
-    let alpha_for_offset := t'14
+    let alpha_for_offset := t'12
     if (has_alpha = true) ∧ (¬ (has_gamma = true)) then
       gamma := alpha_c
     if (Num.abs ((Num.abs frame.phi0) - (Rs.fracPi2 : α))) ≤ (Gen.projections.omerc.TOL (α := α) : α) then
       throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for lat_0: |lat_0| should be < 90°")
-    let t'16 ← (Gen.projections.omerc.asin_arg (α := α)) (((0.5 : α) * (f_term - ((1.0 : α) / f_term))) * (Num.tan gamma0)) "lonc"
-    let lam0 := lamc - (t'16 / b_coef)
+    let (sin_alpha, cos_alpha) := (Num.sin alpha_for_offset, Num.cos alpha_for_offset)
+    let lam0 := lamc - ((Num.atan2 (offset * sin_alpha) (d * (Num.abs cos_alpha))) / b_coef)
     t'11 := (gamma0, alpha_for_offset, lam0)
   else
     let h := Num.powf ((Gen.projmath.tsfn (α := α)) phi1 (Num.sin phi1) ecc) b_coef
     let l := Num.powf ((Gen.projmath.tsfn (α := α)) phi2 (Num.sin phi2) ecc) b_coef
-    f_term := e_coef / h
+    let f_term := e_coef / h
     let p := (l - h) / (l + h)
     if Num.eq p (0.0 : α) then
       throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for eccentricity")
@@ -118,24 +104,16 @@ namespace ProjModel
     if Num.eq denom (0.0 : α) then
       throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for eccentricity")
     let gamma0 := Num.atan (((2.0 : α) * (Num.sin (b_coef * ((Gen.angle.adjlon (α := α)) (lam1 - lam0))))) / denom)
-    let t'17 ← (Gen.projections.omerc.asin_arg (α := α)) (d * (Num.sin gamma0)) "lat_1"
-    let gamma_rot := t'17
+    let t'14 ← (Gen.projections.omerc.asin_arg (α := α)) (d * (Num.sin gamma0)) "lat_1"
+    let gamma_rot := t'14
     gamma := gamma_rot
     t'11 := (gamma0, gamma_rot, lam0)
-  let (gamma0, alpha_c'18, lam0) := t'11
+  let (gamma0, alpha_c'15, lam0) := t'11
   let r_b := (1.0 : α) / b_coef
   let ar_b := a_coef * r_b
-  let mut t'19 : α := default
-  if no_off = true then
-    t'19 := (0.0 : α)
-  else
-    let mut u_0 := Num.abs (ar_b * (Num.atan ((Num.sqrt ((d * d) - (1.0 : α))) / (Num.cos alpha_c'18))))
-    if frame.phi0 < (0.0 : α) then
-      u_0 := -u_0
-    t'19 := u_0
-  let u_0 := t'19
+  let u_0 := if no_off = true then (0.0 : α) else (ar_b * (Num.atan2 offset (Num.abs (Num.cos alpha_c'15))))
   let half := (0.5 : α) * gamma0
   let placed := ({ frame with lam0 := lam0 } : (Gen.engine.Frame α))
-  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.omerc.Omerc.toKernel (α := α) ({ a := a_coef, b := b_coef, e_coef := e_coef, ar_b := ar_b, br_a := (1.0 : α) / ar_b, r_b := r_b, singam := Num.sin gamma0, cosgam := Num.cos gamma0, sinrot := Num.sin gamma, cosrot := Num.cos gamma, v_pole_n := ar_b * (Num.ln (Num.tan ((Rs.fracPi4 : α) - half))), v_pole_s := ar_b * (Num.ln (Num.tan ((Rs.fracPi4 : α) + half))), u_0 := u_0, no_rot := no_rot, ecc := ecc } : (Gen.projections.omerc.Omerc α))))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.omerc.Omerc.toKernel (α := α) ({ b := b_coef, e_coef := e_coef, ar_b := ar_b, br_a := (1.0 : α) / ar_b, r_b := r_b, singam := Num.sin gamma0, cosgam := Num.cos gamma0, sinrot := Num.sin gamma, cosrot := Num.cos gamma, v_pole_n := ar_b * (Num.ln (Num.tan ((Rs.fracPi4 : α) - half))), v_pole_s := ar_b * (Num.ln (Num.tan ((Rs.fracPi4 : α) + half))), u_0 := u_0, no_rot := no_rot, ecc := ecc } : (Gen.projections.omerc.Omerc α))))
 
 end ProjModel

@@ -26,8 +26,8 @@ namespace ProjModel
   let lam2 := t'4.getD (0.0 : α)
   if (Num.eq phi1 phi2) ∧ (Num.eq lam1 lam2) then
     throw (Gen.engine.CreateError.IllegalValue "lat_1")
-  let lam0 := (Gen.angle.adjlon (α := α)) ((0.5 : α) * (lam1 + lam2))
   let mut dlam2 := (Gen.angle.adjlon (α := α)) (lam2 - lam1)
+  let lam0 := (Gen.angle.adjlon (α := α)) (lam1 + ((0.5 : α) * dlam2))
   let cp1 := Num.cos phi1
   let cp2 := Num.cos phi2
   let sp1 := Num.sin phi1

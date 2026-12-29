@@ -143,7 +143,7 @@ deriving Inhabited, Repr, DecidableEq
   | 9813 =>
     t'1 := spec "labrd" #[] false
   | 9838 =>
-    t'1 := spec "nsper" #[] false
+    t'1 := spec "nsper" #["ellipsoidal"] false
   | 1052 =>
     t'1 := spec "col_urban" #[] false
   | 9836 =>
@@ -188,7 +188,7 @@ deriving Inhabited, Repr, DecidableEq
   if ((decide ((method = (1041 : Int)) ∨ (method = (1043 : Int)))) = true) ∧ ((decide ((param = (1036 : Int)) ∨ (param = (8818 : Int)) ∨ (param = (8819 : Int)))) = true) then
     return Gen.crs.ParamUse.Skip
   if (method = (9838 : Int)) ∧ (param = (8836 : Int)) then
-    return Gen.crs.ParamUse.Skip
+    return Gen.crs.ParamUse.Key "h_0"
   if (method = (9827 : Int)) ∧ (param = (8801 : Int)) then
     return Gen.crs.ParamUse.Key "lat_1"
   if ((decide ((method = (9834 : Int)) ∨ (method = (9835 : Int)) ∨ (method = (1028 : Int)) ∨ (method = (1029 : Int)) ∨ (method = (9805 : Int)))) = true) ∧ (param = (8823 : Int)) then

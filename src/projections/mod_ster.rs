@@ -31,8 +31,6 @@ struct ModSter {
     schio: f64,
     cchio: f64,
     e: f64,
-    /// Forced `a` over the input `a`. PROJ's inverse still divides by the input `1/a`.
-    inverse_scale: f64,
 }
 
 pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {
@@ -47,13 +45,9 @@ pub(crate) fn build(
     _params: &Params,
     frame: &Frame,
 ) -> Result<Option<Box<dyn crate::engine::Step>>, CreateError> {
-    let input_e = frame.earth.e();
     let input_es = frame.earth.es();
     let input_a = frame.earth.a();
     let ellipsoid = input_es != 0.0;
-    // mod_ster.cpp sets `P->es` (and `P->a`) but keeps `P->e` from the input, and the kernel
-    // reads `P->e` on every path. So the eccentricity survives for the three projections that
-    // only zero `es`.
     let (lam0_deg, phi0_deg, coeff, a, es): (f64, f64, &[Complex], f64, f64) = match name {
         "mil_os" => (20.0, 18.0, MIL_OS.as_slice(), input_a, 0.0),
         "lee_os" => (-165.0, -10.0, LEE_OS.as_slice(), input_a, 0.0),
@@ -64,11 +58,7 @@ pub(crate) fn build(
         "gs50" => (-120.0, 45.0, GS50_S.as_slice(), 6_370_997.0, 0.0),
         _ => return Ok(None),
     };
-    let e = if matches!(name, "mil_os" | "lee_os" | "gs48") {
-        input_e
-    } else {
-        es.sqrt()
-    };
+    let e = es.sqrt();
     let phi0 = phi0_deg.to_radians();
     let chio = if es != 0.0 { conformal(phi0, e) } else { phi0 };
     let mut placed = frame.clone();
@@ -85,7 +75,6 @@ pub(crate) fn build(
             schio: chio.sin(),
             cchio: chio.cos(),
             e,
-            inverse_scale: a / input_a,
         },
     )))
 }
@@ -111,7 +100,6 @@ impl Kernel for ModSter {
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        let (x, y) = (x * self.inverse_scale, y * self.inverse_scale);
         let mut point = Complex { re: x, im: y };
         let mut converged = false;
         for _ in 0..20 {

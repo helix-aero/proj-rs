@@ -29,7 +29,6 @@ structure Gen.projections.krovak.Krovak (α : Type) where
   e : α
   x0 : α
   y0 : α
-  scale : α
   sin_ad : α
   cos_ad : α
   sin_s0 : α
@@ -46,6 +45,9 @@ deriving Inhabited
 
 @[nospecialize] def Gen.projections.krovak.Y0 {α : Type} [Num α] : α :=
   (654000.0 : α)
+
+@[nospecialize] def Gen.projections.krovak.asin_side {α : Type} [Num α] (sine : α) (cosine : α) : α :=
+  (let angle := Num.asin (Rs.clampF sine (-1.0 : α) (1.0 : α)); if cosine < (0.0 : α) then ((Num.copysign (Num.pi : α) angle) - angle) else angle)
 
 @[nospecialize] def Gen.projections.krovak.C1 {α : Type} [Num α] : α :=
   (2.946529277e-02 : α)

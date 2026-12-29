@@ -67,7 +67,7 @@ deriving Inhabited
   let l1 := (((y2 - y3) * (x - x3)) + ((x3 - x2) * (y - y3))) / det
   let l2 := (((y3 - y1) * (x - x3)) + ((x1 - x3) * (y - y3))) / det
   let l3 := ((1.0 : α) - l1) - l2
-  if (inside = true) ∧ (¬ (((((l1 ≥ (-(Gen.projections.models.tinshift.EPS (α := α) : α))) ∧ (l1 ≤ ((1.0 : α) + (Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l2 ≥ (-(Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l2 ≤ ((1.0 : α) + (Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l3 ≥ (0.0 : α)))) then
+  if (inside = true) ∧ (¬ (((((l1 ≥ (-(Gen.projections.models.tinshift.EPS (α := α) : α))) ∧ (l1 ≤ ((1.0 : α) + (Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l2 ≥ (-(Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l2 ≤ ((1.0 : α) + (Gen.projections.models.tinshift.EPS (α := α) : α)))) ∧ (l3 ≥ (-(Gen.projections.models.tinshift.EPS (α := α) : α))))) then
     return none
   return some (l1, l2, l3)
 

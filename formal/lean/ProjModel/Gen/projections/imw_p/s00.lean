@@ -38,21 +38,27 @@ structure Gen.projections.imw_p.Imw (α : Type) where
   meridian : (Gen.projmath.Meridian α)
 deriving Inhabited
 
-@[nospecialize] def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) (yc_in : α) : (α × α × α) := Id.run do
-  if Num.eq phi (0.0 : α) then
-    return (lam, (0.0 : α), yc_in)
+@[nospecialize] def Gen.projections.imw_p.FLAT {α : Type} [Num α] : α :=
+  (1.0e-5 : α)
+
+@[nospecialize] def Gen.projections.imw_p.Imw.locate {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) (lam : α) (phi : α) : (α × α × α) := Id.run do
   let sine := Num.sin phi
   let distance := Gen.projmath.Meridian.forward (α := α) self.meridian phi
   let xa := self.pp + (self.qp * distance)
   let ya := self.p_coeff + (self.q_coeff * distance)
   let radius := (1.0 : α) / ((Num.tan phi) * (Num.sqrt ((1.0 : α) - ((self.es * sine) * sine))))
+  let (xb, yb) := if self.mode = Gen.projections.imw_p.Mode.Phi2Zero then (lam, self.c2) else (let t := lam * self.sin2; (self.r2 * (Num.sin t), self.c2 + (self.r2 * ((1.0 : α) - (Num.cos t)))))
+  let (xc, yc) := if self.mode = Gen.projections.imw_p.Mode.Phi1Zero then (lam, (0.0 : α)) else (let t := lam * self.sin1; (self.r1 * (Num.sin t), self.r1 * ((1.0 : α) - (Num.cos t))))
+  let slope := (xb - xc) / (yb - yc)
+  if (Num.abs phi) < (Gen.projections.imw_p.FLAT (α := α) : α) then
+    let curvature := (Num.tan phi) * (Num.sqrt ((1.0 : α) - ((self.es * sine) * sine)))
+    let straight := xc + (slope * (ya - yc))
+    let y := ya + (((0.5 : α) * curvature) * ((straight * straight) - (xa * xa)))
+    return (xc + (slope * (y - yc)), y, yc)
   let mut c := Num.sqrt ((radius * radius) - (xa * xa))
   if phi < (0.0 : α) then
     c := -c
   c := c + (ya - radius)
-  let (xb, yb) := if self.mode = Gen.projections.imw_p.Mode.Phi2Zero then (lam, self.c2) else (let t := lam * self.sin2; (self.r2 * (Num.sin t), self.c2 + (self.r2 * ((1.0 : α) - (Num.cos t)))))
-  let (xc, yc) := if self.mode = Gen.projections.imw_p.Mode.Phi1Zero then (lam, (0.0 : α)) else (let t := lam * self.sin1; (self.r1 * (Num.sin t), self.r1 * ((1.0 : α) - (Num.cos t))))
-  let slope := (xb - xc) / (yb - yc)
   let intercept := xc + (slope * ((c + radius) - yc))
   let mut x := slope * (Num.sqrt (((radius * radius) * ((1.0 : α) + (slope * slope))) - (intercept * intercept)))
   if phi > (0.0 : α) then

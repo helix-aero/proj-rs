@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projmath::aasin;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 fn step<K: Kernel + 'static>(frame: &Frame, kernel: K) -> Box<dyn crate::engine::Step> {
@@ -40,6 +41,7 @@ impl Kernel for Sconic {
         let rho = match self.kind {
             ConicKind::Murd2 => self.rho_c + (self.sig - phi).tan(),
             ConicKind::Pconic => self.c2 * (self.c1 - (phi - self.sig).tan()),
+            ConicKind::Tissot => tissot_radius(self.n, self.rho_c, phi)?,
             _ => self.rho_c - phi,
         };
         lam *= self.n;
@@ -58,9 +60,24 @@ impl Kernel for Sconic {
         let phi = match self.kind {
             ConicKind::Pconic => (self.c1 - rho / self.c2).atan() + self.sig,
             ConicKind::Murd2 => self.sig - (rho - self.rho_c).atan(),
+            ConicKind::Tissot => {
+                let sine = 0.5 * (self.rho_c - self.n * rho * rho);
+                aasin(sine).map_err(|()| TransformError::OutsideDomain)?
+            }
             _ => self.rho_c - rho,
         };
         Ok((lam, phi))
+    }
+}
+
+/// Radius of a parallel on Tissot's equal-area conic, `sqrt((rho_c - 2 sin phi) / n)`, with the
+/// sign of the cone constant.
+fn tissot_radius(n: f64, rho_c: f64, phi: f64) -> Result<f64, TransformError> {
+    let square = (rho_c - 2.0 * phi.sin()) / n;
+    if square >= 0.0 {
+        Ok(square.sqrt().copysign(n))
+    } else {
+        Err(TransformError::OutsideDomain)
     }
 }
 
@@ -87,7 +104,8 @@ fn sconic(frame: &Frame, params: &Params, kind: ConicKind) -> Result<Sconic, Cre
             let n = sig.sin();
             let cs = del.cos();
             let rho_c = n / cs + cs / n;
-            let rho_0 = ((rho_c - 2.0 * phi0.sin()) / n).sqrt();
+            let rho_0 =
+                tissot_radius(n, rho_c, phi0).map_err(|_| CreateError::IllegalValue("lat_0"))?;
             (n, rho_c, rho_0, 0.0, 0.0)
         }
         ConicKind::Murd1 => {

@@ -2,9 +2,10 @@ file	item	theorem	says
 src/projections/conversions.rs	is_leap_year	ProjModel.Gen.projections.conversions.is_leap_year_period	leap years repeat every 400 years
 src/projections/conversions.rs	clamped_month	ProjModel.Gen.projections.conversions.clamped_month_spec	month 0 is January, any other value outside 1..12 is December; the result is always in 1..12
 src/projections/conversions.rs	days_in_month,days_in_year	ProjModel.Gen.projections.conversions.monthStart_13	the twelve months add up to the days of the year
-src/projections/conversions.rs	daynumber_in_year	ProjModel.Gen.projections.conversions.daynumber_eq	for a real date: days of the months before, plus the day
+src/projections/conversions.rs	civil_to_mjd	ProjModel.Gen.projections.conversions.civil_eq	a real date from year -1e6 to 1e6 is the day number of the Gregorian calendar, 1858-11-17 being 0
 src/projections/conversions.rs	floor_i32	ProjModel.Gen.projections.conversions.floor_i32_spec	the floor when it fits an i32, else 0 (over the reals)
-src/projections/conversions.rs	lround_i32	ProjModel.Gen.projections.conversions.lround_i32_spec	the nearest integer, halves away from zero, when it fits an i32, else 0 (over the reals)
+src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.civil_of_day	the date of the day of a real date is that date
+src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.day_of_civil	every day within 3e8 of the origin has a real date, and that date is that day
 src/projections/conversions.rs	TimeUnit::to_mjd,TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.gps_week_to_mjd	GPS week w is MJD 44244+7w, and the two conversions undo each other
 src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_inverse_swaps	converting back is converting with the two units swapped
 src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_round_trip	the time comes back, when each unit is absent, mjd or gps_week
@@ -22,7 +23,7 @@ src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conver
 src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conversions.linear_proj_unit_none_iff	no id exactly when no linear unit is within the tolerance
 src/projections/conversions.rs	angular_proj_unit	ProjModel.Gen.projections.conversions.angular_proj_unit_none_iff	no id exactly when no angular unit is within the tolerance
 src/projections/conversions.rs	decimalyear_to_mjd,mjd_to_decimalyear	ProjModel.Gen.projections.conversions.decimalyear_guards	beyond ±10000 years or ±1e8 days the answer is 0
-src/projections/conversions.rs	mjd_to_yyyymmdd	ProjModel.Gen.projections.conversions.mjd_to_yyyymmdd_negative	gives 0 when lround_i32 of the MJD is negative (a day in the i32 range)
+src/projections/conversions.rs	mjd_to_yyyymmdd	ProjModel.Gen.projections.conversions.mjd_to_yyyymmdd_far	beyond 1e8 days on either side the answer is 0
 src/projections/conversions.rs	PushPop::stack_op	ProjModel.Gen.projections.conversions.stack_op_matches	the stack operation told to the planner has the step's components and direction
 src/projections/conversions.rs	PushPop::forward_in_pipeline	ProjModel.Gen.projections.conversions.push_then_pop	push then pop restores the selected components and leaves the others and the stacks
 src/projections/conversions.rs	PushPop::inverse_in_pipeline	ProjModel.Gen.projections.conversions.push_inverse_is_pop	push run backward is pop run forward, and conversely

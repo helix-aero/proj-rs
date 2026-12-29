@@ -129,9 +129,9 @@ theorem correction_residual (A px py : ℝ) (hA : A = 6377397.155) (hx : |px * A
     rw [this]; exact l2.trans b60
 
 set_option maxHeartbeats 1000000 in
-/-- `mod_krovak` on Bessel: its inverse of its forward is the plain `krovak` inverse, taken at a point within 2 cm
+/-- `mod_krovak`: its inverse of its forward is the plain `krovak` inverse, taken at a point within 2 cm
 (each axis) of the plain `krovak` forward of the input. -/
-theorem Krovak.mod_round_shift (self : Krovak ℝ) (hm : self.modified = true) (hs : self.scale = 1)
+theorem Krovak.mod_round_shift (self : Krovak ℝ) (hm : self.modified = true)
     (lam phi x y u v : ℝ) (ok : Krovak.forward self lam phi = .ok (x, y))
     (plain : Krovak.forward { self with modified := false } lam phi = .ok (u, v)) (nz : ¬ (u = 0 ∧ v = 0))
     (bx : |(if self.easting_northing = true then -v - 2 * self.y0 / BESSEL_A else v) * BESSEL_A - 1089000| ≤ 500000)
@@ -143,10 +143,10 @@ theorem Krovak.mod_round_shift (self : Krovak ℝ) (hm : self.modified = true) (
   have eA : (BESSEL_A : ℝ) = 6377397.155 := rfl
   have two : (2.0 : ℝ) = 2 := by norm_num
   unfold Krovak.forward at ok plain
-  simp only [hm, hs] at ok plain
+  simp only [hm] at ok plain
   num_at ok
   num_at plain
-  simp only [Bool.false_eq_true, ite_false, eX, eY, two, mul_one] at ok plain
+  simp only [Bool.false_eq_true, ite_false, eX, eY, two] at ok plain
   split at ok
   · rename_i off
     rw [ite_eq_left off] at plain
@@ -190,14 +190,14 @@ theorem Krovak.mod_round_shift (self : Krovak ℝ) (hm : self.modified = true) (
     num_goal
     simp only [Bool.false_eq_true, ite_false, ite_true, eX, eY, two, ← hrx, ← hry]
 
-/-- `+proj=mod_krovak` from its parameters, on the semi-major axis of Bessel: the kernel built is such that its inverse
+/-- `+proj=mod_krovak` from its parameters, whatever the ellipsoid asked: the kernel built is such that its inverse
 of its forward is the `krovak` inverse at a point within 2 cm of the `krovak` forward, on the box of 500 km. -/
 theorem mod_krovak_final (params : Gen.engine.Params)
     (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (hf : Gen.engine.Frame.from_params params = .ok f)
-    (hb : krovak.build "mod_krovak" params f = .ok (some st)) (hp : |f.phi0| < π / 2)
-    (hbes : f.earth.a = 6377397.155) :
-    ∃ o : krovak.Krovak ℝ, ∃ lam0 : ℝ,
-      st = Gen.engine.classic_step { f with lam0 := lam0 } (krovak.Krovak.toKernel o) ∧
+    (hb : krovak.build "mod_krovak" params f = .ok (some st)) (hp : |f.phi0| < π / 2) :
+    ∃ o : krovak.Krovak ℝ, ∃ lam0 : ℝ, ∃ b : Gen.ellipsoid.Ellipsoid ℝ, b.a = 6377397.155 ∧
+      st = Gen.engine.classic_step { f with lam0 := lam0, earth := b, factor_es := b.es', factor_one_es := b.one_es }
+        (krovak.Krovak.toKernel o) ∧
       ∀ lam phi x y u v : ℝ, Krovak.forward o lam phi = .ok (x, y) →
         Krovak.forward { o with modified := false } lam phi = .ok (u, v) → ¬ (u = 0 ∧ v = 0) →
         |(if o.easting_northing = true then -v - 2 * o.y0 / BESSEL_A else v) * BESSEL_A - 1089000| ≤ 500000 →
@@ -205,11 +205,11 @@ theorem mod_krovak_final (params : Gen.engine.Params)
         ∃ u' v', Krovak.inverse o x y = Krovak.inverse { o with modified := false } u' v' ∧
           |(u' - u) * BESSEL_A| ≤ 0.02 ∧ |(v' - v) * BESSEL_A| ≤ 0.02 := by
   obtain ⟨v, hk, -⟩ := Gen.engine.Frame.from_params_sound params f hf
-  obtain ⟨o, lam0, hbo, -, -, -, -, -, -, -, -, -, -, -, -, -, hsc, hmo⟩ :=
-    krovak.build_built "mod_krovak" (Or.inr rfl) params f (fun _ => hp) (fun _ => hk) (ne_of_gt v.a)
+  obtain ⟨o, lam0, b, -, hba, hbo, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hmo⟩ :=
+    krovak.build_built "mod_krovak" (Or.inr rfl) params f (fun _ => hp) (fun _ => hk)
   rw [hbo] at hb
   cases hb
-  exact ⟨o, lam0, rfl, fun lam phi x y u v ok plain nz bx by' =>
-    Krovak.mod_round_shift o (hmo.mpr rfl) (hsc.mpr hbes) lam phi x y u v ok plain nz bx by'⟩
+  exact ⟨o, lam0, b, hba, rfl, fun lam phi x y u v ok plain nz bx by' =>
+    Krovak.mod_round_shift o (hmo.mpr rfl) lam phi x y u v ok plain nz bx by'⟩
 
 end ProjModel.Gen.projections.krovak

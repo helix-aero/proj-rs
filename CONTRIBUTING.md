@@ -30,20 +30,38 @@ two ports of the same module.
 
 The branch starts from `main`. Its name says the lot: `lot-8-cart`.
 
+## PROJ is a reference, not a model
+
+PROJ-RS started as a port of PROJ 9.9.1. It now goes its own way:
+
+- **The right answer comes before PROJ's.** A bug that PROJ has too is fixed here.
+- **Where PROJ is right, we give its result.** A difference needs an independent proof: a published formula
+  (EPSG guidance note 7-2, Snyder), a high-precision computation, a round trip, a Lean theorem. Without one, a
+  difference is a bug of ours.
+- **A corrected defect** has a test in `tests/proj_defects_fixed.rs` and a line in
+  [docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md).
+- **A case taken from PROJ whose value is wrong** keeps PROJ's value in its file and is named with its reason
+  (`CORRECTED` in `tests/gie_run.rs`, `tests/parity/known.tsv`). It is never deleted, and its tolerance never
+  widened.
+- **From time to time we read what PROJ adds and fixes**, and take what concerns us
+  ([docs/PROJ-UPSTREAM.md](docs/PROJ-UPSTREAM.md)).
+- PROJ-RS may add what PROJ does not have.
+
 ## What a port PR contains
 
-The port follows the
+Porting something from PROJ is one kind of lot among others. It follows the
 [rust-port](https://github.com/morganlinton/BeautifulRust/tree/main/skills/rust-port)
 skill:
 
 1. Read the PROJ source and list the observable behavior, failures and edge
    cases included.
 2. Write the tests that characterize that behavior first. Expected values come
-   from PROJ 9.9.1 (its sources, its tests, its CLI yaml files), never from the
-   code under test.
+   from PROJ 9.9.1 (its sources, its tests, its CLI yaml files) or from an
+   independent computation, never from the code under test.
 3. Design the Rust API (`Result`, `Option`, enums). Do not transliterate error
    codes, `NULL`s or boolean parameters.
-4. Keep the algorithm. A change of algorithm is justified in the PR.
+4. Keep the algorithm when it is right. A change of algorithm, or a corrected
+   defect of PROJ, is justified in the PR.
 5. Attach a `docs/PORTING-<module>.md`: map of functions and tests, deliberate
    deviations, quirks kept, commands run.
 6. Add the lot's cases to `src/bin/bench.rs` and a line to
@@ -72,14 +90,14 @@ Several attempts failed for the same reasons. These rules come from them.
 - **Compare with the real PROJ.** `tools/build-reference.sh` builds `cs2cs` and
   `projinfo` 9.9.1 from the tagged sources in about two minutes. Check the
   pair you change and a few neighbours against it, not only the yaml cases;
-  when an existing test disagrees with it, say so in the PR instead of
-  changing the test silently.
+  when an existing test disagrees with it, or when PROJ itself is wrong, say so
+  in the PR instead of changing the test silently.
 - **Zero reopened case.** A lot may close cases; it never reopens one, not even
   for a larger gain elsewhere.
 - **One criterion at a time.** Change one thing (a ranking criterion, a lookup,
   a branch of the factory), then measure. Changing several at once hides which
   one broke what.
-- **Port the C++ function whole.** Keep PROJ's branches, order and recursion.
+- **Port the C++ function whole, then correct it.** Keep PROJ's branches, order and recursion.
   A simplified "one-level" version of a recursive function has regressed other
   cases each time it was tried. If a needed piece is missing, stop at a clean
   boundary and say so.
@@ -113,9 +131,8 @@ lints are BeautifulRust's (`clippy.toml` and `[lints]` in `Cargo.toml`).
 
 ## Review
 
-The maintainer looks, in this order, at: the behavior against PROJ, the
-deviations stated in the `docs/PORTING-<module>.md` sheet, the API, then the
-style. A PR that mixes two lots or widens its scope without saying so goes
+The maintainer looks, in this order, at: whether the result is right, the proof
+of every difference with PROJ, the API, then the style. A PR that mixes two lots or widens its scope without saying so goes
 back to its author.
 
 ## Releases

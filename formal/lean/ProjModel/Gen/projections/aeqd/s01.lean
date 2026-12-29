@@ -114,7 +114,7 @@ deriving Inhabited
       let y_at := (cosc - (self.sinph0 * (Num.sin phi))) * distance
       t'1 := (phi, (x * sinc) * self.cosph0, y_at)
     let (phi, x_at, y_at) := t'1
-    let lam := if Num.eq y_at (0.0 : α) then (0.0 : α) else (Num.atan2 x_at y_at)
+    let lam := if (Num.eq x_at (0.0 : α)) ∧ (Num.eq y_at (0.0 : α)) then (0.0 : α) else (Num.atan2 x_at y_at)
     return (lam, phi)
   if self.mode = Gen.projections.aeqd.Mode.North then
     return (Num.atan2 x (-y), (Rs.fracPi2 : α) - distance)

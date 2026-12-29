@@ -12,10 +12,10 @@ noncomputable def Lcca.radius (o : Lcca ℝ) (phi : ℝ) : ℝ :=
   let d := Gen.projmath.Meridian.forward o.meridian phi - o.m0
   o.r0 - d * (1 + d * d * o.c_coeff)
 
-/-- With the origin in the north, when the inverse answers: the longitude is exact, and the latitude is the inverse of
-the meridian series at a distance `d'` within `1e-12 (2 + 3 c d²)`, `d` near `d'`, of the one of the forward. -/
-theorem Lcca.round_trip (self : Lcca ℝ) (h0 : 0 < self.cone) (hk : self.k0 ≠ 0) (hc : 0 ≤ self.c_coeff)
-    (lam phi x y lam' phi' : ℝ) (h1 : -π < lam * self.cone) (h2 : lam * self.cone < π) (side : 0 < self.radius phi)
+/-- With the origin in the north or in the south, when the inverse answers: the longitude is exact, and the latitude is the inverse of
+the meridian series at a distance `d'` within `1e-12 (2 + 3 c d²)`, `d` near `d'`, of the one of the forward. PROJ 9.9.1 gives a wrong longitude in the south. -/
+theorem Lcca.round_trip (self : Lcca ℝ) (h0 : self.cone ≠ 0) (hk : self.k0 ≠ 0) (hc : 0 ≤ self.c_coeff)
+    (lam phi x y lam' phi' : ℝ) (h1 : -π < lam * self.cone) (h2 : lam * self.cone < π) (side : 0 < self.r0 * self.radius phi)
     (ok : Lcca.forward self lam phi = .ok (x, y)) (inv : Lcca.inverse self x y = .ok (lam', phi')) :
     lam' = lam ∧ ∃ d d' : ℝ, phi' = Gen.projmath.Meridian.inverse self.meridian (d' + self.m0) ∧ |d' - d| < 1e-12 ∧
       |d' - (Gen.projmath.Meridian.forward self.meridian phi - self.m0)| ≤ 1e-12 * (2 + 3 * self.c_coeff * d ^ 2) := by
@@ -30,14 +30,21 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : 0 < self.cone) (hk : self.k0 ≠
   set θ := lam * self.cone with hθ
   have ex : x / self.k0 = r * sin θ := by rw [← hx]; field_simp
   have ey : y / self.k0 = self.r0 - r * cos θ := by rw [← hy]; field_simp
-  have harg : Complex.arg ⟨self.r0 - (self.r0 - r * cos θ), r * sin θ⟩ = θ :=
-    arg_of side (by ring) rfl h1 h2.le
+  set s0 : ℝ := if self.r0 < 0 then -1 else 1 with hs0
+  have sr : 0 < s0 * r := by
+    rw [hs0]
+    split_ifs with h
+    · nlinarith
+    · nlinarith [not_lt.mp h]
+  have harg : Complex.arg ⟨s0 * (self.r0 - (self.r0 - r * cos θ)), s0 * (r * sin θ)⟩ = θ :=
+    arg_of sr (by ring) (by ring) h1 h2.le
   have hdr : self.r0 - r * cos θ - r * sin θ * tan (1 / 2 * θ) = D * (1 + D * D * self.c_coeff) := by
     have hc2 : 0 < cos (1 / 2 * θ) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
     have s2 : sin θ = 2 * sin (1 / 2 * θ) * cos (1 / 2 * θ) := by rw [← sin_two_mul]; congr 1; ring
     have c2 : cos θ = 2 * cos (1 / 2 * θ) ^ 2 - 1 := by rw [← cos_two_mul]; congr 1; ring
     have : r * cos θ + r * sin θ * tan (1 / 2 * θ) = r := by
       have hs := sin_sq_add_cos_sq (1 / 2 * θ)
+      have rne : r ≠ 0 := fun h => by rw [h, mul_zero] at side; exact lt_irrefl _ side
       rw [s2, c2, tan_eq_sin_div_cos]
       generalize sin (1 / 2 * θ) = a at *
       generalize cos (1 / 2 * θ) = b at *
@@ -46,7 +53,7 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : 0 < self.cone) (hk : self.k0 ≠
     linarith
   unfold Lcca.inverse at inv
   num_at inv
-  rw [ex, ey, harg, hdr] at inv
+  rw [ex, ey, ← hs0, harg, hdr] at inv
   simp only [← Array.forIn_toList] at inv
   split at inv
   · cases inv
@@ -55,7 +62,7 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : 0 < self.cone) (hk : self.k0 ≠
   · cases inv
   rename_i hcv
   simp only [Except.ok.injEq, Prod.mk.injEq] at inv
-  refine ⟨by rw [← inv.1, mul_div_cancel_right₀ _ h0.ne'], ?_⟩
+  refine ⟨by rw [← inv.1, mul_div_cancel_right₀ _ h0], ?_⟩
   obtain ⟨d, h3, h4⟩ : ∃ d, s.1 = d - (d * (1 + d * d * self.c_coeff) - D * (1 + D * D * self.c_coeff)) /
       (1 + 3.0 * d * d * self.c_coeff) ∧ |(d * (1 + d * d * self.c_coeff) - D * (1 + D * D * self.c_coeff)) /
       (1 + 3.0 * d * d * self.c_coeff)| < DEL_TOL := by
@@ -103,32 +110,5 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : 0 < self.cone) (hk : self.k0 ≠
     have h7 : 1e-12 * (2 + 3 * self.c_coeff * d ^ 2) = 1e-12 + 1e-12 * (1 + 3 * d * d * self.c_coeff) := by ring
     rw [h7]
     linarith
-
-/-- Defect: with the origin in the south (`cone < 0`, `r0 < 0`), whenever the inverse answers, its longitude is wrong:
-`atan2` is taken of a negative radius. PROJ 9.9.1 has the same formula. -/
-theorem Lcca.south_wrong (self : Lcca ℝ) (h0 : self.cone < 0) (hk : self.k0 ≠ 0) (lam phi x y lam' phi' : ℝ)
-    (side : self.radius phi < 0) (ok : Lcca.forward self lam phi = .ok (x, y))
-    (inv : Lcca.inverse self x y = .ok (lam', phi')) : lam' ≠ lam := by
-  unfold Lcca.forward at ok
-  num_at ok
-  simp only [Except.ok.injEq, Prod.mk.injEq] at ok
-  obtain ⟨hx, hy⟩ := ok
-  set D := Gen.projmath.Meridian.forward self.meridian phi - self.m0 with hD
-  have hr : self.radius phi = self.r0 - D * (1 + D * D * self.c_coeff) := rfl
-  rw [← hr] at hx hy
-  have ex : x / self.k0 = self.radius phi * sin (lam * self.cone) := by rw [← hx]; field_simp
-  have ey : self.r0 - y / self.k0 = self.radius phi * cos (lam * self.cone) := by rw [← hy]; field_simp; ring
-  unfold Lcca.inverse at inv
-  num_at inv
-  rw [ex, ey] at inv
-  split at inv
-  · cases inv
-  split at inv
-  · cases inv
-  simp only [Except.ok.injEq, Prod.mk.injEq] at inv
-  rw [← inv.1]
-  intro h
-  rw [div_eq_iff h0.ne] at h
-  exact cone_flipped side h
 
 end ProjModel.Gen.projections.lcca

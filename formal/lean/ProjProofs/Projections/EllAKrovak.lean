@@ -1,5 +1,6 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.krovak.s02
+import ProjProofs.Core.Ellipsoid
 
 /-! # `krovak`: what `build` stores -/
 
@@ -7,18 +8,28 @@ namespace ProjModel.Gen.projections.krovak
 
 open Real LemmasB
 
+/-- What the step keeps of the ellipsoid it is given: nothing. The projection is defined on the one of Bessel. -/
+theorem bessel_ellipsoid : ∃ b : Gen.ellipsoid.Ellipsoid ℝ,
+    Gen.ellipsoid.Ellipsoid.try_from_a_es (BESSEL_A : ℝ) (BESSEL_ES : ℝ) = .ok b ∧ b.Valid ∧ b.a = 6377397.155 := by
+  obtain ⟨h1, h2⟩ := Gen.ellipsoid.Ellipsoid.try_from_a_es_spec (BESSEL_A : ℝ) (BESSEL_ES : ℝ)
+  have a : (BESSEL_A : ℝ) = 6377397.155 := rfl
+  have e : (BESSEL_ES : ℝ) = 0.006674372230614 := rfl
+  obtain ⟨b, hb⟩ := h2.mpr ⟨by rw [a]; norm_num, by rw [e]; norm_num, by rw [e]; norm_num⟩
+  exact ⟨b, hb, (h1 b hb).1, (h1 b hb).2.1.trans a⟩
+
 /-- `+proj=krovak` and `+proj=mod_krovak`, latitude of origin away from the poles and `k_0 > 0`: every field that the
-round trip assumes (`Krovak.Built`, except `scale = 1`), and `scale = 1` exactly for the semi-major axis of Bessel. -/
+round trip assumes (`Krovak.Built`), in a frame on the ellipsoid of Bessel whatever the ellipsoid asked. -/
 theorem build_built (name : String) (hname : name = "krovak" ∨ name = "mod_krovak") (params : Gen.engine.Params)
     (frame : Gen.engine.Frame ℝ)
     (hp : Gen.engine.Params.flag (α := ℝ) params "lat_0" = true → |frame.phi0| < π / 2)
     (hk : (Gen.engine.Params.flag (α := ℝ) params "k" = true ∨ Gen.engine.Params.flag (α := ℝ) params "k_0" = true) →
-      0 < frame.k0) (ha : frame.earth.a ≠ 0) :
-    ∃ o : Krovak ℝ, ∃ lam0 : ℝ, build name params frame =
-        .ok (some (Gen.engine.classic_step { frame with lam0 := lam0 } (Krovak.toKernel o))) ∧
+      0 < frame.k0) :
+    ∃ o : Krovak ℝ, ∃ lam0 : ℝ, ∃ b : Gen.ellipsoid.Ellipsoid ℝ, b.Valid ∧ b.a = 6377397.155 ∧ build name params frame =
+        .ok (some (Gen.engine.classic_step { frame with lam0 := lam0, earth := b, factor_es := b.es', factor_one_es := b.one_es }
+          (Krovak.toKernel o))) ∧
       0 < o.alpha ∧ 0 < o.k ∧ o.k_pow = o.k ^ (-1 / o.alpha) ∧ o.inv_alpha = 1 / o.alpha ∧ 0 < o.n ∧
       o.sin_s0 = o.n ∧ o.inv_n = 1 / o.n ∧ 0 < o.rho0 ∧ 0 < o.tan_s0 ∧ o.rho_num = o.rho0 * o.tan_s0 ^ o.n ∧
-      o.sin_ad ^ 2 + o.cos_ad ^ 2 = 1 ∧ 0 ≤ o.e ∧ o.e < 1 ∧ (o.scale = 1 ↔ frame.earth.a = 6377397.155) ∧
+      o.sin_ad ^ 2 + o.cos_ad ^ 2 = 1 ∧ 0 ≤ o.e ∧ o.e < 1 ∧ o.n ≤ 1 ∧
       (o.modified = true ↔ name = "mod_krovak") := by
   set phi0 := if Gen.engine.Params.flag (α := ℝ) params "lat_0" = true then frame.phi0
     else (DEFAULT_PHI0 : ℝ) with hphi0
@@ -81,19 +92,18 @@ theorem build_built (name : String) (hname : name = "krovak" ∨ name = "mod_kro
       rw [zpow_two, ← sq]; nlinarith [sq_nonneg (sin phi0)]
     exact div_pos (mul_pos hkp (div_pos (sqrt_pos.mpr (by linarith)) d))
       (tan_pos_of_pos_of_lt_pi_div_two s0.1 s0.2)
-  have hsc : ((BESSEL_A : ℝ) / frame.earth.a = 1 ↔ frame.earth.a = 6377397.155) := by
-    rw [div_eq_one_iff_eq ha, eq_comm]; rfl
+  obtain ⟨b, hb, hbv, hba⟩ := bessel_ellipsoid
   have one : (1.0 : ℝ) = 1 := by norm_num
   have two : (2.0 : ℝ) = 2 := by norm_num
   have neg1 : (-1.0 : ℝ) = -1 := by norm_num
   rcases hname with rfl | rfl
   all_goals
     unfold build
-    simp only [bind, Except.bind, pure, Except.pure, Gen.ellipsoid.Ellipsoid.a']
+    simp only [bind, Except.bind, pure, Except.pure, hb, Except.toOption, Option.getD]
     num_goal
     simp only [one, two, neg1, fracPi4_real, ← hphi0, ← hk0, ← he, ← halpha]
     rw [if_neg (htan _ hphi).ne']
-    refine ⟨_, _, rfl, hal, hkpos, rfl, rfl, hn, rfl, rfl, hrho0, hT, rfl, sin_sq_add_cos_sq _, he0, he1, hsc, ?_⟩
+    refine ⟨_, _, b, hbv, hba, rfl, hal, hkpos, rfl, rfl, hn, rfl, rfl, hrho0, hT, rfl, sin_sq_add_cos_sq _, he0, he1, sin_le_one _, ?_⟩
     simp
 
 end ProjModel.Gen.projections.krovak

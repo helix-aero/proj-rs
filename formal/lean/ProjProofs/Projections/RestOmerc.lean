@@ -104,8 +104,8 @@ theorem build_polesE7 (name : String) (params : Gen.engine.Params) (frame : Gen.
     (step : Gen.engine.Step ℝ) (ok : build name params frame = .ok (some step)) :
     ∃ o : Omerc ℝ, ∃ lam0 g : ℝ,
       step = Gen.engine.classic_step { frame with lam0 := lam0 } (Omerc.toKernel o) ∧ o.PolesE7 g := by
-  have key : ∀ (a b e : ℝ) (g r u : ℝ) (nr : Bool) (ecc : ℝ),
-      Omerc.PolesE7 ⟨a, b, e, a * (1 / b), 1 / (a * (1 / b)), 1 / b, sin g, cos g, sin r, cos r,
+  have key : ∀ (a b e g r u : ℝ) (nr : Bool) (ecc : ℝ),
+      Omerc.PolesE7 ⟨b, e, a * (1 / b), 1 / (a * (1 / b)), 1 / b, sin g, cos g, sin r, cos r,
         a * (1 / b) * log (tan (π / 4 - 1 / 2 * g)), a * (1 / b) * log (tan (π / 4 + 1 / 2 * g)), u, nr, ecc⟩ g :=
     fun _ _ _ _ _ _ _ _ => ⟨rfl, rfl, rfl, rfl⟩
   have one : (1.0 : ℝ) = 1 := by norm_num

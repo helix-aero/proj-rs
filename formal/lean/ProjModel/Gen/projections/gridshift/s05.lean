@@ -560,7 +560,7 @@ deriving Inhabited
     let t'11 ← (Gen.projections.gridshift.le_f32 (α := α)) data ((index * (8 : Int)) + (4 : Int))
     samples := samples.push t'11
   let east := west + (res_x * ((Num.ofInt width : α) - (1.0 : α)))
-  let north := south + (res_x * ((Num.ofInt height : α) - (1.0 : α)))
+  let north := south + (res_y * ((Num.ofInt height : α) - (1.0 : α)))
   let t'12 ← Except.mapError (fun (() : Unit) => Gen.projections.gridshift.Fail.Invalid) ((Gen.projections.gridshift.Extent.try_new (α := α)) Gen.projections.gridshift.Domain.Geographic west south east north res_x res_y)
   let extent := t'12
   let mut set := Gen.projections.gridshift.GridSet.fresh (α := α)

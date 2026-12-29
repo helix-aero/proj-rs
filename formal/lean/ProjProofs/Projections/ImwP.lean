@@ -1,4 +1,5 @@
 import ProjProofs.LemmasB
+import ProjProofs.Core.ProjmathSeries
 import ProjModel.Gen.projections.imw_p.s01
 
 /-! # `imw_p`: the international map of the world -/
@@ -7,11 +8,32 @@ namespace ProjModel.Gen.projections.imw_p
 
 open Real LemmasB
 
-/-- The equator is drawn as a straight line, true to scale: `(λ, 0)`. -/
-theorem Imw.equator (self : Imw ℝ) (lam : ℝ) : Imw.forward self lam 0 = .ok (lam, 0) := by
+/-- The equator is drawn as a horizontal straight line, at the ordinate the meridian scale gives it. PROJ 9.9.1 puts it at
+ordinate 0 whatever the standard parallels, away from the parallels around it. -/
+theorem Imw.equator (self : Imw ℝ) (lam x y : ℝ) (hs : self.meridian.to_mu.size ≤ Rs.loopFuel)
+    (ok : Imw.forward self lam 0 = .ok (x, y)) : y = self.p_coeff := by
+  have flat : |(0 : ℝ)| < FLAT := by rw [abs_zero]; show (0 : ℝ) < 1.0e-5; norm_num
+  have m0 : Gen.projmath.Meridian.forward self.meridian 0 = 0 := by
+    unfold Gen.projmath.Meridian.forward
+    num_goal
+    rw [Gen.projmath.auxlat_equator _ hs, mul_zero]
+  unfold Imw.forward Imw.locate at ok
+  num_at ok
+  simp only [Id.run, pure, flat, ite_true, m0, tan_zero, mul_zero, zero_mul, add_zero, Except.ok.injEq,
+    Prod.mk.injEq] at ok
+  exact ok.2.symm
+
+/-- With a standard parallel on the equator, the equator is true to scale. -/
+theorem Imw.equator_scale (self : Imw ℝ) (lam : ℝ) (hs : self.meridian.to_mu.size ≤ Rs.loopFuel)
+    (hm : self.mode = .Phi1Zero) (h0 : self.p_coeff = 0) : Imw.forward self lam 0 = .ok (lam, 0) := by
+  have flat : |(0 : ℝ)| < FLAT := by rw [abs_zero]; show (0 : ℝ) < 1.0e-5; norm_num
+  have m0 : Gen.projmath.Meridian.forward self.meridian 0 = 0 := by
+    unfold Gen.projmath.Meridian.forward
+    num_goal
+    rw [Gen.projmath.auxlat_equator _ hs, mul_zero]
   unfold Imw.forward Imw.locate
   num_goal
-  simp [Id.run]
+  simp only [Id.run, pure, flat, ite_true, m0, hm, h0, tan_zero, mul_zero, zero_mul, add_zero, sub_self]
 
 /-- `standard_parallel` places a point of a standard parallel on its circle, of radius `N cot φ`. -/
 theorem standard_circle (es phi lam : ℝ) :
@@ -21,29 +43,11 @@ theorem standard_circle (es phi lam : ℝ) :
   num_goal
   linear_combination (1 / (tan phi * √(1 - es * sin phi * sin phi))) ^ 2 * sin_sq_add_cos_sq (lam * sin phi)
 
-/-- Defect: with a standard parallel on the equator and the other one south of it, as in every sheet of the
-international map just south of the equator (`+lat_1=-4 +lat_2=0`), the inverse starts from the equator and refuses every
-point that is not on it. PROJ 9.9.1 has the same defect. -/
-theorem Imw.inverse_south_of_equator (self : Imw ℝ) (h0 : self.phi2 = 0) (x y : ℝ) (hy : TOL < |y|) :
-    Imw.inverse self x y = .error .OutsideDomain := by
-  have hl : ∀ lam : ℝ, Imw.locate self lam 0 0 = (lam, 0, 0) := by
-    intro lam
-    unfold Imw.locate
-    num_goal
-    simp [Id.run]
-  unfold Imw.inverse
-  num_goal
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, h0]
-  rw [show (Rs.loopFuel - 0 + 1 - 1) / 1 = 999999 + 1 from rfl, List.range'_succ, List.forIn_cons]
-  have h1 : ¬ (0 : ℝ) - 0 = 0 ∨ TOL < |0 - y| := .inr (by rwa [zero_sub, abs_neg])
-  simp only [hl, ite_eq_left h1]
-  simp only [sub_self, ite_true, bind, Except.bind]
-
 set_option maxHeartbeats 1600000 in
 /-- Whatever the inverse answers comes from a point `(lam, phi')` whose own forward is the point asked, to `TOL`, and the
 answer is that point after one more round of the correction of the latitude. -/
 theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse self x y = .ok (lam, phi)) :
-    ∃ phi' yc tx ty yc', Imw.locate self lam phi' yc = (tx, ty, yc') ∧ |tx - x| ≤ TOL ∧ |ty - y| ≤ TOL ∧
+    ∃ phi' tx ty yc', Imw.locate self lam phi' = (tx, ty, yc') ∧ |tx - x| ≤ TOL ∧ |ty - y| ≤ TOL ∧
       (phi = phi' ∨ phi = (phi' - self.phi1) * (y - yc') / (ty - yc') + self.phi1) := by
   unfold Imw.inverse at ok
   num_at ok
@@ -56,7 +60,7 @@ theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse
   rename_i hi
   simp only [Except.ok.injEq, Prod.mk.injEq] at ok
   have key := forIn_rule _ (fun n (b : ℝ × ℝ × ℝ × ℝ × ℝ × ℤ) => b.2.2.2.2.2 < 1000 ∧ 1000000 ≤ b.2.2.2.2.2 + n)
-    (fun b => b.2.2.2.2.2 = 1000 ∨ ∃ phi' yc tx ty yc', Imw.locate self b.2.1 phi' yc = (tx, ty, yc') ∧
+    (fun b => b.2.2.2.2.2 = 1000 ∨ ∃ phi' tx ty yc', Imw.locate self b.2.1 phi' = (tx, ty, yc') ∧
       |tx - x| ≤ TOL ∧ |ty - y| ≤ TOL ∧ (b.1 = phi' ∨ b.1 = (phi' - self.phi1) * (y - yc') / (ty - yc') + self.phi1))
     ?_ ?_ ?_ _ _ _ ⟨by norm_num, by simp [Rs.loopFuel]⟩ hs
   · rcases key with h | h
@@ -64,7 +68,7 @@ theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse
     · rw [ok.1, ok.2] at h; exact h
   · rintro n a ⟨phi, lam, yc, tx, ty, i⟩ b' ⟨h1, h2⟩ h
     simp only at h1 h2 h
-    generalize Imw.locate self lam phi yc = p at h
+    generalize Imw.locate self lam phi = p at h
     push_cast at h2
     repeat' split at h
     all_goals first
@@ -76,7 +80,7 @@ theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse
          constructor <;> [exact hc.1; omega])
   · rintro n a ⟨phi, lam, yc, tx, ty, i⟩ b' ⟨h1, h2⟩ h
     simp only at h1 h2 h
-    generalize hp : Imw.locate self lam phi yc = p at h
+    generalize hp : Imw.locate self lam phi = p at h
     obtain ⟨tx', ty', yc'⟩ := p
     simp only at h
     repeat' split at h
@@ -89,8 +93,8 @@ theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse
          · left; simp only; omega
          · first
              | exact absurd hx.2 (not_lt.mpr hc.1)
-             | exact .inr ⟨phi, yc, tx', ty', yc', hp, hc.1, hc.2, .inr rfl⟩
-             | exact .inr ⟨phi, yc, tx', ty', yc', hp, hc.1, hc.2, .inl rfl⟩)
+             | exact .inr ⟨phi, tx', ty', yc', hp, hc.1, hc.2, .inr rfl⟩
+             | exact .inr ⟨phi, tx', ty', yc', hp, hc.1, hc.2, .inl rfl⟩)
   · rintro ⟨phi, lam, yc, tx, ty, i⟩ ⟨h1, h2⟩
     simp only at h1 h2
     push_cast at h2

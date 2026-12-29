@@ -25,14 +25,45 @@ theorem mercator_undo {p : ℝ} (h : |p| < π / 2) : 2 * (arctan (exp (log (tan 
 /-- The isometric latitude of the ellipsoid, as the source writes it. -/
 noncomputable def iso (e hlf_e p : ℝ) : ℝ := log (tan (π / 4 + 1 / 2 * p)) - hlf_e * log ((1 + e * sin p) / (1 - e * sin p))
 
+/-- The angle whose sine and side are given, all the way round: `asin_side` answers `l` from `sin l` and any number of the
+sign of `cos l`. PROJ 9.9.1 reads the sine alone and folds the far half onto the near one. -/
+theorem asin_side_angle {l c : ℝ} (h0 : -π < l) (h1 : l ≤ π) (hc : c < 0 ↔ cos l < 0) : asin_side (sin l) c = .ok l := by
+  unfold asin_side
+  rw [asin_or_ok (abs_sin_le_one _)]
+  simp only [ok_bind, pure_ok, lit0, num_copysign, num_pi, abs_of_pos pi_pos]
+  by_cases h : c < 0
+  · rw [ite_eq_left h]
+    have hl := hc.mp h
+    rcases le_total 0 l with p | p
+    · have q : π / 2 < l := by
+        by_contra n; exact absurd hl (not_lt.mpr (cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith [pi_pos]) (not_lt.mp n)))
+      have e : arcsin (sin l) = π - l := by rw [← sin_pi_sub, arcsin_sin (by linarith) (by linarith)]
+      rw [e, ite_eq_right (by linarith)]; congr 1; ring
+    · have q : l < -(π / 2) := by
+        by_contra n; exact absurd hl (not_lt.mpr (cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) (by linarith [pi_pos])))
+      have e : arcsin (sin l) = -π - l := by
+        rw [show sin l = sin (-π - l) by rw [show -π - l = -(l + π) by ring, sin_neg, sin_add_pi, neg_neg],
+          arcsin_sin (by linarith) (by linarith)]
+      rw [e, ite_eq_left (by linarith)]; congr 1; ring
+  · rw [ite_eq_right h]
+    have hl := not_lt.mp (fun n => h (hc.mpr n))
+    have q : |l| ≤ π / 2 := by
+      by_contra n
+      have n := not_le.mp n
+      have : cos l < 0 := by
+        rw [← cos_abs]
+        exact cos_neg_of_pi_div_two_lt_of_lt n (by linarith [abs_le.mpr ⟨h0.le, h1⟩, pi_pos])
+      linarith
+    rw [arcsin_sin_abs q]
+
 /-- The oblique part is undone exactly: when the inverse answers, the longitude is the one asked for, and the latitude
-is one Newton step under `1e-10` past a point `z` of the same isometric latitude to that order. The hypotheses
-keep the point within 90 degrees of the origin on the conformal sphere. -/
+is one Newton step under `1e-10` past a point `z` of the same isometric latitude to that order. All the way round the
+conformal sphere, but for the two poles of the oblique Mercator, which are at infinity on the map. -/
 theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc : self.c ≠ 0) (hkr : self.kr ≠ 0)
     (hp0 : self.sinp0 ^ 2 + self.cosp0 ^ 2 = 1)
-    (hl : |self.c * lam| < π / 2) (ok : Somerc.forward self lam phi = .ok (x, y))
-    (hfront : 0 < self.cosp0 * (cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * cos (self.c * lam)) +
-      self.sinp0 * sin (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2))
+    (hl : -π < self.c * lam ∧ self.c * lam ≤ π) (ok : Somerc.forward self lam phi = .ok (x, y))
+    (hfin : |self.cosp0 * sin (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) -
+      self.sinp0 * cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * cos (self.c * lam)| < 1)
     (inv : Somerc.inverse self x y = .ok (lam', phi')) :
     lam' = lam ∧ ∃ z, |phi' - z| < 1.0e-10 ∧ |(iso self.e self.hlf_e z - iso self.e self.hlf_e phi) *
       (1 - self.e * sin z * (self.e * sin z)) * cos z * self.rone_es| < 1.0e-10 := by
@@ -41,7 +72,9 @@ theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc 
   change (do
     let t1 ← asin_or (self.cosp0 * sin (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) -
       self.sinp0 * cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * cos (self.c * lam))
-    let t2 ← asin_or (cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * sin (self.c * lam) / cos t1)
+    let t2 ← asin_side (cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * sin (self.c * lam) / cos t1)
+      (self.sinp0 * sin (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) +
+        self.cosp0 * cos (2 * arctan (exp (self.c * iso self.e self.hlf_e phi + self.k)) - π / 2) * cos (self.c * lam))
     Except.ok (self.kr * t2, self.kr * log (tan (π / 4 + 1 / 2 * t1)))) = _ at ok
   set w := self.c * iso self.e self.hlf_e phi + self.k with hw
   set q := 2 * arctan (exp w) - π / 2 with hq
@@ -51,7 +84,6 @@ theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc 
     rw [abs_lt]; constructor <;> linarith
   have hcq := cos_pos_of_abs hq1
   set l := self.c * lam with hld
-  have hcl := cos_pos_of_abs hl
   have sq1 := sin_sq_add_cos_sq q
   have sl1 := sin_sq_add_cos_sq l
   set U := self.cosp0 * sin q - self.sinp0 * cos q * cos l with hU
@@ -60,7 +92,7 @@ theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc 
   have hsum : U ^ 2 + V ^ 2 + W ^ 2 = 1 := by
     rw [hU, hV, hWd]
     linear_combination (sin q ^ 2 + cos q ^ 2 * cos l ^ 2) * hp0 + sq1 + cos q ^ 2 * sl1
-  have hU1 : |U| < 1 := by rw [← sq_lt_one_iff_abs_lt_one]; nlinarith [sq_nonneg V, mul_pos hfront hfront]
+  have hU1 : |U| < 1 := hfin
   have hU2 := abs_lt.mp hU1
   rw [asin_or_ok hU1.le] at ok
   simp only [ok_bind] at ok
@@ -71,14 +103,22 @@ theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc 
   have hcu2 : cos u ^ 2 = V ^ 2 + W ^ 2 := by have := sin_sq_add_cos_sq u; rw [hsu] at this; linarith
   have hr : (V / cos u) ^ 2 + (W / cos u) ^ 2 = 1 := by
     rw [div_pow, div_pow, ← add_div, ← hcu2, div_self (by positivity)]
-  have hW0 : 0 < W / cos u := div_pos hfront hcu
-  have hV1 : |V / cos u| < 1 := by rw [← sq_lt_one_iff_abs_lt_one]; nlinarith [mul_pos hW0 hW0]
-  have hV2 := abs_lt.mp hV1
-  rw [asin_or_ok hV1.le] at ok
+  obtain ⟨m, m0, m1, hsv, hcv⟩ : ∃ m, -π < m ∧ m ≤ π ∧ sin m = V / cos u ∧ cos m = W / cos u := by
+    have n : (⟨W / cos u, V / cos u⟩ : ℂ) ≠ 0 := by
+      intro e
+      have a := congrArg Complex.re e
+      have b := congrArg Complex.im e
+      simp only [Complex.zero_re, Complex.zero_im] at a b
+      rw [a, b] at hr; norm_num at hr
+    have nn : ‖(⟨W / cos u, V / cos u⟩ : ℂ)‖ = 1 := by
+      rw [Complex.norm_eq_sqrt_sq_add_sq]; simp only; rw [add_comm, hr, sqrt_one]
+    exact ⟨Complex.arg ⟨W / cos u, V / cos u⟩, Complex.neg_pi_lt_arg _, Complex.arg_le_pi _,
+      by rw [Complex.sin_arg, nn, div_one], by rw [Complex.cos_arg n, nn, div_one]⟩
+  have side1 : (self.sinp0 * sin q + self.cosp0 * cos q * cos l) < 0 ↔ cos m < 0 := by
+    rw [hcv, show self.sinp0 * sin q + self.cosp0 * cos q * cos l = W by rw [hWd]; ring, div_neg_iff]
+    exact ⟨fun h => .inr ⟨h, hcu⟩, fun h => h.elim (fun h => absurd h.2 (not_lt.mpr hcu.le)) And.left⟩
+  rw [← hsv, asin_side_angle m0 m1 side1] at ok
   cases ok
-  have hsv : sin (arcsin (V / cos u)) = V / cos u := sin_arcsin hV2.1.le hV2.2.le
-  have hcv : cos (arcsin (V / cos u)) = W / cos u := by
-    rw [cos_arcsin, show 1 - (V / cos u) ^ 2 = (W / cos u) ^ 2 by linarith, sqrt_sq hW0.le]
   unfold Somerc.inverse at inv
   simp only [num_sin, num_cos, num_atan, num_exp, num_ln, num_tan, num_abs, lit1, lit2, litHalf, fracPi4_real, pure_ok, throw_error] at inv
   rw [mul_div_cancel_left₀ _ hkr, mul_div_cancel_left₀ _ hkr, mercator_undo hu1, hsu, hsv, hcv] at inv
@@ -89,9 +129,14 @@ theorem Somerc.round_trip (self : Somerc ℝ) (lam phi x y lam' phi' : ℝ) (hc 
   simp only [ok_bind] at inv
   rw [arcsin_sin_abs hq1.le] at inv
   have e2 : cos u * (V / cos u) / cos q = sin l := by rw [hV]; field_simp
-  rw [e2, asin_or_ok (abs_sin_le_one _)] at inv
+  have side2 : self.cosp0 * cos u * (W / cos u) - self.sinp0 * U < 0 ↔ cos l < 0 := by
+    have : self.cosp0 * cos u * (W / cos u) - self.sinp0 * U = cos q * cos l := by
+      rw [show self.cosp0 * cos u * (W / cos u) = self.cosp0 * W by field_simp, hU, hWd]
+      linear_combination cos q * cos l * hp0
+    rw [this]
+    exact ⟨fun h => by by_contra n; exact absurd h (not_lt.mpr (mul_nonneg hcq.le (not_lt.mp n))), fun h => mul_neg_of_pos_of_neg hcq h⟩
+  rw [e2, asin_side_angle hl.1 hl.2 side2] at inv
   simp only [ok_bind] at inv
-  rw [arcsin_sin_abs hl.le] at inv
   have e3 : log (tan (π / 4 + 1 / 2 * q)) = w := by
     have : π / 4 + 1 / 2 * q = arctan (exp w) := by rw [hq]; ring
     rw [this, tan_arctan, log_exp]

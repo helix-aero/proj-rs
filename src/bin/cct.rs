@@ -17,7 +17,7 @@ use std::process::ExitCode;
 
 use proj_rs::{
     errno, AlternativeGridNames, AuthorityFactory, CoordinateOperation, DatabaseContext, Error,
-    Operation, ParameterValue, Transformation, WktObject, WktParser, Xyzt,
+    Operation, ProjLines, WktObject, WktParser, Xyzt,
 };
 
 const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
@@ -555,7 +555,7 @@ fn operation_from_database(auth: &str, code: &str) -> Result<Operation, String> 
     let operation = factory
         .create_coordinate_operation(code, AlternativeGridNames::Official)
         .map_err(|error| error.to_string())?;
-    let definition = coordinate_operation_proj(&operation)?;
+    let definition = coordinate_operation_proj(&operation, &db)?;
     Operation::create(&definition).map_err(|error| error.to_string())
 }
 
@@ -582,7 +582,9 @@ fn operation_from_wkt(object: WktObject) -> Result<Operation, String> {
                 Operation::create(&definition).map_err(|error| error.to_string())
             }),
         WktObject::Transformation(transformation) => {
-            let definition = transformation_proj(&transformation)?;
+            let db = DatabaseContext::create().map_err(|error| error.to_string())?;
+            let operation = CoordinateOperation::Transformation(transformation);
+            let definition = coordinate_operation_proj(&operation, &db)?;
             Operation::create(&definition).map_err(|error| error.to_string())
         }
         WktObject::Crs(_) => {
@@ -592,194 +594,16 @@ fn operation_from_wkt(object: WktObject) -> Result<Operation, String> {
     }
 }
 
-fn coordinate_operation_proj(operation: &CoordinateOperation) -> Result<String, String> {
+/// The conversion of a projection has no CRS pair: it is written alone.
+fn coordinate_operation_proj(
+    operation: &CoordinateOperation,
+    db: &DatabaseContext,
+) -> Result<String, String> {
     match operation {
-        CoordinateOperation::Conversion(conversion) => conversion
-            .export_to_proj_string()
-            .map_err(|error| error.to_string()),
-        CoordinateOperation::Transformation(transformation) => transformation_proj(transformation),
-        CoordinateOperation::Concatenated(_) => {
-            Err("concatenated operation is not a single helmert".to_owned())
-        }
+        CoordinateOperation::Conversion(conversion) => conversion.export_to_proj_string(),
+        other => other.export_to_proj_string_with_database(db, ProjLines::Single),
     }
-}
-
-fn transformation_proj(transformation: &Transformation) -> Result<String, String> {
-    let method = transformation.method().code();
-    let convention = match method {
-        "1032" | "9607" | "1038" | "1056" | "1057" | "1066" => "coordinate_frame",
-        "1033" | "9606" | "1037" | "1053" | "1054" | "1065" => "position_vector",
-        _ => "",
-    };
-    let mut parts = vec!["+proj=helmert".to_owned()];
-    push_len(
-        &mut parts,
-        "x",
-        measure(transformation, "8605", "X-axis translation"),
-    );
-    push_len(
-        &mut parts,
-        "y",
-        measure(transformation, "8606", "Y-axis translation"),
-    );
-    push_len(
-        &mut parts,
-        "z",
-        measure(transformation, "8607", "Z-axis translation"),
-    );
-    push_arcsec(
-        &mut parts,
-        "rx",
-        measure(transformation, "8608", "X-axis rotation"),
-    );
-    push_arcsec(
-        &mut parts,
-        "ry",
-        measure(transformation, "8609", "Y-axis rotation"),
-    );
-    push_arcsec(
-        &mut parts,
-        "rz",
-        measure(transformation, "8610", "Z-axis rotation"),
-    );
-    push_ppm(
-        &mut parts,
-        "s",
-        measure(transformation, "8611", "Scale difference"),
-    );
-    let rates = measure(
-        transformation,
-        "1040",
-        "Rate of change of X-axis translation",
-    )
-    .is_some()
-        || measure(transformation, "1043", "Rate of change of X-axis rotation").is_some()
-        || measure(transformation, "1047", "Parameter reference epoch").is_some();
-    if rates {
-        push_len(
-            &mut parts,
-            "dx",
-            measure(
-                transformation,
-                "1040",
-                "Rate of change of X-axis translation",
-            ),
-        );
-        push_len(
-            &mut parts,
-            "dy",
-            measure(
-                transformation,
-                "1041",
-                "Rate of change of Y-axis translation",
-            ),
-        );
-        push_len(
-            &mut parts,
-            "dz",
-            measure(
-                transformation,
-                "1042",
-                "Rate of change of Z-axis translation",
-            ),
-        );
-        push_arcsec(
-            &mut parts,
-            "drx",
-            measure(transformation, "1043", "Rate of change of X-axis rotation"),
-        );
-        push_arcsec(
-            &mut parts,
-            "dry",
-            measure(transformation, "1044", "Rate of change of Y-axis rotation"),
-        );
-        push_arcsec(
-            &mut parts,
-            "drz",
-            measure(transformation, "1045", "Rate of change of Z-axis rotation"),
-        );
-        push_ppm(
-            &mut parts,
-            "ds",
-            measure(transformation, "1046", "Rate of change of Scale difference"),
-        );
-        if let Some(epoch) = raw_measure(transformation, "1047", "Parameter reference epoch") {
-            parts.push(format!("+t_epoch={}", trim_num(epoch)));
-        }
-    }
-    if !convention.is_empty() {
-        parts.push(format!("+convention={convention}"));
-    }
-    Ok(parts.join(" "))
-}
-
-fn measure(transformation: &Transformation, code: &str, name: &str) -> Option<f64> {
-    param_pair(transformation, code, name).map(|(_, si, unit)| yearly(si, &unit))
-}
-
-fn yearly(si: f64, unit: &str) -> f64 {
-    // Database factors for "per year" quantities are per SI second.
-    if unit.to_ascii_lowercase().contains("per year") {
-        si * 31_556_925.445
-    } else {
-        si
-    }
-}
-
-fn raw_measure(transformation: &Transformation, code: &str, name: &str) -> Option<f64> {
-    param_pair(transformation, code, name).map(|(raw, _, _)| raw)
-}
-
-fn param_pair(
-    transformation: &Transformation,
-    code: &str,
-    name: &str,
-) -> Option<(f64, f64, String)> {
-    transformation.parameters().iter().find_map(|parameter| {
-        let code_match = !code.is_empty() && parameter.code() == code;
-        let name_match = parameter.name().eq_ignore_ascii_case(name);
-        if !code_match && !name_match {
-            return None;
-        }
-        match parameter.value() {
-            ParameterValue::Measure(measure) => Some((
-                measure.value(),
-                measure.si_value(),
-                measure.unit().name().to_owned(),
-            )),
-            _ => None,
-        }
-    })
-}
-
-fn push_len(parts: &mut Vec<String>, key: &str, metres: Option<f64>) {
-    if let Some(value) = metres.filter(|value| *value != 0.0) {
-        parts.push(format!("+{key}={}", trim_num(value)));
-    }
-}
-
-fn push_arcsec(parts: &mut Vec<String>, key: &str, radians: Option<f64>) {
-    if let Some(value) = radians.filter(|value| *value != 0.0) {
-        let arcsec = value.to_degrees() * 3_600.0;
-        parts.push(format!("+{key}={}", trim_num(arcsec)));
-    }
-}
-
-fn push_ppm(parts: &mut Vec<String>, key: &str, si: Option<f64>) {
-    if let Some(value) = si.filter(|value| *value != 0.0) {
-        let ppm = value / 1e-6;
-        parts.push(format!("+{key}={}", trim_num(ppm)));
-    }
-}
-
-fn trim_num(value: f64) -> String {
-    let mut text = format!("{value:.12}");
-    if let Some(dot) = text.find('.') {
-        while text.ends_with('0') && text.len() > dot + 2 {
-            text.pop();
-        }
-    }
-    text
+    .map_err(|error| error.to_string())
 }
 
 fn usage() -> &'static str {

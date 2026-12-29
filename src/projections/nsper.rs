@@ -5,7 +5,10 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ nsper.cpp")]
 
-use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::engine::{
+    cartesian_to_geodetic, classic_step, finish_angular, geodetic_to_cartesian, prepare_forward,
+    Coord, CreateError, Frame, IoKind, Kernel, Params, Step, TransformError,
+};
 use std::f64::consts::FRAC_PI_2;
 
 const EPS10: f64 = 1e-10;
@@ -110,9 +113,138 @@ impl Kernel for NsPer {
     }
 }
 
+/// EPSG 9838, `Vertical Perspective` (guidance note 7-2): the point, with its height, is seen from
+/// `h` metres above the topocentric origin, and drawn on the plane tangent at that origin. The
+/// earth is the ellipsoid. PROJ has no such projection: it writes 9838 as the spherical `nsper`.
+struct Perspective {
+    frame: Frame,
+    origin: [f64; 3],
+    sin_phi0: f64,
+    cos_phi0: f64,
+    h: f64,
+}
+
+impl Perspective {
+    fn new(frame: &Frame, h: f64, origin_height: f64) -> Result<Self, CreateError> {
+        if !(h > 0.0 && h.is_finite()) {
+            return Err(CreateError::illegal("Invalid value for h"));
+        }
+        let (x, y, z) = geodetic_to_cartesian(frame.earth, 0.0, frame.phi0, origin_height);
+        Ok(Self {
+            frame: frame.clone(),
+            origin: [x, y, z],
+            sin_phi0: frame.phi0.sin(),
+            cos_phi0: frame.phi0.cos(),
+            h,
+        })
+    }
+
+    /// Geocentric position of a point given east, north and up of the origin.
+    fn geocentric(&self, [east, north, up]: [f64; 3]) -> [f64; 3] {
+        let [x, y, z] = self.origin;
+        [
+            x - north * self.sin_phi0 + up * self.cos_phi0,
+            y + east,
+            z + north * self.cos_phi0 + up * self.sin_phi0,
+        ]
+    }
+
+    fn viewpoint(&self) -> [f64; 3] {
+        self.geocentric([0.0, 0.0, self.h])
+    }
+}
+
+/// Unit vector of the vertical at a longitude and a latitude.
+fn vertical(lam: f64, phi: f64) -> [f64; 3] {
+    [phi.cos() * lam.cos(), phi.cos() * lam.sin(), phi.sin()]
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+impl Step for Perspective {
+    fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        let frame = &self.frame;
+        let (lam, phi) = prepare_forward(frame, coord.x, coord.y)?;
+        let (x, y, z) = geodetic_to_cartesian(frame.earth, lam, phi, coord.z);
+        let eye = self.viewpoint();
+        // Behind the horizon, the line of sight comes from below the point.
+        if dot(vertical(lam, phi), [eye[0] - x, eye[1] - y, eye[2] - z]) <= 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
+        let [ox, oy, oz] = self.origin;
+        let (dx, dy, dz) = (x - ox, y - oy, z - oz);
+        let north = dz * self.cos_phi0 - dx * self.sin_phi0;
+        let up = dx * self.cos_phi0 + dz * self.sin_phi0;
+        let scale = self.h / (self.h - up);
+        Ok(Coord {
+            x: frame.fr_meter * (scale * dy + frame.x0),
+            y: frame.fr_meter * (scale * north + frame.y0),
+            z: frame.vfr_meter * (coord.z + frame.z0),
+            t: coord.t,
+        })
+    }
+
+    fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        const CLOSE: f64 = 1e-7;
+        let frame = &self.frame;
+        let height = frame.vto_meter * coord.z - frame.z0;
+        let plane = self.geocentric([
+            frame.to_meter * coord.x - frame.x0,
+            frame.to_meter * coord.y - frame.y0,
+            0.0,
+        ]);
+        let eye = self.viewpoint();
+        let ray = [plane[0] - eye[0], plane[1] - eye[1], plane[2] - eye[2]];
+        // First meeting of the ray with the ellipsoid raised by `height`, then the exact height.
+        let (a, b) = (frame.earth.a() + height, frame.earth.b() + height);
+        let shape = [1.0 / a, 1.0 / a, 1.0 / b];
+        let scaled = |v: [f64; 3]| [v[0] * shape[0], v[1] * shape[1], v[2] * shape[2]];
+        let (e, r) = (scaled(eye), scaled(ray));
+        let (qa, qb, qc) = (dot(r, r), dot(e, r), dot(e, e) - 1.0);
+        let root = qb * qb - qa * qc;
+        if !(root >= 0.0) {
+            return Err(TransformError::OutsideDomain);
+        }
+        let mut along = (-qb - root.sqrt()) / qa;
+        for _ in 0..10 {
+            let at = [
+                eye[0] + along * ray[0],
+                eye[1] + along * ray[1],
+                eye[2] + along * ray[2],
+            ];
+            let (lam, phi, found) = cartesian_to_geodetic(frame.earth, at[0], at[1], at[2]);
+            if (found - height).abs() < CLOSE {
+                let (lam, phi) = finish_angular(frame, lam, phi);
+                return Ok(Coord {
+                    x: lam,
+                    y: phi,
+                    z: height,
+                    t: coord.t,
+                });
+            }
+            along -= (found - height) / dot(vertical(lam, phi), ray);
+        }
+        Err(TransformError::OutsideDomain)
+    }
+
+    fn input_kind(&self) -> IoKind {
+        IoKind::Angular
+    }
+
+    fn output_kind(&self) -> IoKind {
+        IoKind::Projected
+    }
+
+    fn distance_ellipsoid(&self) -> (f64, f64) {
+        (self.frame.earth.a(), self.frame.earth.es())
+    }
+}
+
 pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "nsper" => Some(&["h"]),
+        "nsper" => Some(&["h", "h_0", "ellipsoidal"]),
         "tpers" => Some(&["h", "tilt", "azi"]),
         _ => None,
     }
@@ -177,6 +309,14 @@ pub(crate) fn build(
     match name {
         "nsper" => {
             let height = params.number("h")?.unwrap_or(0.0);
+            if params.flag("ellipsoidal") {
+                let origin_height = params.number("h_0")?.unwrap_or(0.0);
+                return Ok(Some(Box::new(Perspective::new(
+                    frame,
+                    height,
+                    origin_height,
+                )?)));
+            }
             Ok(Some(finish(frame, height, false, 1.0, 0.0, 1.0, 0.0)?))
         }
         "tpers" => {

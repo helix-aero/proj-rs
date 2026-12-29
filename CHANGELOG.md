@@ -6,6 +6,20 @@ rest is outside semver.
 
 ## Unreleased
 
+- **PROJ-RS now goes its own way.** Where PROJ 9.9.1 is wrong, PROJ-RS gives the right answer. The list, with both values, is
+  [docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md). Results that change on official systems:
+  - `EPSG:31300` (Belge Lambert 72) and the EPSG method 9803: 745 m. `EPSG:31370` was right.
+  - EPSG method 9838, vertical perspective on the ellipsoid: 410 m. New `+proj=nsper +ellipsoidal [+h_0=]`.
+  - `EPSG:9311` and `EPSG:8044`/`8045` read back from their own WKT1 or PROJ string: 2.1 km, or the axes reversed. `EPSG:9311` has
+    no `WKT1_ESRI` form any more.
+  - `EPSG:5400` and ten deprecated operations between a height and a depth, by their code: the axis is reversed.
+  - Factors (`proj -S`, `-V`) of the Paris Lambert zones, `healpix` and `rhealpix`.
+- Corrected projections: `laea`, `aeqd`, `ccon`, `lcca`, `geos`, `krovak` on another ellipsoid than Bessel, `tmerczoned`, `som`,
+  `lsat`, `misrsom`, `omerc` at 90 degrees, `tpeqd`, `bipc`, `gs48`, `lee_os`, `mil_os`, `alsk`, `gs50`, `weren`, `putp4p`, `somerc`,
+  `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
+- Corrected operations: `hgridshift` and `gridshift` next to a node without data, the north edge of CTable2 grids, the edges of
+  `tinshift` triangles, dates before 1859 in `unitconvert`, `molodensky` at a pole, `+f` and `+rf` beside `+ellps` in `cs2cs`.
+- `cct EPSG:<code>` of an operation that is not a Helmert shift returned the point unchanged.
 - The inverse of `hgridshift` near the border of a subgrid was wrong, without an error: the search went on in the parent grid from
   the wrong place (1.995 44.5 instead of 2.985 45.5 on a test file). It stopped at the first guess at the border between two files
   of `+grids`, and so did `gridshift`. Both go on in the next grid, as in PROJ 9.9.1.

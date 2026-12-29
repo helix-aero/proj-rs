@@ -3725,7 +3725,7 @@ pub(crate) static PROJECTION_METHODS: &[MethodMap] = &[
         epsg_code: 9838,
         wkt1_name: None,
         proj_name: Some("nsper"),
-        proj_aux: None,
+        proj_aux: Some("ellipsoidal"),
         params: &[
             ParamMap {
                 wkt2_name: "Latitude of topocentric origin",
@@ -3746,7 +3746,7 @@ pub(crate) static PROJECTION_METHODS: &[MethodMap] = &[
                 epsg_code: 8836,
                 wkt1_name: None,
                 unit: UnitKind::Linear,
-                proj_name: None,
+                proj_name: Some("h_0"),
             },
             ParamMap {
                 wkt2_name: "Viewpoint height",

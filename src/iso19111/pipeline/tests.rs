@@ -762,3 +762,21 @@ fn flags_and_lists_the_simplification_keeps() {
         assert_eq!(pipeline.render(ProjLines::Single.into()), want);
     }
 }
+
+/// A projection followed by the inverse of the same one with other axes is not a swap of axes: only the
+/// inverse followed by the projection is.
+#[test]
+fn a_projection_then_an_inverse_is_not_an_axis_swap() {
+    for (first, second) in [("+axis=swu ", ""), ("", "+axis=swu ")] {
+        let chain = |one: &str, two: &str| {
+            let mut fmt = PipelineFormatter::default();
+            fmt.ingest_proj_string(&format!(
+                "+proj=pipeline +step {one}+proj=tmerc {first}+ellps=GRS80 \
+                 +step {two}+proj=tmerc {second}+ellps=GRS80"
+            ));
+            print(fmt)
+        };
+        assert_eq!(chain("+inv ", ""), "+proj=axisswap +order=-2,-1");
+        assert_ne!(chain("", "+inv "), "+proj=axisswap +order=-2,-1");
+    }
+}

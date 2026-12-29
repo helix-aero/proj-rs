@@ -1,0 +1,776 @@
+//! Defects of PROJ 9.9.1 that proj-rs corrects (`docs/PROJ-9.9.1-DEFECTS.md`). No expected value
+//! here is an output of PROJ: each one is a property of the map (the point comes back, the centre
+//! is the origin, an equal-area map keeps areas), a published example, or a formula computed apart.
+
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+fn run(program: &str, args: &[&str], input: &str) -> String {
+    let mut child = Command::new(program)
+        .args(args)
+        .env(
+            "PROJ_DATA",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("data"),
+        )
+        .env("PROJ_NETWORK", "OFF")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program runs");
+    child
+        .stdin
+        .take()
+        .expect("a pipe")
+        .write_all(input.as_bytes())
+        .expect("the input is read");
+    let output = child.wait_with_output().expect("the program ends");
+    String::from_utf8(output.stdout).expect("UTF-8")
+}
+
+type Point = [f64; 3];
+
+/// One answer per point, `None` for a refusal.
+fn cct(options: &[&str], definition: &str, points: &[Point]) -> Vec<Option<Point>> {
+    let args: Vec<&str> = ["-d", "10"]
+        .into_iter()
+        .chain(options.iter().copied())
+        .chain(definition.split_whitespace())
+        .collect();
+    let input: String = points
+        .iter()
+        .map(|[x, y, z]| format!("{x:.12} {y:.12} {z:.6} 0\n"))
+        .collect();
+    let text = run(env!("CARGO_BIN_EXE_cct"), &args, &input);
+    let answers: Vec<Option<Point>> = text
+        .lines()
+        .filter(|line| !line.starts_with(" ("))
+        .map(|line| {
+            let mut numbers = line.split_whitespace().map(|word| word.parse().ok());
+            Some([numbers.next()??, numbers.next()??, numbers.next()??])
+        })
+        .collect();
+    assert_eq!(answers.len(), points.len(), "{definition}: {text}");
+    answers
+}
+
+fn forward(definition: &str, lon: f64, lat: f64) -> Option<Point> {
+    cct(&[], definition, &[[lon, lat, 0.0]])[0]
+}
+
+fn cs2cs(source: &str, target: &str, point: &str) -> [f64; 3] {
+    let args = ["-f", "%.6f", source, "+to", target]
+        .iter()
+        .flat_map(|text| {
+            if text.starts_with('+') && text.contains(" +") {
+                text.split_whitespace().collect::<Vec<_>>()
+            } else {
+                vec![*text]
+            }
+        })
+        .collect::<Vec<_>>();
+    let text = run(env!("CARGO_BIN_EXE_cs2cs"), &args, &format!("{point}\n"));
+    let numbers: Vec<f64> = text
+        .split_whitespace()
+        .map(|word| word.parse().unwrap_or(f64::NAN))
+        .collect();
+    assert_eq!(numbers.len(), 3, "{source} {target}: {text}");
+    [numbers[0], numbers[1], numbers[2]]
+}
+
+fn projinfo(args: &[&str]) -> String {
+    let args: Vec<&str> = ["-q", "--single-line"]
+        .into_iter()
+        .chain(args.iter().copied())
+        .collect();
+    run(env!("CARGO_BIN_EXE_projinfo"), &args, "")
+        .trim()
+        .to_owned()
+}
+
+#[track_caller]
+fn near(answer: Option<Point>, expected: [f64; 2], tolerance: f64) {
+    let Some([x, y, _]) = answer else {
+        panic!("refused, {expected:?} expected");
+    };
+    assert!(
+        (x - expected[0]).abs() <= tolerance && (y - expected[1]).abs() <= tolerance,
+        "{x} {y} instead of {expected:?}"
+    );
+}
+
+#[track_caller]
+fn comes_back(definition: &str, points: &[[f64; 2]]) {
+    let points: Vec<Point> = points.iter().map(|[lon, lat]| [*lon, *lat, 0.0]).collect();
+    let drawn: Vec<Point> = cct(&[], definition, &points)
+        .into_iter()
+        .map(|point| point.unwrap_or_else(|| panic!("{definition}: refused going forward")))
+        .collect();
+    for (point, back) in points.iter().zip(cct(&["-I"], definition, &drawn)) {
+        let [lon, lat, _] =
+            back.unwrap_or_else(|| panic!("{definition}: {point:?} refused coming back"));
+        let turn = (lon - point[0] + 180.0).rem_euclid(360.0) - 180.0;
+        assert!(
+            (turn * point[1].to_radians().cos()).abs() < 1e-6 && (lat - point[1]).abs() < 1e-6,
+            "{definition}: {point:?} comes back as {lon} {lat}"
+        );
+    }
+}
+
+/// Meridian and parallel scales, area scale and convergence of `proj -V`.
+fn factors(definition: &str, point: &str) -> (f64, f64, f64, String) {
+    let args: Vec<&str> = std::iter::once("-V")
+        .chain(definition.split_whitespace())
+        .collect();
+    let text = run(env!("CARGO_BIN_EXE_proj"), &args, &format!("{point}\n"));
+    let field = |name: &str| -> String {
+        let at = text
+            .find(name)
+            .unwrap_or_else(|| panic!("{name} in {text}"));
+        text[at + name.len()..]
+            .trim_start_matches([' ', ':', '='])
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let number = |name: &str| field(name).parse().expect(name);
+    (
+        number("Meridian scale (h)"),
+        number("Parallel scale (k)"),
+        number("Areal scale (s)"),
+        text.lines()
+            .find(|line| line.contains("onvergence"))
+            .unwrap_or_default()
+            .to_owned(),
+    )
+}
+
+#[test]
+fn oblique_azimuthal_maps_keep_the_meridian_at_90_degrees() {
+    for name in ["laea", "aeqd"] {
+        comes_back(
+            &format!("+proj={name} +R=1000000 +lat_0=50"),
+            &[[90.0, 56.0], [-90.0, 56.0], [90.0, -20.0], [89.0, 56.0]],
+        );
+    }
+}
+
+#[test]
+fn a_cone_of_the_southern_hemisphere_comes_back() {
+    comes_back(
+        "+proj=ccon +lat_1=-45 +R=6371000",
+        &[[10.0, -30.0], [-70.0, -60.0]],
+    );
+    comes_back(
+        "+proj=lcca +lat_0=-40 +ellps=GRS80",
+        &[[3.0, -38.0], [-5.0, -45.0]],
+    );
+}
+
+#[test]
+fn ccon_refuses_a_parallel_the_plane_of_the_cone_never_meets() {
+    assert_eq!(
+        forward("+proj=ccon +lat_1=45 +R=6371000", 10.0, -47.0),
+        None
+    );
+}
+
+#[test]
+fn the_far_side_of_a_sphere_is_not_seen_from_orbit() {
+    let geos = "+proj=geos +h=35785831 +R=6378137";
+    assert_eq!(forward(geos, 120.0, 10.0), None);
+    comes_back(geos, &[[60.0, 10.0], [-30.0, -40.0]]);
+}
+
+#[test]
+fn krovak_is_drawn_on_its_own_ellipsoid_both_ways() {
+    comes_back("+proj=krovak +ellps=GRS80", &[[15.0, 50.0], [22.0, 48.0]]);
+    let (h, k, ..) = factors("+proj=krovak +R=6377397.155", "15 50");
+    // Krovak is conformal: both scales are the same.
+    assert!((h - k).abs() < 1e-5, "{h} {k}");
+}
+
+#[test]
+fn wide_transverse_mercator_zones() {
+    let wide = "+proj=tmerczoned +ellps=GRS80 +width=12";
+    comes_back(wide, &[[2.0, 40.0], [3.0, 50.0], [6.5, 45.0]]);
+    // Two zones overlap: this place of the map belongs to both, and no answer is better.
+    let drawn = forward(wide, 97.0057, -34.4993).expect("a point");
+    assert_eq!(cct(&["-I"], wide, &[drawn])[0], None);
+}
+
+#[test]
+fn space_oblique_mercator_never_gives_another_place() {
+    let misr = "+proj=misrsom +path=1 +ellps=GRS80";
+    comes_back(misr, &[[120.0, 40.0], [31.5, 60.0], [100.0, -5.0]]);
+    // The map folds here. The answer is refused, or it is a point drawn at the same place.
+    let points = [
+        [26.5, -8.0, 0.0],
+        [27.5, -7.0, 0.0],
+        [28.5, -7.0, 0.0],
+        [31.5, -5.0, 0.0],
+    ];
+    for drawn in cct(&[], misr, &points).into_iter().flatten() {
+        if let Some(back) = cct(&["-I"], misr, &[drawn])[0] {
+            near(cct(&[], misr, &[back])[0], [drawn[0], drawn[1]], 100.0);
+        }
+    }
+}
+
+#[test]
+fn pseudocylindrical_maps_come_back() {
+    for definition in [
+        "+proj=hammer +M=2 +R=6371000",
+        "+proj=hammer +W=0.25 +R=6371000",
+        "+proj=weren +R=6371000",
+        "+proj=putp4p +R=6371000",
+        "+proj=mbt_fps +R=6371000",
+        "+proj=hatano +R=6371000",
+    ] {
+        comes_back(definition, &[[30.0, 60.0], [-120.0, -45.0], [30.0, 89.5]]);
+    }
+    for definition in ["+proj=moll", "+proj=hammer", "+proj=robin"] {
+        comes_back(
+            &format!("{definition} +R=6371000"),
+            &[[180.0, 30.0], [180.0, -60.0]],
+        );
+    }
+}
+
+#[test]
+fn robinson_refuses_a_place_beside_the_pole_line() {
+    let robin = "+proj=robin +R=6371000";
+    let [edge, top, _] = forward(robin, 180.0, 90.0).expect("the end of the pole line");
+    assert_eq!(cct(&["-I"], robin, &[[edge * 1.5, top, 0.0]])[0], None);
+}
+
+#[test]
+fn the_origin_of_tissot_is_the_origin_of_the_map() {
+    for definition in [
+        "+proj=tissot +lat_1=20 +lat_2=60 +lat_0=30 +R=6371000",
+        "+proj=tissot +lat_1=-20 +lat_2=-60 +lat_0=-30 +R=6371000",
+    ] {
+        let lat = if definition.contains("-30") {
+            -30.0
+        } else {
+            30.0
+        };
+        near(forward(definition, 0.0, lat), [0.0, 0.0], 1e-6);
+        comes_back(definition, &[[20.0, lat + 5.0], [-15.0, lat - 10.0]]);
+    }
+}
+
+#[test]
+fn polyconic_never_answers_a_latitude_beyond_the_pole() {
+    let poly = "+proj=poly +ellps=GRS80";
+    comes_back(poly, &[[10.0, 40.0], [-20.0, -70.0]]);
+    for x in [-15e6, -8e6, 3e6, 12e6] {
+        for y in [-18e6, -9e6, 9e6, 18e6] {
+            if let Some([_, lat, _]) = cct(&["-I"], poly, &[[x, y, 0.0]])[0] {
+                assert!(lat.abs() <= 90.0, "{x} {y} gives the latitude {lat}");
+            }
+        }
+    }
+}
+
+#[test]
+fn bipolar_conic_comes_back_over_the_americas() {
+    for definition in ["+proj=bipc +R=6371000", "+proj=bipc +ns +R=6371000"] {
+        comes_back(
+            definition,
+            &[
+                [-80.0, 9.0],
+                [-100.0, 40.0],
+                [-60.0, -20.0],
+                [-70.0, -45.0],
+                [-132.8358, -55.4071],
+            ],
+        );
+        // On the seam of the two cones: this place, or a refusal.
+        let seam = [-111.026, -16.102, 0.0];
+        let drawn = cct(&[], definition, &[seam])[0].expect("a point");
+        if let Some(back) = cct(&["-I"], definition, &[drawn])[0] {
+            near(Some(back), [seam[0], seam[1]], 1e-5);
+        }
+    }
+}
+
+#[test]
+fn oblique_mercator_centre_is_the_origin() {
+    for definition in [
+        "+proj=omerc +lat_0=30 +lonc=10 +alpha=-90 +ellps=GRS80",
+        "+proj=omerc +lat_0=30 +lonc=10 +alpha=270 +ellps=GRS80",
+    ] {
+        near(forward(definition, 10.0, 30.0), [0.0, 0.0], 1e-3);
+        comes_back(definition, &[[12.0, 31.0], [5.0, 28.0]]);
+    }
+    let near_equator = "+proj=omerc +lat_0=0.5 +lonc=10 +alpha=90 +ellps=GRS80";
+    near(forward(near_equator, 10.0, 0.5), [0.0, 0.0], 1e-3);
+}
+
+#[test]
+fn two_points_across_the_antimeridian() {
+    // On the sphere both control points lie on the axis, half their distance from the middle.
+    let (a, b): ([f64; 2], [f64; 2]) = ([170.0, -30.0], [-160.0, -50.0]);
+    let [phi1, phi2] = [a[1].to_radians(), b[1].to_radians()];
+    let angle =
+        (phi1.sin() * phi2.sin() + phi1.cos() * phi2.cos() * 30_f64.to_radians().cos()).acos();
+    let half = 0.5 * angle * 6_371_000.0;
+    let definition = "+proj=tpeqd +lon_1=170 +lat_1=-30 +lon_2=-160 +lat_2=-50 +R=6371000";
+    near(forward(definition, a[0], a[1]), [-half, 0.0], 1e-3);
+    near(forward(definition, b[0], b[1]), [half, 0.0], 1e-3);
+}
+
+#[test]
+fn modified_stereographic_maps_of_the_united_states() {
+    near(
+        forward("+proj=gs48 +ellps=GRS80", -96.0, 39.0),
+        [0.0, 0.0],
+        1e-3,
+    );
+    for (name, points) in [
+        ("gs48", [[-121.0, 27.0], [-75.0, 45.0]]),
+        ("alsk", [[-150.0, 65.0], [-165.0, 60.0]]),
+        ("gs50", [[-150.0, 62.0], [-90.0, 40.0]]),
+        ("lee_os", [[-160.0, 5.0], [-150.0, -20.0]]),
+        ("mil_os", [[20.0, 10.0], [40.0, -15.0]]),
+    ] {
+        comes_back(&format!("+proj={name} +ellps=GRS80"), &points);
+    }
+}
+
+#[test]
+fn the_conformal_sphere_is_the_one_of_the_latitude_of_origin() {
+    // sqrt(M N) of GRS80 at 45 degrees.
+    let (a, rf) = (6_378_137.0_f64, 298.257_222_101_f64);
+    let es = (2.0 - 1.0 / rf) / rf;
+    let radius = a * (1.0 - es).sqrt() / (1.0 - 0.5 * es);
+    let [x, ..] = forward("+proj=merc +ellps=GRS80 +R_C +lat_0=45", 2.0, 45.0).expect("a point");
+    assert!((x - radius * 2_f64.to_radians()).abs() < 1e-3, "{x}");
+}
+
+#[test]
+fn swiss_oblique_mercator_does_not_fold_at_90_degrees() {
+    // Around the equator, it is the Mercator projection of the sphere.
+    let [x, ..] = forward("+proj=somerc +R=6371000", 170.0, 10.0).expect("a point");
+    assert!((x - 170_f64.to_radians() * 6_371_000.0).abs() < 1e-3, "{x}");
+    comes_back("+proj=somerc +R=6371000", &[[170.0, 10.0], [-135.0, -40.0]]);
+}
+
+#[test]
+fn every_point_imw_draws_comes_back() {
+    comes_back(
+        "+proj=imw_p +lat_1=-4 +lat_2=0 +ellps=GRS80",
+        &[[1.0, -2.0], [2.0, -4.0], [1.5, 0.0]],
+    );
+    comes_back(
+        "+proj=imw_p +lat_1=30 +lat_2=34 +ellps=GRS80",
+        &[[1.0, 32.0], [2.0, 0.0]],
+    );
+    // The equator is drawn between its two neighbours.
+    let imw = "+proj=imw_p +lat_1=30 +lat_2=34 +ellps=GRS80";
+    let y = |lat: f64| forward(imw, 2.0, lat).expect("a point")[1];
+    assert!(
+        (y(0.0) - 0.5 * (y(-0.01) + y(0.01))).abs() < 0.1,
+        "{}",
+        y(0.0)
+    );
+}
+
+#[test]
+fn peirce_quincuncial_finds_the_southern_points_again() {
+    for shape in ["", "+shape=square "] {
+        let points: Vec<[f64; 2]> = (0..12)
+            .map(|step| {
+                [
+                    f64::from(step) * 29.0 - 160.0,
+                    -12.0 - f64::from(step) * 5.0,
+                ]
+            })
+            .collect();
+        comes_back(&format!("+proj=peirce_q {shape}+R=6371000"), &points);
+    }
+}
+
+#[test]
+fn a_latitude_is_rounded_to_both_poles() {
+    for lat in [90.000_000_000_01, -90.000_000_000_01] {
+        assert!(forward("+proj=eqc +R=6371000", 2.0, lat).is_some(), "{lat}");
+    }
+}
+
+#[test]
+fn factors_of_an_equal_area_map_and_of_another_meridian() {
+    for name in ["healpix", "rhealpix"] {
+        let (.., area, _) = factors(&format!("+proj={name} +ellps=GRS80"), "12 20");
+        // The map keeps the areas up to a constant of its own, 3 pi / 8.
+        let constant = 3.0 * std::f64::consts::PI / 8.0;
+        assert!((area - constant).abs() < 1e-7, "{name}: {area}");
+    }
+    // The meridian of Paris is the axis of the map: its convergence is zero.
+    let (.., convergence) = factors("EPSG:27561", "2.33722917 49.5");
+    assert!(convergence.contains(": 0d ["), "{convergence}");
+}
+
+#[test]
+fn molodensky_refuses_the_pole_and_an_inverse_that_divides_by_zero() {
+    let shift =
+        "+proj=molodensky +a=6378160 +rf=298.25 +da=-23 +df=-8.120449e-8 +dx=-134 +dy=-48 +dz=149";
+    assert_eq!(forward(shift, 10.0, 90.0), None);
+    let badekas = "+proj=molobadekas +convention=coordinate_frame +x=1 +y=2 +z=3 +s=-1000000 +px=1 +py=1 +pz=1";
+    let answer = Command::new(env!("CARGO_BIN_EXE_cct"))
+        .args(badekas.split_whitespace())
+        .stdin(Stdio::null())
+        .output()
+        .expect("the program ends");
+    assert!(!answer.status.success());
+}
+
+#[test]
+fn dates_follow_the_gregorian_calendar_on_both_sides_of_1858() {
+    // The modified Julian day 0 is 17 November 1858.
+    for (date, day) in [
+        (18_581_117.0, 0.0),
+        (18_000_101.0, -21_504.0),
+        (20_000_101.0, 51_544.0),
+        (20_230_225.0, 60_000.0),
+    ] {
+        let to_day = "+proj=unitconvert +t_in=yyyymmdd +t_out=mjd";
+        let to_date = "+proj=unitconvert +t_in=mjd +t_out=yyyymmdd";
+        let time = |definition: &str, t: f64| -> f64 {
+            let args: Vec<&str> = definition.split_whitespace().collect();
+            let text = run(env!("CARGO_BIN_EXE_cct"), &args, &format!("0 0 0 {t}\n"));
+            text.split_whitespace()
+                .nth(3)
+                .and_then(|word| word.parse().ok())
+                .unwrap_or(f64::NAN)
+        };
+        assert_eq!(time(to_day, date), day, "{date}");
+        assert_eq!(time(to_date, day), date, "{day}");
+        assert_eq!(time(to_date, day + 0.6), date, "{day}.6 is the same day");
+    }
+    let args = ["+proj=unitconvert", "+t_in=decimalyear", "+t_out=mjd"];
+    let text = run(env!("CARGO_BIN_EXE_cct"), &args, "0 0 0 1800\n");
+    assert!(text.contains("-21504.0000"), "{text}");
+}
+
+#[test]
+fn belgian_lambert_72_is_turned() {
+    // EPSG:31370 is the same grid, written by its authors as an ordinary Lambert projection. Its
+    // parameters are rounded, hence the 5 centimetres.
+    for point in ["50.6795725 5.8073703", "51.2 3.1", "49.6 5.6"] {
+        let turned = cs2cs("EPSG:4313", "EPSG:31300", point);
+        let plain = cs2cs("EPSG:4313", "EPSG:31370", point);
+        for axis in 0..2 {
+            assert!(
+                (turned[axis] - plain[axis]).abs() < 0.05,
+                "{turned:?} {plain:?}"
+            );
+        }
+    }
+    let text = projinfo(&["-o", "PROJ", "EPSG:31300"]);
+    let [x, y, _] = cs2cs("+proj=longlat +ellps=intl", &text, "5.8073703 50.6795725");
+    assert!(
+        (x - 251_763.204).abs() < 0.005 && (y - 153_034.133).abs() < 0.005,
+        "{x} {y}"
+    );
+}
+
+#[test]
+fn vertical_perspective_of_the_guidance_note() {
+    // EPSG guidance note 7-2, `Vertical Perspective`, method 9838.
+    let example = "+proj=nsper +ellipsoidal +ellps=WGS84 +lat_0=55 +lon_0=5 +h_0=200 +h=5900000";
+    let point = [
+        2.0 + 7.0 / 60.0 + 46.38 / 3600.0,
+        53.0 + 48.0 / 60.0 + 33.82 / 3600.0,
+        73.0,
+    ];
+    let drawn = cct(&[], example, &[point])[0].expect("a point");
+    assert!((drawn[0] + 188_878.767).abs() < 1e-3, "{drawn:?}");
+    assert!((drawn[1] + 128_550.090).abs() < 1e-3, "{drawn:?}");
+    let back = cct(&["-I"], example, &[drawn])[0].expect("a point");
+    assert!(
+        (0..2).all(|axis| (back[axis] - point[axis]).abs() < 1e-9),
+        "{back:?}"
+    );
+    assert_eq!(forward(example, 5.0, -40.0), None, "behind the horizon");
+}
+
+#[test]
+fn an_equal_area_map_of_the_sphere_survives_wkt1() {
+    // The Lambert azimuthal projection of a sphere of the same area, by its closed formula.
+    let text = projinfo(&["-o", "WKT1_GDAL", "EPSG:9311"]);
+    assert!(text.contains("+R_A"), "{text}");
+    let [x, y, _] = cs2cs("EPSG:4267", &text, "40 -90");
+    let es = 0.006_768_657_997_291_f64;
+    let radius = 6_378_206.4 * (1.0 - es * (1.0 / 6.0 + es * (17.0 / 360.0 + es * 67.0 / 3024.0)));
+    let (phi, phi0, lam) = (
+        40_f64.to_radians(),
+        45_f64.to_radians(),
+        10_f64.to_radians(),
+    );
+    let scale =
+        radius * (2.0 / (1.0 + phi0.sin() * phi.sin() + phi0.cos() * phi.cos() * lam.cos())).sqrt();
+    let east = scale * phi.cos() * lam.sin();
+    let north = scale * (phi0.cos() * phi.sin() - phi0.sin() * phi.cos() * lam.cos());
+    assert!(
+        (x - east).abs() < 0.01 && (y - north).abs() < 0.01,
+        "{x} {y}, {east} {north}"
+    );
+    assert_eq!(
+        projinfo(&["-o", "WKT1_ESRI", "EPSG:9311"]),
+        "",
+        "it has no such projection"
+    );
+}
+
+#[test]
+fn axes_to_the_south_and_the_west_survive_the_export() {
+    let direct = cs2cs("EPSG:8042", "EPSG:8044", "48 31.7");
+    // South and west of the origin, 48.0384638888889 31.8041805555556.
+    assert!(direct[0] > 0.0 && direct[1] > 0.0, "{direct:?}");
+    let wkt = projinfo(&["-o", "WKT1_GDAL", "EPSG:8044"]);
+    assert_eq!(cs2cs("EPSG:8042", &wkt, "48 31.7"), direct);
+    let text = projinfo(&["-o", "PROJ", "EPSG:8044"]);
+    assert!(text.contains("+axis=swu"), "{text}");
+    let base = "+proj=longlat +a=6376045 +rf=310 +pm=ferro";
+    let read = cs2cs(base, &text, "31.7 48");
+    assert!(
+        (0..2).all(|axis| (read[axis] - direct[axis]).abs() < 1e-3),
+        "{read:?} {direct:?}"
+    );
+}
+
+#[test]
+fn a_height_becomes_a_depth() {
+    // The Caspian datum is 28 m below the Baltic one: 100 m above the first is a depth of -128 m.
+    let depth = |code: &str| cct(&[], code, &[[2.0, 48.0, 100.0]])[0].expect(code)[2];
+    assert_eq!(depth("EPSG:5400"), -128.0);
+    assert_eq!(
+        depth("EPSG:5441"),
+        -72.0,
+        "the way back, from a depth of 100 m"
+    );
+    assert_eq!(depth("EPSG:5442"), -100.0, "the same datum");
+    // The current operations between two heights are not touched.
+    assert_eq!(depth("EPSG:5438"), 128.0);
+}
+
+#[test]
+fn cct_runs_an_operation_that_is_not_a_helmert_shift() {
+    let answer = cct(&[], "EPSG:5438", &[[2.0, 48.0, 100.0]])[0];
+    assert_ne!(answer, Some([2.0, 48.0, 100.0]));
+}
+
+#[test]
+fn a_flattening_beside_a_named_ellipsoid_is_read() {
+    for shape in ["+ellps=GRS80 +f=0.01", "+ellps=clrk66 +rf=100"] {
+        let merc = format!("+proj=merc {shape}");
+        let operation = forward(&merc, 0.0, 45.0).expect("a point");
+        let system = cs2cs(&format!("+proj=longlat {shape}"), &merc, "0 45");
+        assert!(
+            (operation[1] - system[1]).abs() < 1e-5,
+            "{operation:?} {system:?}"
+        );
+    }
+}
+
+#[test]
+fn a_projection_and_an_inverse_are_not_an_axis_swap() {
+    let chain = "+proj=pipeline +step +proj=tmerc +axis=swu +ellps=GRS80 +step +inv +proj=tmerc +ellps=GRS80";
+    let text = projinfo(&["-o", "PROJ", chain]);
+    assert!(text.contains("+proj=tmerc"), "{text}");
+}
+
+/// A 3 by 3 GeoTIFF grid of `bands` 32-bit samples over 0 to 2 degrees of longitude and latitude. `value`
+/// takes the band, the column and the row from the north; -9999 is a node without data.
+fn grid_file(
+    name: &str,
+    metadata: &str,
+    bands: u16,
+    value: impl Fn(u16, u16, u16) -> f32,
+) -> String {
+    const ASCII: u16 = 2;
+    const SHORT: u16 = 3;
+    const LONG: u16 = 4;
+    const DOUBLE: u16 = 12;
+    let shorts =
+        |values: &[u16]| -> Vec<u8> { values.iter().flat_map(|v| v.to_le_bytes()).collect() };
+    let doubles =
+        |values: &[f64]| -> Vec<u8> { values.iter().flat_map(|v| v.to_le_bytes()).collect() };
+    let text = |value: &str| -> Vec<u8> { [value.as_bytes(), &[0]].concat() };
+    let mut pixels = Vec::new();
+    for row in 0..3 {
+        for column in 0..3 {
+            for band in 0..bands {
+                pixels.extend(value(band, column, row).to_le_bytes());
+            }
+        }
+    }
+    let per_band = usize::from(bands);
+    let pixel_bytes = u32::try_from(pixels.len()).expect("a small grid");
+    let tags: Vec<(u16, u16, Vec<u8>)> = vec![
+        (256, SHORT, shorts(&[3])),
+        (257, SHORT, shorts(&[3])),
+        (258, SHORT, shorts(&vec![32; per_band])),
+        (259, SHORT, shorts(&[1])),
+        (262, SHORT, shorts(&[1])),
+        (273, LONG, 8_u32.to_le_bytes().to_vec()),
+        (277, SHORT, shorts(&[bands])),
+        (278, SHORT, shorts(&[3])),
+        (279, LONG, pixel_bytes.to_le_bytes().to_vec()),
+        (284, SHORT, shorts(&[1])),
+        (339, SHORT, shorts(&vec![3; per_band])),
+        (33550, DOUBLE, doubles(&[1.0, 1.0, 0.0])),
+        (33922, DOUBLE, doubles(&[0.0, 0.0, 0.0, 0.0, 2.0, 0.0])),
+        // Geographic, one point per node, EPSG:4326.
+        (
+            34735,
+            SHORT,
+            shorts(&[1, 1, 0, 3, 1024, 0, 1, 2, 1025, 0, 1, 2, 2048, 0, 1, 4326]),
+        ),
+        (42112, ASCII, text(metadata)),
+        (42113, ASCII, text("-9999")),
+    ];
+    let mut file = b"II\x2a\x00".to_vec();
+    file.extend((8 + pixel_bytes).to_le_bytes());
+    file.extend(&pixels);
+    file.extend(u16::try_from(tags.len()).expect("a few tags").to_le_bytes());
+    let mut after = file.len() + 12 * tags.len() + 4;
+    let mut outside: Vec<u8> = Vec::new();
+    for (tag, kind, bytes) in &tags {
+        let size = match *kind {
+            ASCII => 1,
+            SHORT => 2,
+            LONG => 4,
+            _ => 8,
+        };
+        file.extend(tag.to_le_bytes());
+        file.extend(kind.to_le_bytes());
+        file.extend(
+            u32::try_from(bytes.len() / size)
+                .expect("a count")
+                .to_le_bytes(),
+        );
+        if bytes.len() <= 4 {
+            let mut inline = bytes.clone();
+            inline.resize(4, 0);
+            file.extend(inline);
+        } else {
+            file.extend(u32::try_from(after).expect("an offset").to_le_bytes());
+            after += bytes.len();
+            outside.extend(bytes);
+        }
+    }
+    file.extend([0; 4]);
+    file.extend(outside);
+    write_grid(name, &file)
+}
+
+fn write_grid(name: &str, bytes: &[u8]) -> String {
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::write(&path, bytes).expect("write the grid");
+    path.to_str().expect("a UTF-8 path").to_owned()
+}
+
+/// The south-west node has no data. PROJ took it for a shift of -9999 seconds.
+#[test]
+fn a_horizontal_node_without_data_is_not_a_shift() {
+    let metadata = "<GDALMetadata><Item name=\"TYPE\">HORIZONTAL_OFFSET</Item>\
+        <Item name=\"DESCRIPTION\" sample=\"0\" role=\"description\">latitude_offset</Item>\
+        <Item name=\"UNITTYPE\" sample=\"0\" role=\"unittype\">arc-second</Item>\
+        <Item name=\"DESCRIPTION\" sample=\"1\" role=\"description\">longitude_offset</Item>\
+        <Item name=\"UNITTYPE\" sample=\"1\" role=\"unittype\">arc-second</Item></GDALMetadata>";
+    let grid = grid_file("defects_horizontal.tif", metadata, 2, |_, column, row| {
+        if (column, row) == (0, 2) {
+            -9999.0
+        } else {
+            3.6
+        }
+    });
+    let shift = format!("+proj=hgridshift +grids={grid}");
+    near(forward(&shift, 1.5, 1.5), [1.501, 1.501], 1e-9);
+    assert_eq!(forward(&shift, 0.5, 0.5), None);
+}
+
+/// Next to a node without data, `gridshift` left the height as it was, without a word. The other nodes
+/// give it, as with `vgridshift`.
+#[test]
+fn a_height_next_to_a_node_without_data_is_not_left_alone() {
+    let metadata = "<GDALMetadata><Item name=\"TYPE\">ELLIPSOIDAL_HEIGHT_OFFSET</Item>\
+        <Item name=\"DESCRIPTION\" sample=\"0\" role=\"description\">ellipsoidal_height_offset</Item>\
+        <Item name=\"UNITTYPE\" sample=\"0\" role=\"unittype\">metre</Item></GDALMetadata>";
+    let grid = grid_file("defects_height.tif", metadata, 1, |_, column, row| {
+        if (column, row) == (0, 2) {
+            -9999.0
+        } else {
+            10.0 + f32::from(column)
+        }
+    });
+    let shift = format!("+proj=gridshift +grids={grid}");
+    let height = |lon: f64, lat: f64| cct(&[], &shift, &[[lon, lat, 0.0]])[0].map(|out| out[2]);
+    let complete = height(1.5, 1.5).expect("inside the grid");
+    assert!((complete - 11.5).abs() < 1e-6, "{complete}");
+    // Three nodes remain, of equal weights: 10, 11 and 11.
+    let partial = height(0.5, 0.5).expect("inside the grid");
+    assert!((partial - 32.0 / 3.0).abs() < 1e-4, "{partial}");
+}
+
+/// A CTable2 grid with 2 degrees between its columns and 1 between its rows ends at 2 degrees north. PROJ
+/// takes the step in longitude for both, and believes that it ends at 4 degrees.
+#[test]
+fn a_ctable2_grid_ends_at_its_last_row() {
+    let mut file = b"CTABLE V2.0     ".to_vec();
+    file.resize(96, 0);
+    for degrees in [0.0_f64, 0.0, 2.0, 1.0] {
+        file.extend(degrees.to_radians().to_le_bytes());
+    }
+    file.extend(3_i32.to_le_bytes());
+    file.extend(3_i32.to_le_bytes());
+    file.resize(160, 0);
+    for _ in 0..9 {
+        file.extend(0.0_f32.to_le_bytes());
+        file.extend(1e-3_f32.to_radians().to_le_bytes());
+    }
+    let shift = format!(
+        "+proj=hgridshift +grids={}",
+        write_grid("defects.ct2", &file)
+    );
+    near(forward(&shift, 1.0, 1.5), [1.0, 1.501], 1e-6);
+    assert_eq!(forward(&shift, 1.0, 3.0), None);
+}
+
+/// On the edge of the last triangle, whatever the order of its vertices.
+#[test]
+fn a_point_on_the_edge_of_a_triangle_is_inside() {
+    for order in ["0,1,2", "1,2,0", "2,0,1", "0,2,1", "2,1,0", "1,0,2"] {
+        let model = format!(
+            "{{\"file_type\":\"triangulation_file\",\"format_version\":\"1.0\",\
+            \"input_crs\":\"EPSG:4326\",\"output_crs\":\"EPSG:4326\",\
+            \"transformed_components\":[\"horizontal\"],\
+            \"vertices_columns\":[\"source_x\",\"source_y\",\"target_x\",\"target_y\"],\
+            \"triangles_columns\":[\"idx_vertex1\",\"idx_vertex2\",\"idx_vertex3\"],\
+            \"vertices\":[[0.1,0.1,1.1,0.1],[0.8,0.3,1.8,0.3],[0.4,0.9,1.4,0.9]],\
+            \"triangles\":[[{order}]]}}"
+        );
+        let file = write_grid(
+            &format!("defects_{}.json", order.replace(',', "")),
+            model.as_bytes(),
+        );
+        for step in 1..20 {
+            let part = f64::from(step) / 20.0;
+            for [a, b] in [
+                [[0.1, 0.1], [0.8, 0.3]],
+                [[0.8, 0.3], [0.4, 0.9]],
+                [[0.4, 0.9], [0.1, 0.1]],
+            ] {
+                let x = a[0] + part * (b[0] - a[0]);
+                let y = a[1] + part * (b[1] - a[1]);
+                let shift = format!("+proj=tinshift +file={file}");
+                near(forward(&shift, x, y), [x + 1.0, y], 1e-9);
+            }
+        }
+    }
+}

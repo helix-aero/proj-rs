@@ -249,12 +249,12 @@ theorem wag1_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
   exact sphere2.Urmfps.round_trip { n := 0.8660254037844386467637231707, c_y := sphere2.URMFPS_CY / 0.8660254037844386467637231707 } _ _ x y (by norm_num) (by norm_num) hc hp hF
 
-/-- `+proj=hammer` with the default `W` and `M`. -/
+/-- `+proj=hammer` with the default `W` and `M`, up to `1e-10` radian from the poles. -/
 theorem hammer_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : sphere2.build "hammer" params f = .ok (some st))
     (nW : Gen.engine.Params.flag (α := ℝ) params "W" = false) (nM : Gen.engine.Params.flag (α := ℝ) params "M" = false)
     (hg : f.geoc = false) (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2) (hp : |c.y| < π / 2)
-    (h1 : |lamOf f c.x * 0.5| < π) (h2 : 1.0e-10 ≤ |cos c.y * cos (lamOf f c.x * 0.5)|)
+    (h1 : |lamOf f c.x| ≤ π) (h2 : 1.0e-10 ≤ cos c.y)
     (ok : st.forward c = .ok d) : st.inverse d = .ok c := by
   have e : st = Gen.engine.classic_step f (sphere2.Hammer.toKernel { w := 0.5, m := 1.0 / 0.5, rm := 1.0 / 1.0 }) := by
     unfold sphere2.build at hb
@@ -263,6 +263,10 @@ theorem hammer_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Hammer.round_trip { w := 0.5, m := 1.0 / 0.5, rm := 1.0 / 1.0 } _ _ x y (by norm_num) (by norm_num) (by norm_num) hp h1 h2 hF
+  have hw : |lamOf f c.x * 0.5| < π := by
+    rw [abs_mul, show |(0.5 : ℝ)| = 1 / 2 by norm_num [abs_of_pos]]
+    linarith [pi_pos]
+  exact sphere2.Hammer.round_trip { w := 0.5, m := 1.0 / 0.5, rm := 1.0 / 1.0 } _ _ x y (by norm_num) (by norm_num)
+    (by norm_num) hp hw h1 h2 hF
 
 end ProjModel.Gen.projections.FullV

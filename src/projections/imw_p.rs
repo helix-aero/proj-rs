@@ -14,6 +14,8 @@ use crate::projmath::Meridian;
 
 const TOL: f64 = 1e-10;
 const EPS: f64 = 1e-10;
+/// Below this latitude, in radians, a parallel is drawn from its curvature.
+const FLAT: f64 = 1e-5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -124,19 +126,19 @@ pub(crate) fn build(
 
 impl Kernel for Imw {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let (x, y, _) = self.locate(lam, phi, 0.0);
+        let (x, y, _) = self.locate(lam, phi);
         Ok((x, y))
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut phi = self.phi2;
         let mut lam = x / phi.cos();
-        let mut yc = 0.0;
+        let mut yc;
         let mut tx;
         let mut ty;
         let mut i = 0;
         loop {
-            let located = self.locate(lam, phi, yc);
+            let located = self.locate(lam, phi);
             tx = located.0;
             ty = located.1;
             yc = located.2;
@@ -164,21 +166,13 @@ impl Kernel for Imw {
 }
 
 impl Imw {
-    /// `(x, y, yc)`. When `phi` is zero, `yc` is left unchanged, as in `loc_for`.
-    fn locate(&self, lam: f64, phi: f64, yc_in: f64) -> (f64, f64, f64) {
-        if phi == 0.0 {
-            return (lam, 0.0, yc_in);
-        }
+    /// `(x, y, yc)`, where `yc` is the northing of the meridian on the lower parallel.
+    fn locate(&self, lam: f64, phi: f64) -> (f64, f64, f64) {
         let sine = phi.sin();
         let distance = self.meridian.forward(phi);
         let xa = self.pp + self.qp * distance;
         let ya = self.p_coeff + self.q_coeff * distance;
         let radius = 1.0 / (phi.tan() * (1.0 - self.es * sine * sine).sqrt());
-        let mut c = (radius * radius - xa * xa).sqrt();
-        if phi < 0.0 {
-            c = -c;
-        }
-        c += ya - radius;
         let (xb, yb) = if self.mode == Mode::Phi2Zero {
             (lam, self.c2)
         } else {
@@ -192,6 +186,19 @@ impl Imw {
             (self.r1 * t.sin(), self.r1 * (1.0 - t.cos()))
         };
         let slope = (xb - xc) / (yb - yc);
+        if phi.abs() < FLAT {
+            // A parallel next to the equator is almost a straight line, and its radius grows without
+            // bound: its curvature is a small correction.
+            let curvature = phi.tan() * (1.0 - self.es * sine * sine).sqrt();
+            let straight = xc + slope * (ya - yc);
+            let y = ya + 0.5 * curvature * (straight * straight - xa * xa);
+            return (xc + slope * (y - yc), y, yc);
+        }
+        let mut c = (radius * radius - xa * xa).sqrt();
+        if phi < 0.0 {
+            c = -c;
+        }
+        c += ya - radius;
         let intercept = xc + slope * (c + radius - yc);
         let mut x =
             slope * (radius * radius * (1.0 + slope * slope) - intercept * intercept).sqrt();

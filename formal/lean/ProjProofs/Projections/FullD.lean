@@ -120,7 +120,7 @@ theorem sterea_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
 theorem laea_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : laea.build "laea" params f = .ok (some st))
     (hes : f.earth.es = 0) (hg : f.geoc = false) (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12)
-    (hy : |c.y| < π / 2) (h1 : -π < lamOf f c.x) (h2 : lamOf f c.x ≤ π) (hl : cos (lamOf f c.x) ≠ 0)
+    (hy : |c.y| < π / 2) (h1 : -π < lamOf f c.x) (h2 : lamOf f c.x ≤ π)
     (far : 1.0e-10 < √(((f.to_meter * d.x - f.x0) * f.earth.ra) ^ 2 + ((f.to_meter * d.y - f.y0) * f.earth.ra) ^ 2))
     (ok : st.forward c = .ok d) : st.inverse d = .ok c := by
   obtain ⟨-, hp, -⟩ := frame_facts params f hf
@@ -132,8 +132,8 @@ theorem laea_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
   cases hm : o.mode with
   | North => exact laea.Laea.round_trip_polar o built.1 (Or.inl hm) _ _ x y h1 h2 hy hF
   | South => exact laea.Laea.round_trip_polar o built.1 (Or.inr hm) _ _ x y h1 h2 hy hF
-  | Oblique => exact laea.Laea.round_trip_oblique o built (Or.inl hm) _ _ x y h1 h2 hl hy (by rw [ex, ey]; exact far) hF
-  | Equator => exact laea.Laea.round_trip_oblique o built (Or.inr hm) _ _ x y h1 h2 hl hy (by rw [ex, ey]; exact far) hF
+  | Oblique => exact laea.Laea.round_trip_oblique o built (Or.inl hm) _ _ x y h1 h2 hy (by rw [ex, ey]; exact far) hF
+  | Equator => exact laea.Laea.round_trip_oblique o built (Or.inr hm) _ _ x y h1 h2 hy (by rw [ex, ey]; exact far) hF
 
 /-- `+proj=ortho` on a sphere, oblique aspect: the visible hemisphere comes back. -/
 theorem ortho_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)

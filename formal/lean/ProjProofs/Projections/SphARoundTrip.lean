@@ -63,6 +63,8 @@ theorem MbtFps.round_trip_residual (self : MbtFps) (lam phi x y : ℝ) (ok : Mbt
   unfold MbtFps.forward at ok
   simp only [pure_ok] at ok
   obtain ⟨s, -, ok⟩ := ProjModel.LotC.bind_eq_ok ok
+  split at ok
+  · cases ok
   have : ∃ q, x = 0.22248 * lam * (1 + 3 * cos q / cos (q / 1.36509)) ∧ y = 1.44492 * sin (q / 1.36509) := by
     injection ok with ok
     injection ok with e1 e2

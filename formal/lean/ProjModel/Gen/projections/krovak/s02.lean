@@ -42,7 +42,8 @@ namespace ProjModel
   let n := Num.sin (Gen.projections.krovak.S0 (α := α) : α)
   let tan_s0 := Num.tan (((Gen.projections.krovak.S0 (α := α) : α) / (2.0 : α)) + (Rs.fracPi4 : α))
   let rho0 := (k0 * n0) / (Num.tan (Gen.projections.krovak.S0 (α := α) : α))
-  let placed := ({ frame with lam0 := lam0 } : (Gen.engine.Frame α))
-  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.krovak.Krovak.toKernel (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, scale := (Gen.projections.krovak.BESSEL_A (α := α) : α) / (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))))
+  let bessel : (Gen.ellipsoid.Ellipsoid α) := ((Gen.ellipsoid.Ellipsoid.try_from_a_es (α := α)) (Gen.projections.krovak.BESSEL_A (α := α) : α) (Gen.projections.krovak.BESSEL_ES (α := α) : α)).toOption.getD default
+  let placed := ({ frame with lam0 := lam0, earth := bessel, factor_es := Gen.ellipsoid.Ellipsoid.es' (α := α) bessel, factor_one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) bessel } : (Gen.engine.Frame α))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.krovak.Krovak.toKernel (α := α) ({ alpha := alpha, k := k, n := n, rho0 := rho0, easting_northing := !(Gen.engine.Params.flag (α := α) params "czech"), modified := modified, e := e, x0 := frame.x0, y0 := frame.y0, sin_ad := Num.sin ad, cos_ad := Num.cos ad, sin_s0 := n, tan_s0 := tan_s0, rho_num := rho0 * (Num.powf tan_s0 n), inv_alpha := (1.0 : α) / alpha, inv_n := (1.0 : α) / n, k_pow := Num.powf k ((-1.0 : α) / alpha), cgb := cgb } : (Gen.projections.krovak.Krovak α))))
 
 end ProjModel

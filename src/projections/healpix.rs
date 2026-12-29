@@ -1,8 +1,7 @@
 //! HEALPix and rHEALPix.
 //!
-//! The sphere formulas return radians. On an ellipsoid the frame's `a` becomes
-//! the authalic radius `a * sqrt(qp / 2)`, as `P->a` in `healpix.cpp`: the
-//! kernel's output is then PROJ's unit, which `pj_factors` differentiates.
+//! The sphere formulas return radians. On an ellipsoid they are scaled by the authalic radius over
+//! the semi-major axis, `sqrt(qp / 2)`, so that the kernel stays in units of the semi-major axis.
 
 #![allow(
     clippy::pedantic,
@@ -11,7 +10,6 @@
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::projmath::{authalic_forward, authalic_inverse, authalic_q};
-use crate::Ellipsoid;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 const EPS: f64 = 1e-15;
@@ -301,6 +299,8 @@ struct Healpix {
     es: f64,
     one_es: f64,
     qp: f64,
+    /// Authalic radius over the semi-major axis.
+    radius: f64,
 }
 
 impl Healpix {
@@ -330,10 +330,11 @@ impl Kernel for Healpix {
         } else {
             rotate(x, y, -self.rot)
         };
-        Ok((x, y))
+        Ok((x * self.radius, y * self.radius))
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        let (x, y) = (x / self.radius, y / self.radius);
         let (x, y) = if self.rhealpix {
             if !in_image(x, y, true, self.north_square, self.south_square) {
                 return Err(TransformError::OutsideDomain);
@@ -380,11 +381,7 @@ pub(crate) fn build(
     } else {
         2.0
     };
-    let mut frame = frame.clone();
-    if ellipsoidal {
-        frame.earth = Ellipsoid::try_from_a_es(earth.a() * (0.5 * qp).sqrt(), earth.es())
-            .map_err(|_| CreateError::IllegalValue("a"))?;
-    }
+    let radius = (0.5 * qp).sqrt();
     let kernel = match name {
         "healpix" => Healpix {
             rhealpix: false,
@@ -397,6 +394,7 @@ pub(crate) fn build(
             es: earth.es(),
             one_es: earth.one_es(),
             qp,
+            radius,
         },
         "rhealpix" => Healpix {
             rhealpix: true,
@@ -409,8 +407,9 @@ pub(crate) fn build(
             es: earth.es(),
             one_es: earth.one_es(),
             qp,
+            radius,
         },
         _ => return Ok(None),
     };
-    Ok(Some(classic_step(&frame, kernel)))
+    Ok(Some(classic_step(frame, kernel)))
 }

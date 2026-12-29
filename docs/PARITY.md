@@ -152,15 +152,10 @@ cause. Le port n'est pas corrigé dans ce lot : c'est la phase de correction.
 
 ## État actuel
 
-Après les lots de correction (P1 à P4, voir `docs/PORTING-cs2cs-pivot-candidates.md`,
-`docs/PORTING-mod-ster.md`, `docs/PORTING-cli-rest.md`) : 4171 identiques (texte),
-64 dans le seuil, 1 erreur des deux côtés, 0 hors seuil, 0 statut, 0 forme. Le registre
-`known.tsv` ne contient plus aucun écart. Le lot geod (`docs/PORTING-cli-geod.md`) a
-mis le signe des NaN de `%f` : `proj-fwd-0063` (`-nan`) devient identique, soit
-4172 identiques et 0 erreur des deux côtés.
+3917 conversions identiques (texte), 256 dans le seuil, 62 hors seuil et 1 statut. Les 63 écarts sont voulus : PROJ s'y trompe
+et proj-rs donne la bonne réponse (`docs/PROJ-9.9.1-DEFECTS.md`). `known.tsv` donne la cause de chacun.
 
-Les 64 « dans le seuil » sont des derniers chiffres : le plus grand écart est sous 1e-9 m,
-six ordres de grandeur sous le seuil de 5e-4 m. Ils ne font pas échouer le test.
+Les « dans le seuil » sont des derniers chiffres : le plus grand écart est de 1,5e-8 m, pour un seuil de 5e-4 m.
 
 ## Gros corpus (`tests/parity/wide`)
 
@@ -195,10 +190,12 @@ ni précision, l'emprise des ballparks, l'inverse de Cassini, `proj -S` sur `s2`
 `%.15g` de la précision sommée), 29 dans le lot Q2d (six causes tracées dans PROJ) et les 6
 dernières dans le lot Q2e (cinq causes tracées dans PROJ, dont une ferme deux listes, voir
 `docs/PORTING-projinfo-candidates.md`). Aucun écart de valeur sur les conversions. Le registre
-`tests/parity/wide/known.tsv` est vide : le gros corpus n'a plus aucun écart connu, et tout écart
-nouveau échoue. Le lot Q2f (trois causes tracées dans PROJ, voir
-`docs/PORTING-projinfo-candidates.md`) n'a ajouté aucune ligne : le gros corpus reste à zéro écart
-après lui (2026-11-16, 1319 s).
+`tests/parity/wide/known.tsv` est resté vide jusqu'au lot Q2f compris (trois causes tracées dans PROJ, voir
+`docs/PORTING-projinfo-candidates.md`, 2026-11-16, 1319 s).
+
+État du 2026-12-29 : 680 lignes y sont inscrites avec leur cause. 627 sont des défauts de PROJ corrigés ici
+(`docs/PROJ-9.9.1-DEFECTS.md`), presque toutes sur onze projections ; 53 ont un attendu de PROJ 9.9.0 que PROJ 9.9.1 ne donne plus.
+Tout autre écart échoue.
 
 Repli de `proj_trans` reproduit tel quel : pour un point hors de toutes les emprises, PROJ prend
 le premier candidat sans grille, sans nouvel essai, même si sa chaîne PROJ n'a pas pu être
@@ -354,8 +351,12 @@ de valeur ou de statut. Le registre `known.tsv` est vide : aucune cause n'est re
 résultat inchangé.
 
 Le test `parity_export_against_proj_9_9_0` est ignoré par défaut : environ 6 minutes en debug
-sur quatre coeurs, au-delà du seuil de 30 secondes. Le registre est vide, donc tout écart, nouveau
-ou ancien, le fait échouer. La fiche du lot est `docs/PORTING-export-rest.md`.
+sur quatre coeurs, au-delà du seuil de 30 secondes. La fiche du lot est `docs/PORTING-export-rest.md`.
+
+État du 2026-12-29 : **le test échoue**, parce que ses attendus viennent encore de PROJ 9.9.0. 332 invocations diffèrent.
+313 donnent exactement le texte de PROJ 9.9.1 (base EPSG et exports changés entre les deux versions). Les 19 autres sont des
+défauts de PROJ corrigés ici, inscrits dans `known.tsv` avec leur cause. Pour le remettre au vert : réenregistrer les attendus
+avec PROJ 9.9.1.
 
 ## Corpus réseau (`tests/parity/network`)
 

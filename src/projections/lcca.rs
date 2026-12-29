@@ -73,7 +73,9 @@ impl Kernel for Lcca {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let x = x / self.k0;
         let y = y / self.k0;
-        let theta = x.atan2(self.r0 - y);
+        // The radius is negative south of the equator, and both arguments carry its sign.
+        let side = self.r0.signum();
+        let theta = (side * x).atan2(side * (self.r0 - y));
         let dr = y - x * (0.5 * theta).tan();
         let lam = theta / self.cone;
         let mut distance = dr;

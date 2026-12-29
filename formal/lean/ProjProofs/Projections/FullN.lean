@@ -137,7 +137,7 @@ theorem molobadekas_final (params frameParams : Gen.engine.Params) (f : Gen.engi
     ∃ (s : Gen.engine.datum_ops.EpochShift ℝ), st = s.toStep ∧ ∀ c q : Gen.engine.Coord ℝ, s.regular c.t →
       st.forward c = .ok q → st.inverse q = .ok c := by
   obtain ⟨-, -, -, -, hu, hv, -⟩ := Gen.engine.Frame.from_params_sound frameParams f hf
-  obtain ⟨x, y, z, rx, ry, rz, px, py, pz, s, angles, cv, -, -, -, -, -, -, -, -, -, -, -, rfl⟩ :=
+  obtain ⟨x, y, z, rx, ry, rz, px, py, pz, s, angles, cv, -, -, -, -, -, -, -, -, -, -, -, -, rfl⟩ :=
     Gen.engine.datum_ops.molobadekas_built params f st hb
   refine ⟨_, rfl, fun c q hr ok => ?_⟩
   refine Gen.engine.datum_ops.EpochShift.round_trip _ c q ?_ ?_ hr ok
@@ -163,11 +163,11 @@ theorem sconic_is_built (name : String) (kind : sphere3.ConicKind)
     · cases hb
     · next s hs => cases hb; exact ⟨s, hs, rfl⟩
 
-/-- `euler`, `murd1`, `murd3`, `tissot`, `vitk1` with parallels in range: inside the fan of the cone, on the side of
+/-- `euler`, `murd1`, `murd3`, `vitk1` with parallels in range: inside the fan of the cone, on the side of
 the apex, the step built is undone by its inverse. -/
 theorem sconic_equidistant_final (name : String) (kind : sphere3.ConicKind)
     (hname : (name, kind) = ("euler", .Euler) ∨ (name, kind) = ("murd1", .Murd1) ∨
-      (name, kind) = ("murd3", .Murd3) ∨ (name, kind) = ("tissot", .Tissot) ∨ (name, kind) = ("vitk1", .Vitk1))
+      (name, kind) = ("murd3", .Murd3) ∨ (name, kind) = ("vitk1", .Vitk1))
     (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (l1 l2 : ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : sphere3.build name params f = .ok (some st))
     (e1 : Gen.engine.Params.radians (α := ℝ) params "lat_1" = .ok (some l1))
@@ -176,15 +176,14 @@ theorem sconic_equidistant_final (name : String) (kind : sphere3.ConicKind)
     ∃ s : sphere3.Sconic ℝ, st = Gen.engine.classic_step f (sphere3.Sconic.toKernel s) ∧
       ∀ c d : Gen.engine.Coord ℝ, |c.x| < π - 1.0e-12 → |c.y| ≤ π / 2 → 0 < (s.rho_c - c.y) * s.n →
       |lamOf f c.x * s.n| < π → st.forward c = .ok d → st.inverse d = .ok c := by
-  have hk : kind ≠ .Murd2 ∧ kind ≠ .Pconic := by
+  have hk : kind ≠ .Murd2 ∧ kind ≠ .Pconic ∧ kind ≠ .Tissot := by
     simp only [Prod.mk.injEq] at hname
-    rcases hname with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> exact ⟨by decide, by decide⟩
+    rcases hname with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> exact ⟨by decide, by decide, by decide⟩
   obtain ⟨s, hs, rfl⟩ := sconic_is_built name kind (by
-    rcases hname with h | h | h | h | h
+    rcases hname with h | h | h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))) params f st hb
   obtain ⟨hkd, -, hn⟩ := sphere3.sconic_cone f params kind s l1 l2 e1 e2 b1 b2 hs
   obtain ⟨v, -, -, -, hu, hv, -, -, hrun⟩ := Gen.engine.Frame.from_params_sound params f hf
@@ -192,6 +191,24 @@ theorem sconic_equidistant_final (name : String) (kind : sphere3.ConicKind)
   refine ⟨s, rfl, fun c d hx hy hr hl ok => ?_⟩
   refine classic_frame f ha hu hv hrun hg _ c d c.y hx hy ok fun x y hF _ _ => ?_
   exact sphere3.Sconic.round_trip_equidistant s _ _ x y hn (by rw [hkd]; exact hk) hr hl hF
+
+/-- `+proj=tissot` with parallels in range: every parallel but the apex, the poles included. -/
+theorem sconic_tissot_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (l1 l2 : ℝ)
+    (hf : Gen.engine.Frame.from_params params = .ok f) (hb : sphere3.build "tissot" params f = .ok (some st))
+    (e1 : Gen.engine.Params.radians (α := ℝ) params "lat_1" = .ok (some l1))
+    (e2 : Gen.engine.Params.radians (α := ℝ) params "lat_2" = .ok (some l2)) (b1 : |l1| ≤ π / 2) (b2 : |l2| ≤ π / 2)
+    (hg : f.geoc = false) :
+    ∃ s : sphere3.Sconic ℝ, st = Gen.engine.classic_step f (sphere3.Sconic.toKernel s) ∧
+      ∀ c d : Gen.engine.Coord ℝ, |c.x| < π - 1.0e-12 → |c.y| ≤ π / 2 → s.rho_c ≠ 2 * sin c.y →
+      |lamOf f c.x * s.n| < π → st.forward c = .ok d → st.inverse d = .ok c := by
+  obtain ⟨s, hs, rfl⟩ := sconic_is_built "tissot" .Tissot
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))) params f st hb
+  obtain ⟨hkd, -, hn⟩ := sphere3.sconic_cone f params .Tissot s l1 l2 e1 e2 b1 b2 hs
+  obtain ⟨v, -, -, -, hu, hv, -, -, hrun⟩ := Gen.engine.Frame.from_params_sound params f hf
+  have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
+  refine ⟨s, rfl, fun c d hx hy hr hl ok => ?_⟩
+  refine classic_frame f ha hu hv hrun hg _ c d c.y hx hy ok fun x y hF _ _ => ?_
+  exact sphere3.Sconic.round_trip_tissot s _ _ x y hn hkd hy hr hl hF
 
 /-- `+proj=murd2` with parallels in range. -/
 theorem sconic_murd2_final (params : Gen.engine.Params)

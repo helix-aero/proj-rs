@@ -328,7 +328,9 @@ fn a_projection_replaces_the_central_meridian() {
     check(
         "+proj=krovak +pm=3",
         Some([-1969195.83512105, -1328753.883928225, 1.0]),
-        Some([27.833328365, 59.757923065, 1.0]),
+        // PROJ answers 27.833328365 59.757923065, a few millimetres off: its inverse divides by the
+        // semi-major axis of the ellipsoid as written, not by the one of Krovak.
+        Some([27.833328363957, 59.757923103182, 1.0]),
     );
     check(
         "+proj=spilhaus",

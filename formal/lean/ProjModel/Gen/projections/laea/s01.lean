@@ -137,7 +137,7 @@ namespace ProjModel
     phi := (Rs.fracPi2 : α) - phi
   | Gen.projections.laea.Mode.South =>
     phi := phi - (Rs.fracPi2 : α)
-  let lam := if (Num.eq y (0.0 : α)) ∧ ((match self.mode with | Gen.projections.laea.Mode.Equator | Gen.projections.laea.Mode.Oblique => true | _ => false) = true) then (0.0 : α) else (Num.atan2 x y)
+  let lam := if (Num.eq x (0.0 : α)) ∧ (Num.eq y (0.0 : α)) then (0.0 : α) else (Num.atan2 x y)
   return (lam, phi)
 
 @[nospecialize] def Gen.projections.laea.Laea.inverse {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=

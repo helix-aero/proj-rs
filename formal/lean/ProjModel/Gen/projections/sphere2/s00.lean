@@ -84,6 +84,9 @@ structure Gen.projections.sphere2.Putp4 (α : Type) where
   c_y : α
 deriving Inhabited
 
+@[nospecialize] def Gen.projections.sphere2.PUTP4_SINE {α : Type} [Num α] : α :=
+  (0.8838834764831844 : α)
+
 structure Gen.projections.sphere2.Putp5 (α : Type) where
   a : α
   b : α

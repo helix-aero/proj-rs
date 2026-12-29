@@ -964,6 +964,13 @@ fn export_projected(crs: &ProjectedCRS, formatter: &mut WktFormatter) -> Result<
     {
         return export_popular_visualisation_projected(crs, formatter);
     }
+    if formatter.esri && loses_authalic_sphere(crs) {
+        return Err(FactoryError::Format(
+            "WKT1:ESRI cannot tell the Lambert azimuthal equal-area projection of the authalic \
+             sphere (EPSG:1027) from the one of the ellipsoid"
+                .to_owned(),
+        ));
+    }
     let keyword = if formatter.wkt2 { "PROJCRS" } else { "PROJCS" };
     let mut name = crs.identified.name.clone();
     if formatter.esri {
@@ -1046,12 +1053,10 @@ fn export_projected(crs: &ProjectedCRS, formatter: &mut WktFormatter) -> Result<
         }
     }
     let previous = formatter.output_axis;
-    if previous == OutputAxisRule::Wkt1GdalEpsgStyle {
-        let east_north =
-            axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
-        if east_north {
-            formatter.output_axis = OutputAxisRule::Yes;
-        }
+    if previous == OutputAxisRule::Wkt1GdalEpsgStyle
+        && writes_wkt1_axes(axes, crs.conversion.method())
+    {
+        formatter.output_axis = OutputAxisRule::Yes;
     }
     export_cs(
         &CoordinateSystem::Cartesian(crs.coordinate_system.clone()),
@@ -1117,12 +1122,10 @@ fn export_popular_visualisation_projected(
         formatter.export_unit(unit, None);
     }
     let previous = formatter.output_axis;
-    if previous == OutputAxisRule::Wkt1GdalEpsgStyle {
-        let east_north =
-            axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
-        if east_north {
-            formatter.output_axis = OutputAxisRule::Yes;
-        }
+    if previous == OutputAxisRule::Wkt1GdalEpsgStyle
+        && writes_wkt1_axes(axes, crs.conversion.method())
+    {
+        formatter.output_axis = OutputAxisRule::Yes;
     }
     export_cs(
         &CoordinateSystem::Cartesian(crs.coordinate_system.clone()),
@@ -1140,13 +1143,38 @@ fn export_popular_visualisation_projected(
     Ok(())
 }
 
+/// Whether WKT1 GDAL writes the axes of a projected CRS: easting then northing, or axes to the west
+/// or the south, which change the sign of the coordinates, unless the method already says so.
+fn writes_wkt1_axes(axes: &[Axis], method: &OperationMethod) -> bool {
+    let east_north =
+        axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
+    let implied = || {
+        lookup_method(method)
+            .and_then(|mapped| mapped.proj_aux)
+            .is_some_and(|aux| aux.starts_with("axis="))
+    };
+    east_north || (super::projstring::reversed_axes(axes).is_some() && !implied())
+}
+
+/// EPSG 1027, the Lambert azimuthal equal-area projection of the authalic sphere, on an ellipsoid.
+/// WKT1 has one name for it and for the projection of the ellipsoid.
+fn loses_authalic_sphere(crs: &ProjectedCRS) -> bool {
+    let method = crs.conversion.method();
+    method.code_space() == "EPSG"
+        && method.code() == "1027"
+        && crs
+            .base_crs()
+            .ellipsoid()
+            .is_some_and(|ellipsoid| !ellipsoid.is_sphere())
+}
+
 /// WKT1 `EXTENSION["PROJ4", ...]` for a PROJ string the conversion cannot carry.
 fn projected_proj4_extension(crs: &ProjectedCRS) -> Option<String> {
     let approx = matches!(
         crs.conversion.identified.proj_method_override.as_deref(),
         Some("tmerc approx" | "utm approx")
     );
-    if crs.identified.extension_proj4.is_none() && !approx {
+    if crs.identified.extension_proj4.is_none() && !approx && !loses_authalic_sphere(crs) {
         return None;
     }
     let text = crs.export_to_proj_string().ok()?;

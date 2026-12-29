@@ -153,7 +153,7 @@ theorem sphere_round_trip {lam phi : ℝ} (h1 : -π ≤ lam) (h2 : lam ≤ π) (
 
 /-- `healpix` on the sphere or the ellipsoid, with any `rot_xy`: an answer of the inverse to a forward has the exact
 longitude, and as latitude the authalic inverse of the authalic latitude; nothing else is lost. -/
-theorem Healpix.back (self : Healpix ℝ) (hr : self.rhealpix = false) {lam phi x y : ℝ} (h1 : -π ≤ lam) (h2 : lam ≤ π)
+theorem Healpix.back (self : Healpix ℝ) (hr : self.rhealpix = false) (hR : self.radius ≠ 0) {lam phi x y : ℝ} (h1 : -π ≤ lam) (h2 : lam ≤ π)
     (hp : |Healpix.auth_forward self phi| < π / 2) (p : ℝ × ℝ) (ok : Healpix.forward self lam phi = .ok (x, y))
     (back : Healpix.inverse self x y = .ok p) :
     p = (lam, Healpix.auth_inverse self (Healpix.auth_forward self phi)) := by
@@ -163,29 +163,29 @@ theorem Healpix.back (self : Healpix ℝ) (hr : self.rhealpix = false) {lam phi 
   simp only [hr, Bool.false_eq_true, ite_false, Except.ok.injEq, Prod.mk.injEq, cos_neg, sin_neg] at ok
   set u := (healpix_sphere lam (Healpix.auth_forward self phi)).1
   set v := (healpix_sphere lam (Healpix.auth_forward self phi)).2
-  have e : rotate x y self.rot = (u, v) := by
+  have e : rotate (x / self.radius) (y / self.radius) self.rot = (u, v) := by
     unfold rotate
     num_goal
-    rw [← ok.1, ← ok.2]
+    rw [← ok.1, ← ok.2, mul_div_cancel_right₀ _ hR, mul_div_cancel_right₀ _ hR]
     refine Prod.ext ?_ ?_
     · linear_combination u * sin_sq_add_cos_sq self.rot
     · linear_combination v * sin_sq_add_cos_sq self.rot
   unfold Healpix.inverse at back
-  simp only [bind, Except.bind, pure, Except.pure, hr, Bool.false_eq_true, ite_false, e, h] at back
+  simp only [bind, Except.bind, pure, Except.pure, hr, ndiv, Bool.false_eq_true, ite_false, e, h] at back
   split at back
   · cases back
   · simp only [Except.ok.injEq] at back
     exact back.symm
 
 /-- On the sphere, the point itself. -/
-theorem Healpix.round_trip (self : Healpix ℝ) (hr : self.rhealpix = false) (hs : self.ellipsoidal = false)
+theorem Healpix.round_trip (self : Healpix ℝ) (hr : self.rhealpix = false) (hR : self.radius ≠ 0) (hs : self.ellipsoidal = false)
     {lam phi x y : ℝ} (h1 : -π ≤ lam) (h2 : lam ≤ π) (hp : |phi| < π / 2) (p : ℝ × ℝ)
     (ok : Healpix.forward self lam phi = .ok (x, y)) (back : Healpix.inverse self x y = .ok p) : p = (lam, phi) := by
   have e : ∀ t, Healpix.auth_forward self t = t := fun t => by
     unfold Healpix.auth_forward; simp only [hs, Bool.false_eq_true, ite_false]
   have e' : ∀ t, Healpix.auth_inverse self t = t := fun t => by
     unfold Healpix.auth_inverse; simp only [hs, Bool.false_eq_true, ite_false]
-  have := Healpix.back self hr h1 h2 (by rwa [e]) p ok back
+  have := Healpix.back self hr hR h1 h2 (by rwa [e]) p ok back
   rwa [e, e'] at this
 
 /-! ## The caps of `rhealpix` -/

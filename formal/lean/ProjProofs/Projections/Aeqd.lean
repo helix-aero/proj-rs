@@ -83,12 +83,12 @@ theorem Aeqd.equidistant (self : Aeqd ℝ) (hb : self.BuiltSphere) (hm : self.mo
     rw [arccos_cos a.le b]
 
 /-- Sphere, oblique and equatorial modes: wherever the forward answers, farther than `EPS10` from the origin, the
-inverse gives the point back, except on the meridians `lam = ±90°`, where it answers `lam = 0`: the test `y == 0`
-takes them for the central meridian. PROJ 9.9.1 has the same test. -/
-theorem Aeqd.back_oblique (self : Aeqd ℝ) (hb : self.BuiltSphere) (hm : self.mode = .Oblique ∨ self.mode = .Equator)
+inverse gives the point back. PROJ 9.9.1 answers `lam = 0` on the meridians `lam = ±90°`: its test `y == 0` takes them
+for the central meridian. -/
+theorem Aeqd.round_trip_oblique (self : Aeqd ℝ) (hb : self.BuiltSphere) (hm : self.mode = .Oblique ∨ self.mode = .Equator)
     (lam phi x y : ℝ) (h1 : -π < lam) (h2 : lam ≤ π) (hp : |phi| < π / 2)
     (far : EPS10 ≤ √(x ^ 2 + y ^ 2)) (ok : Aeqd.forward self lam phi = .ok (x, y)) :
-    Aeqd.inverse self x y = .ok (if cos lam = 0 then 0 else lam, phi) := by
+    Aeqd.inverse self x y = .ok (lam, phi) := by
   have hE := eps_pos
   have hcos := cos_pos' hp
   have far0 : 0 < √(x ^ 2 + y ^ 2) := hE.trans_le far
@@ -156,16 +156,21 @@ theorem Aeqd.back_oblique (self : Aeqd ℝ) (hb : self.BuiltSphere) (hm : self.m
   have hz := hKS S C hS hCd hrh
   rw [← hrh] at hz
   rw [← hz] at a b c d
-  have hne : (C - sin φ₀ * sin phi) * √(x ^ 2 + y ^ 2) = 0 ↔ cos lam = 0 := by
-    rw [hCd, sphere_cos]
-    simp [far0.ne', hcos.ne', h0.ne']
-  have inv : Aeqd.inverse_sphere self x y = .ok (if cos lam = 0 then 0 else lam, phi) := by
+  have hne : ¬ (x * (S * cos φ₀) = 0 ∧ (C - sin φ₀ * sin phi) * √(x ^ 2 + y ^ 2) = 0) := by
+    rintro ⟨a, b⟩
+    have hl : cos lam = 0 := by
+      rw [hCd, sphere_cos] at b
+      simpa [far0.ne', hcos.ne', h0.ne'] using b
+    have hx0 : x = 0 := (mul_eq_zero.mp a).resolve_right (mul_pos hS h0).ne'
+    have hs : sin lam = 0 := (mul_eq_zero.mp ((mul_eq_zero.mp (hx.symm.trans hx0)).resolve_left hK.ne')).resolve_left hcos.ne'
+    simpa [hl, hs] using sin_sq_add_cos_sq lam
+  have inv : Aeqd.inverse_sphere self x y = .ok (lam, phi) := by
     unfold Aeqd.inverse_sphere
     rcases hm with hm | hm
     · simp only [hm, hs0, hc0]
       num_goal
-      simp only [ite_eq_right (not_lt.mpr b), ite_eq_right (not_lt.mpr far), c, d, hphi, asin_or_sin hp, hne]
-      rw [mul_assoc x]
+      simp only [ite_eq_right (not_lt.mpr b), ite_eq_right (not_lt.mpr far), c, d, hphi, asin_or_sin hp]
+      rw [mul_assoc x, ite_eq_right hne]
       simp only [hlam]
     · obtain ⟨e, f⟩ := hb.equator hm
       rw [e] at hs0
@@ -173,7 +178,7 @@ theorem Aeqd.back_oblique (self : Aeqd ℝ) (hb : self.BuiltSphere) (hm : self.m
       simp only [← hs0, ← hc0, mul_zero, zero_add, zero_mul, sub_zero, mul_one] at hphi hne hlam
       simp only [hm]
       num_goal
-      simp only [ite_eq_right (not_lt.mpr b), ite_eq_right (not_lt.mpr far), c, d, hphi, asin_or_sin hp, hne, hlam]
+      simp only [ite_eq_right (not_lt.mpr b), ite_eq_right (not_lt.mpr far), c, d, hphi, asin_or_sin hp, ite_eq_right hne, hlam]
   unfold Aeqd.inverse
   simp only [hb.geodesic, hb.meridian, hb.guam]
   num_goal

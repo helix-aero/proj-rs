@@ -204,7 +204,7 @@ impl Laea {
             }
             Mode::South => phi -= FRAC_PI_2,
         }
-        let lam = if y == 0.0 && matches!(self.mode, Mode::Equator | Mode::Oblique) {
+        let lam = if x == 0.0 && y == 0.0 {
             0.0
         } else {
             x.atan2(y)

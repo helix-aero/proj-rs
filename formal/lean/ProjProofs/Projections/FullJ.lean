@@ -73,7 +73,6 @@ theorem omerc_final (name : String) (params : Gen.engine.Params) (f : Gen.engine
     ∃ o : omerc.Omerc ℝ, ∃ lam0 : ℝ, st = Gen.engine.classic_step { f with lam0 := lam0 } (omerc.Omerc.toKernel o) ∧ o.Built ∧ ∀ (c d : Gen.engine.Coord ℝ) (w phi' : ℝ),
       |c.x| < π - 1.0e-12 → |c.y| < π / 2 → -π < o.b * lamOf { f with lam0 := lam0 } c.x →
       o.b * lamOf { f with lam0 := lam0 } c.x < π → omerc.EPS < |(|c.y| - π / 2)| →
-      ¬ |cos (o.b * lamOf { f with lam0 := lam0 } c.x)| < omerc.TOL →
       w = o.e_coef / Gen.projmath.tsfn c.y (sin c.y) o.ecc ^ o.b →
       ¬ |(|1 / 2 * (w - 1 / w) / (1 / 2 * (w + 1 / w))| - 1)| < omerc.EPS →
       Gen.projmath.phi2 (Gen.projmath.tsfn c.y (sin c.y) o.ecc) o.ecc = .ok phi' →
@@ -83,38 +82,38 @@ theorem omerc_final (name : String) (params : Gen.engine.Params) (f : Gen.engine
   have es0 : 0 ≤ f.earth.es := by rw [v.es]; positivity
   have es1 : f.earth.es < 1 := by rw [v.es]; nlinarith [v.e0, v.e1]
   obtain ⟨o, lam0, rfl, built⟩ := omerc.build_built name params f es0 es1 hp hk st hb
-  refine ⟨o, lam0, rfl, built, fun c d w phi' hx hy h1 h2 off hq hw pole conv ok => ?_⟩
+  refine ⟨o, lam0, rfl, built, fun c d w phi' hx hy h1 h2 off hw pole conv ok => ?_⟩
   refine classic_frame { f with lam0 := lam0 } ha hu hv hr hg _ c d phi' hx hy.le ok fun x y hF _ _ => ?_
-  have r := omerc.Omerc.back o built _ _ x y h1 h2 hy off hq hF w hw pole
+  have r := omerc.Omerc.back o built _ _ x y h1 h2 hy off hF w hw pole
   rw [conv] at r
   exact r
 
-/-- `+proj=krovak` on the semi-major axis of Bessel: longitude and height exactly, latitude the
+/-- `+proj=krovak`, whatever the ellipsoid asked (the step takes the one of Bessel): longitude and height exactly, latitude the
 Gauss series applied to the exact conformal latitude. -/
 theorem krovak_final (params : Gen.engine.Params)
     (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (hf : Gen.engine.Frame.from_params params = .ok f)
-    (hb : krovak.build "krovak" params f = .ok (some st)) (hp : |f.phi0| < π / 2) (hbes : f.earth.a = 6377397.155)
+    (hb : krovak.build "krovak" params f = .ok (some st)) (hp : |f.phi0| < π / 2)
     (hg : f.geoc = false) :
-    ∃ o : krovak.Krovak ℝ, ∃ lam0 : ℝ,
-      st = Gen.engine.classic_step { f with lam0 := lam0 } (krovak.Krovak.toKernel o) ∧ ∀ (c d : Gen.engine.Coord ℝ) (u s : ℝ), |c.x| < π - 1.0e-12 →
-      |c.y| < π / 2 → |lamOf { f with lam0 := lam0 } c.x * o.alpha| ≤ π / 2 → o.n * (π / 2) < π →
+    ∃ o : krovak.Krovak ℝ, ∃ lam0 : ℝ, ∃ b : Gen.ellipsoid.Ellipsoid ℝ, b.a = 6377397.155 ∧
+      st = Gen.engine.classic_step { f with lam0 := lam0, earth := b, factor_es := b.es', factor_one_es := b.one_es }
+        (krovak.Krovak.toKernel o) ∧ ∀ (c d : Gen.engine.Coord ℝ) (u s : ℝ), |c.x| < π - 1.0e-12 →
+      |c.y| < π / 2 → |lamOf { f with lam0 := lam0 } c.x * o.alpha| < π →
       u = 2 * (arctan (o.k * tan (c.y / 2 + π / 4) ^ o.alpha /
         ((1 + o.e * sin c.y) / (1 - o.e * sin c.y)) ^ (o.alpha * o.e / 2)) - π / 4) →
       s = arcsin (o.cos_ad * sin u + o.sin_ad * cos u * cos (-lamOf { f with lam0 := lam0 } c.x * o.alpha)) →
       ¬ cos s < 1.0e-12 →
-      0 ≤ o.cos_ad * cos u * cos (-lamOf { f with lam0 := lam0 } c.x * o.alpha) - o.sin_ad * sin u →
       st.forward c = .ok d → st.inverse d = .ok { c with y :=
         (Gen.projmath.auxlat_convert (2 * arctan (krovak.chi o.e c.y) - π / 2) o.cgb) } := by
   obtain ⟨v, hk, -, -, hu, hv, -, -, hr⟩ := Gen.engine.Frame.from_params_sound params f hf
-  have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
-  obtain ⟨o, lam0, hbo, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15⟩ :=
-    krovak.build_built "krovak" (Or.inl rfl) params f (fun _ => hp) (fun _ => hk) (ne_of_gt v.a)
+  obtain ⟨o, lam0, b, vb, hba, hbo, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15⟩ :=
+    krovak.build_built "krovak" (Or.inl rfl) params f (fun _ => hp) (fun _ => hk)
   rw [hbo] at hb
   cases hb
-  refine ⟨o, lam0, rfl, fun c d u s hx hy hva hn hu' hs off front ok => ?_⟩
-  refine classic_frame { f with lam0 := lam0 } ha hu hv hr hg _ c d _ hx hy.le ok fun x y hF _ _ => ?_
-  have built : o.Built := ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14.mpr hbes, ?_⟩
-  · exact krovak.Krovak.round_trip o built _ _ x y hy hva hn u s hu' hs off front hF
+  refine ⟨o, lam0, b, hba, rfl, fun c d u s hx hy hva hu' hs off ok => ?_⟩
+  refine classic_frame { f with lam0 := lam0, earth := b, factor_es := b.es', factor_one_es := b.one_es }
+    (by rw [mul_comm]; exact vb.ra) hu hv hr hg _ c d _ hx hy.le ok fun x y hF _ _ => ?_
+  have built : o.Built := ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, ?_⟩
+  · exact krovak.Krovak.round_trip o built _ _ x y hy hva u s hu' hs off hF
   · exact Bool.eq_false_iff.mpr fun h => absurd (a15.mp h) (by decide)
 
 end ProjModel.Gen.projections.FullJ

@@ -89,9 +89,9 @@ namespace ProjModel
   | "putp3p" =>
     t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp3.toKernel (α := α) ({ a := (2.0 : α) * (0.1013211836 : α) } : (Gen.projections.sphere2.Putp3 α)))
   | "putp4p" =>
-    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp4.toKernel (α := α) ({ c_x := (0.874038744 : α), c_y := (3.883251825 : α) } : (Gen.projections.sphere2.Putp4 α)))
+    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp4.toKernel (α := α) ({ c_x := (2.0 : α) * (Num.sqrt ((0.6 : α) / (Num.pi : α))), c_y := (2.0 : α) * (Num.sqrt ((1.2 : α) * (Num.pi : α))) } : (Gen.projections.sphere2.Putp4 α)))
   | "weren" =>
-    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp4.toKernel (α := α) ({ c_x := (1.0 : α), c_y := (4.442882938 : α) } : (Gen.projections.sphere2.Putp4 α)))
+    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp4.toKernel (α := α) ({ c_x := (1.0 : α), c_y := (Num.pi : α) * (Rs.sqrt2 : α) } : (Gen.projections.sphere2.Putp4 α)))
   | "putp5" =>
     t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Putp5.toKernel (α := α) ({ a := (2.0 : α), b := (1.0 : α) } : (Gen.projections.sphere2.Putp5 α)))
   | "putp5p" =>

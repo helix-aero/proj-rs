@@ -75,14 +75,17 @@ theorem constant_geoid_height_pair (op : Transformation ℝ) (v : VerticalCRS �
 
 theorem vertical_pair_vertical (s t : VerticalCRS ℝ) :
     vertical_pair (α := ℝ) (some (.Vertical s)) (some (.Vertical t)) =
-      .ok (s.coordinate_system.axis.unit, t.coordinate_system.axis.unit) := rfl
+      .ok (s.coordinate_system.axis, t.coordinate_system.axis) := rfl
 
-/-- `Vertical Offset` between two vertical CRSs: the source unit step run backwards (unit to metres), `geogoffset
-+dh` with parameter 8603 in metres unless it is zero, then metres to the target unit. -/
+/-- `Vertical Offset` between two vertical CRSs: the source unit step run backwards (unit to metres), the change of sign
+when one axis points up and the other down, `geogoffset +dh` with parameter 8603 in metres unless it is zero, then metres
+to the target unit. PROJ 9.9.1 forgets the change of sign. -/
 theorem vertical_offset_steps (ps : Array (Parameter ℝ)) (s t : VerticalCRS ℝ) (f : PipelineFormatter) :
     ∃ dh : ℝ, dh = ((measure_in (α := ℝ) ps 8603).map (Measure.si_value (α := ℝ))).getD 0 ∧
     vertical_offset (α := ℝ) ps (some (.Vertical s)) (some (.Vertical t)) f =
       .ok { f with steps := (f.steps ++ ((unitTail s.coordinate_system.axis.unit).map flip).reverse
+          ++ (if s.coordinate_system.axis.direction = t.coordinate_system.axis.direction then #[]
+            else #[⟨"axisswap", false, #[⟨"order", "1,2,-3"⟩]⟩])
           ++ (if dh = 0 then #[] else #[⟨"geogoffset", false, #[⟨"dh", proj_number (α := ℝ) dh⟩]⟩])
           ++ unitTail t.coordinate_system.axis.unit) } := by
   refine ⟨_, rfl, ?_⟩
@@ -94,12 +97,19 @@ theorem vertical_offset_steps (ps : Array (Parameter ℝ)) (s t : VerticalCRS �
     rw [start_inversion_eq, linear_unit_convert_steps]
     exact stop_inversion_eq _ f.steps _ f.inversions rfl rfl
   have z0 : (0.0 : ℝ) = 0 := zero_lit
-  simp only [bind, Except.bind, inv, num_eq, z0, decide_eq_true_eq]
+  simp only [bind, Except.bind, Axis.unit', Axis.direction', inv, num_eq, z0, decide_eq_true_eq]
   generalize ((measure_in (α := ℝ) ps 8603).map (Measure.si_value (α := ℝ))).getD 0 = dh
-  by_cases h : dh = 0
-  · simp only [h, not_true_eq_false, ↓reduceIte, linear_unit_convert_steps, Array.append_empty]; rfl
-  · simp only [h, not_false_eq_true, ↓reduceIte]
+  by_cases h : dh = 0 <;> by_cases d : s.coordinate_system.axis.direction = t.coordinate_system.axis.direction
+  · simp only [h, d, ne_eq, not_true_eq_false, ↓reduceIte, linear_unit_convert_steps, Array.append_empty]; rfl
+  · simp only [h, d, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, Array.append_empty]
+    rw [add_step_built, param_built, linear_unit_convert_steps, built_steps]
+    rfl
+  · simp only [h, d, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, Array.append_empty]
     rw [add_step_built, number_built, linear_unit_convert_steps, built_steps]
+    rfl
+  · simp only [h, d, ne_eq, not_false_eq_true, ↓reduceIte]
+    rw [add_step_built _ "axisswap", param_built, built_steps, add_step_built _ "geogoffset", number_built,
+      linear_unit_convert_steps, built_steps]
     rfl
 
 /-! ## Epochs -/

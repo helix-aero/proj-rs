@@ -156,7 +156,11 @@ impl Aeqd {
                 let y_at = (cosc - self.sinph0 * phi.sin()) * distance;
                 (phi, x * sinc * self.cosph0, y_at)
             };
-            let lam = if y_at == 0.0 { 0.0 } else { x_at.atan2(y_at) };
+            let lam = if x_at == 0.0 && y_at == 0.0 {
+                0.0
+            } else {
+                x_at.atan2(y_at)
+            };
             return Ok((lam, phi));
         }
         if self.mode == Mode::North {

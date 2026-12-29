@@ -84,11 +84,11 @@ noncomputable def lccaOf (f : Gen.engine.Frame ℝ) : lcca.Lcca ℝ :=
       (f.earth.one_es * √(1 / (1 - f.earth.es' * (sin f.phi0 * sin f.phi0))))) *
       √(1 / (1 - f.earth.es' * (sin f.phi0 * sin f.phi0)))), k0 := f.k0 }
 
-/-- `+proj=lcca` with its origin in the north: longitude exact, latitude with the bound of the kernel. -/
+/-- `+proj=lcca`, its origin in the north or in the south: longitude exact, latitude with the bound of the kernel. -/
 theorem lcca_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : lcca.build "lcca" params f = .ok (some st))
-    (hn : 0 < sin f.phi0) (hg : f.geoc = false) (c d e : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12)
-    (hy : |c.y| ≤ π / 2) (hl : |lamIn f c.x| < π) (side : 0 < (lccaOf f).radius c.y)
+    (hn : sin f.phi0 ≠ 0) (hg : f.geoc = false) (c d e : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12)
+    (hy : |c.y| ≤ π / 2) (hl : |lamIn f c.x| < π) (side : 0 < (lccaOf f).r0 * (lccaOf f).radius c.y)
     (ok : st.forward c = .ok d) (inv : st.inverse d = .ok e) :
     e.x = c.x ∧ e.z = c.z ∧ e.t = c.t ∧ ∃ s s' : ℝ,
       e.y = Gen.projmath.Meridian.inverse (lccaOf f).meridian (s' + (lccaOf f).m0) ∧ |s' - s| < 1e-12 ∧
@@ -100,8 +100,7 @@ theorem lcca_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
   have h0 : ¬ Num.eq f.phi0 (0.0 : ℝ) := by
     simp only [num_eq, z0]
     intro h
-    rw [h, sin_zero] at hn
-    exact lt_irrefl _ hn
+    exact hn (by rw [h, sin_zero])
   have es : st = Gen.engine.classic_step f (lcca.Lcca.toKernel (lccaOf f)) := by
     unfold lcca.build at hb
     simp only [ne_eq, not_true_eq_false, ite_false, h0, pure, Except.pure, bind, Except.bind,

@@ -14,7 +14,7 @@ src/projections/datum_ops.rs	EpochShift::forward, EpochShift::inverse	ProjModel.
 src/projections/helmert_batch.rs	Fixed::forward, Fixed::inverse	ProjModel.Gen.engine.datum_ops.fixed_eq_kernel	the kernel of the batches gives what the kernel of one point gives
 src/projections/datum_ops.rs	WebMerc::forward, WebMerc::inverse	ProjModel.Gen.engine.datum_ops.WebMerc.round_trip	inverse(forward(p)) = p for |phi| < pi/2
 src/projections/datum_ops.rs	meridian, prime_vertical	ProjModel.Gen.engine.datum_ops.meridian_eq	meridian is a(1-es)/(1-es sin^2 phi)^(3/2)
-src/engine.rs	latitude_gate	ProjModel.Gen.engine.latitude_gate_south	a latitude below -pi/2 is always refused, even by a rounding (PROJ 9.9.1 has the same line)
+src/engine.rs	latitude_gate	ProjModel.Gen.engine.latitude_gate_south	a latitude below -pi/2 by a rounding is brought back to -pi/2, as at the north pole (PROJ 9.9.1 refuses it)
 src/engine.rs	prepare_forward, finish_angular	ProjModel.Gen.engine.finish_prepare	the longitude and latitude that enter a projection come out of its inverse frame
 src/ellipsoid.rs	Ellipsoid::try_from_a_es	ProjModel.Gen.engine.try_from_a_es_sane	an ellipsoid that is accepted has consistent axes and eccentricities
 src/engine.rs	geodetic_to_cartesian	ProjModel.Gen.engine.on_ellipsoid	a point at height 0 is on the ellipsoid
@@ -45,9 +45,9 @@ src/network_chunks.rs	ChunkCache::forget_chunks	ProjModel.Gen.network_chunks.Chu
 src/network_cache.rs	expired	ProjModel.Gen.network_cache.expired_spec	expired when the age is above a positive time to live
 src/projections/conversions.rs	UnitConvert::forward, UnitConvert::inverse	ProjModel.Gen.projections.conversions.UnitConvert.round_trip	inverse(forward(p)) = p, units and calendars
 src/projections/conversions.rs	UnitConvert::affine	ProjModel.Gen.projections.conversions.UnitConvert.affine_faithful	the affine form used by the plans is the step
-src/projections/conversions.rs	mjd_to_decimalyear, decimalyear_to_mjd	ProjModel.Gen.projections.conversions.decimalyear_round_trip	exact round trip from year 1859 to 10000
-src/projections/conversions.rs	mjd_to_yyyymmdd, yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_round_trip	exact round trip of every date from 1859
-src/projections/conversions.rs	yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_to_mjd_1858	WRONG in 1858: 1858-11-17 gives 365 and not 0, as in PROJ 9.9.1
+src/projections/conversions.rs	mjd_to_decimalyear, decimalyear_to_mjd	ProjModel.Gen.projections.conversions.decimalyear_round_trip	exact round trip from year -10000 to 10000 (PROJ 9.9.1 only from 1859)
+src/projections/conversions.rs	mjd_to_yyyymmdd, yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_round_trip	exact round trip of every date from year -10000, whatever the hour (PROJ 9.9.1 only from 1859)
+src/projections/conversions.rs	yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_to_mjd_origin	1858-11-17 is MJD 0 (PROJ 9.9.1 gives 365)
 src/projections/conversions.rs	resolve_unit	ProjModel.Gen.projections.conversions.resolve_unit_ne_zero	a unit that is accepted has a non null factor
 src/projections/conversions.rs	apply_stack	ProjModel.Gen.projections.conversions.push_pop	pop gives back what push took, on the axes asked for
 src/projections/conversions.rs	Set::forward	ProjModel.Gen.projections.conversions.Set.idempotent	set twice is set once

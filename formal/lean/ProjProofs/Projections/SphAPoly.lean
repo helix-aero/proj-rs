@@ -21,15 +21,16 @@ theorem Poly.inverse_equator (self : Poly ℝ) (x y : ℝ) (hs : self.meridian =
   rw [ite_eq_left h']; rfl
 
 /-- Elsewhere on the sphere, a returned latitude is a Newton step of at most `1e-10` away from the previous iterate
-(a slow convergence is an error, never a point), and the longitude is `arcsin (x tan phi) / sin phi`. -/
+(a slow convergence, or a latitude past a pole, is an error, never a point), and `sin phi` times the longitude is the direction
+of `(x, y)` seen from the centre of the arc: all the way round, where PROJ 9.9.1 reads an arcsine and folds the far half. -/
 theorem Poly.inverse_stop (self : Poly ℝ) (x y lam phi : ℝ) (hs : self.meridian = none) (h : 1e-10 < |self.phi0 + y|)
     (ok : Poly.inverse self x y = .ok (lam, phi)) :
-    lam = arcsin (x * tan phi) / sin phi ∧
+    lam = Complex.arg ⟨1 - (self.phi0 + y - phi) * tan phi, x * tan phi⟩ / sin phi ∧ |phi| ≤ π / 2 ∧
       ∃ prev, |polyStep (self.phi0 + y) (x * x + (self.phi0 + y) * (self.phi0 + y)) prev| ≤ 1e-10 ∧
         phi = prev - polyStep (self.phi0 + y) (x * x + (self.phi0 + y) * (self.phi0 + y)) prev := by
   have h' : ¬ |self.phi0 + y| ≤ 1.0e-10 := by norm_num at h ⊢; exact h
   unfold Poly.inverse at ok
-  simp only [hs, num_abs, lit0, lit1, litHalf, num_tan, num_asin, num_sin, pure_ok, throw_error] at ok
+  simp only [hs, num_abs, lit0, lit1, litHalf, num_tan, num_atan2, fracPi2_real, num_sin, pure_ok, throw_error] at ok
   rw [ite_eq_right h'] at ok
   set Y := self.phi0 + y
   set b := x * x + Y * Y
@@ -39,10 +40,13 @@ theorem Poly.inverse_stop (self : Poly ℝ) (x y lam phi : ℝ) (hs : self.merid
     (fun s : ℝ × Int => ∃ prev, |polyStep Y b prev| ≤ 1e-10 ∧ s.1 = prev - polyStep Y b prev)
     (fun s => s.2.toNat) ⟨by norm_num, le_refl _⟩ (by simp [Rs.loopFuel]) ?_ hloop
   · obtain ⟨prev, h1, h2⟩ := key
+    split at ok
+    · cases ok
+    rename_i hp
     injection ok with ok
     injection ok with e1 e2
-    rw [e2] at e1 h2
-    exact ⟨e1.symm, prev, h1, h2⟩
+    rw [e2] at e1 h2 hp
+    exact ⟨e1.symm, not_lt.mp hp, prev, h1, h2⟩
   · intro i s t hP ht
     change (if |polyStep Y b s.1| ≤ 1.0e-10 then _ else _) = _ at ht
     split at ht
@@ -72,17 +76,18 @@ noncomputable def polyEllStep (es one_es : ℝ) (m : Gen.projmath.Meridian ℝ) 
     (es * s2ph * (mlb - 2 * y * ml) / c + 2 * (y - ml) * (c * mlp' - 1 / s2ph) - mlp' - mlp')
 
 /-- On the ellipsoid, a returned latitude is a last Newton step of at most `1e-12` from an iterate off the poles
-(20 steps without that, or a pole, is an error), and the longitude follows from it. -/
+(20 steps without that, or a latitude past a pole, is an error), and the longitude follows from it, all the way round. -/
 theorem Poly.inverse_stop_ell (self : Poly ℝ) (m : Gen.projmath.Meridian ℝ) (x y lam phi : ℝ)
     (hs : self.meridian = some m) (h : 1e-10 < |y + self.ml0|)
     (ok : Poly.inverse self x y = .ok (lam, phi)) :
-    lam = arcsin (x * tan phi * √(1 - self.es * sin phi * sin phi)) / sin phi ∧
+    lam = Complex.arg ⟨1 - (y + self.ml0 - Gen.projmath.Meridian.forward m phi) * (tan phi * √(1 - self.es * sin phi * sin phi)),
+        x * (tan phi * √(1 - self.es * sin phi * sin phi))⟩ / sin phi ∧ |phi| ≤ π / 2 ∧
       ∃ prev, 1e-12 ≤ |cos prev| ∧
         |polyEllStep self.es self.one_es m (y + self.ml0) ((y + self.ml0) * (y + self.ml0) + x * x) prev| ≤ 1e-12 ∧
         phi = prev + polyEllStep self.es self.one_es m (y + self.ml0) ((y + self.ml0) * (y + self.ml0) + x * x) prev := by
   have h' : ¬ |y + self.ml0| ≤ 1.0e-10 := by norm_num at h ⊢; exact h
   unfold Poly.inverse at ok
-  simp only [hs, num_abs, lit0, lit1, lit2, num_tan, num_asin, num_sin, num_cos, num_sqrt, pure_ok, throw_error] at ok
+  simp only [hs, num_abs, lit0, lit1, lit2, num_tan, num_atan2, fracPi2_real, num_sin, num_cos, num_sqrt, pure_ok, throw_error] at ok
   rw [ite_eq_right h'] at ok
   set Y := y + self.ml0
   set r := Y * Y + x * x
@@ -96,10 +101,13 @@ theorem Poly.inverse_stop_ell (self : Poly ℝ) (m : Gen.projmath.Meridian ℝ) 
     · cases ok
     rename_i g
     obtain ⟨prev, h0, h1, h2⟩ := key g
+    split at ok
+    · cases ok
+    rename_i hp
     injection ok with ok
     injection ok with e1 e2
-    rw [e2] at e1 h2
-    exact ⟨e1.symm, prev, h0, h1, h2⟩
+    rw [e2] at e1 h2 hp
+    exact ⟨e1.symm, not_lt.mp hp, prev, h0, h1, h2⟩
   · intro i s t hP ht
     split at ht
     · rename_i stop

@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projmath::half_turn;
 use std::f64::consts::FRAC_PI_2;
 
 const DEG: f64 = 0.017_453_292_519_943_296;
@@ -309,6 +310,7 @@ impl Kernel for Robin {
             }
             phi = if y < 0.0 { -FRAC_PI_2 } else { FRAC_PI_2 };
             lam /= f64::from(X[NODES as usize].c0);
+            let lam = half_turn(lam).map_err(|()| TransformError::OutsideDomain)?;
             return Ok((lam, phi));
         }
         let mut index = (phi * NODES as f64).floor() as i64;
@@ -347,9 +349,7 @@ impl Kernel for Robin {
             phi = -phi;
         }
         lam /= poly(X[index as usize], t);
-        if lam.abs() > std::f64::consts::PI {
-            return Err(TransformError::OutsideDomain);
-        }
+        let lam = half_turn(lam).map_err(|()| TransformError::OutsideDomain)?;
         Ok((lam, phi))
     }
 }

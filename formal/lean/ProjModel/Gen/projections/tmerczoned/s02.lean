@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/projections/tmerczoned.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.coord
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
@@ -21,7 +22,9 @@ namespace ProjModel
     throw (Gen.engine.CreateError.IllegalValue "width")
   let t'2 ← Except.mapError (fun (error : Gen.error.ProjectionError) => match error with | Gen.error.ProjectionError.InvalidScale => Gen.engine.CreateError.IllegalValue "k_0" | Gen.error.ProjectionError.NonFinite => Gen.engine.CreateError.IllegalValue "a" | _ => Gen.engine.CreateError.IllegalValue "parameter") ((Gen.tmerc.Tmerc.try_new (α := α)) frame.earth (0.0 : α) (0.0 : α) frame.k0 (0.0 : α) (0.0 : α))
   let tmerc := t'2
-  return (Gen.engine.classic_step (α := α)) frame (Gen.projections.tmerczoned.Zoned.toKernel (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth), ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth } : (Gen.projections.tmerczoned.Zoned α)))
+  let offset := (1000000.0 : α) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth)
+  let half_width := (Option.map (fun (edge : (Gen.coord.Projected α)) => edge.east * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth)) (Gen.tmerc.Tmerc.forward_rad (α := α) tmerc ((0.5 : α) * zone_width) (0.0 : α)).toOption).getD (Num.infinity : α)
+  return (Gen.engine.classic_step (α := α)) frame (Gen.projections.tmerczoned.Zoned.toKernel (α := α) ({ tmerc := tmerc, zone_width := zone_width, offset := offset, ra := Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth, overlap := decide (half_width ≥ ((0.5 : α) * offset)) } : (Gen.projections.tmerczoned.Zoned α)))
 
 @[nospecialize] def Gen.projections.tmerczoned.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "tmerczoned" then

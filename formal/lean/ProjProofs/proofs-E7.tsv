@@ -23,7 +23,7 @@ src/projections/mod_ster.rs	zpoly1	ProjModel.Gen.projections.mod_ster.zpoly1_zer
 src/projections/mod_ster.rs	ModSter::forward	ProjModel.Gen.projections.mod_ster.ModSter.forward_originE7	if schio, cchio are sin, cos of the conformal latitude of the centre, (0, lat_0) goes exactly to (0, 0)
 src/projections/mod_ster.rs	conformal	ProjModel.Gen.projections.mod_ster.conformal_sphereE7	e = 0 and |phi| < pi/2: conformal latitude is phi
 src/projections/mod_ster.rs	build,ModSter::forward	ProjModel.Gen.projections.mod_ster.build_alaskaE7	every alsk and gs50 step (ellipsoid or sphere): the kernel sends its own fixed centre (0, lat_0 of the placed frame) to (0, 0)
-src/projections/healpix.rs	healpix::build	ProjModel.Gen.projections.healpix.build_radiusE7	healpix/rhealpix: on a sphere the frame is unchanged and qp = 2; on an ellipsoid the kernel runs on a sqrt(qp/2) (authalic radius) with the same es
+src/projections/healpix.rs	healpix::build	ProjModel.Gen.projections.healpix.build_radiusE7	healpix/rhealpix: the frame is kept, the kernel multiplies by sqrt(qp/2), with qp = 2 on a sphere
 src/projections/sphere2.rs	Hatano::forward	ProjModel.Gen.projections.sphere2.Hatano.forward_cylE7	answer at lam = answer at lam 1 with easting times lam: straight parallels, evenly spaced meridians
 src/projections/sphere2.rs	Mbtfpq::forward	ProjModel.Gen.projections.sphere2.Mbtfpq.forward_cylE7	same linearity in lam
 src/projections/sphere2.rs	Hatano::forward	ProjModel.Gen.projections.sphere2.Hatano.forward_equatorE7	equator: (0.85 lam, 0) exactly

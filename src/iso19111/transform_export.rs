@@ -1821,14 +1821,19 @@ pub(super) fn vertical_offset(
 ) -> Result<(), FactoryError> {
     let (source, target) = vertical_pair(source, target)?;
     formatter.start_inversion();
-    linear_unit_convert(source, formatter);
+    linear_unit_convert(source.unit(), formatter);
     formatter.stop_inversion();
+    // The offset is counted along the axis of the target: a height becomes the depth `offset - h`.
+    if source.direction() != target.direction() {
+        formatter.add_step("axisswap");
+        formatter.add_param("order", "1,2,-3");
+    }
     let offset = measure_in(parameters, 8603).map_or(0.0, Measure::si_value);
     if offset != 0.0 {
         formatter.add_step("geogoffset");
         formatter.add_number("dh", offset);
     }
-    linear_unit_convert(target, formatter);
+    linear_unit_convert(target.unit(), formatter);
     Ok(())
 }
 
@@ -1849,7 +1854,7 @@ pub(super) fn vertical_offset_and_slope(
     // `parameterValueNumeric(code, unit)` and `parameterValueNumericAsSI(code)` over `parameters`.
     let si = |code: i32| measure_in(parameters, code).map_or(0.0, Measure::si_value);
     formatter.start_inversion();
-    linear_unit_convert(source, formatter);
+    linear_unit_convert(source.unit(), formatter);
     formatter.stop_inversion();
     formatter.add_step("vertoffset");
     formatter.add_number("lat_0", si(8617) / degree);
@@ -1857,7 +1862,7 @@ pub(super) fn vertical_offset_and_slope(
     formatter.add_number("dh", si(8603));
     formatter.add_number("slope_lat", si(8730) / ARC_SECOND);
     formatter.add_number("slope_lon", si(8731) / ARC_SECOND);
-    linear_unit_convert(target, formatter);
+    linear_unit_convert(target.unit(), formatter);
     Ok(())
 }
 
@@ -1979,7 +1984,7 @@ pub(super) fn change_vertical_unit_by_factor(factor: f64, formatter: &mut Pipeli
 fn vertical_pair<'a>(
     source: Option<&'a Crs>,
     target: Option<&'a Crs>,
-) -> Result<(&'a UnitOfMeasure, &'a UnitOfMeasure), FactoryError> {
+) -> Result<(&'a Axis, &'a Axis), FactoryError> {
     let (source, target) = match (source, target) {
         (Some(Crs::Compound(source_crs)), Some(Crs::Compound(target_crs)))
             if source_crs.components().first().is_some_and(|left| {
@@ -1996,7 +2001,7 @@ fn vertical_pair<'a>(
         }
         other => other,
     };
-    match (vertical_unit(source), vertical_unit(target)) {
+    match (vertical_axis(source), vertical_axis(target)) {
         (Some(source), Some(target)) => Ok((source, target)),
         _ => Err(FactoryError::Format(
             "Can apply Vertical offset only to VerticalCRS".to_owned(),
@@ -2004,17 +2009,13 @@ fn vertical_pair<'a>(
     }
 }
 
-/// The unit of a vertical CRS, a derived vertical CRS included (`DerivedVerticalCRS` is a
+/// The axis of a vertical CRS, a derived vertical CRS included (`DerivedVerticalCRS` is a
 /// `VerticalCRS` in PROJ, so `dynamic_cast<const crs::VerticalCRS *>` accepts it).
-fn vertical_unit(crs: Option<&Crs>) -> Option<&UnitOfMeasure> {
+fn vertical_axis(crs: Option<&Crs>) -> Option<&Axis> {
     match crs {
-        Some(Crs::Vertical(vertical)) => Some(vertical.coordinate_system().axis().unit()),
+        Some(Crs::Vertical(vertical)) => Some(vertical.coordinate_system().axis()),
         Some(Crs::Derived(derived)) if derived.kind() == super::niche::DerivedKind::Vertical => {
-            derived
-                .coordinate_system()
-                .axes()
-                .first()
-                .map(|axis| axis.unit())
+            derived.coordinate_system().axes().first().copied()
         }
         _ => None,
     }

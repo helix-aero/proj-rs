@@ -239,6 +239,9 @@ deriving Inhabited
     ratio := if ratio > (0.0 : α) then (1.0 : α) else (-1.0 : α)
   return Num.asin ratio
 
+@[nospecialize] def Gen.projmath.half_turn {α : Type} [Num α] (lam : α) : (Except Unit α) :=
+  (let EDGE : α := (1.0e-9 : α); if (Num.abs lam) ≤ ((Num.pi : α) + EDGE) then (.ok (Rs.clampF lam (-(Num.pi : α)) (Num.pi : α))) else (.error ()))
+
 @[nospecialize] def Gen.projmath.ATOL {α : Type} [Num α] : α :=
   (1.0e-50 : α)
 

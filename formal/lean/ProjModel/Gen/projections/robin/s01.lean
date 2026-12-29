@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.projections.robin.s00
+import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -33,7 +34,9 @@ namespace ProjModel
       throw Gen.engine.TransformError.OutsideDomain
     phi := if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
     lam := lam / (Rs.idx (Gen.projections.robin.X (α := α) : (Array (Gen.projections.robin.Coefs α))) (Rs.wrapU 64 (Gen.projections.robin.NODES (α := α) : Int))).c0
-    return (lam, phi)
+    let t'1 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.half_turn (α := α)) lam)
+    let lam'2 := t'1
+    return (lam'2, phi)
   let mut index := Rs.satInt (-(2 ^ 63)) (2 ^ 63 - 1) (Num.floor (phi * (Num.ofInt (Gen.projections.robin.NODES (α := α) : Int) : α)))
   if (index < (0 : Int)) ∨ (index ≥ (Gen.projections.robin.NODES (α := α) : Int)) then
     throw Gen.engine.TransformError.OutsideDomain
@@ -63,9 +66,9 @@ namespace ProjModel
   if y < (0.0 : α) then
     phi := -phi
   lam := lam / ((Gen.projections.robin.poly (α := α)) (Rs.idx (Gen.projections.robin.X (α := α) : (Array (Gen.projections.robin.Coefs α))) (Rs.wrapU 64 index)) t)
-  if (Num.abs lam) > (Num.pi : α) then
-    throw Gen.engine.TransformError.OutsideDomain
-  return (lam, phi)
+  let t'3 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.half_turn (α := α)) lam)
+  let lam'4 := t'3
+  return (lam'4, phi)
 
 @[nospecialize] def Gen.projections.robin.Robin.toKernel {α : Type} [Num α] (self : Gen.projections.robin.Robin) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.robin.Robin.forward (α := α) self, inverse := Gen.projections.robin.Robin.inverse (α := α) self }

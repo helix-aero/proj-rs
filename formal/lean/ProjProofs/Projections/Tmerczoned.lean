@@ -45,8 +45,8 @@ theorem zone_found {e offset : ℝ} {n : ℤ} (ho : 0 < offset) (he : |e| < offs
   rw [trunc_floor (by rw [e1]; linarith) (by rw [e1]; linarith), e1, Int.floor_eq_iff]
   constructor <;> linarith
 
-/-- Past half the spacing it finds the next zone, without an error: with a wide `width` (12 degrees at the equator) the
-inverse of a forward is another point. -/
+/-- Past half the spacing the zone found first is the next one, with a wide `width` (12 degrees at the equator): the inverse
+then has to look at the neighbour too (`Zoned.inverse_next`). PROJ 9.9.1 stops there and gives another point. -/
 theorem zone_missed {e offset : ℝ} {n : ℤ} (ho : 0 < offset) (he : offset / 2 ≤ e) (he' : e < offset) (h0 : 0 < n)
     (h1 : n < 2 ^ 31 - 2) : trunc_i32 ((e + n * offset) / offset + 0.5) = n + 1 := by
   have n1 : (1 : ℝ) ≤ n := by exact_mod_cast h0

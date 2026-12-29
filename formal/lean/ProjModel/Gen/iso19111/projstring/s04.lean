@@ -76,14 +76,20 @@ namespace ProjModel
       return base
     let base_ellipsoid := Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) base
     a := Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) base_ellipsoid)
-    if ¬ (datum.isEmpty = true) then
-      rf := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) base_ellipsoid
+    let mut own_shape := #[b_text, rf_text, f_text, e_text, es_text].any (fun (text : String) => !text.isEmpty)
+    if (((Gen.iso19111.projstring.token (α := α)) tokens "proj") = "ortho") ∧ (f_text = "0") then
+      own_shape := false
+    if own_shape = true then
+      pure ()
     else
-      match Gen.iso19111.model.Ellipsoid.semi_minor_axis (α := α) base_ellipsoid with
-      | some minor =>
-        b := Gen.iso19111.model.Measure.si_value (α := α) minor
-      | _ =>
+      if ¬ (datum.isEmpty = true) then
         rf := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) base_ellipsoid
+      else
+        match Gen.iso19111.model.Ellipsoid.semi_minor_axis (α := α) base_ellipsoid with
+        | some minor =>
+          b := Gen.iso19111.model.Measure.si_value (α := α) minor
+        | _ =>
+          rf := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) base_ellipsoid
   if ¬ (a_text.isEmpty = true) then
     let t'9 ← (Gen.iso19111.projstring.parse_proj_number (α := α)) a_text "Invalid a value"
     a := t'9

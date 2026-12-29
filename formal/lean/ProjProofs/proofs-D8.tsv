@@ -31,7 +31,7 @@ src/fmath.rs	fmath::atanh_libm	ProjModel.Gen.fmath.atanh_libm_eq	it is the mathe
 src/fmath.rs	fmath::atanh_small	ProjModel.Gen.fmath.atanh_small_odd	odd, and answers on the same domain for x and -x
 src/projmath.rs	projmath::aatan2	ProjModel.Gen.projmath.aatan2_range	always an angle in (-pi, pi]
 src/projmath.rs	projmath::polyval	ProjModel.Gen.projmath.polyval_eq	for n inside the coefficient array and below the loop fuel, the Horner loop is the sum p0 + p1 x + ... + pn x^n
-src/projections/tmerczoned.rs	Zoned::forward, Zoned::inverse	ProjModel.Gen.projections.tmerczoned.Zoned.back	inverse(forward(p)) = p, with 2 pi added to a negative longitude, if tmerc comes back, the zone index is positive and below 2^31-1, and the zone easting is under half the spacing
+src/projections/tmerczoned.rs	Zoned::forward, Zoned::inverse	ProjModel.Gen.projections.tmerczoned.Zoned.back	inverse(forward(p)) = p, with 2 pi added to a negative longitude, if tmerc comes back, the zone index is positive and below 2^31-1, the zone easting is under half the spacing, and no other zone claims the point
 src/projections/interrupted.rs	equal_gore_count	ProjModel.Gen.projections.interrupted.equal_gore_count_iff	accepted exactly for 0 <= N with floor(N) <= 1e6, and gives floor(N) gores
 src/projections/interrupt.rs	shift_to	ProjModel.Gen.projections.interrupt.shift_to_glues	after shift_to the two lobes agree on the abscissa across the seam, for distinct indices in range
 src/projections/ob_tran.rs	ob_tran::asin_checked	ProjModel.Gen.projections.ob_tran.asin_checked_refusal	refused exactly beyond 1.00000000000001

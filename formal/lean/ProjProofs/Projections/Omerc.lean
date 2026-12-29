@@ -38,11 +38,11 @@ theorem oblique {S T V c sg cg U R : ℝ} (hT : 0 < T) (hT2 : T ^ 2 = 1 + S ^ 2)
     linear_combination -V * hg
 
 set_option maxHeartbeats 1600000 in
-/-- Off the poles and off the meridians a quarter turn away, the inverse gives the longitude back exactly and, as
+/-- Off the poles, wherever the forward answers, the inverse gives the longitude back exactly and, as
 latitude, `phi2` of the very `tsfn(φ)` of the forward. -/
 theorem Omerc.back (self : Omerc ℝ) (hb : self.Built) (lam phi x y : ℝ)
     (h1 : -π < self.b * lam) (h2 : self.b * lam < π) (hp : |phi| < π / 2)
-    (off : EPS < |(|phi| - π / 2)|) (hq : ¬ |cos (self.b * lam)| < TOL)
+    (off : EPS < |(|phi| - π / 2)|)
     (ok : Omerc.forward self lam phi = .ok (x, y)) (w : ℝ)
     (hw : w = self.e_coef / Gen.projmath.tsfn phi (sin phi) self.ecc ^ self.b)
     (pole : ¬ |(|1 / 2 * (w - 1 / w) / (1 / 2 * (w + 1 / w))| - 1)| < EPS) :
@@ -61,18 +61,23 @@ theorem Omerc.back (self : Omerc ℝ) (hb : self.Built) (lam phi x y : ℝ)
   have hT2 : T ^ 2 = 1 + S ^ 2 := by rw [hS, hT]; field_simp; ring
   set V := sin (self.b * lam) with hV
   set c := cos (self.b * lam) with hc
-  have hc0 : c ≠ 0 := by
-    intro h0
-    rw [h0, abs_zero] at hq
-    exact hq (by show (0 : ℝ) < 1.0e-7; norm_num)
   have hVc : V ^ 2 + c ^ 2 = 1 := sin_sq_add_cos_sq _
   set R := √((S * self.cosgam + V * self.singam) ^ 2 + c ^ 2) with hR
-  have hR0 : 0 < R := sqrt_pos.mpr (by positivity)
-  obtain ⟨g1, g2, g3⟩ := oblique hTp hT2 hVc hg (U := (S * self.singam - V * self.cosgam) / T) rfl hR hR0
   set U := (S * self.singam - V * self.cosgam) / T with hU
   split at ok
   · cases ok
-  try rw [ite_eq_right hq] at ok
+  next far =>
+  have hR0 : 0 < R := by
+    refine lt_of_le_of_ne (sqrt_nonneg _) fun h0 => far ?_
+    have z : (S * self.cosgam + V * self.singam) ^ 2 + c ^ 2 = 0 := (sqrt_eq_zero (by positivity)).mp h0.symm
+    have u1 : U ^ 2 = 1 := by
+      rw [hU, div_pow, hT2, div_eq_one_iff_eq (by positivity)]
+      linear_combination (S ^ 2 + V ^ 2) * hg - z + hVc
+    have a1 : |U| = 1 := by rw [← abs_one, ← sq_eq_sq_iff_abs_eq_abs, u1, one_pow]
+    rw [a1, sub_self, abs_zero]
+    show (0 : ℝ) < 1.0e-10
+    norm_num
+  obtain ⟨g1, g2, g3⟩ := oblique hTp hT2 hVc hg hU hR hR0
   have hU1 : -1 < U ∧ U < 1 := by
     have : 0 < 1 - U ^ 2 := by rw [g1]; positivity
     exact abs_lt.mp ((sq_lt_one_iff_abs_lt_one U).mp (by linarith))
@@ -91,7 +96,11 @@ theorem Omerc.back (self : Omerc ℝ) (hb : self.Built) (lam phi x y : ℝ)
       · linear_combination (self.ar_b * A - self.u_0) * hr
       · linear_combination (1 / 2 * self.ar_b * log ((1 - U) / (1 + U))) * hr
   have hz : (⟨c, S * self.cosgam + V * self.singam⟩ : ℂ) ≠ 0 := by
-    intro h; exact hc0 (congrArg Complex.re h)
+    intro h
+    have a : c = 0 := congrArg Complex.re h
+    have b : S * self.cosgam + V * self.singam = 0 := congrArg Complex.im h
+    rw [hR, a, b] at hR0
+    norm_num at hR0
   have hnorm : ‖(⟨c, S * self.cosgam + V * self.singam⟩ : ℂ)‖ = R := by
     rw [Complex.norm_def, Complex.normSq_mk, hR]; congr 1; ring
   have hsA : sin A = (S * self.cosgam + V * self.singam) / R := by rw [hA, Complex.sin_arg, hnorm]

@@ -15,7 +15,6 @@ const TOL: f64 = 1e-7;
 const EPS: f64 = 1e-10;
 
 struct Omerc {
-    a: f64,
     b: f64,
     e_coef: f64,
     ar_b: f64,
@@ -48,12 +47,7 @@ impl Kernel for Omerc {
                 return Err(TransformError::OutsideDomain);
             }
             let v = 0.5 * self.ar_b * ((1.0 - u_arg) / (1.0 + u_arg)).ln();
-            let temp = (self.b * lam).cos();
-            let u = if temp.abs() < TOL {
-                self.a * lam
-            } else {
-                self.ar_b * (s * self.cosgam + v_sin * self.singam).atan2(temp)
-            };
+            let u = self.ar_b * (s * self.cosgam + v_sin * self.singam).atan2((self.b * lam).cos());
             (u, v)
         } else {
             let v = if phi > 0.0 {
@@ -179,7 +173,9 @@ pub(crate) fn build(
 
     let com = frame.earth.one_es().sqrt();
     let ecc = frame.earth.e();
-    let (b_coef, a_coef, d, mut f_term, e_coef) = if frame.phi0.abs() > EPS {
+    // `offset` is `sqrt(d^2 - 1)` with the sign of `lat_0`, written without the subtraction, which
+    // loses its digits near the equator.
+    let (b_coef, a_coef, d, offset, e_coef) = if frame.phi0.abs() > EPS {
         let sinph0 = frame.phi0.sin();
         let cosph0 = frame.phi0.cos();
         let con = 1.0 - frame.earth.es() * sinph0 * sinph0;
@@ -187,25 +183,16 @@ pub(crate) fn build(
         b_coef = (1.0 + frame.earth.es() * b_coef * b_coef / frame.earth.one_es()).sqrt();
         let a_coef = b_coef * frame.k0 * com / con;
         let d = b_coef * com / (cosph0 * con.sqrt());
-        let mut f_term = d * d - 1.0;
-        if f_term <= 0.0 {
-            f_term = 0.0;
-        } else {
-            f_term = f_term.sqrt();
-            if frame.phi0 < 0.0 {
-                f_term = -f_term;
-            }
-        }
-        f_term += d;
-        let e_coef = f_term * tsfn(frame.phi0, sinph0, ecc).powf(b_coef);
-        (b_coef, a_coef, d, f_term, e_coef)
+        let offset = d * sinph0 / b_coef;
+        let e_coef = (d + offset) * tsfn(frame.phi0, sinph0, ecc).powf(b_coef);
+        (b_coef, a_coef, d, offset, e_coef)
     } else {
-        (1.0 / com, frame.k0, 1.0, 1.0, 1.0)
+        (1.0 / com, frame.k0, 1.0, 0.0, 1.0)
     };
 
     let (gamma0, alpha_c, lam0) = if has_alpha || has_gamma {
         let gamma0 = if has_alpha {
-            asin_arg(alpha_c.sin() / d, "alpha")?
+            alpha_c.sin().atan2(offset.hypot(alpha_c.cos()))
         } else {
             gamma
         };
@@ -228,12 +215,13 @@ pub(crate) fn build(
                 "Invalid value for lat_0: |lat_0| should be < 90°",
             ));
         }
-        let lam0 = lamc - asin_arg(0.5 * (f_term - 1.0 / f_term) * gamma0.tan(), "lonc")? / b_coef;
+        let (sin_alpha, cos_alpha) = alpha_for_offset.sin_cos();
+        let lam0 = lamc - (offset * sin_alpha).atan2(d * cos_alpha.abs()) / b_coef;
         (gamma0, alpha_for_offset, lam0)
     } else {
         let h = tsfn(phi1, phi1.sin(), ecc).powf(b_coef);
         let l = tsfn(phi2, phi2.sin(), ecc).powf(b_coef);
-        f_term = e_coef / h;
+        let f_term = e_coef / h;
         let p = (l - h) / (l + h);
         if p == 0.0 {
             return Err(CreateError::illegal("Invalid value for eccentricity"));
@@ -264,11 +252,7 @@ pub(crate) fn build(
     let u_0 = if no_off {
         0.0
     } else {
-        let mut u_0 = (ar_b * ((d * d - 1.0).sqrt() / alpha_c.cos()).atan()).abs();
-        if frame.phi0 < 0.0 {
-            u_0 = -u_0;
-        }
-        u_0
+        ar_b * offset.atan2(alpha_c.cos().abs())
     };
     let half = 0.5 * gamma0;
     let placed = Frame {
@@ -278,7 +262,6 @@ pub(crate) fn build(
     Ok(Some(classic_step(
         &placed,
         Omerc {
-            a: a_coef,
             b: b_coef,
             e_coef,
             ar_b,

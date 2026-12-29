@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Coordinate conversion, map projections and CRS transformations in pure Rust.</b><br>
-  EPSG codes, datum shifts, grids and pipelines, with the same numbers as PROJ and no libproj to install.
+  EPSG codes, datum shifts, grids and pipelines, checked against PROJ, and no libproj to install.
 </p>
 
 <p align="center">
@@ -43,8 +43,10 @@ What it does:
   [`proj`](https://github.com/georust/proj) crate, and a C API compatible with `libproj`.
 - **Batches on the GPU** (optional `gpu` feature, `wgpu`): Metal, Vulkan, DX12.
 
-The results match PROJ 9.9 on every ported operation, checked against PROJ's own test suite,
-behind an API that uses `Result` and enums instead of error codes and `NaN` sentinels.
+PROJ-RS started as a port of PROJ 9.9.1 and now goes its own way. Its results match PROJ's, checked against
+PROJ's own test suite, except where PROJ is wrong: there PROJ-RS gives the right answer, and
+[docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md) lists each case with both values. The API uses `Result` and enums instead
+of error codes and `NaN` sentinels.
 
 ### Using proj-rs?
 
@@ -74,7 +76,8 @@ software written for libproj: see [Tried as libproj in real software](#tried-as-
 - **Checked against PROJ itself.** The numeric oracle is the PROJ 9.9.1
   `test/gie` suite, vendored unchanged under [`tests/gie/`](tests/gie). The
   conformance numbers below come from PROJ's tests, not from tests written
-  for this crate.
+  for this crate. The few cases where PROJ's own value is wrong are named, with the
+  reason, in the test that runs them.
 - **Fails closed.** An unknown `+proj`, an unknown method, or a missing grid is
   an error when you build the operation. It is never a coordinate.
 - **Self-contained.** PROJ 9.9's `proj.db` is embedded, so EPSG codes resolve
@@ -294,14 +297,16 @@ What each case compares, and how the size and the memory are counted, is in
 
 ## How the port was done
 
-PROJ-RS is not checked against tests written for it. It is checked against
-PROJ's own, and a case counts only when it passes.
+This is how PROJ-RS caught up with PROJ. It was checked against PROJ's own tests, and a case counts only when it
+passes. Since then it also corrects PROJ: see [PROJ is a reference, not a model](CONTRIBUTING.md#proj-is-a-reference-not-a-model).
 
 1. **PROJ is the oracle.** The `gie` files are vendored unchanged and run by a
    Rust runner. The C++ unit tests and the CLI cases are ported one `TEST()` at
    a time, with PROJ's expected strings kept as written. A test is never edited
-   to fit the code: when the Rust output differs from PROJ, the test stays open
-   and its cause is written down.
+   to fit the code: when the Rust output differs from PROJ, either the test stays
+   open and its cause is written down, or PROJ is proved wrong by an independent
+   computation and the case is named in
+   [`docs/PROJ-9.9.1-DEFECTS.md`](docs/PROJ-9.9.1-DEFECTS.md).
 2. **What is open is listed by name.** [`docs/UNPORTED-UNIT.md`](docs/UNPORTED-UNIT.md)
    and [`docs/UNPORTED-CLI.md`](docs/UNPORTED-CLI.md) hold every open case. A name leaves
    a ledger only when its case passes, and the counts in this README, in the
@@ -765,7 +770,7 @@ Engsager (exact Transverse Mercator). Third-party notices are in
 [NOTICE.md](NOTICE.md).
 
 PROJ-RS was written independently of the PROJ team, which took no part in it. The name PROJ is
-used only to say which library is ported and which one serves as the reference for comparison.
+used only to say which library PROJ-RS comes from and which one serves as the reference for comparison.
 PROJ-RS is not a release of PROJ and does not speak for its developers: report problems with
 PROJ-RS on this repository, not to the PROJ project.
 

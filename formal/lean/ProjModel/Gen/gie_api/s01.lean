@@ -90,7 +90,7 @@ namespace ProjModel
   let frame := unit.frame
   let lat'2 := if frame.geoc = true then ((Gen.engine.geocentric_to_geographic (α := α)) lat frame.factor_one_es) else lat
   let lat'3 := (Gen.gie_api.inside_pole (α := α)) lat'2 (Gen.gie_api.DEFAULT_STEP (α := α) : α)
-  let mut lam := lon - unit.forward.lam0
+  let mut lam := (lon - frame.from_greenwich) - unit.forward.lam0
   if ¬ (frame.over = true) then
     lam := (Gen.angle.adjlon (α := α)) lam
   let t'4 ← (Gen.gie_api.pj_deriv (α := α)) lam lat'3 (Gen.gie_api.DEFAULT_STEP (α := α) : α) (fun (l : α) (p : α) => unit.forward.unit_forward l p)

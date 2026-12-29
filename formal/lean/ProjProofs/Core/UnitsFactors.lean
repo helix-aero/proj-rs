@@ -66,11 +66,15 @@ theorem decimalyear_guards (x : ℝ) :
     simp only [num_isFinite, not_true, false_or, c, d, z, Bool.and_eq_true, decide_eq_true_eq, num_le, this,
       not_false_eq_true, if_true, id_run, id_pure]
 
-/-- An MJD that rounds to a negative day has no calendar date: 0. -/
-theorem mjd_to_yyyymmdd_negative (x : ℝ) (h : lround_i32 x < 0) : mjd_to_yyyymmdd x = 0 := by
+/-- Beyond a hundred million days on either side an MJD has no calendar date: 0. -/
+theorem mjd_to_yyyymmdd_far (x : ℝ) (h : 100000000 < |x|) : mjd_to_yyyymmdd x = 0 := by
   have z : (0.0 : ℝ) = 0 := by norm_num
+  have c : (-1.0e8 : ℝ) = -100000000 := by norm_num
+  have d : (1.0e8 : ℝ) = 100000000 := by norm_num
+  have : ¬ ((-100000000 : ℝ) ≤ x ∧ x ≤ 100000000) := fun ⟨l, r⟩ => absurd (abs_le.mpr ⟨l, r⟩) (not_le.mpr h)
   unfold mjd_to_yyyymmdd
-  simp only [num_isFinite, not_true, if_false, h, if_true, z, id_run, id_pure]
+  simp only [num_isFinite, not_true, false_or, c, d, z, Bool.and_eq_true, decide_eq_true_eq, num_le, this,
+    not_false_eq_true, if_true, id_run, id_pure]
 
 theorem linear_proj_unit_none_iff (x : ℝ) :
     linear_proj_unit x = none ↔ ∀ u ∈ named_units (α := ℝ), u.linear = true → ¬ |u.factor - x| < 1.0e-10 * |x| := by

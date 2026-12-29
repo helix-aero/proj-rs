@@ -8,7 +8,7 @@
 //! The series are `pj_auxlat_coeffs` from PROJ 9.9 `src/latitudes.cpp`
 //! (Karney, order 6). `aasin` / `aacos` / `asqrt` follow `src/aasincos.cpp`.
 
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, PI};
 
 /// `atanh` de la libm de glibc, comme PROJ (`fmath::atanh_libm`, au bit près, sans appel C) : le
 /// `f64::atanh` de Rust diffère d'un ulp sur un tiers des entrées.
@@ -87,6 +87,17 @@ pub(crate) fn asqrt(v: f64) -> f64 {
         0.0
     } else {
         v.sqrt()
+    }
+}
+
+/// The longitude of an inverse, kept within half a turn of the central meridian. A rounding past
+/// the edge meridian is brought back to it; anything further is off the map.
+pub(crate) fn half_turn(lam: f64) -> Result<f64, ()> {
+    const EDGE: f64 = 1e-9;
+    if lam.abs() <= PI + EDGE {
+        Ok(lam.clamp(-PI, PI))
+    } else {
+        Err(())
     }
 }
 

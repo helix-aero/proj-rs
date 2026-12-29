@@ -1,3 +1,68 @@
 # Écarts connus de la suite de parité (tests/parity.rs).
 # Colonnes : clé « id:ligne », cause courte, renvoi à une fiche.
 # Un écart listé ne fait pas échouer ; un écart nouveau ou disparu oui.
+projinfo-export-1468:21	WKT1 n'a qu'un nom pour laea de la sphère et de l'ellipsoïde : 2,1 km à la relecture	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-1468:22	WKT1 n'a qu'un nom pour laea de la sphère et de l'ellipsoïde : 2,1 km à la relecture	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-1468:23	WKT1 n'a qu'un nom pour laea de la sphère et de l'ellipsoïde : 2,1 km à la relecture	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-1469:1	WKT1 n'a qu'un nom pour laea de la sphère et de l'ellipsoïde : 2,1 km à la relecture	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-1469:2	WKT1 n'a qu'un nom pour laea de la sphère et de l'ellipsoïde : 2,1 km à la relecture	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-1880:1	PROJ perd la rotation de 29,2985 secondes de la méthode EPSG 9803 : 745 m	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2701:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2701:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2701:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2701:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2708:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2708:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2708:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2708:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2714:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2714:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2714:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2714:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2720:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2720:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2720:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2720:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2726:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2726:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2726:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2726:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2732:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2732:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2732:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2732:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2739:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2739:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2739:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2739:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2745:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2745:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2745:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2745:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2751:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2751:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2751:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2751:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2757:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2757:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2757:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2757:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2763:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2763:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2763:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2763:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2770:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2770:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2770:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2770:23	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2776:19	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2776:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2776:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2776:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2782:19	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2782:20	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2782:21	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-2782:22	PROJ tait les axes ouest ou sud en WKT1 GDAL	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-7820:1	PROJ perd la rotation de 29,2985 secondes de la méthode EPSG 9803 : 745 m	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-7820:2	PROJ perd la rotation de 29,2985 secondes de la méthode EPSG 9803 : 745 m	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-export-8006:1	PROJ perd l'ellipsoïde et la hauteur de l'origine de la méthode EPSG 9838	docs/PROJ-9.9.1-DEFECTS.md

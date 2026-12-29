@@ -14,10 +14,8 @@ namespace ProjModel
   if (Num.abs z) > (1.0 : α) then
     if (Num.abs z) > (Gen.projections.bipc.ONEEPS (α := α) : α) then
       throw Gen.engine.TransformError.OutsideDomain
-    z := if z < (0.0 : α) then (-1.0 : α) else (1.0 : α)
-    return z
-  else
-    return Num.acos z
+    z := Rs.clampF z (-1.0 : α) (1.0 : α)
+  return Num.acos z
 
 @[nospecialize] def Gen.projections.bipc.Bipc.forward {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let cphi := Num.cos phi
@@ -51,7 +49,7 @@ namespace ProjModel
   let al := (0.5 : α) * ((Gen.projections.bipc.R104 (α := α) : α) - z)
   if al < (0.0 : α) then
     throw Gen.engine.TransformError.OutsideDomain
-  let t'4 ← (Gen.projections.bipc.clamp_acos (α := α)) ((t_pow + (Num.powf al (Gen.projections.bipc.N (α := α) : α))) / (Gen.projections.bipc.T (α := α) : α))
+  let t'4 ← (Gen.projections.bipc.clamp_acos (α := α)) ((t_pow + (Num.powf (Num.tan al) (Gen.projections.bipc.N (α := α) : α))) / (Gen.projections.bipc.T (α := α) : α))
   let al'5 := t'4
   let t := (Gen.projections.bipc.N (α := α) : α) * (av - az)
   if (Num.abs t) < al'5 then
@@ -64,14 +62,19 @@ namespace ProjModel
     y := ((-y) * (Gen.projections.bipc.C_AZC (α := α) : α)) + (saved * (Gen.projections.bipc.S_AZC (α := α) : α))
   return (x, y)
 
-@[nospecialize] def Gen.projections.bipc.Bipc.inverse {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut x := x
+@[nospecialize] def Gen.projections.bipc.Bipc.checked {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (place : (Except Gen.engine.TransformError (α × α))) (drawn : (α × α)) : (Except Gen.engine.TransformError (α × α)) := do
+  let t'1 ← place
+  let (lam, phi) := t'1
+  let t'2 ← Gen.projections.bipc.Bipc.forward (α := α) self lam phi
+  let (x, y) := t'2
+  if (Num.hypot (x - drawn.1) (y - drawn.2)) ≤ (Gen.projections.bipc.SAME_POINT (α := α) : α) then
+    return (lam, phi)
+  else
+    throw Gen.engine.TransformError.OutsideDomain
+
+@[nospecialize] def Gen.projections.bipc.Cone.unroll {α : Type} [Num α] (self : Gen.projections.bipc.Cone) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut y := y
-  if self.noskew = true then
-    let saved := x
-    x := ((-x) * (Gen.projections.bipc.C_AZC (α := α) : α)) + (y * (Gen.projections.bipc.S_AZC (α := α) : α))
-    y := ((-y) * (Gen.projections.bipc.C_AZC (α := α) : α)) - (saved * (Gen.projections.bipc.S_AZC (α := α) : α))
-  let neg := decide (x < (0.0 : α))
+  let neg := match self with | Gen.projections.bipc.Cone.B => true | _ => false
   let mut t'1 : (α × α × α) := default
   if neg = true then
     y := (Gen.projections.bipc.RHO_C (α := α) : α) - y
@@ -86,13 +89,12 @@ namespace ProjModel
   let mut r := rp
   let mut previous := rp
   let mut z := (0.0 : α)
-  let mut guard := (10 : Int)
+  let mut guard := (50 : Int)
   for _ in [0:Rs.loopFuel] do
     if ¬ (guard ≠ (0 : Int)) then break
     z := (2.0 : α) * (Num.atan (Num.powf (r / (Gen.projections.bipc.F (α := α) : α)) ((1.0 : α) / (Gen.projections.bipc.N (α := α) : α))))
     let al := Num.acos (((Num.powf (Num.tan ((0.5 : α) * z)) (Gen.projections.bipc.N (α := α) : α)) + (Num.powf (Num.tan ((0.5 : α) * ((Gen.projections.bipc.R104 (α := α) : α) - z))) (Gen.projections.bipc.N (α := α) : α))) / (Gen.projections.bipc.T (α := α) : α))
-    if faz < al then
-      r := rp * (Num.cos (al + (if neg = true then az else (-az))))
+    r := if faz < al then (rp * (Num.cos (al + (if neg = true then az else (-az))))) else rp
     if (Num.abs (previous - r)) < (Gen.projections.bipc.EPS (α := α) : α) then
       break
     previous := r
@@ -107,6 +109,21 @@ namespace ProjModel
   else
     lam := (Gen.projections.bipc.LAM_B (α := α) : α) - lam
   return (lam, phi)
+
+@[nospecialize] def Gen.projections.bipc.Bipc.inverse {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let mut x := x
+  let mut y := y
+  let drawn := (x, y)
+  if self.noskew = true then
+    let saved := x
+    x := ((-x) * (Gen.projections.bipc.C_AZC (α := α) : α)) + (y * (Gen.projections.bipc.S_AZC (α := α) : α))
+    y := ((-y) * (Gen.projections.bipc.C_AZC (α := α) : α)) - (saved * (Gen.projections.bipc.S_AZC (α := α) : α))
+  let near := if x < (0.0 : α) then Gen.projections.bipc.Cone.B else Gen.projections.bipc.Cone.A
+  match Gen.projections.bipc.Bipc.checked (α := α) self (Gen.projections.bipc.Cone.unroll (α := α) near x y) drawn with
+  | .ok place =>
+    return place
+  | .error _ =>
+    Gen.projections.bipc.Bipc.checked (α := α) self (Gen.projections.bipc.Cone.unroll (α := α) (Gen.projections.bipc.Cone.other (α := α) near) x y) drawn
 
 @[nospecialize] def Gen.projections.bipc.Bipc.toKernel {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.bipc.Bipc.forward (α := α) self, inverse := Gen.projections.bipc.Bipc.inverse (α := α) self }

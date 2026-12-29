@@ -36,11 +36,9 @@ theorem near_root {g vx vy vz2 : ℝ} (hg : 1 < g) (hon : vx ^ 2 + vy ^ 2 + vz2 
   field_simp
   linear_combination -hA'
 
-/-- On the ellipsoid every point the forward accepts comes back, for both sweep axes. On the sphere the forward has no
-visibility test: the round trip needs `g cos φ cos λ ≥ 1`. -/
+/-- Every point the forward accepts comes back, on the ellipsoid and on the sphere, for both sweep axes. -/
 theorem Geos.round_trip (self : Geos ℝ) (rp : ℝ) (hb : self.Built rp) (lam phi x y : ℝ) (h1 : -π < lam) (h2 : lam ≤ π)
-    (hp : |phi| < π / 2) (see : self.ellips = false → 1 ≤ self.radius_g * (cos phi * cos lam))
-    (ok : Geos.forward self lam phi = .ok (x, y)) : Geos.inverse self x y = .ok (lam, phi) := by
+    (hp : |phi| < π / 2) (ok : Geos.forward self lam phi = .ok (x, y)) : Geos.inverse self x y = .ok (lam, phi) := by
   obtain ⟨hrp, hsph, e1, e2, e3, hh, e4, e5⟩ := hb
   have hg : 1 < self.radius_g := by linarith
   have hm := abs_lt.mp hp
@@ -85,8 +83,11 @@ theorem Geos.round_trip (self : Geos ℝ) (rp : ℝ) (hb : self.Built rp) (lam p
         field_simp
     · rw [Bool.not_eq_true] at hel
       have hr1 := hsph hel
-      simp only [hel] at ok
+      simp only [hel, e3] at ok
       num_at ok
+      split at ok
+      · cases ok
+      rename_i hv
       simp only [Except.ok.injEq] at ok
       have hrho : √((cos lam * cos phi) ^ 2 + (sin lam * cos phi) ^ 2) = cos phi := by
         rw [show (cos lam * cos phi) ^ 2 + (sin lam * cos phi) ^ 2 =
@@ -95,11 +96,9 @@ theorem Geos.round_trip (self : Geos ℝ) (rp : ℝ) (hb : self.Built rp) (lam p
         ⟨by rwa [hrho], ?_⟩, ?_, ok⟩
       · rw [hr1]; linear_combination cos phi ^ 2 * sin_sq_add_cos_sq lam + sin_sq_add_cos_sq phi
       · rw [hrho, hr1, tan_eq_sin_div_cos]; ring
-      · have := see hel
-        rw [hr1]
-        have h4 : (cos lam * cos phi) ^ 2 + (sin lam * cos phi) ^ 2 + sin phi ^ 2 = 1 := by
-          linear_combination cos phi ^ 2 * sin_sq_add_cos_sq lam + sin_sq_add_cos_sq phi
-        nlinarith
+      · rw [hr1] at hv ⊢
+        refine (not_lt.mp hv).trans (le_of_eq ?_)
+        ring
   have hv : 0 < self.radius_g - vx := by nlinarith [sq_nonneg vy, sq_nonneg (vz / rp)]
   obtain ⟨hdet, hk⟩ := near_root hg hon (sq_nonneg _) hv hsee _ rfl
   have hflip : ∀ s t : ℝ, √(s ^ 2 + (self.radius_g - vx) ^ 2) = (self.radius_g - vx) *
@@ -154,13 +153,15 @@ theorem Geos.round_trip (self : Geos ℝ) (rp : ℝ) (hb : self.Built rp) (lam p
       rw [show vz = 1 / 1 ^ 2 * vz by ring, this, arctan_tan (by linarith) (by linarith)]
   rw [hlat]
 
-/-- Defect: the spherical forward has no visibility test, whatever PROJ's comment says (`Check visibility`, with nothing
-under it). The point opposite the satellite is drawn at the centre of the image, like the point under the satellite. -/
-theorem Geos.sphere_sees_through (self : Geos ℝ) (hs : self.ellips = false) :
-    Geos.forward self π 0 = .ok (0, 0) ∧ Geos.forward self 0 0 = .ok (0, 0) := by
+/-- The point opposite the satellite is refused, on the sphere too. PROJ 9.9.1 draws it at the centre of the image, like
+the point under the satellite: its spherical forward has the comment `Check visibility` and nothing under it. -/
+theorem Geos.sphere_hides_the_far_side (self : Geos ℝ) (hs : self.ellips = false) (hg : 0 ≤ self.radius_g) :
+    Geos.forward self π 0 = .error .OutsideDomain := by
   unfold Geos.forward
   simp only [hs]
   num_goal
-  constructor <;> simp
+  rw [ite_eq_left]
+  simp only [cos_pi, sin_pi, cos_zero, sin_zero]
+  nlinarith
 
 end ProjModel.Gen.projections.geos

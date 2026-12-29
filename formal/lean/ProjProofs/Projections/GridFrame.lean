@@ -54,16 +54,18 @@ theorem finish_shift_units (s : Shift ℝ) (plan : Plan) :
     · simp [h] at c2
   · exact ⟨rfl, fun a b d => absurd ⟨⟨a, b⟩, by simp [d]⟩ c, fun _ => rfl⟩
 
-/-- A height read alone is `0` where a node has no data, and no error is raised. With a horizontal shift the height is the
-interpolated value, never that `0`: a missing height gives no shift at all (PROJ 9.9.1 answers both the same way). -/
+/-- A height is the interpolated value, alone or with a horizontal shift, and a missing height gives no shift at all. PROJ
+9.9.1 answers a shift of 0 for a height read alone where a node has no data. -/
 theorem g_shift_height (plan : Plan) (take : ℤ → Option ℝ) :
-    (plan.x = none ∨ plan.y = none → g_shift plan take = some ⟨0, 0, (plan.z.bind take).getD 0⟩) ∧
+    (plan.x = none ∨ plan.y = none → g_shift plan take =
+      plan.z.elim (some ⟨0, 0, 0⟩) (fun z => (take z).map (fun h => ⟨0, 0, h⟩))) ∧
     (∀ x y z s, plan.x = some x → plan.y = some y → plan.z = some z → g_shift plan take = some s → take z = some s.z) ∧
     (∀ x y s, plan.x = some x → plan.y = some y → plan.z = none → g_shift plan take = some s → s.z = 0) := by
   refine ⟨?_, ?_, ?_⟩
   · intro h
     unfold g_shift
-    cases hx : plan.x <;> cases hy : plan.y <;> simp [hx, hy, zero_lit] at h ⊢
+    cases hx : plan.x <;> cases hy : plan.y <;> cases hz : plan.z <;> simp [hx, hy, zero_lit] at h ⊢ <;>
+      first | rfl | (cases take _ <;> rfl)
   · intro x y z s hx hy hz h
     unfold g_shift at h
     cases h1 : take x <;> cases h2 : take y <;> cases h3 : take z <;> simp [hx, hy, hz, h1, h2, h3] at h

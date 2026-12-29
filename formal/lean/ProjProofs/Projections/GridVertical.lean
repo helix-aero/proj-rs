@@ -16,18 +16,20 @@ theorem g_interpolate_height_only (set : GridSet ℝ) (id : ℤ) (xy : ℝ × �
     intro take ht
     unfold g_shift at ht
     simp only [hx, hy, zero_lit] at ht
-    cases ht; exact ⟨rfl, rfl⟩
+    cases hz : plan.z <;> simp only [hz] at ht
+    · cases ht; exact ⟨rfl, rfl⟩
+    · obtain ⟨_, -, ht⟩ := Option.bind_eq_some_iff.mp ht
+      cases ht; exact ⟨rfl, rfl⟩
   unfold g_interpolate at h
   dsimp only at h
   generalize floor_i32 ((xy.1 - (Rs.idx set.nodes id).extent.west) * (Rs.idx set.nodes id).extent.inv_x) = i at h
   generalize floor_i32 ((xy.2 - (Rs.idx set.nodes id).extent.south) * (Rs.idx set.nodes id).extent.inv_y) = j at h
   obtain ⟨px, -, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨py, -, h⟩ := Option.bind_eq_some_iff.mp h
-  by_cases hb : plan.bilinear = true
-  · rw [if_pos hb] at h
-    exact flat _ h
-  · rw [if_neg hb] at h
-    split_ifs at h <;> exact flat _ h
+  repeat' first
+    | exact flat _ h
+    | split at h
+    | (obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h; cases h; exact ⟨zero_lit, zero_lit⟩)
 
 /-- `gridshift` with a height-only grid: the inverse at the point the forward answers gives the point back. -/
 theorem Generic.height_round_trip (self : Generic ℝ) (sets : Array (GridSet ℝ)) (kind : String) (set : GridSet ℝ) (id : ℤ)

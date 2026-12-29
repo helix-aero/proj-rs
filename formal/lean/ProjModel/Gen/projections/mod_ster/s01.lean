@@ -29,14 +29,13 @@ namespace ProjModel
   return Num.asin value
 
 @[nospecialize] def Gen.projections.mod_ster.ModSter.inverse {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let (x'1, y'2) := (x * self.inverse_scale, y * self.inverse_scale)
-  let mut point := ({ re := x'1, im := y'2 } : (Gen.projections.mod_ster.Complex α))
+  let mut point := ({ re := x, im := y } : (Gen.projections.mod_ster.Complex α))
   let mut converged := false
   for _ in Rs.rangeI (0 : Int) (20 : Int) do
     let (value, derivative) := (Gen.projections.mod_ster.zpolyd1 (α := α)) point self.coeff
     let mut value := value
-    value := ({ value with re := value.re - x'1 } : (Gen.projections.mod_ster.Complex α))
-    value := ({ value with im := value.im - y'2 } : (Gen.projections.mod_ster.Complex α))
+    value := ({ value with re := value.re - x } : (Gen.projections.mod_ster.Complex α))
+    value := ({ value with im := value.im - y } : (Gen.projections.mod_ster.Complex α))
     let den := (derivative.re * derivative.re) + (derivative.im * derivative.im)
     if Num.eq den (0.0 : α) then
       throw Gen.engine.TransformError.OutsideDomain
@@ -54,8 +53,8 @@ namespace ProjModel
     return ((0.0 : α), self.phi0)
   let z := (2.0 : α) * (Num.atan ((0.5 : α) * rh))
   let (sinz, cosz) := (Num.sin z, Num.cos z)
-  let t'3 ← (Gen.projections.mod_ster.aasin (α := α)) ((cosz * self.schio) + (((point.im * sinz) * self.cchio) / rh))
-  let chi := t'3
+  let t'1 ← (Gen.projections.mod_ster.aasin (α := α)) ((cosz * self.schio) + (((point.im * sinz) * self.cchio) / rh))
+  let chi := t'1
   let mut phi := chi
   let mut phi_ok := false
   for _ in Rs.rangeI (0 : Int) (20 : Int) do

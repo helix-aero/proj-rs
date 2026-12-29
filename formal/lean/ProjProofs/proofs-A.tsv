@@ -33,12 +33,10 @@ src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projec
 src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.round_trip	m > 0, n >= 1: longitude exact, latitude within 3e-7, 2e-14 where |sin phi| <= 0.865
 src/projections/sphere2.rs	GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.area	equal area, exactly, for every m > 0 and n > 0
 src/projections/sphere2.rs	Moll::forward, Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.round_trip	the pole, or longitude exact and latitude within 3e-7, 2e-14 where |sin phi| <= 0.865
-src/projections/sphere2.rs	Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.inverse_lt_pi	|lam| < pi: the edge of the map is refused
+src/projections/sphere2.rs	Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.inverse_in_map	|lam| <= pi for every answer; the edge of the map is answered (PROJ 9.9.1 refuses it)
 src/projections/sphere2.rs	Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.area	equal area, scale 4 / (c_x c_y c_p)
 src/projections/sphere2.rs	Goode::forward, Goode::inverse	ProjModel.Gen.projections.sphere2.Goode.round_trip_low	inverse(forward(p)) = p on the sinusoidal part
-src/projections/sphere2.rs	Hammer::forward, Hammer::inverse	ProjModel.Gen.projections.sphere2.Hammer.round_trip	M = 1: inverse(forward(p)) = p where |cos phi cos(W lam)| >= 1e-10
-src/projections/sphere2.rs	Hammer::forward, Hammer::inverse	ProjModel.Gen.projections.sphere2.Hammer.edge_refused	W = 0.5, M = 1: the inverse refuses every point of the meridian 180
-src/projections/sphere2.rs	Hammer::forward, Hammer::inverse	ProjModel.Gen.projections.sphere2.Hammer.inverse_wrong_M2	M = 2: on the equator the inverse answers another longitude (defect shared with PROJ)
+src/projections/sphere2.rs	Hammer::forward, Hammer::inverse	ProjModel.Gen.projections.sphere2.Hammer.round_trip	any W > 0 and M: inverse(forward(p)) = p to 1e-10 rad from the poles, edge of the map included (PROJ 9.9.1 refuses the edge and is wrong for M other than 1)
 src/projections/sphere2.rs	Loxim::forward, Loxim::inverse	ProjModel.Gen.projections.sphere2.Loxim.round_trip	inverse(forward(p)) = p for |phi| < pi/2 - 2e-8
 src/projections/sphere2.rs	Mbtfpp::forward, Mbtfpp::inverse	ProjModel.Gen.projections.sphere2.Mbtfpp.round_trip	inverse(forward(p)) = p for |phi| <= pi/2
 src/projections/sphere2.rs	MbtFps::inverse	ProjModel.Gen.projections.sphere2.MbtFps.area	equal area, scale 1 to 2e-5
@@ -46,7 +44,7 @@ src/projections/sphere2.rs	Mbtfpq::inverse	ProjModel.Gen.projections.sphere2.Mbt
 src/projections/sphere2.rs	Hatano::inverse	ProjModel.Gen.projections.sphere2.Hatano.area_north	equal area north of the equator, scale 1 to 4e-6
 src/projections/sphere2.rs	NellH::forward	ProjModel.Gen.projections.sphere2.NellH.area	equal area, exactly
 src/projections/sphere2.rs	Putp3::forward, Putp3::inverse	ProjModel.Gen.projections.sphere2.Putp3.round_trip	inverse(forward(p)) = p where the parallel has a length
-src/projections/sphere2.rs	Putp4::forward, Putp4::inverse	ProjModel.Gen.projections.sphere2.Putp4.round_trip	longitude within 1e-14 of its value, latitude within 5e-5, 1e-9 where |sin phi| <= 0.865
+src/projections/sphere2.rs	Putp4::forward, Putp4::inverse	ProjModel.Gen.projections.sphere2.Putp4.round_trip	inverse(forward(p)) = p, exactly
 src/projections/sphere2.rs	Putp5::forward, Putp5::inverse	ProjModel.Gen.projections.sphere2.Putp5.round_trip	inverse(forward(p)) = p where the parallel has a length
 src/projections/sphere2.rs	Putp6::forward, Putp6::inverse	ProjModel.Gen.projections.sphere2.Putp6.round_trip	the pole line, a zero slope or width, or longitude exact and latitude within 3e-7
 src/projections/sphere2.rs	Sts::forward, Sts::inverse	ProjModel.Gen.projections.sphere2.Sts.round_trip	kav5, qua_aut, mbt_s, fouc: inverse(forward(p)) = p for |phi| < pi/2
@@ -58,10 +56,12 @@ src/projections/sphere2.rs	Urmfps::forward, Urmfps::inverse	ProjModel.Gen.projec
 src/projections/sphere2.rs	Bacon::forward	ProjModel.Gen.projections.sphere2.Bacon.meridian_circle	a meridian is an arc of circle centred on the equator
 src/projections/sphere2.rs	Gins8::forward	ProjModel.Gen.projections.sphere2.Gins8.odd	forward(-p) = -forward(p)
 src/projections/sphere3.rs	Aitoff::forward, Aitoff::inverse	ProjModel.Gen.projections.sphere3.Aitoff.round_trip	aitoff: inverse(forward(p)) = p for |phi| < pi/2, |lam| < pi
-src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_equidistant	euler, murd1, murd3, tissot, vitk1: exact on the side of the apex the cone opens to
+src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_equidistant	euler, murd1, murd3, vitk1: exact on the side of the apex the cone opens to
+src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_tissot	tissot: exact on every parallel but the apex, poles included (PROJ 9.9.1 takes another cone's radius)
 src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_murd2	murd2: exact, within 90 degrees of the mean parallel
 src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_pconic	pconic: exact, within 90 degrees of the mean parallel
-src/projections/sphere3.rs	Sconic::forward	ProjModel.Gen.projections.sphere3.Sconic.origin	y at the origin is rho_0 - (rho_c - phi0), which tissot does not make 0 (defect shared with PROJ)
+src/projections/sphere3.rs	Sconic::forward	ProjModel.Gen.projections.sphere3.Sconic.origin	y at the origin is rho_0 - (rho_c - phi0), for the equidistant cones
+src/projections/sphere3.rs	Sconic::forward	ProjModel.Gen.projections.sphere3.Sconic.origin_tissot	tissot puts its origin at (0, 0) (PROJ 9.9.1 does not)
 src/projections/sphere_ops.rs	EqEarth::forward	ProjModel.Gen.projections.sphere_ops.EqEarth.area	sphere: equal area, exactly, up to rqda^2
 src/projections/sphere_ops.rs	EqEarth::forward, EqEarth::inverse	ProjModel.Gen.projections.sphere_ops.EqEarth.round_trip	sphere: an answer inside the map is within 1e-10 in latitude, 2e-21 where |sin phi| <= 0.865
 src/projections/more.rs	NatEarth::forward, NatEarth::inverse	ProjModel.Gen.projections.more.NatEarth.round_trip	an answer on the sphere is within 1e-18 in latitude and 1e-16 of its value in longitude
@@ -96,7 +96,7 @@ src/projections/robin.rs	Robin::forward	ProjModel.Gen.projections.robin.Robin.od
 src/projections/robin.rs	poly	ProjModel.Gen.projections.robin.X_continuous	the parallel lengths join at the nodes to 1.5e-7
 src/projections/robin.rs	poly	ProjModel.Gen.projections.robin.Y_continuous	the parallel distances join at the nodes to 2.5e-7
 src/projections/robin.rs	Robin::inverse	ProjModel.Gen.projections.robin.Robin.inverse_error_past_pole	past the pole line by over 1e-6, refused
-src/projections/robin.rs	Robin::inverse	ProjModel.Gen.projections.robin.Robin.pole_line_unchecked	on the pole line the longitude is not bounded (gap shared with PROJ)
+src/projections/robin.rs	Robin::inverse	ProjModel.Gen.projections.robin.Robin.inverse_in_map	|lam| <= pi for every answer, on the pole line too (PROJ 9.9.1 does not look there)
 src/projections/hourglass.rs	Hourglass::forward, Hourglass::inverse	ProjModel.Gen.projections.hourglass.Hourglass.round_trip	sphere: inverse(forward(p)) = p where |y| > 1e-8
 src/projections/col_urban.rs	Urban::forward, Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.origin	the origin goes to (0, 0) and back
 src/projections/col_urban.rs	Urban::forward	ProjModel.Gen.projections.col_urban.Urban.even_lon	forward(-lam, phi) = (-x, y)
@@ -116,7 +116,8 @@ src/projections/ocea.rs	Ocea::forward, Ocea::inverse	ProjModel.Gen.projections.o
 src/projections/rouss.rs	Mdist::inverse	ProjModel.Gen.projections.rouss.Mdist.inverse_exit	an answer is one step under 1e-14 past a point of the right arc
 src/projections/tpeqd.rs	Tpeqd::forward	ProjModel.Gen.projections.tpeqd.Tpeqd.distances	the distances to the two control points are those of the sphere
 src/projections/bipc.rs	clamp_acos	ProjModel.Gen.projections.bipc.clamp_acos_ok	arccos up to 1
-src/projections/bipc.rs	clamp_acos	ProjModel.Gen.projections.bipc.clamp_acos_slip	just over 1 it answers 1 rad instead of 0 (defect shared with PROJ)
+src/projections/bipc.rs	clamp_acos	ProjModel.Gen.projections.bipc.clamp_acos_tol	up to 1e-9 past 1 or -1 it answers the arc cosine of 1 or -1 (PROJ 9.9.1 answers 1 rad)
+src/projections/bipc.rs	Bipc::inverse, Bipc::checked	ProjModel.Gen.projections.bipc.inverse_drawn_there	what the inverse answers is drawn within 1e-7 of the point asked, on the unit sphere (PROJ 9.9.1 answers places its own forward refuses)
 src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.hemi_refuses	adams_hemi refuses |lam| > pi/2 + 1e-9
 src/projections/adams.rs	Adams::inverse	ProjModel.Gen.projections.adams.Adams.inverse_only_ws2	no inverse but for adams_ws2
 src/projections/adams.rs	Adams::inverse	ProjModel.Gen.projections.adams.Adams.ws2_inverse_ok	adams_ws2: the forward sends an answer within 1e-10 of (x, y)
@@ -138,8 +139,8 @@ src/projections/webmerc_batch.rs	wrap	ProjModel.Gen.projections.webmerc_batch.wr
 src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.adjacent_rule_sound	each adjacent rule but the pop/push, cart GRS80/WGS84 and helmert/helmert pairs keeps the effect on every point, and leaves less to do
 src/iso19111/pipeline.rs	adjacent_rule	ProjModel.Gen.iso19111.pipeline.rules.unitconvert_rewrite_shape	what the unitconvert rule answers, case by case
 src/iso19111/pipeline.rs	PipelineFormatter::merge_adjacent	ProjModel.Gen.iso19111.pipeline.rules.merge_adjacent_sound	chains with no pop, cart, helmert, inverted push or set: the whole first pass keeps the effect on every point and ends by itself
-src/iso19111/pipeline.rs	rewrite_krovak_swu	ProjModel.Gen.iso19111.pipeline.rules.krovak_swu_sound	the axis=swu rule keeps the point when the inverted step comes first
-src/iso19111/pipeline.rs	rewrite_krovak_swu	ProjModel.Gen.iso19111.pipeline.rules.krovak_swu_on_angles	WRONG: with the direct step first, the rule leaves an axisswap on longitude and latitude (PROJ 9.9.1 has the same)
+src/iso19111/pipeline.rs	rewrite_krovak_swu	ProjModel.Gen.iso19111.pipeline.rules.krovak_swu_sound	the axis=swu rule, whenever it applies, keeps the point
+src/iso19111/pipeline.rs	rewrite_krovak_swu	ProjModel.Gen.iso19111.pipeline.rules.krovak_swu_keeps_angles	with the direct step first the rule does not apply (PROJ 9.9.1 swaps a longitude and a latitude there)
 src/iso19111/pipeline.rs	rewrite_grid_push_pop	ProjModel.Gen.iso19111.pipeline.rules.grid_push_pop_sound	the horizontal, vertical, horizontal grid rule keeps the point and the stacks, and leaves less to do
 src/iso19111/pipeline.rs	rewrite_push_axes_units	ProjModel.Gen.iso19111.pipeline.rules.push_axes_units_sound	both moves of push v_1 v_2 around axis and unit steps keep the point and the stacks
 src/iso19111/pipeline.rs	rewrite_once	ProjModel.Gen.iso19111.pipeline.rules.rewrite_once_rule	one pass without axis=swu does nothing, or keeps the point and leaves less to do
@@ -164,3 +165,6 @@ src/projections/legacy.rs	Legacy::datum_forward, Legacy::datum_inverse	ProjModel
 src/projections/legacy.rs	Legacy::forward, Legacy::inverse	ProjModel.Gen.engine.legacy.Legacy.round_trip	angles in: inverse(forward(p)) = p when the operation and the datum come back
 src/projections/legacy.rs	Legacy::forward, Legacy::inverse	ProjModel.Gen.engine.legacy.Legacy.skip_keeps_axis	a step without frame: the axis order is applied forward and not undone (PROJ 9.9.1 has the same)
 src/projections/legacy.rs	Legacy::forward, Legacy::inverse	ProjModel.Gen.engine.legacy.Legacy.cartesian_keeps_shift	cartesian in: the datum shift is applied forward and not undone (PROJ 9.9.1 has the same)
+src/projmath.rs	half_turn	ProjModel.Gen.projmath.half_turn_spec	an answer is within half a turn, and within 1e-9 of the longitude asked
+src/projmath.rs	half_turn	ProjModel.Gen.projmath.half_turn_ok	a longitude of the map, edges included, is answered as it is
+src/projections/ellip.rs	asin_side	ProjModel.Gen.projections.ellip.asin_side_angle	the angle of a sine and of the sign of its cosine, all the way round

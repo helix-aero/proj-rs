@@ -176,9 +176,12 @@ namespace ProjModel
       guard := guard - (1 : Int)
     if guard = (0 : Int) then
       throw Gen.engine.TransformError.OutsideDomain
+    if (Num.abs phi) > (Rs.fracPi2 : α) then
+      throw Gen.engine.TransformError.OutsideDomain
     let c := Num.sin phi
-    let lam := (Num.asin ((x * (Num.tan phi)) * (Num.sqrt ((1.0 : α) - ((self.es * c) * c))))) / c
-    return (lam, phi)
+    let inverse_radius := (Num.tan phi) * (Num.sqrt ((1.0 : α) - ((self.es * c) * c)))
+    let turn := Num.atan2 (x * inverse_radius) ((1.0 : α) - ((y'2 - (Gen.projmath.Meridian.forward (α := α) meridian phi)) * inverse_radius))
+    return (turn / c, phi)
   | _ =>
     let y'4 := self.phi0 + y
     if (Num.abs y'4) ≤ (1.0e-10 : α) then
@@ -195,7 +198,10 @@ namespace ProjModel
       guard := guard - (1 : Int)
       if guard = (0 : Int) then
         throw Gen.engine.TransformError.OutsideDomain
-    return ((Num.asin (x * (Num.tan phi))) / (Num.sin phi), phi)
+    if (Num.abs phi) > (Rs.fracPi2 : α) then
+      throw Gen.engine.TransformError.OutsideDomain
+    let turn := Num.atan2 (x * (Num.tan phi)) ((1.0 : α) - ((y'4 - phi) * (Num.tan phi)))
+    return (turn / (Num.sin phi), phi)
 
 @[nospecialize] def Gen.projections.more.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Poly α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Poly.forward (α := α) self, inverse := Gen.projections.more.Poly.inverse (α := α) self }

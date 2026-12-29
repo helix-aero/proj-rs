@@ -110,7 +110,7 @@ namespace ProjModel
   let convention := t'1
   let t'2 ← (Gen.engine.datum_ops.optional_number (α := α)) params "s"
   let scale := t'2
-  if ¬ ((Num.isFinite scale) = true) then
+  if (¬ ((Num.isFinite scale) = true)) ∨ (scale ≤ (-1.0e6 : α)) then
     throw (Gen.engine.CreateError.IllegalValue "s")
   let t'3 ← (Gen.engine.datum_ops.optional_number (α := α)) params "px"
   let px := t'3

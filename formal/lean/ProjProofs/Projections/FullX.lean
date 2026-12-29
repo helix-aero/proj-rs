@@ -79,14 +79,14 @@ private theorem from_frame (params : Gen.engine.Params) (f : Gen.engine.Frame �
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
   exact classic_frame f ha hu hv hr hg K c d phi' hx hy ok fun x y hF _ _ => hk x y hF
 
-/-- A successful `+proj=nsper` satisfies `NsPer.Built`, without tilt. -/
+/-- A successful `+proj=nsper` without `+ellipsoidal` satisfies `NsPer.Built`, without tilt. -/
 theorem nsper_built (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
-    (hp : |f.phi0| ≤ π / 2) (hb : nsper.build "nsper" params f = .ok (some st)) :
+    (hp : |f.phi0| ≤ π / 2) (hs : Gen.engine.Params.flag (α := ℝ) params "ellipsoidal" = false) (hb : nsper.build "nsper" params f = .ok (some st)) :
     ∃ o : nsper.NsPer ℝ, st = Gen.engine.classic_step f (nsper.NsPer.toKernel o) ∧ o.Built ∧ o.tilt = false := by
   have o0 : (0.0 : ℝ) = 0 := by norm_num
   have o1 : (1.0 : ℝ) = 1 := by norm_num
   unfold nsper.build at hb
-  simp only [bind, Except.bind, pure, Except.pure] at hb
+  simp only [bind, Except.bind, pure, Except.pure, hs, Bool.false_eq_true, ite_false] at hb
   split at hb
   · cases hb
   rename_i v hv
@@ -127,16 +127,16 @@ theorem nsper_built (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
       norm_num
     refine ⟨hlt, ?_, ?_⟩ <;> simp [h1, h2]
 
-/-- `+proj=nsper` from the parameters, away from the centre of the view. -/
+/-- `+proj=nsper` without `+ellipsoidal`, from the parameters, away from the centre of the view. -/
 theorem nsper_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : nsper.build "nsper" params f = .ok (some st))
-    (hg : f.geoc = false) (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| < π / 2)
+    (hs : Gen.engine.Params.flag (α := ℝ) params "ellipsoidal" = false) (hg : f.geoc = false) (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| < π / 2)
     (h1 : -π < lamOf f c.x) (h2 : lamOf f c.x ≤ π)
     (far : nsper.EPS10 < √(((f.to_meter * d.x - f.x0) * f.earth.ra) ^ 2 + ((f.to_meter * d.y - f.y0) * f.earth.ra) ^ 2))
     (ok : st.forward c = .ok d) : st.inverse d = .ok c := by
   obtain ⟨v, -, hp, -, hu, hv, -, -, hr⟩ := Gen.engine.Frame.from_params_sound params f hf
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
-  obtain ⟨o, rfl, built, tilt⟩ := nsper_built params f st hp hb
+  obtain ⟨o, rfl, built, tilt⟩ := nsper_built params f st hp hs hb
   refine classic_frame f ha hu hv hr hg _ c d c.y hx hy.le ok fun x y hF ex ey => ?_
   exact nsper.NsPer.round_trip o built tilt _ _ x y h1 h2 hy (by rw [ex, ey]; exact far) hF
 

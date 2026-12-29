@@ -1,5 +1,9 @@
 # Suivre les versions de PROJ
 
+proj-rs suit sa propre voie (`CLAUDE.md`, « PROJ est une référence, pas un modèle »). On lit pourtant chaque version de PROJ, pour
+deux choses : la base EPSG, et les correctifs de bugs que nous avons peut-être aussi. On reprend ce qui nous concerne, rien
+n'oblige au reste.
+
 proj-rs embarque la base `proj.db` de PROJ 9.9.1. Cette base porte le registre EPSG : les CRS, les
 datums, les transformations et leurs zones d'usage. L'EPSG publie des corrections plusieurs fois
 par an, et PROJ les livre dans ses versions (une mineure par semestre, des correctifs entre les
@@ -68,9 +72,13 @@ Un lot par version de PROJ, dans cet ordre :
    une sortie de PROJ 9.9.0 (une liste de candidats, un texte de `projinfo`) change légitimement
    quand l'EPSG change. Comparer avec la sortie de la nouvelle version, que
    `~/.cache/proj-rs/proj-reference-<tag>/build/bin` contient après `tools/proj-db/update.sh <tag>`. Une
-   valeur attendue se reprend de PROJ, jamais du code testé (`CLAUDE.md`).
-3. **Lire le NEWS de PROJ.** Un correctif de calcul ou de sélection se porte dans un lot à part,
-   avec ses tests d'abord.
+   valeur attendue se reprend de PROJ ou d'un calcul indépendant, jamais du code testé (`CLAUDE.md`).
+3. **Lire le NEWS de PROJ.** Pour chaque ligne, une question : avons-nous le même problème ?
+   - Un bug corrigé par PROJ que nous avons aussi : un lot à part, avec ses tests d'abord.
+   - Un bug que nous avions déjà corrigé (`docs/PROJ-9.9.1-DEFECTS.md`) : comparer les deux réponses, puis retirer le cas des listes
+     d'écarts (`CORRECTED`, `known.tsv`) quand PROJ donne la nôtre.
+   - Une nouveauté : la reprendre si elle sert nos utilisateurs.
+   - Un changement qui nous paraît faux : le laisser, et dire pourquoi dans la fiche des défauts.
 4. **Revendoriser les fichiers `.gie`** que l'issue liste, et mettre à jour
    `tests/gie/passing.txt`.
 5. **Déplacer la référence** vers la nouvelle version, dans le même lot que la base :

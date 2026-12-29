@@ -19,7 +19,7 @@ src/engine.rs	geocentric_radius	ProjModel.Gen.engine.geocentric_radius_is_distan
 src/engine.rs	geographic_to_geocentric	ProjModel.Gen.engine.geographic_to_geocentric_is_angle	it is the angle above the equator of that ellipsoid point, up to 1e-9 from the poles
 src/engine.rs	latitude_radius	ProjModel.Gen.engine.latitude_radius_arithmetic	for a >= 0, 0 <= es < 1, an accepted +R_lat_a radius is positive and equals (M+N)/2 at some latitude within 90 degrees (not tied to the value given)
 src/engine.rs	latitude_radius	ProjModel.Gen.engine.latitude_radius_geometric	for a >= 0, 0 <= es < 1, an accepted +R_lat_g radius is positive and equals sqrt(M N) at some latitude within 90 degrees (not tied to the value given)
-src/engine.rs	spherify	ProjModel.Gen.engine.spherify_between	for a valid ellipsoid without +R_lat_*, an accepted spherification is the ellipsoid unchanged or a sphere of radius between b and a
+src/engine.rs	spherify	ProjModel.Gen.engine.spherify_between	for a valid ellipsoid without +R_lat_*, an accepted spherification is the ellipsoid unchanged or a sphere of radius between b and a, or up to a/(1-f) with +R_C
 src/engine.rs	shape_es	ProjModel.Gen.engine.shape_es_b	+a and +b without rf, f, es, e, with 0 < b <= a, give an accepted ellipsoid whose semi-minor axis is b
 src/engine.rs	linear_unit	ProjModel.Gen.engine.linear_unit_pos	an accepted unit factor is positive
 src/engine.rs	earth_from_params, given_ellipsoid	ProjModel.Gen.engine.earth_from_params_valid	an accepted ellipsoid satisfies all the relations between a, f, es, e, n, ra

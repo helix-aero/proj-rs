@@ -14,7 +14,6 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.projections.mod_ster.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
-  let input_e := Gen.ellipsoid.Ellipsoid.e' (α := α) frame.earth
   let input_es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let input_a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth
   let ellipsoid := decide (¬ Num.eq input_es (0.0 : α))
@@ -69,7 +68,7 @@ namespace ProjModel
       | _ =>
         return none
   let (lam0_deg, phi0_deg, coeff, a, es) := t'1
-  let e := if (match name with | "mil_os" | "lee_os" | "gs48" => true | _ => false) = true then input_e else (Num.sqrt es)
+  let e := Num.sqrt es
   let phi0 := Rs.toRadians phi0_deg
   let chio := if ¬ Num.eq es (0.0 : α) then ((Gen.projections.mod_ster.conformal (α := α)) phi0 e) else phi0
   let mut placed := frame
@@ -78,6 +77,6 @@ namespace ProjModel
   placed := ({ placed with factor_es := es } : (Gen.engine.Frame α))
   placed := ({ placed with lam0 := Rs.toRadians lam0_deg } : (Gen.engine.Frame α))
   placed := ({ placed with phi0 := phi0 } : (Gen.engine.Frame α))
-  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.mod_ster.ModSter.toKernel (α := α) ({ coeff := coeff, phi0 := phi0, schio := Num.sin chio, cchio := Num.cos chio, e := e, inverse_scale := a / input_a } : (Gen.projections.mod_ster.ModSter α))))
+  return some ((Gen.engine.classic_step (α := α)) placed (Gen.projections.mod_ster.ModSter.toKernel (α := α) ({ coeff := coeff, phi0 := phi0, schio := Num.sin chio, cchio := Num.cos chio, e := e } : (Gen.projections.mod_ster.ModSter α))))
 
 end ProjModel

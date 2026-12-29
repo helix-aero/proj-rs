@@ -21,8 +21,8 @@
 //! PROJ-RS — [PROJ](https://github.com/OSGeo/PROJ) in Rust: coordinate conversion, map projections and
 //! CRS transformations (EPSG codes, WGS 84, UTM, datum shifts, grids), with no libproj to install.
 //!
-//! The result of a transformation is the one PROJ 9.9.0 gives, to the tolerance of
-//! `docs/PARITY.md`. EPSG codes resolve from the `proj.db` built into the crate. An unknown
+//! The result of a transformation is the one PROJ 9.9 gives, to the tolerance of
+//! `docs/PARITY.md`, except where PROJ is wrong: `docs/PROJ-9.9.1-DEFECTS.md` lists those cases. EPSG codes resolve from the `proj.db` built into the crate. An unknown
 //! method or a missing grid is an error at creation, never a wrong coordinate.
 //!
 //! This page is the **stable surface** of the crate: [`Context`], [`Crs`], [`Transformer`]

@@ -264,7 +264,7 @@ theorem caps_round_trip {x y : ℝ} {ns ss : ℤ} (n0 : 0 ≤ ns) (n1 : ns ≤ 3
 /-- `rhealpix`, sphere or ellipsoid, for the sixteen places of the squares: when the inverse answers the forward of a
 point of the band, or of a cap farther than `EPS` from the meridians that bound the four triangles, the longitude is
 exact and the latitude is the authalic inverse of the authalic latitude. -/
-theorem Rhealpix.back (self : Healpix ℝ) (hr : self.rhealpix = true) (n0 : 0 ≤ self.north_square)
+theorem Rhealpix.back (self : Healpix ℝ) (hr : self.rhealpix = true) (hR : self.radius ≠ 0) (n0 : 0 ≤ self.north_square)
     (n1 : self.north_square ≤ 3) (s0 : 0 ≤ self.south_square) (s1 : self.south_square ≤ 3) {lam phi x y : ℝ}
     (h1 : -π ≤ lam) (h2 : lam ≤ π) (hp : |Healpix.auth_forward self phi| < π / 2) (q : ℝ × ℝ)
     (hq : q = healpix_sphere lam (Healpix.auth_forward self phi))
@@ -276,9 +276,13 @@ theorem Rhealpix.back (self : Healpix ℝ) (hr : self.rhealpix = true) (n0 : 0 �
   have hc := caps_round_trip n0 n1 s0 s1 h
   unfold Healpix.forward at ok
   simp only [hr, ite_true, ← hq, Except.ok.injEq, Prod.mk.injEq] at ok
-  simp only [ok.1, ok.2] at hc
+  have e1 : x / self.radius = (combine_caps q.1 q.2 self.north_square self.south_square false).1 := by
+    rw [← ok.1]; exact mul_div_cancel_right₀ _ hR
+  have e2 : y / self.radius = (combine_caps q.1 q.2 self.north_square self.south_square false).2 := by
+    rw [← ok.2]; exact mul_div_cancel_right₀ _ hR
+  simp only [← e1, ← e2] at hc
   unfold Healpix.inverse at back
-  simp only [bind, Except.bind, pure, Except.pure, hr, ite_true, hc, hs] at back
+  simp only [bind, Except.bind, pure, Except.pure, hr, ite_true, ndiv, hc, hs] at back
   split at back
   · cases back
   · simp only [Except.ok.injEq] at back

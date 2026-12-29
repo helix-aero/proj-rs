@@ -7,13 +7,13 @@ namespace ProjModel.Gen.projections.imw_p
 
 open Real LemmasB
 
-/-- The central meridian is drawn straight: easting 0 at every latitude off the equator, whatever the constants. -/
-theorem Imw.central_meridianE7 (self : Imw ℝ) (phi x y : ℝ) (h0 : phi ≠ 0)
+/-- The central meridian is drawn straight: easting 0 at every latitude, whatever the constants. -/
+theorem Imw.central_meridianE7 (self : Imw ℝ) (phi x y : ℝ)
     (ok : Imw.forward self 0 phi = .ok (x, y)) : x = 0 := by
-  have h : (Imw.locate self 0 phi 0).1 = 0 := by
+  have h : (Imw.locate self 0 phi).1 = 0 := by
     unfold Imw.locate
     num_goal
-    simp only [Id.run, h0, ite_false, pure, zero_mul, sin_zero, cos_zero, sub_self, mul_zero]
+    simp only [Id.run, pure, zero_mul, sin_zero, cos_zero, sub_self, mul_zero]
     split_ifs <;> simp
   unfold Imw.forward at ok
   num_at ok
@@ -79,16 +79,19 @@ set_option maxHeartbeats 1000000 in
 /-- The meridian `lam1` crosses the first standard parallel exactly at `(x1, y1)`, when the chord to the second point is
 not steeper than the parallel's tangent. -/
 theorem Imw.forward_parallel1E7 (o : Imw ℝ) (lam1 x1 y1 x2 y2 : ℝ) (h : o.PointsE7 lam1 x1 y1 x2 y2)
-    (es0 : 0 ≤ o.es) (es1 : o.es < 1) (h0 : o.phi1 ≠ 0) (hp : |o.phi1| < π / 2) (hy : y2 ≠ y1)
+    (es0 : 0 ≤ o.es) (es1 : o.es < 1) (flat : FLAT ≤ |o.phi1|) (hp : |o.phi1| < π / 2) (hy : y2 ≠ y1)
     (hC : 0 ≤ cos (lam1 * sin o.phi1))
     (hslope : 0 ≤ cos (lam1 * sin o.phi1) - (x2 - x1) / (y2 - y1) * sin (lam1 * sin o.phi1)) :
     Imw.forward o lam1 o.phi1 = .ok (x1, y1) := by
   obtain ⟨hm, hr1, _, hs1, _, hx1, hy1, hx2, hy2, hxm, hym, _, _⟩ := h
+  have h0 : o.phi1 ≠ 0 := fun h => by
+    rw [h, abs_zero] at flat
+    exact absurd flat (not_le.mpr (show (0 : ℝ) < 1.0e-5 by norm_num))
   obtain ⟨hn, hs⟩ := radius_signE7 o.es o.phi1 es1 es0 h0 hp
   rw [← hr1] at hn hs
   rw [hs1] at hx1 hy1
   have hsc := sin_sq_add_cos_sq (lam1 * sin o.phi1)
-  have key : Imw.locate o lam1 o.phi1 (0.0 : ℝ) = (x1, y1, y1) := by
+  have key : Imw.locate o lam1 o.phi1 = (x1, y1, y1) := by
     unfold Imw.locate
     num_goal
     have e : o.r1 * o.r1 - x1 * x1 = (o.r1 * cos (lam1 * sin o.phi1)) ^ 2 := by
@@ -104,7 +107,7 @@ theorem Imw.forward_parallel1E7 (o : Imw ℝ) (lam1 x1 y1 x2 y2 : ℝ) (h : o.Po
       have hc : -√(o.r1 * o.r1 - x1 * x1) + (y1 - o.r1) = 0 := by
         rw [e, sqrt_sq_eq_abs, abs_mul, abs_of_nonneg hC, abs_of_neg (hs np), hy1]; ring
       simp only [if_neg np] at a b
-      simp only [h0, hlt, np, ite_false, ite_true, Id.run, pure, hxm, hym, hm, reduceCtorEq, hs1, ← hr1, ← hx2,
+      simp only [not_lt.mpr flat, hlt, np, ite_false, ite_true, Id.run, pure, hxm, hym, hm, reduceCtorEq, hs1, ← hr1, ← hx2,
         ← hy2, ← hx1, ← hy1, hc, zero_add]
       simp only [a] at b ⊢
       simp only [b, ← sub_eq_neg_add, hr]
@@ -113,7 +116,7 @@ theorem Imw.forward_parallel1E7 (o : Imw ℝ) (lam1 x1 y1 x2 y2 : ℝ) (h : o.Po
       have hc : √(o.r1 * o.r1 - x1 * x1) + (y1 - o.r1) = 0 := by
         rw [e, sqrt_sq_eq_abs, abs_mul, abs_of_nonneg hC, abs_of_pos (hn hgt), hy1]; ring
       simp only [if_pos hgt] at a b
-      simp only [h0, hgt, np, ite_false, ite_true, Id.run, pure, hxm, hym, hm, reduceCtorEq, hs1, ← hr1, ← hx2,
+      simp only [not_lt.mpr flat, hgt, np, ite_false, ite_true, Id.run, pure, hxm, hym, hm, reduceCtorEq, hs1, ← hr1, ← hx2,
         ← hy2, ← hx1, ← hy1, hc, zero_add]
       simp only [a] at b ⊢
       simp only [b, ← sub_eq_neg_add, hr]
@@ -130,6 +133,7 @@ theorem build_pointsE7 (params : Gen.engine.Params) (frame : Gen.engine.Frame �
     ∃ o : Imw ℝ, ∃ a b : Option ℝ, step = Gen.engine.classic_step frame (Imw.toKernel o) ∧
       Gen.engine.Params.radians params "lat_1" = .ok a ∧ Gen.engine.Params.radians params "lat_2" = .ok b ∧
       o.phi1 = min (a.getD 0) (b.getD 0) ∧ o.phi2 = max (a.getD 0) (b.getD 0) ∧ o.es = frame.earth.es ∧
+      o.meridian = Gen.projmath.Meridian.new frame.earth.n' ∧
       (o.phi1 ≠ 0 → o.phi2 ≠ 0 →
         Gen.projmath.Meridian.forward o.meridian o.phi2 ≠ Gen.projmath.Meridian.forward o.meridian o.phi1 →
         ∃ lam1 x1 y1 x2 y2, o.PointsE7 lam1 x1 y1 x2 y2 ∧
@@ -181,7 +185,7 @@ theorem build_pointsE7 (params : Gen.engine.Params) (frame : Gen.engine.Frame �
         (try (cases hv : Gen.engine.Params.radians (α := ℝ) params "lon_1" <;> rw [hv] at ok <;> try (cases ok; done))) <;>
         (simp only [Except.ok.injEq, Option.some.injEq] at ok
          subst ok
-         refine ⟨_, a, b, rfl, rfl, rfl, ?_, ?_, rfl, fun h1 h2 hne => ?_⟩
+         refine ⟨_, a, b, rfl, rfl, rfl, ?_, ?_, rfl, rfl, fun h1 h2 hne => ?_⟩
          · first
              | exact (min_eq_right (le_of_lt hab)).symm
              | exact (min_eq_left (not_lt.mp hab)).symm

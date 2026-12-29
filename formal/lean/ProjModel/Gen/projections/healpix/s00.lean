@@ -19,6 +19,7 @@ structure Gen.projections.healpix.Healpix (α : Type) where
   es : α
   one_es : α
   qp : α
+  radius : α
 deriving Inhabited
 
 @[nospecialize] def Gen.projections.healpix.Healpix.auth_forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (phi : α) : α :=

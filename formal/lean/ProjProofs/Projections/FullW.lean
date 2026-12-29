@@ -148,10 +148,12 @@ theorem sinu_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
 /-- `+proj=ccon` with `lat_1` in the northern hemisphere, on the cone's side of its apex. -/
 theorem ccon_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (lat1 : Option ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hr : Gen.engine.Params.radians params "lat_1" = .ok lat1)
-    (hb : ccon.build "ccon" params f = .ok (some st)) (hs : 0 < sin (lat1.getD 0)) (hg : f.geoc = false)
+    (hb : ccon.build "ccon" params f = .ok (some st)) (hs : sin (lat1.getD 0) ≠ 0) (hg : f.geoc = false)
     (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2)
     (h1 : -π < lamOf f c.x * sin (lat1.getD 0)) (h2 : lamOf f c.x * sin (lat1.getD 0) ≤ π)
-    (hp : |c.y - lat1.getD 0| < π / 2) (side : tan (c.y - lat1.getD 0) < cos (lat1.getD 0) / sin (lat1.getD 0))
+    (hp : |c.y - lat1.getD 0| < π / 2)
+    (north : 0 < sin (lat1.getD 0) → tan (c.y - lat1.getD 0) < cos (lat1.getD 0) / sin (lat1.getD 0))
+    (south : sin (lat1.getD 0) < 0 → cos (lat1.getD 0) / sin (lat1.getD 0) < tan (c.y - lat1.getD 0))
     (ok : st.forward c = .ok d) : st.inverse d = .ok c := by
   have o0 : (0.0 : ℝ) = 0 := by norm_num
   have e : st = Gen.engine.classic_step f (ccon.Ccon.toKernel
@@ -166,9 +168,13 @@ theorem ccon_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
     try simp only [o0]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact ccon.Ccon.round_trip
-    { phi1 := lat1.getD 0, cot_phi1 := cos (lat1.getD 0) / sin (lat1.getD 0), sin_phi1 := sin (lat1.getD 0) }
-    hs _ _ x y h1 h2 hp side hF
+  rcases lt_or_gt_of_ne hs with h | h
+  · exact ccon.Ccon.round_trip_south
+      { phi1 := lat1.getD 0, cot_phi1 := cos (lat1.getD 0) / sin (lat1.getD 0), sin_phi1 := sin (lat1.getD 0) }
+      h _ _ x y h1 h2 hp (south h) hF
+  · exact ccon.Ccon.round_trip_north
+      { phi1 := lat1.getD 0, cot_phi1 := cos (lat1.getD 0) / sin (lat1.getD 0), sin_phi1 := sin (lat1.getD 0) }
+      h _ _ x y h1 h2 hp (north h) hF
 
 /-- A successful `+proj=geos` satisfies `Geos.Built`. -/
 theorem geos_built (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -205,20 +211,20 @@ theorem geos_built (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
              ?_, hpos, rfl, rfl⟩, fun h => absurd h z, fun _ => d1⟩
            all_goals simp [d1, o1, sq_sqrt w.le])
 
-/-- `+proj=geos` (either `sweep`, sphere or ellipsoid) from the parameters, for a point the satellite sees. -/
+/-- `+proj=geos` (either `sweep`, sphere or ellipsoid) from the parameters: the forward refuses what the satellite
+does not see, on the sphere as on the ellipsoid. -/
 theorem geos_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : geos.build "geos" params f = .ok (some st))
     (hg : f.geoc = false) :
     ∃ o : geos.Geos ℝ, st = Gen.engine.classic_step f (geos.Geos.toKernel o) ∧ ∀ c d : Gen.engine.Coord ℝ,
       |c.x| < π - 1.0e-12 → |c.y| < π / 2 → -π < lamOf f c.x → lamOf f c.x ≤ π →
-      (o.ellips = false → 1 ≤ o.radius_g * (cos c.y * cos (lamOf f c.x))) →
       st.forward c = .ok d → st.inverse d = .ok c := by
   obtain ⟨v, -⟩ := Gen.engine.Frame.from_params_sound params f hf
   have es0 : 0 ≤ f.earth.es := by rw [v.es]; positivity
   have es1 : f.earth.es < 1 := by rw [v.es]; nlinarith [v.e0, v.e1]
   obtain ⟨o, r, rfl, built, -⟩ := geos_built params f st es0 es1 hb
-  refine ⟨o, rfl, fun c d hx hy h1 h2 see ok => ?_⟩
+  refine ⟨o, rfl, fun c d hx hy h1 h2 ok => ?_⟩
   refine from_frame params f hf hg _ c d c.y hx hy.le ok fun x y hF => ?_
-  exact geos.Geos.round_trip o r built _ _ x y h1 h2 hy see hF
+  exact geos.Geos.round_trip o r built _ _ x y h1 h2 hy hF
 
 end ProjModel.Gen.projections.FullW

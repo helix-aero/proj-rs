@@ -26,14 +26,15 @@ impl Kernel for Geos {
             let vx = r * lam.cos() * phi.cos();
             let vy = r * lam.sin() * phi.cos();
             let vz = r * phi.sin();
-            if (self.radius_g - vx) * vx - vy * vy - vz * vz * self.radius_p_inv2 < 0.0 {
-                return Err(TransformError::OutsideDomain);
-            }
             (vx, vy, vz)
         } else {
             let tmp = phi.cos();
             (lam.cos() * tmp, lam.sin() * tmp, phi.sin())
         };
+        // The far side of the Earth is hidden from the satellite.
+        if (self.radius_g - vx) * vx - vy * vy - vz * vz * self.radius_p_inv2 < 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
         let tmp = self.radius_g - vx;
         let (x, y) = if self.flip_axis {
             (

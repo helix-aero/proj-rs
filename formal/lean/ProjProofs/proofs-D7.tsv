@@ -15,7 +15,7 @@ src/projections/laea.rs	Laea::forward_ellipsoid, Laea::inverse_ellipsoid	ProjMod
 src/projections/gnom.rs	gnom::build	ProjModel.Gen.projections.gnom.build_built	sphere, |lat_0| <= pi/2: build gives Gnom.Built, the hypothesis of Gnom.round_trip
 src/projections/ortho.rs	ortho::build	ProjModel.Gen.projections.ortho.build_built	k0 != 0, |lat_0| <= pi/2: build gives Ortho.Built; spherical code exactly when es <= 0
 src/projections/cass.rs	cass::build	ProjModel.Gen.projections.cass.build_stores	no meridian series and m0 = 0 on the sphere, the series of n and its value at lat_0 on the ellipsoid
-src/projections/krovak.rs	krovak::build	ProjModel.Gen.projections.krovak.build_built	krovak and mod_krovak, a != 0, |lat_0| < pi/2 and k_0 > 0 when given: every field of Krovak.Built except scale = 1, which holds exactly when a is Bessel's
+src/projections/krovak.rs	krovak::build	ProjModel.Gen.projections.krovak.build_built	krovak and mod_krovak, |lat_0| < pi/2 and k_0 > 0 when given: every field of Krovak.Built, on the Bessel ellipsoid whatever the one asked
 src/projections/nzmg.rs	horner	ProjModel.Gen.projections.nzmg.horner_tables	horner is the polynomial sum of c_k v^(k+1) on TPHI and TPSI
 src/projections/nzmg.rs	nzmg::build	ProjModel.Gen.projections.nzmg.build_origin	nzmg is built with its origin at 173 E, 41 S
 src/projections/nzmg.rs	Nzmg::unit_inverse	ProjModel.Gen.projections.nzmg.Nzmg.inverse_origin	the inverse of (0, 0) is exactly the origin (0, phi0)

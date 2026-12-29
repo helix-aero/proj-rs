@@ -1,3 +1,683 @@
 # Écarts connus du gros corpus (tests/parity.rs, parity_wide).
 # Colonnes : clé « id:ligne », cause courte, renvoi à une fiche.
 # Un écart listé ne fait pas échouer ; un écart nouveau ou disparu oui.
+cs2cs-h3d-geocent-proj-0043:2	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-h3d-geocent-proj-0043:5	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-h3d-geocent-proj-0043:6	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-h3d-geocent-proj-0043:9	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-h3d-geocent-proj-0043:10	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-h3d-geocent-proj-0043:12	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-proj-datum-diff-0099:1	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-proj-datum-diff-0099:12	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-geog3d-compound-0015:7	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-inverse-0046:8	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-inverse-0046:9	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-inverse-0142:12	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:1	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:2	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:3	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:4	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:5	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:6	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:7	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:8	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:9	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:10	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:11	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0062:12	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0013:7	bipc : PROJ oublie une tangente de la formule, et l'inverse rend un autre lieu	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0013:27	bipc : PROJ oublie une tangente de la formule, et l'inverse rend un autre lieu	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0013:33	bipc : PROJ oublie une tangente de la formule, et l'inverse rend un autre lieu	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0020:5	ccon : au-delà du sommet du cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0020:13	ccon : au-delà du sommet du cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0020:20	ccon : au-delà du sommet du cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0020:24	ccon : au-delà du sommet du cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:1	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:2	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:3	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:4	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:5	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:6	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:7	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:8	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:9	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:10	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:11	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:12	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:13	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:14	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:15	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:16	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:17	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:18	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:19	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:20	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:21	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:22	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:23	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:24	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:25	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:26	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:27	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:28	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:29	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:30	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:31	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:32	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:33	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:34	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:35	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:36	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:21	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:24	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:25	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:26	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:27	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:28	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:30	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:32	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:33	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:34	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:1	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:2	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:3	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:4	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:5	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:6	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:7	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:8	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:9	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:10	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:11	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:12	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:13	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:14	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:15	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:16	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:17	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:18	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:19	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:20	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:21	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:22	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:23	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:24	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:25	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:26	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:27	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:28	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:29	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:30	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:31	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:32	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:33	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:34	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:35	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:36	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:1	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:2	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:3	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:4	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:5	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:6	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:7	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:8	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:9	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:10	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:11	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:12	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:13	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:14	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:15	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:16	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:17	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:18	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:19	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:20	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:21	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:22	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:23	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:24	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:25	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:26	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:27	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:28	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:29	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:30	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:31	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:32	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:33	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:34	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:35	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:36	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:22	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:23	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:24	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:28	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:33	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:34	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:36	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:1	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:2	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:3	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:4	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:5	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:6	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:7	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:8	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:9	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:10	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:11	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:12	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:13	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:14	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:15	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:16	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:17	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:18	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:19	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:20	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:21	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:22	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:23	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:24	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:25	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:26	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:27	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:28	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:29	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:30	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:31	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:32	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:33	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:34	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:35	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:36	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:16	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:20	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:21	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:23	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:25	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:26	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:28	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:30	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:31	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:34	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:35	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:36	somerc au-delà de 90° : PROJ replie l'autre moitié du monde	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:1	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:2	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:3	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:4	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:5	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:6	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:7	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:8	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:9	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:10	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:11	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:12	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:13	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:14	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:15	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:16	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:17	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:18	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:19	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:20	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:21	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:22	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:23	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:24	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:25	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:26	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:27	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:28	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:29	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:30	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:31	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:32	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:33	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:34	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:35	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:36	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:1	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:2	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:3	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:4	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:5	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:6	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:7	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:9	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:10	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:11	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:12	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:13	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:14	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:16	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:17	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:19	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:20	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:21	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:22	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:24	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:25	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:26	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:27	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:28	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:29	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:30	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:31	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:32	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:33	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:34	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0162:35	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0005:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:5	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:6	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:8	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:12	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:17	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:18	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0005:27	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0006:33	bipc : PROJ oublie une tangente de la formule, et l'inverse rend un autre lieu	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:2	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:3	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:4	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:5	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:6	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:7	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:8	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:11	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:12	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:13	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:14	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:15	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:16	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:17	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:18	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:19	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:20	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:21	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:22	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:24	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:25	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:26	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:27	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:29	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:30	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:31	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:32	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:33	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:34	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:35	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:36	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:1	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:2	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:3	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:4	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:5	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:6	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:7	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:8	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:9	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:10	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:11	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:12	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:13	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:14	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:15	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:16	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:17	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:18	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:19	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:20	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:21	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:22	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:23	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:24	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:25	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:26	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:27	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:28	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:29	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:30	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:31	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:32	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:33	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:34	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:35	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0063:36	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:1	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:2	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:3	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:4	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:5	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:6	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:7	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:8	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:9	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:10	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:11	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:12	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:13	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:14	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:15	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:16	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:17	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:18	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:19	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:20	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:21	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:22	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:23	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:24	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:25	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:26	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:27	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:28	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:29	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:30	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:31	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:32	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:33	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:34	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:35	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0072:36	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0098:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:4	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:5	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:6	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:7	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:9	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:10	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:12	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:14	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:15	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:16	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:17	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:20	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:21	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:22	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:23	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:24	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:25	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:26	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:27	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:28	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:30	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:31	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:32	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:35	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0098:36	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0117:1	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:2	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:3	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:4	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:5	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:6	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:7	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:8	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:9	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:10	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:11	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:12	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:13	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:14	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:15	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:16	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:17	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:18	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:19	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:20	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:21	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:22	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:23	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:24	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:25	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:26	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:27	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:28	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:29	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:30	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:31	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:32	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:33	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:34	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:35	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0117:36	tissot : PROJ calcule le rayon d'un parallèle avec la formule des autres coniques	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0136:11	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0136:15	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0136:18	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-inv-0136:30	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-factors-0050:1	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:2	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:3	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:4	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:5	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:6	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:7	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:8	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:9	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:10	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:11	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:12	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:13	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:14	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:15	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:16	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:17	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:18	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:19	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:20	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:21	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:22	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:23	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:24	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:25	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:26	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:27	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:28	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:29	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:30	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:31	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:32	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:33	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:34	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:35	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0050:36	gs48 : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:1	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:2	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:3	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:4	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:5	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:6	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:7	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:8	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:9	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:10	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:11	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:12	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:13	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:14	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:15	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:16	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:17	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:18	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:19	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:20	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:21	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:22	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:23	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:24	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:25	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:26	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:27	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:28	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:29	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:30	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:31	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:32	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:33	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:34	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:35	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0055:36	healpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:1	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:2	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:3	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:4	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:5	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:6	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:7	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:8	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:9	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:10	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:11	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:12	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:13	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:14	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:15	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:16	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:17	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:18	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:19	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:20	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:21	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:22	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:23	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:24	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:25	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:26	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:27	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:28	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:29	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:30	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:31	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:32	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:33	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:34	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:35	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0056:36	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:1	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:2	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:3	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:4	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:5	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:6	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:7	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:8	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:9	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:10	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:11	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:12	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:13	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:14	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:15	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:16	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:17	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:18	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:19	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:20	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:21	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:22	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:23	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:24	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:25	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:26	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:27	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:28	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:29	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:30	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:31	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:32	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:33	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:34	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:35	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0077:36	lee_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:1	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:2	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:3	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:4	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:5	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:6	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:7	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:8	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:9	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:10	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:11	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:12	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:13	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:14	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:15	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:16	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:17	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:18	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:19	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:20	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:21	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:22	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:23	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:24	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:25	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:26	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:27	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:28	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:29	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:30	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:31	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:32	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:33	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:34	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:35	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0086:36	mil_os : projection de la sphère, PROJ garde l'excentricité	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:1	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:2	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:3	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:4	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:5	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:6	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:7	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:8	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:9	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:10	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:11	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:12	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:13	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:14	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:15	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:16	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:17	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:18	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:19	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:20	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:21	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:22	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:23	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:24	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:25	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:26	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:27	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:28	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:29	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:30	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:31	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:32	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:33	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:34	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:35	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0113:36	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-candidates-0337:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0342:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0389:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0389:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0389:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0708:6	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0708:8	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0708:9	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0708:16	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0869:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0948:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0948:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0948:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md

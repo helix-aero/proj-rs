@@ -1,3 +1,4 @@
+import ProjProofs.LemmasC
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.sphere3.s02
 
@@ -83,6 +84,11 @@ theorem sconic_cone (frame : Gen.engine.Frame ℝ) (params : Gen.engine.Params) 
     injection h with h
     subst h
     exact ⟨rfl, hs, ss⟩
+  case Tissot =>
+    obtain ⟨_, -, h⟩ := LotC.bind_eq_ok h
+    injection h with h
+    subst h
+    exact ⟨rfl, hs, ss⟩
   all_goals
     injection h with h
     subst h
@@ -91,7 +97,6 @@ theorem sconic_cone (frame : Gen.engine.Frame ℝ) (params : Gen.engine.Params) 
   · exact ss
   · exact mul_ne_zero ss (sqrt_ne_zero'.mpr cd)
   · exact div_ne_zero (mul_ne_zero (mul_ne_zero ss sd) td) (mul_ne_zero d0 d0)
-  · exact ss
   · exact div_ne_zero (mul_ne_zero td ss) d0
 
 /-- Aitoff mirrors east and west. -/

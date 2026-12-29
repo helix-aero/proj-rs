@@ -210,11 +210,13 @@ theorem latitude_radius_geometric (params : Params) (a es : ℝ) (key : String) 
     exact key' _ ok
 
 /-- Without `+R_lat_*`, spherification leaves the ellipsoid as it is or makes a sphere whose radius is between the semi-minor
-and the semi-major axis. -/
+and the semi-major axis; with `+R_C`, the conformal sphere of a latitude, it is between `b` and the radius `a² / b` of the
+pole. -/
 theorem spherify_between (params : Params) (earth out : Ellipsoid ℝ) (v : earth.Valid)
     (la : Params.flag (α := ℝ) params "R_lat_a" = false) (lg : Params.flag (α := ℝ) params "R_lat_g" = false)
     (ok : spherify params earth = .ok out) :
-    out = earth ∨ (out.es = 0 ∧ Ellipsoid.b earth ≤ out.a ∧ out.a ≤ earth.a) := by
+    out = earth ∨ (out.es = 0 ∧ Ellipsoid.b earth ≤ out.a ∧
+      (out.a ≤ earth.a ∨ (Params.flag (α := ℝ) params "R_C" = true ∧ out.a ≤ earth.a / (1 - earth.f)))) := by
   have ha := v.a
   have hes0 : 0 ≤ earth.es := by rw [v.es]; positivity
   have hes1 : earth.es < 1 := by rw [v.es]; have := v.e0; have := v.e1; nlinarith
@@ -229,10 +231,11 @@ theorem spherify_between (params : Params) (earth out : Ellipsoid ℝ) (v : eart
   have half : 1 - earth.f ≤ 1 - earth.es / 2 := by nlinarith [v.es_f]
   have fin : ∀ radius : ℝ, Ellipsoid.b earth ≤ radius → radius ≤ earth.a →
       Except.mapError (ell_err (α := ℝ)) (Ellipsoid.try_from_a_es radius (0.0 : ℝ)) = .ok out →
-      out = earth ∨ (out.es = 0 ∧ Ellipsoid.b earth ≤ out.a ∧ out.a ≤ earth.a) := by
+      out = earth ∨ (out.es = 0 ∧ Ellipsoid.b earth ≤ out.a ∧
+        (out.a ≤ earth.a ∨ (Params.flag (α := ℝ) params "R_C" = true ∧ out.a ≤ earth.a / (1 - earth.f)))) := by
     intro radius l u h
     obtain ⟨_, e1, e2⟩ := mapError_ok h
-    refine Or.inr ⟨by rw [e2]; norm_num, by rw [e1]; exact l, by rw [e1]; exact u⟩
+    refine Or.inr ⟨by rw [e2]; norm_num, by rw [e1]; exact l, Or.inl (by rw [e1]; exact u)⟩
   have series : ∀ c1 c2 : ℝ, 0 ≤ c1 → 0 ≤ c2 → 1 / 6 + c1 + c2 ≤ 1 / 2 →
       Ellipsoid.b earth ≤ earth.a * (1 - earth.es * (1 / 6 + earth.es * (c1 + earth.es * c2))) ∧
         earth.a * (1 - earth.es * (1 / 6 + earth.es * (c1 + earth.es * c2))) ≤ earth.a := by
@@ -271,8 +274,18 @@ theorem spherify_between (params : Params) (earth out : Ellipsoid ℝ) (v : eart
   · refine fin _ ?_ ?_ ok
     · rw [show (2.0 : ℝ) = 2 by norm_num, le_div_iff₀ (by linarith)]; nlinarith
     · rw [show (2.0 : ℝ) = 2 by norm_num, div_le_iff₀ (by linarith)]; nlinarith
-  · rw [show (1.0 : ℝ) = 1 by norm_num, hbs, ← hb] at ok
-    exact fin _ le_rfl hbla ok
+  · obtain ⟨o, -, ok⟩ := bind_eq_ok ok
+    obtain ⟨_, e1, e2⟩ := mapError_ok ok
+    rw [show (1.0 : ℝ) = 1 by norm_num, hbs, num_sin] at e1
+    set s := Real.sin (o.getD (0.0 : ℝ)) with hs
+    have hs2 : s ^ 2 ≤ 1 := Real.sin_sq_le_one _
+    have d0 : (1 - earth.f) ^ 2 ≤ 1 - earth.es * s * s := by rw [hg]; nlinarith
+    have d1 : 1 - earth.es * s * s ≤ 1 := by nlinarith [mul_nonneg hes0 (sq_nonneg s)]
+    have p : 0 < 1 - earth.f := by linarith
+    have d2 : 0 < 1 - earth.es * s * s := lt_of_lt_of_le (by positivity) d0
+    refine Or.inr ⟨by rw [e2]; norm_num, ?_, Or.inr ⟨by assumption, ?_⟩⟩
+    · rw [e1, le_div_iff₀ d2, hb]; nlinarith [mul_pos ha p]
+    · rw [e1, div_le_div_iff₀ d2 p]; nlinarith [mul_pos ha p]
   · cases ok; exact Or.inl rfl
 
 /-- `+b` alone gives an ellipsoid whose semi-minor axis is `b`, for `0 < b ≤ a`. -/

@@ -714,7 +714,7 @@ fn barycentric(
     let l1 = ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) / det;
     let l2 = ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) / det;
     let l3 = 1.0 - l1 - l2;
-    if inside && !(l1 >= -EPS && l1 <= 1.0 + EPS && l2 >= -EPS && l2 <= 1.0 + EPS && l3 >= 0.0) {
+    if inside && !(l1 >= -EPS && l1 <= 1.0 + EPS && l2 >= -EPS && l2 <= 1.0 + EPS && l3 >= -EPS) {
         return None;
     }
     Some((l1, l2, l3))

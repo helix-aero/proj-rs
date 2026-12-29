@@ -335,7 +335,8 @@ fn unitconvert_selftest_date() {
     test_date(dec_to_date, 2022.0027, 20220102.0);
     test_date(dec_to_date, 1990.0, 19900101.0);
     test_date(dec_to_date, 2004.1612, 20040229.0);
-    test_date(dec_to_date, 1899.999, 19000101.0);
+    // PROJ expects 19000101. The moment is 15:14 on 31 December, and a date keeps its day.
+    test_date(dec_to_date, 1899.999, 18991231.0);
     let date_to_dec = "+proj=unitconvert +t_in=yyyymmdd +t_out=decimalyear";
     test_date(date_to_dec, 20220102.0, 2022.0027397);
     test_date(date_to_dec, 19900101.0, 1990.0);

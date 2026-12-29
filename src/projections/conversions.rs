@@ -314,6 +314,17 @@ impl TimeUnit {
         }
     }
 
+    /// The day a time falls in, for a date without its hour. A decimal year is often written with four
+    /// digits, which is 53 minutes: a time that close to midnight is the day that begins there
+    /// (`2022.0027` is 2 January).
+    fn day_rounding(self) -> f64 {
+        match self {
+            Self::DecimalYear => 0.5e-4 * 366.0,
+            // A tenth of a second, the rounding of a date that came through another unit.
+            Self::Mjd | Self::GpsWeek | Self::Yyyymmdd => 1e-6,
+        }
+    }
+
     fn leave_mjd(self, value: f64) -> f64 {
         match self {
             Self::Mjd => value,
@@ -429,6 +440,9 @@ fn convert_time(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) 
         time = unit.to_mjd(time);
     }
     if let Some(unit) = t_out {
+        if unit == TimeUnit::Yyyymmdd {
+            time += t_in.map_or(0.0, TimeUnit::day_rounding);
+        }
         time = unit.leave_mjd(time);
     }
     time
@@ -439,6 +453,9 @@ fn convert_time_inverse(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<Tim
         time = unit.to_mjd(time);
     }
     if let Some(unit) = t_in {
+        if unit == TimeUnit::Yyyymmdd {
+            time += t_out.map_or(0.0, TimeUnit::day_rounding);
+        }
         time = unit.leave_mjd(time);
     }
     time
@@ -737,17 +754,53 @@ fn days_in_month(year: i32, month: i32) -> i32 {
     }
 }
 
-fn daynumber_in_year(year: i32, month: i32, day: i32) -> i32 {
+/// The Modified Julian Date at which a day of the proleptic Gregorian calendar begins. A month or
+/// a day out of its range is clamped to it.
+fn civil_to_mjd(year: i32, month: i32, day: i32) -> f64 {
     let month = clamped_month(month);
     let dim = days_in_month(year, month);
     let day = if day < 0 || day > dim { dim } else { day };
-    let mut daynumber = 0i32;
-    let mut cursor = 1i32;
-    while cursor < month {
-        daynumber += days_in_month(year, cursor);
-        cursor += 1;
-    }
-    daynumber + day
+    // The year starts in March, so that the leap day is its last one.
+    let (year, month) = if month <= 2 {
+        (i64::from(year) - 1, i64::from(month) + 9)
+    } else {
+        (i64::from(year), i64::from(month) - 3)
+    };
+    let days = 365 * year + year.div_euclid(4) - year.div_euclid(100)
+        + year.div_euclid(400)
+        + (153 * month + 2) / 5
+        + i64::from(day)
+        - 1;
+    // Day 0 is 0000-03-01, which is MJD -678881.
+    f64_from_day(days - 678_881)
+}
+
+/// The inverse of [`civil_to_mjd`]: the year, the month and the day of a whole Modified Julian
+/// Date.
+fn mjd_to_civil(mjd: i32) -> (i32, i32, i32) {
+    let days = i64::from(mjd) + 678_881;
+    let era = days.div_euclid(146_097);
+    let day_of_era = days.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted + 2) / 5 + 1;
+    let (month, carry) = if shifted < 10 {
+        (shifted + 3, 0)
+    } else {
+        (shifted - 9, 1)
+    };
+    let small = |value: i64| i32::try_from(value).expect("a date of a 32-bit day fits");
+    (
+        small(year_of_era + 400 * era + carry),
+        small(month),
+        small(day),
+    )
+}
+
+fn f64_from_day(day: i64) -> f64 {
+    f64::from(i32::try_from(day).expect("a day of a bounded year fits"))
 }
 
 fn floor_i32(value: f64) -> i32 {
@@ -765,58 +818,22 @@ fn floor_i32(value: f64) -> i32 {
     }
 }
 
-fn lround_i32(value: f64) -> i32 {
-    let rounded = value.round();
-    if !rounded.is_finite() || rounded < f64::from(i32::MIN) || rounded > f64::from(i32::MAX) {
-        return 0;
-    }
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::as_conversions,
-        reason = "lround result was range-checked against i32, matching the (int) cast"
-    )]
-    {
-        rounded as i32
-    }
-}
-
 fn decimalyear_to_mjd(decimalyear: f64) -> f64 {
-    // NaN fails the comparison and returns 0, as in unitconvert.cpp.
+    // NaN fails the comparison and returns 0.
     if !(decimalyear >= -10000.0 && decimalyear <= 10000.0) {
         return 0.0;
     }
-    let mut year = floor_i32(decimalyear);
+    let year = floor_i32(decimalyear);
     let fractional = decimalyear - f64::from(year);
-    let mut mjd = f64::from(year - 1859) * 365.0 + 14.0 + 31.0;
-    mjd += fractional * f64::from(days_in_year(year));
-    year -= 1;
-    while year > 1858 {
-        if is_leap_year(year) {
-            mjd += 1.0;
-        }
-        year -= 1;
-    }
-    mjd
+    civil_to_mjd(year, 1, 1) + fractional * f64::from(days_in_year(year))
 }
 
 fn mjd_to_decimalyear(mjd: f64) -> f64 {
-    // The C++ walk is one year per step. Refuse a non-finite or huge value
-    // instead of looping until `year` overflows.
     if !mjd.is_finite() || !(-1.0e8..=1.0e8).contains(&mjd) {
         return 0.0;
     }
-    let mut year: i32 = 1859;
-    let mut mjd_iter = f64::from(14 + 31);
-    while mjd >= mjd_iter {
-        if year >= 300_000 {
-            return 0.0;
-        }
-        mjd_iter += f64::from(days_in_year(year));
-        year += 1;
-    }
-    year -= 1;
-    mjd_iter -= f64::from(days_in_year(year));
-    f64::from(year) + (mjd - mjd_iter) / f64::from(days_in_year(year))
+    let (year, _, _) = mjd_to_civil(floor_i32(mjd));
+    f64::from(year) + (mjd - civil_to_mjd(year, 1, 1)) / f64::from(days_in_year(year))
 }
 
 fn yyyymmdd_to_mjd(yyyymmdd: f64) -> f64 {
@@ -829,46 +846,14 @@ fn yyyymmdd_to_mjd(yyyymmdd: f64) -> f64 {
     if !(-10_000..=1_000_000).contains(&year) {
         return 0.0;
     }
-    let mut mjd = f64::from(daynumber_in_year(year, month, day));
-    let mut walking = year - 1;
-    let mut guard = 0i32;
-    while walking > 1858 {
-        mjd += f64::from(days_in_year(walking));
-        walking -= 1;
-        guard += 1;
-        if guard > 200_000 {
-            return 0.0;
-        }
-    }
-    mjd + 13.0 + 31.0
+    civil_to_mjd(year, month, day)
 }
 
 fn mjd_to_yyyymmdd(mjd: f64) -> f64 {
-    if !mjd.is_finite() {
+    if !mjd.is_finite() || !(-1.0e8..=1.0e8).contains(&mjd) {
         return 0.0;
     }
-    let date = lround_i32(mjd);
-    // PROJ casts through `unsigned int`. Negative MJD is outside the oracle.
-    if date < 0 {
-        return 0.0;
-    }
-    let mut date_iter: i32 = 14 + 31;
-    let mut year: i32 = 1859;
-    while date >= date_iter {
-        if year >= 300_000 {
-            return 0.0;
-        }
-        date_iter += days_in_year(year);
-        year += 1;
-    }
-    year -= 1;
-    date_iter -= days_in_year(year);
-    let mut month = 1i32;
-    while date_iter + days_in_month(year, month) <= date {
-        date_iter += days_in_month(year, month);
-        month += 1;
-    }
-    let day = date - date_iter + 1;
+    let (year, month, day) = mjd_to_civil(floor_i32(mjd));
     f64::from(year) * 10000.0 + f64::from(month) * 100.0 + f64::from(day)
 }
 

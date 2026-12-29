@@ -21,8 +21,7 @@ namespace ProjModel
     if (Num.abs ((Num.abs u_arg) - (1.0 : α))) < (Gen.projections.omerc.EPS (α := α) : α) then
       throw Gen.engine.TransformError.OutsideDomain
     let v := ((0.5 : α) * self.ar_b) * (Num.ln (((1.0 : α) - u_arg) / ((1.0 : α) + u_arg)))
-    let temp := Num.cos (self.b * lam)
-    let u := if (Num.abs temp) < (Gen.projections.omerc.TOL (α := α) : α) then (self.a * lam) else (self.ar_b * (Num.atan2 ((s * self.cosgam) + (v_sin * self.singam)) temp))
+    let u := self.ar_b * (Num.atan2 ((s * self.cosgam) + (v_sin * self.singam)) (Num.cos (self.b * lam)))
     t'1 := (u, v)
   else
     let v := if phi > (0.0 : α) then self.v_pole_n else self.v_pole_s

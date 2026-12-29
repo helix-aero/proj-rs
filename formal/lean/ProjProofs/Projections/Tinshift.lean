@@ -15,7 +15,7 @@ theorem barycentric_spec (tin : Tin ℝ) (T : Array ℤ) (cx cy : ℤ) (x y l1 l
     l1 + l2 + l3 = 1 ∧
     tin.vertex (Rs.idx T 0) cx * l1 + tin.vertex (Rs.idx T 1) cx * l2 + tin.vertex (Rs.idx T 2) cx * l3 = x ∧
     tin.vertex (Rs.idx T 0) cy * l1 + tin.vertex (Rs.idx T 1) cy * l2 + tin.vertex (Rs.idx T 2) cy * l3 = y ∧
-    (inside = true → -1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧ 0 ≤ l3) := by
+    (inside = true → -1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l3) := by
   simp only [barycentric, id_run, id_pure, num_abs, num_lt, num_le, num_ge, num_add, num_sub, num_mul, num_div, num_neg, zero_lit,
     one_lit, EPS] at h
   split_ifs at h with h1 h2

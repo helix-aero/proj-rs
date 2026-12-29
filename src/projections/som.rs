@@ -4,7 +4,7 @@
 
 #![allow(
     clippy::pedantic,
-    reason = "the series and the iteration follow som.cpp, including its exit tests"
+    reason = "the series and the iteration follow som.cpp"
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
@@ -12,6 +12,8 @@ use crate::projmath::aasin;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 const TOL: f64 = 1e-7;
+/// Two places of the map closer than this, in units of the semi-major axis, are the same.
+const SAME_POINT: f64 = 1e-5;
 const DEG: f64 = 0.017_453_292_519_943_296;
 const TWOPI: f64 = 6.283_185_307_179_586_476_93;
 const PI_HALFPI: f64 = 4.712_388_980_384_689_857_69;
@@ -134,59 +136,9 @@ impl Som {
             rone_es,
         }
     }
-}
 
-impl Kernel for Som {
-    fn forward(&self, lam: f64, mut phi: f64) -> Result<(f64, f64), TransformError> {
-        if phi > FRAC_PI_2 {
-            phi = FRAC_PI_2;
-        } else if phi < -FRAC_PI_2 {
-            phi = -FRAC_PI_2;
-        }
-        let mut lampp = if phi >= 0.0 { FRAC_PI_2 } else { PI_HALFPI };
-        let tanphi = phi.tan();
-        let mut lamt;
-        let mut lamdp;
-        let mut l;
-        let mut nn = 0;
-        loop {
-            let lamtp = lam + self.p22 * lampp;
-            let cl = lamtp.cos();
-            let fac = if cl < 0.0 {
-                lampp + lampp.sin() * FRAC_PI_2
-            } else {
-                lampp - lampp.sin() * FRAC_PI_2
-            };
-            let mut sav = lampp;
-            l = 50;
-            loop {
-                lamt = lam + self.p22 * sav;
-                let c = lamt.cos();
-                let lamt_sin = if c.abs() < TOL { lamt - TOL } else { lamt };
-                let xlam = (self.one_es * tanphi * self.sa + lamt_sin.sin() * self.ca) / c;
-                lamdp = xlam.atan() + fac;
-                if (sav.abs() - lamdp.abs()).abs() < TOL {
-                    break;
-                }
-                sav = lamdp;
-                l -= 1;
-                if l < 0 {
-                    break;
-                }
-            }
-            nn += 1;
-            if l == 0 || nn >= 3 || (lamdp > self.rlm && lamdp < self.rlm2) {
-                break;
-            }
-            if lamdp <= self.rlm {
-                lampp = TWOPI_HALFPI;
-            } else if lamdp >= self.rlm2 {
-                lampp = FRAC_PI_2;
-            }
-        }
-        if l == 0 {
-            return Err(TransformError::OutsideDomain);
-        }
+    /// The map place of latitude `phi`, `lamt` from the node of the orbit, seen at the transformed longitude `lamdp`.
+    fn place(&self, phi: f64, lamt: f64, lamdp: f64) -> Result<(f64, f64), TransformError> {
         let sp = phi.sin();
         let phidp = aasin(
             (self.one_es * self.ca * sp - self.sa * phi.cos() * lamt.sin())
@@ -205,6 +157,63 @@ impl Kernel for Som {
             - tanph * s / d;
         let y = self.c1 * sd + self.c3 * (lamdp * 3.0).sin() + tanph * self.xj / d;
         Ok((x, y))
+    }
+}
+
+impl Kernel for Som {
+    fn forward(&self, lam: f64, mut phi: f64) -> Result<(f64, f64), TransformError> {
+        if phi > FRAC_PI_2 {
+            phi = FRAC_PI_2;
+        } else if phi < -FRAC_PI_2 {
+            phi = -FRAC_PI_2;
+        }
+        let mut lampp = if phi >= 0.0 { FRAC_PI_2 } else { PI_HALFPI };
+        let tanphi = phi.tan();
+        let mut lamt;
+        let mut lamdp;
+        let mut converged;
+        let mut nn = 0;
+        loop {
+            let lamtp = lam + self.p22 * lampp;
+            let cl = lamtp.cos();
+            let fac = if cl < 0.0 {
+                lampp + lampp.sin() * FRAC_PI_2
+            } else {
+                lampp - lampp.sin() * FRAC_PI_2
+            };
+            let mut sav = lampp;
+            converged = false;
+            let mut left = 51;
+            loop {
+                lamt = lam + self.p22 * sav;
+                let c = lamt.cos();
+                let lamt_sin = if c.abs() < TOL { lamt - TOL } else { lamt };
+                let xlam = (self.one_es * tanphi * self.sa + lamt_sin.sin() * self.ca) / c;
+                lamdp = xlam.atan() + fac;
+                if (sav.abs() - lamdp.abs()).abs() < TOL {
+                    converged = true;
+                    break;
+                }
+                sav = lamdp;
+                left -= 1;
+                if left == 0 {
+                    break;
+                }
+            }
+            nn += 1;
+            if !converged || nn >= 3 || (lamdp > self.rlm && lamdp < self.rlm2) {
+                break;
+            }
+            if lamdp <= self.rlm {
+                lampp = TWOPI_HALFPI;
+            } else if lamdp >= self.rlm2 {
+                lampp = FRAC_PI_2;
+            }
+        }
+        if !converged {
+            return Err(TransformError::OutsideDomain);
+        }
+        self.place(phi, lamt, lamdp)
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
@@ -259,6 +268,16 @@ impl Kernel for Som {
         } else {
             ((lamdp.tan() * lamt.cos() - self.ca * lamt.sin()) / (self.one_es * self.sa)).atan()
         };
+        // Far from the track the iteration can settle on a point of another place of the map. Before the start of the
+        // track and after its end, the forward draws the point one revolution away.
+        let (back_x, back_y) = if lamdp > self.rlm && lamdp < self.rlm2 {
+            self.forward(lam, phi)?
+        } else {
+            self.place(phi, lamt, lamdp)?
+        };
+        if (back_x - x).hypot(back_y - y) > SAME_POINT {
+            return Err(TransformError::OutsideDomain);
+        }
         Ok((lam, phi))
     }
 }

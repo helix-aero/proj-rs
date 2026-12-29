@@ -1115,9 +1115,8 @@ impl GridSet {
             samples.push(le_f32(data, index * 8)?);
             samples.push(le_f32(data, index * 8 + 4)?);
         }
-        // PROJ sets north from `(height - 1) * resX`, not `resY`.
         let east = west + res_x * (f64::from(width) - 1.0);
-        let north = south + res_x * (f64::from(height) - 1.0);
+        let north = south + res_y * (f64::from(height) - 1.0);
         let extent = Extent::try_new(Domain::Geographic, west, south, east, north, res_x, res_y)
             .map_err(|()| Fail::Invalid)?;
         let mut set = Self::fresh();
@@ -1593,6 +1592,9 @@ fn h_corner(node: &Node, x: i32, y: i32) -> Option<(f64, f64)> {
     let spec = node.horizontal.as_ref()?;
     let lat = node.value(spec.lat, x, y)?;
     let lon = node.value(spec.lon, x, y)?;
+    if node.nodata_value(lat) || node.nodata_value(lon) {
+        return None;
+    }
     let lat_r = round_factor(lat, spec.to_radian);
     let mut lon_r = round_factor(lon, spec.to_radian);
     if !spec.positive_east {
@@ -1791,6 +1793,14 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
     let mut fy = y - f64::from(iy);
     (ix, fx) = snap_index(ix, fx, node.width)?;
     (iy, fy) = snap_index(iy, fy, node.height)?;
+    if let (None, Some(sample)) = (plan.x.and(plan.y), plan.z) {
+        let complete =
+            (iy..=iy + 1).all(|y| (ix..=ix + 1).all(|x| sample_raw(node, sample, x, y).is_some()));
+        if !complete {
+            let z = remaining_corners(node, sample, (ix, iy), (fx, fy))?;
+            return Some(Shift { x: 0.0, y: 0.0, z });
+        }
+    }
     if plan.bilinear {
         return g_shift(plan, |sample| {
             let v00 = sample_raw(node, sample, ix, iy)?;
@@ -1820,15 +1830,42 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
     })
 }
 
-/// The end of `gridshiftData::grid_interpolate`, where `take` interpolates one sample. A horizontal
-/// shift needs all its samples, the height included: `None` when a node has no data. A height alone
-/// is then left as it is.
+/// A height next to a node without data: the bilinear weights of the nodes that have some, as in
+/// `vgridshift`. `None` when no node counts.
+fn remaining_corners(
+    node: &Node,
+    sample: usize,
+    (ix, iy): (i32, i32),
+    (fx, fy): (f64, f64),
+) -> Option<f64> {
+    let corners = [
+        (ix, iy, (1.0 - fx) * (1.0 - fy)),
+        (ix + 1, iy, fx * (1.0 - fy)),
+        (ix, iy + 1, (1.0 - fx) * fy),
+        (ix + 1, iy + 1, fx * fy),
+    ];
+    let mut sum = 0.0;
+    let mut total = 0.0;
+    for (x, y, weight) in corners {
+        if let Some(value) = sample_raw(node, sample, x, y) {
+            sum += value * weight;
+            total += weight;
+        }
+    }
+    (total > 0.0).then(|| sum / total)
+}
+
+/// The shift of a plan, where `take` interpolates one sample: `None` when a node it needs has no
+/// data.
 fn g_shift(plan: &Plan, take: impl Fn(usize) -> Option<f64>) -> Option<Shift> {
     let (Some(x), Some(y)) = (plan.x, plan.y) else {
         return Some(Shift {
             x: 0.0,
             y: 0.0,
-            z: plan.z.and_then(take).unwrap_or(0.0),
+            z: match plan.z {
+                Some(sample) => take(sample)?,
+                None => 0.0,
+            },
         });
     };
     let shift = Shift {

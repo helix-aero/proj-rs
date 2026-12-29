@@ -30,6 +30,11 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.ellip.asin_or {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) value)
 
+@[nospecialize] def Gen.projections.ellip.asin_side {α : Type} [Num α] (sine : α) (cosine : α) : (Except Gen.engine.TransformError α) := do
+  let t'1 ← (Gen.projections.ellip.asin_or (α := α)) sine
+  let angle := t'1
+  return if cosine < (0.0 : α) then ((Num.copysign (Num.pi : α) angle) - angle) else angle
+
 @[nospecialize] def Gen.projections.ellip.Somerc.forward {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let sp := self.e * (Num.sin phi)
   let phip := ((2.0 : α) * (Num.atan (Num.exp ((self.c * ((Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi)))) - (self.hlf_e * (Num.ln (((1.0 : α) + sp) / ((1.0 : α) - sp)))))) + self.k)))) - (Rs.fracPi2 : α)
@@ -37,7 +42,8 @@ namespace ProjModel
   let cp := Num.cos phip
   let t'1 ← (Gen.projections.ellip.asin_or (α := α)) ((self.cosp0 * (Num.sin phip)) - ((self.sinp0 * cp) * (Num.cos lamp)))
   let phipp := t'1
-  let t'2 ← (Gen.projections.ellip.asin_or (α := α)) ((cp * (Num.sin lamp)) / (Num.cos phipp))
+  let side := (self.sinp0 * (Num.sin phip)) + ((self.cosp0 * cp) * (Num.cos lamp))
+  let t'2 ← (Gen.projections.ellip.asin_side (α := α)) ((cp * (Num.sin lamp)) / (Num.cos phipp)) side
   let lampp := t'2
   return (self.kr * lampp, self.kr * (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phipp)))))
 
@@ -47,7 +53,8 @@ namespace ProjModel
   let cp := Num.cos phipp
   let t'1 ← (Gen.projections.ellip.asin_or (α := α)) ((self.cosp0 * (Num.sin phipp)) + ((self.sinp0 * cp) * (Num.cos lampp)))
   let mut phip := t'1
-  let t'2 ← (Gen.projections.ellip.asin_or (α := α)) ((cp * (Num.sin lampp)) / (Num.cos phip))
+  let side := ((self.cosp0 * cp) * (Num.cos lampp)) - (self.sinp0 * (Num.sin phipp))
+  let t'2 ← (Gen.projections.ellip.asin_side (α := α)) ((cp * (Num.sin lampp)) / (Num.cos phip)) side
   let lamp := t'2
   let con := (self.k - (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phip))))) / self.c
   let mut guard := (6 : Int)

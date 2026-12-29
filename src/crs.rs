@@ -630,7 +630,7 @@ fn method_spec(method: i64) -> Option<MethodSpec> {
         9818 => spec("poly", &[], false),
         9810 | 9829 => spec("stere", &[], false),
         9813 => spec("labrd", &[], false),
-        9838 => spec("nsper", &[], false),
+        9838 => spec("nsper", &["ellipsoidal"], false),
         1052 => spec("col_urban", &[], false),
         9836 => spec("topocentric", &[], false),
         _ => return None,
@@ -648,7 +648,7 @@ fn param_use(method: i64, param: i64) -> ParamUse {
         return ParamUse::Skip;
     }
     if method == 9838 && param == 8836 {
-        return ParamUse::Skip;
+        return ParamUse::Key("h_0");
     }
     if method == 9827 && param == 8801 {
         return ParamUse::Key("lat_1");

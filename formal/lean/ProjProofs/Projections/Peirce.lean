@@ -49,7 +49,7 @@ theorem PeirceQ.south_refuses (self : PeirceQ ℝ) (lam phi : ℝ) (hs : self.sh
 theorem PeirceQ.inverse_only_two (self : PeirceQ ℝ) (x y : ℝ) (hs : self.shape ≠ .Square) (hd : self.shape ≠ .Diamond) :
     PeirceQ.inverse self x y = .error .NoInverse := by
   unfold PeirceQ.inverse
-  rcases h : self.shape <;> simp_all <;> rfl
+  rcases h : self.shape <;> first | exact absurd h hs | exact absurd h hd | rfl
 
 /-- The elliptic integral is taken by a polynomial in the square of the angle: it is odd. -/
 theorem ell_int_5_odd (t : ℝ) : ell_int_5 (-t) = -ell_int_5 t := by

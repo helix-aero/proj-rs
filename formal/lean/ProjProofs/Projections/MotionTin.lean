@@ -8,7 +8,7 @@ namespace ProjModel.Gen.projections.models.tinshift
 
 open LotC
 
-/-- The exact acceptance test of one triangle: the first two weights get a tolerance of `EPS`, the third none. -/
+/-- The exact acceptance test of one triangle: the three weights may all fall `EPS` below zero. -/
 theorem barycentric_accepts_iff (tin : Tin ℝ) (T : Array ℤ) (cx cy : ℤ) (x y : ℝ) :
     let x1 := tin.vertex (Rs.idx T 0) cx
     let y1 := tin.vertex (Rs.idx T 0) cy
@@ -20,11 +20,12 @@ theorem barycentric_accepts_iff (tin : Tin ℝ) (T : Array ℤ) (cx cy : ℤ) (x
     let l1 := ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) / det
     let l2 := ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) / det
     barycentric tin T cx cy x y true ≠ none ↔
-      1.0e-10 ≤ |det| ∧ -1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧ 0 ≤ 1 - l1 - l2 := by
+      1.0e-10 ≤ |det| ∧ -1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧
+        -1.0e-10 ≤ 1 - l1 - l2 := by
   intro x1 y1 x2 y2 x3 y3 det l1 l2
   have key : barycentric tin T cx cy x y true =
       if |det| < 1.0e-10 then none else
-      if ¬ (-1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧ 0 ≤ 1 - l1 - l2) then none
+      if ¬ (-1.0e-10 ≤ l1 ∧ l1 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ l2 ∧ l2 ≤ 1 + 1.0e-10 ∧ -1.0e-10 ≤ 1 - l1 - l2) then none
       else some (l1, l2, 1 - l1 - l2) := by
     simp only [barycentric, id_run, id_pure, num_abs, num_lt, num_le, num_ge, num_add, num_sub, num_mul, num_div, num_neg, zero_lit,
       one_lit, EPS, true_and, and_assoc, x1, y1, x2, y2, x3, y3, det, l1, l2]
@@ -39,10 +40,10 @@ def demo : Tin ℝ :=
   { header := default, horizontal := false, vertical := false, columns := 2, vertices := #[10, 0, 0, 10, 0, 0],
     triangles := #[#[0, 1, 2]], fallback := .None }
 
-/-- The answer depends on the order in which the file lists the corners: a point `5e-11` past the long side is refused
-when that side joins the first two corners, and accepted when the same triangle is listed starting at (0,0). -/
+/-- The order in which the file lists the corners does not matter: a point `5e-11` past the long side is accepted from any
+corner. PROJ 9.9.1 gives the third weight no tolerance, and refuses the first listing. -/
 theorem barycentric_vertex_order :
-    barycentric demo #[0, 1, 2] 0 1 (5 + 5.0e-11) (5 + 5.0e-11) true = none ∧
+    barycentric demo #[0, 1, 2] 0 1 (5 + 5.0e-11) (5 + 5.0e-11) true ≠ none ∧
     barycentric demo #[2, 0, 1] 0 1 (5 + 5.0e-11) (5 + 5.0e-11) true ≠ none := by
   have v : demo.vertex 0 0 = 10 ∧ demo.vertex 0 1 = 0 ∧ demo.vertex 1 0 = 0 ∧ demo.vertex 1 1 = 10 ∧
       demo.vertex 2 0 = 0 ∧ demo.vertex 2 1 = 0 := by
@@ -51,11 +52,9 @@ theorem barycentric_vertex_order :
   have i : ∀ (p q r : ℤ), Rs.idx #[p, q, r] 0 = p ∧ Rs.idx #[p, q, r] 1 = q ∧ Rs.idx #[p, q, r] 2 = r := by
     intro p q r; refine ⟨?_, ?_, ?_⟩ <;> simp [Rs.idx]
   constructor
-  · by_contra h
-    have h := (barycentric_accepts_iff _ _ _ _ _ _).mp h
-    simp only [(i 0 1 2).1, (i 0 1 2).2.1, (i 0 1 2).2.2, a, b, c, d, e, f] at h
-    have := h.2.2.2.2.2
-    norm_num at this
+  · refine (barycentric_accepts_iff _ _ _ _ _ _).mpr ?_
+    simp only [(i 0 1 2).1, (i 0 1 2).2.1, (i 0 1 2).2.2, a, b, c, d, e, f]
+    norm_num
   · refine (barycentric_accepts_iff _ _ _ _ _ _).mpr ?_
     simp only [(i 2 0 1).1, (i 2 0 1).2.1, (i 2 0 1).2.2, a, b, c, d, e, f]
     norm_num

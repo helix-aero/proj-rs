@@ -11,8 +11,8 @@
 
 use super::generic_inverse::generic_inverse_2d;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
-use crate::projmath::{aasin, aatan2, Meridian};
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+use crate::projmath::{aasin, half_turn, Meridian};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
 fn asin_or(value: f64) -> Result<f64, TransformError> {
     aasin(value).map_err(|()| TransformError::OutsideDomain)
@@ -114,13 +114,10 @@ impl Kernel for Moll {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut phi = asin_or(y / self.c_y)?;
-        let lam = x / (self.c_x * phi.cos());
-        if lam.abs() < PI {
-            phi += phi;
-            Ok((lam, asin_or((phi + phi.sin()) / self.c_p)?))
-        } else {
-            Err(TransformError::OutsideDomain)
-        }
+        let lam =
+            half_turn(x / (self.c_x * phi.cos())).map_err(|()| TransformError::OutsideDomain)?;
+        phi += phi;
+        Ok((lam, asin_or((phi + phi.sin()) / self.c_p)?))
     }
 }
 
@@ -203,14 +200,20 @@ impl Kernel for Hammer {
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        let z = (1.0 - 0.25 * self.w * self.w * x * x - 0.25 * y * y).sqrt();
-        if (2.0 * z * z - 1.0).abs() < 1e-10 {
+        let x = x / self.m;
+        let y = y / self.rm;
+        let z = (1.0 - 0.25 * x * x - 0.25 * y * y).sqrt();
+        if z.is_nan() {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((
-            aatan2(self.w * x * z, 2.0 * z * z - 1.0) / self.w,
-            asin_or(z * y)?,
-        ))
+        let phi = asin_or(z * y)?;
+        let (sine, cosine) = (x * z, 2.0 * z * z - 1.0);
+        if sine.hypot(cosine) < 1e-10 {
+            return Ok((0.0, phi));
+        }
+        let lam =
+            half_turn(sine.atan2(cosine) / self.w).map_err(|()| TransformError::OutsideDomain)?;
+        Ok((lam, phi))
     }
 }
 
@@ -312,6 +315,9 @@ impl Kernel for Putp3 {
     }
 }
 
+/// `5 sqrt(2) / 8`.
+const PUTP4_SINE: f64 = 0.883_883_476_483_184_4;
+
 struct Putp4 {
     c_x: f64,
     c_y: f64,
@@ -319,9 +325,9 @@ struct Putp4 {
 
 impl Kernel for Putp4 {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let mut phi = asin_or(0.883_883_476 * phi.sin())?;
+        let mut phi = asin_or(PUTP4_SINE * phi.sin())?;
         let mut x = self.c_x * lam * phi.cos();
-        phi *= 0.333_333_333_333_333;
+        phi /= 3.0;
         x /= phi.cos();
         Ok((x, self.c_y * phi.sin()))
     }
@@ -331,7 +337,7 @@ impl Kernel for Putp4 {
         let mut lam = x * phi.cos() / self.c_x;
         phi *= 3.0;
         lam /= phi.cos();
-        Ok((lam, asin_or(1.131_370_85 * phi.sin())?))
+        Ok((lam, asin_or(phi.sin() / PUTP4_SINE)?))
     }
 }
 
@@ -509,6 +515,9 @@ impl Kernel for Hatano {
             }
             guard -= 1;
         }
+        if guard == 0 {
+            return Err(TransformError::OutsideDomain);
+        }
         phi *= 0.5;
         Ok((
             FXC * lam * phi.cos(),
@@ -568,6 +577,9 @@ impl Kernel for MbtFps {
                 break;
             }
             guard -= 1;
+        }
+        if guard == 0 {
+            return Err(TransformError::OutsideDomain);
         }
         let t = phi / C2;
         Ok((C_X * lam * (1.0 + 3.0 * phi.cos() / t.cos()), C_Y * t.sin()))
@@ -929,15 +941,15 @@ pub(crate) fn build(
         "putp4p" => step(
             frame,
             Putp4 {
-                c_x: 0.874_038_744,
-                c_y: 3.883_251_825,
+                c_x: 2.0 * (0.6 / PI).sqrt(),
+                c_y: 2.0 * (1.2 * PI).sqrt(),
             },
         ),
         "weren" => step(
             frame,
             Putp4 {
                 c_x: 1.0,
-                c_y: 4.442_882_938,
+                c_y: PI * SQRT_2,
             },
         ),
         "putp5" => step(frame, Putp5 { a: 2.0, b: 1.0 }),

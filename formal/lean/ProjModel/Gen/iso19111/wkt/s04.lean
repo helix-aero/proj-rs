@@ -1089,7 +1089,7 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.wkt.projected_proj4_extension {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let approx := match crs.conversion.identified.proj_method_override with | some ("tmerc approx") | some ("utm approx") => true | _ => false
-  if (crs.identified.extension_proj4.isNone = true) ∧ (¬ (approx = true)) then
+  if ((crs.identified.extension_proj4.isNone = true) ∧ (¬ (approx = true))) ∧ (¬ (((Gen.iso19111.wkt.loses_authalic_sphere (α := α)) crs) = true)) then
     return (← none)
   let t'1 ← (Gen.iso19111.model.ProjectedCRS.export_to_proj_string (α := α) crs).toOption
   let text := t'1

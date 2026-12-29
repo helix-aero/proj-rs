@@ -155,7 +155,7 @@ theorem aeqd_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
     (hf : Gen.engine.Frame.from_params params = .ok f) (hgu : Gen.engine.Params.switch (α := ℝ) params "guam" = .ok false)
     (hb : aeqd.build "aeqd" params f = .ok (some st)) (hes : f.earth.es = 0) (hg : f.geoc = false)
     (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| < π / 2) (h1 : -π < lamOf f c.x)
-    (h2 : lamOf f c.x ≤ π) (hl : cos (lamOf f c.x) ≠ 0)
+    (h2 : lamOf f c.x ≤ π)
     (far : 1.0e-10 ≤ √(((f.to_meter * d.x - f.x0) * f.earth.ra) ^ 2 + ((f.to_meter * d.y - f.y0) * f.earth.ra) ^ 2))
     (ok : st.forward c = .ok d) : st.inverse d = .ok c := by
   obtain ⟨-, hp, -⟩ := frame_facts params f hf
@@ -166,9 +166,7 @@ theorem aeqd_sphere_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
   have far' : (aeqd.EPS10 : ℝ) ≤ √(x ^ 2 + y ^ 2) := by rw [ex, ey]; exact far
   have obl : o.mode = .Oblique ∨ o.mode = .Equator →
       aeqd.Aeqd.inverse o x y = .ok (lamOf f c.x, c.y) := fun hm => by
-    have r := aeqd.Aeqd.back_oblique o built hm _ _ x y h1 h2 hy far' hF
-    rw [if_neg hl] at r
-    exact r
+    exact aeqd.Aeqd.round_trip_oblique o built hm _ _ x y h1 h2 hy far' hF
   have pol : o.mode = .North ∨ o.mode = .South → aeqd.Aeqd.inverse o x y = .ok (lamOf f c.x, c.y) := fun hm =>
     aeqd.Aeqd.round_trip_polar o built.geodesic built.meridian built.guam hm _ _ x y h1 h2 hy far' hF
   cases hm : o.mode with

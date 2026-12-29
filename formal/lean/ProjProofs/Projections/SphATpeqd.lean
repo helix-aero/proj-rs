@@ -81,7 +81,7 @@ theorem build_ok (name : String) (params : Gen.engine.Params) (frame : Gen.engin
         self.ca = cos (arcsin (cos p1 * sin a12)) ∧ self.sa = sin (arcsin (cos p1 * sin a12)) ∧
         self.lp = Gen.angle.adjlon (Complex.arg ⟨sin p1, cos p1 * cos a12⟩ - self.hz0) ∧
         self.lamc = π / 2 - Complex.arg ⟨cos a12, sin a12 * sin p1⟩ - self.dlam2) ∧
-      st = Gen.engine.classic_step { frame with lam0 := Gen.angle.adjlon (1 / 2 * (l1 + l2)) } self.toKernel := by
+      st = Gen.engine.classic_step { frame with lam0 := Gen.angle.adjlon (l1 + 1 / 2 * Gen.angle.adjlon (l2 - l1)) } self.toKernel := by
   unfold build at h
   by_cases hn : name ≠ "tpeqd"
   · rw [ite_eq_left hn] at h; cases h

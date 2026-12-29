@@ -199,6 +199,11 @@ impl ProjectedCRS {
     /// The PROJ string of the deriving conversion, with the `tmerc approx` or `utm approx` method
     /// override of a `+approx` CRS (`Conversion::_exportToPROJString`, `projMethodOverride`).
     fn conversion_proj_string(&self) -> Result<String, FactoryError> {
+        if let Some(ellipsoid) = self.base_crs().ellipsoid() {
+            if let Some(text) = self.deriving_conversion().belgian_lambert_on(ellipsoid) {
+                return Ok(text);
+            }
+        }
         match self.conversion.identified.proj_method_override.as_deref() {
             Some("tmerc approx" | "utm approx") => self
                 .deriving_conversion()
@@ -328,6 +333,14 @@ impl ProjectedCRS {
                 .filter(|token| !matches!(*token, "+R_A" | "+f=0"))
                 .collect::<Vec<_>>()
                 .join(" ");
+        }
+        // The order of the axes is the user's affair, their direction is not: without `+axis`, a
+        // string of a CRS counted to the west or the south would give the opposite sign.
+        if !text.contains(" +axis=") && !text.contains(" +czech") {
+            if let Some(axis) = reversed_axes(self.coordinate_system().axes()) {
+                let end = text.find(" +").unwrap_or(text.len());
+                text.insert_str(end, &format!(" +axis={axis}"));
+            }
         }
         text.push(' ');
         text.push_str(&crs_datum_clause(self.base_crs(), extras));
@@ -1264,6 +1277,23 @@ pub(crate) fn axes_order(axes: &[Axis]) -> Option<String> {
     } else {
         None
     }
+}
+
+/// The `+axis=` value of two horizontal axes when one of them points to the west or the south.
+/// `None` for a polar grid, whose axes both point north or both south along two meridians.
+pub(crate) fn reversed_axes(axes: &[Axis]) -> Option<&'static str> {
+    let [first, second, ..] = axes else {
+        return None;
+    };
+    Some(match (first.direction(), second.direction()) {
+        ("west", "north") => "wnu",
+        ("west", "south") => "wsu",
+        ("east", "south") => "esu",
+        ("north", "west") => "nwu",
+        ("south", "west") => "swu",
+        ("south", "east") => "seu",
+        _ => return None,
+    })
 }
 
 fn axis_slot(direction: &str) -> Option<&'static str> {
@@ -2406,7 +2436,18 @@ pub(super) fn datum_from_proj(
         }
         let base_ellipsoid = base.ellipsoid();
         a = base_ellipsoid.semi_major_axis().si_value();
-        if !datum.is_empty() {
+        // A shape written beside `+ellps` or `+datum` replaces the one of the named ellipsoid, as
+        // it does when the string is read as an operation.
+        let mut own_shape = [b_text, rf_text, f_text, e_text, es_text]
+            .iter()
+            .any(|text| !text.is_empty());
+        // `+proj=ortho +f=0` names the spherical method on the ellipsoid of the CRS.
+        if token(tokens, "proj") == "ortho" && f_text == "0" {
+            own_shape = false;
+        }
+        if own_shape {
+            // The shape is read below.
+        } else if !datum.is_empty() {
             rf = base_ellipsoid.inverse_flattening();
         } else if let Some(minor) = base_ellipsoid.semi_minor_axis() {
             b = minor.si_value();
@@ -3035,7 +3076,15 @@ pub(super) fn projected_from_proj_string(tokens: &[(String, String)]) -> Result<
     // The only method of a PROJ name applies without its flag: `+proj=mill` is `+R_A`
     // (io.cpp:11911-11942).
     let only = match methods.as_slice() {
-        [only] if only.proj_aux.is_some() => Some(*only),
+        // `nsper` without `+ellipsoidal` is the spherical projection: EPSG 9838 only on a sphere.
+        [only]
+            if only.proj_aux.is_some()
+                && (only.epsg_code != 9838
+                    || aux_selects(only, tokens)
+                    || datum.ellipsoid().is_sphere()) =>
+        {
+            Some(*only)
+        }
         _ => None,
     };
     let Some(method) = forced.or(only).or_else(|| {

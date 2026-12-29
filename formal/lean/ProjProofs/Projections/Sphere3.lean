@@ -1,3 +1,4 @@
+import ProjProofs.LemmasC
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.sphere3.s01
 
@@ -92,10 +93,10 @@ theorem sconic_polar (self : Sconic ℝ) (lam rho : ℝ) (hn : self.n ≠ 0) (hr
     simp only [h, ite_false]
     exact ⟨hr0, abs_of_pos hr0, arg_polar hr0 hl.1 hl.2.le⟩
 
-/-- `euler`, `murd1`, `murd3`, `tissot`, `vitk1`: exact wherever the parallel is on the side of the apex the cone
+/-- `euler`, `murd1`, `murd3`, `vitk1`: exact wherever the parallel is on the side of the apex the cone
 opens to. -/
 theorem Sconic.round_trip_equidistant (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0)
-    (hk : self.kind ≠ .Murd2 ∧ self.kind ≠ .Pconic) (hr : 0 < (self.rho_c - phi) * self.n) (hl : |lam * self.n| < π)
+    (hk : self.kind ≠ .Murd2 ∧ self.kind ≠ .Pconic ∧ self.kind ≠ .Tissot) (hr : 0 < (self.rho_c - phi) * self.n) (hl : |lam * self.n| < π)
     (ok : Sconic.forward self lam phi = .ok (x, y)) : Sconic.inverse self x y = .ok (lam, phi) := by
   have hf : Sconic.forward self lam phi = .ok ((self.rho_c - phi) * sin (lam * self.n), self.rho_0 - (self.rho_c - phi) * cos (lam * self.n)) := by
     unfold Sconic.forward
@@ -111,6 +112,50 @@ theorem Sconic.round_trip_equidistant (self : Sconic ℝ) (lam phi x y : ℝ) (h
   · simp only [h, ite_false] at hr1 h2 ⊢
     rw [h2, hr1]
     rcases hkk : self.kind <;> simp_all
+
+/-- The radius `tissot` gives a parallel, on the side of the apex the cone opens to: `n ρ² = ρc - 2 sin φ`. -/
+theorem tissot_radius_ok {n rho_c phi rho : ℝ} (hn : n ≠ 0) (h : rho_c ≠ 2 * sin phi)
+    (ok : tissot_radius n rho_c phi = .ok rho) : 0 < rho * n ∧ n * rho * rho = rho_c - 2 * sin phi := by
+  unfold tissot_radius at ok
+  simp only [lit0, lit2, num_sin, num_sqrt, num_copysign, abs_of_nonneg (sqrt_nonneg _)] at ok
+  split at ok
+  swap; · cases ok
+  next h0 =>
+  have e : n * ((rho_c - 2 * sin phi) / n) = rho_c - 2 * sin phi := mul_div_cancel₀ _ hn
+  have h1 : 0 < (rho_c - 2 * sin phi) / n := lt_of_le_of_ne h0 (Ne.symm (div_ne_zero (sub_ne_zero.mpr h) hn))
+  have s0 := sqrt_pos.mpr h1
+  have s1 := mul_self_sqrt h1.le
+  cases ok
+  split
+  · next n0 => exact ⟨mul_pos_of_neg_of_neg (neg_lt_zero.mpr s0) n0, by linear_combination n * s1 + e⟩
+  · next n0 =>
+    exact ⟨mul_pos s0 (lt_of_le_of_ne (not_lt.mp n0) (Ne.symm hn)), by linear_combination n * s1 + e⟩
+
+/-- `tissot`: exact on every parallel but the one at the apex, poles included. PROJ 9.9.1 reads the radius of the parallels
+as `ρc - φ` there, and its map is not Tissot's. -/
+theorem Sconic.round_trip_tissot (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0) (hk : self.kind = .Tissot)
+    (hp : |phi| ≤ π / 2) (ha : self.rho_c ≠ 2 * sin phi) (hl : |lam * self.n| < π)
+    (ok : Sconic.forward self lam phi = .ok (x, y)) : Sconic.inverse self x y = .ok (lam, phi) := by
+  unfold Sconic.forward at ok
+  simp only [hk] at ok
+  obtain ⟨rho, hrho, ok⟩ := LotC.bind_eq_ok ok
+  simp only [pure_ok, num_sin, num_cos] at ok
+  cases ok
+  obtain ⟨hr, hq⟩ := tissot_radius_ok hn ha hrho
+  obtain ⟨r, hr1, hr2, h1, h2⟩ := sconic_polar self lam rho hn hr hl
+  have back : (0.5 : ℝ) * (self.rho_c - self.n * rho * rho) = sin phi := by rw [hq]; ring
+  have hs : Gen.projmath.aasin (sin phi) = .ok phi := by rw [aasin_of_le_one (abs_sin_le_one _), arcsin_sin_abs hp]
+  unfold Sconic.inverse
+  simp only [h1, lit0, num_atan2, hk]
+  by_cases h : self.n < 0
+  · simp only [h, ite_true] at hr1 h2 ⊢
+    rw [h2, hr1]
+    simp only [neg_neg, back, hs, Except.mapError, ok_bind, pure_ok]
+    rw [mul_div_cancel_right₀ _ hn]
+  · simp only [h, ite_false] at hr1 h2 ⊢
+    rw [h2, hr1]
+    simp only [back, hs, Except.mapError, ok_bind, pure_ok]
+    rw [mul_div_cancel_right₀ _ hn]
 
 theorem Sconic.round_trip_murd2 (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0)
     (hk : self.kind = .Murd2) (hp : |self.sig - phi| < π / 2) (hr : 0 < (self.rho_c + tan (self.sig - phi)) * self.n)
@@ -148,11 +193,17 @@ theorem Sconic.round_trip_pconic (self : Sconic ℝ) (lam phi x y : ℝ) (hn : s
   · simp only [h, ite_false] at hr1 h2 ⊢
     rw [h2, hr1]; simp [hn, hat, hc]
 
-/-- Where the origin of the plane goes: `(0, 0)` as soon as `rho_0` is the radius of the parallel `phi0`. `tissot` does
-not keep this: it takes `rho_0 = √((rho_c - 2 sin phi0) / n)` with the radius `rho_c - phi` of the others, as PROJ does. -/
-theorem Sconic.origin (self : Sconic ℝ) (phi0 : ℝ) (hk : self.kind ≠ .Murd2 ∧ self.kind ≠ .Pconic) :
+/-- Where the origin of the plane goes: `(0, 0)` as soon as `rho_0` is the radius of the parallel `phi0`. -/
+theorem Sconic.origin (self : Sconic ℝ) (phi0 : ℝ)
+    (hk : self.kind ≠ .Murd2 ∧ self.kind ≠ .Pconic ∧ self.kind ≠ .Tissot) :
     Sconic.forward self 0 phi0 = .ok (0, self.rho_0 - (self.rho_c - phi0)) := by
   unfold Sconic.forward
   rcases hkk : self.kind <;> simp_all
+
+/-- `tissot` puts its origin at `(0, 0)`, which PROJ 9.9.1 does not. -/
+theorem Sconic.origin_tissot (self : Sconic ℝ) (phi0 : ℝ) (hk : self.kind = .Tissot)
+    (h : tissot_radius self.n self.rho_c phi0 = .ok self.rho_0) : Sconic.forward self 0 phi0 = .ok (0, 0) := by
+  unfold Sconic.forward
+  simp only [hk, h, ok_bind, pure_ok, num_sin, num_cos, zero_mul, sin_zero, cos_zero, mul_zero, mul_one, sub_self]
 
 end ProjModel.Gen.projections.sphere3

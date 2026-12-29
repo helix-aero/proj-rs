@@ -146,7 +146,8 @@ fn a_datum_without_shift_changes_the_ellipsoid() {
     assert_eq!(planar.trim(), "333971.614709\t5591388.073922");
 }
 
-/// `alsk` and `gs50` replace the ellipsoid, and `+geoc` keeps the flattening of the first one.
+/// `alsk` and `gs50` replace the ellipsoid, and `+geoc` keeps the flattening of the first one. The inverse
+/// of `alsk` differs from PROJ, whose inverse divides by another semi-major axis.
 #[test]
 fn geocentric_latitudes_use_the_ellipsoid_as_written() {
     let point = "-150 60 100 2010";
@@ -160,7 +161,7 @@ fn geocentric_latitudes_use_the_ellipsoid_as_written() {
     );
     assert_eq!(
         cct("-I +proj=alsk +geoc", "182867.3870 -442734.7600 100 2010"),
-        "-148.715064 59.809704 100.000000"
+        "-148.715095 59.809749 100.000000"
     );
     assert_eq!(
         cct("-I +proj=calcofi +geoc", "-77.725836 99.076559 100 2010"),

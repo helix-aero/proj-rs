@@ -56,13 +56,19 @@ theorem molobadekas_built (p : Params) (frame : Frame ℝ) (step : Step ℝ)
       optional_number (α := ℝ) p "ry" = .ok ry ∧ optional_number (α := ℝ) p "rz" = .ok rz ∧
       optional_number (α := ℝ) p "px" = .ok px ∧ optional_number (α := ℝ) p "py" = .ok py ∧
       optional_number (α := ℝ) p "pz" = .ok pz ∧ optional_number (α := ℝ) p "s" = .ok s ∧
-      convention_of (α := ℝ) p false = .ok c ∧
+      convention_of (α := ℝ) p false = .ok c ∧ -1000000 < s ∧
       step = EpochShift.toStep (EpochShift.new frame #[x + px, y + py, z + pz] #[0, 0, 0] 0
         (.Spatial angles c s 0 (rx * ARCSEC_TO_RAD) (ry * ARCSEC_TO_RAD) (rz * ARCSEC_TO_RAD) 0 0 0 px py pz)) := by
   unfold molobadekas at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok h
   obtain ⟨s, hs, h⟩ := bind_eq_ok h
-  simp only [num_isFinite, not_true_eq_false, if_false] at h
+  have big : -1000000 < s := by
+    by_contra n
+    have n : s ≤ -1.0e6 := by norm_num at n ⊢; linarith
+    simp only [num_isFinite, not_true_eq_false, false_or, num_le, n, ite_true] at h
+    cases h
+  have fine : ¬ s ≤ -1.0e6 := by norm_num; linarith
+  simp only [num_isFinite, not_true_eq_false, false_or, num_le, fine, ite_false] at h
   obtain ⟨px, hpx, h⟩ := bind_eq_ok h
   obtain ⟨py, hpy, h⟩ := bind_eq_ok h
   obtain ⟨pz, hpz, h⟩ := bind_eq_ok h
@@ -90,7 +96,7 @@ theorem molobadekas_built (p : Params) (frame : Frame ℝ) (step : Step ℝ)
   obtain ⟨ry, hry, h⟩ := bind_eq_ok h
   obtain ⟨rz, hrz, h⟩ := bind_eq_ok h
   cases h
-  exact ⟨x, y, z, rx, ry, rz, px, py, pz, s, angles, c, hx, hy, hz, hrx, hry, hrz, hpx, hpy, hpz, hs, hc, rfl⟩
+  exact ⟨x, y, z, rx, ry, rz, px, py, pz, s, angles, c, hx, hy, hz, hrx, hry, hrz, hpx, hpy, hpz, hs, hc, big, rfl⟩
 
 /-- A shift without rates whose scale is not `-1000000` ppm is undone by its inverse at every epoch:
 this is the step `molobadekas +exact` builds. -/

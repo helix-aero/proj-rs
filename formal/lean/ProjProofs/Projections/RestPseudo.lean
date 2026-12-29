@@ -14,6 +14,8 @@ theorem Hatano.forward_cylE7 (o : Hatano) (lam phi : ℝ) :
   unfold Hatano.forward
   simp only [bind, Except.bind, pure, Except.pure]
   split <;> rename_i h <;> simp only [h, Except.map]
+  split
+  · rfl
   refine congrArg Except.ok (Prod.ext ?_ rfl)
   num_goal
   ring
@@ -39,7 +41,7 @@ theorem Hatano.forward_equatorE7 (o : Hatano) (lam : ℝ) : Hatano.forward o lam
   simp only [List.forIn_cons, sin_zero, cos_zero, zero_mul, add_zero, sub_zero, zero_div, abs_zero, h7, ite_true,
     bind, Except.bind, pure, Except.pure, show (20 : ℤ) ≠ 0 by decide, ne_eq, not_false_eq_true, not_true_eq_false,
     ite_false, mul_zero]
-  simp only [l0, ite_false, sin_zero, cos_zero, zero_mul, mul_zero, mul_one]
+  simp only [show ¬ (20 : ℤ) = 0 by decide, l0, ite_false, sin_zero, cos_zero, zero_mul, mul_zero, mul_one]
 
 theorem Mbtfpq.forward_equatorE7 (o : Mbtfpq) (lam : ℝ) :
     Mbtfpq.forward o lam 0 = .ok (0.31245971410378249250 * lam * 3, 0) := by

@@ -632,7 +632,9 @@ def Gen.engine.LatitudeMean.toIdx : Gen.engine.LatitudeMean → Int
               t'1 := t'2
             else
               if (Gen.engine.Params.flag (α := α) params "R_C") = true then
-                t'1 := a * (Num.sqrt ((1.0 : α) - es))
+                let t'3 ← Gen.engine.Params.radians (α := α) params "lat_0"
+                let sine := Num.sin (t'3.getD (0.0 : α))
+                t'1 := (a * (Num.sqrt ((1.0 : α) - es))) / ((1.0 : α) - ((es * sine) * sine))
               else
                 return earth
   let radius := t'1
@@ -741,7 +743,7 @@ deriving Inhabited
       throw Gen.engine.TransformError.InvalidCoord
     return (Rs.fracPi2 : α)
   else
-    if (lat - (Rs.fracPi2 : α)) < (-(Gen.engine.EPS_LAT (α := α) : α)) then
+    if (lat + (Rs.fracPi2 : α)) < (-(Gen.engine.EPS_LAT (α := α) : α)) then
       throw Gen.engine.TransformError.InvalidCoord
     else
       return -(Rs.fracPi2 : α)

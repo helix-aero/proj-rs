@@ -71,7 +71,22 @@ namespace ProjModel
   | Gen.projections.peirce.Shape.North | Gen.projections.peirce.Shape.South | Gen.projections.peirce.Shape.Horizontal | Gen.projections.peirce.Shape.Vertical =>
     throw Gen.engine.TransformError.NoInverse
   let (lam, phi) := t'1
-  (Gen.projections.peirce.generic_inverse (α := α)) x y lam phi (1.0e-10 : α) (fun (lam'5 : α) (phi'6 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'5 phi'6; (px, py)))
+  let search := fun lam'5 phi'6 => (Gen.projections.peirce.generic_inverse (α := α)) x y lam'5 phi'6 (1.0e-10 : α) (fun (lam'7 : α) (phi'8 : α) => (let (px, py, _) := Gen.projections.peirce.PeirceQ.project (α := α) self lam'7 phi'8; (px, py)))
+  let mut t'9 : Gen.engine.TransformError := default
+  match search lam phi with
+  | .ok point =>
+    return point
+  | .error refused =>
+    t'9 := refused
+  let refused := t'9
+  for phi'10 in #[-(Rs.fracPi4 : α), (Rs.fracPi4 : α)] do
+    for step in #[(-3.0 : α), (-2.0 : α), (-1.0 : α), (0.0 : α), (1.0 : α), (2.0 : α), (3.0 : α), (4.0 : α)] do
+      match search (step * (Rs.fracPi4 : α)) phi'10 with
+      | .ok point =>
+        return point
+      | _ =>
+        pure ()
+  throw refused
 
 @[nospecialize] def Gen.projections.peirce.PeirceQ.toKernel {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.peirce.PeirceQ.forward (α := α) self, inverse := Gen.projections.peirce.PeirceQ.inverse (α := α) self }

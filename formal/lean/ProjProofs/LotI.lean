@@ -7,7 +7,6 @@ import ProjProofs.Iso.BuildFrame
 import ProjProofs.Iso.BuildInverseUnit
 import ProjProofs.Iso.BuildUnitFactor
 import ProjProofs.Iso.BuildUnits
-import ProjProofs.Projections.ConvCalendar
 import ProjProofs.Projections.ConvChop
 import ProjProofs.Projections.ConvTiles
 import ProjProofs.Projections.DefmDegree

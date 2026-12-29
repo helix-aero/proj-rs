@@ -444,7 +444,7 @@ deriving Inhabited, Repr, DecidableEq
   let mut steps := steps
   let prev := cur - (1 : Int)
   let (p, c) := (Rs.idx steps prev, Rs.idx steps cur)
-  if (p.inverted = c.inverted) ∨ (p.name ≠ c.name) then
+  if ((¬ (p.inverted = true)) ∨ (c.inverted = true)) ∨ (p.name ≠ c.name) then
     return (false, steps)
   let mut t'1 : (Gen.iso19111.pipeline.Step × Gen.iso19111.pipeline.Step) := default
   if (Int.ofNat p.params.size) = ((Int.ofNat c.params.size) + (1 : Int)) then

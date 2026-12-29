@@ -25,14 +25,15 @@ theorem latitude_gate_north (lat : ℝ) (h : Real.pi / 2 < lat) :
   rw [if_neg (by rw [abs_of_pos (by linarith)]; linarith), if_pos (by linarith)]
   split_ifs <;> rfl
 
-/-- Below the south pole the point is always refused, however near: the test reads `lat - π/2 < -1e-12` where the
-symmetric one would read `lat + π/2 < -1e-12`. PROJ 9.9.1 has the same line (`fwd.cpp`). -/
-theorem latitude_gate_south (lat : ℝ) (h : lat < -(Real.pi / 2)) : latitude_gate lat = .error .InvalidCoord := by
-  have hp := Real.pi_gt_three
+/-- A latitude below the south pole is treated the same. PROJ 9.9.1 refuses it however near: its test reads
+`lat - π/2 < -1e-12` (`fwd.cpp`). -/
+theorem latitude_gate_south (lat : ℝ) (h : lat < -(Real.pi / 2)) :
+    latitude_gate lat = if lat + Real.pi / 2 < -1.0e-12 then .error .InvalidCoord else .ok (-(Real.pi / 2)) := by
+  have hp := Real.pi_pos
   unfold latitude_gate
-  simp only [num_abs, fracPi2_real, num_le, num_gt, num_lt, num_neg, num_sub, EPS_LAT, zero_lit]
-  rw [if_neg (by rw [abs_of_neg (by linarith)]; linarith), if_neg (by linarith), if_pos (by norm_num; linarith)]
-  rfl
+  simp only [num_abs, fracPi2_real, num_le, num_gt, num_lt, num_neg, num_sub, num_add, EPS_LAT, zero_lit]
+  rw [if_neg (by rw [abs_of_neg (by linarith)]; linarith), if_neg (by linarith)]
+  split_ifs <;> rfl
 
 /-- What `prepare_forward` gives when the point is in range and the latitudes are geographic, for a step that prepares its
 points (`Skip` is the frame of a step that takes them as they are). -/

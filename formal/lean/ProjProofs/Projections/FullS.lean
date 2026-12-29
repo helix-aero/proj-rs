@@ -128,10 +128,9 @@ theorem somerc_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
     (hp : |f.phi0| < π / 2) (hg : f.geoc = false) :
     ∃ o : ellip.Somerc ℝ, st = Gen.engine.classic_step_batch f (ellip.Somerc.toKernel o) default ∧
       ∀ (c d : Gen.engine.Coord ℝ) (lam' phi' : ℝ), |c.x| < π - 1.0e-12 → |c.y| ≤ π / 2 →
-      |o.c * lamOf f c.x| < π / 2 →
-      0 < o.cosp0 * (cos (2 * arctan (exp (o.c * ellip.iso o.e o.hlf_e c.y + o.k)) - π / 2) *
-          cos (o.c * lamOf f c.x)) +
-        o.sinp0 * sin (2 * arctan (exp (o.c * ellip.iso o.e o.hlf_e c.y + o.k)) - π / 2) →
+      -π < o.c * lamOf f c.x ∧ o.c * lamOf f c.x ≤ π →
+      |o.cosp0 * sin (2 * arctan (exp (o.c * ellip.iso o.e o.hlf_e c.y + o.k)) - π / 2) -
+        o.sinp0 * cos (2 * arctan (exp (o.c * ellip.iso o.e o.hlf_e c.y + o.k)) - π / 2) * cos (o.c * lamOf f c.x)| < 1 →
       st.forward c = .ok d →
       ellip.Somerc.inverse o ((f.to_meter * d.x - f.x0) * f.earth.ra) ((f.to_meter * d.y - f.y0) * f.earth.ra) =
         .ok (lam', phi') →

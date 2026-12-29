@@ -152,6 +152,14 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.datum_ops.Molodensky.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
+@[nospecialize] def Gen.engine.datum_ops.Molodensky.longitude_shift {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (slam : α) (clam : α) (axis_distance : α) : (Except Gen.engine.TransformError α) := do
+  let shift := Num.hypot self.dx self.dy
+  if Num.eq shift (0.0 : α) then
+    return (0.0 : α)
+  if (Num.abs axis_distance) ≤ shift then
+    throw Gen.engine.TransformError.OutsideDomain
+  return (((-self.dx) * slam) + (self.dy * clam)) / axis_distance
+
 @[nospecialize] def Gen.engine.datum_ops.Molodensky.deltas {α : Type} [Num α] (self : (Gen.engine.datum_ops.Molodensky α)) (lam : α) (phi : α) (height : α) : (Except Gen.engine.TransformError (α × α × α)) := do
   let earth := self.frame.earth
   let a := Gen.ellipsoid.Ellipsoid.a' (α := α) earth
@@ -171,19 +179,15 @@ deriving Inhabited
     if Num.eq dphi_denom (0.0 : α) then
       throw Gen.engine.TransformError.OutsideDomain
     dphi := dphi / dphi_denom
-    let dlam_denom := (nu + height) * cphi
-    if Num.eq dlam_denom (0.0 : α) then
-      throw Gen.engine.TransformError.OutsideDomain
-    let dlam := (((-self.dx) * slam) + (self.dy * clam)) / dlam_denom
+    let t'3 ← Gen.engine.datum_ops.Molodensky.longitude_shift (α := α) self slam clam ((nu + height) * cphi)
+    let dlam := t'3
     let dh := (((((self.dx * cphi) * clam) + ((self.dy * cphi) * slam)) + (self.dz * sphi)) - ((a / nu) * self.da)) + ((((nu * ((1.0 : α) - f)) * sphi) * sphi) * self.df)
     t'1 := (dphi, dlam, dh)
   | Gen.engine.datum_ops.MolodenskyForm.Abridged =>
     let adffda := (a * self.df) + (f * self.da)
     let dphi := ((((((-self.dx) * sphi) * clam) - ((self.dy * sphi) * slam)) + (self.dz * cphi)) + (adffda * (Num.sin ((2.0 : α) * phi)))) / ((Gen.engine.datum_ops.meridian (α := α)) a es phi)
-    let dlam_denom := ((Gen.engine.datum_ops.prime_vertical (α := α)) a es phi) * cphi
-    if Num.eq dlam_denom (0.0 : α) then
-      throw Gen.engine.TransformError.OutsideDomain
-    let dlam := (((-self.dx) * slam) + (self.dy * clam)) / dlam_denom
+    let t'5 ← Gen.engine.datum_ops.Molodensky.longitude_shift (α := α) self slam clam (((Gen.engine.datum_ops.prime_vertical (α := α)) a es phi) * cphi)
+    let dlam := t'5
     let dh := (((((self.dx * cphi) * clam) + ((self.dy * cphi) * slam)) + (self.dz * sphi)) - self.da) + ((adffda * sphi) * sphi)
     t'1 := (dphi, dlam, dh)
   let (dphi, dlam, dh) := t'1

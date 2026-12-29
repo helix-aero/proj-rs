@@ -69,14 +69,14 @@ structure CtHeader (b : Array Int) : Prop where
   steps : 1.0e-10 < leD b 112 ∧ 1.0e-10 < leD b 120
   length : 160 + leI b 128 * leI b 132 * 8 ≤ (b.size : Int)
 
-/-- The one node of an accepted CTable2 file. The north edge is stated for square cells only. -/
+/-- The one node of an accepted CTable2 file. PROJ 9.9.1 takes the step in longitude for the north edge. -/
 structure CtNode (b : Array Int) (node : Node ℝ) : Prop where
   width : node.width = leI b 128
   height : node.height = leI b 132
   west : node.extent.west = leD b 96
   south : node.extent.south = leD b 104
   east : node.extent.east = leD b 96 + leD b 112 * ((leI b 128 : ℝ) - 1)
-  north : leD b 112 = leD b 120 → node.extent.north = leD b 104 + leD b 120 * ((leI b 132 : ℝ) - 1)
+  north : node.extent.north = leD b 104 + leD b 120 * ((leI b 132 : ℝ) - 1)
   res : node.extent.res_x = leD b 112 ∧ node.extent.res_y = leD b 120
   south_up : node.bottom_up = true
   layout : node.spp = 2 ∧ node.scale = #[] ∧ node.offset = #[] ∧ node.nodata = none ∧ node.vertical = none
@@ -211,7 +211,7 @@ theorem from_ctable2_reads (b : Array Int) (set : GridSet ℝ) (h : GridSet.from
   have cast : ∀ n : ℤ, (Num.ofInt n : ℝ) = n := fun _ => rfl
   have e1 : extent.east = leD b 96 + leD b 112 * ((leI b 128 : ℝ) - 1) := by
     rw [e0]; norm_num [num_mul, num_add, num_sub, cast]
-  have n1 : extent.north = leD b 104 + leD b 112 * ((leI b 132 : ℝ) - 1) := by
+  have n1 : extent.north = leD b 104 + leD b 120 * ((leI b 132 : ℝ) - 1) := by
     rw [n0]; norm_num [num_mul, num_add, num_sub, cast]
   have two : ∀ (n : Int) (s : ℝ), 0 < n → 0 < s * ((n : ℝ) - 1) → 2 ≤ n := by
     intro n s hn hp
@@ -224,18 +224,16 @@ theorem from_ctable2_reads (b : Array Int) (set : GridSet ℝ) (h : GridSet.from
     have : leD b 96 < leD b 96 + leD b 112 * ((leI b 128 : ℝ) - 1) := by rw [← e1, e0]; exact hwe
     linarith
   have r2 : 2 ≤ leI b 132 := by
-    refine two _ (leD b 112) hrp ?_
-    have : leD b 104 < leD b 104 + leD b 112 * ((leI b 132 : ℝ) - 1) := by rw [← n1, n0]; exact hsn
+    refine two _ (leD b 120) hrp ?_
+    have : leD b 104 < leD b 104 + leD b 120 * ((leI b 132 : ℝ) - 1) := by rw [← n1, n0]; exact hsn
     linarith
   have hsouth' : |leD b 104| ≤ Real.pi + 1.0e-5 := hsouth
   have hwest' : |leD b 96| ≤ 4 * Real.pi := by
     have : (4.0 : ℝ) = 4 := by norm_num
     rw [this] at hwest; exact hwest
   refine ⟨⟨c2, r2, hwest', hsouth', ⟨hxs, hys⟩, by rw [← ec]; exact hlen'⟩, _, h.symm, ?_⟩
-  refine ⟨rfl, rfl, w0, s0, e1, fun eq => ?_, ⟨rx0, ry0⟩, rfl, ⟨rfl, rfl, rfl, rfl, rfl⟩, rfl,
+  refine ⟨rfl, rfl, w0, s0, e1, n1, ⟨rx0, ry0⟩, rfl, ⟨rfl, rfl, rfl, rfl, rfl⟩, rfl,
     samples, rfl, by rw [← ec]; exact hsm.1, by rw [← ec]; exact hsm.2⟩
-  show extent.north = _
-  rw [n1, eq]
 
 /-- **A CTable2 node read back**: band 0 (longitude shift, west positive) and band 1 (latitude shift) of node
 `(x, y)`, `y` counted from the south, are the two little-endian floats at byte `160 + 8 (y * columns + x)`. -/

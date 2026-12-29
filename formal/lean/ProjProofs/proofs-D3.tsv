@@ -1,12 +1,14 @@
 file	item	theorem	says
-src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_standard_refused	the standard form is refused exactly when rho+h = 0 or (nu+h) cos phi = 0
-src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_abridged_refused	the abridged form is refused exactly when nu cos phi = 0
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_standard_refused	the standard form is refused exactly when rho+h = 0, or when the point is nearer to the axis than the horizontal translation is long
+src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_abridged_refused	the abridged form is refused exactly when nu cos phi is not above the length of the horizontal translation
+src/projections/datum_ops.rs	Molodensky::longitude_shift	ProjModel.Gen.engine.datum_ops.Molodensky.longitude_shift_refused	refused exactly when the axis is nearer than the horizontal translation is long (PROJ 9.9.1: only on the axis)
+src/projections/datum_ops.rs	Molodensky::longitude_shift	ProjModel.Gen.engine.datum_ops.Molodensky.longitude_shift_ok	an answer times the distance to the axis is the translation read towards the east
 src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_standard_length	standard form with da = df = 0: the three displacements in metres have the length of (dx,dy,dz)
 src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_abridged_length	abridged form with da = df = 0 and rho != 0: the displacements in metres (radii without the height) have the length of (dx,dy,dz)
 src/projections/datum_ops.rs	Molodensky::deltas	ProjModel.Gen.engine.datum_ops.Molodensky.deltas_null	a null transformation has null deltas wherever it answers
 src/projections/datum_ops.rs	Molodensky::inverse	ProjModel.Gen.engine.datum_ops.Molodensky.inverse_subtracts	one step: deltas read at the point to undo, then subtracted
 src/projections/datum_ops.rs	Molodensky::forward	ProjModel.Gen.engine.datum_ops.Molodensky.forward_adds	adds the deltas (read at the given height) to the prepared point, longitude wrapped, height shifted by origin and unit
-src/projections/datum_ops.rs	molobadekas	ProjModel.Gen.engine.datum_ops.molobadekas_built	reference point folded into the translation, arc-seconds, no rate, t_epoch 0
+src/projections/datum_ops.rs	molobadekas	ProjModel.Gen.engine.datum_ops.molobadekas_built	reference point folded into the translation, arc-seconds, no rate, t_epoch 0, scale above -1e6
 src/projections/datum_ops.rs	convention_of	ProjModel.Gen.engine.datum_ops.convention_of_ok	accepted exactly for the two names; coordinate_frame refused with towgs84 in helmert
 src/projections/datum_ops.rs	optional_number	ProjModel.Gen.engine.datum_ops.optional_number_absent	an absent parameter reads as zero
 src/projections/datum_ops.rs	required_number	ProjModel.Gen.engine.datum_ops.required_number_ok	returns v exactly when the parameter is present and optional_number returns v

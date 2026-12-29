@@ -10,21 +10,22 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.projections.healpix.Healpix.forward {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi'1 := Gen.projections.healpix.Healpix.auth_forward (α := α) self phi; let (x, y) := (Gen.projections.healpix.healpix_sphere (α := α)) lam phi'1; let (x'2, y'3) := if self.rhealpix = true then ((Gen.projections.healpix.combine_caps (α := α)) x y self.north_square self.south_square false) else ((Gen.projections.healpix.rotate (α := α)) x y (-self.rot)); .ok (x'2, y'3))
+  (let phi'1 := Gen.projections.healpix.Healpix.auth_forward (α := α) self phi; let (x, y) := (Gen.projections.healpix.healpix_sphere (α := α)) lam phi'1; let (x'2, y'3) := if self.rhealpix = true then ((Gen.projections.healpix.combine_caps (α := α)) x y self.north_square self.south_square false) else ((Gen.projections.healpix.rotate (α := α)) x y (-self.rot)); .ok (x'2 * self.radius, y'3 * self.radius))
 
 @[nospecialize] def Gen.projections.healpix.Healpix.inverse {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut t'1 : (α × α) := default
+  let (x'1, y'2) := (x / self.radius, y / self.radius)
+  let mut t'3 : (α × α) := default
   if self.rhealpix = true then
-    if ¬ (((Gen.projections.healpix.in_image (α := α)) x y true self.north_square self.south_square) = true) then
+    if ¬ (((Gen.projections.healpix.in_image (α := α)) x'1 y'2 true self.north_square self.south_square) = true) then
       throw Gen.engine.TransformError.OutsideDomain
-    t'1 := (Gen.projections.healpix.combine_caps (α := α)) x y self.north_square self.south_square true
+    t'3 := (Gen.projections.healpix.combine_caps (α := α)) x'1 y'2 self.north_square self.south_square true
   else
-    let (x'2, y'3) := (Gen.projections.healpix.rotate (α := α)) x y self.rot
-    if ¬ (((Gen.projections.healpix.in_image (α := α)) x'2 y'3 false (0 : Int) (0 : Int)) = true) then
+    let (x'4, y'5) := (Gen.projections.healpix.rotate (α := α)) x'1 y'2 self.rot
+    if ¬ (((Gen.projections.healpix.in_image (α := α)) x'4 y'5 false (0 : Int) (0 : Int)) = true) then
       throw Gen.engine.TransformError.OutsideDomain
-    t'1 := (x'2, y'3)
-  let (x'4, y'5) := t'1
-  let (lam, phi) := (Gen.projections.healpix.healpix_inverse_sphere (α := α)) x'4 y'5
+    t'3 := (x'4, y'5)
+  let (x'6, y'7) := t'3
+  let (lam, phi) := (Gen.projections.healpix.healpix_inverse_sphere (α := α)) x'6 y'7
   return (lam, Gen.projections.healpix.Healpix.auth_inverse (α := α) self phi)
 
 @[nospecialize] def Gen.projections.healpix.Healpix.toKernel {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) : (Gen.engine.Kernel α) :=

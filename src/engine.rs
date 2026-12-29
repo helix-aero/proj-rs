@@ -834,9 +834,9 @@ fn spherify(params: &Params, earth: Ellipsoid) -> Result<Ellipsoid, CreateError>
         };
         latitude_radius(params, a, es, key, kind)?
     } else if params.flag("R_C") {
-        // PROJ spherifies before it reads lat_0, so the conformal radius is
-        // taken at latitude 0 and equals the semi-minor axis.
-        a * (1.0 - es).sqrt()
+        // The geometric mean of the two radii of curvature at `lat_0`.
+        let sine = params.radians("lat_0")?.unwrap_or(0.0).sin();
+        a * (1.0 - es).sqrt() / (1.0 - es * sine * sine)
     } else {
         return Ok(earth);
     };
@@ -2521,7 +2521,7 @@ pub(crate) fn latitude_gate(lat: f64) -> Result<f64, TransformError> {
             return Err(TransformError::InvalidCoord);
         }
         Ok(FRAC_PI_2)
-    } else if lat - FRAC_PI_2 < -EPS_LAT {
+    } else if lat + FRAC_PI_2 < -EPS_LAT {
         Err(TransformError::InvalidCoord)
     } else {
         Ok(-FRAC_PI_2)
@@ -3821,7 +3821,7 @@ mod tests {
     }
 
     #[test]
-    fn r_lat_matches_ellipsoid_gie_and_r_c_ignores_lat_0() {
+    fn r_lat_matches_ellipsoid_gie_and_r_c_reads_lat_0() {
         let point = Coord::xy(12.0_f64.to_radians(), 55.0_f64.to_radians());
         let arithmetic = Operation::create("+proj=merc +ellps=GRS80 +R_lat_a=60").expect("R_lat_a");
         let got = arithmetic.forward(point).expect("forward");
@@ -3841,8 +3841,15 @@ mod tests {
         let sample = Coord::xy(2.0_f64.to_radians(), 49.0_f64.to_radians());
         let origin = at_origin.forward(sample).expect("origin");
         let shifted = at_45.forward(sample).expect("lat_0");
-        assert!((origin.x - shifted.x).abs() < 1e-6);
-        assert!((origin.y - shifted.y).abs() < 1e-6);
+        // The conformal sphere has the radius sqrt(M N): the semi-minor axis at the equator, more
+        // at 45 degrees. PROJ computes it before it reads `lat_0`, and always takes the equator.
+        let (a, rf) = (6_378_137.0_f64, 298.257_223_563_f64);
+        let es = (2.0 - 1.0 / rf) / rf;
+        let at_equator = a * (1.0 - es).sqrt();
+        let growth = 1.0 / (1.0 - 0.5 * es);
+        assert!((origin.x - 2.0_f64.to_radians() * at_equator).abs() < 1e-6);
+        assert!((shifted.x - origin.x * growth).abs() < 1e-6);
+        assert!((shifted.y - origin.y * growth).abs() < 1e-6);
     }
 
     #[test]

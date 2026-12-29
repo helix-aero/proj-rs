@@ -15,7 +15,7 @@
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::Ellipsoid;
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 /// Same clamp as PROJ `aasincos.cpp`. Past this, `aacos` / `aasin` set errno.
 const ONE_TOL: f64 = 1.000_000_000_000_01;
@@ -93,10 +93,25 @@ impl Kernel for PeirceQ {
         };
         // `pj_generic_inverse_2d` calls `P->fwd`, which still returns a finite
         // point after `aacos` clamps. The errno flag is not an abort here.
-        generic_inverse(x, y, lam, phi, 1e-10, |lam, phi| {
-            let (px, py, _) = self.project(lam, phi);
-            (px, py)
-        })
+        let search = |lam, phi| {
+            generic_inverse(x, y, lam, phi, 1e-10, |lam, phi| {
+                let (px, py, _) = self.project(lam, phi);
+                (px, py)
+            })
+        };
+        // The first start can lie across a fold of the map: then try the centre of each octant.
+        let refused = match search(lam, phi) {
+            Ok(point) => return Ok(point),
+            Err(refused) => refused,
+        };
+        for phi in [-FRAC_PI_4, FRAC_PI_4] {
+            for step in [-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0] {
+                if let Ok(point) = search(step * FRAC_PI_4, phi) {
+                    return Ok(point);
+                }
+            }
+        }
+        Err(refused)
     }
 }
 

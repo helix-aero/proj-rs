@@ -45,6 +45,21 @@ namespace ProjModel
     return (← none)
   some value
 
+@[nospecialize] def Gen.projections.gridshift.remaining_corners {α : Type} [Num α] (node : (Gen.projections.gridshift.Node α)) (sample : Int) (p'2 : (Int × Int)) (p'3 : (α × α)) : (Option α) := Id.run do
+  let (ix, iy) := p'2
+  let (fx, fy) := p'3
+  let corners := #[(ix, iy, ((1.0 : α) - fx) * ((1.0 : α) - fy)), (ix + (1 : Int), iy, fx * ((1.0 : α) - fy)), (ix, iy + (1 : Int), ((1.0 : α) - fx) * fy), (ix + (1 : Int), iy + (1 : Int), fx * fy)]
+  let mut sum := (0.0 : α)
+  let mut total := (0.0 : α)
+  for (x, y, weight) in corners do
+    match (Gen.projections.gridshift.sample_raw (α := α)) node sample x y with
+    | some value =>
+      sum := sum + (value * weight)
+      total := total + weight
+    | _ =>
+      pure ()
+  return if (decide (total > (0.0 : α))) then some (sum / total) else none
+
 @[nospecialize] def Gen.projections.gridshift.g_interpolate {α : Type} [Num α] (set : (Gen.projections.gridshift.GridSet α)) (id' : Int) (xy : (α × α)) (plan : Gen.projections.gridshift.Plan) : (Option (Gen.projections.gridshift.Shift α)) := do
   let node := Rs.idx set.nodes id'
   let extent := node.extent
@@ -58,16 +73,25 @@ namespace ProjModel
   (ix, fx) := t'1
   let t'2 ← (Gen.projections.gridshift.snap_index (α := α)) iy fy node.height
   (iy, fy) := t'2
+  match (plan.x.bind fun _ => plan.y, plan.z) with
+  | (none, some sample) =>
+    let complete := (Rs.rangeI iy ((iy + (1 : Int)) + 1)).all (fun (y'3 : Int) => (Rs.rangeI ix ((ix + (1 : Int)) + 1)).all (fun (x'4 : Int) => ((Gen.projections.gridshift.sample_raw (α := α)) node sample x'4 y'3).isSome))
+    if ¬ (complete = true) then
+      let t'5 ← (Gen.projections.gridshift.remaining_corners (α := α)) node sample (ix, iy) (fx, fy)
+      let z := t'5
+      return (← some ({ x := (0.0 : α), y := (0.0 : α), z := z } : (Gen.projections.gridshift.Shift α)))
+  | _ =>
+    pure ()
   if plan.bilinear = true then
     return (← ((Gen.projections.gridshift.g_shift (α := α)) plan (fun (sample : Int) => (do
-            let t'3 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix iy
-            let v00 := t'3
-            let t'4 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) iy
-            let v10 := t'4
-            let t'5 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix (iy + (1 : Int))
-            let v01 := t'5
-            let t'6 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) (iy + (1 : Int))
-            let v11 := t'6
+            let t'6 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix iy
+            let v00 := t'6
+            let t'7 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) iy
+            let v10 := t'7
+            let t'8 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix (iy + (1 : Int))
+            let v01 := t'8
+            let t'9 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) (iy + (1 : Int))
+            let v11 := t'9
             some ((Gen.projections.gridshift.bilinear (α := α)) fx fy v00 v10 v01 v11)))))
   if ((fx ≤ (0.5 : α)) ∧ (ix > (0 : Int))) ∨ ((ix + (2 : Int)) = node.width) then
     ix := ix - (1 : Int)
@@ -77,16 +101,16 @@ namespace ProjModel
     fy := fy + (1.0 : α)
   ((Gen.projections.gridshift.g_shift (α := α)) plan (fun (sample : Int) => (do
           let mut rows := Array.replicate (Int.toNat (3 : Int)) (0.0 : α)
-          for t'8 in Rs.rangeI 0 (Rs.imin (Int.ofNat rows.size) (Int.ofNat (Rs.rangeI iy (iy + (3 : Int))).size)) do
-            let t'11 := t'8
-            let y'12 := Rs.idx (Rs.rangeI iy (iy + (3 : Int))) t'8
-            let t'13 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix y'12
-            let x0 := t'13
-            let t'14 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) y'12
-            let x1 := t'14
-            let t'15 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (2 : Int)) y'12
-            let x2 := t'15
-            rows := Rs.setIdx rows t'11 ((Gen.projections.gridshift.quadratic (α := α)) fx x0 x1 x2)
+          for t'11 in Rs.rangeI 0 (Rs.imin (Int.ofNat rows.size) (Int.ofNat (Rs.rangeI iy (iy + (3 : Int))).size)) do
+            let t'14 := t'11
+            let y'15 := Rs.idx (Rs.rangeI iy (iy + (3 : Int))) t'11
+            let t'16 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample ix y'15
+            let x0 := t'16
+            let t'17 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (1 : Int)) y'15
+            let x1 := t'17
+            let t'18 ← (Gen.projections.gridshift.sample_raw (α := α)) node sample (ix + (2 : Int)) y'15
+            let x2 := t'18
+            rows := Rs.setIdx rows t'14 ((Gen.projections.gridshift.quadratic (α := α)) fx x0 x1 x2)
           some ((Gen.projections.gridshift.quadratic (α := α)) fy (Rs.idx rows (0 : Int)) (Rs.idx rows (1 : Int)) (Rs.idx rows (2 : Int))))))
 
 @[nospecialize] def Gen.projections.gridshift.Generic.one {α : Type} [Num α] (self : (Gen.projections.gridshift.Generic α)) (sets : (Array (Gen.projections.gridshift.GridSet α))) (kind : String) (pass : Gen.projections.gridshift.Pass) (coord : (Gen.engine.Coord α)) (way : Gen.projections.gridshift.Way) (located : (Gen.projections.gridshift.Located α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
@@ -222,6 +246,8 @@ namespace ProjModel
   let lat := t'2
   let t'3 ← Gen.projections.gridshift.Node.value (α := α) node spec.lon x y
   let lon := t'3
+  if ((Gen.projections.gridshift.Node.nodata_value (α := α) node lat) = true) ∨ ((Gen.projections.gridshift.Node.nodata_value (α := α) node lon) = true) then
+    return (← none)
   let lat_r := (Gen.projections.gridshift.round_factor (α := α)) lat spec.to_radian
   let mut lon_r := (Gen.projections.gridshift.round_factor (α := α)) lon spec.to_radian
   if ¬ (spec.positive_east = true) then

@@ -185,17 +185,24 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.projections.gridshift.g_shift {α : Type} [Num α] (plan : Gen.projections.gridshift.Plan) (take : (Int → (Option α))) : (Option (Gen.projections.gridshift.Shift α)) := do
   let (some x, some y) := (plan.x, plan.y)
-    | return (← some ({ x := (0.0 : α), y := (0.0 : α), z := (plan.z.bind take).getD (0.0 : α) } : (Gen.projections.gridshift.Shift α)))
-  let t'1 ← take x
-  let t'2 ← take y
-  let mut t'3 : α := default
+    | let mut t'1 : α := default
+      match plan.z with
+      | some sample =>
+        let t'3 ← take sample
+        t'1 := t'3
+      | none =>
+        t'1 := (0.0 : α)
+      return (← some ({ x := (0.0 : α), y := (0.0 : α), z := t'1 } : (Gen.projections.gridshift.Shift α)))
+  let t'5 ← take x
+  let t'6 ← take y
+  let mut t'7 : α := default
   match plan.z with
   | some sample =>
-    let t'5 ← take sample
-    t'3 := t'5
+    let t'9 ← take sample
+    t'7 := t'9
   | none =>
-    t'3 := (0.0 : α)
-  let shift := ({ x := t'1, y := t'2, z := t'3 } : (Gen.projections.gridshift.Shift α))
+    t'7 := (0.0 : α)
+  let shift := ({ x := t'5, y := t'6, z := t'7 } : (Gen.projections.gridshift.Shift α))
   some ((Gen.projections.gridshift.finish_shift (α := α)) shift plan)
 
 @[nospecialize] def Gen.projections.gridshift.quadratic {α : Type} [Num α] (t : α) (f0 : α) (f1 : α) (f2 : α) : α :=

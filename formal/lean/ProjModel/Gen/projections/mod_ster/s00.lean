@@ -47,7 +47,6 @@ structure Gen.projections.mod_ster.ModSter (α : Type) where
   schio : α
   cchio : α
   e : α
-  inverse_scale : α
 deriving Inhabited
 
 @[nospecialize] def Gen.projections.mod_ster.conformal {α : Type} [Num α] (phi : α) (e : α) : α :=

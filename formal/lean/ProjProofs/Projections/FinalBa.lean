@@ -162,7 +162,7 @@ private theorem moll_step (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
       ∃ phi', (Gen.engine.classic_step f m.toKernel).inverse d = .ok { c with y := phi' } ∧ |phi' - c.y| ≤ 3e-7 ∧
         (|sin c.y| ≤ 0.865 → |phi' - c.y| ≤ 2.0e-14) := by
   obtain ⟨x, y, hF, hX, hI, hb⟩ := step_split params f hf hg _ c d hx hy ok
-  rcases sphere2.Moll.round_trip m _ _ x y cx cy cp hy hl h1 hF with ⟨x0, -⟩ | ⟨q, hK, b1, b2⟩
+  rcases sphere2.Moll.round_trip m _ _ x y cx cy cp hy hl.le h1 hF with ⟨x0, -⟩ | ⟨q, hK, b1, b2⟩
   · exact .inl (hX ▸ x0)
   · refine .inr ⟨q, ?_, b1, b2⟩
     have hK' : m.toKernel.inverse x y = .ok (lamIn f c.x, q) := hK

@@ -65,6 +65,30 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.projstring.linear_unit_clause {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
   match (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) with | some id' => "+units=" ++ id' | none => "+to_meter=" ++ ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
 
+@[nospecialize] def Gen.iso19111.projstring.reversed_axes {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := Id.run do
+  let t'1 := axes
+  if ¬ ((2 ≤ t'1.size)) then
+    return none
+  let first := Rs.idx t'1 0
+  let second := Rs.idx t'1 1
+  let mut t'2 : String := default
+  match (Gen.iso19111.model.Axis.direction' (α := α) first, Gen.iso19111.model.Axis.direction' (α := α) second) with
+  | ("west", "north") =>
+    t'2 := "wnu"
+  | ("west", "south") =>
+    t'2 := "wsu"
+  | ("east", "south") =>
+    t'2 := "esu"
+  | ("north", "west") =>
+    t'2 := "nwu"
+  | ("south", "west") =>
+    t'2 := "swu"
+  | ("south", "east") =>
+    t'2 := "seu"
+  | _ =>
+    return none
+  return some t'2
+
 @[nospecialize] def Gen.iso19111.projstring.proj_based_method {α : Type} [Num α] (tokens : (Array (String × String))) : (String × (Array (Gen.iso19111.model.Parameter α))) := Id.run do
   let proj := (Gen.iso19111.projstring.token (α := α)) tokens "proj"
   let mut method_name := "PROJ " ++ proj

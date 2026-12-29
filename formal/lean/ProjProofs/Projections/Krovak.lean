@@ -1,4 +1,5 @@
 import ProjProofs.Core.Projmath
+import ProjProofs.LemmasA
 import ProjModel.Gen.projections.krovak.s01
 
 /-! # `krovak`: the oblique conformal conic projection of Czechoslovakia -/
@@ -7,7 +8,7 @@ namespace ProjModel.Gen.projections.krovak
 
 open Real LemmasB
 
-/-- What `build` stores that the round trip needs, for the semi-major axis of Bessel (`scale = 1`). -/
+/-- What `build` stores that the round trip needs. -/
 structure Krovak.Built (o : Krovak ℝ) : Prop where
   alpha : 0 < o.alpha
   k : 0 < o.k
@@ -22,7 +23,7 @@ structure Krovak.Built (o : Krovak ℝ) : Prop where
   ad : o.sin_ad ^ 2 + o.cos_ad ^ 2 = 1
   e0 : 0 ≤ o.e
   e1 : o.e < 1
-  scale : o.scale = 1
+  n1 : o.n ≤ 1
   modified : o.modified = false
 
 /-- The tangent of half the conformal colatitude the forward goes through. -/
@@ -35,34 +36,74 @@ theorem tan_half {t : ℝ} (h : |t| < π / 2) : 0 < tan (t / 2 + π / 4) ∧ 2 *
   rw [arctan_tan (by linarith) (by linarith)]
   ring
 
-/-- Two unit vectors related by the rotation of angle `ad`: the oblique coordinates `(s, d)` of the point `(u, v)`. -/
-theorem rotate {sa ca u v s d : ℝ} (ha : sa ^ 2 + ca ^ 2 = 1) (hs : sin s = ca * sin u + sa * cos u * cos v)
-    (hd : cos s * sin d = cos u * sin v) (hcs : 0 < cos s) (hcd : 0 ≤ cos d)
-    (front : 0 ≤ ca * cos u * cos v - sa * sin u) : cos s * cos d = ca * cos u * cos v - sa * sin u := by
-  have h1 : (cos s * cos d) ^ 2 = (ca * cos u * cos v - sa * sin u) ^ 2 := by
-    have a := sin_sq_add_cos_sq s
-    have b := sin_sq_add_cos_sq d
-    have c := sin_sq_add_cos_sq u
-    have e := sin_sq_add_cos_sq v
-    have hd2 : (cos s * sin d) ^ 2 = (cos u * sin v) ^ 2 := by rw [hd]
-    rw [hs] at a
-    linear_combination cos s ^ 2 * b - hd2 + a - (sin u ^ 2 + cos u ^ 2 * cos v ^ 2) * ha - cos u ^ 2 * e - c
-  exact (pow_left_inj₀ (by positivity) front two_ne_zero).mp h1
+/-- An angle from its sine `t` and the sign of its cosine: with `c` the cosine times `r > 0`, both come back. -/
+theorem side_spec {t c r : ℝ} (hr : 0 < r) (h : (r * t) ^ 2 + c ^ 2 = r ^ 2) :
+    r * cos (asin_side t c) = c ∧ sin (asin_side t c) = t ∧ -π < asin_side t c ∧ asin_side t c ≤ π := by
+  have ht : |t| ≤ 1 := by
+    have : (r * t) ^ 2 ≤ r ^ 2 := by nlinarith [sq_nonneg c]
+    have := abs_le_of_sq_le_sq this hr.le
+    rw [abs_mul, abs_of_pos hr] at this
+    exact le_of_mul_le_mul_left (by linarith) hr
+  have ht' := abs_le.mp ht
+  have hp := pi_pos
+  have a1 := neg_pi_div_two_le_arcsin t
+  have a2 := arcsin_le_pi_div_two t
+  have s := sin_arcsin ht'.1 ht'.2
+  have hc : r * cos (arcsin t) = |c| := by
+    have h0 : 0 ≤ cos (arcsin t) := cos_arcsin_nonneg t
+    rw [← abs_of_nonneg (mul_nonneg hr.le h0)]
+    refine (sq_eq_sq_iff_abs_eq_abs _ _).mp ?_
+    have := sin_sq_add_cos_sq (arcsin t)
+    rw [s] at this
+    linear_combination r ^ 2 * this - h
+  have e : (asin_side t c : ℝ) = if c < 0 then (if arcsin t < 0 then -π else π) - arcsin t else arcsin t := by
+    unfold asin_side
+    have : (Rs.clampF t (-1.0 : ℝ) (1.0 : ℝ)) = t := by
+      have := ProjModel.LotA.clampF_eq ht
+      norm_num at this ⊢; exact this
+    simp only [this]
+    num_goal
+    split_ifs <;> simp_all [abs_of_pos hp]
+  rw [e]
+  by_cases h0 : c < 0
+  · rw [ite_eq_left h0]
+    rw [abs_of_neg h0] at hc
+    by_cases hn : arcsin t < 0
+    · rw [ite_eq_left hn]
+      refine ⟨?_, ?_, by linarith, by linarith⟩
+      · rw [show -π - arcsin t = -(arcsin t + π) by ring, cos_neg, cos_add_pi]; linarith
+      · rw [show -π - arcsin t = -(arcsin t + π) by ring, sin_neg, sin_add_pi, neg_neg, s]
+    · rw [ite_eq_right hn]
+      refine ⟨by rw [cos_pi_sub]; linarith, by rw [sin_pi_sub, s], by linarith, by linarith⟩
+  · rw [ite_eq_right h0, hc, abs_of_nonneg (not_lt.mp h0)]
+    exact ⟨rfl, s, by linarith, by linarith⟩
+
+/-- An angle of `(-π, π]` is known by its sine and its cosine. -/
+theorem angle_unique {a b : ℝ} (a1 : -π < a) (a2 : a ≤ π) (b1 : -π < b) (b2 : b ≤ π) (hs : sin a = sin b)
+    (hc : cos a = cos b) : a = b := by
+  rw [← arg_of (r := 1) one_pos (one_mul _).symm (one_mul _).symm a1 a2, hs, hc]
+  exact arg_of one_pos (one_mul _).symm (one_mul _).symm b1 b2
+
+/-- `asin_side` gives back the angle `θ` whose sine it reads, `c` being a positive multiple of its cosine. -/
+theorem side_back {θ c r : ℝ} (hr : 0 < r) (h1 : -π < θ) (h2 : θ ≤ π) (hc : c = r * cos θ) :
+    asin_side (sin θ) c = θ := by
+  obtain ⟨a, b, l, u⟩ := side_spec (t := sin θ) (c := c) hr (by rw [hc]; linear_combination r ^ 2 * sin_sq_add_cos_sq θ)
+  exact angle_unique l u h1 h2 b (mul_left_cancel₀ hr.ne' (a.trans hc))
 
 set_option maxHeartbeats 1600000 in
-/-- For the ellipsoid of Bessel, without the correction of `mod_krovak`, in the half of the sphere around the pole of the
-cone: the longitude comes back exactly, and the latitude is the inverse series of the exact conformal latitude. -/
+/-- Without the correction of `mod_krovak`, wherever the forward does not stop on the pole of the cone or its antipode: the
+longitude comes back exactly, and the latitude is the inverse series of the exact conformal latitude. PROJ 9.9.1 takes the
+angles from their sines alone, and comes back only in the half of the sphere around the pole of the cone. -/
 theorem Krovak.round_trip (self : Krovak ℝ) (hb : self.Built) (lam phi x y : ℝ)
-    (hp : |phi| < π / 2) (hv : |lam * self.alpha| ≤ π / 2) (hn1 : self.n * (π / 2) < π) (u s : ℝ)
+    (hp : |phi| < π / 2) (hv : |lam * self.alpha| < π) (u s : ℝ)
     (hu : u = 2 * (arctan (self.k * tan (phi / 2 + π / 4) ^ self.alpha /
       ((1 + self.e * sin phi) / (1 - self.e * sin phi)) ^ (self.alpha * self.e / 2)) - π / 4))
     (hs : s = arcsin (self.cos_ad * sin u + self.sin_ad * cos u * cos (-lam * self.alpha)))
     (off : ¬ cos s < 1.0e-12)
-    (front : 0 ≤ self.cos_ad * cos u * cos (-lam * self.alpha) - self.sin_ad * sin u)
     (ok : Krovak.forward self lam phi = .ok (x, y)) :
     Krovak.inverse self x y =
       .ok (lam, Gen.projmath.auxlat_convert (2 * arctan (chi self.e phi) - π / 2) self.cgb) := by
-  obtain ⟨hal, hk, hkp, hia, hn, hsn, hin, hr0, ht0, hrn, had, he0, he1, hsc, hmo⟩ := hb
+  obtain ⟨hal, hk, hkp, hia, hn, hsn, hin, hr0, ht0, hrn, had, he0, he1, hn1, hmo⟩ := hb
   obtain ⟨tp, -⟩ := tan_half hp
   have hes := abs_lt.mp (Gen.projmath.e_sin_lt he0 he1 phi)
   have hq : 0 < (1 + self.e * sin phi) / (1 - self.e * sin phi) := div_pos (by linarith) (by linarith)
@@ -78,8 +119,7 @@ theorem Krovak.round_trip (self : Krovak ℝ) (hb : self.Built) (lam phi x y : �
   have htu : tan (u / 2 + π / 4) = W := by
     rw [hu, show 2 * (arctan W - π / 4) / 2 + π / 4 = arctan W by ring, tan_arctan]
   set v := -lam * self.alpha with hvd
-  have hv' : |v| ≤ π / 2 := by rw [hvd, neg_mul, abs_neg]; exact hv
-  have hcv : 0 ≤ cos v := cos_nonneg_of_mem_Icc ⟨by linarith [(abs_le.mp hv').1], (abs_le.mp hv').2⟩
+  have hv' : |v| < π := by rw [hvd, neg_mul, abs_neg]; exact hv
   have hcs : 0 < cos s := by
     have : (0 : ℝ) < 1.0e-12 := by norm_num
     linarith [not_lt.mp off]
@@ -101,28 +141,22 @@ theorem Krovak.round_trip (self : Krovak ℝ) (hb : self.Built) (lam phi x y : �
       rw [← h, cos_neg, cos_pi_div_two] at hcs; exact lt_irrefl _ hcs
     · refine lt_of_le_of_ne a (fun h => ?_)
       rw [h, cos_pi_div_two] at hcs; exact lt_irrefl _ hcs
-  set d := arcsin (cos u * sin v / cos s) with hd
+  set d := asin_side (cos u * sin v / cos s) (self.cos_ad * cos u * cos v - self.sin_ad * sin u) with hd
   have hcs2 : cos s ^ 2 = (cos u * sin v) ^ 2 + (self.cos_ad * cos u * cos v - self.sin_ad * sin u) ^ 2 := by
     have := sin_sq_add_cos_sq s
     rw [hsins] at this
     linarith
-  have hsd : cos s * sin d = cos u * sin v := by
-    have hle : |cos u * sin v / cos s| ≤ 1 := by
-      rw [abs_div, abs_of_pos hcs, div_le_one hcs]
-      exact abs_le_of_sq_le_sq (by rw [hcs2]; linarith [sq_nonneg (self.cos_ad * cos u * cos v - self.sin_ad * sin u)]) hcs.le
-    have := abs_le.mp hle
-    rw [hd, sin_arcsin this.1 this.2]
-    field_simp
-  have hd1 : -(π / 2) ≤ d ∧ d ≤ π / 2 := ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩
-  have hcd : 0 ≤ cos d := cos_nonneg_of_mem_Icc hd1
-  have hrot := rotate had hsins hsd hcs hcd front
+  obtain ⟨hrot, hsd', hd1⟩ := side_spec (t := cos u * sin v / cos s)
+    (c := self.cos_ad * cos u * cos v - self.sin_ad * sin u) hcs (by rw [mul_div_cancel₀ _ hcs.ne', ← hcs2])
+  rw [← hd] at hrot hsd' hd1
+  have hsd : cos s * sin d = cos u * sin v := by rw [hsd']; field_simp
   obtain ⟨ts, hs2⟩ := tan_half hsp
   set ρ := self.rho_num / tan (s / 2 + π / 4) ^ self.n with hρ
   have hρp : 0 < ρ := by rw [hρ, hrn]; positivity
   have hxy : (if self.easting_northing = true then (-x - 2 * self.x0 / BESSEL_A, -y - 2 * self.y0 / BESSEL_A) else (x, y)) =
       (ρ * sin (self.n * d), ρ * cos (self.n * d)) := by
     unfold Krovak.forward at ok
-    simp only [hmo, hsc] at ok
+    simp only [hmo] at ok
     num_at ok
     rw [← hg, ← hW, ← hu, ← hvd, ← hs, ite_eq_right off, ← hd, ← hρ] at ok
     by_cases hen : self.easting_northing = true
@@ -145,8 +179,10 @@ theorem Krovak.round_trip (self : Krovak ℝ) (hb : self.Built) (lam phi x y : �
     have : self.cos_ad * sin s - self.sin_ad * cos s * cos d = sin u := by
       rw [mul_assoc, hrot, hsins]; linear_combination sin u * had
     rw [this, arcsin_sin' hup.le]
-  have hv3 : arcsin (cos s * sin d / cos u) = v := by
-    rw [hsd, mul_div_cancel_left₀ _ hcu.ne', arcsin_sin' hv']
+  have hv3 : asin_side (cos s * sin d / cos u) (self.cos_ad * cos s * cos d + self.sin_ad * sin s) = v := by
+    rw [hsd, mul_div_cancel_left₀ _ hcu.ne']
+    refine side_back hcu (abs_lt.mp hv').1 (abs_lt.mp hv').2.le ?_
+    rw [mul_assoc, hrot, hsins]; linear_combination cos u * cos v * had
   have hchi : self.k_pow * W ^ (1 / self.alpha) = chi self.e phi := by
     have e1 : g ^ (1 / self.alpha) = ((1 + self.e * sin phi) / (1 - self.e * sin phi)) ^ (self.e / 2) := by
       rw [hg, ← rpow_mul hq.le]; congr 1; field_simp
@@ -170,11 +206,5 @@ theorem Krovak.round_trip (self : Krovak ℝ) (hb : self.Built) (lam phi x y : �
     simp only [hen, ite_false, Bool.false_eq_true, hxy.1, hxy.2, hrh, harg, hsn, mul_div_cancel_left₀ _ hn.ne',
       ite_eq_right hρp.ne', hin, hroot, hs3, hu3, hv3, htu, hia, hchi]
     rw [hvd]; congr 2; field_simp
-
-/-- Defect: for another semi-major axis than the one of Bessel the forward multiplies the coordinates by `scale` and the
-inverse does not divide them back: `inverse` of a point is the same whatever `scale` is, so at most one value of it can
-round trip. PROJ 9.9.1 does the same. -/
-theorem Krovak.inverse_ignores_scale (self : Krovak ℝ) (k x y : ℝ) :
-    Krovak.inverse { self with scale := k } x y = Krovak.inverse self x y := rfl
 
 end ProjModel.Gen.projections.krovak

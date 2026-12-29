@@ -1476,6 +1476,47 @@ impl super::model::Conversion {
         self.export_to_proj_inner(TmercExport::Approximate)
     }
 
+    /// `Lambert Conic Conformal (2SP Belgium)`, EPSG 9803, on `ellipsoid`: `None` for any other
+    /// method. The map is turned by 29.2985 seconds. Its angle is `n` times the longitude from the
+    /// origin, `n` the constant of the cone: the turn is a shift of that origin by `1/n` of it,
+    /// which `+proj=lcc` can carry. PROJ forgets it, 745 m away.
+    pub(crate) fn belgian_lambert_on(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        const TURN: f64 = 29.2985 / 3600.0;
+        if self.inverted || self.method.code_space() != "EPSG" || self.method.code() != "9803" {
+            return None;
+        }
+        let es = super::esri_parammap::squared_eccentricity(ellipsoid);
+        let e = es.sqrt();
+        // `(m, t)` of the guidance note 7-2.
+        let terms = |code: i32| {
+            let phi = self.numeric_degrees(code).to_radians();
+            let sine = phi.sin();
+            let m = phi.cos() / (1.0 - es * sine * sine).sqrt();
+            let half = (std::f64::consts::FRAC_PI_4 - 0.5 * phi).tan();
+            let t = half / ((1.0 - e * sine) / (1.0 + e * sine)).powf(0.5 * e);
+            (m, t)
+        };
+        let (m1, t1) = terms(8823);
+        let (m2, t2) = terms(8824);
+        let cone = if (t1 - t2).abs() > 1e-12 {
+            (m1 / m2).ln() / (t1 / t2).ln()
+        } else {
+            self.numeric_degrees(8823).to_radians().sin()
+        };
+        let mut parts = vec!["+proj=lcc".to_owned()];
+        push_number(&mut parts, "lat_0", self.numeric_degrees(8821));
+        push_number(
+            &mut parts,
+            "lon_0",
+            self.numeric_degrees(8822) + TURN / cone,
+        );
+        push_number(&mut parts, "lat_1", self.numeric_degrees(8823));
+        push_number(&mut parts, "lat_2", self.numeric_degrees(8824));
+        push_number(&mut parts, "x_0", self.numeric_si(8826));
+        push_number(&mut parts, "y_0", self.numeric_si(8827));
+        Some(parts.join(" "))
+    }
+
     fn export_to_proj_inner(&self, approx_tmerc: TmercExport) -> Result<String, FactoryError> {
         if let Some(text) = self.method.proj_based_text() {
             let direction = if self.inverted {
@@ -1629,6 +1670,19 @@ impl super::model::Conversion {
                 self.method.name()
             )));
         };
+        if code == 9803 {
+            return self
+                .source_crs()
+                .and_then(super::projstring::geographic_of)
+                .and_then(super::model::GeographicCRS::ellipsoid)
+                .and_then(|ellipsoid| self.belgian_lambert_on(ellipsoid))
+                .ok_or_else(|| {
+                    FactoryError::Format(
+                        "Lambert Conic Conformal (2SP Belgium) needs the ellipsoid of its CRS"
+                            .to_owned(),
+                    )
+                });
+        }
         let mut parts = vec![format!("+proj={proj_name}")];
         if approx_tmerc == TmercExport::Approximate && (code == 9807 || code == 1111) {
             parts.push("+approx".to_owned());
@@ -1655,6 +1709,9 @@ impl super::model::Conversion {
                 continue;
             }
             let value = self.proj_value(param);
+            if param.epsg_code == 8836 && value == 0.0 {
+                continue;
+            }
             push_number(&mut parts, proj_name, value);
             if code == 9801 && proj_name == "lat_1" {
                 push_number(&mut parts, "lat_0", value);

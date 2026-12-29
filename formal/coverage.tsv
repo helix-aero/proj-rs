@@ -680,11 +680,12 @@ src/projections/datum_ops.rs	engine::datum_ops::Law	enum	25	translated
 src/projections/datum_ops.rs	engine::datum_ops::MOLOBADEKAS_KEYS	const	14	translated	
 src/projections/datum_ops.rs	engine::datum_ops::MOLODENSKY_KEYS	const	1	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky	struct	9	translated	
-src/projections/datum_ops.rs	engine::datum_ops::Molodensky::deltas	fn	50	translated	
+src/projections/datum_ops.rs	engine::datum_ops::Molodensky::deltas	fn	42	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky::distance_ellipsoid	fn	3	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky::forward	fn	18	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky::input_kind	fn	3	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky::inverse	fn	19	translated	
+src/projections/datum_ops.rs	engine::datum_ops::Molodensky::longitude_shift	fn	17	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Molodensky::output_kind	fn	3	translated	
 src/projections/datum_ops.rs	engine::datum_ops::MolodenskyForm	enum	5	translated	
 src/projections/datum_ops.rs	engine::datum_ops::PlanarNow	struct	7	translated	
@@ -702,7 +703,7 @@ src/projections/datum_ops.rs	engine::datum_ops::invalid_convention	fn	4	translat
 src/projections/datum_ops.rs	engine::datum_ops::key_name	fn	32	translated	
 src/projections/datum_ops.rs	engine::datum_ops::matvec	fn	7	translated	
 src/projections/datum_ops.rs	engine::datum_ops::meridian	fn	14	translated	
-src/projections/datum_ops.rs	engine::datum_ops::molobadekas	fn	41	translated	
+src/projections/datum_ops.rs	engine::datum_ops::molobadekas	fn	42	translated	
 src/projections/datum_ops.rs	engine::datum_ops::molodensky	fn	15	translated	
 src/projections/datum_ops.rs	engine::datum_ops::optional_number	fn	10	translated	
 src/projections/datum_ops.rs	engine::datum_ops::planar_kernel	fn	16	translated	
@@ -2666,6 +2667,7 @@ src/iso19111/model.rs	iso19111::model::Conversion	struct	23	translated
 src/iso19111/buildop.rs	iso19111::model::Conversion::adams_square_ii_proj_string	fn	34	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::affine_parametric_proj_string	fn	47	translated	
 src/iso19111/crs_ops.rs	iso19111::model::Conversion::alter_parameters_linear_unit	fn	23	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::belgian_lambert_on	fn	40	translated	
 src/iso19111/convmethod.rs	iso19111::model::Conversion::convert_to_other_method	fn	13	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::create	fn	39	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::create_albers_equal_area	fn	27	translated	
@@ -2745,7 +2747,7 @@ src/iso19111/buildop/projections.rs	iso19111::model::Conversion::create_wagner_v
 src/iso19111/buildop.rs	iso19111::model::Conversion::create_with_method	fn	28	translated	
 src/iso19111/conversion_export.rs	iso19111::model::Conversion::export_pipeline	fn	10	translated	
 src/iso19111/conversion_export.rs	iso19111::model::Conversion::export_steps	fn	64	translated	
-src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_inner	fn	186	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_inner	fn	202	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_string	fn	9	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_string_approx_tmerc	fn	8	translated	
 src/iso19111/wkt.rs	iso19111::model::Conversion::export_to_wkt	fn	9	translated	
@@ -3184,7 +3186,7 @@ src/iso19111/crs_ops.rs	iso19111::model::ProjectedCRS::alter_parameters_linear_u
 src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::axis_order	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::base_crs	fn	5	translated	
 src/iso19111/factory.rs	iso19111::model::ProjectedCRS::class	fn	3	translated	
-src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::conversion_proj_string	fn	10	translated	
+src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::conversion_proj_string	fn	15	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::coordinate_system	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::create	fn	16	translated	
 src/iso19111/identify.rs	iso19111::model::ProjectedCRS::demote_to_2d	fn	23	translated	
@@ -3192,7 +3194,7 @@ src/iso19111/model.rs	iso19111::model::ProjectedCRS::deriving_conversion	fn	5	tr
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::deriving_operation	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::domains	fn	5	translated	
 src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::export_to_proj_string	fn	8	translated	
-src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::export_with	fn	58	translated	
+src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::export_with	fn	66	translated	
 src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::has_west_south_axes	fn	8	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::identifiers	fn	5	translated	
 src/iso19111/identify.rs	iso19111::model::ProjectedCRS::identify_with	fn	18	translated	
@@ -3500,7 +3502,7 @@ src/iso19111/pipeline.rs	iso19111::pipeline::pattern_step	fn	7	translated
 src/iso19111/pipeline.rs	iso19111::pipeline::proj_number	fn	15	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::push_param	fn	7	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_grid_push_pop	fn	22	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_krovak_swu	fn	31	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_krovak_swu	fn	33	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_once	fn	12	translated	stand-in
 src/iso19111/pipeline.rs	iso19111::pipeline::rewrite_push_axes_units	fn	74	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::rotations_cancel_opposite_direction	fn	17	translated	
@@ -3634,7 +3636,7 @@ src/iso19111/projstring.rs	iso19111::projstring::create_crs_from_proj_string_wit
 src/iso19111/projstring.rs	iso19111::projstring::crs_datum_clause	fn	25	translated	
 src/iso19111/projstring.rs	iso19111::projstring::crs_from_proj_string	fn	41	translated	
 src/iso19111/projstring.rs	iso19111::projstring::datum_code_token	fn	29	translated	
-src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	fn	111	translated	
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	fn	122	translated	
 src/iso19111/projstring.rs	iso19111::projstring::datum_token	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::derived_geographic_ob_tran	fn	20	translated	
 src/iso19111/projstring.rs	iso19111::projstring::derived_geographic_proj	fn	29	translated	
@@ -3724,7 +3726,7 @@ src/iso19111/projstring.rs	iso19111::projstring::proj_tokens	fn	10	translated
 src/iso19111/projstring.rs	iso19111::projstring::proj_unit_name	fn	8	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projected_axis_order	fn	7	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projected_from_pipeline	fn	48	translated	
-src/iso19111/projstring.rs	iso19111::projstring::projected_from_proj_string	fn	216	translated	
+src/iso19111/projstring.rs	iso19111::projstring::projected_from_proj_string	fn	224	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projected_index	fn	8	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projected_keys	fn	15	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projected_unit_step	fn	23	translated	
@@ -3732,6 +3734,7 @@ src/iso19111/projstring.rs	iso19111::projstring::projection_steps	fn	98	translat
 src/iso19111/projstring.rs	iso19111::projstring::quote_title	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::radians_to_angular	fn	15	translated	
 src/iso19111/projstring.rs	iso19111::projstring::recognized	fn	26	translated	
+src/iso19111/projstring.rs	iso19111::projstring::reversed_axes	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::same_ellipsoid_and_meridian	fn	22	translated	
 src/iso19111/projstring.rs	iso19111::projstring::same_meridian_angle	fn	9	translated	
 src/iso19111/projstring.rs	iso19111::projstring::same_param	fn	4	translated	
@@ -4058,12 +4061,12 @@ src/iso19111/transform_export.rs	iso19111::transform_export::unimplemented	fn	3	
 src/iso19111/transform_export.rs	iso19111::transform_export::unit_text	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::units_equivalent	fn	5	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::velocity_grid_file	fn	7	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::vertical_axis	fn	11	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_grid_shift	fn	33	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_of	fn	14	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::vertical_offset	fn	21	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::vertical_offset	fn	26	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_offset_and_slope	fn	28	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_pair	fn	27	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::vertical_unit	fn	15	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_velocity_grid	fn	50	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::write_geoid_shift	fn	41	translated	
 src/iso19111/wkt.rs	iso19111::wkt::AxisAbbrev	enum	5	translated	
@@ -4155,9 +4158,9 @@ src/iso19111/wkt.rs	iso19111::wkt::export_nonconformant_geographic	fn	18	transla
 src/iso19111/wkt.rs	iso19111::wkt::export_nonconformant_projected	fn	28	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_operation	fn	16	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_parameter	fn	25	translated	
-src/iso19111/wkt.rs	iso19111::wkt::export_popular_visualisation_projected	fn	66	translated	
+src/iso19111/wkt.rs	iso19111::wkt::export_popular_visualisation_projected	fn	64	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_prime_meridian	fn	39	translated	
-src/iso19111/wkt.rs	iso19111::wkt::export_projected	fn	143	translated	
+src/iso19111/wkt.rs	iso19111::wkt::export_projected	fn	148	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_projected_ellipsoidal_height	fn	44	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_source_and_target	fn	34	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_spherical	fn	19	translated	
@@ -4176,6 +4179,7 @@ src/iso19111/wkt.rs	iso19111::wkt::is_integer_code	fn	3	translated
 src/iso19111/wkt.rs	iso19111::wkt::is_iso_8601	fn	4	translated	
 src/iso19111/wkt.rs	iso19111::wkt::is_number_token	fn	6	translated	
 src/iso19111/wkt.rs	iso19111::wkt::lookup_method	fn	8	translated	
+src/iso19111/wkt.rs	iso19111::wkt::loses_authalic_sphere	fn	11	translated	
 src/iso19111/wkt.rs	iso19111::wkt::morph_name_to_esri	fn	23	translated	
 src/iso19111/wkt.rs	iso19111::wkt::names_match	fn	3	translated	
 src/iso19111/wkt.rs	iso19111::wkt::node_from_ids	fn	7	translated	
@@ -4193,6 +4197,7 @@ src/iso19111/wkt.rs	iso19111::wkt::wkt1_method_name	fn	17	translated
 src/iso19111/wkt.rs	iso19111::wkt::wkt1_parameter_name	fn	29	translated	
 src/iso19111/wkt.rs	iso19111::wkt::write_esri_value	fn	44	translated	
 src/iso19111/wkt.rs	iso19111::wkt::write_wkt1_parameter	fn	11	translated	
+src/iso19111/wkt.rs	iso19111::wkt::writes_wkt1_axes	fn	12	translated	
 src/iso19111/wkt/niche.rs	iso19111::wkt::niche::derived_wkt_refusal	fn	10	translated	
 src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_anchor	fn	7	translated	
 src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_axes	fn	7	translated	
@@ -5240,7 +5245,7 @@ src/projections/aeqd.rs	projections::aeqd::Aeqd::forward_geodesic	fn	14	translat
 src/projections/aeqd.rs	projections::aeqd::Aeqd::forward_sphere	fn	32	translated	
 src/projections/aeqd.rs	projections::aeqd::Aeqd::inverse	fn	33	translated	panic
 src/projections/aeqd.rs	projections::aeqd::Aeqd::inverse_geodesic	fn	14	translated	
-src/projections/aeqd.rs	projections::aeqd::Aeqd::inverse_sphere	fn	30	translated	
+src/projections/aeqd.rs	projections::aeqd::Aeqd::inverse_sphere	fn	34	translated	
 src/projections/aeqd.rs	projections::aeqd::EPS10	const	1	translated	
 src/projections/aeqd.rs	projections::aeqd::KEYS	const	1	translated	
 src/projections/aeqd.rs	projections::aeqd::Mode	enum	7	translated	
@@ -5327,11 +5332,15 @@ src/projections/axisswap.rs	projections::axisswap::extra_keys	fn	7	translated
 src/projections/bipc.rs	projections::bipc::AZ_AB	const	1	translated	
 src/projections/bipc.rs	projections::bipc::AZ_BA	const	1	translated	
 src/projections/bipc.rs	projections::bipc::Bipc	struct	3	translated	
+src/projections/bipc.rs	projections::bipc::Bipc::checked	fn	15	translated	
 src/projections/bipc.rs	projections::bipc::Bipc::forward	fn	53	translated	
-src/projections/bipc.rs	projections::bipc::Bipc::inverse	fn	46	translated	fuel
+src/projections/bipc.rs	projections::bipc::Bipc::inverse	fn	13	translated	
 src/projections/bipc.rs	projections::bipc::C20	const	1	translated	
 src/projections/bipc.rs	projections::bipc::C45	const	1	translated	
 src/projections/bipc.rs	projections::bipc::C_AZC	const	1	translated	
+src/projections/bipc.rs	projections::bipc::Cone	enum	6	translated	
+src/projections/bipc.rs	projections::bipc::Cone::other	fn	6	translated	
+src/projections/bipc.rs	projections::bipc::Cone::unroll	fn	43	translated	fuel
 src/projections/bipc.rs	projections::bipc::EPS	const	1	translated	
 src/projections/bipc.rs	projections::bipc::F	const	1	translated	
 src/projections/bipc.rs	projections::bipc::LAM_B	const	1	translated	
@@ -5342,10 +5351,11 @@ src/projections/bipc.rs	projections::bipc::R110	const	1	translated
 src/projections/bipc.rs	projections::bipc::RHO_C	const	1	translated	
 src/projections/bipc.rs	projections::bipc::S20	const	1	translated	
 src/projections/bipc.rs	projections::bipc::S45	const	1	translated	
+src/projections/bipc.rs	projections::bipc::SAME_POINT	const	2	translated	
 src/projections/bipc.rs	projections::bipc::S_AZC	const	1	translated	
 src/projections/bipc.rs	projections::bipc::T	const	1	translated	
 src/projections/bipc.rs	projections::bipc::build	fn	16	translated	
-src/projections/bipc.rs	projections::bipc::clamp_acos	fn	11	translated	
+src/projections/bipc.rs	projections::bipc::clamp_acos	fn	9	translated	
 src/projections/bipc.rs	projections::bipc::extra_keys	fn	7	translated	
 src/projections/bonne.rs	projections::bonne::Bonne	struct	8	translated	
 src/projections/bonne.rs	projections::bonne::Bonne::forward	fn	25	translated	
@@ -5389,8 +5399,8 @@ src/projections/cass.rs	projections::cass::KEYS	const	1	translated
 src/projections/cass.rs	projections::cass::build	fn	26	translated	
 src/projections/cass.rs	projections::cass::extra_keys	fn	7	translated	
 src/projections/ccon.rs	projections::ccon::Ccon	struct	5	translated	
-src/projections/ccon.rs	projections::ccon::Ccon::forward	fn	5	translated	
-src/projections/ccon.rs	projections::ccon::Ccon::inverse	fn	6	translated	
+src/projections/ccon.rs	projections::ccon::Ccon::forward	fn	10	translated	
+src/projections/ccon.rs	projections::ccon::Ccon::inverse	fn	8	translated	
 src/projections/ccon.rs	projections::ccon::EPS10	const	1	translated	
 src/projections/ccon.rs	projections::ccon::build	fn	22	translated	
 src/projections/ccon.rs	projections::ccon::extra_keys	fn	7	translated	
@@ -5457,6 +5467,7 @@ src/projections/conversions.rs	projections::conversions::Set::inverse	fn	3	trans
 src/projections/conversions.rs	projections::conversions::Set::output_kind	fn	3	translated	
 src/projections/conversions.rs	projections::conversions::StackAct	enum	4	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit	enum	7	translated	
+src/projections/conversions.rs	projections::conversions::TimeUnit::day_rounding	fn	10	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::leave_mjd	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::parse	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::to_mjd	fn	8	translated	
@@ -5472,34 +5483,36 @@ src/projections/conversions.rs	projections::conversions::UnitConvert::output_kin
 src/projections/conversions.rs	projections::conversions::angular_proj_unit	fn	7	translated	
 src/projections/conversions.rs	projections::conversions::apply_stack	fn	22	translated	
 src/projections/conversions.rs	projections::conversions::build	fn	14	translated	
+src/projections/conversions.rs	projections::conversions::civil_to_mjd	fn	20	translated	
 src/projections/conversions.rs	projections::conversions::clamped_month	fn	9	translated	
-src/projections/conversions.rs	projections::conversions::convert_time	fn	9	translated	
-src/projections/conversions.rs	projections::conversions::convert_time_inverse	fn	9	translated	
-src/projections/conversions.rs	projections::conversions::daynumber_in_year	fn	12	translated	fuel
+src/projections/conversions.rs	projections::conversions::convert_time	fn	12	translated	
+src/projections/conversions.rs	projections::conversions::convert_time_inverse	fn	12	translated	
 src/projections/conversions.rs	projections::conversions::days_in_month	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::days_in_year	fn	7	translated	
-src/projections/conversions.rs	projections::conversions::decimalyear_to_mjd	fn	18	translated	fuel
+src/projections/conversions.rs	projections::conversions::decimalyear_to_mjd	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::extra_keys	fn	8	translated	
+src/projections/conversions.rs	projections::conversions::f64_from_day	fn	3	translated	panic
 src/projections/conversions.rs	projections::conversions::floor_i32	fn	14	translated	panic
 src/projections/conversions.rs	projections::conversions::is_leap_year	fn	3	translated	
 src/projections/conversions.rs	projections::conversions::linear_proj_unit	fn	7	translated	
-src/projections/conversions.rs	projections::conversions::lround_i32	fn	14	translated	panic
-src/projections/conversions.rs	projections::conversions::mjd_to_decimalyear	fn	19	translated	fuel
-src/projections/conversions.rs	projections::conversions::mjd_to_yyyymmdd	fn	28	translated	fuel
+src/projections/conversions.rs	projections::conversions::mjd_to_civil	fn	23	translated	panic
+src/projections/conversions.rs	projections::conversions::mjd_to_decimalyear	fn	7	translated	
+src/projections/conversions.rs	projections::conversions::mjd_to_yyyymmdd	fn	7	translated	
 src/projections/conversions.rs	projections::conversions::named_units	fn	149	translated	
 src/projections/conversions.rs	projections::conversions::optional_number	fn	7	translated	
 src/projections/conversions.rs	projections::conversions::parse_time	fn	10	translated	
 src/projections/conversions.rs	projections::conversions::resolve_unit	fn	22	translated	
 src/projections/conversions.rs	projections::conversions::same_family	fn	15	translated	
 src/projections/conversions.rs	projections::conversions::take_scale	fn	8	translated	
-src/projections/conversions.rs	projections::conversions::yyyymmdd_to_mjd	fn	23	translated	fuel
+src/projections/conversions.rs	projections::conversions::yyyymmdd_to_mjd	fn	12	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc	struct	7	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc::forward	fn	10	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc::inverse	fn	10	translated	
 src/projections/ellip.rs	projections::ellip::Somerc	struct	11	translated	
-src/projections/ellip.rs	projections::ellip::Somerc::forward	fn	19	translated	
-src/projections/ellip.rs	projections::ellip::Somerc::inverse	fn	26	translated	fuel
+src/projections/ellip.rs	projections::ellip::Somerc::forward	fn	20	translated	
+src/projections/ellip.rs	projections::ellip::Somerc::inverse	fn	27	translated	fuel
 src/projections/ellip.rs	projections::ellip::asin_or	fn	3	translated	
+src/projections/ellip.rs	projections::ellip::asin_side	fn	9	translated	
 src/projections/ellip.rs	projections::ellip::build	fn	62	translated	the vector path is left out
 src/projections/ellip.rs	projections::ellip::extra_keys	fn	7	translated	
 src/projections/eqc.rs	projections::eqc::Eqc	struct	6	translated	
@@ -5515,7 +5528,7 @@ src/projections/eqdc.rs	projections::eqdc::KEYS	const	1	translated
 src/projections/eqdc.rs	projections::eqdc::build	fn	65	translated	
 src/projections/generic_inverse.rs	projections::generic_inverse::generic_inverse_2d	fn	52	translated	
 src/projections/geos.rs	projections::geos::Geos	struct	10	translated	
-src/projections/geos.rs	projections::geos::Geos::forward	fn	29	translated	
+src/projections/geos.rs	projections::geos::Geos::forward	fn	30	translated	
 src/projections/geos.rs	projections::geos::Geos::inverse	fn	32	translated	
 src/projections/geos.rs	projections::geos::KEYS	const	1	translated	
 src/projections/geos.rs	projections::geos::build	fn	38	translated	
@@ -5563,7 +5576,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::GridSet	struct	6	transl
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::deepest	fn	12	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::find_name	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::fresh	fn	8	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::GridSet::from_ctable2	fn	71	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::GridSet::from_ctable2	fn	70	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::from_gtx	fn	71	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::from_ntv2	fn	31	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::GridSet::from_tiff_generic	fn	13	translated	
@@ -5650,14 +5663,14 @@ src/projections/gridshift/mod.rs	projections::gridshift::find_typed	fn	11	transl
 src/projections/gridshift/mod.rs	projections::gridshift::find_vertical	fn	11	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::finish_shift	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::floor_i32	fn	20	translated	panic
-src/projections/gridshift/mod.rs	projections::gridshift::g_interpolate	fn	39	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::g_shift	fn	21	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::g_interpolate	fn	47	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::g_shift	fn	23	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::generic	fn	40	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::geographic_in	fn	21	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::grid_delta	fn	21	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::grid_not_found	fn	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::gtx_name	fn	7	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::h_corner	fn	11	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::h_corner	fn	14	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::h_interpolate	fn	27	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::h_normalize	fn	10	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::horizontal	fn	11	translated	
@@ -5688,6 +5701,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::point_in	fn	17	translat
 src/projections/gridshift/mod.rs	projections::gridshift::quadratic	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::read_grid	fn	33	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::read_local	fn	16	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::remaining_corners	fn	24	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::required_grids	fn	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::round_factor	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::same_set	fn	13	translated	
@@ -5892,14 +5906,14 @@ src/projections/guyou.rs	projections::guyou::ell_int_5	fn	27	translated
 src/projections/guyou.rs	projections::guyou::extra_keys	fn	7	translated	
 src/projections/healpix.rs	projections::healpix::Cap	struct	6	translated	
 src/projections/healpix.rs	projections::healpix::EPS	const	1	translated	
-src/projections/healpix.rs	projections::healpix::Healpix	struct	12	translated	
+src/projections/healpix.rs	projections::healpix::Healpix	struct	14	translated	
 src/projections/healpix.rs	projections::healpix::Healpix::auth_forward	fn	7	translated	
 src/projections/healpix.rs	projections::healpix::Healpix::auth_inverse	fn	7	translated	
 src/projections/healpix.rs	projections::healpix::Healpix::forward	fn	10	translated	
-src/projections/healpix.rs	projections::healpix::Healpix::inverse	fn	16	translated	
+src/projections/healpix.rs	projections::healpix::Healpix::inverse	fn	17	translated	
 src/projections/healpix.rs	projections::healpix::ROT	const	9	translated	
 src/projections/healpix.rs	projections::healpix::Region	enum	6	translated	
-src/projections/healpix.rs	projections::healpix::build	fn	46	translated	
+src/projections/healpix.rs	projections::healpix::build	fn	44	translated	
 src/projections/healpix.rs	projections::healpix::combine_caps	fn	35	translated	
 src/projections/healpix.rs	projections::healpix::extra_keys	fn	7	translated	
 src/projections/healpix.rs	projections::healpix::get_cap	fn	74	translated	
@@ -5920,10 +5934,11 @@ src/projections/hourglass.rs	projections::hourglass::build	fn	44	translated
 src/projections/hourglass.rs	projections::hourglass::extra_keys	fn	7	translated	
 src/projections/hourglass.rs	projections::hourglass::positive_param	fn	13	translated	
 src/projections/imw_p.rs	projections::imw_p::EPS	const	1	translated	
+src/projections/imw_p.rs	projections::imw_p::FLAT	const	2	translated	
 src/projections/imw_p.rs	projections::imw_p::Imw	struct	16	translated	
 src/projections/imw_p.rs	projections::imw_p::Imw::forward	fn	4	translated	
 src/projections/imw_p.rs	projections::imw_p::Imw::inverse	fn	33	translated	fuel
-src/projections/imw_p.rs	projections::imw_p::Imw::locate	fn	42	translated	
+src/projections/imw_p.rs	projections::imw_p::Imw::locate	fn	47	translated	
 src/projections/imw_p.rs	projections::imw_p::Mode	enum	6	translated	
 src/projections/imw_p.rs	projections::imw_p::TOL	const	1	translated	
 src/projections/imw_p.rs	projections::imw_p::build	fn	74	translated	
@@ -6004,14 +6019,15 @@ src/projections/krovak.rs	projections::krovak::C9	const	1	translated
 src/projections/krovak.rs	projections::krovak::DEFAULT_LAM0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::DEFAULT_PHI0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::KEYS	const	3	translated	
-src/projections/krovak.rs	projections::krovak::Krovak	struct	25	translated	
-src/projections/krovak.rs	projections::krovak::Krovak::forward	fn	29	translated	
+src/projections/krovak.rs	projections::krovak::Krovak	struct	23	translated	
+src/projections/krovak.rs	projections::krovak::Krovak::forward	fn	32	translated	
 src/projections/krovak.rs	projections::krovak::Krovak::inverse	fn	35	translated	
 src/projections/krovak.rs	projections::krovak::S0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::UQ	const	1	translated	
 src/projections/krovak.rs	projections::krovak::X0	const	1	translated	
 src/projections/krovak.rs	projections::krovak::Y0	const	1	translated	
-src/projections/krovak.rs	projections::krovak::build	fn	74	translated	panic
+src/projections/krovak.rs	projections::krovak::asin_side	fn	9	translated	
+src/projections/krovak.rs	projections::krovak::build	fn	79	translated	panic
 src/projections/krovak.rs	projections::krovak::correction	fn	22	translated	
 src/projections/krovak.rs	projections::krovak::extra_keys	fn	6	translated	
 src/projections/labrd.rs	projections::labrd::EPS	const	1	translated	
@@ -6043,7 +6059,7 @@ src/projections/lagrng.rs	projections::lagrng::extra_keys	fn	7	translated
 src/projections/lcca.rs	projections::lcca::DEL_TOL	const	1	translated	
 src/projections/lcca.rs	projections::lcca::Lcca	struct	8	translated	
 src/projections/lcca.rs	projections::lcca::Lcca::forward	fn	9	translated	
-src/projections/lcca.rs	projections::lcca::Lcca::inverse	fn	22	translated	
+src/projections/lcca.rs	projections::lcca::Lcca::inverse	fn	24	translated	
 src/projections/lcca.rs	projections::lcca::build	fn	30	translated	
 src/projections/lcca.rs	projections::lcca::extra_keys	fn	7	translated	
 src/projections/misc.rs	projections::misc::August	struct	1	translated	
@@ -6084,12 +6100,12 @@ src/projections/mod_ster.rs	projections::mod_ster::GS50_E	const	12	translated
 src/projections/mod_ster.rs	projections::mod_ster::GS50_S	const	12	translated	
 src/projections/mod_ster.rs	projections::mod_ster::LEE_OS	const	5	translated	
 src/projections/mod_ster.rs	projections::mod_ster::MIL_OS	const	1	translated	
-src/projections/mod_ster.rs	projections::mod_ster::ModSter	struct	9	translated	
+src/projections/mod_ster.rs	projections::mod_ster::ModSter	struct	7	translated	
 src/projections/mod_ster.rs	projections::mod_ster::ModSter::forward	fn	18	translated	
-src/projections/mod_ster.rs	projections::mod_ster::ModSter::inverse	fn	48	translated	
+src/projections/mod_ster.rs	projections::mod_ster::ModSter::inverse	fn	47	translated	
 src/projections/mod_ster.rs	projections::mod_ster::ONE_TOL	const	1	translated	
 src/projections/mod_ster.rs	projections::mod_ster::aasin	fn	10	translated	
-src/projections/mod_ster.rs	projections::mod_ster::build	fn	47	translated	
+src/projections/mod_ster.rs	projections::mod_ster::build	fn	38	translated	
 src/projections/mod_ster.rs	projections::mod_ster::c	fn	3	translated	
 src/projections/mod_ster.rs	projections::mod_ster::conformal	fn	5	translated	
 src/projections/mod_ster.rs	projections::mod_ster::conformal_inverse_step	fn	4	translated	
@@ -6426,7 +6442,7 @@ src/projections/more.rs	projections::more::Nicol::forward	fn	28	translated
 src/projections/more.rs	projections::more::Nicol::inverse	fn	3	translated	
 src/projections/more.rs	projections::more::Poly	struct	7	translated	
 src/projections/more.rs	projections::more::Poly::forward	fn	25	translated	
-src/projections/more.rs	projections::more::Poly::inverse	fn	62	translated	fuel
+src/projections/more.rs	projections::more::Poly::inverse	fn	71	translated	fuel
 src/projections/more.rs	projections::more::Rpoly	struct	6	translated	
 src/projections/more.rs	projections::more::Rpoly::forward	fn	13	translated	
 src/projections/more.rs	projections::more::Rpoly::inverse	fn	3	translated	
@@ -6457,9 +6473,20 @@ src/projections/nsper.rs	projections::nsper::Mode	enum	7	translated
 src/projections/nsper.rs	projections::nsper::NsPer	struct	16	translated	
 src/projections/nsper.rs	projections::nsper::NsPer::forward	fn	32	translated	
 src/projections/nsper.rs	projections::nsper::NsPer::inverse	fn	39	translated	
-src/projections/nsper.rs	projections::nsper::build	fn	27	translated	
+src/projections/nsper.rs	projections::nsper::Perspective	struct	10	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::distance_ellipsoid	fn	3	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::forward	fn	21	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::geocentric	fn	9	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::input_kind	fn	3	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::inverse	fn	42	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::new	fn	13	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::output_kind	fn	3	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::viewpoint	fn	3	translated	
+src/projections/nsper.rs	projections::nsper::build	fn	35	translated	
+src/projections/nsper.rs	projections::nsper::dot	fn	3	translated	
 src/projections/nsper.rs	projections::nsper::extra_keys	fn	7	translated	
 src/projections/nsper.rs	projections::nsper::finish	fn	50	translated	
+src/projections/nsper.rs	projections::nsper::vertical	fn	4	translated	
 src/projections/nzmg.rs	projections::nzmg::AXIS	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::BF	const	26	translated	
 src/projections/nzmg.rs	projections::nzmg::Complex	struct	5	translated	
@@ -6526,12 +6553,12 @@ src/projections/oea.rs	projections::oea::build	fn	36	translated
 src/projections/oea.rs	projections::oea::extra_keys	fn	7	translated	
 src/projections/omerc.rs	projections::omerc::EPS	const	1	translated	
 src/projections/omerc.rs	projections::omerc::KEYS	const	3	translated	
-src/projections/omerc.rs	projections::omerc::Omerc	struct	17	translated	
-src/projections/omerc.rs	projections::omerc::Omerc::forward	fn	35	translated	
+src/projections/omerc.rs	projections::omerc::Omerc	struct	16	translated	
+src/projections/omerc.rs	projections::omerc::Omerc::forward	fn	30	translated	
 src/projections/omerc.rs	projections::omerc::Omerc::inverse	fn	29	translated	
 src/projections/omerc.rs	projections::omerc::TOL	const	1	translated	
 src/projections/omerc.rs	projections::omerc::asin_arg	fn	3	translated	
-src/projections/omerc.rs	projections::omerc::build	fn	180	translated	
+src/projections/omerc.rs	projections::omerc::build	fn	169	translated	
 src/projections/omerc.rs	projections::omerc::extra_keys	fn	7	translated	
 src/projections/ortho.rs	projections::ortho::EPS10	const	1	translated	
 src/projections/ortho.rs	projections::ortho::KEYS	const	1	translated	
@@ -6570,7 +6597,7 @@ src/projections/peirce.rs	projections::peirce::ONE_TOL	const	2	translated
 src/projections/peirce.rs	projections::peirce::PeirceQ	struct	5	translated	
 src/projections/peirce.rs	projections::peirce::PeirceQ::arrange	fn	60	translated	
 src/projections/peirce.rs	projections::peirce::PeirceQ::forward	fn	11	translated	
-src/projections/peirce.rs	projections::peirce::PeirceQ::inverse	fn	21	translated	
+src/projections/peirce.rs	projections::peirce::PeirceQ::inverse	fn	36	translated	
 src/projections/peirce.rs	projections::peirce::PeirceQ::project	fn	5	translated	
 src/projections/peirce.rs	projections::peirce::RSQRT2	const	2	translated	
 src/projections/peirce.rs	projections::peirce::SQUARE_NEG_X	const	1	translated	
@@ -6677,7 +6704,7 @@ src/projections/robin.rs	projections::robin::RAD_TO_DEG	const	1	translated
 src/projections/robin.rs	projections::robin::RC1	const	1	translated	
 src/projections/robin.rs	projections::robin::Robin	struct	1	translated	
 src/projections/robin.rs	projections::robin::Robin::forward	fn	20	translated	
-src/projections/robin.rs	projections::robin::Robin::inverse	fn	52	translated	fuel
+src/projections/robin.rs	projections::robin::Robin::inverse	fn	51	translated	fuel
 src/projections/robin.rs	projections::robin::X	const	116	translated	
 src/projections/robin.rs	projections::robin::Y	const	116	translated	
 src/projections/robin.rs	projections::robin::build	fn	11	translated	
@@ -6792,11 +6819,13 @@ src/projections/simple.rs	projections::simple::extra_keys	fn	11	translated
 src/projections/simple.rs	projections::simple::unit	fn	6	translated	
 src/projections/som.rs	projections::som::DEG	const	1	translated	
 src/projections/som.rs	projections::som::PI_HALFPI	const	1	translated	
+src/projections/som.rs	projections::som::SAME_POINT	const	2	translated	
 src/projections/som.rs	projections::som::Series	struct	7	translated	
 src/projections/som.rs	projections::som::Som	struct	20	translated	
-src/projections/som.rs	projections::som::Som::forward	fn	69	translated	fuel
-src/projections/som.rs	projections::som::Som::inverse	fn	54	translated	fuel
+src/projections/som.rs	projections::som::Som::forward	fn	54	translated	fuel
+src/projections/som.rs	projections::som::Som::inverse	fn	64	translated	fuel
 src/projections/som.rs	projections::som::Som::new	fn	57	translated	fuel
+src/projections/som.rs	projections::som::Som::place	fn	21	translated	
 src/projections/som.rs	projections::som::TOL	const	1	translated	
 src/projections/som.rs	projections::som::TWOPI	const	1	translated	
 src/projections/som.rs	projections::som::TWOPI_HALFPI	const	1	translated	
@@ -6821,9 +6850,9 @@ src/projections/sphere2.rs	projections::sphere2::Goode::forward	fn	9	translated
 src/projections/sphere2.rs	projections::sphere2::Goode::inverse	fn	8	translated	
 src/projections/sphere2.rs	projections::sphere2::Hammer	struct	5	translated	
 src/projections/sphere2.rs	projections::sphere2::Hammer::forward	fn	10	translated	
-src/projections/sphere2.rs	projections::sphere2::Hammer::inverse	fn	10	translated	
+src/projections/sphere2.rs	projections::sphere2::Hammer::inverse	fn	16	translated	
 src/projections/sphere2.rs	projections::sphere2::Hatano	struct	1	translated	
-src/projections/sphere2.rs	projections::sphere2::Hatano::forward	fn	23	translated	fuel
+src/projections/sphere2.rs	projections::sphere2::Hatano::forward	fn	26	translated	fuel
 src/projections/sphere2.rs	projections::sphere2::Hatano::inverse	fn	29	translated	
 src/projections/sphere2.rs	projections::sphere2::LAT_1	const	1	translated	
 src/projections/sphere2.rs	projections::sphere2::LAT_PAIR	const	1	translated	
@@ -6832,7 +6861,7 @@ src/projections/sphere2.rs	projections::sphere2::Loxim	struct	5	translated
 src/projections/sphere2.rs	projections::sphere2::Loxim::forward	fn	14	translated	
 src/projections/sphere2.rs	projections::sphere2::Loxim::inverse	fn	14	translated	
 src/projections/sphere2.rs	projections::sphere2::MbtFps	struct	1	translated	
-src/projections/sphere2.rs	projections::sphere2::MbtFps::forward	fn	22	translated	fuel
+src/projections/sphere2.rs	projections::sphere2::MbtFps::forward	fn	25	translated	fuel
 src/projections/sphere2.rs	projections::sphere2::MbtFps::inverse	fn	12	translated	
 src/projections/sphere2.rs	projections::sphere2::Mbtfpp	struct	1	translated	
 src/projections/sphere2.rs	projections::sphere2::Mbtfpp::forward	fn	10	translated	
@@ -6842,12 +6871,13 @@ src/projections/sphere2.rs	projections::sphere2::Mbtfpq::forward	fn	20	translate
 src/projections/sphere2.rs	projections::sphere2::Mbtfpq::inverse	fn	33	translated	
 src/projections/sphere2.rs	projections::sphere2::Moll	struct	5	translated	
 src/projections/sphere2.rs	projections::sphere2::Moll::forward	fn	19	translated	fuel
-src/projections/sphere2.rs	projections::sphere2::Moll::inverse	fn	10	translated	
+src/projections/sphere2.rs	projections::sphere2::Moll::inverse	fn	7	translated	
 src/projections/sphere2.rs	projections::sphere2::NONE	const	1	translated	
 src/projections/sphere2.rs	projections::sphere2::NellH	struct	1	translated	
 src/projections/sphere2.rs	projections::sphere2::NellH::forward	fn	6	translated	
 src/projections/sphere2.rs	projections::sphere2::NellH::inverse	fn	21	translated	fuel
 src/projections/sphere2.rs	projections::sphere2::PUTP3_C	const	1	translated	
+src/projections/sphere2.rs	projections::sphere2::PUTP4_SINE	const	2	translated	
 src/projections/sphere2.rs	projections::sphere2::PUTP5_C	const	1	translated	
 src/projections/sphere2.rs	projections::sphere2::PUTP5_D	const	1	translated	
 src/projections/sphere2.rs	projections::sphere2::PUTP6_POLE	const	1	translated	
@@ -6899,14 +6929,15 @@ src/projections/sphere3.rs	projections::sphere3::LAT_1	const	1	translated
 src/projections/sphere3.rs	projections::sphere3::LAT_12	const	1	translated	
 src/projections/sphere3.rs	projections::sphere3::NONE	const	1	translated	
 src/projections/sphere3.rs	projections::sphere3::Sconic	struct	9	translated	
-src/projections/sphere3.rs	projections::sphere3::Sconic::forward	fn	9	translated	
-src/projections/sphere3.rs	projections::sphere3::Sconic::inverse	fn	16	translated	
+src/projections/sphere3.rs	projections::sphere3::Sconic::forward	fn	10	translated	
+src/projections/sphere3.rs	projections::sphere3::Sconic::inverse	fn	20	translated	
 src/projections/sphere3.rs	projections::sphere3::aitoff_forward	fn	12	translated	
 src/projections/sphere3.rs	projections::sphere3::build	fn	45	translated	
 src/projections/sphere3.rs	projections::sphere3::extra_keys	fn	8	translated	
-src/projections/sphere3.rs	projections::sphere3::sconic	fn	58	translated	
+src/projections/sphere3.rs	projections::sphere3::sconic	fn	59	translated	
 src/projections/sphere3.rs	projections::sphere3::standard_parallels	fn	14	translated	
 src/projections/sphere3.rs	projections::sphere3::step	fn	3	translated	
+src/projections/sphere3.rs	projections::sphere3::tissot_radius	fn	10	translated	
 src/projections/sphere_ops.rs	projections::sphere_ops::A1	const	2	translated	
 src/projections/sphere_ops.rs	projections::sphere_ops::A2	const	1	translated	
 src/projections/sphere_ops.rs	projections::sphere_ops::A3	const	1	translated	
@@ -7009,11 +7040,14 @@ src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_predictor	fn	40	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::word	fn	11	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::KEYS	const	1	translated	
-src/projections/tmerczoned.rs	projections::tmerczoned::Zoned	struct	7	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::Zoned	struct	9	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::forward	fn	18	translated	
-src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::inverse	fn	13	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::holds	fn	4	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::inverse	fn	21	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::inverse_in	fn	12	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::Zoned::longitude	fn	3	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::build	fn	10	translated	
-src/projections/tmerczoned.rs	projections::tmerczoned::build_zoned	fn	26	translated	
+src/projections/tmerczoned.rs	projections::tmerczoned::build_zoned	fn	31	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::extra_keys	fn	7	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::step_err	fn	7	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::trunc_i32	fn	16	translated	
@@ -7031,7 +7065,7 @@ src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::forward	fn	18	translated
 src/projections/tpeqd.rs	projections::tpeqd::Tpeqd::inverse	fn	18	translated	
 src/projections/tpeqd.rs	projections::tpeqd::acos_or	fn	3	translated	
 src/projections/tpeqd.rs	projections::tpeqd::asin_or	fn	3	translated	
-src/projections/tpeqd.rs	projections::tpeqd::build	fn	65	translated	
+src/projections/tpeqd.rs	projections::tpeqd::build	fn	66	translated	
 src/projections/tpeqd.rs	projections::tpeqd::extra_keys	fn	7	translated	
 src/projections/unit_batch.rs	projections::unit_batch::Forward	struct	1	no	type K
 src/projections/unit_batch.rs	projections::unit_batch::Forward::point	fn	7	no	type K
@@ -7171,6 +7205,7 @@ src/projmath.rs	projmath::auxlat_coeffs	fn	27	translated
 src/projmath.rs	projmath::auxlat_convert	fn	5	translated	
 src/projmath.rs	projmath::auxlat_convert_sincos	fn	6	translated	
 src/projmath.rs	projmath::clenshaw	fn	13	translated	fuel
+src/projmath.rs	projmath::half_turn	fn	10	translated	
 src/projmath.rs	projmath::msfn	fn	5	translated	
 src/projmath.rs	projmath::phi2	fn	8	translated	
 src/projmath.rs	projmath::polyval	fn	23	translated	fuel

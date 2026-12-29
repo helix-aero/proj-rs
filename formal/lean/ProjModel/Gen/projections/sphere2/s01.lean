@@ -36,13 +36,11 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.sphere2.Moll.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Moll α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← (Gen.projections.sphere2.asin_or (α := α)) (y / self.c_y)
   let mut phi := t'1
-  let lam := x / (self.c_x * (Num.cos phi))
-  if (Num.abs lam) < (Num.pi : α) then
-    phi := phi + phi
-    let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) ((phi + (Num.sin phi)) / self.c_p)
-    return (lam, t'2)
-  else
-    throw Gen.engine.TransformError.OutsideDomain
+  let t'2 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.half_turn (α := α)) (x / (self.c_x * (Num.cos phi))))
+  let lam := t'2
+  phi := phi + phi
+  let t'3 ← (Gen.projections.sphere2.asin_or (α := α)) ((phi + (Num.sin phi)) / self.c_p)
+  return (lam, t'3)
 
 @[nospecialize] def Gen.projections.sphere2.mollweide_inverse {α : Type} [Num α] (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let p := (Rs.fracPi2 : α); let p2 := p + p; let sp := Num.sin p; let r := Num.sqrt ((((2.0 : α) * (Num.pi : α)) * sp) / (p2 + (Num.sin p2))); let kernel := ({ c_x := ((2.0 : α) * r) / (Num.pi : α), c_y := r / sp, c_p := p2 + (Num.sin p2) } : (Gen.projections.sphere2.Moll α)); Gen.projections.sphere2.Moll.inverse (α := α) kernel x y)
@@ -169,11 +167,19 @@ namespace ProjModel
   return (((self.m * d) * cosphi) * (Num.sin lam), (self.rm * d) * (Num.sin phi))
 
 @[nospecialize] def Gen.projections.sphere2.Hammer.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Hammer α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let z := Num.sqrt (((1.0 : α) - (((((0.25 : α) * self.w) * self.w) * x) * x)) - (((0.25 : α) * y) * y))
-  if (Num.abs ((((2.0 : α) * z) * z) - (1.0 : α))) < (1.0e-10 : α) then
+  let x'1 := x / self.m
+  let y'2 := y / self.rm
+  let z := Num.sqrt (((1.0 : α) - (((0.25 : α) * x'1) * x'1)) - (((0.25 : α) * y'2) * y'2))
+  if (Num.isNan z) = true then
     throw Gen.engine.TransformError.OutsideDomain
-  let t'1 ← (Gen.projections.sphere2.asin_or (α := α)) (z * y)
-  return (((Gen.projmath.aatan2 (α := α)) ((self.w * x) * z) ((((2.0 : α) * z) * z) - (1.0 : α))) / self.w, t'1)
+  let t'3 ← (Gen.projections.sphere2.asin_or (α := α)) (z * y'2)
+  let phi := t'3
+  let (sine, cosine) := (x'1 * z, (((2.0 : α) * z) * z) - (1.0 : α))
+  if (Num.hypot sine cosine) < (1.0e-10 : α) then
+    return ((0.0 : α), phi)
+  let t'4 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.half_turn (α := α)) ((Num.atan2 sine cosine) / self.w))
+  let lam := t'4
+  return (lam, phi)
 
 @[nospecialize] def Gen.projections.sphere2.Hammer.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Hammer α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Hammer.forward (α := α) self, inverse := Gen.projections.sphere2.Hammer.inverse (α := α) self }
@@ -195,6 +201,8 @@ namespace ProjModel
     if (Num.abs th1) < (1.0e-7 : α) then
       break
     guard := guard - (1 : Int)
+  if guard = (0 : Int) then
+    throw Gen.engine.TransformError.OutsideDomain
   phi'1 := phi'1 * (0.5 : α)
   return ((FXC * lam) * (Num.cos phi'1), (Num.sin phi'1) * (if phi'1 < (0.0 : α) then FYCS else FYCN))
 
@@ -255,6 +263,8 @@ namespace ProjModel
     if (Num.abs v) < (1.0e-7 : α) then
       break
     guard := guard - (1 : Int)
+  if guard = (0 : Int) then
+    throw Gen.engine.TransformError.OutsideDomain
   let t := phi'1 / C2
   return ((C_X * lam) * ((1.0 : α) + (((3.0 : α) * (Num.cos phi'1)) / (Num.cos t))), C_Y * (Num.sin t))
 
@@ -395,10 +405,10 @@ namespace ProjModel
   base
 
 @[nospecialize] def Gen.projections.sphere2.Putp4.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp4 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let t'1 ← (Gen.projections.sphere2.asin_or (α := α)) ((0.883883476 : α) * (Num.sin phi))
+  let t'1 ← (Gen.projections.sphere2.asin_or (α := α)) ((Gen.projections.sphere2.PUTP4_SINE (α := α) : α) * (Num.sin phi))
   let mut phi'2 := t'1
   let mut x := (self.c_x * lam) * (Num.cos phi'2)
-  phi'2 := phi'2 * (0.333333333333333 : α)
+  phi'2 := phi'2 / (3.0 : α)
   x := x / (Num.cos phi'2)
   return (x, self.c_y * (Num.sin phi'2))
 
@@ -408,7 +418,7 @@ namespace ProjModel
   let mut lam := (x * (Num.cos phi)) / self.c_x
   phi := phi * (3.0 : α)
   lam := lam / (Num.cos phi)
-  let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) ((1.13137085 : α) * (Num.sin phi))
+  let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) ((Num.sin phi) / (Gen.projections.sphere2.PUTP4_SINE (α := α) : α))
   return (lam, t'2)
 
 @[nospecialize] def Gen.projections.sphere2.Putp4.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp4 α)) : (Gen.engine.Kernel α) :=

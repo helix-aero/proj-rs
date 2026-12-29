@@ -1,4 +1,5 @@
-import ProjProofs.LemmasA
+import ProjProofs.LemmasC
+import ProjProofs.Core.HalfTurn
 import ProjModel.Gen.projections.robin.s01
 
 /-! # `robin`: the Robinson projection -/
@@ -77,13 +78,30 @@ theorem Robin.inverse_error_past_pole (self : Robin) (x y : ℝ) (h : 1.000001 <
   simp only [num_abs, throw_error, pure_ok]
   rw [ite_eq_left (by norm_num at h ⊢; linarith), ite_eq_left h]; rfl
 
-/-- On the line of the pole the longitude is not checked, whereas it is under it: `x` past the end of the pole line
-answers a longitude over 180 degrees. PROJ has the same gap. -/
-theorem Robin.pole_line_unchecked (self : Robin) (x : ℝ) :
-    Robin.inverse self x 1.3523 = .ok (x / 0.8487 / 0.53219997882843017578125, π / 2) := by
-  unfold Robin.inverse FYC FXC ONEEPS NODES
-  simp only [num_abs, throw_error, pure_ok, fracPi2_real, show (1.3523 : ℝ) / 1.3523 = 1 by norm_num, abs_one]
-  rw [ite_eq_left (by norm_num), ite_eq_right (by norm_num), ite_eq_right (by norm_num)]
-  rfl
+/-- What `inverse_in_map` says of an answer. -/
+private def InMap (r : Except Gen.engine.TransformError (ℝ × ℝ)) : Prop := ∀ v, r = .ok v → |v.1| ≤ π
+
+private theorem in_ite {c : Prop} [Decidable c] {a b : Except Gen.engine.TransformError (ℝ × ℝ)} (ha : InMap a)
+    (hb : InMap b) : InMap (if c then a else b) := by split <;> assumption
+
+private theorem in_bind {β : Type} {a : Except Gen.engine.TransformError β}
+    {k : β → Except Gen.engine.TransformError (ℝ × ℝ)} (h : ∀ v, a = .ok v → InMap (k v)) : InMap (a >>= k) := by
+  intro v e
+  obtain ⟨u, h1, h2⟩ := LotC.bind_eq_ok e
+  exact h u h1 v h2
+
+private theorem in_ok {l p : ℝ} (h : |l| ≤ π) : InMap (pure (l, p)) := by
+  intro v e; cases e; exact h
+
+/-- Every answer is a longitude of the map, on the line of the pole too, where PROJ 9.9.1 does not look. -/
+theorem Robin.inverse_in_map (self : Robin) (x y lam phi : ℝ) (ok : Robin.inverse self x y = .ok (lam, phi)) :
+    |lam| ≤ π := by
+  suffices h : InMap (Robin.inverse self x y) from h _ ok
+  unfold Robin.inverse
+  dsimp only
+  repeat' first
+    | exact in_ok (Gen.projmath.of_half_turn ‹_›).1
+    | apply in_ite
+    | (apply in_bind; intro _ _)
 
 end ProjModel.Gen.projections.robin

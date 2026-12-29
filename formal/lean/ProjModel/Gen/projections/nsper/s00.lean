@@ -7,6 +7,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.nsper.dot {α : Type} [Num α] (a : (Array α)) (b : (Array α)) : α :=
+  (((Rs.idx a (0 : Int)) * (Rs.idx b (0 : Int))) + ((Rs.idx a (1 : Int)) * (Rs.idx b (1 : Int)))) + ((Rs.idx a (2 : Int)) * (Rs.idx b (2 : Int)))
+
+@[nospecialize] def Gen.projections.nsper.vertical {α : Type} [Num α] (lam : α) (phi : α) : (Array α) :=
+  #[(Num.cos phi) * (Num.cos lam), (Num.cos phi) * (Num.sin lam), Num.sin phi]
+
 @[nospecialize] def Gen.projections.nsper.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 
@@ -40,6 +46,6 @@ structure Gen.projections.nsper.NsPer (α : Type) where
 deriving Inhabited
 
 @[nospecialize] def Gen.projections.nsper.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
-  match name with | "nsper" => some #["h"] | "tpers" => some #["h", "tilt", "azi"] | _ => none
+  match name with | "nsper" => some #["h", "h_0", "ellipsoidal"] | "tpers" => some #["h", "tilt", "azi"] | _ => none
 
 end ProjModel
