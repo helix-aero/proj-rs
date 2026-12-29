@@ -45,10 +45,10 @@ src/projections/polyhedral.rs	quadruple	ProjModel.Gen.projections.polyhedral.qua
 src/projections/polyhedral.rs	vector_difference	ProjModel.Gen.projections.polyhedral.vector_difference_chord	for unit vectors it is half the chord between them
 src/projections/polyhedral.rs	face_to_bary, bary_to_face	ProjModel.Gen.projections.polyhedral.bary_point_back	on a face that is not flat, bary_to_face(face_to_bary(p)) = p
 src/projections/polyhedral.rs	polygon_area	ProjModel.Gen.projections.polyhedral.polygon_area_triangle	for a triangle it is half the absolute cross product of two sides, in the (x, y) plane of the net
-src/projections/interrupt.rs	Imoll::inverse	ProjModel.Gen.projections.interrupt.Imoll.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 + 1e-10 are refused
-src/projections/interrupt.rs	ImollO::inverse	ProjModel.Gen.projections.interrupt.ImollO.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 + 1e-10 are refused
-src/projections/interrupt.rs	Igh::inverse	ProjModel.Gen.projections.interrupt.Igh.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) + 1e-10 are refused
-src/projections/interrupt.rs	IghO::inverse	ProjModel.Gen.projections.interrupt.IghO.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) + 1e-10 are refused
+src/projections/interrupt.rs	Imoll::inverse	ProjModel.Gen.projections.interrupt.Imoll.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 - 1e-10 are refused
+src/projections/interrupt.rs	ImollO::inverse	ProjModel.Gen.projections.interrupt.ImollO.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 - 1e-10 are refused
+src/projections/interrupt.rs	Igh::inverse	ProjModel.Gen.projections.interrupt.Igh.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) - 1e-10 are refused
+src/projections/interrupt.rs	IghO::inverse	ProjModel.Gen.projections.interrupt.IghO.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) - 1e-10 are refused
 src/projections/polyhedral.rs	slerp	ProjModel.Gen.projections.polyhedral.slerp_speed	for unit vectors with sin(angle) != 0, the scalar product of a and slerp(a,b,t) is cos(t * angle)
 src/projections/polyhedral.rs	to_cart	ProjModel.Gen.projections.polyhedral.to_cart_unit	unit vector for every orientation built by orient_matrix
 src/projections/ob_tran.rs	ObTran::rotate_transverse	ProjModel.Gen.projections.ob_tran.rotate_transverse_round_trip	inverse after forward gives (lam, phi) for |phi| < pi/2, lam in (-pi, pi], away from the 1e-50 threshold of atan2_small

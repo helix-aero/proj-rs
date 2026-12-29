@@ -134,7 +134,8 @@ theorem json_string_quoted (pre rest : List Int) (v : List Char) (hv : Printable
         rw [n1, n2, n3] at k
         rw [← k]
         simp only [parser, h1, Rs.okOr, bind_ok]
-        rw [if_pos rng, Int.toNat_natCast, hof, Nat.cast_add, Nat.cast_one]
+        have low : ¬ ((0 : Int) ≤ (c.toNat : Int) ∧ (c.toNat : Int) ≤ 31) := by omega
+        rw [if_neg low, if_pos rng, Int.toNat_natCast, hof, Nat.cast_add, Nat.cast_one]
         rfl
 
 /-- `true`, `false` and `null` are taken exactly when the bytes start with the word, and refused otherwise. -/

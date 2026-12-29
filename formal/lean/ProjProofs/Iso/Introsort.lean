@@ -3,8 +3,8 @@ import ProjModel.Gen.iso19111.introsort
 
 /-! # `iso19111::introsort`: the passes of the sort
 
-`less` is any function here, order or not, unless a theorem says so. `introsort_loop` calls itself (`partial` in the model): its passes
-have theorems, their recursion has none. -/
+`less` is any function here, order or not, unless a theorem says so. The passes of the sort are here, the
+recursion of `introsort_loop` in `RcSortLoop`. -/
 
 set_option linter.unusedSimpArgs false
 
@@ -676,8 +676,8 @@ theorem partial_sort_kept (s : Sorter) (first last : ℤ) (f0 : 0 ≤ first) (fl
     · rw [if_pos d]; exact Or.inl ⟨_, rfl, k⟩
   exact key
 
-/-- The whole sort, from what its recursive part leaves. `introsort_loop` calls itself: the model cannot open it, so what the theorems above give for
-each of its steps is a hypothesis here. Then `sorted_indices` gives every index once, whatever the comparison, and in order when `less` is one. -/
+/-- The whole sort, from what its recursive part leaves (`loop`, proved in `RcSortLoop`): `sorted_indices` gives every index once, whatever the
+comparison, and in order when `less` is one. -/
 theorem sorted_indices_of_loop (len : ℤ) (less : ℤ → ℤ → Bool) (l0 : 0 ≤ len) (l1 : len < 1000000)
     (loop : ∀ s : Sorter, s.less = less → s.order.size = len → ∀ depth, Kept s (s.introsort_loop (α := ℝ) 0 len depth) 0 len ∧
       ∀ i, 16 ≤ i → i < len → ∃ g, 0 ≤ g ∧ g < i ∧

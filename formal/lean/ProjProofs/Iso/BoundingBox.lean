@@ -3,7 +3,7 @@ import ProjModel.Gen.iso19111.model.s00
 
 /-! # `iso19111::model::BoundingBox`: inclusion and area
 
-`overlap` and `intersects` call themselves: the model holds them as `partial`, so no theorem can open them. -/
+`overlap` and `intersects` are in `RcBoxMeet`. -/
 
 set_option linter.unusedSimpArgs false
 

@@ -54,7 +54,7 @@ src/iso19111/geodetic_ops.rs	prime_meridian_offset	ProjModel.Gen.iso19111.geodet
 src/iso19111/geodetic_ops.rs	prime_meridian_offset	ProjModel.Gen.iso19111.geodetic_ops.prime_meridian_offset_no_frame	none when either side has no geodetic frame
 src/iso19111/select.rs	pseudo_area_of	ProjModel.Gen.iso19111.select.pseudo_area_of_spec	0 without an operation; with an area of interest that has a box, the area of the intersection (0 if none)
 src/iso19111/select.rs	lat_or_northing_first	ProjModel.Gen.iso19111.select.lat_or_northing_first_spec	true only for a geographic or projected CRS whose first axis points north or south
-src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_perm_of_loop	fewer than 1000000 candidates, assuming the unproved partial introsort loop only permutes (Kept) and leaves each place from 16 on not preceding some earlier one: sort permutes the candidates
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_perm_of_loop	fewer than 1000000 candidates, IF the introsort loop only permutes (Kept) and leaves each place from 16 on not preceding some earlier one: sort permutes the candidates
 src/api/transformer.rs	Transformer::map	ProjModel.Gen.api.transformer.map_unavailable	with an Unavailable route every point is refused with MissingGrid, both directions
 src/api/transformer.rs	Transformer::map_slice	ProjModel.Gen.api.transformer.map_slice_unavailable	with an Unavailable route: MissingGrid for a non-empty slice, Ok for an empty one
 src/api/transformer.rs	TransformerBuilder::select	ProjModel.Gen.api.transformer.select_unavailable	an Unavailable route is only built when the policy is not Error

@@ -113,6 +113,9 @@ def Chose (source target : String) (only : OnlyBest) (filter : CandidateFilter �
     Gen.iso19111.json.create_from_user_input (α := ℝ) (Gen.iso19111.factory.add_type_crs_if_needed (α := ℝ) target) db = .ok t ∧
     ∃ op c, Honest only chosen.best op c db ∧ (c.exportable = true → Candidate filter db s t op c)
 
+attribute [local irreducible] Gen.iso19111.json.create_from_user_input Gen.iso19111.factory.DatabaseContext.create
+  Gen.iso19111.factory.add_type_crs_if_needed proj_grids export_operation missing_grid_message
+
 set_option maxHeartbeats 2000000 in
 /-- A pipeline from `best_operation_filtered` comes with all its grids at hand and with the name, accuracy (never a
 negative one) and ballpark mark of one candidate of the named pair, which the filter keeps. A missing-grid or refusal

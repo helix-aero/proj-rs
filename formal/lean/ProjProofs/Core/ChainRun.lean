@@ -152,7 +152,7 @@ theorem plan_correct_stack (steps : Array (PipeStep ℝ)) (inverse_chain : Bool)
   simp only [id_run, id_pure]
   rw [flush_run_in_pipeline, key.2]
 
-/-- What `build_pipeline` stores in the two plan fields (it is `partial`, so this is stated, not derived). -/
+/-- What `build_pipeline` stores in the two plan fields (stated, not derived). -/
 structure Planned (p : Pipeline ℝ) : Prop where
   forward : p.forward_plan = plan p.steps false
   inverse : p.inverse_plan = plan p.steps true

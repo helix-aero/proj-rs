@@ -159,7 +159,7 @@ theorem geographic_offset_steps (op : Transformation ℝ) (code : ℤ) (s t : Ge
   · simp only [if_neg (mt cond.mp c), if_neg c, fin, pure, Except.pure, Except.map, Array.append_empty]
 
 /-- The offsets of a conversion (`Geographic2D offsets` 9619, `Geographic3D offsets` 9660), for any endpoints whose
-axes `offset_axes` returns (a `partial` function, so its answer is assumed): `dlat`, `dlon` in arc-seconds, `dh`
+axes `offset_axes` returns (its answer is assumed): `dlat`, `dlon` in arc-seconds, `dh`
 (8603) only for the 3D method. -/
 theorem geographic_offsets_steps (conv : Conversion ℝ) (source target : Crs ℝ) (s t : Array (Axis ℝ)) (a b : Axis ℝ)
     (hs : ∀ m, offset_axes (α := ℝ) source m = .ok s) (ht : ∀ m, offset_axes (α := ℝ) target m = .ok t)

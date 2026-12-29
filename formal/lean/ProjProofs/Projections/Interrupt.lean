@@ -67,7 +67,7 @@ theorem Igh.round_trip_low (lam phi x y : ℝ) (h : |phi| ≤ PHI_B - 1.0e-9) (h
   have hc1 := cos_le_one phi
   have hgap := raw_y_gap_ge
   have hdy : (Igh.new : Igh ℝ).dy0 = raw_y_gap := rfl
-  have n1 : ¬ (phi > (Igh.new : Igh ℝ).dy0 + √2 + 1.0e-10 ∨ phi < -((Igh.new : Igh ℝ).dy0 + √2) + 1.0e-10) := by
+  have n1 : ¬ (phi > (Igh.new : Igh ℝ).dy0 + √2 + 1.0e-10 ∨ phi < -((Igh.new : Igh ℝ).dy0 + √2) - 1.0e-10) := by
     rw [hdy, not_or, not_lt, not_lt]; norm_num; constructor <;> linarith
   have n2 : ¬ phi ≥ PHI_B := by rw [not_le]; linarith
   have n3 : phi ≥ -PHI_B := by linarith

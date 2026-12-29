@@ -48,7 +48,7 @@ theorem sort_perm (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Char
   refine (h.map _).trans ?_
   rw [idx_map_range]
 
-/-- The same, from what the recursive part of the sort leaves (`introsort_loop` is `partial` in the model). -/
+/-- The same, from what the recursive part of the sort leaves (`loop`, proved in `RcSortLoop`). -/
 theorem sort_perm_of_loop (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000)
     (less : ℤ → ℤ → Bool) (hl : less = fun l r => precedes (α := ℝ) (Rs.idx c l).2 (Rs.idx c r).2)
     (loop : ∀ s : Gen.iso19111.introsort.Sorter, s.less = less → s.order.size = Int.ofNat c.size → ∀ depth,

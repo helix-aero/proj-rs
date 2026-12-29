@@ -121,7 +121,7 @@ src/iso19111/search_cache.rs	SearchCache::crs	ProjModel.Gen.iso19111.search_cach
 src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivalent_name_with_refl	reflexive, NUL or not, for a name under 400000 characters
 src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_spec	never out of the heap, no element lost, with any comparison
 src/iso19111/introsort.rs	Sorter::partial_sort, Sorter::make_heap	ProjModel.Gen.iso19111.introsort.partial_sort_kept	the heap sort of the deep ranges is a permutation in its range, with any comparison
-src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop (not provable, it calls itself) keeps the elements and leaves its guards: every index once, sorted with a strict weak order
+src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop keeps the elements and leaves its guards: every index once, sorted with a strict weak order
 src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_compares_deformation_model	two dynamic datums taken as one name the same deformation model, no name being an empty one
 src/iso19111/alternatives_index.rs	BoxIndex::build, BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_complete	every box that holds the point is among the candidates, each one once, in the order of the list
 src/iso19111/alternatives.rs	Alternatives::suggest	ProjModel.Gen.iso19111.alternatives.suggest_eq_scan	the grid never changes the choice: the same as the scan of the whole list, for every point
