@@ -84,6 +84,10 @@ facteurs par différences finies). Reproduits avec les binaires de PROJ 9.9.1 et
   `decimalyear` donne −21490. Un `mjd` négatif vers `yyyymmdd` donne une date absurde ou ne finit pas (le port rend 0). Et `mjd`
   60000.6 donne le 26 février 2023 au lieu du 25, car le jour est arrondi.
 - `tinshift` peut refuser un point placé exactement sur le bord du dernier triangle, selon l'ordre de ses sommets.
+- Un aplatissement donné en plus de `+ellps` est ignoré sans message quand la chaîne est lue comme un système (`cs2cs`,
+  `projinfo`), et appliqué quand elle est lue comme une opération (`cct`) : `+f` avec `+ellps=GRS80`, `+rf` avec un ellipsoïde
+  défini par ses deux axes (`clrk66`). `+proj=merc +ellps=GRS80 +f=0.01` à 45° : 5591295,918 par `cs2cs`, 5531472,551 par
+  `cct`. `+rf`, `+a` et `+b` avec `+ellps=GRS80` sont bien lus.
 
 Vus et écartés, car hors du domaine de la projection : `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de
 l'antiméridien du centre, `s2` sur la face opposée.
