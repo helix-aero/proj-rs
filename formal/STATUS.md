@@ -8,9 +8,9 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | Translated to Lean | 5392 | 99154 |
 | Opaque: signature only | 98 | 2251 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 1132 | 25148 |
+| Named by at least one theorem | 1162 | 25797 |
 
-1480 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+1549 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/error.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 6 | 8 |
 | `src/geod.rs` | 6 | 4 | 2 | 0 | 4 | 4 |
-| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 56 | 65 |
+| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 57 | 79 |
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `src/gie.rs` | 18 | 16 | 2 | 0 | 2 | 2 |
 | `src/gie_api.rs` | 15 | 14 | 0 | 1 | 8 | 12 |
@@ -50,7 +50,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/bound_export.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/iso19111/bound_import.rs` | 24 | 24 | 0 | 0 | 0 | 0 |
 | `src/iso19111/bound_ops.rs` | 24 | 24 | 0 | 0 | 0 | 0 |
-| `src/iso19111/buildop.rs` | 160 | 160 | 0 | 0 | 28 | 8 |
+| `src/iso19111/buildop.rs` | 160 | 160 | 0 | 0 | 30 | 11 |
 | `src/iso19111/buildop/projections.rs` | 20 | 20 | 0 | 0 | 0 | 0 |
 | `src/iso19111/buildop/transformations.rs` | 31 | 31 | 0 | 0 | 12 | 12 |
 | `src/iso19111/compound.rs` | 82 | 82 | 0 | 0 | 6 | 6 |
@@ -80,7 +80,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/proj_crs.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/iso19111/proj_grid_substitution.rs` | 15 | 15 | 0 | 0 | 0 | 0 |
 | `src/iso19111/projfam.rs` | 8 | 8 | 0 | 0 | 0 | 0 |
-| `src/iso19111/projstring.rs` | 172 | 172 | 0 | 0 | 17 | 18 |
+| `src/iso19111/projstring.rs` | 172 | 172 | 0 | 0 | 35 | 48 |
 | `src/iso19111/property.rs` | 7 | 7 | 0 | 0 | 2 | 1 |
 | `src/iso19111/search_cache.rs` | 11 | 10 | 1 | 0 | 2 | 2 |
 | `src/iso19111/select.rs` | 63 | 63 | 0 | 0 | 14 | 22 |
@@ -137,7 +137,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/chamb.rs` | 8 | 8 | 0 | 0 | 5 | 5 |
 | `src/projections/classic_batch.rs` | 4 | 2 | 2 | 0 | 1 | 2 |
 | `src/projections/col_urban.rs` | 6 | 6 | 0 | 0 | 2 | 3 |
-| `src/projections/conversions.rs` | 59 | 59 | 0 | 0 | 35 | 38 |
+| `src/projections/conversions.rs` | 59 | 59 | 0 | 0 | 35 | 41 |
 | `src/projections/datum_ops.rs` | 36 | 36 | 0 | 0 | 24 | 37 |
 | `src/projections/ellip.rs` | 7 | 7 | 0 | 0 | 5 | 7 |
 | `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 5 |
@@ -159,7 +159,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/gridshift/ntv1.rs` | 6 | 6 | 0 | 0 | 2 | 3 |
 | `src/projections/gridshift/ntv2.rs` | 9 | 9 | 0 | 0 | 3 | 4 |
 | `src/projections/gridshift/public.rs` | 47 | 45 | 2 | 0 | 0 | 0 |
-| `src/projections/gridshift/tiles.rs` | 32 | 29 | 3 | 0 | 4 | 6 |
+| `src/projections/gridshift/tiles.rs` | 32 | 29 | 3 | 0 | 11 | 12 |
 | `src/projections/guyou.rs` | 7 | 7 | 0 | 0 | 2 | 3 |
 | `src/projections/healpix.rs` | 16 | 16 | 0 | 0 | 14 | 15 |
 | `src/projections/helmert_batch.rs` | 6 | 5 | 1 | 0 | 3 | 2 |
@@ -176,7 +176,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/misc.rs` | 20 | 20 | 0 | 0 | 9 | 11 |
 | `src/projections/mod.rs` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `src/projections/mod_ster.rs` | 10 | 10 | 0 | 0 | 8 | 10 |
-| `src/projections/models/defmodel.rs` | 104 | 103 | 1 | 0 | 21 | 24 |
+| `src/projections/models/defmodel.rs` | 104 | 103 | 1 | 0 | 23 | 36 |
 | `src/projections/models/defmodel_grids.rs` | 18 | 18 | 0 | 0 | 2 | 2 |
 | `src/projections/models/deformation.rs` | 24 | 24 | 0 | 0 | 12 | 11 |
 | `src/projections/models/deformation_generic.rs` | 4 | 4 | 0 | 0 | 2 | 2 |
@@ -188,7 +188,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/models/mod.rs` | 5 | 5 | 0 | 0 | 0 | 0 |
 | `src/projections/models/tinshift.rs` | 32 | 29 | 1 | 2 | 9 | 15 |
 | `src/projections/more.rs` | 21 | 21 | 0 | 0 | 12 | 15 |
-| `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 9 | 8 |
+| `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 9 | 9 |
 | `src/projections/nsper.rs` | 5 | 5 | 0 | 0 | 4 | 4 |
 | `src/projections/nzmg.rs` | 15 | 15 | 0 | 0 | 6 | 8 |
 | `src/projections/ob_tran.rs` | 18 | 18 | 0 | 0 | 7 | 6 |

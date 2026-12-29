@@ -1,0 +1,15 @@
+file	item	theorem	says
+src/geodesic.rs	area_reduce	ProjModel.Gen.geodesic.areaK4_reduce_sense_signed	over the reals, area0 > 0, signed range: clockwise and counter-clockwise areas sum to 0, or both are +area0/2
+src/geodesic.rs	area_reduce	ProjModel.Gen.geodesic.areaK4_reduce_sense_unsigned	over the reals, area0 > 0, unsigned range: the two senses are both 0 or sum to area0
+src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.areaK4_compute_range	over the reals, closed polygon, >= 2 points, zero low area word, ellipsoid area S > 0: area in (-S/2,S/2] (signed) or [0,S) (unsigned), either sense
+src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.areaK4_compute_sense	over the reals, closed polygon, >= 2 points, zero low area word, S > 0, signed range: asking for the other sense negates the area, or both are +S/2
+src/geodesic.rs	Geodesic::polygon_area	ProjModel.Gen.geodesic.areaK4_polygon_area_range	over the reals, ellipsoid area S > 0, any number of points: the area is in (-S/2,S/2]
+src/geodesic.rs	Geodesic::polygon_area	ProjModel.Gen.geodesic.areaK4_polygon_area_sphere	over the reals, sphere Geodesic::new(a,0) with a != 0: polygon_area answers an area in (-2 pi a^2, 2 pi a^2]
+src/geodesic.rs	Polygon::clear	ProjModel.Gen.geodesic.areaK4_clear	over the reals, any polygon, after clear: no point, no crossing, same kind (polygon or polyline), zero low words
+src/geodesic.rs	atan2dx,sincosdx	ProjModel.Gen.geodesic.areaK4_atan2_sincos	over the reals, x in (-180,180]: atan2dx of sincosdx x gives back x
+src/geodesic.rs	sincosdx	ProjModel.Gen.geodesic.areaK4_sincos_neg	over the reals, every x: sine is odd and cosine even
+src/geodesic.rs	atan2dx	ProjModel.Gen.geodesic.areaK4_atan2_range	over the reals, (x,y) != (0,0): the angle is in (-180,180]
+src/geodesic.rs	atan2dx	ProjModel.Gen.geodesic.areaK4_atan2_neg	over the reals, y != 0: atan2dx(-y,x) = -atan2dx(y,x)
+src/geodesic.rs	transit	ProjModel.Gen.geodesic.areaK4_transit_swap	over the reals, both longitudes in (-180,180) and less than 180 apart: transit of the reversed edge is the negation
+src/geodesic.rs	transit_direct	ProjModel.Gen.geodesic.areaK4_transit_direct_add	over the reals, any longitudes: transit_direct(a,b) + transit_direct(b,c) = transit_direct(a,c), and transit_direct(b,a) = -transit_direct(a,b)
+src/geodesic.rs	Polygon::new,Polygon::add_point,Polygon::compute	ProjModel.Gen.geodesic.areaK4_polyline_totals	over the reals, polyline built by add_point (one point or more), any geodesic, orientation and range: num is the number of points, no area, perimeter = sum of the gen_inverse legs, none closing back
