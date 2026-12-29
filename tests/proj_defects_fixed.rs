@@ -802,3 +802,25 @@ fn wink2_has_no_jump_next_to_the_poles() {
         assert!((back[1] - latitude).abs() < 1e-6, "{back:?}");
     }
 }
+
+/// PROJ reads the grid at the rotated coordinates. The shift is the one of the unrotated system.
+#[test]
+fn a_rotated_system_is_rotated_back_before_its_grid() {
+    let rotation =
+        "+proj=ob_tran +o_proj=longlat +o_lon_p=-162 +o_lat_p=39.25 +lon_0=180 +ellps=clrk66";
+    let grid = "+nadgrids=tests/ntv1_can.dat";
+    let plain = cs2cs(
+        &format!("+proj=longlat +ellps=clrk66 {grid}"),
+        "EPSG:4326",
+        "-111.5 50.25 0",
+    );
+    let rotated = cs2cs(
+        &format!("{rotation} {grid}"),
+        "EPSG:4326",
+        "-123.33950128183 17.75620247541 0",
+    );
+    assert!((plain[0] - 50.25).abs() > 1e-5);
+    for (value, expected) in rotated.iter().zip(plain) {
+        assert!((value - expected).abs() < 1e-7, "{rotated:?} {plain:?}");
+    }
+}

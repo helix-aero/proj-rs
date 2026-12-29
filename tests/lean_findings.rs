@@ -711,3 +711,21 @@ fn a_node_without_data_leaves_the_velocity_of_the_others() {
     std::fs::remove_file(horizontal).expect("the grid is removed");
     std::fs::remove_file(vertical).expect("the grid is removed");
 }
+
+#[test]
+fn a_rotated_system_names_the_shift_of_its_datum() {
+    let text = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[
+            "-q",
+            "-o",
+            "WKT2:2019",
+            "+proj=ob_tran +o_proj=longlat +o_lon_p=-162 +o_lat_p=39.25 +ellps=intl +towgs84=-87,-98,-121 +type=crs",
+        ],
+        "",
+    );
+    assert!(
+        text.contains("ellipsoid using towgs84=-87,-98,-121\""),
+        "{text}"
+    );
+}

@@ -3500,7 +3500,7 @@ fn proj_based_projected(tokens: &[(String, String)]) -> Result<Crs, FactoryError
 }
 
 fn proj_based_shell(tokens: &[(String, String)]) -> Result<ProjectedCRS, FactoryError> {
-    let datum = datum_from_proj(tokens)?;
+    let datum = proj_crs::grid_datum(datum_from_proj(tokens)?, tokens);
     let unit = bound_import::build_unit(tokens, "units", "to_meter")?;
     let (method_name, parameters) = proj_based_method(tokens);
     let mut conversion = Conversion::create_with_method(&method_name, "", "", parameters);

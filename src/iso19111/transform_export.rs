@@ -676,10 +676,10 @@ fn horizontal_grid_shift(
     };
     let method = operation.method().name();
     let source = source
-        .and_then(extract_geographic)
+        .and_then(shifted_side)
         .ok_or_else(|| geographic_required(method))?;
     let target = target
-        .and_then(extract_geographic)
+        .and_then(shifted_side)
         .ok_or_else(|| geographic_required(method))?;
     let grid = formatter.grid_name(&file);
     // `methodName.find(GENERAL_SHIFT_GTIFF)`, and the NADCON5 EPSG methods.
@@ -693,7 +693,7 @@ fn horizontal_grid_shift(
     }
     let inverse = formatter.grid_is_inverse(&file);
     formatter.start_inversion();
-    angular_unit_and_axis_swap(source.coordinate_system().axes(), formatter)?;
+    source.export(formatter)?;
     formatter.stop_inversion();
     if inverse {
         formatter.start_inversion();
@@ -709,7 +709,7 @@ fn horizontal_grid_shift(
         } else {
             code == METHOD_NADCON5_3D
         };
-        if three_d && source.coordinate_system().axes().len() == 2 {
+        if three_d && source.axes.len() == 2 {
             formatter.add_flag("no_z_transform");
         }
     } else {
@@ -719,8 +719,37 @@ fn horizontal_grid_shift(
     if inverse {
         formatter.stop_inversion();
     }
-    angular_unit_and_axis_swap(target.coordinate_system().axes(), formatter)?;
+    target.export(formatter)?;
     Ok(true)
+}
+
+/// One side of a horizontal grid shift: its axes, and the rotation of a derived geographic CRS.
+struct ShiftedSide {
+    pole: Option<String>,
+    axes: Vec<Axis>,
+}
+
+impl ShiftedSide {
+    fn export(&self, formatter: &mut PipelineFormatter) -> Result<(), FactoryError> {
+        if let Some(pole) = &self.pole {
+            formatter.ingest_proj_string(pole);
+        }
+        angular_unit_and_axis_swap(&self.axes, formatter)
+    }
+}
+
+fn shifted_side(crs: &Crs) -> Option<ShiftedSide> {
+    if let Some(geographic) = extract_geographic(crs) {
+        return Some(ShiftedSide {
+            pole: None,
+            axes: geographic.coordinate_system().axes().to_vec(),
+        });
+    }
+    let (derived, _) = derived_geographic(crs)?;
+    Some(ShiftedSide {
+        pole: Some(super::projstring::derived_pole_step(derived)?),
+        axes: derived_axes(derived),
+    })
 }
 
 /// `vgridshift` for a geographic 3D to gravity-related height method (`Geog3D to GravityRelatedHeight`),

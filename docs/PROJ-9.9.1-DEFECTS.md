@@ -71,6 +71,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `hgridshift` prenait la valeur « sans donnée » d'une grille GeoTIFF pour un décalage de −9999″ : le point est refusé.
 - `gridshift` avec une grille de hauteur seule laissait la hauteur inchangée près d'un nœud sans donnée : les nœuds restants la
   donnent, comme dans `vgridshift`, et le point est refusé s'il n'en reste pas.
+- Un système tourné (`ob_tran +o_proj=longlat`) avec `+nadgrids` : PROJ lit la grille aux coordonnées tournées. La rotation est défaite
+  avant la grille.
 - `ctable2` : le bord nord se calculait avec le pas en longitude.
 - `deformation` moyennait la valeur « sans donnée » d'une grille de vitesses horizontales : le point est refusé quand un nœud qui
   compte n'a pas de donnée.

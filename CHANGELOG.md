@@ -26,6 +26,7 @@ rest is outside semver.
 - Corrected operations: `hgridshift` and `gridshift` next to a node without data, the north edge of CTable2 grids, the edges of
   `tinshift` triangles, dates before 1859 in `unitconvert`, `molodensky` at a pole, `+f` and `+rf` beside `+ellps` in `cs2cs`.
 - `wink2` within 0.08 degrees of a pole took the pole for the point: up to 97 km.
+- A rotated geographic CRS with `+nadgrids` is rotated back before its grid is read, and its datum is named after its shift.
 - `+init=file:key`: the words of the dictionary come before those of the caller, a definition that is a pipeline is read inside a
   step, and `+inv` applies to it, as in PROJ.
 - `+proj=deformation` refuses a point whose horizontal velocity needs a node without data, no longer mixes the GTX marker -88.8888
