@@ -906,8 +906,7 @@ impl Reader<'_> {
         })
     }
 
-    /// `buildConcatenatedOperation`. Steps are stored as written; PROJ's `fixSteps` is a no-op
-    /// on the JSON this importer is asked to round-trip.
+    /// `buildConcatenatedOperation`, whose steps go through `fixSteps`.
     fn build_concatenated(&mut self, object: &Object) -> Read<ConcatenatedOperation> {
         let source =
             Arc::new(self.build_crs(&Value::Object(get_object(object, "source_crs")?.clone()))?);
@@ -934,6 +933,7 @@ impl Reader<'_> {
         if steps.len() < 2 {
             return invalid("a concatenated operation needs at least two steps");
         }
+        super::wkt_import::fix_steps(&source, &target, &mut steps);
         let identified = self.properties(object, false)?;
         let (accuracy, accuracy_text) = accuracy_of(object)?;
         let interpolation = super::buildop::concatenation_interpolation_of_steps(&steps);

@@ -3690,9 +3690,9 @@ impl WktParser {
         }
         let accuracy = node
             .child(&["OPERATIONACCURACY"])
-            .and_then(|accuracy| accuracy.children.first())
-            .map(as_f64)
-            .transpose()?;
+            .and_then(|accuracy| accuracy.children.first());
+        let accuracy_text = accuracy.map(|accuracy| accuracy.value.clone());
+        let accuracy = accuracy.map(as_f64).transpose()?;
         Ok(Transformation {
             identified: props.identified(),
             method: OperationMethod {
@@ -3714,7 +3714,7 @@ impl WktParser {
             target,
             interpolation,
             accuracy,
-            accuracy_text: None,
+            accuracy_text,
             version: props.version,
             point_motion: false,
             forward: None,
@@ -3776,14 +3776,19 @@ impl WktParser {
         if let (Some(source), Some(target)) = (&source, &target) {
             fix_steps(source, target, &mut steps);
         }
+        let accuracy = node
+            .child(&["OPERATIONACCURACY"])
+            .and_then(|accuracy| accuracy.children.first());
+        let accuracy_text = accuracy.map(|accuracy| accuracy.value.clone());
+        let accuracy = accuracy.map(as_f64).transpose()?;
         let interpolation = super::buildop::concatenation_interpolation_of_steps(&steps);
         Ok(ConcatenatedOperation {
             identified: props.identified(),
             steps,
             source,
             target,
-            accuracy: None,
-            accuracy_text: None,
+            accuracy,
+            accuracy_text,
             version: props.version,
             computed_name: false,
             source_epoch: None,
@@ -3817,7 +3822,7 @@ fn remove_inverse_of(props: &mut Props) {
 /// first ([`fix_axis_order_ends`]), and the intermediate conversions are set by
 /// [`fix_intermediate_conversion`]. The height-depth branch of the last step (EPSG:7987) is not
 /// ported yet.
-fn fix_steps(source: &Crs, target: &Crs, steps: &mut [ConcatenatedStep]) {
+pub(super) fn fix_steps(source: &Crs, target: &Crs, steps: &mut [ConcatenatedStep]) {
     fix_axis_order_ends(source, target, steps);
     let last = steps.len() - 1;
     for index in 0..steps.len() {

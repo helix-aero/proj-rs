@@ -19,12 +19,11 @@ fn run(program: &str, args: &[&str], input: &str) -> String {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the program runs");
-    child
+    let _ = child
         .stdin
         .take()
         .expect("a pipe")
-        .write_all(input.as_bytes())
-        .expect("the input is read");
+        .write_all(input.as_bytes());
     let output = child.wait_with_output().expect("the program ends");
     String::from_utf8(output.stdout).expect("UTF-8")
 }
@@ -632,4 +631,32 @@ fn a_grid_with_its_bits_in_reverse_order_is_refused() {
     let answer = cct(&definition, "10.5 49.5 0 0");
     std::fs::remove_file(&path).expect("the grid is removed");
     assert!(!answer.contains("49.5"), "{answer}");
+}
+
+#[test]
+fn projinfo_reads_back_every_kind_of_object() {
+    let one_line = |arguments: &[&str]| {
+        let fixed = ["-q", "--single-line"];
+        let arguments: Vec<&str> = fixed.iter().chain(arguments).copied().collect();
+        run(env!("CARGO_BIN_EXE_projinfo"), &arguments, "")
+    };
+    for (kind, code) in [
+        ("ellipsoid", "EPSG:7019"),
+        ("datum", "EPSG:6258"),
+        ("datum", "EPSG:5129"),
+        ("ensemble", "EPSG:6326"),
+        ("operation", "EPSG:1149"),
+        ("operation", "EPSG:9103"),
+        ("crs", "EPSG:7912@2010"),
+    ] {
+        for format in ["WKT2:2019", "PROJJSON"] {
+            let text = if kind == "crs" {
+                one_line(&["-o", format, code])
+            } else {
+                one_line(&["-o", format, "-k", kind, code])
+            };
+            assert!(!text.trim().is_empty(), "{code}");
+            assert_eq!(one_line(&["-o", format, text.trim()]), text, "{code}");
+        }
+    }
 }

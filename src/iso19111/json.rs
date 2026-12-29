@@ -2023,7 +2023,7 @@ fn wkt_user_object(text: &str, db: Option<&DatabaseContext>) -> Result<UserObjec
 }
 
 /// The [`UserObject`] of a WKT node: any object `createFromUserInput` returns, not only a CRS.
-fn wkt_object(object: WktObject) -> Result<UserObject, FactoryError> {
+pub(crate) fn wkt_object(object: WktObject) -> Result<UserObject, FactoryError> {
     Ok(match object {
         WktObject::Crs(crs) => UserObject::Crs(crs),
         WktObject::Ellipsoid(ellipsoid) => UserObject::Ellipsoid(ellipsoid),

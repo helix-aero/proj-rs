@@ -1410,13 +1410,20 @@ fn load_side(
     };
     let text = text.as_deref().unwrap_or("");
     let label = format!("{label} CRS");
-    if let Some(crs) = read_wkt(db, text, options, warnings) {
-        let crs = crs.map_err(|error| unreadable(&label, text, &error))?;
-        return Ok((build_crs(db, crs, options), epoch));
+    let mut dated = None;
+    if let Some(object) = read_wkt(db, text, options, warnings) {
+        match object.map_err(|error| unreadable(&label, text, &error))? {
+            crate::iso19111::UserObject::Crs(crs) => {
+                return Ok((build_crs(db, crs, options), epoch));
+            }
+            crate::iso19111::UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+            _ => return Err(not_a_crs(&label)),
+        }
     }
-    if let Some(metadata) =
-        read_dated(db, text).map_err(|error| unreadable(&label, text, &error))?
-    {
+    if dated.is_none() {
+        dated = read_dated(db, text).map_err(|error| unreadable(&label, text, &error))?;
+    }
+    if let Some(metadata) = dated {
         if epoch.is_some() {
             return Err(format!("{label}: applying epoch to a non-CRS object"));
         }
@@ -1425,9 +1432,7 @@ fn load_side(
     }
     match crate::iso19111::proj_based_operation_of_text(text) {
         Some(Ok(_)) => {
-            return Err(format!(
-                "{label} string is not a CRS or a CoordinateMetadata"
-            ));
+            return Err(not_a_crs(&label));
         }
         Some(Err(error)) => return Err(unreadable(&label, text, &reason(&error))),
         None => {}
@@ -1437,12 +1442,16 @@ fn load_side(
     Ok((build_crs(db, crs, options), epoch))
 }
 
-/// The coordinate metadata a `CRS@epoch` text names, `None` for any other text.
+fn not_a_crs(label: &str) -> String {
+    format!("{label} string is not a CRS or a CoordinateMetadata")
+}
+
+/// The coordinate metadata a `CRS@epoch` or a PROJJSON text names, `None` for any other text.
 fn read_dated(
     db: &crate::DatabaseContext,
     text: &str,
 ) -> Result<Option<crate::iso19111::CoordinateMetadata>, String> {
-    if !text.contains('@') {
+    if !text.contains('@') && !looks_like_json(text) {
         return Ok(None);
     }
     match crate::iso19111::create_object_from_user_input(text, db) {
@@ -1474,7 +1483,7 @@ fn read_wkt(
     text: &str,
     options: &Options,
     warnings: &mut Warnings,
-) -> Option<Result<crate::iso19111::Crs, String>> {
+) -> Option<Result<crate::iso19111::UserObject, String>> {
     if crate::WktParser::guess_dialect(text) == crate::WktDialect::NotWkt {
         return None;
     }
@@ -1495,12 +1504,33 @@ fn read_wkt(
             warnings.push_bytes(line);
         }
     }
-    Some(
-        object
-            .crs()
-            .cloned()
-            .ok_or_else(|| "WKT is not a CRS".to_owned()),
-    )
+    Some(crate::iso19111::wkt_object(object).map_err(|error| reason(&error)))
+}
+
+/// The object `outputObject` writes. A temporal or a parametric datum has no output here.
+fn described(object: crate::iso19111::UserObject) -> Result<crate::AuthorityObject, String> {
+    use crate::iso19111::UserObject;
+    Ok(match object {
+        UserObject::Crs(crs) => crate::AuthorityObject::Crs(crs),
+        UserObject::GeodeticDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Geodetic(datum))
+        }
+        UserObject::VerticalDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Vertical(datum))
+        }
+        UserObject::EngineeringDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Engineering(datum))
+        }
+        UserObject::Ensemble(ensemble) => crate::AuthorityObject::DatumEnsemble(ensemble),
+        UserObject::PrimeMeridian(meridian) => crate::AuthorityObject::PrimeMeridian(meridian),
+        UserObject::Ellipsoid(ellipsoid) => crate::AuthorityObject::Ellipsoid(ellipsoid),
+        UserObject::Operation(operation) => crate::AuthorityObject::Operation(operation),
+        UserObject::ParametricDatum(_)
+        | UserObject::TemporalDatum(_)
+        | UserObject::CoordinateMetadata(_) => {
+            return Err("this kind of object is not described".to_owned());
+        }
+    })
 }
 
 /// The CRS as `buildObject` leaves it: promoted to 3D by `--3d`, then given
@@ -1647,14 +1677,27 @@ fn describe(
     context: Option<&crate::context::Context>,
 ) -> Result<String, String> {
     let db = database(context)?;
-    if matches!(options.kind, None | Some(ObjectKind::Crs)) && !looks_like_wkt(text) {
-        let metadata = read_dated(&db, text).map_err(|error| unreadable(INPUT, text, &error))?;
-        if let Some(metadata) = metadata {
+    let mut read = None;
+    if matches!(options.kind, None | Some(ObjectKind::Crs)) {
+        let failed = |error: String| unreadable(INPUT, text, &error);
+        let mut dated = None;
+        match read_wkt(&db, text, options, warnings) {
+            Some(object) => match object.map_err(failed)? {
+                crate::iso19111::UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+                other => read = Some(described(other).map_err(failed)?),
+            },
+            None => dated = read_dated(&db, text).map_err(failed)?,
+        }
+        if let Some(metadata) = dated {
             let metadata = promoted_metadata(&db, metadata, options);
             return Ok(render_metadata(&metadata, &db, options, warnings));
         }
     }
-    let object = match build_object(&db, text, options.kind, options, warnings)? {
+    let object = match read {
+        Some(object) => object,
+        None => build_object(&db, text, options.kind)?,
+    };
+    let object = match object {
         crate::AuthorityObject::Crs(crs) => {
             crate::AuthorityObject::Crs(build_crs(&db, crs, options))
         }
@@ -1672,16 +1715,7 @@ fn build_object(
     db: &crate::DatabaseContext,
     text: &str,
     kind: Option<ObjectKind>,
-    options: &Options,
-    warnings: &mut Warnings,
 ) -> Result<crate::AuthorityObject, String> {
-    if matches!(kind, None | Some(ObjectKind::Crs)) {
-        if let Some(crs) = read_wkt(db, text, options, warnings) {
-            return crs
-                .map(crate::AuthorityObject::Crs)
-                .map_err(|error| unreadable(INPUT, text, &error));
-        }
-    }
     match kind {
         Some(ObjectKind::Operation) => operation_object(db, text),
         Some(kind @ (ObjectKind::Ellipsoid | ObjectKind::Datum | ObjectKind::Ensemble)) => {
@@ -1740,6 +1774,10 @@ fn name_like(text: &str) -> bool {
     !text.contains([':', '[', '{', '=']) && !text.trim_start().starts_with('+')
 }
 
+fn looks_like_json(text: &str) -> bool {
+    text.trim_start().starts_with('{')
+}
+
 /// Whether `text` opens with a WKT keyword and `[`.
 fn looks_like_wkt(text: &str) -> bool {
     let Some((keyword, _)) = text.trim_start().split_once('[') else {
@@ -1763,6 +1801,12 @@ fn create_default(
         return operation
             .map(crate::AuthorityObject::Operation)
             .map_err(|error| unreadable(INPUT, text, &reason(&error)));
+    }
+    if looks_like_json(text) || crate::iso19111::opens_as_wkt(text) {
+        return crate::iso19111::create_object_from_user_input(text, db)
+            .map_err(|error| reason(&error))
+            .and_then(described)
+            .map_err(|error| unreadable(INPUT, text, &error));
     }
     match crate::create_from_user_input(text, db) {
         Ok(crs) => Ok(crate::AuthorityObject::Crs(crs)),
