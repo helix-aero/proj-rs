@@ -70,6 +70,8 @@ facteurs par différences finies). Reproduits avec les binaires de PROJ 9.9.1 et
 | `+proj=molodensky` au pôle | `10 90` | longitude −31337545992134 | −63.435 par le passage cartésien, ou un refus | la division par `cos(90°)` n'est pas arrêtée |
 | `+proj=krovak +R=6377397.155`, facteurs | `15 50` | h = 0.993236 | h = 0.999909 | les facteurs gardent l'ellipsoïde écrit |
 
+- `geocent` avec un datum à décalage (`+proj=geocent +datum=carthage`, `2 45`) : PROJ donne l'angle à Helmert comme si c'était un
+  XYZ et rend `0 0 -331`. Le port laisse le décalage de côté et rend le XYZ local.
 - `gridshift` avec une grille de hauteur seule (`VERTICAL_OFFSET_*`, `ELLIPSOIDAL_HEIGHT_OFFSET`) : près d'un nœud sans donnée, la
   hauteur ressort inchangée, sans erreur. `vgridshift` pondère les nœuds restants du même fichier.
 - `hgridshift` applique la valeur « sans donnée » d'une grille GeoTIFF comme un décalage (−9999″, soit 2,8°) ; `gridshift` refuse
