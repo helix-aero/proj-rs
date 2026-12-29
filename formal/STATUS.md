@@ -8,9 +8,9 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | Translated to Lean | 5392 | 99154 |
 | Opaque: signature only | 98 | 2251 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 1069 | 23738 |
+| Named by at least one theorem | 1132 | 25148 |
 
-1369 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+1480 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -30,12 +30,12 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/datadir.rs` | 21 | 20 | 1 | 0 | 0 | 0 |
 | `src/dms.rs` | 16 | 16 | 0 | 0 | 6 | 13 |
 | `src/ellipsoid.rs` | 14 | 14 | 0 | 0 | 8 | 5 |
-| `src/engine.rs` | 219 | 219 | 0 | 0 | 57 | 85 |
+| `src/engine.rs` | 219 | 219 | 0 | 0 | 59 | 96 |
 | `src/errno.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/error.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 6 | 8 |
 | `src/geod.rs` | 6 | 4 | 2 | 0 | 4 | 4 |
-| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 54 | 61 |
+| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 56 | 65 |
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `src/gie.rs` | 18 | 16 | 2 | 0 | 2 | 2 |
 | `src/gie_api.rs` | 15 | 14 | 0 | 1 | 8 | 12 |
@@ -61,10 +61,10 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/ctor.rs` | 14 | 14 | 0 | 0 | 0 | 0 |
 | `src/iso19111/derived.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/iso19111/engineering.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
-| `src/iso19111/equiv.rs` | 120 | 120 | 0 | 0 | 22 | 38 |
+| `src/iso19111/equiv.rs` | 120 | 120 | 0 | 0 | 39 | 72 |
 | `src/iso19111/esri_parammap.rs` | 25 | 25 | 0 | 0 | 5 | 4 |
 | `src/iso19111/factory.rs` | 364 | 356 | 7 | 1 | 0 | 0 |
-| `src/iso19111/geodetic_ops.rs` | 30 | 30 | 0 | 0 | 5 | 6 |
+| `src/iso19111/geodetic_ops.rs` | 30 | 30 | 0 | 0 | 8 | 13 |
 | `src/iso19111/identify.rs` | 61 | 61 | 0 | 0 | 0 | 0 |
 | `src/iso19111/insert.rs` | 41 | 39 | 2 | 0 | 0 | 0 |
 | `src/iso19111/introsort.rs` | 12 | 12 | 0 | 0 | 9 | 8 |
@@ -86,7 +86,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/select.rs` | 63 | 63 | 0 | 0 | 14 | 22 |
 | `src/iso19111/shared.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/iso19111/suggest.rs` | 9 | 9 | 0 | 0 | 0 | 0 |
-| `src/iso19111/transform_export.rs` | 119 | 119 | 0 | 0 | 9 | 13 |
+| `src/iso19111/transform_export.rs` | 119 | 119 | 0 | 0 | 30 | 34 |
 | `src/iso19111/wkt.rs` | 132 | 132 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt/niche.rs` | 18 | 18 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt_grammar/mod.rs` | 15 | 15 | 0 | 0 | 0 | 0 |
@@ -94,13 +94,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/wkt_grammar/wkt2.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt_import.rs` | 176 | 176 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt_import/niche.rs` | 18 | 18 | 0 | 0 | 0 | 0 |
-| `src/lcc.rs` | 13 | 11 | 2 | 0 | 10 | 12 |
+| `src/lcc.rs` | 13 | 11 | 2 | 0 | 10 | 15 |
 | `src/lcc/batch.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `src/lib.rs` | 3 | 2 | 1 | 0 | 0 | 0 |
 | `src/listing.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/log_channel.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/math.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
-| `src/merc.rs` | 15 | 11 | 4 | 0 | 11 | 11 |
+| `src/merc.rs` | 15 | 11 | 4 | 0 | 11 | 12 |
 | `src/merc/batch.rs` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `src/names.rs` | 10 | 10 | 0 | 0 | 0 | 0 |
 | `src/network.rs` | 87 | 81 | 4 | 2 | 0 | 0 |
@@ -121,9 +121,9 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projdb_exe.rs` | 21 | 0 | 2 | 19 | 0 | 0 |
 | `src/projdb_pages.rs` | 18 | 0 | 4 | 14 | 0 | 0 |
 | `src/projections/adams.rs` | 12 | 12 | 0 | 0 | 3 | 4 |
-| `src/projections/aea.rs` | 3 | 3 | 0 | 0 | 3 | 8 |
+| `src/projections/aea.rs` | 3 | 3 | 0 | 0 | 3 | 9 |
 | `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 5 | 5 |
-| `src/projections/affine.rs` | 27 | 27 | 0 | 0 | 12 | 10 |
+| `src/projections/affine.rs` | 27 | 27 | 0 | 0 | 13 | 11 |
 | `src/projections/airocean.rs` | 12 | 12 | 0 | 0 | 4 | 3 |
 | `src/projections/airy.rs` | 4 | 4 | 0 | 0 | 2 | 4 |
 | `src/projections/axisswap.rs` | 9 | 9 | 0 | 0 | 5 | 6 |
@@ -133,14 +133,14 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/cart_batch.rs` | 4 | 2 | 2 | 0 | 0 | 0 |
 | `src/projections/cass.rs` | 5 | 5 | 0 | 0 | 4 | 7 |
 | `src/projections/ccon.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
-| `src/projections/cea.rs` | 4 | 4 | 0 | 0 | 3 | 7 |
+| `src/projections/cea.rs` | 4 | 4 | 0 | 0 | 3 | 9 |
 | `src/projections/chamb.rs` | 8 | 8 | 0 | 0 | 5 | 5 |
 | `src/projections/classic_batch.rs` | 4 | 2 | 2 | 0 | 1 | 2 |
 | `src/projections/col_urban.rs` | 6 | 6 | 0 | 0 | 2 | 3 |
 | `src/projections/conversions.rs` | 59 | 59 | 0 | 0 | 35 | 38 |
 | `src/projections/datum_ops.rs` | 36 | 36 | 0 | 0 | 24 | 37 |
 | `src/projections/ellip.rs` | 7 | 7 | 0 | 0 | 5 | 7 |
-| `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 4 |
+| `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 5 |
 | `src/projections/eqdc.rs` | 3 | 3 | 0 | 0 | 3 | 4 |
 | `src/projections/failure_log.rs` | 5 | 5 | 0 | 0 | 0 | 0 |
 | `src/projections/framed.rs` | 12 | 12 | 0 | 0 | 6 | 2 |
@@ -155,9 +155,9 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/gridshift/geotiff/mod.rs` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `src/projections/gridshift/geotiff/samples.rs` | 8 | 7 | 0 | 1 | 0 | 0 |
 | `src/projections/gridshift/geotiff/tags.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
-| `src/projections/gridshift/mod.rs` | 138 | 138 | 0 | 0 | 27 | 44 |
-| `src/projections/gridshift/ntv1.rs` | 6 | 6 | 0 | 0 | 2 | 2 |
-| `src/projections/gridshift/ntv2.rs` | 9 | 9 | 0 | 0 | 2 | 3 |
+| `src/projections/gridshift/mod.rs` | 138 | 138 | 0 | 0 | 40 | 53 |
+| `src/projections/gridshift/ntv1.rs` | 6 | 6 | 0 | 0 | 2 | 3 |
+| `src/projections/gridshift/ntv2.rs` | 9 | 9 | 0 | 0 | 3 | 4 |
 | `src/projections/gridshift/public.rs` | 47 | 45 | 2 | 0 | 0 | 0 |
 | `src/projections/gridshift/tiles.rs` | 32 | 29 | 3 | 0 | 4 | 6 |
 | `src/projections/guyou.rs` | 7 | 7 | 0 | 0 | 2 | 3 |
@@ -169,7 +169,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/interrupted.rs` | 23 | 23 | 0 | 0 | 4 | 5 |
 | `src/projections/krovak.rs` | 5 | 5 | 0 | 0 | 4 | 8 |
 | `src/projections/labrd.rs` | 4 | 4 | 0 | 0 | 3 | 10 |
-| `src/projections/laea.rs` | 9 | 9 | 0 | 0 | 5 | 17 |
+| `src/projections/laea.rs` | 9 | 9 | 0 | 0 | 6 | 20 |
 | `src/projections/lagrng.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
 | `src/projections/lcca.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
 | `src/projections/legacy.rs` | 27 | 27 | 0 | 0 | 7 | 8 |
@@ -198,7 +198,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 4 | 7 |
 | `src/projections/patterson.rs` | 4 | 4 | 0 | 0 | 3 | 3 |
 | `src/projections/peirce.rs` | 17 | 17 | 0 | 0 | 7 | 8 |
-| `src/projections/plan.rs` | 14 | 14 | 0 | 0 | 12 | 10 |
+| `src/projections/plan.rs` | 14 | 14 | 0 | 0 | 12 | 14 |
 | `src/projections/polyhedral.rs` | 48 | 48 | 0 | 0 | 29 | 29 |
 | `src/projections/qsc.rs` | 8 | 8 | 0 | 0 | 5 | 7 |
 | `src/projections/robin.rs` | 6 | 6 | 0 | 0 | 4 | 7 |
@@ -212,8 +212,8 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/sphere_ops.rs` | 10 | 10 | 0 | 0 | 5 | 6 |
 | `src/projections/spheroid.rs` | 8 | 8 | 0 | 0 | 2 | 2 |
 | `src/projections/spilhaus.rs` | 10 | 10 | 0 | 0 | 4 | 3 |
-| `src/projections/stere.rs` | 11 | 11 | 0 | 0 | 6 | 13 |
-| `src/projections/sterea.rs` | 9 | 9 | 0 | 0 | 5 | 7 |
+| `src/projections/stere.rs` | 11 | 11 | 0 | 0 | 7 | 18 |
+| `src/projections/sterea.rs` | 9 | 9 | 0 | 0 | 5 | 8 |
 | `src/projections/tiff_codec/lzw.rs` | 5 | 4 | 1 | 0 | 1 | 1 |
 | `src/projections/tiff_codec/packbits.rs` | 1 | 1 | 0 | 0 | 1 | 2 |
 | `src/projections/tiff_codec/predictor.rs` | 5 | 5 | 0 | 0 | 2 | 2 |
@@ -231,6 +231,6 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/tmerc.rs` | 16 | 13 | 3 | 0 | 12 | 20 |
 | `src/tmerc/batch.rs` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `src/tmerc/portable.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
-| `src/tmerc_approx.rs` | 6 | 6 | 0 | 0 | 5 | 5 |
+| `src/tmerc_approx.rs` | 6 | 6 | 0 | 0 | 6 | 6 |
 | `src/transform.rs` | 4 | 3 | 0 | 1 | 0 | 0 |
 | `src/version.rs` | 2 | 2 | 0 | 0 | 0 | 0 |
