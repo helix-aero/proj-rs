@@ -923,22 +923,99 @@ fn real_to_i64(value: f64) -> i64 {
 /// (`pj_init_ctx` with a file, `src/init.cpp`). `None` when the definition has no such step.
 /// `epsg:`, `IGNF:` and `nad27:` steps are not dictionaries and are left to `init_definition`.
 pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>, CreateError> {
-    let mut changed = false;
-    let mut tokens = Vec::new();
-    for token in definition.split_whitespace() {
-        let spec = token
-            .strip_prefix('+')
-            .unwrap_or(token)
-            .strip_prefix("init=");
-        match spec {
-            Some(spec) if is_dictionary_spec(spec) => {
-                tokens.push(dictionary_section(spec)?);
-                changed = true;
-            }
-            _ => tokens.push(token.to_owned()),
-        }
+    let words: Vec<&str> = definition.split_whitespace().collect();
+    if !words.iter().any(|word| dictionary_spec(word).is_some()) {
+        return Ok(None);
     }
-    Ok(changed.then(|| tokens.join(" ")))
+    let groups: Vec<&[&str]> = words.split(|word| bare(word) == "step").collect();
+    let in_pipeline = groups[0].iter().any(|word| bare(word) == "proj=pipeline");
+    let header: Vec<&str> = groups[0]
+        .iter()
+        .copied()
+        .filter(|word| !matches!(bare(word), "proj=pipeline" | "inv"))
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for (index, group) in groups.iter().enumerate() {
+        let Some(spec) = group.iter().find_map(|word| dictionary_spec(word)) else {
+            if index > 0 {
+                out.push("+step".to_owned());
+            }
+            out.extend(group.iter().map(|word| (*word).to_owned()));
+            continue;
+        };
+        let section = dictionary_section(spec)?;
+        let own: Vec<&str> = group
+            .iter()
+            .copied()
+            .filter(|word| dictionary_spec(word).is_none())
+            .collect();
+        if section.iter().any(|word| bare(word) == "proj=pipeline") {
+            if index > 0 && in_pipeline {
+                out.extend(inlined_steps(&section, &own, &header));
+                continue;
+            }
+            if own.iter().any(|word| bare(word) == "inv") {
+                out.push("+proj=pipeline".to_owned());
+                out.extend(inlined_steps(&section, &own, &[]));
+                continue;
+            }
+        }
+        if index > 0 {
+            out.push("+step".to_owned());
+        }
+        out.extend(section);
+        out.extend(own.into_iter().map(str::to_owned));
+    }
+    Ok(Some(out.join(" ")))
+}
+
+fn bare(word: &str) -> &str {
+    word.strip_prefix('+').unwrap_or(word)
+}
+
+fn dictionary_spec(word: &str) -> Option<&str> {
+    bare(word)
+        .strip_prefix("init=")
+        .filter(|spec| is_dictionary_spec(spec))
+}
+
+/// The steps of `section`, a pipeline that a dictionary line gives to one step of another one. The
+/// words of that step and of both headers go to every step, and `+inv` runs them backwards.
+fn inlined_steps(section: &[String], own: &[&str], header: &[&str]) -> Vec<String> {
+    let mut groups = section.split(|word| bare(word) == "step");
+    let inner = groups.next().unwrap_or_default();
+    let inverted =
+        |words: &[&str]| words.iter().filter(|word| bare(word) == "inv").count() % 2 == 1;
+    let inner: Vec<&str> = inner.iter().map(String::as_str).collect();
+    let backwards = inverted(own) != inverted(&inner);
+    let shared: Vec<&str> = own
+        .iter()
+        .chain(&inner)
+        .chain(header)
+        .copied()
+        .filter(|word| !matches!(bare(word), "inv" | "proj=pipeline"))
+        .collect();
+    let mut steps: Vec<Vec<String>> = groups
+        .map(|step| {
+            let words: Vec<&str> = step.iter().map(String::as_str).collect();
+            let mut text = vec!["+step".to_owned()];
+            if inverted(&words) != backwards {
+                text.push("+inv".to_owned());
+            }
+            text.extend(
+                words
+                    .iter()
+                    .filter(|word| bare(word) != "inv")
+                    .chain(&shared)
+                    .map(|word| (*word).to_owned()),
+            );
+            text
+        })
+        .collect();
+    if backwards {
+        steps.reverse();
+    }
+    steps.concat()
 }
 
 fn is_dictionary_spec(spec: &str) -> bool {
@@ -949,13 +1026,19 @@ fn is_dictionary_spec(spec: &str) -> bool {
         && !lower.starts_with("nad27:")
 }
 
-fn dictionary_section(spec: &str) -> Result<String, CreateError> {
+/// The words of the section. A dictionary line that names another one is not followed, as in PROJ.
+fn dictionary_section(spec: &str) -> Result<Vec<String>, CreateError> {
     let (file, section) = spec
         .split_once(':')
         .ok_or(CreateError::IllegalValue("init"))?;
     let path = crate::network::find_file(file).ok_or(CreateError::IllegalValue("init"))?;
     let text = crate::network::read_file(&path).map_err(|_| CreateError::IllegalValue("init"))?;
-    init_section_from_text(&String::from_utf8_lossy(&text), section)
+    let section = init_section_from_text(&String::from_utf8_lossy(&text), section)?;
+    Ok(section
+        .split_whitespace()
+        .filter(|word| !bare(word).starts_with("init="))
+        .map(str::to_owned)
+        .collect())
 }
 
 pub(crate) fn init_definition(spec: &str) -> Result<String, CreateError> {

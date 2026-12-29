@@ -1,5 +1,6 @@
 //! Defects of the port found while proving its translation (branch `claude/formal`). Every number and every
-//! text is an output of `cct -d 6`, `cs2cs -d 9` or `projinfo -o PROJ` of PROJ 9.9.1.
+//! text is an output of `cct`, `cs2cs` or `projinfo` of PROJ 9.9.1, except for the GeoTIFF grids: the reference
+//! is built without TIFF, and their values follow from the samples of the file.
 
 use std::io::Write;
 use std::path::Path;
@@ -469,4 +470,166 @@ fn a_derived_vertical_crs_is_dynamic_when_its_base_is() {
             if metadata.crs().is_dynamic() && metadata.coordinate_epoch() == Some(2020.0)),
         "{object:?}"
     );
+}
+
+fn cct_with_dictionary(name: &str, args: &str, point: &str) -> Option<String> {
+    let dir = std::env::temp_dir().join(format!("proj-rs-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a directory");
+    let text = "<plain> +proj=merc +lat_ts=10 +ellps=GRS80 <>\n<nest> +init=my:plain <>\n\
+        <pipe> +proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=merc <>\n";
+    std::fs::write(dir.join("my"), text).expect("the dictionary is written");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cct"))
+        .args(["-d", "3"])
+        .args(args.split_whitespace())
+        .env("PROJ_DATA", &dir)
+        .env("PROJ_NETWORK", "OFF")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("the program runs");
+    let _ = child
+        .stdin
+        .take()
+        .expect("a pipe")
+        .write_all(point.as_bytes());
+    let output = child.wait_with_output().expect("the program ends");
+    std::fs::remove_dir_all(&dir).expect("the directory is removed");
+    let text = String::from_utf8(output.stdout).expect("UTF-8");
+    let words: Vec<&str> = text.split_whitespace().take(2).collect();
+    output.status.success().then(|| words.join(" "))
+}
+
+#[test]
+fn a_dictionary_line_comes_before_the_words_of_the_caller() {
+    for args in [
+        "+init=my:plain +lat_ts=40",
+        "+lat_ts=40 +init=my:plain",
+        "+proj=pipeline +step +lat_ts=40 +init=my:plain",
+    ] {
+        assert_eq!(
+            cct_with_dictionary("order", args, "2 49 0 0\n").as_deref(),
+            Some("219278.728 6148377.527"),
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn a_dictionary_line_does_not_name_another_one() {
+    assert_eq!(
+        cct_with_dictionary("nest", "+init=my:nest", "2 49 0 0\n"),
+        None
+    );
+}
+
+#[test]
+fn a_dictionary_line_may_be_a_pipeline_inside_a_pipeline() {
+    let step = "+proj=pipeline +step +init=my:pipe";
+    assert_eq!(
+        cct_with_dictionary("pipe", step, "2 49 0 0\n").as_deref(),
+        Some("222638.982 6242596.000")
+    );
+    for args in [
+        "+init=my:pipe +inv",
+        "+proj=pipeline +step +inv +init=my:pipe",
+        "+proj=pipeline +inv +step +init=my:pipe",
+    ] {
+        assert_eq!(
+            cct_with_dictionary("pipe-inv", args, "222638.982 6242596 0 0\n").as_deref(),
+            Some("2.000 49.000"),
+            "{args}"
+        );
+    }
+}
+
+/// A vertical grid of 2 by 2 nodes at 1.5 m, uncompressed, whose GDAL scale is 2 with a blank before it.
+fn grid_file(name: &str, fill_order: u16, predictor: u16) -> std::path::PathBuf {
+    const SHORT: u16 = 3;
+    const LONG: u16 = 4;
+    const DOUBLE: u16 = 12;
+    let doubles = |values: &[f64]| -> Vec<u8> {
+        values
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect()
+    };
+    let metadata = "<GDALMetadata><Item name=\"SCALE\" sample=\"0\" role=\"scale\"> 2</Item>\
+        <Item name=\"OFFSET\" sample=\"0\" role=\"offset\"> 0</Item></GDALMetadata>\0";
+    let samples: Vec<u8> = [1.5_f32; 4].iter().flat_map(|v| v.to_le_bytes()).collect();
+    let short = |value: u16| value.to_le_bytes().to_vec();
+    let geo_keys: Vec<u8> = [1_u16, 1, 0, 1, 1025, 0, 1, 2]
+        .iter()
+        .flat_map(|value| value.to_le_bytes())
+        .collect();
+    let tags: Vec<(u16, u16, u32, Vec<u8>)> = vec![
+        (256, SHORT, 1, short(2)),
+        (257, SHORT, 1, short(2)),
+        (258, SHORT, 1, short(32)),
+        (259, SHORT, 1, short(1)),
+        (262, SHORT, 1, short(1)),
+        (266, SHORT, 1, short(fill_order)),
+        (273, LONG, 1, 8_u32.to_le_bytes().to_vec()),
+        (277, SHORT, 1, short(1)),
+        (278, SHORT, 1, short(2)),
+        (279, LONG, 1, 16_u32.to_le_bytes().to_vec()),
+        (284, SHORT, 1, short(1)),
+        (317, SHORT, 1, short(predictor)),
+        (339, SHORT, 1, short(3)),
+        (33550, DOUBLE, 3, doubles(&[1.0, 1.0, 0.0])),
+        (33922, DOUBLE, 6, doubles(&[0.0, 0.0, 0.0, 10.0, 50.0, 0.0])),
+        (34735, SHORT, 8, geo_keys),
+        (
+            42112,
+            2,
+            u32::try_from(metadata.len()).expect("short"),
+            metadata.into(),
+        ),
+    ];
+    let mut file = b"II*\0".to_vec();
+    file.extend(24_u32.to_le_bytes());
+    file.extend(&samples);
+    let count = u16::try_from(tags.len()).expect("few tags");
+    let mut place = 24 + 2 + 12 * u32::from(count) + 4;
+    let mut extra: Vec<u8> = Vec::new();
+    file.extend(count.to_le_bytes());
+    for (tag, kind, length, mut value) in tags {
+        file.extend(tag.to_le_bytes());
+        file.extend(kind.to_le_bytes());
+        file.extend(length.to_le_bytes());
+        if value.len() <= 4 {
+            value.resize(4, 0);
+            file.extend(&value);
+        } else {
+            file.extend(place.to_le_bytes());
+            place += u32::try_from(value.len()).expect("short");
+            extra.extend(&value);
+        }
+    }
+    file.extend(0_u32.to_le_bytes());
+    file.extend(&extra);
+    let path = std::env::temp_dir().join(format!("proj-rs-{name}-{}.tif", std::process::id()));
+    std::fs::write(&path, file).expect("the grid is written");
+    path
+}
+
+/// libtiff applies a predictor to LZW and Deflate only, and PROJ skips the blanks before a number.
+#[test]
+fn an_uncompressed_grid_has_no_predictor_and_its_scale_is_read() {
+    for predictor in [1, 2, 3] {
+        let path = grid_file(&format!("predictor-{predictor}"), 1, predictor);
+        let definition = format!("+proj=vgridshift +multiplier=1 +grids={}", path.display());
+        let answer = cct(&definition, "10.5 49.5 0 0");
+        std::fs::remove_file(&path).expect("the grid is removed");
+        assert_eq!(answer, "10.500000 49.500000 3.000000", "{predictor}");
+    }
+}
+
+#[test]
+fn a_grid_with_its_bits_in_reverse_order_is_refused() {
+    let path = grid_file("fill-order", 2, 1);
+    let definition = format!("+proj=vgridshift +multiplier=1 +grids={}", path.display());
+    let answer = cct(&definition, "10.5 49.5 0 0");
+    std::fs::remove_file(&path).expect("the grid is removed");
+    assert!(!answer.contains("49.5"), "{answer}");
 }

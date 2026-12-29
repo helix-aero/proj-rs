@@ -83,6 +83,9 @@ pub(super) fn read_ifd<R: Read + Seek>(
     } else {
         Storage::Chunky
     };
+    if optional_u32(decoder, Tag::FillOrder)?.unwrap_or(1) != 1 {
+        return Err(IfdFail::Invalid);
+    }
     let (compression, predictor) = codec_tags(decoder)?;
     let samples = match mode {
         _ if is_undecoded(compression) => Samples::Undecoded,

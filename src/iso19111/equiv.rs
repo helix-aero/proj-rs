@@ -700,11 +700,10 @@ fn operations_equivalent(left: &CoordinateOperation, right: &CoordinateOperation
         (CoordinateOperation::Concatenated(left), CoordinateOperation::Concatenated(right)) => {
             same_name(left.name(), right.name())
                 && left.steps().len() == right.steps().len()
-                && left
-                    .steps()
-                    .iter()
-                    .zip(right.steps())
-                    .all(|(left, right)| operations_equivalent(left.operation(), right.operation()))
+                && left.steps().iter().zip(right.steps()).all(|(left, right)| {
+                    left.is_reverse() == right.is_reverse()
+                        && operations_equivalent(left.operation(), right.operation())
+                })
         }
         _ => false,
     }

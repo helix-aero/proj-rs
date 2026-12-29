@@ -221,7 +221,26 @@ struct Wink2 {
     cosphi1: f64,
 }
 
-fn wink2_xy(cosphi1: f64, lam: f64, phi: f64) -> (f64, f64) {
+/// The root `theta` of `2 theta + sin(2 theta) = PI sin(lat)` next to the pole, where the equation
+/// in `theta` is ill-conditioned. With `u = PI - 2 theta` it is `u - sin(u) = 2 PI sin^2(colat / 2)`.
+fn wink2_polar_angle(lat: f64) -> f64 {
+    let half = (0.5 * (FRAC_PI_2 - lat)).sin();
+    let c = 2.0 * PI * half * half;
+    let mut u = (6.0 * c).cbrt();
+    for _ in 0..4 {
+        if u == 0.0 {
+            break;
+        }
+        let s = u * u;
+        let tail = 1.0 - s / 20.0 * (1.0 - s / 42.0 * (1.0 - s / 72.0 * (1.0 - s / 110.0)));
+        let chord = (0.5 * u).sin();
+        u -= (u * s / 6.0 * tail - c) / (2.0 * chord * chord);
+    }
+    FRAC_PI_2 - 0.5 * u
+}
+
+fn wink2_xy(cosphi1: f64, lam: f64, lat: f64) -> (f64, f64) {
+    let phi = lat;
     let y_lin = phi * (2.0 / PI);
     let k = PI * phi.sin();
     let mut phi = phi * 1.8;
@@ -235,7 +254,8 @@ fn wink2_xy(cosphi1: f64, lam: f64, phi: f64) -> (f64, f64) {
         guard -= 1;
     }
     if guard == 0 {
-        phi = if phi < 0.0 { -FRAC_PI_2 } else { FRAC_PI_2 };
+        let theta = wink2_polar_angle(lat.abs());
+        phi = if lat < 0.0 { -theta } else { theta };
     } else {
         phi *= 0.5;
     }

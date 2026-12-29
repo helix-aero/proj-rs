@@ -40,7 +40,9 @@ pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
                     scale.resize(spp, 1.0);
                     offset.resize(spp, 0.0);
                 }
-                if let (Ok(number), Ok(slot)) = (value.parse::<f64>(), usize::try_from(sample)) {
+                if let (Ok(number), Ok(slot)) =
+                    (value.trim().parse::<f64>(), usize::try_from(sample))
+                {
                     if role == "offset" {
                         offset[slot] = number;
                     } else {

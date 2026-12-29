@@ -786,3 +786,19 @@ fn the_south_pole_of_an_interrupted_map_comes_back() {
         }
     }
 }
+
+/// The abscissa solves `u - sin(u) = 2 PI sin^2(colatitude / 2)` with 40 digits.
+#[test]
+fn wink2_has_no_jump_next_to_the_poles() {
+    let definition = "+proj=wink2 +R=6400000";
+    for (latitude, x, y) in [
+        (89.95, 10_150_055.410_1, 10_050_070.174_8),
+        (89.999, 10_060_240.551_9, 10_053_039.371_8),
+        (-89.95, 10_150_055.410_1, -10_050_070.174_8),
+    ] {
+        let point = forward(definition, 180.0, latitude).expect("on the map");
+        near(Some(point), [x, y], 1e-3);
+        let back = cct(&["-I"], definition, &[point])[0].expect("it comes back");
+        assert!((back[1] - latitude).abs() < 1e-6, "{back:?}");
+    }
+}

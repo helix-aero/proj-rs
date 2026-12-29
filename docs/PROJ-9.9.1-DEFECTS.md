@@ -60,6 +60,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 
 - `hammer` avec `+M` ou `+W`, `poly`, `mbt_fps`, `hatano`, `robin` : l'inverse rend le point, ou refuse.
 - `moll`, `hammer`, `robin` acceptent le méridien 180° ; `imw_p` avec un parallèle à l'équateur rend les points du sud.
+- `wink2` au-delà de 89,92° de latitude : PROJ s'arrête après 10 tours et prend le pôle. À `180 89.95` avec `+R=6400000`, x vaut
+  10053096 au lieu de 10150055, soit 97 km. Près du pôle, l'équation se résout en colatitude.
 - `igh`, `igh_o`, `imoll`, `imoll_o` : l'inverse refusait l'image du pôle Sud, la tolérance de la borne étant du mauvais côté.
 - `peirce_q` : l'inverse refusait 16 % des points de l'hémisphère sud ; il les rend.
 - Une latitude à 1e-11° au-delà d'un pôle est ramenée au pôle, au sud comme au nord.
@@ -84,8 +86,6 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - **L'ordre des opérations candidates** (`SortFunction`) n'est pas un ordre : trois candidats peuvent former un cercle, et le résultat
   dépend de l'algorithme de tri de libstdc++, que proj-rs reproduit. Le changer change l'opération choisie pour des paires courantes :
   c'est un lot à part.
-- `wink2` au-delà de 89,92° de latitude : la boucle s'arrête après 10 tours et prend le pôle. À `180 89.95` avec `+R=6400000`, x vaut
-  10053096 au lieu de 10150055, soit 97 km. Allonger la boucle ne suffit pas, l'équation est mal conditionnée au pôle.
 - `nicol` à plus de 90° du méridien central : deux lieux ont la même image (`120 70` et `82.025505 64.480023`). À refuser, ou à
   prolonger avec l'autre racine.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
