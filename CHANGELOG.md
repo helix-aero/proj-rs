@@ -25,6 +25,15 @@ rest is outside semver.
 - A derived vertical CRS is dynamic when its base is: its coordinate metadata takes an epoch.
 - Corrected operations: `hgridshift` and `gridshift` next to a node without data, the north edge of CTable2 grids, the edges of
   `tinshift` triangles, dates before 1859 in `unitconvert`, `molodensky` at a pole, `+f` and `+rf` beside `+ellps` in `cs2cs`.
+- `wink2` within 0.08 degrees of a pole took the pole for the point: up to 97 km.
+- `+init=file:key`: the words of the dictionary come before those of the caller, a definition that is a pipeline is read inside a
+  step, and `+inv` applies to it, as in PROJ.
+- `+proj=deformation` refuses a point whose horizontal velocity needs a node without data, no longer mixes the GTX marker -88.8888
+  into the vertical velocity, applies the scale and offset of a GeoTIFF, and reads CTable2 grids up to their north edge.
+- GeoTIFF grids: a predictor on uncompressed data is ignored, as in libtiff, a reversed `FillOrder` is refused, and blanks around a
+  GDAL scale are accepted.
+- `projinfo` reads any WKT or PROJJSON object: ellipsoid, datum, ensemble, operation, `COORDINATEMETADATA`. The accuracy of an
+  operation read from WKT is kept as written, and the steps of a PROJJSON concatenated operation are put in the right direction.
 - `cct EPSG:<code>` of an operation that is not a Helmert shift returned the point unchanged.
 - The inverse of `hgridshift` near the border of a subgrid was wrong, without an error: the search went on in the parent grid from
   the wrong place (1.995 44.5 instead of 2.985 45.5 on a test file). It stopped at the first guess at the border between two files

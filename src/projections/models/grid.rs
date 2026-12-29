@@ -25,6 +25,18 @@ pub(super) struct Grid {
     pub(super) geographic: bool,
     pub(super) desc: Vec<String>,
     pub(super) unit: Vec<String>,
+    pub(super) missing: Missing,
+}
+
+/// How a grid marks a node without data (`isNodata` of each PROJ reader).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Missing {
+    /// CTable2 has no marker.
+    Never,
+    /// -88.8888, or any value beyond 1000 either way.
+    Gtx,
+    /// The `GDAL_NODATA` tag of a GeoTIFF, if any, and NaN.
+    Tiff(Option<f32>),
 }
 
 impl Grid {
@@ -35,6 +47,14 @@ impl Grid {
         self.values
             .get(((y * self.width) + x) * self.samples + sample)
             .copied()
+    }
+
+    pub(super) fn is_missing(&self, value: f32) -> bool {
+        match self.missing {
+            Missing::Never => false,
+            Missing::Gtx => value > 1000.0 || value < -1000.0 || value == -88.888_8_f32,
+            Missing::Tiff(marker) => value.is_nan() || marker == Some(value),
+        }
     }
 
     pub(super) fn description(&self, sample: usize) -> &str {
@@ -132,6 +152,7 @@ fn open_gtx(bytes: &[u8]) -> Option<Grid> {
         geographic: true,
         desc: vec![String::new()],
         unit: vec![String::new()],
+        missing: Missing::Gtx,
     })
 }
 
@@ -179,13 +200,13 @@ fn open_ctable2(bytes: &[u8]) -> Option<Grid> {
         west,
         south,
         east: west + res_x * dim(width - 1),
-        // `CTable2Grid::open` adds `(height - 1) * resX`, not `resY`.
-        north: south + res_x * dim(height - 1),
+        north: south + res_y * dim(height - 1),
         res_x,
         res_y,
         geographic: true,
         desc: vec!["east".to_owned(), "north".to_owned()],
         unit: vec![String::new(), String::new()],
+        missing: Missing::Never,
     })
 }
 

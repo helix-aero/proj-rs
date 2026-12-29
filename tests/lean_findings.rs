@@ -660,3 +660,54 @@ fn projinfo_reads_back_every_kind_of_object() {
         }
     }
 }
+
+fn velocity_grids(name: &str, up: [f32; 4]) -> (std::path::PathBuf, std::path::PathBuf) {
+    let radians = std::f64::consts::PI / 180.0;
+    let mut horizontal = b"CTABLE V2.0     ".to_vec();
+    horizontal.resize(96, 0);
+    for value in [10.0, 50.0, 1.0, 2.0] {
+        horizontal.extend((value * radians).to_le_bytes());
+    }
+    for size in [2_i32, 2] {
+        horizontal.extend(size.to_le_bytes());
+    }
+    horizontal.resize(160 + 4 * 8, 0);
+    let mut vertical = Vec::new();
+    for value in [50.0_f64, 10.0, 2.0, 1.0] {
+        vertical.extend(value.to_be_bytes());
+    }
+    for size in [2_i32, 2] {
+        vertical.extend(size.to_be_bytes());
+    }
+    for value in up {
+        vertical.extend(value.to_be_bytes());
+    }
+    let place = |kind: &str| {
+        std::env::temp_dir().join(format!("proj-rs-{name}-{}.{kind}", std::process::id()))
+    };
+    let paths = (place("ct2"), place("gtx"));
+    std::fs::write(&paths.0, horizontal).expect("the grid is written");
+    std::fs::write(&paths.1, vertical).expect("the grid is written");
+    paths
+}
+
+/// -88.8888 marks a GTX node without data. The velocity of the three others is 500 mm a year.
+#[test]
+fn a_node_without_data_leaves_the_velocity_of_the_others() {
+    let (horizontal, vertical) = velocity_grids("velocity", [500.0, -88.8888, 500.0, 500.0]);
+    let definition = format!(
+        "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=cart +ellps=GRS80 \
+         +step +proj=deformation +dt=1 +ellps=GRS80 +xy_grids={} +z_grids={} \
+         +step +inv +proj=cart +ellps=GRS80 +step +proj=unitconvert +xy_in=rad +xy_out=deg",
+        horizontal.display(),
+        vertical.display()
+    );
+    for latitude in ["50.500000", "51.500000"] {
+        assert_eq!(
+            cct(&definition, &format!("10.5 {latitude} 100 0")),
+            format!("10.500000 {latitude} 100.500000")
+        );
+    }
+    std::fs::remove_file(horizontal).expect("the grid is removed");
+    std::fs::remove_file(vertical).expect("the grid is removed");
+}

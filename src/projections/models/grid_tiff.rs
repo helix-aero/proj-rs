@@ -3,7 +3,7 @@
 //! `GTiffDataset::nextGrid` in PROJ `grids.cpp`: tie points, the transformation matrix, the
 //! bottom-up flag, GDAL band metadata.
 
-use super::grid::{dim, f32_at, f64_at, Grid, DEG_TO_RAD};
+use super::grid::{dim, f32_at, f64_at, Grid, Missing, DEG_TO_RAD};
 use super::inflate::zlib_decode;
 use crate::projections::tiff_codec::predictor::{undo_predictor, Predictor};
 use crate::projections::tiff_codec::ByteOrder;
@@ -112,6 +112,13 @@ pub(super) fn open_tiff(bytes: &[u8]) -> Option<Grid> {
         geographic,
         bottom_up,
     } = placed;
+    let Bands {
+        desc,
+        unit,
+        scale,
+        offset,
+    } = gdal_bands(&entries, bytes, samples);
+    let missing = Missing::Tiff(gdal_nodata(&entries, bytes));
     let mut values = vec![0.0_f32; width * height * samples];
     for tiff_row in 0..height {
         let y_south = if bottom_up {
@@ -138,11 +145,14 @@ pub(super) fn open_tiff(bytes: &[u8]) -> Option<Grid> {
                 };
                 let value = f32_at(block, pixel, true)?;
                 let slot = (y_south * width + x) * samples + sample;
-                values[slot] = value;
+                values[slot] = if missing == Missing::Tiff(Some(value)) {
+                    value
+                } else {
+                    scaled(value, scale[sample], offset[sample])
+                };
             }
         }
     }
-    let (desc, unit) = gdal_bands(&entries, bytes, samples);
     Some(Grid {
         width,
         height,
@@ -157,6 +167,7 @@ pub(super) fn open_tiff(bytes: &[u8]) -> Option<Grid> {
         geographic,
         desc,
         unit,
+        missing,
     })
 }
 
@@ -351,25 +362,62 @@ fn tiff_extent(entries: &[Entry], bytes: &[u8], width: usize, height: usize) -> 
     })
 }
 
-fn gdal_bands(entries: &[Entry], bytes: &[u8], samples: usize) -> (Vec<String>, Vec<String>) {
-    let mut desc = vec![String::new(); samples];
-    let mut unit = vec![String::new(); samples];
-    let Some(entry) = find(entries, 42112) else {
-        return (desc, unit);
-    };
-    let text = if entry.kind != 2 {
-        return (desc, unit);
-    } else if entry.n <= 4 {
-        return (desc, unit);
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::as_conversions,
+    reason = "the samples of a grid are single precision"
+)]
+fn scaled(value: f32, scale: f64, offset: f64) -> f32 {
+    if scale == 1.0 && offset == 0.0 {
+        value
     } else {
-        let start = usize::try_from(entry.raw).unwrap_or(0);
-        let len = usize::try_from(entry.n.saturating_sub(1)).unwrap_or(0);
-        bytes
-            .get(start..start + len)
-            .and_then(|slice| std::str::from_utf8(slice).ok())
-            .unwrap_or("")
+        (f64::from(value) * scale + offset) as f32
+    }
+}
+
+fn ascii(entries: &[Entry], bytes: &[u8], tag: u16) -> Option<String> {
+    let entry = find(entries, tag)?;
+    if entry.kind != 2 {
+        return None;
+    }
+    let len = usize::try_from(entry.n).ok()?;
+    let inline = entry.raw.to_le_bytes();
+    let raw = if len <= 4 {
+        inline.get(..len)?
+    } else {
+        let start = usize::try_from(entry.raw).ok()?;
+        bytes.get(start..start.checked_add(len)?)?
     };
-    let mut rest = text;
+    let text = std::str::from_utf8(raw).ok()?;
+    Some(text.trim_end_matches('\0').to_owned())
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::as_conversions,
+    reason = "GTiffGrid keeps the marker in single precision"
+)]
+fn gdal_nodata(entries: &[Entry], bytes: &[u8]) -> Option<f32> {
+    let value = ascii(entries, bytes, 42113)?.trim().parse::<f64>().ok()?;
+    Some(value as f32)
+}
+
+struct Bands {
+    desc: Vec<String>,
+    unit: Vec<String>,
+    scale: Vec<f64>,
+    offset: Vec<f64>,
+}
+
+fn gdal_bands(entries: &[Entry], bytes: &[u8], samples: usize) -> Bands {
+    let mut bands = Bands {
+        desc: vec![String::new(); samples],
+        unit: vec![String::new(); samples],
+        scale: vec![1.0; samples],
+        offset: vec![0.0; samples],
+    };
+    let text = ascii(entries, bytes, 42112).unwrap_or_default();
+    let mut rest = text.as_str();
     while let Some(start) = rest.find("<Item ") {
         rest = &rest[start + 6..];
         let Some(end_tag) = rest.find('>') else { break };
@@ -385,15 +433,21 @@ fn gdal_bands(entries: &[Entry], bytes: &[u8], samples: usize) -> (Vec<String>, 
         if let Some(sample) = sample {
             if sample < samples {
                 if role == "description" || name == "DESCRIPTION" {
-                    desc[sample] = value.to_owned();
+                    bands.desc[sample] = value.to_owned();
                 }
                 if role == "unittype" || name == "UNITTYPE" {
-                    unit[sample] = value.to_owned();
+                    bands.unit[sample] = value.to_owned();
+                }
+                if role == "scale" {
+                    bands.scale[sample] = value.trim().parse().unwrap_or(1.0);
+                }
+                if role == "offset" {
+                    bands.offset[sample] = value.trim().parse().unwrap_or(0.0);
                 }
             }
         }
     }
-    (desc, unit)
+    bands
 }
 
 fn attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {

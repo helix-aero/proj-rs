@@ -72,6 +72,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `gridshift` avec une grille de hauteur seule laissait la hauteur inchangée près d'un nœud sans donnée : les nœuds restants la
   donnent, comme dans `vgridshift`, et le point est refusé s'il n'en reste pas.
 - `ctable2` : le bord nord se calculait avec le pas en longitude.
+- `deformation` moyennait la valeur « sans donnée » d'une grille de vitesses horizontales : le point est refusé quand un nœud qui
+  compte n'a pas de donnée.
 - `tinshift` : un point sur le bord d'un triangle est accepté quel que soit l'ordre des sommets.
 - `unitconvert` : les dates avant 1859 étaient fausses, et `mjd` 60000.6 donnait le lendemain. Une année décimale à moins d'une
   demi-unité de sa quatrième décimale avant minuit reste arrondie au jour qui commence (`2022.0027` est le 2 janvier).

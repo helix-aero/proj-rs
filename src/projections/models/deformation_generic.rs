@@ -104,26 +104,30 @@ fn bilinear3(
     }
     let ix2 = (ix + 1).min(grid.width() - 1);
     let iy2 = (iy + 1).min(grid.height() - 1);
-    let corner = |x, y| -> Result<[f64; 3], TransformError> {
+    let corner = |x, y, weight: f64| -> Result<[f64; 3], TransformError> {
         let mut out = [0.0; 3];
+        if weight == 0.0 {
+            return Ok(out);
+        }
         for (slot, &band) in out.iter_mut().zip(&bands) {
             *slot = grid
                 .value_at(x, y, band)
+                .filter(|value| !grid.is_nodata(*value, 1.0))
                 .map(f64::from)
                 .ok_or(TransformError::OutsideGrid)?;
         }
         Ok(out)
     };
-    let c00 = corner(ix, iy)?;
-    let c10 = corner(ix2, iy)?;
-    let c01 = corner(ix, iy2)?;
-    let c11 = corner(ix2, iy2)?;
     let frct_x = grid_x - dim(ix);
     let frct_y = grid_y - dim(iy);
     let m10 = frct_x * (1.0 - frct_y);
     let m11 = frct_x * frct_y;
     let m01 = (1.0 - frct_x) * frct_y;
     let m00 = (1.0 - frct_x) * (1.0 - frct_y);
+    let c00 = corner(ix, iy, m00)?;
+    let c10 = corner(ix2, iy, m10)?;
+    let c01 = corner(ix, iy2, m01)?;
+    let c11 = corner(ix2, iy2, m11)?;
     let mix = |band: usize| m00 * c00[band] + m10 * c10[band] + m01 * c01[band] + m11 * c11[band];
     Ok((mix(0), mix(1), mix(2)))
 }
