@@ -74,6 +74,7 @@ import ProjProofs.Projections.EllAStereE
 import ProjProofs.Projections.EllASterea
 import ProjProofs.Projections.GridCell
 import ProjProofs.Projections.GridDeform
+import ProjProofs.Projections.GridAcross
 import ProjProofs.Projections.GridFrame
 import ProjProofs.Projections.GridGeometry
 import ProjProofs.Projections.GridHorizontal
