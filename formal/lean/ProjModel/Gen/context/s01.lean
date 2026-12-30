@@ -38,6 +38,9 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.context.Context.new {α : Type} [Num α] : Gen.context.Context :=
   ({ settings := Gen.context.default_settings (α := α) } : Gen.context.Context)
 
+@[nospecialize] def Gen.context.Context.default_init_rules {α : Type} [Num α] : Gen.iso19111.json.InitRules :=
+  (Gen.context.default_settings (α := α)).init_rules
+
 @[nospecialize] def Gen.context.Context.auxiliary_database_paths {α : Type} [Num α] (self : Gen.context.Context) : (Array String) :=
   self.settings.auxiliary
 
@@ -57,9 +60,6 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.context.Context.default_database {α : Type} [Num α] : Gen.context.DatabaseSource :=
   (Gen.context.default_settings (α := α)).database
 
-@[nospecialize] def Gen.context.Context.default_init_rules {α : Type} [Num α] : Gen.iso19111.json.InitRules :=
-  (Gen.context.default_settings (α := α)).init_rules
-
 @[nospecialize] def Gen.context.Context.init_rules {α : Type} [Num α] (self : Gen.context.Context) : Gen.iso19111.json.InitRules :=
   self.settings.init_rules
 
@@ -73,9 +73,17 @@ deriving Inhabited, Repr, DecidableEq
   self := ({ self with settings := ({ self.settings with database := source } : Gen.context.Settings) } : Gen.context.Context)
   return self
 
-@[noinline, nospecialize] def Gen.context.Context.set_default_init_rules.hit {α : Type} [Num α] (a0 : Gen.iso19111.json.InitRules) : Unit :=
-  dbgTrace "opaque context::Context::set_default_init_rules" fun _ => default
-@[implemented_by Gen.context.Context.set_default_init_rules.hit] opaque Gen.context.Context.set_default_init_rules {α : Type} [Num α] (a0 : Gen.iso19111.json.InitRules) : Unit
+@[nospecialize] def Gen.context.update_default {α : Type} [Num α] (change : (Gen.context.Settings → Gen.context.Settings)) : Gen.context.Settings :=
+  (let settings := (.ok (Gen.context.DEFAULT (α := α) : Gen.context.Settings) : Except Unit _).toOption.getD default; change settings)
+
+@[nospecialize] def Gen.context.Context.set_default_database {α : Type} [Num α] (source : Gen.context.DatabaseSource) : Gen.context.Settings :=
+  (Gen.context.update_default (α := α)) (fun (settings : Gen.context.Settings) => ({ settings with database := source } : Gen.context.Settings))
+
+@[nospecialize] def Gen.context.Context.set_default_init_rules {α : Type} [Num α] (rules : Gen.iso19111.json.InitRules) : Gen.context.Settings :=
+  (Gen.context.update_default (α := α)) (fun (settings : Gen.context.Settings) => ({ settings with init_rules := rules } : Gen.context.Settings))
+
+@[nospecialize] def Gen.context.Context.set_default_sqlite_vfs_name {α : Type} [Num α] (name : (Option String)) : Gen.context.Settings :=
+  (Gen.context.update_default (α := α)) (fun (settings : Gen.context.Settings) => ({ settings with sqlite_vfs := Option.map (fun (x__ : String) => x__) name } : Gen.context.Settings))
 
 @[nospecialize] def Gen.context.Context.set_init_rules {α : Type} [Num α] (self : Gen.context.Context) (rules : Gen.iso19111.json.InitRules) : Gen.context.Context := Id.run do
   let mut self := self
@@ -109,9 +117,5 @@ deriving Inhabited, Repr, DecidableEq
   let mut self := self
   self := ({ self with settings := ({ self.settings with sqlite_vfs := Option.map (fun (x__ : String) => x__) name } : Gen.context.Settings) } : Gen.context.ContextBuilder)
   return self
-
-@[noinline, nospecialize] def Gen.context.update_default.hit {α : Type} [Num α] (a0 : (Gen.context.Settings → Unit)) : Unit :=
-  dbgTrace "opaque context::update_default" fun _ => default
-@[implemented_by Gen.context.update_default.hit] opaque Gen.context.update_default {α : Type} [Num α] (a0 : (Gen.context.Settings → Unit)) : Unit
 
 end ProjModel

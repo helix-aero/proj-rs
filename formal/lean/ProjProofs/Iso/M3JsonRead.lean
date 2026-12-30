@@ -2,6 +2,7 @@ import ProjProofs.Reals
 import ProjModel.Gen.iso19111.json_read.s00
 import ProjModel.Gen.iso19111.json_read.s01
 import ProjModel.Gen.iso19111.json_read.s02
+import ProjModel.Gen.iso19111.json_read.s03
 
 /-! # The strict PROJJSON reader: what each member may be, and what is refused -/
 

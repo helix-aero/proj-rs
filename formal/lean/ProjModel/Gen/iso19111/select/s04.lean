@@ -113,16 +113,6 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.select.reference_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => some crs | _ => (Gen.iso19111.select.lon_lat_base (α := α)) crs
 
-structure Gen.iso19111.select.FacadeCandidates (α : Type) where
-  items : (Array (Gen.iso19111.alternatives.Item α))
-  first : (Gen.iso19111.model.CoordinateOperation α)
-  source_axes : (Gen.iso19111.alternatives.SourceAxes α)
-  target_axes : (Gen.iso19111.alternatives.SourceAxes α)
-  first_axis : Gen.iso19111.alternatives.FirstAxis
-  source : (Gen.iso19111.model.Crs α)
-  target : (Gen.iso19111.model.Crs α)
-deriving Inhabited
-
 @[nospecialize] def Gen.iso19111.select.area_of_interest_from_name {α : Type} [Num α] (name : String) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
   let t'1 ← (Gen.iso19111.factory.DatabaseContext.create (α := α)).toOption
   let db := t'1
@@ -142,5 +132,15 @@ deriving Inhabited
     match t'4 with
     | _ =>
       none
+
+structure Gen.iso19111.select.FacadeCandidates (α : Type) where
+  items : (Array (Gen.iso19111.alternatives.Item α))
+  first : (Gen.iso19111.model.CoordinateOperation α)
+  source_axes : (Gen.iso19111.alternatives.SourceAxes α)
+  target_axes : (Gen.iso19111.alternatives.SourceAxes α)
+  first_axis : Gen.iso19111.alternatives.FirstAxis
+  source : (Gen.iso19111.model.Crs α)
+  target : (Gen.iso19111.model.Crs α)
+deriving Inhabited
 
 end ProjModel

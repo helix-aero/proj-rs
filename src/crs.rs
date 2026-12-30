@@ -6,12 +6,12 @@
 //! crate already accepts. A grid is applied when its file is on the search
 //! path. A missing grid, a deformation model, or any other method returns
 //! [`ProjCreateError`] and no coordinate. [`epsg_pipeline`] is the EPSG-axis
-//! form of that rule, including a time-dependent Helmert when the registered
-//! operation is one the Helmert kernel already accepts.
+//! form of that rule.
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::engine::{CreateError, Operation};
+use crate::iso19111::{select_alternatives, BestOperation, BestPolicy, CandidateFilter, Selection};
 use crate::proj::ProjCreateError;
 use crate::projdb::{with_db, DbFail};
 
@@ -240,11 +240,6 @@ fn db_fail(error: DbFail) -> ProjCreateError {
 struct Loaded {
     kind: LoadedKind,
     definition: String,
-    datum_auth: String,
-    datum_code: String,
-    a: f64,
-    rf: Option<f64>,
-    b: Option<f64>,
 }
 
 enum LoadedKind {
@@ -257,8 +252,6 @@ struct Earth {
     a: f64,
     rf: Option<f64>,
     b: Option<f64>,
-    datum_auth: String,
-    datum_code: String,
 }
 
 fn load_crs(connection: &Connection, code: u32) -> Result<Loaded, rusqlite::Error> {
@@ -315,11 +308,6 @@ fn load_geodetic(
     Ok(Loaded {
         definition: format!("+proj={proj} {} +no_defs", ellipsoid_clause(&earth)),
         kind,
-        datum_auth: earth.datum_auth,
-        datum_code: earth.datum_code,
-        a: earth.a,
-        rf: earth.rf,
-        b: earth.b,
     })
 }
 
@@ -348,19 +336,13 @@ fn load_projected(connection: &Connection, code: u32) -> Result<Loaded, rusqlite
             )));
         }
         let base = base_code.parse::<i64>().ok();
-        let earth = if let Some(base) = base {
-            earth_of(connection, u32_code(base)?)?
-        } else {
+        let Some(base) = base else {
             return Err(unsupported(format!("EPSG:{code} has no base geodetic CRS")));
         };
+        earth_of(connection, u32_code(base)?)?;
         return Ok(Loaded {
             kind: LoadedKind::Projected,
             definition: with_linear_unit(connection, code, text)?,
-            datum_auth: earth.datum_auth,
-            datum_code: earth.datum_code,
-            a: earth.a,
-            rf: earth.rf,
-            b: earth.b,
         });
     }
     let Some(conversion) = conversion else {
@@ -375,11 +357,6 @@ fn load_projected(connection: &Connection, code: u32) -> Result<Loaded, rusqlite
     Ok(Loaded {
         kind: LoadedKind::Projected,
         definition,
-        datum_auth: earth.datum_auth,
-        datum_code: earth.datum_code,
-        a: earth.a,
-        rf: earth.rf,
-        b: earth.b,
     })
 }
 
@@ -427,9 +404,7 @@ fn u32_code(code: i64) -> Result<u32, rusqlite::Error> {
 
 fn earth_of(connection: &Connection, code: u32) -> Result<Earth, rusqlite::Error> {
     connection.query_row(
-        "SELECT d.auth_name, d.code,
-                e.semi_major_axis, e.inv_flattening, e.semi_minor_axis,
-                u.conv_factor
+        "SELECT e.semi_major_axis, e.inv_flattening, e.semi_minor_axis, u.conv_factor
          FROM geodetic_crs g
          JOIN geodetic_datum d
            ON d.auth_name = g.datum_auth_name AND d.code = g.datum_code
@@ -440,17 +415,11 @@ fn earth_of(connection: &Connection, code: u32) -> Result<Earth, rusqlite::Error
          WHERE g.auth_name = 'EPSG' AND g.code = ?1",
         params![i64::from(code)],
         |row| {
-            let factor = column_f64_opt(row, 5)?.unwrap_or(1.0);
-            let a = column_f64(row, 2)? * factor;
-            let rf = column_f64_opt(row, 3)?;
-            let b = column_f64_opt(row, 4)?.map(|axis| axis * factor);
-            Ok(Earth {
-                a,
-                rf,
-                b,
-                datum_auth: column_text(row, 0)?,
-                datum_code: column_text(row, 1)?,
-            })
+            let factor = column_f64_opt(row, 3)?.unwrap_or(1.0);
+            let a = column_f64(row, 0)? * factor;
+            let rf = column_f64_opt(row, 1)?;
+            let b = column_f64_opt(row, 2)?.map(|axis| axis * factor);
+            Ok(Earth { a, rf, b })
         },
     )
 }
@@ -768,59 +737,6 @@ fn format_f64(value: f64) -> String {
     text
 }
 
-fn datum_predicate(alias: &str, datums: &[(String, String)], binds: &mut Vec<String>) -> String {
-    let mut parts = Vec::new();
-    for (auth, code) in datums {
-        let auth_slot = binds.len() + 1;
-        binds.push(auth.clone());
-        let code_slot = binds.len() + 1;
-        binds.push(code.clone());
-        parts.push(format!(
-            "({alias}.datum_auth_name = ?{auth_slot} AND {alias}.datum_code = ?{code_slot})"
-        ));
-    }
-    if parts.is_empty() {
-        return "0".to_owned();
-    }
-    parts.join(" OR ")
-}
-
-fn conv_of(
-    connection: &Connection,
-    auth: &Option<String>,
-    code: &Option<String>,
-) -> Result<Option<f64>, rusqlite::Error> {
-    match (auth, code) {
-        (Some(auth), Some(code)) => {
-            let (_, conv, _) = unit_of(connection, auth, code)?;
-            Ok(conv)
-        }
-        _ => Ok(None),
-    }
-}
-
-fn datum_family(
-    connection: &Connection,
-    auth: &str,
-    code: &str,
-) -> Result<Vec<(String, String)>, rusqlite::Error> {
-    let mut family = vec![(auth.to_owned(), code.to_owned())];
-    let mut statement = connection.prepare(
-        "SELECT member_auth_name, member_code FROM geodetic_datum_ensemble_member
-         WHERE ensemble_auth_name = ?1 AND ensemble_code = ?2
-         UNION
-         SELECT ensemble_auth_name, ensemble_code FROM geodetic_datum_ensemble_member
-         WHERE member_auth_name = ?1 AND member_code = ?2",
-    )?;
-    let rows = statement.query_map(params![auth, code], |row| {
-        Ok((column_text(row, 0)?, column_text(row, 1)?))
-    })?;
-    for row in rows {
-        family.push(row?);
-    }
-    Ok(family)
-}
-
 fn column_text(row: &Row<'_>, index: usize) -> Result<String, rusqlite::Error> {
     column_text_opt(row, index)?.ok_or_else(|| {
         rusqlite::Error::InvalidColumnType(index, "null".to_owned(), rusqlite::types::Type::Null)
@@ -908,12 +824,6 @@ fn real_to_i64(value: f64) -> i64 {
     value as i64
 }
 
-/// PROJ pipeline from `source` to `target`, both `EPSG:` codes.
-///
-/// The boolean is true when the destination's first axis is latitude or
-/// northing. A missing grid, or a method this crate does not build, is
-/// [`CreateError::Unsupported`] and not a coordinate. A grid file that is
-/// present is part of the pipeline.
 /// Expand `+init=epsg:CODE` or the one NAD27 state-plane section the gie suite uses.
 ///
 /// # Errors
@@ -1152,1274 +1062,45 @@ fn chomp_init_line(line: &str) -> &str {
     line.trim_matches(|ch: char| ch.is_whitespace() || ch == ';')
 }
 
+/// PROJ pipeline of the only operation from `source` to `target`, both `EPSG:` codes, and whether the
+/// destination's first axis is latitude or northing. A missing grid, a ballpark operation, a method this
+/// crate does not build, or a pair with several operations, where the point chooses, is
+/// [`CreateError::Unsupported`] and not a coordinate.
 pub(crate) fn epsg_pipeline(source: &str, target: &str) -> Result<(String, bool), CreateError> {
-    let source =
-        authority_code(source.trim()).ok_or(CreateError::Unsupported("authority string"))?;
-    let target =
-        authority_code(target.trim()).ok_or(CreateError::Unsupported("authority string"))?;
-    with_db(|connection| pipeline_of(connection, source, target)).map_err(pipeline_error)
+    match epsg_selection(source, target)? {
+        Selection::Single(BestOperation::Pipeline {
+            definition,
+            lat_or_northing_first,
+            ballpark: false,
+            ..
+        }) => Ok((definition, lat_or_northing_first)),
+        Selection::Single(BestOperation::Pipeline { .. }) => Err(CreateError::Unsupported("crs")),
+        Selection::Single(BestOperation::MissingGrid { .. } | BestOperation::Refused { .. }) => {
+            Err(CreateError::Unsupported("grid"))
+        }
+        Selection::Several(_) => Err(CreateError::Unsupported("area of use")),
+    }
 }
 
-fn pipeline_error(error: DbFail) -> CreateError {
-    let text = match error {
-        DbFail::Open(message) => message,
-        DbFail::Sql(error) => error.to_string(),
+/// What `proj_create_crs_to_crs` gives for two `EPSG:` codes.
+pub(crate) fn epsg_selection(source: &str, target: &str) -> Result<Selection, CreateError> {
+    let code = |text: &str| {
+        authority_code(text.trim())
+            .map(|code| format!("EPSG:{code}"))
+            .ok_or(CreateError::Unsupported("authority string"))
     };
-    if text.contains("grid step") {
-        CreateError::Unsupported("grid")
-    } else {
-        CreateError::Unsupported("crs")
-    }
-}
-
-fn pipeline_of(
-    connection: &Connection,
-    source: u32,
-    target: u32,
-) -> Result<(String, bool), rusqlite::Error> {
-    let src = bound_of(connection, source)?;
-    let dst = bound_of(connection, target)?;
-    let datum = if same_datum(&src.earth, &dst.earth) {
-        None
-    } else {
-        Some(require_bridge(connection, &src.earth, &dst.earth)?)
-    };
-    let vertical = vertical_step(connection, &src, &dst)?;
-    let steps = assemble(&src, &dst, datum, vertical);
-    let text = pipeline_string(&dst.earth, &steps);
-    let lat_or_northing_first = dst.swap && !matches!(dst.horizontal, Horizontal::Geocentric);
-    Ok((text, lat_or_northing_first))
-}
-
-struct Bound {
-    horizontal: Horizontal,
-    swap: bool,
-    earth: Earth,
-    height: Height,
-    /// Prime meridian, degrees east of Greenwich. Zero leaves the pipeline unchanged.
-    pm_deg: f64,
-    /// Angular unit of a geographic CRS. Projected and geocentric bounds keep degrees.
-    angle: AngleUnit,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum AngleUnit {
-    Degree,
-    Grad,
-}
-
-impl AngleUnit {
-    fn proj(self) -> &'static str {
-        match self {
-            Self::Degree => "deg",
-            Self::Grad => "grad",
-        }
-    }
-}
-
-enum Height {
-    None,
-    Ellipsoidal,
-    Vertical { auth: String, code: String },
-}
-
-enum Horizontal {
-    Geographic,
-    Projected(String),
-    Geocentric,
-}
-
-#[derive(Clone, Copy)]
-enum Plane {
-    Geographic,
-    Projected,
-    Geocentric,
-}
-
-#[derive(Clone, Copy, Debug)]
-enum AxisKind {
-    Lat,
-    Lon,
-    East,
-    North,
-    Up,
-    X,
-    Y,
-    Z,
-}
-
-fn bound_of(connection: &Connection, code: u32) -> Result<Bound, rusqlite::Error> {
-    let found = connection
-        .query_row(
-            "SELECT table_name, type FROM crs_view WHERE auth_name = 'EPSG' AND code = ?1",
-            params![i64::from(code)],
-            |row| Ok((column_text(row, 0)?, column_text(row, 1)?)),
-        )
-        .optional()?;
-    let Some((table, crs_type)) = found else {
-        return Err(missing(code));
-    };
-    match table.as_str() {
-        "geodetic_crs" => geodetic_bound(connection, code, &crs_type),
-        "projected_crs" => projected_bound(connection, code),
-        "compound_crs" => compound_bound(connection, code),
-        _ => Err(unsupported(format!(
-            "EPSG:{code} ({crs_type}) is not built"
-        ))),
-    }
-}
-
-fn geodetic_bound(
-    connection: &Connection,
-    code: u32,
-    crs_type: &str,
-) -> Result<Bound, rusqlite::Error> {
-    let (cs_auth, cs_code) = connection.query_row(
-        "SELECT coordinate_system_auth_name, coordinate_system_code
-         FROM geodetic_crs WHERE auth_name = 'EPSG' AND code = ?1",
-        params![i64::from(code)],
-        |row| Ok((column_text(row, 0)?, column_text(row, 1)?)),
-    )?;
-    let earth = earth_of(connection, code)?;
-    let pm_deg = prime_degrees(connection, &earth)?;
-    let angle = angular_unit(connection, code)?;
-    let axes = axes_of(connection, &cs_auth, &cs_code)?;
-    let (horizontal, plane) = match crs_type {
-        "geographic 2D" | "geographic 3D" => (Horizontal::Geographic, Plane::Geographic),
-        "geocentric" => (Horizontal::Geocentric, Plane::Geocentric),
-        _ => {
-            return Err(unsupported(format!(
-                "EPSG:{code} ({crs_type}) is not built"
-            )))
-        }
-    };
-    let swap = axis_swap(&axes, plane)?;
-    let height = if crs_type == "geographic 3D" {
-        Height::Ellipsoidal
-    } else {
-        Height::None
-    };
-    Ok(Bound {
-        horizontal,
-        swap,
-        earth,
-        height,
-        pm_deg,
-        angle,
-    })
-}
-
-fn compound_bound(connection: &Connection, code: u32) -> Result<Bound, rusqlite::Error> {
-    let (horiz_auth, horiz_code, vert_auth, vert_code) = connection.query_row(
-        "SELECT horiz_crs_auth_name, horiz_crs_code, vertical_crs_auth_name, vertical_crs_code
-         FROM compound_crs WHERE auth_name = 'EPSG' AND code = ?1",
-        params![i64::from(code)],
-        |row| {
-            Ok((
-                column_text(row, 0)?,
-                column_text(row, 1)?,
-                column_text(row, 2)?,
-                column_text(row, 3)?,
-            ))
-        },
-    )?;
-    if horiz_auth != "EPSG" || vert_auth != "EPSG" {
-        return Err(unsupported(format!(
-            "EPSG:{code} compound authorities are not built"
-        )));
-    }
-    let horiz = horiz_code
-        .parse::<i64>()
-        .map_err(|_| unsupported(format!("EPSG:{code} horizontal code is not numeric")))?;
-    let mut bound = bound_of(connection, u32_code(horiz)?)?;
-    if !matches!(bound.height, Height::None) {
-        return Err(unsupported(format!(
-            "EPSG:{code} horizontal CRS is not a 2D CRS"
-        )));
-    }
-    require_up(connection, &vert_auth, &vert_code)?;
-    bound.height = Height::Vertical {
-        auth: vert_auth,
-        code: vert_code,
-    };
-    Ok(bound)
-}
-
-fn require_up(connection: &Connection, auth: &str, code: &str) -> Result<(), rusqlite::Error> {
-    let orientation = connection.query_row(
-        "SELECT a.orientation FROM vertical_crs v
-         JOIN axis a
-           ON a.coordinate_system_auth_name = v.coordinate_system_auth_name
-          AND a.coordinate_system_code = v.coordinate_system_code
-         WHERE v.auth_name = ?1 AND v.code = ?2",
-        params![auth, code],
-        |row| column_text(row, 0),
-    )?;
-    if orientation.eq_ignore_ascii_case("up") {
-        Ok(())
-    } else {
-        Err(unsupported(format!(
-            "vertical axis `{orientation}` is not built"
-        )))
-    }
-}
-
-fn projected_bound(connection: &Connection, code: u32) -> Result<Bound, rusqlite::Error> {
-    let loaded = load_projected(connection, code)?;
-    let (cs_auth, cs_code) = connection.query_row(
-        "SELECT coordinate_system_auth_name, coordinate_system_code
-         FROM projected_crs WHERE auth_name = 'EPSG' AND code = ?1",
-        params![i64::from(code)],
-        |row| Ok((column_text(row, 0)?, column_text(row, 1)?)),
-    )?;
-    let axes = axes_of(connection, &cs_auth, &cs_code)?;
-    let swap = axis_swap(&axes, Plane::Projected)?;
-    let earth = Earth {
-        a: loaded.a,
-        rf: loaded.rf,
-        b: loaded.b,
-        datum_auth: loaded.datum_auth,
-        datum_code: loaded.datum_code,
-    };
-    let pm_deg = prime_degrees(connection, &earth)?;
-    let mut definition = loaded.definition;
-    if pm_deg.abs() > 1e-12 {
-        definition.push_str(" +pm=");
-        definition.push_str(&format_f64(pm_deg));
-    }
-    Ok(Bound {
-        horizontal: Horizontal::Projected(definition),
-        swap,
-        earth,
-        height: Height::None,
-        pm_deg,
-        angle: AngleUnit::Degree,
-    })
-}
-
-fn axes_of(
-    connection: &Connection,
-    auth: &str,
-    code: &str,
-) -> Result<Vec<AxisKind>, rusqlite::Error> {
-    let mut statement = connection.prepare(
-        "SELECT name, orientation FROM axis
-         WHERE coordinate_system_auth_name = ?1 AND coordinate_system_code = ?2
-         ORDER BY coordinate_system_order",
-    )?;
-    let rows = statement.query_map(params![auth, code], |row| {
-        Ok((column_text(row, 0)?, column_text(row, 1)?))
-    })?;
-    let mut axes = Vec::new();
-    for row in rows {
-        let (name, orientation) = row?;
-        let kind = classify_axis(&name, &orientation)
-            .ok_or_else(|| unsupported(format!("axis `{name}` is not built")))?;
-        axes.push(kind);
-    }
-    if axes.is_empty() {
-        return Err(unsupported("CRS axis order is not built".to_owned()));
-    }
-    Ok(axes)
-}
-
-fn classify_axis(name: &str, orientation: &str) -> Option<AxisKind> {
-    let name = name.to_ascii_lowercase();
-    let orientation = orientation.to_ascii_lowercase();
-    if name.contains("latitude") {
-        Some(AxisKind::Lat)
-    } else if name.contains("longitude") {
-        Some(AxisKind::Lon)
-    } else if name.contains("northing") || orientation == "north" {
-        Some(AxisKind::North)
-    } else if name.contains("easting") || orientation == "east" {
-        Some(AxisKind::East)
-    } else if name.contains("height") || orientation == "up" {
-        Some(AxisKind::Up)
-    } else if orientation == "geocentricx" || name.contains("geocentric x") {
-        Some(AxisKind::X)
-    } else if orientation == "geocentricy" || name.contains("geocentric y") {
-        Some(AxisKind::Y)
-    } else if orientation == "geocentricz" || name.contains("geocentric z") {
-        Some(AxisKind::Z)
-    } else {
-        None
-    }
-}
-
-fn axis_swap(axes: &[AxisKind], plane: Plane) -> Result<bool, rusqlite::Error> {
-    let swap = match (plane, axes.first(), axes.get(1)) {
-        (Plane::Geographic, Some(AxisKind::Lat), Some(AxisKind::Lon)) => true,
-        (Plane::Geographic, Some(AxisKind::Lon), Some(AxisKind::Lat)) => false,
-        (Plane::Projected, Some(AxisKind::North), Some(AxisKind::East)) => true,
-        (Plane::Projected, Some(AxisKind::East), Some(AxisKind::North)) => false,
-        (Plane::Geocentric, Some(AxisKind::X), Some(AxisKind::Y)) => false,
-        (Plane::Geocentric, Some(AxisKind::Y), Some(AxisKind::X)) => true,
-        _ => return Err(unsupported("CRS axis order is not built".to_owned())),
-    };
-    if let Some(third) = axes.get(2) {
-        let legal = match plane {
-            Plane::Geocentric => matches!(third, AxisKind::Z),
-            Plane::Geographic | Plane::Projected => matches!(third, AxisKind::Up | AxisKind::Z),
-        };
-        if !legal {
-            return Err(unsupported("CRS axis order is not built".to_owned()));
-        }
-    }
-    if axes.len() > 3 {
-        return Err(unsupported("CRS axis order is not built".to_owned()));
-    }
-    Ok(swap)
-}
-
-fn prime_degrees(connection: &Connection, earth: &Earth) -> Result<f64, rusqlite::Error> {
-    let (longitude, conv, name) = connection.query_row(
-        "SELECT pm.longitude, u.conv_factor, u.name
-         FROM geodetic_datum d
-         JOIN prime_meridian pm
-           ON pm.auth_name = d.prime_meridian_auth_name AND pm.code = d.prime_meridian_code
-         JOIN unit_of_measure u
-           ON u.auth_name = pm.uom_auth_name AND u.code = pm.uom_code
-         WHERE d.auth_name = ?1 AND d.code = ?2",
-        params![earth.datum_auth, earth.datum_code],
-        |row| {
-            Ok((
-                column_f64(row, 0)?,
-                column_f64_opt(row, 1)?,
-                column_text(row, 2)?,
-            ))
-        },
-    )?;
-    to_degrees(longitude, conv, &name).map_err(unsupported)
-}
-
-fn angular_unit(connection: &Connection, code: u32) -> Result<AngleUnit, rusqlite::Error> {
-    let found = connection
-        .query_row(
-            "SELECT u.name, u.conv_factor
-             FROM geodetic_crs g
-             JOIN axis a
-               ON a.coordinate_system_auth_name = g.coordinate_system_auth_name
-              AND a.coordinate_system_code = g.coordinate_system_code
-             JOIN unit_of_measure u
-               ON u.auth_name = a.uom_auth_name AND u.code = a.uom_code
-             WHERE g.auth_name = 'EPSG' AND g.code = ?1
-             ORDER BY a.coordinate_system_order
-             LIMIT 1",
-            params![i64::from(code)],
-            |row| Ok((column_text(row, 0)?, column_f64_opt(row, 1)?)),
-        )
-        .optional()?;
-    let Some((name, conv)) = found else {
-        return Ok(AngleUnit::Degree);
-    };
-    let folded = name.to_ascii_lowercase();
-    if folded.contains("grad") || folded == "gon" {
-        return Ok(AngleUnit::Grad);
-    }
-    if conv.is_some_and(|factor| (factor - std::f64::consts::PI / 200.0).abs() < 1e-12) {
-        return Ok(AngleUnit::Grad);
-    }
-    Ok(AngleUnit::Degree)
-}
-
-fn same_datum(left: &Earth, right: &Earth) -> bool {
-    !left.datum_code.is_empty()
-        && left.datum_auth == right.datum_auth
-        && left.datum_code == right.datum_code
-}
-
-enum DatumStep {
-    Helmert(String),
-    HorizontalGrid(String),
-}
-
-fn assemble(
-    src: &Bound,
-    dst: &Bound,
-    datum: Option<DatumStep>,
-    vertical: Option<String>,
-) -> Vec<String> {
-    let mut steps = Vec::new();
-    let src_geocentric = matches!(src.horizontal, Horizontal::Geocentric);
-    let dst_geocentric = matches!(dst.horizontal, Horizontal::Geocentric);
-    if !src_geocentric {
-        push_to_angular(&mut steps, src);
-    }
-    let helmert = match &datum {
-        Some(DatumStep::Helmert(step)) => Some(step.clone()),
-        _ => None,
-    };
-    if helmert.is_some() || dst_geocentric || src_geocentric {
-        if !src_geocentric {
-            steps.push(cart_step(CartSense::Forward, &src.earth));
-        }
-        if let Some(helmert) = helmert {
-            steps.push(helmert);
-        }
-        if !dst_geocentric {
-            steps.push(cart_step(CartSense::Inverse, &dst.earth));
-            if let Some(vertical) = vertical {
-                steps.push(vertical);
-            }
-            push_from_angular(&mut steps, dst);
-        }
-    } else {
-        if let Some(DatumStep::HorizontalGrid(step)) = datum {
-            steps.push(step);
-        }
-        if let Some(vertical) = vertical {
-            steps.push(vertical);
-        }
-        push_from_angular(&mut steps, dst);
-    }
-    if steps.is_empty() {
-        steps.push("+proj=noop".to_owned());
-    }
-    steps
-}
-
-fn push_to_angular(steps: &mut Vec<String>, bound: &Bound) {
-    match &bound.horizontal {
-        Horizontal::Geographic => {
-            if bound.swap {
-                steps.push("+proj=axisswap +order=2,1".to_owned());
-            }
-            steps.push(format!(
-                "+proj=unitconvert +xy_in={} +xy_out=rad",
-                bound.angle.proj()
-            ));
-            // Longitude in the CRS is relative to its prime meridian. The rest of
-            // the pipeline speaks Greenwich radians.
-            if bound.pm_deg.abs() > 1e-12 {
-                steps.push(format!(
-                    "+inv +proj=longlat +pm={}",
-                    format_f64(bound.pm_deg)
-                ));
-            }
-        }
-        Horizontal::Projected(definition) => {
-            if bound.swap {
-                steps.push("+proj=axisswap +order=2,1".to_owned());
-            }
-            steps.push(format!("+inv {definition}"));
-        }
-        Horizontal::Geocentric => {}
-    }
-}
-
-fn push_from_angular(steps: &mut Vec<String>, bound: &Bound) {
-    match &bound.horizontal {
-        Horizontal::Geographic => {
-            if bound.pm_deg.abs() > 1e-12 {
-                steps.push(format!("+proj=longlat +pm={}", format_f64(bound.pm_deg)));
-            }
-            steps.push(format!(
-                "+proj=unitconvert +xy_in=rad +xy_out={}",
-                bound.angle.proj()
-            ));
-            if bound.swap {
-                steps.push("+proj=axisswap +order=2,1".to_owned());
-            }
-        }
-        Horizontal::Projected(definition) => {
-            steps.push(definition.clone());
-            if bound.swap {
-                steps.push("+proj=axisswap +order=2,1".to_owned());
-            }
-        }
-        Horizontal::Geocentric => {}
-    }
-}
-
-enum CartSense {
-    Forward,
-    Inverse,
-}
-
-fn cart_step(sense: CartSense, earth: &Earth) -> String {
-    let inverse = match sense {
-        CartSense::Forward => "",
-        CartSense::Inverse => "+inv ",
-    };
-    format!("{inverse}+proj=cart {}", ellipsoid_clause(earth))
-}
-
-fn pipeline_string(earth: &Earth, steps: &[String]) -> String {
-    let mut text = format!("+proj=pipeline {}", ellipsoid_clause(earth));
-    for step in steps {
-        text.push_str(" +step ");
-        text.push_str(step);
-    }
-    text
-}
-
-struct HelmertCandidate {
-    accuracy: f64,
-    rank: u8,
-    step: String,
-}
-
-struct Blocker {
-    grid: bool,
-    accuracy: f64,
-}
-
-struct UnitFactors {
-    metre: f64,
-    arcsec: f64,
-    ppm: f64,
-    metre_per_year: f64,
-    arcsec_per_year: f64,
-    ppm_per_year: f64,
-    year: f64,
-}
-
-struct DatumChoice {
-    accuracy: f64,
-    rank: u8,
-    step: DatumStep,
-}
-
-fn require_bridge(
-    connection: &Connection,
-    from: &Earth,
-    to: &Earth,
-) -> Result<DatumStep, rusqlite::Error> {
-    let from_datums = datum_family(connection, &from.datum_auth, &from.datum_code)?;
-    let to_datums = datum_family(connection, &to.datum_auth, &to.datum_code)?;
-    let allowed = allowed_authorities(connection)?;
-    let helmerts = helmert_candidates(connection, &from_datums, &to_datums, &allowed)?;
-    let mut choices: Vec<DatumChoice> = helmerts
-        .into_iter()
-        .map(|item| DatumChoice {
-            accuracy: item.accuracy,
-            rank: item.rank,
-            step: DatumStep::Helmert(item.step),
-        })
-        .collect();
-    choices.extend(horizontal_grids(
-        connection,
-        &from_datums,
-        &to_datums,
-        &allowed,
-    )?);
-    let blockers = blockers_of(connection, &from_datums, &to_datums, &allowed)?;
-    let choice = choices.into_iter().min_by(|left, right| {
-        left.accuracy
-            .total_cmp(&right.accuracy)
-            .then(left.rank.cmp(&right.rank))
-    });
-    let blocker = blockers
-        .into_iter()
-        .min_by(|left, right| left.accuracy.total_cmp(&right.accuracy));
-    let choice_accuracy = choice.as_ref().map(|item| item.accuracy);
-    if let Some(blocker) = blocker {
-        let wins = choice_accuracy.is_none_or(|accuracy| blocker.accuracy < accuracy);
-        if wins {
-            return Err(unsupported(if blocker.grid {
-                "grid step".to_owned()
-            } else {
-                "method is not built".to_owned()
-            }));
-        }
-    }
-    choice.map(|item| item.step).ok_or_else(|| {
-        unsupported(format!(
-            "EPSG datum {} to {} needs a grid, a deformation model, or a method this crate does not build",
-            from.datum_code, to.datum_code
-        ))
-    })
-}
-
-fn horizontal_grids(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-) -> Result<Vec<DatumChoice>, rusqlite::Error> {
-    let mut binds = Vec::new();
-    let from_sql = datum_predicate("s", from_datums, &mut binds);
-    let to_sql = datum_predicate("t", to_datums, &mut binds);
-    let from_rev = datum_predicate("t", from_datums, &mut binds);
-    let to_rev = datum_predicate("s", to_datums, &mut binds);
-    let sql = format!(
-        "SELECT g.auth_name, g.accuracy,
-                s.datum_auth_name, s.datum_code,
-                t.datum_auth_name, t.datum_code,
-                a.proj_grid_name, a.inverse_direction
-         FROM grid_transformation g
-         JOIN geodetic_crs s
-           ON s.auth_name = g.source_crs_auth_name AND s.code = g.source_crs_code
-         JOIN geodetic_crs t
-           ON t.auth_name = g.target_crs_auth_name AND t.code = g.target_crs_code
-         JOIN grid_alternatives a ON a.original_grid_name = g.grid_name
-         WHERE g.deprecated = 0
-           AND a.proj_method = 'hgridshift'
-           AND ((({from_sql}) AND ({to_sql})) OR (({from_rev}) AND ({to_rev})))"
-    );
-    let mut statement = connection.prepare(&sql)?;
-    let mapped = statement.query_map(rusqlite::params_from_iter(binds.iter()), |row| {
-        Ok((
-            column_text(row, 0)?,
-            column_f64_opt(row, 1)?.unwrap_or(f64::MAX),
-            column_text(row, 2)?,
-            column_text(row, 3)?,
-            column_text(row, 4)?,
-            column_text(row, 5)?,
-            column_text(row, 6)?,
-            column_i64(row, 7)? != 0,
-        ))
-    })?;
-    let mut choices = Vec::new();
-    for row in mapped {
-        let (
-            auth,
-            accuracy,
-            source_auth,
-            source_code,
-            target_auth,
-            target_code,
-            grid,
-            inverse_file,
-        ) = row?;
-        let Some(rank) = authority_kept(&auth, allowed) else {
-            continue;
-        };
-        if !crate::gridpath::known_available(&grid) {
-            continue;
-        }
-        let forward = datum_listed(from_datums, &source_auth, &source_code)
-            && datum_listed(to_datums, &target_auth, &target_code);
-        let reverse = datum_listed(from_datums, &target_auth, &target_code)
-            && datum_listed(to_datums, &source_auth, &source_code);
-        if forward == reverse {
-            continue;
-        }
-        let inverse = inverse_file ^ !forward;
-        let step = if inverse {
-            format!("+inv +proj=hgridshift +grids={grid}")
-        } else {
-            format!("+proj=hgridshift +grids={grid}")
-        };
-        choices.push(DatumChoice {
-            accuracy,
-            rank,
-            step: DatumStep::HorizontalGrid(step),
-        });
-    }
-    Ok(choices)
-}
-
-fn datum_listed(datums: &[(String, String)], auth: &str, code: &str) -> bool {
-    datums
-        .iter()
-        .any(|(item_auth, item_code)| item_auth == auth && item_code == code)
-}
-
-fn vertical_step(
-    connection: &Connection,
-    src: &Bound,
-    dst: &Bound,
-) -> Result<Option<String>, rusqlite::Error> {
-    let (earth, vertical_auth, vertical_code, ellip_to_vert) = match (&src.height, &dst.height) {
-        (Height::Ellipsoidal, Height::Vertical { auth, code }) => (&src.earth, auth, code, true),
-        (Height::Vertical { auth, code }, Height::Ellipsoidal) => (&dst.earth, auth, code, false),
-        (
-            Height::Vertical {
-                auth: left_auth,
-                code: left_code,
-            },
-            Height::Vertical {
-                auth: right_auth,
-                code: right_code,
-            },
-        ) if left_auth == right_auth && left_code == right_code => {
-            return Ok(None);
-        }
-        (Height::Vertical { .. }, Height::Vertical { .. }) => {
-            return Err(unsupported("grid step".to_owned()));
-        }
-        _ => return Ok(None),
-    };
-    let family = datum_family(connection, &earth.datum_auth, &earth.datum_code)?;
-    let allowed = allowed_authorities(connection)?;
-    let mut statement = connection.prepare(
-        "SELECT g.auth_name, g.accuracy,
-                g.source_crs_auth_name, g.source_crs_code,
-                g.target_crs_auth_name, g.target_crs_code,
-                s.datum_auth_name, s.datum_code,
-                t.datum_auth_name, t.datum_code,
-                a.proj_grid_name, a.inverse_direction, g.name
-         FROM grid_transformation g
-         JOIN grid_alternatives a ON a.original_grid_name = g.grid_name
-         LEFT JOIN geodetic_crs s
-           ON s.auth_name = g.source_crs_auth_name AND s.code = g.source_crs_code
-         LEFT JOIN geodetic_crs t
-           ON t.auth_name = g.target_crs_auth_name AND t.code = g.target_crs_code
-         WHERE g.deprecated = 0
-           AND a.proj_method = 'geoid_like'
-           AND ((g.target_crs_auth_name = ?1 AND g.target_crs_code = ?2)
-             OR (g.source_crs_auth_name = ?1 AND g.source_crs_code = ?2))",
-    )?;
-    let mapped = statement.query_map(params![vertical_auth, vertical_code], |row| {
-        Ok((
-            column_text(row, 0)?,
-            column_f64_opt(row, 1)?.unwrap_or(f64::MAX),
-            column_text(row, 2)?,
-            column_text(row, 3)?,
-            column_text(row, 4)?,
-            column_text(row, 5)?,
-            column_text_opt(row, 6)?,
-            column_text_opt(row, 7)?,
-            column_text_opt(row, 8)?,
-            column_text_opt(row, 9)?,
-            column_text(row, 10)?,
-            column_i64(row, 11)? != 0,
-            column_text(row, 12)?,
-        ))
-    })?;
-    let mut best_available: Option<(f64, u8, String, String)> = None;
-    let mut best_missing = f64::MAX;
-    for row in mapped {
-        let (
-            auth,
-            accuracy,
-            source_auth,
-            source_code,
-            target_auth,
-            target_code,
-            source_datum_auth,
-            source_datum_code,
-            target_datum_auth,
-            target_datum_code,
-            grid,
-            inverse_file,
-            name,
-        ) = row?;
-        let Some(rank) = authority_kept(&auth, &allowed) else {
-            continue;
-        };
-        let target_is_vertical = target_auth == *vertical_auth && target_code == *vertical_code;
-        let source_is_vertical = source_auth == *vertical_auth && source_code == *vertical_code;
-        let (datum_auth, datum_code, registered_ellip_to_vert) = if target_is_vertical {
-            (source_datum_auth, source_datum_code, true)
-        } else if source_is_vertical {
-            (target_datum_auth, target_datum_code, false)
-        } else {
-            continue;
-        };
-        let (Some(datum_auth), Some(datum_code)) = (datum_auth, datum_code) else {
-            continue;
-        };
-        if !datum_listed(&family, &datum_auth, &datum_code) {
-            continue;
-        }
-        if !crate::gridpath::known_available(&grid) {
-            if accuracy < best_missing {
-                best_missing = accuracy;
-            }
-            continue;
-        }
-        // EPSG Geographic3D to gravity-related height is the inverse of
-        // `+proj=vgridshift +multiplier=1` (that forward step adds the grid).
-        let applying_forward = registered_ellip_to_vert == ellip_to_vert;
-        let inverse = inverse_file ^ applying_forward;
-        let step = if inverse {
-            format!("+inv +proj=vgridshift +grids={grid} +multiplier=1")
-        } else {
-            format!("+proj=vgridshift +grids={grid} +multiplier=1")
-        };
-        let replace =
-            best_available
-                .as_ref()
-                .is_none_or(|(best_accuracy, best_rank, best_name, _)| {
-                    accuracy < *best_accuracy
-                        || (accuracy == *best_accuracy
-                            && (rank < *best_rank
-                                || (rank == *best_rank && name_first(&name, best_name))))
-                });
-        if replace {
-            best_available = Some((accuracy, rank, name, step));
-        }
-    }
-    if let Some((accuracy, _, _, step)) = best_available {
-        if best_missing < accuracy {
-            return Err(unsupported("grid step".to_owned()));
-        }
-        return Ok(Some(step));
-    }
-    if best_missing < f64::MAX {
-        return Err(unsupported("grid step".to_owned()));
-    }
-    Err(unsupported("grid step".to_owned()))
-}
-
-/// PROJ's last tie-break between operations: the shorter name, then the greater one.
-fn name_first(name: &str, other: &str) -> bool {
-    name.len() < other.len() || (name.len() == other.len() && name > other)
-}
-
-struct HelmertRaw {
-    auth: String,
-    method: i64,
-    accuracy: Option<f64>,
-    tx: f64,
-    ty: f64,
-    tz: f64,
-    translation: (Option<String>, Option<String>),
-    rx: f64,
-    ry: f64,
-    rz: f64,
-    rotation: (Option<String>, Option<String>),
-    scale: f64,
-    scale_unit: (Option<String>, Option<String>),
-    dx: f64,
-    dy: f64,
-    dz: f64,
-    rate_translation: (Option<String>, Option<String>),
-    drx: f64,
-    dry: f64,
-    drz: f64,
-    rate_rotation: (Option<String>, Option<String>),
-    ds: f64,
-    rate_scale: (Option<String>, Option<String>),
-    epoch: f64,
-    epoch_unit: (Option<String>, Option<String>),
-    px: f64,
-    py: f64,
-    pz: f64,
-    source: (String, String),
-}
-
-fn allowed_authorities(connection: &Connection) -> Result<Vec<String>, rusqlite::Error> {
-    let text = connection
-        .query_row(
-            "SELECT allowed_authorities FROM authority_to_authority_preference
-             WHERE source_auth_name = 'EPSG' AND target_auth_name = 'EPSG'",
-            [],
-            |row| column_text(row, 0),
-        )
-        .optional()?;
-    Ok(text
-        .map(|item| {
-            item.split(',')
-                .map(|part| part.trim().to_owned())
-                .filter(|part| !part.is_empty())
-                .collect()
-        })
-        .unwrap_or_else(|| vec!["any".to_owned()]))
-}
-
-fn authority_kept(auth: &str, allowed: &[String]) -> Option<u8> {
-    if allowed.iter().any(|item| item == "any") {
-        return Some(auth_rank(auth));
-    }
-    let index = allowed.iter().position(|item| item == auth)?;
-    u8::try_from(index).ok()
-}
-
-fn helmert_candidates(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-) -> Result<Vec<HelmertCandidate>, rusqlite::Error> {
-    let raws = {
-        let mut binds = Vec::new();
-        let from_sql = datum_predicate("s", from_datums, &mut binds);
-        let to_sql = datum_predicate("t", to_datums, &mut binds);
-        let from_rev = datum_predicate("t", from_datums, &mut binds);
-        let to_rev = datum_predicate("s", to_datums, &mut binds);
-        let sql = format!(
-            "SELECT h.auth_name, h.method_code, h.accuracy,
-                    h.tx, h.ty, h.tz, h.translation_uom_auth_name, h.translation_uom_code,
-                    h.rx, h.ry, h.rz, h.rotation_uom_auth_name, h.rotation_uom_code,
-                    h.scale_difference, h.scale_difference_uom_auth_name, h.scale_difference_uom_code,
-                    h.rate_tx, h.rate_ty, h.rate_tz, h.rate_translation_uom_auth_name, h.rate_translation_uom_code,
-                    h.rate_rx, h.rate_ry, h.rate_rz, h.rate_rotation_uom_auth_name, h.rate_rotation_uom_code,
-                    h.rate_scale_difference, h.rate_scale_difference_uom_auth_name, h.rate_scale_difference_uom_code,
-                    h.epoch, h.epoch_uom_auth_name, h.epoch_uom_code,
-                    h.px, h.py, h.pz,
-                    s.datum_auth_name, s.datum_code
-             FROM helmert_transformation h
-             JOIN geodetic_crs s
-               ON s.auth_name = h.source_crs_auth_name AND s.code = h.source_crs_code
-             JOIN geodetic_crs t
-               ON t.auth_name = h.target_crs_auth_name AND t.code = h.target_crs_code
-             WHERE h.deprecated = 0
-               AND ((({from_sql}) AND ({to_sql})) OR (({from_rev}) AND ({to_rev})))"
-        );
-        let mut statement = connection.prepare(&sql)?;
-        let mapped =
-            statement.query_map(rusqlite::params_from_iter(binds.iter()), read_helmert_raw)?;
-        mapped.collect::<Result<Vec<_>, _>>()?
-    };
-    let factors = unit_factors(connection)?;
-    let mut candidates = Vec::new();
-    for raw in raws {
-        if let Some(candidate) =
-            helmert_candidate(connection, &raw, from_datums, &factors, allowed)?
-        {
-            candidates.push(candidate);
-        }
-    }
-    Ok(candidates)
-}
-
-fn pair_text(
-    row: &Row<'_>,
-    auth: usize,
-    code: usize,
-) -> Result<(Option<String>, Option<String>), rusqlite::Error> {
-    Ok((column_text_opt(row, auth)?, column_text_opt(row, code)?))
-}
-
-fn read_helmert_raw(row: &Row<'_>) -> Result<HelmertRaw, rusqlite::Error> {
-    Ok(HelmertRaw {
-        auth: column_text(row, 0)?,
-        method: column_i64(row, 1)?,
-        accuracy: column_f64_opt(row, 2)?,
-        tx: column_f64_opt(row, 3)?.unwrap_or(0.0),
-        ty: column_f64_opt(row, 4)?.unwrap_or(0.0),
-        tz: column_f64_opt(row, 5)?.unwrap_or(0.0),
-        translation: pair_text(row, 6, 7)?,
-        rx: column_f64_opt(row, 8)?.unwrap_or(0.0),
-        ry: column_f64_opt(row, 9)?.unwrap_or(0.0),
-        rz: column_f64_opt(row, 10)?.unwrap_or(0.0),
-        rotation: pair_text(row, 11, 12)?,
-        scale: column_f64_opt(row, 13)?.unwrap_or(0.0),
-        scale_unit: pair_text(row, 14, 15)?,
-        dx: column_f64_opt(row, 16)?.unwrap_or(0.0),
-        dy: column_f64_opt(row, 17)?.unwrap_or(0.0),
-        dz: column_f64_opt(row, 18)?.unwrap_or(0.0),
-        rate_translation: pair_text(row, 19, 20)?,
-        drx: column_f64_opt(row, 21)?.unwrap_or(0.0),
-        dry: column_f64_opt(row, 22)?.unwrap_or(0.0),
-        drz: column_f64_opt(row, 23)?.unwrap_or(0.0),
-        rate_rotation: pair_text(row, 24, 25)?,
-        ds: column_f64_opt(row, 26)?.unwrap_or(0.0),
-        rate_scale: pair_text(row, 27, 28)?,
-        epoch: column_f64_opt(row, 29)?.unwrap_or(0.0),
-        epoch_unit: pair_text(row, 30, 31)?,
-        px: column_f64_opt(row, 32)?.unwrap_or(0.0),
-        py: column_f64_opt(row, 33)?.unwrap_or(0.0),
-        pz: column_f64_opt(row, 34)?.unwrap_or(0.0),
-        source: (column_text(row, 35)?, column_text(row, 36)?),
-    })
-}
-
-fn helmert_candidate(
-    connection: &Connection,
-    raw: &HelmertRaw,
-    from_datums: &[(String, String)],
-    factors: &UnitFactors,
-    allowed: &[String],
-) -> Result<Option<HelmertCandidate>, rusqlite::Error> {
-    let Some(rank) = authority_kept(&raw.auth, allowed) else {
-        return Ok(None);
-    };
-    let Some(convention) = bridge_convention(raw.method) else {
-        return Ok(None);
-    };
-    if raw.px != 0.0 || raw.py != 0.0 || raw.pz != 0.0 {
-        return Ok(None);
-    }
-    let translation = conv_of(connection, &raw.translation.0, &raw.translation.1)?;
-    let rotation = conv_of(connection, &raw.rotation.0, &raw.rotation.1)?;
-    let scale = conv_of(connection, &raw.scale_unit.0, &raw.scale_unit.1)?;
-    let rate_translation = conv_of(connection, &raw.rate_translation.0, &raw.rate_translation.1)?;
-    let rate_rotation = conv_of(connection, &raw.rate_rotation.0, &raw.rate_rotation.1)?;
-    let rate_scale = conv_of(connection, &raw.rate_scale.0, &raw.rate_scale.1)?;
-    let epoch_unit = conv_of(connection, &raw.epoch_unit.0, &raw.epoch_unit.1)?;
-    let dx = scale_unit(raw.dx, rate_translation, factors.metre_per_year)?;
-    let dy = scale_unit(raw.dy, rate_translation, factors.metre_per_year)?;
-    let dz = scale_unit(raw.dz, rate_translation, factors.metre_per_year)?;
-    let drx = scale_unit(raw.drx, rate_rotation, factors.arcsec_per_year)?;
-    let dry = scale_unit(raw.dry, rate_rotation, factors.arcsec_per_year)?;
-    let drz = scale_unit(raw.drz, rate_rotation, factors.arcsec_per_year)?;
-    let ds = scale_unit(raw.ds, rate_scale, factors.ppm_per_year)?;
-    let rated =
-        dx != 0.0 || dy != 0.0 || dz != 0.0 || drx != 0.0 || dry != 0.0 || drz != 0.0 || ds != 0.0;
-    let epoch = if rated {
-        scale_unit(raw.epoch, epoch_unit, factors.year)?
-    } else {
-        0.0
-    };
-    let shift = TimeShift {
-        forward: from_datums.iter().any(|datum| datum == &raw.source),
-        x: scale_unit(raw.tx, translation, factors.metre)?,
-        y: scale_unit(raw.ty, translation, factors.metre)?,
-        z: scale_unit(raw.tz, translation, factors.metre)?,
-        rx: scale_unit(raw.rx, rotation, factors.arcsec)?,
-        ry: scale_unit(raw.ry, rotation, factors.arcsec)?,
-        rz: scale_unit(raw.rz, rotation, factors.arcsec)?,
-        scale: scale_unit(raw.scale, scale, factors.ppm)?,
-        dx,
-        dy,
-        dz,
-        drx,
-        dry,
-        drz,
-        ds,
-        epoch,
-        rated,
-        convention,
-    };
-    Ok(Some(HelmertCandidate {
-        accuracy: raw.accuracy.unwrap_or(f64::MAX),
-        rank,
-        step: shift.step(),
-    }))
-}
-
-struct TimeShift {
-    forward: bool,
-    x: f64,
-    y: f64,
-    z: f64,
-    rx: f64,
-    ry: f64,
-    rz: f64,
-    scale: f64,
-    dx: f64,
-    dy: f64,
-    dz: f64,
-    drx: f64,
-    dry: f64,
-    drz: f64,
-    ds: f64,
-    epoch: f64,
-    rated: bool,
-    convention: &'static str,
-}
-
-impl TimeShift {
-    fn step(&self) -> String {
-        let mut parts = Vec::new();
-        if !self.forward {
-            parts.push("+inv".to_owned());
-        }
-        parts.push("+proj=helmert".to_owned());
-        push_num(&mut parts, "x", self.x);
-        push_num(&mut parts, "y", self.y);
-        push_num(&mut parts, "z", self.z);
-        push_num(&mut parts, "rx", self.rx);
-        push_num(&mut parts, "ry", self.ry);
-        push_num(&mut parts, "rz", self.rz);
-        push_num(&mut parts, "s", self.scale);
-        if self.rated {
-            push_num(&mut parts, "dx", self.dx);
-            push_num(&mut parts, "dy", self.dy);
-            push_num(&mut parts, "dz", self.dz);
-            push_num(&mut parts, "drx", self.drx);
-            push_num(&mut parts, "dry", self.dry);
-            push_num(&mut parts, "drz", self.drz);
-            push_num(&mut parts, "ds", self.ds);
-            parts.push(format!("+t_epoch={}", format_f64(self.epoch)));
-        }
-        let spin = self.rx != 0.0
-            || self.ry != 0.0
-            || self.rz != 0.0
-            || self.drx != 0.0
-            || self.dry != 0.0
-            || self.drz != 0.0;
-        if spin && !self.convention.is_empty() {
-            parts.push(format!("+convention={}", self.convention));
-        }
-        parts.join(" ")
-    }
-}
-
-fn push_num(parts: &mut Vec<String>, key: &str, value: f64) {
-    if value != 0.0 {
-        parts.push(format!("+{key}={}", format_f64(value)));
-    }
-}
-
-fn bridge_convention(method: i64) -> Option<&'static str> {
-    match method {
-        1031 | 9603 | 1035 => Some(""),
-        1032 | 9607 | 1038 | 1056 | 1057 | 1066 => Some("coordinate_frame"),
-        1033 | 9606 | 1037 | 1053 | 1054 | 1065 => Some("position_vector"),
-        _ => None,
-    }
-}
-
-fn auth_rank(auth: &str) -> u8 {
-    match auth {
-        "EPSG" => 0,
-        "PROJ" => 1,
-        "ESRI" => 2,
-        _ => 3,
-    }
-}
-
-fn unit_factors(connection: &Connection) -> Result<UnitFactors, rusqlite::Error> {
-    Ok(UnitFactors {
-        metre: factor_of(connection, "9001")?,
-        arcsec: factor_of(connection, "9104")?,
-        ppm: factor_of(connection, "9202")?,
-        metre_per_year: factor_of(connection, "1042")?,
-        arcsec_per_year: factor_of(connection, "1043")?,
-        ppm_per_year: factor_of(connection, "1041")?,
-        year: factor_of(connection, "1029")?,
-    })
-}
-
-fn factor_of(connection: &Connection, code: &str) -> Result<f64, rusqlite::Error> {
-    let (_, conv, _) = unit_of(connection, "EPSG", code)?;
-    conv.ok_or_else(|| unsupported(format!("EPSG unit {code} has no conversion factor")))
-}
-
-fn scale_unit(value: f64, factor: Option<f64>, target: f64) -> Result<f64, rusqlite::Error> {
-    if value == 0.0 {
-        return Ok(0.0);
-    }
-    let factor = factor.ok_or_else(|| unsupported("helmert unit is missing".to_owned()))?;
-    if target == 0.0 || !factor.is_finite() || !target.is_finite() {
-        return Err(unsupported("helmert unit is missing".to_owned()));
-    }
-    let scaled = value * factor / target;
-    if scaled.is_finite() {
-        Ok(scaled)
-    } else {
-        Err(unsupported("helmert unit is missing".to_owned()))
-    }
-}
-
-fn blockers_of(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-) -> Result<Vec<Blocker>, rusqlite::Error> {
-    let mut blockers = grid_blockers(connection, from_datums, to_datums, allowed)?;
-    blockers.extend(other_blockers(connection, from_datums, to_datums, allowed)?);
-    Ok(blockers)
-}
-
-fn grid_blockers(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-) -> Result<Vec<Blocker>, rusqlite::Error> {
-    accuracy_rows(
-        connection,
-        from_datums,
-        to_datums,
-        allowed,
-        "grid_transformation",
-        "g",
+    select_alternatives(
+        &code(source)?,
+        &code(target)?,
+        BestPolicy::Warn,
+        CandidateFilter::NONE,
     )
-}
-
-fn other_blockers(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-) -> Result<Vec<Blocker>, rusqlite::Error> {
-    let mut binds = Vec::new();
-    let from_sql = datum_predicate("s", from_datums, &mut binds);
-    let to_sql = datum_predicate("t", to_datums, &mut binds);
-    let from_rev = datum_predicate("t", from_datums, &mut binds);
-    let to_rev = datum_predicate("s", to_datums, &mut binds);
-    let sql = format!(
-        "SELECT o.auth_name, o.accuracy, o.grid_name, o.method_name
-         FROM other_transformation o
-         JOIN geodetic_crs s
-           ON s.auth_name = o.source_crs_auth_name AND s.code = o.source_crs_code
-         JOIN geodetic_crs t
-           ON t.auth_name = o.target_crs_auth_name AND t.code = o.target_crs_code
-         WHERE o.deprecated = 0
-           AND ((({from_sql}) AND ({to_sql})) OR (({from_rev}) AND ({to_rev})))"
-    );
-    let mut statement = connection.prepare(&sql)?;
-    let mapped = statement.query_map(rusqlite::params_from_iter(binds.iter()), |row| {
-        let auth = column_text(row, 0)?;
-        let accuracy = column_f64_opt(row, 1)?.unwrap_or(f64::MAX);
-        let grid_name = column_text_opt(row, 2)?;
-        let method = column_text_opt(row, 3)?.unwrap_or_default();
-        Ok((auth, accuracy, grid_name, method))
-    })?;
-    let mut blockers = Vec::new();
-    for row in mapped {
-        let (auth, accuracy, grid_name, method) = row?;
-        if authority_kept(&auth, allowed).is_none() {
-            continue;
-        }
-        blockers.push(Blocker {
-            grid: grid_name.as_ref().is_some_and(|text| !text.is_empty()) || grid_method(&method),
-            accuracy,
-        });
-    }
-    Ok(blockers)
-}
-
-fn grid_method(name: &str) -> bool {
-    let folded = name.to_ascii_lowercase();
-    folded.contains("grid") || folded.contains("deformation") || folded.contains("tinshift")
-}
-
-fn accuracy_rows(
-    connection: &Connection,
-    from_datums: &[(String, String)],
-    to_datums: &[(String, String)],
-    allowed: &[String],
-    table: &str,
-    alias: &str,
-) -> Result<Vec<Blocker>, rusqlite::Error> {
-    if !safe_ident(table) || !safe_ident(alias) {
-        return Err(unsupported("CRS axis order is not built".to_owned()));
-    }
-    let mut binds = Vec::new();
-    let from_sql = datum_predicate("s", from_datums, &mut binds);
-    let to_sql = datum_predicate("t", to_datums, &mut binds);
-    let from_rev = datum_predicate("t", from_datums, &mut binds);
-    let to_rev = datum_predicate("s", to_datums, &mut binds);
-    let sql = format!(
-        "SELECT {alias}.auth_name, {alias}.accuracy
-         FROM {table} {alias}
-         JOIN geodetic_crs s
-           ON s.auth_name = {alias}.source_crs_auth_name AND s.code = {alias}.source_crs_code
-         JOIN geodetic_crs t
-           ON t.auth_name = {alias}.target_crs_auth_name AND t.code = {alias}.target_crs_code
-         WHERE {alias}.deprecated = 0
-           AND ((({from_sql}) AND ({to_sql})) OR (({from_rev}) AND ({to_rev})))"
-    );
-    let mut statement = connection.prepare(&sql)?;
-    let mapped = statement.query_map(rusqlite::params_from_iter(binds.iter()), |row| {
-        Ok((
-            column_text(row, 0)?,
-            column_f64_opt(row, 1)?.unwrap_or(f64::MAX),
-        ))
-    })?;
-    let mut blockers = Vec::new();
-    for row in mapped {
-        let (auth, accuracy) = row?;
-        if authority_kept(&auth, allowed).is_none() {
-            continue;
-        }
-        blockers.push(Blocker {
-            grid: true,
-            accuracy,
-        });
-    }
-    Ok(blockers)
-}
-
-fn safe_ident(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    .map_err(|_| CreateError::Unsupported("crs"))
 }
 
 #[cfg(test)]
 mod epsg_pipeline_tests {
-    use super::epsg_pipeline;
+    use super::{epsg_pipeline, epsg_selection, Selection};
     use crate::engine::{Coord, Operation};
 
     fn forward(source: &str, target: &str, coord: Coord) -> (String, Coord) {
@@ -2534,10 +1215,9 @@ mod epsg_pipeline_tests {
         context.enabled = true;
         let imp: Arc<dyn NetworkCallbacks> = Arc::<Counting>::clone(&counting);
         context.set_callbacks(crate::network::Callbacks::new(imp));
-        let (pipeline, _) =
-            crate::network::with_context(&context, || epsg_pipeline("EPSG:4267", "EPSG:4326"))
-                .expect("pipeline");
-        assert_eq!(counting.0.load(Ordering::Relaxed), 0, "{pipeline}");
+        crate::network::with_context(&context, || epsg_selection("EPSG:4267", "EPSG:4326"))
+            .expect("the pair is registered");
+        assert_eq!(counting.0.load(Ordering::Relaxed), 0);
     }
 
     #[test]
@@ -2545,10 +1225,21 @@ mod epsg_pipeline_tests {
         // Other tests of this binary put the fixtures, which hold `conus`, on PROJ_DATA in any
         // order: the test puts them there itself, or its result depends on the order.
         crate::gridpath::use_fixture_search_path();
-        let (pipeline, _) = epsg_pipeline("EPSG:4267", "EPSG:4269").expect("conus is a fixture");
+        let Selection::Several(candidates) =
+            epsg_selection("EPSG:4267", "EPSG:4269").expect("the pair is registered")
+        else {
+            panic!("NAD27 to NAD83 has one operation by area");
+        };
+        candidates
+            .forward(Coord::xy(40.0, -100.0))
+            .expect("a point of Kansas");
+        let chosen = candidates
+            .current_item()
+            .and_then(|item| item.definition.clone())
+            .expect("the operation of the point");
         assert!(
-            pipeline.contains("+proj=hgridshift +grids=us_noaa_conus.tif"),
-            "{pipeline}"
+            chosen.contains("+proj=hgridshift +grids=us_noaa_conus.tif"),
+            "{chosen}"
         );
     }
 }

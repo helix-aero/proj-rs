@@ -29,8 +29,23 @@ fn has_try(b: &syn::Block) -> bool {
 
 /// Bodies the translation writes in a way Lean refuses: their type stands, not what they compute.
 const OPAQUE: &[(&str, &str)] = &[
-    ("proj::ProjBuilder::download_file", "a callback with a `&mut` parameter"),
 ];
+
+/// Code whose work is not a value: why the ledger gives it no translation when the extractor finds none.
+fn beyond(id: &Id) -> Option<&'static str> {
+    let at = |k: usize| id.module.get(k).map(String::as_str);
+    match (at(0), at(1)) {
+        (Some("gpu"), _) => Some("runs on the GPU"),
+        _ if id.name.ends_with("lower_gpu") || id.name.ends_with("gpu_kernel") || id.name.ends_with("gpu_program") => {
+            Some("a step of the GPU path, of a method that the record of the model has not")
+        }
+        (Some("bin"), Some("gpu_bench_main")) => Some("measures the GPU"),
+        (Some("bin"), Some("bench_main")) => Some("measures time"),
+        (Some("bin"), Some("serve")) if id.name == "handle" => Some("a socket"),
+        (Some("network_http"), _) if matches!(id.name.as_str(), "connect" | "open_tunnel") => Some("a socket"),
+        _ => None,
+    }
+}
 
 fn translate(w: &World, id: &Id) -> R<Done> {
     if let Some((_, why)) = OPAQUE.iter().find(|(n, _)| *n == show(id)) {
@@ -167,7 +182,9 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             let mut notes = BTreeSet::new();
             let t = w.lean_ty(&id.module, &Ty::Named(owner.clone()), &mut deps)?;
             let lt = w.lean_ty(&id.module, &Ty::Named(tr.clone()), &mut deps)?;
-            let written = &w.traits[&(owner.clone(), tr.name.clone())];
+            let mut written = w.traits[&(owner.clone(), tr.name.clone())].clone();
+            let above = w.record_above(tr);
+            written.extend(above.iter().filter_map(|a| w.traits.get(&(owner.clone(), a.name.clone()))).flatten().cloned());
             let (mut own, mut rest) = (Vec::new(), Vec::new());
             for m in w.trait_methods(tr) {
                 let m = m.ident.to_string();
@@ -197,7 +214,8 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                     own.push(format!("{} := {f}", ident(&m)));
                     deps.insert(mid);
                 } else {
-                    let mid = w.method(tr, &m).ok_or(format!("{}::{m} not written", tr.name))?;
+                    let from = above.as_ref().filter(|a| w.method(a, &m).is_some()).unwrap_or(tr);
+                    let mid = w.method(from, &m).ok_or(format!("{}::{m} not written", tr.name))?;
                     rest.push(format!("{} := {} (α := α) base", ident(&m), w.name(&id.module, &mid)));
                     deps.insert(mid);
                 }
@@ -222,6 +240,7 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             let mut tr = Tr::new(w, &home, owner.clone(), sig.raw_ret.clone(), monad);
             tr.picks = w.lends(id);
             tr.type_vars = sig.vars.clone();
+            tr.generics = sig.generics.clone();
             let mut params = String::new();
             let mut remut = Vec::new();
             for (k, (t, n)) in sig.args.iter().zip(&sig.names).enumerate() {
@@ -260,10 +279,21 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 if is_mut {
                     remut.push(name.clone());
                     tr.back.push(name.clone());
+                    tr.keeps = sig.keeps;
                 }
                 params.push_str(&format!(" ({name} : {lt})"));
             }
+            for c in &sig.consts {
+                tr.bind(c, crate::ty::INT);
+                params.push_str(&format!(" ({} : Int)", ident(c)));
+            }
+            if sig.consts.is_empty() {
+                tr.width = width(rust, &sig, id);
+            }
             let ret = tr.lean_ty(&sig.ret)?;
+            if let Some(text) = w.said.get(id) {
+                tr.notes.insert(text.clone());
+            }
             if w.is_replaced(id) {
                 tr.notes.insert("stand-in".into());
             }
@@ -281,7 +311,7 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             let vars: String = sig.vars.iter().map(|v| format!(" {{{v}' : Type}} [Inhabited {v}']")).collect();
             let head = format!("def {short} {{α : Type}} [Num α]{vars}{params} : {ret} :=");
             // A body that is one expression stays one.
-            if remut.is_empty() && tr.lines.is_empty() && monad != Monad::Option {
+            if remut.is_empty() && !sig.keeps && tr.lines.is_empty() && monad != Monad::Option {
                 let mut one = tr.clone();
                 one.lift_off();
                 let e: Expr = Expr::Block(syn::ExprBlock { attrs: vec![], label: None, block: (*body).clone() });
@@ -309,6 +339,29 @@ fn translate(w: &World, id: &Id) -> R<Done> {
             Ok(Done { text: format!("{head} {open}\n{}", tr.lines.join("\n")), deps: tr.deps, notes: tr.notes })
         }
     }
+}
+
+/// The `N` of a function on any `Vector<N>`: the name of the parameter and the place of its width.
+fn width(rust: &syn::Signature, sig: &crate::world::Sig, id: &Id) -> Option<(String, String)> {
+    let name = |k: usize| match &sig.names[k] {
+        None => Some("self".to_owned()),
+        Some(Pat::Ident(i)) => Some(ident(&i.ident.to_string())),
+        _ => None,
+    };
+    let n = match rust.generics.const_params().next() {
+        Some(c) => c.ident.to_string(),
+        None if id.name.starts_with("Packet::") => "N".to_owned(),
+        None => return None,
+    };
+    sig.args.iter().enumerate().find_map(|(k, t)| {
+        let Ty::Named(i) = t else { return None };
+        let at = name(k)?;
+        match i.name.as_str() {
+            "PacketToken" => Some((n.clone(), format!("{at}.width"))),
+            "Packet" => Some((n.clone(), format!("(Int.ofNat {at}.lanes.size)"))),
+            _ => None,
+        }
+    })
 }
 
 /// `Inhabited` for types that hold each other: each after the ones its value needs.
@@ -466,9 +519,15 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 done.insert(id.clone(), d);
             }
             Err(e) => {
-                if let Ok(d) = opaque(w, id, &e) {
-                    done.insert(id.clone(), d);
-                }
+                let e = match beyond(id) {
+                    Some(why) => why.to_owned(),
+                    None => {
+                        if let Ok(d) = opaque(w, id, &e) {
+                            done.insert(id.clone(), d);
+                        }
+                        e
+                    }
+                };
                 failed.insert(id.clone(), e);
             }
         }
@@ -492,7 +551,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             .iter()
             .filter_map(|(id, d)| {
                 let bad = d.deps.iter().find(|x| !done.contains_key(*x))?;
-                Some((id.clone(), format!("uses {}", show(bad))))
+                Some((id.clone(), beyond(id).map_or_else(|| format!("uses {}", show(bad)), str::to_owned)))
             })
             .collect();
         if lost.is_empty() {
@@ -501,7 +560,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
         for (id, why) in lost {
             done.remove(&id);
             // The signature may still stand when the body does not.
-            if !failed.contains_key(&id) {
+            if !failed.contains_key(&id) && beyond(&id).is_none() {
                 if let Ok(d) = opaque(w, &id, &why) {
                     done.insert(id.clone(), d);
                 }
@@ -781,15 +840,20 @@ pub fn show(id: &Id) -> String {
 
 fn ledger(w: &World, done: &BTreeMap<Id, Done>, failed: &BTreeMap<Id, String>) -> String {
     let mut out = String::from("file\titem\tkind\tlines\tstate\tnote\n");
+    let mut listed: Vec<(String, (usize, usize), String)> = Vec::new();
     for (id, def) in &w.defs {
         let kind = match def {
             Def::Const(..) => "const",
+            Def::Fn(..) if w.is_replaced(id) => "stand-in",
             Def::Fn(..) => "fn",
             Def::Struct(_) => "struct",
             Def::Enum(_) => "enum",
             Def::ToTrait(..) | Def::Beq(_) => continue,
             Def::Trait(_) => "trait",
         };
+        if let (Def::Fn(..), Some(at)) = (def, w.lines.get(id)) {
+            listed.push((w.krate.modules[&w.home(id)].file.clone(), *at, show(id)));
+        }
         let lines = w.lines.get(id).map_or(0, |(a, b)| b + 1 - a);
         let file = &w.krate.modules[&w.home(id)].file;
         let (state, note) = match (done.get(id), failed.get(id)) {
@@ -799,6 +863,19 @@ fn ledger(w: &World, done: &BTreeMap<Id, Done>, failed: &BTreeMap<Id, String>) -
             _ => unreachable!(),
         };
         out.push_str(&format!("{file}\t{}\t{kind}\t{lines}\t{state}\t{note}\n", show(id)));
+    }
+    // What the tables of the translation do not hold: another build, or a type of another crate.
+    for f in &w.krate.written {
+        let here = listed.iter().any(|(file, lines, _)| *file == f.file && lines.1 == f.lines.1 && lines.0 >= f.lines.0);
+        if !here {
+            let (a, b) = f.lines;
+            let why = if f.file.ends_with("libproj_timer.rs") { "runs the C library" } else if f.file.starts_with("src/gpu/") { "runs on the GPU" } else if f.file.ends_with("bench.rs") || f.file.ends_with("bench_billion.rs") { "measures time" } else if f.name.contains("gpu") { "a step of the GPU path" } else { "not in the tables of the translation" };
+            out.push_str(&format!("{}\t{}\tfn\t{}\tno\t{why}\n", f.file, f.item, b + 1 - a));
+        }
+    }
+    for f in &w.krate.inlined {
+        let (a, b) = f.lines;
+        out.push_str(&format!("{}\t{}\tfn\t{}\ttranslated\twritten in the function that uses it\n", f.file, f.item, b + 1 - a));
     }
     out
 }

@@ -39,4 +39,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.geodetic_ops.prime_meridian_si {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : α :=
   (Option.map (fun (frame : (Gen.iso19111.model.GeodeticReferenceFrame α)) => Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.PrimeMeridian.longitude' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame))) ((Gen.iso19111.equiv.geodetic_frame (α := α)) crs)).getD (0.0 : α)
 
+@[nospecialize] def Gen.iso19111.geodetic_ops.same_prime_meridian {α : Type} [Num α] (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) : Bool :=
+  decide (Num.eq ((Gen.iso19111.geodetic_ops.prime_meridian_si (α := α)) left) ((Gen.iso19111.geodetic_ops.prime_meridian_si (α := α)) right))
+
 end ProjModel

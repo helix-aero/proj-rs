@@ -17,7 +17,4 @@ namespace ProjModel
 @[nospecialize] def Gen.crs.db_fail {α : Type} [Num α] (error : Gen.projdb.DbFail) : Gen.proj.ProjCreateError :=
   (let message := match error with | Gen.projdb.DbFail.Open message => message | Gen.projdb.DbFail.Sql error'1 => Gen.outside.SqlError.to_string (α := α) error'1; Gen.proj.ProjCreateError.ProjError message)
 
-@[nospecialize] def Gen.crs.pipeline_error {α : Type} [Num α] (error : Gen.projdb.DbFail) : Gen.engine.CreateError :=
-  (let text := match error with | Gen.projdb.DbFail.Open message => message | Gen.projdb.DbFail.Sql error'1 => Gen.outside.SqlError.to_string (α := α) error'1; if (Rs.contains text (Rs.pStr "grid step")) = true then (Gen.engine.CreateError.Unsupported "grid") else (Gen.engine.CreateError.Unsupported "crs"))
-
 end ProjModel

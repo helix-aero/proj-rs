@@ -155,12 +155,6 @@ structure Gen.dms.DmsFormat where
   width : Gen.dms.DmsWidth
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.dms.DmsFormat.decimals' {α : Type} [Num α] (self : Gen.dms.DmsFormat) : Int :=
-  self.decimals
-
-@[nospecialize] def Gen.dms.DmsFormat.default' {α : Type} [Num α] : Gen.dms.DmsFormat :=
-  ({ decimals := (3 : Int), width := Gen.dms.DmsWidth.Trimmed } : Gen.dms.DmsFormat)
-
 @[nospecialize] def Gen.dms.DmsFormat.new {α : Type} [Num α] (decimals : Int) (width : Gen.dms.DmsWidth) : (Option Gen.dms.DmsFormat) :=
   if (decide (decimals < (9 : Int))) then some ({ decimals := decimals, width := width } : Gen.dms.DmsFormat) else none
 
@@ -172,9 +166,6 @@ deriving Inhabited, Repr, DecidableEq
   | _ =>
     pure ()
   return self
-
-@[nospecialize] def Gen.dms.DmsFormat.width' {α : Type} [Num α] (self : Gen.dms.DmsFormat) : Gen.dms.DmsWidth :=
-  self.width
 
 inductive Gen.dms.DmsSign where
   | Hemisphere (positive : Char) (negative : Char)
@@ -226,7 +217,7 @@ deriving Inhabited, Repr, DecidableEq
   let suffix := match letter with | some letter'2 => String.singleton letter'2 | none => ""
   if format.width = Gen.dms.DmsWidth.Fixed then
     let width := (fract + (2 : Int)) + (if (decide (fract > (0 : Int))) then (1 : Int) else 0)
-    let seconds := if (Num.isFinite sec) = true then "{sec:0width$.fract$}" else "{:>width$}"
+    let seconds := if (Num.isFinite sec) = true then (Rs.padLeft (Int.toNat width) '0' (Num.fixed (Int.toNat fract) sec)) else (Rs.padLeft (Int.toNat width) ' ' ((Gen.dms.c_fixed (α := α)) sec fract))
     let text := (toString deg) ++ "d" ++ (Rs.padLeft 2 '0' (toString min')) ++ "'" ++ seconds ++ "\"" ++ suffix
     return (Gen.dms.cut (α := α)) text room
   else
@@ -270,5 +261,14 @@ deriving Inhabited, Repr, DecidableEq
   let body := (Gen.dms.degrees_text (α := α)) value letter format room
   prefix' := prefix' ++ (Rs.fromUtf8Lossy body)
   return prefix'
+
+@[nospecialize] def Gen.dms.DmsFormat.default' {α : Type} [Num α] : Gen.dms.DmsFormat :=
+  ({ decimals := (3 : Int), width := Gen.dms.DmsWidth.Trimmed } : Gen.dms.DmsFormat)
+
+@[nospecialize] def Gen.dms.DmsFormat.decimals' {α : Type} [Num α] (self : Gen.dms.DmsFormat) : Int :=
+  self.decimals
+
+@[nospecialize] def Gen.dms.DmsFormat.width' {α : Type} [Num α] (self : Gen.dms.DmsFormat) : Gen.dms.DmsWidth :=
+  self.width
 
 end ProjModel

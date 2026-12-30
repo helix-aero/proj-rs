@@ -388,7 +388,7 @@ fn horizontal_bound(
             return Ok(None);
         }
         let operations = candidate_operations(db, crs, &hub, authority, geodetic_extent(crs, db))?;
-        return Ok(single_towgs84_candidate(operations)
+        return Ok(single_towgs84_candidate(crs, operations)
             .map(|transformation| bind(crs, hub, transformation)));
     }
     let Some(geographic) = extract_geographic(crs) else {
@@ -405,17 +405,21 @@ fn horizontal_bound(
     let hub = Crs::Geographic(GeographicCRS::epsg_4326());
     let source = Crs::Geographic(geographic.clone());
     let operations = candidate_operations(db, &source, &hub, authority, geodetic_extent(crs, db))?;
-    Ok(single_towgs84_candidate(operations).map(|transformation| bind(crs, hub, transformation)))
+    Ok(single_towgs84_candidate(crs, operations)
+        .map(|transformation| bind(crs, hub, transformation)))
 }
 
 /// The one candidate with `+towgs84` parameters, as `createBoundCRSToWGS84IfPossible` takes it
 /// (crs.cpp:690-779): the first one counts, and a second one with parameters gives none.
 /// Ballpark geographic offsets and transformations without `+towgs84` do not count.
-fn single_towgs84_candidate(operations: Vec<CoordinateOperation>) -> Option<Transformation> {
+fn single_towgs84_candidate(
+    crs: &Crs,
+    operations: Vec<CoordinateOperation>,
+) -> Option<Transformation> {
     let mut count = 0_usize;
     let mut candidate = None;
     for operation in operations {
-        let Some(transformation) = helmert_for_towgs84(operation) else {
+        let Some(transformation) = helmert_for_towgs84(crs, operation) else {
             continue;
         };
         if transformation.name().starts_with("Ballpark geo") {
@@ -451,11 +455,12 @@ fn has_known_datum(crs: &Crs) -> bool {
     }
 }
 
-/// A Helmert transformation, or the Helmert that follows a longitude rotation.
+/// A Helmert transformation, or the Helmert that follows a longitude rotation, or, for a derived
+/// `crs`, a conversion.
 ///
 /// EPSG:4807 is that concatenation: the prime-meridian shift is written on the
 /// geographic CRS, and `+towgs84` comes from the second step.
-fn helmert_for_towgs84(operation: CoordinateOperation) -> Option<Transformation> {
+fn helmert_for_towgs84(crs: &Crs, operation: CoordinateOperation) -> Option<Transformation> {
     match operation {
         CoordinateOperation::Transformation(transformation) => Some(transformation),
         CoordinateOperation::Concatenated(concatenated) => {
@@ -463,16 +468,20 @@ fn helmert_for_towgs84(operation: CoordinateOperation) -> Option<Transformation>
             if steps.len() != 2 {
                 return None;
             }
-            let longitude_rotation = match steps[0].operation() {
+            let derived = matches!(
+                crs,
+                Crs::Projected(_) | Crs::Derived(_) | Crs::DerivedProjected(_)
+            );
+            let accounted_for = match steps[0].operation() {
                 CoordinateOperation::Transformation(transformation) => {
                     transformation.method().epsg_text() == "9601"
                 }
                 CoordinateOperation::Conversion(conversion) => {
-                    conversion.method().epsg_text() == "9601"
+                    derived || conversion.method().epsg_text() == "9601"
                 }
                 CoordinateOperation::Concatenated(_) => false,
             };
-            if !longitude_rotation {
+            if !accounted_for {
                 return None;
             }
             match steps[1].operation() {

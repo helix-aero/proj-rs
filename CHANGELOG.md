@@ -36,6 +36,29 @@ rest is outside semver.
   the CRSs their steps start from and lead to, as in PROJ.
 - PROJJSON is written for a projected CRS on planetocentric latitudes (`IAU_2015:19987` and the 1,767 others of the planets), and its WKT1 has the unit of its base.
 - The PROJ string of a CRS of ESRI or IGNF has the `+towgs84` of its EPSG transformation: `ESRI:102581` was written without its 360 m shift.
+- `gie` takes the operation of a `crs_src`, `crs_dst` pair as `proj_create_crs_to_crs` does. NAD27 to WGS 84 used the row of Panama everywhere
+  (274 m in Canada), and the first geocentric step had the flattening of the target. `CrsPipeline::create` refuses a pair with several operations.
+- PROJJSON without a member that PROJ asks for (a name, a coordinate system, an abbreviation, a number for a parameter) is refused: it was
+  read with `unnamed`, or with a default.
+- `projinfo --authority` applies to the operations between two CRSs: it was read and not used.
+- The PROJ string of `IGNF:RGAF09UTM20`, of the compound CRSs built on it and of `ESRI:104015` has its null `+towgs84`, as in PROJ.
+- Two units with one name and two lengths are no longer equal: PROJ compares the names alone.
+- `ESRI:102066`: the prime meridian of Ferro was ignored, 1300 km away. A CRS read from a WKT or a PROJJSON that gives a known datum
+  another prime meridian had the same error.
+- `ESRI:102096` and `ESRI:102237` (Palau, Pohnpei) use the registered transformation: their datum was not recognised, up to 390 m away.
+- `EPSG:31461`, `EPSG:21817` and the other CRS whose extent has no box take the operation of the best accuracy.
+- A WKT1 of a polar projection has the meridians of its axes, and an unknown Esri datum keeps its name.
+- The WKT1 of a PROJ projection that WKT cannot name (`IGNF:MILLER`) carries its PROJ string.
+- `ESRI:102470` to `ESRI:102489` (South Africa, transverse Mercator of scale -1) work: no operation could be created with them.
+- `+towgs84` is written without a run of nines at the fifteenth digit (`EPSG:9332`).
+- A remote grid whose first reply was cut is read whole: its start was kept as the first chunk, in `cache.db` too, and the grid never worked
+  again.
+- `gie` ends with 255 when 255 tests or more fail: 256 failures gave the code of a success, as in PROJ.
+- A chunked HTTP reply without its last chunk is refused, and so is a chunk of an impossible size, which stopped the program. A redirect to
+  `//host/path` goes to that host, and the `Host` header of an IPv6 address has its brackets.
+- `proj-rs serve`: `12 30'` or `48° 51 24` is refused, some of its numbers having no unit: it was read as 1230 minutes. The code of a CRS
+  comes first in a search in any case.
+- `cct` refuses `+init=epsg:` and `+init=IGNF:`, as in PROJ: they name a CRS, not an operation.
 - A pipeline that swaps the axes before Krovak, and not after it, is no longer read as the south-west Krovak CRS.
 - PROJJSON: an axis without a direction and a `\u` without four hexadecimal digits are refused.
 - `cs2cs` applies a third axis that points down, `+axis=end`: the height was printed with the opposite sign.

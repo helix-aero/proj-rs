@@ -15,7 +15,7 @@ use super::model::{
     VerticalCRS,
 };
 use super::parammap::{method_by_code, MethodMap, ParamMap, OTHER_METHODS, PROJECTION_METHODS};
-use super::pipeline::proj_number;
+use super::pipeline::{g15, proj_number};
 use super::proj_crs;
 use super::projfam;
 use super::wkt::format_g;
@@ -189,7 +189,9 @@ impl GeodeticCRS {
             Self::Geographic(crs) => Ok(geographic_proj(crs, extras)),
             Self::Geocentric(crs) => crs.export_with(extras),
             Self::Spherical(_) => Err(FactoryError::Format(
-                "a spherical CRS has no PROJ string in this build".to_owned(),
+                "GeodeticCRS::exportToPROJString() not supported on spherical planetocentric \
+                 coordinate systems"
+                    .to_owned(),
             )),
         }
     }
@@ -204,11 +206,23 @@ impl ProjectedCRS {
                 return Ok(text);
             }
         }
-        match self.conversion.identified.proj_method_override.as_deref() {
-            Some("tmerc approx" | "utm approx") => self
-                .deriving_conversion()
-                .export_to_proj_string_approx_tmerc(),
-            _ => self.deriving_conversion().export_to_proj_string(),
+        let export = |conversion: &Conversion| match self
+            .conversion
+            .identified
+            .proj_method_override
+            .as_deref()
+        {
+            Some("tmerc approx" | "utm approx") => conversion.export_to_proj_string_approx_tmerc(),
+            _ => conversion.export_to_proj_string(),
+        };
+        let axes = self.coordinate_system().axes();
+        let east_north =
+            matches!(axes, [x, y, ..] if x.direction() == "east" && y.direction() == "north");
+        match self.conversion.with_positive_scale() {
+            Some(positive) if east_north => {
+                Ok(export(&positive)?.replacen(" +lat_0=", " +axis=wsu +lat_0=", 1))
+            }
+            _ => export(&self.conversion),
         }
     }
 }
@@ -1272,9 +1286,10 @@ fn derived_geographic_proj(
     extras: &ProjExtras<'_>,
 ) -> Result<String, FactoryError> {
     if crs.kind() != super::niche::DerivedKind::Geographic {
-        return Err(FactoryError::Format(
-            "this CRS kind has no PROJ string export".to_owned(),
-        ));
+        return Err(FactoryError::Format(format!(
+            "Derived{:?}CRS cannot be exported to PROJ string",
+            crs.kind()
+        )));
     }
     let Some(step) = crs
         .deriving_conversion()
@@ -1325,14 +1340,14 @@ fn crs_datum_clause(crs: &GeodeticCRS, extras: &ProjExtras<'_>) -> String {
 }
 
 fn towgs84_clause(values: &[f64; 7]) -> String {
-    let numbers: Vec<String> = values.iter().map(|value| format_g(*value, 15)).collect();
+    let numbers: Vec<String> = values.iter().copied().map(proj_number).collect();
     format!("+towgs84={}", numbers.join(","))
 }
 
 fn linear_unit_clause(unit: &UnitOfMeasure) -> String {
     match linear_proj_unit(unit.conversion_to_si()) {
         Some(id) => format!("+units={id}"),
-        None => format!("+to_meter={}", format_g(unit.conversion_to_si(), 15)),
+        None => format!("+to_meter={}", g15(unit.conversion_to_si())),
     }
 }
 
@@ -1485,7 +1500,7 @@ fn vertical_proj(crs: &VerticalCRS, extras: &ProjExtras<'_>) -> String {
     let unit = crs.coordinate_system().axis().unit();
     parts.push(match proj_unit_name(unit) {
         Some(name) => format!("+vunits={name}"),
-        None => format!("+vto_meter={}", format_g(unit.conversion_to_si(), 15)),
+        None => format!("+vto_meter={}", g15(unit.conversion_to_si())),
     });
     parts.push("+no_defs".to_owned());
     parts.push("+type=crs".to_owned());

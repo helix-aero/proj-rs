@@ -10,11 +10,11 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] def Gen.iso19111.bound.single_towgs84_candidate {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
+@[nospecialize] def Gen.iso19111.bound.single_towgs84_candidate {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
   let mut count := (0 : Int)
   let mut candidate : (Option (Gen.iso19111.model.Transformation α)) := none
   for operation in operations do
-    let some transformation := (Gen.iso19111.bound.helmert_for_towgs84 (α := α)) operation
+    let some transformation := (Gen.iso19111.bound.helmert_for_towgs84 (α := α)) crs operation
       | continue
     if (Rs.startsWith (Gen.iso19111.model.Transformation.name (α := α) transformation) (Rs.pStr "Ballpark geo")) = true then
       continue

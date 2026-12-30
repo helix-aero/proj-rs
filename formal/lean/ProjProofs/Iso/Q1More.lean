@@ -325,14 +325,17 @@ theorem q1_ellipsoid_bodies_named (db : DatabaseContext α) (name : String) :
     | ok v => rw [k] at ha; cases ha; cases e; exact ⟨rfl, rfl⟩
   · exact absurd (Array.mem_toList_iff.mpr hx) List.not_mem_nil
 
-/-- A leg of a pivot is empty between two geographic CRSs with the same order of axes, and between two CRSs that are both not geographic; between a
-geographic one and another it is a conversion with the two CRSs, or the leg does not exist. -/
+/-- A leg of a pivot is empty between two geographic CRSs with one prime meridian and the same order of axes, and between two CRSs that are both not
+geographic; between two geographic CRSs with two prime meridians it is the first operation of their datum, not a ballpark; between a geographic one and
+another it is a conversion with the two CRSs, or the leg does not exist. -/
 theorem q1_pivot_leg (a b : Crs α) :
     (geographic_of a = none → geographic_of b = none → pivot_leg a b = some none)
-      ∧ (∀ x y, geographic_of a = some x → geographic_of b = some y → geodetic_ops.axis_reversal_between x y = false → pivot_leg a b = some none)
+      ∧ (∀ x y, geographic_of a = some x → geographic_of b = some y → geodetic_ops.same_prime_meridian a b = true → geodetic_ops.axis_reversal_between x y = false → pivot_leg a b = some none)
+      ∧ (∀ x y, geographic_of a = some x → geographic_of b = some y → geodetic_ops.same_prime_meridian a b = false → pivot_leg a b =
+          (((Gen.crs.ignf_definition.deep Rs.loopFuel ()).part1.iso19111_geodetic_ops_geodetic_operations a b (.ByDatum false)).toOption.bind fun found => (Rs.getO found 0).map some))
       ∧ ((geographic_of a).isSome ≠ (geographic_of b).isSome → pivot_leg a b = none ∨ ∃ c, geographic_geocentric a b = some c ∧ pivot_leg a b = some (some (.Conversion c))) := by
-  unfold pivot_leg
-  refine ⟨fun h1 h2 => by rw [h1, h2], fun x y h1 h2 h => by rw [h1, h2]; simp [h], fun h => ?_⟩
+  unfold pivot_leg pivot_leg.once
+  refine ⟨fun h1 h2 => by rw [h1, h2], fun x y h1 h2 m h => by rw [h1, h2]; simp [h, m], fun x y h1 h2 m => by rw [h1, h2]; simp [m], fun h => ?_⟩
   cases h1 : geographic_of a <;> cases h2 : geographic_of b <;> rw [h1, h2] at h <;> simp at h ⊢ <;>
     cases geographic_geocentric a b <;> simp
 

@@ -21,14 +21,6 @@ namespace ProjModel
   let text := t'1
   return some ({ identified := self.identified, method := (Gen.iso19111.model.OperationMethod.create (α := α)) ("PROJ-based operation method (approximate): " ++ text) #[], parameters := #[], source := self.source, target := self.target, interpolation := none, accuracy := self.accuracy, accuracy_text := Gen.iso19111.model.ConcatenatedOperation.accuracy_text' (α := α) self, version := self.version, point_motion := false, forward := none, inverted := false, source_epoch := none, target_epoch := none, ballpark := self.steps.any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation (α := α) (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) } : (Gen.iso19111.model.Transformation α))
 
-@[nospecialize] def Gen.iso19111.model.CompoundCRS.create_lax {α : Type} [Num α] (name : String) (components : (Array (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
-  (Gen.iso19111.model.CompoundCRS.create_lax_with_database (α := α)) name components none
-
-@[nospecialize] def Gen.iso19111.model.CoordinateOperation.is_proj_instantiable {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (known : Gen.iso19111.factory.GridAvailabilityUse) : Bool := Id.run do
-  if (Gen.iso19111.model.CoordinateOperation.export_to_proj_string_with_database (α := α) self db Gen.iso19111.pipeline.ProjLines.Single).toOption.isNone = true then
-    return false
-  return (Option.map (fun (grids : (Array Gen.iso19111.factory.GridDescription)) => grids.all (fun (grid : Gen.iso19111.factory.GridDescription) => grid.info.available || (Rs.startsWith grid.short_name (Rs.pChar '@')))) (Gen.iso19111.model.CoordinateOperation.grids_needed (α := α) self db known).toOption).getD false
-
 @[nospecialize] def Gen.iso19111.model.Crs.non_deprecated {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Crs α))) := do
   let mut t'1 : String := default
   match self with
@@ -53,6 +45,14 @@ namespace ProjModel
     let t'9 ← Gen.iso19111.factory.AuthorityFactory.create_coordinate_reference_system (α := α) factory code
     replacements := replacements.push t'9
   return replacements
+
+@[nospecialize] def Gen.iso19111.model.CompoundCRS.create_lax {α : Type} [Num α] (name : String) (components : (Array (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  (Gen.iso19111.model.CompoundCRS.create_lax_with_database (α := α)) name components none
+
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.is_proj_instantiable {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (known : Gen.iso19111.factory.GridAvailabilityUse) : Bool := Id.run do
+  if (Gen.iso19111.model.CoordinateOperation.export_to_proj_string_with_database (α := α) self db Gen.iso19111.pipeline.ProjLines.Single).toOption.isNone = true then
+    return false
+  return (Option.map (fun (grids : (Array Gen.iso19111.factory.GridDescription)) => grids.all (fun (grid : Gen.iso19111.factory.GridDescription) => grid.info.available || (Rs.startsWith grid.short_name (Rs.pChar '@')))) (Gen.iso19111.model.CoordinateOperation.grids_needed (α := α) self db known).toOption).getD false
 
 @[nospecialize] def Gen.iso19111.model.Crs.strip_vertical_component {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   Gen.iso19111.model.Crs.demote_to_2d (α := α) self none

@@ -128,10 +128,10 @@ theorem n5_search_object (db : Db) (name : String) (mode : factory.NameMatch) (t
 /-- A name in a compound name is that of a CRS the search gives, never of another kind of object. -/
 theorem n5_crs_of_compound_name (db : Db) (name : String) :
     Ens (crs_of_compound_name name db) fun r => ∀ c, r = some c → ∃ mode,
-      (sub).part2.iso19111_json_search_object db name mode #[.Crs] = .ok (some (.Crs c)) := by
+      (sub).part1.iso19111_json_search_object db name mode #[.Crs] = .ok (some (.Crs c)) := by
   unfold crs_of_compound_name crs_of_compound_name.once
   refine Ens.bind (P := fun r : Option (Option (Crs α)) × Unit => ∀ x, r.1 = some x → ∀ c, x = some c → ∃ mode,
-      (sub).part2.iso19111_json_search_object db name mode #[.Crs] = .ok (some (.Crs c))) ?_ ?_
+      (sub).part1.iso19111_json_search_object db name mode #[.Crs] = .ok (some (.Crs c))) ?_ ?_
   · refine Ens.array _ _ _ _ (by simp) ?_
     intro mode s hs
     refine Ens.bind (ens_self _) ?_

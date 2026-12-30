@@ -108,22 +108,6 @@ namespace ProjModel
   | .error _ => pure ()
   Except.mapError (Gen.proj_iso.step_error (α := α)) (Except.map (fun x => x.1) t'3)
 
-@[nospecialize] def Gen.proj_iso.IsoPipeline.has_inverse {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Bool := Id.run do
-  let saved := match self.route with | Gen.proj_iso.Route.Alternatives alternatives => some (Gen.iso19111.alternatives.Alternatives.save_state (α := α) alternatives) | Gen.proj_iso.Route.Single _ => none
-  let mut log : (Array Gen.iso19111.alternatives.LogLine) := #[]
-  let t'3 := Gen.proj_iso.IsoPipeline.run (α := α) self ((Gen.engine.Coord.xy (α := α)) (0.0 : α) (0.0 : α)) Gen.proj.Direction.Inverse log
-  match t'3 with
-  | .ok (t'1, t'2) =>
-    log := t'2
-  | .error _ => pure ()
-  let probe := Except.map (fun x => x.1) t'3
-  match (self.route, saved) with
-  | (Gen.proj_iso.Route.Alternatives alternatives, some saved'4) =>
-    pure ()
-  | _ =>
-    pure ()
-  return !(match probe with | .error (Gen.proj.raw.PairError.Step Gen.engine.TransformError.NoInverse) => true | _ => false)
-
 @[nospecialize] def Gen.proj_iso.IsoPipeline.map_batch {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (coords : (Array (Gen.engine.Coord α))) (way : Gen.proj.Direction) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
@@ -167,5 +151,21 @@ namespace ProjModel
         | .error error =>
           failed := Rs.setIdx failed t'38 (some error)
   return (coords, failed)
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.has_inverse {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Bool := Id.run do
+  let saved := match self.route with | Gen.proj_iso.Route.Alternatives alternatives => some (Gen.iso19111.alternatives.Alternatives.save_state (α := α) alternatives) | Gen.proj_iso.Route.Single _ => none
+  let mut log : (Array Gen.iso19111.alternatives.LogLine) := #[]
+  let t'3 := Gen.proj_iso.IsoPipeline.run (α := α) self ((Gen.engine.Coord.xy (α := α)) (0.0 : α) (0.0 : α)) Gen.proj.Direction.Inverse log
+  match t'3 with
+  | .ok (t'1, t'2) =>
+    log := t'2
+  | .error _ => pure ()
+  let probe := Except.map (fun x => x.1) t'3
+  match (self.route, saved) with
+  | (Gen.proj_iso.Route.Alternatives alternatives, some saved'4) =>
+    pure ()
+  | _ =>
+    pure ()
+  return !(match probe with | .error (Gen.proj.raw.PairError.Step Gen.engine.TransformError.NoInverse) => true | _ => false)
 
 end ProjModel

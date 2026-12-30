@@ -806,11 +806,14 @@ fn codes_and_versions_are_written_as_valid_json() {
 }
 
 #[test]
-fn a_datum_read_without_its_system_keeps_its_ellipsoid_and_its_meridian() {
+fn a_datum_of_projjson_keeps_its_ellipsoid_and_its_meridian() {
     let object = r#"{"type":"GeographicCRS","name":"a","datum":{"type":"GeodeticReferenceFrame","name":"d",
         "ellipsoid":{"name":"e","semi_major_axis":6378249.2,"semi_minor_axis":6356515},
         "prime_meridian":{"name":"Paris","longitude":{"value":2.5969213,
-        "unit":{"type":"AngularUnit","name":"grad","conversion_factor":0.015707963267949}}}}}"#;
+        "unit":{"type":"AngularUnit","name":"grad","conversion_factor":0.015707963267949}}}},
+        "coordinate_system":{"subtype":"ellipsoidal","axis":[
+        {"name":"Latitude","abbreviation":"lat","direction":"north","unit":"degree"},
+        {"name":"Longitude","abbreviation":"lon","direction":"east","unit":"degree"}]}}"#;
     let text = projinfo_text("WKT2:2019", object);
     assert!(
         text.contains(r#"ELLIPSOID["e",6378249.2,293.466021293627"#),
@@ -1249,4 +1252,259 @@ fn projjson_with_a_bad_escape_or_an_axis_without_direction_is_refused() {
     assert!(read(crs(r"\u0041", east)));
     assert!(!read(crs(r"\u+041", east)));
     assert!(!read(crs("a", "")));
+}
+
+/// The points of the `gie` of PROJ 9.9.1: a pair with an operation by area takes the one of the point, and the first
+/// geocentric step has the ellipsoid of the source.
+#[test]
+fn gie_takes_the_operation_of_the_point_between_two_crs() {
+    let file = std::env::temp_dir().join(format!("proj-rs-pairs-{}.gie", std::process::id()));
+    std::fs::write(
+        &file,
+        "<gie-strict>\n\
+         crs_src EPSG:4267\ncrs_dst EPSG:4326\ntolerance 1 mm\n\
+         accept 50 -100\nexpect 50.000061948209 -100.000330158466\n\
+         accept 9 -80\nexpect 9.001275799959 -79.999835703462\n\
+         crs_src EPSG:4267\ncrs_dst EPSG:4978\ntolerance 1 mm\n\
+         accept 50 -100 0\nexpect -713345.508262410 -4045447.096663803 4862793.466793888\n\
+         </gie-strict>\n",
+    )
+    .expect("a gie file");
+    let report = run(
+        env!("CARGO_BIN_EXE_gie"),
+        &[file.to_str().expect("a UTF-8 path")],
+        "",
+    );
+    std::fs::remove_file(&file).expect("the file written above");
+    assert!(
+        report.contains("total:  3 tests succeeded,  0 tests skipped,  0 tests failed."),
+        "{report}"
+    );
+}
+
+/// `JSONParser` of PROJ 9.9.1 (io.cpp): every object has a name, an axis an abbreviation, a CRS a coordinate system, a
+/// parameter of a conversion a number.
+#[test]
+fn projjson_without_a_member_proj_asks_for_is_refused() {
+    let whole = projinfo_text("PROJJSON", "EPSG:2154");
+    let read = |text: &str| projinfo_text("PROJ", text).contains("+proj=lcc");
+    assert!(read(&whole), "{whole}");
+    for member in [
+        r#""name":"ETRS89-FRA [RGF93 v1] / Lambert-93","#,
+        r#""name":"Lambert-93","#,
+        r#""name":"Lambert Conic Conformal (2SP)","#,
+        r#""name":"Latitude of false origin","#,
+        r#""name":"GRS 1980","#,
+        r#""name":"Easting","#,
+        r#""abbreviation":"X","#,
+        r#""subtype":"Cartesian","#,
+        r#""value":46.5,"#,
+    ] {
+        assert!(whole.contains(member), "{member} in {whole}");
+        assert!(!read(&whole.replacen(member, "", 1)), "{member}");
+    }
+    assert!(!read(&whole.replacen(
+        r#""value":46.5"#,
+        r#""value":"46.5""#,
+        1
+    )));
+}
+
+/// An ensemble without `id` in a CRS that has one: the ellipsoid keeps none (`JSONFormatter::ObjectContext`).
+#[test]
+fn the_ellipsoid_of_an_ensemble_has_no_id_under_a_crs_that_has_one() {
+    let whole = projinfo_text("PROJJSON", "EPSG:4326");
+    let ensemble = r#","id":{"authority":"EPSG","code":6326}"#;
+    assert!(whole.contains(ensemble), "{whole}");
+    let text = projinfo_text("PROJJSON", &whole.replacen(ensemble, "", 1));
+    assert!(!text.contains("7030"), "{text}");
+    assert!(text.contains(r#""code":4326"#), "{text}");
+}
+
+/// Strings of `projinfo` 9.9.1. A projected CRS counts the shift after a change of axes; two CRSs that differ by their
+/// name alone need no step between them.
+#[test]
+fn a_null_shift_to_wgs84_is_written() {
+    for crs in [
+        "IGNF:RGAF09UTM20",
+        "IGNF:RGAF09UTM20.GUAD88LS",
+        "ESRI:104015",
+    ] {
+        let text = projinfo_text("PROJ", crs);
+        assert!(text.contains("+towgs84=0,0,0,0,0,0,0"), "{crs}: {text}");
+    }
+    assert!(!projinfo_text("PROJ", "IGNF:RGAF09G").contains("towgs84"));
+}
+
+/// `cs2cs` 9.9.1. Esri gives these systems of South Africa a scale of -1, which `+k` refuses.
+#[test]
+fn a_transverse_mercator_of_scale_minus_one_points_west_and_south() {
+    let text = projinfo_text("PROJ", "ESRI:102487");
+    assert!(
+        text.starts_with("+proj=tmerc +axis=wsu +lat_0=0 +lon_0=29 +k=1 "),
+        "{text}"
+    );
+    let builder = proj_rs::ProjBuilder::new();
+    let proj = builder
+        .proj_known_crs("OGC:CRS84", "ESRI:102487", None)
+        .expect("the operation");
+    let (x, y): (f64, f64) = proj.convert((29.5, -25.0)).expect("a point of the zone");
+    assert!((x + 50_475.46).abs() < 0.005, "{x}");
+    assert!((y - 2_766_147.25).abs() < 0.005, "{y}");
+}
+
+/// `cs2cs` 9.9.1. The definition of `ESRI:102066` counts longitudes from Ferro on the datum of a CRS
+/// that counts them from Greenwich; that of `ESRI:102096` and `ESRI:102237` names its datum
+/// `D_Bab_South`, `D_Pohnpei`; `EPSG:31461` has an extent without a box.
+#[test]
+fn the_operation_of_a_crs_defined_by_a_text_is_the_one_of_proj() {
+    for (target, (lat, lon), (x, y)) in [
+        (
+            "ESRI:102066",
+            (48.131_873_6, 21.106_629_2),
+            (-277_092.411_553, -1_304_413.121_530),
+        ),
+        (
+            "ESRI:102096",
+            (3.523_182_2, 134.769_755_2),
+            (85_211.454_114, -273_539.299_707),
+        ),
+        (
+            "ESRI:102237",
+            (1.359_033, 153.985_927_6),
+            (-390_991.519_596, -537_842.035_982),
+        ),
+        (
+            "EPSG:31461",
+            (9.577_03, -47.001_409_7),
+            (-4_792_842.310_702, 1_633_080.505_509),
+        ),
+        (
+            "EPSG:21817",
+            (-3.931_663_1, 28.225_650_2),
+            (11_760_818.379_465, -18_658_338.271_605),
+        ),
+    ] {
+        let out = run(
+            env!("CARGO_BIN_EXE_cs2cs"),
+            &["-d", "6", "EPSG:4326", target],
+            &format!("{lat} {lon} 50\n"),
+        );
+        let got: Vec<f64> = out
+            .split_whitespace()
+            .map(|word| word.parse().expect("a number"))
+            .collect();
+        assert!(
+            (got[0] - x).abs() < 1e-4 && (got[1] - y).abs() < 1e-4,
+            "{target}: {out}"
+        );
+    }
+}
+
+/// `projinfo` 9.9.1.
+#[test]
+fn the_text_of_a_crs_is_the_one_of_proj() {
+    let moon = projinfo_text("WKT2:2019", "ESRI:103877");
+    assert!(moon.contains("DATUM[\"D_Moon_2000\""), "{moon}");
+    assert!(moon.contains("MERIDIAN[90,"), "{moon}");
+    let cylinder = projinfo_text("WKT1:GDAL", "EPSG:32663");
+    assert!(
+        cylinder.contains("PARAMETER[\"central_meridian\",0]"),
+        "{cylinder}"
+    );
+    assert_eq!(projinfo_text("PROJ", "EPSG:5800").trim(), "");
+    let miller = projinfo_text("WKT1:GDAL", "IGNF:MILLER");
+    assert!(
+        miller.contains("EXTENSION[\"PROJ4\",\"+proj=mill +datum=WGS84 +wktext +no_defs\"]"),
+        "{miller}"
+    );
+    let feet = projinfo_text("WKT1:ESRI", "ESRI:115809");
+    assert!(
+        feet.contains("VDATUM[\"Unknown_height_system_(Intl_feet)\"]"),
+        "{feet}"
+    );
+}
+
+/// `projinfo -o PROJ EPSG:9332` of 9.9.1: a run of nines at the fifteenth digit is rounded.
+#[test]
+fn a_shift_to_wgs84_is_written_without_a_run_of_nines() {
+    let text = projinfo_text("PROJ", "EPSG:9332");
+    assert!(
+        text.contains("+towgs84=0,0,0,-0.008393,0.000749,-0.010276,0 "),
+        "{text}"
+    );
+}
+
+/// Summaries of `projinfo` 9.9.1.
+#[test]
+fn projinfo_searches_the_operations_of_the_authority_asked_for() {
+    let summary = |authority: &str| {
+        run(
+            env!("CARGO_BIN_EXE_projinfo"),
+            &[
+                "-s",
+                "IGNF:RGAF09G",
+                "-t",
+                "EPSG:4326",
+                "--authority",
+                authority,
+                "--summary",
+            ],
+            "",
+        )
+    };
+    for authority in ["EPSG", "any"] {
+        let text = summary(authority);
+        assert!(text.contains("RGAF09 to WGS 84 (1), 1 m"), "{text}");
+    }
+    for authority in ["PROJ", "IGNF", "NOPE"] {
+        let text = summary(authority);
+        assert!(text.contains("Ballpark geographic offset"), "{text}");
+    }
+}
+
+/// `init=epsg:` is a CRS, not an operation: PROJ expands it for the programs that follow PROJ 4 only.
+#[test]
+fn cct_refuses_a_crs_given_by_init() {
+    for definition in [
+        "+init=epsg:2154",
+        "init=IGNF:LAMB93",
+        "+proj=pipeline +step +init=EPSG:2154",
+    ] {
+        let args: Vec<&str> = definition.split(' ').collect();
+        let text = run(env!("CARGO_BIN_EXE_cct"), &args, "2 49 0 0\n");
+        assert_eq!(text, "", "{definition}");
+    }
+}
+
+#[test]
+fn two_units_of_one_name_and_two_lengths_are_two_units() {
+    use proj_rs::unstable::{UnitKind, UnitOfMeasure};
+    let foot = |factor: f64| UnitOfMeasure::new("foot", factor, UnitKind::Linear);
+    assert!(foot(0.3048) != foot(1200.0 / 3937.0));
+    assert!(foot(0.304800609601219) == foot(1200.0 / 3937.0));
+    let (short, long) = (
+        foot(0.489_602_802_734_585_23),
+        foot(0.489_602_802_783_545_5),
+    );
+    assert_eq!(short == long, long == short);
+}
+
+/// `projinfo` 9.9.1. Two CRS of two datums on one ellipsoid, counted from two meridians: the longitude
+/// rotation alone is no transformation between them, 299 m away.
+#[test]
+fn a_longitude_rotation_between_two_datums_is_a_ballpark() {
+    let summary = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &["-s", "IGNF:MAYO50UTM38S", "-t", "EPSG:29702", "--summary"],
+        "",
+    );
+    assert!(
+        summary.starts_with("Candidate operations found: 2\n"),
+        "{summary}"
+    );
+    assert!(
+        !summary.contains("Transformation from Combani"),
+        "{summary}"
+    );
 }

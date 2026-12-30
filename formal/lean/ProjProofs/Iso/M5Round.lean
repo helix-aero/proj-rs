@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.projstring.s01
+import ProjModel.Gen.iso19111.projstring.s02
 
 /-! # `iso19111::projstring`: the axes written by `+order` are the ones read back -/
 

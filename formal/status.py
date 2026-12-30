@@ -20,7 +20,9 @@ def rows(path):
 
 
 def main():
-    functions = [r for r in rows(HERE / "coverage.tsv") if r["kind"] == "fn" and r["file"].startswith("src/")]
+    ledger = [r for r in rows(HERE / "coverage.tsv") if r["file"].startswith("src/")]
+    functions = [r for r in ledger if r["kind"] == "fn"]
+    stand_ins = [r for r in ledger if r["kind"] == "stand-in"]
     proofs = [r for p in sorted((HERE / "lean/ProjProofs").glob("proofs-*.tsv")) for r in rows(p)]
     if "--audit" in sys.argv:
         names = sorted({name.strip() for r in proofs for name in r["theorem"].split(",")})
@@ -30,11 +32,14 @@ def main():
         return 0
 
     proved = collections.defaultdict(set)
+    told = collections.defaultdict(set)
     theorems = collections.Counter()
     for r in proofs:
         theorems[r["file"]] += 1
         for item in r["item"].split(","):
             proved[r["file"]].add(item.strip())
+            if not r["says"].startswith("By definition"):
+                told[r["file"]].add(item.strip())
 
     table = collections.defaultdict(collections.Counter)
     unmatched = collections.defaultdict(set, {k: set(v) for k, v in proved.items()})
@@ -49,7 +54,13 @@ def main():
         if hit:
             count["proved"] += 1
             count["proved lines"] += lines
+            if not hit & told[file]:
+                count["restated"] += 1
+                count["restated lines"] += lines
             unmatched[file] -= hit
+
+    for r in stand_ins:
+        unmatched[r["file"]] -= {i for i in proved[r["file"]] if r["item"] == i or r["item"].endswith("::" + i)}
 
     total = collections.Counter()
     for count in table.values():
@@ -66,6 +77,10 @@ def main():
         f"| Opaque: signature only | {total['opaque']} | {total['opaque lines']} |",
         f"| Not translated | {total['no']} | {total['no lines']} |",
         f"| Named by at least one theorem | {total['proved']} | {total['proved lines']} |",
+        f"| … of these, only by a statement that restates the definition | {total['restated']} "
+        f"| {total['restated lines']} |",
+        "",
+        f"{len(stand_ins)} functions have a stand-in in `extract/model/outside.rs` that the others call.",
         "",
         f"{len(proofs)} statements listed in `lean/ProjProofs/proofs-*.tsv`.",
         "",

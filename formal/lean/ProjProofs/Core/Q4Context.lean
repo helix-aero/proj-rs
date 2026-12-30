@@ -3,6 +3,7 @@ import ProjProofs.Core.TxCreate
 import ProjModel.Gen.api.context.s05
 import ProjModel.Gen.engine.s16
 import ProjModel.Gen.proj.proj_export.s01
+import ProjModel.Gen.engine.s19
 
 /-! # Closed contexts, operations made by each door, refusals of `+init=` -/
 

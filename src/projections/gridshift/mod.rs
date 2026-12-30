@@ -763,7 +763,7 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
     let Some(mut remote) = crate::network_chunks::callback_file(name) else {
         return read_local(name);
     };
-    let head = match remote.read_at(0, crate::network_chunks::CHUNK_SIZE) {
+    let head = match remote.first_chunk() {
         Ok(head) => head,
         Err(error) => {
             // The read of a grid the callbacks should serve opens it as `NetworkFile::open`

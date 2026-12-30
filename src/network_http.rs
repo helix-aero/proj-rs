@@ -86,6 +86,17 @@ struct HttpTarget {
     path: String,
 }
 
+impl HttpTarget {
+    /// The host as a URL writes it: an IPv6 address stands in brackets (RFC 3986, 3.2.2).
+    fn uri_host(&self) -> String {
+        if self.host.contains(':') {
+            format!("[{}]", self.host)
+        } else {
+            self.host.clone()
+        }
+    }
+}
+
 fn parse_http_url(url: &str) -> Option<HttpTarget> {
     let (https, rest) = if let Some(rest) = url.strip_prefix("https://") {
         (true, rest)
@@ -146,9 +157,14 @@ fn resolve_location(current: &HttpTarget, location: &str) -> Option<String> {
     }
     let path = location.strip_prefix('/')?;
     let scheme = if current.https { "https" } else { "http" };
+    if path.starts_with('/') {
+        return Some(format!("{scheme}:{location}"));
+    }
     Some(format!(
         "{scheme}://{}:{}/{}",
-        current.host, current.port, path
+        current.uri_host(),
+        current.port,
+        path
     ))
 }
 
@@ -234,7 +250,7 @@ fn bypasses_proxy(host: &str) -> bool {
 fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> {
     let request = format!(
         "CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: proj-rs\r\n\r\n",
-        host = target.host,
+        host = target.uri_host(),
         port = target.port
     );
     io_step(stream.write_all(request.as_bytes()))?;
@@ -264,9 +280,9 @@ fn read_http(
     range: Option<&str>,
 ) -> Option<HttpReply> {
     let host = if (target.https && target.port == 443) || (!target.https && target.port == 80) {
-        target.host.clone()
+        target.uri_host()
     } else {
-        format!("{}:{}", target.host, target.port)
+        format!("{}:{}", target.uri_host(), target.port)
     };
     let range = range.map_or_else(String::new, |range| format!("Range: {range}\r\n"));
     let request = format!(
@@ -323,24 +339,28 @@ fn split_http(raw: &[u8]) -> Option<HttpReply> {
 
 fn decode_chunks(mut bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    while !bytes.is_empty() {
+    loop {
         let line_end = bytes.windows(2).position(|mark| mark == b"\r\n")?;
         let size_text = std::str::from_utf8(&bytes[..line_end]).ok()?;
-        let size = usize::from_str_radix(size_text.split(';').next()?.trim(), 16).ok()?;
+        let digits = size_text.split(';').next()?.trim();
+        if digits.starts_with('+') {
+            return None;
+        }
+        let size = usize::from_str_radix(digits, 16).ok()?;
         bytes = &bytes[line_end + 2..];
         if size == 0 {
-            break;
+            return Some(out);
         }
-        if bytes.len() < size + 2 {
+        if bytes.len() < size {
             return None;
         }
         out.extend_from_slice(&bytes[..size]);
-        if &bytes[size..size + 2] != b"\r\n" {
+        bytes = &bytes[size..];
+        if !bytes.starts_with(b"\r\n") {
             return None;
         }
-        bytes = &bytes[size + 2..];
+        bytes = &bytes[2..];
     }
-    Some(out)
 }
 
 pub(crate) fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {

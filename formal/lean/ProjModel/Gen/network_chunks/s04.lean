@@ -53,9 +53,23 @@ deriving Inhabited
   self := ({ self with position := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (self.position + ((Gen.network_chunks.len_u64 (α := α)) (Rs.slice bytes (0 : Int) count)))) } : (Gen.network_chunks.RemoteReader α))
   return (count, self, buf)
 
-@[noinline, nospecialize] def Gen.network_chunks.RemoteReader.seek.hit {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteReader α)) (a1 : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α))) :=
-  dbgTrace "opaque network_chunks::RemoteReader::seek" fun _ => default
-@[implemented_by Gen.network_chunks.RemoteReader.seek.hit] opaque Gen.network_chunks.RemoteReader.seek {α : Type} [Num α] (a0 : (Gen.network_chunks.RemoteReader α)) (a1 : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α)))
+@[nospecialize] def Gen.network_chunks.RemoteReader.seek {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (position : Gen.outside.SeekFrom) : (Except Gen.outside.IoError (Int × (Gen.network_chunks.RemoteReader α))) := do
+  let mut self := self
+  let mut t'1 : (Option Int) := default
+  match position with
+  | Gen.outside.SeekFrom.Start offset =>
+    t'1 := some offset
+  | Gen.outside.SeekFrom.Current delta =>
+    t'1 := if 0 ≤ self.position + delta ∧ self.position + delta ≤ (2 ^ 64 - 1) then some (self.position + delta) else none
+  | Gen.outside.SeekFrom.End delta =>
+    let t'5 ← Rs.okOr (Gen.grid_file.GridFile.size (α := α) (Gen.network_chunks.RemoteReader.file' (α := α) self)) ((Gen.outside.IoError.other (α := α)) "the size of the grid file is unknown")
+    let size := t'5
+    t'1 := if 0 ≤ size + delta ∧ size + delta ≤ (2 ^ 64 - 1) then some (size + delta) else none
+  let next := t'1
+  let t'6 ← Rs.okOr next ((Gen.outside.IoError.other (α := α)) "seek before the start of the file")
+  let next'7 := t'6
+  self := ({ self with position := next'7 } : (Gen.network_chunks.RemoteReader α))
+  return (next'7, self)
 
 @[nospecialize] def Gen.network_chunks.RemoteReader.set_window {α : Type} [Num α] (self : (Gen.network_chunks.RemoteReader α)) (start : Int) (bytes : (Array Int)) : (Gen.network_chunks.RemoteReader α) := Id.run do
   let mut self := self

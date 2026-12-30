@@ -19,10 +19,6 @@ variable {α : Type} [Num α]
 theorem m6_kinds (s : Step α) (i : Bool) : kind_in i s = kind_out (!i) s := by
   unfold kind_in kind_out; cases i <;> rfl
 
-/-- The input of an operation is an angle one way exactly when its output is the other way. -/
-theorem m6_angular (o : Operation α) (i : Bool) : Operation.angular_input o i = Operation.angular_output o (!i) := by
-  unfold Operation.angular_input Operation.angular_output; cases i <;> rfl
-
 /-- Changing the context changes nothing else: same step, same parameters; the last one given is the one that stays. -/
 theorem m6_set_context (o : Operation α) (c d : Gen.context.Context) :
     (Operation.set_context o c).step = o.step ∧ (Operation.set_context o c).parameters = o.parameters ∧
@@ -72,5 +68,9 @@ theorem m6_check_keys (name : String) (p : Params) :
               | some l => rw [Option.bind_some, hl] at c; exact ⟨q, l, rfl, hl, by simpa using c⟩
           · rw [← hrot, ite_eq_right hnm] at c; simp at c
     · cases ht
+
+/-- The input of an operation is an angle one way exactly when its output is the other way. -/
+theorem m6_angular (o : Operation α) (i : Bool) : Operation.angular_input o i = Operation.angular_output o (!i) := by
+  unfold Operation.angular_input Operation.angular_output; cases i <;> rfl
 
 end ProjModel.M6EngineOps

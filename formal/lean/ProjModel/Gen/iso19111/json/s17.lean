@@ -21,6 +21,21 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.iso19111.json.proj_based_operation_of_text {α : Type} [Num α] (text : String) : (Option (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α))) := Id.run do
+  let text'1 := Rs.trim text
+  let bare := (Rs.stripPrefix text'1 (Rs.pChar '+')).getD text'1
+  let proj_string := ((Rs.startsWith bare (Rs.pStr "proj=")) || (Rs.contains text'1 (Rs.pStr " +proj="))) || (Rs.contains text'1 (Rs.pStr " proj="))
+  let operation_despite_type := fun (_ : Unit) => (Rs.contains text'1 (Rs.pStr "proj=pipeline")) && ((Gen.iso19111.projstring.pipeline_reads_as_operation (α := α)) text'1)
+  if ((¬ (proj_string = true)) ∨ ((Rs.contains text'1 (Rs.pStr "init=")) = true)) ∨ (((Rs.contains text'1 (Rs.pStr "type=crs")) = true) ∧ (¬ ((operation_despite_type ()) = true))) then
+    return none
+  match (Gen.iso19111.projstring.proj_string_refusal (α := α)) text'1 with
+  | some (code, refusal) =>
+    if code ≠ (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) then
+      return some (.error (Gen.iso19111.model.FactoryError.Invalid refusal))
+  | _ =>
+    pure ()
+  return some (Except.map Gen.iso19111.model.CoordinateOperation.Conversion ((Gen.iso19111.model.Conversion.create_proj_based (α := α)) (Gen.iso19111.buildop.OpProps.new (α := α)) text'1))
+
 set_option genInjectivity false in
 set_option genSizeOf false in
 structure Gen.iso19111.json.write_concatenated.Cycle (α : Type) [Num α] where
@@ -139,20 +154,5 @@ structure Gen.iso19111.json.write_concatenated.Cycle (α : Type) [Num α] where
 
 @[nospecialize] def Gen.iso19111.json.write_operation_component {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (operation : (Gen.iso19111.model.CoordinateOperation α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (parent : Gen.iso19111.json.Chain) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) :=
   Gen.iso19111.json.write_operation_component.once (α := α) (Gen.iso19111.json.write_concatenated.deep (α := α) Rs.loopFuel) writer operation db parent
-
-@[nospecialize] def Gen.iso19111.json.proj_based_operation_of_text {α : Type} [Num α] (text : String) : (Option (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α))) := Id.run do
-  let text'1 := Rs.trim text
-  let bare := (Rs.stripPrefix text'1 (Rs.pChar '+')).getD text'1
-  let proj_string := ((Rs.startsWith bare (Rs.pStr "proj=")) || (Rs.contains text'1 (Rs.pStr " +proj="))) || (Rs.contains text'1 (Rs.pStr " proj="))
-  let operation_despite_type := fun (_ : Unit) => (Rs.contains text'1 (Rs.pStr "proj=pipeline")) && ((Gen.iso19111.projstring.pipeline_reads_as_operation (α := α)) text'1)
-  if ((¬ (proj_string = true)) ∨ ((Rs.contains text'1 (Rs.pStr "init=")) = true)) ∨ (((Rs.contains text'1 (Rs.pStr "type=crs")) = true) ∧ (¬ ((operation_despite_type ()) = true))) then
-    return none
-  match (Gen.iso19111.projstring.proj_string_refusal (α := α)) text'1 with
-  | some (code, refusal) =>
-    if code ≠ (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) then
-      return some (.error (Gen.iso19111.model.FactoryError.Invalid refusal))
-  | _ =>
-    pure ()
-  return some (Except.map Gen.iso19111.model.CoordinateOperation.Conversion ((Gen.iso19111.model.Conversion.create_proj_based (α := α)) (Gen.iso19111.buildop.OpProps.new (α := α)) text'1))
 
 end ProjModel

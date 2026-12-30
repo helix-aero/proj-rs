@@ -28,25 +28,11 @@ def r2_kind : json_read.JsonObject α → Option (UserObject α)
   | .Transformation t => some (.Operation (.Transformation t))
   | .Concatenated c => some (.Operation (.Concatenated c))
   | .Crs c => some (.Crs c)
+  | .EngineeringDatum d => some (.EngineeringDatum d)
+  | .ParametricDatum d => some (.ParametricDatum d)
+  | .TemporalDatum d => some (.TemporalDatum d)
+  | .CoordinateMetadata m => some (.CoordinateMetadata m)
   | .Axis _ => none
-
-/-- A JSON text gives the object that the PROJJSON reader finds, of the same kind, whatever the other readers say; only without one do
-they count: first the reader of user objects, then the lenient reader of projected CRSs, and a failure is that of the former. -/
-theorem r2_import_json_object (text : String) (db : factory.DatabaseContext α) :
-    import_json_object text db =
-      match ((sub).part2.iso19111_json_read_create_object_from_json text (some db)).toOption.bind r2_kind with
-      | some o => .ok o
-      | none => match (sub).part1.iso19111_json_import_user_object text db, lenient_projected_json text db with
-        | .ok o, _ => .ok o
-        | .error _, .ok c => .ok (.Crs c)
-        | .error e, .error _ => .error e := by
-  unfold import_json_object import_json_object.once
-  generalize (sub).part2.iso19111_json_read_create_object_from_json text (some db) = read
-  generalize (sub).part1.iso19111_json_import_user_object text db = user
-  generalize lenient_projected_json text db = lenient
-  cases read with
-  | error e => cases user <;> cases lenient <;> rfl
-  | ok o => cases o <;> first | rfl | (cases user <;> cases lenient <;> rfl)
 
 /-- A word without its leading plus. -/
 def r2_bare (w : String) : String := (Rs.stripPrefix w (Rs.pChar '+')).getD w

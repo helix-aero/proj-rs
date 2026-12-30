@@ -16,24 +16,6 @@ open LotC
 
 variable {α : Type} [Num α]
 
-/-- The factor of a unit is the one of its row; a unit without a factor is refused, never taken as 1; a failure of the
-database is kept. -/
-theorem m6_factor_of (c : Gen.outside.Connection α) (code : String) :
-    (∀ e, Gen.crs.unit_of (α := α) c "EPSG" code = .error e → Gen.crs.factor_of (α := α) c code = .error e) ∧
-    (∀ k f n, Gen.crs.unit_of (α := α) c "EPSG" code = .ok (k, some f, n) → Gen.crs.factor_of (α := α) c code = .ok f) ∧
-    (∀ k n, Gen.crs.unit_of (α := α) c "EPSG" code = .ok (k, none, n) → ∃ e, Gen.crs.factor_of (α := α) c code = .error e) := by
-  refine ⟨fun e h => ?_, fun k f n h => ?_, fun k n h => ?_⟩
-  · unfold Gen.crs.factor_of; rw [h]; rfl
-  · unfold Gen.crs.factor_of; rw [h]; rfl
-  · unfold Gen.crs.factor_of; rw [h]; exact ⟨_, rfl⟩
-
-/-- The step to geocentric coordinates and the one back are the same words, but for `+inv` in front. -/
-theorem m6_cart_step (e : Gen.crs.Earth α) :
-    Gen.crs.cart_step .Inverse e = "+inv " ++ Gen.crs.cart_step .Forward e := by
-  unfold Gen.crs.cart_step
-  dsimp only
-  rw [String.append_assoc, String.append_assoc, String.empty_append]
-
 /-- A pair is said to have no inverse only when the inverse of the point (0, 0) fails for that reason: any other failure,
 a point out of the domain for one, does not tell it. -/
 theorem m6_has_inverse (p : Gen.proj_iso.IsoPipeline α) :

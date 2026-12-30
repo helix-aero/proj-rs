@@ -96,25 +96,23 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.select.pseudo_area_of {α : Type} [Num α] (operation : (Option (Gen.iso19111.model.BoundingBox α))) (extents : (Gen.iso19111.factory.SortExtents α)) : α := Id.run do
   let some operation'1 := operation
     | return (0.0 : α)
-  let bbox_of := fun (domain : (Option (Gen.iso19111.model.ObjectDomain α))) => domain.bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α))
   let area_of := fun (bbox : (Option (Gen.iso19111.model.BoundingBox α))) => (Option.map (fun (bbox'3 : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox'3) bbox).getD (0.0 : α)
-  match bbox_of extents.area with
-  | some area =>
-    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 area)
+  let meet := (fun (domain : (Option (Gen.iso19111.model.ObjectDomain α))) => (do
+          let t'4 ← domain
+          let domain'5 := t'4
+          let bbox := Gen.iso19111.model.ObjectDomain.bounding_box (α := α) domain'5
+          if (bbox.isSome || (Gen.iso19111.model.ObjectDomain.area' (α := α) domain'5).isSome) then some (bbox.bind (fun (bbox'6 : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 bbox'6)) else none))
+  match meet extents.area with
+  | some met =>
+    return area_of met
   | _ =>
     pure ()
-  let source := bbox_of extents.source
-  let target := bbox_of extents.target
-  match (source, target) with
-  | (some source'4, some target'5) =>
-    let x := Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 source'4
-    let y := Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 target'5
-    let both := match (x, y) with | (some x'6, some y'7) => (Option.map (fun (bbox : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox) (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) x'6 y'7)).getD (0.0 : α) | _ => (0.0 : α)
-    return ((area_of x) + (area_of y)) - both
-  | (some source'8, none) =>
-    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 source'8)
-  | (none, some target'9) =>
-    return area_of (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) operation'1 target'9)
+  match (meet extents.source, meet extents.target) with
+  | (some x, some y) =>
+    let both := (x.bind fun x => y.map fun y => (x, y)).bind (fun ((x'7, y'8) : ((Gen.iso19111.model.BoundingBox α) × (Gen.iso19111.model.BoundingBox α))) => Gen.iso19111.model.BoundingBox.extent_intersection (α := α) x'7 y'8)
+    return ((area_of x) + (area_of y)) - (area_of both)
+  | (some met, none) | (none, some met) =>
+    return area_of met
   | (none, none) =>
     return Gen.iso19111.model.BoundingBox.pseudo_area (α := α) operation'1
 
@@ -143,6 +141,9 @@ namespace ProjModel
   let axes := t'1
   return (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => match axis.direction with | "north" | "south" => true | _ => false) (Rs.getO axes 0)).getD false
 
+@[nospecialize] def Gen.iso19111.select.horizontal_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; horizontal) else (match t'1 with | _ => crs))) | other => other
+
 structure Gen.iso19111.select.ExactChoice (α : Type) where
   definition : String
   operation : (Gen.iso19111.model.CoordinateOperation α)
@@ -150,7 +151,14 @@ structure Gen.iso19111.select.ExactChoice (α : Type) where
   target : (Gen.iso19111.model.Crs α)
 deriving Inhabited
 
-@[nospecialize] def Gen.iso19111.select.horizontal_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
-  match crs with | Gen.iso19111.model.Crs.Compound compound => (let t'1 := Gen.iso19111.model.CompoundCRS.components' (α := α) compound; (let part__2 := t'1; if ((part__2.size = 2)) then (let horizontal := Rs.idx part__2 0; let u_vertical := Rs.idx part__2 1; horizontal) else (match t'1 with | _ => crs))) | other => other
+@[nospecialize] def Gen.iso19111.select.sort_written {α : Type} [Num α] (candidates : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := Id.run do
+  let order := (Gen.iso19111.introsort.sorted_indices (α := α)) (Int.ofNat candidates.size) (fun (left : Int) (right : Int) => (Gen.iso19111.select.precedes (α := α)) (Rs.idx candidates left).2 (Rs.idx candidates right).2)
+  let mut taken := Array.replicate (Int.toNat (Int.ofNat candidates.size)) false
+  let mut out : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := #[]
+  for index in order do
+    if ¬ ((Rs.idx taken index) = true) then
+      taken := Rs.setIdx taken index true
+      out := out.push (Rs.idx candidates index)
+  return out
 
 end ProjModel

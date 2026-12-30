@@ -39,7 +39,7 @@ theorem loop_none {β τ ρ ε : Type} (l : Array β) (a b : Option ρ × τ)
 theorem m3_build_projected_crs (r q : Reader α) (o : Obj α) (p : ProjectedCRS α)
     (h : r.build_projected_crs o = .ok (p, q)) :
     (∃ x c, get_object o "coordinate_system" = .ok x ∧ q.build_cs x = .ok (.Cartesian c) ∧ p.coordinate_system = c) ∧
-    q.properties o false = .ok p.identified := by
+    q.properties o = .ok p.identified := by
   unfold Reader.build_projected_crs Reader.build_projected_crs.once at h
   obtain ⟨b, -, h⟩ := bind_ok h
   obtain ⟨x, -, h⟩ := bind_ok h
@@ -62,7 +62,7 @@ theorem m3_build_projected_crs (r q : Reader α) (o : Obj α) (p : ProjectedCRS 
 theorem m3_build_geographic_crs (r q : Reader α) (o : Obj α) (p : GeographicCRS α)
     (h : r.build_geographic_crs o = .ok (p, q)) :
     (∃ x, get_object o "coordinate_system" = .ok x ∧ ∃ c, q.build_cs x = .ok (.Ellipsoidal c)) ∧
-    q.properties o false = .ok p.identified := by
+    q.properties o = .ok p.identified := by
   unfold Reader.build_geographic_crs Reader.build_geographic_crs.once at h
   obtain ⟨b, -, h⟩ := bind_ok h
   obtain ⟨x, hx, h⟩ := bind_ok h
@@ -105,7 +105,7 @@ theorem m3_build_derived_projected_crs (r q : Reader α) (o : Obj α) (p : Deriv
     (h : r.build_derived_projected_crs o = .ok (p, q)) :
     (∃ b, get_object o "base_crs" = .ok b ∧ get_string b "type" = .ok "ProjectedCRS") ∧
     (∃ x, get_object o "coordinate_system" = .ok x ∧ q.build_cs x = .ok p.coordinate_system) ∧
-    q.properties o false = .ok p.identified := by
+    q.properties o = .ok p.identified := by
   unfold Reader.build_derived_projected_crs Reader.build_derived_projected_crs.once at h
   obtain ⟨b, hb, h⟩ := bind_ok h
   obtain ⟨t, ht, h⟩ := bind_ok h
@@ -125,7 +125,7 @@ theorem m3_build_derived_projected_crs (r q : Reader α) (o : Obj α) (p : Deriv
 /-- A geoid model takes its name and identifiers from the file, and an interpolation CRS only when one is written. -/
 theorem m3_build_geoid_model (r q : Reader α) (o : Obj α) (g : GeoidModel α)
     (h : r.build_geoid_model o = .ok (g, q)) :
-    (∃ i, r.properties o false = .ok i ∧ g.name = i.name ∧ g.identifiers = i.identifiers) ∧
+    (∃ i, r.properties o = .ok i ∧ g.name = i.name ∧ g.identifiers = i.identifiers) ∧
     (g.interpolation_crs.isSome = contains o "interpolation_crs") := by
   unfold Reader.build_geoid_model Reader.build_geoid_model.once at h
   obtain ⟨i, hi, h⟩ := bind_ok h
@@ -160,7 +160,7 @@ theorem m3_build_vertical_crs (r q : Reader α) (o : Obj α) (p : VerticalCRS α
 
 /-- The accuracy text of an ensemble is the one of the file. -/
 theorem m3_build_ensemble (r : Reader α) (o : Obj α) (e : DatumEnsemble α) (h : r.build_ensemble o = .ok e) :
-    ∃ a, get_string o "accuracy" = .ok a ∧ e.accuracy_text = some a ∧ r.properties o false = .ok e.identified := by
+    ∃ a, get_string o "accuracy" = .ok a ∧ e.accuracy_text = some a ∧ r.properties o = .ok e.identified := by
   unfold Reader.build_ensemble Reader.build_ensemble.once at h
   simp only [bind, Except.bind, pure, Except.pure, invalid] at h
   repeat' split at h
@@ -188,34 +188,8 @@ theorem m3_create_object_from_json (t : String) (db : Option Db) (x : JsonObject
 /-! ### The reader of `json.rs` -/
 
 open Gen.iso19111.json in
-/-- The other reader too: a projected CRS has the Cartesian system written in its object. -/
-theorem m3_read_projected_crs (o : Obj α) (db : Db) (p : ProjectedCRS α) (h : read_projected_crs o db = .ok p) :
-    read_cs_object o = .ok (.Cartesian p.coordinate_system) ∧ read_name_id o db = .ok p.identified := by
-  unfold read_projected_crs read_projected_crs.once at h
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  repeat' split at h
-  all_goals try cases h
-  all_goals exact ⟨by assumption, by assumption⟩
-
 open Gen.iso19111.json in
-theorem m3_read_derived (o : Obj α) (db : Db) (p : Gen.iso19111.niche.DerivedCRS α) (h : read_derived o db = .ok p) :
-    read_cs_object o = .ok p.coordinate_system ∧ read_name_id o db = .ok p.identified := by
-  unfold read_derived read_derived.once at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  repeat' split at h
-  all_goals try cases h
-  all_goals exact ⟨by assumption, by assumption⟩
-
 open Gen.iso19111.json in
-theorem m3_read_derived_projected (o : Obj α) (db : Db) (p : DerivedProjectedCRS α)
-    (h : read_derived_projected o db = .ok p) :
-    read_cs_object o = .ok p.coordinate_system ∧ read_name_id o db = .ok p.identified := by
-  unfold read_derived_projected read_derived_projected.once at h
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  repeat' split at h
-  all_goals try cases h
-  all_goals exact ⟨by assumption, by assumption⟩
-
 /-- The types of PROJJSON under which a CRS of each kind is read by `json.rs`. -/
 def kinds : Crs α → List String
   | .Geographic _ => ["GeographicCRS"]
@@ -230,15 +204,6 @@ def kinds : Crs α → List String
   | _ => []
 
 open Gen.iso19111.json in
-/-- The type written decides the kind of the CRS. -/
-theorem m3_read_crs_of_type (t : String) (o : Obj α) (db : Db) (c : Crs α) (h : read_crs_of_type t o db = .ok (some c)) :
-    t ∈ kinds c := by
-  unfold read_crs_of_type read_crs_of_type.once at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  repeat' split at h
-  all_goals try cases h
-  all_goals simp [kinds]
-
 /-! ### Operations, compounds, and the type of the object -/
 
 private theorem of_text_create {n : String} {l : Array (Crs α)} {c : CompoundCRS α} (h : CompoundCRS.of_text n l = .ok c) :
@@ -253,7 +218,7 @@ private theorem of_text_create {n : String} {l : Array (Crs α)} {c : CompoundCR
 
 /-- A compound CRS has at least two components, and its properties are those of the file. -/
 theorem m3_build_compound_crs (r q : Reader α) (o : Obj α) (p : CompoundCRS α)
-    (h : r.build_compound_crs o = .ok (p, q)) : 2 ≤ p.components.size ∧ q.properties o false = .ok p.identified := by
+    (h : r.build_compound_crs o = .ok (p, q)) : 2 ≤ p.components.size ∧ q.properties o = .ok p.identified := by
   unfold Reader.build_compound_crs Reader.build_compound_crs.once at h
   obtain ⟨a, -, h⟩ := bind_ok h
   obtain ⟨s, hs, h⟩ := bind_ok h
@@ -286,7 +251,7 @@ theorem m3_build_compound_crs (r q : Reader α) (o : Obj α) (p : CompoundCRS α
 /-- A concatenated operation has at least two steps, a source and a target. -/
 theorem m3_build_concatenated (r q : Reader α) (o : Obj α) (p : ConcatenatedOperation α)
     (h : r.build_concatenated o = .ok (p, q)) :
-    2 ≤ p.steps.size ∧ p.source.isSome = true ∧ p.target.isSome = true ∧ q.properties o false = .ok p.identified := by
+    2 ≤ p.steps.size ∧ p.source.isSome = true ∧ p.target.isSome = true ∧ q.properties o = .ok p.identified := by
   unfold Reader.build_concatenated Reader.build_concatenated.once at h
   obtain ⟨a, -, h⟩ := bind_ok h
   obtain ⟨b, -, h⟩ := bind_ok h

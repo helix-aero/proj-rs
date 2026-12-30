@@ -59,6 +59,18 @@ namespace ProjModel
   let operations := t'1
   return operations.map (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => (Gen.iso19111.factory.with_epochs (α := α)) operation source_epoch target_epoch)
 
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.resolved_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  ((Gen.iso19111.factory.resolve_crs (α := α)) crs self).1
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_from_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) target none context
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_to_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
+  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self source none (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
+
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.projected_deriving_conversion {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (source : (String × String)) (target : (String × String)) : (Option (Gen.iso19111.model.Conversion α)) := do
   if target.1.isEmpty = true then
     return (← none)
@@ -284,18 +296,6 @@ namespace ProjModel
         throw ((Gen.iso19111.model.FactoryError.wrap (α := α)) "object" self.authority code ("unhandled table " ++ other))
   let object := t'2
   return object
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.resolved_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
-  ((Gen.iso19111.factory.resolve_crs (α := α)) crs self).1
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_between_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_from_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) source) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) source) target none context
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationFactory.create_operations_to_metadata {α : Type} [Num α] (self : Gen.iso19111.factory.CoordinateOperationFactory) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.coordinate_metadata.CoordinateMetadata α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
-  Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) self source none (Gen.iso19111.coordinate_metadata.CoordinateMetadata.crs' (α := α) target) (Gen.iso19111.coordinate_metadata.CoordinateMetadata.coordinate_epoch (α := α) target) context
 
 @[nospecialize] def Gen.iso19111.factory.DatabaseContext.wkt1_datum_name {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (datum_name : (Option String)) : String := Id.run do
   let datum_name'1 := datum_name.getD "unnamed"

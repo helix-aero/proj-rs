@@ -129,7 +129,7 @@ theorem m4_geodetic_parts (g : GeographicCRS α) (p : ProjectedCRS α) :
 
 /-- A geocentric CRS has no form for ESRI. -/
 theorem m4_geocentric_esri (c : GeocentricCRS α) (f : WktFormatter α) (h : f.esri = true) :
-    export_geocentric (α := α) c f = .error (.Format "a geocentric CRS is not supported in WKT1 Esri") := by
+    export_geocentric (α := α) c f = .error (.Format "Geocentric CRS not supported in WKT1_ESRI") := by
   unfold export_geocentric
   simp only [h, ite_true]; rfl
 

@@ -78,7 +78,7 @@ namespace ProjModel
       writer_c := t'35
       let t'37 := Gen.iso19111.json.Writer.string (α := α) writer_c "DatumEnsemble"
       writer_c := t'37
-      let t'39 ← Gen.iso19111.json.write_ensemble_members (α := α) writer_c ensemble db
+      let t'39 ← Gen.iso19111.json.write_ensemble_members (α := α) writer_c ensemble db Gen.iso19111.json.Chain.Clear
       writer_c := t'39
       let t'41 := Gen.iso19111.json.Writer.end_object (α := α) writer_c
       writer_c := t'41

@@ -140,10 +140,10 @@ theorem q3_topocentric_crs (n : String) (b : model.GeographicCRS α) (c : model.
 else the text of the conversion. -/
 theorem q3_conversion_text (p : model.ProjectedCRS α) :
     (∀ e t, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = some t → p.conversion_proj_string = .ok t) ∧
-    ((∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = none) →
+    ((∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = none) → p.conversion.with_positive_scale = none →
       p.conversion_proj_string =
         if p.conversion.identified.proj_method_override = some "tmerc approx" ∨ p.conversion.identified.proj_method_override = some "utm approx"
-        then p.deriving_conversion.export_to_proj_string_approx_tmerc else p.deriving_conversion.export_to_proj_string) := by
+        then p.conversion.export_to_proj_string_approx_tmerc else p.conversion.export_to_proj_string) := by
   constructor
   · intro e t h k
     unfold model.ProjectedCRS.conversion_proj_string
@@ -151,13 +151,13 @@ theorem q3_conversion_text (p : model.ProjectedCRS α) :
     dsimp only
     rw [k]
     rfl
-  · intro h
+  · intro h s
     unfold model.ProjectedCRS.conversion_proj_string
     have key : (match p.conversion.identified.proj_method_override with
-        | some "tmerc approx" | some "utm approx" => p.deriving_conversion.export_to_proj_string_approx_tmerc
-        | _ => p.deriving_conversion.export_to_proj_string) =
+        | some "tmerc approx" | some "utm approx" => p.conversion.export_to_proj_string_approx_tmerc
+        | _ => p.conversion.export_to_proj_string) =
         if p.conversion.identified.proj_method_override = some "tmerc approx" ∨ p.conversion.identified.proj_method_override = some "utm approx"
-        then p.deriving_conversion.export_to_proj_string_approx_tmerc else p.deriving_conversion.export_to_proj_string := by
+        then p.conversion.export_to_proj_string_approx_tmerc else p.conversion.export_to_proj_string := by
       generalize p.conversion.identified.proj_method_override = o
       split
       · simp
@@ -165,8 +165,21 @@ theorem q3_conversion_text (p : model.ProjectedCRS α) :
       · next h1 h2 => rw [ite_eq_right]; rintro (k | k); exacts [h1 k, h2 k]
     rw [← key]
     cases e : p.base_crs.ellipsoid with
-    | none => rfl
-    | some x => dsimp only; rw [h x e]; rfl
+    | none => dsimp only; rw [s]; rfl
+    | some x => dsimp only; rw [h x e, s]; rfl
+
+/-- A transverse Mercator of negative scale, on axes east then north, is written with the scale made positive and its two axes turned round: `+axis=wsu` in
+front of `+lat_0`. -/
+theorem q3_negative_scale (p : model.ProjectedCRS α) (positive : model.Conversion α) (text : String)
+    (h : ∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = none) (s : p.conversion.with_positive_scale = some positive)
+    (o : p.conversion.identified.proj_method_override = none) (two : 2 ≤ p.coordinate_system'.axes'.size)
+    (east : (Rs.idx p.coordinate_system'.axes' 0).direction' = "east") (north : (Rs.idx p.coordinate_system'.axes' 1).direction' = "north")
+    (t : positive.export_to_proj_string = .ok text) :
+    p.conversion_proj_string = .ok (Rs.join (Rs.splitn text (1 + 1) (Rs.pStr " +lat_0=")) " +axis=wsu +lat_0=") := by
+  unfold model.ProjectedCRS.conversion_proj_string
+  cases e : p.base_crs.ellipsoid with
+  | none => dsimp only; rw [s, o]; dsimp only; rw [ite_eq_left (ite_eq_left ⟨two, east, north⟩), t]; rfl
+  | some x => dsimp only; rw [h x e, s, o]; dsimp only; rw [ite_eq_left (ite_eq_left ⟨two, east, north⟩), t]; rfl
 
 /-- The operation between two CRSs is refused when its steps are, for the same reason. -/
 theorem q3_operation_text (s t : model.Crs α) (e : model.FactoryError) (h : projection_steps s t = .error e) :

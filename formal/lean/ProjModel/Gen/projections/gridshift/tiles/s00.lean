@@ -164,9 +164,6 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projections.gridshift.tiles.CHUNK_BUDGET {α : Type} [Num α] : Int :=
   Rs.shl (24 : Int) (20 : Int)
 
-@[nospecialize] def Gen.projections.gridshift.tiles.MAX_PASSES {α : Type} [Num α] : Int :=
-  (16 : Int)
-
 @[nospecialize] def Gen.projections.gridshift.tiles.Resident.admit {α : Type} [Num α] (self : Gen.projections.gridshift.tiles.Resident) (chunk : Int) (bytes : Int) (budget : Int) : ((Array Int) × Gen.projections.gridshift.tiles.Resident) := Id.run do
   let mut self := self
   self := ({ self with order := self.order.push (chunk, bytes) } : Gen.projections.gridshift.tiles.Resident)
@@ -182,7 +179,43 @@ deriving Inhabited, Repr, DecidableEq
     dropped := dropped.push old
   return (dropped, self)
 
+@[nospecialize] def Gen.projections.gridshift.tiles.MAX_PASSES {α : Type} [Num α] : Int :=
+  (16 : Int)
+
 @[nospecialize] def Gen.projections.gridshift.tiles.STRIP_SIZE_DEFAULT {α : Type} [Num α] : Int :=
   (8192 : Int)
+
+@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip_written {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
+  if (Int.ofNat image.places.size) ≠ (1 : Int) then
+    return image
+  let (offset, count) := Rs.idx image.places (0 : Int)
+  let single := ((decide (image.layout = Gen.projections.gridshift.tiles.Layout.Strips)) && (decide (image.storage = Gen.projections.gridshift.tiles.Storage.Chunky))) && (match image.reading with | Gen.projections.gridshift.tiles.Reading.Raw => true | _ => false)
+  if ¬ (single = true) then
+    return image
+  let t'1 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ image.spp ∧ image.spp ≤ (2 ^ 64 - 1) then Except.ok image.spp else Except.error ())
+  let t'2 ← Rs.okOr ((Rs.checkedI 0 (2 ^ 64 - 1) (image.size.1 * t'1)).bind (fun (samples : Int) => Rs.checkedI 0 (2 ^ 64 - 1) (samples * image.bits))) ()
+  let row_bits := t'2
+  let row_bytes := Int.tdiv (row_bits + (8 : Int) - 1) (8 : Int)
+  if row_bytes = (0 : Int) then
+    return image
+  let rows := Rs.imax (Int.tdiv (Gen.projections.gridshift.tiles.STRIP_SIZE_DEFAULT (α := α) : Int) row_bytes) (1 : Int)
+  let strip_bytes := rows * row_bytes
+  let t'3 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ rows ∧ rows ≤ (2 ^ 32 - 1) then Except.ok rows else Except.error ())
+  let rows'4 := t'3
+  if rows'4 ≥ image.tile.2 then
+    return image
+  let strips := Int.tdiv (image.size.2 + rows'4 - 1) rows'4
+  let mut left := count
+  let mut at' := offset
+  let mut places : (Array (Int × Int)) := #[]
+  for _ in Rs.rangeI (0 : Int) strips do
+    let bytes := Rs.imin strip_bytes left
+    places := places.push (if bytes = (0 : Int) then (0 : Int) else at', bytes)
+    at' := at' + bytes
+    left := left - bytes
+  let mut out := image
+  out := ({ out with places := places } : Gen.projections.gridshift.tiles.ImageTiles)
+  out := ({ out with tile := (out.tile.1, rows'4) } : Gen.projections.gridshift.tiles.ImageTiles)
+  return out
 
 end ProjModel

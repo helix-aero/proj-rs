@@ -149,7 +149,7 @@ src/iso19111/wkt_import.rs	iso19111::wkt_import::assign_parameter_codes	ProjMode
 src/iso19111/wkt_import.rs	iso19111::wkt_import::remove_inverse_of	ProjModel.M4Small.m4_remove_inverse	Same number of identifiers, and the name without its prefix "Inverse of "
 src/iso19111/wkt_import.rs	iso19111::wkt_import::interpolation_code	ProjModel.M4Small.m4_interpolation_code	No code for a number that is not whole
 src/iso19111/wkt_import.rs	iso19111::wkt_import::latitude_longitude,iso19111::wkt_import::longitude_latitude,iso19111::wkt_import::easting_northing	ProjModel.M4Small.m4_axis_orders	Longitude first is latitude first with the axes swapped; all axes have the unit given
-src/iso19111/wkt_import.rs	iso19111::wkt_import::polar_pole_cs	ProjModel.M4Small.m4_polar_axes	Only for the methods 9810, 9820 and 9829: both axes go the same way, south or north, in the unit of the first axis
+src/iso19111/wkt_import.rs	iso19111::wkt_import::polar_pole_cs	ProjModel.M4Small.m4_polar_axes,ProjModel.M4Small.m4_pole_directions	Only for the methods 9810, 9820 and 9829: the two axes of the north pole, going south, or those of the south one, going north, with their meridians, in the unit of the first axis
 src/iso19111/wkt_import.rs	iso19111::wkt_import::vertical_grid_source	ProjModel.M4Small.m4_grid_source	Always a vertical CRS going up, with a unit within 1e-12 of the metre
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::unit_in	ProjModel.M4Small.m4_no_unit	A node without children has no unit and the reader is unchanged
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::angular_or_warn	ProjModel.M4Small.m4_angular	The unit accepted is angular, or is the fallback

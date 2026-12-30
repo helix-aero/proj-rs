@@ -59,12 +59,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.projstring.epsg_code {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : (Option String) :=
   Option.map (Gen.iso19111.model.Identifier.code' (α := α)) (identifiers.find? (fun (identifier : Gen.iso19111.model.Identifier) => decide ((Gen.iso19111.model.Identifier.code_space' (α := α) identifier) = "EPSG")))
 
-@[nospecialize] def Gen.iso19111.projstring.towgs84_clause {α : Type} [Num α] (values : (Array α)) : String :=
-  (let numbers := values.map (fun (value : α) => (Gen.iso19111.wkt.format_g (α := α)) value (15 : Int)); "+towgs84=" ++ (Rs.join numbers ","))
-
-@[nospecialize] def Gen.iso19111.projstring.linear_unit_clause {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
-  match (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) with | some id' => "+units=" ++ id' | none => "+to_meter=" ++ ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int))
-
 @[nospecialize] def Gen.iso19111.projstring.reversed_axes {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) : (Option String) := Id.run do
   let t'1 := axes
   if ¬ ((2 ≤ t'1.size)) then

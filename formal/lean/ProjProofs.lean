@@ -1,3 +1,5 @@
+import ProjProofs.LotR
+import ProjProofs.LotS
 import ProjProofs.LotP
 import ProjProofs.LotO
 import ProjProofs.LotK
@@ -13,3 +15,4 @@ import ProjProofs.LotD
 import ProjProofs.LotA
 import ProjProofs.LotB
 import ProjProofs.LotC
+import ProjProofs.LotU

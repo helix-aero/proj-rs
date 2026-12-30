@@ -70,8 +70,9 @@ theorem pseudo_area_of_spec (ext : Gen.iso19111.factory.SortExtents ℝ) :
   constructor
   · rfl
   · intro op area h
+    obtain ⟨d, k, b⟩ := Option.bind_eq_some_iff.1 h
     unfold pseudo_area_of
-    simp only [h, id_run, id_pure, id_bind]
+    simp only [k, b, id_run, id_pure, id_bind, bind, Option.bind_some, Option.isSome_some, Bool.true_or, ite_true]
 
 /-- Only geographic and projected CRSs can lead with latitude or northing, read from the first axis. -/
 theorem lat_or_northing_first_spec (c : Gen.iso19111.model.Crs ℝ) (h : lat_or_northing_first c = true) :

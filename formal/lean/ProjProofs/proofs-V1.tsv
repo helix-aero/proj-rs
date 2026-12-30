@@ -1,0 +1,12 @@
+file	item	theorem	says
+src/iso19111/wkt_import.rs	iso19111::wkt_import::former_datum_name	ProjModel.V1Crs.v1_former_datum_name	a name is taken back to the datum it had before the ensemble exactly for the three ensembles of EPSG (WGS 84, ETRS89, Greenland 1996)
+src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::same_prime_meridian	ProjModel.V1Crs.v1_same_prime_meridian	true exactly when the longitudes of the two prime meridians are one number of radians
+src/iso19111/wkt.rs	iso19111::wkt::is_esri_vertical_datum	ProjModel.V1Crs.v1_no_esri_datum_without_database,ProjModel.V1Crs.v1_esri_datum	false without a database; else true exactly when the search of the exact name among the vertical datums of ESRI gives one object. The search itself is not described
+src/iso19111/select.rs	iso19111::select::pseudo_area_of	ProjModel.V1Crs.v1_no_area,ProjModel.V1Crs.v1_extent_without_box,ProjModel.V1Crs.v1_whole_area	an operation without area counts for 0; with no other extent than a target that has a text and no box, 0; without any extent, its whole area
+src/iso19111/buildop.rs	iso19111::model::Conversion::with_positive_scale	ProjModel.V1Crs.v1_positive_scale_when	given only for a forward transverse Mercator (9807) whose scale is negative and whose false easting and northing are 0. The conversion given back is not described
+src/network.rs	network::record_status	ProjModel.V1States.v1_record_status	the flag is up exactly after a 404 or a 410; a request without a reply takes it down. No other function of the model reads the flag
+src/projdb.rs	projdb::Held::set	ProjModel.V1States.v1_held	the flag of the shared connection is up after the call. No other function of the model reads the flag
+src/projdb.rs	projdb::Held::drop	ProjModel.V1States.v1_held	the flag of the shared connection is down after the drop
+src/network_builtin.rs	network_builtin::BuiltinHttp::close	ProjModel.V1States.v1_close	the file closed leaves the table and every other file stays: said of close_written, the table that close leaves behind the lock
+src/network_builtin.rs	network_builtin::BuiltinHttp::close_written	ProjModel.V1States.v1_close	the file closed leaves the table and every other file stays
+src/network_http.rs	network_http::HttpTarget::uri_host	ProjModel.U5Url.u5_uri_host,ProjModel.U5Url.u5_uri_host_back	a host with a colon is written in brackets, any other as it is; with a port behind, the host and the port are read back, for a name, an IPv4 and an IPv6 address

@@ -35,16 +35,16 @@ def Hubbed (r : Unit → Gen.crs.ignf_definition.Cycle α) (crs : Crs α) (db : 
     (src hub b : Crs α) : Prop :=
   ∃ ops t, (r ()).part0.iso19111_bound_candidate_operations db src hub authority
       ((r ()).part0.iso19111_bound_geodetic_extent crs db) = .ok ops ∧
-    ops.toList.filterMap usable = [t] ∧ b = bind' crs hub t
+    ops.toList.filterMap (usable crs) = [t] ∧ b = bind' crs hub t
 
 theorem hubbed {r : Unit → Gen.crs.ignf_definition.Cycle α} {crs : Crs α} {db : factory.DatabaseContext α} {authority : String}
     {src hub : Crs α} {P : Option (Crs α) → Prop} (n : P none) (h : ∀ b, Hubbed r crs db authority src hub b → P (some b)) :
     Post P ((r ()).part0.iso19111_bound_candidate_operations db src hub authority
       ((r ()).part0.iso19111_bound_geodetic_extent crs db) >>= fun ops =>
-        pure (Option.map (fun t => bind' (α := α) crs hub t) (single_towgs84_candidate (α := α) ops))) := by
+        pure (Option.map (fun t => bind' (α := α) crs hub t) (single_towgs84_candidate (α := α) crs ops))) := by
   refine post_bind fun ops e => post_pure ?_
-  have s := single_towgs84_spec ops
-  cases q : single_towgs84_candidate ops with
+  have s := single_towgs84_spec crs ops
+  cases q : single_towgs84_candidate crs ops with
   | none => exact n
   | some t =>
     refine h _ ⟨ops, t, e, ?_, rfl⟩

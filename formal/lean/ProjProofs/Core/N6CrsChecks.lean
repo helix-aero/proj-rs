@@ -61,20 +61,6 @@ theorem n6_check_epsg (code : Int) (u : Unit) (h : check_epsg (α := α) code = 
     · next c => exact .inl c
     · cases h
 
-/-- A CRS put in a pair is a geodetic, a projected or a compound one, read by the function of its table. -/
-theorem n6_bound_of (c : Gen.outside.Connection α) (code : Int) (b : Bound α) (h : bound_of c code = .ok b) :
-    (∃ t, geodetic_bound c code t = .ok b) ∨ projected_bound c code = .ok b ∨ ((bound_of.deep (α := α) Rs.loopFuel) ()).crs_compound_bound c code = .ok b := by
-  unfold bound_of bound_of.once at h
-  obtain ⟨o, _, h⟩ := bind_eq_ok h
-  dsimp only at h
-  split at h
-  · split at h
-    · exact .inl ⟨_, h⟩
-    · exact .inr (.inl h)
-    · exact .inr (.inr h)
-    · cases h
-  · cases h
-
 /-- A topocentric CRS accepted: each of its words but `proj=` and `type=crs` is put once in the pipeline that is tried,
 after the pipeline when it tells the figure of the Earth, at its end when it does not; none is lost. -/
 theorem n6_check_topocentric (d : String) (u : Unit) (h : check_topocentric (α := α) d = .ok u) :

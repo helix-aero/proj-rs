@@ -151,8 +151,10 @@ structure Gen.engine.Params where
   items : (Array Gen.engine.Item)
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.engine.Item.mark_used {α : Type} [Num α] (self : Gen.engine.Item) : Unit := Id.run do
-  return ()
+@[nospecialize] def Gen.engine.Item.mark_used {α : Type} [Num α] (self : Gen.engine.Item) : Gen.engine.Item := Id.run do
+  let mut item := self
+  item := ({ item with used := true } : Gen.engine.Item)
+  return item
 
 @[nospecialize] def Gen.engine.Params.lookup {α : Type} [Num α] (self : Gen.engine.Params) (key : String) : (Option Gen.engine.Item) :=
   self.items.find? (fun (item : Gen.engine.Item) => item.visible && (decide (item.key = key)))
@@ -1113,12 +1115,13 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.CreateError.file {α : Type} [Num α] (text : String) : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) text
 
-@[nospecialize] def Gen.engine.Params.mark_read_texts {α : Type} [Num α] (self : Gen.engine.Params) (texts : (Array String)) : Unit := Id.run do
+@[nospecialize] def Gen.engine.Params.mark_read_texts {α : Type} [Num α] (self : Gen.engine.Params) (texts : (Array String)) : Gen.engine.Params := Id.run do
   let texts'1 := texts
-  for item in self.items do
-    if (texts'1.contains item.text) = true then
-      pure ()
-  return ()
+  let mut out := self
+  for at' in Rs.rangeI (0 : Int) (Int.ofNat out.items.size) do
+    if (texts'1.contains (Rs.idx out.items at').text) = true then
+      out := ({ out with items := Rs.setIdx out.items at' (Gen.engine.Item.mark_used (α := α) (Rs.idx out.items at')) } : Gen.engine.Params)
+  return out
 
 @[nospecialize] def Gen.engine.Params.entries {α : Type} [Num α] (self : Gen.engine.Params) : (Array (String × (Option String))) :=
   (Gen.engine.Params.first_visible (α := α) self).map (fun (item : Gen.engine.Item) => (item.key, item.value))
@@ -1140,19 +1143,20 @@ inductive Gen.engine.DatumShift where
   | Nadgrids (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.engine.Params.read_datum_keys {α : Type} [Num α] (self : Gen.engine.Params) : Unit := Id.run do
-  let first := fun (key : String) => self.items.find? (fun (item : Gen.engine.Item) => decide (item.key = key))
+@[nospecialize] def Gen.engine.Params.read_datum_keys {α : Type} [Num α] (self : Gen.engine.Params) : Gen.engine.Params := Id.run do
+  let first := fun (key : String) => (self.items.findIdx? (fun (item : Gen.engine.Item) => decide (item.key = key))).map Int.ofNat
+  let mut out := self
   match (first "nadgrids").or (first "towgs84") with
-  | some item =>
-    pure ()
+  | some at' =>
+    out := ({ out with items := Rs.setIdx out.items at' (Gen.engine.Item.mark_used (α := α) (Rs.idx out.items at')) } : Gen.engine.Params)
   | _ =>
     pure ()
   match first "geoidgrids" with
-  | some item =>
-    pure ()
+  | some at' =>
+    out := ({ out with items := Rs.setIdx out.items at' (Gen.engine.Item.mark_used (α := α) (Rs.idx out.items at')) } : Gen.engine.Params)
   | _ =>
     pure ()
-  return ()
+  return out
 
 @[nospecialize] def Gen.engine.datum_record {α : Type} [Num α] (name : String) : (Option (String × Gen.engine.DatumShift)) := Id.run do
   let mut t'1 : (String × Gen.engine.DatumShift) := default
@@ -1272,47 +1276,12 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.engine.CreateError.is_missing_file {α : Type} [Num α] (self : Gen.engine.CreateError) : Bool :=
   match self with | Gen.engine.CreateError.Unsupported what => decide (what = "grid") | Gen.engine.CreateError.Rejected code _ => decide (code = (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int)) | _ => false
 
-@[nospecialize] def Gen.engine.BATCH_CHUNK {α : Type} [Num α] : Int :=
-  (256 : Int)
-
-@[nospecialize] def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
-  let mut self := self
-  if ¬ (self.frame.over = true) then
-    self := ({ self with batch := some batch } : (Gen.engine.Classic α))
-  return self
-
-@[nospecialize] def Gen.engine.Coord.beq {α : Type} [Num α] (a b : (Gen.engine.Coord α)) : Bool :=
-  (decide (Num.eq a.x b.x)) && (decide (Num.eq a.y b.y)) && (decide (Num.eq a.z b.z)) && (decide (Num.eq a.t b.t))
-
-@[nospecialize] def Gen.engine.Item.clone {α : Type} [Num α] (self : Gen.engine.Item) : Gen.engine.Item :=
-  ({ key := self.key, value := self.value, text := self.text, visible := self.visible, used := Gen.engine.Item.is_used (α := α) self } : Gen.engine.Item)
-
-@[nospecialize] def Gen.engine.to_degrees_chunk {α : Type} [Num α] (radians : (Array α)) (degrees : (Array α)) : (Array α) := Id.run do
-  let mut degrees := degrees
-  for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat degrees.size) (Int.ofNat radians.size)) do
-    let t'5 := t'2
-    let radian := Rs.idx radians t'2
-    degrees := Rs.setIdx degrees t'5 (Rs.toDegrees radian)
-  return degrees
-
 @[nospecialize] def Gen.engine.TransformError.fmt {α : Type} [Num α] (self : Gen.engine.TransformError) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
   f := f ++ (match self with | Gen.engine.TransformError.OutsideDomain => "point is outside the projection domain" | Gen.engine.TransformError.OutsideGrid => "point is outside the grid" | Gen.engine.TransformError.MissingTime => "coordinate is missing a time" | Gen.engine.TransformError.NoInverse => "inverse is not available" | Gen.engine.TransformError.InvalidCoord => "coordinate is invalid" | Gen.engine.TransformError.NonFinite => "coordinate is not finite" | Gen.engine.TransformError.NetworkUnavailable => "a grid could not be downloaded")
   .ok ()
   return f
-
-@[nospecialize] def Gen.engine.lpz_dist {α : Type} [Num α] (a : α) (es : α) (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α := Id.run do
-  if (¬ ((Num.isFinite left.x) = true)) ∨ (¬ ((Num.isFinite right.x) = true)) then
-    return (Num.infinity : α)
-  let phi := (0.5 : α) * (left.y + right.y)
-  let sinphi := Num.sin phi
-  let one := (1.0 : α) - ((es * sinphi) * sinphi)
-  let meridional := (a * ((1.0 : α) - es)) / (one * (Num.sqrt one))
-  let parallel := (a * (Num.cos phi)) / (Num.sqrt one)
-  let east := ((Gen.angle.adjlon (α := α)) (right.x - left.x)) * parallel
-  let north := (right.y - left.y) * meridional
-  return Num.sqrt (((east * east) + (north * north)) + (Num.powi (right.z - left.z) (2 : Int)))
 
 @[nospecialize] def Gen.engine.parse_gie_coord {α : Type} [Num α] (text : String) : (Option ((Gen.engine.Coord α) × Int)) := Id.run do
   let mut coord := ({ x := (0.0 : α), y := (0.0 : α), z := (0.0 : α), t := (0.0 : α) } : (Gen.engine.Coord α))
@@ -1351,7 +1320,42 @@ deriving Inhabited, Repr, DecidableEq
   else
     return some (coord, count)
 
+@[nospecialize] def Gen.engine.lpz_dist {α : Type} [Num α] (a : α) (es : α) (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α := Id.run do
+  if (¬ ((Num.isFinite left.x) = true)) ∨ (¬ ((Num.isFinite right.x) = true)) then
+    return (Num.infinity : α)
+  let phi := (0.5 : α) * (left.y + right.y)
+  let sinphi := Num.sin phi
+  let one := (1.0 : α) - ((es * sinphi) * sinphi)
+  let meridional := (a * ((1.0 : α) - es)) / (one * (Num.sqrt one))
+  let parallel := (a * (Num.cos phi)) / (Num.sqrt one)
+  let east := ((Gen.angle.adjlon (α := α)) (right.x - left.x)) * parallel
+  let north := (right.y - left.y) * meridional
+  return Num.sqrt (((east * east) + (north * north)) + (Num.powi (right.z - left.z) (2 : Int)))
+
 @[nospecialize] def Gen.engine.xyz_dist {α : Type} [Num α] (left : (Gen.engine.Coord α)) (right : (Gen.engine.Coord α)) : α :=
   (let dx := left.x - right.x; let dy := left.y - right.y; let dz := left.z - right.z; Num.sqrt (((dx * dx) + (dy * dy)) + (dz * dz)))
+
+@[nospecialize] def Gen.engine.BATCH_CHUNK {α : Type} [Num α] : Int :=
+  (256 : Int)
+
+@[nospecialize] def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
+  let mut self := self
+  if ¬ (self.frame.over = true) then
+    self := ({ self with batch := some batch } : (Gen.engine.Classic α))
+  return self
+
+@[nospecialize] def Gen.engine.Coord.beq {α : Type} [Num α] (a b : (Gen.engine.Coord α)) : Bool :=
+  (decide (Num.eq a.x b.x)) && (decide (Num.eq a.y b.y)) && (decide (Num.eq a.z b.z)) && (decide (Num.eq a.t b.t))
+
+@[nospecialize] def Gen.engine.Item.clone {α : Type} [Num α] (self : Gen.engine.Item) : Gen.engine.Item :=
+  ({ key := self.key, value := self.value, text := self.text, visible := self.visible, used := Gen.engine.Item.is_used (α := α) self } : Gen.engine.Item)
+
+@[nospecialize] def Gen.engine.to_degrees_chunk {α : Type} [Num α] (radians : (Array α)) (degrees : (Array α)) : (Array α) := Id.run do
+  let mut degrees := degrees
+  for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat degrees.size) (Int.ofNat radians.size)) do
+    let t'5 := t'2
+    let radian := Rs.idx radians t'2
+    degrees := Rs.setIdx degrees t'5 (Rs.toDegrees radian)
+  return degrees
 
 end ProjModel

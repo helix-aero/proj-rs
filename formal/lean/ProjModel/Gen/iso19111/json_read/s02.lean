@@ -2,25 +2,13 @@
 import ProjModel.World
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.niche.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
-
-inductive Gen.iso19111.json_read.JsonObject (α : Type) where
-  | Ellipsoid (f0 : (Gen.iso19111.model.Ellipsoid α))
-  | PrimeMeridian (f0 : (Gen.iso19111.model.PrimeMeridian α))
-  | Axis (f0 : (Gen.iso19111.model.Axis α))
-  | GeodeticReferenceFrame (f0 : (Gen.iso19111.model.GeodeticReferenceFrame α))
-  | VerticalReferenceFrame (f0 : (Gen.iso19111.model.VerticalReferenceFrame α))
-  | DatumEnsemble (f0 : (Gen.iso19111.model.DatumEnsemble α))
-  | Conversion (f0 : (Gen.iso19111.model.Conversion α))
-  | Transformation (f0 : (Gen.iso19111.model.Transformation α))
-  | Concatenated (f0 : (Gen.iso19111.model.ConcatenatedOperation α))
-  | Crs (f0 : (Gen.iso19111.model.Crs α))
-deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.json_read.remove_inverse_of {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.Identified α) := Id.run do
   let mut identified := identified
@@ -37,6 +25,9 @@ deriving Inhabited
     | _ =>
       pure ()
   return identified
+
+@[nospecialize] def Gen.iso19111.json_read.temporal_cs {α : Type} [Num α] (axis : (Gen.iso19111.model.Axis α)) (kind : Gen.iso19111.niche.TemporalCsKind) : (Gen.iso19111.model.CoordinateSystem α) :=
+  Gen.iso19111.model.CoordinateSystem.Temporal ({ identified := Gen.iso19111.model.Identified.default' (α := α), axis := axis, kind := kind } : (Gen.iso19111.niche.TemporalCS α))
 
 @[nospecialize] def Gen.iso19111.json_read.set_geodetic_identified {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.GeodeticCRS α) := Id.run do
   let mut crs := crs

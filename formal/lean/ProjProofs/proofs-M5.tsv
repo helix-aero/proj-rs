@@ -8,7 +8,7 @@ src/iso19111/bound.rs	geoid_file_parameter	ProjModel.Gen.iso19111.bound.m5_geoid
 src/iso19111/bound.rs	is_gravity_related_height,starts_with_ci	ProjModel.Gen.iso19111.bound.m5_gravity_by_name_or_number	A method is about gravity-related heights by its name or by its EPSG number, and in no other way.
 src/iso19111/bound.rs	bound_extent	ProjModel.Gen.iso19111.bound.m5_bound_extent_mem	The area kept for a bound CRS is one that the CRS declares.
 src/iso19111/bound.rs	bound_extent	ProjModel.Gen.iso19111.bound.m5_bound_extent_two	Two areas, one inside the other: the larger is kept. Two areas that only cross: none is, and no area is invented.
-src/iso19111/bound.rs	helmert_for_towgs84	ProjModel.Gen.iso19111.bound.m5_helmert_for_towgs84	What `+towgs84` may be read from: a transformation itself, or the second of two steps after a longitude rotation (method 9601); never a conversion, never a chain of another length.
+src/iso19111/bound.rs	helmert_for_towgs84	ProjModel.Gen.iso19111.bound.m5_helmert_for_towgs84	What `+towgs84` may be read from: a transformation itself, or the second of two steps after a longitude rotation (method 9601); never a conversion, never a chain of another length. A first step that is a conversion is not described.
 src/iso19111/bound.rs	hub_is_wgs84	ProjModel.Gen.iso19111.bound.m5_hub_is_wgs84	The hub of a bound CRS is WGS 84 only when its name is, case apart, and when it is a geographic or geodetic CRS.
 src/iso19111/bound.rs	bind	ProjModel.Gen.iso19111.bound.m5_bind	`bind` keeps the CRS, the hub and the transformation as given, and takes the name of the CRS.
 src/iso19111/bound.rs	has_known_datum	ProjModel.Gen.iso19111.bound.m5_has_known_datum	A geographic CRS has a known datum when it has one whose name is not `unknown`.
@@ -150,7 +150,7 @@ src/iso19111/transform_export.rs	is_geographic_offset,conversion_method_code	Pro
 src/iso19111/transform_export.rs	primary_grid	ProjModel.Gen.iso19111.transform_export.m5_primary_grid	The grid is the file of a parameter of the operation; an operation without any is refused by name.
 src/iso19111/transform_export.rs	epoch_years	ProjModel.Gen.iso19111.transform_export.m5_epoch_years	An epoch given in years is taken as it is, one given in seconds is divided by the year.
 src/iso19111/transform_export.rs	vertical_of	ProjModel.Gen.iso19111.transform_export.m5_vertical_of	The vertical CRS of a CRS: itself, that of a geographic and vertical compound, none under another kind.
-src/iso19111/transform_export.rs	between_epochs	ProjModel.Gen.iso19111.transform_export.m5_between_epochs	With a body that adds nothing: one step for each of the two years, in order; without years nothing is added.
+src/iso19111/transform_export.rs	between_epochs	ProjModel.Gen.iso19111.transform_export.m5_between_epochs	complete, for every body: the step to the first year goes before what the body writes, the step to the second one after it, an absent year adds nothing, and an error of the body is the error
 src/iso19111/transform_export.rs	ellipsoids_equivalent	ProjModel.Gen.iso19111.transform_export.m5_ellipsoids	An ellipsoid is equivalent to itself.
 src/iso19111/transform_export.rs	file_by_code,file_by_name	ProjModel.Gen.iso19111.transform_export.m5_files	The file asked by a code comes from a parameter with this EPSG code; asked by a name, from one with exactly this name.
 src/iso19111/transform_export.rs	velocity_grid_file	ProjModel.Gen.iso19111.transform_export.m5_velocity_grid	The velocity grid is the file 1050, or else the north component 1072; without either the operation is refused.
@@ -233,7 +233,7 @@ src/iso19111/projstring.rs	GeocentricCRS::ellipsoid_and_meridian_clauses	ProjMod
 src/iso19111/projstring.rs	geographic_proj,GeographicCRS::export_to_proj_string	ProjModel.Gen.iso19111.projstring.m5_geographic_extension	The string of PROJ kept with a geographic CRS goes before the one built from its datum, whatever the shift.
 src/iso19111/projstring.rs	crs_datum_clause	ProjModel.Gen.iso19111.projstring.m5_datum_clause	Without a shift a datum that PROJ knows is written by its name alone, not by its ellipsoid.
 src/iso19111/buildop.rs	Conversion::affine_parametric_proj_string	ProjModel.Gen.iso19111.projstring.m5_affine_method	The affine transformation is the method 9624 or one of the two names; another method has no such string.
-src/iso19111/projstring.rs	derived_geographic_proj	ProjModel.Gen.iso19111.projstring.m5_derived_kind	A derived CRS that is not geographic has no PROJ string of a rotated pole.
+src/iso19111/projstring.rs	derived_geographic_proj	ProjModel.Gen.iso19111.projstring.m5_derived_kind	A derived CRS that is not geographic has no PROJ string, and is refused with a message that names a kind.
 src/iso19111/projstring.rs	ProjectedCRS::export_with	ProjModel.Gen.iso19111.projstring.m5_projected_pseudo	The pseudo-Mercator string is the export of a projected CRS as long as it has no shift and no `+over`.
 src/iso19111/projstring.rs	geocentric_from_pipeline	ProjModel.Gen.iso19111.projstring.m5_geocentric_pipeline	A pipeline that makes a geocentric CRS is refused, with the same error, when the datum of its first step is.
 src/iso19111/projstring.rs	derived_pole_step	ProjModel.Gen.iso19111.projstring.m5_no_pole_step	A derived CRS on a geocentric base has no pole step.

@@ -6,6 +6,7 @@ import ProjModel.Gen.iso19111.wkt.s01
 import ProjModel.Gen.iso19111.wkt.s02
 import ProjModel.Gen.iso19111.wkt.s04
 import ProjModel.Gen.iso19111.wkt.s03
+import ProjModel.Gen.iso19111.wkt.s16
 
 /-! # Texts, names and codes of WKT -/
 

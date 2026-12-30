@@ -63,23 +63,34 @@ theorem n8_build_bound_crs (r : Unit → Gen.crs.ignf_definition.Cycle α) (rd r
   dsimp only at h
   have last : ∀ (src : Option (Crs α)) (rd3 : json_read.Reader α) (z : Except FactoryError (BoundCRS α × json_read.Reader α)),
       z = (do
-        let i ← rd3.properties tr false
-        let m ← rd3.properties me false
+        let i ← rd3.properties tr
+        let m ← rd3.properties me
         let (code_space, code) := (Option.map (fun (id' : Identifier) => (id'.code_space' (α := α), id'.code' (α := α))) (Rs.getO m.identifiers 0)).getD default
         let c := Conversion.create_with_method (α := α) m.name code_space code ps
         let op := CoordinateOperation.Transformation
           { identified := i, method := c.method, parameters := c.parameters, source := src, target := none, interpolation := none, accuracy := none,
             accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none,
             target_epoch := none, inverted := false }
-        let j ← rd3.properties o false
-        return ({ BoundCRS.create s t op with identified := j }, rd3)) →
+        if json_read.contains (α := α) o "name" = true then
+          let n ← json_read.get_string (α := α) o "name"
+          let j ← rd3.properties_named o n
+          pure ({ BoundCRS.create s t op with identified := j }, rd3)
+        else
+          let j ← rd3.properties_named o ""
+          pure ({ BoundCRS.create s t op with identified := j }, rd3)) →
       z = .ok (b, rd') → b.source_crs = s ∧ b.target_crs = t ∧ ∃ t', b.transformation' = .Transformation t' ∧ t'.parameters = ps := by
     rintro src rd3 z rfl h
     obtain ⟨i, _, h⟩ := LotC.bind_eq_ok h
     obtain ⟨m, _, h⟩ := LotC.bind_eq_ok h
-    obtain ⟨j, _, h⟩ := LotC.bind_eq_ok h
-    cases h
-    exact ⟨rfl, rfl, _, rfl, rfl⟩
+    dsimp only at h
+    split at h
+    · obtain ⟨n, _, h⟩ := LotC.bind_eq_ok h
+      obtain ⟨j, _, h⟩ := LotC.bind_eq_ok h
+      cases h
+      exact ⟨rfl, rfl, _, rfl, rfl⟩
+    · obtain ⟨j, _, h⟩ := LotC.bind_eq_ok h
+      cases h
+      exact ⟨rfl, rfl, _, rfl, rfl⟩
   have fin : b.source_crs = s ∧ b.target_crs = t ∧ ∃ t', b.transformation' = .Transformation t' ∧ t'.parameters = ps := by
     split at h
     · obtain ⟨x, _, h⟩ := LotC.bind_eq_ok h

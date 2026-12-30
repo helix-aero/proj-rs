@@ -131,21 +131,21 @@ theorem q3_read_user_object_json (a : String) (r : InitRules) (h : Rs.startsWith
 
 /-- A CRS is given for a text only when the text is read as a CRS: any other object is an error. -/
 theorem q3_create_from_user_input (t : String) (db : Db) (c : CrsG) (h : create_from_user_input t db = .ok c) :
-    ∃ n, (deep n ()).part2.iso19111_json_read_user_object t (some db) .Iso19111 = .ok (.Crs c) := by
+    ∃ n, (deep n ()).part1.iso19111_json_read_user_object t (some db) .Iso19111 = .ok (.Crs c) := by
   have step : ∀ n (db : Option Db) r (c : CrsG), create_from_user_input_with_optional_database.once (deep n) t db r = .ok c →
-      (deep n ()).part2.iso19111_json_read_user_object t db r = .ok (.Crs c) := by
+      (deep n ()).part1.iso19111_json_read_user_object t db r = .ok (.Crs c) := by
     intro n db r c h
     unfold create_from_user_input_with_optional_database.once at h
-    cases e : (deep n ()).part2.iso19111_json_read_user_object t db r with
+    cases e : (deep n ()).part1.iso19111_json_read_user_object t db r with
     | error e' => rw [e] at h; cases h
     | ok u => rw [e] at h; cases u <;> cases h; rfl
   exact ⟨999998, step 999998 _ _ _ h⟩
 
 /-- The same with or without a database, and with the rules of `init` asked for. -/
 theorem q3_create_with_optional_database (t : String) (db : Option Db) (r : InitRules) (c : CrsG) :
-    create_from_user_input_with_optional_database t db r = .ok c ↔ (sub).part2.iso19111_json_read_user_object t db r = .ok (.Crs c) := by
+    create_from_user_input_with_optional_database t db r = .ok c ↔ (sub).part1.iso19111_json_read_user_object t db r = .ok (.Crs c) := by
   unfold create_from_user_input_with_optional_database create_from_user_input_with_optional_database.once
-  cases e : (sub).part2.iso19111_json_read_user_object t db r with
+  cases e : (sub).part1.iso19111_json_read_user_object t db r with
   | error e' => constructor <;> intro h <;> cases h
   | ok u =>
     cases u <;> constructor <;> intro h <;> first | cases h; rfl | cases h
@@ -217,12 +217,12 @@ theorem q3_wkt_user_object (t : String) (db : Option Db) (u : UserObject α) (h 
 name, its own name is shorter than twice the text. -/
 theorem q3_object_from_name (t : String) (db : Db) (u : UserObject α) (h : object_from_name t db = .ok (some u)) :
     (∃ c, (sub).part1.iso19111_json_compound_of_names t db = some c ∧ u = .Crs c) ∨
-    ∃ m k o, (sub).part2.iso19111_json_search_object db t m k = .ok (some o) ∧ user_object_of o = .ok u ∧
+    ∃ m k o, (sub).part1.iso19111_json_search_object db t m k = .ok (some o) ∧ user_object_of o = .ok u ∧
       (m = .Exact ∨ Rs.slen (authority_object_name (α := α) o) < 2 * Rs.slen t) := by
   revert h
   let K : UserObject α → Prop := fun u =>
     (∃ c, (sub).part1.iso19111_json_compound_of_names t db = some c ∧ u = .Crs c) ∨
-    ∃ m k o, (sub).part2.iso19111_json_search_object db t m k = .ok (some o) ∧ user_object_of o = .ok u ∧
+    ∃ m k o, (sub).part1.iso19111_json_search_object db t m k = .ok (some o) ∧ user_object_of o = .ok u ∧
       (m = .Exact ∨ Rs.slen (authority_object_name (α := α) o) < 2 * Rs.slen t)
   suffices Q3Ens (object_from_name t db) fun r => ∀ u, r = some u → K u from fun h => this _ h _ rfl
   unfold object_from_name object_from_name.once
@@ -258,42 +258,6 @@ theorem q3_object_from_name (t : String) (db : Db) (u : UserObject α) (h : obje
     split
     · next r hr => exact q3e_pure (hs _ hr)
     · exact q3e_pure (by simp)
-
-/-- A dated CRS in PROJJSON has a `crs`; without a `coordinateEpoch` it has no epoch, and with one its epoch is this number. -/
-theorem q3_read_coordinate_metadata (o : Js) (db : Db) (m : coordinate_metadata.CoordinateMetadata α)
-    (h : read_coordinate_metadata o db = .ok m) :
-    (o.get "crs").isSome = true ∧ ∃ c, (o.get "coordinateEpoch" = none ∧ coordinate_metadata.CoordinateMetadata.create_without_epoch c = .ok m) ∨
-      ∃ v x, o.get "coordinateEpoch" = some v ∧ v.as_f64 = some x ∧
-        (sub).part0.iso19111_coordinate_metadata_CoordinateMetadata_create c x db = .ok m := by
-  revert h
-  suffices Q3Ens (read_coordinate_metadata o db) fun m => (o.get "crs").isSome = true ∧ ∃ c, (o.get "coordinateEpoch" = none ∧
-      coordinate_metadata.CoordinateMetadata.create_without_epoch c = .ok m) ∨ ∃ v x, o.get "coordinateEpoch" = some v ∧ v.as_f64 = some x ∧
-        (sub).part0.iso19111_coordinate_metadata_CoordinateMetadata_create c x db = .ok m from fun h => this _ h
-  unfold read_coordinate_metadata read_coordinate_metadata.once
-  dsimp only
-  with_reducible refine q3e_bind q3e_self (fun w hw => ?_)
-  have some_crs : (o.get "crs").isSome = true := by
-    cases e : o.get "crs" with
-    | none => rw [e] at hw; cases hw
-    | some v => rfl
-  have value : ∀ (v : Option α) (e : Gen.iso19111.model.FactoryError) x, Rs.okOr v e = .ok x → v = some x := by
-    intro v e x h
-    cases v with
-    | none => cases h
-    | some y => cases h; rfl
-  split
-  · split
-    · next k => with_reducible exact q3e_mono q3e_self fun m hm => ⟨some_crs, _, .inl ⟨k, hm⟩⟩
-    · next v k =>
-      with_reducible refine q3e_bind q3e_self (fun x hx => ?_)
-      with_reducible exact q3e_mono q3e_self fun m hm => ⟨some_crs, _, .inr ⟨v, x, k, value _ _ _ hx, hm⟩⟩
-  · with_reducible refine q3e_any fun _ => ?_
-    with_reducible refine q3e_any fun _ => ?_
-    split
-    · next k => with_reducible exact q3e_mono q3e_self fun m hm => ⟨some_crs, _, .inl ⟨k, hm⟩⟩
-    · next v k =>
-      with_reducible refine q3e_bind q3e_self (fun x hx => ?_)
-      with_reducible exact q3e_mono q3e_self fun m hm => ⟨some_crs, _, .inr ⟨v, x, k, value _ _ _ hx, hm⟩⟩
 
 /-- The members found for the name of an ensemble are those of one ensemble that the database finds for this name, or none. -/
 theorem q3_ensemble_members (db : Db) (n : String) (a : Array (model.Datum α)) (h : ensemble_members_by_name db n = .ok a) :
@@ -402,30 +366,5 @@ theorem q3_operation_of_text (t : String) (o : model.CoordinateOperation α) (h 
       · cases h
       · exact key h
     · exact key h
-
-/-- A Cartesian system without axes is east, north in metres. -/
-theorem q3_read_cartesian_cs (o : Js) (h : (o.get "axis").bind (Gen.crs_text.Value.as_array) = none) :
-    read_cartesian_cs o = .ok (model.CartesianCS.create_easting_northing model.UnitOfMeasure.metre) := by
-  unfold read_cartesian_cs
-  rw [h]
-  rfl
-
-/-- A datum has the name written, WGS 84 when no ellipsoid is written and Greenwich when no meridian is, and no frame epoch. -/
-theorem q3_read_datum (o : Js) (db : Db) (d : model.GeodeticReferenceFrame α) (h : read_datum o db = .ok d) :
-    (o.get "ellipsoid" = none → d.ellipsoid = model.Ellipsoid.wgs84) ∧
-    (o.get "prime_meridian" = none → d.prime_meridian = model.PrimeMeridian.greenwich) ∧ d.frame_epoch = none := by
-  revert h
-  suffices Q3Ens (read_datum o db) fun d => (o.get "ellipsoid" = none → d.ellipsoid = model.Ellipsoid.wgs84) ∧
-    (o.get "prime_meridian" = none → d.prime_meridian = model.PrimeMeridian.greenwich) ∧ d.frame_epoch = none from fun h => this _ h
-  unfold read_datum
-  dsimp only
-  refine q3e_bind q3e_self fun e he => ?_
-  refine q3e_bind q3e_self fun p hp => ?_
-  refine q3e_any fun i => ?_
-  have h1 : o.get "ellipsoid" = none → e = none := by
-    intro k; rw [k] at he; cases he; rfl
-  have h2 : o.get "prime_meridian" = none → p = none := by
-    intro k; rw [k] at hp; cases hp; rfl
-  split <;> split <;> exact q3e_pure ⟨fun k => by simp [h1 k], fun k => by simp [h2 k], rfl⟩
 
 end ProjModel.Q3Json

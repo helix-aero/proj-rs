@@ -72,7 +72,7 @@ def TwoDatums (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : C
     ∧ right ∈ (r ()).part1.iso19111_factory_candidate_geodetic_crs context.db context.authority target_datum target
     ∧ (left_leg = left ∨ left_leg = (r ()).part1.iso19111_factory_promote_crs_to_3d left context.db)
     ∧ (right_leg = right ∨ right_leg = (r ()).part1.iso19111_factory_promote_crs_to_3d right context.db)
-    ∧ pivot_leg source left_leg = some first ∧ pivot_leg right_leg target = some third
+    ∧ (r ()).part1.iso19111_factory_pivot_leg source left_leg = some first ∧ (r ()).part1.iso19111_factory_pivot_leg right_leg target = some third
     ∧ o ∈ (r ()).part1.iso19111_factory_pivot_chains second first third changes prepare source target context
 
 theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : Crs α) (epochs : Epochs α)

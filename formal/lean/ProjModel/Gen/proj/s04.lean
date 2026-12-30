@@ -11,6 +11,9 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.proj.ProjBuilder.download_file {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (name : String) (ttl : Gen.proj.TtlSetting) (progress : (Option ((Gen.proj.ProjBuilder α) → α → Bool))) : (Except Gen.proj.ProjError Unit) :=
+  (let report := fun (fraction : α) => match progress with | some callback => callback self fraction | none => true; (Gen.network_download.download (α := α)) self.net name ttl report)
+
 @[nospecialize] def Gen.proj.ProjBuilder.is_download_needed {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (name : String) (ttl : Gen.proj.TtlSetting) : (Except Gen.proj.ProjError Bool) :=
   (Gen.network_download.is_download_needed (α := α)) self.net name ttl
 

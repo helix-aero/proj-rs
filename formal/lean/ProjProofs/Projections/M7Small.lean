@@ -83,25 +83,6 @@ theorem m7_no_name (o : String → Except Fail (GridSet α)) :
     load_names "" o = .error (grid_not_found (α := α)) ∧ load_names "@" o = .error (grid_not_found (α := α)) :=
   ⟨rfl, rfl⟩
 
-/-- Two grid files with a different number of grids are not the same; over the reals a file is the same as itself. -/
-theorem m7_same_set (a b : GridSet ℝ) :
-    (a.nodes.size ≠ b.nodes.size → same_set a b = false) ∧ same_set a a = true := by
-  constructor
-  · intro h
-    have h' : (Int.ofNat a.nodes.size) ≠ (Int.ofNat b.nodes.size) := by simpa using h
-    unfold same_set
-    simp only [Id.run, ite_eq_left h']
-    rfl
-  · have fold : ∀ xs : List Int,
-        List.foldl (fun (_ : Option Bool × Unit) (_ : Int) => (none, ())) (none, ()) xs = (none, ()) := by
-      intro xs
-      induction xs with
-      | nil => rfl
-      | cons x xs ih => exact ih
-    unfold same_set
-    simp [Id.run, ← Array.foldl_toList, fold]
-    rfl
-
 /-- A grid in projected coordinates never goes round the earth, however wide it is. -/
 theorem m7_full_world (e : Extent α) (h : e.geographic = false) : Extent.full_world e = false := by
   unfold Extent.full_world

@@ -80,10 +80,10 @@ namespace ProjModel
 @[nospecialize] def Gen.network.active_or_environment {α : Type} [Num α] : (Gen.network.GridContext α) :=
   (Gen.network.suspended (α := α)) (((fun (slot : (Option (Gen.network.GridContext α))) => slot) (Gen.network.ACTIVE (α := α) : (Option (Gen.network.GridContext α)))).getD (Gen.network.GridContext.load (α := α)))
 
-@[nospecialize] def Gen.network.default_searchpath {α : Type} [Num α] : String :=
-  Gen.datadir.Lookup.searchpath (α := α) ((Gen.datadir.Lookup.of (α := α)) (Gen.network.context (α := α)))
-
 @[nospecialize] def Gen.network.GridContext.searchpath {α : Type} [Num α] (self : (Gen.network.GridContext α)) : String :=
   Gen.datadir.Lookup.searchpath (α := α) ((Gen.datadir.Lookup.of (α := α)) self)
+
+@[nospecialize] def Gen.network.default_searchpath {α : Type} [Num α] : String :=
+  Gen.datadir.Lookup.searchpath (α := α) ((Gen.datadir.Lookup.of (α := α)) (Gen.network.context (α := α)))
 
 end ProjModel

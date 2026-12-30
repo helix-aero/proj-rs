@@ -110,13 +110,14 @@ theorem q2_epsg_code (x : Parameter α) (c : Int) (h : Rs.eqIgnoreCase (Paramete
   rfl
 
 /-- The PROJ text of a WKT 1 projected CRS is written only when there is a reason: a text that came with it, an approximate transverse
-Mercator, or a sphere that WKT 1 would lose. -/
+Mercator, a sphere that WKT 1 would lose, or a method that only PROJ names. -/
 theorem q2_projected_extension (c : ProjectedCRS α) (s : String) (h : wkt.projected_proj4_extension (α := α) c = some s) :
     c.identified.extension_proj4.isSome = true ∨ c.conversion.identified.proj_method_override = some "tmerc approx" ∨
-      c.conversion.identified.proj_method_override = some "utm approx" ∨ wkt.loses_authalic_sphere (α := α) c = true := by
+      c.conversion.identified.proj_method_override = some "utm approx" ∨ wkt.loses_authalic_sphere (α := α) c = true ∨
+      Rs.startsWith c.conversion.method'.name' (Rs.pStr "PROJ ") = true := by
   by_contra n
   push Not at n
-  obtain ⟨a, b1, b2, d⟩ := n
+  obtain ⟨a, b1, b2, d, f⟩ := n
   unfold wkt.projected_proj4_extension at h
   have e : c.identified.extension_proj4.isNone = true := by
     cases k : c.identified.extension_proj4 with
@@ -126,7 +127,7 @@ theorem q2_projected_extension (c : ProjectedCRS α) (s : String) (h : wkt.proje
   split at h
   · contradiction
   · contradiction
-  · simp only [e, d, Bool.false_eq_true, not_false_eq_true, and_self, ite_true] at h
+  · simp only [e, d, f, Bool.false_and, Bool.false_eq_true, not_false_eq_true, and_self, ite_true] at h
     cases h
 
 /-- The base of a derived CRS is given a height only when it is a geographic CRS of two axes; any other is kept as it is. -/

@@ -23,15 +23,20 @@ theorem transform_refuses (self : Alternatives ℝ) (coord : Gen.engine.Coord �
     rw [Array.getElem_mapIdx] at e
     subst e
     simp [no_free _ (Array.getElem_mem _)]
+  have from_none : (self.transform_from coord way log).1.1 = .error .NoOperation := by
+    unfold Alternatives.transform_from
+    dsimp only
+    have r3 : Rs.rangeI 0 (2 + 1) = #[0, 1, 2] := by
+      rw [rangeI_cons 0 (2 + 1) (by norm_num), rangeI_cons (0 + 1) (2 + 1) (by norm_num),
+        rangeI_cons (0 + 1 + 1) (2 + 1) (by norm_num), rangeI_nil (0 + 1 + 1 + 1) (2 + 1) (by norm_num)]
+      rfl
+    rw [r3, ← Array.forIn_toList]
+    simp only [List.forIn_cons, none_covers, pure_bind]
+    rw [nf]
+    rfl
   unfold Alternatives.transform
   dsimp only
-  have r3 : Rs.rangeI 0 (2 + 1) = #[0, 1, 2] := by
-    rw [rangeI_cons 0 (2 + 1) (by norm_num), rangeI_cons (0 + 1) (2 + 1) (by norm_num),
-      rangeI_cons (0 + 1 + 1) (2 + 1) (by norm_num), rangeI_nil (0 + 1 + 1 + 1) (2 + 1) (by norm_num)]
-    rfl
-  rw [r3, ← Array.forIn_toList]
-  simp only [List.forIn_cons, none_covers, pure_bind, except_pure, except_bind_ok]
-  rw [nf]
+  rw [from_none]
   rfl
 
 end ProjModel.Gen.iso19111.alternatives

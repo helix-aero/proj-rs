@@ -7,6 +7,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.datadir.compiled_data_dir {α : Type} [Num α] : (Option String) :=
+  none
+
+@[nospecialize] def Gen.datadir.relative_share_proj {α : Type} [Num α] : (Option String) :=
+  none
+
 inductive Gen.datadir.Os where
   | Windows
   | Apple
@@ -73,12 +79,6 @@ def Gen.datadir.Os.toIdx : Gen.datadir.Os → Int
 @[nospecialize] def Gen.datadir.strip_quotes {α : Type} [Num α] (entry : String) : String :=
   (let text := entry; (let t'1 := (Rs.stripPrefix text (Rs.pChar '"')).bind (fun (rest : String) => Rs.stripSuffix rest (Rs.pChar '"')); match t'1 with | some inner => (if ((Rs.slen text) ≥ (2 : Int)) then inner else (match t'1 with | _ => entry)) | _ => (match t'1 with | _ => entry)))
 
-@[nospecialize] def Gen.datadir.compiled_data_dir {α : Type} [Num α] : (Option String) :=
-  none
-
-@[nospecialize] def Gen.datadir.relative_share_proj {α : Type} [Num α] : (Option String) :=
-  none
-
 @[nospecialize] def Gen.datadir.MODULE {α : Type} [Num α] : (Option String) :=
   none
 
@@ -105,8 +105,10 @@ def Gen.datadir.Os.toIdx : Gen.datadir.Os → Int
   out := out ++ "/share/proj"
   return out
 
-@[noinline, nospecialize] def Gen.datadir.set_module_path.hit {α : Type} [Num α] (a0 : String) : Unit :=
-  dbgTrace "opaque datadir::set_module_path" fun _ => default
-@[implemented_by Gen.datadir.set_module_path.hit] opaque Gen.datadir.set_module_path {α : Type} [Num α] (a0 : String) : Unit
+@[nospecialize] def Gen.datadir.set_module_path {α : Type} [Num α] (path : String) : String :=
+  match (Gen.datadir.MODULE (α := α) : (Option String)) with | some kept => kept | none => path
+
+@[nospecialize] def Gen.datadir.split_list_written {α : Type} [Num α] (list : String) : (Array String) :=
+  (let text := list; (Rs.split text (Rs.pChar (Gen.datadir.LIST_SEPARATOR (α := α) : Char))).map (fun x => x))
 
 end ProjModel

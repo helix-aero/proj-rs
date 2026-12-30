@@ -170,6 +170,14 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
 @[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String :=
   Gen.iso19111.wkt.morph_name_to_esri.once (α := α) (Gen.iso19111.wkt.morph_name_to_esri.deep (α := α) Rs.loopFuel) name
 
+inductive Gen.iso19111.wkt.WktLines where
+  | Multi
+  | Single
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.wkt.WktLines.toIdx : Gen.iso19111.wkt.WktLines → Int
+  | .Multi => 0
+  | .Single => 1
+
 @[nospecialize] def Gen.iso19111.wkt.is_iso_8601 {α : Type} [Num α] (text : String) : Bool :=
   (Rs.startsWith text (Rs.pFn (fun (c : Char) => Rs.isDigit (Rs.cp c)))) && (!(Rs.contains text (Rs.pChar ' ')))
 
@@ -188,13 +196,5 @@ deriving Inhabited, Repr, DecidableEq
 def Gen.iso19111.wkt.LinunitPolicy.toIdx : Gen.iso19111.wkt.LinunitPolicy → Int
   | .Reject => 0
   | .Allow => 1
-
-inductive Gen.iso19111.wkt.WktLines where
-  | Multi
-  | Single
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.wkt.WktLines.toIdx : Gen.iso19111.wkt.WktLines → Int
-  | .Multi => 0
-  | .Single => 1
 
 end ProjModel

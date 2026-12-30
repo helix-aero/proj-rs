@@ -94,21 +94,21 @@ theorem n6_dispatch (tag args : String) (s : OpState α) (c : Counts) (n : Array
     simp only [id_run, id_pure]
     split
     all_goals first
-      | exact absurd rfl h1
-      | exact absurd rfl h2
-      | rfl
-      | (split <;> rfl)
+      | with_reducible rfl
+      | (exfalso; exact h1 rfl)
+      | (exfalso; exact h2 rfl)
+      | (split <;> with_reducible rfl)
 
 /-- Both CRS of a pair are needed: with one of them nothing changes; with both, the pair is taken and forgotten, the
-operation is ready exactly when the pair has one, and that one is kept with the side that swaps its axes. -/
+operation is ready exactly when the pair has one or several, which are kept with the side that swaps the axes. -/
 theorem n6_open_crs (s : OpState α) :
     ((s.crs_src = "" ∨ s.crs_dst = "") → open_crs s = s) ∧
     (s.crs_src ≠ "" → s.crs_dst ≠ "" → (open_crs s).crs_src = "" ∧ (open_crs s).crs_dst = "" ∧ (open_crs s).inverse = false ∧
       (open_crs s).tolerance = 5.0e-4 ∧ (open_crs s).skip_rest = false ∧ (open_crs s).accepted = s.accepted ∧
-      match Gen.engine.CrsPipeline.create (α := α) s.crs_src s.crs_dst with
-      | .ok p => (open_crs s).readiness = .Ready ∧ (open_crs s).operation = some p.operation ∧ (open_crs s).crs_pair = true ∧
+      match crs_transform (α := α) s.crs_src s.crs_dst with
+      | .ok p => (open_crs s).readiness = .Ready ∧ (open_crs s).operation = p.operation ∧ (open_crs s).candidates = p.candidates ∧ (open_crs s).crs_pair = true ∧
           (open_crs s).swap_xy = p.lat_or_northing_first
-      | .error _ => (open_crs s).readiness ≠ .Ready ∧ (open_crs s).operation = none ∧ (open_crs s).crs_pair = false ∧ (open_crs s).swap_xy = false) := by
+      | .error _ => (open_crs s).readiness ≠ .Ready ∧ (open_crs s).operation = none ∧ (open_crs s).candidates = none ∧ (open_crs s).crs_pair = false ∧ (open_crs s).swap_xy = false) := by
   have e0 : ∀ t : String, t.isEmpty = true ↔ t = "" := fun t => String.isEmpty_iff
   constructor
   · intro h
@@ -119,9 +119,9 @@ theorem n6_open_crs (s : OpState α) :
     unfold open_crs
     simp only [id_run, id_pure]
     rw [if_neg (by rw [e0, e0]; exact not_or.2 ⟨h1, h2⟩)]
-    cases Gen.engine.CrsPipeline.create (α := α) s.crs_src s.crs_dst with
-    | ok p => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    | error e => cases e <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun h => (nomatch h), rfl, rfl, rfl⟩
+    cases crs_transform (α := α) s.crs_src s.crs_dst with
+    | ok p => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    | error e => cases e <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun h => (nomatch h), rfl, rfl, rfl, rfl⟩
 
 theorem all_named : ∀ t ∈ (#["operation", "accept", "expect", "roundtrip", "direction", "tolerance",
     "require_grid", "ignore", "skip", "banner", "verbose", "echo",

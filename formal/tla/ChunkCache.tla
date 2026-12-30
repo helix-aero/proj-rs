@@ -4,7 +4,8 @@
    server replaces the file. Chunk 0 is the header: its version is the one the grid was opened with.
 
    Start/Hit   read_at: cache().get(url, index)
-   Reply       fetch: callbacks open / read_range (no lock held), the bytes are of the version served
+   Refetch     read_at, is_cut: the piece in the cache ends before the bytes asked for, and is asked for again
+  Reply       fetch: callbacks open / read_range (no lock held), the bytes are of the version served
    Observe     observe: Content-Range, Last-Modified, ETag against ChunkCache::properties
    Store       fetch: cache().store
    Accept      read_whole + Source::Bytes: the buffer of a file read whole goes to the grid parser
@@ -58,6 +59,13 @@ Start(f, c) ==
           /\ UNCHANGED <<opened, seen, own, changed>>
   /\ UNCHANGED <<server, props, chunks, reply, accepted>>
 
+(* `cached` compares the version first, as for a hit; the short piece itself is not used. *)
+Refetch(f, c) ==
+  /\ pc[f] = "idle" /\ ~accepted[f] /\ opened[f] # 0 /\ chunks[c] # 0
+  /\ changed' = [changed EXCEPT ![f] = @ \/ (HitCheck /\ own[f] \notin {0, props})]
+  /\ pc' = [pc EXCEPT ![f] = "ask"] /\ want' = [want EXCEPT ![f] = c]
+  /\ UNCHANGED <<server, props, chunks, reply, own, opened, seen, accepted>>
+
 Reply(f) ==
   /\ pc[f] = "ask" /\ pc' = [pc EXCEPT ![f] = "observe"]
   /\ reply' = [reply EXCEPT ![f] = server]
@@ -100,7 +108,7 @@ Replace == /\ server < MaxV /\ server' = server + 1
            /\ UNCHANGED <<props, chunks, pc, want, reply, own, opened, changed, seen, accepted>>
 
 Next == \/ Replace
-        \/ \E f \in Files : \/ \E c \in Chunks : Start(f, c)
+        \/ \E f \in Files : \/ \E c \in Chunks : Start(f, c) \/ Refetch(f, c)
                             \/ Reply(f) \/ Observe(f) \/ Store(f) \/ Accept(f) \/ Reopen(f)
 Spec == Init /\ [][Next]_vars
 Sym == Permutations(Files)

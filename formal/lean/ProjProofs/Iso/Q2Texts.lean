@@ -62,10 +62,8 @@ theorem q2_wkt1_parameter_name (m : Option parammap.MethodMap) (x : Parameter α
   · cases h
   next y hy =>
   refine ⟨k, rfl, y, ?_, by simpa using h⟩
-  split at hy
-  · rw [Option.or_eq_some_iff] at hy
-    rcases hy with hy | ⟨-, hy⟩ <;> exact Array.mem_of_find?_eq_some hy
-  · exact Array.mem_of_find?_eq_some hy
+  rw [Option.or_eq_some_iff, Option.or_eq_some_iff] at hy
+  rcases hy with (hy | ⟨-, hy⟩) | ⟨-, hy⟩ <;> exact Array.mem_of_find?_eq_some hy
 
 /-- Two transformations found equivalent, by any criterion, go the same way and have equivalent interpolation CRSs. -/
 theorem q2_transformation_equivalent (s o : Transformation α) (k : equiv.Equivalence)

@@ -3,7 +3,6 @@ import ProjModel.Gen.iso19111.json.s00
 import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s02
 import ProjModel.Gen.iso19111.json.s04
-import ProjModel.Gen.iso19111.json.s06
 import ProjModel.Gen.iso19111.json.s03
 
 /-! # What the PROJJSON writer adds: nothing written before changes, and all that is opened is closed -/
@@ -536,8 +535,8 @@ theorem m3_write_vertical_datum (w x : Writer) (c : VerticalReferenceFrame α) (
   split at h <;> cases h
   exact kept_fields (α := α) _ _ _ (m3_write_vertical_datum_members (α := α) _ _ _ _ _ (by assumption))
 
-theorem m3_write_ensemble_members (w x : Writer) (c : DatumEnsemble α) (db : Db)
-    (h : write_ensemble_members w c db = .ok x) : Kept 5 w x := by
+theorem m3_write_ensemble_members (w x : Writer) (c : DatumEnsemble α) (db : Db) (p : Chain)
+    (h : write_ensemble_members w c db p = .ok x) : Kept 5 w x := by
   unfold write_ensemble_members at h; simp only [bind, Except.bind, pure, Except.pure] at h
   split at h
   · cases h
@@ -566,11 +565,11 @@ theorem m3_write_ensemble_members (w x : Writer) (c : DatumEnsemble α) (db : Db
 
 attribute [local irreducible] write_ensemble_members write_vertical_datum
 
-theorem m3_write_ensemble (w x : Writer) (c : DatumEnsemble α) (db : Db)
-    (h : write_ensemble w c db = .ok x) : Kept 6 w x := by
+theorem m3_write_ensemble (w x : Writer) (c : DatumEnsemble α) (db : Db) (p : Chain)
+    (h : write_ensemble w c db p = .ok x) : Kept 6 w x := by
   unfold write_ensemble at h; simp only [bind, Except.bind, pure, Except.pure] at h
   split at h <;> cases h
-  exact kept_fields (α := α) _ _ _ (m3_write_ensemble_members (α := α) _ _ _ _ (by assumption))
+  exact kept_fields (α := α) _ _ _ (m3_write_ensemble_members (α := α) _ _ _ _ _ (by assumption))
 
 attribute [local irreducible] write_ensemble
 
@@ -580,7 +579,7 @@ theorem m3_write_datum_or_ensemble (w x : Writer) (d : Option (GeodeticReference
   repeat' split at h
   all_goals cases h
   · exact (kept_key (α := α) _ _ _).trans (m3_write_datum (α := α) _ _ _ _ _ (by assumption))
-  · exact (kept_key (α := α) _ _ _).trans (m3_write_ensemble (α := α) _ _ _ _ (by assumption))
+  · exact (kept_key (α := α) _ _ _).trans (m3_write_ensemble (α := α) _ _ _ _ _ (by assumption))
   · exact Kept.refl _ _
 
 attribute [local irreducible] write_datum_or_ensemble

@@ -1163,11 +1163,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
   let crs := t'4
   return crs
 
-@[nospecialize] def Gen.iso19111.model.ProjectedCRS.with_identifier {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (code_space : String) (code : String) : (Gen.iso19111.model.ProjectedCRS α) := Id.run do
-  let mut self := self
-  self := ({ self with identified := ({ self.identified with identifiers := self.identified.identifiers.push ((Gen.iso19111.model.Identifier.new (α := α)) code_space code) } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
-  return self
-
 @[nospecialize] def Gen.iso19111.model.CoordinateSystem.identified {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateSystem α)) : (Gen.iso19111.model.Identified α) :=
   match self with | Gen.iso19111.model.CoordinateSystem.Ellipsoidal cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Cartesian cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Vertical cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Spherical cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Ordinal cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Affine cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Temporal cs => cs.identified | Gen.iso19111.model.CoordinateSystem.Parametric cs => cs.identified
 
@@ -1258,8 +1253,10 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.OperationMethod.identifiers {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) : (Array Gen.iso19111.model.Identifier) :=
   if self.code.isEmpty = true then #[] else #[(Gen.iso19111.model.Identifier.new (α := α)) self.code_space self.code]
 
-@[nospecialize] def Gen.iso19111.model.OperationParameter.create {α : Type} [Num α] (name : String) : (Gen.iso19111.model.OperationParameter α) :=
-  ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name } : (Gen.iso19111.model.OperationParameter α))
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.with_identifier {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) (code_space : String) (code : String) : (Gen.iso19111.model.ProjectedCRS α) := Id.run do
+  let mut self := self
+  self := ({ self with identified := ({ self.identified with identifiers := self.identified.identifiers.push ((Gen.iso19111.model.Identifier.new (α := α)) code_space code) } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.ProjectedCRS α))
+  return self
 
 @[nospecialize] def Gen.iso19111.model.Crs.is_deprecated {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : Bool :=
   match self with | Gen.iso19111.model.Crs.Geographic crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Geodetic crs => (match crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'1 => crs'1.identified.deprecated | Gen.iso19111.model.GeodeticCRS.Geocentric crs'2 => crs'2.identified.deprecated | Gen.iso19111.model.GeodeticCRS.Spherical crs'3 => crs'3.identified.deprecated) | Gen.iso19111.model.Crs.Projected crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Vertical crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Compound crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Bound crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Engineering crs => crs.identified.deprecated | Gen.iso19111.model.Crs.DerivedProjected crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Temporal crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Parametric crs => crs.identified.deprecated | Gen.iso19111.model.Crs.Derived crs => crs.identified.deprecated
@@ -1272,6 +1269,9 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.DatumEnsemble.domains {α : Type} [Num α] (self : (Gen.iso19111.model.DatumEnsemble α)) : (Array (Gen.iso19111.model.ObjectDomain α)) :=
   self.identified.domains
+
+@[nospecialize] def Gen.iso19111.model.OperationParameter.create {α : Type} [Num α] (name : String) : (Gen.iso19111.model.OperationParameter α) :=
+  ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name } : (Gen.iso19111.model.OperationParameter α))
 
 @[nospecialize] def Gen.iso19111.model.CartesianCS.create_northing_easting {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.CartesianCS α) :=
   ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Northing" "N" "north" unit, (Gen.iso19111.model.Axis.new (α := α)) "Easting" "E" "east" unit] } : (Gen.iso19111.model.CartesianCS α))

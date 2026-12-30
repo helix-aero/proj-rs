@@ -12,9 +12,6 @@ structure Gen.info.Corner (α : Type) where
   lat : α
 deriving Inhabited
 
-@[nospecialize] def Gen.info.Corner.beq {α : Type} [Num α] (a b : (Gen.info.Corner α)) : Bool :=
-  (decide (Num.eq a.lon b.lon)) && (decide (Num.eq a.lat b.lat))
-
 structure Gen.info.GridFileInfo (α : Type) where
   gridname : String
   filename : (Option String)
@@ -26,6 +23,9 @@ structure Gen.info.GridFileInfo (α : Type) where
   lower_left : (Gen.info.Corner α)
   upper_right : (Gen.info.Corner α)
 deriving Inhabited
+
+@[nospecialize] def Gen.info.Corner.beq {α : Type} [Num α] (a b : (Gen.info.Corner α)) : Bool :=
+  (decide (Num.eq a.lon b.lon)) && (decide (Num.eq a.lat b.lat))
 
 @[nospecialize] def Gen.info.GridFileInfo.beq {α : Type} [Num α] (a b : (Gen.info.GridFileInfo α)) : Bool :=
   (decide (a.gridname = b.gridname)) && (decide (a.filename = b.filename)) && (decide (a.format = b.format)) && (decide (a.n_lon = b.n_lon)) && (decide (a.n_lat = b.n_lat)) && (decide (Num.eq a.cs_lon b.cs_lon)) && (decide (Num.eq a.cs_lat b.cs_lat)) && (Gen.info.Corner.beq (α := α) a.lower_left b.lower_left) && (Gen.info.Corner.beq (α := α) a.upper_right b.upper_right)

@@ -86,4 +86,46 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.gridshift.geotiff.load {α : Type} [Num α] (bytes : (Array Int)) : (Except Unit (Array (Gen.projections.gridshift.geotiff.RawIfd α))) :=
   ((Gen.projections.gridshift.geotiff.contained (α := α)) (fun (_ : Unit) => (Gen.projections.gridshift.geotiff.load_images (α := α)) bytes) : (Except Unit (Array (Gen.projections.gridshift.geotiff.RawIfd α))))
 
+@[nospecialize] def Gen.projections.gridshift.geotiff.load_lazy_images_written {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) : (Except Unit (Option (Array (Gen.projections.gridshift.geotiff.RawIfd α)))) := do
+  let mut opened : (Gen.grid_file.GridFile α) := (.ok file : Except Unit _).toOption.getD default
+  let t'3 := Gen.grid_file.GridFile.read_at (α := α) opened (0 : Int) (2 : Int)
+  match t'3 with
+  | .ok (t'1, t'2) =>
+    opened := t'2
+  | .error _ => pure ()
+  let t'4 ← Except.mapError (fun (_ : Gen.outside.IoError) => ()) (Except.map (fun x => x.1) t'3)
+  let head := t'4
+  let order := if head = #[(77 : Int), (77 : Int)] then Gen.projections.tiff_codec.ByteOrder.Big else Gen.projections.tiff_codec.ByteOrder.Little
+  let t'5 ← (Gen.outside.whole_file (α := α)) file
+  let bytes := t'5
+  let t'6 ← (Gen.outside.Decoder.of (α := α)) bytes
+  let mut decoder := t'6
+  let mut out : (Array (Gen.projections.gridshift.geotiff.RawIfd α)) := #[]
+  for _ in [0:Rs.loopFuel] do
+    let mode := Gen.projections.gridshift.geotiff.ifd.Mode.Lazy file order (Int.ofNat out.size)
+    let t'9 := Gen.projections.gridshift.geotiff.ifd.read_ifd (α := α) decoder mode
+    match t'9 with
+    | .ok (t'7, t'8) =>
+      decoder := t'8
+    | .error _ => pure ()
+    match Except.map (fun x => x.1) t'9 with
+    | .ok ifd =>
+      out := out.push ifd
+    | .error Gen.projections.gridshift.geotiff.ifd.IfdFail.NotLazy =>
+      return none
+    | .error Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid =>
+      if out.isEmpty = true then
+        throw ()
+      break
+    if ¬ ((Gen.outside.Decoder.more_images (α := α) decoder) = true) then
+      break
+    let t'12 := Gen.outside.Decoder.next_image (α := α) decoder
+    match t'12 with
+    | .ok t'11 =>
+      decoder := t'11
+    | .error _ => pure ()
+    if (Except.map (fun _ => ()) t'12).toOption.isNone = true then
+      break
+  return some out
+
 end ProjModel

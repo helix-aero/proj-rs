@@ -17,4 +17,12 @@ namespace ProjModel
 @[nospecialize] def Gen.compat.next_down {α : Type} [Num α] (x : α) : α :=
   -((Gen.compat.next_up (α := α)) (-x))
 
+@[nospecialize] def Gen.compat.next_up_written {α : Type} [Num α] (x : α) : α := Id.run do
+  if ((Num.isNan x) = true) ∨ (Num.eq x (Num.infinity : α)) then
+    return x
+  if Num.eq x (0.0 : α) then
+    return (Num.ofBits (1 : Int) : α)
+  let bits := Num.toBits x
+  return (Num.ofBits (if x > (0.0 : α) then (bits + (1 : Int)) else (bits - (1 : Int))) : α)
+
 end ProjModel

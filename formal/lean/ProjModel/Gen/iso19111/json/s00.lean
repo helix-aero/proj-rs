@@ -1,6 +1,5 @@
 -- Written by formal/extract from src/iso19111/json.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.crs_text
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -51,12 +50,6 @@ def Gen.iso19111.json.InitRules.toIdx : Gen.iso19111.json.InitRules → Int
 
 @[nospecialize] def Gen.iso19111.json.has_proj_step {α : Type} [Num α] (text : String) : Bool :=
   (Rs.words text).any (fun (word : String) => Rs.startsWith ((Rs.stripPrefix word (Rs.pChar '+')).getD word) (Rs.pStr "proj="))
-
-@[nospecialize] def Gen.iso19111.json.optional_name {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : String :=
-  ((Gen.crs_text.Object.get (α := α) object "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "unnamed"
-
-@[nospecialize] def Gen.iso19111.json.same_token {α : Type} [Num α] (left : String) (right : String) : Bool :=
-  (let fold := fun (text : String) => String.ofList (((Rs.chars text).filter (fun (ch : Char) => !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/'))))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList; decide ((fold left) = (fold right)))
 
 @[nospecialize] def Gen.iso19111.json.OGC_CRS_URL_PREFIXES {α : Type} [Num α] : (Array String) :=
   #["https://www.opengis.net/def/crs", "http://www.opengis.net/def/crs", "https://opengis.net/def/crs", "http://opengis.net/def/crs", "www.opengis.net/def/crs"]
@@ -396,5 +389,10 @@ def Gen.iso19111.json.Allow.toIdx : Gen.iso19111.json.Allow → Int
   let mut self := self
   self := ({ self with schema := schema } : Gen.iso19111.json.JsonFormat)
   return self
+
+@[nospecialize] def Gen.iso19111.json.finite_integer_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (parse : (String → (Option T'))) (value : α) : (Option T') := Id.run do
+  if (¬ ((Num.isFinite value) = true)) ∨ (¬ Num.eq (value - Num.trunc value) (0.0 : α)) then
+    return none
+  return parse (Num.fixed 0 value)
 
 end ProjModel

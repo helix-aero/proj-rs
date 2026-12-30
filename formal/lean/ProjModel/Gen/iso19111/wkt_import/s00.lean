@@ -184,6 +184,9 @@ def Gen.iso19111.wkt_import.AxisFrame.toIdx : Gen.iso19111.wkt_import.AxisFrame 
 @[nospecialize] def Gen.iso19111.wkt_import.canonical_name {α : Type} [Num α] (name : String) : String :=
   String.ofList (((Rs.chars name).filter (fun (ch : Char) => Rs.isAlnum (Rs.cp ch))).flatMap (fun (ch : Char) => #[Rs.lowerU ch])).toList
 
+@[nospecialize] def Gen.iso19111.wkt_import.former_datum_name {α : Type} [Num α] (ensemble : String) : (Option String) :=
+  match ensemble with | "World Geodetic System 1984 ensemble" => some "World Geodetic System 1984" | "European Terrestrial Reference System 1989 ensemble" => some "European Terrestrial Reference System 1989" | "Greenland Reference 1996 ensemble" => some "Greenland 1996" | _ => none
+
 @[nospecialize] def Gen.iso19111.wkt_import.dms_prime_meridian {α : Type} [Num α] (name : String) : (Option (Int × α × α)) :=
   (let TABLE : (Array (String × Int × α × α)) := #[("Lisbon", (-9 : Int), (7.0 : α), (54.862 : α)), ("Bogota", (-74 : Int), (4.0 : α), (51.3 : α)), ("Madrid", (-3 : Int), (41.0 : α), (14.55 : α)), ("Rome", (12 : Int), (27.0 : α), (8.4 : α)), ("Bern", (7 : Int), (26.0 : α), (22.5 : α)), ("Jakarta", (106 : Int), (48.0 : α), (27.79 : α)),
     ("Ferro", (-17 : Int), (40.0 : α), (0.0 : α)), ("Brussels", (4 : Int), (22.0 : α), (4.71 : α)), ("Stockholm", (18 : Int), (3.0 : α), (29.8 : α)), ("Athens", (23 : Int), (42.0 : α), (58.815 : α)), ("Oslo", (10 : Int), (43.0 : α), (22.5 : α)), ("Paris RGS", (2 : Int), (20.0 : α), (13.95 : α)),
@@ -345,6 +348,9 @@ def Gen.iso19111.wkt_import.PolarVariant.toIdx : Gen.iso19111.wkt_import.PolarVa
 @[nospecialize] def Gen.iso19111.wkt_import.WktNode.to_wkt {α : Type} [Num α] (self : Gen.iso19111.wkt_import.WktNode) : String :=
   Gen.iso19111.wkt_import.WktNode.to_wkt.once (α := α) (Gen.iso19111.wkt_import.WktNode.to_wkt.deep (α := α) Rs.loopFuel) self
 
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.guess_dialect {α : Type} [Num α] (wkt : String) : Gen.iso19111.wkt_import.WktDialect :=
+  (Gen.iso19111.wkt_import.guess_dialect (α := α)) wkt
+
 @[nospecialize] def Gen.iso19111.wkt_import.WktNode.beq.once {α : Type} [Num α] (rec' : ∀ (a b : Gen.iso19111.wkt_import.WktNode), Bool) (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
   (decide (a.value = b.value)) && (a.children.size == b.children.size && (a.children.zip b.children).all fun x => (rec' x.1 x.2))
 
@@ -355,8 +361,5 @@ def Gen.iso19111.wkt_import.PolarVariant.toIdx : Gen.iso19111.wkt_import.PolarVa
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktNode.beq {α : Type} [Num α] (a b : Gen.iso19111.wkt_import.WktNode) : Bool :=
   Gen.iso19111.wkt_import.WktNode.beq.once (α := α) (Gen.iso19111.wkt_import.WktNode.beq.deep (α := α) Rs.loopFuel) a b
-
-@[nospecialize] def Gen.iso19111.wkt_import.WktParser.guess_dialect {α : Type} [Num α] (wkt : String) : Gen.iso19111.wkt_import.WktDialect :=
-  (Gen.iso19111.wkt_import.guess_dialect (α := α)) wkt
 
 end ProjModel

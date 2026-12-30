@@ -80,8 +80,41 @@ def files (path : String) : Option (Array Int) :=
 def isDir (path : String) : Bool := disk.2.contains (plain path)
 def isFile (path : String) : Bool := disk.1.contains (plain path)
 def environment (name : String) : Option String := variables.get? name
+/-- The vector unit of the processor: `avx512`, `avx2` or `neon`. -/
+def hasUnit (name : String) : Bool := environment "PROJ_FORMAL_UNIT" == some name
+/-- Whether a file can be written there. -/
+opaque writable (path : String) : Bool
+/-- The rows another database than `proj.db` gives to a query. -/
+opaque answered (source sql : String) (params : Array String) : Option (Array (Array String))
+/-- A name for a database given by its bytes. -/
+opaque named (bytes : Array Int) : String
+opaque hasVfs (name : String) : Bool
+/-- What a deflate stream gives after the bytes `before`; `none` when its end is not there. -/
+opaque inflated (stream before : Array Int) : Option (Array Int)
+opaque addressOf (bytes : Array Int) : Int
+opaque inode (path : String) : Int
+/-- A variable of the environment the crate was built in. -/
+opaque builtWith (name : String) : Option String
+/-- The path of the running program. -/
+opaque executable : Option String
+/-- What the command was called with, its own name first. -/
+opaque arguments : Array String
+/-- The number of the process. -/
+opaque process : Int
+/-- Whether the chunk database at a path opens and gives its lock. -/
+opaque cacheOpens (path : String) : Bool
+/-- The names in a directory. -/
+opaque entries (path : String) : Option (Array String)
+/-- When a file was last written, in seconds since 1970. -/
+opaque modified (path : String) : Option Int
+/-- Whether a command starts. -/
+opaque spawned (program : String) (args : Array String) : Bool
+/-- What a stopwatch reads at its reading `count`, in milliseconds. -/
+opaque elapsed (count : Int) : Int
 /-- The time of the test. -/
 opaque seconds : Int
+/-- The nanoseconds of the clock within its second. -/
+opaque nanoseconds : Int
 
 /-- The rows `proj.db` gives to a query; `none` when the record does not have it. -/
 def answer (sql : String) (params : Array String) : Option (Array (Array String)) :=

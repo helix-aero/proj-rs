@@ -24,21 +24,21 @@ structure Gen.iso19111.select.SelectionRequest (α : Type) where
   epochs : ((Option α) × (Option α))
 deriving Inhabited
 
-@[nospecialize] def Gen.iso19111.select.CandidateFilter.NONE {α : Type} [Num α] : (Gen.iso19111.select.CandidateFilter α) :=
-  ({ accuracy := none, ballpark := Gen.iso19111.select.Ballpark.Allowed, area_of_interest := none } : (Gen.iso19111.select.CandidateFilter α))
-
-@[nospecialize] def Gen.iso19111.select.CandidateFilter.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.CandidateFilter α)) : Bool :=
-  (match a.accuracy, b.accuracy with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (a.ballpark = b.ballpark)) && (match a.area_of_interest, b.area_of_interest with | some x, some y => (Gen.iso19111.model.BoundingBox.beq (α := α) x y) | none, none => true | _, _ => false)
-
 structure Gen.iso19111.select.PipelineLog where
   creation : (Array Gen.iso19111.alternatives.LogLine)
   first_use : (Option Gen.iso19111.alternatives.LogLine)
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.iso19111.select.CandidateFilter.NONE {α : Type} [Num α] : (Gen.iso19111.select.CandidateFilter α) :=
+  ({ accuracy := none, ballpark := Gen.iso19111.select.Ballpark.Allowed, area_of_interest := none } : (Gen.iso19111.select.CandidateFilter α))
+
 structure Gen.iso19111.select.Chosen (α : Type) where
   best : (Gen.iso19111.select.BestOperation α)
   log : Gen.iso19111.select.PipelineLog
 deriving Inhabited
+
+@[nospecialize] def Gen.iso19111.select.CandidateFilter.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.CandidateFilter α)) : Bool :=
+  (match a.accuracy, b.accuracy with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (a.ballpark = b.ballpark)) && (match a.area_of_interest, b.area_of_interest with | some x, some y => (Gen.iso19111.model.BoundingBox.beq (α := α) x y) | none, none => true | _, _ => false)
 
 structure Gen.iso19111.select.FacadeRequest (α : Type) where
   filter : (Gen.iso19111.select.CandidateFilter α)

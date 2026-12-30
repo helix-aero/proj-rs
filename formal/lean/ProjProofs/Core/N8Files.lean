@@ -77,7 +77,7 @@ theorem n8_grid_info_get (c : Gen.grid_info.GridInfoCache) (k : Gen.grid_info.Gr
     (∀ v, c.get (α := α) k = some v → (k, v) ∈ c.entries) ∧ (c.get (α := α) k = none ↔ ∀ e ∈ c.entries, e.1 ≠ k) := by
   have e2 : c.get (α := α) k = (c.entries.findIdx? (fun ((existing, _) : (Gen.grid_info.GridKey × Gen.iso19111.factory.GridLookup)) =>
       decide (existing = k))).map fun i => (Rs.idx c.entries (Int.ofNat i)).2 := by
-    unfold Gen.grid_info.GridInfoCache.get
+    unfold Gen.grid_info.GridInfoCache.get Gen.grid_info.GridInfoCache.read
     have e : Gen.grid_info.GridInfoCache.lock (α := α) c = c.entries := rfl
     rw [e]
     dsimp only

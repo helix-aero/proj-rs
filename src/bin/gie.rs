@@ -297,5 +297,5 @@ Cannot open specified input file '{file}' - bye!",
         let _ = write!(out, "Failures: {}", grand.failed);
     }
     let _ = out.flush();
-    ExitCode::from(u8::try_from(grand.failed % 256).unwrap_or(0))
+    ExitCode::from(u8::try_from(grand.failed).unwrap_or(u8::MAX))
 }

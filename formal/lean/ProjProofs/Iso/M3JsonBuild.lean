@@ -4,7 +4,8 @@ import ProjModel.Gen.iso19111.json_read.s01
 import ProjModel.Gen.iso19111.json_read.s02
 import ProjModel.Gen.iso19111.json_read.s04
 import ProjModel.Gen.iso19111.json_read.s05
-import ProjModel.Gen.iso19111.json_read.s06
+import ProjModel.Gen.iso19111.json_read.s03
+import ProjModel.Gen.crs.s15
 
 /-! # The objects the strict PROJJSON reader builds: ellipsoids, meridians, axes, frames, parameters -/
 
@@ -70,7 +71,6 @@ theorem m3_build_ellipsoid (r : Reader α) (o : Obj α) (e : Ellipsoid α) (h : 
       · cases h
   · split at h
     · obtain ⟨a, ha, h⟩ := bind_ok h
-      obtain ⟨n, -, h⟩ := bind_ok h
       cases h
       exact .inr ⟨ha, rfl, rfl⟩
     · cases h
@@ -160,43 +160,113 @@ theorem m3_build_geodetic_frame (r : Reader α) (o : Obj α) (d : Bool) (f : Geo
     | exact .inl ⟨by assumption, _, by assumption, rfl⟩
     | exact .inr ⟨by simp_all, rfl, rfl⟩
 
-/-- The identified part keeps the text of `remarks`, and an object without a name is accepted only when none is asked. -/
-theorem m3_properties_name (r : Reader α) (o : Obj α) (q : Bool) (i : Identified α) (h : r.properties o q = .ok i)
-    (k : q = true) : ∃ n, get_string o "name" = .ok n := by
+/-- An object without a name is refused, and the name read is the name of the identified part. -/
+theorem m3_properties_name (r : Reader α) (o : Obj α) (i : Identified α) (h : r.properties o = .ok i) :
+    ∃ n, get_string o "name" = .ok n ∧ r.properties_named o n = .ok i := by
   unfold Reader.properties at h
-  simp only [k, or_true, ite_true] at h
-  obtain ⟨n, hn, -⟩ := bind_ok h
-  exact ⟨n, hn⟩
+  exact bind_ok h
 
-/-- A coordinate system has the number of axes of its type. -/
-theorem m3_build_cs (r : Reader α) (o : Obj α) (c : CoordinateSystem α) (h : r.build_cs o = .ok c) :
-    match c with
-    | .Ellipsoidal e => e.axes.size = 2 ∨ e.axes.size = 3
-    | .Spherical e => e.axes.size = 2 ∨ e.axes.size = 3
-    | .Cartesian _ | .Vertical _ => True
-    | _ => False := by
-  unfold Reader.build_cs at h
-  obtain ⟨s, -, h⟩ := bind_ok h
-  obtain ⟨v, -, h⟩ := bind_ok h
-  dsimp only at h
-  split at h
-  · obtain ⟨a, ha, h⟩ := bind_ok h
-    have g : a.1 = none := by
-      refine loop_inv (fun s => s.1 = none) _ _ _ _ ?_ rfl ha
-      intro x s q _ hq
-      split at hq
-      · obtain ⟨y, -, hq⟩ := bind_ok hq
-        cases hq
-        exact ⟨_, rfl, rfl⟩
-      · cases hq
-    simp only [g, bind, Except.bind, pure, Except.pure, invalid] at h
-    repeat' split at h
-    all_goals try cases h
-    all_goals try trivial
-    all_goals simp only [Int.ofNat_eq_natCast] at *
-    all_goals omega
-  · cases h
+/-- The axis a member of `axis` is: an object that `build_axis` reads. -/
+def axis_of (r : Reader α) (v : Gen.crs_text.Value α) : Except FactoryError (Axis α) :=
+  match v with
+  | .Object x => r.build_axis x
+  | _ => invalid (α := α) "Unexpected type for value of a \"axis\" member"
 
+/-- The system of a subtype with these axes: two or three for the ellipsoidal, Cartesian, spherical and affine ones, one for the
+vertical, parametric and temporal ones, any number for the ordinal one. -/
+def system_of (s : String) (axes : Array (Axis α)) : Except FactoryError (CoordinateSystem α) :=
+  if s = "ordinal" then .ok (.Ordinal { identified := Identified.default' (α := α), axes := axes })
+  else if s = "ellipsoidal" ∨ s = "Cartesian" ∨ s = "spherical" ∨ s = "affine" then
+    if axes.size = 2 ∨ axes.size = 3 then
+      if s = "ellipsoidal" then .ok (.Ellipsoidal { identified := Identified.default' (α := α), axes := axes })
+      else if s = "spherical" then .ok (.Spherical { identified := Identified.default' (α := α), axes := axes })
+      else if s = "Cartesian" then (CartesianCS.create_allowing_mixed_units axes).map .Cartesian
+      else (CartesianCS.create_allowing_mixed_units axes).map .Affine
+    else invalid (α := α) "Expected 2 or 3 axis"
+  else if s = "vertical" ∨ s = "parametric" ∨ s = "TemporalDateTime" ∨ s = "TemporalCount" ∨ s = "TemporalMeasure" then
+    if axes.size = 1 then
+      let x := Rs.idx axes 0
+      .ok (if s = "vertical" then .Vertical { identified := Identified.default' (α := α), axis := x }
+        else if s = "parametric" then .Parametric { identified := Identified.default' (α := α), axis := x }
+        else temporal_cs x (if s = "TemporalDateTime" then .DateTime else if s = "TemporalCount" then .Count else .Measure))
+    else invalid (α := α) "Expected 1 axis"
+  else invalid (α := α) "Unhandled value for subtype"
+
+theorem loop_mapM {β σ ρ ε : Type} (g : β → Except ε σ) (l : Array β) (f : β → Option ρ × Array σ → Except ε (ForInStep (Option ρ × Array σ)))
+    (hf : ∀ x s, f x s = (g x).map fun y => ForInStep.yield (none, s.2.push y)) :
+    ∀ a : Array σ, (forIn l (none, a) f : Except ε _) = (l.toList.mapM g).map fun y => (none, a ++ y.toArray) := by
+  intro a
+  rw [← Array.forIn_toList]
+  generalize l.toList = l
+  induction l generalizing a with
+  | nil => simp [pure, Except.pure, Except.map]
+  | cons c l ih =>
+    rw [List.forIn_cons, hf, List.mapM_cons]
+    cases g c with
+    | error e => rfl
+    | ok y =>
+      show (forIn l (none, a.push y) f : Except ε _) = _
+      rw [ih]
+      cases l.mapM g with
+      | error e => rfl
+      | ok z => simp [bind, Except.bind, pure, Except.pure, Except.map]
+
+set_option maxHeartbeats 4000000 in
+/-- What `coordinate_system` gives, for every object: the subtype, then the axes in the order of the file, then the system of that
+subtype; the refusals are the ones of `system_of`, of a member of `axis` that is not an object and of `axis` that is not a list. -/
+theorem m3_build_cs (r : Reader α) (o : Obj α) : r.build_cs o = (do
+    let s ← get_string o "subtype"
+    let v ← get_value o "axis"
+    match v with
+    | .Array items => do
+      let axes ← items.toList.mapM (axis_of r)
+      system_of s axes.toArray
+    | _ => invalid (α := α) "Unexpected type for value of \"axis\"") := by
+  unfold Reader.build_cs
+  cases get_string o "subtype" with
+  | error e => rfl
+  | ok s =>
+  cases get_value o "axis" with
+  | error e => rfl
+  | ok v =>
+  cases v with
+  | Array items =>
+    simp only [bind, Except.bind]
+    rw [loop_mapM (axis_of r) items _ (by
+      intro x s
+      cases x with
+      | Object x =>
+        simp only [axis_of]
+        cases r.build_axis x <;> rfl
+      | _ => rfl)]
+    cases items.toList.mapM (axis_of r) with
+    | error e => rfl
+    | ok l =>
+      simp only [Except.map, Array.empty_append]
+      generalize l.toArray = a
+      have e1 : (Int.ofNat a.size = (1 : Int)) = (a.size = 1) := by simp only [Int.ofNat_eq_natCast, eq_iff_iff]; omega
+      have e2 : (Int.ofNat a.size = (2 : Int) ∨ Int.ofNat a.size = (3 : Int)) = (a.size = 2 ∨ a.size = 3) := by
+        simp only [Int.ofNat_eq_natCast, eq_iff_iff]; omega
+      simp only [e1, e2]
+      by_cases h1 : s = "ellipsoidal"
+      · subst h1; by_cases n2 : a.size = 2 ∨ a.size = 3 <;> simp [n2, system_of]; rfl
+      by_cases h2 : s = "Cartesian"
+      · subst h2
+        by_cases n2 : a.size = 2 ∨ a.size = 3 <;> simp [n2, system_of]
+        cases CartesianCS.create_allowing_mixed_units a <;> rfl
+      by_cases h3 : s = "spherical"
+      · subst h3; by_cases n2 : a.size = 2 ∨ a.size = 3 <;> simp [n2, system_of]; rfl
+      by_cases h4 : s = "affine"
+      · subst h4
+        by_cases n2 : a.size = 2 ∨ a.size = 3 <;> simp [n2, system_of]
+        cases CartesianCS.create_allowing_mixed_units a <;> rfl
+      by_cases h5 : s = "ordinal"
+      · subst h5; simp [system_of]; rfl
+      by_cases h6 : s = "vertical" ∨ s = "parametric" ∨ s = "TemporalDateTime" ∨ s = "TemporalCount" ∨ s = "TemporalMeasure"
+      · by_cases n1 : a.size = 1 <;> rcases h6 with rfl | rfl | rfl | rfl | rfl <;> simp [n1, system_of] <;> rfl
+      · simp only [not_or] at h6
+        simp [h1, h2, h3, h4, h5, h6, system_of]
+  | _ => rfl
 theorem m3_coordinate_system_from_json (t : String) (c : CoordinateSystem α)
     (h : coordinate_system_from_json t = .ok c) :
     ∃ o, Gen.crs_text.parse_json (α := α) t = .ok (.Object o) ∧ get_string o "type" = .ok "CoordinateSystem" ∧

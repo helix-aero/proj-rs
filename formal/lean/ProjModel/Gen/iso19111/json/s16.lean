@@ -44,9 +44,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.json.create_object_from_user_input {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) :=
   (Gen.iso19111.json.create_object_from_user_input_with_init_rules (α := α)) text db Gen.iso19111.json.InitRules.Iso19111
 
-@[nospecialize] def Gen.iso19111.json.create_user_object {α : Type} [Num α] (text : String) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) (rules : Gen.iso19111.json.InitRules) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) :=
-  (Gen.iso19111.json.read_user_object (α := α)) text db rules
-
 @[nospecialize] def Gen.iso19111.json.epsg_identity {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
   let t'1 ← (Gen.iso19111.json.create_from_user_input (α := α)) text db
   let crs := t'1
@@ -71,5 +68,8 @@ namespace ProjModel
   | _ =>
     pure ()
   return none
+
+@[nospecialize] def Gen.iso19111.json.create_user_object {α : Type} [Num α] (text : String) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) (rules : Gen.iso19111.json.InitRules) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) :=
+  (Gen.iso19111.json.read_user_object (α := α)) text db rules
 
 end ProjModel

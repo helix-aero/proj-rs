@@ -1,5 +1,6 @@
 import ProjProofs.Reals
 import ProjModel.Gen.iso19111.projstring.s01
+import ProjModel.Gen.iso19111.projstring.s02
 
 /-! # Reading a pipeline: which angular unit an `unitconvert` step declares -/
 

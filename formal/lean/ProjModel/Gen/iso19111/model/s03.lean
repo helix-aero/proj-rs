@@ -606,6 +606,24 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.Conversion.export_to_proj_inner (α := α) self Gen.iso19111.pipeline.TmercExport.Approximate
 
+@[nospecialize] def Gen.iso19111.model.Conversion.with_positive_scale {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Gen.iso19111.model.Conversion α)) := do
+  let t'1 ← Gen.iso19111.model.Conversion.measure_of_code (α := α) self (8805 : Int)
+  let scale := Gen.iso19111.model.Measure.si_value (α := α) t'1
+  if ((((self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) ≠ (9807 : Int))) ∨ (scale ≥ (0.0 : α))) ∨ (¬ Num.eq (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8806 : Int)) (0.0 : α))) ∨ (¬ Num.eq (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8807 : Int)) (0.0 : α)) then
+    return (← none)
+  let mut positive := self
+  for t'3 in Rs.rangeI 0 (Int.ofNat positive.parameters.size) do
+    let t'6 := t'3
+    match (Rs.idx positive.parameters t'6).value with
+    | Gen.iso19111.model.ParameterValue.Measure measure =>
+      let mut measure := measure
+      if measure.unit.kind = Gen.iso19111.model.UnitKind.Scale then
+        measure := ({ measure with value := -measure.value } : (Gen.iso19111.model.Measure α))
+        positive := ({ positive with parameters := Rs.setIdx positive.parameters t'6 ({ (Rs.idx positive.parameters t'6) with value := Gen.iso19111.model.ParameterValue.Measure measure } : (Gen.iso19111.model.Parameter α)) } : (Gen.iso19111.model.Conversion α))
+    | _ =>
+      pure ()
+  some positive
+
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.conversion_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) := do
   match Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self) with
   | some ellipsoid =>
@@ -616,11 +634,23 @@ namespace ProjModel
       pure ()
   | _ =>
     pure ()
-  match self.conversion.identified.proj_method_override with
-  | some ("tmerc approx") | some ("utm approx") =>
-    Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self)
+  let export' := fun (conversion : (Gen.iso19111.model.Conversion α)) => match self.conversion.identified.proj_method_override with | some ("tmerc approx") | some ("utm approx") => Gen.iso19111.model.Conversion.export_to_proj_string_approx_tmerc (α := α) conversion | _ => Gen.iso19111.model.Conversion.export_to_proj_string (α := α) conversion
+  let axes := Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) self)
+  let east_north := (let part__3 := axes; if ((2 ≤ part__3.size)) ∧ (let x := Rs.idx part__3 0; let y := Rs.idx part__3 1; (((Gen.iso19111.model.Axis.direction' (α := α) x) = "east") ∧ ((Gen.iso19111.model.Axis.direction' (α := α) y) = "north"))) then (let x := Rs.idx part__3 0; let y := Rs.idx part__3 1; true) else (match axes with | _ => false))
+  let t'4 := Gen.iso19111.model.Conversion.with_positive_scale (α := α) self.conversion
+  match t'4 with
+  | some positive =>
+    if (east_north = true) then
+      let t'6 ← export' positive
+      return Rs.join (Rs.splitn t'6 ((1 : Int) + 1) (Rs.pStr " +lat_0=")) " +axis=wsu +lat_0="
+    else
+      match t'4 with
+      | _ =>
+        export' self.conversion
   | _ =>
-    Gen.iso19111.model.Conversion.export_to_proj_string (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self)
+    match t'4 with
+    | _ =>
+      export' self.conversion
 
 @[nospecialize] def Gen.iso19111.model.Transformation.create_from_code {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (code : Int) (values : (Array (Gen.iso19111.model.ParameterValue α))) (domain : (Gen.iso19111.model.ObjectDomain α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   let t'1 ← Rs.okOr ((Gen.iso19111.parammap.method_by_code (α := α)) code) (Gen.iso19111.model.FactoryError.Invalid ("unknown operation method EPSG:" ++ (toString code)))
@@ -714,7 +744,7 @@ namespace ProjModel
   return Rs.join parts " "
 
 @[nospecialize] def Gen.iso19111.model.GeodeticCRS.export_with {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) :=
-  match self with | Gen.iso19111.model.GeodeticCRS.Geographic crs => .ok ((Gen.iso19111.projstring.geographic_proj (α := α)) crs extras) | Gen.iso19111.model.GeodeticCRS.Geocentric crs => Gen.iso19111.model.GeocentricCRS.export_with (α := α) crs extras | Gen.iso19111.model.GeodeticCRS.Spherical _ => .error (Gen.iso19111.model.FactoryError.Format "a spherical CRS has no PROJ string in this build")
+  match self with | Gen.iso19111.model.GeodeticCRS.Geographic crs => .ok ((Gen.iso19111.projstring.geographic_proj (α := α)) crs extras) | Gen.iso19111.model.GeodeticCRS.Geocentric crs => Gen.iso19111.model.GeocentricCRS.export_with (α := α) crs extras | Gen.iso19111.model.GeodeticCRS.Spherical _ => .error (Gen.iso19111.model.FactoryError.Format "GeodeticCRS::exportToPROJString() not supported on spherical planetocentric coordinate systems")
 
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self
@@ -875,6 +905,18 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) :=
   Gen.iso19111.model.ProjectedCRS.export_with (α := α) self (default : (Gen.iso19111.projstring.ProjExtras α))
+
+@[nospecialize] def Gen.iso19111.model.ProjectedCRS.axis_order {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option (Array Int)) := do
+  let t'1 ← (Gen.iso19111.projstring.projected_axis_order (α := α)) self
+  let order := t'1
+  let t'2 ← Rs.splitOnce order (Rs.pChar ',')
+  let (first, second) := t'2
+  let t'3 ← (Rs.parseInt (-(2 ^ 7)) (2 ^ 7 - 1) first).toOption
+  let t'4 ← (Rs.parseInt (-(2 ^ 7)) (2 ^ 7 - 1) second).toOption
+  some #[t'3, t'4]
+
+@[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) : String :=
+  (Gen.iso19111.projstring.ellipsoid_proj (α := α)) self
 
 @[nospecialize] def Gen.iso19111.model.DatumEnsemble.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.DatumEnsemble α)) (other : (Gen.iso19111.model.DatumEnsemble α)) : Bool :=
   (Gen.iso19111.equiv.ensemble_equivalent (α := α)) self other
@@ -1353,9 +1395,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.DerivedProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.DerivedProjectedCRS α)) : (Gen.iso19111.model.DerivedProjectedCRS α) :=
   (let t'1 := Gen.iso19111.model.DerivedProjectedCRS.coordinate_system' (α := α) self; match t'1 with | Gen.iso19111.model.CoordinateSystem.Cartesian cs => (if (((Gen.iso19111.normalize.axes_are_switched (α := α)) (Gen.iso19111.model.CartesianCS.axes' (α := α) cs)) = true) then ((Gen.iso19111.normalize.reversed_derived_projected (α := α)) self) else (match t'1 with | _ => self)) | _ => (match t'1 with | _ => self))
 
-@[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) : String :=
-  (Gen.iso19111.projstring.ellipsoid_proj (α := α)) self
-
 @[nospecialize] def Gen.iso19111.model.GeodeticCRS.class' {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : Int :=
   (Gen.iso19111.factory.geodetic_class (α := α)) self
 
@@ -1385,15 +1424,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.PrimeMeridian.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.PrimeMeridian α)) (other : (Gen.iso19111.model.PrimeMeridian α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.meridian_equivalent_criterion (α := α)) self other criterion
-
-@[nospecialize] def Gen.iso19111.model.ProjectedCRS.axis_order {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option (Array Int)) := do
-  let t'1 ← (Gen.iso19111.projstring.projected_axis_order (α := α)) self
-  let order := t'1
-  let t'2 ← Rs.splitOnce order (Rs.pChar ',')
-  let (first, second) := t'2
-  let t'3 ← (Rs.parseInt (-(2 ^ 7)) (2 ^ 7 - 1) first).toOption
-  let t'4 ← (Rs.parseInt (-(2 ^ 7)) (2 ^ 7 - 1) second).toOption
-  some #[t'3, t'4]
 
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Gen.iso19111.model.ProjectedCRS α) :=
   if ((Gen.iso19111.normalize.axes_are_switched (α := α)) (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) self))) = true then ((Gen.iso19111.normalize.reversed_projected (α := α)) self) else self

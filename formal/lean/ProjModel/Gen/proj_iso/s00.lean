@@ -64,6 +64,30 @@ deriving Inhabited
 @[nospecialize] def Gen.proj_iso.Side.VERTICAL {α : Type} [Num α] : Gen.proj_iso.Side :=
   ({ lead := Gen.proj_iso.Lead.LonOrEasting, geographic := false } : Gen.proj_iso.Side)
 
+@[nospecialize] def Gen.proj_iso.bare_tokens {α : Type} [Num α] (definition : String) : (Array String) :=
+  (Rs.words definition).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
+
+@[nospecialize] def Gen.proj_iso.without_epoch_steps {α : Type} [Num α] (definition : String) : (String × (Option (String × String))) := Id.run do
+  let tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
+  let tokens'1 := tokens.map (fun (x__ : String) => x__)
+  let t'2 := tokens'1
+  let part__3 := t'2
+  if ((7 ≤ part__3.size) ∧ ((Rs.idx part__3 0) = "proj=pipeline") ∧ ((Rs.idx part__3 1) = "step") ∧ ((Rs.idx part__3 2) = "proj=set") ∧ ((Rs.idx part__3 (Int.ofNat part__3.size - 3)) = "step") ∧ ((Rs.idx part__3 (Int.ofNat part__3.size - 2)) = "proj=set")) then
+    let first := Rs.idx part__3 3
+    let body := Rs.slice part__3 4 (Int.ofNat part__3.size - 3)
+    let last := Rs.idx part__3 (Int.ofNat part__3.size - 1)
+    match (Rs.stripPrefix first (Rs.pStr "v_4="), Rs.stripPrefix last (Rs.pStr "v_4=")) with
+    | (some first'4, some last'5) =>
+      let undated := if body.isEmpty = true then "proj=noop" else ("proj=pipeline " ++ (Rs.join body " "))
+      return (undated, some (first'4, last'5))
+    | _ =>
+      pure ()
+  else
+    match t'2 with
+    | _ =>
+      pure ()
+  return (definition, none)
+
 inductive Gen.proj_iso.AxisOrder where
   | Normalized
   | Authority
@@ -74,9 +98,6 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
 
 @[nospecialize] def Gen.proj_iso.DEFERRED_TEXT {α : Type} [Num α] : String :=
   "unavailable until proj_trans is called"
-
-@[nospecialize] def Gen.proj_iso.bare_tokens {α : Type} [Num α] (definition : String) : (Array String) :=
-  (Rs.words definition).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
 
 @[nospecialize] def Gen.proj_iso.drop_leading_swap {α : Type} [Num α] (tokens : (Array String)) : (Array String) := Id.run do
   let mut tokens := tokens
@@ -116,26 +137,5 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
   if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
     out := out ++ (swap.map (fun (x__ : String) => x__))
   return Rs.join out " "
-
-@[nospecialize] def Gen.proj_iso.without_epoch_steps {α : Type} [Num α] (definition : String) : (String × (Option (String × String))) := Id.run do
-  let tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
-  let tokens'1 := tokens.map (fun (x__ : String) => x__)
-  let t'2 := tokens'1
-  let part__3 := t'2
-  if ((7 ≤ part__3.size) ∧ ((Rs.idx part__3 0) = "proj=pipeline") ∧ ((Rs.idx part__3 1) = "step") ∧ ((Rs.idx part__3 2) = "proj=set") ∧ ((Rs.idx part__3 (Int.ofNat part__3.size - 3)) = "step") ∧ ((Rs.idx part__3 (Int.ofNat part__3.size - 2)) = "proj=set")) then
-    let first := Rs.idx part__3 3
-    let body := Rs.slice part__3 4 (Int.ofNat part__3.size - 3)
-    let last := Rs.idx part__3 (Int.ofNat part__3.size - 1)
-    match (Rs.stripPrefix first (Rs.pStr "v_4="), Rs.stripPrefix last (Rs.pStr "v_4=")) with
-    | (some first'4, some last'5) =>
-      let undated := if body.isEmpty = true then "proj=noop" else ("proj=pipeline " ++ (Rs.join body " "))
-      return (undated, some (first'4, last'5))
-    | _ =>
-      pure ()
-  else
-    match t'2 with
-    | _ =>
-      pure ()
-  return (definition, none)
 
 end ProjModel

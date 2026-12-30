@@ -43,10 +43,10 @@ deriving Inhabited
   let t'1 ← first.or last
   some ({ point := if (first.isSome = true) ∧ (last.isSome = true) then none else (first.or last), normalized := if ((Gen.proj_iso.is_switched (α := α)) source target) = true then ((Gen.iso19111.transform_export.set_step_years (α := α)) first last) else (none, none) } : (Gen.proj_iso.Times α))
 
-@[nospecialize] def Gen.proj_iso.is_step_list {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated list => (if (¬ ((Gen.iso19111.model.ConcatenatedOperation.is_proj_based (α := α) list) = true)) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
-
 @[nospecialize] def Gen.proj_iso.step_error {α : Type} [Num α] (error : Gen.proj.raw.PairError) : Gen.engine.TransformError :=
   match error with | Gen.proj.raw.PairError.Step error'1 => error'1 | Gen.proj.raw.PairError.NoOperation => Gen.engine.TransformError.OutsideGrid
+
+@[nospecialize] def Gen.proj_iso.is_step_list {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated list => (if (¬ ((Gen.iso19111.model.ConcatenatedOperation.is_proj_based (α := α) list) = true)) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
 
 end ProjModel

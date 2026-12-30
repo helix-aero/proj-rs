@@ -9,7 +9,6 @@ import ProjModel.Gen.iso19111.parammap.s01
 import ProjModel.Gen.iso19111.pipeline.s01
 import ProjModel.Gen.iso19111.projstring.s00
 import ProjModel.Gen.iso19111.projstring.s01
-import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.projections.conversions.s00
 
 set_option linter.unusedVariables false
@@ -514,6 +513,9 @@ namespace ProjModel
   let text := Rs.replace t'1 (Rs.pStr " +type=crs") ""
   if (!text.isEmpty) then some (text ++ " +type=crs") else none
 
+@[nospecialize] def Gen.iso19111.projstring.towgs84_clause {α : Type} [Num α] (values : (Array α)) : String :=
+  (let numbers := values.map (Gen.iso19111.pipeline.proj_number (α := α)); "+towgs84=" ++ (Rs.join numbers ","))
+
 @[nospecialize] def Gen.iso19111.projstring.datum_token {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) : (Option String) :=
   (((Gen.iso19111.model.GeographicCRS.datum' (α := α) crs).bind (Gen.iso19111.projstring.datum_code_token (α := α))).or ((Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) crs).bind (Gen.iso19111.projstring.ensemble_code_token (α := α)))).or ((Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) crs).bind (Gen.iso19111.projstring.ensemble_as_datum_token (α := α)))
 
@@ -565,6 +567,9 @@ namespace ProjModel
   parts := parts.push "+type=crs"
   return Rs.join parts " "
 
+@[nospecialize] def Gen.iso19111.projstring.linear_unit_clause {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
+  match (Gen.projections.conversions.linear_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) with | some id' => "+units=" ++ id' | none => "+to_meter=" ++ ((Gen.iso19111.pipeline.g15 (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit))
+
 @[nospecialize] def Gen.iso19111.projstring.crs_datum_clause {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : String := Id.run do
   match (crs, Gen.iso19111.projstring.ProjExtras.has_shift (α := α) extras) with
   | (Gen.iso19111.model.GeodeticCRS.Geographic geographic, false) =>
@@ -612,7 +617,7 @@ namespace ProjModel
   | _ =>
     pure ()
   let unit := Gen.iso19111.model.Axis.unit' (α := α) (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) crs))
-  parts := parts.push (match (Gen.iso19111.projstring.proj_unit_name (α := α)) unit with | some name => "+vunits=" ++ name | none => "+vto_meter=" ++ ((Gen.iso19111.wkt.format_g (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) (15 : Int)))
+  parts := parts.push (match (Gen.iso19111.projstring.proj_unit_name (α := α)) unit with | some name => "+vunits=" ++ name | none => "+vto_meter=" ++ ((Gen.iso19111.pipeline.g15 (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit)))
   parts := parts.push "+no_defs"
   parts := parts.push "+type=crs"
   return Rs.join parts " "

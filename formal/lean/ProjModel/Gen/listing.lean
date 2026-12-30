@@ -9,6 +9,34 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+structure Gen.listing.LinearUnit (α : Type) where
+  short_name : String
+  conv_factor : α
+  name : String
+deriving Inhabited
+
+@[nospecialize] def Gen.listing.linear_units {α : Type} [Num α] : (Option (Array (Gen.listing.LinearUnit α))) :=
+  ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do
+          let t'1 ← Gen.outside.Connection.prepare (α := α) connection "SELECT name, type, COALESCE(conv_factor, 0), COALESCE(proj_short_name, ''), CAST(deprecated AS TEXT) FROM unit_of_measure ORDER BY auth_name, code"
+          let mut statement := t'1
+          let t'7 ← (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => (do
+                  let t'2 ← Gen.outside.Row.get_text (α := α) row (0 : Int)
+                  let t'3 ← Gen.outside.Row.get_text (α := α) row (1 : Int)
+                  let t'4 ← Gen.outside.Row.get_real (α := α) row (2 : Int)
+                  let t'5 ← Gen.outside.Row.get_text (α := α) row (3 : Int)
+                  let t'6 ← Gen.outside.Row.get_text (α := α) row (4 : Int)
+                  return (t'2, t'3, t'4, t'5, t'6))) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError (String × String × α × String × String)))))
+          let rows := t'7
+          let mut units : (Array (Gen.listing.LinearUnit α)) := #[]
+          for row in rows do
+            let t'8 ← row
+            let (name, kind, conv_factor, short_name, deprecated) := t'8
+            let linear := (decide (kind = "length")) && (!(Rs.contains name (Rs.pStr " per ")))
+            if ((¬ (linear = true)) ∨ (deprecated = "1")) ∨ (short_name.isEmpty = true) then
+              continue
+            units := units.push ({ short_name := short_name, conv_factor := conv_factor, name := name } : (Gen.listing.LinearUnit α))
+          return units)) : (Except Gen.projdb.DbFail (Array (Gen.listing.LinearUnit α)))).toOption
+
 structure Gen.listing.EllipsoidEntry where
   id' : String
   major : String
@@ -25,15 +53,6 @@ deriving Inhabited, Repr, DecidableEq
     ({ id' := "hough", major := "a=6378270.0", ell := "rf=297.", name := "Hough" } : Gen.listing.EllipsoidEntry), ({ id' := "intl", major := "a=6378388.0", ell := "rf=297.", name := "International 1924 (Hayford 1909, 1910)" } : Gen.listing.EllipsoidEntry), ({ id' := "krass", major := "a=6378245.0", ell := "rf=298.3", name := "Krassovsky, 1942" } : Gen.listing.EllipsoidEntry), ({ id' := "kaula", major := "a=6378163.", ell := "rf=298.24", name := "Kaula 1961" } : Gen.listing.EllipsoidEntry), ({ id' := "lerch", major := "a=6378139.", ell := "rf=298.257", name := "Lerch 1979" } : Gen.listing.EllipsoidEntry), ({ id' := "mprts", major := "a=6397300.", ell := "rf=191.", name := "Maupertius 1738" } : Gen.listing.EllipsoidEntry),
     ({ id' := "new_intl", major := "a=6378157.5", ell := "b=6356772.2", name := "New International 1967" } : Gen.listing.EllipsoidEntry), ({ id' := "plessis", major := "a=6376523.", ell := "b=6355863.", name := "Plessis 1817 (France)" } : Gen.listing.EllipsoidEntry), ({ id' := "PZ90", major := "a=6378136.0", ell := "rf=298.25784", name := "PZ-90" } : Gen.listing.EllipsoidEntry), ({ id' := "SEasia", major := "a=6378155.0", ell := "b=6356773.3205", name := "Southeast Asia" } : Gen.listing.EllipsoidEntry), ({ id' := "walbeck", major := "a=6376896.0", ell := "b=6355834.8467", name := "Walbeck" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS60", major := "a=6378165.0", ell := "rf=298.3", name := "WGS 60" } : Gen.listing.EllipsoidEntry),
     ({ id' := "WGS66", major := "a=6378145.0", ell := "rf=298.25", name := "WGS 66" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS72", major := "a=6378135.0", ell := "rf=298.26", name := "WGS 72" } : Gen.listing.EllipsoidEntry), ({ id' := "WGS84", major := "a=6378137.0", ell := "rf=298.257223563", name := "WGS 84" } : Gen.listing.EllipsoidEntry), ({ id' := "sphere", major := "a=6370997.0", ell := "b=6370997.0", name := "Normal Sphere (r=6370997)" } : Gen.listing.EllipsoidEntry)]
-
-structure Gen.listing.LinearUnit (α : Type) where
-  short_name : String
-  conv_factor : α
-  name : String
-deriving Inhabited
-
-@[nospecialize] def Gen.listing.LinearUnit.beq {α : Type} [Num α] (a b : (Gen.listing.LinearUnit α)) : Bool :=
-  (decide (a.short_name = b.short_name)) && (decide (Num.eq a.conv_factor b.conv_factor)) && (decide (a.name = b.name))
 
 structure Gen.listing.ProjectionEntry where
   id' : String
@@ -74,26 +93,7 @@ deriving Inhabited, Repr, DecidableEq
     ({ id' := "wag2", description := "Wagner II\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag3", description := "Wagner III\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wag4", description := "Wagner IV\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag5", description := "Wagner V\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag6", description := "Wagner VI\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wag7", description := "Wagner VII\n\tMisc Sph, no inv" } : Gen.listing.ProjectionEntry),
     ({ id' := "webmerc", description := "Web Mercator / Pseudo Mercator\n\tCyl, Ell\n\t" } : Gen.listing.ProjectionEntry), ({ id' := "weren", description := "Werenskiold I\n\tPCyl, Sph" } : Gen.listing.ProjectionEntry), ({ id' := "wink1", description := "Winkel I\n\tPCyl, Sph\n\tlat_ts=" } : Gen.listing.ProjectionEntry), ({ id' := "wink2", description := "Winkel II\n\tPCyl, Sph\n\tlat_1=" } : Gen.listing.ProjectionEntry), ({ id' := "wintri", description := "Winkel Tripel\n\tMisc Sph\n\tlat_1" } : Gen.listing.ProjectionEntry), ({ id' := "xyzgridshift", description := "Geocentric grid shift" } : Gen.listing.ProjectionEntry)]
 
-@[nospecialize] def Gen.listing.linear_units {α : Type} [Num α] : (Option (Array (Gen.listing.LinearUnit α))) :=
-  ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do
-          let t'1 ← Gen.outside.Connection.prepare (α := α) connection "SELECT name, type, COALESCE(conv_factor, 0), COALESCE(proj_short_name, ''), CAST(deprecated AS TEXT) FROM unit_of_measure ORDER BY auth_name, code"
-          let mut statement := t'1
-          let t'7 ← (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => (do
-                  let t'2 ← Gen.outside.Row.get_text (α := α) row (0 : Int)
-                  let t'3 ← Gen.outside.Row.get_text (α := α) row (1 : Int)
-                  let t'4 ← Gen.outside.Row.get_real (α := α) row (2 : Int)
-                  let t'5 ← Gen.outside.Row.get_text (α := α) row (3 : Int)
-                  let t'6 ← Gen.outside.Row.get_text (α := α) row (4 : Int)
-                  return (t'2, t'3, t'4, t'5, t'6))) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError (String × String × α × String × String)))))
-          let rows := t'7
-          let mut units : (Array (Gen.listing.LinearUnit α)) := #[]
-          for row in rows do
-            let t'8 ← row
-            let (name, kind, conv_factor, short_name, deprecated) := t'8
-            let linear := (decide (kind = "length")) && (!(Rs.contains name (Rs.pStr " per ")))
-            if ((¬ (linear = true)) ∨ (deprecated = "1")) ∨ (short_name.isEmpty = true) then
-              continue
-            units := units.push ({ short_name := short_name, conv_factor := conv_factor, name := name } : (Gen.listing.LinearUnit α))
-          return units)) : (Except Gen.projdb.DbFail (Array (Gen.listing.LinearUnit α)))).toOption
+@[nospecialize] def Gen.listing.LinearUnit.beq {α : Type} [Num α] (a b : (Gen.listing.LinearUnit α)) : Bool :=
+  (decide (a.short_name = b.short_name)) && (decide (Num.eq a.conv_factor b.conv_factor)) && (decide (a.name = b.name))
 
 end ProjModel

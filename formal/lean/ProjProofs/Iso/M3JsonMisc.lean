@@ -1,7 +1,7 @@
 import ProjProofs.Reals
 import ProjModel.Gen.iso19111.json.s04
+import ProjModel.Gen.crs_text
 import ProjModel.Gen.projections.models.json
-import ProjModel.Gen.iso19111.json.s06
 
 /-! # Values, codes, axes and conversions read by `json.rs`, and the accessors of the two JSON values -/
 
@@ -85,80 +85,10 @@ theorem m3_json_eat (p q : Gen.crs_text.JsonParser) (b : ℤ) : Gen.crs_text.Jso
 
 /-! ### Codes and versions -/
 
-/-- A code written as text is kept as written. -/
-theorem m3_json_code_text (s : String) : json_code (α := α) (.String s) = .ok s := rfl
-
-/-- A whole number is printed without decimals. -/
-theorem m3_json_code_number (x : α) (h : Num.eq (x - Num.trunc x) (0.0 : α)) :
-    json_code (α := α) (.Number x) = .ok (Num.fixed 0 x) := by
-  unfold json_code Gen.crs_text.Value.as_str Gen.crs_text.Value.as_f64
-  simp [Rs.okOr, bind, Except.bind, pure, Except.pure, h]
-
-/-- A code is a text or a number. -/
-theorem m3_json_code_refuses (b : Bool) (a : Array (Val α)) (o : Obj α) :
-    (∃ e, json_code (α := α) .Null = .error e) ∧ (∃ e, json_code (α := α) (.Bool b) = .error e) ∧
-    (∃ e, json_code (.Array a) = .error e) ∧ ∃ e, json_code (.Object o) = .error e :=
-  ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩⟩
-
-theorem m3_json_version_text (s : String) : json_version (α := α) (.String s) = some s := rfl
-
-/-- The name is the one written, `unnamed` when there is none. -/
-theorem m3_optional_name (o : Obj α) (s : String) (h : o.get "name" = some (.String s)) : optional_name o = s := by
-  unfold optional_name
-  rw [h]
-  rfl
-
-theorem m3_optional_name_absent (o : Obj α) (h : o.get "name" = none) : optional_name o = "unnamed" := by
-  unfold optional_name
-  rw [h]
-  rfl
-
 /-- An operation has an id exactly when it has an identifier. -/
 theorem m3_operation_ident (o : CoordinateOperation α) : operation_ident o = Ident.Has ↔ o.identifiers.size ≠ 0 := by
   unfold operation_ident ident
   simp [Array.isEmpty]
-
-/-! ### Units and axes -/
-
-/-- A unit is a name or an object. -/
-theorem m3_read_unit_value (v : Val α) (u : UnitOfMeasure α) (h : read_unit_value v = .ok u) :
-    (∃ s, v = .String s ∧ named_unit s none = .ok u) ∨ ∃ o, v = .Object o ∧ read_unit o = .ok u := by
-  unfold read_unit_value at h
-  split at h
-  · exact .inl ⟨_, rfl, h⟩
-  · exact .inr ⟨_, rfl, h⟩
-  all_goals cases h
-
-/-- An axis with a direction and without a unit takes the unit of its system. -/
-theorem m3_read_axis_default (o : Obj α) (u : UnitOfMeasure α) (h : o.get "unit" = none) (d : String)
-    (hd : (o.get "direction").bind (Gen.crs_text.Value.as_str (α := α)) = some d) :
-    ∃ a, read_axis o u = .ok a ∧ a.unit = u := by
-  unfold read_axis
-  rw [h, hd]
-  exact ⟨_, rfl, rfl⟩
-
-/-- An axis with a unit has that one, whatever the unit of its system. -/
-theorem m3_read_axis_unit (o : Obj α) (d : UnitOfMeasure α) (v : Val α) (a : Axis α) (h : o.get "unit" = some v)
-    (k : read_axis o d = .ok a) : read_unit_value v = .ok a.unit := by
-  unfold read_axis at k
-  rw [h] at k
-  obtain ⟨_, -, k⟩ := bind_ok k
-  obtain ⟨u, hu, k⟩ := bind_ok k
-  cases k
-  exact hu
-
-/-- The direction written is kept. -/
-theorem m3_read_json_axis (o : Obj α) (s : String) (a : Axis α) (h : o.get "direction" = some (.String s))
-    (k : read_json_axis o = .ok a) : a.direction = s := by
-  unfold read_json_axis at k
-  rw [h] at k
-  dsimp only at k
-  split at k
-  · obtain ⟨u, hu, k⟩ := bind_ok k
-    cases k
-    rfl
-  · cases k
-    rfl
 
 theorem loop_size {β σ ε : Type} (l : Array β) (a b : Array σ) (f : β → Array σ → Except ε (ForInStep (Array σ)))
     (h : forIn l a f = .ok b) (hf : ∀ x s r, f x s = .ok r → ∃ t, r = ForInStep.yield (s.push t)) :
@@ -176,74 +106,7 @@ theorem loop_size {β σ ε : Type} (l : Array β) (a b : Array σ) (f : β → 
     rw [k, Array.size_push, List.length_cons]
     omega
 
-/-- One axis per item of the array: none is dropped. -/
-theorem m3_read_axes (o : Obj α) (p : Array (Axis α)) (h : read_axes o = .ok p) :
-    ∃ l, o.get "axis" = some (.Array l) ∧ p.size = l.size := by
-  unfold read_axes at h
-  split at h
-  · next l e =>
-    obtain ⟨s, hs, h⟩ := bind_ok h
-    cases h
-    have k := loop_size _ _ _ _ hs (by
-      intro x s r hr
-      split at hr
-      · obtain ⟨a, -, hr⟩ := bind_ok hr
-        cases hr
-        exact ⟨_, rfl⟩
-      · cases hr)
-    refine ⟨l, ?_, by simpa using k⟩
-    obtain ⟨v, hv, e⟩ := Option.bind_eq_some_iff.mp e
-    rw [hv, (m3_as_array v l).mp e]
-  · cases h
-
 /-! ### Conversions, projected CRSs, ensembles -/
-
-/-- A conversion has the method of its object, read by `read_method`. -/
-theorem m3_read_conversion (o : Obj α) (db : Db) (c : Conversion α) (h : read_conversion o db = .ok c) :
-    ∃ m q, (o.get "method").bind Gen.crs_text.Value.as_object = some m ∧ read_method m db = .ok (c.method, q) := by
-  unfold read_conversion at h
-  obtain ⟨m, hm, h⟩ := bind_ok h
-  obtain ⟨⟨a, q⟩, ha, h⟩ := bind_ok h
-  dsimp only at h
-  obtain ⟨p, -, h⟩ := bind_ok h
-  obtain ⟨i, -, h⟩ := bind_ok h
-  split at h <;> cases h <;> exact ⟨m, q, okOr_ok hm, ha⟩
-
-/-- A projected CRS has the geographic base and the conversion of its object. -/
-theorem m3_read_projected (o : Obj α) (db : Db) (c : Crs α) (h : read_projected o db = .ok c) :
-    ∃ b v g x p, (o.get "base_crs").bind Gen.crs_text.Value.as_object = some b ∧ read_geographic b db = .ok g ∧
-      (o.get "conversion").bind Gen.crs_text.Value.as_object = some v ∧ read_conversion v db = .ok x ∧
-      c = .Projected p ∧ p.base = .Geographic g ∧ p.conversion = x := by
-  unfold read_projected at h
-  obtain ⟨b, hb, h⟩ := bind_ok h
-  dsimp only at h
-  split at h
-  · cases h
-  obtain ⟨g, hg, h⟩ := bind_ok h
-  obtain ⟨v, hv, h⟩ := bind_ok h
-  obtain ⟨x, hx, h⟩ := bind_ok h
-  obtain ⟨s, -, h⟩ := bind_ok h
-  obtain ⟨i, -, h⟩ := bind_ok h
-  split at h <;> cases h <;> exact ⟨b, v, g, x, _, okOr_ok hb, hg, okOr_ok hv, hx, rfl, rfl, rfl⟩
-
-/-- Only a JSON object of type `ProjectedCRS` is read. -/
-theorem m3_lenient_projected_json (t : String) (db : Db) (c : Crs α) (h : lenient_projected_json t db = .ok c) :
-    ∃ o, Gen.crs_text.parse_json (α := α) t = .ok (.Object o) ∧ required_str o "type" = .ok "ProjectedCRS" ∧
-      read_projected o db = .ok c := by
-  unfold lenient_projected_json at h
-  obtain ⟨v, hv, h1⟩ := bind_ok h
-  obtain ⟨o, ho, h2⟩ := bind_ok h1
-  obtain ⟨s, hs, h3⟩ := bind_ok h2
-  clear h h1 h2
-  dsimp only at h3
-  split at h3
-  · cases h3
-  next k =>
-  rw [(m3_as_object v o).mp (okOr_ok ho)] at hv
-  refine ⟨o, ?_, by rw [hs]; simpa using k, h3⟩
-  cases e : Gen.crs_text.parse_json (α := α) t with
-  | error x => rw [e] at hv; cases hv
-  | ok w => rw [e] at hv; cases hv; rfl
 
 /-- What the database holds is a user object, except an extent and a unit. -/
 theorem m3_user_object_of (x : Gen.iso19111.factory.AuthorityObject α) : (∃ u, user_object_of x = .ok u) ↔

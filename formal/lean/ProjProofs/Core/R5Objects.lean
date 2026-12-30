@@ -202,43 +202,4 @@ theorem r5_trans_batch (p : Gen.proj.Proj α) (op : Gen.engine.Operation α) (hp
     · split <;> rename_i h <;> rw [h] <;> rfl
     · rfl
 
-/-- The axes of a system of coordinates are the rows the base answers for it, in their order, each read as the kind its name and its direction say; one row that cannot be read or is of no
-known kind refuses the whole, and so does a system without a row. -/
-theorem r5_axes_of (c : Gen.outside.Connection α) (auth code : String) (l : Array Gen.crs.AxisKind) (h : Gen.crs.axes_of (α := α) c auth code = .ok l) :
-    l ≠ #[] ∧ ∃ sql statement read, ∃ rows : Array (Except Gen.outside.SqlError (String × String)), c.prepare (α := α) sql = .ok statement ∧
-      statement.query_map (α := α) #[.Text (Rs.bytes auth), .Text (Rs.bytes code)] read = .ok rows ∧ rows.size = l.size ∧
-      ∀ i (hi : i < l.size), ∃ name orientation, rows[i]? = some (.ok (name, orientation)) ∧ Gen.crs.classify_axis (α := α) name orientation = some l[i] := by
-  unfold Gen.crs.axes_of at h
-  obtain ⟨st, hst, h⟩ := bind_eq_ok h
-  obtain ⟨rows, hrows, h⟩ := bind_eq_ok h
-  obtain ⟨r, hr, h⟩ := bind_eq_ok h
-  dsimp only at h
-  have key : r.size = rows.size ∧ ∀ i (hi : i < r.size), ∃ name orientation, rows[i]? = some (.ok (name, orientation)) ∧
-      Gen.crs.classify_axis (α := α) name orientation = some r[i] := by
-    refine array_inv_e rows #[] r _ (fun n s => s.size = n ∧ ∀ i (hi : i < s.size), ∃ name orientation, rows[i]? = some (.ok (name, orientation)) ∧
-      Gen.crs.classify_axis (α := α) name orientation = some s[i]) (fun s => s.size = rows.size ∧ ∀ i (hi : i < s.size), ∃ name orientation, rows[i]? = some (.ok (name, orientation)) ∧
-      Gen.crs.classify_axis (α := α) name orientation = some s[i]) ⟨rfl, fun i hi => absurd hi (by simp)⟩ (fun s hs => hs) ?_ hr
-    rintro i hi s t ⟨hs1, hs2⟩ ht
-    obtain ⟨⟨name, orientation⟩, h1, ht⟩ := bind_eq_ok ht
-    obtain ⟨kind, h2, ht⟩ := bind_eq_ok ht
-    cases ht
-    have h2' : Gen.crs.classify_axis (α := α) name orientation = some kind := by
-      revert h2
-      cases Gen.crs.classify_axis (α := α) name orientation with
-      | none => intro e; cases e
-      | some x => intro e; cases e; rfl
-    refine ⟨by simp [hs1], fun j hj => ?_⟩
-    by_cases hj' : j < s.size
-    · obtain ⟨n, o, k1, k2⟩ := hs2 j hj'
-      exact ⟨n, o, k1, by rw [k2]; simp [Array.getElem_push, hj']⟩
-    · have : j = i := by simp at hj; omega
-      subst this
-      refine ⟨name, orientation, ?_, by rw [h2']; simp [Array.getElem_push, hs1]⟩
-      rw [Array.getElem?_eq_getElem hi, h1]
-  split at h
-  · cases h
-  · next hne =>
-    cases h
-    exact ⟨fun e => hne (by rw [e]; rfl), _, st, _, rows, hst, hrows, key.1.symm, key.2⟩
-
 end ProjModel.R5Objects

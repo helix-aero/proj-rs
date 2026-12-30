@@ -70,45 +70,6 @@ private theorem r2i_ite {c : Prop} [Decidable c] {a b : Except ε β} {Q : β �
 
 end ens
 
-/-- Every Cartesian system read from JSON: without a list of axes, east and north in metres; else the system of the axes of the list, in its
-order, each read from its object with the metre as default unit; a list that holds anything else than objects is refused. -/
-theorem r2_read_cartesian_cs (o : Gen.crs_text.Object α) (cs : model.CartesianCS α) (h : read_cartesian_cs o = .ok cs) :
-    ((o.get "axis").bind (Gen.crs_text.Value.as_array (α := α)) = none ∧
-      cs = model.CartesianCS.create_easting_northing model.UnitOfMeasure.metre) ∨
-    ∃ (l : Array (Gen.crs_text.Value α)) (axes : Array (model.Axis α)),
-      (o.get "axis").bind (Gen.crs_text.Value.as_array (α := α)) = some l ∧ model.CartesianCS.create axes = .ok cs ∧
-      List.Forall₂ (fun v a => ∃ x, v.as_object = some x ∧ read_axis x model.UnitOfMeasure.metre = .ok a) l.toList axes.toList := by
-  revert h
-  unfold read_cartesian_cs
-  generalize (o.get "axis").bind (Gen.crs_text.Value.as_array (α := α)) = found
-  cases found with
-  | none => intro h; cases h; exact .inl ⟨rfl, rfl⟩
-  | some l =>
-    dsimp only
-    intro h
-    refine .inr ?_
-    revert h
-    refine r2i_bind (Q := fun cs => ∃ (k : Array (Gen.crs_text.Value α)) (axes : Array (model.Axis α)), some l = some k ∧
-        model.CartesianCS.create axes = .ok cs ∧ List.Forall₂ (fun v a => ∃ x, v.as_object = some x ∧ read_axis x model.UnitOfMeasure.metre = .ok a)
-          k.toList axes.toList)
-      (r2i_array l _ (fun d (s : Array (model.Axis α)) => List.Forall₂ (fun v a => ∃ x, v.as_object = some x ∧ read_axis x model.UnitOfMeasure.metre = .ok a)
-        d s.toList) _ .nil ?_) ?_ cs
-    · intro v _ d s hs
-      cases hv : Gen.crs_text.Value.as_object (α := α) v with
-      | none => intro r hr; cases hr
-      | some x =>
-        refine r2i_bind r2i_self ?_
-        intro y hy
-        have e : y = x := by simpa [Rs.okOr, eq_comm] using hy
-        subst e
-        refine r2i_bind r2i_self ?_
-        intro a ha
-        refine r2i_pure ⟨_, rfl, ?_⟩
-        rw [Array.toList_push]
-        exact List.rel_append hs (.cons ⟨_, hv, ha⟩ .nil)
-    · intro axes ha cs h
-      exact ⟨l, axes, rfl, h, ha⟩
-
 private theorem r2_suffix (w p r : String) (h : Rs.stripSuffix w (Rs.pStr p) = some r) : r ++ p = w := by
   unfold Rs.stripSuffix at h
   obtain ⟨k, h1, rfl⟩ := Option.map_eq_some_iff.1 h

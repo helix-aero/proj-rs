@@ -33,4 +33,7 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.sterea.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   if name = "sterea" then (some #[]) else none
 
+@[nospecialize] def Gen.projections.sterea.DEL_TOL {α : Type} [Num α] : α :=
+  (1.0e-14 : α)
+
 end ProjModel

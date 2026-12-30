@@ -249,6 +249,22 @@ namespace ProjModel
   let lat_first := (Gen.iso19111.select.lat_or_northing_first (α := α)) target_crs
   return ({ best := Gen.iso19111.select.BestOperation.Pipeline definition lat_first characteristics.name (if (decide (characteristics.accuracy ≥ (0.0 : α))) then some characteristics.accuracy else none) characteristics.approx, log := log } : (Gen.iso19111.select.Chosen α))
 
+@[nospecialize] def Gen.iso19111.select.best_pipeline_logged_with_authority {α : Type} [Num α] (source : String) (target : String) (only_best : Gen.iso19111.select.OnlyBest) (filter : (Gen.iso19111.select.CandidateFilter α)) (authority : String) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.select.BestOperation α) × Gen.iso19111.select.PipelineLog)) :=
+  Except.map (fun (chosen : (Gen.iso19111.select.Chosen α)) => (chosen.best, chosen.log)) ((Gen.iso19111.select.best_operation_filtered (α := α)) source target only_best filter authority)
+
+@[nospecialize] def Gen.iso19111.select.same_datum_noop {α : Type} [Num α] (source : String) (target : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.select.ExactChoice α)) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.create (α := α)
+  let db := t'1
+  let t'2 ← (Gen.iso19111.json.create_from_user_input (α := α)) ((Gen.iso19111.factory.add_type_crs_if_needed (α := α)) source) db
+  let source_crs := t'2
+  let t'3 ← (Gen.iso19111.json.create_from_user_input (α := α)) ((Gen.iso19111.factory.add_type_crs_if_needed (α := α)) target) db
+  let target_crs := t'3
+  let t'4 ← Rs.okOr ((Gen.iso19111.compound.null_offset (α := α)) source_crs target_crs) (Gen.iso19111.model.FactoryError.Format ("no null offset from " ++ source ++ " to " ++ target))
+  let operation := t'4
+  let t'5 ← (Gen.iso19111.select.export_operation (α := α)) operation db
+  let definition := t'5
+  return ({ definition := definition, operation := operation, source := source_crs, target := target_crs } : (Gen.iso19111.select.ExactChoice α))
+
 @[nospecialize] def Gen.iso19111.select.best_pipeline_with_authority {α : Type} [Num α] (source : String) (target : String) (only_best : Gen.iso19111.select.OnlyBest) (authority : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.select.BestOperation α)) :=
   Except.map (fun (chosen : (Gen.iso19111.select.Chosen α)) => chosen.best) ((Gen.iso19111.select.best_operation_filtered (α := α)) source target only_best (Gen.iso19111.select.CandidateFilter.NONE (α := α) : (Gen.iso19111.select.CandidateFilter α)) authority)
 
@@ -269,23 +285,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.select.best_pipeline_filtered {α : Type} [Num α] (source : String) (target : String) (only_best : Gen.iso19111.select.OnlyBest) (filter : (Gen.iso19111.select.CandidateFilter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.select.BestOperation α)) :=
   (Gen.iso19111.select.best_pipeline_filtered_with_authority (α := α)) source target only_best filter ""
 
-@[nospecialize] def Gen.iso19111.select.best_pipeline_logged_with_authority {α : Type} [Num α] (source : String) (target : String) (only_best : Gen.iso19111.select.OnlyBest) (filter : (Gen.iso19111.select.CandidateFilter α)) (authority : String) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.select.BestOperation α) × Gen.iso19111.select.PipelineLog)) :=
-  Except.map (fun (chosen : (Gen.iso19111.select.Chosen α)) => (chosen.best, chosen.log)) ((Gen.iso19111.select.best_operation_filtered (α := α)) source target only_best filter authority)
-
 @[nospecialize] def Gen.iso19111.select.best_pipeline_logged {α : Type} [Num α] (source : String) (target : String) (only_best : Gen.iso19111.select.OnlyBest) (filter : (Gen.iso19111.select.CandidateFilter α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.select.BestOperation α) × Gen.iso19111.select.PipelineLog)) :=
   (Gen.iso19111.select.best_pipeline_logged_with_authority (α := α)) source target only_best filter ""
-
-@[nospecialize] def Gen.iso19111.select.same_datum_noop {α : Type} [Num α] (source : String) (target : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.select.ExactChoice α)) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.create (α := α)
-  let db := t'1
-  let t'2 ← (Gen.iso19111.json.create_from_user_input (α := α)) ((Gen.iso19111.factory.add_type_crs_if_needed (α := α)) source) db
-  let source_crs := t'2
-  let t'3 ← (Gen.iso19111.json.create_from_user_input (α := α)) ((Gen.iso19111.factory.add_type_crs_if_needed (α := α)) target) db
-  let target_crs := t'3
-  let t'4 ← Rs.okOr ((Gen.iso19111.compound.null_offset (α := α)) source_crs target_crs) (Gen.iso19111.model.FactoryError.Format ("no null offset from " ++ source ++ " to " ++ target))
-  let operation := t'4
-  let t'5 ← (Gen.iso19111.select.export_operation (α := α)) operation db
-  let definition := t'5
-  return ({ definition := definition, operation := operation, source := source_crs, target := target_crs } : (Gen.iso19111.select.ExactChoice α))
 
 end ProjModel

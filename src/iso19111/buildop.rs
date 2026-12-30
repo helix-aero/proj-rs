@@ -1472,6 +1472,30 @@ impl super::model::Conversion {
         self.export_to_proj_inner(TmercExport::Approximate)
     }
 
+    /// The conversion of a transverse Mercator whose scale is negative and whose origin is not
+    /// shifted, with the opposite scale: `None` for any other. Esri writes the westing and
+    /// southing systems of South Africa so (`ESRI:102470`), and `+k` has to be positive.
+    pub(crate) fn with_positive_scale(&self) -> Option<Self> {
+        let scale = self.measure_of_code(8805)?.si_value();
+        if self.inverted
+            || self.method.epsg_number() != 9807
+            || scale >= 0.0
+            || self.numeric_si(8806) != 0.0
+            || self.numeric_si(8807) != 0.0
+        {
+            return None;
+        }
+        let mut positive = self.clone();
+        for parameter in &mut positive.parameters {
+            if let ParameterValue::Measure(measure) = &mut parameter.value {
+                if measure.unit.kind == super::model::UnitKind::Scale {
+                    measure.value = -measure.value;
+                }
+            }
+        }
+        Some(positive)
+    }
+
     /// `Lambert Conic Conformal (2SP Belgium)`, EPSG 9803, on `ellipsoid`: `None` for any other
     /// method. The map is turned by 29.2985 seconds. Its angle is `n` times the longitude from the
     /// origin, `n` the constant of the cone: the turn is a shift of that origin by `1/n` of it,

@@ -52,17 +52,24 @@ theorem m1_convert_own (m : Measure ℝ) (t : UnitOfMeasure ℝ) : m.convert_to_
     simp only [Measure.si_value, num_mul, num_div]
     field_simp
 
-/-- Two units are equal when their names are, letter for letter: neither the factor nor the kind is looked at. -/
-theorem m1_unit_eq (a b : UnitOfMeasure ℝ) : (a.eq b = true ↔ a.name = b.name) ∧ a.same_name b = a.eq b := by
-  refine ⟨?_, rfl⟩
-  simp [UnitOfMeasure.eq]
+/-- Two units are equal when their names are, letter for letter, and their factors are within 1e-10 of the larger one; the kind is not looked at. The answer is
+the same in both orders, and a unit is equal to itself. -/
+theorem m1_unit_eq (a b : UnitOfMeasure ℝ) :
+    (a.eq b = true ↔ a.name = b.name ∧ |a.factor - b.factor| ≤ 1e-10 * max |a.factor| |b.factor|) ∧ (a.same_name b = true ↔ a.name = b.name) ∧ a.eq b = b.eq a ∧
+      a.eq a = true := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [UnitOfMeasure.eq, num_abs, num_sub, num_max, num_mul, num_le, Bool.and_eq_true, decide_eq_true_eq]
+    rw [show (10e-11 : ℝ) = 1e-10 by norm_num]
+  · simp [UnitOfMeasure.same_name]
+  · simp only [UnitOfMeasure.eq, num_abs, num_sub, num_max, eq_comm (a := a.name), abs_sub_comm a.factor, max_comm |a.factor|]
+  · simp [UnitOfMeasure.eq]; positivity
 
 /-- An authority code is added to a unit without changing what it measures, nor what it is equal to. -/
 theorem m1_unit_identifier (n s c : String) (f : ℝ) (k : UnitKind) :
     let u := (UnitOfMeasure.new n f k).with_identifier s c
     u.code_space' = s ∧ u.code' = c ∧ u.name' = n ∧ u.conversion_to_si = f ∧ u.kind' = k ∧ u.eq (UnitOfMeasure.new n f k) = true := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, ?_⟩
-  exact (m1_unit_eq _ _).1.mpr rfl
+  exact (m1_unit_eq _ _).1.mpr ⟨rfl, by simp [UnitOfMeasure.with_identifier]; positivity⟩
 
 /-- The absent unit has no name and the factor one: it changes no value. -/
 theorem m1_unit_none (v : ℝ) : (Measure.new v UnitOfMeasure.none').si_value = v ∧ (UnitOfMeasure.none' (α := ℝ)).kind = .None ∧

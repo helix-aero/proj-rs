@@ -21,31 +21,6 @@ variable {α : Type} [Num α]
 
 /-! ## Axes and methods of the database -/
 
-/-- The kind of an axis does not depend on the case of its name and orientation. A latitude is an axis whose name says so, whatever its
-orientation; a longitude is one whose name says so and does not say latitude. -/
-theorem q4_classify_axis (n o n' o' : String) (hn : Rs.eqIgnoreCase n n' = true) (ho : Rs.eqIgnoreCase o o' = true) :
-    Gen.crs.classify_axis (α := α) n o = Gen.crs.classify_axis (α := α) n' o' ∧
-      (Gen.crs.classify_axis (α := α) n o = some .Lat ↔ "latitude".toList <:+: (Rs.lower n).toList) ∧
-      (Gen.crs.classify_axis (α := α) n o = some .Lon ↔ "longitude".toList <:+: (Rs.lower n).toList ∧ ¬ "latitude".toList <:+: (Rs.lower n).toList) := by
-  unfold Rs.eqIgnoreCase at hn ho
-  rw [beq_iff_eq] at hn ho
-  refine ⟨by unfold Gen.crs.classify_axis; rw [hn, ho], ?_, ?_⟩ <;>
-  · rw [← contains_iff]
-    try rw [← contains_iff]
-    unfold Gen.crs.classify_axis
-    dsimp only
-    split_ifs <;> simp_all
-
-/-- A method reads a grid when its name says so, in any case. -/
-theorem q4_grid_method (n n' : String) : (Gen.crs.grid_method (α := α) n = true ↔ "grid".toList <:+: (Rs.lower n).toList ∨
-    "deformation".toList <:+: (Rs.lower n).toList ∨ "tinshift".toList <:+: (Rs.lower n).toList) ∧
-      (Rs.eqIgnoreCase n n' = true → Gen.crs.grid_method (α := α) n = Gen.crs.grid_method (α := α) n') := by
-  refine ⟨?_, fun h => ?_⟩
-  · unfold Gen.crs.grid_method
-    simp only [Bool.or_eq_true, contains_iff, or_assoc]
-  · unfold Rs.eqIgnoreCase at h; rw [beq_iff_eq] at h
-    unfold Gen.crs.grid_method; rw [h]
-
 /-! ## Numbers written -/
 
 /-- `format_f64` is the number with 15 decimals, less some zeros of its end: no other digit is lost, and the point is still there if it was. -/

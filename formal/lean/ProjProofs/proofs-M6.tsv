@@ -127,39 +127,17 @@ src/projsync.rs	is_download_needed	ProjModel.M6ProjsyncIndex.m6_is_download_need
 src/projsync.rs	DownloadError::fmt, IndexError::fmt	ProjModel.M6ProjsyncIndex.m6_errors	The errors name the address that was asked for, and the text of the reader
 src/projsync.rs	Reader::literal	ProjModel.M6ProjsyncIndex.m6_literal	A word that is read is there, and the reader moves past it and keeps its text; the value is the one of the word
 src/projsync.rs	Reader::hex4	ProjModel.M6ProjsyncIndex.m6_hex4	An escape of four digits moves the reader by four, inside of the text, which it does not change
-src/crs.rs	same_datum	ProjModel.M6CrsText.m6_same_datum	Whether two CRS share a datum: the same in both orders, carried from one to the next, and true of a CRS with itself exactly when its datum has a code
-src/crs.rs	datum_listed	ProjModel.M6CrsText.m6_datum_listed	A list of datums holds a pair exactly when the pair is one of its members
-src/crs.rs	authority_kept	ProjModel.M6CrsText.m6_authority_kept	An authority is kept when the list allows any, with the rank EPSG, PROJ, ESRI, others, or when the list names it, with its first place there; an authority that is not named is refused
-src/crs.rs	auth_rank	ProjModel.M6CrsText.m6_auth_rank	The rank of an authority is between 0 and 3, and no two of EPSG, PROJ and ESRI share theirs
-src/crs.rs	safe_ident	ProjModel.M6CrsText.m6_safe_ident	A name put in an SQL request holds nothing but letters, digits and `_`: no quote, no space, no `;`, no byte out of ASCII; and it is not empty
-src/crs.rs	name_first	ProjModel.M6CrsText.m6_name_first	The order in which two names are tried: never both ways, never a name before itself; the shorter first
-src/crs.rs	push_to_angular, push_from_angular	ProjModel.M6CrsText.m6_angular	Going to angles and coming back takes as many steps for the same CRS; both only add steps after those there, and a geocentric CRS asks for none
-src/crs.rs	assemble	ProjModel.M6CrsText.m6_assemble	The steps between two CRS are never an empty list: a pair with nothing to do is one step that does nothing
 src/crs.rs	authority_code	ProjModel.M6CrsText.m6_authority_code	A code read from `EPSG:n` is a whole number of 32 bits, whatever the case of the authority; another authority has none
-src/crs.rs	bridge_convention	ProjModel.M6CrsText.m6_bridge_convention	The convention told for a method is empty, `coordinate_frame` or `position_vector`, and nothing else
 src/crs.rs	param_number	ProjModel.M6CrsText.m6_param_number	A parameter without a unit is taken as it is; a unit of a kind that is not known is refused
-src/crs.rs	pipeline_string	ProjModel.M6CrsText.m6_pipeline_string	The text of a pipeline: the ellipsoid, then each step, in order
 src/crs.rs	column_text, column_text_opt, column_f64, column_f64_opt, column_i64, column_i64_opt	ProjModel.M6CrsRows.m6_column_null	A cell with nothing in it, or with bytes that are no text, has no value, whatever is asked for; asked for as compulsory it is an error
 src/crs.rs	column_i64, column_text, column_f64	ProjModel.M6CrsRows.m6_column_exact	A whole number is read as it is, as a whole number and as a text; a real one is read as it is, as a real
 src/crs.rs	column_i64	ProjModel.M6CrsRows.m6_column_i64_real	A real number is only read as a whole one when it has no fraction
 src/crs.rs	u32_code	ProjModel.M6CrsRows.m6_u32_code	A code is accepted exactly when it fits in 32 bits, and is kept as it is
 src/crs.rs	with_linear_unit	ProjModel.M6CrsRows.m6_with_linear_unit	A definition that tells its unit, when it is not the metre, is left as it is
-src/crs.rs	allowed_authorities	ProjModel.M6CrsRows.m6_allowed_authorities	The list of the authorities that may be used has no empty name in it, unless it is the list that allows any
-src/crs.rs	datum_family	ProjModel.M6CrsRows.m6_datum_family	The family of a datum starts with the datum itself
-src/crs.rs	accuracy_rows	ProjModel.M6CrsRows.m6_accuracy_rows	A table or an alias that is not a plain name is refused before any request is made; every blocker found in a table of grids is one of a grid
-src/crs.rs	blockers_of, grid_blockers, other_blockers	ProjModel.M6CrsRows.m6_blockers_of	The blockers of a pair are those of the grids, then the others: none is lost
-src/crs.rs	geodetic_bound	ProjModel.M6CrsRows.m6_geodetic_bound	A geodetic CRS that is accepted is geographic or geocentric, as its type says; only a 3D one has a height, above the ellipsoid. Any other type is refused
-src/crs.rs	compound_bound	ProjModel.M6CrsRows.m6_compound_bound	A compound CRS that is accepted is its horizontal CRS, a 2D one, with the height of its vertical CRS and nothing else changed
-src/crs.rs	push_num	ProjModel.M6CrsSteps.m6_push_num	A zero is not written; any other value adds one word at the end
 src/crs.rs	to_metres, to_scale	ProjModel.M6CrsSteps.m6_to_metres_scale	A length without a factor is refused, a scale without one is already a scale; with a factor both are multiplied
 src/crs.rs	ellipsoid_clause	ProjModel.M6CrsSteps.m6_ellipsoid_clause	The figure of the Earth in a step: the inverse flattening when it is positive, else the small axis, else a sphere
 src/crs.rs	param_use	ProjModel.M6CrsSteps.m6_param_use	The word of the parameters most used, for every method: the false origin, the scale and the second parallel always have the same; the latitude of the origin, the first parallel, the longitude and the azimuth have another one for the methods listed
 src/crs.rs	method_spec	ProjModel.M6CrsSteps.m6_method_spec_sphere	Only one projection is computed on a sphere of the size of the Earth: the one of the web maps; its code is 1024
-src/crs.rs	datum_predicate	ProjModel.M6CrsSteps.m6_datum_predicate	A list of datums asks for two values each, put after those there; an empty list gives a condition that is never true
-src/crs.rs	vertical_step	ProjModel.M6CrsSteps.m6_vertical_step	Heights above the same surface ask for nothing; heights above two surfaces are refused; two CRS without a vertical one ask for nothing
-src/crs.rs	require_bridge	ProjModel.M6CrsSteps.m6_require_bridge	A step between two datums that is accepted is one of the candidates of the tables: a Helmert transformation that was found, or one of the grids that were
-src/crs.rs	horizontal_grids	ProjModel.M6CrsSteps.m6_horizontal_grids	Every step made from the table of the grids is a horizontal grid, one way or the other
-src/crs.rs	pipeline_of	ProjModel.M6CrsSteps.m6_pipeline_of	The path of a pair is the text of its steps, on the figure of the target; a geocentric target is never said to have its north first
 src/crs.rs	epsg_pipeline	ProjModel.M6CrsSteps.m6_epsg_pipeline	A pair of the short way is refused when one of the two is not an EPSG code
 src/engine.rs	Params::hide, Params::lookup	ProjModel.M6Engine.m6_hide	A hidden key is no longer found, a repeated one neither; every other key is still found with the value it had
 src/engine.rs	Params::listing, Params::hide	ProjModel.M6Engine.m6_listing	`hide` keeps the list of the words as it was written: same texts, same marks
@@ -171,7 +149,6 @@ src/engine.rs	Params::radians	ProjModel.M6Engine.m6_radians	An angle read from a
 src/engine.rs	prime_meridian	ProjModel.M6Engine.m6_prime_meridian	No `+pm`: Greenwich. An empty one is refused
 src/engine.rs	append_default_ellipsoid	ProjModel.M6Engine.m6_default_ellipsoid	A definition that gives its own size or shape is left as it is; another one gets `+ellps=GRS80`, out of sight
 src/engine.rs	kind_in, kind_out	ProjModel.M6EngineOps.m6_kinds	What goes in one way goes out the other way: the kind of the input of a step read backwards is that of its output
-src/engine.rs	Operation::angular_input, Operation::angular_output	ProjModel.M6EngineOps.m6_angular	The input of an operation is an angle one way exactly when its output is the other way
 src/engine.rs	Operation::set_context, Operation::context	ProjModel.M6EngineOps.m6_set_context	Changing the context changes nothing else: same step, same parameters; the last one given is the one that stays
 src/engine.rs	check_keys, own_keys	ProjModel.M6EngineOps.m6_check_keys	An accepted definition of a known operation holds no key that is not a general one, one of the operation, or, for `ob_tran`, one of the projection it turns; an operation that is not in the list is not checked
 src/api/error.rs	Error::fmt	ProjModel.M6Api.m6_error_text	Each error writes a sentence, after what the text already held, and never fails
@@ -202,7 +179,6 @@ src/engine.rs	TransformError::fmt	ProjModel.M6EngineText.m6_transform_error	Each
 src/engine.rs	Params::keys, Params::entries, Params::pairs	ProjModel.M6EngineText.m6_keys_entries	The keys and the pairs told of a definition are of the same visible words, in the same order
 src/datadir.rs	Lookup::searchpath	ProjModel.M6EngineText.m6_searchpath	With search paths set by the caller, the text of the search path is made of them alone, the empty ones left out
 src/api/transformer.rs	TransformerBuilder::area_of_interest, TransformerBuilder::only_best	ProjModel.M6EngineText.m6_builder_settings	The area and the rule of the best operation given to a builder are kept, and the order they are given in does not matter
-src/crs.rs	factor_of, unit_of	ProjModel.M6Settings.m6_factor_of	The factor of a unit is the one of its row; a unit without a factor is refused, never taken as 1; a failure of the database is kept
-src/crs.rs	cart_step	ProjModel.M6Settings.m6_cart_step	The step to geocentric coordinates and the one back are the same words, but for `+inv` in front
 src/proj_iso.rs	IsoPipeline::has_inverse	ProjModel.M6Settings.m6_has_inverse	A pair is said to have no inverse only when the inverse of the point (0, 0) fails for that reason: any other failure, a point out of the domain for one, does not tell it
 src/proj.rs	ProjBuilder::set_init_rules, ProjBuilder::set_file_api, ProjBuilder::search_paths, ProjBuilder::clear_user_writable_directory	ProjModel.M6Settings.m6_builder_rest	The rules of `+init` and the functions for the files are kept by the builder, and touch neither its paths nor its network; taking the writable directory away leaves the paths
+src/engine.rs	Operation::angular_input, Operation::angular_output	ProjModel.M6EngineOps.m6_angular	The input of an operation is an angle one way exactly when its output is the other way

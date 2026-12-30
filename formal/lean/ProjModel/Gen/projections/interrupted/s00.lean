@@ -11,7 +11,7 @@ namespace ProjModel
   (borders.findIdx? (fun (border : α) => decide (value ≤ border))).map Int.ofNat
 
 @[nospecialize] def Gen.projections.interrupted.format_f64 {α : Type} [Num α] (value : α) : String :=
-  "{value:?}"
+  Rs.debugF value
 
 structure Gen.projections.interrupted.Layout (α : Type) where
   lam_borders : (Array α)

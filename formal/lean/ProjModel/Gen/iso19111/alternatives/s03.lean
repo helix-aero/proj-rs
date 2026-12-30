@@ -66,9 +66,6 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.current_index {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Option Int) :=
   (let index := self.current; if (decide (index ≠ (Gen.iso19111.alternatives.NO_CURRENT (α := α) : Int))) then some index else none)
 
-@[nospecialize] def Gen.iso19111.alternatives.Alternatives.lock_last_failure {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Option String) :=
-  (.ok self.last_failure : Except Unit _).toOption.getD default
-
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.nearby {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) (point : (Option (α × α))) (way : Gen.proj.Direction) : (Option (Array Int)) := do
   let MIN_CANDIDATES : Int := (6 : Int)
   let t'1 ← point
@@ -127,14 +124,27 @@ deriving Inhabited
   self := ({ self with creation := self.creation.push line } : (Gen.iso19111.alternatives.Alternatives α))
   return self
 
+@[nospecialize] def Gen.iso19111.alternatives.Alternatives.lat_or_northing_first {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Bool :=
+  decide (self.first_axis = Gen.iso19111.alternatives.FirstAxis.LatitudeOrNorthing)
+
+@[nospecialize] def Gen.iso19111.alternatives.Alternatives.creation_log {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Array Gen.iso19111.alternatives.LogLine) :=
+  self.creation
+
+@[nospecialize] def Gen.iso19111.alternatives.Alternatives.lock_last_failure {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Option String) :=
+  (.ok self.last_failure : Except Unit _).toOption.getD default
+
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.last_failure_value {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Option String) :=
   Gen.iso19111.alternatives.Alternatives.lock_last_failure (α := α) self
 
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.clone {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Gen.iso19111.alternatives.Alternatives α) :=
   ({ items := self.items, grids := self.grids, policy := self.policy, source_axes := self.source_axes, target_axes := self.target_axes, first_axis := self.first_axis, warn := self.warn, current := self.current, last_failure := Gen.iso19111.alternatives.Alternatives.last_failure_value (α := α) self, creation := self.creation, forward_index := self.forward_index, inverse_index := self.inverse_index } : (Gen.iso19111.alternatives.Alternatives α))
 
-@[nospecialize] def Gen.iso19111.alternatives.Alternatives.creation_log {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : (Array Gen.iso19111.alternatives.LogLine) :=
-  self.creation
+@[nospecialize] def Gen.iso19111.alternatives.Alternatives.fmt {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) (formatter : String) : (Except Unit String) := do
+  let mut formatter := formatter
+  let t'1 := formatter
+  formatter := formatter ++ ("Alternatives { candidates: " ++ (toString (Int.ofNat self.items.size)) ++ ", policy: " ++ (match self.policy with | Gen.iso19111.alternatives.BestPolicy.Warn => "Warn" | Gen.iso19111.alternatives.BestPolicy.Error => "Error" | Gen.iso19111.alternatives.BestPolicy.Discard => "Discard") ++ ", .. }")
+  .ok ()
+  return formatter
 
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.is_empty {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Bool :=
   self.items.isEmpty
@@ -142,19 +152,19 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) (other : (Gen.iso19111.alternatives.Alternatives α)) : Bool :=
   (decide ((Int.ofNat self.items.size) = (Int.ofNat other.items.size))) && ((self.items.zip other.items).all (fun ((a, b) : ((Gen.iso19111.alternatives.Item α) × (Gen.iso19111.alternatives.Item α))) => ((((decide (a.name = b.name)) && (decide ((Gen.iso19111.alternatives.Bounds.beq (α := α) a.bounds b.bounds) = true))) && (decide ((Gen.iso19111.alternatives.Bounds.beq (α := α) a.target_bounds b.target_bounds) = true))) && (decide (Num.eq a.accuracy b.accuracy))) && (decide (a.definition = b.definition))))
 
-@[nospecialize] def Gen.iso19111.alternatives.Alternatives.lat_or_northing_first {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Bool :=
-  decide (self.first_axis = Gen.iso19111.alternatives.FirstAxis.LatitudeOrNorthing)
-
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.len {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Int :=
   Int.ofNat self.items.size
 
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.policy' {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Gen.iso19111.alternatives.BestPolicy :=
   self.policy
 
-@[nospecialize] def Gen.iso19111.alternatives.Alternatives.restore_state {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) (state : Gen.iso19111.alternatives.PointState) (log : (Array Gen.iso19111.alternatives.LogLine)) : Unit := Id.run do
+@[nospecialize] def Gen.iso19111.alternatives.Alternatives.restore_state {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) (state : Gen.iso19111.alternatives.PointState) (log : (Array Gen.iso19111.alternatives.LogLine)) : (Gen.iso19111.alternatives.Alternatives α) := Id.run do
+  let mut out := self
+  out := ({ out with current := state.current.getD (Gen.iso19111.alternatives.NO_CURRENT (α := α) : Int) } : (Gen.iso19111.alternatives.Alternatives α))
   if (log.any (fun (line : Gen.iso19111.alternatives.LogLine) => Rs.endsWith line.text (Rs.pStr (Gen.iso19111.alternatives.WARN_SUFFIX (α := α) : String)))) = true then
-    pure ()
-  return ()
+    out := ({ out with warn := true } : (Gen.iso19111.alternatives.Alternatives α))
+  out := ({ out with last_failure := state.last_failure } : (Gen.iso19111.alternatives.Alternatives α))
+  return out
 
 @[nospecialize] def Gen.iso19111.alternatives.Alternatives.save_state {α : Type} [Num α] (self : (Gen.iso19111.alternatives.Alternatives α)) : Gen.iso19111.alternatives.PointState :=
   ({ current := Gen.iso19111.alternatives.Alternatives.current_index (α := α) self, last_failure := Gen.iso19111.alternatives.Alternatives.last_failure_value (α := α) self } : Gen.iso19111.alternatives.PointState)

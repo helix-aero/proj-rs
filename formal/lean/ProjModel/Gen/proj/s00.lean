@@ -23,6 +23,27 @@ def Gen.proj.Direction.toIdx : Gen.proj.Direction → Int
   | .Forward => 0
   | .Inverse => 1
 
+structure Gen.proj.Area (α : Type) where
+  north : α
+  south : α
+  east : α
+  west : α
+deriving Inhabited
+
+@[nospecialize] def Gen.proj.Area.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.proj.Area α) :=
+  ({ west := west, south := south, east := east, north := north } : (Gen.proj.Area α))
+
+inductive Gen.proj.Report where
+  | Projection
+  | Conversion
+deriving Inhabited, Repr, DecidableEq
+def Gen.proj.Report.toIdx : Gen.proj.Report → Int
+  | .Projection => 0
+  | .Conversion => 1
+
+@[nospecialize] def Gen.proj.is_epsg {α : Type} [Num α] (definition : String) : Bool :=
+  (Option.map (fun ((authority, code) : (String × String)) => (Rs.eqIgnoreCase authority "EPSG") && ((Rs.chars code).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))) (Rs.splitOnce (Rs.trim definition) (Rs.pChar ':'))).getD false
+
 structure Gen.proj.Info where
   major : Int
   minor : Int
@@ -35,6 +56,12 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.proj.port_info {α : Type} [Num α] (searchpath : String) : Gen.proj.Info :=
   ({ major := (9 : Int), minor := (9 : Int), patch := (1 : Int), release := "9.9.1", version := "9.9.1", searchpath := searchpath } : Gen.proj.Info)
 
+@[nospecialize] def Gen.proj.FILL_CHUNK {α : Type} [Num α] : Int :=
+  (1024 : Int)
+
+@[nospecialize] def Gen.proj.SMALL_BATCH {α : Type} [Num α] : Int :=
+  (8 : Int)
+
 inductive Gen.proj.TtlSetting where
   | Respect
   | Ignore
@@ -43,24 +70,11 @@ def Gen.proj.TtlSetting.toIdx : Gen.proj.TtlSetting → Int
   | .Respect => 0
   | .Ignore => 1
 
-structure Gen.proj.Area (α : Type) where
-  north : α
-  south : α
-  east : α
-  west : α
-deriving Inhabited
-
 @[nospecialize] def Gen.proj.Area.beq {α : Type} [Num α] (a b : (Gen.proj.Area α)) : Bool :=
   (decide (Num.eq a.north b.north)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.west b.west))
 
-@[nospecialize] def Gen.proj.Area.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.proj.Area α) :=
-  ({ west := west, south := south, east := east, north := north } : (Gen.proj.Area α))
-
 @[nospecialize] def Gen.proj.Direction.opposite {α : Type} [Num α] (self : Gen.proj.Direction) : Gen.proj.Direction :=
   match self with | Gen.proj.Direction.Forward => Gen.proj.Direction.Inverse | Gen.proj.Direction.Inverse => Gen.proj.Direction.Forward
-
-@[nospecialize] def Gen.proj.FILL_CHUNK {α : Type} [Num α] : Int :=
-  (1024 : Int)
 
 inductive Gen.proj.GridCacheMode where
   | Enabled
@@ -110,19 +124,8 @@ def Gen.proj.WktVersion.toIdx : Gen.proj.WktVersion → Int
   | .Wkt1_Gdal => 4
   | .Wkt1_Esri => 5
 
-inductive Gen.proj.Report where
-  | Projection
-  | Conversion
-deriving Inhabited, Repr, DecidableEq
-def Gen.proj.Report.toIdx : Gen.proj.Report → Int
-  | .Projection => 0
-  | .Conversion => 1
-
 @[nospecialize] def Gen.proj.option_value {α : Type} [Num α] (item : String) (name : String) : (Option String) :=
   Option.map (fun (_ : String) => Rs.sliceStr item (Rs.slen name) (Rs.slen item)) ((Rs.getStr item 0 (Rs.slen name)).filter (fun (head : String) => Rs.eqIgnoreCase head name))
-
-@[nospecialize] def Gen.proj.is_epsg {α : Type} [Num α] (definition : String) : Bool :=
-  (Option.map (fun ((authority, code) : (String × String)) => (Rs.eqIgnoreCase authority "EPSG") && ((Rs.chars code).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))) (Rs.splitOnce (Rs.trim definition) (Rs.pChar ':'))).getD false
 
 structure Gen.proj.ProjInfo (α : Type) where
   id' : (Option String)
@@ -135,8 +138,14 @@ deriving Inhabited
 @[nospecialize] def Gen.proj.ProjInfo.beq {α : Type} [Num α] (a b : (Gen.proj.ProjInfo α)) : Bool :=
   (decide (a.id' = b.id')) && (decide (a.description = b.description)) && (decide (a.definition = b.definition)) && (decide (a.has_inverse = b.has_inverse)) && (decide (Num.eq a.accuracy b.accuracy))
 
-@[nospecialize] def Gen.proj.SMALL_BATCH {α : Type} [Num α] : Int :=
-  (8 : Int)
+@[nospecialize] def Gen.proj.TT_from_xy {α : Type} [Num α] (x : α) (y : α) : (α × α) :=
+  (x, y)
+
+@[nospecialize] def Gen.proj.TT_x {α : Type} [Num α] (this : (α × α)) : α :=
+  this.1
+
+@[nospecialize] def Gen.proj.TT_y {α : Type} [Num α] (this : (α × α)) : α :=
+  this.2
 
 @[nospecialize] def Gen.proj.narrow_f32 {α : Type} [Num α] (value : α) : α :=
   Num.toF32 value

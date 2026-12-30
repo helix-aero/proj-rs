@@ -18,13 +18,8 @@ deriving Inhabited
 @[nospecialize] def Gen.log_channel.log_sink {α : Type} [Num α] : (Option Gen.log_channel.LogSink) :=
   (Gen.log_channel.SINK (α := α) : (Option Gen.log_channel.LogSink))
 
-@[nospecialize] def Gen.log_channel.log_error {α : Type} [Num α] (message : String) : Unit := Id.run do
-  match Gen.log_channel.log_sink (α := α) with
-  | some sink =>
-    pure ()
-  | _ =>
-    pure ()
-  return ()
+@[nospecialize] def Gen.log_channel.log_error {α : Type} [Num α] (message : String) : (Option (Int × String)) :=
+  Option.map (fun (sink : Gen.log_channel.LogSink) => (sink.owner, message)) (Gen.log_channel.log_sink (α := α))
 
 @[nospecialize] def Gen.log_channel.muted {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Unit → T')) : T' :=
   body ()
@@ -35,15 +30,13 @@ deriving Inhabited
 @[nospecialize] def Gen.log_channel.LogSink.owner' {α : Type} [Num α] (self : Gen.log_channel.LogSink) : Int :=
   self.owner
 
-structure Gen.log_channel.Restore where
-  f0 : (Option Gen.log_channel.LogSink)
-deriving Inhabited
+@[nospecialize] def Gen.log_channel.muted_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : ((Option Gen.log_channel.LogSink) → T')) : (T' × (Option Gen.log_channel.LogSink)) :=
+  (let previous := (Gen.log_channel.SINK (α := α) : (Option Gen.log_channel.LogSink)); let answer := body none; (answer, previous))
 
 @[nospecialize] def Gen.log_channel.replace_log_sink {α : Type} [Num α] (sink : (Option Gen.log_channel.LogSink)) : (Option Gen.log_channel.LogSink) :=
   none
 
-@[nospecialize] def Gen.log_channel.Restore.drop {α : Type} [Num α] (self : Gen.log_channel.Restore) : Gen.log_channel.Restore := Id.run do
-  let mut self := self
-  return self
+@[nospecialize] def Gen.log_channel.replace_log_sink_written {α : Type} [Num α] (sink : (Option Gen.log_channel.LogSink)) : ((Option Gen.log_channel.LogSink) × (Option Gen.log_channel.LogSink)) :=
+  ((Gen.log_channel.SINK (α := α) : (Option Gen.log_channel.LogSink)), sink)
 
 end ProjModel

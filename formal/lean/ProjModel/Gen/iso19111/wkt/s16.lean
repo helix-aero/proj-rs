@@ -217,7 +217,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.wkt.export_geocentric {α : Type} [Num α] (crs : (Gen.iso19111.model.GeocentricCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   if formatter.esri = true then
-    throw (Gen.iso19111.model.FactoryError.Format "a geocentric CRS is not supported in WKT1 Esri")
+    throw (Gen.iso19111.model.FactoryError.Format "Geocentric CRS not supported in WKT1_ESRI")
   let keyword := if formatter.wkt2 = true then "GEODCRS" else "GEOCCS"
   let mut name := crs.identified.name
   if (¬ (formatter.wkt2 = true)) ∧ (crs.identified.deprecated = true) then
@@ -355,6 +355,108 @@ namespace ProjModel
   | _ =>
     pure ()
   return (false, formatter)
+
+@[nospecialize] def Gen.iso19111.wkt.is_esri_vertical_datum {α : Type} [Num α] (name : String) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : Bool :=
+  (Option.map (fun (db : (Gen.iso19111.factory.DatabaseContext α)) => (Option.map (fun (found : (Array (Gen.iso19111.factory.AuthorityObject α))) => decide ((Int.ofNat found.size) = (1 : Int))) (Gen.iso19111.factory.AuthorityFactory.create_objects_from_name (α := α) ((Gen.iso19111.factory.AuthorityFactory.create (α := α)) db "ESRI") name #[Gen.iso19111.factory.ObjectType.VerticalReferenceFrame] Gen.iso19111.factory.NameMatch.Exact (2 : Int)).toOption).getD false) formatter.db).getD false
+
+@[nospecialize] def Gen.iso19111.wkt.export_vertical_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+  let mut formatter := formatter
+  if (formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true) then
+    match datum.frame_epoch with
+    | some epoch =>
+      let t'3 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "DYNAMIC" Gen.iso19111.wkt.NodeId.Absent
+      formatter := t'3
+      let t'5 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "FRAMEEPOCH" Gen.iso19111.wkt.NodeId.Absent
+      formatter := t'5
+      let t'7 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
+      formatter := t'7
+      let t'9 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+      formatter := t'9
+      match datum.deformation_model with
+      | some model =>
+        if ¬ (model.isEmpty = true) then
+          let t'12 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "MODEL" Gen.iso19111.wkt.NodeId.Absent
+          formatter := t'12
+          let t'14 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter model
+          formatter := t'14
+          let t'16 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+          formatter := t'16
+      | _ =>
+        pure ()
+      let t'19 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+      formatter := t'19
+    | _ =>
+      pure ()
+  let keyword := if (formatter.wkt2 = true) ∨ (formatter.esri = true) then "VDATUM" else "VERT_DATUM"
+  let mut name := if datum.identified.name.isEmpty = true then "unnamed" else datum.identified.name
+  if (¬ (formatter.wkt2 = true)) ∧ (formatter.esri = true) then
+    match (Gen.iso19111.wkt.esri_alias (α := α)) datum.identified "vertical_datum" formatter with
+    | some alias =>
+      name := alias
+    | _ =>
+      if ¬ (((Gen.iso19111.wkt.is_esri_vertical_datum (α := α)) name formatter) = true) then
+        name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) name
+  let t'22 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) datum.identified.identifiers)
+  formatter := t'22
+  let t'24 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
+  formatter := t'24
+  if formatter.wkt2 = true then
+    match datum.identified.anchor with
+    | some anchor =>
+      let t'27 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOR" Gen.iso19111.wkt.NodeId.Absent
+      formatter := t'27
+      let t'29 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter anchor
+      formatter := t'29
+      let t'31 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+      formatter := t'31
+    | _ =>
+      pure ()
+    if formatter.keywords_2019 = true then
+      match datum.identified.anchor_epoch with
+      | some epoch =>
+        let t'35 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOREPOCH" Gen.iso19111.wkt.NodeId.Absent
+        formatter := t'35
+        let t'37 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
+        formatter := t'37
+        let t'39 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+        formatter := t'39
+      | _ =>
+        pure ()
+  else
+    if ¬ (formatter.esri = true) then
+      let t'42 := Gen.iso19111.wkt.WktFormatter.add_raw (α := α) formatter datum.wkt1_type
+      formatter := t'42
+      match formatter.vdatum_grid with
+      | some grid =>
+        let t'45 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "EXTENSION" Gen.iso19111.wkt.NodeId.Absent
+        formatter := t'45
+        let t'47 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "PROJ4_GRIDS"
+        formatter := t'47
+        let t'49 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter grid
+        formatter := t'49
+        let t'51 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+        formatter := t'51
+      | _ =>
+        pure ()
+  let t'54 := Gen.iso19111.wkt.WktFormatter.format_ids (α := α) formatter datum.identified.identifiers
+  formatter := t'54
+  let t'56 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+  formatter := t'56
+  return formatter
+
+@[nospecialize] def Gen.iso19111.wkt.export_vertical_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
+  let mut formatter := formatter
+  if (¬ (formatter.wkt2 = true)) ∨ (¬ (formatter.keywords_2019 = true)) then
+    let name := ((Gen.iso19111.model.ensemble_name_as_datum (α := α)) (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)).getD (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)
+    let mut identified := ensemble.identified
+    identified := ({ identified with name := name } : (Gen.iso19111.model.Identified α))
+    let datum := ({ realization_method := none, identified := identified, wkt1_type := "2005", frame_epoch := none, deformation_model := none } : (Gen.iso19111.model.VerticalReferenceFrame α))
+    let t'2 := Gen.iso19111.wkt.export_vertical_datum (α := α) datum formatter
+    formatter := t'2
+  else
+    let t'4 := Gen.iso19111.wkt.export_ensemble (α := α) ensemble formatter
+    formatter := t'4
+  return formatter
 
 @[nospecialize] def Gen.iso19111.wkt.export_vertical {α : Type} [Num α] (crs : (Gen.iso19111.model.VerticalCRS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter

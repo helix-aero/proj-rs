@@ -167,12 +167,12 @@ theorem m4_axis_orders (u : UnitOfMeasure α) :
       (∀ a ∈ (latitude_longitude (α := α) u).axes, a.unit = u) ∧ ∀ a ∈ (easting_northing (α := α) u).axes, a.unit = u := by
   refine ⟨by simp [longitude_latitude, latitude_longitude], ?_, ?_⟩ <;> intro a h <;> simp [latitude_longitude, easting_northing, Axis.new] at h <;> rcases h with rfl | rfl <;> rfl
 
-/-- The axes of a polar projection: only for the methods 9810, 9820 and 9829; both go the same way, south from the north
-pole or north from the south one, in the unit of the first axis. -/
+/-- The axes of a polar projection: only for the methods 9810, 9820 and 9829; the two axes of the north pole or those of the south one, with their
+meridians, in the unit of the first axis. -/
 theorem m4_polar_axes (c : Conversion ℝ) (s t : CartesianCS ℝ) (h : polar_pole_cs (α := ℝ) c s = some t) :
     (c.method.epsg_text = "9810" ∨ c.method.epsg_text = "9820" ∨ c.method.epsg_text = "9829") ∧
-    ∃ d a, (d = "south" ∨ d = "north") ∧ Rs.getO s.axes 0 = some a ∧
-      t.axes = #[Axis.new (α := ℝ) "Easting" "E" d a.unit, Axis.new (α := ℝ) "Northing" "N" d a.unit] := by
+    ∃ a, Rs.getO s.axes 0 = some a ∧ (t = CartesianCS.create_north_pole_easting_south_northing_south (α := ℝ) a.unit ∨
+      t = CartesianCS.create_south_pole_easting_north_northing_north (α := ℝ) a.unit) := by
   unfold polar_pole_cs at h
   cases hx : Rs.getO s.axes 0 <;> cases h1 : c.parameters.find? (fun r => decide (r.code = "8801")) <;>
     cases h2 : c.parameters.find? (fun r => decide (r.code = "8832"))
@@ -184,8 +184,17 @@ theorem m4_polar_axes (c : Conversion ℝ) (s t : CartesianCS ℝ) (h : polar_po
        simp only [Option.some.injEq] at h
        subst h
        first
-         | exact ⟨"south", _, .inl rfl, rfl, rfl⟩
-         | exact ⟨"north", _, .inr rfl, rfl, rfl⟩)
+         | exact ⟨_, rfl, .inl rfl⟩
+         | exact ⟨_, rfl, .inr rfl⟩)
+
+/-- The axes of the two poles: both go south from the north one, along the meridians 90 and 180, and north from the south one, along 90 and 0. -/
+theorem m4_pole_directions (u : UnitOfMeasure ℝ) :
+    (CartesianCS.create_north_pole_easting_south_northing_south (α := ℝ) u).axes.map (·.direction) = #["south", "south"] ∧
+    (CartesianCS.create_south_pole_easting_north_northing_north (α := ℝ) u).axes.map (·.direction) = #["north", "north"] ∧
+    (CartesianCS.create_north_pole_easting_south_northing_south (α := ℝ) u).axes.map (·.unit) = #[u, u] ∧
+    (CartesianCS.create_south_pole_easting_north_northing_north (α := ℝ) u).axes.map (·.unit) = #[u, u] := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    simp [CartesianCS.create_north_pole_easting_south_northing_south, CartesianCS.create_south_pole_easting_north_northing_north, Axis.with_meridian, Axis.new]
 
 /-- The vertical CRS a grid starts from goes up, in metres. -/
 theorem m4_grid_source (c : VerticalCRS ℝ) : ∃ v, vertical_grid_source (α := ℝ) c = .Vertical v ∧

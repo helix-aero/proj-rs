@@ -22,7 +22,7 @@ namespace ProjModel
     return true
   return (Gen.iso19111.bound.GRAVITY_RELATED_HEIGHT_METHODS (α := α) : (Array Int)).contains (Gen.iso19111.model.OperationMethod.epsg_number (α := α) method)
 
-@[nospecialize] def Gen.iso19111.bound.helmert_for_towgs84 {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
+@[nospecialize] def Gen.iso19111.bound.helmert_for_towgs84 {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Transformation α)) := Id.run do
   match operation with
   | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>
     return some transformation
@@ -30,8 +30,9 @@ namespace ProjModel
     let steps := Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated
     if (Int.ofNat steps.size) ≠ (2 : Int) then
       return none
-    let longitude_rotation := match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (0 : Int)) with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9601") | Gen.iso19111.model.CoordinateOperation.Conversion conversion => decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) = "9601") | Gen.iso19111.model.CoordinateOperation.Concatenated _ => false
-    if ¬ (longitude_rotation = true) then
+    let derived := match crs with | Gen.iso19111.model.Crs.Projected _ | Gen.iso19111.model.Crs.Derived _ | Gen.iso19111.model.Crs.DerivedProjected _ => true | _ => false
+    let accounted_for := match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (0 : Int)) with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9601") | Gen.iso19111.model.CoordinateOperation.Conversion conversion => derived || (decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) = "9601")) | Gen.iso19111.model.CoordinateOperation.Concatenated _ => false
+    if ¬ (accounted_for = true) then
       return none
     match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (1 : Int)) with
     | Gen.iso19111.model.CoordinateOperation.Transformation transformation =>

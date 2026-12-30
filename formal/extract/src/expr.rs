@@ -162,6 +162,8 @@ pub struct Tr<'a> {
     seen: Vec<(*const Expr, (String, Ty))>,
     /// The `&mut` parameters, given back with the value.
     pub back: Vec<String>,
+    /// An error takes them along: `Sig::keeps`.
+    pub keeps: bool,
     /// The pattern is an arm: it may fail.
     refutable: bool,
     /// What the `match` at hand looks at.
@@ -181,6 +183,10 @@ pub struct Tr<'a> {
     pub notes: BTreeSet<String>,
     /// The type parameters of the function.
     pub type_vars: Vec<String>,
+    /// Its type parameters that stand for one type of the model.
+    pub generics: std::collections::BTreeMap<String, Ty>,
+    /// Its `N`, and what it is.
+    pub width: Option<(String, String)>,
     /// The function gives a `&mut` place: here, the value at that place.
     pub picks: bool,
     /// Why the last guess of a type gave nothing.
@@ -293,6 +299,35 @@ fn block_diverges(b: &Block) -> bool {
     })
 }
 
+/// `f.debug_struct("Name").field("a", &a).finish()` as a `write!`.
+fn debug_struct(end: &syn::ExprMethodCall) -> Option<syn::ExprMacro> {
+    let mut fields = Vec::new();
+    let mut at = &*end.receiver;
+    loop {
+        let Expr::MethodCall(m) = at else { return None };
+        match (m.method.to_string().as_str(), m.args.first()?) {
+            ("field", Expr::Lit(syn::ExprLit { lit: Lit::Str(n), .. })) => {
+                let Expr::Reference(v) = m.args.get(1)? else { return None };
+                fields.push((n.value(), (*v.expr).clone()));
+            }
+            ("debug_struct", Expr::Lit(syn::ExprLit { lit: Lit::Str(n), .. })) => {
+                fields.reverse();
+                let mut parts: Vec<String> = fields.iter().map(|(n, _)| format!("{n}: {{:?}}")).collect();
+                if end.method == "finish_non_exhaustive" {
+                    parts.push("..".into());
+                }
+                let n = n.value();
+                let text = if parts.is_empty() { n } else { format!("{n} {{{{ {} }}}}", parts.join(", ")) };
+                let values = fields.iter().map(|(_, v)| v);
+                let f = &m.receiver;
+                return Some(syn::parse_quote!(write!(#f, #text, #(#values),*)));
+            }
+            _ => return None,
+        }
+        at = &m.receiver;
+    }
+}
+
 impl<'a> Tr<'a> {
     pub fn new(world: &'a World<'a>, module: &[String], self_ty: Option<Id>, ret: Ty, monad: Monad) -> Self {
         Self {
@@ -317,10 +352,13 @@ impl<'a> Tr<'a> {
             partial_arms: false,
             matched: None,
             back: Vec::new(),
+            keeps: false,
             seen: Vec::new(),
             notes: BTreeSet::new(),
             picks: false,
             type_vars: Vec::new(),
+            generics: std::collections::BTreeMap::new(),
+            width: None,
             last_error: std::rc::Rc::default(),
         }
     }
@@ -390,7 +428,7 @@ impl<'a> Tr<'a> {
     }
 
     pub fn ty(&mut self, t: &syn::Type) -> R<Ty> {
-        self.world.ty(&self.module, self.self_ty.as_ref(), t)
+        self.world.ty_with(&self.module, self.self_ty.as_ref(), t, &self.generics)
     }
 
     pub fn lean_ty(&mut self, t: &Ty) -> R<String> {
@@ -472,6 +510,7 @@ impl<'a> Tr<'a> {
             ("f64", "NEG_INFINITY") => "(-Num.infinity : α)",
             ("f64" | "f32", "NAN") => "(Num.nan : α)",
             ("f32", "INFINITY") => "(Num.infinity : α)",
+            ("f32", "NEG_INFINITY") => "(-Num.infinity : α)",
             ("f64", "EPSILON") => "(Num.epsilon : α)",
             ("f64", "MAX") => "(1.7976931348623157e308 : α)",
             ("f64", "MIN") => "(-1.7976931348623157e308 : α)",
@@ -493,6 +532,11 @@ impl<'a> Tr<'a> {
                     return self.ex(&a.place, None);
                 }
                 return Ok((v.lean, v.ty));
+            }
+            if let Some((n, v)) = &self.width {
+                if n == name {
+                    return Ok((v.clone(), USIZE));
+                }
             }
             if name == "None" {
                 return Ok(("none".into(), Ty::Opt(Box::new(Ty::Unknown))));
@@ -525,6 +569,13 @@ impl<'a> Tr<'a> {
                     "MIN" => return Ok((format!("({lo} : Int)"), Ty::Int(b, s))),
                     _ => {}
                 }
+            }
+        }
+        if let [owner, name] = segs.as_slice() {
+            let two = matches!(name.as_str(), "atan2" | "hypot" | "powf");
+            if owner == "f64" && (two || matches!(name.as_str(), "exp" | "ln" | "sin" | "cos" | "atan" | "sinh" | "asinh" | "atanh")) {
+                let (text, args) = if two { ("x y", 2) } else { ("x", 1) };
+                return Ok((format!("(fun ({text} : α) => Num.{name} {text})"), Ty::Fun(vec![Ty::F; args], Box::new(Ty::F))));
             }
         }
         // A constant, a function, an enum variant or an associated constant.
@@ -583,7 +634,13 @@ impl<'a> Tr<'a> {
                 }
             }
         }
-        if segs == ["Self"] {
+        if segs == ["Self"] || self.owner(&segs).is_some_and(|id| self.world.tuple_struct(&id).is_ok_and(|t| t.is_some())) {
+            if let Some(id) = self.owner(&segs) {
+                if let Some(ts) = self.world.tuple_struct(&id)? {
+                    let n = self.refer(&id);
+                    return Ok((format!("{n}.mk"), Ty::Fun(ts, Box::new(Ty::Named(id)))));
+                }
+            }
             if let Some(id) = self.owner(&segs).filter(|id| self.world.is_unit_struct(id)) {
                 let n = self.refer(&id);
                 return Ok((format!("{n}.mk"), Ty::Named(id)));
@@ -605,6 +662,10 @@ impl<'a> Tr<'a> {
     pub fn owner(&self, segs: &[String]) -> Option<Id> {
         if segs.len() == 1 && segs[0] == "Self" {
             return self.self_ty.clone();
+        }
+        if let ([one], Some(Ty::Named(id))) = (segs, segs.first().and_then(|s| self.generics.get(s))) {
+            let _ = one;
+            return Some(id.clone());
         }
         let (m, n) = self.krate().resolve(&self.module, segs)?;
         Some(self.world.alias(&Id { module: m, name: n }))
@@ -650,6 +711,9 @@ impl<'a> Tr<'a> {
                         return self.lit(&l.lit, want, true);
                     }
                     let (s, t) = self.ex(&u.expr, want)?;
+                    if let Ty::Named(id) = &t {
+                        return self.operator(&id.clone(), "neg", &s, "");
+                    }
                     Ok((format!("(-{s})"), t))
                 }
                 UnOp::Not(_) => {
@@ -770,6 +834,11 @@ impl<'a> Tr<'a> {
                 self.call(c, want)
             }
             Expr::MethodCall(m) => {
+                if matches!(m.method.to_string().as_str(), "finish" | "finish_non_exhaustive") {
+                    if let Some(w) = debug_struct(m) {
+                        return self.write(&w.mac);
+                    }
+                }
                 if let Some(r) = self.range_contains(m)? {
                     return Ok(r);
                 }
@@ -801,6 +870,7 @@ impl<'a> Tr<'a> {
                     (Ty::Res(_, from), Monad::Except) => {
                         let Ty::Res(_, to) = self.ret.clone() else { return no("`?` outside a Result") };
                         let s = self.convert_err(s, from, &to)?;
+                        let s = self.failing(s);
                         self.line(format!("let {v} ← {}", strip(&s)));
                     }
                     (Ty::Opt(_), Monad::Option) => self.line(format!("let {v} ← {}", strip(&s))),
@@ -1041,9 +1111,49 @@ impl<'a> Tr<'a> {
                     };
                     return Ok((format!("({l} {op} {r})"), Ty::Bool));
                 }
+                if let (Ty::Named(id), true) = (&lt, lt == rt) {
+                    let name = match b.op {
+                        Add(_) => "add",
+                        Sub(_) => "sub",
+                        Mul(_) => "mul",
+                        Div(_) => "div",
+                        _ => return no("operator on a type"),
+                    };
+                    return self.operator(&id.clone(), name, &l, &format!(" {r}"));
+                }
+                if let (Ty::Str, Ty::Str, Add(_) | AddAssign(_)) = (&lt, &rt, &b.op) {
+                    return Ok((format!("({l} ++ {r})"), Ty::Str));
+                }
                 no(format!("operator on {lt:?} and {rt:?}").chars().take(70).collect::<String>())
             }
         }
+    }
+
+    /// `impl Add for T` and its like.
+    fn operator(&mut self, id: &Id, name: &str, l: &str, r: &str) -> R<(String, Ty)> {
+        let member = self.world.method(id, name).ok_or(format!("operator {name} on {}", id.name))?;
+        let ret = self.world.sig(&member).ok_or("operator")??.ret;
+        let n = self.refer(&member);
+        Ok((format!("({n} (α := α) {l}{r})"), ret))
+    }
+
+    /// The constants of `f::<4>`, written after the arguments.
+    fn constants(&mut self, sig: &crate::world::Sig, given: Option<&syn::AngleBracketedGenericArguments>) -> R<String> {
+        if sig.consts.is_empty() {
+            return Ok(String::new());
+        }
+        let mut out = String::new();
+        for a in &given.ok_or("a constant parameter not given")?.args {
+            let e: Expr = match a {
+                syn::GenericArgument::Const(e) => e.clone(),
+                syn::GenericArgument::Type(syn::Type::Path(p)) => {
+                    Expr::Path(syn::ExprPath { attrs: vec![], qself: None, path: p.path.clone() })
+                }
+                _ => return no("a constant parameter"),
+            };
+            out.push_str(&format!(" {}", self.ex(&e, Some(&INT))?.0));
+        }
+        Ok(out)
     }
 
     /// The right side of `&&` and `||` is not always run: nothing of it may be hoisted.
@@ -1866,6 +1976,12 @@ impl<'a> Tr<'a> {
 
     /// `Box::new(x)` where a `dyn Step` is asked for.
     pub fn boxed(&mut self, s: String, have: &Ty, want: &Ty) -> R<String> {
+        // `impl Into<Vec<u8>>`.
+        if let (Ty::Str, Ty::Arr(t)) = (have, want) {
+            if **t == Ty::Int(8, false) {
+                return Ok(format!("(Rs.bytes {s})"));
+            }
+        }
         // `Box<dyn Error>` is its text.
         if *want == Ty::Str {
             match have {
@@ -1874,6 +1990,7 @@ impl<'a> Tr<'a> {
                     let n = self.refer(&Id { module: vec!["outside".into()], name: "IoError::to_string".into() });
                     return Ok(format!("({n} (α := α) {s})"));
                 }
+                Ty::Named(_) => return self.display(s, have),
                 _ => {}
             }
         }
@@ -1994,6 +2111,7 @@ impl<'a> Tr<'a> {
         let mut t = self.clone();
         t.lift = true;
         t.back = vec![];
+        t.keeps = false;
         t.early = false;
         t.lines.clear();
         t.deep += 1;
@@ -2110,6 +2228,25 @@ impl<'a> Tr<'a> {
             "format" => self.format(m),
             "write" => self.write(m),
             "concat" => no("concat!"),
+            "env" => {
+                let l: syn::LitStr = syn::parse2(m.tokens.clone()).map_err(|e| e.to_string())?;
+                Ok((format!("((Rs.World.builtWith {}).getD \"\")", lean_string(&l.value())), Ty::Str))
+            }
+            "include_str" => {
+                let l: syn::LitStr = syn::parse2(m.tokens.clone()).map_err(|e| e.to_string())?;
+                let file = &self.krate().modules[&self.module].file;
+                let path = format!("{}/{}", file.rsplit_once('/').map_or("", |(d, _)| d), l.value());
+                self.notes.insert("text read from the file".into());
+                Ok((format!("(Rs.fromUtf8Lossy ((Rs.World.files \"{path}\").getD #[]))"), Ty::Str))
+            }
+            "include_bytes" => {
+                let l: syn::LitStr = syn::parse2(m.tokens.clone()).map_err(|e| e.to_string())?;
+                let path = l.value().replace("../", "");
+                self.notes.insert("bytes read from the file".into());
+                Ok((format!("((Rs.World.files \"{path}\").getD #[])"), Ty::Arr(Box::new(Ty::Int(8, false)))))
+            }
+            // What a panic gives back is any value: `default`, as for `expect`.
+            "unreachable" => Ok(("default".into(), Ty::Unknown)),
             _ => no(format!("macro {name}!")),
         }
     }
@@ -2196,6 +2333,30 @@ impl<'a> Tr<'a> {
                     _ => Ok((s, t)),
                 };
             }
+            "bytemuck::cast" => {
+                let to = match p.path.segments.last().map(|s| &s.arguments) {
+                    Some(syn::PathArguments::AngleBracketed(a)) => match a.args.last() {
+                        Some(syn::GenericArgument::Type(t)) => Some(self.ty(t)?),
+                        _ => None,
+                    },
+                    _ => want.cloned(),
+                };
+                let (s, t) = self.ex(first.unwrap(), None)?;
+                let register = Id { module: vec!["outside".into()], name: "Register".into() };
+                let to = to.filter(Ty::known).ok_or("the target of a cast")?;
+                return match (&t, &to) {
+                    (a, b) if a == b => Ok((s, t)),
+                    (Ty::Arr(_), Ty::Named(i)) if *i == register => {
+                        let f = self.refer(&Id { module: register.module.clone(), name: "Register::of".into() });
+                        Ok((format!("({f} (α := α) {s})"), to))
+                    }
+                    (Ty::Named(i), Ty::Arr(_)) if *i == register => {
+                        let f = self.refer(&Id { module: register.module.clone(), name: "Register::numbers".into() });
+                        Ok((format!("({f} (α := α) {s})"), to))
+                    }
+                    _ => no("bytemuck::cast"),
+                };
+            }
             "Arc::make_mut" | "std::sync::Arc::make_mut" => return self.ex(lent(first.unwrap()), want),
             "f64::from" => {
                 let (s, t) = self.ex(first.unwrap(), None)?;
@@ -2214,6 +2375,23 @@ impl<'a> Tr<'a> {
                 return Ok((format!("(Num.{} {a})", &joined[5..]), Ty::F));
             }
             _ => {}
+        }
+        if let ([owner, f], Some(v)) = (segs.as_slice(), first) {
+            match (self.generics.get(owner), f.as_str()) {
+                (Some(Ty::F), "from_f64") => {
+                    let (v, _) = self.ex(v, Some(&Ty::F))?;
+                    let e = Ty::Named(Id { module: vec!["proj".into()], name: "ProjError".into() });
+                    let lt = self.lean_ty(&e)?;
+                    return Ok((format!("(Except.ok {v} : Except {lt} α)"), Ty::Res(Box::new(Ty::F), Box::new(e))));
+                }
+                (Some(Ty::Tuple(ts)), "from_xy") => {
+                    let ts = ts.clone();
+                    let (x, _) = self.ex(v, Some(&Ty::F))?;
+                    let (y, _) = self.ex(&c.args[1], Some(&Ty::F))?;
+                    return Ok((format!("({x}, {y})"), Ty::Tuple(ts)));
+                }
+                _ => {}
+            }
         }
         if segs.len() == 2 {
             if let Some(to) = Ty::int_name(&segs[0]) {
@@ -2256,6 +2434,9 @@ impl<'a> Tr<'a> {
         }
         let (f, t) = self.path(p)?;
         let Ty::Fun(ts, r) = t else { return no(format!("call of {joined}")) };
+        if p.path.get_ident().is_some_and(|i| self.var(&i.to_string()).is_some()) && c.args.iter().any(|a| self.written_through(a).is_some()) {
+            return no("a callback that writes through its argument, outside `callback(&mut place)?`");
+        }
         let own = segs.len() == 1 && self.var(&segs[0]).is_some();
         if !own && (ts.iter().any(Ty::has_var) || r.has_var()) {
             let m = self.settled(&c.args, &ts, &r, want);
@@ -2391,6 +2572,16 @@ impl<'a> Tr<'a> {
             let e = Ty::Named(Id { module: vec!["outside".into()], name: "SqlError".into() });
             return Ok((format!("({f} (α := α) {s} {k})"), Ty::Res(Box::new(given), Box::new(e))));
         }
+        if let ("into_f64", 0, Ty::F) = (name.as_str(), n, &t) {
+            let e = Ty::Named(Id { module: vec!["proj".into()], name: "ProjError".into() });
+            let lt = self.lean_ty(&e)?;
+            return Ok((format!("(Except.ok {s} : Except {lt} α)"), Ty::Res(Box::new(Ty::F), Box::new(e))));
+        }
+        if let ("x" | "y", 0, Ty::Tuple(ts)) = (name.as_str(), n, &t) {
+            if ts[..] == [Ty::F, Ty::F] {
+                return Ok((format!("{s}.{}", if name == "x" { 1 } else { 2 }), Ty::F));
+            }
+        }
         match &t {
             Ty::F | Ty::F32 => self.float_method(m, s),
             Ty::Int(b, g) => {
@@ -2444,7 +2635,8 @@ impl<'a> Tr<'a> {
                     return Ok((format!("({nm} (α := α) {s}{a} : {lt})"), r));
                 }
                 let a = self.args(&m.args, &sig.args[1..])?;
-                Ok((format!("({nm} (α := α) {s}{a})"), sig.ret))
+                let c = self.constants(&sig, m.turbofish.as_ref())?;
+                Ok((format!("({nm} (α := α) {s}{a}{c})"), sig.ret))
             }
             _ => no(format!("method {name} of an unknown type")),
         }
@@ -2476,6 +2668,7 @@ impl<'a> Tr<'a> {
         }
         match name.as_str() {
             "is_sign_positive" => return Ok((format!("(!(Num.isSignNegative {s}))"), Ty::Bool)),
+            "to_bits" => return Ok((format!("(Num.toBits {s})"), Ty::Int(64, false))),
             "recip" => return Ok((format!("((1.0 : α) / {s})"), Ty::F)),
             "fract" => return Ok((format!("({s} - Num.trunc {s})"), Ty::F)),
             "sin_cos" => return Ok((format!("(Num.sin {s}, Num.cos {s})"), Ty::Tuple(vec![Ty::F, Ty::F]))),
@@ -2613,6 +2806,8 @@ impl<'a> Tr<'a> {
                 let (f, _) = self.test_fun(a0.unwrap(), &[v])?;
                 Ok((format!("((Option.map {f} {opt}).getD false)"), Ty::Bool))
             }
+            // What it looks at is not changed.
+            "inspect" => Ok((s, t)),
             "and_then" => {
                 let (f, r) = self.fun(a0.unwrap(), &[v])?;
                 Ok((format!("({s}.bind {f})"), r))
@@ -2736,7 +2931,7 @@ impl<'a> Tr<'a> {
                 let f = match segs[1].as_str() {
                     "to_radians" => "Rs.toRadians".to_owned(),
                     "to_degrees" => "Rs.toDegrees".to_owned(),
-                    "abs" | "sin" | "cos" | "sqrt" => format!("Num.{}", segs[1]),
+                    "abs" | "sin" | "cos" | "sqrt" | "exp" | "ln" | "atan" | "sinh" | "asinh" | "atanh" | "atan2" | "hypot" | "powf" => format!("Num.{}", segs[1]),
                     _ => return no("function value"),
                 };
                 return Ok((f, Ty::F));
@@ -2915,7 +3110,8 @@ impl<'a> Tr<'a> {
     fn panic(&mut self) {
         self.effects = true;
         self.notes.insert("panic".into());
-        self.line(if self.monad == Monad::Except { "throw default" } else { "return default" });
+        let out = if self.monad == Monad::Except { format!("throw {}", self.failed("default")) } else { "return default".to_owned() };
+        self.line(out);
     }
 
     fn local(&mut self, l: &syn::Local, after: &[Stmt]) -> R<()> {
@@ -2947,6 +3143,11 @@ impl<'a> Tr<'a> {
             self.line(format!("let mut {name} : {lt} := default"));
             return Ok(());
         };
+        if matches!(&pat, Pat::Wild(_)) || matches!(&pat, Pat::Ident(i) if i.ident.to_string().starts_with('_')) {
+            if let Ok((v, t)) = self.clone().ex(&init.expr, None) {
+                self.unkept(&init.expr, &v, &t);
+            }
+        }
         // `let A(x) | B(x) = e else { ... }`: Lean's `let` takes one pattern.
         let peeled = match &pat {
             Pat::Paren(q) => &q.pat,
@@ -3426,7 +3627,26 @@ impl<'a> Tr<'a> {
         Ok(())
     }
 
+    /// An error, then the `&mut` parameters when the function keeps them.
+    fn failed(&self, v: &str) -> String {
+        if self.keeps {
+            format!("({}, {})", strip(v), self.back.join(", "))
+        } else {
+            v.to_owned()
+        }
+    }
+
+    /// A `Result` whose error is one of the function.
+    fn failing(&self, v: String) -> String {
+        if self.keeps {
+            format!("(Except.mapError (fun e => {}) {v})", self.failed("e"))
+        } else {
+            v
+        }
+    }
+
     fn leave(&mut self, v: &str) {
+        let v = &self.failing(v.to_owned());
         if !self.back.is_empty() {
             if matches!(&self.ret, Ty::Res(t, _) if **t == Ty::Unit) {
                 self.line(strip(v).to_owned());
@@ -3472,6 +3692,7 @@ impl<'a> Tr<'a> {
                             return no("error of another type");
                         }
                     }
+                    let v = self.failed(&v);
                     self.line(format!("throw {v}"));
                     return Ok(());
                 }
@@ -3728,10 +3949,36 @@ impl<'a> Tr<'a> {
         })
     }
 
+    /// The place an argument lets the callee write: `&mut place`, or a parameter that is itself a `&mut`.
+    fn written_through(&self, a: &Expr) -> Option<Expr> {
+        match a {
+            Expr::Reference(r) if r.mutability.is_some() => Some((*r.expr).clone()),
+            Expr::Path(p) => {
+                let v = self.var(&p.path.get_ident()?.to_string())?;
+                self.back.contains(&v.lean).then(|| a.clone())
+            }
+            _ => None,
+        }
+    }
+
     fn mut_call(&mut self, e: &Expr, tried: bool) -> R<Option<(String, Ty)>> {
         let (sig, id, args): (_, _, Vec<Expr>) = match e {
             Expr::Call(c) => {
                 let Expr::Path(p) = &*c.func else { return Ok(None) };
+                // A callback that writes through its argument gives it back.
+                if let (Some(n), Some(first)) = (p.path.get_ident(), c.args.first()) {
+                    let known = self.var(&n.to_string()).map(|v| (v.lean.clone(), v.ty.clone()));
+                    if let (Some((f, Ty::Fun(ts, ret))), Some(place), true, 1) = (known, self.written_through(first), tried, c.args.len()) {
+                        if matches!(&*ret, Ty::Res(t, _) if **t == ts[0]) {
+                            let (s, _) = self.ex(&place, Some(&ts[0]))?;
+                            self.effects = true;
+                            let v = self.temp();
+                            self.line(format!("let {v} ← {f} {s}"));
+                            self.assign(&place, v)?;
+                            return Ok(Some(("()".into(), Ty::Unit)));
+                        }
+                    }
+                }
                 let Some((sig, id)) = self.sig_of(&Self::path_segments(&p.path)) else { return Ok(None) };
                 (sig, Some(id), c.args.iter().cloned().collect())
             }
@@ -3810,7 +4057,26 @@ impl<'a> Tr<'a> {
         let Ty::Res(_, from) = &sig.raw_ret else { unreachable!() };
         if tried {
             let Ty::Res(_, to) = self.ret.clone() else { return no("`?` outside a Result") };
-            let call = self.convert_err(format!("({call})"), from, &to)?;
+            let call = if sig.keeps {
+                let e = if from.as_ref() == to.as_ref() { "e".to_owned() } else {
+                    let Ty::Named(t) = to.as_ref() else { return no("error conversion") };
+                    let conv = self.world.conversion(t, from).ok_or("error conversion")?;
+                    format!("({} (α := α) e)", self.refer(&conv))
+                };
+                let e = if self.keeps {
+                    let place = |b: &String| {
+                        let k = places.iter().position(|p| matches!(p, Expr::Path(p) if p.path.get_ident().is_some_and(|i| self.var(&i.to_string()).is_some_and(|v| v.lean == *b))));
+                        k.map_or(b.clone(), |k| news[k].clone())
+                    };
+                    format!("({e}, {})", self.back.iter().map(place).collect::<Vec<_>>().join(", "))
+                } else {
+                    e
+                };
+                format!("(Except.mapError (fun (e, {}) => {e}) ({call}))", news.join(", "))
+            } else {
+                let call = self.convert_err(format!("({call})"), from, &to)?;
+                self.failing(call)
+            };
             self.line(format!("let {pat} ← {}", strip(&call)));
             for (p, n) in places.iter().zip(&news).filter(|(p, _)| !temporary(p)) {
                 self.assign(p, n.clone())?;
@@ -3831,9 +4097,33 @@ impl<'a> Tr<'a> {
             }
             Ok(())
         })?;
-        self.line("| .error _ => pure ()");
+        if sig.keeps {
+            self.line(format!("| .error (_, {}) =>", news.join(", ")));
+            self.sub(|t| {
+                let before = t.lines.len();
+                for (p, n) in places.iter().zip(&news).filter(|(p, _)| !temporary(p)) {
+                    t.assign(p, n.clone())?;
+                }
+                if t.lines.len() == before {
+                    t.line("pure ()");
+                }
+                Ok(())
+            })?;
+        } else {
+            self.line("| .error _ => pure ()");
+        }
+        let r = if sig.keeps { format!("(Except.mapError (fun e => e.1) {r})") } else { r };
         let get = if value == Ty::Unit { "fun _ => ()".to_owned() } else { "fun x => x.1".to_owned() };
         Ok(Some((format!("(Except.map ({get}) {r})"), sig.raw_ret.clone())))
+    }
+
+    /// A call made for what it leaves behind a lock, in the thread or in a file: the model gives that back as a value,
+    /// which the caller has no place for.
+    fn unkept(&mut self, e: &Expr, v: &str, t: &Ty) {
+        let head = v.trim_start_matches('(').split([' ', ')']).next().unwrap_or_default();
+        if let (Expr::Call(_) | Expr::MethodCall(_), Some(name), true) = (e, head.strip_prefix("Gen."), *t != Ty::Unit) {
+            self.notes.insert(format!("what {name} leaves is not kept"));
+        }
     }
 
     fn value_stmt(&mut self, e: &Expr, dest: &Dest) -> R<()> {
@@ -3856,7 +4146,9 @@ impl<'a> Tr<'a> {
                     }
                 }
                 // A `?` in it still counts.
-                self.ex(e, None).map(|_| ())
+                let (v, t) = self.ex(e, None)?;
+                self.unkept(e, &v, &t);
+                Ok(())
             }
         }
     }

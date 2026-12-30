@@ -20,7 +20,7 @@ pub const MUTATIONS: &[&str] = &[
     "clone_into", "make_ascii_lowercase", "make_ascii_uppercase", "insert_str",
     "push", "reverse", "fill", "extend", "swap", "clear", "push_str", "sort", "sort_unstable", "sort_by", "sort_unstable_by",
     "sort_by_key", "sort_unstable_by_key", "dedup", "dedup_by_key", "truncate", "resize", "retain", "insert",
-    "extend_from_slice", "push_back", "push_front", "append", "copy_from_slice", "clone_from_slice", "clone_from",
+    "extend_from_slice", "push_back", "push_front", "append", "copy_from_slice", "clone_from_slice", "clone_from", "get_or_insert",
 ];
 
 impl Tr<'_> {
@@ -104,7 +104,7 @@ impl Tr<'_> {
                 let e: Expr = syn::parse_quote!(Default::default());
                 self.ex(&e, want)?
             }
-            "u32::from_str_radix" | "u8::from_str_radix" | "u64::from_str_radix" | "i64::from_str_radix" => {
+            "usize::from_str_radix" | "u32::from_str_radix" | "u8::from_str_radix" | "u64::from_str_radix" | "i64::from_str_radix" => {
                 let (s, _) = self.ex(a0.unwrap(), None)?;
                 let (r, _) = self.ex(&c.args[1], Some(&Ty::Int(32, false)))?;
                 let t = Ty::int_name(&segs[0]).expect("an integer");
@@ -215,7 +215,25 @@ impl Tr<'_> {
                     _ => return no("bytes"),
                 }
             }
+            "process::id" => ("Rs.World.process".into(), Ty::Int(32, false)),
             "drop" => ("()".into(), Ty::Unit),
+            // Two references: the values they show, when these can be compared.
+            "Arc::ptr_eq" | "ptr::eq" => {
+                let (a, t) = self.ex(a0.unwrap(), None)?;
+                let (b, _) = self.ex(&c.args[1], Some(&t))?;
+                (format!("(Rs.same {a} {b})"), Ty::Bool)
+            }
+            "f32::from" => {
+                let (s, t) = self.ex(a0.unwrap(), None)?;
+                self.cast(s, t, Ty::F32)?
+            }
+            "thread::sleep" => {
+                self.notes.insert("the wait is not in the model".into());
+                ("()".into(), Ty::Unit)
+            }
+            "Weak::new" => ("none".into(), want.cloned().unwrap_or(Ty::Unknown)),
+            "Duration::from_millis" => self.ex(a0.unwrap(), Some(&Ty::Int(64, false)))?,
+            "Duration::from_secs" => (format!("({} * 1000)", self.ex(a0.unwrap(), Some(&Ty::Int(64, false)))?.0), Ty::Int(64, false)),
             _ if joined == "Default::default" => match want {
                 Some(Ty::Named(id)) if self.world.derives_default(id) || self.world.method(id, "default").is_some() => {
                     if let Some(f) = self.world.method(id, "default") {
@@ -230,7 +248,11 @@ impl Tr<'_> {
                 Some(w) if w.known() && !matches!(w, Ty::Named(_)) => ("default".into(), w.clone()),
                 _ => return no("Default::default"),
             },
-            _ if segs.len() == 2 && segs[1] == "default" && c.args.is_empty() => match want {
+            _ if segs.len() == 2
+                && segs[1] == "default"
+                && c.args.is_empty()
+                && self.owner(&segs[..1]).is_none_or(|id| self.world.method(&id, "default").is_none()) =>
+            match want {
                 Some(w) if w.known() && !matches!(w, Ty::Named(_)) => {
                     (if matches!(w, Ty::Str) { "\"\"".into() } else { "default".into() }, w.clone())
                 }
@@ -265,7 +287,7 @@ impl Tr<'_> {
 
     /// `path::method` as a function: `|x| x.method()`.
     pub fn method_value(&mut self, segs: &[String], args: &[Ty]) -> R<Option<(String, Ty)>> {
-        if segs.len() != 2 && !(segs.len() == 3 && segs[0] == "std") {
+        if segs.len() != 2 && !(segs.len() > 2 && segs[0] == "std") {
             return Ok(None);
         }
         let (owner, name) = (&segs[segs.len() - 2], &segs[segs.len() - 1]);
@@ -298,6 +320,9 @@ impl Tr<'_> {
         // A `thread_local!`: the value it starts with.
         if name == "with" && m.args.len() == 1 && matches!(&*m.receiver, Expr::Path(_)) {
             let (s, t) = self.ex(&m.receiver, None)?;
+            if matches!(&t, Ty::Named(id) if self.world.method(id, "with").is_some()) {
+                return Ok(None);
+            }
             self.notes.insert("flag of the thread at its first value".into());
             if text(&m.args[0]).replace(' ', "").ends_with("Cell::get") {
                 return Ok(Some((s, t)));
@@ -501,6 +526,9 @@ impl Tr<'_> {
                 };
                 (text, Ty::Bool)
             }
+            ("file_name", 0) => (format!("(Rs.fileName {s})"), opt(Ty::Str)),
+            ("parent", 0) => (format!("(Rs.parent {s})"), opt(Ty::Str)),
+            ("split_inclusive", 1) => (format!("(Rs.splitInclusive {s} {})", self.pattern(a(0))?), strs()),
             ("to_str", 0) => (format!("(some {s})"), opt(Ty::Str)),
             ("to_path_buf" | "as_path" | "as_os_str" | "display" | "to_os_string" | "into_os_string" | "to_string_lossy" | "as_mut_os_str" | "into_boxed_str", 0) => (s, Ty::Str),
             ("repeat", 1) => {
@@ -776,6 +804,17 @@ impl Tr<'_> {
                 let f = if name == "checked_div" { "Int.tdiv" } else { "Int.tmod" };
                 (format!("(if {b} = 0 then none else some ({f} {s} {b}))"), opt(t))
             }
+            // Of a `Duration`, held in milliseconds.
+            "as_secs" => (format!("(Int.tdiv {} 1000)", self.ex(&m.receiver, None)?.0), Ty::Int(64, false)),
+            // A duration is a number of milliseconds: what is below is lost.
+            "as_secs_f64" => (format!("((Num.ofInt {} : α) / (1000.0 : α))", self.ex(&m.receiver, None)?.0), Ty::F),
+            "checked_add_signed" => {
+                let (s, _) = self.ex(&m.receiver, None)?;
+                let (b, _) = self.ex(&m.args[0], None)?;
+                let Ty::Int(bits, g) = t else { unreachable!() };
+                let (lo, hi) = Ty::bounds(bits, g);
+                (format!("(if {lo} ≤ {s} + {b} ∧ {s} + {b} ≤ {hi} then some ({s} + {b}) else none)"), opt(t))
+            }
             "is_power_of_two" => (format!("(Rs.isPowerOfTwo {})", self.ex(&m.receiver, None)?.0), Ty::Bool),
             "trailing_zeros" => (format!("(Rs.trailingZeros {})", self.ex(&m.receiver, None)?.0), Ty::Int(32, false)),
             "div_ceil" => {
@@ -822,6 +861,8 @@ impl Tr<'_> {
                 self.assign(&m.receiver, format!("(some {a})"))?;
                 (old, t)
             }
+            // What it looks at is not changed.
+            "inspect" => self.ex(&m.receiver, None)?,
             "is_none_or" => {
                 let (s, _) = self.ex(&m.receiver, None)?;
                 let (f, _) = self.test_fun(&m.args[0], &[v])?;
@@ -1140,6 +1181,7 @@ impl Tr<'_> {
                         if t == Ty::Str { format!("({s} ++ {a})") } else { format!("({s}.push {a})") }
                     }
                     "clear" => "\"\"".into(),
+                    "clone_from" => self.ex(a0.unwrap(), Some(&Ty::Str))?.0,
                     "make_ascii_lowercase" => format!("(Rs.lower {s})"),
                     "make_ascii_uppercase" => format!("(Rs.upper {s})"),
                     "insert" | "insert_str" => {
@@ -1164,6 +1206,13 @@ impl Tr<'_> {
                 };
                 self.effects = true;
                 self.assign(&m.receiver, v)?;
+                Ok(true)
+            }
+            Ty::Opt(_) if name == "get_or_insert" => {
+                let (s, t) = self.ex(&m.receiver, None)?;
+                let (a, _) = self.ex(a0.unwrap(), Some(&t.elem()))?;
+                self.effects = true;
+                self.assign(&m.receiver, format!("({s}.orElse fun _ => some {a})"))?;
                 Ok(true)
             }
             Ty::Map(k, v, o) if name == "extend" || name == "clear" => {
@@ -1319,6 +1368,30 @@ impl Tr<'_> {
         })
     }
 
+    /// `{:?}` of a value.
+    fn debug(&mut self, s: String, t: &Ty) -> R<String> {
+        Ok(match t {
+            Ty::Str => format!("(Rs.quoted {s})"),
+            Ty::Int(..) | Ty::Bool => format!("(toString {s})"),
+            Ty::F => format!("(Rs.debugF {s})"),
+            Ty::Opt(v) => {
+                let v = self.debug("v".into(), v)?;
+                format!("(match {s} with | some v => \"Some(\" ++ {v} ++ \")\" | none => \"None\")")
+            }
+            Ty::Arr(v) => {
+                let v = self.debug("v".into(), v)?;
+                format!("(\"[\" ++ Rs.join ({s}.map fun v => {v}) \", \" ++ \"]\")")
+            }
+            Ty::Named(id) if self.world.is_enum(id) && self.world.derives(id, "Debug") => {
+                let names = self.world.unit_variants(id).ok_or("{:?} of a value")?;
+                let n = self.refer(id);
+                let arms: Vec<String> = names.iter().map(|v| format!("| {n}.{} => {}", crate::ty::ident(v), lean_string(v))).collect();
+                format!("(match {s} with {})", arms.join(" "))
+            }
+            _ => return no("{:?} of a value"),
+        })
+    }
+
     pub fn pieces(&mut self, tokens: proc_macro2::TokenStream) -> R<String> {
         struct Args(String, Vec<(Option<String>, Expr)>);
         impl syn::parse::Parse for Args {
@@ -1374,36 +1447,55 @@ impl Tr<'_> {
                         lit.clear();
                     }
                     let (s, t) = self.ex(&e, None)?;
-                    if let (Ty::F, Some(p)) = (&t, spec.strip_prefix('.')) {
-                        let (p, f) = p.strip_suffix('e').map_or((p, "Num.fixed"), |p| (p, "Num.expo"));
-                        let n = match p.strip_suffix('$') {
-                            Some(v) => {
-                                let e: Expr = syn::parse_str(v).map_err(|e| e.to_string())?;
-                                format!("(Int.toNat {})", self.ex(&e, Some(&USIZE))?.0)
-                            }
-                            None => p.parse::<usize>().map_err(|_| "format spec")?.to_string(),
-                        };
-                        out.push(format!("({f} {n} {s})"));
+                    if spec == "?" {
+                        out.push(self.debug(s, &t)?);
                         continue;
                     }
-                    let hex = t.is_int() && spec.ends_with(['x', 'X']);
-                    let (d, spec) = if hex {
-                        let digits = format!("Nat.toDigits 16 (Int.toNat {s})");
-                        let digits = if spec.ends_with('X') { format!("({digits}).map Char.toUpper") } else { digits };
-                        (format!("(String.ofList ({digits}))"), spec[..spec.len() - 1].to_owned())
-                    } else {
-                        (self.display(s, &t)?, spec)
+                    let amount = |t: &mut Self, w: &str| -> R<String> {
+                        let Some(v) = w.strip_suffix('$') else {
+                            return Ok(w.parse::<usize>().map_err(|_| "format spec")?.to_string());
+                        };
+                        let e: Expr = match args.iter().find(|(n, _)| n.as_deref() == Some(v)) {
+                            Some((_, e)) => e.clone(),
+                            None => syn::parse_str(v).map_err(|e| e.to_string())?,
+                        };
+                        Ok(format!("(Int.toNat {})", t.ex(&e, Some(&USIZE))?.0))
                     };
-                    out.push(match spec.as_str() {
-                        "" => d,
-                        w => {
-                            let zero = w.starts_with('0');
-                            let n: usize = w.trim_start_matches(['0', '>', '<']).parse().map_err(|_| "format spec")?;
-                            let right = t.is_int() && !w.starts_with('<') || w.starts_with('>');
-                            let f = if right { "padLeft" } else { "padRight" };
-                            format!("(Rs.{f} {n} '{}' {d})", if zero { '0' } else { ' ' })
+                    let kind = spec.chars().last().filter(|c| matches!(c, 'e' | 'x' | 'X'));
+                    let spec = kind.map_or(spec.as_str(), |_| &spec[..spec.len() - 1]);
+                    let (mut width, digits) = spec.split_once('.').map_or((spec, None), |(w, p)| (w, Some(p)));
+                    let d = match (&t, digits, kind) {
+                        (Ty::F, Some(p), None | Some('e')) => {
+                            let n = amount(self, p)?;
+                            format!("({} {n} {s})", if kind.is_some() { "Num.expo" } else { "Num.fixed" })
                         }
-                    });
+                        (t, None, Some(k @ ('x' | 'X'))) if t.is_int() => {
+                            let digits = format!("Nat.toDigits 16 (Int.toNat {s})");
+                            let digits = if k == 'X' { format!("({digits}).map Char.toUpper") } else { digits };
+                            format!("(String.ofList ({digits}))")
+                        }
+                        (t, None, None) => self.display(s, t)?,
+                        _ => return no("format spec"),
+                    };
+                    if width.is_empty() {
+                        out.push(d);
+                        continue;
+                    }
+                    let (mut fill, mut right) = (' ', t.is_int() || t == Ty::F);
+                    let head: Vec<char> = width.chars().take(2).collect();
+                    if let [f, '<' | '>', ..] = head[..] {
+                        (fill, right) = (f, head[1] == '>');
+                        width = &width[f.len_utf8() + 1..];
+                    } else if let ['<' | '>', ..] = head[..] {
+                        right = head[0] == '>';
+                        width = &width[1..];
+                    }
+                    if let Some(w) = width.strip_prefix('0') {
+                        fill = '0';
+                        width = w;
+                    }
+                    let n = amount(self, width)?;
+                    out.push(format!("(Rs.{} {n} '{fill}' {d})", if right { "padLeft" } else { "padRight" }));
                 }
                 c => lit.push(c),
             }
@@ -1418,7 +1510,12 @@ impl Tr<'_> {
         let saved = self.clone();
         match self.pieces(m.tokens.clone()) {
             Ok(s) => Ok((s, Ty::Str)),
-            Err(_) => {
+            // What a command prints and what a shader says is the program itself.
+            Err(why) if self.module.first().is_some_and(|m| m == "bin" || m == "gpu") => Err(why),
+            Err(why) => {
+                if std::env::var_os("PROJ_FORMAL_CUT").is_some() {
+                    eprintln!("cut: {why}: {}", m.tokens);
+                }
                 // The text of an error message: kept as written, without its values.
                 *self = saved;
                 self.notes.insert("text cut".into());

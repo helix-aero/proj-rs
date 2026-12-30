@@ -115,13 +115,13 @@ theorem m5_bound_extent_two (crs : Crs α) (d e : ObjectDomain α) (a b : Boundi
   simp only [i0, i1, ha, hb, List.size_toArray, List.length_cons, List.length_nil]
   cases a.contains b <;> cases b.contains a <;> rfl
 
-/-- What `+towgs84` may be read from: a transformation itself, or the second of two steps after a longitude rotation
-(method 9601); never a conversion, never a chain of another length. -/
-theorem m5_helmert_for_towgs84 (t : Transformation α) (c : Conversion α) (k : ConcatenatedOperation α) :
-    helmert_for_towgs84 (.Transformation t) = some t ∧ helmert_for_towgs84 (.Conversion c) = none ∧
-    (k.steps.size ≠ 2 → helmert_for_towgs84 (.Concatenated k) = none) ∧
+/-- What `+towgs84` may be read from: a transformation itself, or the second of two steps, the first being a longitude rotation (method 9601) or, for a
+projected or a derived CRS, a conversion; never a conversion alone, never a chain of another length. -/
+theorem m5_helmert_for_towgs84 (crs : Crs α) (t : Transformation α) (c : Conversion α) (k : ConcatenatedOperation α) :
+    helmert_for_towgs84 crs (.Transformation t) = some t ∧ helmert_for_towgs84 crs (.Conversion c) = none ∧
+    (k.steps.size ≠ 2 → helmert_for_towgs84 crs (.Concatenated k) = none) ∧
     (∀ s1 s2 r, k.steps = #[s1, s2] → s1.operation = .Transformation r →
-      helmert_for_towgs84 (.Concatenated k) = if r.method.epsg_text = "9601" then
+      helmert_for_towgs84 crs (.Concatenated k) = if r.method.epsg_text = "9601" then
         (match s2.operation with | .Transformation x => some x | _ => none) else none) := by
   refine ⟨rfl, rfl, ?_, ?_⟩
   · intro h

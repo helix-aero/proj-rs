@@ -8659,21 +8659,21 @@ fn datum_based_intermediate_operations(
         }
         let factory = CoordinateOperationFactory::create();
         let mut steps = Vec::new();
-        if !source.is_equivalent_to(op1_source) {
+        if !source.is_equivalent_to_with(op1_source, Equivalence::Equivalent) {
             let Some(step) = factory.create_operation(source, op1_source)? else {
                 continue;
             };
             steps.push(step);
         }
         steps.push(op1.clone());
-        if !op1_target.is_equivalent_to(op2_source) {
+        if !op1_target.is_equivalent_to_with(op2_source, Equivalence::Equivalent) {
             let Some(step) = factory.create_operation(op1_target, op2_source)? else {
                 continue;
             };
             steps.push(step);
         }
         steps.push(op2.clone());
-        if !op2_target.is_equivalent_to(target) {
+        if !op2_target.is_equivalent_to_with(target, Equivalence::Equivalent) {
             let Some(step) = factory.create_operation(op2_target, target)? else {
                 continue;
             };
@@ -9978,6 +9978,14 @@ fn candidate_geodetic_crs(
 /// cannot be linked, and the candidate pair is skipped.
 fn pivot_leg(from: &Crs, to: &Crs) -> Option<Option<CoordinateOperation>> {
     match (geographic_of(from), geographic_of(to)) {
+        (Some(_), Some(_)) if !super::geodetic_ops::same_prime_meridian(from, to) => {
+            let rule = super::geodetic_ops::BallparkRule::ByDatum { same_datum: false };
+            super::geodetic_ops::geodetic_operations(from, to, rule)
+                .ok()?
+                .into_iter()
+                .next()
+                .map(Some)
+        }
         // Two geographic CRS of one datum differ at most by their axis order. PROJ takes the
         // first operation of `createOperations(source, candidate)` as this leg, and keeps it
         // (`coordinateoperationfactory.cpp:3480-3486`, 3351-3352). For such a pair that
@@ -10169,7 +10177,8 @@ enum RegistrySearch {
 
 /// Registered operations between two CRS read in the authorities of `findOpsInRegistryDirect`.
 /// The authorities are tried in order, and the search stops at the first one with operations,
-/// except `PROJ` whose operations are kept while the next authority is read too.
+/// except `PROJ` whose operations are kept while the next authority is read too: with `PROJ` alone,
+/// none is given, and the search through intermediate CRSs finds them.
 fn direct_registry_operations(
     context: &CoordinateOperationContext,
     source: (&str, &str),
@@ -10196,10 +10205,10 @@ fn direct_registry_operations(
         }
         found.extend(operations);
         if authority != "PROJ" && !found.is_empty() {
-            break;
+            return Ok(found);
         }
     }
-    Ok(found)
+    Ok(Vec::new())
 }
 
 /// `rejectOpDueToMissingGrid`: the operations whose grids are all available. An operation with a

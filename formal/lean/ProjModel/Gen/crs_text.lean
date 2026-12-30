@@ -7,27 +7,6 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-mutual
-
-structure Gen.crs_text.Object (α : Type) where
-  f0 : (Array (String × (Gen.crs_text.Value α)))
-
-inductive Gen.crs_text.Value (α : Type) where
-  | Null
-  | Bool (f0 : _root_.Bool)
-  | Number (f0 : α)
-  | String (f0 : _root_.String)
-  | Array (f0 : (_root_.Array (Gen.crs_text.Value α)))
-  | Object (f0 : (Gen.crs_text.Object α))
-
-end
-
-instance Gen.crs_text.Object.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Object α) := ⟨⟨default⟩⟩
-instance Gen.crs_text.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Value α) := ⟨.Null⟩
-
-@[nospecialize] def Gen.crs_text.Value.as_object {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (Gen.crs_text.Object α)) :=
-  match self with | Gen.crs_text.Value.Object object => some object | _ => none
-
 structure Gen.crs_text.JsonParser where
   bytes : (Array Int)
   index : Int
@@ -55,6 +34,24 @@ deriving Inhabited, Repr, DecidableEq
     return self
   else
     throw "PROJJSON syntax is not valid"
+
+mutual
+
+structure Gen.crs_text.Object (α : Type) where
+  f0 : (Array (String × (Gen.crs_text.Value α)))
+
+inductive Gen.crs_text.Value (α : Type) where
+  | Null
+  | Bool (f0 : _root_.Bool)
+  | Number (f0 : α)
+  | String (f0 : _root_.String)
+  | Array (f0 : (_root_.Array (Gen.crs_text.Value α)))
+  | Object (f0 : (Gen.crs_text.Object α))
+
+end
+
+instance Gen.crs_text.Object.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Object α) := ⟨⟨default⟩⟩
+instance Gen.crs_text.Value.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.crs_text.Value α) := ⟨.Null⟩
 
 @[nospecialize] def Gen.crs_text.JsonParser.literal {α : Type} [Num α] (self : Gen.crs_text.JsonParser) (text : (Array Int)) (value : (Gen.crs_text.Value α)) : (Except String ((Gen.crs_text.Value α) × Gen.crs_text.JsonParser)) := do
   let mut self := self
@@ -364,15 +361,6 @@ structure Gen.crs_text.JsonParser.array.Cycle (α : Type) [Num α] where
 @[nospecialize] def Gen.crs_text.Object.get {α : Type} [Num α] (self : (Gen.crs_text.Object α)) (key : String) : (Option (Gen.crs_text.Value α)) :=
   Option.map (fun ((_, value) : (String × (Gen.crs_text.Value α))) => value) (self.f0.find? (fun ((name, _) : (String × (Gen.crs_text.Value α))) => decide (name = key)))
 
-@[nospecialize] def Gen.crs_text.Value.as_f64 {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option α) :=
-  match self with | Gen.crs_text.Value.Number value => some value | Gen.crs_text.Value.String text => (Rs.parseF text : Except Unit α).toOption | _ => none
-
-@[nospecialize] def Gen.crs_text.Value.as_array {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (_root_.Array (Gen.crs_text.Value α))) :=
-  match self with | Gen.crs_text.Value.Array items => some items | _ => none
-
-@[nospecialize] def Gen.crs_text.Value.as_str {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option _root_.String) :=
-  match self with | Gen.crs_text.Value.String text => some text | _ => none
-
 @[nospecialize] def Gen.crs_text.trim_bom {α : Type} [Num α] (text : String) : String :=
   Rs.trimStartMatches (Rs.trim text) (Rs.pChar '﻿')
 
@@ -409,6 +397,18 @@ deriving Inhabited
 
 @[nospecialize] def Gen.crs_text.Shape.clause {α : Type} [Num α] (self : (Gen.crs_text.Shape α)) : String :=
   match self.rf.filter (fun (rf : α) => decide (rf > (0.0 : α))) with | some rf => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +rf=" ++ ((Gen.crs_text.format_number (α := α)) rf) | _ => (match self.b with | some b => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +b=" ++ ((Gen.crs_text.format_number (α := α)) b) | _ => "+a=" ++ ((Gen.crs_text.format_number (α := α)) self.a) ++ " +b=" ++ ((Gen.crs_text.format_number (α := α)) self.a))
+
+@[nospecialize] def Gen.crs_text.Value.as_array {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (_root_.Array (Gen.crs_text.Value α))) :=
+  match self with | Gen.crs_text.Value.Array items => some items | _ => none
+
+@[nospecialize] def Gen.crs_text.Value.as_f64 {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option α) :=
+  match self with | Gen.crs_text.Value.Number value => some value | Gen.crs_text.Value.String text => (Rs.parseF text : Except Unit α).toOption | _ => none
+
+@[nospecialize] def Gen.crs_text.Value.as_object {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option (Gen.crs_text.Object α)) :=
+  match self with | Gen.crs_text.Value.Object object => some object | _ => none
+
+@[nospecialize] def Gen.crs_text.Value.as_str {α : Type} [Num α] (self : (Gen.crs_text.Value α)) : (Option _root_.String) :=
+  match self with | Gen.crs_text.Value.String text => some text | _ => none
 
 inductive Gen.crs_text.Quantity where
   | Angle

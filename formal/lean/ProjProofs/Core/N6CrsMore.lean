@@ -85,10 +85,10 @@ theorem n6_conversion_proj (c : Gen.outside.Connection α) (k : String) (e : Ear
       rw [hm]; congr 1; apply Array.toList_inj.1; simp
   · cases h
 
-/-- A geodetic CRS loaded: its type is one of three, a geocentric one is written `cart` and the two others `longlat`, and
-its figure of the Earth and its datum are those of the database. -/
-theorem n6_load_geodetic (c : Gen.outside.Connection α) (code : Int) (ty : String) (l : Loaded α) (h : load_geodetic c code ty = .ok l) :
-    ∃ e, earth_of c code = .ok e ∧ l.a = e.a ∧ l.b = e.b ∧ l.rf = e.rf ∧ l.datum_auth = e.datum_auth ∧ l.datum_code = e.datum_code ∧
+/-- A geodetic CRS loaded: its type is one of three, a geocentric one is written `cart` and the two others `longlat`, with
+the ellipsoid that the database gives for the code. -/
+theorem n6_load_geodetic (c : Gen.outside.Connection α) (code : Int) (ty : String) (l : Loaded) (h : load_geodetic c code ty = .ok l) :
+    ∃ e, earth_of c code = .ok e ∧
       ((ty = "geocentric" ∧ l.kind = .Geocentric ∧ l.definition = "+proj=cart " ++ ellipsoid_clause (α := α) e ++ " +no_defs") ∨
         ((ty = "geographic 2D" ∨ ty = "geographic 3D") ∧ l.kind = .Geographic ∧ l.definition = "+proj=longlat " ++ ellipsoid_clause (α := α) e ++ " +no_defs")) := by
   unfold load_geodetic at h
@@ -96,13 +96,13 @@ theorem n6_load_geodetic (c : Gen.outside.Connection α) (code : Int) (ty : Stri
   split at h
   · obtain ⟨e, h1, h⟩ := bind_eq_ok h
     cases h
-    exact ⟨e, h1, rfl, rfl, rfl, rfl, rfl, .inr ⟨.inl rfl, rfl, rfl⟩⟩
+    exact ⟨e, h1, .inr ⟨.inl rfl, rfl, by simp [String.append_assoc]⟩⟩
   · obtain ⟨e, h1, h⟩ := bind_eq_ok h
     cases h
-    exact ⟨e, h1, rfl, rfl, rfl, rfl, rfl, .inr ⟨.inr rfl, rfl, rfl⟩⟩
+    exact ⟨e, h1, .inr ⟨.inr rfl, rfl, by simp [String.append_assoc]⟩⟩
   · obtain ⟨e, h1, h⟩ := bind_eq_ok h
     cases h
-    exact ⟨e, h1, rfl, rfl, rfl, rfl, rfl, .inl ⟨rfl, rfl, rfl⟩⟩
+    exact ⟨e, h1, .inl ⟨rfl, rfl, by simp [String.append_assoc]⟩⟩
   · cases h
 
 /-- The words read for a call of a dictionary call no dictionary themselves. -/

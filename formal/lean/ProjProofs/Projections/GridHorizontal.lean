@@ -60,7 +60,7 @@ theorem Horizontal.inverse_across_grids (self : Horizontal ℝ) (sets : Array (G
     (out : h_interpolate (Rs.idx set.nodes id) (east - a) (north - b) = none)
     (hf' : find_horizontal sets (east - a + (Rs.idx set.nodes id).extent.west) (north - b + (Rs.idx set.nodes id).extent.south) =
       some (.At next nid))
-    (other : ¬ (nid = id ∧ same_set next set = true))
+    (other : ¬ (nid = id ∧ Rs.same next set = true))
     (hz' : h_normalize (Rs.idx next.nodes nid).extent c'.x c'.y = (east', north'))
     (hs1 : h_interpolate (Rs.idx next.nodes nid)
       (east - a + (Rs.idx set.nodes id).extent.west - (Rs.idx next.nodes nid).extent.west)

@@ -5,7 +5,6 @@ import ProjModel.Gen.network.s00
 import ProjModel.Gen.network.s01
 import ProjModel.Gen.network.s02
 import ProjModel.Gen.network.s04
-import ProjModel.Gen.network_chunks.s00
 import ProjModel.Gen.network_chunks.s02
 import ProjModel.Gen.network_chunks.s05
 
@@ -34,7 +33,7 @@ namespace ProjModel
   let callbacks := t'2
   let mut file := (Gen.network_chunks.RemoteFile.new (α := α)) download.url callbacks
   let mut t'3 : Bool := default
-  let t'6 := Gen.network_chunks.RemoteFile.read_at (α := α) file (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
+  let t'6 := Gen.network_chunks.RemoteFile.first_chunk (α := α) file
   match t'6 with
   | .ok (t'4, t'5) =>
     file := t'5
@@ -45,29 +44,29 @@ namespace ProjModel
   | .error error =>
     t'3 := false
   let opened := t'3
-  let t'8 := Gen.network_chunks.RemoteFile.release (α := α) file
-  file := t'8
+  let t'10 := Gen.network_chunks.RemoteFile.release (α := α) file
+  file := t'10
   if opened then some download.url else none
 
 @[nospecialize] def Gen.network.fetch_with_callbacks {α : Type} [Num α] (callbacks : (Gen.network.Callbacks α)) (url : String) : (Option (Array Int)) := Id.run do
   let mut file := (Gen.network_chunks.RemoteFile.new (α := α)) url callbacks
-  let t'3 := Gen.network_chunks.RemoteFile.read_at (α := α) file (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
+  let t'3 := Gen.network_chunks.RemoteFile.first_chunk (α := α) file
   match t'3 with
   | .ok (t'1, t'2) =>
     file := t'2
   | .error _ => pure ()
   match Except.map (fun x => x.1) t'3 with
   | .error error =>
-    let t'5 := Gen.network_chunks.RemoteFile.release (α := α) file
-    file := t'5
+    let t'6 := Gen.network_chunks.RemoteFile.release (α := α) file
+    file := t'6
     return none
   | _ =>
     pure ()
-  let (t'6, t'7) := Gen.network_chunks.RemoteFile.read_whole (α := α) file (Gen.network.MAX_GRID_BYTES (α := α) : Int)
-  file := t'7
-  let bytes := t'6
-  let t'9 := Gen.network_chunks.RemoteFile.release (α := α) file
+  let (t'8, t'9) := Gen.network_chunks.RemoteFile.read_whole (α := α) file (Gen.network.MAX_GRID_BYTES (α := α) : Int)
   file := t'9
+  let bytes := t'8
+  let t'11 := Gen.network_chunks.RemoteFile.release (α := α) file
+  file := t'11
   return bytes
 
 end ProjModel

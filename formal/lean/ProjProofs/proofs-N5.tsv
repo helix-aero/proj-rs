@@ -53,7 +53,7 @@ src/projinfo.rs	projinfo::settle	ProjModel.N5Projinfo.n5_settle	the object chose
 src/projinfo.rs	projinfo::crs_infos	ProjModel.N5Projinfo.n5_crs_infos	without an authority: every CRS listed is in the list of an authority of the database
 src/projinfo.rs	projinfo::parse_bbox	ProjModel.N5Projinfo.n5_parse_bbox	for every answer: exactly four texts between commas, read as west, south, east, north in this order
 src/projinfo.rs	projinfo::crs_box	ProjModel.N5Projinfo.n5_crs_box	a box exactly when the four bounds are known
-src/projinfo.rs	projinfo::command	ProjModel.N5Projinfo.n5_command	success exactly when execute answers and exactly when there is no error text; a failure writes no answer
+src/projinfo.rs	projinfo::command	ProjModel.N5Projinfo.n5_command	success exactly when execute answers and exactly when there is no error text; a failure writes no answer; the warnings are those of execute, whether it answers or fails
 src/projinfo.rs	projinfo::deprecation_notice	ProjModel.N5Projinfo.n5_deprecation_notice	weak: the text always starts with the warning that the object is deprecated
 src/projinfo.rs	projinfo::named_object	ProjModel.N5Projinfo.n5_named_object	the object given is one the database finds for this name and the kind asked for
 src/projinfo.rs	projinfo::search_default	ProjModel.N5Projinfo.n5_search_default	the object given is one the database finds for this name; by an approximate name, its name is shorter than twice the text

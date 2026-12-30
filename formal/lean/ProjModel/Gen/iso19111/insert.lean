@@ -11,6 +11,7 @@ import ProjModel.Gen.iso19111.factory.s19
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s18
 import ProjModel.Gen.iso19111.parammap.s01
 import ProjModel.Gen.iso19111.wkt.s00
 
@@ -19,14 +20,6 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
-
-inductive Gen.iso19111.insert.CodeForm where
-  | Numeric
-  | FromName
-deriving Inhabited, Repr, DecidableEq
-def Gen.iso19111.insert.CodeForm.toIdx : Gen.iso19111.insert.CodeForm → Int
-  | .Numeric => 0
-  | .FromName => 1
 
 inductive Gen.iso19111.insert.ComponentCodes where
   | Numeric
@@ -43,13 +36,17 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.insert.SESSION_SAVEPOINT {α : Type} [Num α] : String :=
   "proj_insert_session"
 
-@[nospecialize] def Gen.iso19111.insert.InsertSession.drop {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) : (Gen.iso19111.insert.InsertSession α) := Id.run do
-  let mut self := self
-  return self
-
-@[noinline, nospecialize] def Gen.iso19111.insert.InsertSession.start.hit {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α)) :=
-  dbgTrace "opaque iso19111::insert::InsertSession::start" fun _ => default
-@[implemented_by Gen.iso19111.insert.InsertSession.start.hit] opaque Gen.iso19111.insert.InsertSession.start {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α))
+@[nospecialize] def Gen.iso19111.insert.InsertSession.start {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.InsertSession α)) := do
+  if (Gen.iso19111.factory.DatabaseContext.insert_session_flag (α := α) db) = true then
+    throw (Gen.iso19111.model.FactoryError.Invalid "startInsertStatementsSession() cannot be invoked until stopInsertStatementsSession() is.")
+  match Gen.iso19111.factory.DatabaseContext.execute_batch (α := α) db ("SAVEPOINT " ++ (Gen.iso19111.insert.SESSION_SAVEPOINT (α := α) : String)) with
+  | .error error =>
+    throw error
+  | _ =>
+    pure ()
+  let mut db'1 := db
+  db'1 := ({ db'1 with insert_session := true } : (Gen.iso19111.factory.DatabaseContext α))
+  return ({ db := db'1 } : (Gen.iso19111.insert.InsertSession α))
 
 structure Gen.iso19111.insert.Writer (α : Type) where
   db : (Gen.iso19111.factory.DatabaseContext α)
@@ -62,6 +59,14 @@ deriving Inhabited
   let mut authorities := self.allowed
   authorities := authorities.push parent
   return authorities
+
+inductive Gen.iso19111.insert.CodeForm where
+  | Numeric
+  | FromName
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.insert.CodeForm.toIdx : Gen.iso19111.insert.CodeForm → Int
+  | .Numeric => 0
+  | .FromName => 1
 
 @[nospecialize] def Gen.iso19111.insert.atoi {α : Type} [Num α] (text : String) : Int :=
   (let text'1 := Rs.trimStart text; let (negative, digits) := match Rs.stripPrefix text'1 (Rs.pChar '-') with | some rest => (true, rest) | none => (false, (Rs.stripPrefix text'1 (Rs.pChar '+')).getD text'1); let value := (Rs.takeWhileA (fun (x__ : Int) => Rs.isDigit x__) (Rs.bytes digits)).foldl (fun (value : Int) (digit : Int) => Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) ((Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) (value * (10 : Int)))) + (digit - (48 : Int))))) (0 : Int); if negative = true then (-value) else value)
@@ -712,9 +717,75 @@ deriving Inhabited
   Except.map (fun _ => ()) t'33
   return self
 
-@[noinline, nospecialize] def Gen.iso19111.insert.Writer.projected.hit {α : Type} [Num α] (a0 : (Gen.iso19111.insert.Writer α)) (a1 : (Gen.iso19111.model.ProjectedCRS α)) (a2 : String) (a3 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
-  dbgTrace "opaque iso19111::insert::Writer::projected" fun _ => default
-@[implemented_by Gen.iso19111.insert.Writer.projected.hit] opaque Gen.iso19111.insert.Writer.projected {α : Type} [Num α] (a0 : (Gen.iso19111.insert.Writer α)) (a1 : (Gen.iso19111.model.ProjectedCRS α)) (a2 : String) (a3 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
+@[nospecialize] def Gen.iso19111.insert.Writer.conversion {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (conversion : (Gen.iso19111.model.Conversion α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+  let mut self := self
+  let MAX_PARAMS : Int := (7 : Int)
+  let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
+  let mut t'1 : (String × String) := default
+  match Rs.getO (Gen.iso19111.model.OperationMethod.identifiers (α := α) method) 0 with
+  | some id' =>
+    t'1 := (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')
+  | none =>
+    let t'4 := (Gen.iso19111.parammap.method_by_name (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method)
+    match t'4 with
+    | some map =>
+      if (map.epsg_code > (0 : Int)) then
+        t'1 := ("EPSG", toString map.epsg_code)
+      else
+        match t'4 with
+        | some ({ proj_name := some proj, proj_aux := proj_aux, .. }) =>
+          t'1 := ("PROJ", match proj_aux with | some aux => proj ++ " " ++ aux | none => proj)
+        | _ =>
+          throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method without identifier")
+    | _ =>
+      match t'4 with
+      | some ({ proj_name := some proj, proj_aux := proj_aux, .. }) =>
+        t'1 := ("PROJ", match proj_aux with | some aux => proj ++ " " ++ aux | none => proj)
+      | _ =>
+        throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method without identifier")
+  let (method_auth, method_code) := t'1
+  let mapping := if method_auth = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) method_code).toOption.bind (Gen.iso19111.parammap.method_by_code (α := α))) else ((Gen.iso19111.parammap.method_by_name (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method))
+  let sources := Gen.iso19111.model.Conversion.parameters' (α := α) conversion
+  if (Int.ofNat sources.size) > MAX_PARAMS then
+    throw (Gen.iso19111.model.FactoryError.Format ("Cannot insert projection with more than " ++ (toString MAX_PARAMS) ++ " parameters"))
+  let mut ordered : (Array (Gen.iso19111.model.Parameter α)) := #[]
+  match mapping with
+  | some map =>
+    for wanted in map.params do
+      ordered := ordered ++ (sources.filter (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.name' (α := α) parameter) = wanted.wkt2_name)))
+  | _ =>
+    pure ()
+  if (Int.ofNat ordered.size) ≠ (Int.ofNat sources.size) then
+    ordered := sources
+  let mut sql := "INSERT INTO conversion VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.Conversion.name (α := α) conversion)) ++ "','','" ++ ((Gen.iso19111.insert.quote (α := α)) method_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) method_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method)) ++ "'"
+  for parameter in ordered do
+    let mut t'7 : (String × String) := default
+    if (Gen.iso19111.model.Parameter.code_space' (α := α) parameter).isEmpty = true then
+      let epsg := (Option.map (fun (param : Gen.iso19111.parammap.ParamMap) => param.epsg_code) (mapping.bind (fun (map : Gen.iso19111.parammap.MethodMap) => map.params.find? (fun (p : Gen.iso19111.parammap.ParamMap) => decide (p.wkt2_name = (Gen.iso19111.model.Parameter.name' (α := α) parameter)))))).getD (0 : Int)
+      if epsg = (0 : Int) then
+        throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method parameter without identifier")
+      t'7 := ("EPSG", toString epsg)
+    else
+      t'7 := (Gen.iso19111.model.Parameter.code_space' (α := α) parameter, Gen.iso19111.model.Parameter.code' (α := α) parameter)
+    let (param_auth, param_code) := t'7
+    let Gen.iso19111.model.ParameterValue.Measure measure := Gen.iso19111.model.Parameter.value' (α := α) parameter
+      | throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with non-numeric parameter value")
+    let (t'9, t'10) ← Gen.iso19111.insert.Writer.unit (α := α) self (Gen.iso19111.model.Measure.unit' (α := α) measure) auth
+    self := t'10
+    let (unit_auth, unit_code) := t'9
+    sql := sql ++ (",'" ++ ((Gen.iso19111.insert.quote (α := α)) param_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) param_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.Parameter.name' (α := α) parameter)) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) (Gen.iso19111.model.Measure.value' (α := α) measure)) ++ ",'" ++ ((Gen.iso19111.insert.quote (α := α)) unit_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) unit_code) ++ "'")
+  for _ in Rs.rangeI (Int.ofNat ordered.size) MAX_PARAMS do
+    sql := sql ++ ",NULL,NULL,NULL,NULL,NULL,NULL"
+  sql := sql ++ ",0);"
+  let t'12 ← Gen.iso19111.insert.Writer.push (α := α) self sql
+  self := t'12
+  let t'15 := Gen.iso19111.insert.Writer.usages (α := α) self domains "conversion" auth code
+  match t'15 with
+  | .ok t'14 =>
+    self := t'14
+  | .error _ => pure ()
+  Except.map (fun _ => ()) t'15
+  return self
 
 @[nospecialize] def Gen.iso19111.insert.Writer.vertical_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.VerticalCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
@@ -767,6 +838,7 @@ set_option genSizeOf false in
 structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] where
   iso19111_insert_Writer_compound_crs : ∀ (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
   iso19111_insert_Writer_crs : ∀ (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
+  iso19111_insert_Writer_projected : ∀ (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) (auth : String) (code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α))
 
 @[nospecialize] def Gen.iso19111.insert.Writer.compound_crs.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α) (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
@@ -851,7 +923,7 @@ structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] whe
     Except.map (fun _ => ()) t'8
     return self
   | Gen.iso19111.model.Crs.Projected projected =>
-    let t'12 := Gen.iso19111.insert.Writer.projected (α := α) self projected auth code
+    let t'12 := (rec' ()).iso19111_insert_Writer_projected self projected auth code
     match t'12 with
     | .ok t'11 =>
       self := t'11
@@ -886,15 +958,62 @@ structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] whe
   | _ =>
     throw ((Gen.iso19111.insert.unsupported (α := α)) "this kind of CRS")
 
+@[nospecialize] def Gen.iso19111.insert.Writer.projected.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α) (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
+  let mut self := self
+  let base := Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs
+  let mut known_base : (Option (String × String)) := none
+  for authority in Gen.iso19111.insert.Writer.authorities (α := α) self auth do
+    if known_base.isSome = true then
+      break
+    let factory := (Gen.iso19111.factory.AuthorityFactory.create (α := α)) self.db authority
+    for (candidate, confidence) in Gen.iso19111.model.GeodeticCRS.identify_with (α := α) base (some factory) do
+      if confidence ≠ (100 : Int) then
+        continue
+      match Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) candidate) 0 with
+      | some id' =>
+        known_base := some (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')
+        break
+      | _ =>
+        pure ()
+  let mut t'3 : (String × String) := default
+  match known_base with
+  | some known =>
+    t'3 := known
+  | none =>
+    let base_code := "GEODETIC_CRS_" ++ code
+    let t'7 ← (rec' ()).iso19111_insert_Writer_crs self (Gen.iso19111.model.Crs.Geodetic base) auth base_code
+    self := t'7
+    t'3 := (auth, base_code)
+  let (base_auth, base_code) := t'3
+  let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) crs
+  let t'8 ← Gen.iso19111.insert.Writer.part_code (α := α) self (Gen.iso19111.factory.AuthorityObject.Operation (Gen.iso19111.model.CoordinateOperation.Conversion conversion)) auth (fun (_ : Unit) => "CONVERSION_" ++ code)
+  let conversion_code := t'8
+  let t'10 ← Gen.iso19111.insert.Writer.conversion (α := α) self conversion (Gen.iso19111.model.ProjectedCRS.domains (α := α) crs) auth conversion_code
+  self := t'10
+  let (t'11, t'12) ← Gen.iso19111.insert.Writer.coordinate_system (α := α) self (Gen.iso19111.model.CoordinateSystem.Cartesian (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs)) "PROJECTED_CRS" auth code
+  self := t'12
+  let (cs_auth, cs_code) := t'11
+  let t'14 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO projected_crs VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.ProjectedCRS.name (α := α) crs)) ++ "','','" ++ ((Gen.iso19111.insert.quote (α := α)) cs_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) cs_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) base_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) base_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) conversion_code) ++ "',NULL,0);")
+  self := t'14
+  let t'17 := Gen.iso19111.insert.Writer.usages (α := α) self (Gen.iso19111.model.ProjectedCRS.domains (α := α) crs) "projected_crs" auth code
+  match t'17 with
+  | .ok t'16 =>
+    self := t'16
+  | .error _ => pure ()
+  Except.map (fun _ => ()) t'17
+  return self
+
 @[nospecialize] def Gen.iso19111.insert.Writer.compound_crs.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.insert.Writer.compound_crs.Cycle α :=
   match n with
   | 0 => fun _ => {
       iso19111_insert_Writer_compound_crs := fun self crs auth code => default
       iso19111_insert_Writer_crs := fun self crs auth code => default
+      iso19111_insert_Writer_projected := fun self crs auth code => default
     }
   | n + 1 => fun _ => {
       iso19111_insert_Writer_compound_crs := fun self crs auth code => Gen.iso19111.insert.Writer.compound_crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) n) self crs auth code
       iso19111_insert_Writer_crs := fun self crs auth code => Gen.iso19111.insert.Writer.crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) n) self crs auth code
+      iso19111_insert_Writer_projected := fun self crs auth code => Gen.iso19111.insert.Writer.projected.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) n) self crs auth code
     }
 
 @[nospecialize] def Gen.iso19111.insert.Writer.compound_crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.CompoundCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
@@ -902,6 +1021,9 @@ structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] whe
 
 @[nospecialize] def Gen.iso19111.insert.Writer.crs {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.Crs α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
   Gen.iso19111.insert.Writer.crs.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) Rs.loopFuel) self crs auth code
+
+@[nospecialize] def Gen.iso19111.insert.Writer.projected {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (crs : (Gen.iso19111.model.ProjectedCRS α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) :=
+  Gen.iso19111.insert.Writer.projected.once (α := α) (Gen.iso19111.insert.Writer.compound_crs.deep (α := α) Rs.loopFuel) self crs auth code
 
 @[nospecialize] def Gen.iso19111.insert.Writer.object {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
   let mut self := self
@@ -963,78 +1085,13 @@ structure Gen.iso19111.insert.Writer.compound_crs.Cycle (α : Type) [Num α] whe
   writer := t'2
   return writer.statements
 
-@[nospecialize] def Gen.iso19111.insert.Writer.conversion {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (conversion : (Gen.iso19111.model.Conversion α)) (domains : (Array (Gen.iso19111.model.ObjectDomain α))) (auth : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.insert.Writer α)) := do
-  let mut self := self
-  let MAX_PARAMS : Int := (7 : Int)
-  let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
-  let mut t'1 : (String × String) := default
-  match Rs.getO (Gen.iso19111.model.OperationMethod.identifiers (α := α) method) 0 with
-  | some id' =>
-    t'1 := (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')
-  | none =>
-    let t'4 := (Gen.iso19111.parammap.method_by_name (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method)
-    match t'4 with
-    | some map =>
-      if (map.epsg_code > (0 : Int)) then
-        t'1 := ("EPSG", toString map.epsg_code)
-      else
-        match t'4 with
-        | some ({ proj_name := some proj, proj_aux := proj_aux, .. }) =>
-          t'1 := ("PROJ", match proj_aux with | some aux => proj ++ " " ++ aux | none => proj)
-        | _ =>
-          throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method without identifier")
-    | _ =>
-      match t'4 with
-      | some ({ proj_name := some proj, proj_aux := proj_aux, .. }) =>
-        t'1 := ("PROJ", match proj_aux with | some aux => proj ++ " " ++ aux | none => proj)
-      | _ =>
-        throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method without identifier")
-  let (method_auth, method_code) := t'1
-  let mapping := if method_auth = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) method_code).toOption.bind (Gen.iso19111.parammap.method_by_code (α := α))) else ((Gen.iso19111.parammap.method_by_name (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method))
-  let sources := Gen.iso19111.model.Conversion.parameters' (α := α) conversion
-  if (Int.ofNat sources.size) > MAX_PARAMS then
-    throw (Gen.iso19111.model.FactoryError.Format ("Cannot insert projection with more than " ++ (toString MAX_PARAMS) ++ " parameters"))
-  let mut ordered : (Array (Gen.iso19111.model.Parameter α)) := #[]
-  match mapping with
-  | some map =>
-    for wanted in map.params do
-      ordered := ordered ++ (sources.filter (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.name' (α := α) parameter) = wanted.wkt2_name)))
-  | _ =>
-    pure ()
-  if (Int.ofNat ordered.size) ≠ (Int.ofNat sources.size) then
-    ordered := sources
-  let mut sql := "INSERT INTO conversion VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.Conversion.name (α := α) conversion)) ++ "','','" ++ ((Gen.iso19111.insert.quote (α := α)) method_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) method_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method)) ++ "'"
-  for parameter in ordered do
-    let mut t'7 : (String × String) := default
-    if (Gen.iso19111.model.Parameter.code_space' (α := α) parameter).isEmpty = true then
-      let epsg := (Option.map (fun (param : Gen.iso19111.parammap.ParamMap) => param.epsg_code) (mapping.bind (fun (map : Gen.iso19111.parammap.MethodMap) => map.params.find? (fun (p : Gen.iso19111.parammap.ParamMap) => decide (p.wkt2_name = (Gen.iso19111.model.Parameter.name' (α := α) parameter)))))).getD (0 : Int)
-      if epsg = (0 : Int) then
-        throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with method parameter without identifier")
-      t'7 := ("EPSG", toString epsg)
-    else
-      t'7 := (Gen.iso19111.model.Parameter.code_space' (α := α) parameter, Gen.iso19111.model.Parameter.code' (α := α) parameter)
-    let (param_auth, param_code) := t'7
-    let Gen.iso19111.model.ParameterValue.Measure measure := Gen.iso19111.model.Parameter.value' (α := α) parameter
-      | throw (Gen.iso19111.model.FactoryError.Format "Cannot insert projection with non-numeric parameter value")
-    let (t'9, t'10) ← Gen.iso19111.insert.Writer.unit (α := α) self (Gen.iso19111.model.Measure.unit' (α := α) measure) auth
-    self := t'10
-    let (unit_auth, unit_code) := t'9
-    sql := sql ++ (",'" ++ ((Gen.iso19111.insert.quote (α := α)) param_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) param_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) (Gen.iso19111.model.Parameter.name' (α := α) parameter)) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) (Gen.iso19111.model.Measure.value' (α := α) measure)) ++ ",'" ++ ((Gen.iso19111.insert.quote (α := α)) unit_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) unit_code) ++ "'")
-  for _ in Rs.rangeI (Int.ofNat ordered.size) MAX_PARAMS do
-    sql := sql ++ ",NULL,NULL,NULL,NULL,NULL,NULL"
-  sql := sql ++ ",0);"
-  let t'12 ← Gen.iso19111.insert.Writer.push (α := α) self sql
-  self := t'12
-  let t'15 := Gen.iso19111.insert.Writer.usages (α := α) self domains "conversion" auth code
-  match t'15 with
-  | .ok t'14 =>
-    self := t'14
-  | .error _ => pure ()
-  Except.map (fun _ => ()) t'15
-  return self
-
 @[nospecialize] def Gen.iso19111.insert.insert_statements {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (object : (Gen.iso19111.factory.AuthorityObject α)) (auth_name : String) (code : String) (components : Gen.iso19111.insert.ComponentCodes) (allowed : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   let t'1 ← (Gen.iso19111.insert.InsertSession.start (α := α)) db
   Gen.iso19111.insert.InsertSession.statements_for (α := α) t'1 object auth_name code components allowed
+
+@[nospecialize] def Gen.iso19111.insert.InsertSession.drop {α : Type} [Num α] (self : (Gen.iso19111.insert.InsertSession α)) : (Gen.iso19111.insert.InsertSession α) := Id.run do
+  let mut self := self
+  self := ({ self with db := ({ self.db with insert_session := false } : (Gen.iso19111.factory.DatabaseContext α)) } : (Gen.iso19111.insert.InsertSession α))
+  return self
 
 end ProjModel

@@ -771,6 +771,10 @@ structure Gen.iso19111.pipeline.Pipeline where
   steps : (Array Gen.iso19111.pipeline.Step)
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.iso19111.pipeline.Pipeline.parse {α : Type} [Num α] (text : String) : Gen.iso19111.pipeline.Pipeline := Id.run do
+  let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text #[]
+  return ({ steps := t'1 } : Gen.iso19111.pipeline.Pipeline)
+
 @[nospecialize] def Gen.iso19111.pipeline.Pipeline.inverse {α : Type} [Num α] (self : Gen.iso19111.pipeline.Pipeline) : Gen.iso19111.pipeline.Pipeline :=
   (let steps := (self.steps.reverse.map (fun (step : Gen.iso19111.pipeline.Step) => (Id.run do
           let mut inverse := step
@@ -781,9 +785,5 @@ deriving Inhabited, Repr, DecidableEq
             inverse := ({ inverse with name := if step.name = "push" then "pop" else "push" } : Gen.iso19111.pipeline.Step)
             inverse := ({ inverse with inverted := false } : Gen.iso19111.pipeline.Step)
           return inverse))); ({ steps := steps } : Gen.iso19111.pipeline.Pipeline))
-
-@[nospecialize] def Gen.iso19111.pipeline.Pipeline.parse {α : Type} [Num α] (text : String) : Gen.iso19111.pipeline.Pipeline := Id.run do
-  let (t'1, t'2) := Gen.iso19111.pipeline.parse_proj_string (α := α) text #[]
-  return ({ steps := t'1 } : Gen.iso19111.pipeline.Pipeline)
 
 end ProjModel

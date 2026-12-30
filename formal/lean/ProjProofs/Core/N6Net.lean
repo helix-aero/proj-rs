@@ -99,28 +99,4 @@ theorem n6_is_explicit_path (name : String) :
         simp only [Int.ofNat_eq_natCast] at this
         omega
 
-/-- The longitude of a prime meridian is the one of the first row the base answers for the datum, turned into degrees by `to_degrees` with the factor and the
-name of the unit of this same row. -/
-theorem n6_prime_degrees (c : Gen.outside.Connection α) (e : Gen.crs.Earth α) (d : α) (h : Gen.crs.prime_degrees c e = .ok d) :
-    ∃ sql rows row lon conv name, c.ask sql #[.Text (Rs.bytes e.datum_auth), .Text (Rs.bytes e.datum_code)] = .ok rows ∧
-      Rs.getO rows 0 = some row ∧ Gen.crs.column_f64 (α := α) row 0 = .ok lon ∧ Gen.crs.column_f64_opt (α := α) row 1 = .ok conv ∧
-      Gen.crs.column_text (α := α) row 2 = .ok name ∧ Gen.crs.to_degrees (α := α) lon conv name = .ok d := by
-  unfold Gen.crs.prime_degrees at h
-  obtain ⟨⟨lon, conv, name⟩, h1, h⟩ := bind_eq_ok h
-  unfold Gen.outside.Connection.query_row at h1
-  obtain ⟨rows, q, h1⟩ := bind_eq_ok h1
-  dsimp only at h1 h
-  split at h1
-  · next row q' =>
-    obtain ⟨a, k1, h1⟩ := bind_eq_ok h1
-    obtain ⟨b, k2, h1⟩ := bind_eq_ok h1
-    obtain ⟨n, k3, h1⟩ := bind_eq_ok h1
-    cases h1
-    refine ⟨_, rows, row, _, _, _, q, q', k1, k2, k3, ?_⟩
-    revert h
-    cases Gen.crs.to_degrees (α := α) lon conv name with
-    | ok x => intro h; cases h; rfl
-    | error x => intro h; cases h
-  · cases h1
-
 end ProjModel.N6Net

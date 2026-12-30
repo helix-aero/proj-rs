@@ -501,6 +501,11 @@ fn resolve_operation(definition: &str) -> Result<Operation, String> {
         definition.to_owned()
     };
     let trimmed = text.trim();
+    if names_an_init_crs(trimmed) {
+        return Err(
+            "init=epsg:/init=IGNF: syntax not supported in non-PROJ4 emulation mode".to_owned(),
+        );
+    }
     if trimmed.contains("proj=") || trimmed.contains("init=") {
         return Operation::create(trimmed).map_err(|error| error.to_string());
     }
@@ -523,6 +528,15 @@ fn resolve_operation(definition: &str) -> Result<Operation, String> {
     };
     let definition = coordinate_operation_proj(&operation, &db)?;
     Operation::create(&definition).map_err(|error| error.to_string())
+}
+
+/// Whether a step of `definition` is a CRS of the database, which PROJ expands only for the
+/// programs that ask for the PROJ 4 rules (`PROJStringParser::createFromPROJString`).
+fn names_an_init_crs(definition: &str) -> bool {
+    definition.split_whitespace().any(|word| {
+        let word = word.trim_start_matches('+').to_ascii_lowercase();
+        word.starts_with("init=epsg:") || word.starts_with("init=ignf:")
+    })
 }
 
 /// The conversion of a projection has no CRS pair: it is written alone.

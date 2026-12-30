@@ -16,8 +16,6 @@ src/crs.rs	crs::bare	ProjModel.Q4Words.q4_bare	A word loses one leading + and no
 src/crs.rs	crs::dictionary_spec,crs::bare	ProjModel.Q4Words.q4_dictionary_spec	The answer is s exactly when the word is init=s or +init=s and s names a file of the disk
 src/crs.rs	crs::is_inverted	ProjModel.Q4Words.q4_is_inverted	Joining two lists of words is the exclusive or of the two answers, in any order: a step is inverted when inv is there an odd number of times
 src/crs.rs	crs::is_ellipsoid_key	ProjModel.Q4Words.q4_is_ellipsoid_key	For key=value: true exactly when the key is one of the nine that give a shape (ellps, datum, a, b, rf, f, es, e, R)
-src/crs.rs	crs::classify_axis	ProjModel.Q4Texts.q4_classify_axis	The kind of an axis does not depend on the case of its texts; it is a latitude exactly when its name says latitude, a longitude exactly when it says longitude and not latitude
-src/crs.rs	crs::grid_method	ProjModel.Q4Texts.q4_grid_method	True exactly when the lowered name holds grid, deformation or tinshift; the case does not matter
 src/crs.rs	crs::format_f64	ProjModel.Q4Texts.q4_format_f64	The number with 15 decimals less some zeros of its end: no other digit is lost and the point stays (that every useless zero goes is not said)
 src/error.rs	error::EllipsoidError::fmt,error::ProjectionError::fmt	ProjModel.Q4Texts.q4_error_messages	Every error writes a text that is not empty after what was written, never fails, and two different errors have different texts
 src/engine.rs	engine::TransformError::from_ProjectionError	ProjModel.Q4Texts.q4_error_kinds	Which refusal of a projection becomes which error of a point: NonFinite alone stays, a wrong scale or zone is InvalidCoord, all the rest is OutsideDomain
@@ -64,17 +62,14 @@ src/info.rs	info::opens_section	ProjModel.Q4Info.q4_opens_section	True exactly w
 src/info.rs	info::section_text	ProjModel.Q4Info.q4_section_text	Every text given has no < and comes from a file with a line that opens the section (files under 999999 lines)
 src/proj.rs	proj::Proj::lib_info,proj::ProjBuilder::lib_info	ProjModel.Q4Info.q4_lib_info	The numbers of the version and its text agree, whoever is asked
 src/info.rs	info::library_info	ProjModel.Q4Info.q4_lib_info	The numbers of the version and its text agree, whoever is asked
-src/crs.rs	crs::read_helmert_raw	ProjModel.Q4Crs.q4_read_helmert_raw	Every row read: each of the eighteen numbers comes from its own column and is 0 when the column is null
-src/crs.rs	crs::unit_factors	ProjModel.Q4Crs.q4_unit_factors	Every answer: each of the seven factors is the one of its EPSG code, and none is missing
 src/crs.rs	crs::init_file_section	ProjModel.Q4Crs.q4_init_file_section	A file that is not found is refused, but for nad27:3901 which is written in the code; else the text comes from the section of the file read
 src/crs.rs	crs::init_definition	ProjModel.Q4Crs.q4_init_definition	FILE:SECTION is read in FILE when it is neither IGNF nor epsg; a text without a colon nor the prefix epsg: is refused (texts without blanks around)
 src/crs.rs	crs::check_readable,crs::user_crs	ProjModel.Q4Crs.q4_check_readable	A text is readable exactly when a CRS is read in it
 src/crs.rs	crs::check_well_known	ProjModel.Q4Crs.q4_check_well_known	Every text accepted is a derived projected CRS whose pipeline is built, or has a PROJ string that check_proj accepts and that is no pipeline
 src/crs.rs	crs::is_topocentric_crs	ProjModel.Q4Crs.q4_is_topocentric	True exactly when two words of the definition, without their + signs, are proj=topocentric and type=crs
 src/crs.rs	crs::has_horizontal_component	ProjModel.Q4Crs.q4_has_horizontal_component	True exactly for a compound CRS of the database whose first part is projected or geographic
-src/crs.rs	crs::angular_unit	ProjModel.Q4Crs.q4_angular_unit	Grads are only answered for a unit, in the first row the base gives for the code, whose name says so or whose factor is pi/200 to 1e-12
 src/crs.rs	crs::ignf_definition	ProjModel.Q4Context.q4_ignf_definition	Refused in two ways only: the database does not open, or the code has no PROJ string
-src/gie.rs	gie::transform,gie::step	ProjModel.Q4Steps.q4_gie_transform	NoInverse without an operation; else the answer of the operation in the direction asked, on angles turned into radians exactly when this direction reads radians
+src/gie.rs	gie::transform,gie::step	ProjModel.Q4Steps.q4_gie_transform,ProjModel.Q4Steps.q4_gie_operation	the refusal of the choice of the operation when there is none (NoInverse for a block without operation); else the answer of the operation in the direction asked, on angles turned into radians exactly when this direction reads radians
 src/engine.rs	engine::parse_dms_degrees	ProjModel.Q4Steps.q4_parse_dms_degrees	Blanks around an angle change nothing to its value nor to its refusal
 src/lib.rs	batch_path	ProjModel.Q4Steps.q4_batch_path	One of avx512, avx2, neon, portable, and the one of simd unless it is portable
 src/engine.rs	engine::Operation::failure_message	ProjModel.Q4Steps.q4_failure_message	One case: a step that is not a pipeline has no message for a failure of its inverse

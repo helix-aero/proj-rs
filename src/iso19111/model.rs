@@ -731,10 +731,12 @@ pub enum UnitKind {
     Unknown,
 }
 
-/// `UnitOfMeasure::operator==`: units are the same when they have the same name.
+/// Units are the same when they have the same name and the same length, to 1e-10: texts write a
+/// factor with 12 to 17 digits. `UnitOfMeasure::operator==` of PROJ compares the names alone.
 impl PartialEq for UnitOfMeasure {
     fn eq(&self, other: &Self) -> bool {
-        self.name == other.name
+        let scale = self.factor.abs().max(other.factor.abs());
+        self.name == other.name && (self.factor - other.factor).abs() <= 1e-10 * scale
     }
 }
 

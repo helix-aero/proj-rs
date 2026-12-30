@@ -51,18 +51,15 @@ deriving Inhabited
   let degrees := (measure.value * measure.unit.factor) / (Gen.iso19111.model.UnitOfMeasure.degree (α := α)).factor
   if (pole_only = true) ∧ ((Num.abs ((Num.abs degrees) - (90.0 : α))) ≥ (1.0e-10 : α)) then
     return (← none)
-  let mut t'6 : String := default
+  let t'6 ← Rs.getO cs.axes 0
+  let unit := t'6.unit
   if degrees > (0.0 : α) then
-    t'6 := "south"
+    some ((Gen.iso19111.model.CartesianCS.create_north_pole_easting_south_northing_south (α := α)) unit)
   else
     if degrees < (0.0 : α) then
-      t'6 := "north"
+      some ((Gen.iso19111.model.CartesianCS.create_south_pole_easting_north_northing_north (α := α)) unit)
     else
-      return (← none)
-  let direction := t'6
-  let t'7 ← Rs.getO cs.axes 0
-  let unit := t'7.unit
-  some ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Easting" "E" direction unit, (Gen.iso19111.model.Axis.new (α := α)) "Northing" "N" direction unit] } : (Gen.iso19111.model.CartesianCS α))
+      none
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktObject.bound {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktObject α)) : (Option (Gen.iso19111.model.BoundCRS α)) :=
   match self with | Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Bound crs) => some crs | _ => none

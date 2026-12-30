@@ -4,6 +4,8 @@ import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.datum_ops.helmert_batch.s00
 import ProjModel.Gen.engine.datum_ops.s00
 import ProjModel.Gen.engine.s00
+import ProjModel.Gen.gpu.program
+import ProjModel.Gen.proj.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -221,5 +223,8 @@ deriving Inhabited
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     throw ((Gen.engine.CreateError.missing (α := α)) ("missing " ++ key))
   (Gen.engine.datum_ops.optional_number (α := α)) params key
+
+@[nospecialize] def Gen.engine.datum_ops.WebMerc.gpu_kernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuOp α)) :=
+  (let code := if way = Gen.proj.Direction.Inverse then Gen.gpu.program.Opcode.MercInv else Gen.gpu.program.Opcode.MercFwd; some ((Gen.gpu.program.GpuOp.new (α := α)) code #[(1.0 : α)]))
 
 end ProjModel

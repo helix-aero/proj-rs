@@ -1,8 +1,10 @@
 -- Written by formal/extract from src/projsync.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.network.s01
 import ProjModel.Gen.network_cache.s00
 import ProjModel.Gen.network_cache.s01
 import ProjModel.Gen.outside.s00
+import ProjModel.Gen.projdb.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -17,8 +19,40 @@ structure Gen.projsync.Bbox (α : Type) where
   north : α
 deriving Inhabited
 
-@[nospecialize] def Gen.projsync.Bbox.beq {α : Type} [Num α] (a b : (Gen.projsync.Bbox α)) : Bool :=
-  (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))
+inductive Gen.projsync.SpatialTest where
+  | Intersects
+  | Contains
+deriving Inhabited, Repr, DecidableEq
+def Gen.projsync.SpatialTest.toIdx : Gen.projsync.SpatialTest → Int
+  | .Intersects => 0
+  | .Contains => 1
+
+inductive Gen.projsync.VersionFiltering where
+  | Apply
+  | Ignore
+deriving Inhabited, Repr, DecidableEq
+def Gen.projsync.VersionFiltering.toIdx : Gen.projsync.VersionFiltering → Int
+  | .Apply => 0
+  | .Ignore => 1
+
+inductive Gen.projsync.WorldCoverage where
+  | Include
+  | Exclude
+deriving Inhabited, Repr, DecidableEq
+def Gen.projsync.WorldCoverage.toIdx : Gen.projsync.WorldCoverage → Int
+  | .Include => 0
+  | .Exclude => 1
+
+structure Gen.projsync.Query (α : Type) where
+  source_id : String
+  area_of_use : String
+  file : String
+  bbox : (Option (Gen.projsync.Bbox α))
+  all : Bool
+  spatial_test : Gen.projsync.SpatialTest
+  world_coverage : Gen.projsync.WorldCoverage
+  version_filtering : Gen.projsync.VersionFiltering
+deriving Inhabited
 
 @[nospecialize] def Gen.projsync.Bbox.new {α : Type} [Num α] (west : α) (south : α) (east : α) (north : α) : (Gen.projsync.Bbox α) := Id.run do
   let (west'1, east'2) := (west, east)
@@ -35,9 +69,6 @@ deriving Inhabited
       if (((Num.abs west'1) < (180.0 : α)) ∧ ((Num.abs east'2) < (180.0 : α))) ∧ (east'2 < west'1) then
         east'2 := east'2 + (360.0 : α)
   return ({ west := west'1, south := south, east := east'2, north := north } : (Gen.projsync.Bbox α))
-
-@[nospecialize] def Gen.projsync.DOWNLOADS {α : Type} [Num α] : Int :=
-  (0 : Int)
 
 inductive Gen.projsync.Geometry (α : Type) where
   | Absent
@@ -62,38 +93,6 @@ inductive Gen.projsync.Decision (α : Type) where
   | Matched (f0 : (Gen.projsync.Entry α))
 deriving Inhabited
 
-@[nospecialize] def Gen.projsync.Geometry.beq {α : Type} [Num α] (a b : (Gen.projsync.Geometry α)) : Bool :=
-  match a, b with
-  | .Absent , .Absent  => true
-  | .Unusable , .Unusable  => true
-  | .World x0 x1, .World y0 y1 => (decide (Num.eq x0 y0)) && (decide (Num.eq x1 y1))
-  | .Bounds x0 x1 x2 x3, .Bounds y0 y1 y2 y3 => (decide (Num.eq x0 y0)) && (decide (Num.eq x1 y1)) && (decide (Num.eq x2 y2)) && (decide (Num.eq x3 y3))
-  | _, _ => false
-
-@[nospecialize] def Gen.projsync.Entry.beq {α : Type} [Num α] (a b : (Gen.projsync.Entry α)) : Bool :=
-  (decide (a.name = b.name)) && (decide (a.source_id = b.source_id)) && (decide (a.area_of_use = b.area_of_use)) && (decide (a.file_size = b.file_size)) && (decide (a.version_added = b.version_added)) && (decide (a.version_removed = b.version_removed)) && (Gen.projsync.Geometry.beq (α := α) a.geometry b.geometry)
-
-@[nospecialize] def Gen.projsync.Decision.beq {α : Type} [Num α] (a b : (Gen.projsync.Decision α)) : Bool :=
-  match a, b with
-  | .TooRecent x0 x1, .TooRecent y0 y1 => (Gen.projsync.Entry.beq (α := α) x0 y0) && (decide (x1 = y1))
-  | .Removed x0 x1, .Removed y0 y1 => (Gen.projsync.Entry.beq (α := α) x0 y0) && (decide (x1 = y1))
-  | .Matched x0, .Matched y0 => (Gen.projsync.Entry.beq (α := α) x0 y0)
-  | _, _ => false
-
-structure Gen.projsync.DownloadError where
-  url : String
-deriving Inhabited, Repr, DecidableEq
-
-@[nospecialize] def Gen.projsync.DownloadError.fmt {α : Type} [Num α] (self : Gen.projsync.DownloadError) (f : String) : (Except Unit String) := do
-  let mut f := f
-  let t'1 := f
-  f := f ++ ("cannot download " ++ self.url)
-  .ok ()
-  return f
-
-@[nospecialize] def Gen.projsync.DownloadError.url' {α : Type} [Num α] (self : Gen.projsync.DownloadError) : String :=
-  self.url
-
 @[nospecialize] def Gen.projsync.INDEX_FILE_NAME {α : Type} [Num α] : String :=
   "files.geojson"
 
@@ -101,26 +100,9 @@ structure Gen.projsync.Index (α : Type) where
   entries : (Array (Gen.projsync.Entry α))
 deriving Inhabited
 
-@[nospecialize] def Gen.projsync.Index.beq {α : Type} [Num α] (a b : (Gen.projsync.Index α)) : Bool :=
-  (a.entries.size == b.entries.size && (a.entries.zip b.entries).all fun x => (Gen.projsync.Entry.beq (α := α) x.1 x.2))
-
-@[nospecialize] def Gen.projsync.Index.entries' {α : Type} [Num α] (self : (Gen.projsync.Index α)) : (Array (Gen.projsync.Entry α)) :=
-  self.entries
-
 structure Gen.projsync.IndexError where
   f0 : String
 deriving Inhabited, Repr, DecidableEq
-
-@[noinline, nospecialize] def Gen.projsync.Index.parse.hit {α : Type} [Num α] (a0 : String) : (Except Gen.projsync.IndexError (Gen.projsync.Index α)) :=
-  dbgTrace "opaque projsync::Index::parse" fun _ => default
-@[implemented_by Gen.projsync.Index.parse.hit] opaque Gen.projsync.Index.parse {α : Type} [Num α] (a0 : String) : (Except Gen.projsync.IndexError (Gen.projsync.Index α))
-
-@[nospecialize] def Gen.projsync.IndexError.fmt {α : Type} [Num α] (self : Gen.projsync.IndexError) (f : String) : (Except Unit String) := do
-  let mut f := f
-  let t'1 := f
-  f := f ++ self.f0
-  .ok ()
-  return f
 
 inductive Gen.projsync.Json (α : Type) where
   | Null
@@ -131,24 +113,6 @@ inductive Gen.projsync.Json (α : Type) where
   | Object (f0 : (_root_.Array (String × (Gen.projsync.Json α))))
 
 instance Gen.projsync.Json.instInhabited {α : Type} [Inhabited α] : Inhabited (Gen.projsync.Json α) := ⟨.Null⟩
-
-@[nospecialize] def Gen.projsync.Json.beq.once {α : Type} [Num α] (rec' : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool) (a b : (Gen.projsync.Json α)) : _root_.Bool :=
-  match a, b with
-  | .Null , .Null  => true
-  | .Bool , .Bool  => true
-  | .Number x0 x1, .Number y0 y1 => (decide (Num.eq x0 y0)) && (decide (x1 = y1))
-  | .Str x0, .Str y0 => (decide (x0 = y0))
-  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (rec' x.1 x.2))
-  | .Object x0, .Object y0 => (x0.size == y0.size && (x0.zip y0).all fun x => ((decide (x.1.1 = x.2.1)) && (rec' x.1.2 x.2.2)))
-  | _, _ => false
-
-@[nospecialize] def Gen.projsync.Json.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool :=
-  match n with
-  | 0 => fun a b => default
-  | n + 1 => fun a b => Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) n) a b
-
-@[nospecialize] def Gen.projsync.Json.beq {α : Type} [Num α] (a b : (Gen.projsync.Json α)) : _root_.Bool :=
-  Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) Rs.loopFuel) a b
 
 structure Gen.projsync.Reader where
   bytes : (Array Int)
@@ -479,92 +443,6 @@ structure Gen.projsync.Reader.array.Cycle (α : Type) [Num α] where
     throw (Gen.projsync.Reader.error (α := α) parser "unexpected trailing characters")
   return value
 
-inductive Gen.projsync.SpatialTest where
-  | Intersects
-  | Contains
-deriving Inhabited, Repr, DecidableEq
-def Gen.projsync.SpatialTest.toIdx : Gen.projsync.SpatialTest → Int
-  | .Intersects => 0
-  | .Contains => 1
-
-inductive Gen.projsync.VersionFiltering where
-  | Apply
-  | Ignore
-deriving Inhabited, Repr, DecidableEq
-def Gen.projsync.VersionFiltering.toIdx : Gen.projsync.VersionFiltering → Int
-  | .Apply => 0
-  | .Ignore => 1
-
-inductive Gen.projsync.WorldCoverage where
-  | Include
-  | Exclude
-deriving Inhabited, Repr, DecidableEq
-def Gen.projsync.WorldCoverage.toIdx : Gen.projsync.WorldCoverage → Int
-  | .Include => 0
-  | .Exclude => 1
-
-structure Gen.projsync.Query (α : Type) where
-  source_id : String
-  area_of_use : String
-  file : String
-  bbox : (Option (Gen.projsync.Bbox α))
-  all : Bool
-  spatial_test : Gen.projsync.SpatialTest
-  world_coverage : Gen.projsync.WorldCoverage
-  version_filtering : Gen.projsync.VersionFiltering
-deriving Inhabited
-
-@[nospecialize] def Gen.projsync.Query.beq {α : Type} [Num α] (a b : (Gen.projsync.Query α)) : Bool :=
-  (decide (a.source_id = b.source_id)) && (decide (a.area_of_use = b.area_of_use)) && (decide (a.file = b.file)) && (match a.bbox, b.bbox with | some x, some y => (Gen.projsync.Bbox.beq (α := α) x y) | none, none => true | _, _ => false) && (decide (a.all = b.all)) && (decide (a.spatial_test = b.spatial_test)) && (decide (a.world_coverage = b.world_coverage)) && (decide (a.version_filtering = b.version_filtering))
-
-structure Gen.projsync.Selection (α : Type) where
-  decisions : (Array (Gen.projsync.Decision α))
-  source_ids : (Array String)
-  areas_of_use : (Array String)
-  files : (Array String)
-  found_source_id : Bool
-  found_area_of_use : Bool
-  found_file : Bool
-deriving Inhabited
-
-@[nospecialize] def Gen.projsync.Selection.beq {α : Type} [Num α] (a b : (Gen.projsync.Selection α)) : Bool :=
-  (a.decisions.size == b.decisions.size && (a.decisions.zip b.decisions).all fun x => (Gen.projsync.Decision.beq (α := α) x.1 x.2)) && (decide (a.source_ids = b.source_ids)) && (decide (a.areas_of_use = b.areas_of_use)) && (decide (a.files = b.files)) && (decide (a.found_source_id = b.found_source_id)) && (decide (a.found_area_of_use = b.found_area_of_use)) && (decide (a.found_file = b.found_file))
-
-@[nospecialize] def Gen.projsync.atoi {α : Type} [Num α] (text : String) : Int :=
-  (let trimmed := Rs.trimStart text; let (sign, digits) := match Rs.stripPrefix trimmed (Rs.pChar '-') with | some rest => ((-1 : Int), rest) | none => ((1 : Int), (Rs.stripPrefix trimmed (Rs.pChar '+')).getD trimmed); let number := String.ofList (Rs.takeWhileA (fun (x__ : Char) => Rs.isDigit (Rs.cp x__)) (Rs.chars digits)).toList; (Option.map (fun (value : Int) => sign * value) (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) number).toOption).getD (0 : Int))
-
-@[nospecialize] def Gen.projsync.bbox_matches {α : Type} [Num α] (geometry : (Gen.projsync.Geometry α)) (query : (Gen.projsync.Query α)) : Bool := Id.run do
-  if (¬ (query.all = true)) ∧ (query.bbox.isNone = true) then
-    return true
-  let mut t'1 : (α × α × α × α) := default
-  match geometry with
-  | Gen.projsync.Geometry.Absent =>
-    return query.all
-  | Gen.projsync.Geometry.Unusable =>
-    return false
-  | Gen.projsync.Geometry.World south north =>
-    if query.world_coverage = Gen.projsync.WorldCoverage.Exclude then
-      return false
-    if query.all = true then
-      return true
-    t'1 := (-(1.7976931348623157e308 : α), (1.7976931348623157e308 : α), south, north)
-  | Gen.projsync.Geometry.Bounds west south east north =>
-    if query.all = true then
-      return true
-    t'1 := (west, east, south, north)
-  let (west, east, south, north) := t'1
-  let some bbox := query.bbox
-    | return false
-  return #[(0.0 : α), (-360.0 : α), (360.0 : α)].any (fun (turn : α) => (let (west'7, east'8) := (west + turn, east + turn); match query.spatial_test with | Gen.projsync.SpatialTest.Intersects => (((decide (bbox.west < east'8)) && (decide (west'7 < bbox.east))) && (decide (bbox.south < north))) && (decide (south < bbox.north)) | Gen.projsync.SpatialTest.Contains => (((decide (west'7 ≥ bbox.west)) && (decide (south ≥ bbox.south))) && (decide (east'8 ≤ bbox.east))) && (decide (north ≤ bbox.north))))
-
-@[noinline, nospecialize] def Gen.projsync.database_data_version.hit {α : Type} [Num α] : (Option (Int × Int × String)) :=
-  dbgTrace "opaque projsync::database_data_version" fun _ => default
-@[implemented_by Gen.projsync.database_data_version.hit] opaque Gen.projsync.database_data_version {α : Type} [Num α] : (Option (Int × Int × String))
-
-@[noinline, nospecialize] def Gen.projsync.download.hit {α : Type} [Num α] (a0 : String) (a1 : String) : (Except Gen.projsync.DownloadError String) :=
-  dbgTrace "opaque projsync::download" fun _ => default
-@[implemented_by Gen.projsync.download.hit] opaque Gen.projsync.download {α : Type} [Num α] (a0 : String) (a1 : String) : (Except Gen.projsync.DownloadError String)
-
 @[nospecialize] def Gen.projsync.get_bbox.once {α : Type} [Num α] (rec' : ∀ (json : (Gen.projsync.Json α)), (Array α)) (json : (Gen.projsync.Json α)) : (Array α) := Id.run do
   let Gen.projsync.Json.Array items := json
     | return #[]
@@ -669,12 +547,88 @@ deriving Inhabited
   let file_size := match (Gen.projsync.member (α := α)) properties "file_size" with | some (Gen.projsync.Json.Number _ (some size)) => size | _ => (0 : Int)
   some ({ name := name, source_id := string_member "source_id", area_of_use := string_member "area_of_use", file_size := file_size, version_added := string_member "version_added", version_removed := string_member "version_removed", geometry := (Gen.projsync.geometry_of (α := α)) ((Gen.projsync.member (α := α)) members "geometry") } : (Gen.projsync.Entry α))
 
+@[nospecialize] def Gen.projsync.Index.parse {α : Type} [Num α] (text : String) : (Except Gen.projsync.IndexError (Gen.projsync.Index α)) := do
+  let t'1 ← Except.mapError Gen.projsync.IndexError.mk ((Gen.projsync.Json.parse (α := α)) text)
+  let root := t'1
+  let Gen.projsync.Json.Object members := root
+    | throw (Gen.projsync.IndexError.mk "no features member")
+  let some features := (Gen.projsync.member (α := α)) members "features"
+    | throw (Gen.projsync.IndexError.mk "no features member")
+  let features'3 := match features with | Gen.projsync.Json.Array items => items | Gen.projsync.Json.Object members'2 => members'2.map (fun ((_, value) : (String × (Gen.projsync.Json α))) => value) | _ => #[]
+  let entries := features'3.filterMap (Gen.projsync.entry_of (α := α))
+  return ({ entries := entries } : (Gen.projsync.Index α))
+
+@[nospecialize] def Gen.projsync.IndexError.fmt {α : Type} [Num α] (self : Gen.projsync.IndexError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ self.f0
+  .ok ()
+  return f
+
+@[nospecialize] def Gen.projsync.atoi {α : Type} [Num α] (text : String) : Int :=
+  (let trimmed := Rs.trimStart text; let (sign, digits) := match Rs.stripPrefix trimmed (Rs.pChar '-') with | some rest => ((-1 : Int), rest) | none => ((1 : Int), (Rs.stripPrefix trimmed (Rs.pChar '+')).getD trimmed); let number := String.ofList (Rs.takeWhileA (fun (x__ : Char) => Rs.isDigit (Rs.cp x__)) (Rs.chars digits)).toList; (Option.map (fun (value : Int) => sign * value) (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) number).toOption).getD (0 : Int))
+
+@[nospecialize] def Gen.projsync.version_pair {α : Type} [Num α] (text : String) : (Option (Int × Int)) := do
+  let mut parts := Rs.split text (Rs.pChar '.')
+  let t'1 := Rs.getO parts 0
+  parts := Rs.slice parts 1 (Int.ofNat parts.size)
+  let t'2 ← t'1
+  let major := (Gen.projsync.atoi (α := α)) t'2
+  let t'3 := Rs.getO parts 0
+  parts := Rs.slice parts 1 (Int.ofNat parts.size)
+  let t'4 ← t'3
+  let minor := (Gen.projsync.atoi (α := α)) t'4
+  some (major, minor)
+
+@[nospecialize] def Gen.projsync.database_data_version {α : Type} [Num α] : (Option (Int × Int × String)) := do
+  let t'1 ← ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => Gen.outside.optional (α := α) (Gen.outside.Connection.query_row (α := α) connection "SELECT value FROM metadata WHERE key = 'PROJ_DATA.VERSION'" #[] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_text (α := α) row (0 : Int)) : (Except Gen.outside.SqlError String))) : (Except Gen.projdb.DbFail (Option String))).toOption.join
+  let text := t'1
+  let (major, minor) := ((Gen.projsync.version_pair (α := α)) text).getD ((0 : Int), (0 : Int))
+  some (major, minor, text)
+
+@[nospecialize] def Gen.projsync.DOWNLOADS {α : Type} [Num α] : Int :=
+  (0 : Int)
+
+structure Gen.projsync.DownloadError where
+  url : String
+deriving Inhabited, Repr, DecidableEq
+
 @[nospecialize] def Gen.projsync.file_name_of {α : Type} [Num α] (url : String) : (Option String) := do
   let t'1 ← Rs.getO (Rs.split url (Rs.pChar '?')) 0
   let without_query := t'1
   let t'2 ← Rs.getO (Rs.split without_query (Rs.pChar '/')).reverse 0
   let name := t'2
   if (((!name.isEmpty) && (decide (name ≠ "."))) && (decide (name ≠ ".."))) then some name else none
+
+@[nospecialize] def Gen.projsync.download {α : Type} [Num α] (target_dir : String) (url : String) : (Except Gen.projsync.DownloadError String) := do
+  let failed := fun (_ : Unit) => ({ url := url } : Gen.projsync.DownloadError)
+  let t'1 ← Rs.okOr ((Gen.projsync.file_name_of (α := α)) url) (failed ())
+  let name := t'1
+  let t'2 ← Rs.okOr ((Gen.network.http_get_validated (α := α)) url) (failed ())
+  let fetched := t'2
+  let t'3 ← Except.mapError (fun (_ : Gen.outside.IoError) => failed ()) ((Gen.outside.create_dir_all (α := α)) target_dir)
+  let destination := Rs.pathJoin target_dir name
+  let count := (Gen.projsync.DOWNLOADS (α := α) : Int)
+  let temporary := Rs.pathJoin target_dir ("." ++ name ++ "." ++ (toString Rs.World.process) ++ "." ++ (toString count) ++ ".download")
+  if ((Gen.outside.write (α := α)) temporary fetched.body).toOption.isNone = true then
+    let u_removed := (Gen.outside.remove_file (α := α)) temporary
+    throw (failed ())
+  let cache := (Gen.network_cache.DiskChunkCache.open' (α := α)) (Rs.pathJoin target_dir (Gen.network_cache.DEFAULT_FILE_NAME (α := α) : String))
+  match cache with
+  | some cache'4 =>
+    let u_forgotten := Gen.network_cache.DiskChunkCache.forget_download (α := α) cache'4 url
+  | _ =>
+    pure ()
+  if ((Gen.outside.rename (α := α)) temporary destination).toOption.isNone = true then
+    let u_removed := (Gen.outside.remove_file (α := α)) temporary
+    throw (failed ())
+  let props := ({ size := (if 0 ≤ (Int.ofNat fetched.body.size) ∧ (Int.ofNat fetched.body.size) ≤ (2 ^ 64 - 1) then Except.ok (Int.ofNat fetched.body.size) else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int), last_checked := Gen.network_cache.unix_now (α := α), last_modified := fetched.last_modified, etag := fetched.etag } : Gen.network_cache.FileProperties)
+  match cache with
+  | some cache'7 =>
+    let u_recorded := Gen.network_cache.DiskChunkCache.set_download_properties (α := α) cache'7 url props
+  | _ =>
+    pure ()
+  return destination
 
 @[nospecialize] def Gen.projsync.is_download_needed {α : Type} [Num α] (target_dir : String) (url : String) : Bool := Id.run do
   let some name := (Gen.projsync.file_name_of (α := α)) url
@@ -689,17 +643,39 @@ deriving Inhabited
   | some props =>
     return (Gen.network_cache.is_expired (α := α)) props (Gen.network_cache.DEFAULT_TTL_SECONDS (α := α) : Int)
 
-@[nospecialize] def Gen.projsync.version_pair {α : Type} [Num α] (text : String) : (Option (Int × Int)) := do
-  let mut parts := Rs.split text (Rs.pChar '.')
-  let t'1 := Rs.getO parts 0
-  parts := Rs.slice parts 1 (Int.ofNat parts.size)
-  let t'2 ← t'1
-  let major := (Gen.projsync.atoi (α := α)) t'2
-  let t'3 := Rs.getO parts 0
-  parts := Rs.slice parts 1 (Int.ofNat parts.size)
-  let t'4 ← t'3
-  let minor := (Gen.projsync.atoi (α := α)) t'4
-  some (major, minor)
+structure Gen.projsync.Selection (α : Type) where
+  decisions : (Array (Gen.projsync.Decision α))
+  source_ids : (Array String)
+  areas_of_use : (Array String)
+  files : (Array String)
+  found_source_id : Bool
+  found_area_of_use : Bool
+  found_file : Bool
+deriving Inhabited
+
+@[nospecialize] def Gen.projsync.bbox_matches {α : Type} [Num α] (geometry : (Gen.projsync.Geometry α)) (query : (Gen.projsync.Query α)) : Bool := Id.run do
+  if (¬ (query.all = true)) ∧ (query.bbox.isNone = true) then
+    return true
+  let mut t'1 : (α × α × α × α) := default
+  match geometry with
+  | Gen.projsync.Geometry.Absent =>
+    return query.all
+  | Gen.projsync.Geometry.Unusable =>
+    return false
+  | Gen.projsync.Geometry.World south north =>
+    if query.world_coverage = Gen.projsync.WorldCoverage.Exclude then
+      return false
+    if query.all = true then
+      return true
+    t'1 := (-(1.7976931348623157e308 : α), (1.7976931348623157e308 : α), south, north)
+  | Gen.projsync.Geometry.Bounds west south east north =>
+    if query.all = true then
+      return true
+    t'1 := (west, east, south, north)
+  let (west, east, south, north) := t'1
+  let some bbox := query.bbox
+    | return false
+  return #[(0.0 : α), (-360.0 : α), (360.0 : α)].any (fun (turn : α) => (let (west'7, east'8) := (west + turn, east + turn); match query.spatial_test with | Gen.projsync.SpatialTest.Intersects => (((decide (bbox.west < east'8)) && (decide (west'7 < bbox.east))) && (decide (bbox.south < north))) && (decide (south < bbox.north)) | Gen.projsync.SpatialTest.Contains => (((decide (west'7 ≥ bbox.west)) && (decide (south ≥ bbox.south))) && (decide (east'8 ≤ bbox.east))) && (decide (north ≤ bbox.north))))
 
 @[nospecialize] def Gen.projsync.select {α : Type} [Num α] (index : (Gen.projsync.Index α)) (query : (Gen.projsync.Query α)) (data_version : (Option (Int × Int))) : (Gen.projsync.Selection α) := Id.run do
   let mut selection := ({ decisions := #[], source_ids := #[], areas_of_use := #[], files := #[], found_source_id := false, found_area_of_use := false, found_file := false } : (Gen.projsync.Selection α))
@@ -760,5 +736,66 @@ deriving Inhabited
     if (((matches_file = true) ∧ (matches_source = true)) ∧ (matches_area = true)) ∧ (matches_bbox = true) then
       selection := ({ selection with decisions := selection.decisions.push (Gen.projsync.Decision.Matched entry) } : (Gen.projsync.Selection α))
   return selection
+
+@[nospecialize] def Gen.projsync.DownloadError.url' {α : Type} [Num α] (self : Gen.projsync.DownloadError) : String :=
+  self.url
+
+@[nospecialize] def Gen.projsync.Index.entries' {α : Type} [Num α] (self : (Gen.projsync.Index α)) : (Array (Gen.projsync.Entry α)) :=
+  self.entries
+
+@[nospecialize] def Gen.projsync.Bbox.beq {α : Type} [Num α] (a b : (Gen.projsync.Bbox α)) : Bool :=
+  (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))
+
+@[nospecialize] def Gen.projsync.Geometry.beq {α : Type} [Num α] (a b : (Gen.projsync.Geometry α)) : Bool :=
+  match a, b with
+  | .Absent , .Absent  => true
+  | .Unusable , .Unusable  => true
+  | .World x0 x1, .World y0 y1 => (decide (Num.eq x0 y0)) && (decide (Num.eq x1 y1))
+  | .Bounds x0 x1 x2 x3, .Bounds y0 y1 y2 y3 => (decide (Num.eq x0 y0)) && (decide (Num.eq x1 y1)) && (decide (Num.eq x2 y2)) && (decide (Num.eq x3 y3))
+  | _, _ => false
+
+@[nospecialize] def Gen.projsync.Entry.beq {α : Type} [Num α] (a b : (Gen.projsync.Entry α)) : Bool :=
+  (decide (a.name = b.name)) && (decide (a.source_id = b.source_id)) && (decide (a.area_of_use = b.area_of_use)) && (decide (a.file_size = b.file_size)) && (decide (a.version_added = b.version_added)) && (decide (a.version_removed = b.version_removed)) && (Gen.projsync.Geometry.beq (α := α) a.geometry b.geometry)
+
+@[nospecialize] def Gen.projsync.Decision.beq {α : Type} [Num α] (a b : (Gen.projsync.Decision α)) : Bool :=
+  match a, b with
+  | .TooRecent x0 x1, .TooRecent y0 y1 => (Gen.projsync.Entry.beq (α := α) x0 y0) && (decide (x1 = y1))
+  | .Removed x0 x1, .Removed y0 y1 => (Gen.projsync.Entry.beq (α := α) x0 y0) && (decide (x1 = y1))
+  | .Matched x0, .Matched y0 => (Gen.projsync.Entry.beq (α := α) x0 y0)
+  | _, _ => false
+
+@[nospecialize] def Gen.projsync.DownloadError.fmt {α : Type} [Num α] (self : Gen.projsync.DownloadError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("cannot download " ++ self.url)
+  .ok ()
+  return f
+
+@[nospecialize] def Gen.projsync.Index.beq {α : Type} [Num α] (a b : (Gen.projsync.Index α)) : Bool :=
+  (a.entries.size == b.entries.size && (a.entries.zip b.entries).all fun x => (Gen.projsync.Entry.beq (α := α) x.1 x.2))
+
+@[nospecialize] def Gen.projsync.Json.beq.once {α : Type} [Num α] (rec' : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool) (a b : (Gen.projsync.Json α)) : _root_.Bool :=
+  match a, b with
+  | .Null , .Null  => true
+  | .Bool , .Bool  => true
+  | .Number x0 x1, .Number y0 y1 => (decide (Num.eq x0 y0)) && (decide (x1 = y1))
+  | .Str x0, .Str y0 => (decide (x0 = y0))
+  | .Array x0, .Array y0 => (x0.size == y0.size && (x0.zip y0).all fun x => (rec' x.1 x.2))
+  | .Object x0, .Object y0 => (x0.size == y0.size && (x0.zip y0).all fun x => ((decide (x.1.1 = x.2.1)) && (rec' x.1.2 x.2.2)))
+  | _, _ => false
+
+@[nospecialize] def Gen.projsync.Json.beq.deep {α : Type} [Num α] (n : Nat) : ∀ (a b : (Gen.projsync.Json α)), _root_.Bool :=
+  match n with
+  | 0 => fun a b => default
+  | n + 1 => fun a b => Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) n) a b
+
+@[nospecialize] def Gen.projsync.Json.beq {α : Type} [Num α] (a b : (Gen.projsync.Json α)) : _root_.Bool :=
+  Gen.projsync.Json.beq.once (α := α) (Gen.projsync.Json.beq.deep (α := α) Rs.loopFuel) a b
+
+@[nospecialize] def Gen.projsync.Query.beq {α : Type} [Num α] (a b : (Gen.projsync.Query α)) : Bool :=
+  (decide (a.source_id = b.source_id)) && (decide (a.area_of_use = b.area_of_use)) && (decide (a.file = b.file)) && (match a.bbox, b.bbox with | some x, some y => (Gen.projsync.Bbox.beq (α := α) x y) | none, none => true | _, _ => false) && (decide (a.all = b.all)) && (decide (a.spatial_test = b.spatial_test)) && (decide (a.world_coverage = b.world_coverage)) && (decide (a.version_filtering = b.version_filtering))
+
+@[nospecialize] def Gen.projsync.Selection.beq {α : Type} [Num α] (a b : (Gen.projsync.Selection α)) : Bool :=
+  (a.decisions.size == b.decisions.size && (a.decisions.zip b.decisions).all fun x => (Gen.projsync.Decision.beq (α := α) x.1 x.2)) && (decide (a.source_ids = b.source_ids)) && (decide (a.areas_of_use = b.areas_of_use)) && (decide (a.files = b.files)) && (decide (a.found_source_id = b.found_source_id)) && (decide (a.found_area_of_use = b.found_area_of_use)) && (decide (a.found_file = b.found_file))
 
 end ProjModel

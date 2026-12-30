@@ -22,8 +22,17 @@ namespace ProjModel
           registered'1 := registered'1 ++ crs
           return ({ registered_before := registered_before } : Gen.iso19111.shared.Scope))) (Gen.iso19111.shared.REGISTERED (α := α) : (Array (Gen.iso19111.model.Crs α))))
 
+@[nospecialize] def Gen.iso19111.shared.ArcCrs_share {α : Type} [Num α] (this : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  this
+
 @[nospecialize] def Gen.iso19111.shared.Scope.drop {α : Type} [Num α] (self : Gen.iso19111.shared.Scope) : Gen.iso19111.shared.Scope := Id.run do
   let mut self := self
   return self
+
+@[nospecialize] def Gen.iso19111.shared.ref_ArcCrs_share {α : Type} [Num α] (this : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  this
+
+@[nospecialize] def Gen.iso19111.shared.ref_Crs_share {α : Type} [Num α] (this : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  this
 
 end ProjModel

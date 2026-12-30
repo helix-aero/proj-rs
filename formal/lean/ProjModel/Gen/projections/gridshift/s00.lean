@@ -353,12 +353,7 @@ def Gen.projections.gridshift.Attach.toIdx : Gen.projections.gridshift.Attach �
 @[nospecialize] def Gen.projections.gridshift.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "hgridshift" => some #["grids", "t_epoch", "t_final"] | "vgridshift" => some #["grids", "multiplier", "t_epoch", "t_final"] | "gridshift" => some #["grids", "interpolation", "no_z_transform", "coord_type"] | "xyzgridshift" => some #["grids", "grid_ref", "multiplier"] | _ => none
 
-structure Gen.projections.gridshift.Restore where
-  f0 : Bool
-deriving Inhabited, Repr, DecidableEq
-
-@[nospecialize] def Gen.projections.gridshift.Restore.drop {α : Type} [Num α] (self : Gen.projections.gridshift.Restore) : Gen.projections.gridshift.Restore := Id.run do
-  let mut self := self
-  return self
+@[nospecialize] def Gen.projections.gridshift.with_files_kept_open_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Bool → T')) : (T' × Bool) :=
+  (let previous := (Gen.projections.gridshift.KEEP_OPEN (α := α) : Bool); let answer := body true; (answer, previous))
 
 end ProjModel

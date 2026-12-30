@@ -1,20 +1,22 @@
 //! PROJJSON import: the `JSONParser` of PROJ 9.9.0 (`io.cpp`).
 //!
-//! The object kinds that the model holds are built. Every other `type` is an
-//! error, as is a missing or mistyped member. `createFromUserInput` takes the
-//! CRS branch of [`JsonObject`].
+//! A missing or mistyped member is an error, as is an unknown `type`.
 
 use super::factory::{AuthorityFactory, DatabaseContext};
-use super::json::read_engineering_crs;
 use super::model::{
     Axis, BoundCRS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS,
-    Ellipsoid, EllipsoidalCS, FactoryError, GeodeticCRS, GeodeticReferenceFrame, GeographicCRS,
-    GeoidModel, Identified, Identifier, Measure, Meridian, ObjectDomain, Parameter, ParameterValue,
-    PrimeMeridian, ProjectedCRS, SphericalCS, TemporalExtent, Transformation, UnitKind,
-    UnitOfMeasure, VerticalCRS, VerticalCS, VerticalExtent, VerticalReferenceFrame,
+    Ellipsoid, EllipsoidalCS, EngineeringCRS, EngineeringDatum, FactoryError, GeodeticCRS,
+    GeodeticReferenceFrame, GeographicCRS, GeoidModel, Identified, Identifier, Measure, Meridian,
+    ObjectDomain, OrdinalCS, Parameter, ParameterValue, PrimeMeridian, ProjectedCRS, SphericalCS,
+    TemporalExtent, Transformation, UnitKind, UnitOfMeasure, VerticalCRS, VerticalCS,
+    VerticalExtent, VerticalReferenceFrame,
 };
-use super::niche::DerivedCRS;
+use super::niche::{
+    DerivedCRS, ParametricCRS, ParametricCS, ParametricDatum, TemporalCRS, TemporalCS,
+    TemporalCsKind, TemporalDatum,
+};
+use super::CoordinateMetadata;
 use crate::crs_text::{self, Object, Value};
 use std::sync::Arc;
 
@@ -29,10 +31,6 @@ enum Motion {
 
 /// An object that PROJJSON import produces.
 #[derive(Clone, Debug)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "a CRS is stored inline; the other objects are smaller PROJJSON nodes"
-)]
 pub enum JsonObject {
     /// `Ellipsoid`.
     Ellipsoid(Ellipsoid),
@@ -52,8 +50,24 @@ pub enum JsonObject {
     Transformation(Transformation),
     /// A concatenated operation.
     Concatenated(ConcatenatedOperation),
+    /// `EngineeringDatum`.
+    EngineeringDatum(EngineeringDatum),
+    /// `ParametricDatum`.
+    ParametricDatum(ParametricDatum),
+    /// `TemporalDatum`.
+    TemporalDatum(TemporalDatum),
+    /// `CoordinateMetadata`. One with an epoch is read with a database only.
+    CoordinateMetadata(CoordinateMetadata),
     /// Any CRS.
     Crs(Crs),
+}
+
+fn temporal_cs(axis: Axis, kind: TemporalCsKind) -> CoordinateSystem {
+    CoordinateSystem::Temporal(TemporalCS {
+        identified: Identified::default(),
+        axis,
+        kind,
+    })
 }
 
 fn invalid<T>(message: impl Into<String>) -> Read<T> {
@@ -99,40 +113,6 @@ pub fn coordinate_system_from_json(text: &str) -> Read<CoordinateSystem> {
         deformation_model: None,
     };
     reader.build_cs(object)
-}
-
-/// The CRS that a PROJJSON member `value` holds, read by the strict reader. `None` when the value
-/// is not a CRS this reader builds, so the caller can try its lenient reader.
-pub(super) fn read_crs_value(value: &Value, db: &DatabaseContext) -> Option<Crs> {
-    let mut reader = Reader {
-        db: Some(db),
-        deformation_model: None,
-    };
-    match reader.create(value) {
-        Ok(JsonObject::Crs(crs)) => Some(crs),
-        _ => None,
-    }
-}
-
-/// The ellipsoid of a PROJJSON object, in whichever of its forms and units.
-pub(super) fn read_ellipsoid_object(object: &Object, db: &DatabaseContext) -> Read<Ellipsoid> {
-    Reader {
-        db: Some(db),
-        deformation_model: None,
-    }
-    .build_ellipsoid(object)
-}
-
-/// The prime meridian of a PROJJSON object, its longitude a number of degrees or a measure.
-pub(super) fn read_prime_meridian_object(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Read<PrimeMeridian> {
-    Reader {
-        db: Some(db),
-        deformation_model: None,
-    }
-    .build_prime_meridian(object)
 }
 
 struct Reader<'a> {
@@ -298,8 +278,13 @@ impl Reader<'_> {
             "GeographicCRS" => JsonObject::Crs(Crs::Geographic(self.build_geographic_crs(object)?)),
             "GeodeticCRS" => JsonObject::Crs(Crs::Geodetic(self.build_geodetic_crs(object)?)),
             "ProjectedCRS" => JsonObject::Crs(Crs::Projected(self.build_projected_crs(object)?)),
-            "DerivedGeographicCRS" => {
-                JsonObject::Crs(Crs::Derived(self.build_derived_crs(object)?))
+            "DerivedGeographicCRS"
+            | "DerivedGeodeticCRS"
+            | "DerivedVerticalCRS"
+            | "DerivedEngineeringCRS"
+            | "DerivedParametricCRS"
+            | "DerivedTemporalCRS" => {
+                JsonObject::Crs(Crs::Derived(self.build_derived_crs(kind, object)?))
             }
             "DerivedProjectedCRS" => JsonObject::Crs(Crs::DerivedProjected(
                 self.build_derived_projected_crs(object)?,
@@ -308,10 +293,17 @@ impl Reader<'_> {
             "CompoundCRS" => JsonObject::Crs(Crs::Compound(self.build_compound_crs(object)?)),
             "BoundCRS" => JsonObject::Crs(Crs::Bound(self.build_bound_crs(object)?)),
             "EngineeringCRS" => {
-                let Some(db) = self.db else {
-                    return invalid("Unsupported value of \"type\"");
-                };
-                JsonObject::Crs(Crs::Engineering(read_engineering_crs(object, db)?))
+                JsonObject::Crs(Crs::Engineering(self.build_engineering_crs(object)?))
+            }
+            "ParametricCRS" => JsonObject::Crs(Crs::Parametric(self.build_parametric_crs(object)?)),
+            "TemporalCRS" => JsonObject::Crs(Crs::Temporal(self.build_temporal_crs(object)?)),
+            "EngineeringDatum" => {
+                JsonObject::EngineeringDatum(self.build_engineering_datum(object)?)
+            }
+            "ParametricDatum" => JsonObject::ParametricDatum(self.build_parametric_datum(object)?),
+            "TemporalDatum" => JsonObject::TemporalDatum(self.build_temporal_datum(object)?),
+            "CoordinateMetadata" => {
+                JsonObject::CoordinateMetadata(self.build_coordinate_metadata(object)?)
             }
             "DatumEnsemble" => JsonObject::DatumEnsemble(self.build_ensemble(object)?),
             "GeodeticReferenceFrame" => {
@@ -371,7 +363,8 @@ impl Reader<'_> {
                 .map_or_else(|| invalid("Missing \"code\" key"), Ok)?,
         )?;
         // PROJ before 9.5 wrote a wrong code for a southern UTM conversion.
-        if matches!(parent.get("type"), Some(Value::String(kind)) if kind == "Conversion")
+        if contains(parent, "type")
+            && get_string(parent, "type")? == "Conversion"
             && code_space == "EPSG"
         {
             if let Some(Value::String(name)) = parent.get("name") {
@@ -480,15 +473,12 @@ impl Reader<'_> {
     }
 
     /// `buildProperties`: name, ids, remarks and usages.
-    #[expect(
-        clippy::fn_params_excessive_bools,
-        reason = "name_required is PROJ's buildProperties flag for a node that must be named"
-    )]
-    fn properties(&self, object: &Object, name_required: bool) -> Read<Identified> {
-        let mut identified = Identified::named(String::new());
-        if contains(object, "name") || name_required {
-            identified.name = get_string(object, "name")?.to_owned();
-        }
+    fn properties(&self, object: &Object) -> Read<Identified> {
+        self.properties_named(object, get_string(object, "name")?)
+    }
+
+    fn properties_named(&self, object: &Object, name: &str) -> Read<Identified> {
+        let mut identified = Identified::named(name.to_owned());
         if contains(object, "ids") {
             for id in get_array(object, "ids")? {
                 let Value::Object(id) = id else {
@@ -536,7 +526,7 @@ impl Reader<'_> {
     }
 
     fn build_ellipsoid(&self, object: &Object) -> Read<Ellipsoid> {
-        let mut identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         if contains(object, "semi_major_axis") {
             let semi_major = get_length(object, "semi_major_axis")?;
             let body = super::projstring::guess_body(semi_major.si_value());
@@ -563,7 +553,6 @@ impl Reader<'_> {
         if contains(object, "radius") {
             let radius = get_length(object, "radius")?;
             let body = super::projstring::guess_body(radius.si_value());
-            identified.name = get_string(object, "name")?.to_owned();
             return Ok(Ellipsoid {
                 identified,
                 semi_major: radius,
@@ -576,7 +565,7 @@ impl Reader<'_> {
     }
 
     fn build_prime_meridian(&self, object: &Object) -> Read<PrimeMeridian> {
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let longitude = match get_value(object, "longitude")? {
             Value::Number(number) => Measure {
                 value: *number,
@@ -630,7 +619,7 @@ impl Reader<'_> {
         } else {
             None
         };
-        let name = self.properties(object, false)?.name;
+        let name = self.properties(object)?.name;
         Ok(Axis {
             name,
             abbreviation: abbreviation.to_owned(),
@@ -676,8 +665,27 @@ impl Reader<'_> {
                     axes,
                 }))
             }
-            "ellipsoidal" | "Cartesian" | "spherical" => invalid("Expected 2 or 3 axis"),
-            "vertical" => invalid("Expected 1 axis"),
+            "affine" if count == 2 || count == 3 => Ok(CoordinateSystem::Affine(
+                super::model::CartesianCS::create_allowing_mixed_units(axes)?,
+            )),
+            "ordinal" => Ok(CoordinateSystem::Ordinal(OrdinalCS {
+                identified: Identified::default(),
+                axes,
+            })),
+            "parametric" if count == 1 => Ok(CoordinateSystem::Parametric(ParametricCS {
+                identified: Identified::default(),
+                axis: axes.remove(0),
+            })),
+            "TemporalDateTime" if count == 1 => {
+                Ok(temporal_cs(axes.remove(0), TemporalCsKind::DateTime))
+            }
+            "TemporalCount" if count == 1 => Ok(temporal_cs(axes.remove(0), TemporalCsKind::Count)),
+            "TemporalMeasure" if count == 1 => {
+                Ok(temporal_cs(axes.remove(0), TemporalCsKind::Measure))
+            }
+            "ellipsoidal" | "Cartesian" | "spherical" | "affine" => invalid("Expected 2 or 3 axis"),
+            "vertical" | "parametric" | "TemporalDateTime" | "TemporalCount"
+            | "TemporalMeasure" => invalid("Expected 1 axis"),
             _ => invalid("Unhandled value for subtype"),
         }
     }
@@ -715,7 +723,7 @@ impl Reader<'_> {
         else {
             return invalid("expected an ellipsoidal CS");
         };
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut crs =
             GeographicCRS::create(identified.name.clone(), datum, ensemble, coordinate_system)?;
         crs.identified = identified;
@@ -725,7 +733,7 @@ impl Reader<'_> {
     fn build_geodetic_crs(&mut self, object: &Object) -> Read<GeodeticCRS> {
         let (datum, ensemble) = self.build_geodetic_datum_or_ensemble(object)?;
         let cs = self.build_cs(get_object(object, "coordinate_system")?)?;
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         match &cs {
             CoordinateSystem::Cartesian(cartesian) => {
                 if cartesian.axes().len() != 3 {
@@ -741,11 +749,117 @@ impl Reader<'_> {
         Ok(crs)
     }
 
-    fn build_derived_crs(&mut self, object: &Object) -> Read<DerivedCRS> {
+    fn build_datum_identified(&self, object: &Object) -> Read<Identified> {
+        let mut identified = self.properties(object)?;
+        identified.anchor = Self::anchor(object)?;
+        Ok(identified)
+    }
+
+    fn build_engineering_datum(&self, object: &Object) -> Read<EngineeringDatum> {
+        Ok(EngineeringDatum {
+            identified: self.build_datum_identified(object)?,
+        })
+    }
+
+    fn build_parametric_datum(&self, object: &Object) -> Read<ParametricDatum> {
+        Ok(ParametricDatum {
+            identified: self.build_datum_identified(object)?,
+        })
+    }
+
+    fn build_temporal_datum(&self, object: &Object) -> Read<TemporalDatum> {
+        let calendar = get_string(object, "calendar")?.to_owned();
+        let origin = if contains(object, "time_origin") {
+            get_string(object, "time_origin")?.to_owned()
+        } else {
+            String::new()
+        };
+        Ok(TemporalDatum {
+            identified: self.properties(object)?,
+            calendar,
+            origin,
+        })
+    }
+
+    fn build_engineering_crs(&self, object: &Object) -> Read<EngineeringCRS> {
+        Ok(EngineeringCRS {
+            datum: self.build_engineering_datum(get_object(object, "datum")?)?,
+            coordinate_system: self.build_cs(get_object(object, "coordinate_system")?)?,
+            identified: self.properties(object)?,
+        })
+    }
+
+    fn build_parametric_crs(&self, object: &Object) -> Read<ParametricCRS> {
+        let datum = self.build_parametric_datum(get_object(object, "datum")?)?;
+        let CoordinateSystem::Parametric(coordinate_system) =
+            self.build_cs(get_object(object, "coordinate_system")?)?
+        else {
+            return invalid("coordinate_system not of expected type");
+        };
+        Ok(ParametricCRS {
+            identified: self.properties(object)?,
+            datum,
+            coordinate_system,
+        })
+    }
+
+    fn build_temporal_crs(&self, object: &Object) -> Read<TemporalCRS> {
+        let datum = self.build_temporal_datum(get_object(object, "datum")?)?;
+        let CoordinateSystem::Temporal(coordinate_system) =
+            self.build_cs(get_object(object, "coordinate_system")?)?
+        else {
+            return invalid("coordinate_system not of expected type");
+        };
+        Ok(TemporalCRS {
+            identified: self.properties(object)?,
+            datum,
+            coordinate_system,
+        })
+    }
+
+    /// `buildCoordinateMetadata`: the `crs`, and the `coordinateEpoch` as a decimal year. The epoch
+    /// goes through `CoordinateMetadata::create`, so a static CRS takes one only with a point motion
+    /// operation, as in the other readers.
+    fn build_coordinate_metadata(&mut self, object: &Object) -> Read<CoordinateMetadata> {
+        let crs = self.build_crs(&Value::Object(get_object(object, "crs")?.clone()))?;
+        let Some(epoch) = get_optional_number(object, "coordinateEpoch")? else {
+            return CoordinateMetadata::create_without_epoch(&crs);
+        };
+        let Some(db) = self.db else {
+            return invalid("a CoordinateMetadata with an epoch needs the database");
+        };
+        CoordinateMetadata::create(&crs, epoch, db)
+    }
+
+    fn build_derived_crs(&mut self, kind: &str, object: &Object) -> Read<DerivedCRS> {
         let base = self.build_crs(&Value::Object(get_object(object, "base_crs")?.clone()))?;
         let coordinate_system = self.build_cs(get_object(object, "coordinate_system")?)?;
+        let base_expected = match kind {
+            "DerivedVerticalCRS" => matches!(base, Crs::Vertical(_)),
+            "DerivedEngineeringCRS" => matches!(base, Crs::Engineering(_)),
+            "DerivedParametricCRS" => matches!(base, Crs::Parametric(_)),
+            "DerivedTemporalCRS" => matches!(base, Crs::Temporal(_)),
+            _ => matches!(base, Crs::Geographic(_) | Crs::Geodetic(_)),
+        };
+        if !base_expected {
+            return invalid("base_crs not of expected type");
+        }
+        let system_expected = match kind {
+            "DerivedVerticalCRS" => matches!(coordinate_system, CoordinateSystem::Vertical(_)),
+            "DerivedEngineeringCRS" => true,
+            "DerivedParametricCRS" => matches!(coordinate_system, CoordinateSystem::Parametric(_)),
+            "DerivedTemporalCRS" => matches!(coordinate_system, CoordinateSystem::Temporal(_)),
+            "DerivedGeodeticCRS" => matches!(
+                coordinate_system,
+                CoordinateSystem::Cartesian(_) | CoordinateSystem::Spherical(_)
+            ),
+            _ => matches!(coordinate_system, CoordinateSystem::Ellipsoidal(_)),
+        };
+        if !system_expected {
+            return invalid("coordinate_system not of expected type");
+        }
         let conversion = self.build_conversion(get_object(object, "conversion")?)?;
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut crs =
             DerivedCRS::create(identified.name.clone(), base, conversion, coordinate_system)?;
         crs.identified = identified;
@@ -762,7 +876,7 @@ impl Reader<'_> {
         let base = self.build_projected_crs(base_object)?;
         let coordinate_system = self.build_cs(get_object(object, "coordinate_system")?)?;
         let conversion = self.build_conversion(get_object(object, "conversion")?)?;
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut crs = DerivedProjectedCRS::create(
             identified.name.clone(),
             base,
@@ -787,7 +901,7 @@ impl Reader<'_> {
             return invalid("expected a Cartesian CS");
         };
         let conversion = self.build_conversion(get_object(object, "conversion")?)?;
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut crs =
             ProjectedCRS::create(identified.name.clone(), base_crs, conversion, cartesian);
         crs.identified = identified;
@@ -830,7 +944,7 @@ impl Reader<'_> {
                 geoid_models.push(self.build_geoid_model(model)?);
             }
         }
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         Ok(VerticalCRS {
             identified,
             datum,
@@ -841,7 +955,7 @@ impl Reader<'_> {
     }
 
     fn build_geoid_model(&mut self, object: &Object) -> Read<GeoidModel> {
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let interpolation_crs = if contains(object, "interpolation_crs") {
             let crs = get_object(object, "interpolation_crs")?;
             Some(Arc::new(self.build_crs(&Value::Object(crs.clone()))?))
@@ -864,7 +978,7 @@ impl Reader<'_> {
             }
             components.push(self.build_crs(component)?);
         }
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut crs = CompoundCRS::of_text(&identified.name, components)?;
         crs.identified = identified;
         Ok(crs)
@@ -872,8 +986,8 @@ impl Reader<'_> {
 
     fn build_conversion(&self, object: &Object) -> Read<Conversion> {
         let method = get_object(object, "method")?;
-        let mut identified = self.properties(object, false)?;
-        let mut method_properties = self.properties(method, false)?;
+        let mut identified = self.properties(object)?;
+        let mut method_properties = self.properties(method)?;
         let inverse = identified.name.starts_with("Inverse of ")
             && method_properties.name.starts_with("Inverse of ");
         if inverse {
@@ -891,12 +1005,19 @@ impl Reader<'_> {
                 let Value::Object(parameter) = parameter else {
                     return invalid("Unexpected type for a \"parameters\" child");
                 };
+                if matches!(parameter.get("value"), Some(Value::String(_))) {
+                    return invalid("The value of \"value\" should be a number");
+                }
                 parameters.push(self.build_parameter(parameter)?);
             }
         }
+        let interpolation = self
+            .db
+            .and_then(|db| super::json::take_json_interpolation(&mut parameters, db));
         let mut conversion =
             Conversion::create_with_method(&method_properties.name, &code_space, &code, parameters);
         conversion.identified = identified;
+        conversion.interpolation = interpolation;
         Ok(if inverse {
             conversion.inverse()
         } else {
@@ -931,8 +1052,8 @@ impl Reader<'_> {
             };
             parameters.push(self.build_parameter(parameter)?);
         }
-        let identified = self.properties(object, false)?;
-        let method_properties = self.properties(method, false)?;
+        let identified = self.properties(object)?;
+        let method_properties = self.properties(method)?;
         let (code_space, code) = method_properties
             .identifiers
             .first()
@@ -989,7 +1110,7 @@ impl Reader<'_> {
             return invalid("a concatenated operation needs at least two steps");
         }
         super::wkt_import::fix_steps(&source, &target, &mut steps);
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let (accuracy, accuracy_text) = accuracy_of(object)?;
         let interpolation = super::buildop::concatenation_interpolation_of_steps(&steps);
         Ok(ConcatenatedOperation {
@@ -1009,7 +1130,7 @@ impl Reader<'_> {
     }
 
     fn build_parameter(&self, object: &Object) -> Read<Parameter> {
-        let identified = self.properties(object, true)?;
+        let identified = self.properties(object)?;
         let (code_space, code) = identified
             .identifiers
             .first()
@@ -1053,8 +1174,8 @@ impl Reader<'_> {
         } else {
             None
         };
-        let identified = self.properties(transformation, false)?;
-        let method_properties = self.properties(method, false)?;
+        let identified = self.properties(transformation)?;
+        let method_properties = self.properties(method)?;
         let (code_space, code) = method_properties
             .identifiers
             .first()
@@ -1082,7 +1203,13 @@ impl Reader<'_> {
             inverted: false,
         });
         let mut bound = BoundCRS::create(source, target, operation);
-        bound.identified = self.properties(object, false)?;
+        // `buildBoundCRS` is the only one that asks for no name.
+        let name = if contains(object, "name") {
+            get_string(object, "name")?
+        } else {
+            ""
+        };
+        bound.identified = self.properties_named(object, name)?;
         Ok(bound)
     }
 
@@ -1117,7 +1244,7 @@ impl Reader<'_> {
         }
         let accuracy_text = get_string(object, "accuracy")?;
         let accuracy = accuracy_text.parse::<f64>().unwrap_or(0.0);
-        let identified = self.properties(object, false)?;
+        let identified = self.properties(object)?;
         let mut ensemble = DatumEnsemble::create(identified.name.clone(), members, accuracy)?;
         ensemble.identified = identified;
         ensemble.accuracy_text = Some(accuracy_text.to_owned());
@@ -1151,7 +1278,7 @@ impl Reader<'_> {
                 return Ok(datum);
             }
         }
-        let identified = self.properties(member, false)?;
+        let identified = self.properties(member)?;
         if has_ellipsoid {
             let ellipsoid = self.build_ellipsoid(get_object(parent, "ellipsoid")?)?;
             Ok(Datum::Geodetic(GeodeticReferenceFrame {
@@ -1183,7 +1310,7 @@ impl Reader<'_> {
         } else {
             PrimeMeridian::greenwich()
         };
-        let mut identified = self.properties(object, false)?;
+        let mut identified = self.properties(object)?;
         identified.anchor = Self::anchor(object)?;
         let (frame_epoch, deformation_model) = if dynamic {
             (
@@ -1208,7 +1335,7 @@ impl Reader<'_> {
         reason = "dynamic selects DynamicVerticalReferenceFrame against VerticalReferenceFrame"
     )]
     fn build_vertical_frame(&self, object: &Object, dynamic: bool) -> Read<VerticalReferenceFrame> {
-        let mut identified = self.properties(object, false)?;
+        let mut identified = self.properties(object)?;
         identified.anchor = Self::anchor(object)?;
         let (frame_epoch, deformation_model) = if dynamic {
             (

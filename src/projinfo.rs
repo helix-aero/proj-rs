@@ -7,7 +7,7 @@
 //! of `classify_dialect`; `WKT_ALL` and the `_SIMPLIFIED` forms are an error. A
 //! source/target operation is not a CRS export.
 
-use crate::iso19111::UserObject;
+use crate::iso19111::{DerivedKind, UserObject};
 
 const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
@@ -1314,7 +1314,7 @@ fn candidate_operations(
         SpatialTest::Contains => crate::SpatialCriterion::StrictContainment,
         SpatialTest::Intersects => crate::SpatialCriterion::PartialIntersection,
     };
-    let mut context = crate::CoordinateOperationContext::create(db, "");
+    let mut context = crate::CoordinateOperationContext::create(db, options.authorities.join(","));
     context
         .set_area_of_interest(area.cloned())
         .set_spatial_criterion(criterion)
@@ -1348,7 +1348,7 @@ fn candidate_operations(
         (None, Some(to)) => factory.create_operations_to_metadata(source, to, &context),
         (None, None) => factory.create_operations(source, target, &context),
     };
-    operations.map_err(|error| error.to_string())
+    operations.map_err(|error| format!("createOperations() failed with: {error}"))
 }
 
 fn proj_lines(options: &Options) -> crate::ProjLines {
@@ -2204,6 +2204,20 @@ fn proj_text(
     lines: crate::ProjLines,
 ) -> Result<Option<String>, String> {
     match object {
+        crate::AuthorityObject::Crs(
+            crate::iso19111::Crs::Engineering(_)
+            | crate::iso19111::Crs::DerivedProjected(_)
+            | crate::iso19111::Crs::Temporal(_)
+            | crate::iso19111::Crs::Parametric(_),
+        ) => Ok(None),
+        crate::AuthorityObject::Crs(crate::iso19111::Crs::Derived(crs))
+            if matches!(
+                crs.kind(),
+                DerivedKind::Engineering | DerivedKind::Parametric | DerivedKind::Temporal
+            ) =>
+        {
+            Ok(None)
+        }
         crate::AuthorityObject::Crs(crs) => crs
             .create_bound_crs_to_wgs84_if_possible(db)
             .export_to_proj_string()

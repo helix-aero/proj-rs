@@ -19,7 +19,7 @@ variable {α : Type} [Num α]
 theorem m5_geodetic_export (g : GeographicCRS α) (s : SphericalGeodeticCRS α) (x : ProjExtras α) :
     (GeodeticCRS.Geographic g).export_with x = .ok (geographic_proj g x) ∧
     (GeodeticCRS.Geographic g).export_to_proj_string = .ok g.export_to_proj_string ∧
-    (GeodeticCRS.Spherical s).export_with x = .error (.Format "a spherical CRS has no PROJ string in this build") := ⟨rfl, rfl, rfl⟩
+    (GeodeticCRS.Spherical s).export_with x = .error (.Format "GeodeticCRS::exportToPROJString() not supported on spherical planetocentric coordinate systems") := ⟨rfl, rfl, rfl⟩
 
 /-- A geocentric CRS with `+towgs84` needs axes, in metres; without the shift it is the plain export. -/
 theorem m5_geocentric_export (g : GeocentricCRS α) (x : ProjExtras α) (v : Array α) :
@@ -69,11 +69,12 @@ theorem m5_affine_method (c : Conversion α) (h : c.method.code ≠ "9624")
   unfold Conversion.affine_parametric_proj_string OperationMethod.name'
   simp only [Id.run, pure, bind, h, h1, h2, decide_false, Bool.or_self, Bool.false_eq_true, not_false_iff, and_self, ite_true]
 
-/-- A derived CRS that is not geographic has no PROJ string of a rotated pole. -/
+/-- A derived CRS that is not geographic has no PROJ string, and the refusal starts and ends the same for every kind. -/
 theorem m5_derived_kind (c : niche.DerivedCRS α) (x : ProjExtras α) (h : c.kind ≠ .Geographic) :
-    derived_geographic_proj c x = .error (.Format "this CRS kind has no PROJ string export") := by
+    ∃ kind, derived_geographic_proj c x = .error (.Format ("Derived" ++ kind ++ "CRS cannot be exported to PROJ string")) := by
   unfold derived_geographic_proj
-  rw [ite_eq_left h]; rfl
+  rw [ite_eq_left h]
+  exact ⟨_, rfl⟩
 
 /-- The pseudo-Mercator string is the export of a projected CRS as long as it has no shift and no `+over`. -/
 theorem m5_projected_pseudo (p : ProjectedCRS α) (x : ProjExtras α) (t : String) (h : p.pseudo_mercator_proj = some t)

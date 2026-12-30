@@ -16,13 +16,20 @@ open LotC
 section any
 variable {α : Type} [Num α]
 
-/-- A point of a test file goes through the operation of the block, in the direction asked: without an operation it is `NoInverse`, and its two angles are
-turned into radians exactly when this direction reads radians. -/
-theorem q4_gie_transform (s : Gen.gie.OpState α) : (s.operation = none → Gen.gie.transform s = .error .NoInverse) ∧
-    ∀ op, s.operation = some op → ∃ c, Gen.gie.transform s = (if s.inverse = true then op.inverse c else op.forward c) ∧
+/-- The operation of a block without candidates is the one it was given, and `NoInverse` when there is none. -/
+theorem q4_gie_operation (s : Gen.gie.OpState α) (h : s.candidates = none) :
+    (s.operation = none → Gen.gie.operation_of s = .error .NoInverse) ∧ ∀ op, s.operation = some op → Gen.gie.operation_of s = .ok op := by
+  constructor
+  · intro k; unfold Gen.gie.operation_of; rw [h]; dsimp only; rw [k]; rfl
+  · intro op k; unfold Gen.gie.operation_of; rw [h]; dsimp only; rw [k]; rfl
+
+/-- A point of a test file goes through the operation of the block, or through the candidate chosen for this point, in the direction asked: without an operation
+the refusal is the one of the choice, and the two angles of the point are turned into radians exactly when this direction reads radians. -/
+theorem q4_gie_transform (s : Gen.gie.OpState α) : (∀ e, Gen.gie.operation_of s = .error e → Gen.gie.transform s = .error e) ∧
+    ∀ op, Gen.gie.operation_of s = .ok op → ∃ c, Gen.gie.transform s = (if s.inverse = true then op.inverse c else op.forward c) ∧
       (op.angular_input s.inverse = true → c = Gen.gie.deg_to_rad s.accepted) ∧ (op.angular_input s.inverse = false → c = s.accepted) := by
   constructor
-  · intro h; unfold Gen.gie.transform; rw [h]; rfl
+  · intro e h; unfold Gen.gie.transform; rw [h]; rfl
   · intro op h
     refine ⟨if op.angular_input s.inverse = true then Gen.gie.deg_to_rad s.accepted else s.accepted, ?_, fun k => by rw [ite_eq_left k], fun k => by rw [ite_eq_right (by simp [k])]⟩
     unfold Gen.gie.transform; rw [h]; rfl

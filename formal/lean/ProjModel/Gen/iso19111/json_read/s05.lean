@@ -1,7 +1,6 @@
 -- Written by formal/extract from src/iso19111/json_read.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.crs_text
-import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.json_read.s00
 import ProjModel.Gen.iso19111.json_read.s01
 import ProjModel.Gen.iso19111.json_read.s04
@@ -16,8 +15,8 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.build_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Ellipsoid α)) := do
-  let t'1 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
-  let mut identified := t'1
+  let t'1 ← Gen.iso19111.json_read.Reader.properties (α := α) self object
+  let identified := t'1
   if ((Gen.iso19111.json_read.contains (α := α)) object "semi_major_axis") = true then
     let t'2 ← (Gen.iso19111.json_read.get_length (α := α)) object "semi_major_axis"
     let semi_major := t'2
@@ -33,13 +32,8 @@ namespace ProjModel
     let t'5 ← (Gen.iso19111.json_read.get_length (α := α)) object "radius"
     let radius := t'5
     let body := (Gen.iso19111.projstring.guess_body (α := α)) (Gen.iso19111.model.Measure.si_value (α := α) radius)
-    let t'6 ← (Gen.iso19111.json_read.get_string (α := α)) object "name"
-    identified := ({ identified with name := t'6 } : (Gen.iso19111.model.Identified α))
     return ({ identified := identified, semi_major := radius, inverse_flattening := some (0.0 : α), semi_minor := none, body := body } : (Gen.iso19111.model.Ellipsoid α))
   ((Gen.iso19111.json_read.invalid (α := α)) "Missing semi_major_axis or radius" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Ellipsoid α)))
-
-@[nospecialize] def Gen.iso19111.json_read.read_ellipsoid_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Ellipsoid α)) :=
-  Gen.iso19111.json_read.Reader.build_ellipsoid (α := α) ({ db := some db, deformation_model := none } : (Gen.iso19111.json_read.Reader α)) object
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.build_geodetic_frame {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) (dynamic : Bool) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.GeodeticReferenceFrame α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_object (α := α)) object "ellipsoid"
@@ -53,7 +47,7 @@ namespace ProjModel
   else
     t'3 := Gen.iso19111.model.PrimeMeridian.greenwich (α := α)
   let prime_meridian := t'3
-  let t'6 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
+  let t'6 ← Gen.iso19111.json_read.Reader.properties (α := α) self object
   let mut identified := t'6
   let t'7 ← (Gen.iso19111.json_read.Reader.anchor (α := α)) object
   identified := ({ identified with anchor := t'7 } : (Gen.iso19111.model.Identified α))

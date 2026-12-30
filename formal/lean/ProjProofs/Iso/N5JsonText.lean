@@ -2,8 +2,8 @@ import ProjProofs.Iso.M3JsonClosed
 import ProjProofs.Iso.TxJsonWriter
 import ProjModel.Gen.iso19111.json.s17
 import ProjModel.Gen.iso19111.model.s20
-import ProjModel.Gen.iso19111.json_read.s18
 import ProjModel.Gen.iso19111.factory.s20
+import ProjModel.Gen.iso19111.json_read.s20
 
 /-! # The PROJJSON writer writes JSON
 
@@ -617,8 +617,8 @@ theorem t_write_vertical_datum {w x : Writer} {c : VerticalReferenceFrame α} {d
   split at h <;> cases h
   exact val_object (t_write_vertical_datum_members (by assumption))
 
-theorem t_write_ensemble_members {w x : Writer} {c : DatumEnsemble α} {db : Db}
-    (h : write_ensemble_members w c db = .ok x) : Mem w x := by
+theorem t_write_ensemble_members {w x : Writer} {c : DatumEnsemble α} {db : Db} {p : Chain}
+    (h : write_ensemble_members w c db p = .ok x) : Mem w x := by
   unfold write_ensemble_members at h; simp only [bind, Except.bind, pure, Except.pure] at h
   split at h
   · cases h
@@ -644,7 +644,7 @@ theorem t_write_ensemble_members {w x : Writer} {c : DatumEnsemble α} {db : Db}
 
 attribute [local irreducible] write_ensemble_members write_vertical_datum
 
-theorem t_write_ensemble {w x : Writer} {c : DatumEnsemble α} {db : Db} (h : write_ensemble w c db = .ok x) : Val α w x := by
+theorem t_write_ensemble {w x : Writer} {c : DatumEnsemble α} {db : Db} {p : Chain} (h : write_ensemble w c db p = .ok x) : Val α w x := by
   unfold write_ensemble at h; simp only [bind, Except.bind, pure, Except.pure] at h
   split at h <;> cases h
   exact val_object (t_write_ensemble_members (by assumption))
@@ -1167,13 +1167,15 @@ theorem n5_authority_export {o : Gen.iso19111.factory.AuthorityObject α} {db : 
 theorem n5_json_object_export {o : Gen.iso19111.json_read.JsonObject α} {db : Db} {f : JsonFormat} {s : String}
     (h : Gen.iso19111.json_read.JsonObject.export_to_json_with o db f = .ok s) : Value α s := by
   unfold Gen.iso19111.json_read.JsonObject.export_to_json_with at h
-  cases o <;> simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  case Crs =>
-    exact n5_crs_export h
-  all_goals
+  cases o
+  case Axis a =>
+    have e : Gen.iso19111.json.user_object (.Axis a) = .error a := rfl
+    rw [e] at h
+    simp only [bind, Except.bind, pure, Except.pure, ite_true] at h
     repeat' split at h
     all_goals cases h
     all_goals text
+  all_goals exact n5_user_object_export h
 
 theorem n5_json_object_export_default {o : Gen.iso19111.json_read.JsonObject α} {db : Db} {s : String}
     (h : Gen.iso19111.json_read.JsonObject.export_to_json o db = .ok s) : Value α s := n5_json_object_export h

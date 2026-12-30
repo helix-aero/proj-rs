@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.engine.datum_ops.helmert_batch.s00
 import ProjModel.Gen.engine.s00
+import ProjModel.Gen.outside.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -52,5 +53,11 @@ namespace ProjModel
       if failed'16.isNone = true then
         coords := Rs.blit coords t'4 (Rs.setIdx (Rs.slice coords t'4 t'6) t'15 ({ x := out * (Rs.idx ox slot), y := out * (Rs.idx oy slot), z := out * (Rs.idx oz slot), t := (Rs.idx (Rs.slice coords t'4 t'6) t'15).t } : (Gen.engine.Coord α)))
   return coords
+
+@[nospecialize] def Gen.engine.datum_ops.helmert_batch.Forward.lanes {α : Type} [Num α] (self : (Gen.engine.datum_ops.helmert_batch.Forward α)) (tok : Gen.outside.PacketToken) (x : (Gen.outside.Packet α)) (y : (Gen.outside.Packet α)) (z : (Gen.outside.Packet α)) : (Option ((Gen.outside.Packet α) × (Gen.outside.Packet α) × (Gen.outside.Packet α))) :=
+  (let fixed := self.f0; let k := fun value => (Gen.outside.Packet.splat (α := α)) tok value; let m := fixed.matrix; let u := Gen.outside.Packet.sub (α := α) x (k (Rs.idx fixed.reference (0 : Int))); let v := Gen.outside.Packet.sub (α := α) y (k (Rs.idx fixed.reference (1 : Int))); let w := Gen.outside.Packet.sub (α := α) z (k (Rs.idx fixed.reference (2 : Int))); let row := fun (r : Int) (offset : Int) => Gen.outside.Packet.mul_add (α := α) (Gen.outside.Packet.mul_add (α := α) (k (Rs.idx (Rs.idx m r) (0 : Int))) u (Gen.outside.Packet.mul_add (α := α) (k (Rs.idx (Rs.idx m r) (1 : Int))) v (Gen.outside.Packet.mul (α := α) (k (Rs.idx (Rs.idx m r) (2 : Int))) w))) (k fixed.factor) (k (Rs.idx fixed.translation offset)); some (row (0 : Int) (0 : Int), row (1 : Int) (1 : Int), row (2 : Int) (2 : Int)))
+
+@[nospecialize] def Gen.engine.datum_ops.helmert_batch.Inverse.lanes {α : Type} [Num α] (self : (Gen.engine.datum_ops.helmert_batch.Inverse α)) (tok : Gen.outside.PacketToken) (x : (Gen.outside.Packet α)) (y : (Gen.outside.Packet α)) (z : (Gen.outside.Packet α)) : (Option ((Gen.outside.Packet α) × (Gen.outside.Packet α) × (Gen.outside.Packet α))) :=
+  (let fixed := self.f0; let k := fun value => (Gen.outside.Packet.splat (α := α)) tok value; let m := fixed.matrix; let u := Gen.outside.Packet.div (α := α) (Gen.outside.Packet.sub (α := α) x (k (Rs.idx fixed.translation (0 : Int)))) (k fixed.factor); let v := Gen.outside.Packet.div (α := α) (Gen.outside.Packet.sub (α := α) y (k (Rs.idx fixed.translation (1 : Int)))) (k fixed.factor); let w := Gen.outside.Packet.div (α := α) (Gen.outside.Packet.sub (α := α) z (k (Rs.idx fixed.translation (2 : Int)))) (k fixed.factor); let column := fun (c : Int) => Gen.outside.Packet.add (α := α) (Gen.outside.Packet.mul_add (α := α) (k (Rs.idx (Rs.idx m (0 : Int)) c)) u (Gen.outside.Packet.mul_add (α := α) (k (Rs.idx (Rs.idx m (1 : Int)) c)) v (Gen.outside.Packet.mul (α := α) (k (Rs.idx (Rs.idx m (2 : Int)) c)) w))) (k (Rs.idx fixed.reference c)); some (column (0 : Int), column (1 : Int), column (2 : Int)))
 
 end ProjModel

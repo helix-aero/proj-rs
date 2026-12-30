@@ -305,11 +305,15 @@ impl RemoteFile {
         while left > 0 {
             let index = at / chunk;
             self.load_from_disk(index, index);
-            let region = match self.cached(index)? {
+            let last = (at + left - 1) / chunk;
+            let mut region = match self.cached(index)? {
                 Some(piece) => piece,
-                None => self.fetch(index, (at + left - 1) / chunk)?,
+                None => self.fetch(index, last)?,
             };
             let skip = at - index * chunk;
+            if self.is_cut(index, &region, skip + left) {
+                region = self.fetch(index, last)?;
+            }
             let available = len_u64(&region).saturating_sub(skip);
             if available == 0 {
                 break;
@@ -327,6 +331,29 @@ impl RemoteFile {
             }
         }
         Ok(out)
+    }
+
+    /// The first chunk, as the open of PROJ takes it: whatever the first reply holds of it.
+    pub(crate) fn first_chunk(&mut self) -> Result<Vec<u8>, NetworkError> {
+        self.cache().trim();
+        self.load_from_disk(0, 0);
+        let mut piece = match self.cached(0)? {
+            Some(piece) => piece,
+            None => self.fetch(0, 0)?,
+        };
+        piece.truncate(CHUNK_SIZE);
+        Ok(piece)
+    }
+
+    /// Whether `piece`, the bytes of the chunk `index`, ends before the byte `until` of the chunk
+    /// where the file goes on. The first reply can be such a piece: a grid is opened with what it
+    /// holds, and PROJ then never asks for the rest.
+    fn is_cut(&self, index: u64, piece: &[u8], until: u64) -> bool {
+        let chunk = chunk_bytes();
+        self.total.is_some_and(|total| {
+            let held = total.saturating_sub(index.saturating_mul(chunk)).min(chunk);
+            len_u64(piece) < held.min(until)
+        })
     }
 
     /// Asks the callbacks for the chunks `low..=high`, stores them, and returns the bytes read.
@@ -530,7 +557,7 @@ impl RemoteFile {
     }
 
     fn read_whole_once(&mut self, max: u64) -> Option<Vec<u8>> {
-        self.read_at(0, CHUNK_SIZE).ok()?;
+        self.first_chunk().ok()?;
         let total = self.total?;
         if total > max {
             return None;

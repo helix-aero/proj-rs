@@ -70,47 +70,6 @@ theorem create_size (n : String) (m : Array (Datum α)) (a : α) (e : DatumEnsem
   rw [ite_eq_left k] at h
   cases h
 
-/-- An ensemble read by `json.rs` has a name and a list of at least two members. -/
-theorem m3_read_ensemble (o : Obj α) (db : Db) (e : DatumEnsemble α) (h : Gen.iso19111.json.read_ensemble o db = .ok e) :
-    ∃ n l, Gen.iso19111.json.required_str o "name" = .ok n ∧
-      (o.get "members").bind Gen.crs_text.Value.as_array = some l ∧ 2 ≤ l.size := by
-  unfold Gen.iso19111.json.read_ensemble at h
-  obtain ⟨n, hn, h1⟩ := bind_ok h
-  obtain ⟨l, hl, h2⟩ := bind_ok h1
-  obtain ⟨s, hs, h3⟩ := bind_ok h2
-  obtain ⟨c, hc, -⟩ := bind_ok h3
-  have k := create_size _ _ _ _ hc
-  refine ⟨n, l, hn, ?_, ?_⟩
-  · revert hl
-    cases (o.get "members").bind Gen.crs_text.Value.as_array with
-    | none => intro x; cases x
-    | some y => intro x; cases x; rfl
-  · have : ∀ (l : List (Gen.crs_text.Value α)) (a b : Array (Datum α)) (f : _ → _ → Except FactoryError (ForInStep _)),
-        forIn l a f = .ok b → (∀ x s r, f x s = .ok r → ∃ t, r = ForInStep.yield t ∧ t.size ≤ s.size + 1) →
-        b.size ≤ a.size + l.length := by
-      intro l
-      induction l with
-      | nil => intro a b f h _; rw [List.forIn_nil] at h; cases h; exact Nat.le_refl _
-      | cons c l ih =>
-        intro a b f h hf
-        rw [List.forIn_cons] at h
-        obtain ⟨r, h1, h2⟩ := bind_ok h
-        obtain ⟨t, rfl, h3⟩ := hf c a r h1
-        have := ih t b f h2 hf
-        rw [List.length_cons]
-        omega
-    rw [← Array.forIn_toList] at hs
-    have := this _ _ _ _ hs (by
-      intro x s r hr
-      split at hr
-      · obtain ⟨d, -, hr⟩ := bind_ok hr
-        cases hr
-        exact ⟨_, rfl, by simp⟩
-      · cases hr
-        exact ⟨_, rfl, by simp⟩)
-    simp at this
-    omega
-
 /-- Without a database, a member of an ensemble is geodetic exactly when the ensemble has an ellipsoid. -/
 theorem m3_build_ensemble_member (r : Reader α) (p m : Obj α) (b : Bool) (d : Datum α) (hr : r.db = none)
     (h : r.build_ensemble_member p m b = .ok d) :

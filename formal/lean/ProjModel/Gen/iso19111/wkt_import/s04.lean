@@ -1239,6 +1239,12 @@ deriving Inhabited
   self := ({ self with strict := decide (strictness = Gen.iso19111.wkt.WktStrictness.Strict) } : (Gen.iso19111.wkt_import.WktParser α))
   return (self, self)
 
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_error_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array (Array Int)) :=
+  self.grammar_error_bytes
+
+@[nospecialize] def Gen.iso19111.wkt_import.WktParser.warnings' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
+  self.warnings
+
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.datum_grids {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : String :=
   self.grids
 
@@ -1248,9 +1254,6 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.failure_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Option (Array Int)) :=
   self.failure_bytes
 
-@[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_error_bytes' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array (Array Int)) :=
-  self.grammar_error_bytes
-
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.grammar_errors' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
   self.grammar_errors
 
@@ -1258,8 +1261,5 @@ deriving Inhabited
   let mut self := self
   self := ({ self with id_conflict := Gen.iso19111.wkt_import.IdConflict.Keep } : (Gen.iso19111.wkt_import.WktParser α))
   return (self, self)
-
-@[nospecialize] def Gen.iso19111.wkt_import.WktParser.warnings' {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) : (Array String) :=
-  self.warnings
 
 end ProjModel

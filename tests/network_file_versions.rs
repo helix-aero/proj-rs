@@ -31,6 +31,8 @@ struct Versions {
     calls: AtomicUsize,
     /// The number of calls after which the second version is served by itself.
     switch_after: usize,
+    /// The number of bytes of the first reply, when it is cut.
+    first_reply: usize,
     next: AtomicU64,
     replies: Mutex<HashMap<u64, usize>>,
 }
@@ -41,14 +43,23 @@ impl Versions {
     }
 
     fn switching(files: Vec<Vec<u8>>, switch_after: usize) -> Arc<Self> {
-        Arc::new(Self {
+        Arc::new(Self::with(files, switch_after, usize::MAX))
+    }
+
+    fn cutting(file: Vec<u8>, first_reply: usize) -> Arc<Self> {
+        Arc::new(Self::with(vec![file], usize::MAX, first_reply))
+    }
+
+    fn with(files: Vec<Vec<u8>>, switch_after: usize, first_reply: usize) -> Self {
+        Self {
             files,
             current: AtomicUsize::new(0),
             calls: AtomicUsize::new(0),
             switch_after,
+            first_reply,
             next: AtomicU64::new(1),
             replies: Mutex::new(HashMap::new()),
-        })
+        }
     }
 
     fn serve(&self, version: usize) {
@@ -56,9 +67,15 @@ impl Versions {
     }
 
     fn reply(&self, handle: u64, offset: u64, size: usize) -> Vec<u8> {
-        if self.calls.fetch_add(1, Ordering::SeqCst) == self.switch_after {
+        let call = self.calls.fetch_add(1, Ordering::SeqCst);
+        if call == self.switch_after {
             self.serve(1);
         }
+        let size = if call == 0 {
+            size.min(self.first_reply)
+        } else {
+            size
+        };
         let version = self.current.load(Ordering::SeqCst);
         self.replies
             .lock()
@@ -412,4 +429,20 @@ fn downloads_of_one_file_at_once_leave_it_in_place() {
         .map(|entry| entry.expect("an entry").file_name())
         .collect();
     assert_eq!(left.len(), 2, "the file and cache.db: {left:?}");
+}
+
+/// PROJ opens the grid with what the first reply holds, keeps it as the first chunk, and never asks for the rest.
+#[test]
+fn the_rest_of_a_first_reply_that_was_cut_is_asked_for() {
+    let file = planar(64, [1.0, 2.0], Compression::None, 0);
+    let definition = format!("+proj=hgridshift +grids={URL}");
+    let expected = fresh(&file, &definition, 3.0, 2.0);
+    let dir = Scratch::new("cut");
+    let server = Versions::cutting(file, 2_000);
+    for _ in 0..2 {
+        let proj = builder(&server, Some(&dir.0))
+            .proj(&definition)
+            .expect("the operation");
+        assert_eq!(at(&proj, 3.0, 2.0).expect("a point in the grid"), expected);
+    }
 }

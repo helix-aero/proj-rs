@@ -16,89 +16,6 @@ local notation "Db" => factory.DatabaseContext α
 local notation "Obj" => factory.AuthorityObject α
 local notation "User" => Gen.iso19111.json.UserObject α
 
-private def Q3Ens {ε β : Type} (x : Except ε β) (P : β → Prop) : Prop := ∀ r, x = .ok r → P r
-
-section ens
-variable {ε β γ : Type}
-
-private theorem q3e_bind {x : Except ε β} {k : β → Except ε γ} {P : β → Prop} {Q : γ → Prop} (h : Q3Ens x P)
-    (hk : ∀ a, P a → Q3Ens (k a) Q) : Q3Ens (x >>= k) Q := by
-  intro r e
-  cases x with
-  | error _ => cases e
-  | ok a => exact hk a (h a rfl) r e
-
-private theorem q3e_any {x : Except ε β} {k : β → Except ε γ} {Q : γ → Prop} (hk : ∀ a, Q3Ens (k a) Q) :
-    Q3Ens (x >>= k) Q := q3e_bind (P := fun _ => True) (fun _ _ => trivial) fun a _ => hk a
-
-private theorem q3e_pure {a : β} {Q : β → Prop} (h : Q a) : Q3Ens (Pure.pure a : Except ε β) Q := by
-  intro r e; cases e; exact h
-
-private theorem q3e_throw {e : ε} {Q : β → Prop} : Q3Ens (throw e : Except ε β) Q := by
-  intro r e; cases e
-
-private theorem q3e_yield {I : β → Prop} {a : β} (h : I a) :
-    Q3Ens (Pure.pure (ForInStep.yield a) : Except ε (ForInStep β)) fun r => I r.value := by
-  intro r e; cases e; exact h
-
-private theorem q3e_done {I : β → Prop} {a : β} (h : I a) :
-    Q3Ens (Pure.pure (ForInStep.done a) : Except ε (ForInStep β)) fun r => I r.value := by
-  intro r e; cases e; exact h
-
-private theorem q3e_throw_bind {e : ε} {k : β → Except ε γ} {Q : γ → Prop} : Q3Ens ((throw e : Except ε β) >>= k) Q := by
-  intro r e; cases e
-
-private theorem q3e_ite {c : Prop} [Decidable c] {a b : Except ε β} {Q : β → Prop} (ha : c → Q3Ens a Q) (hb : ¬c → Q3Ens b Q) :
-    Q3Ens (if c then a else b) Q := by
-  split
-  · exact ha (by assumption)
-  · exact hb (by assumption)
-
-private theorem q3e_list {ι σ : Type} (l : List ι) (f : ι → σ → Except ε (ForInStep σ)) (I : σ → Prop) (s : σ) (h0 : I s)
-    (step : ∀ i s, I s → Q3Ens (f i s) fun r => I r.value) : Q3Ens (forIn l s f) I := by
-  induction l generalizing s with
-  | nil => exact q3e_pure h0
-  | cons i l ih =>
-    rw [List.forIn_cons]
-    refine q3e_bind (step i s h0) ?_
-    rintro (b | b) hb
-    · exact q3e_pure hb
-    · exact ih b hb
-
-private theorem q3e_array {ι σ : Type} (l : Array ι) (f : ι → σ → Except ε (ForInStep σ)) (I : σ → Prop) (s : σ) (h0 : I s)
-    (step : ∀ i s, I s → Q3Ens (f i s) fun r => I r.value) : Q3Ens (forIn l s f) I := by
-  rw [← Array.forIn_toList]
-  exact q3e_list l.toList f I s h0 step
-
-private theorem q3e_range {σ : Type} (l : Std.Legacy.Range) (f : Nat → σ → Except ε (ForInStep σ)) (I : σ → Prop) (s : σ) (h0 : I s)
-    (step : ∀ i s, I s → Q3Ens (f i s) fun r => I r.value) : Q3Ens (forIn l s f) I := by
-  rw [Std.Legacy.Range.forIn_eq_forIn_range']
-  exact q3e_list _ f I s h0 step
-
-private theorem q3e_mem {ι σ : Type} (l : List ι) (f : ι → σ → Except ε (ForInStep σ)) (I : σ → Prop) (s : σ) (h0 : I s)
-    (step : ∀ i ∈ l, ∀ s, I s → Q3Ens (f i s) fun r => I r.value) : Q3Ens (forIn l s f) I := by
-  induction l generalizing s with
-  | nil => exact q3e_pure h0
-  | cons i l ih =>
-    rw [List.forIn_cons]
-    refine q3e_bind (step i List.mem_cons_self s h0) ?_
-    rintro (b | b) hb
-    · exact q3e_pure hb
-    · exact ih b hb fun i hi => step i (List.mem_cons_of_mem _ hi)
-
-/-- A loop that may leave early with an answer. -/
-private theorem q3e_loop {ι ρ : Type} (l : Array ι) (f : ι → Option ρ × Unit → Except ε (ForInStep (Option ρ × Unit))) (P : ρ → Prop)
-    (keep : ∀ i ∈ l, ∀ s : Option ρ × Unit, Q3Ens (f i s) fun r => ∀ x, r.value.1 = some x → P x) :
-    Q3Ens (forIn l (none, ()) f) fun s => ∀ x, s.1 = some x → P x := by
-  rw [← Array.forIn_toList]
-  exact q3e_mem _ _ _ _ (by simp) fun i hi s _ => keep i (Array.mem_toList_iff.1 hi) s
-
-private theorem q3e_true {x : Except ε β} {Q : β → Prop} (h : ∀ r, Q r) : Q3Ens x Q := fun r _ => h r
-
-private theorem q3e_self {x : Except ε β} : Q3Ens x fun r => x = .ok r := fun _ h => h
-
-end ens
-
 /-- `b` has the warnings of `a`, in their order, and maybe more after them. -/
 def q3More (a b : Warnings) : Prop := a.f0.toList <+: b.f0.toList
 
@@ -128,6 +45,63 @@ private theorem q3_id_loop {ι σ : Type} (l : Array ι) (f : ι → σ → Id (
     cases r with
     | done b => exact k
     | yield b => exact ih b k
+
+/-- The warnings that come back after those of `w`, with an answer as with an error. -/
+def Q3Keep {ε β : Type} (w : Warnings) (x : Except (ε × Warnings) (β × Warnings)) : Prop :=
+  (∀ r, x = .ok r → q3More w r.2) ∧ ∀ e, x = .error e → q3More w e.2
+
+section keep
+variable {ε β γ : Type} {w : Warnings}
+
+private theorem q3k_pure {r : β × Warnings} (h : q3More w r.2) : Q3Keep w (Pure.pure r : Except (ε × Warnings) (β × Warnings)) :=
+  ⟨fun _ e => by cases e; exact h, fun _ e => by cases e⟩
+
+private theorem q3k_throw {r : ε × Warnings} (h : q3More w r.2) : Q3Keep w (throw r : Except (ε × Warnings) (β × Warnings)) :=
+  ⟨fun _ e => by (cases e), fun _ e => by cases e; exact h⟩
+
+private theorem q3k_throw_bind {r : ε × Warnings} (h : q3More w r.2) {k : γ → Except (ε × Warnings) (β × Warnings)} :
+    Q3Keep w ((throw r : Except (ε × Warnings) γ) >>= k) :=
+  ⟨fun _ e => by (cases e), fun _ e => by cases e; exact h⟩
+
+private theorem q3k_lift {x : Except ε γ} {v : Warnings} {k : γ → Except (ε × Warnings) (β × Warnings)} (h : q3More w v)
+    (hk : ∀ a, Q3Keep w (k a)) : Q3Keep w (Except.mapError (fun e => (e, v)) x >>= k) := by
+  cases x with
+  | ok a => exact hk a
+  | error e => exact ⟨fun _ e => by (cases e), fun _ e => by cases e; exact h⟩
+
+private theorem q3k_same {x : Except (ε × Warnings) (γ × Warnings)} {k : γ × Warnings → Except (ε × Warnings) (β × Warnings)}
+    (h : Q3Keep w x) (hk : ∀ a, q3More w a.2 → Q3Keep w (k a)) : Q3Keep w (Except.mapError (fun (e, v) => (e, v)) x >>= k) := by
+  cases x with
+  | ok a => exact hk a (h.1 a rfl)
+  | error e => exact ⟨fun _ e => by (cases e), fun _ k => by cases k; exact h.2 e rfl⟩
+
+private theorem q3k_ite {c : Prop} [Decidable c] {a b : Except (ε × Warnings) (β × Warnings)} (ha : Q3Keep w a) (hb : Q3Keep w b) :
+    Q3Keep w (if c then a else b) := by
+  split
+  · exact ha
+  · exact hb
+
+private theorem q3k_loop {ι σ : Type} (l : Array ι) (f : ι → σ → Except (ε × Warnings) (ForInStep σ)) (I : σ → Prop) (s : σ)
+    {k : σ → Except (ε × Warnings) (β × Warnings)} (h0 : I s)
+    (step : ∀ i s, I s → (∀ r, f i s = .ok r → I r.value) ∧ ∀ e, f i s = .error e → q3More w e.2) (hk : ∀ s, I s → Q3Keep w (k s)) :
+    Q3Keep w (forIn l s f >>= k) := by
+  rw [← Array.forIn_toList]
+  generalize l.toList = l
+  induction l generalizing s with
+  | nil => exact hk s h0
+  | cons i l ih =>
+    rw [List.forIn_cons]
+    have st := step i s h0
+    generalize f i s = x at st
+    cases x with
+    | error e => exact ⟨fun _ k => by (cases k), fun _ k => by cases k; exact st.2 e rfl⟩
+    | ok r =>
+      have := st.1 r rfl
+      cases r with
+      | done b => exact hk b this
+      | yield b => exact ih b this
+
+end keep
 
 /-- What the export of one dialect adds to the warnings comes after them; without an error it adds nothing. -/
 theorem q3_output_block (d : Dialect) (t : String) (e : Except String (Option String)) (o : Options α) (w : Warnings) :
@@ -176,26 +150,24 @@ theorem q3_read_wkt (db : Db) (t : String) (o : Options α) (w : Warnings) :
   | error a => exact ⟨q3_refl _, fun _ => rfl, by simp [h, pure, Except.map]⟩
 
 /-- What an object writes keeps the warnings. -/
-theorem q3_render (x : Obj) (db : Db) (o : Options α) (w : Warnings) (t : String) (v : Warnings) (h : render x db o w = .ok (t, v)) :
-    q3More w v := by
-  revert h
-  suffices Q3Ens (render x db o w) fun r => q3More w r.2 from fun h => this _ h
+theorem q3_render (x : Obj) (db : Db) (o : Options α) (w : Warnings) : Q3Keep w (render x db o w) := by
   unfold render
-  dsimp only
-  have rest : ∀ (b : Array String) (f : Dialect → Warnings × Array String → Except String (ForInStep (Warnings × Array String)))
-      (k : Warnings × Array String → Except String (String × Warnings)),
-      (∀ i s, q3More w s.1 → Q3Ens (f i s) fun r => q3More w r.value.1) → (∀ s, q3More w s.1 → Q3Ens (k s) fun r => q3More w r.2) →
-      Q3Ens (forIn o.dialects (w, b) f >>= k) fun r => q3More w r.2 := by
-    intro b f k h1 h2
-    exact q3e_bind (q3e_array _ _ (fun s : Warnings × Array String => q3More w s.1) _ (q3_refl _) h1) h2
-  have step : ∀ (s : Warnings) (d : Dialect) (t : String) (e : Except String (Option String)), q3More w s →
-      q3More w (output_block d t e o s).2 := fun s d t e h => q3_trans h (q3_output_block d t e o s).1
-  have grids : ∀ (s : Warnings) (p : model.CoordinateOperation α), q3More w s → q3More w (missing_grids p db s).2 :=
-    fun s p h => q3_trans h (q3_missing_grids p db s).1
-  split <;> refine rest _ _ _ (fun i s hs => q3e_pure (step _ _ _ _ hs)) (fun s hs => ?_) <;> split <;>
-    first
-    | exact q3e_pure hs
-    | exact q3e_ite (fun _ => q3e_pure (grids _ _ hs)) (fun _ => q3e_pure hs)
+  extract_lets w0 b0 j0 k
+  have hk : ∀ b, Q3Keep w (k () b) := by
+    intro b
+    refine q3k_loop _ _ (fun s : Warnings × Array String => q3More w s.1) _ (q3_refl _) ?_ ?_
+    · intro d s hs
+      refine ⟨fun r e => ?_, fun e h => by cases h⟩
+      cases e
+      exact q3_trans hs (q3_output_block d _ _ o s.1).1
+    · intro s hs
+      dsimp only
+      split
+      · refine q3k_ite (q3k_pure ?_) (q3k_pure hs)
+        exact q3_trans hs (q3_missing_grids _ db s.1).1
+      · exact q3k_pure hs
+  clear_value k
+  exact q3k_ite (hk _) (hk _)
 
 /-- What a dated CRS writes keeps the warnings. -/
 theorem q3_render_metadata (m : coordinate_metadata.CoordinateMetadata α) (db : Db) (o : Options α) (w : Warnings) :
@@ -215,103 +187,156 @@ theorem q3_render_metadata (m : coordinate_metadata.CoordinateMetadata α) (db :
     rcases e with e | ⟨a, b⟩ <;> exact step _ _
 
 /-- Reading a side keeps the warnings. -/
-theorem q3_load_side (db : Db) (d : Side) (o : Options α) (w : Warnings) :
-    Q3Ens (load_side db d o w) fun r => q3More w r.2 := by
+theorem q3_load_side (db : Db) (d : Side) (o : Options α) (w : Warnings) : Q3Keep w (load_side db d o w) := by
   have hr := fun t => (q3_read_wkt db t o w).1
   unfold load_side
   dsimp only
   repeat' first
-    | with_reducible exact q3e_throw_bind
-    | (with_reducible refine q3e_pure ?_; exact hr _)
-    | with_reducible refine q3e_ite (fun _ => ?_) (fun _ => ?_)
-    | with_reducible refine q3e_any (fun _ => ?_)
+    | (with_reducible refine q3k_throw_bind ?_; exact hr _)
+    | (with_reducible refine q3k_pure ?_; exact hr _)
+    | with_reducible refine q3k_ite ?_ ?_
+    | (with_reducible refine q3k_lift (hr _) (fun _ => ?_))
     | split
 
 /-- What is described keeps the warnings. -/
-theorem q3_describe (o : Options α) (t : String) (w : Warnings) (c : Option Gen.context.Context) :
-    Q3Ens (describe o t w c) fun r => q3More w r.2 := by
+theorem q3_describe (o : Options α) (t : String) (w : Warnings) (c : Option Gen.context.Context) : Q3Keep w (describe o t w c) := by
   have hr := fun db t => (q3_read_wkt (α := α) db t o w).1
-  have render_ok : ∀ (x : Obj) (db : Db) (s : Warnings), q3More w s → ∀ t v, render x db o s = .ok (t, v) → q3More w v :=
-    fun x db s h t v e => q3_trans h (q3_render x db o s t v e)
   have meta_ok : ∀ (m) (db : Db) (s : Warnings), q3More w s → q3More w (render_metadata m db o s).2 :=
     fun m db s h => q3_trans h (q3_render_metadata m db o s)
+  have ok : ∀ {x : Obj} {db : Db} {s : Warnings} {t v}, render x db o s = .ok (t, v) → q3More w s → q3More w v :=
+    fun e h => q3_trans h ((q3_render _ _ _ _).1 _ e)
+  have er : ∀ {x : Obj} {db : Db} {s : Warnings} {t v}, render x db o s = .error (t, v) → q3More w s → q3More w v :=
+    fun e h => q3_trans h ((q3_render _ _ _ _).2 _ e)
   unfold describe
   dsimp only
   repeat' first
-    | with_reducible exact q3e_throw_bind
-    | (with_reducible refine q3e_pure ?_
+    | (with_reducible refine q3k_pure ?_
        with_reducible first
-       | exact hr _ _
        | exact meta_ok _ _ _ (hr _ _)
-       | exact render_ok _ _ _ (hr _ _) _ _ (by assumption)
-       | exact q3_refl _
-       | exact render_ok _ _ _ (q3_refl _) _ _ (by assumption))
-    | with_reducible refine q3e_ite (fun _ => ?_) (fun _ => ?_)
-    | with_reducible refine q3e_any (fun _ => ?_)
+       | exact ok (by assumption) (hr _ _)
+       | exact er (by assumption) (hr _ _)
+       | exact ok (by assumption) (q3_refl _)
+       | exact er (by assumption) (q3_refl _))
+    | with_reducible refine q3k_ite ?_ ?_
+    | with_reducible refine q3k_lift (hr _ _) (fun _ => ?_)
+    | with_reducible refine q3k_lift (q3_refl _) (fun _ => ?_)
+    | with_reducible refine q3k_lift (ok (by assumption) (hr _ _)) (fun _ => ?_)
+    | with_reducible refine q3k_lift (er (by assumption) (hr _ _)) (fun _ => ?_)
+    | with_reducible refine q3k_lift (ok (by assumption) (q3_refl _)) (fun _ => ?_)
+    | with_reducible refine q3k_lift (er (by assumption) (q3_refl _)) (fun _ => ?_)
     | split
 
 /-- The candidate operations keep the warnings. -/
-theorem q3_candidates (o : Options α) (w : Warnings) (c : Option Gen.context.Context) :
-    Q3Ens (candidates o w c) fun r => q3More w r.2 := by
-  have side_ok : ∀ (db : Db) (d : Side) (s : Warnings), q3More w s → Q3Ens (load_side db d o s) fun r => q3More w r.2 :=
-    fun db d s h r e => q3_trans h (q3_load_side db d o s r e)
-  have render_ok : ∀ (x : Obj) (db : Db) (s : Warnings), q3More w s → Q3Ens (render x db o s) fun r => q3More w r.2 :=
-    fun x db s h r e => q3_trans h (q3_render x db o s r.1 r.2 e)
-  have render_ok' : ∀ (x : Obj) (db : Db) (s : Warnings), q3More w s → ∀ t v, render x db o s = .ok (t, v) → q3More w v :=
-    fun x db s h t v e => render_ok x db s h _ e
-  have h0 := q3_refl w
+theorem q3_candidates (o : Options α) (w : Warnings) (c : Option Gen.context.Context) : Q3Keep w (candidates o w c) := by
+  have side_ok : ∀ (db : Db) (d : Side) (s : Warnings), q3More w s → Q3Keep w (load_side db d o s) :=
+    fun db d s h => ⟨fun r e => q3_trans h ((q3_load_side db d o s).1 r e), fun r e => q3_trans h ((q3_load_side db d o s).2 r e)⟩
+  have render_ok : ∀ (x : Obj) (db : Db) (s : Warnings), q3More w s → Q3Keep w (render x db o s) :=
+    fun x db s h => ⟨fun r e => q3_trans h ((q3_render x db o s).1 r e), fun r e => q3_trans h ((q3_render x db o s).2 r e)⟩
   unfold candidates
-  generalize hQ : (fun r : String × Warnings => q3More w r.2) = Q
-  refine q3e_any fun db => ?_
-  refine q3e_bind (side_ok _ _ _ h0) ?_
-  intro a ha
-  refine q3e_bind (side_ok _ _ _ ha) ?_
-  intro b hb
+  extract_lets w0 st tt tst n0 gc n1
+  refine q3k_lift (q3_refl _) fun db => ?_
+  extract_lets db'
+  refine q3k_same (side_ok _ _ _ (q3_refl _)) ?_
+  rintro ⟨⟨s1, e1⟩, wa⟩ ha
+  dsimp -zeta only
+  extract_lets w1
+  refine q3k_same (side_ok _ _ _ ha) ?_
+  rintro ⟨⟨t1, e2⟩, wb⟩ hb
+  replace hb : q3More w wb := hb
+  dsimp -zeta only
+  extract_lets w2 ep we
+  generalize (if (o.promote_3d = true) ∨ (we = true) then (s1, t1) else promote_by_name (α := α) db' st tt s1 t1) = q
+  obtain ⟨q1, q2⟩ := q
+  refine q3k_lift hb fun area => ?_
+  extract_lets ar
+  refine q3k_lift hb fun ops => ?_
+  extract_lets ops' first r jr jp
+  have hj : ∀ n, Q3Keep w (jp () n) := by
+    intro n
+    unfold jp
+    have k : Q3Keep w r := render_ok first db' w2 hb
+    have hr : ∀ v, q3More w v → Q3Keep w (jr () v) := fun v hv => q3k_lift hv fun _ => q3k_pure hv
+    clear_value jr r
+    refine q3k_ite ?_ ?_
+    · split
+      · exact hr _ (k.1 _ rfl)
+      · exact hr _ (k.2 _ rfl)
+    · refine q3k_loop _ _ (fun s : Warnings × String => q3More w s.1) _ hb ?_ (fun s hs => q3k_pure hs)
+      rintro ⟨i, op⟩ s hs
+      have one : ∀ (x : Obj) (g : String → String), (∀ r, (Except.mapError (fun x => (x.1, x.2)) (render x db' o s.1) >>= fun x =>
+          (Pure.pure (ForInStep.yield (x.2, g x.1)) : Except (String × Warnings) (ForInStep (Warnings × String)))) = .ok r → q3More w r.value.1) ∧
+          ∀ e, (Except.mapError (fun x => (x.1, x.2)) (render x db' o s.1) >>= fun x =>
+          (Pure.pure (ForInStep.yield (x.2, g x.1)) : Except (String × Warnings) (ForInStep (Warnings × String)))) = .error e → q3More w e.2 := by
+        intro x g
+        have k := render_ok x db' s.1 hs
+        generalize render x db' o s.1 = y at k
+        cases y with
+        | ok r => exact ⟨fun r' e => by (cases e; exact k.1 _ rfl), fun _ e => by (cases e)⟩
+        | error r => exact ⟨fun _ e => by (cases e), fun r' e => by (cases e; exact k.2 _ rfl)⟩
+      dsimp only
+      split
+      · exact ⟨fun _ e => by (cases e; exact hs), fun _ e => by (cases e)⟩
+      · split
+        · exact one _ fun t => _ ++ (_ ++ t ++ _)
+        · exact one _ fun t => _ ++ (_ ++ t ++ _)
+  clear_value jp
   dsimp only
-  subst hQ
-  refine q3e_any fun area => ?_
-  refine q3e_any fun ops => ?_
   repeat' first
-    | with_reducible exact q3e_throw_bind
-    | (with_reducible refine q3e_pure ?_
-       with_reducible first
-       | exact hb
-       | assumption
-       | (dsimp only [ForInStep.value]; assumption)
-       | exact render_ok' _ _ _ hb _ _ (by assumption))
-    | with_reducible refine q3e_ite (fun _ => ?_) (fun _ => ?_)
-    | with_reducible refine q3e_bind (render_ok _ _ _ (by assumption)) ?_
-    | (refine q3e_bind (P := fun s : Warnings × String => q3More w s.1) (q3e_array _ _ _ _ hb ?_) ?_)
-    | with_reducible refine q3e_any (fun _ => ?_)
-    | with_reducible intro _
+    | with_reducible exact hj _
+    | with_reducible refine q3k_ite ?_ ?_
     | split
 
-/-- A run that answers gives its warnings after those it was given, whatever it did: none is lost and none changes place. -/
-theorem q3_execute (a : Array String) (w : Warnings) (c : Option Gen.context.Context) (t : String) (v : Warnings)
-    (h : execute (α := α) a w c = .ok (t, v)) : q3More w v := by
-  revert h
-  suffices Q3Ens (execute (α := α) a w c) fun r => q3More w r.2 from fun h => this _ h
+/-- A run gives its warnings after those it was given, whether it answers or ends on an error: none is lost and none changes place. -/
+theorem q3_execute (a : Array String) (w : Warnings) (c : Option Gen.context.Context) : Q3Keep w (execute (α := α) a w c) := by
   have h0 := q3_refl w
-  have cand : ∀ (o : Options α) (s : Warnings), q3More w s → ∀ t v, candidates o s c = .ok (t, v) → q3More w v :=
-    fun o s h t v e => q3_trans h (q3_candidates o s c _ e)
-  have desc : ∀ (o : Options α) (x : String) (s : Warnings), q3More w s → ∀ t v, describe o x s c = .ok (t, v) → q3More w v :=
-    fun o x s h t v e => q3_trans h (q3_describe o x s c _ e)
-  have h1 : ∀ l, q3More w (Warnings.push (α := α) w l) := fun l => q3_push (α := α) h0 l
+  have cand : ∀ (o : Options α) (s : Warnings), q3More w s → Q3Keep w (candidates o s c) :=
+    fun o s h => ⟨fun r e => q3_trans h ((q3_candidates o s c).1 r e), fun r e => q3_trans h ((q3_candidates o s c).2 r e)⟩
+  have desc : ∀ (o : Options α) (x : String) (s : Warnings), q3More w s → Q3Keep w (describe o x s c) :=
+    fun o x s h => ⟨fun r e => q3_trans h ((q3_describe o x s c).1 r e), fun r e => q3_trans h ((q3_describe o x s c).2 r e)⟩
   unfold execute
-  repeat' first
-    | with_reducible exact q3e_throw_bind
-    | with_reducible exact q3e_throw
-    | (with_reducible refine q3e_pure ?_
-       with_reducible first
-       | assumption
-       | exact h1 _
-       | exact cand _ _ h0 _ _ (by assumption)
-       | exact desc _ _ _ h0 _ _ (by assumption)
-       | exact cand _ _ (h1 _) _ _ (by assumption)
-       | exact desc _ _ _ (h1 _) _ _ (by assumption))
-    | with_reducible refine q3e_ite (fun _ => ?_) (fun _ => ?_)
-    | with_reducible refine q3e_any (fun _ => ?_)
-    | dsimp only
-    | split
+  extract_lets w0 l0 jl jo pw w1 js
+  have hl : ∀ v l, q3More w v → Q3Keep w (jl () v l) := fun v l hv => q3k_pure hv
+  clear_value jl
+  have ho : ∀ v o, q3More w v → Q3Keep w (jo () v o) := by
+    intro v o hv
+    unfold jo
+    extract_lets r14 j1 j2
+    have h1 : ∀ l, Q3Keep w (j1 () l) := by
+      intro l
+      unfold j1
+      refine q3k_ite ?_ ?_
+      · extract_lets jr
+        have k : Q3Keep w r14 := cand _ _ hv
+        have hr : ∀ v, q3More w v → Q3Keep w (jr () v) := fun v hv => q3k_lift hv fun _ => hl _ _ hv
+        clear_value jr r14
+        split
+        · exact hr _ (k.1 _ rfl)
+        · exact hr _ (k.2 _ rfl)
+      · split
+        · next code _ =>
+          refine q3k_ite (q3k_throw_bind hv) ?_
+          extract_lets r jr
+          have k : Q3Keep w r := desc _ code _ hv
+          have hr : ∀ v, q3More w v → Q3Keep w (jr () v) := fun v hv => q3k_lift hv fun _ => hl _ _ hv
+          clear_value jr r
+          split
+          · exact hr _ (k.1 _ rfl)
+          · exact hr _ (k.2 _ rfl)
+        · exact q3k_ite (q3k_throw_bind hv) (hl _ _ hv)
+    clear_value j1
+    have h2 : ∀ l, Q3Keep w (j2 () l) := by
+      intro l
+      unfold j2
+      split
+      · exact q3k_lift hv fun _ => q3k_lift hv fun _ => h1 _
+      · exact h1 _
+    clear_value j2
+    exact q3k_ite (q3k_lift hv fun _ => q3k_lift hv fun _ => h2 _) (h2 _)
+  clear_value jo
+  have hs : ∀ o, Q3Keep w (js () o) := fun o =>
+    q3k_ite (q3k_ite (q3k_throw_bind h0) (ho _ _ (q3_push (α := α) h0 _))) (ho _ _ h0)
+  clear_value js
+  exact q3k_ite (q3k_lift h0 fun _ => q3k_pure h0) (q3k_lift h0 fun _ => q3k_ite (q3k_pure h0) (q3k_ite (q3k_pure h0)
+    (q3k_ite (q3k_pure h0) (q3k_ite (q3k_lift h0 fun _ => q3k_pure h0) (q3k_ite (q3k_throw_bind h0) (q3k_ite (hs _) (hs _)))))))
 
 end ProjModel.Q3Warn

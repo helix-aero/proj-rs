@@ -18,6 +18,7 @@ import ProjModel.Gen.iso19111.shared.s02
 import ProjModel.Gen.outside.s00
 import ProjModel.Gen.projdb.s00
 import ProjModel.Gen.projdb.s01
+import ProjModel.Gen.projdb.s02
 
 set_option linter.unusedVariables false
 set_option maxHeartbeats 4000000
@@ -38,12 +39,55 @@ structure Gen.iso19111.factory.DatabaseContext (α : Type) where
   insert_session : Bool
 deriving Inhabited
 
-@[noinline, nospecialize] def Gen.iso19111.factory.DatabaseContext.create_with_auxiliary.hit {α : Type} [Num α] (a0 : (Option String)) (a1 : (Array String)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
-  dbgTrace "opaque iso19111::factory::DatabaseContext::create_with_auxiliary" fun _ => default
-@[implemented_by Gen.iso19111.factory.DatabaseContext.create_with_auxiliary.hit] opaque Gen.iso19111.factory.DatabaseContext.create_with_auxiliary {α : Type} [Num α] (a0 : (Option String)) (a1 : (Array String)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α))
-
 @[nospecialize] def Gen.iso19111.factory.DatabaseContext.from_connection {α : Type} [Num α] (conn : (Gen.outside.Connection α)) (attachment : Gen.iso19111.factory.Attachment) : (Gen.iso19111.factory.DatabaseContext α) := Id.run do
   return ({ conn := ({ own := some conn, shared := none, search := (default : (Gen.iso19111.search_cache.SearchCache α)) } : (Gen.iso19111.factory.Connections α)), attachment := attachment, insert_session := false } : (Gen.iso19111.factory.DatabaseContext α))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.create {α : Type} [Num α] : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
+  let sql_error := fun (error : Gen.projdb.DbFail) => Gen.iso19111.model.FactoryError.Sql ((Gen.projdb.DbFail.fmt (α := α) error "").toOption.getD "")
+  let t'1 ← Except.mapError sql_error (Gen.projdb.shared_read_only (α := α))
+  let some shared := t'1
+    | let t'2 ← Except.mapError sql_error (Gen.projdb.open_connection (α := α))
+      let conn := t'2
+      let t'3 ← (Gen.iso19111.factory.check_main_layout (α := α)) conn "" "proj.db"
+      return (Gen.iso19111.factory.DatabaseContext.from_connection (α := α)) conn Gen.iso19111.factory.Attachment.Direct
+  let t'4 ← (Gen.iso19111.factory.check_main_layout (α := α)) ((.ok shared : Except Unit _).toOption.getD default) "" "proj.db"
+  return ({ conn := ({ own := none, shared := some shared, search := (default : (Gen.iso19111.search_cache.SearchCache α)) } : (Gen.iso19111.factory.Connections α)), attachment := Gen.iso19111.factory.Attachment.Direct, insert_session := false } : (Gen.iso19111.factory.DatabaseContext α))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.open' {α : Type} [Num α] (path : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
+  let label := path
+  let t'1 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql ("Open of " ++ label ++ " failed: " ++ (Gen.outside.SqlError.to_string (α := α) error))) ((Gen.outside.Connection.open_with_flags (α := α)) path (Rs.bitOr (Gen.outside.OpenFlags.SQLITE_OPEN_READ_ONLY (α := α) : Int) (Gen.outside.OpenFlags.SQLITE_OPEN_NO_MUTEX (α := α) : Int)))
+  let conn := t'1
+  let t'2 ← (Gen.iso19111.factory.check_main_layout (α := α)) conn "" label
+  return (Gen.iso19111.factory.DatabaseContext.from_connection (α := α)) conn Gen.iso19111.factory.Attachment.Direct
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.create_with_auxiliary {α : Type} [Num α] (path : (Option String)) (auxiliary : (Array String)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
+  if auxiliary.isEmpty = true then
+    match path with
+    | some path'1 =>
+      return (← (Gen.iso19111.factory.DatabaseContext.open' (α := α)) path'1)
+    | none =>
+      return (← Gen.iso19111.factory.DatabaseContext.create (α := α))
+  let t'4 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) ((Gen.outside.Connection.open_with_flags (α := α)) ":memory:" (Rs.bitOr (Rs.bitOr (Gen.outside.OpenFlags.SQLITE_OPEN_READ_WRITE (α := α) : Int) (Gen.outside.OpenFlags.SQLITE_OPEN_NO_MUTEX (α := α) : Int)) (Gen.outside.OpenFlags.SQLITE_OPEN_URI (α := α) : Int)))
+  let mut conn := t'4
+  let mut t'5 : String := default
+  match path with
+  | some path'6 =>
+    let t'8 ← (Gen.iso19111.factory.attach (α := α)) conn (Gen.iso19111.factory.MAIN_SCHEMA (α := α) : String) path'6
+    t'5 := path'6
+  | none =>
+    let t'10 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.execute_batch (α := α) conn ("ATTACH DATABASE ':memory:' AS " ++ (Gen.iso19111.factory.MAIN_SCHEMA (α := α) : String)))
+    let t'11 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) ((Gen.projdb.deserialize_embedded (α := α)) conn (Gen.iso19111.factory.MAIN_SCHEMA (α := α) : String))
+    conn := t'11
+    t'5 := "proj.db"
+  let main_label := t'5
+  let t'12 ← (Gen.iso19111.factory.check_main_layout (α := α)) conn "db_0." main_label
+  let main := t'12
+  for (index, path'13) in auxiliary.mapIdx fun k x => ((k : Int), x) do
+    let schema := "db_" ++ (toString (index + (1 : Int)))
+    let t'14 ← (Gen.iso19111.factory.attach (α := α)) conn schema path'13
+    let t'15 ← (Gen.iso19111.factory.check_auxiliary_layout (α := α)) conn schema path'13 main_label main
+  let t'16 ← (Gen.iso19111.factory.create_temp_views (α := α)) conn ((Int.ofNat auxiliary.size) + (1 : Int))
+  return (Gen.iso19111.factory.DatabaseContext.from_connection (α := α)) conn Gen.iso19111.factory.Attachment.Auxiliary
 
 @[nospecialize] def Gen.iso19111.factory.DatabaseContext.open_with_vfs {α : Type} [Num α] (path : (Option String)) (vfs : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
   let (conn, label) := match path with | some path'1 => ((Gen.projdb.open_file (α := α)) path'1 (some vfs), path'1) | none => ((Gen.projdb.open_embedded_with_vfs (α := α)) vfs, "proj.db")
@@ -885,17 +929,6 @@ deriving Inhabited
     | return ""
   return (Option.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.getO rows 0)).getD default
 
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.create {α : Type} [Num α] : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
-  let sql_error := fun (error : Gen.projdb.DbFail) => Gen.iso19111.model.FactoryError.Sql ((Gen.projdb.DbFail.fmt (α := α) error "").toOption.getD "")
-  let t'1 ← Except.mapError sql_error (Gen.projdb.shared_read_only (α := α))
-  let some shared := t'1
-    | let t'2 ← Except.mapError sql_error (Gen.projdb.open_connection (α := α))
-      let conn := t'2
-      let t'3 ← (Gen.iso19111.factory.check_main_layout (α := α)) conn "" "proj.db"
-      return (Gen.iso19111.factory.DatabaseContext.from_connection (α := α)) conn Gen.iso19111.factory.Attachment.Direct
-  let t'4 ← (Gen.iso19111.factory.check_main_layout (α := α)) ((.ok shared : Except Unit _).toOption.getD default) "" "proj.db"
-  return ({ conn := ({ own := none, shared := some shared, search := (default : (Gen.iso19111.search_cache.SearchCache α)) } : (Gen.iso19111.factory.Connections α)), attachment := Gen.iso19111.factory.Attachment.Direct, insert_session := false } : (Gen.iso19111.factory.DatabaseContext α))
-
 structure Gen.iso19111.factory.CoordinateOperationContext (α : Type) where
   db : (Gen.iso19111.factory.DatabaseContext α)
   authority : String
@@ -1275,10 +1308,109 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.esri_method {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) (method_code : Int) : (Option Gen.iso19111.esri_parammap.EsriChoice) :=
   (Gen.iso19111.esri_parammap.esri_method (α := α)) conversion name method_code none
 
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_ballpark_use {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (policy : Gen.iso19111.factory.BallparkUse) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
+  let mut self := self
+  self := ({ self with ballpark := policy } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  return (self, self)
+
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_grid_availability_use {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (policy : Gen.iso19111.factory.GridAvailabilityUse) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
   let mut self := self
   self := ({ self with grid_availability := policy } : (Gen.iso19111.factory.CoordinateOperationContext α))
   return (self, self)
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_extent {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.ObjectDomain α)) := do
+  let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "extent" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT description, south_lat, north_lat, west_lon, east_lon FROM extent WHERE auth_name = ? AND code = ?" code)
+  let row := t'1
+  (Gen.iso19111.factory.domain_from_extent (α := α)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (1 : Int)) (Rs.idx row (2 : Int)) (Rs.idx row (3 : Int)) (Rs.idx row (4 : Int)) none
+
+@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.list_area_of_use_from_name {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (name : String) (mode : Gen.iso19111.factory.NameMatch) : (Except Gen.iso19111.model.FactoryError (Array (String × String))) := do
+  let mut sql := "SELECT auth_name, code FROM extent WHERE deprecated = 0 AND "
+  let mut params : (Array String) := #[]
+  if ((Gen.iso19111.factory.authority_restricts (α := α)) self.authority) = true then
+    sql := sql ++ "auth_name = ? AND "
+    params := params.push self.authority
+  sql := sql ++ "name LIKE ?"
+  params := params.push (match mode with | Gen.iso19111.factory.NameMatch.Exact => name | Gen.iso19111.factory.NameMatch.Approximate => "%" ++ name ++ "%")
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self.db sql params
+  let rows := t'1
+  return rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.is_stripped_embedded_image {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Bool) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self ("SELECT count(*) FROM " ++ (Gen.iso19111.factory.Attachment.main_schema (α := α) self.attachment) ++ "sqlite_master WHERE type = 'view' AND name = 'conversion'") #[]
+  let rows := t'1
+  return (Option.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => decide ((Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) ≠ "0")) (Rs.getO rows 0)).getD false
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.layout_version {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (key : String) : (Except Gen.iso19111.model.FactoryError Int) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.metadata (α := α) self key
+  return (t'1.bind (fun (value : String) => (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) value).toOption)).getD (0 : Int)
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.database_structure {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
+  let mut statements : (Array String) := #[]
+  for kind in #["'table' AND name NOT LIKE 'sqlite_stat%'", "'view'", "'trigger'"] do
+    let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self ("SELECT sql||';' FROM " ++ (Gen.iso19111.factory.Attachment.main_schema (α := α) self.attachment) ++ "sqlite_master WHERE type = " ++ kind ++ " ORDER BY rowid") #[]
+    let rows := t'1
+    let found := Int.ofNat rows.size
+    statements := statements ++ (rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))))
+    let mut t'2 : Bool := (decide (kind = "'trigger'")) && (decide (found = (0 : Int)))
+    if t'2 then
+      let t'3 ← Gen.iso19111.factory.DatabaseContext.is_stripped_embedded_image (α := α) self
+      t'2 := t'3
+    if t'2 = true then
+      let t'4 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) (Gen.projdb.trigger_statements (α := α))
+      let triggers := t'4
+      statements := statements ++ triggers
+  let t'5 ← Gen.iso19111.factory.DatabaseContext.layout_version (α := α) self "DATABASE.LAYOUT.VERSION.MAJOR"
+  let major := t'5
+  if major > (0 : Int) then
+    let t'6 ← Gen.iso19111.factory.DatabaseContext.layout_version (α := α) self "DATABASE.LAYOUT.VERSION.MINOR"
+    let minor := t'6
+    statements := statements.push ("INSERT INTO metadata VALUES('DATABASE.LAYOUT.VERSION.MAJOR'," ++ (toString major) ++ ");")
+    statements := statements.push ("INSERT INTO metadata VALUES('DATABASE.LAYOUT.VERSION.MINOR'," ++ (toString minor) ++ ");")
+  return statements
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_alternative_grid_names {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (names : Gen.iso19111.factory.AlternativeGridNames) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
+  let mut self := self
+  self := ({ self with grid_names := names } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  return (self, self)
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_crs_extent_use {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (use_ : Gen.iso19111.factory.CrsExtentUse) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
+  let mut self := self
+  self := ({ self with crs_extent_use := use_ } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  return (self, self)
+
+@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_desired_accuracy {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (accuracy : α) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
+  let mut self := self
+  self := ({ self with desired_accuracy := accuracy } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  return (self, self)
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.non_deprecated_codes {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (table : String) (authority : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (String × String))) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self "SELECT replacement_auth_name, replacement_code, source FROM deprecation WHERE table_name = ? AND deprecated_auth_name = ? AND deprecated_code = ?" #[table, authority, code]
+  let rows := t'1
+  let from_proj := (rows.filter (fun (row : (Array (Gen.iso19111.factory.Cell α))) => decide ((Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (2 : Int))) = "PROJ"))).map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
+  if ¬ (from_proj.isEmpty = true) then
+    return from_proj
+  return rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.lock_for_write {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.Access α)) := do
+  let mut own : (Option (Gen.outside.Connection α)) := (.ok self.conn.own : Except Unit _).toOption.getD default
+  if own.isNone = true then
+    let t'1 ← Except.mapError (fun (error : Gen.projdb.DbFail) => Gen.iso19111.model.FactoryError.Sql ((Gen.projdb.DbFail.fmt (α := α) error "").toOption.getD "")) (Gen.projdb.open_connection (α := α))
+    let copy := t'1
+    own := some copy
+  return Gen.iso19111.factory.Access.Own own
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.write_batch {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (sql : String) : (Except Gen.iso19111.model.FactoryError (Except Gen.outside.SqlError Unit)) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.lock_for_write (α := α) self
+  let access := t'1
+  let result := Gen.outside.Connection.execute_batch (α := α) (Gen.iso19111.factory.Access.deref (α := α) access) sql
+  return result
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.execute_batch {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (sql : String) : (Except Gen.iso19111.model.FactoryError Unit) := do
+  let t'1 ← Gen.iso19111.factory.DatabaseContext.write_batch (α := α) self sql
+  Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql ("Cannot execute " ++ sql ++ ": " ++ (Gen.outside.SqlError.to_string (α := α) error))) t'1
+
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.insert_session_flag {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : Bool :=
+  self.insert_session
 
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_datum_ensemble_in {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) (table : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.DatumEnsemble α)) := do
   match table with
@@ -1298,11 +1430,6 @@ deriving Inhabited
       throw ((Gen.iso19111.model.FactoryError.missing (α := α)) "datum ensemble" self.authority code)
   | _ =>
     throw ((Gen.iso19111.model.FactoryError.missing (α := α)) "datum ensemble" self.authority code)
-
-@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_extent {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.ObjectDomain α)) := do
-  let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "extent" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT description, south_lat, north_lat, west_lon, east_lon FROM extent WHERE auth_name = ? AND code = ?" code)
-  let row := t'1
-  (Gen.iso19111.factory.domain_from_extent (α := α)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (1 : Int)) (Rs.idx row (2 : Int)) (Rs.idx row (3 : Int)) (Rs.idx row (4 : Int)) none
 
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.get_authority_codes {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (kind : Gen.iso19111.factory.ObjectType) (deprecated : Gen.iso19111.factory.DeprecatedCodes) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   let mut sql := Gen.iso19111.factory.ObjectType.sql (α := α) kind
@@ -1371,18 +1498,6 @@ deriving Inhabited
       t'3 := t'4
     list := list.push ({ authority := Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), code := Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)), name := name, category := category, conv_factor := t'3, proj_short_name := Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (5 : Int)), deprecated := Gen.iso19111.factory.Cell.flag (α := α) (Rs.idx row (6 : Int)) } : (Gen.iso19111.factory.UnitInfo α))
   return list
-
-@[nospecialize] def Gen.iso19111.factory.AuthorityFactory.list_area_of_use_from_name {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (name : String) (mode : Gen.iso19111.factory.NameMatch) : (Except Gen.iso19111.model.FactoryError (Array (String × String))) := do
-  let mut sql := "SELECT auth_name, code FROM extent WHERE deprecated = 0 AND "
-  let mut params : (Array String) := #[]
-  if ((Gen.iso19111.factory.authority_restricts (α := α)) self.authority) = true then
-    sql := sql ++ "auth_name = ? AND "
-    params := params.push self.authority
-  sql := sql ++ "name LIKE ?"
-  params := params.push (match mode with | Gen.iso19111.factory.NameMatch.Exact => name | Gen.iso19111.factory.NameMatch.Approximate => "%" ++ name ++ "%")
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self.db sql params
-  let rows := t'1
-  return rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
 
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.official_rows {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (table : String) (auth_name : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.factory.OfficialName × Bool))) := do
   let sql := "SELECT name, deprecated FROM \"" ++ (Rs.replace table (Rs.pChar '"') "\"\"") ++ "\" WHERE auth_name = ? AND code = ?"
@@ -1458,26 +1573,6 @@ deriving Inhabited
             best := some (deprecated, name)
     return Option.map (fun ((_, name) : (Bool × Gen.iso19111.factory.OfficialName)) => name) best
 
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_alternative_grid_names {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (names : Gen.iso19111.factory.AlternativeGridNames) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
-  let mut self := self
-  self := ({ self with grid_names := names } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  return (self, self)
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_ballpark_use {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (policy : Gen.iso19111.factory.BallparkUse) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
-  let mut self := self
-  self := ({ self with ballpark := policy } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  return (self, self)
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_crs_extent_use {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (use_ : Gen.iso19111.factory.CrsExtentUse) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
-  let mut self := self
-  self := ({ self with crs_extent_use := use_ } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  return (self, self)
-
-@[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_desired_accuracy {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (accuracy : α) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
-  let mut self := self
-  self := ({ self with desired_accuracy := accuracy } : (Gen.iso19111.factory.CoordinateOperationContext α))
-  return (self, self)
-
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.set_intermediate_crs {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (intermediates : (Array (String × String))) : ((Gen.iso19111.factory.CoordinateOperationContext α) × (Gen.iso19111.factory.CoordinateOperationContext α)) := Id.run do
   let mut self := self
   self := ({ self with intermediates := intermediates } : (Gen.iso19111.factory.CoordinateOperationContext α))
@@ -1493,47 +1588,6 @@ deriving Inhabited
   self := ({ self with superseded := policy } : (Gen.iso19111.factory.CoordinateOperationContext α))
   return (self, self)
 
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.is_stripped_embedded_image {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError Bool) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self ("SELECT count(*) FROM " ++ (Gen.iso19111.factory.Attachment.main_schema (α := α) self.attachment) ++ "sqlite_master WHERE type = 'view' AND name = 'conversion'") #[]
-  let rows := t'1
-  return (Option.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => decide ((Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) ≠ "0")) (Rs.getO rows 0)).getD false
-
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.layout_version {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (key : String) : (Except Gen.iso19111.model.FactoryError Int) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.metadata (α := α) self key
-  return (t'1.bind (fun (value : String) => (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) value).toOption)).getD (0 : Int)
-
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.database_structure {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
-  let mut statements : (Array String) := #[]
-  for kind in #["'table' AND name NOT LIKE 'sqlite_stat%'", "'view'", "'trigger'"] do
-    let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self ("SELECT sql||';' FROM " ++ (Gen.iso19111.factory.Attachment.main_schema (α := α) self.attachment) ++ "sqlite_master WHERE type = " ++ kind ++ " ORDER BY rowid") #[]
-    let rows := t'1
-    let found := Int.ofNat rows.size
-    statements := statements ++ (rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))))
-    let mut t'2 : Bool := (decide (kind = "'trigger'")) && (decide (found = (0 : Int)))
-    if t'2 then
-      let t'3 ← Gen.iso19111.factory.DatabaseContext.is_stripped_embedded_image (α := α) self
-      t'2 := t'3
-    if t'2 = true then
-      let t'4 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) (Gen.projdb.trigger_statements (α := α))
-      let triggers := t'4
-      statements := statements ++ triggers
-  let t'5 ← Gen.iso19111.factory.DatabaseContext.layout_version (α := α) self "DATABASE.LAYOUT.VERSION.MAJOR"
-  let major := t'5
-  if major > (0 : Int) then
-    let t'6 ← Gen.iso19111.factory.DatabaseContext.layout_version (α := α) self "DATABASE.LAYOUT.VERSION.MINOR"
-    let minor := t'6
-    statements := statements.push ("INSERT INTO metadata VALUES('DATABASE.LAYOUT.VERSION.MAJOR'," ++ (toString major) ++ ");")
-    statements := statements.push ("INSERT INTO metadata VALUES('DATABASE.LAYOUT.VERSION.MINOR'," ++ (toString minor) ++ ");")
-  return statements
-
-@[noinline, nospecialize] def Gen.iso19111.factory.DatabaseContext.write_batch.hit {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) (a1 : String) : (Except Gen.iso19111.model.FactoryError (Except Gen.outside.SqlError Unit)) :=
-  dbgTrace "opaque iso19111::factory::DatabaseContext::write_batch" fun _ => default
-@[implemented_by Gen.iso19111.factory.DatabaseContext.write_batch.hit] opaque Gen.iso19111.factory.DatabaseContext.write_batch {α : Type} [Num α] (a0 : (Gen.iso19111.factory.DatabaseContext α)) (a1 : String) : (Except Gen.iso19111.model.FactoryError (Except Gen.outside.SqlError Unit))
-
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.execute_batch {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (sql : String) : (Except Gen.iso19111.model.FactoryError Unit) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.write_batch (α := α) self sql
-  Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql ("Cannot execute " ++ sql ++ ": " ++ (Gen.outside.SqlError.to_string (α := α) error))) t'1
-
 @[nospecialize] def Gen.iso19111.factory.DatabaseContext.execute_sql {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (sql : String) : (Except Gen.iso19111.model.FactoryError Unit) := do
   let t'1 ← Gen.iso19111.factory.DatabaseContext.write_batch (α := α) self sql
   Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) t'1
@@ -1541,37 +1595,106 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.DatabaseContext.flush_statements {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : Unit :=
   ()
 
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.insert_session_flag {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : Bool :=
-  self.insert_session
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.flush_statements_written {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Option (Gen.outside.Connection α)) :=
+  (let own := (.ok self.conn.own : Except Unit _).toOption.getD default; match (own, self.conn.shared) with | (some connection, _) => some connection | (none, some shared) => some shared | (none, none) => none)
 
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.lock_for_write {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.Access α)) := do
-  let mut own : (Option (Gen.outside.Connection α)) := (.ok self.conn.own : Except Unit _).toOption.getD default
-  if own.isNone = true then
-    let t'1 ← Except.mapError (fun (error : Gen.projdb.DbFail) => Gen.iso19111.model.FactoryError.Sql ((Gen.projdb.DbFail.fmt (α := α) error "").toOption.getD "")) (Gen.projdb.open_connection (α := α))
-    let copy := t'1
-    own := some copy
-  return Gen.iso19111.factory.Access.Own own
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.fmt {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (formatter : String) : (Except Unit String) := do
+  let mut formatter := formatter
+  match self.attachment with
+  | Gen.iso19111.factory.Attachment.Direct =>
+    let t'2 := formatter
+    formatter := formatter ++ "DatabaseContext { proj.db }"
+    .ok ()
+    return formatter
+  | Gen.iso19111.factory.Attachment.Auxiliary =>
+    let t'4 := formatter
+    formatter := formatter ++ "DatabaseContext { proj.db with auxiliary databases }"
+    .ok ()
+    return formatter
 
-@[nospecialize] def Gen.iso19111.factory.DatabaseContext.non_deprecated_codes {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (table : String) (authority : String) (code : String) : (Except Gen.iso19111.model.FactoryError (Array (String × String))) := do
-  let t'1 ← Gen.iso19111.factory.DatabaseContext.query (α := α) self "SELECT replacement_auth_name, replacement_code, source FROM deprecation WHERE table_name = ? AND deprecated_auth_name = ? AND deprecated_code = ?" #[table, authority, code]
-  let rows := t'1
-  let from_proj := (rows.filter (fun (row : (Array (Gen.iso19111.factory.Cell α))) => decide ((Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (2 : Int))) = "PROJ"))).map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
-  if ¬ (from_proj.isEmpty = true) then
-    return from_proj
-  return rows.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))))
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.lock_written {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.factory.Access α) := Id.run do
+  let own : (Option (Gen.outside.Connection α)) := (.ok self.conn.own : Except Unit _).toOption.getD default
+  let t'1 := self.conn.shared
+  match t'1 with
+  | some shared =>
+    if (own.isNone = true) then
+      return Gen.iso19111.factory.Access.Shared ((.ok shared : Except Unit _).toOption.getD default)
+    else
+      match t'1 with
+      | _ =>
+        return Gen.iso19111.factory.Access.Own own
+  | _ =>
+    match t'1 with
+    | _ =>
+      return Gen.iso19111.factory.Access.Own own
 
-@[noinline, nospecialize] def Gen.iso19111.factory.DatabaseContext.open'.hit {α : Type} [Num α] (a0 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
-  dbgTrace "opaque iso19111::factory::DatabaseContext::open" fun _ => default
-@[implemented_by Gen.iso19111.factory.DatabaseContext.open'.hit] opaque Gen.iso19111.factory.DatabaseContext.open' {α : Type} [Num α] (a0 : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α))
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.query_written {α : Type} [Num α] (self : (Gen.iso19111.factory.DatabaseContext α)) (sql : String) (params : (Array String)) : (Except Gen.iso19111.model.FactoryError (Array (Array (Gen.iso19111.factory.Cell α)))) := do
+  match Gen.iso19111.search_cache.SearchCache.rows (α := α) self.conn.search sql params with
+  | some rows =>
+    return rows
+  | _ =>
+    pure ()
+  let ticket := Gen.iso19111.search_cache.SearchCache.ticket (α := α) self.conn.search
+  let guard := Gen.iso19111.factory.DatabaseContext.lock (α := α) self
+  let t'1 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) (Gen.outside.Connection.prepare_cached (α := α) guard sql)
+  let mut statement := t'1
+  let t'2 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) (Gen.outside.Statement.query (α := α) statement (params.map fun x => (Gen.outside.ValueRef.Text (Rs.bytes x))))
+  let mut rows := t'2
+  let mut out : (Array (Array (Gen.iso19111.factory.Cell α))) := #[]
+  for _ in [0:Rs.loopFuel] do
+    let t'5 := Gen.outside.Rows.next (α := α) rows
+    match t'5 with
+    | .ok (t'3, t'4) =>
+      rows := t'4
+    | .error _ => pure ()
+    let t'6 ← Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)) (Except.map (fun x => x.1) t'5)
+    let some row := t'6
+      | break
+    let width := Gen.outside.Row.column_count (α := α) (Gen.outside.Row.as_ref (α := α) row)
+    let mut cells : (Array (Gen.iso19111.factory.Cell α)) := #[]
+    for index in Rs.rangeI (0 : Int) width do
+      let t'7 ← (Gen.iso19111.factory.Cell.read (α := α)) row index
+      cells := cells.push t'7
+    out := out.push cells
+  return out
 
-@[noinline, nospecialize] def Gen.iso19111.factory.DatabaseContext.with_empty_structure.hit {α : Type} [Num α] : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) :=
-  dbgTrace "opaque iso19111::factory::DatabaseContext::with_empty_structure" fun _ => default
-@[implemented_by Gen.iso19111.factory.DatabaseContext.with_empty_structure.hit] opaque Gen.iso19111.factory.DatabaseContext.with_empty_structure {α : Type} [Num α] : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α))
+@[nospecialize] def Gen.iso19111.factory.DatabaseContext.with_empty_structure {α : Type} [Num α] : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.factory.DatabaseContext α)) := do
+  let sql_error := fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql (Gen.outside.SqlError.to_string (α := α) error)
+  let t'1 ← Except.mapError (fun (error : Gen.projdb.DbFail) => Gen.iso19111.model.FactoryError.Sql ((Gen.projdb.DbFail.fmt (α := α) error "").toOption.getD "")) (Gen.projdb.open_connection (α := α))
+  let source := t'1
+  let mut t'2 : (Array String) := default
+  if True then
+    let t'3 ← Except.mapError sql_error (Gen.outside.Connection.prepare (α := α) source "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid")
+    let mut statement := t'3
+    let t'4 ← Except.mapError sql_error (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_text (α := α) row (0 : Int)) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError String))))
+    let rows := t'4
+    let t'5 ← Except.mapError sql_error (Rs.sequence rows)
+    t'2 := t'5
+  let schema := t'2
+  let mut t'6 : (Array (String × String)) := default
+  if True then
+    let t'7 ← Except.mapError sql_error (Gen.outside.Connection.prepare (α := α) source "SELECT key, value FROM metadata WHERE key IN ('DATABASE.LAYOUT.VERSION.MAJOR', 'DATABASE.LAYOUT.VERSION.MINOR')")
+    let mut statement := t'7
+    let t'12 ← (Except.mapError sql_error (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => (do
+            let t'10 ← Gen.outside.Row.get_text (α := α) row (0 : Int)
+            let t'11 ← Gen.outside.Row.get_text (α := α) row (1 : Int)
+            return (t'10, t'11))) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError (String × String))))))
+    let rows := t'12
+    let t'13 ← Except.mapError sql_error (Rs.sequence rows)
+    t'6 := t'13
+  let layout := t'6
+  let t'14 ← Except.mapError sql_error (Gen.outside.Connection.open_in_memory (α := α))
+  let conn := t'14
+  for sql in schema do
+    let t'15 ← Except.mapError sql_error (Gen.outside.Connection.execute_batch (α := α) conn sql)
+  for (key, value) in layout do
+    let t'16 ← Except.mapError sql_error (Gen.outside.Connection.execute (α := α) conn "INSERT INTO metadata (key, value) VALUES (?1, ?2)" #[(Gen.outside.ValueRef.Text (Rs.bytes key)), (Gen.outside.ValueRef.Text (Rs.bytes value))])
+  let t'17 ← (Gen.iso19111.factory.check_main_layout (α := α)) conn "" "proj.db"
+  return (Gen.iso19111.factory.DatabaseContext.from_connection (α := α)) conn Gen.iso19111.factory.Attachment.Direct
 
 @[nospecialize] def Gen.iso19111.factory.SearchScope.drop {α : Type} [Num α] (self : (Gen.iso19111.factory.SearchScope α)) : (Gen.iso19111.factory.SearchScope α) := Id.run do
   let mut self := self
-  if self.outermost = true then
-    pure ()
+  self := ({ self with db := ({ self.db with conn := ({ self.db.conn with search := Gen.iso19111.search_cache.SearchCache.end' (α := α) self.db.conn.search } : (Gen.iso19111.factory.Connections α)) } : (Gen.iso19111.factory.DatabaseContext α)) } : (Gen.iso19111.factory.SearchScope α))
   return self
 
 end ProjModel

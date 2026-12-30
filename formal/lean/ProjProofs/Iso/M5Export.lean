@@ -290,14 +290,17 @@ theorem m5_vertical_of (v : VerticalCRS α) (g : GeographicCRS α) (k : Compound
   show Array.findSome? _ k.components = _
   rw [hk]; rfl
 
-/-- Between two epochs the steps of the body stand between the two years; an absent year adds nothing. -/
-theorem m5_between_epochs (f : PipelineFormatter) (body : PipelineFormatter → Except FactoryError Unit) (a b : α)
-    (h : ∀ g, body g = .ok ()) :
-    between_epochs (some a, some b) f body = .ok (add_epoch_step b (add_epoch_step a f)) ∧
-    between_epochs ((none : Option α), none) f body = .ok f := by
+/-- For every body and every pair of years: the step to the first year goes before what the body writes, the step to the second one
+after it; an absent year adds nothing; what is given is what the body wrote; an error of the body is the error. -/
+theorem m5_between_epochs (years : Option α × Option α) (f : PipelineFormatter)
+    (body : PipelineFormatter → Except FactoryError PipelineFormatter) :
+    let step (y : Option α) (g : PipelineFormatter) := match y with
+      | some year => add_epoch_step year g
+      | none => g
+    between_epochs years f body = (body (step years.1 f)).map (step years.2) := by
+  obtain ⟨a, b⟩ := years
   unfold between_epochs
-  simp only [h]
-  exact ⟨rfl, rfl⟩
+  cases a <;> cases b <;> dsimp only [bind, Except.bind, pure, Except.pure] <;> (cases body _ <;> rfl)
 
 /-- Two ellipsoids are compared by axis and inverse flattening to 1e-10; an ellipsoid is equivalent to itself. -/
 theorem m5_ellipsoids (e : Ellipsoid ℝ) : ellipsoids_equivalent e e = true := by

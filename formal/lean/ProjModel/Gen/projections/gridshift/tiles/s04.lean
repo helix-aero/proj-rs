@@ -69,9 +69,11 @@ deriving Inhabited
     throw ()
   return values
 
-@[nospecialize] def Gen.projections.gridshift.tiles.LazyIfd.release {α : Type} [Num α] (self : (Gen.projections.gridshift.tiles.LazyIfd α)) : Unit := Id.run do
-  let t'2 := Gen.grid_file.GridFile.release (α := α) (Gen.projections.gridshift.tiles.LazyIfd.lock (α := α) self)
-  return ()
+@[nospecialize] def Gen.projections.gridshift.tiles.LazyIfd.release {α : Type} [Num α] (self : (Gen.projections.gridshift.tiles.LazyIfd α)) : (Gen.grid_file.GridFile α) := Id.run do
+  let mut file := Gen.projections.gridshift.tiles.LazyIfd.lock (α := α) self
+  let t'2 := Gen.grid_file.GridFile.release (α := α) file
+  file := t'2
+  return file
 
 @[nospecialize] def Gen.projections.gridshift.tiles.LazyIfd.new {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit (Gen.projections.gridshift.tiles.LazyIfd α)) := do
   let t'1 ← (Gen.projections.gridshift.tiles.chop_single_strip (α := α)) image
@@ -98,25 +100,56 @@ structure Gen.projections.gridshift.tiles.Outer (α : Type) where
   f1 : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))
 deriving Inhabited
 
-@[noinline, nospecialize] def Gen.projections.gridshift.tiles.Outer.drop.hit {α : Type} [Num α] (a0 : (Gen.projections.gridshift.tiles.Outer α)) : (Gen.projections.gridshift.tiles.Outer α) :=
-  dbgTrace "opaque projections::gridshift::tiles::Outer::drop" fun _ => default
-@[implemented_by Gen.projections.gridshift.tiles.Outer.drop.hit] opaque Gen.projections.gridshift.tiles.Outer.drop {α : Type} [Num α] (a0 : (Gen.projections.gridshift.tiles.Outer α)) : (Gen.projections.gridshift.tiles.Outer α)
+@[nospecialize] def Gen.projections.gridshift.tiles.Outer.drop {α : Type} [Num α] (self : (Gen.projections.gridshift.tiles.Outer α)) : ((Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int)) × (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))) :=
+  (self.f0, self.f1)
 
-@[noinline, nospecialize] def Gen.projections.gridshift.tiles.Outer.enter.hit {α : Type} [Num α] : (Gen.projections.gridshift.tiles.Outer α) :=
-  dbgTrace "opaque projections::gridshift::tiles::Outer::enter" fun _ => default
-@[implemented_by Gen.projections.gridshift.tiles.Outer.enter.hit] opaque Gen.projections.gridshift.tiles.Outer.enter {α : Type} [Num α] : (Gen.projections.gridshift.tiles.Outer α)
+@[nospecialize] def Gen.projections.gridshift.tiles.Outer.enter {α : Type} [Num α] : ((Gen.projections.gridshift.tiles.Outer α) × (Gen.projections.gridshift.tiles.Outer α)) :=
+  (let missing := (fun (missing : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))) => missing) (Gen.projections.gridshift.tiles.MISSING (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))); let kept := (fun (kept : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))) => kept) (Gen.projections.gridshift.tiles.KEPT (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))); (Gen.projections.gridshift.tiles.Outer.mk missing kept, Gen.projections.gridshift.tiles.Outer.mk #[] #[]))
 
-@[nospecialize] def Gen.projections.gridshift.tiles.keep {α : Type} [Num α] (lazy : (Gen.projections.gridshift.tiles.LazyIfd α)) (chunk : Int) (values : (Array α)) : Unit := Id.run do
-  return ()
+@[nospecialize] def Gen.projections.gridshift.tiles.kept {α : Type} [Num α] (lazy : (Gen.projections.gridshift.tiles.LazyIfd α)) (chunk : Int) : (Option (Array α)) := Id.run do
+  let kept := (fun (kept : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))) => kept) (Gen.projections.gridshift.tiles.KEPT (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α))))
+  for (of, index, values) in kept do
+    if (index = chunk) ∧ ((Rs.same of lazy) = true) then
+      return some values
+  return none
 
-@[noinline, nospecialize] def Gen.projections.gridshift.tiles.kept.hit {α : Type} [Num α] (a0 : (Gen.projections.gridshift.tiles.LazyIfd α)) (a1 : Int) : (Option (Array α)) :=
-  dbgTrace "opaque projections::gridshift::tiles::kept" fun _ => default
-@[implemented_by Gen.projections.gridshift.tiles.kept.hit] opaque Gen.projections.gridshift.tiles.kept {α : Type} [Num α] (a0 : (Gen.projections.gridshift.tiles.LazyIfd α)) (a1 : Int) : (Option (Array α))
+@[nospecialize] def Gen.projections.gridshift.tiles.note_missing {α : Type} [Num α] (lazy : (Gen.projections.gridshift.tiles.LazyIfd α)) (chunk : Int) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int)) := Id.run do
+  let mut missing := (fun (missing : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))) => missing) (Gen.projections.gridshift.tiles.MISSING (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int)))
+  missing := missing.push (lazy, chunk)
+  return missing
 
-@[nospecialize] def Gen.projections.gridshift.tiles.note_missing {α : Type} [Num α] (lazy : (Gen.projections.gridshift.tiles.LazyIfd α)) (chunk : Int) : Unit := Id.run do
-  return ()
+@[nospecialize] def Gen.projections.gridshift.tiles.Samples.get_written {α : Type} [Num α] (self : (Gen.projections.gridshift.tiles.Samples α)) (x : Int) (y : Int) (sample : Int) (width : Int) (spp : Int) : (Option α) := do
+  match self with
+  | Gen.projections.gridshift.tiles.Samples.Flat values =>
+    let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (y * width)
+    let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'2 + x)
+    let t'4 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'3 * spp)
+    let t'5 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'4 + sample)
+    let index := t'5
+    Rs.getO values index
+  | Gen.projections.gridshift.tiles.Samples.Lazy lazy =>
+    let t'7 ← Gen.projections.gridshift.tiles.Geometry.locate (α := α) lazy.geo x y sample
+    let (chunk, inside) := t'7
+    let t'8 ← Rs.getO lazy.tiles chunk
+    let read : (Option (Option α)) := Option.map (fun (values : (Array α)) => Rs.getO values inside) ((.ok t'8 : Except Unit _).toOption.getD default)
+    match read with
+    | some value =>
+      value
+    | none =>
+      ((Option.map (fun (values : (Array α)) => Rs.getO values inside) ((Gen.projections.gridshift.tiles.kept (α := α)) lazy chunk)).getD ((fun (_ : Unit) => (Id.run do
+              return none)) ()))
+  | Gen.projections.gridshift.tiles.Samples.Undecoded =>
+    some (Num.infinity : α)
+
+@[nospecialize] def Gen.projections.gridshift.tiles.keep {α : Type} [Num α] (lazy : (Gen.projections.gridshift.tiles.LazyIfd α)) (chunk : Int) (values : (Array α)) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α))) := Id.run do
+  let mut kept := (fun (kept : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α)))) => kept) (Gen.projections.gridshift.tiles.KEPT (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int × (Array α))))
+  kept := kept.push (lazy, chunk, values)
+  return kept
 
 @[nospecialize] def Gen.projections.gridshift.tiles.take_missing {α : Type} [Num α] : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int)) :=
   #[]
+
+@[nospecialize] def Gen.projections.gridshift.tiles.take_missing_written {α : Type} [Num α] : ((Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int)) × (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))) :=
+  ((fun (missing : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))) => missing) (Gen.projections.gridshift.tiles.MISSING (α := α) : (Array ((Gen.projections.gridshift.tiles.LazyIfd α) × Int))), #[])
 
 end ProjModel

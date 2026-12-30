@@ -223,21 +223,11 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Operation.angular_output {α : Type} [Num α] (self : (Gen.engine.Operation α)) (inverse : Bool) : Bool :=
   if inverse = true then self.step.angular_input_forward else self.step.angular_output_forward
 
-@[nospecialize] def Gen.engine.CartStep.forward_batch {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
-  let mut coords := coords
-  let mut failed := failed
-  let (t'2, t'3) := Gen.engine.cart_batch.forward (α := α) self coords failed
-  coords := t'2
-  failed := t'3
-  return (coords, failed)
+@[nospecialize] def Gen.engine.Operation.degree_output {α : Type} [Num α] (self : (Gen.engine.Operation α)) (inverse : Bool) : Bool :=
+  if inverse = true then self.step.degree_input_forward else self.step.degree_output_forward
 
-@[nospecialize] def Gen.engine.CartStep.inverse_batch {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
-  let mut coords := coords
-  let mut failed := failed
-  let (t'2, t'3) := Gen.engine.cart_batch.inverse (α := α) self coords failed
-  coords := t'2
-  failed := t'3
-  return (coords, failed)
+@[nospecialize] def Gen.engine.Operation.has_inverse {α : Type} [Num α] (self : (Gen.engine.Operation α)) : Bool :=
+  (let probe := ((Gen.network.with_inverse_probe (α := α)) (fun (_ : Unit) => Gen.engine.Operation.inverse (α := α) self ((Gen.engine.Coord.xy (α := α)) (0.0 : α) (0.0 : α))) : (Except Gen.engine.TransformError (Gen.engine.Coord α))); !(match probe with | .error Gen.engine.TransformError.NoInverse => true | _ => false))
 
 structure Gen.engine.CrsPipeline (α : Type) where
   operation : (Gen.engine.Operation α)
@@ -246,12 +236,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.engine.Operation.computes_height {α : Type} [Num α] (self : (Gen.engine.Operation α)) : Bool :=
   self.step.computes_height
-
-@[nospecialize] def Gen.engine.Operation.context' {α : Type} [Num α] (self : (Gen.engine.Operation α)) : Gen.context.Context :=
-  self.context
-
-@[nospecialize] def Gen.engine.Operation.degree_output {α : Type} [Num α] (self : (Gen.engine.Operation α)) (inverse : Bool) : Bool :=
-  if inverse = true then self.step.degree_input_forward else self.step.degree_output_forward
 
 @[nospecialize] def Gen.engine.Operation.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.Operation α)) : (α × α) :=
   self.step.distance_ellipsoid
@@ -278,6 +262,25 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Operation.factors {α : Type} [Num α] (self : (Gen.engine.Operation α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (Gen.gie_api.Factors α)) :=
   match Gen.engine.Operation.unit_projection (α := α) self with | some unit => (Gen.gie_api.unit_factors (α := α)) unit lon lat | none => Gen.engine.Operation.factors_in_metres (α := α) self lon lat (Gen.engine.Operation.output_to_metre (α := α) self)
 
+@[nospecialize] def Gen.engine.CartStep.forward_batch {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+  let mut coords := coords
+  let mut failed := failed
+  let (t'2, t'3) := Gen.engine.cart_batch.forward (α := α) self coords failed
+  coords := t'2
+  failed := t'3
+  return (coords, failed)
+
+@[nospecialize] def Gen.engine.CartStep.inverse_batch {α : Type} [Num α] (self : (Gen.engine.CartStep α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+  let mut coords := coords
+  let mut failed := failed
+  let (t'2, t'3) := Gen.engine.cart_batch.inverse (α := α) self coords failed
+  coords := t'2
+  failed := t'3
+  return (coords, failed)
+
+@[nospecialize] def Gen.engine.Operation.context' {α : Type} [Num α] (self : (Gen.engine.Operation α)) : Gen.context.Context :=
+  self.context
+
 @[nospecialize] def Gen.engine.Operation.fmt {α : Type} [Num α] (self : (Gen.engine.Operation α)) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
@@ -285,8 +288,25 @@ deriving Inhabited
   .ok ()
   return f
 
-@[nospecialize] def Gen.engine.Operation.has_inverse {α : Type} [Num α] (self : (Gen.engine.Operation α)) : Bool :=
-  (let probe := ((Gen.network.with_inverse_probe (α := α)) (fun (_ : Unit) => Gen.engine.Operation.inverse (α := α) self ((Gen.engine.Coord.xy (α := α)) (0.0 : α) (0.0 : α))) : (Except Gen.engine.TransformError (Gen.engine.Coord α))); !(match probe with | .error Gen.engine.TransformError.NoInverse => true | _ => false))
+@[nospecialize] def Gen.engine.Operation.roundtrip {α : Type} [Num α] (self : (Gen.engine.Operation α)) (direction : Gen.proj.Direction) (steps : Int) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError ((Gen.engine.Coord α) × α)) := do
+  let inverse := decide (direction = Gen.proj.Direction.Inverse)
+  let back := fun (c : (Gen.engine.Coord α)) => if inverse = true then (Gen.engine.Operation.forward (α := α) self c) else (Gen.engine.Operation.inverse (α := α) self c)
+  let step := fun (c : (Gen.engine.Coord α)) => if inverse = true then (Gen.engine.Operation.inverse (α := α) self c) else (Gen.engine.Operation.forward (α := α) self c)
+  let origin := coord
+  let t'1 ← step origin
+  let mut t := t'1
+  for _ in Rs.rangeI (0 : Int) (steps - (1 : Int)) do
+    let t'2 ← back t
+    let t'3 ← step t'2
+    t := t'3
+  let t'4 ← back t
+  t := t'4
+  let all_nan := (((Num.isNan t.x) && (Num.isNan t.y)) && (Num.isNan t.z)) && (Num.isNan t.t)
+  let origin_nan := ((Num.isNan origin.x) || (Num.isNan origin.y)) || (Num.isNan origin.z)
+  if (origin_nan = true) ∧ (all_nan = true) then
+    return (t, (0.0 : α))
+  let distance := if (Gen.engine.Operation.angular_input (α := α) self inverse) = true then (let (a, es) := Gen.engine.Operation.distance_ellipsoid (α := α) self; (Gen.engine.lpz_dist (α := α)) a es origin t) else ((Gen.engine.xyz_dist (α := α)) origin t)
+  return (t, distance)
 
 @[nospecialize] def Gen.engine.Operation.set_context {α : Type} [Num α] (self : (Gen.engine.Operation α)) (context : Gen.context.Context) : (Gen.engine.Operation α) := Id.run do
   let mut self := self

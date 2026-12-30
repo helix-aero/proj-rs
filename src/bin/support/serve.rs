@@ -427,7 +427,8 @@ fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
             js(e.area_name.as_deref().unwrap_or("")),
             bbox_json(e.area_of_use)
         );
-        let is_exact = words.len() == 1 && (code.to_lowercase() == words[0] || e.code == words[0]);
+        let is_exact = words.len() == 1
+            && (code.to_lowercase() == words[0] || e.code.to_lowercase() == words[0]);
         if is_exact {
             exact.push(item);
         } else {
@@ -648,9 +649,21 @@ fn angle(text: &str) -> Option<f64> {
             .collect::<String>();
         s.push_str(&hemisphere);
     }
+    if has_unsigned_group(&s) {
+        return None;
+    }
     let s = s.replace(' ', "");
     let (radians, end) = proj_rs::dms::dmstor_with_end(s.as_bytes());
     (end == s.len() && radians.is_finite()).then(|| radians.to_degrees())
+}
+
+/// Whether a blank stands between two numbers: `12 30'` does not say what 12 is.
+fn has_unsigned_group(text: &str) -> bool {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    words.windows(2).any(|pair| {
+        pair[0].ends_with(|c: char| c.is_ascii_digit() || c == '.')
+            && pair[1].starts_with(|c: char| c.is_ascii_digit() || c == '.')
+    })
 }
 
 fn millis(d: Duration) -> String {
@@ -1118,6 +1131,7 @@ fn percent_decode(text: &str) -> String {
         let hex = (bytes[i] == b'%' && i + 2 < bytes.len())
             .then(|| std::str::from_utf8(&bytes[i + 1..i + 3]).ok())
             .flatten()
+            .filter(|h| !h.starts_with('+'))
             .and_then(|h| u8::from_str_radix(h, 16).ok());
         match (bytes[i], hex) {
             (_, Some(b)) => {
@@ -1171,6 +1185,7 @@ mod tests {
         assert_eq!(q["q"], "lambert 93");
         assert_eq!(q["x"], "1,5");
         assert_eq!(q["flag"], "");
+        assert_eq!(parse_query("x=%+5")["x"], "% 5");
     }
 
     #[test]
@@ -1220,6 +1235,10 @@ mod tests {
         assert_eq!(angle("Paris"), None);
         assert_eq!(angle(""), None);
         assert_eq!(angle("1 2 3 4"), None);
+        for unclear in ["12 30'", "48° 51 24", "48 51' 24", "48d 51 24 N"] {
+            assert_eq!(angle(unclear), None, "{unclear}");
+        }
+        close("48° 51' 24\" N", paris);
     }
 
     /// A 1-degree Earth grid of the small vertical test grid: the route answers a binary body

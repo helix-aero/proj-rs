@@ -1,8 +1,8 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.api.transformer
 import ProjModel.Gen.info.s04
-import ProjModel.Gen.crs.s08
 import ProjModel.Gen.proj.s05
+import ProjModel.Gen.crs.s18
 
 /-! # What the public objects tell: names, versions, refusals -/
 
@@ -125,37 +125,6 @@ theorem r5_database_init_info (name origin : String) :
         | none => exact fun h => absurd rfl h
         | some v => exact fun _ => hx
       · exact fun h => absurd rfl h
-
-/-- A failure of the database while two EPSG codes are joined is always told as something that is not built: a grid exactly when the reason speaks of a grid step, a CRS
-otherwise. So the only refusals of `epsg_pipeline` are these two and a text that is not an authority and a code. -/
-theorem r5_epsg_pipeline (error : Gen.projdb.DbFail) (source target : String) (e : Gen.engine.CreateError)
-    (h : Gen.crs.epsg_pipeline (α := α) source target = .error e) :
-    (Gen.crs.pipeline_error (α := α) error = .Unsupported "grid" ∨ Gen.crs.pipeline_error (α := α) error = .Unsupported "crs") ∧
-      (e = .Unsupported "authority string" ∨ e = .Unsupported "grid" ∨ e = .Unsupported "crs") := by
-  have two : ∀ error, Gen.crs.pipeline_error (α := α) error = .Unsupported "grid" ∨ Gen.crs.pipeline_error (α := α) error = .Unsupported "crs" := by
-    intro error
-    unfold Gen.crs.pipeline_error
-    cases error <;> dsimp only <;> split
-    · exact .inl rfl
-    · exact .inr rfl
-    · exact .inl rfl
-    · exact .inr rfl
-  refine ⟨two _, ?_⟩
-  unfold Gen.crs.epsg_pipeline at h
-  cases hs : Gen.crs.authority_code (α := α) (Rs.trim source) with
-  | none => rw [hs] at h; cases h; exact .inl rfl
-  | some a =>
-    cases ht : Gen.crs.authority_code (α := α) (Rs.trim target) with
-    | none => rw [hs, ht] at h; cases h; exact .inl rfl
-    | some b =>
-      rw [hs, ht] at h
-      revert h
-      simp only [Rs.okOr, except_bind_ok]
-      intro h
-      right
-      cases hw : (Gen.projdb.with_db (α := α) (fun connection => Gen.crs.pipeline_of (α := α) connection a b) : Except Gen.projdb.DbFail (String × Bool)) with
-      | ok r => rw [hw] at h; cases h
-      | error x => rw [hw] at h; cases h; exact two x
 
 /-- An EPSG code that is not there is refused by a message with its number: two codes never have the same one, and the message goes to the caller word for word. -/
 theorem r5_missing_code (a b : Int) :

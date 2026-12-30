@@ -30,9 +30,12 @@ deriving Inhabited
   let bytes := t'1
   return ({ path := path, api := none, size := Int.ofNat bytes.size, handle := none } : (Gen.grid_file.LocalFile α))
 
-@[noinline, nospecialize] def Gen.grid_file.LocalFile.fmt.hit {α : Type} [Num α] (a0 : (Gen.grid_file.LocalFile α)) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque grid_file::LocalFile::fmt" fun _ => default
-@[implemented_by Gen.grid_file.LocalFile.fmt.hit] opaque Gen.grid_file.LocalFile.fmt {α : Type} [Num α] (a0 : (Gen.grid_file.LocalFile α)) (a1 : String) : (Except Unit String)
+@[nospecialize] def Gen.grid_file.LocalFile.fmt {α : Type} [Num α] (self : (Gen.grid_file.LocalFile α)) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("LocalFile { path: " ++ (Rs.quoted self.path) ++ ", size: " ++ (toString self.size) ++ ", .. }")
+  .ok ()
+  return f
 
 @[nospecialize] def Gen.grid_file.LocalFile.handle' {α : Type} [Num α] (self : (Gen.grid_file.LocalFile α)) : (Except Gen.outside.IoError (Gen.outside.File × (Gen.grid_file.LocalFile α))) := do
   let mut self := self
@@ -49,5 +52,19 @@ deriving Inhabited
     self := ({ self with handle := some opened } : (Gen.grid_file.LocalFile α))
   let t'6 ← Rs.okOr self.handle ((Gen.outside.IoError.other (α := α)) "the grid file is not open")
   return (t'6, self)
+
+@[nospecialize] def Gen.grid_file.LocalFile.read_at_written {α : Type} [Num α] (self : (Gen.grid_file.LocalFile α)) (offset : Int) (len : Int) : (Except Gen.outside.IoError ((Array Int) × (Gen.grid_file.LocalFile α))) := do
+  let mut self := self
+  let len'1 := (if 0 ≤ len ∧ len ≤ (2 ^ 64 - 1) then Except.ok len else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)
+  let (t'2, t'3) ← Gen.grid_file.LocalFile.handle' (α := α) self
+  self := t'3
+  let mut file := t'2
+  let (t'4, t'5) ← Gen.outside.File.seek (α := α) file (Gen.outside.SeekFrom.Start offset)
+  file := t'5
+  let (t'6, t'7) := Gen.outside.File.read_at_most (α := α) file len'1
+  file := t'7
+  let bytes := t'6
+  self := ({ self with handle := some file } : (Gen.grid_file.LocalFile α))
+  return (bytes, self)
 
 end ProjModel

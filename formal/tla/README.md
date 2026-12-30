@@ -24,7 +24,7 @@ When a defect is fixed in the Rust, rename its constant without `Fix_` and move 
 
 | Model | Rust | Properties | Bounds |
 |---|---|---|---|
-| `ChunkCache` | `network_chunks.rs`: `read_at`, `fetch`, `observe`, `read_whole`; `gridshift/mod.rs`: `read_grid` | no bytes of another version unless `changed` is set; cached chunks are of the version of the properties; a file read whole has one version | 2 files on 1 url, 3 chunks, 3 versions |
+| `ChunkCache` | `network_chunks.rs`: `read_at`, `first_chunk`, `is_cut`, `fetch`, `observe`, `read_whole`; `gridshift/mod.rs`: `read_grid` | no bytes of another version unless `changed` is set; cached chunks are of the version of the properties; a file read whole has one version | 2 files on 1 url, 3 chunks, 3 versions |
 | `DiskCache` | `network_cache.rs`: `DiskChunkCache`; `network_chunks.rs`: `load_from_disk`, `store_on_disk`, `properties_to_disk` | LRU list well formed; one row per (url, offset); size bound; invalidated rows last; rows of the version of the properties; no foreign chunk read | 2 processes, 3 keys on 2 urls, 2 rows, 2 versions, 1 crash |
 | `TileCache` | `gridshift/tiles.rs`: `Samples::get`, `passes`, `LazyIfd::load`, `Resident::admit` | a point whose tiles can be read is answered, with all of them; eviction order without duplicate or lost tile; budget | 2 threads, 3 tiles, budget 2, 3 passes |
 | `Reload` | `gridshift/mod.rs`: `GridSets`, `with_reloads`; `tiles.rs`: `passes_watch`, `load` | an answer uses one version; a change does not make a point fail; every point ends (liveness) | 2 threads, 2 tiles, 2 versions back and forth, 2 reloads |

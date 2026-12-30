@@ -57,6 +57,70 @@ namespace ProjModel
   let t'1 ← (Gen.iso19111.factory.layout_rows (α := α)) conn schema
   (Gen.iso19111.factory.layout_from_rows (α := α)) t'1 path
 
+@[nospecialize] def Gen.iso19111.factory.attach {α : Type} [Num α] (conn : (Gen.outside.Connection α)) (schema : String) (path : String) : (Except Gen.iso19111.model.FactoryError Unit) := do
+  let label := path
+  let some file := some path
+    | throw (Gen.iso19111.model.FactoryError.Sql ("Open of " ++ label ++ " failed: not UTF-8"))
+  Except.mapError (fun (error : Gen.outside.SqlError) => Gen.iso19111.model.FactoryError.Sql ("Open of " ++ label ++ " failed: " ++ (Gen.outside.SqlError.to_string (α := α) error))) (Except.map (fun (_ : Int) => ()) (Gen.outside.Connection.execute (α := α) conn ("ATTACH DATABASE ? AS " ++ schema) #[(Gen.outside.ValueRef.Text (Rs.bytes file))]))
+
+@[nospecialize] def Gen.iso19111.factory.check_auxiliary_layout {α : Type} [Num α] (conn : (Gen.outside.Connection α)) (schema : String) (path : String) (main_path : String) (main : Gen.iso19111.factory.Layout) : (Except Gen.iso19111.model.FactoryError Unit) := do
+  let t'1 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.query_row (α := α) conn ("SELECT COUNT(*) FROM " ++ schema ++ ".sqlite_master WHERE name = 'metadata'") #[] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_int (α := α) row (0 : Int)) : (Except Gen.outside.SqlError Int))
+  let has_metadata := t'1
+  if has_metadata = (0 : Int) then
+    return ()
+  let t'2 ← (Gen.iso19111.factory.layout_rows (α := α)) conn (schema ++ ".")
+  let rows := t'2
+  if rows.isEmpty = true then
+    return ()
+  let t'3 ← (Gen.iso19111.factory.layout_from_rows (α := α)) rows path
+  let layout := t'3
+  if layout ≠ main then
+    throw (Gen.iso19111.model.FactoryError.Sql ("Auxiliary database " ++ path ++ " contains a DATABASE.LAYOUT.VERSION =  " ++ (toString layout.major) ++ "." ++ (toString layout.minor) ++ " which is different from the one from the main database " ++ main_path ++ " which is " ++ (toString main.major) ++ "." ++ (toString main.minor)))
+  return ()
+
+@[nospecialize] def Gen.iso19111.factory.create_temp_views {α : Type} [Num α] (conn : (Gen.outside.Connection α)) (databases : Int) : (Except Gen.iso19111.model.FactoryError Unit) := do
+  let mut t'1 : (Array (String × String × String)) := default
+  if True then
+    let t'2 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.prepare (α := α) conn "SELECT name, type, sql FROM db_0.sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_stat%' ORDER BY rowid")
+    let mut statement := t'2
+    let t'9 ← (Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => (do
+            let t'6 ← Gen.outside.Row.get_text (α := α) row (0 : Int)
+            let t'7 ← Gen.outside.Row.get_text (α := α) row (1 : Int)
+            let t'8 ← Gen.outside.Row.get_text (α := α) row (2 : Int)
+            return (t'6, t'7, t'8))) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError (String × String × String))))))
+    let rows := t'9
+    let t'10 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Rs.sequence rows)
+    t'1 := t'10
+  let objects := t'1
+  for (name, kind, sql) in objects do
+    if kind ≠ "table" then
+      let t'11 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.execute_batch (α := α) conn (Rs.replace sql (Rs.pStr "CREATE VIEW") "CREATE TEMP VIEW"))
+      continue
+    let quoted := (Gen.iso19111.factory.quote_identifier (α := α)) name
+    let mut t'12 : String := default
+    if True then
+      let t'13 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.prepare (α := α) conn ("PRAGMA db_0.table_info(" ++ ((Gen.iso19111.factory.quote_identifier (α := α)) name) ++ ")"))
+      let mut statement := t'13
+      let t'14 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Statement.query_map (α := α) statement #[] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_text (α := α) row (1 : Int)) : (Except Gen.outside.SqlError (Array (Except Gen.outside.SqlError String))))
+      let rows := t'14
+      let t'15 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Rs.sequence rows)
+      let names := t'15
+      let quoted'16 := names.map (fun (column : String) => (Gen.iso19111.factory.quote_identifier (α := α)) column)
+      t'12 := Rs.join quoted'16 ", "
+    let columns := t'12
+    let mut view := "CREATE TEMP VIEW " ++ quoted ++ " AS "
+    let mut first := true
+    for index in Rs.rangeI (0 : Int) databases do
+      let select := "SELECT " ++ columns ++ " FROM db_" ++ (toString index) ++ "." ++ quoted
+      if (Gen.outside.Connection.prepare (α := α) conn (select ++ " LIMIT 0")).toOption.isNone = true then
+        continue
+      if ¬ (first = true) then
+        view := view ++ (if name = "conversion_method" then " UNION " else " UNION ALL ")
+      view := view ++ select
+      first := false
+    let t'17 ← Except.mapError (Gen.iso19111.factory.db_error (α := α)) (Gen.outside.Connection.execute_batch (α := α) conn view)
+  return ()
+
 @[nospecialize] def Gen.iso19111.factory.Cell.f64 {α : Type} [Num α] (self : (Gen.iso19111.factory.Cell α)) : (Except Gen.iso19111.model.FactoryError α) :=
   match self with | Gen.iso19111.factory.Cell.Real value => .ok value | Gen.iso19111.factory.Cell.Text value => Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid ("expected a number, got " ++ value)) (Rs.parseF value : Except Unit α) | Gen.iso19111.factory.Cell.Empty => .error (Gen.iso19111.model.FactoryError.Invalid "expected a number")
 
@@ -230,17 +294,5 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.factory.linear_unit {α : Type} [Num α] (name : (Option String)) (factor : α) : (Gen.iso19111.model.UnitOfMeasure α) :=
   (let t'1 := name; match t'1 with | none => Gen.iso19111.model.UnitOfMeasure.metre (α := α) | some name'2 => (if (((Rs.eqIgnoreCase name'2 "metre") = true) ∨ ((Rs.eqIgnoreCase name'2 "meter") = true)) then (Gen.iso19111.model.UnitOfMeasure.metre (α := α)) else (match t'1 with | some name'3 => (Gen.iso19111.model.UnitOfMeasure.new (α := α)) name'3 factor Gen.iso19111.model.UnitKind.Linear | _ => default)) | _ => (match t'1 with | some name'4 => (Gen.iso19111.model.UnitOfMeasure.new (α := α)) name'4 factor Gen.iso19111.model.UnitKind.Linear | _ => default))
-
-@[noinline, nospecialize] def Gen.iso19111.factory.attach.hit {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : String) (a2 : String) : (Except Gen.iso19111.model.FactoryError Unit) :=
-  dbgTrace "opaque iso19111::factory::attach" fun _ => default
-@[implemented_by Gen.iso19111.factory.attach.hit] opaque Gen.iso19111.factory.attach {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : String) (a2 : String) : (Except Gen.iso19111.model.FactoryError Unit)
-
-@[noinline, nospecialize] def Gen.iso19111.factory.check_auxiliary_layout.hit {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : String) (a2 : String) (a3 : String) (a4 : Gen.iso19111.factory.Layout) : (Except Gen.iso19111.model.FactoryError Unit) :=
-  dbgTrace "opaque iso19111::factory::check_auxiliary_layout" fun _ => default
-@[implemented_by Gen.iso19111.factory.check_auxiliary_layout.hit] opaque Gen.iso19111.factory.check_auxiliary_layout {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : String) (a2 : String) (a3 : String) (a4 : Gen.iso19111.factory.Layout) : (Except Gen.iso19111.model.FactoryError Unit)
-
-@[noinline, nospecialize] def Gen.iso19111.factory.create_temp_views.hit {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : Int) : (Except Gen.iso19111.model.FactoryError Unit) :=
-  dbgTrace "opaque iso19111::factory::create_temp_views" fun _ => default
-@[implemented_by Gen.iso19111.factory.create_temp_views.hit] opaque Gen.iso19111.factory.create_temp_views {α : Type} [Num α] (a0 : (Gen.outside.Connection α)) (a1 : Int) : (Except Gen.iso19111.model.FactoryError Unit)
 
 end ProjModel

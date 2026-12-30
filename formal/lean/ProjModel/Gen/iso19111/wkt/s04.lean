@@ -957,104 +957,6 @@ deriving Inhabited
   formatter := t'12
   return formatter
 
-@[nospecialize] def Gen.iso19111.wkt.export_vertical_datum {α : Type} [Num α] (datum : (Gen.iso19111.model.VerticalReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  if (formatter.wkt2 = true) ∧ (formatter.keywords_2019 = true) then
-    match datum.frame_epoch with
-    | some epoch =>
-      let t'3 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "DYNAMIC" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'3
-      let t'5 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "FRAMEEPOCH" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'5
-      let t'7 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
-      formatter := t'7
-      let t'9 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'9
-      match datum.deformation_model with
-      | some model =>
-        if ¬ (model.isEmpty = true) then
-          let t'12 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "MODEL" Gen.iso19111.wkt.NodeId.Absent
-          formatter := t'12
-          let t'14 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter model
-          formatter := t'14
-          let t'16 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-          formatter := t'16
-      | _ =>
-        pure ()
-      let t'19 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'19
-    | _ =>
-      pure ()
-  let keyword := if (formatter.wkt2 = true) ∨ (formatter.esri = true) then "VDATUM" else "VERT_DATUM"
-  let mut name := if datum.identified.name.isEmpty = true then "unnamed" else datum.identified.name
-  if (¬ (formatter.wkt2 = true)) ∧ (formatter.esri = true) then
-    match (Gen.iso19111.wkt.esri_alias (α := α)) datum.identified "vertical_datum" formatter with
-    | some alias =>
-      name := alias
-    | _ =>
-      name := (Gen.iso19111.wkt.morph_name_to_esri (α := α)) name
-  let t'22 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) datum.identified.identifiers)
-  formatter := t'22
-  let t'24 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
-  formatter := t'24
-  if formatter.wkt2 = true then
-    match datum.identified.anchor with
-    | some anchor =>
-      let t'27 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOR" Gen.iso19111.wkt.NodeId.Absent
-      formatter := t'27
-      let t'29 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter anchor
-      formatter := t'29
-      let t'31 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-      formatter := t'31
-    | _ =>
-      pure ()
-    if formatter.keywords_2019 = true then
-      match datum.identified.anchor_epoch with
-      | some epoch =>
-        let t'35 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "ANCHOREPOCH" Gen.iso19111.wkt.NodeId.Absent
-        formatter := t'35
-        let t'37 := Gen.iso19111.wkt.WktFormatter.add_number (α := α) formatter epoch
-        formatter := t'37
-        let t'39 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-        formatter := t'39
-      | _ =>
-        pure ()
-  else
-    if ¬ (formatter.esri = true) then
-      let t'42 := Gen.iso19111.wkt.WktFormatter.add_raw (α := α) formatter datum.wkt1_type
-      formatter := t'42
-      match formatter.vdatum_grid with
-      | some grid =>
-        let t'45 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "EXTENSION" Gen.iso19111.wkt.NodeId.Absent
-        formatter := t'45
-        let t'47 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "PROJ4_GRIDS"
-        formatter := t'47
-        let t'49 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter grid
-        formatter := t'49
-        let t'51 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-        formatter := t'51
-      | _ =>
-        pure ()
-  let t'54 := Gen.iso19111.wkt.WktFormatter.format_ids (α := α) formatter datum.identified.identifiers
-  formatter := t'54
-  let t'56 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'56
-  return formatter
-
-@[nospecialize] def Gen.iso19111.wkt.export_vertical_ensemble {α : Type} [Num α] (ensemble : (Gen.iso19111.model.DatumEnsemble α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Gen.iso19111.wkt.WktFormatter α) := Id.run do
-  let mut formatter := formatter
-  if (¬ (formatter.wkt2 = true)) ∨ (¬ (formatter.keywords_2019 = true)) then
-    let name := ((Gen.iso19111.model.ensemble_name_as_datum (α := α)) (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)).getD (Gen.iso19111.model.DatumEnsemble.name (α := α) ensemble)
-    let mut identified := ensemble.identified
-    identified := ({ identified with name := name } : (Gen.iso19111.model.Identified α))
-    let datum := ({ realization_method := none, identified := identified, wkt1_type := "2005", frame_epoch := none, deformation_model := none } : (Gen.iso19111.model.VerticalReferenceFrame α))
-    let t'2 := Gen.iso19111.wkt.export_vertical_datum (α := α) datum formatter
-    formatter := t'2
-  else
-    let t'4 := Gen.iso19111.wkt.export_ensemble (α := α) ensemble formatter
-    formatter := t'4
-  return formatter
-
 @[nospecialize] def Gen.iso19111.wkt.esri_ellipsoidal_vertical {α : Type} [Num α] (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Option (Gen.iso19111.model.VerticalCRS α)) := do
   let t'1 ← formatter.db
   let db := t'1
@@ -1099,10 +1001,15 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.wkt.projected_proj4_extension {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let approx := match crs.conversion.identified.proj_method_override with | some ("tmerc approx") | some ("utm approx") => true | _ => false
-  if ((crs.identified.extension_proj4.isNone = true) ∧ (¬ (approx = true))) ∧ (¬ (((Gen.iso19111.wkt.loses_authalic_sphere (α := α)) crs) = true)) then
+  let custom := (Rs.startsWith (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) crs.conversion)) (Rs.pStr "PROJ ")) && crs.identified.extension_proj4.isNone
+  if (((crs.identified.extension_proj4.isNone = true) ∧ (¬ (approx = true))) ∧ (¬ (custom = true))) ∧ (¬ (((Gen.iso19111.wkt.loses_authalic_sphere (α := α)) crs) = true)) then
     return (← none)
-  let t'1 ← (Gen.iso19111.model.ProjectedCRS.export_to_proj_string (α := α) crs).toOption
-  let text := t'1
+  if custom = true then
+    let t'1 ← (Gen.iso19111.model.ProjectedCRS.export_to_proj_string (α := α) crs).toOption
+    let text := t'1
+    return (← some (Rs.replace (Rs.replace text (Rs.pStr " +units=m ") " ") (Rs.pStr " +no_defs +type=crs") " +wktext +no_defs"))
+  let t'2 ← (Gen.iso19111.model.ProjectedCRS.export_to_proj_string (α := α) crs).toOption
+  let text := t'2
   some (Rs.replace text (Rs.pStr " +type=crs") "")
 
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.create {α : Type} [Num α] (convention : Gen.iso19111.wkt.WktConvention) : (Gen.iso19111.wkt.WktFormatter α) :=
@@ -1112,6 +1019,11 @@ deriving Inhabited
   let mut self := self
   self := ({ self with db := some db } : (Gen.iso19111.wkt.WktFormatter α))
   return self
+
+@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_lines {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (lines : Gen.iso19111.wkt.WktLines) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
+  let mut self := self
+  self := ({ self with multi_line := decide (lines = Gen.iso19111.wkt.WktLines.Multi) } : (Gen.iso19111.wkt.WktFormatter α))
+  return (self, self)
 
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.convention' {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) : Gen.iso19111.wkt.WktConvention :=
   self.convention
@@ -1134,11 +1046,6 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_indentation_width {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (width : Int) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
   self := ({ self with indent_width := width } : (Gen.iso19111.wkt.WktFormatter α))
-  return (self, self)
-
-@[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_lines {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (lines : Gen.iso19111.wkt.WktLines) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
-  let mut self := self
-  self := ({ self with multi_line := decide (lines = Gen.iso19111.wkt.WktLines.Multi) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_linunit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.LinunitPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do

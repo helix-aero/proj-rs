@@ -9,7 +9,7 @@ defaults in `c_api.cpp` (setters at 8214–8320).
 
 The Rust side is `best_pipeline` in `src/iso19111/select.rs`, called from
 `build_engine` in `src/bin/cs2cs.rs` (`select_pipeline`). The old path
-(`CrsPipeline`, `Proj::new_known_crs`) is kept as the fallback.
+(`Proj::new_known_crs`) is kept as the fallback.
 
 ## Behaviour of the new path
 
@@ -68,6 +68,19 @@ lose its result to a failed selection.
   unspecified. `precedes` is not guaranteed to be a strict weak order (the
   ballpark-offset rule can disagree with the name-length rule), and `sort_by`
   may panic on such a comparator, so the sort is an insertion sort.
+
+## Open differences
+
+A geocentric IGNF source has no registered path to some IGNF targets. PROJ then goes through an unidentified geographic CRS of
+the same datum, and searches the three-dimensional CRS of that datum (`findsOpsInRegistryWithIntermediate`). From
+that unidentified CRS the port finds only a ballpark operation, so another candidate wins:
+
+| Pair | Difference |
+|---|---|
+| `IGNF:IGN72` → `IGNF:RGNCLAM` | same position, height 239 m lower: the target has no height, PROJ keeps the source value |
+| `IGNF:RGSPM06` → `IGNF:STPM50UTM21` | 0.7 m |
+
+`IGNF:WGS72UTM32.IGN78C` → `EPSG:10500` differs by 13 m when the IGN78C grid is absent. Not analysed.
 
 ## Preserved quirks
 

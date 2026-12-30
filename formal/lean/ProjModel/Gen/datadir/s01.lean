@@ -103,4 +103,27 @@ deriving Inhabited
   let entries := t'1
   return Rs.join ((entries.filter (fun (entry : String) => !entry.isEmpty)).map (fun (entry : String) => entry)) (String.singleton (Gen.datadir.LIST_SEPARATOR (α := α) : Char))
 
+@[nospecialize] def Gen.datadir.compiled_data_dir_written {α : Type} [Num α] : (Option String) :=
+  ((Gen.outside.built_with (α := α)) "PROJ_RS_DATA_DIR").filter (fun (dir : String) => !dir.isEmpty)
+
+@[nospecialize] def Gen.datadir.home_is_writable_without_unix {α : Type} [Num α] (path : String) : Bool :=
+  (Gen.outside.writable (α := α)) path
+
+@[nospecialize] def Gen.datadir.home_is_writable_written {α : Type} [Num α] (path : String) : Bool :=
+  (Gen.outside.writable (α := α)) path
+
+@[nospecialize] def Gen.datadir.relative_share_proj_written {α : Type} [Num α] : (Option String) := do
+  let mut t'1 : String := default
+  match (Gen.datadir.MODULE (α := α) : (Option String)) with
+  | some module' =>
+    t'1 := module'
+  | none =>
+    let t'2 ← Gen.outside.executable (α := α)
+    t'1 := t'2
+  let module' := t'1
+  let relative := (Gen.datadir.relative_share_proj_for (α := α)) module' (Gen.datadir.Os.current (α := α))
+  if ¬ ((Gen.outside.is_file (α := α) relative || Gen.outside.is_dir (α := α) relative) = true) then
+    return (← none)
+  some relative
+
 end ProjModel

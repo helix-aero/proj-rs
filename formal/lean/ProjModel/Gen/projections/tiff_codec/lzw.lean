@@ -58,9 +58,16 @@ deriving Inhabited, Repr, DecidableEq
   self := ({ self with next := self.next + (1 : Int) } : Gen.projections.tiff_codec.lzw.Table)
   return self
 
-@[noinline, nospecialize] def Gen.projections.tiff_codec.lzw.Table.emit.hit {α : Type} [Num α] (a0 : Gen.projections.tiff_codec.lzw.Table) (a1 : Int) (a2 : (Array Int)) : (Array Int) :=
-  dbgTrace "opaque projections::tiff_codec::lzw::Table::emit" fun _ => default
-@[implemented_by Gen.projections.tiff_codec.lzw.Table.emit.hit] opaque Gen.projections.tiff_codec.lzw.Table.emit {α : Type} [Num α] (a0 : Gen.projections.tiff_codec.lzw.Table) (a1 : Int) (a2 : (Array Int)) : (Array Int)
+@[nospecialize] def Gen.projections.tiff_codec.lzw.Table.emit {α : Type} [Num α] (self : Gen.projections.tiff_codec.lzw.Table) (code : Int) (out : (Array Int)) : (Array Int) := Id.run do
+  let mut out := out
+  let len := Rs.idx self.len code
+  let start := Int.ofNat out.size
+  out := Rs.slice out 0 (start + len) ++ Array.replicate ((start + len).toNat - out.size) (0 : Int)
+  let mut current := code
+  for back in Rs.rangeI (0 : Int) len do
+    out := Rs.setIdx out (((start + len) - (1 : Int)) - back) (Rs.idx self.last current)
+    current := Rs.idx self.prefix' current
+  return out
 
 @[nospecialize] def Gen.projections.tiff_codec.lzw.Table.new {α : Type} [Num α] : Gen.projections.tiff_codec.lzw.Table :=
   (let last := (Rs.rangeI (0 : Int) (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)).map (fun (index : Int) => (if 0 ≤ (Int.tmod index (256 : Int)) ∧ (Int.tmod index (256 : Int)) ≤ (2 ^ 8 - 1) then Except.ok (Int.tmod index (256 : Int)) else Except.error ()).toOption.getD default); ({ prefix' := Array.replicate (Int.toNat (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)) (0 : Int), first := last, last := last, len := Array.replicate (Int.toNat (Gen.projections.tiff_codec.lzw.TABLE (α := α) : Int)) (1 : Int), next := (Gen.projections.tiff_codec.lzw.FIRST (α := α) : Int) } : Gen.projections.tiff_codec.lzw.Table))

@@ -84,7 +84,7 @@ theorem measure_strict_comm (a b : Measure ℝ) : measure_equivalent a b .Strict
   simp only [if_true, Measure.beq, UnitOfMeasure.eq, num_eq]
   refine decide_eq_decide.mpr ?_
   simp only [Bool.and_eq_true, decide_eq_true_eq]
-  constructor <;> rintro ⟨x, y⟩ <;> exact ⟨x.symm, y.symm⟩
+  rw [eq_comm (a := a.value), eq_comm (a := a.unit.name), num_abs, num_abs, num_abs, num_abs, num_sub, num_sub, num_max, num_max, abs_sub_comm, max_comm]
 
 theorem meridian_strict_comm (a b : PrimeMeridian ℝ) :
     meridian_equivalent_criterion a b .Strict = meridian_equivalent_criterion b a .Strict := by

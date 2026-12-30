@@ -1546,11 +1546,9 @@ impl WktParser {
         if raw_name == "WGS_1984" {
             props.name = "World Geodetic System 1984".to_owned();
             name_set = true;
-        } else if let Some(stripped) = raw_name.strip_suffix(" ensemble") {
-            if !stripped.is_empty() {
-                props.name = stripped.to_owned();
-                name_set = true;
-            }
+        } else if let Some(former) = former_datum_name(&raw_name) {
+            props.name = former.to_owned();
+            name_set = true;
         }
         if !name_set && (raw_name.starts_with("D_") || self.esri) {
             self.esri = true;
@@ -1586,8 +1584,11 @@ impl WktParser {
                             }
                         }
                         (official, auth, code)
-                    } else if let Some(rest) = raw_name.strip_prefix("D_") {
-                        (rest.replace('_', " "), String::new(), String::new())
+                    } else if let Some(found) = raw_name
+                        .strip_prefix("D_")
+                        .and_then(|rest| self.db.as_ref()?.geodetic_datum_equivalent(rest))
+                    {
+                        found
                     } else {
                         (raw_name.clone(), String::new(), String::new())
                     }
@@ -4687,21 +4688,18 @@ fn polar_pole_cs(conversion: &Conversion, cs: &CartesianCS) -> Option<CartesianC
     if pole_only && (degrees.abs() - 90.0).abs() >= 1e-10 {
         return None;
     }
-    let direction = if degrees > 0.0 {
-        "south"
-    } else if degrees < 0.0 {
-        "north"
-    } else {
-        return None;
-    };
     let unit = cs.axes.first()?.unit.clone();
-    Some(CartesianCS {
-        identified: Identified::default(),
-        axes: vec![
-            Axis::new("Easting", "E", direction, unit.clone()),
-            Axis::new("Northing", "N", direction, unit),
-        ],
-    })
+    if degrees > 0.0 {
+        Some(CartesianCS::create_north_pole_easting_south_northing_south(
+            unit,
+        ))
+    } else if degrees < 0.0 {
+        Some(CartesianCS::create_south_pole_easting_north_northing_north(
+            unit,
+        ))
+    } else {
+        None
+    }
 }
 
 fn guess_parameter_unit(
@@ -4999,6 +4997,18 @@ pub(crate) fn helmert_parameters(values: &[f64]) -> Vec<Parameter> {
             parameter(name, code, *value, &unit)
         })
         .collect()
+}
+
+/// The name EPSG gave to a datum before it made it an ensemble.
+fn former_datum_name(ensemble: &str) -> Option<&'static str> {
+    match ensemble {
+        "World Geodetic System 1984 ensemble" => Some("World Geodetic System 1984"),
+        "European Terrestrial Reference System 1989 ensemble" => {
+            Some("European Terrestrial Reference System 1989")
+        }
+        "Greenland Reference 1996 ensemble" => Some("Greenland 1996"),
+        _ => None,
+    }
 }
 
 /// `EXTENSION["PROJ4_GRIDS", filename]` on a datum node.

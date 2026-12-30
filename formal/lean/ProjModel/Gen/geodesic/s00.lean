@@ -1190,14 +1190,14 @@ deriving Inhabited
 @[nospecialize] def Gen.geodesic.GeodesicLine.position {α : Type} [Num α] (self : (Gen.geodesic.GeodesicLine α)) (distance : α) : (α × α × α × α × α) :=
   (let want := Rs.bitOr (Rs.bitOr (Rs.bitOr (Rs.bitOr (Gen.geodesic.GEOD_LATITUDE (α := α) : Int) (Gen.geodesic.GEOD_LONGITUDE (α := α) : Int)) (Gen.geodesic.GEOD_DISTANCE (α := α) : Int)) (Gen.geodesic.GEOD_REDUCEDLENGTH (α := α) : Int)) (Gen.geodesic.GEOD_GEODESICSCALE (α := α) : Int); let position := Gen.geodesic.GeodesicLine.genposition (α := α) self (0 : Int) distance want; let along := if (Rs.bitAnd position.computed (Gen.geodesic.GEOD_DISTANCE (α := α) : Int)) ≠ (0 : Int) then position.s12 else distance; (position.lat2, position.lon2, along, position.m12, position.big_m12))
 
+@[nospecialize] def Gen.geodesic.GeodesicLine.position_azimuth {α : Type} [Num α] (self : (Gen.geodesic.GeodesicLine α)) (distance : α) : (α × α × α) :=
+  (let position := Gen.geodesic.GeodesicLine.genposition (α := α) self (0 : Int) distance (Rs.bitOr (Rs.bitOr (Gen.geodesic.GEOD_LATITUDE (α := α) : Int) (Gen.geodesic.GEOD_LONGITUDE (α := α) : Int)) (Gen.geodesic.GEOD_AZIMUTH (α := α) : Int)); (position.lat2, position.lon2, position.azi2))
+
 @[nospecialize] def Gen.geodesic.Geodesic.inverse_full {α : Type} [Num α] (self : (Gen.geodesic.Geodesic α)) (lat1 : α) (lon1 : α) (lat2 : α) (lon2 : α) : (α × α × α) :=
   (let solution := Gen.geodesic.Geodesic.inverse_solution (α := α) self lat1 lon1 lat2 lon2 (Gen.geodesic.GEOD_DISTANCE (α := α) : Int); (solution.s12, (Gen.geodesic.atan2dx (α := α)) solution.salp1 solution.calp1, (Gen.geodesic.atan2dx (α := α)) solution.salp2 solution.calp2))
 
 @[nospecialize] def Gen.geodesic.GeodesicLine.plain {α : Type} [Num α] (earth : (Gen.geodesic.Geodesic α)) (lat1 : α) (lon1 : α) (azimuth : α) : (Gen.geodesic.GeodesicLine α) :=
   (Gen.geodesic.GeodesicLine.new (α := α)) earth lat1 lon1 azimuth (0 : Int)
-
-@[nospecialize] def Gen.geodesic.GeodesicLine.position_azimuth {α : Type} [Num α] (self : (Gen.geodesic.GeodesicLine α)) (distance : α) : (α × α × α) :=
-  (let position := Gen.geodesic.GeodesicLine.genposition (α := α) self (0 : Int) distance (Rs.bitOr (Rs.bitOr (Gen.geodesic.GEOD_LATITUDE (α := α) : Int) (Gen.geodesic.GEOD_LONGITUDE (α := α) : Int)) (Gen.geodesic.GEOD_AZIMUTH (α := α) : Int)); (position.lat2, position.lon2, position.azi2))
 
 inductive Gen.geodesic.AreaRange where
   | Signed

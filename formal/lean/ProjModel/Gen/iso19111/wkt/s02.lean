@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/iso19111/wkt.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.parammap.s01
@@ -34,7 +35,8 @@ namespace ProjModel
   match method with
   | some method'1 =>
     let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) parameter.code).toOption.getD (0 : Int)
-    let found := if code ≠ (0 : Int) then ((method'1.params.find? (fun (param : Gen.iso19111.parammap.ParamMap) => decide (param.epsg_code = code))).or (method'1.params.find? (fun (param : Gen.iso19111.parammap.ParamMap) => (Gen.iso19111.wkt.names_match (α := α)) param.wkt2_name parameter.name))) else (method'1.params.find? (fun (param : Gen.iso19111.parammap.ParamMap) => (Gen.iso19111.wkt.names_match (α := α)) param.wkt2_name parameter.name))
+    let params := fun (_ : Unit) => method'1.params
+    let found := (((params ()).find? (fun (param : Gen.iso19111.parammap.ParamMap) => (decide (code ≠ (0 : Int))) && (decide (param.epsg_code = code)))).or ((params ()).find? (fun (param : Gen.iso19111.parammap.ParamMap) => (Gen.iso19111.wkt.names_match (α := α)) param.wkt2_name parameter.name))).or ((params ()).find? (fun (param : Gen.iso19111.parammap.ParamMap) => (Gen.iso19111.equiv.are_equivalent_parameters (α := α)) param.wkt2_name parameter.name))
     match found with
     | some param =>
       return Option.map (fun (x__ : String) => x__) param.wkt1_name

@@ -4,6 +4,7 @@
 //! `formal/coverage.tsv`: one line per function, with the reason when it is not translated. `--check`
 //! writes nothing and fails when the files differ from the source.
 
+mod console;
 mod emit;
 mod expr;
 mod macros;
@@ -24,7 +25,8 @@ fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let check = args.iter().any(|a| a == "--check");
     let root = PathBuf::from(args.iter().find(|a| !a.starts_with("--")).cloned().unwrap_or(".".into()));
-    let krate = table::Crate::load(&root.join("src"), &root);
+    let mut krate = table::Crate::load(&root.join("src"), &root);
+    console::thread(&mut krate);
     let world = world::World::new(&krate);
     let files: BTreeMap<PathBuf, String> = emit::emit(&world);
     if std::env::var_os("PROJ_FORMAL_ONLY").is_some() {

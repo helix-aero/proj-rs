@@ -67,12 +67,15 @@ deriving Inhabited
 @[nospecialize] def Gen.network.builtin_callbacks {α : Type} [Num α] : (Gen.network.Callbacks α) :=
   (Gen.network.Callbacks.new (α := α)) (Gen.network.NoNetwork.toNetworkCallbacks (α := α) Gen.network.NoNetwork.mk)
 
-@[nospecialize] def Gen.network.look_up_before_open {α : Type} [Num α] (name : String) (look_up : (String → Unit)) : Unit := Id.run do
+@[nospecialize] def Gen.network.look_up_before_open {α : Type} [Num α] (name : String) (look_up : (String → Unit)) : (Option String) := Id.run do
   if (((Gen.network.is_http (α := α)) name) = true) ∨ (((Gen.network.is_explicit_path (α := α)) name) = true) then
-    return ()
+    return none
   let renamed := if (Rs.contains name (Rs.pStr ".tif")) = true then none else ((Gen.network.proj_grid_filename (α := α)) name)
   let renamed'1 := renamed.getD name
-  return ()
+  return some renamed'1
+
+@[nospecialize] def Gen.network.http_get_validated {α : Type} [Num α] (u_url : String) : (Option Gen.network_cache.Fetched) :=
+  none
 
 @[nospecialize] def Gen.network.Callbacks.fmt {α : Type} [Num α] (self : (Gen.network.Callbacks α)) (f : String) : (Except Unit String) := do
   let mut f := f
@@ -80,8 +83,5 @@ deriving Inhabited
   f := f ++ "Callbacks"
   .ok ()
   return f
-
-@[nospecialize] def Gen.network.http_get_validated {α : Type} [Num α] (u_url : String) : (Option Gen.network_cache.Fetched) :=
-  none
 
 end ProjModel

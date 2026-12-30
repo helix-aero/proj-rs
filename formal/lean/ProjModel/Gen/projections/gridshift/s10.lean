@@ -8,7 +8,6 @@ import ProjModel.Gen.grid_file.s03
 import ProjModel.Gen.gridpath.s05
 import ProjModel.Gen.gridpath.s09
 import ProjModel.Gen.network.s00
-import ProjModel.Gen.network_chunks.s00
 import ProjModel.Gen.network_chunks.s02
 import ProjModel.Gen.network_chunks.s07
 import ProjModel.Gen.projections.gridshift.geotiff.s00
@@ -51,7 +50,7 @@ namespace ProjModel
     | return (← (Gen.projections.gridshift.read_local (α := α)) name)
   let mut remote := remote
   let mut t'1 : (Array Int) := default
-  let t'4 := Gen.network_chunks.RemoteFile.read_at (α := α) remote (0 : Int) (Gen.network_chunks.CHUNK_SIZE (α := α) : Int)
+  let t'4 := Gen.network_chunks.RemoteFile.first_chunk (α := α) remote
   match t'4 with
   | .ok (t'2, t'3) =>
     remote := t'3
@@ -72,9 +71,9 @@ namespace ProjModel
   else
     if ¬ ((((((Gen.projections.gridshift.ntv2.is_ntv2 (α := α)) head) = true) ∨ (((Gen.projections.gridshift.ntv1.is_ntv1 (α := α)) head) = true)) ∨ (((Gen.projections.gridshift.is_ctable2 (α := α)) head) = true)) ∨ (((Gen.projections.gridshift.gtx_name (α := α)) name) = true)) then
       throw Gen.projections.gridshift.Fail.Invalid
-  let (t'5, t'6) := Gen.grid_file.GridFile.read_whole (α := α) ((Gen.projections.gridshift.lock_file (α := α)) file) (Gen.network.MAX_GRID_BYTES (α := α) : Int)
-  let t'7 ← Rs.okOr t'5 Gen.projections.gridshift.Fail.Missing
-  let bytes := t'7
+  let (t'7, t'8) := Gen.grid_file.GridFile.read_whole (α := α) ((Gen.projections.gridshift.lock_file (α := α)) file) (Gen.network.MAX_GRID_BYTES (α := α) : Int)
+  let t'9 ← Rs.okOr t'7 Gen.projections.gridshift.Fail.Missing
+  let bytes := t'9
   return Gen.projections.gridshift.Source.Bytes bytes
 
 @[nospecialize] def Gen.projections.gridshift.open_generic {α : Type} [Num α] (name : String) : (Except Gen.projections.gridshift.Fail (Gen.projections.gridshift.GridSet α)) := do

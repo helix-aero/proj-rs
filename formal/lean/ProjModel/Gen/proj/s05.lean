@@ -43,6 +43,18 @@ deriving Inhabited
 @[nospecialize] def Gen.proj.built {α : Type} [Num α] (body : (Gen.proj.Body α)) (definition : String) (area : (Option (Gen.proj.Area α))) : (Gen.proj.Proj α) :=
   (let known := match body with | Gen.proj.Body.Iso _ => true | _ => false; ({ body := body, definition := definition, area := area, known := known, net := Gen.network.context (α := α), epoch := none, over := Gen.proj.ForceOver.No, pipeline := none, candidate_name := none } : (Gen.proj.Proj α)))
 
+@[nospecialize] def Gen.proj.Proj.get_url_endpoint {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError String) :=
+  .ok self.net.endpoint
+
+@[nospecialize] def Gen.proj.Proj.network_enabled {α : Type} [Num α] (self : (Gen.proj.Proj α)) : Bool :=
+  self.net.enabled
+
+@[nospecialize] def Gen.proj.Proj.lib_info {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError Gen.proj.Info) :=
+  .ok ((Gen.proj.port_info (α := α)) (Gen.network.GridContext.searchpath (α := α) self.net))
+
+@[nospecialize] def Gen.proj.ProjBuilder.new {α : Type} [Num α] : (Gen.proj.ProjBuilder α) :=
+  ({ net := Gen.network.GridContext.load (α := α) } : (Gen.proj.ProjBuilder α))
+
 @[nospecialize] def Gen.proj.Proj.alternatives_force_over {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Array Gen.proj.ForceOver) :=
   match self.body with | Gen.proj.Body.Iso pipeline => Array.replicate (Int.toNat (Gen.proj_iso.IsoPipeline.alternative_count (α := α) pipeline)) self.over | Gen.proj.Body.Native _ | Gen.proj.Body.Single => #[]
 
@@ -115,15 +127,8 @@ deriving Inhabited
 @[nospecialize] def Gen.proj.Proj.degree_input {α : Type} [Num α] (self : (Gen.proj.Proj α)) (direction : Gen.proj.Direction) : Bool :=
   Gen.proj.Proj.degree_output (α := α) self (Gen.proj.Direction.opposite (α := α) direction)
 
-@[noinline, nospecialize] def Gen.proj.Proj.fmt.hit {α : Type} [Num α] (a0 : (Gen.proj.Proj α)) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque proj::Proj::fmt" fun _ => default
-@[implemented_by Gen.proj.Proj.fmt.hit] opaque Gen.proj.Proj.fmt {α : Type} [Num α] (a0 : (Gen.proj.Proj α)) (a1 : String) : (Except Unit String)
-
 @[nospecialize] def Gen.proj.Proj.force_over {α : Type} [Num α] (self : (Gen.proj.Proj α)) : Gen.proj.ForceOver :=
   self.over
-
-@[nospecialize] def Gen.proj.Proj.get_url_endpoint {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError String) :=
-  .ok self.net.endpoint
 
 @[nospecialize] def Gen.proj.Proj.is_equivalent_to {α : Type} [Num α] (self : (Gen.proj.Proj α)) (other : (Gen.proj.Proj α)) : Bool :=
   match (self.body, other.body) with | (Gen.proj.Body.Iso a, Gen.proj.Body.Iso b) => Gen.proj_iso.IsoPipeline.is_equivalent_to (α := α) a b | (Gen.proj.Body.Native _, Gen.proj.Body.Native _) | (Gen.proj.Body.Single, Gen.proj.Body.Single) => decide (self.definition = other.definition) | _ => false
@@ -167,17 +172,11 @@ deriving Inhabited
   | _ =>
     none
 
-@[nospecialize] def Gen.proj.Proj.lib_info {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Except Gen.proj.ProjError Gen.proj.Info) :=
-  .ok ((Gen.proj.port_info (α := α)) (Gen.network.GridContext.searchpath (α := α) self.net))
-
 @[nospecialize] def Gen.proj.Proj.name {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Option String) :=
   match self.body with | Gen.proj.Body.Iso pipeline => Gen.proj_iso.IsoPipeline.operation_name (α := α) pipeline | Gen.proj.Body.Native _ => self.candidate_name | Gen.proj.Body.Single => none
 
 @[nospecialize] def Gen.proj.Proj.native_operation {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Option (Gen.engine.Operation α)) :=
   match self.body with | Gen.proj.Body.Native operation => some operation | _ => none
-
-@[nospecialize] def Gen.proj.Proj.network_enabled {α : Type} [Num α] (self : (Gen.proj.Proj α)) : Bool :=
-  self.net.enabled
 
 @[nospecialize] def Gen.proj.Proj.normalized_description {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Option String) :=
   match self.body with | Gen.proj.Body.Iso pipeline => some (Gen.proj_iso.IsoPipeline.normalized_description (α := α) pipeline) | _ => none
@@ -196,9 +195,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.proj.Proj.target_crs {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match self.body with | Gen.proj.Body.Iso pipeline => Gen.proj_iso.IsoPipeline.target_crs (α := α) pipeline | _ => none
-
-@[nospecialize] def Gen.proj.ProjBuilder.new {α : Type} [Num α] : (Gen.proj.ProjBuilder α) :=
-  ({ net := Gen.network.GridContext.load (α := α) } : (Gen.proj.ProjBuilder α))
 
 @[nospecialize] def Gen.proj.ProjBuilder.default' {α : Type} [Num α] : (Gen.proj.ProjBuilder α) :=
   Gen.proj.ProjBuilder.new (α := α)

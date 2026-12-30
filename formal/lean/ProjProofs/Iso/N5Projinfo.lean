@@ -148,16 +148,21 @@ theorem n5_crs_box (i : factory.CrsInfo α) :
   unfold crs_box
   cases i.west_lon <;> cases i.south_lat <;> cases i.east_lon <;> cases i.north_lat <;> simp [bind, Option.bind]
 
-/-- The program fails exactly when it says why, and then it writes no answer. -/
+/-- The program fails exactly when it says why, and then it writes no answer; the warnings are those of the work, done or failed. -/
 theorem n5_command (args : Array String) (c : Option Gen.context.Context) :
     let r := command (α := α) args c
     (r.status = .Success ↔ r.errors = #[]) ∧ (r.status = .Failure → r.output = "") ∧
-      (r.status = .Success ↔ ∃ o, execute (α := α) args default c = .ok o) := by
+      (r.status = .Success ↔ ∃ o, execute (α := α) args default c = .ok o) ∧
+      r.warning_bytes = match execute (α := α) args default c with
+        | .ok o => o.2.f0
+        | .error e => e.2.f0 := by
   unfold command
   simp only [Id.run, pure]
   cases execute (α := α) args default c with
-  | ok o => simp [Except.map]
-  | error e => cases e <;> simp [Except.map]
+  | ok o => simp [Except.map, Except.mapError]
+  | error e =>
+    obtain ⟨e, w⟩ := e
+    cases e <;> simp [Except.map, Except.mapError]
 
 theorem id_loop {ι σ : Type} (P : σ → Prop) (l : List ι) (f : ι → σ → Id (ForInStep σ)) (s : σ) (h0 : P s)
     (step : ∀ i s, P s → P (Id.run (f i s)).value) : P (Id.run (forIn l s f)) := by

@@ -3,7 +3,7 @@ import ProjProofs.Core.TxCreate
 import ProjModel.Gen.crs.s17
 import ProjModel.Gen.crs.s06
 import ProjModel.Gen.crs.s02
-import ProjModel.Gen.crs.s08
+import ProjModel.Gen.crs.s18
 
 /-! # `crs`: what is read of the database and of the init files
 
@@ -29,32 +29,6 @@ theorem q4_of_okOr {ε β : Type} {x : Option β} {e : ε} {b : β} (h : Rs.okOr
   | some _ => cases h; rfl
 
 /-! ## Rows -/
-
-/-- The eighteen numbers of a Helmert transformation are each read in their own column, and a null one is 0. -/
-theorem q4_read_helmert_raw (row : Gen.outside.Row α) (r : HelmertRaw α) (h : read_helmert_raw row = .ok r) :
-    ∀ c ∈ [((3 : Int), r.tx), (4, r.ty), (5, r.tz), (8, r.rx), (9, r.ry), (10, r.rz), (13, r.scale), (16, r.dx), (17, r.dy), (18, r.dz),
-      (21, r.drx), (22, r.dry), (23, r.drz), (26, r.ds), (29, r.epoch), (32, r.px), (33, r.py), (34, r.pz)],
-      ∃ v, column_f64_opt row c.1 = .ok v ∧ c.2 = v.getD 0.0 := by
-  unfold read_helmert_raw at h
-  iterate 30 obtain ⟨_, _, h⟩ := bind_eq_ok h
-  cases h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact ⟨_, by assumption, rfl⟩
-
-/-- The seven units of a Helmert transformation are each read under their own code of EPSG; without one of the factors there are none. -/
-theorem q4_unit_factors (c : Gen.outside.Connection α) (u : UnitFactors α) (h : unit_factors c = .ok u) :
-    ∀ k ∈ [("9001", u.metre), ("9104", u.arcsec), ("9202", u.ppm), ("1042", u.metre_per_year), ("1043", u.arcsec_per_year), ("1041", u.ppm_per_year), ("1029", u.year)],
-      ∃ n t, unit_of c "EPSG" k.1 = .ok (n, some k.2, t) := by
-  have f : ∀ code v, factor_of c code = .ok v → ∃ n t, unit_of c "EPSG" code = .ok (n, some v, t) := by
-    intro code v h
-    unfold factor_of at h
-    obtain ⟨⟨n, conv, t⟩, h1, h⟩ := bind_eq_ok h
-    exact ⟨n, t, by rw [h1, q4_of_okOr h]⟩
-  unfold unit_factors at h
-  iterate 7 obtain ⟨_, _, h⟩ := bind_eq_ok h
-  cases h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact f _ _ (by assumption)
 
 /-! ## Init files -/
 
@@ -146,47 +120,5 @@ theorem q4_has_horizontal_component (code : Int) : has_horizontal_component (α 
         | none => simp [hc]
         | some f => cases f <;> simp [hc]
       | _ => simp
-
-/-- The angles of a CRS are in grads only when the first row the base answers for its code has a unit whose name speaks of grads or is `gon`, or whose
-factor is 1/200 of half a turn, to 1e-12; a CRS without a row is in degrees. -/
-theorem q4_angular_unit (c : Gen.outside.Connection α) (code : Int) (h : angular_unit c code = .ok .Grad) :
-    ∃ sql rows row name conv, c.ask sql #[.Integer code] = .ok rows ∧ Rs.getO rows 0 = some row ∧ column_text row 0 = .ok name ∧
-      column_f64_opt row 1 = .ok conv ∧ (Rs.contains (Rs.lower name) (Rs.pStr "grad") = true ∨ Rs.lower name = "gon" ∨
-        ∃ f, conv = some f ∧ Num.abs (f - Num.pi / 200.0) < 1.0e-12) := by
-  unfold angular_unit at h
-  obtain ⟨found, h1, h⟩ := bind_eq_ok h
-  dsimp only at h
-  split at h
-  · next name conv =>
-    have row : ∃ sql rows row, c.ask sql #[.Integer code] = .ok rows ∧ Rs.getO rows 0 = some row ∧ column_text row 0 = .ok name ∧
-        column_f64_opt row 1 = .ok conv := by
-      unfold Gen.outside.optional at h1
-      split at h1
-      · next v hv =>
-        cases h1
-        unfold Gen.outside.Connection.query_row at hv
-        obtain ⟨rows, k1, hv⟩ := bind_eq_ok hv
-        dsimp only at hv
-        split at hv
-        · next row hr =>
-          obtain ⟨n, k2, hv⟩ := bind_eq_ok hv
-          obtain ⟨f, k3, hv⟩ := bind_eq_ok hv
-          cases hv
-          exact ⟨_, rows, row, k1, hr, k2, k3⟩
-        · cases hv
-      · cases h1
-      · cases h1
-    obtain ⟨sql, rows, row, k1, k2, k3, k4⟩ := row
-    refine ⟨sql, rows, row, name, conv, k1, k2, k3, k4, ?_⟩
-    split_ifs at h with q1 q2
-    · rcases q1 with k | k
-      · exact .inl k
-      · exact .inr (.inl k)
-    · refine .inr (.inr ?_)
-      cases conv with
-      | none => simp at q2
-      | some f => exact ⟨f, rfl, by simpa using q2⟩
-    · cases h
-  · cases h
 
 end ProjModel.Q4Crs

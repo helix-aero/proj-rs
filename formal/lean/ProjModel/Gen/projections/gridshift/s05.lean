@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.s00
+import ProjModel.Gen.grid_file.s03
 import ProjModel.Gen.network.s02
 import ProjModel.Gen.network.s04
 import ProjModel.Gen.projections.gridshift.ntv2.s01
@@ -191,15 +192,6 @@ deriving Inhabited
   if (match height with | Gen.projections.gridshift.Height.Skip => true | _ => false) = true then
     z := none
   return some ({ x := x, y := y, z := z, easting := easting, bilinear := bilinear } : Gen.projections.gridshift.Plan)
-
-@[nospecialize] def Gen.projections.gridshift.same_set {α : Type} [Num α] (a : (Gen.projections.gridshift.GridSet α)) (b : (Gen.projections.gridshift.GridSet α)) : Bool := Id.run do
-  if (Int.ofNat a.nodes.size) ≠ (Int.ofNat b.nodes.size) then
-    return false
-  for index in Rs.rangeI (0 : Int) (Int.ofNat a.nodes.size) do
-    let (x, y) := ((Rs.idx a.nodes index).extent, (Rs.idx b.nodes index).extent)
-    if (((¬ Num.eq x.west y.west) ∨ (¬ Num.eq x.south y.south)) ∨ (¬ Num.eq x.east y.east)) ∨ (¬ Num.eq x.north y.north) then
-      return false
-  return true
 
 @[nospecialize] def Gen.projections.gridshift.load_names {α : Type} [Num α] (text : String) (open' : (String → (Except Gen.projections.gridshift.Fail (Gen.projections.gridshift.GridSet α)))) : (Except Gen.engine.CreateError (Array (Gen.projections.gridshift.GridSet α))) := do
   let mut sets : (Array (Gen.projections.gridshift.GridSet α)) := #[]
@@ -449,14 +441,15 @@ deriving Inhabited
   let offset_y'4 := t'3
   return ({ main := main, aux := aux, mix := ({ geog3d := has_3d, horizontal := has_h } : Gen.projections.gridshift.GridMix), offset_x := offset_x'2, offset_y := offset_y'4, interpolation := Gen.projections.gridshift.Interp.FromGrid, height := Gen.projections.gridshift.Height.Keep, space := if projected = true then Gen.projections.gridshift.Domain.Projected else Gen.projections.gridshift.Domain.Geographic } : (Gen.projections.gridshift.Model α))
 
-@[nospecialize] def Gen.projections.gridshift.GridSet.release_files {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) : Unit := Id.run do
+@[nospecialize] def Gen.projections.gridshift.GridSet.release_files {α : Type} [Num α] (self : (Gen.projections.gridshift.GridSet α)) : (Array (Gen.grid_file.GridFile α)) := Id.run do
+  let mut out : (Array (Gen.grid_file.GridFile α)) := #[]
   for node in self.nodes do
     match node.samples with
     | Gen.projections.gridshift.tiles.Samples.Lazy lazy =>
-      pure ()
+      out := out.push (Gen.projections.gridshift.tiles.LazyIfd.release (α := α) lazy)
     | _ =>
       pure ()
-  return ()
+  return out
 
 @[nospecialize] def Gen.projections.gridshift.load_all {α : Type} [Num α] (text : String) (open' : (String → (Except Gen.projections.gridshift.Fail (Gen.projections.gridshift.GridSet α)))) : (Except Gen.engine.CreateError (Array (Gen.projections.gridshift.GridSet α))) := do
   let t'1 ← (Gen.projections.gridshift.load_names (α := α)) text open'

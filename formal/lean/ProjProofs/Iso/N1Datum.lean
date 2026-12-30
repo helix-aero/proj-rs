@@ -74,7 +74,7 @@ def Side (r : Unit → Gen.crs.ignf_definition.Cycle α) (context : CoordinateOp
 
 /-- What goes between two CRSs in a chain: nothing when they are equivalent, otherwise the operation `create_operation` answers for them. -/
 def Gap (r : Unit → Gen.crs.ignf_definition.Cycle α) (a b : Crs α) (l : List (CoordinateOperation α)) : Prop :=
-  (a.is_equivalent_to b = true ∧ l = []) ∨ (¬ a.is_equivalent_to b = true
+  (a.is_equivalent_to_with b .Equivalent = true ∧ l = []) ∨ (¬ a.is_equivalent_to_with b .Equivalent = true
     ∧ ∃ step, (r ()).part1.iso19111_factory_CoordinateOperationFactory_create_operation (CoordinateOperationFactory.create (α := α)) a b
         = .ok (some step) ∧ l = [step])
 

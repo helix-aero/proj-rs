@@ -353,10 +353,8 @@ résultat inchangé.
 Le test `parity_export_against_proj_9_9_0` est ignoré par défaut : environ 6 minutes en debug
 sur quatre coeurs, au-delà du seuil de 30 secondes. La fiche du lot est `docs/PORTING-export-rest.md`.
 
-État du 2026-12-29 : **le test échoue**, parce que ses attendus viennent encore de PROJ 9.9.0. 332 invocations diffèrent.
-313 donnent exactement le texte de PROJ 9.9.1 (base EPSG et exports changés entre les deux versions). Les 19 autres sont des
-défauts de PROJ corrigés ici, inscrits dans `known.tsv` avec leur cause. Pour le remettre au vert : réenregistrer les attendus
-avec PROJ 9.9.1.
+Les attendus de ce corpus viennent de PROJ 9.9.1 (réenregistrés le 2026-12-30 ; 314 invocations ont changé, base EPSG et exports).
+Les 68 lignes de `known.tsv` sont des défauts de PROJ corrigés ici, avec leur cause.
 
 ## Corpus réseau (`tests/parity/network`)
 

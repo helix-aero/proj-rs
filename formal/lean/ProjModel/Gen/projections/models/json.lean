@@ -362,11 +362,11 @@ structure Gen.projections.models.json.Parser.array.Cycle (α : Type) [Num α] wh
   let t'1 ← Rs.mapGet map key
   Gen.projections.models.json.Value.as_array (α := α) t'1
 
-@[nospecialize] def Gen.projections.models.json.opt_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) :=
-  (Rs.mapGet map key).bind (Gen.projections.models.json.Value.as_str (α := α))
-
 @[nospecialize] def Gen.projections.models.json.req_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) := do
   let t'1 ← Rs.mapGet map key
   Gen.projections.models.json.Value.as_str (α := α) t'1
+
+@[nospecialize] def Gen.projections.models.json.opt_str {α : Type} [Num α] (map : (Array (String × (Gen.projections.models.json.Value α)))) (key : String) : (Option String) :=
+  (Rs.mapGet map key).bind (Gen.projections.models.json.Value.as_str (α := α))
 
 end ProjModel

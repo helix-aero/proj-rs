@@ -140,6 +140,55 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.models.tinshift.has_suffix {α : Type} [Num α] (name : String) (suffix : String) : Bool :=
   Rs.endsWith (Rs.lower ((Rs.getO (Rs.split name (Rs.pAny #['/', '\\'])).reverse 0).getD name)) (Rs.pStr suffix)
 
+@[nospecialize] def Gen.projections.models.tinshift.f64_bytes {α : Type} [Num α] (bytes : (Array Int)) (little : Bool) : (Option α) := Id.run do
+  let mut raw := Array.replicate (Int.toNat (8 : Int)) (0 : Int)
+  raw := bytes
+  if ¬ (little = true) then
+    raw := raw.reverse
+  return some (Num.ofBits (Rs.leInt raw) : α)
+
+@[nospecialize] def Gen.projections.models.tinshift.gpkg_xy {α : Type} [Num α] (blob : (Array Int)) : (Option (α × α)) := do
+  if (((Int.ofNat blob.size) < (8 : Int)) ∨ ((Rs.idx blob (0 : Int)) ≠ (71 : Int))) ∨ ((Rs.idx blob (1 : Int)) ≠ (80 : Int)) then
+    return (← none)
+  let envelope := Rs.bitAnd (Rs.shr (Rs.idx blob (3 : Int)) (1 : Int)) (7 : Int)
+  let mut t'1 : Int := default
+  match envelope with
+  | 0 =>
+    t'1 := (0 : Int)
+  | 1 =>
+    t'1 := (32 : Int)
+  | 2 | 3 =>
+    t'1 := (48 : Int)
+  | 4 =>
+    t'1 := (64 : Int)
+  | _ =>
+    return (← none)
+  let extra := t'1
+  let wkb := (8 : Int) + extra
+  let t'7 ← Rs.getO blob wkb
+  let order := t'7
+  let little := decide (order = (1 : Int))
+  let t'8 ← if (wkb + (5 : Int)) ≤ (wkb + (13 : Int)) ∧ (wkb + (13 : Int)) ≤ Int.ofNat blob.size then some (Rs.slice blob (wkb + (5 : Int)) (wkb + (13 : Int))) else none
+  let t'9 ← (Gen.projections.models.tinshift.f64_bytes (α := α)) t'8 little
+  let x := t'9
+  let t'10 ← if (wkb + (13 : Int)) ≤ (wkb + (21 : Int)) ∧ (wkb + (21 : Int)) ≤ Int.ofNat blob.size then some (Rs.slice blob (wkb + (13 : Int)) (wkb + (21 : Int))) else none
+  let t'11 ← (Gen.projections.models.tinshift.f64_bytes (α := α)) t'10 little
+  let y := t'11
+  some (x, y)
+
+@[nospecialize] def Gen.projections.models.tinshift.vertex_sql {α : Type} [Num α] (horizontal : Bool) (vertical : Bool) (source_z : Bool) (offset_z : Bool) : String := Id.run do
+  let mut sql := "SELECT fid, geom"
+  if horizontal = true then
+    sql := sql ++ ", target_x, target_y"
+  if vertical = true then
+    if offset_z = true then
+      sql := sql ++ ", offset_z"
+    else
+      if source_z = true then
+        sql := sql ++ ", source_z, target_z"
+  sql := sql ++ " FROM vertices ORDER BY fid"
+  return sql
+
 @[nospecialize] def Gen.projections.models.tinshift.index_of {α : Type} [Num α] (value : (Gen.projections.models.json.Value α)) : (Option Int) := do
   let t'1 ← Gen.projections.models.json.Value.as_f64 (α := α) value
   let number := t'1
@@ -345,6 +394,13 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.models.tinshift.TinShiftFile.file_type {α : Type} [Num α] (self : (Gen.projections.models.tinshift.TinShiftFile α)) : String :=
   self.tin.header.file_type
 
+@[nospecialize] def Gen.projections.models.tinshift.TinShiftFile.fmt {α : Type} [Num α] (self : (Gen.projections.models.tinshift.TinShiftFile α)) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("TinShiftFile { file_type: " ++ (Rs.quoted self.tin.header.file_type) ++ ", format_version: " ++ (Rs.quoted self.tin.header.format_version) ++ ", .. }")
+  .ok ()
+  return f
+
 @[nospecialize] def Gen.projections.models.tinshift.TinShiftFile.format_version {α : Type} [Num α] (self : (Gen.projections.models.tinshift.TinShiftFile α)) : String :=
   self.tin.header.format_version
 
@@ -360,53 +416,11 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projections.models.tinshift.TinShiftFile.parse {α : Type} [Num α] (text : String) : (Except Gen.projections.models.tinshift.TinShiftFileError (Gen.projections.models.tinshift.TinShiftFile α)) :=
   Rs.okOr (Option.map (fun (tin : (Gen.projections.models.tinshift.Tin α)) => ({ tin := tin } : (Gen.projections.models.tinshift.TinShiftFile α))) ((Gen.projections.models.tinshift.parse_json (α := α)) text)) Gen.projections.models.tinshift.TinShiftFileError.mk
 
-@[nospecialize] def Gen.projections.models.tinshift.f64_bytes {α : Type} [Num α] (bytes : (Array Int)) (little : Bool) : (Option α) := Id.run do
-  let mut raw := Array.replicate (Int.toNat (8 : Int)) (0 : Int)
-  raw := bytes
-  if ¬ (little = true) then
-    raw := raw.reverse
-  return some (Num.ofBits (Rs.leInt raw) : α)
-
-@[nospecialize] def Gen.projections.models.tinshift.gpkg_xy {α : Type} [Num α] (blob : (Array Int)) : (Option (α × α)) := do
-  if (((Int.ofNat blob.size) < (8 : Int)) ∨ ((Rs.idx blob (0 : Int)) ≠ (71 : Int))) ∨ ((Rs.idx blob (1 : Int)) ≠ (80 : Int)) then
-    return (← none)
-  let envelope := Rs.bitAnd (Rs.shr (Rs.idx blob (3 : Int)) (1 : Int)) (7 : Int)
-  let mut t'1 : Int := default
-  match envelope with
-  | 0 =>
-    t'1 := (0 : Int)
-  | 1 =>
-    t'1 := (32 : Int)
-  | 2 | 3 =>
-    t'1 := (48 : Int)
-  | 4 =>
-    t'1 := (64 : Int)
-  | _ =>
-    return (← none)
-  let extra := t'1
-  let wkb := (8 : Int) + extra
-  let t'7 ← Rs.getO blob wkb
-  let order := t'7
-  let little := decide (order = (1 : Int))
-  let t'8 ← if (wkb + (5 : Int)) ≤ (wkb + (13 : Int)) ∧ (wkb + (13 : Int)) ≤ Int.ofNat blob.size then some (Rs.slice blob (wkb + (5 : Int)) (wkb + (13 : Int))) else none
-  let t'9 ← (Gen.projections.models.tinshift.f64_bytes (α := α)) t'8 little
-  let x := t'9
-  let t'10 ← if (wkb + (13 : Int)) ≤ (wkb + (21 : Int)) ∧ (wkb + (21 : Int)) ≤ Int.ofNat blob.size then some (Rs.slice blob (wkb + (13 : Int)) (wkb + (21 : Int))) else none
-  let t'11 ← (Gen.projections.models.tinshift.f64_bytes (α := α)) t'10 little
-  let y := t'11
-  some (x, y)
-
-@[nospecialize] def Gen.projections.models.tinshift.vertex_sql {α : Type} [Num α] (horizontal : Bool) (vertical : Bool) (source_z : Bool) (offset_z : Bool) : String := Id.run do
-  let mut sql := "SELECT fid, geom"
-  if horizontal = true then
-    sql := sql ++ ", target_x, target_y"
-  if vertical = true then
-    if offset_z = true then
-      sql := sql ++ ", offset_z"
-    else
-      if source_z = true then
-        sql := sql ++ ", source_z, target_z"
-  sql := sql ++ " FROM vertices ORDER BY fid"
-  return sql
+@[nospecialize] def Gen.projections.models.tinshift.TinShiftFileError.fmt {α : Type} [Num α] (self : Gen.projections.models.tinshift.TinShiftFileError) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ "invalid triangulation file"
+  .ok ()
+  return f
 
 end ProjModel

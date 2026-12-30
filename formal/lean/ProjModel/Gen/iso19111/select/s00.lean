@@ -170,13 +170,6 @@ inductive Gen.iso19111.select.BestOperation (α : Type) where
   | Refused (message : String)
 deriving Inhabited
 
-@[nospecialize] def Gen.iso19111.select.BestOperation.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.BestOperation α)) : Bool :=
-  match a, b with
-  | .Pipeline x0 x1 x2 x3 x4, .Pipeline y0 y1 y2 y3 y4 => (decide (x0 = y0)) && (decide (x1 = y1)) && (decide (x2 = y2)) && (match x3, y3 with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (x4 = y4))
-  | .MissingGrid x0, .MissingGrid y0 => (decide (x0 = y0))
-  | .Refused x0, .Refused y0 => (decide (x0 = y0))
-  | _, _ => false
-
 inductive Gen.iso19111.select.OnlyBest where
   | Off
   | Unset
@@ -188,5 +181,12 @@ def Gen.iso19111.select.OnlyBest.toIdx : Gen.iso19111.select.OnlyBest → Int
   | .Unset => 1
   | .On => 2
   | .Discard => 3
+
+@[nospecialize] def Gen.iso19111.select.BestOperation.beq {α : Type} [Num α] (a b : (Gen.iso19111.select.BestOperation α)) : Bool :=
+  match a, b with
+  | .Pipeline x0 x1 x2 x3 x4, .Pipeline y0 y1 y2 y3 y4 => (decide (x0 = y0)) && (decide (x1 = y1)) && (decide (x2 = y2)) && (match x3, y3 with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (decide (x4 = y4))
+  | .MissingGrid x0, .MissingGrid y0 => (decide (x0 = y0))
+  | .Refused x0, .Refused y0 => (decide (x0 = y0))
+  | _, _ => false
 
 end ProjModel

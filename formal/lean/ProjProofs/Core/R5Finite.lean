@@ -36,11 +36,4 @@ theorem r5_not_finite (xy : Gen.coord.Projected α) (h : Num.isFinite xy.east = 
   · unfold Gen.tmerc_approx.ApproxTmerc.inverse
     rw [f]; rfl
 
-/-- The word a pair of CRS writes for the unit of its angles is one `unitconvert` knows, as an angle, with the factor of this very unit: nothing is lost between the text that is written and the
-one that is read. -/
-theorem r5_angle_unit (u : Gen.crs.AngleUnit) :
-    ∃ unit, (Gen.projections.conversions.named_units (α := α)).find? (fun n => decide (n.id' = u.proj (α := α))) = some unit ∧ unit.linear = false ∧
-      unit.factor = match u with | .Degree => Gen.projections.conversions.DEG_TO_RAD (α := α) | .Grad => Gen.projections.conversions.GRAD_TO_RAD (α := α) := by
-  cases u <;> exact ⟨_, rfl, rfl, rfl⟩
-
 end ProjModel.R5Finite

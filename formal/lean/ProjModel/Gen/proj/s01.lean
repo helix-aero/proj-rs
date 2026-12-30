@@ -19,6 +19,39 @@ inductive Gen.proj.ProjCreateError where
   | MetadataObjectCreation
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.proj.area_of_interest {α : Type} [Num α] (area : (Option (Gen.proj.Area α))) : (Option (Gen.iso19111.model.BoundingBox α)) := do
+  let t'1 ← area
+  let area'2 := t'1
+  ((Gen.iso19111.model.BoundingBox.create (α := α)) area'2.west area'2.south area'2.east area'2.north).toOption
+
+@[nospecialize] def Gen.proj.reject_nul {α : Type} [Num α] (text : String) : (Except Gen.proj.ProjCreateError Unit) := do
+  if ((Rs.bytes text).contains (0 : Int)) = true then
+    match (Gen.outside.CString.new (α := α)) text with
+    | .error error =>
+      throw (Gen.proj.ProjCreateError.ArgumentNulError error)
+    | _ =>
+      pure ()
+  return ()
+
+@[nospecialize] def Gen.proj.ProjCreateError.fmt {α : Type} [Num α] (self : Gen.proj.ProjCreateError) (formatter : String) : (Except Unit String) := do
+  let mut formatter := formatter
+  match self with
+  | Gen.proj.ProjCreateError.ArgumentNulError error =>
+    let t'2 := formatter
+    formatter := formatter ++ ("A nul byte was found in the PROJ string definition or CRS argument: " ++ ((Gen.outside.NulError.fmt (α := α) error "").toOption.getD ""))
+    .ok ()
+    return formatter
+  | Gen.proj.ProjCreateError.ProjError message =>
+    let t'4 := formatter
+    formatter := formatter ++ ("The underlying PROJ call failed: " ++ message)
+    .ok ()
+    return formatter
+  | Gen.proj.ProjCreateError.MetadataObjectCreation =>
+    let t'6 := formatter
+    formatter := formatter ++ "Pipeline objects cannot be used to produce a MetadataObject. Try assigning the epoch to one of the input projections"
+    .ok ()
+    return formatter
+
 inductive Gen.proj.ProjError where
   | Projection (f0 : String)
   | Conversion (f0 : String)
@@ -41,15 +74,6 @@ inductive Gen.proj.ProjError where
   | GridsNeeded (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.proj.area_of_interest {α : Type} [Num α] (area : (Option (Gen.proj.Area α))) : (Option (Gen.iso19111.model.BoundingBox α)) := do
-  let t'1 ← area
-  let area'2 := t'1
-  ((Gen.iso19111.model.BoundingBox.create (α := α)) area'2.west area'2.south area'2.east area'2.north).toOption
-
-@[noinline, nospecialize] def Gen.proj.reject_nul.hit {α : Type} [Num α] (a0 : String) : (Except Gen.proj.ProjCreateError Unit) :=
-  dbgTrace "opaque proj::reject_nul" fun _ => default
-@[implemented_by Gen.proj.reject_nul.hit] opaque Gen.proj.reject_nul {α : Type} [Num α] (a0 : String) : (Except Gen.proj.ProjCreateError Unit)
-
 @[nospecialize] def Gen.proj.Proj.facade_error {α : Type} [Num α] (error : Gen.engine.TransformError) (report : Gen.proj.Report) : Gen.proj.ProjError := Id.run do
   if error = Gen.engine.TransformError.NetworkUnavailable then
     return Gen.proj.ProjError.Network
@@ -62,16 +86,6 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.proj.from_create {α : Type} [Num α] (error : Gen.engine.CreateError) : Gen.proj.ProjCreateError :=
   Gen.proj.ProjCreateError.ProjError ((Gen.engine.CreateError.fmt (α := α) error "").toOption.getD "")
-
-@[nospecialize] def Gen.proj.ProjCreateError.code {α : Type} [Num α] (self : Gen.proj.ProjCreateError) : Int :=
-  (let t'1 := self; match t'1 with | Gen.proj.ProjCreateError.ArgumentNulError _ => (Gen.errno.PROJ_ERR_INVALID_OP_WRONG_SYNTAX (α := α) : Int) | Gen.proj.ProjCreateError.ProjError message => (if ((Rs.endsWith message (Rs.pStr (Gen.projections.gridshift.GRID_NOT_FOUND (α := α) : String))) = true) then (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) else (match t'1 with | _ => (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int))) | _ => (match t'1 with | _ => (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int)))
-
-@[noinline, nospecialize] def Gen.proj.ProjCreateError.fmt.hit {α : Type} [Num α] (a0 : Gen.proj.ProjCreateError) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque proj::ProjCreateError::fmt" fun _ => default
-@[implemented_by Gen.proj.ProjCreateError.fmt.hit] opaque Gen.proj.ProjCreateError.fmt {α : Type} [Num α] (a0 : Gen.proj.ProjCreateError) (a1 : String) : (Except Unit String)
-
-@[nospecialize] def Gen.proj.ProjError.code {α : Type} [Num α] (self : Gen.proj.ProjError) : Int :=
-  match self with | Gen.proj.ProjError.Projection _ => (Gen.errno.PROJ_ERR_COORD_TRANSFM_OUTSIDE_PROJECTION_DOMAIN (α := α) : Int) | Gen.proj.ProjError.GridsNeeded _ => (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) | Gen.proj.ProjError.Network | Gen.proj.ProjError.RemoteCallbacks | Gen.proj.ProjError.RequestCloneError | Gen.proj.ProjError.ContentLength | Gen.proj.ProjError.HeaderError _ | Gen.proj.ProjError.DownloadError _ _ _ => (Gen.errno.PROJ_ERR_OTHER_NETWORK_ERROR (α := α) : Int) | Gen.proj.ProjError.FloatConversion => (Gen.errno.PROJ_ERR_COORD_TRANSFM_INVALID_COORD (α := α) : Int) | Gen.proj.ProjError.NotATransform => (Gen.errno.PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE (α := α) : Int) | Gen.proj.ProjError.InvalidCoordinate => (Gen.errno.PROJ_ERR_COORD_TRANSFM_INVALID_COORD (α := α) : Int) | _ => (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int)
 
 @[nospecialize] def Gen.proj.ProjError.fmt {α : Type} [Num α] (self : Gen.proj.ProjError) (formatter : String) : (Except Unit String) := do
   let mut formatter := formatter
@@ -172,6 +186,15 @@ deriving Inhabited, Repr, DecidableEq
     .ok ()
     return formatter
 
+@[nospecialize] def Gen.proj.ProjCreateError.code {α : Type} [Num α] (self : Gen.proj.ProjCreateError) : Int :=
+  (let t'1 := self; match t'1 with | Gen.proj.ProjCreateError.ArgumentNulError _ => (Gen.errno.PROJ_ERR_INVALID_OP_WRONG_SYNTAX (α := α) : Int) | Gen.proj.ProjCreateError.ProjError message => (if ((Rs.endsWith message (Rs.pStr (Gen.projections.gridshift.GRID_NOT_FOUND (α := α) : String))) = true) then (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) else (match t'1 with | _ => (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int))) | _ => (match t'1 with | _ => (Gen.errno.PROJ_ERR_INVALID_OP (α := α) : Int)))
+
+@[nospecialize] def Gen.proj.ProjCreateError.source {α : Type} [Num α] (self : Gen.proj.ProjCreateError) : (Option String) :=
+  match self with | Gen.proj.ProjCreateError.ArgumentNulError error => some ((Gen.outside.NulError.fmt (α := α) error "").toOption.getD "") | _ => none
+
+@[nospecialize] def Gen.proj.ProjError.code {α : Type} [Num α] (self : Gen.proj.ProjError) : Int :=
+  match self with | Gen.proj.ProjError.Projection _ => (Gen.errno.PROJ_ERR_COORD_TRANSFM_OUTSIDE_PROJECTION_DOMAIN (α := α) : Int) | Gen.proj.ProjError.GridsNeeded _ => (Gen.errno.PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID (α := α) : Int) | Gen.proj.ProjError.Network | Gen.proj.ProjError.RemoteCallbacks | Gen.proj.ProjError.RequestCloneError | Gen.proj.ProjError.ContentLength | Gen.proj.ProjError.HeaderError _ | Gen.proj.ProjError.DownloadError _ _ _ => (Gen.errno.PROJ_ERR_OTHER_NETWORK_ERROR (α := α) : Int) | Gen.proj.ProjError.FloatConversion => (Gen.errno.PROJ_ERR_COORD_TRANSFM_INVALID_COORD (α := α) : Int) | Gen.proj.ProjError.NotATransform => (Gen.errno.PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE (α := α) : Int) | Gen.proj.ProjError.InvalidCoordinate => (Gen.errno.PROJ_ERR_COORD_TRANSFM_INVALID_COORD (α := α) : Int) | _ => (Gen.errno.PROJ_ERR_COORD_TRANSFM (α := α) : Int)
+
 @[nospecialize] def Gen.proj.ProjError.from_NulError {α : Type} [Num α] (error : Gen.outside.NulError) : Gen.proj.ProjError :=
   Gen.proj.ProjError.Creation error
 
@@ -180,5 +203,20 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.proj.ProjError.from_Utf8Error {α : Type} [Num α] (error : Gen.outside.Utf8Error) : Gen.proj.ProjError :=
   Gen.proj.ProjError.Utf8Error error
+
+@[nospecialize] def Gen.proj.ProjError.source {α : Type} [Num α] (self : Gen.proj.ProjError) : (Option String) :=
+  match self with | Gen.proj.ProjError.Creation error => some ((Gen.outside.NulError.fmt (α := α) error "").toOption.getD "") | Gen.proj.ProjError.Utf8Error error => some ((Gen.outside.Utf8Error.fmt (α := α) error "").toOption.getD "") | _ => none
+
+@[nospecialize] def Gen.proj.f32_from_f64 {α : Type} [Num α] (value : α) : (Except Gen.proj.ProjError α) :=
+  .ok ((Gen.proj.narrow_f32 (α := α)) value)
+
+@[nospecialize] def Gen.proj.f32_into_f64 {α : Type} [Num α] (this : α) : (Except Gen.proj.ProjError α) :=
+  .ok this
+
+@[nospecialize] def Gen.proj.f64_from_f64 {α : Type} [Num α] (value : α) : (Except Gen.proj.ProjError α) :=
+  .ok value
+
+@[nospecialize] def Gen.proj.f64_into_f64 {α : Type} [Num α] (this : α) : (Except Gen.proj.ProjError α) :=
+  .ok this
 
 end ProjModel

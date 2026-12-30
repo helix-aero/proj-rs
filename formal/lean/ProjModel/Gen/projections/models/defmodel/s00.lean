@@ -919,9 +919,12 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.models.defmodel.EpochScaleFactor.scale_factor' {α : Type} [Num α] (self : (Gen.projections.models.defmodel.EpochScaleFactor α)) : α :=
   self.scale_factor
 
-@[noinline, nospecialize] def Gen.projections.models.defmodel.Evaluator.fmt.hit {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque projections::models::defmodel::Evaluator::fmt" fun _ => default
-@[implemented_by Gen.projections.models.defmodel.Evaluator.fmt.hit] opaque Gen.projections.models.defmodel.Evaluator.fmt {α : Type} [Num α] (a0 : (Gen.projections.models.defmodel.Evaluator α)) (a1 : String) : (Except Unit String)
+@[nospecialize] def Gen.projections.models.defmodel.Evaluator.fmt {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("Evaluator { model: " ++ (Rs.quoted self.model.definition_crs) ++ ", geographic: " ++ (toString self.geographic) ++ ", horizontal_degree: " ++ (toString self.horizontal_degree) ++ ", addition: " ++ (toString self.addition) ++ ", .. }")
+  .ok ()
+  return f
 
 @[nospecialize] def Gen.projections.models.defmodel.Evaluator.master_file {α : Type} [Num α] (self : (Gen.projections.models.defmodel.Evaluator α)) : (Gen.projections.models.defmodel.MasterFile α) :=
   self.model

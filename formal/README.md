@@ -18,8 +18,9 @@ Independent checks, all run locally (`formal/check.sh`); none is part of the CI.
 why) or `no`.
 
 - A number is `α` with `[Num α]`: `Float` for the oracle, `ℝ` for the proofs.
-- `model/outside.rs` gives what the crate asks of the outside (SQLite, files, environment) and stand-ins for a
-  few functions (`#[replaces]`): locks, caches, decoders.
+- `model/outside.rs` gives what the crate asks of the outside (SQLite, files, environment, SIMD instructions,
+  inflate) and stand-ins for some functions (`#[replaces]`): locks, caches, decoders. The other functions call the
+  stand-in; the body written in Rust is translated beside it, under the name `<function>_written`.
 - `model/patches.txt` rewrites passages the translation cannot read into the same program written more simply. A
   passage the source no longer has is an error, so a patch cannot outlive its code. A stand-in or a patch is
   trusted: only the oracle checks that it says the same thing.
@@ -35,14 +36,25 @@ why) or `no`.
 - An index outside an array gives a default value instead of a panic.
 - A loop has fuel, and so has a recursion. When it runs out the model stops, the program does not.
 - `&mut` arguments are lost when a function fails.
-- State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`.
-- The SIMD and GPU paths are not translated: a loop over lanes is written with its scalar kernel, row by row. `tests/`
-  compare the lanes with the scalar path; the oracle runs no batch function.
+- State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`. What the
+  crate writes to a file or to a database is not kept either: the model says whether it could be written.
+- Threads, sockets and the work of the GPU are not in it: a parallel loop is a loop, an HTTP answer and the result
+  of a dispatch come from outside.
+- The SIMD paths are translated on an abstract packet: a list of lanes, on which each instruction does what its
+  documentation says, lane by lane. That the processor does so is not proved; `tests/` compare the lanes with the
+  scalar path. The oracle runs no batch function.
+- A function generic over the type of a coordinate is read for a pair of `f64`.
 - An opaque function has no meaning in Lean. A theorem that goes through one says nothing about it.
+- `model/notes.txt` names what a translated function leaves out: what is printed, written to a file or kept for the next call.
 - The `tiff` crate and SQLite are models, not the real code.
 
 A function with a theorem is not proved correct as a whole: read what the statement says, in the `says` column of
-`lean/ProjProofs/proofs-*.tsv`.
+`lean/ProjProofs/proofs-*.tsv`. A statement that begins with `By definition` only restates the body in other words:
+`STATUS.md` counts the functions that have nothing better.
+
+Every function of `src/` that is translated is named by a theorem, but one: `network::NoNetwork::close`, whose body is empty. The
+functions that are not translated run on the graphics card (its shaders and their dispatch), measure time (`bench`, `gpu_bench`), call the C
+library, or hold a socket. `coverage.tsv` gives the reason of each.
 
 ## Running
 
@@ -51,11 +63,11 @@ formal/check.sh          # everything; needs elan, java, tla2tools, python3
 formal/check.sh --write  # writes the model again after a change of the Rust
 ```
 
-The first run downloads Mathlib. The model takes about twenty minutes on four cores, and 5 GB of memory for its
+The first run downloads Mathlib. The model and the proofs take about thirty minutes on four cores, and 5 GB of memory for the
 largest file.
 
 `check.sh` does not build `ProjProofs/` file by file. `bundle.py` joins its files, unchanged, into the modules of
-`lean/ProjBundle/` (not in git): loading Mathlib once for each of the 900 files takes longer than checking them. The
+`lean/ProjBundle/` (not in git): loading Mathlib once for each of the 1,100 files takes longer than checking them. The
 theorems, their names and their axioms are the same. `lake build ProjProofs` still checks the files one by one, and
 `formal/bundle.py --where FILE:LINE` says which file a line of a bundle comes from.
 

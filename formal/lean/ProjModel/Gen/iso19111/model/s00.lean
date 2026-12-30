@@ -232,7 +232,7 @@ deriving Inhabited
   self.value * self.unit.factor
 
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.eq {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) (other : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
-  decide (self.name = other.name)
+  (let scale := Num.max (Num.abs self.factor) (Num.abs other.factor); (decide (self.name = other.name)) && (decide ((Num.abs (self.factor - other.factor)) ≤ ((1.0e-10 : α) * scale))))
 
 @[nospecialize] def Gen.iso19111.model.Measure.beq {α : Type} [Num α] (a b : (Gen.iso19111.model.Measure α)) : Bool :=
   (decide (Num.eq a.value b.value)) && (Gen.iso19111.model.UnitOfMeasure.eq (α := α) a.unit b.unit)
@@ -542,11 +542,14 @@ def Gen.iso19111.model.StepSide.toIdx : Gen.iso19111.model.StepSide → Int
 @[nospecialize] def Gen.iso19111.model.Axis.create {α : Type} [Num α] (name : String) (abbreviation : String) (direction : String) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.Axis α) :=
   (Gen.iso19111.model.Axis.new (α := α)) name abbreviation direction unit
 
-@[nospecialize] def Gen.iso19111.model.ParameterValue.measure {α : Type} [Num α] (value : α) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.ParameterValue α) :=
-  Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := unit } : (Gen.iso19111.model.Measure α))
+@[nospecialize] def Gen.iso19111.model.proj_wording {α : Type} [Num α] (message : String) : String :=
+  match (Rs.stripSuffix message (Rs.pChar ')')).bind (fun (head : String) => Rs.splitOnce head (Rs.pStr " not found (")) with | some (kind, code) => (Rs.lower kind) ++ " not found: " ++ code | none => message
 
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.code' {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
   self.code
+
+@[nospecialize] def Gen.iso19111.model.ParameterValue.measure {α : Type} [Num α] (value : α) (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.ParameterValue α) :=
+  Gen.iso19111.model.ParameterValue.Measure ({ value := value, unit := unit } : (Gen.iso19111.model.Measure α))
 
 @[nospecialize] def Gen.iso19111.model.Axis.maximum_value {α : Type} [Num α] (self : (Gen.iso19111.model.Axis α)) : (Option α) :=
   self.maximum
@@ -629,8 +632,5 @@ def Gen.iso19111.model.StepSide.toIdx : Gen.iso19111.model.StepSide → Int
 
 @[nospecialize] def Gen.iso19111.model.VerticalExtent.unit' {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalExtent α)) : (Gen.iso19111.model.UnitOfMeasure α) :=
   self.unit
-
-@[nospecialize] def Gen.iso19111.model.proj_wording {α : Type} [Num α] (message : String) : String :=
-  match (Rs.stripSuffix message (Rs.pChar ')')).bind (fun (head : String) => Rs.splitOnce head (Rs.pStr " not found (")) with | some (kind, code) => (Rs.lower kind) ++ " not found: " ++ code | none => message
 
 end ProjModel

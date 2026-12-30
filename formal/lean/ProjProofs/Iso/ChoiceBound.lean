@@ -13,8 +13,8 @@ open LotC
 variable {α : Type} [Num α]
 
 /-- A candidate that can be written as `+towgs84`: a Helmert with readable parameters that is not a ballpark. -/
-def usable (op : Gen.iso19111.model.CoordinateOperation α) : Option (Gen.iso19111.model.Transformation α) :=
-  (helmert_for_towgs84 op).filter fun t =>
+def usable (crs : Gen.iso19111.model.Crs α) (op : Gen.iso19111.model.CoordinateOperation α) : Option (Gen.iso19111.model.Transformation α) :=
+  (helmert_for_towgs84 crs op).filter fun t =>
     !Rs.startsWith t.name (Rs.pStr "Ballpark geo") && t.towgs84_lenient.isSome
 
 /-- The loop of `single_towgs84_candidate`: the first usable transformation and how many there are. -/
@@ -23,27 +23,27 @@ def Tally (l : List (Gen.iso19111.model.Transformation α)) (s : ℤ × Option (
 
 /-- A transformation is given for `+towgs84` exactly when the list holds one usable candidate, and it is that one:
 with two or more, none is chosen in silence. -/
-theorem single_towgs84_spec (ops : Array (Gen.iso19111.model.CoordinateOperation α)) :
-    single_towgs84_candidate ops = match ops.toList.filterMap usable with
+theorem single_towgs84_spec (crs : Gen.iso19111.model.Crs α) (ops : Array (Gen.iso19111.model.CoordinateOperation α)) :
+    single_towgs84_candidate crs ops = match ops.toList.filterMap (usable crs) with
       | [t] => some t
       | _ => none := by
   unfold single_towgs84_candidate
   simp only [id_bind]
   generalize hr : Id.run (forIn ops _ _) = r
-  have key' : Tally (ops.toList.filterMap usable) (r.1, r.2) := by
+  have key' : Tally (ops.toList.filterMap (usable crs)) (r.1, r.2) := by
     rw [← hr, ← Array.forIn_toList]
     generalize ops.toList = l
     suffices H : ∀ (l : List (Gen.iso19111.model.CoordinateOperation α))
         (f : Gen.iso19111.model.CoordinateOperation α → ℤ × Option (Gen.iso19111.model.Transformation α) →
           Id (ForInStep (ℤ × Option (Gen.iso19111.model.Transformation α)))),
-        (∀ op s, f op s = ForInStep.yield (match usable op with
+        (∀ op s, f op s = ForInStep.yield (match usable crs op with
           | none => s
           | some t => if s.2.isNone = true then (0 + 1, some t) else (s.1 + 1, s.2))) →
         ∀ (seen : List (Gen.iso19111.model.Transformation α)) s, Tally seen s →
-          Tally (seen ++ l.filterMap usable) (Id.run (forIn l s f)) by
+          Tally (seen ++ l.filterMap (usable crs)) (Id.run (forIn l s f)) by
       refine H l _ (fun op s => ?_) [] _ ⟨rfl, rfl⟩
       unfold usable
-      cases h : helmert_for_towgs84 op with
+      cases h : helmert_for_towgs84 crs op with
       | none => rfl
       | some t =>
         by_cases a : Rs.startsWith t.name (Rs.pStr "Ballpark geo") = true
@@ -63,7 +63,7 @@ theorem single_towgs84_spec (ops : Array (Gen.iso19111.model.CoordinateOperation
     | cons a l ih =>
       intro seen s h
       rw [List.forIn_cons, hf, List.filterMap_cons]
-      cases e : usable a with
+      cases e : usable crs a with
       | none => exact ih seen s h
       | some t =>
         have h' : Tally (seen ++ [t]) (if s.2.isNone = true then (0 + 1, some t) else (s.1 + 1, s.2)) := by
@@ -78,7 +78,7 @@ theorem single_towgs84_spec (ops : Array (Gen.iso19111.model.CoordinateOperation
   obtain ⟨h1, h2⟩ := key'
   dsimp only at h1 h2 ⊢
   subst h1 h2
-  rcases ops.toList.filterMap usable with _ | ⟨x, _ | ⟨y, l⟩⟩
+  rcases ops.toList.filterMap (usable crs) with _ | ⟨x, _ | ⟨y, l⟩⟩
   · rfl
   · rfl
   · have : ¬ ((x :: y :: l).length : ℤ) = 1 := by simp; omega

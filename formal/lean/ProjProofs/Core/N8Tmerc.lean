@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.tmerc.s02
+import ProjModel.Gen.tmerc.s03
 
 /-! # Transverse Mercator on columns: the lanes give what one point gives -/
 

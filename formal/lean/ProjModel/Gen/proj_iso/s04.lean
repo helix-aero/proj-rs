@@ -55,6 +55,28 @@ deriving Inhabited
   let t'7 ← item.definition
   some ({ operation := item.iso, definition := t'7 } : (Gen.proj_iso.Reported α))
 
+@[nospecialize] def Gen.proj_iso.IsoPipeline.at_epoch {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (coord : (Gen.engine.Coord α)) : (Gen.engine.Coord α) :=
+  match self.times.bind (fun (times : (Gen.proj_iso.Times α)) => times.point) with | some t => ({ coord with t := t } : (Gen.engine.Coord α)) | none => coord
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.current_item {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Option (Gen.iso19111.alternatives.Item α)) :=
+  match self.route with | Gen.proj_iso.Route.Alternatives alternatives => Gen.iso19111.alternatives.Alternatives.current_item (α := α) alternatives | Gen.proj_iso.Route.Single _ => none
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.normalized_time {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (way : Gen.proj.Direction) : (Option α) := do
+  let t'1 ← self.times
+  let (source, target) := t'1.normalized
+  let t'2 ← match way with | Gen.proj.Direction.Forward => target | Gen.proj.Direction.Inverse => source
+  let year := t'2
+  let mut t'3 : String := default
+  match Gen.proj_iso.IsoPipeline.current_item (α := α) self with
+  | some item =>
+    let t'5 ← item.definition
+    t'3 := t'5
+  | none =>
+    let t'7 ← self.reported
+    t'3 := t'7.definition
+  let definition := t'3
+  if ((Gen.proj_iso.without_epoch_steps (α := α)) definition).2.isNone then some year else none
+
 @[nospecialize] def Gen.proj_iso.IsoPipeline.alternative_count {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Int :=
   match self.route with | Gen.proj_iso.Route.Alternatives alternatives => Gen.iso19111.alternatives.Alternatives.len (α := α) alternatives | Gen.proj_iso.Route.Single _ => (0 : Int)
 
@@ -70,9 +92,6 @@ deriving Inhabited
   let t'2 ← source
   let t'3 ← target
   some ((Gen.proj_iso.format_year (α := α)) t'2, (Gen.proj_iso.format_year (α := α)) t'3)
-
-@[nospecialize] def Gen.proj_iso.IsoPipeline.current_item {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Option (Gen.iso19111.alternatives.Item α)) :=
-  match self.route with | Gen.proj_iso.Route.Alternatives alternatives => Gen.iso19111.alternatives.Alternatives.current_item (α := α) alternatives | Gen.proj_iso.Route.Single _ => none
 
 @[nospecialize] def Gen.proj_iso.IsoPipeline.is_switched {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Bool :=
   (Gen.proj_iso.is_switched (α := α)) self.source self.target
@@ -107,36 +126,8 @@ deriving Inhabited
 @[nospecialize] def Gen.proj_iso.IsoPipeline.reported_definition {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Except Gen.proj.ProjError String) :=
   Gen.proj_iso.IsoPipeline.definition_text (α := α) self Gen.proj_iso.AxisOrder.Normalized
 
-@[nospecialize] def Gen.proj_iso.IsoPipeline.at_epoch {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (coord : (Gen.engine.Coord α)) : (Gen.engine.Coord α) :=
-  match self.times.bind (fun (times : (Gen.proj_iso.Times α)) => times.point) with | some t => ({ coord with t := t } : (Gen.engine.Coord α)) | none => coord
-
-@[nospecialize] def Gen.proj_iso.IsoPipeline.normalized_time {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (way : Gen.proj.Direction) : (Option α) := do
-  let t'1 ← self.times
-  let (source, target) := t'1.normalized
-  let t'2 ← match way with | Gen.proj.Direction.Forward => target | Gen.proj.Direction.Inverse => source
-  let year := t'2
-  let mut t'3 : String := default
-  match Gen.proj_iso.IsoPipeline.current_item (α := α) self with
-  | some item =>
-    let t'5 ← item.definition
-    t'3 := t'5
-  | none =>
-    let t'7 ← self.reported
-    t'3 := t'7.definition
-  let definition := t'3
-  if ((Gen.proj_iso.without_epoch_steps (α := α)) definition).2.isNone then some year else none
-
 @[nospecialize] def Gen.proj_iso.IsoPipeline.authority_definition {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Except Gen.proj.ProjError String) :=
   Gen.proj_iso.IsoPipeline.definition_text (α := α) self Gen.proj_iso.AxisOrder.Authority
-
-@[nospecialize] def Gen.proj_iso.IsoPipeline.is_equivalent_to {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (other : (Gen.proj_iso.IsoPipeline α)) : Bool :=
-  match (self.route, other.route) with | (Gen.proj_iso.Route.Alternatives a, Gen.proj_iso.Route.Alternatives b) => Gen.iso19111.alternatives.Alternatives.is_equivalent_to (α := α) a b | (Gen.proj_iso.Route.Single _, Gen.proj_iso.Route.Single _) => (let text := fun (pair : (Gen.proj_iso.IsoPipeline α)) => Option.map (fun (it : (Gen.proj_iso.Reported α)) => it.definition) pair.reported; decide ((text self) = (text other))) | _ => false
-
-@[nospecialize] def Gen.proj_iso.IsoPipeline.is_alternatives {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Bool :=
-  match self.route with | Gen.proj_iso.Route.Alternatives _ => true | _ => false
-
-@[nospecialize] def Gen.proj_iso.IsoPipeline.operation_name {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Option String) :=
-  match self.route with | Gen.proj_iso.Route.Single _ => some (Gen.iso19111.model.CoordinateOperation.name (α := α) self.chosen) | Gen.proj_iso.Route.Alternatives _ => none
 
 @[nospecialize] def Gen.proj_iso.IsoPipeline.description {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : String := Id.run do
   match Gen.proj_iso.IsoPipeline.current_item (α := α) self with
@@ -151,6 +142,15 @@ deriving Inhabited
     return Gen.iso19111.model.CoordinateOperation.name (α := α) reported.operation
   | (Gen.proj_iso.Route.Alternatives _, none) =>
     return (Gen.proj_iso.DEFERRED_TEXT (α := α) : String)
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.is_equivalent_to {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (other : (Gen.proj_iso.IsoPipeline α)) : Bool :=
+  match (self.route, other.route) with | (Gen.proj_iso.Route.Alternatives a, Gen.proj_iso.Route.Alternatives b) => Gen.iso19111.alternatives.Alternatives.is_equivalent_to (α := α) a b | (Gen.proj_iso.Route.Single _, Gen.proj_iso.Route.Single _) => (let text := fun (pair : (Gen.proj_iso.IsoPipeline α)) => Option.map (fun (it : (Gen.proj_iso.Reported α)) => it.definition) pair.reported; decide ((text self) = (text other))) | _ => false
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.is_alternatives {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Bool :=
+  match self.route with | Gen.proj_iso.Route.Alternatives _ => true | _ => false
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.operation_name {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Option String) :=
+  match self.route with | Gen.proj_iso.Route.Single _ => some (Gen.iso19111.model.CoordinateOperation.name (α := α) self.chosen) | Gen.proj_iso.Route.Alternatives _ => none
 
 @[nospecialize] def Gen.proj_iso.IsoPipeline.normalized_description {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : String :=
   (let description := Gen.proj_iso.IsoPipeline.description (α := α) self; if ((Gen.proj_iso.IsoPipeline.is_switched (α := α) self) = true) ∧ (description ≠ (Gen.proj_iso.DEFERRED_TEXT (α := α) : String)) then (description ++ (Gen.iso19111.normalize.NORMALIZED_SUFFIX (α := α) : String)) else description)

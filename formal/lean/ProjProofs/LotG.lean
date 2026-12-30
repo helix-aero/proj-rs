@@ -1,5 +1,4 @@
 import ProjProofs.Core.CrsTextAngle
-import ProjProofs.Core.CrsTextAxis
 import ProjProofs.Core.GeodMoreArc
 import ProjProofs.Core.GeodMoreDirect
 import ProjProofs.Core.ParamChunk

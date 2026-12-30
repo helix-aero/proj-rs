@@ -135,9 +135,8 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.network.MAX_GRID_BYTES {α : Type} [Num α] : Int :=
   ((512 : Int) * (1024 : Int)) * (1024 : Int)
 
-@[nospecialize] def Gen.network.not_opened {α : Type} [Num α] (url : String) (error : Gen.network.NetworkError) : Unit := Id.run do
-  let message := match error with | Gen.network.NetworkError.Open message | Gen.network.NetworkError.ReadRange message => message
-  return ()
+@[nospecialize] def Gen.network.not_opened {α : Type} [Num α] (url : String) (error : Gen.network.NetworkError) : (Option (Int × String)) :=
+  (let message := match error with | Gen.network.NetworkError.Open message | Gen.network.NetworkError.ReadRange message => message; (Gen.log_channel.log_error (α := α)) ("Cannot open " ++ url ++ ": " ++ message))
 
 structure Gen.network.NoNetwork where
 deriving Inhabited, Repr, DecidableEq
@@ -172,5 +171,24 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.network.with_candidate_grids {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Unit → T')) : T' :=
   ((Gen.network.with_deferred_grids (α := α)) (fun (_ : Unit) => ((Gen.network.with_grids_deferred_at_creation (α := α)) body : T')) : T')
+
+@[nospecialize] def Gen.network.FileFinder.fmt {α : Type} [Num α] (self : Gen.network.FileFinder) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ "FileFinder"
+  .ok ()
+  return f
+
+@[nospecialize] def Gen.network.record_status {α : Type} [Num α] (status : (Option Int)) : Bool :=
+  match status with | some 404 | some 410 => true | _ => false
+
+@[nospecialize] def Gen.network.with_deferred_grids_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Bool → T')) : (T' × Bool) :=
+  (let previous := (Gen.network.DEFER_GRIDS (α := α) : Bool); let answer := body true; (answer, previous))
+
+@[nospecialize] def Gen.network.with_grids_deferred_at_creation_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Bool → T')) : (T' × Bool) :=
+  (let previous := (Gen.network.DEFER_AT_CREATION (α := α) : Bool); let answer := body true; (answer, previous))
+
+@[nospecialize] def Gen.network.with_inverse_probe_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Bool → T')) : (T' × Bool) :=
+  (let previous := (Gen.network.INVERSE_PROBE (α := α) : Bool); let answer := body true; (answer, previous))
 
 end ProjModel

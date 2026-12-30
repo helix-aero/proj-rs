@@ -216,7 +216,6 @@ src/projections/nkg.rs	nkg::cell_text	ProjModel.Gen.engine.nkg.m7_cell_text	The 
 src/projections/nkg.rs	nkg::required_conv	ProjModel.Gen.engine.nkg.m7_required_conv	A unit that must be there and has no factor in the base is an error: no factor is made up.
 src/projections/legacy.rs	Legacy::forward_batch, Legacy::inverse_batch	ProjModel.Gen.engine.legacy.m7_batch_stack	When the inner step works on the stack of the pipeline, many points are done one by one, exactly as single ones, both ways.
 src/projections/gridshift/mod.rs	gridshift::load_names	ProjModel.Gen.projections.gridshift.m7_no_name	An empty list of grids, and a lone `@`, are refused.
-src/projections/gridshift/mod.rs	gridshift::same_set	ProjModel.Gen.projections.gridshift.m7_same_set	Two grid files with a different number of grids are not the same; over the reals a file is the same as itself.
 src/projections/gridshift/mod.rs	Extent::full_world	ProjModel.Gen.projections.gridshift.m7_full_world	A grid in projected coordinates never goes round the earth, however wide it is.
 src/projections/models/defmodel.rs	defmodel::is_geographic	ProjModel.Gen.projections.models.m7_no_authority	A CRS of a deformation model without an authority, that is without a colon, is taken as geographic, and the base is not asked.
 src/projections/models/tinshift.rs	tinshift::build	ProjModel.Gen.projections.models.m7_tin_needs_file	`tinshift` without `+file`, or with an empty one, is refused, and nothing is read.

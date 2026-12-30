@@ -118,17 +118,4 @@ theorem grads_to_degrees (v : ℝ) (name : String)
     norm_num
     linarith
 
-/-- A Helmert term in its database unit, turned into the target unit: the same physical quantity,
-`answer * target = value * factor`; zero stays zero whatever the unit. -/
-theorem scale_unit_keeps_quantity (v f t : ℝ) (ht : t ≠ 0) :
-    ∃ r, Gen.crs.scale_unit v (some f) t = .ok r ∧ r * t = v * f := by
-  unfold Gen.crs.scale_unit
-  by_cases hv : v = 0
-  · refine ⟨0, ?_, by simp [hv]⟩
-    rw [if_pos (show Num.eq v (0.0 : ℝ) from by norm_num [hv, num_ofScientific])]
-    norm_num [pure, Except.pure, num_ofScientific]
-  · refine ⟨v * f / t, ?_, by field_simp⟩
-    rw [if_neg (show ¬ Num.eq v (0.0 : ℝ) from by norm_num [hv, num_ofScientific])]
-    norm_num [ht, num_ofScientific, pure, Except.pure, bind, Except.bind, Rs.okOr]
-
 end ProjProofs.CrsTextG6

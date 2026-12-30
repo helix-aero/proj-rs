@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/network.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.datadir.s01
+import ProjModel.Gen.file_api.s00
 import ProjModel.Gen.file_api.s01
 import ProjModel.Gen.grid_info.s00
 import ProjModel.Gen.grid_info.s01
@@ -9,6 +10,7 @@ import ProjModel.Gen.network.s00
 import ProjModel.Gen.network.s01
 import ProjModel.Gen.network_cache.s00
 import ProjModel.Gen.outside.s00
+import ProjModel.Gen.projdb.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -223,6 +225,14 @@ deriving Inhabited
 @[nospecialize] def Gen.network.GridContext.grid_info' {α : Type} [Num α] (self : (Gen.network.GridContext α)) : Gen.grid_info.GridInfoCache :=
   self.grid_info
 
+@[nospecialize] def Gen.network.GridContext.network_possible {α : Type} [Num α] (self : (Gen.network.GridContext α)) : Bool :=
+  false || self.callbacks.isSome
+
+@[nospecialize] def Gen.network.GridContext.push_search_path {α : Type} [Num α] (self : (Gen.network.GridContext α)) (path : String) : (Gen.network.GridContext α) := Id.run do
+  let mut self := self
+  self := ({ self with search_paths := self.search_paths.push path } : (Gen.network.GridContext α))
+  return self
+
 @[nospecialize] def Gen.network.FileApiHandle.fmt {α : Type} [Num α] (self : (Gen.network.FileApiHandle α)) (f : String) : (Except Unit String) := do
   let mut f := f
   let t'1 := f
@@ -244,14 +254,6 @@ deriving Inhabited
 @[nospecialize] def Gen.network.GridContext.clear_file_finder {α : Type} [Num α] (self : (Gen.network.GridContext α)) : (Gen.network.GridContext α) := Id.run do
   let mut self := self
   self := ({ self with file_finder := none } : (Gen.network.GridContext α))
-  return self
-
-@[nospecialize] def Gen.network.GridContext.network_possible {α : Type} [Num α] (self : (Gen.network.GridContext α)) : Bool :=
-  false || self.callbacks.isSome
-
-@[nospecialize] def Gen.network.GridContext.push_search_path {α : Type} [Num α] (self : (Gen.network.GridContext α)) (path : String) : (Gen.network.GridContext α) := Id.run do
-  let mut self := self
-  self := ({ self with search_paths := self.search_paths.push path } : (Gen.network.GridContext α))
   return self
 
 @[nospecialize] def Gen.network.GridContext.replace_search_paths {α : Type} [Num α] (self : (Gen.network.GridContext α)) (paths : (Array String)) : (Gen.network.GridContext α) := Id.run do
@@ -294,20 +296,72 @@ deriving Inhabited
     return name
   return ((Gen.network.join_endpoint (α := α)) ctx.endpoint name).getD default
 
-@[noinline, nospecialize] def Gen.network.create_directory_all.hit {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) : (Except Gen.outside.IoError Unit) :=
-  dbgTrace "opaque network::create_directory_all" fun _ => default
-@[implemented_by Gen.network.create_directory_all.hit] opaque Gen.network.create_directory_all {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) : (Except Gen.outside.IoError Unit)
+@[nospecialize] def Gen.network.make_directories.once {α : Type} [Num α] (rec' : ∀ (api : (Gen.file_api.FileApi α)) (path : String), (Except Gen.outside.IoError Unit)) (api : (Gen.file_api.FileApi α)) (path : String) : (Except Gen.outside.IoError Unit) := do
+  if (api.exists' path) = true then
+    return ()
+  match Rs.parent path with
+  | some parent =>
+    if ¬ (parent.isEmpty = true) then
+      let t'2 ← (rec') api parent
+  | _ =>
+    pure ()
+  api.mkdir path
 
-@[noinline, nospecialize] def Gen.network.make_directories.hit {α : Type} [Num α] (a0 : (Gen.file_api.FileApi α)) (a1 : String) : (Except Gen.outside.IoError Unit) :=
-  dbgTrace "opaque network::make_directories" fun _ => default
-@[implemented_by Gen.network.make_directories.hit] opaque Gen.network.make_directories {α : Type} [Num α] (a0 : (Gen.file_api.FileApi α)) (a1 : String) : (Except Gen.outside.IoError Unit)
+@[nospecialize] def Gen.network.make_directories.deep {α : Type} [Num α] (n : Nat) : ∀ (api : (Gen.file_api.FileApi α)) (path : String), (Except Gen.outside.IoError Unit) :=
+  match n with
+  | 0 => fun api path => default
+  | n + 1 => fun api path => Gen.network.make_directories.once (α := α) (Gen.network.make_directories.deep (α := α) n) api path
 
-@[noinline, nospecialize] def Gen.network.remove_file.hit {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) : (Except Gen.outside.IoError Unit) :=
-  dbgTrace "opaque network::remove_file" fun _ => default
-@[implemented_by Gen.network.remove_file.hit] opaque Gen.network.remove_file {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) : (Except Gen.outside.IoError Unit)
+@[nospecialize] def Gen.network.make_directories {α : Type} [Num α] (api : (Gen.file_api.FileApi α)) (path : String) : (Except Gen.outside.IoError Unit) :=
+  Gen.network.make_directories.once (α := α) (Gen.network.make_directories.deep (α := α) Rs.loopFuel) api path
 
-@[noinline, nospecialize] def Gen.network.rename_file.hit {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) (a2 : String) : (Except Gen.outside.IoError Unit) :=
-  dbgTrace "opaque network::rename_file" fun _ => default
-@[implemented_by Gen.network.rename_file.hit] opaque Gen.network.rename_file {α : Type} [Num α] (a0 : (Gen.network.GridContext α)) (a1 : String) (a2 : String) : (Except Gen.outside.IoError Unit)
+@[nospecialize] def Gen.network.create_directory_all {α : Type} [Num α] (ctx : (Gen.network.GridContext α)) (path : String) : (Except Gen.outside.IoError Unit) :=
+  match Gen.network.GridContext.file_api' (α := α) ctx with | some api => (Gen.network.make_directories (α := α)) api path | none => (Gen.outside.create_dir_all (α := α)) path
+
+@[nospecialize] def Gen.network.create_for_write {α : Type} [Num α] (ctx : (Gen.network.GridContext α)) (path : String) : (Except Gen.outside.IoError Gen.outside.Sink) := do
+  match Gen.network.GridContext.file_api' (α := α) ctx with
+  | some api =>
+    let t'2 ← api.open' path Gen.file_api.FileAccess.Create
+    let file := t'2
+    return Gen.outside.File.into_sink (α := α) file
+  | none =>
+    (Gen.outside.File.create (α := α)) path
+
+@[nospecialize] def Gen.network.direct_url_written {α : Type} [Num α] (name : String) : (Option String) := do
+  let t'7 ← ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do
+          let t'4 ← Gen.outside.Connection.prepare_cached (α := α) connection "SELECT url, direct_download FROM grid_alternatives WHERE proj_grid_name = ?1 OR old_proj_grid_name = ?1 LIMIT 1"
+          (Gen.outside.Statement.query_row (α := α) t'4 #[(Gen.outside.ValueRef.Text (Rs.bytes name))] (fun (row : (Gen.outside.Row α)) => (do
+                  let t'5 ← Gen.outside.Row.get_text_opt (α := α) row (0 : Int)
+                  let t'6 ← Gen.outside.Row.get_int_opt (α := α) row (1 : Int)
+                  return (t'5, t'6))) : (Except Gen.outside.SqlError ((Option String) × (Option Int)))))) : (Except Gen.projdb.DbFail ((Option String) × (Option Int)))).toOption
+  let (url, direct) := t'7
+  if direct = (some (1 : Int)) then
+    url.filter (fun (value : String) => !value.isEmpty)
+  else
+    none
+
+@[nospecialize] def Gen.network.old_grid_filename_written {α : Type} [Num α] (name : String) : (Option String) := Id.run do
+  if (¬ (((Gen.network.plain_name (α := α)) name) = true)) ∨ (¬ ((Rs.contains name (Rs.pStr ".tif")) = true)) then
+    return none
+  let old := ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do
+          let t'1 ← Gen.outside.Connection.prepare_cached (α := α) connection "SELECT old_proj_grid_name FROM grid_alternatives WHERE proj_grid_name = ?1"
+          (Gen.outside.Statement.query_row (α := α) t'1 #[(Gen.outside.ValueRef.Text (Rs.bytes name))] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_text_opt (α := α) row (0 : Int)) : (Except Gen.outside.SqlError (Option String))))) : (Except Gen.projdb.DbFail (Option String))).toOption.join
+  return old.filter (fun (old'2 : String) => !old'2.isEmpty)
+
+@[nospecialize] def Gen.network.proj_grid_filename_written {α : Type} [Num α] (name : String) : (Option String) := Id.run do
+  if ¬ (((Gen.network.bare_short_name (α := α)) name) = true) then
+    return none
+  return ((Gen.projdb.with_db (α := α)) (fun (connection : (Gen.outside.Connection α)) => (do
+          let t'1 ← Gen.outside.Connection.prepare_cached (α := α) connection "SELECT proj_grid_name FROM grid_alternatives WHERE old_proj_grid_name = ?1 AND proj_grid_name <> ''"
+          (Gen.outside.Statement.query_row (α := α) t'1 #[(Gen.outside.ValueRef.Text (Rs.bytes name))] (fun (row : (Gen.outside.Row α)) => Gen.outside.Row.get_text (α := α) row (0 : Int)) : (Except Gen.outside.SqlError String)))) : (Except Gen.projdb.DbFail String)).toOption
+
+@[nospecialize] def Gen.network.remove_file {α : Type} [Num α] (ctx : (Gen.network.GridContext α)) (path : String) : (Except Gen.outside.IoError Unit) :=
+  match Gen.network.GridContext.file_api' (α := α) ctx with | some api => api.unlink path | none => (Gen.outside.remove_file (α := α)) path
+
+@[nospecialize] def Gen.network.rename_file {α : Type} [Num α] (ctx : (Gen.network.GridContext α)) (from' : String) (to : String) : (Except Gen.outside.IoError Unit) :=
+  match Gen.network.GridContext.file_api' (α := α) ctx with | some api => api.rename from' to | none => (Gen.outside.rename (α := α)) from' to
+
+@[nospecialize] def Gen.network.with_context_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (ctx : (Gen.network.GridContext α)) (body : ((Option (Gen.network.GridContext α)) → T')) : (T' × (Option (Gen.network.GridContext α))) :=
+  (let previous := (fun (slot : (Option (Gen.network.GridContext α))) => slot) (Gen.network.ACTIVE (α := α) : (Option (Gen.network.GridContext α))); let answer := body (some ctx); (answer, previous))
 
 end ProjModel

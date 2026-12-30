@@ -308,10 +308,15 @@ theorem n1_direct_registry_operations (context : CoordinateOperationContext α) 
   unfold direct_registry_operations.once at h
   obtain ⟨authorities, _, h⟩ := LotC.bind_eq_ok h
   obtain ⟨s, hs, h⟩ := LotC.bind_eq_ok h
-  cases h
-  refine LotC.array_inv_e _ _ _ _ (fun _ (s : Array (CoordinateOperation α)) => ∀ o ∈ s, Direct r' context source target o) (fun s => ∀ o ∈ s, Direct r' context source target o)
-    (fun o ho => absurd ho (Array.not_mem_empty o)) (fun _ h => h) ?_ hs
-  intro i hi found t good ht
+  let G := fun s : Option (Array (CoordinateOperation α)) × Array (CoordinateOperation α) =>
+    (∀ o ∈ s.2, Direct r' context source target o) ∧ ∀ v, s.1 = some v → ∀ o ∈ v, Direct r' context source target o
+  suffices k : G s by
+    dsimp only at h
+    split at h
+    · next v e => cases h; exact k.2 _ e
+    · cases h; exact fun o ho => absurd ho (Array.not_mem_empty o)
+  refine LotC.array_inv_e _ _ _ _ (fun _ s => G s) G ⟨fun o ho => absurd ho (Array.not_mem_empty o), fun v e => absurd e (by simp)⟩ (fun _ h => h) ?_ hs
+  rintro i hi ⟨early, found⟩ t ⟨good, before⟩ ht
   obtain ⟨operations, ho, ht⟩ := LotC.bind_eq_ok ht
   have read := rd _ _ _ _ ho
   have grow : ∀ new : Array (CoordinateOperation α), (∀ o ∈ new, Direct r' context source target o) →
@@ -325,11 +330,11 @@ theorem n1_direct_registry_operations (context : CoordinateOperationContext α) 
     obtain ⟨kept, hk, ht⟩ := LotC.bind_eq_ok ht
     have := grow kept (available context _ operations kept read (by rw [ite_eq_left d]; exact hk))
     dsimp only at ht
-    split at ht <;> (cases ht; exact this)
+    split at ht <;> (cases ht; first | exact ⟨this, fun v e => by cases e; exact this⟩ | exact ⟨this, fun v e => absurd e (by simp)⟩ | exact ⟨this, before⟩)
   · rename_i d
     have := grow operations (available context _ operations operations read (by rw [ite_eq_right d]))
     dsimp only at ht
-    split at ht <;> (cases ht; exact this)
+    split at ht <;> (cases ht; first | exact ⟨this, fun v e => by cases e; exact this⟩ | exact ⟨this, fun v e => absurd e (by simp)⟩ | exact ⟨this, before⟩)
 
 /-- An operation that arrives at (or, inverted, leaves) a CRS of the registry. -/
 def Arrives (r : Unit → Gen.crs.ignf_definition.Cycle α) (context : CoordinateOperationContext α) (target : String × String)

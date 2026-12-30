@@ -57,6 +57,7 @@ theorem measure_equivalent_refl (m : Gen.iso19111.model.Measure ℝ) (c : Gen.is
   unfold measure_equivalent
   split_ifs with h
   · simp [Gen.iso19111.model.Measure.beq, Gen.iso19111.model.UnitOfMeasure.eq]
+    positivity
   · exact close_si_refl _ _ (by norm_num)
 
 /-- An ellipsoid is equivalent to itself, but for a null axis or a sphere under the name "Clarke 1880 mod.", where `<` is strict. -/

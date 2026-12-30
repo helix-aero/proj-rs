@@ -679,27 +679,22 @@ fn pseudo_area_of(operation: Option<BoundingBox>, extents: &SortExtents) -> f64 
     let Some(operation) = operation else {
         return 0.0;
     };
-    let bbox_of = |domain: Option<&ObjectDomain>| domain.and_then(ObjectDomain::bounding_box);
     let area_of = |bbox: Option<BoundingBox>| bbox.map_or(0.0, |bbox| bbox.pseudo_area());
-    if let Some(area) = bbox_of(extents.area.as_ref()) {
-        return area_of(operation.extent_intersection(&area));
+    let meet = |domain: &Option<ObjectDomain>| {
+        let domain = domain.as_ref()?;
+        let bbox = domain.bounding_box();
+        (bbox.is_some() || domain.area().is_some())
+            .then(|| bbox.and_then(|bbox| operation.extent_intersection(&bbox)))
+    };
+    if let Some(met) = meet(&extents.area) {
+        return area_of(met);
     }
-    let source = bbox_of(extents.source.as_ref());
-    let target = bbox_of(extents.target.as_ref());
-    match (source, target) {
-        (Some(source), Some(target)) => {
-            let x = operation.extent_intersection(&source);
-            let y = operation.extent_intersection(&target);
-            let both = match (x, y) {
-                (Some(x), Some(y)) => x
-                    .extent_intersection(&y)
-                    .map_or(0.0, |bbox| bbox.pseudo_area()),
-                _ => 0.0,
-            };
-            area_of(x) + area_of(y) - both
+    match (meet(&extents.source), meet(&extents.target)) {
+        (Some(x), Some(y)) => {
+            let both = x.zip(y).and_then(|(x, y)| x.extent_intersection(&y));
+            area_of(x) + area_of(y) - area_of(both)
         }
-        (Some(source), None) => area_of(operation.extent_intersection(&source)),
-        (None, Some(target)) => area_of(operation.extent_intersection(&target)),
+        (Some(met), None) | (None, Some(met)) => area_of(met),
         (None, None) => operation.pseudo_area(),
     }
 }

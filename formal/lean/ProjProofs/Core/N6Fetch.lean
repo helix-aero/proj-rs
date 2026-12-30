@@ -8,6 +8,7 @@ Over any `Num`. The server is not in the model: the statement holds for every re
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
+set_option linter.unusedTactic false
 
 namespace ProjModel.N6Fetch
 
@@ -48,7 +49,7 @@ theorem n6_fetch (f g : RemoteFile α) (low high : Int) (d : Array Int) (h0 : 0 
        (g.short_replies = 0 ∧ g.total.isSome = true ∧
          ∀ n, f.total = some n → n - low * 16384 ≤ d.size ∨ g.blocks * 16384 ≤ d.size ∨ (d ≠ #[] ∧ d.size % 16384 = 0))) := by
   unfold RemoteFile.fetch at h
-  extract_lets s1 chunk start needed t4 j4 j3 j2 fa fb at h
+  extract_lets s1 chunk start needed c0 t4 j4 j3 j2 fa fb at h
   have hc : chunk = 16384 := by show chunk_bytes (α := α) = 16384; rfl
   have hs : start = low * 16384 := by simp only [start, hc, Rs.imax, Rs.imin]; omega
   have q4 : ∀ s : RemoteFile α, 1 ≤ s.blocks → s.blocks ≤ 64 → j4 () s = .ok (d, g) →
@@ -171,23 +172,28 @@ theorem n6_fetch (f g : RemoteFile α) (low high : Int) (d : Array Int) (h0 : 0 
     clear_value j3
     unfold j2 at h
     beta_reduce at h
-    extract_lets v cached at h
-    cases hf : cached with
-    | some step =>
-      rw [hf] at h
-      refine q3 _ ?_ ?_ h
-      case refine_2 => exact ht
-      have := Array.mem_of_find?_eq_some hf
-      obtain ⟨i, hi, e⟩ := Array.getElem_of_mem this
-      rw [rangeI_get] at e
-      show 1 ≤ step
-      omega
-    | none =>
-      rw [hf] at h
-      refine q3 _ ?_ ?_ h
-      case refine_2 => exact ht
+    extract_lets v at h
+    obtain ⟨r, hr, h⟩ := bind_eq_ok h
+    have hv : 1 ≤ v.blocks := by
       show 1 ≤ Rs.imax s.blocks needed
       simp only [needed, Rs.imax, Rs.imin]; omega
+    have inv : (r.1.blocks = v.blocks ∧ r.1.total = f.total) ∧ ∀ k, r.2 = some k → 1 ≤ k := by
+      refine range_inv_e 1 v.blocks hv (v, c0) r _ (fun _ s => (s.1.blocks = v.blocks ∧ s.1.total = f.total) ∧ ∀ k, s.2 = some k → 1 ≤ k)
+        (fun s => (s.1.blocks = v.blocks ∧ s.1.total = f.total) ∧ ∀ k, s.2 = some k → 1 ≤ k) ⟨⟨rfl, ht⟩, fun k hk => by cases hk⟩ (fun _ h => h) ?_ hr
+      intro i s' t' i1 i2 hp h
+      dsimp only at h
+      split at h
+      · cases h; exact ⟨hp.1, fun k hk => by cases hk; exact i1⟩
+      · cases h; exact hp
+    dsimp only at h
+    split at h
+    · next step hk =>
+      refine q3 _ ?_ ?_ h
+      · exact inv.2 _ hk
+      · exact inv.1.2
+    · refine q3 _ ?_ ?_ h
+      · show 1 ≤ r.1.blocks; rw [inv.1.1]; exact hv
+      · exact inv.1.2
   clear_value j2
   split at h
   · split at h

@@ -113,9 +113,12 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.gridshift.public'.GenericShiftGridSet.name {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.GenericShiftGridSet α)) : String :=
   self.opened.name
 
-@[noinline, nospecialize] def Gen.projections.gridshift.public'.Grid.fmt.hit {α : Type} [Num α] (a0 : (Gen.projections.gridshift.public'.Grid α)) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque projections::gridshift::public::Grid::fmt" fun _ => default
-@[implemented_by Gen.projections.gridshift.public'.Grid.fmt.hit] opaque Gen.projections.gridshift.public'.Grid.fmt {α : Type} [Num α] (a0 : (Gen.projections.gridshift.public'.Grid α)) (a1 : String) : (Except Unit String)
+@[nospecialize] def Gen.projections.gridshift.public'.Grid.fmt {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("Grid { width: " ++ (toString (Gen.projections.gridshift.public'.Grid.width (α := α) self)) ++ ", height: " ++ (toString (Gen.projections.gridshift.public'.Grid.height (α := α) self)) ++ ", null: " ++ (toString (Gen.projections.gridshift.public'.Grid.is_null_grid (α := α) self)) ++ " }")
+  .ok ()
+  return f
 
 @[nospecialize] def Gen.projections.gridshift.public'.Grid.has_changed {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) : Bool :=
   false
@@ -139,9 +142,12 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.gridshift.public'.HorizontalShiftGridSet.name {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.HorizontalShiftGridSet α)) : String :=
   self.opened.name
 
-@[noinline, nospecialize] def Gen.projections.gridshift.public'.Opened.fmt.hit {α : Type} [Num α] (a0 : (Gen.projections.gridshift.public'.Opened α)) (a1 : String) : (Except Unit String) :=
-  dbgTrace "opaque projections::gridshift::public::Opened::fmt" fun _ => default
-@[implemented_by Gen.projections.gridshift.public'.Opened.fmt.hit] opaque Gen.projections.gridshift.public'.Opened.fmt {α : Type} [Num α] (a0 : (Gen.projections.gridshift.public'.Opened α)) (a1 : String) : (Except Unit String)
+@[nospecialize] def Gen.projections.gridshift.public'.Opened.fmt {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Opened α)) (f : String) : (Except Unit String) := do
+  let mut f := f
+  let t'1 := f
+  f := f ++ ("GridSet { name: " ++ (Rs.quoted self.name) ++ ", format: " ++ (Rs.quoted self.format) ++ " }")
+  .ok ()
+  return f
 
 @[nospecialize] def Gen.projections.gridshift.public'.VerticalShiftGridSet.grid_at {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.VerticalShiftGridSet α)) (lon : α) (lat : α) : (Option (Gen.projections.gridshift.public'.Grid α)) :=
   Gen.projections.gridshift.public'.Opened.grid_at (α := α) self.opened lon lat Gen.projections.gridshift.Eps.Strict

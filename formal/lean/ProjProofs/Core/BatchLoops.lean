@@ -2,6 +2,7 @@ import ProjProofs.LemmasC
 import ProjModel.Gen.merc.s02
 import ProjModel.Gen.lcc.s02
 import ProjModel.Gen.tmerc.s02
+import ProjModel.Gen.tmerc.s03
 
 /-! # Batch loops: slot by slot, and block by block -/
 

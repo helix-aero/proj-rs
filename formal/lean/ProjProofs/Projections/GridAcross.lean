@@ -18,7 +18,7 @@ theorem Generic.inverse_across_grids (self : Generic ℝ) (sets : Array (GridSet
     (hs : g_interpolate set id (nx, ny) plan = some r)
     (out : g_interpolate set id (nx - r.x, ny - r.y) plan = none)
     (hf : find_typed sets kind (nx - r.x) (ny - r.y) = some (.At next nid))
-    (other : ¬ (nid = id ∧ same_set set next = true))
+    (other : ¬ (nid = id ∧ Rs.same set next = true))
     (hp' : plan_for next nid kind self.model.interpolation self.model.height = some plan')
     (hz' : normalize_xy (Rs.idx next.nodes nid).extent c.x c.y = (nx', ny'))
     (hs1 : g_interpolate next nid (nx - r.x, ny - r.y) plan' = some s)

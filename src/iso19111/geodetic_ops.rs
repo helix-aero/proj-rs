@@ -450,6 +450,11 @@ fn prime_meridian_offset(source: &Crs, target: &Crs) -> Option<Measure> {
     })
 }
 
+/// Whether the longitudes of the two CRS are counted from one meridian.
+pub(super) fn same_prime_meridian(left: &Crs, right: &Crs) -> bool {
+    prime_meridian_si(left) == prime_meridian_si(right)
+}
+
 fn prime_meridian_si(crs: &Crs) -> f64 {
     geodetic_frame(crs).map_or(0.0, |frame| frame.prime_meridian().longitude().si_value())
 }
@@ -561,9 +566,9 @@ pub(super) fn geographic_to_geographic(
             .with_endpoints(source, target);
             return Ok(vec![CoordinateOperation::Conversion(conversion)]);
         }
-        return Ok(vec![CoordinateOperation::Transformation(
-            geodetic_proj_based(source, target)?,
-        )]);
+        let mut operation = geodetic_proj_based(source, target)?;
+        operation.ballpark = !same_datum;
+        return Ok(vec![CoordinateOperation::Transformation(operation)]);
     }
 
     if same_datum && axis_reversal {
@@ -574,9 +579,9 @@ pub(super) fn geographic_to_geographic(
     let steps: Vec<CoordinateOperation> = if same_ellipsoid(source, target)
         && source_pm != target_pm
     {
-        vec![CoordinateOperation::Transformation(longitude_rotation(
-            &name, source, target, &offset,
-        )?)]
+        let mut rotation = longitude_rotation(&name, source, target, &offset)?;
+        rotation.ballpark = !same_datum;
+        vec![CoordinateOperation::Transformation(rotation)]
     } else if source_pm == 0.0 && target_pm != 0.0 {
         let mut altered = altered_prime_meridian(target, source, right)?;
         altered.identified.domains = vec![world_extent()];

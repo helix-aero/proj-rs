@@ -566,7 +566,7 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.transform_export.unimplemented {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) : Gen.iso19111.model.FactoryError :=
   Gen.iso19111.model.FactoryError.Format ("Unimplemented " ++ (Gen.iso19111.model.Transformation.name (α := α) operation))
 
-@[nospecialize] def Gen.iso19111.transform_export.between_epochs {α : Type} [Num α] (years : ((Option α) × (Option α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) (body : (Gen.iso19111.pipeline.PipelineFormatter → (Except Gen.iso19111.model.FactoryError Unit))) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
+@[nospecialize] def Gen.iso19111.transform_export.between_epochs {α : Type} [Num α] (years : ((Option α) × (Option α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) (body : (Gen.iso19111.pipeline.PipelineFormatter → (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter))) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
   match years.1 with
   | some year =>
@@ -575,6 +575,7 @@ deriving Inhabited
   | _ =>
     pure ()
   let t'5 ← body formatter
+  formatter := t'5
   match years.2 with
   | some year =>
     let t'8 := Gen.iso19111.transform_export.add_epoch_step (α := α) year formatter

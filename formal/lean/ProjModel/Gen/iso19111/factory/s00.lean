@@ -61,6 +61,12 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.iso19111.factory.LAYOUT_MINOR {α : Type} [Num α] : Int :=
   (7 : Int)
 
+@[nospecialize] def Gen.iso19111.factory.MAIN_SCHEMA {α : Type} [Num α] : String :=
+  "db_0"
+
+@[nospecialize] def Gen.iso19111.factory.quote_identifier {α : Type} [Num α] (name : String) : String :=
+  "\"" ++ (Rs.replace name (Rs.pChar '"') "\"\"") ++ "\""
+
 @[nospecialize] def Gen.iso19111.factory.Cell.empty {α : Type} [Num α] (self : (Gen.iso19111.factory.Cell α)) : Bool :=
   (match self with | Gen.iso19111.factory.Cell.Empty => true | _ => false) || (match self with | Gen.iso19111.factory.Cell.Text value => (if (value.isEmpty = true) then true else (match self with | _ => false)) | _ => (match self with | _ => false))
 
@@ -751,13 +757,7 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.Epochs.beq {α : Type} [Num α] (a b : (Gen.iso19111.factory.Epochs α)) : Bool :=
   (match a.source, b.source with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) && (match a.target, b.target with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false)
 
-@[nospecialize] def Gen.iso19111.factory.MAIN_SCHEMA {α : Type} [Num α] : String :=
-  "db_0"
-
 @[nospecialize] def Gen.iso19111.factory.UnitInfo.beq {α : Type} [Num α] (a b : (Gen.iso19111.factory.UnitInfo α)) : Bool :=
   (decide (a.authority = b.authority)) && (decide (a.code = b.code)) && (decide (a.name = b.name)) && (decide (a.category = b.category)) && (decide (Num.eq a.conv_factor b.conv_factor)) && (decide (a.proj_short_name = b.proj_short_name)) && (decide (a.deprecated = b.deprecated))
-
-@[nospecialize] def Gen.iso19111.factory.quote_identifier {α : Type} [Num α] (name : String) : String :=
-  "\"" ++ (Rs.replace name (Rs.pChar '"') "\"\"") ++ "\""
 
 end ProjModel

@@ -4,7 +4,6 @@ import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s02
 import ProjModel.Gen.iso19111.json.s03
 import ProjModel.Gen.iso19111.json.s04
-import ProjModel.Gen.iso19111.json.s06
 
 /-!
 Small functions of `src/iso19111/json.rs`: where an `id` is written, the lenient reader of units, axes and
@@ -57,20 +56,6 @@ theorem m3_write_id_if_silent (w : Writer) (p : Place) (i : Array Identifier)
 
 /-! ### Comparison of tokens -/
 
-theorem m3_same_token_refl (a : String) : same_token (α := α) a a = true := by
-  unfold same_token; simp
-
-theorem m3_same_token_symm (a b : String) : same_token (α := α) a b = same_token (α := α) b a := by
-  unfold same_token
-  simp only [decide_eq_decide]
-  exact eq_comm
-
-theorem m3_same_token_trans (a b c : String) (h : same_token (α := α) a b = true)
-    (k : same_token (α := α) b c = true) : same_token (α := α) a c = true := by
-  unfold same_token at *
-  simp only [decide_eq_true_eq] at *
-  exact h.trans k
-
 theorem m3_is_integer_token (t : String) :
     is_integer_token (α := α) t = true ↔ t ≠ "" ∧ (∀ c ∈ Rs.chars t, Rs.isDigit (Rs.cp c) = true) ∧
       (t = "0" ∨ Rs.startsWith t (Rs.pChar '0') = false) := by
@@ -100,27 +85,6 @@ theorem m3_with_schema (f : JsonFormat) (s : String) :
 
 /-! ### Required keys -/
 
-theorem m3_required_ok (o : Gen.crs_text.Object α) (k : String) (v : Gen.crs_text.Value α) :
-    required o k = .ok v ↔ Gen.crs_text.Object.get (α := α) o k = some v := by
-  unfold required Rs.okOr
-  cases Gen.crs_text.Object.get (α := α) o k <;> simp
-
-theorem m3_required_str_ok (o : Gen.crs_text.Object α) (k s : String) :
-    required_str o k = .ok s ↔ ∃ v, Gen.crs_text.Object.get (α := α) o k = some v ∧
-      Gen.crs_text.Value.as_str (α := α) v = some s := by
-  unfold required_str required Rs.okOr
-  cases Gen.crs_text.Object.get (α := α) o k with
-  | none => simp [bind, Except.bind]
-  | some v => cases h : Gen.crs_text.Value.as_str (α := α) v <;> simp [bind, Except.bind, h]
-
-theorem m3_child_object_ok (o r : Gen.crs_text.Object α) (k : String) :
-    child_object o k = .ok r ↔ ∃ v, Gen.crs_text.Object.get (α := α) o k = some v ∧
-      Gen.crs_text.Value.as_object (α := α) v = some r := by
-  unfold child_object required Rs.okOr
-  cases Gen.crs_text.Object.get (α := α) o k with
-  | none => simp [bind, Except.bind]
-  | some v => cases h : Gen.crs_text.Value.as_object (α := α) v <;> simp [bind, Except.bind, h]
-
 theorem m3_require_database (db : Option (Gen.iso19111.factory.DatabaseContext α)) :
     (∃ x, require_database db = .ok x) ↔ db.isSome = true := by
   unfold require_database Rs.okOr
@@ -131,62 +95,6 @@ theorem m3_require_database (db : Option (Gen.iso19111.factory.DatabaseContext �
 theorem m3_auto_unit (c : ℤ) : (∃ u, auto_unit (α := α) c = .ok u) ↔ c = 9001 ∨ c = 9002 ∨ c = 9003 := by
   unfold auto_unit
   split <;> simp_all
-
-theorem m3_unit_kind_name (s : String) : unit_kind_name (α := α) s = UnitKind.Unknown ↔
-    s ≠ "LinearUnit" ∧ s ≠ "AngularUnit" ∧ s ≠ "ScaleUnit" ∧ s ≠ "TimeUnit" ∧ s ≠ "ParametricUnit" := by
-  unfold unit_kind_name
-  split <;> simp_all
-
-/-- A unit with its own name keeps the name and the factor of the file. -/
-theorem m3_read_unit (o : Gen.crs_text.Object α) (n : String) (f : α)
-    (hn : (Gen.crs_text.Object.get (α := α) o "name").bind (Gen.crs_text.Value.as_str (α := α)) = some n)
-    (hf : (Gen.crs_text.Object.get (α := α) o "conversion_factor").bind (Gen.crs_text.Value.as_f64 (α := α)) = some f)
-    (h1 : Rs.eqIgnoreCase n "degree" = false) (h2 : Rs.eqIgnoreCase n "metre" = false)
-    (h3 : Rs.eqIgnoreCase n "meter" = false) (h4 : Rs.eqIgnoreCase n "unity" = false) :
-    ∃ u, read_unit o = .ok u ∧ u.name = n ∧ u.factor = f := by
-  unfold read_unit
-  simp [hn, hf, h1, h2, h3, h4, pure, Except.pure]
-
-theorem m3_named_unit_total (n : String) (f : Option α) : ∃ u, named_unit n f = .ok u := by
-  unfold named_unit
-  simp only [pure, Except.pure]
-  repeat' split
-  all_goals exact ⟨_, rfl⟩
-
-theorem m3_one_axis (a : Array (Axis α)) : (∃ x, one_axis a = .ok x) ↔ a.size = 1 := by
-  unfold one_axis
-  simp only [pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
-  split <;> simp_all
-
-theorem m3_temporal_cs (a : Array (Axis α)) (k : Gen.iso19111.niche.TemporalCsKind)
-    (c : Gen.iso19111.niche.TemporalCS α) (h : temporal_cs a k = .ok c) : a.size = 1 ∧ c.kind = k := by
-  unfold temporal_cs at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  split at h
-  · cases h
-  next v hv => cases h; exact ⟨(m3_one_axis a).1 ⟨_, hv⟩, rfl⟩
-
-/-- An ellipsoidal coordinate system read from PROJJSON has 2 or 3 axes. -/
-theorem m3_read_ellipsoidal_cs (o : Gen.crs_text.Object α) (c : EllipsoidalCS α)
-    (h : read_ellipsoidal_cs o = .ok c) :
-    c.axes.size = 2 ∨ c.axes.size = 3 := by
-  unfold read_ellipsoidal_cs at h
-  simp only [bind, Except.bind, pure, Except.pure] at h
-  repeat' split at h
-  all_goals cases h
-  · next k => simp at k; rcases k with k | k <;> [left; right] <;> (dsimp only; omega)
-  all_goals exact .inl rfl
-
-theorem m3_read_coordinate_system_ellipsoidal (o : Gen.crs_text.Object α) (e : EllipsoidalCS α)
-    (h : read_coordinate_system o = .ok (CoordinateSystem.Ellipsoidal e)) : e.axes.size = 2 ∨ e.axes.size = 3 := by
-  unfold read_coordinate_system at h
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  repeat' split at h
-  all_goals cases h
-  next k =>
-  dsimp only
-  by_contra c
-  exact k ⟨fun q => c (.inl (by simp at q; omega)), fun q => c (.inr (by simp at q; omega))⟩
 
 theorem m3_geographic_dimension (c : Crs α) (n : ℤ) (h : geographic_dimension c = some n) :
     ∃ g, (c = Crs.Geographic g ∨ c = Crs.Geodetic (GeodeticCRS.Geographic g)) ∧ n = g.coordinate_system.axes.size := by
@@ -200,24 +108,6 @@ theorem m3_dynamic_model_static (d : GeodeticReferenceFrame α)
     (h : GeodeticReferenceFrame.frame_reference_epoch (α := α) d = none) : dynamic_model (some d) = none := by
   unfold dynamic_model
   simp [h]
-
-/-- A parameter without a unit of its own takes the metre, the degree or 1: never a unit of time or no unit. -/
-theorem m3_parameter_unit (m : Gen.iso19111.parammap.MethodMap) (n : String) (i : Option Identifier)
-    (u : UnitOfMeasure α) (h : parameter_unit m n i = .ok u) :
-    u = UnitOfMeasure.metre (α := α) ∨ u = UnitOfMeasure.degree (α := α) ∨ u = UnitOfMeasure.unity (α := α) := by
-  unfold parameter_unit at h
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  repeat' split at h
-  all_goals cases h
-  all_goals simp
-
-theorem m3_read_cs_object (o : Gen.crs_text.Object α) (c : CoordinateSystem α) (h : read_cs_object o = .ok c) :
-    ∃ r, child_object o "coordinate_system" = .ok r ∧ read_coordinate_system r = .ok c := by
-  unfold read_cs_object at h
-  simp only [bind, Except.bind] at h
-  split at h
-  · cases h
-  next v hv => exact ⟨v, hv, h⟩
 
 /-- The interpolation CRS is written as an `EPSG` integer parameter, 1037 for the method 1046 and 1048 for the others. -/
 theorem m3_interpolation_parameter (c : Conversion α) (p : Parameter α) (h : interpolation_parameter c = some p) :

@@ -161,11 +161,10 @@ namespace ProjModel
     props := ({ props with name := "World Geodetic System 1984" } : (Gen.iso19111.wkt_import.Props α))
     name_set := true
   else
-    match Rs.stripSuffix raw_name (Rs.pStr " ensemble") with
-    | some stripped =>
-      if ¬ (stripped.isEmpty = true) then
-        props := ({ props with name := stripped } : (Gen.iso19111.wkt_import.Props α))
-        name_set := true
+    match (Gen.iso19111.wkt_import.former_datum_name (α := α)) raw_name with
+    | some former =>
+      props := ({ props with name := former } : (Gen.iso19111.wkt_import.Props α))
+      name_set := true
     | _ =>
       pure ()
   if (¬ (name_set = true)) ∧ (((Rs.startsWith raw_name (Rs.pStr "D_")) = true) ∨ (self.esri = true)) then
@@ -191,9 +190,11 @@ namespace ProjModel
             name_has_meridian := true
         t'3 := (official'9, auth, code)
       | _ =>
-        match Rs.stripPrefix raw_name (Rs.pStr "D_") with
-        | some rest =>
-          t'3 := (Rs.replace rest (Rs.pChar '_') " ", "", "")
+        match ((Rs.stripPrefix raw_name (Rs.pStr "D_")).bind (fun (rest : String) => (do
+                let t'10 ← self.db
+                Gen.iso19111.factory.DatabaseContext.geodetic_datum_equivalent (α := α) t'10 rest))) with
+        | some found =>
+          t'3 := found
         | _ =>
           t'3 := (raw_name, "", "")
     let (renamed, auth, code) := t'3
@@ -226,13 +227,13 @@ namespace ProjModel
       pure ()
   | _ =>
     pure ()
-  let (t'12, t'13) ← Gen.iso19111.wkt_import.WktParser.build_ellipsoid (α := α) self ellipsoid_node
-  self := t'13
-  let ellipsoid := t'12
+  let (t'13, t'14) ← Gen.iso19111.wkt_import.WktParser.build_ellipsoid (α := α) self ellipsoid_node
+  self := t'14
+  let ellipsoid := t'13
   if ((Gen.iso19111.model.Ellipsoid.celestial_body (α := α) ellipsoid) ≠ "Earth") ∧ ((Gen.iso19111.model.PrimeMeridian.name (α := α) meridian) = "Greenwich") then
     meridian := ({ identified := (Gen.iso19111.model.Identified.named (α := α)) "Reference meridian", longitude := ({ value := (0.0 : α), unit := Gen.iso19111.model.UnitOfMeasure.degree (α := α) } : (Gen.iso19111.model.Measure α)) } : (Gen.iso19111.model.PrimeMeridian α))
-  let t'15 ← Gen.iso19111.wkt_import.WktParser.read_towgs84 (α := α) self node
-  self := t'15
+  let t'16 ← Gen.iso19111.wkt_import.WktParser.read_towgs84 (α := α) self node
+  self := t'16
   match Gen.iso19111.wkt_import.WktNode.child (α := α) node #["EXTENSION"] with
   | some extension =>
     if ((Int.ofNat extension.children.size) = (2 : Int)) ∧ (((Gen.iso19111.wkt_import.ci_eq (α := α)) ((Gen.iso19111.wkt_import.strip_quotes (α := α)) (Rs.idx extension.children (0 : Int))) "PROJ4_GRIDS") = true) then
@@ -240,22 +241,22 @@ namespace ProjModel
   | _ =>
     pure ()
   let mut identified := Gen.iso19111.wkt_import.Props.identified (α := α) props
-  let (t'16, t'17) ← Gen.iso19111.wkt_import.WktParser.anchor_of (α := α) self node
-  self := t'17
-  identified := ({ identified with anchor := t'16 } : (Gen.iso19111.model.Identified α))
-  let (t'18, t'19) ← Gen.iso19111.wkt_import.WktParser.anchor_epoch_of (α := α) self node
-  self := t'19
-  identified := ({ identified with anchor_epoch := t'18 } : (Gen.iso19111.model.Identified α))
-  let mut t'20 : ((Option α) × (Option String)) := default
+  let (t'17, t'18) ← Gen.iso19111.wkt_import.WktParser.anchor_of (α := α) self node
+  self := t'18
+  identified := ({ identified with anchor := t'17 } : (Gen.iso19111.model.Identified α))
+  let (t'19, t'20) ← Gen.iso19111.wkt_import.WktParser.anchor_epoch_of (α := α) self node
+  self := t'20
+  identified := ({ identified with anchor_epoch := t'19 } : (Gen.iso19111.model.Identified α))
+  let mut t'21 : ((Option α) × (Option String)) := default
   match dynamic with
-  | some dynamic'21 =>
-    let (t'23, t'24) ← Gen.iso19111.wkt_import.WktParser.parse_dynamic (α := α) self dynamic'21
-    self := t'24
-    let (epoch, model) := t'23
-    t'20 := (some epoch, model)
+  | some dynamic'22 =>
+    let (t'24, t'25) ← Gen.iso19111.wkt_import.WktParser.parse_dynamic (α := α) self dynamic'22
+    self := t'25
+    let (epoch, model) := t'24
+    t'21 := (some epoch, model)
   | _ =>
-    t'20 := (none, none)
-  let (frame_epoch, deformation_model) := t'20
+    t'21 := (none, none)
+  let (frame_epoch, deformation_model) := t'21
   return (Gen.iso19111.wkt_import.WktObject.GeodeticDatum ({ identified := identified, ellipsoid := ellipsoid, prime_meridian := meridian, frame_epoch := frame_epoch, deformation_model := deformation_model } : (Gen.iso19111.model.GeodeticReferenceFrame α)), self)
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_vertical {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.VerticalCRS α) × (Gen.iso19111.wkt_import.WktParser α))) := do

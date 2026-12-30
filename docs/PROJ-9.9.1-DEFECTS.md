@@ -96,6 +96,17 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `projinfo -o SQL` d'un objet à deux `USAGE` nouveaux : PROJ donne deux fois le même code et échoue. proj-rs numérote le second.
 - Similitude EPSG 9621 relue d'un WKT2 ou d'un PROJJSON sans identifiant : PROJ écrit `+proj=affine` avec six coefficients nuls, sans
   message. proj-rs retrouve les paramètres par leur nom.
+- Deux unités de même nom et de longueurs différentes sont égales pour PROJ (`UnitOfMeasure::operator==` ne compare que le nom).
+  proj-rs compare aussi la longueur, à 1e-10 près. Aucune coordonnée ne change.
+- `gie` rend le nombre d'échecs comme code de sortie, dont le système garde huit bits : 256 échecs donnent 0, le code du succès.
+  proj-rs rend 255 au plus.
+- Grille distante dont la première réponse est coupée : PROJ garde ce début comme premier bloc du fichier, en mémoire et dans
+  `cache.db`, et ne demande jamais la suite. Les points qui en ont besoin échouent, même après un redémarrage. proj-rs redemande le
+  bloc quand une lecture va plus loin que ce qu'il tient (test dans `tests/network_file_versions.rs`).
+- `cs2cs EPSG:4326 IGNF:TAHI79` : PROJ réunit une transformation nulle et une transformation à sept paramètres, et n'en garde que les
+  trois translations. La rotation de 2,4″ et l'échelle de 11,5 ppm sont perdues : 75 m. proj-rs garde les sept.
+- Paramètres d'une conversion Esri lus dans la base : PROJ les coupe à 15 chiffres et écrit `+x_0=500000.000000001` là où proj-rs écrit
+  `+x_0=500000` (`ESRI:102638` et une centaine d'autres). Un nanomètre.
 
 ## Reste ouvert
 

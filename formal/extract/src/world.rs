@@ -1,7 +1,7 @@
 //! What every item of the crate is: its type, its signature, its Lean name.
 
 use crate::expr::R;
-use crate::table::{excluded, Crate};
+use crate::table::{left_out, excluded, Crate};
 use crate::ty::{ident, lean_mod, Id, Ty};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,11 +10,17 @@ use syn::{Fields, FnArg, ImplItem, Item, Type};
 #[derive(Clone, Debug)]
 pub struct Sig {
     pub vars: Vec<String>,
+    /// The type parameters that stand for one type of the model.
+    pub generics: BTreeMap<String, Ty>,
+    /// The constant parameters a call gives between `::<` and `>`: the last ones of the Lean function.
+    pub consts: Vec<String>,
     pub args: Vec<Ty>,
     pub names: Vec<Option<syn::Pat>>,
     /// The parameters passed by `&mut`: the Lean function gives their new values back, after the value.
-    /// When it fails, they are lost.
+    /// When it fails, they are lost, unless it `keeps` them.
     pub muts: Vec<usize>,
+    /// The error comes with the new values: a command prints before it fails.
+    pub keeps: bool,
     pub raw_ret: Ty,
     /// What the Lean function gives.
     pub ret: Ty,
@@ -49,10 +55,28 @@ pub struct World<'a> {
     params: BTreeMap<(Id, String), Ty>,
     /// The Lean text of the functions the outside answers.
     pub externs: BTreeMap<Id, String>,
+    /// What `model/notes.txt` says of a function.
+    pub said: BTreeMap<Id, String>,
+    /// The module of a method written in a trait of the vectors.
+    written_in: BTreeMap<Id, Vec<String>>,
+}
+
+/// The types of the model for the traits of `src/simd/vec.rs`.
+fn packet(name: &str) -> Option<Ty> {
+    let name = match name {
+        "Vector" | "VectorMath" => "Packet",
+        "SimdToken" => "PacketToken",
+        "Mask" => "PacketMask",
+        _ => return None,
+    };
+    Some(Ty::Named(Id { module: vec!["outside".into()], name: name.into() }))
 }
 
 /// The traits that stand for a type somewhere.
-const RECORDS: &[&str] = &["Step", "Kernel", "UnitForward", "ProjectedBatch", "Grid", "GridSet", "GridProvider", "FileApi", "NetworkCallbacks"];
+/// The function as the source writes it, when the model runs a stand-in under its name.
+pub const WRITTEN: &str = "_written";
+
+const RECORDS: &[&str] = &["Step", "Kernel", "UnitForward", "ProjectedBatch", "Grid", "GridSet", "GridProvider", "FileApi", "NetworkCallbacks", "Transform", "Lanes", "Lanes3", "UnitLanes"];
 
 /// A type as part of a name: `Crs::from_ProjectedCRS`.
 fn type_key(t: &Ty) -> String {
@@ -80,7 +104,18 @@ impl<'a> World<'a> {
             assoc: BTreeMap::new(),
             params: BTreeMap::new(),
             externs: BTreeMap::new(),
+            written_in: BTreeMap::new(),
+            said: BTreeMap::new(),
         };
+        let said: Vec<(Id, String)> = krate
+            .said
+            .iter()
+            .map(|(path, text)| {
+                let parts: Vec<String> = path.split("::").map(str::to_owned).collect();
+                let k = parts.iter().position(|p| p.starts_with(char::is_uppercase)).unwrap_or(parts.len() - 1);
+                (Id { module: parts[..k].to_vec(), name: parts[k..].join("::") }, text.clone())
+            })
+            .collect();
         for m in krate.modules.values() {
             for i in &m.items {
                 if let Item::Type(t) = i {
@@ -123,6 +158,9 @@ impl<'a> World<'a> {
             }
         }
         // A parameter that only the use of the struct bounds.
+        for (id, text) in said {
+            w.said.entry(id).or_insert(text);
+        }
         let of = |m: &[&str], n: &str| Id { module: m.iter().map(|s| (*s).to_owned()).collect(), name: n.into() };
         let model = ["projections", "models", "defmodel"];
         w.params.insert((of(&model, "Slot"), "G".into()), Ty::Named(of(&model, "GridSet")));
@@ -148,12 +186,19 @@ impl<'a> World<'a> {
     }
 
     pub fn is_replaced(&self, id: &Id) -> bool {
-        self.krate.replaced.contains_key(&crate::emit::show(id))
+        let name = crate::emit::show(id);
+        self.krate.replaced.contains_key(&name) && !self.krate.same.contains(&name)
     }
 
     fn put(&mut self, id: Id, def: Def<'a>, span: proc_macro2::Span) {
         let def = match (def, self.krate.replaced.get(&crate::emit::show(&id))) {
-            (Def::Fn(_, _, owner), Some(f)) => Def::Fn(&f.sig, &f.block, owner),
+            (Def::Fn(_, _, owner), Some(f)) if self.krate.same.contains(&crate::emit::show(&id)) => Def::Fn(&f.sig, &f.block, owner),
+            (Def::Fn(sig, body, owner), Some(f)) => {
+                let written = Id { module: id.module.clone(), name: format!("{}{WRITTEN}", id.name) };
+                self.lines.insert(written.clone(), (span.start().line, span.end().line));
+                self.defs.insert(written, Def::Fn(sig, body, owner.clone()));
+                Def::Fn(&f.sig, &f.block, owner)
+            }
             (d, _) => d,
         };
         self.lines.insert(id.clone(), (span.start().line, span.end().line));
@@ -166,7 +211,7 @@ impl<'a> World<'a> {
         match i {
             Item::Const(c) if !excluded(&c.attrs) => self.put(id(&c.ident), Def::Const(&c.ty, &c.expr), c.span()),
             Item::Static(c) if !excluded(&c.attrs) => self.put(id(&c.ident), Def::Const(&c.ty, &c.expr), c.span()),
-            Item::Fn(f) if !excluded(&f.attrs) => self.put(id(&f.sig.ident), Def::Fn(&f.sig, &f.block, None), f.span()),
+            Item::Fn(f) if !left_out(&f.attrs) => self.put(id(&f.sig.ident), Def::Fn(&f.sig, &f.block, None), f.span()),
             Item::Struct(s) if !excluded(&s.attrs) => self.put(id(&s.ident), Def::Struct(s), s.span()),
             Item::Enum(e) if !excluded(&e.attrs) => self.put(id(&e.ident), Def::Enum(e), e.span()),
             Item::Trait(t) if !excluded(&t.attrs) && RECORDS.contains(&t.ident.to_string().as_str()) => {
@@ -179,6 +224,16 @@ impl<'a> World<'a> {
                             self.put(id, Def::Fn(&f.sig, b, Some(owner.clone())), f.span());
                         }
                     }
+                }
+            }
+            Item::Trait(t) if t.ident == "VectorMath" => {
+                let owner = Id { module: vec!["outside".into()], name: "Packet".into() };
+                for i in &t.items {
+                    let syn::TraitItem::Fn(f) = i else { continue };
+                    let Some(b) = &f.default else { continue };
+                    let id = Id { module: owner.module.clone(), name: format!("Packet::{}", f.sig.ident) };
+                    self.written_in.insert(id.clone(), path.to_vec());
+                    self.put(id, Def::Fn(&f.sig, b, Some(owner.clone())), f.span());
                 }
             }
             _ => {}
@@ -230,7 +285,7 @@ impl<'a> World<'a> {
         let mut names = Vec::new();
         for i in &imp.items {
             match i {
-                ImplItem::Fn(f) if !excluded(&f.attrs) => {
+                ImplItem::Fn(f) if !left_out(&f.attrs) => {
                     let mut name = f.sig.ident.to_string();
                     names.push(name.clone());
                     if let Some(from) = &from {
@@ -352,11 +407,27 @@ impl<'a> World<'a> {
         matches!(self.defs.get(id), Some(Def::Trait(_)))
     }
 
+    /// `trait UnitLanes: Kernel`: a record of the one has the methods of the other.
+    pub fn record_above(&self, id: &Id) -> Option<Id> {
+        let Some(Def::Trait(t)) = self.defs.get(id) else { return None };
+        if t.ident != "UnitLanes" {
+            return None;
+        }
+        let (m, n) = self.krate.resolve(&id.module, &["Kernel".to_owned()])?;
+        Some(Id { module: m, name: n })
+    }
+
     /// The methods of a trait record, in the order of the trait.
     pub fn trait_methods(&self, id: &Id) -> Vec<&'a syn::Signature> {
         let Some(Def::Trait(t)) = self.defs.get(id) else { return vec![] };
-        t.items
-            .iter()
+        let above = self.record_above(id).and_then(|a| match self.defs.get(&a) {
+            Some(Def::Trait(t)) => Some(t),
+            _ => None,
+        });
+        above
+            .into_iter()
+            .flat_map(|t| &t.items)
+            .chain(&t.items)
             .filter_map(|i| match i {
                 syn::TraitItem::Fn(f) if !excluded(&f.attrs) => Some(&f.sig),
                 _ => None,
@@ -367,6 +438,11 @@ impl<'a> World<'a> {
     /// What a call of `method` on a value of `id` needs: the function, or the field of a trait record.
     pub fn callee(&self, id: &Id, method: &str) -> Option<R<Sig>> {
         if self.is_trait(id) {
+            if let Some(above) = self.record_above(id) {
+                if self.trait_methods(&above).iter().any(|s| s.ident == method) {
+                    return self.callee(&above, method);
+                }
+            }
             let s = self.trait_methods(id).into_iter().find(|s| s.ident == method)?;
             return Some(self.signature(id, s, Some(id)));
         }
@@ -431,7 +507,7 @@ impl<'a> World<'a> {
         self.ty_with(module, self_ty, t, &BTreeMap::new())
     }
 
-    fn ty_with(&self, module: &[String], self_ty: Option<&Id>, t: &Type, generics: &BTreeMap<String, Ty>) -> R<Ty> {
+    pub fn ty_with(&self, module: &[String], self_ty: Option<&Id>, t: &Type, generics: &BTreeMap<String, Ty>) -> R<Ty> {
         let sub = |t: &Type| self.ty_with(module, self_ty, t, generics);
         if let Type::Path(p) = t {
             if let Some(g) = p.path.get_ident().and_then(|i| generics.get(&i.to_string())) {
@@ -472,6 +548,11 @@ impl<'a> World<'a> {
                         return Ok(t.clone());
                     }
                 }
+                if let ([head, last], Some(Ty::Fun(_, r))) = (segs.as_slice(), segs.first().and_then(|h| generics.get(h))) {
+                    if last == "Output" && !head.is_empty() {
+                        return Ok((**r).clone());
+                    }
+                }
                 if let [head, last] = segs.as_slice() {
                     let owner = match generics.get(head) {
                         Some(Ty::Named(i)) => Some(i.clone()),
@@ -483,7 +564,7 @@ impl<'a> World<'a> {
                     };
                     if let Some(o) = owner {
                         if let Some(t) = self.assoc.get(&(o.clone(), last.clone())) {
-                            return self.ty(module, Some(&o), t);
+                            return self.ty(module, Some(&o), t).or_else(|_| self.ty(&o.module, Some(&o), t));
                         }
                         if let Some(Def::Trait(t)) = self.defs.get(&o) {
                             for i in &t.items {
@@ -507,10 +588,13 @@ impl<'a> World<'a> {
                     ("char", _) => return Ok(Ty::Char),
                     ("Ordering", _) if segs.len() == 1 || segs[segs.len() - 2] == "cmp" => return Ok(Ty::Ordering),
                     ("Formatter", _) => return Ok(Ty::Str),
-                    ("Result", []) if segs.len() == 2 && segs[0] == "fmt" => {
+                    ("Result", []) if segs.len() >= 2 && segs[segs.len() - 2] == "fmt" => {
                         return Ok(Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Unit)))
                     }
                     ("Error", []) if segs.len() == 2 && segs[0] == "fmt" => return Ok(Ty::Unit),
+                    // In milliseconds.
+                    ("Duration", []) => return Ok(Ty::Int(64, false)),
+                    ("NonZeroUsize", []) => return Ok(Ty::Int(64, false)),
                     // A flag set through `&self`: the model keeps the value it is built with.
                     ("AtomicBool", _) => return Ok(Ty::Bool),
                     ("Range", [t]) => {
@@ -528,6 +612,7 @@ impl<'a> World<'a> {
                     ("HashMap", [k, v, ..]) => return Ok(Ty::Map(Box::new(sub(k)?), Box::new(sub(v)?), false)),
                     ("BTreeSet", [k]) => return Ok(Ty::Set(Box::new(sub(k)?), true)),
                     ("HashSet", [k, ..]) => return Ok(Ty::Set(Box::new(sub(k)?), false)),
+                    ("Weak", [t]) => return Ok(Ty::Opt(Box::new(sub(t)?))),
                     ("VecDeque", [t]) => return Ok(Ty::Arr(Box::new(sub(t)?))),
                     ("Vec", [t]) => return Ok(Ty::Arr(Box::new(sub(t)?))),
                     ("Box" | "Arc" | "Rc" | "Cow", [t]) => return sub(t),
@@ -570,8 +655,28 @@ impl<'a> World<'a> {
             let syn::TypeParamBound::Trait(t) = b else { continue };
             let last = t.path.segments.last().unwrap();
             let name = last.ident.to_string();
-            if matches!(name.as_str(), "ApiFile" | "Read" | "Seek") {
+            if let Some(t) = packet(&name) {
+                return Ok(t);
+            }
+            if name == "NullaryFnOnce" {
+                return Ok(Ty::Fun(vec![], Box::new(Ty::Var("Output".into()))));
+            }
+            if matches!(name.as_str(), "ApiFile" | "Read" | "Seek" | "BufRead") {
                 return Ok(Ty::Named(Id { module: vec!["outside".into()], name: "File".into() }));
+            }
+            // The model reads the public functions on `f64` and on pairs of them.
+            if name == "CoordinateType" {
+                return Ok(Ty::F);
+            }
+            if name == "Coord" {
+                return Ok(Ty::Tuple(vec![Ty::F, Ty::F]));
+            }
+            if name == "Write" {
+                return Ok(Ty::Named(Id { module: vec!["outside".into()], name: "Sink".into() }));
+            }
+            // An error behind `dyn Error` is its text.
+            if name == "Error" {
+                return Ok(Ty::Str);
             }
             if RECORDS.contains(&name.as_str()) {
                 let segs: Vec<String> = t.path.segments.iter().map(|s| s.ident.to_string()).collect();
@@ -598,10 +703,15 @@ impl<'a> World<'a> {
                 return Ok(Ty::Str);
             }
             if let syn::PathArguments::Parenthesized(p) = &last.arguments {
-                let args = p.inputs.iter().map(|t| self.ty_with(module, self_ty, t, generics)).collect::<R<_>>()?;
+                let args = p.inputs.iter().map(|t| self.ty_with(module, self_ty, t, generics)).collect::<R<Vec<Ty>>>()?;
                 let ret = match &p.output {
                     syn::ReturnType::Default => Ty::Unit,
                     syn::ReturnType::Type(_, t) => self.ty_with(module, self_ty, t, generics)?,
+                };
+                let lent = |t: &Type| matches!(t, Type::Reference(r) if r.mutability.is_some());
+                let ret = match (ret, args.as_slice()) {
+                    (Ty::Res(t, e), [one]) if *t == Ty::Unit && p.inputs.iter().all(lent) => Ty::Res(Box::new(one.clone()), e),
+                    (ret, _) => ret,
                 };
                 return Ok(Ty::Fun(args, Box::new(ret)));
             }
@@ -681,7 +791,7 @@ impl<'a> World<'a> {
             Def::Fn(s, _, owner) => Some(self.signature(id, s, owner.as_ref())),
             Def::ToTrait(o, t) => {
                 let step = Ty::Named(t.clone());
-                Some(Ok(Sig { vars: vec![], args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], raw_ret: step.clone(), ret: step }))
+                Some(Ok(Sig { vars: vec![], generics: BTreeMap::new(), consts: vec![], args: vec![Ty::Named(o.clone())], names: vec![None], muts: vec![], keeps: false, raw_ret: step.clone(), ret: step }))
             }
             _ => None,
         }
@@ -700,6 +810,7 @@ impl<'a> World<'a> {
                 for m in self.krate.modules.values() {
                     for i in &m.items {
                         let Item::Impl(imp) = i else { continue };
+                        out.extend(self.written_in.clone());
                         for f in &imp.items {
                             if let ImplItem::Fn(f) = f {
                                 for (id, d) in &self.defs {
@@ -750,8 +861,18 @@ impl<'a> World<'a> {
                 generics.insert(name.clone(), Ty::Var(name));
                 continue;
             }
-            generics.insert(name, t.map_err(|_| format!("generic {}", p.ident))?);
+            let t = t.map_err(|_| format!("generic {}", p.ident))?;
+            if let Ty::Fun(_, r) = &t {
+                if **r == Ty::Var("Output".into()) {
+                    vars.push("Output".into());
+                }
+            }
+            generics.insert(name, t);
         }
+        let lanes = generics.values().any(|t| Some(t) == packet("Vector").as_ref()) || self.written_in.contains_key(id);
+        let near = id.module.first().is_some_and(|m| m == "outside" || m == "simd");
+        let consts: Vec<String> =
+            if lanes || !near { vec![] } else { s.generics.const_params().map(|p| p.ident.to_string()).collect() };
         let ty = |t: &Type| -> R<Ty> { self.ty_with(&module, owner, t, &generics) };
         let mut args = Vec::new();
         let mut names = Vec::new();
@@ -767,7 +888,10 @@ impl<'a> World<'a> {
                     names.push(None);
                 }
                 FnArg::Typed(t) => {
-                    if matches!(&*t.ty, Type::Reference(r) if r.mutability.is_some()) {
+                    // What a callback changes on its side is not in the model.
+                    let called = |t: &Type| matches!(t, Type::TraitObject(o) if o.bounds.iter().any(|b| matches!(b, syn::TypeParamBound::Trait(t) if t.path.segments.last().is_some_and(|s| s.ident == "FnMut"))));
+                    let lent = |t: &Type| matches!(t, Type::Reference(r) if r.mutability.is_some() && !called(&r.elem));
+                    if lent(&t.ty) || matches!(&*t.ty, Type::Array(a) if lent(&a.elem)) {
                         muts.push(k);
                     }
                     args.push(ty(&t.ty)?);
@@ -788,12 +912,17 @@ impl<'a> World<'a> {
                 Ty::Tuple(all)
             }
         };
+        let keeps = id.module.first().is_some_and(|m| m == "bin" || m == "projinfo") && !muts.is_empty() && matches!(raw_ret, Ty::Res(..));
         let ret = match &raw_ret {
             _ if muts.is_empty() => raw_ret.clone(),
+            Ty::Res(t, e) if keeps => {
+                let error = std::iter::once((**e).clone()).chain(muts.iter().map(|k| args[*k].clone())).collect();
+                Ty::Res(Box::new(with(t)), Box::new(Ty::Tuple(error)))
+            }
             Ty::Res(t, e) => Ty::Res(Box::new(with(t)), e.clone()),
             t => with(t),
         };
-        Ok(Sig { vars, args, names, muts, raw_ret, ret })
+        Ok(Sig { vars, generics, consts, args, names, muts, keeps, raw_ret, ret })
     }
 
     pub fn method(&self, owner: &Id, name: &str) -> Option<Id> {
@@ -825,6 +954,12 @@ impl<'a> World<'a> {
             }
         }
         Err(format!("field {}.{field}", id.name))
+    }
+
+    /// The variants of an enum whose variants all hold nothing.
+    pub fn unit_variants(&self, id: &Id) -> Option<Vec<String>> {
+        let Some(Def::Enum(e)) = self.defs.get(&self.alias(id)) else { return None };
+        e.variants.iter().map(|v| matches!(v.fields, syn::Fields::Unit).then(|| v.ident.to_string())).collect()
     }
 
     pub fn variant(&self, id: &Id, name: &str) -> R<Option<Vec<Ty>>> {

@@ -54,23 +54,71 @@ theorem m3_build_crs (r q : Reader α) (v : Val α) (c : Crs α) (h : r.build_cr
   · cases h1; exact hx
   · cases h1
 
-/-- A derived CRS has the coordinate system, the conversion and the properties of its object. -/
-theorem m3_build_derived_crs (r q : Reader α) (o : Obj α) (c : Gen.iso19111.niche.DerivedCRS α)
-    (h : r.build_derived_crs o = .ok (c, q)) :
-    (∃ b, get_object o "base_crs" = .ok b) ∧ (∃ x s, get_object o "coordinate_system" = .ok x ∧ q.build_cs x = .ok s) ∧
-    (∃ y v, get_object o "conversion" = .ok y ∧ q.build_conversion y = .ok v) ∧
-    q.properties o false = .ok c.identified := by
+theorem either {β : Type} {c : Prop} [Decidable c] {a b x : β} (h : (if c then a else b) = x) :
+    (c ∧ a = x) ∨ (¬ c ∧ b = x) := by
+  by_cases k : c
+  · exact .inl ⟨k, by rwa [ite_eq_left k] at h⟩
+  · exact .inr ⟨k, by rwa [ite_eq_right k] at h⟩
+
+/-- The base a derived CRS of this type may have. -/
+def base_fits (kind : String) (b : Crs α) : Prop :=
+  if kind = "DerivedVerticalCRS" then ∃ c, b = .Vertical c
+  else if kind = "DerivedEngineeringCRS" then ∃ c, b = .Engineering c
+  else if kind = "DerivedParametricCRS" then ∃ c, b = .Parametric c
+  else if kind = "DerivedTemporalCRS" then ∃ c, b = .Temporal c
+  else (∃ c, b = .Geographic c) ∨ ∃ c, b = .Geodetic c
+
+/-- The coordinate system a derived CRS of this type may have. -/
+def system_fits (kind : String) (s : CoordinateSystem α) : Prop :=
+  if kind = "DerivedVerticalCRS" then ∃ c, s = .Vertical c
+  else if kind = "DerivedEngineeringCRS" then True
+  else if kind = "DerivedParametricCRS" then ∃ c, s = .Parametric c
+  else if kind = "DerivedTemporalCRS" then ∃ c, s = .Temporal c
+  else if kind = "DerivedGeodeticCRS" then (∃ c, s = .Cartesian c) ∨ ∃ c, s = .Spherical c
+  else ∃ c, s = .Ellipsoidal c
+
+theorem base_of {kind : String} {b : Crs α}
+    (h : (match kind with | "DerivedVerticalCRS" => (match b with | Gen.iso19111.model.Crs.Vertical _ => true | _ => false) | "DerivedEngineeringCRS" => (match b with | Gen.iso19111.model.Crs.Engineering _ => true | _ => false) | "DerivedParametricCRS" => (match b with | Gen.iso19111.model.Crs.Parametric _ => true | _ => false) | "DerivedTemporalCRS" => (match b with | Gen.iso19111.model.Crs.Temporal _ => true | _ => false) | _ => (match b with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic _ => true | _ => false)) = true) :
+    base_fits kind b := by
+  unfold base_fits
+  split at h
+  all_goals try split at h
+  all_goals simp_all
+
+theorem system_of {kind : String} {s : CoordinateSystem α}
+    (h : (match kind with | "DerivedVerticalCRS" => (match s with | Gen.iso19111.model.CoordinateSystem.Vertical _ => true | _ => false) | "DerivedEngineeringCRS" => true | "DerivedParametricCRS" => (match s with | Gen.iso19111.model.CoordinateSystem.Parametric _ => true | _ => false) | "DerivedTemporalCRS" => (match s with | Gen.iso19111.model.CoordinateSystem.Temporal _ => true | _ => false) | "DerivedGeodeticCRS" => (match s with | Gen.iso19111.model.CoordinateSystem.Cartesian _ | Gen.iso19111.model.CoordinateSystem.Spherical _ => true | _ => false) | _ => (match s with | Gen.iso19111.model.CoordinateSystem.Ellipsoidal _ => true | _ => false)) = true) :
+    system_fits kind s := by
+  unfold system_fits
+  split at h
+  all_goals try split at h
+  all_goals simp_all
+
+/-- A derived CRS has a base and a coordinate system of the kind of its type, and the conversion and the properties of its object. -/
+theorem m3_build_derived_crs (r q : Reader α) (kind : String) (o : Obj α) (c : Gen.iso19111.niche.DerivedCRS α)
+    (h : r.build_derived_crs kind o = .ok (c, q)) :
+    (∃ b p, get_object o "base_crs" = .ok b ∧ (sub).part2.iso19111_json_read_Reader_build_crs r (.Object b) = .ok (p, q) ∧
+      base_fits kind p) ∧
+    (∃ x s, get_object o "coordinate_system" = .ok x ∧ q.build_cs x = .ok s ∧ system_fits kind s) ∧
+    (∃ y v, get_object o "conversion" = .ok y ∧ (sub).part2.iso19111_json_read_Reader_build_conversion q y = .ok v) ∧
+    q.properties o = .ok c.identified := by
   unfold Reader.build_derived_crs Reader.build_derived_crs.once at h
-  obtain ⟨b, hb, h1⟩ := bind_ok h
-  obtain ⟨x, -, h2⟩ := bind_ok h1
-  obtain ⟨s, hs, h3⟩ := bind_ok h2
-  obtain ⟨t, ht, h4⟩ := bind_ok h3
-  obtain ⟨y, hy, h5⟩ := bind_ok h4
-  obtain ⟨v, hv, h6⟩ := bind_ok h5
-  obtain ⟨i, hi, h7⟩ := bind_ok h6
-  obtain ⟨c', -, h8⟩ := bind_ok h7
-  cases h8
-  exact ⟨⟨b, hb⟩, ⟨s, t, hs, ht⟩, ⟨y, v, hy, hv⟩, hi⟩
+  obtain ⟨b, hb, h⟩ := bind_ok h
+  obtain ⟨⟨p, q'⟩, hp, h⟩ := bind_ok h
+  obtain ⟨x, hx, h⟩ := bind_ok h
+  obtain ⟨s, hs, h⟩ := bind_ok h
+  dsimp only at h
+  rcases either h with ⟨-, h⟩ | ⟨k1, h⟩
+  · cases h
+  rcases either h with ⟨-, h⟩ | ⟨k2, h⟩
+  · cases h
+  obtain ⟨y, hy, h⟩ := bind_ok h
+  obtain ⟨v, hv, h⟩ := bind_ok h
+  obtain ⟨i, hi, h⟩ := bind_ok h
+  obtain ⟨c', -, h⟩ := bind_ok h
+  cases h
+  refine ⟨⟨b, p, hb, hp, ?_⟩, ⟨x, s, hx, hs, ?_⟩, ⟨y, v, hy, hv⟩, hi⟩
+  · exact base_of (Classical.not_not.1 k1)
+  · exact system_of (Classical.not_not.1 k2)
 
 /-- A datum exactly when the key is there, an ensemble exactly when it is not. -/
 theorem m3_build_geodetic_datum_or_ensemble (r q : Reader α) (o : Obj α)
@@ -86,7 +134,7 @@ theorem m3_build_geodetic_datum_or_ensemble (r q : Reader α) (o : Obj α)
 /-- A conversion has a method object, and the properties of its own object unless both names begin by `Inverse of `: then it
 is the inverse of the conversion written without the prefix. -/
 theorem m3_build_conversion (r : Reader α) (o : Obj α) (c : Conversion α) (h : r.build_conversion o = .ok c) :
-    ∃ m i j, get_object o "method" = .ok m ∧ r.properties o false = .ok i ∧ r.properties m false = .ok j ∧
+    ∃ m i j, get_object o "method" = .ok m ∧ r.properties o = .ok i ∧ r.properties m = .ok j ∧
       ((Rs.startsWith i.name (Rs.pStr "Inverse of ") && Rs.startsWith j.name (Rs.pStr "Inverse of ")) = false →
         c.identified = i) ∧
       ((Rs.startsWith i.name (Rs.pStr "Inverse of ") && Rs.startsWith j.name (Rs.pStr "Inverse of ")) = true →
@@ -109,10 +157,8 @@ theorem m3_build_conversion (r : Reader α) (o : Obj α) (c : Conversion α) (h 
         exfalso
         have k := loop_none _ _ _ _ (by assumption) rfl (by
           intro x s r hr
-          split at hr
-          · split at hr <;> cases hr
-            exact ⟨_, rfl⟩
-          · cases hr)
+          repeat' split at hr
+          all_goals first | (cases hr; exact ⟨_, rfl⟩) | cases hr)
         simp_all
 
 /-- An identifier needs an authority. -/
@@ -123,15 +169,6 @@ theorem m3_build_id (r : Reader α) (p o : Obj α) (i : Identifier) (h : r.build
   exact ⟨a, ha⟩
 
 /-! ### The reader of `json.rs` -/
-
-/-- An object is a CRS when its type is one of a CRS. -/
-theorem m3_read_crs_object (o : Obj α) (db : Db) (c : Crs α) (h : read_crs_object o db = .ok c) :
-    ∃ t, required_str o "type" = .ok t ∧ (sub).part1.iso19111_json_read_crs_of_type t o db = .ok (some c) := by
-  unfold read_crs_object read_crs_object.once at h
-  obtain ⟨t, ht, h1⟩ := bind_ok h
-  obtain ⟨x, hx, h2⟩ := bind_ok h1
-  refine ⟨t, ht, ?_⟩
-  rw [hx, okOr_ok h2]
 
 /-- Without an interpolation CRS taken out, the parameters are left as they were. -/
 theorem m3_take_json_interpolation_none (p q : Array (Parameter α)) (db : Db)
@@ -149,33 +186,6 @@ theorem m3_take_json_interpolation_some (p q : Array (Parameter α)) (db : Db) (
   repeat' split at h
   all_goals cases h
   exact ⟨_, rfl⟩
-
-/-- A conversion has the name of its object, and its method the name of the method object. -/
-theorem m3_read_user_conversion (o : Obj α) (db : Db) (c : Conversion α) (h : read_user_conversion o db = .ok c) :
-    read_name_id o db = .ok c.identified ∧ ∃ m n, child_object o "method" = .ok m ∧ required_str m "name" = .ok n := by
-  unfold read_user_conversion read_user_conversion.once at h
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h
-  repeat' split at h
-  all_goals try cases h
-  all_goals exact ⟨by assumption, _, _, by assumption, by assumption⟩
-
-/-- Only a JSON object with a `type` is read. -/
-theorem m3_import_user_object (t : String) (db : Db) (u : UserObject α) (h : import_user_object t db = .ok u) :
-    ∃ o s, Gen.crs_text.parse_json (α := α) t = .ok (.Object o) ∧ required_str o "type" = .ok s := by
-  unfold import_user_object import_user_object.once at h
-  obtain ⟨v, hv, h1⟩ := bind_ok h
-  clear h
-  dsimp only at h1
-  split at h1
-  · next o e =>
-    obtain ⟨s, hs, -⟩ := bind_ok h1
-    refine ⟨o, s, ?_, hs⟩
-    unfold Gen.crs_text.Value.as_object at e
-    split at e <;> cases e
-    cases k : Gen.crs_text.parse_json (α := α) t with
-    | error x => rw [k] at hv; cases hv
-    | ok w => rw [k] at hv; cases hv; rfl
-  · cases h1
 
 /-! ### `AUTO:`, URNs, URLs and names -/
 

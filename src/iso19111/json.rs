@@ -12,10 +12,7 @@ use super::factory::{
     AlternativeGridNames, AuthorityFactory, AuthorityObject, CoordinateOperationContext,
     DatabaseContext, NameMatch, ObjectType,
 };
-use super::json_read::{
-    create_object_from_json, read_crs_value, read_ellipsoid_object, read_prime_meridian_object,
-    JsonObject,
-};
+use super::json_read::{create_object_from_json, JsonObject};
 use super::model::{may_be_joined, NOT_ALLOWED_PARTS};
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, Conversion,
@@ -23,17 +20,14 @@ use super::model::{
     Ellipsoid, EllipsoidalCS, EngineeringCRS, EngineeringDatum, FactoryError, GeocentricCRS,
     GeodeticCRS, GeodeticReferenceFrame, GeographicCRS, GeoidModel, Identified, Identifier,
     Measure, ObjectDomain, OperationMethod, Parameter, ParameterValue, PrimeMeridian, ProjectedCRS,
-    SphericalGeodeticCRS, Transformation, UnitKind, UnitOfMeasure, VerticalCRS, VerticalCS,
-    VerticalExtent, VerticalReferenceFrame,
+    SphericalGeodeticCRS, Transformation, UnitKind, UnitOfMeasure, VerticalCRS, VerticalExtent,
+    VerticalReferenceFrame,
 };
 use super::niche::{
-    DerivedCRS, ParametricCRS, ParametricCS, ParametricDatum, TemporalCRS, TemporalCS,
-    TemporalCsKind, TemporalDatum, PROLEPTIC_GREGORIAN,
+    DerivedCRS, ParametricCRS, ParametricDatum, TemporalCRS, TemporalCsKind, TemporalDatum,
 };
-use super::parammap::{method_by_code, method_by_name};
 use super::projstring::{create_crs_from_proj_string, create_crs_from_proj_string_with_database};
 use super::wkt_import::{are_more_or_less_equivalent, WktObject, WktParser};
-use crate::crs_text::{self, Object, Value};
 use std::sync::Arc;
 
 const SCHEMA: &str = "https://proj.org/schemas/v0.7/projjson.schema.json";
@@ -264,86 +258,15 @@ impl JsonObject {
         db: &DatabaseContext,
         format: &JsonFormat,
     ) -> Result<String, FactoryError> {
-        if let Self::Crs(crs) = self {
-            return crs.export_to_json_with(db, format);
-        }
-        let mut writer = Writer::new(format);
-        writer.start_object();
-        if !format.schema.is_empty() {
-            writer.key("$schema");
-            writer.string(&format.schema);
-        }
-        match self {
-            Self::Ellipsoid(ellipsoid) => {
-                writer.key("type");
-                writer.string("Ellipsoid");
-                write_ellipsoid_members(
-                    &mut writer,
-                    ellipsoid,
-                    db,
-                    Place::top(ident(ellipsoid.identifiers())),
-                );
-            }
-            Self::PrimeMeridian(meridian) => {
-                writer.key("type");
-                writer.string("PrimeMeridian");
-                write_meridian_members(
-                    &mut writer,
-                    meridian,
-                    db,
-                    Place::top(ident(meridian.identifiers())),
-                );
-            }
-            Self::Axis(axis) => {
+        match user_object(self.clone()) {
+            Ok(object) => object.export_to_json(db, format),
+            Err(axis) => export_wrapped(format, |writer| {
                 writer.key("type");
                 writer.string("Axis");
-                write_axis_members(&mut writer, axis, Chain::Clear);
-            }
-            Self::GeodeticReferenceFrame(datum) => {
-                write_datum_fields(
-                    &mut writer,
-                    datum,
-                    db,
-                    Place::top(ident(datum.identifiers())),
-                )?;
-            }
-            Self::VerticalReferenceFrame(datum) => {
-                write_vertical_datum_members(
-                    &mut writer,
-                    datum,
-                    db,
-                    Place::top(ident(datum.identifiers())),
-                )?;
-            }
-            Self::DatumEnsemble(ensemble) => {
-                writer.key("type");
-                writer.string("DatumEnsemble");
-                write_ensemble_members(&mut writer, ensemble, db)?;
-            }
-            Self::Transformation(transformation) => {
-                write_transformation(
-                    &mut writer,
-                    transformation,
-                    db,
-                    Place::top(ident(transformation.identifiers())),
-                )?;
-            }
-            Self::Concatenated(operation) => {
-                write_concatenated(
-                    &mut writer,
-                    operation,
-                    db,
-                    Place::top(ident(&operation.identified.identifiers)),
-                )?;
-            }
-            Self::Conversion(_) | Self::Crs(_) => {
-                return Err(FactoryError::Format(
-                    "PROJJSON export of this object is not built".to_owned(),
-                ));
-            }
+                write_axis_members(writer, &axis, Chain::Clear);
+                Ok(())
+            }),
         }
-        writer.end_object();
-        Ok(writer.finish())
     }
 }
 
@@ -741,7 +664,7 @@ fn write_vertical(
         write_vertical_datum(writer, datum, db, datum_place)?;
     } else if let Some(ensemble) = crs.datum_ensemble() {
         writer.key("datum_ensemble");
-        write_ensemble(writer, ensemble, db)?;
+        write_ensemble(writer, ensemble, db, place.chain)?;
     }
     writer.key("coordinate_system");
     write_cs(
@@ -905,7 +828,7 @@ fn write_datum_or_ensemble(
         write_datum(writer, datum, db, datum_place)?;
     } else if let Some(ensemble) = ensemble {
         writer.key("datum_ensemble");
-        write_ensemble(writer, ensemble, db)?;
+        write_ensemble(writer, ensemble, db, parent)?;
     }
     Ok(())
 }
@@ -1061,9 +984,10 @@ fn write_ensemble(
     writer: &mut Writer,
     ensemble: &DatumEnsemble,
     db: &DatabaseContext,
+    parent: Chain,
 ) -> Result<(), FactoryError> {
     writer.start_object();
-    write_ensemble_members(writer, ensemble, db)?;
+    write_ensemble_members(writer, ensemble, db, parent)?;
     writer.end_object();
     Ok(())
 }
@@ -1072,8 +996,9 @@ fn write_ensemble_members(
     writer: &mut Writer,
     ensemble: &DatumEnsemble,
     db: &DatabaseContext,
+    parent: Chain,
 ) -> Result<(), FactoryError> {
-    let chain = chain_of(ident(ensemble.identifiers()));
+    let chain = Place::inside(parent, ident(ensemble.identifiers()), Allow::Asked).chain;
     write_name(writer, ensemble.name());
     writer.key("members");
     writer.start_array();
@@ -2837,542 +2762,36 @@ fn authority_crs(
     }
 }
 
-/// Any PROJJSON object `createFromUserInput` returns (`JSONParser::create`): the strict reader's
-/// objects first, then the parametric, engineering and temporal datums and the coordinate metadata
-/// of `import_user_object`, then the lenient projected CRS.
+/// The PROJJSON object `createFromUserInput` returns (`JSONParser::create`).
 fn import_json_object(text: &str, db: &DatabaseContext) -> Result<UserObject, FactoryError> {
-    let object = match create_object_from_json(text, Some(db)) {
-        Ok(JsonObject::Ellipsoid(ellipsoid)) => UserObject::Ellipsoid(ellipsoid),
-        Ok(JsonObject::PrimeMeridian(meridian)) => UserObject::PrimeMeridian(meridian),
-        Ok(JsonObject::GeodeticReferenceFrame(datum)) => UserObject::GeodeticDatum(datum),
-        Ok(JsonObject::VerticalReferenceFrame(datum)) => UserObject::VerticalDatum(datum),
-        Ok(JsonObject::DatumEnsemble(ensemble)) => UserObject::Ensemble(ensemble),
-        Ok(JsonObject::Conversion(conversion)) => {
+    user_object(create_object_from_json(text, Some(db))?)
+        .map_err(|_| invalid("Unsupported value of \"type\""))
+}
+
+/// `object` as an object of `createFromUserInput`. An axis is none of them, and is given back.
+fn user_object(object: JsonObject) -> Result<UserObject, Box<Axis>> {
+    Ok(match object {
+        JsonObject::Ellipsoid(ellipsoid) => UserObject::Ellipsoid(ellipsoid),
+        JsonObject::PrimeMeridian(meridian) => UserObject::PrimeMeridian(meridian),
+        JsonObject::GeodeticReferenceFrame(datum) => UserObject::GeodeticDatum(datum),
+        JsonObject::VerticalReferenceFrame(datum) => UserObject::VerticalDatum(datum),
+        JsonObject::DatumEnsemble(ensemble) => UserObject::Ensemble(ensemble),
+        JsonObject::Conversion(conversion) => {
             UserObject::Operation(CoordinateOperation::Conversion(conversion))
         }
-        Ok(JsonObject::Transformation(transformation)) => {
+        JsonObject::Transformation(transformation) => {
             UserObject::Operation(CoordinateOperation::Transformation(transformation))
         }
-        Ok(JsonObject::Concatenated(concatenated)) => {
+        JsonObject::Concatenated(concatenated) => {
             UserObject::Operation(CoordinateOperation::Concatenated(concatenated))
         }
-        Ok(JsonObject::Crs(crs)) => UserObject::Crs(crs),
-        Ok(JsonObject::Axis(_)) | Err(_) => match import_user_object(text, db) {
-            Ok(object) => object,
-            Err(error) => UserObject::Crs(lenient_projected_json(text, db).map_err(|_| error)?),
-        },
-    };
-    Ok(object)
-}
-
-/// Projected PROJJSON with omitted names, units, and coordinate systems.
-///
-/// `create_object_from_json` stays strict. This runs only after that import fails.
-fn lenient_projected_json(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryError> {
-    let value = crs_text::parse_json(text)
-        .map_err(|error| FactoryError::Invalid(format!("PROJJSON: {error}")))?;
-    let object = value
-        .as_object()
-        .ok_or_else(|| FactoryError::Invalid("PROJJSON root is not an object".to_owned()))?;
-    if required_str(object, "type")? != "ProjectedCRS" {
-        return Err(FactoryError::Invalid(
-            "PROJJSON type is not a projected CRS".to_owned(),
-        ));
-    }
-    read_projected(object, db)
-}
-
-/// A projected CRS. The base is geographic. A missing `type` on the base is still geographic.
-/// Names may be absent; they are stored as `unnamed`.
-fn read_projected(object: &Object, db: &DatabaseContext) -> Result<Crs, FactoryError> {
-    let name = optional_name(object);
-    let base = object
-        .get("base_crs")
-        .and_then(Value::as_object)
-        .ok_or_else(|| {
-            FactoryError::Invalid("PROJJSON projected CRS has no base_crs".to_owned())
-        })?;
-    let base_kind = base
-        .get("type")
-        .and_then(Value::as_str)
-        .unwrap_or("GeographicCRS");
-    if base_kind != "GeographicCRS" {
-        return Err(FactoryError::Invalid(format!(
-            "PROJJSON projected base CRS type {base_kind} is not imported"
-        )));
-    }
-    let geographic = read_geographic(base, db)?;
-    let conversion_object = object
-        .get("conversion")
-        .and_then(Value::as_object)
-        .ok_or_else(|| {
-            FactoryError::Invalid("PROJJSON projected CRS has no conversion".to_owned())
-        })?;
-    let conversion = read_conversion(conversion_object, db)?;
-    let coordinate_system = object
-        .get("coordinate_system")
-        .and_then(Value::as_object)
-        .map(read_cartesian_cs)
-        .transpose()?
-        .unwrap_or_else(|| CartesianCS::create_easting_northing(UnitOfMeasure::metre()));
-    let mut crs = ProjectedCRS::create(
-        name,
-        GeodeticCRS::Geographic(geographic),
-        conversion,
-        coordinate_system,
-    );
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        crs = crs.with_identifier(identifier.code_space(), identifier.code());
-    }
-    Ok(Crs::Projected(crs))
-}
-
-fn read_conversion(object: &Object, db: &DatabaseContext) -> Result<Conversion, FactoryError> {
-    let name = optional_name(object);
-    let method_object = object
-        .get("method")
-        .and_then(Value::as_object)
-        .ok_or_else(|| FactoryError::Invalid("PROJJSON conversion has no method".to_owned()))?;
-    let (method, mapped) = read_method(method_object, db)?;
-    let parameters = object
-        .get("parameters")
-        .and_then(Value::as_array)
-        .map(|items| read_parameters(items, mapped, db))
-        .transpose()?
-        .unwrap_or_default();
-    let mut identified = Identified::named(name);
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        identified = identified.with_id(identifier.code_space(), identifier.code());
-    }
-    Ok(Conversion {
-        source_epoch: None,
-        target_epoch: None,
-        identified,
-        method,
-        parameters,
-        source: None,
-        target: None,
-        version: None,
-        inverted: false,
-        interpolation: None,
+        JsonObject::Crs(crs) => UserObject::Crs(crs),
+        JsonObject::EngineeringDatum(datum) => UserObject::EngineeringDatum(datum),
+        JsonObject::ParametricDatum(datum) => UserObject::ParametricDatum(datum),
+        JsonObject::TemporalDatum(datum) => UserObject::TemporalDatum(datum),
+        JsonObject::CoordinateMetadata(metadata) => UserObject::CoordinateMetadata(metadata),
+        JsonObject::Axis(axis) => return Err(Box::new(axis)),
     })
-}
-
-fn read_method(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<(OperationMethod, &'static super::parammap::MethodMap), FactoryError> {
-    let name = object.get("name").and_then(Value::as_str);
-    let identifier = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten();
-    let code_number = identifier
-        .as_ref()
-        .and_then(|identifier| identifier.code().parse::<i32>().ok());
-    let mapped = code_number
-        .and_then(method_by_code)
-        .or_else(|| name.and_then(method_by_name))
-        .ok_or_else(|| {
-            FactoryError::Invalid(format!(
-                "PROJJSON conversion method {} is not imported",
-                name.unwrap_or("without a name")
-            ))
-        })?;
-    let (code_space, code) = match &identifier {
-        Some(identifier) => (
-            identifier.code_space().to_owned(),
-            identifier.code().to_owned(),
-        ),
-        None => (String::new(), String::new()),
-    };
-    let method_name = name.unwrap_or(mapped.wkt2_name).to_owned();
-    Ok((
-        OperationMethod::named_code(method_name, code_space, code),
-        mapped,
-    ))
-}
-
-fn read_parameters(
-    items: &[Value],
-    method: &super::parammap::MethodMap,
-    db: &DatabaseContext,
-) -> Result<Vec<Parameter>, FactoryError> {
-    let mut parameters = Vec::with_capacity(items.len());
-    for item in items {
-        let object = item.as_object().ok_or_else(|| {
-            FactoryError::Invalid("PROJJSON parameter is not an object".to_owned())
-        })?;
-        let name = optional_name(object);
-        let identifier = object
-            .get("id")
-            .and_then(Value::as_object)
-            .map(|id| read_id(id, db))
-            .transpose()?
-            .flatten();
-        let value = object.get("value").and_then(Value::as_f64).ok_or_else(|| {
-            FactoryError::Invalid(format!("PROJJSON parameter {name} has no value"))
-        })?;
-        let unit = match object.get("unit") {
-            Some(unit) => read_unit_value(unit)?,
-            None => parameter_unit(method, name, identifier.as_ref())?,
-        };
-        let (code_space, code) = match &identifier {
-            Some(identifier) => (
-                identifier.code_space().to_owned(),
-                identifier.code().to_owned(),
-            ),
-            None => (String::new(), String::new()),
-        };
-        parameters.push(Parameter {
-            name: name.to_owned(),
-            code_space,
-            code,
-            value: ParameterValue::Measure(Measure { value, unit }),
-        });
-    }
-    Ok(parameters)
-}
-
-/// Unit of a parameter that names none, from the method's parameter map.
-fn parameter_unit(
-    method: &super::parammap::MethodMap,
-    name: &str,
-    identifier: Option<&Identifier>,
-) -> Result<UnitOfMeasure, FactoryError> {
-    let code = identifier.and_then(|identifier| identifier.code().parse::<i32>().ok());
-    let found = method.params.iter().find(|param| {
-        code.is_some_and(|code| code != 0 && param.epsg_code == code)
-            || same_token(param.wkt2_name, name)
-    });
-    let Some(param) = found else {
-        return Err(FactoryError::Invalid(format!(
-            "PROJJSON parameter {name} has no unit"
-        )));
-    };
-    Ok(match param.unit {
-        UnitKind::Linear => UnitOfMeasure::metre(),
-        UnitKind::Angular => UnitOfMeasure::degree(),
-        UnitKind::Scale => UnitOfMeasure::unity(),
-        UnitKind::Time | UnitKind::None | UnitKind::Unknown | UnitKind::Parametric => {
-            return Err(FactoryError::Invalid(format!(
-                "PROJJSON parameter {name} has no unit"
-            )));
-        }
-    })
-}
-
-fn same_token(left: &str, right: &str) -> bool {
-    let fold = |text: &str| {
-        text.chars()
-            .filter(|ch| !matches!(ch, ' ' | '_' | '-' | '/'))
-            .flat_map(|ch| ch.to_lowercase())
-            .collect::<String>()
-    };
-    fold(left) == fold(right)
-}
-
-fn not_an_axis() -> FactoryError {
-    FactoryError::Invalid("Unexpected type for value of a \"axis\" member".to_owned())
-}
-
-fn read_cartesian_cs(object: &Object) -> Result<CartesianCS, FactoryError> {
-    let Some(axes) = object.get("axis").and_then(Value::as_array) else {
-        return Ok(CartesianCS::create_easting_northing(UnitOfMeasure::metre()));
-    };
-    let mut built = Vec::new();
-    for axis in axes {
-        let axis = axis.as_object().ok_or_else(not_an_axis)?;
-        built.push(read_axis(axis, UnitOfMeasure::metre())?);
-    }
-    CartesianCS::create(built)
-}
-
-fn read_axis(axis: &Object, default_unit: UnitOfMeasure) -> Result<Axis, FactoryError> {
-    let name = axis.get("name").and_then(Value::as_str).unwrap_or("axis");
-    let abbreviation = axis
-        .get("abbreviation")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let direction = axis
-        .get("direction")
-        .and_then(Value::as_str)
-        .ok_or_else(|| FactoryError::Invalid("Missing \"direction\" key".to_owned()))?;
-    let unit = match axis.get("unit") {
-        Some(unit) => read_unit_value(unit)?,
-        None => default_unit,
-    };
-    Ok(Axis::new(name, abbreviation, direction, unit))
-}
-
-fn read_unit_value(value: &Value) -> Result<UnitOfMeasure, FactoryError> {
-    match value {
-        Value::String(name) => named_unit(name, None),
-        Value::Object(object) => read_unit(object),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) => Err(
-            FactoryError::Invalid("PROJJSON unit is not a string or an object".to_owned()),
-        ),
-    }
-}
-
-fn named_unit(name: &str, factor: Option<f64>) -> Result<UnitOfMeasure, FactoryError> {
-    if name.eq_ignore_ascii_case("degree") {
-        return Ok(UnitOfMeasure::degree());
-    }
-    if name.eq_ignore_ascii_case("metre") || name.eq_ignore_ascii_case("meter") {
-        return Ok(UnitOfMeasure::metre());
-    }
-    if name.eq_ignore_ascii_case("unity") {
-        return Ok(UnitOfMeasure::unity());
-    }
-    Ok(UnitOfMeasure::new(
-        name,
-        factor.unwrap_or(1.0),
-        UnitKind::Unknown,
-    ))
-}
-
-fn optional_name(object: &Object) -> &str {
-    object
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("unnamed")
-}
-
-fn read_geographic(object: &Object, db: &DatabaseContext) -> Result<GeographicCRS, FactoryError> {
-    let name = optional_name(object);
-    let (datum, ensemble) = if object.get("datum").is_some() {
-        (Some(read_datum(child_object(object, "datum")?, db)?), None)
-    } else {
-        let ensemble = child_object(object, "datum_ensemble")?;
-        (None, Some(read_ensemble(ensemble, db)?))
-    };
-    let coordinate_system = object
-        .get("coordinate_system")
-        .and_then(Value::as_object)
-        .map(read_ellipsoidal_cs)
-        .transpose()?
-        .unwrap_or_else(|| EllipsoidalCS::create_latitude_longitude(UnitOfMeasure::degree()));
-    let mut identified = Identified::named(name);
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        identified.identifiers.push(identifier);
-    }
-    Ok(GeographicCRS {
-        identified,
-        datum,
-        ensemble,
-        coordinate_system,
-        implicit_cs: false,
-    })
-}
-
-fn read_datum(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<GeodeticReferenceFrame, FactoryError> {
-    let name = optional_name(object);
-    let ellipsoid = object
-        .get("ellipsoid")
-        .and_then(Value::as_object)
-        .map(|ellipsoid| read_ellipsoid_object(ellipsoid, db))
-        .transpose()?
-        .unwrap_or_else(Ellipsoid::wgs84);
-    let prime_meridian = object
-        .get("prime_meridian")
-        .and_then(Value::as_object)
-        .map(|meridian| read_prime_meridian_object(meridian, db))
-        .transpose()?
-        .unwrap_or_else(PrimeMeridian::greenwich);
-    let mut identified = Identified::named(name);
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        identified.identifiers.push(identifier);
-    }
-    if let Some(extent) = object.get("temporal_extent").and_then(Value::as_object) {
-        identified.temporal_start = extent
-            .get("start")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        identified.temporal_end = extent.get("end").and_then(Value::as_str).map(str::to_owned);
-    }
-    Ok(GeodeticReferenceFrame {
-        identified,
-        ellipsoid,
-        prime_meridian,
-        frame_epoch: None,
-        deformation_model: None,
-    })
-}
-
-fn read_ensemble(object: &Object, db: &DatabaseContext) -> Result<DatumEnsemble, FactoryError> {
-    let name = required_str(object, "name")?;
-    let members = object
-        .get("members")
-        .and_then(Value::as_array)
-        .ok_or_else(|| FactoryError::Invalid("PROJJSON ensemble has no members".to_owned()))?;
-    let mut frames = Vec::new();
-    for member in members {
-        let Some(member) = member.as_object() else {
-            continue;
-        };
-        frames.push(Datum::Geodetic(read_datum(member, db)?));
-    }
-    let accuracy = object
-        .get("accuracy")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    let mut ensemble = DatumEnsemble::create(name, frames, accuracy)?;
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        ensemble.identified.identifiers.push(identifier);
-    }
-    Ok(ensemble)
-}
-
-fn read_ellipsoidal_cs(object: &Object) -> Result<EllipsoidalCS, FactoryError> {
-    let Some(axes) = object.get("axis").and_then(Value::as_array) else {
-        return Ok(EllipsoidalCS::create_latitude_longitude(
-            UnitOfMeasure::degree(),
-        ));
-    };
-    let mut built = Vec::new();
-    for axis in axes {
-        let axis = axis.as_object().ok_or_else(not_an_axis)?;
-        built.push(read_axis(axis, UnitOfMeasure::degree())?);
-    }
-    if built.len() == 2 || built.len() == 3 {
-        Ok(EllipsoidalCS {
-            identified: Identified::default(),
-            axes: built,
-        })
-    } else {
-        Ok(EllipsoidalCS::create_latitude_longitude(
-            UnitOfMeasure::degree(),
-        ))
-    }
-}
-
-fn read_unit(object: &Object) -> Result<UnitOfMeasure, FactoryError> {
-    let name = object
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("degree");
-    if name.eq_ignore_ascii_case("degree") {
-        return Ok(UnitOfMeasure::degree());
-    }
-    if name.eq_ignore_ascii_case("metre") || name.eq_ignore_ascii_case("meter") {
-        return Ok(UnitOfMeasure::metre());
-    }
-    if name.eq_ignore_ascii_case("unity") {
-        return Ok(UnitOfMeasure::unity());
-    }
-    let factor = object
-        .get("conversion_factor")
-        .and_then(Value::as_f64)
-        .unwrap_or(1.0);
-    let kind = object
-        .get("type")
-        .and_then(Value::as_str)
-        .map(unit_kind_name)
-        .unwrap_or(UnitKind::Unknown);
-    Ok(UnitOfMeasure {
-        name: name.to_owned(),
-        factor,
-        kind,
-        code_space: String::new(),
-        code: String::new(),
-    })
-}
-
-fn read_id(object: &Object, db: &DatabaseContext) -> Result<Option<Identifier>, FactoryError> {
-    let Some(authority) = object.get("authority").and_then(Value::as_str) else {
-        return Ok(None);
-    };
-    let Some(code_value) = object.get("code") else {
-        return Err(FactoryError::Invalid(
-            "PROJJSON id is missing \"code\"".to_owned(),
-        ));
-    };
-    let code = json_code(code_value)?;
-    let version = object.get("version").and_then(json_version);
-    let code_space = version
-        .as_deref()
-        .and_then(|version| db.versioned_authority(authority, version))
-        .unwrap_or_else(|| authority.to_owned());
-    Ok(Some(Identifier::new(code_space, code)))
-}
-
-fn json_code(value: &Value) -> Result<String, FactoryError> {
-    if let Some(text) = value.as_str() {
-        return Ok(text.to_owned());
-    }
-    let number = value.as_f64().ok_or_else(|| {
-        FactoryError::Invalid("PROJJSON id code is not a string or a number".to_owned())
-    })?;
-    if number.fract() == 0.0 {
-        Ok(format!("{number:.0}"))
-    } else {
-        Ok(number.to_string())
-    }
-}
-
-fn json_version(value: &Value) -> Option<String> {
-    if let Some(text) = value.as_str() {
-        return Some(text.to_owned());
-    }
-    let number = value.as_f64()?;
-    if number.fract() == 0.0 {
-        Some(format!("{number:.0}"))
-    } else {
-        Some(super::wkt::format_g(number, 15))
-    }
-}
-
-/// `JSONParser::getString` (io.cpp:6105-6115).
-fn required_str<'a>(object: &'a Object, key: &str) -> Result<&'a str, FactoryError> {
-    required(object, key)?
-        .as_str()
-        .ok_or_else(|| wrong_type(key, "string"))
-}
-
-fn required<'a>(object: &'a Object, key: &str) -> Result<&'a Value, FactoryError> {
-    object
-        .get(key)
-        .ok_or_else(|| invalid(format!("Missing \"{key}\" key")))
-}
-
-fn wrong_type(key: &str, expected: &str) -> FactoryError {
-    invalid(format!("The value of \"{key}\" should be a {expected}"))
 }
 
 /// The members of the datum ensemble that `name` approximately matches in `proj.db`.
@@ -3411,17 +2830,6 @@ pub(super) fn datum_by_name(
 
 fn invalid(text: impl Into<String>) -> FactoryError {
     FactoryError::Invalid(text.into())
-}
-
-fn unit_kind_name(type_name: &str) -> UnitKind {
-    match type_name {
-        "LinearUnit" => UnitKind::Linear,
-        "AngularUnit" => UnitKind::Angular,
-        "ScaleUnit" => UnitKind::Scale,
-        "TimeUnit" => UnitKind::Time,
-        "ParametricUnit" => UnitKind::Parametric,
-        _ => UnitKind::Unknown,
-    }
 }
 
 /// An object `createFromUserInput` returns: a CRS, a datum, a datum ensemble, a prime meridian, an
@@ -3515,7 +2923,7 @@ impl UserObject {
             Self::Ensemble(ensemble) => export_wrapped(format, |writer| {
                 writer.key("type");
                 writer.string("DatumEnsemble");
-                write_ensemble_members(writer, ensemble, db)
+                write_ensemble_members(writer, ensemble, db, Chain::Clear)
             }),
             Self::PrimeMeridian(meridian) => export_wrapped(format, |writer| {
                 writer.key("type");
@@ -4038,348 +3446,6 @@ fn interpolation_parameter(conversion: &Conversion) -> Option<Parameter> {
     })
 }
 
-fn import_user_object(text: &str, db: &DatabaseContext) -> Result<UserObject, FactoryError> {
-    let value = crs_text::parse_json(text).map_err(FactoryError::Invalid)?;
-    let Some(object) = value.as_object() else {
-        return Err(invalid("PROJJSON value is not an object"));
-    };
-    let type_name = required_str(object, "type")?;
-    if let Some(crs) = read_crs_of_type(type_name, object, db)? {
-        return Ok(UserObject::Crs(crs));
-    }
-    match type_name {
-        "GeodeticReferenceFrame" | "DynamicGeodeticReferenceFrame" => {
-            Ok(UserObject::GeodeticDatum(read_datum(object, db)?))
-        }
-        "ParametricDatum" => Ok(UserObject::ParametricDatum(read_parametric_datum(
-            object, db,
-        )?)),
-        "EngineeringDatum" => Ok(UserObject::EngineeringDatum(read_engineering_datum(
-            object, db,
-        )?)),
-        "TemporalDatum" => Ok(UserObject::TemporalDatum(read_temporal_datum(object, db)?)),
-        "CoordinateMetadata" => Ok(UserObject::CoordinateMetadata(read_coordinate_metadata(
-            object, db,
-        )?)),
-        _ => Err(invalid("Unsupported value of \"type\"")),
-    }
-}
-
-/// A `CoordinateMetadata` PROJJSON object: its `crs` object, and the `coordinateEpoch` as a
-/// decimal year when the object has one. The epoch goes through `CoordinateMetadata::create`, so
-/// a static CRS takes one only with a point motion operation, as in the other readers.
-fn read_coordinate_metadata(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<CoordinateMetadata, FactoryError> {
-    let crs_value = object
-        .get("crs")
-        .ok_or_else(|| invalid("PROJJSON CoordinateMetadata is missing its crs"))?;
-    // The strict reader keeps the frame epoch and the deformation model; the lenient one does not.
-    let crs = match read_crs_value(crs_value, db) {
-        Some(crs) => crs,
-        None => {
-            let crs = crs_value
-                .as_object()
-                .ok_or_else(|| invalid("PROJJSON CoordinateMetadata crs is not an object"))?;
-            read_crs_object(crs, db)?
-        }
-    };
-    match object.get("coordinateEpoch") {
-        None => CoordinateMetadata::create_without_epoch(&crs),
-        Some(value) => {
-            let epoch = value
-                .as_f64()
-                .ok_or_else(|| invalid("PROJJSON coordinateEpoch is not a number"))?;
-            CoordinateMetadata::create(&crs, epoch, db)
-        }
-    }
-}
-
-fn read_crs_object(object: &Object, db: &DatabaseContext) -> Result<Crs, FactoryError> {
-    let type_name = required_str(object, "type")?;
-    read_crs_of_type(type_name, object, db)?
-        .ok_or_else(|| invalid(format!("PROJJSON type {type_name} is not a CRS")))
-}
-
-fn read_crs_of_type(
-    type_name: &str,
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<Option<Crs>, FactoryError> {
-    let crs = match type_name {
-        "GeographicCRS" => Crs::Geographic(read_geographic(object, db)?),
-        "ProjectedCRS" => Crs::Projected(read_projected_crs(object, db)?),
-        "VerticalCRS" => Crs::Vertical(read_vertical_crs(object, db)?),
-        "EngineeringCRS" => Crs::Engineering(read_engineering_crs(object, db)?),
-        "ParametricCRS" => Crs::Parametric(read_parametric_crs(object, db)?),
-        "TemporalCRS" => Crs::Temporal(read_temporal_crs(object, db)?),
-        "DerivedProjectedCRS" => Crs::DerivedProjected(read_derived_projected(object, db)?),
-        "DerivedGeodeticCRS"
-        | "DerivedGeographicCRS"
-        | "DerivedVerticalCRS"
-        | "DerivedEngineeringCRS"
-        | "DerivedParametricCRS"
-        | "DerivedTemporalCRS" => Crs::Derived(read_derived(object, db)?),
-        _ => return Ok(None),
-    };
-    Ok(Some(crs))
-}
-
-fn read_name_id(object: &Object, db: &DatabaseContext) -> Result<Identified, FactoryError> {
-    let mut identified = Identified::named(required_str(object, "name")?);
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        identified.identifiers.push(identifier);
-    }
-    Ok(identified)
-}
-
-fn read_datum_identified(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<Identified, FactoryError> {
-    let mut identified = read_name_id(object, db)?;
-    if let Some(anchor) = object.get("anchor").and_then(Value::as_str) {
-        identified.anchor = Some(anchor.to_owned());
-    }
-    Ok(identified)
-}
-
-fn read_engineering_datum(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<EngineeringDatum, FactoryError> {
-    Ok(EngineeringDatum {
-        identified: read_datum_identified(object, db)?,
-    })
-}
-
-fn read_parametric_datum(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<ParametricDatum, FactoryError> {
-    Ok(ParametricDatum {
-        identified: read_datum_identified(object, db)?,
-    })
-}
-
-fn read_temporal_datum(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<TemporalDatum, FactoryError> {
-    Ok(TemporalDatum {
-        identified: read_datum_identified(object, db)?,
-        calendar: object
-            .get("calendar")
-            .and_then(Value::as_str)
-            .unwrap_or(PROLEPTIC_GREGORIAN)
-            .to_owned(),
-        origin: object
-            .get("time_origin")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned(),
-    })
-}
-
-/// `JSONParser::getObject` (io.cpp:6119-6129).
-fn child_object<'a>(object: &'a Object, key: &str) -> Result<&'a Object, FactoryError> {
-    required(object, key)?
-        .as_object()
-        .ok_or_else(|| wrong_type(key, "object"))
-}
-
-pub(super) fn read_engineering_crs(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<EngineeringCRS, FactoryError> {
-    Ok(EngineeringCRS {
-        identified: read_name_id(object, db)?,
-        datum: read_engineering_datum(child_object(object, "datum")?, db)?,
-        coordinate_system: read_cs_object(object)?,
-    })
-}
-
-fn read_parametric_crs(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<ParametricCRS, FactoryError> {
-    let system = match read_cs_object(object)? {
-        CoordinateSystem::Parametric(system) => system,
-        _ => return Err(invalid("PROJJSON parametric CRS axis is not parametric")),
-    };
-    Ok(ParametricCRS {
-        identified: read_name_id(object, db)?,
-        datum: read_parametric_datum(child_object(object, "datum")?, db)?,
-        coordinate_system: system,
-    })
-}
-
-fn read_temporal_crs(object: &Object, db: &DatabaseContext) -> Result<TemporalCRS, FactoryError> {
-    let system = match read_cs_object(object)? {
-        CoordinateSystem::Temporal(system) => system,
-        _ => return Err(invalid("PROJJSON temporal CRS axis is not temporal")),
-    };
-    Ok(TemporalCRS {
-        identified: read_name_id(object, db)?,
-        datum: read_temporal_datum(child_object(object, "datum")?, db)?,
-        coordinate_system: system,
-    })
-}
-
-fn read_vertical_crs(object: &Object, db: &DatabaseContext) -> Result<VerticalCRS, FactoryError> {
-    let system = match read_cs_object(object)? {
-        CoordinateSystem::Vertical(system) => system,
-        _ => return Err(invalid("PROJJSON vertical CRS axis is not vertical")),
-    };
-    let datum = object
-        .get("datum")
-        .and_then(Value::as_object)
-        .map(|datum| read_vertical_frame(datum, db))
-        .transpose()?;
-    Ok(VerticalCRS {
-        identified: read_name_id(object, db)?,
-        datum,
-        ensemble: None,
-        coordinate_system: system,
-        geoid_models: Vec::new(),
-    })
-}
-
-fn read_vertical_frame(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<VerticalReferenceFrame, FactoryError> {
-    Ok(VerticalReferenceFrame {
-        realization_method: None,
-        identified: read_datum_identified(object, db)?,
-        wkt1_type: "2005".to_owned(),
-        frame_epoch: None,
-        deformation_model: None,
-    })
-}
-
-fn read_projected_crs(object: &Object, db: &DatabaseContext) -> Result<ProjectedCRS, FactoryError> {
-    let base = match read_crs_object(child_object(object, "base_crs")?, db)? {
-        Crs::Geographic(crs) => GeodeticCRS::Geographic(crs),
-        Crs::Geodetic(crs) => crs,
-        _ => return Err(invalid("PROJJSON projected CRS base is not geodetic")),
-    };
-    let coordinate_system = match read_cs_object(object)? {
-        CoordinateSystem::Cartesian(system) => system,
-        _ => {
-            return Err(invalid(
-                "PROJJSON projected CRS coordinate system is not cartesian",
-            ))
-        }
-    };
-    Ok(ProjectedCRS {
-        identified: read_name_id(object, db)?,
-        base,
-        conversion: read_user_conversion(child_object(object, "conversion")?, db)?,
-        coordinate_system,
-        implicit_cs: false,
-    })
-}
-
-fn read_derived(object: &Object, db: &DatabaseContext) -> Result<DerivedCRS, FactoryError> {
-    Ok(DerivedCRS {
-        identified: read_name_id(object, db)?,
-        base: Box::new(read_crs_object(child_object(object, "base_crs")?, db)?),
-        conversion: read_user_conversion(child_object(object, "conversion")?, db)?,
-        coordinate_system: read_cs_object(object)?,
-    })
-}
-
-fn read_derived_projected(
-    object: &Object,
-    db: &DatabaseContext,
-) -> Result<DerivedProjectedCRS, FactoryError> {
-    let base = match read_crs_object(child_object(object, "base_crs")?, db)? {
-        Crs::Projected(crs) => crs,
-        _ => {
-            return Err(invalid(
-                "PROJJSON derived projected CRS base is not projected",
-            ))
-        }
-    };
-    Ok(DerivedProjectedCRS {
-        identified: read_name_id(object, db)?,
-        base,
-        conversion: read_user_conversion(child_object(object, "conversion")?, db)?,
-        coordinate_system: read_cs_object(object)?,
-    })
-}
-
-fn read_user_conversion(object: &Object, db: &DatabaseContext) -> Result<Conversion, FactoryError> {
-    let method = child_object(object, "method")?;
-    let (code_space, code) = id_parts(method, db)?;
-    let mut parameters = Vec::new();
-    if let Some(items) = object.get("parameters").and_then(Value::as_array) {
-        for item in items {
-            let Some(item) = item.as_object() else {
-                return Err(invalid("PROJJSON parameter is not an object"));
-            };
-            parameters.push(read_parameter(item, db)?);
-        }
-    }
-    let interpolation = take_json_interpolation(&mut parameters, db);
-    Ok(Conversion {
-        source_epoch: None,
-        target_epoch: None,
-        identified: read_name_id(object, db)?,
-        method: OperationMethod::named_code(
-            required_str(method, "name")?.to_owned(),
-            code_space,
-            code,
-        ),
-        parameters,
-        source: None,
-        target: None,
-        version: None,
-        inverted: false,
-        interpolation,
-    })
-}
-
-fn read_parameter(object: &Object, db: &DatabaseContext) -> Result<Parameter, FactoryError> {
-    let value = object.get("value").and_then(Value::as_f64).ok_or_else(|| {
-        invalid(format!(
-            "PROJJSON parameter {} has no numeric value",
-            object
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown")
-        ))
-    })?;
-    let (code_space, code) = id_parts(object, db)?;
-    let stored = if let Some(unit) = object.get("unit") {
-        ParameterValue::Measure(Measure {
-            value,
-            unit: read_unit_value(unit)?,
-        })
-    } else if let Some(integer) = finite_integer(value) {
-        ParameterValue::Integer(integer)
-    } else {
-        ParameterValue::Measure(Measure {
-            value,
-            unit: UnitOfMeasure::unity(),
-        })
-    };
-    Ok(Parameter {
-        name: required_str(object, "name")?.to_owned(),
-        code_space,
-        code,
-        value: stored,
-    })
-}
-
 /// An integer-valued finite float, parsed from its shortest decimal form so the conversion is checked.
 fn finite_integer<T: std::str::FromStr>(value: f64) -> Option<T> {
     if !value.is_finite() || value.fract() != 0.0 {
@@ -4388,21 +3454,8 @@ fn finite_integer<T: std::str::FromStr>(value: f64) -> Option<T> {
     format!("{value:.0}").parse().ok()
 }
 
-fn id_parts(object: &Object, db: &DatabaseContext) -> Result<(String, String), FactoryError> {
-    let Some(id) = object.get("id").and_then(Value::as_object) else {
-        return Ok((String::new(), String::new()));
-    };
-    match read_id(id, db)? {
-        Some(identifier) => Ok((
-            identifier.code_space().to_owned(),
-            identifier.code().to_owned(),
-        )),
-        None => Ok((String::new(), String::new())),
-    }
-}
-
 /// Drop an EPSG interpolation-code parameter and keep the geographic CRS it names.
-fn take_json_interpolation(
+pub(super) fn take_json_interpolation(
     parameters: &mut Vec<Parameter>,
     db: &DatabaseContext,
 ) -> Option<Arc<Crs>> {
@@ -4422,105 +3475,6 @@ fn take_json_interpolation(
         .ok()?;
     parameters.remove(index);
     Some(Arc::new(Crs::Geographic(crs)))
-}
-
-fn read_cs_object(object: &Object) -> Result<CoordinateSystem, FactoryError> {
-    read_coordinate_system(child_object(object, "coordinate_system")?)
-}
-
-fn read_coordinate_system(object: &Object) -> Result<CoordinateSystem, FactoryError> {
-    let subtype = required_str(object, "subtype")?;
-    let axes = read_axes(object)?;
-    match subtype.to_ascii_lowercase().as_str() {
-        "ellipsoidal" => {
-            if axes.len() != 2 && axes.len() != 3 {
-                return Err(invalid("an ellipsoidal coordinate system has 2 or 3 axes"));
-            }
-            Ok(CoordinateSystem::Ellipsoidal(EllipsoidalCS {
-                identified: Identified::default(),
-                axes,
-            }))
-        }
-        "cartesian" => Ok(CoordinateSystem::Cartesian(CartesianCS::create(axes)?)),
-        "affine" => Ok(CoordinateSystem::Affine(
-            CartesianCS::create_allowing_mixed_units(axes)?,
-        )),
-        "vertical" => Ok(CoordinateSystem::Vertical(VerticalCS {
-            identified: Identified::default(),
-            axis: one_axis(axes)?,
-        })),
-        "parametric" => Ok(CoordinateSystem::Parametric(ParametricCS {
-            identified: Identified::default(),
-            axis: one_axis(axes)?,
-        })),
-        "temporaldatetime" => Ok(CoordinateSystem::Temporal(temporal_cs(
-            axes,
-            TemporalCsKind::DateTime,
-        )?)),
-        "temporalcount" => Ok(CoordinateSystem::Temporal(temporal_cs(
-            axes,
-            TemporalCsKind::Count,
-        )?)),
-        "temporalmeasure" => Ok(CoordinateSystem::Temporal(temporal_cs(
-            axes,
-            TemporalCsKind::Measure,
-        )?)),
-        _ => Err(invalid(format!(
-            "PROJJSON coordinate system subtype {subtype} is not imported"
-        ))),
-    }
-}
-
-fn temporal_cs(axes: Vec<Axis>, kind: TemporalCsKind) -> Result<TemporalCS, FactoryError> {
-    Ok(TemporalCS {
-        identified: Identified::default(),
-        axis: one_axis(axes)?,
-        kind,
-    })
-}
-
-fn one_axis(mut axes: Vec<Axis>) -> Result<Axis, FactoryError> {
-    if axes.len() == 1 {
-        return Ok(axes.remove(0));
-    }
-    Err(invalid("this coordinate system has one axis"))
-}
-
-fn read_axes(object: &Object) -> Result<Vec<Axis>, FactoryError> {
-    let Some(items) = object.get("axis").and_then(Value::as_array) else {
-        return Err(invalid("PROJJSON coordinate system has no axis"));
-    };
-    let mut axes = Vec::new();
-    for item in items {
-        let Some(axis) = item.as_object() else {
-            return Err(invalid("PROJJSON axis is not an object"));
-        };
-        axes.push(read_json_axis(axis)?);
-    }
-    Ok(axes)
-}
-
-fn read_json_axis(object: &Object) -> Result<Axis, FactoryError> {
-    let name = object.get("name").and_then(Value::as_str).unwrap_or("axis");
-    let abbreviation = object
-        .get("abbreviation")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let direction = object
-        .get("direction")
-        .and_then(Value::as_str)
-        .unwrap_or("unspecified");
-    let unit = match object.get("unit") {
-        Some(value) => read_unit_value(value)?,
-        None => UnitOfMeasure {
-            name: String::new(),
-            factor: 1.0,
-            kind: UnitKind::None,
-            code_space: String::new(),
-            code: String::new(),
-        },
-    };
-    Ok(Axis::new(name, abbreviation, direction, unit))
 }
 
 /// `AUTO:` and `urn:ogc:def:crs:OGC::AUTO...`. `Ok(None)` when `text` is neither.

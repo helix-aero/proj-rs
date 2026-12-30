@@ -7,7 +7,7 @@ import ProjModel.Gen.crs.s00
 import ProjModel.Gen.gie
 import ProjModel.Gen.compat
 import ProjModel.Gen.proj.s00
-import ProjModel.Gen.proj_meta.s00
+import ProjModel.Gen.proj_meta.s16
 
 /-! # Small functions of numbers: versions, neighbours, flattening, integers -/
 

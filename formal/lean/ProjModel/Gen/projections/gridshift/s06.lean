@@ -146,7 +146,7 @@ namespace ProjModel
         shift := ({ shift with z := (0.0 : α) } : (Gen.projections.gridshift.Shift α))
         let some (Gen.projections.gridshift.Located.At next next_id) := (Gen.projections.gridshift.find_typed (α := α)) sets kind guess_x guess_y
           | break
-        if (next_id = id') ∧ (((Gen.projections.gridshift.same_set (α := α)) set next) = true) then
+        if (next_id = id') ∧ ((Rs.same set next) = true) then
           break
         let some next_plan := (Gen.projections.gridshift.plan_for (α := α)) next next_id kind self.model.interpolation self.model.height
           | break
@@ -316,7 +316,7 @@ namespace ProjModel
       let lat := guess_n + (Rs.idx set.nodes id').extent.south
       let some (Gen.projections.gridshift.Located.At next next_id) := (Gen.projections.gridshift.find_horizontal (α := α)) sets lon lat
         | break
-      if (next_id = id') ∧ (((Gen.projections.gridshift.same_set (α := α)) next set) = true) then
+      if (next_id = id') ∧ ((Rs.same next set) = true) then
         break
       set := next
       id' := next_id

@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.bound_import.s04
 import ProjModel.Gen.iso19111.proj_crs.s02
 import ProjModel.Gen.iso19111.proj_crs.s05
 import ProjModel.Gen.iso19111.json_read.s02
+import ProjModel.Gen.iso19111.json_read.s03
 
 /-! # Bound and compound CRS as PROJ strings, `+towgs84`, the CRS of a PROJ string -/
 

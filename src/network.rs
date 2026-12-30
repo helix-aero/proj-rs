@@ -373,7 +373,7 @@ pub(crate) fn open_remote_grid_with(name: &str, look_up: &dyn Fn(&str)) -> Optio
     look_up_before_open(name, look_up);
     let callbacks = context().reading_callbacks()?;
     let mut file = crate::network_chunks::RemoteFile::new(&download.url, callbacks);
-    let opened = match file.read_at(0, crate::network_chunks::CHUNK_SIZE) {
+    let opened = match file.first_chunk() {
         Ok(_) => true,
         Err(error) => {
             // `NetworkFile::open` answers a failed open with `Cannot open <url>: <error>` on the
@@ -407,7 +407,7 @@ fn fetch_with_callbacks(callbacks: &Callbacks, url: &str) -> Option<Vec<u8>> {
     // The read of a grid that is not on disk is the open PROJ attempts (`NetworkFile::open`,
     // `networkfilemanager.cpp:1310-1328`): a network off, unavailable or blocking answers
     // `Cannot open <url>: <error>`, on the message channel, before the transform fails.
-    if let Err(error) = file.read_at(0, crate::network_chunks::CHUNK_SIZE) {
+    if let Err(error) = file.first_chunk() {
         not_opened(url, &error);
         file.release();
         return None;

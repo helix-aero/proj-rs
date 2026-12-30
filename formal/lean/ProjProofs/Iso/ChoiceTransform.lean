@@ -1,10 +1,11 @@
 import ProjProofs.Iso.Alternatives
+import ProjProofs.Iso.U7Alternatives
 import ProjModel.Gen.iso19111.alternatives.s16
 
 /-! # `iso19111::alternatives`: what `transform` answers for a point -/
 
 set_option linter.unusedSimpArgs false
-set_option maxHeartbeats 1000000
+set_option maxHeartbeats 2000000
 
 namespace ProjModel.Gen.iso19111.alternatives
 
@@ -42,86 +43,161 @@ theorem find_first (self : Alternatives ℝ) (p : ℤ × Item ℝ)
   rw [Array.getElem_mapIdx] at this
   simpa using this
 
+/-- A candidate put in use since the start has no answer for the point: it was tried and it failed. -/
+def Tried (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction) (after : Alternatives ℝ) : Prop :=
+  ∀ k, after.current_index = some k → self.current_index = some k ∨ ∀ y, ¬ Ran self coord way k y
+
+theorem tried_of (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction) (k : ℤ) (no : ∀ y, ¬ Ran self coord way k y) :
+    ∀ after : Alternatives ℝ, after.current = k → Tried self coord way after := by
+  rintro after rfl k h
+  unfold Alternatives.current_index at h
+  dsimp only at h
+  split at h
+  · cases h; exact .inr no
+  · cases h
+
+/-- The point given, when there is one, comes out in one of the two ways. -/
+def Right (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction)
+    (r : (Except AlternativeError (Gen.engine.Coord ℝ) × Alternatives ℝ) × Array LogLine) : Prop :=
+  ∀ y, r.1.1 = .ok y → Answer self coord way (y, r.2)
+
+/-- What the loop keeps from one turn to the next. -/
+def Kept (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction)
+    (s : Option ((Except AlternativeError (Gen.engine.Coord ℝ) × Alternatives ℝ) × Array LogLine) ×
+      Array LogLine × Alternatives ℝ × Instantiability × Array (Option ℤ)) : Prop :=
+  s.1 = none ∧ Tried self coord way s.2.2.1 ∧
+    (self.policy = .Error → s.2.2.2 = (if self.policy = .Warn ∧ ¬ self.warn = true then .InstantiableOnly else .Any, #[none, none]))
+
+/-- What holds when the loop stops. -/
+def Ended (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction)
+    (s : Option ((Except AlternativeError (Gen.engine.Coord ℝ) × Alternatives ℝ) × Array LogLine) ×
+      Array LogLine × Alternatives ℝ × Instantiability × Array (Option ℤ)) : Prop :=
+  match s.1 with
+  | some r => Right self coord way r
+  | none => Tried self coord way s.2.2.1
+
+theorem transform_from_answer (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction) (log : Array LogLine)
+    (y : Gen.engine.Coord ℝ) (h : (self.transform_from coord way log).1.1 = .ok y) :
+    Answer self coord way (y, (self.transform_from coord way log).2) := by
+  suffices k : Right self coord way (self.transform_from coord way log) from k y h
+  clear h y
+  unfold Alternatives.transform_from
+  dsimp only
+  rw [← Array.forIn_toList]
+  refine U7Alternatives.u7_then (Ended self coord way) (Right self coord way) _ _
+    (U7Alternatives.u7_loop (Kept self coord way) _ _ _ _ ?_ ?_ ?_) ?_
+  · exact ⟨rfl, fun _ h => .inl h, fun _ => rfl⟩
+  · rintro ⟨_, s⟩ ⟨rfl, h, -⟩
+    exact h
+  · rintro retry ⟨_, m, b, inst, ex⟩ ⟨rfl, tried, herr⟩
+    dsimp only at tried herr ⊢
+    cases hb : self.suggest (self.box_point coord way) ex inst way with
+    | none => exact tried
+    | some best =>
+      have after_failure : (∀ y, ¬ Ran self coord way best y) →
+          ∀ after : Alternatives ℝ, after.current = best → Tried self coord way after := fun no => tried_of self coord way best no
+      cases hp : (Rs.idx self.items best).pipeline self.grids with
+      | none =>
+        have got := after_failure (by rintro y ⟨op, h, _⟩; rw [hp] at h; cases h)
+        simp only [hp]
+        cases hq : self.policy with
+        | Error =>
+          dsimp only
+          repeat' split
+          all_goals exact fun _ h => nomatch h
+        | _ =>
+          have np : self.policy ≠ .Error := by rw [hq]; decide
+          dsimp only
+          repeat' split
+          all_goals first
+            | exact got _ rfl
+            | exact got _ (U7Alternatives.u7_current (by assumption))
+            | exact ⟨rfl, got _ rfl, fun e => absurd e np⟩
+            | exact ⟨rfl, got _ (U7Alternatives.u7_current (by assumption)), fun e => absurd e np⟩
+      | some op =>
+        simp only [hp]
+        cases ha : apply op coord way with
+        | ok v =>
+          have give : ∀ l : Array LogLine, Named self best l "" → ∀ y, (Except.ok v : Except AlternativeError (Gen.engine.Coord ℝ)) = .ok y → Answer self coord way (y, l) := by
+            intro l n y e
+            cases e
+            exact .inl ⟨best, ex, inst, hb, ⟨op, hp, ha⟩, n, fun e => by have := herr e; cases this; exact ⟨rfl, rfl⟩⟩
+          have already : ∀ l, b.current_index = some best → Named self best l "" := by
+            intro l e c
+            rcases tried best e with t | t
+            · exact absurd t c
+            · exact absurd ⟨op, hp, ha⟩ (t v)
+          simp only [ha]
+          repeat' split
+          all_goals first
+            | exact give _ (already _ (not_not.1 (by assumption)))
+            | exact give _ (fun _ => by simp [String.append_empty])
+        | error e =>
+          have got := after_failure (by rintro y ⟨op', h, h'⟩; rw [hp] at h; cases h; rw [ha] at h'; cases h')
+          try simp only [ha]
+          cases hq : self.policy with
+          | Error =>
+            dsimp only
+            repeat' split
+            all_goals first | (cases ‹Except.error _ = Except.ok _›; done) | exact fun _ h => nomatch h
+          | _ =>
+            have np : self.policy ≠ .Error := by rw [hq]; decide
+            dsimp only
+            repeat' split
+            all_goals first
+              | (cases ‹Except.error _ = Except.ok _›; done)
+              | (intro _ h; cases h; done)
+              | exact got _ rfl
+              | exact got _ (U7Alternatives.u7_current (by assumption))
+              | exact ⟨rfl, got _ rfl, fun e => absurd e np⟩
+              | exact ⟨rfl, got _ (U7Alternatives.u7_current (by assumption)), fun e => absurd e np⟩
+  · rintro ⟨ret, m, b, inst, ex⟩ h
+    cases ret with
+    | some r => exact h
+    | none =>
+      have tried : Tried self coord way b := h
+      simp only
+      split
+      · next i it hfind =>
+        obtain ⟨k, hk, e, free, first⟩ := find_first self _ hfind
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
+        have ek : Rs.idx self.items (k : ℤ) = self.items[k] := by rw [idx_eq _ _ (by simpa using hk)]; simp
+        cases hp : (self.items[k]).pipeline self.grids with
+        | none =>
+          simp only [hp]
+          repeat' split
+          all_goals exact fun _ h => nomatch h
+        | some op =>
+          simp only [hp]
+          cases ha : apply op coord way with
+          | ok v =>
+            have ran : Ran self coord way k v := ⟨op, by rw [ek]; exact hp, ha⟩
+            simp only [ha]
+            split
+            · rintro y e
+              cases e
+              exact .inr ⟨k, hk, free, first, ran, fun _ => by rw [ek]; simp⟩
+            · next c =>
+              rintro y e
+              cases e
+              refine .inr ⟨k, hk, free, first, ran, fun n => ?_⟩
+              rcases tried k (not_not.1 c) with t | t
+              · exact absurd t n
+              · exact absurd ran (t _)
+          | error e =>
+            simp only [ha]
+            repeat' split
+            all_goals exact fun _ h => nomatch h
+      · exact fun _ h => nomatch h
+
 /-- An answer of `transform` is that of the pipeline of one candidate of the list: the one `suggest` chose for the point
 (so it covers it), or else the first one that needs no grid; a change of candidate is written in the log. Under the policy
 `Error` the only chosen candidate is the first choice: no other one is put in its place after a failure. -/
 theorem transform_answer (self : Alternatives ℝ) (coord : Gen.engine.Coord ℝ) (way : Gen.proj.Direction) (log : Array LogLine)
     (r : Gen.engine.Coord ℝ × Array LogLine) (h : self.transform coord way log = .ok r) : Answer self coord way r := by
   unfold Alternatives.transform at h
-  dsimp only at h
-  obtain ⟨s, hs, h⟩ := bind_eq_ok h
-  have loop : ∀ a, s.1 = some a → Answer self coord way a := by
-    refine range_inv_e 0 (2 + 1) (by norm_num) _ s _
-      (fun i s => s.1 = none ∧ (self.policy = .Error → i = 0 ∧ s.2.2.2 = #[none, none] ∧
-        s.2.2.1 = if self.policy = .Warn ∧ ¬ self.warn = true then .InstantiableOnly else .Any))
-      (fun s => ∀ a, s.1 = some a → Answer self coord way a)
-      ⟨rfl, fun _ => ⟨rfl, rfl, rfl⟩⟩ (fun s hs a ha => by rw [hs.1] at ha; cases ha) ?_ hs
-    rintro i ⟨ret, lg, inst, ex⟩ t _ _ ⟨_, herr⟩ hf
-    dsimp only at hf herr
-    cases hb : self.suggest (self.box_point coord way) ex inst way with
-    | none =>
-      rw [hb] at hf
-      cases hf
-      intro a ha
-      cases ha
-    | some best =>
-      rw [hb] at hf
-      dsimp only at hf
-      repeat' split at hf
-      all_goals (try simp only [except_throw, except_bind_error, except_pure] at hf)
-      all_goals (try (cases hf; done))
-      all_goals cases hf
-      all_goals dsimp only
-      all_goals first
-        | (refine ⟨rfl, fun e => ?_⟩
-           exfalso
-           revert e
-           have h1 : self.policy = .Warn := ‹_›
-           rw [h1]; exact fun e => by cases e)
-        | (refine ⟨rfl, fun e => ?_⟩
-           exfalso
-           revert e
-           have h1 : self.policy = .Discard := ‹_›
-           rw [h1]; exact fun e => by cases e)
-        | (intro a ha; cases ha; done)
-        | skip
-      all_goals
-        intro a ha
-        cases ha
-        refine Or.inl ⟨best, ex, inst, hb, ⟨_, by assumption, by assumption⟩, fun c => ?_,
-          fun e => ⟨(herr e).2.1, (herr e).2.2⟩⟩
-        first
-          | exact absurd (not_not.mp ‹_›) c
-          | simp [String.append_empty]
-  obtain ⟨ret, lg, inst, ex⟩ := s
-  dsimp only at h loop
-  cases ret with
-  | some a => cases h; exact loop _ rfl
-  | none =>
-    dsimp only at h
-    split at h
-    case h_2 => cases h
-    case h_1 index item hfind =>
-    obtain ⟨k, hk, e, free, first⟩ := find_first self _ hfind
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-    have ek : Rs.idx self.items (k : ℤ) = self.items[k] := by rw [idx_eq _ _ (by simpa using hk)]; simp
-    refine Or.inr ⟨k, hk, free, first, ?_⟩
-    repeat' split at h
-    all_goals (try simp only [except_throw, except_bind_error, except_pure] at h)
-    all_goals (try (cases h; done))
-    all_goals
-      obtain ⟨c, hc, h⟩ := bind_eq_ok h
-      cases h
-      refine ⟨⟨_, by rw [ek]; assumption, ?_⟩, fun q => ?_⟩
-      · revert hc
-        cases hd : apply _ coord way with
-        | ok v => intro hc; cases hc; rfl
-        | error e => intro hc; cases hc
-      · first
-          | exact absurd (not_not.mp ‹_›) q
-          | (rw [ek]
-             first
-               | (simp; done)
-               | (unfold log_failure; simp only [id_run, id_bind]; split <;> simp [Array.mem_push]))
+  obtain ⟨y, hy, h⟩ := bind_eq_ok h
+  cases h
+  exact transform_from_answer self coord way log y hy
 
 end ProjModel.Gen.iso19111.alternatives

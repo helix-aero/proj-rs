@@ -120,6 +120,44 @@ def lines (s : String) : Array String :=
 def replace (s : String) (p : Pattern) (r : String) : String := r.intercalate (split s p).toList
 def join (a : Array String) (sep : String) : String := sep.intercalate a.toList
 
+/-- `s.split_inclusive(p)`: each piece keeps its end; no empty piece at the end. -/
+def splitInclusiveGo (p : Pattern) : Nat → List Char → List String
+  | 0, s => if s.isEmpty then [] else [String.ofList s]
+  | limit + 1, s => if s.isEmpty then [] else match locate p s 0 with
+    | none => [String.ofList s]
+    | some (k, n) => String.ofList (s.take (k + n)) :: splitInclusiveGo p limit (s.drop (k + n))
+def splitInclusive (s : String) (p : Pattern) : Array String := (splitInclusiveGo p s.length s.toList).toArray
+
+/-- `Path::file_name`. -/
+def fileName (s : String) : Option String :=
+  let s := trimEndMatches s (pChar '/')
+  let name := match rsplitOnce s (pChar '/') with
+    | some (_, name) => name
+    | none => s
+  if name = "" ∨ name = ".." then none else some name
+/-- `Path::parent`. -/
+def parent (s : String) : Option String :=
+  let t := trimEndMatches s (pChar '/')
+  if t = "" then none else match rsplitOnce t (pChar '/') with
+    | none => some ""
+    | some (head, _) =>
+      let head := trimEndMatches head (pChar '/')
+      some (if head = "" then "/" else head)
+
+/-- Whether two references name the same value in memory. -/
+opaque same {β : Type} (a b : β) : Bool
+
+/-- `{:?}` of a text without control characters. -/
+def quoted (s : String) : String :=
+  let one (c : Char) : String := match c with
+    | '"' => "\\\""
+    | '\\' => "\\\\"
+    | '\n' => "\\n"
+    | '\r' => "\\r"
+    | '\t' => "\\t"
+    | c => String.singleton c
+  "\"" ++ String.join (s.toList.map one) ++ "\""
+
 def bytes (s : String) : Array Int := s.toUTF8.data.map fun b => (b.toNat : Int)
 def chars (s : String) : Array Char := s.toList.toArray
 def charIndices (s : String) : Array (Int × Char) :=
@@ -345,5 +383,10 @@ def parseRadix (lo hi : Int) (s : String) (r : Int) : Except Unit Int :=
 /-- `char::from_u32`. -/
 def charOf (n : Int) : Option Char :=
   if 0 ≤ n ∧ n.toNat.isValidChar then some (Char.ofNat n.toNat) else none
+
+/-- `{:?}` of a number whose size asks for no exponent. -/
+def debugF {α : Type} [Num α] (x : α) : String :=
+  let s := Num.disp x
+  if s.toList.all (fun c => c.isDigit || c == '-') then s ++ ".0" else s
 
 end ProjModel.Rs

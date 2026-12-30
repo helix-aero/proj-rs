@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.wkt_import.s03
 import ProjModel.Gen.iso19111.wkt.s02
 import ProjModel.Gen.iso19111.wkt.s04
 import ProjModel.Gen.iso19111.wkt.s03
+import ProjModel.Gen.iso19111.wkt.s16
 
 /-! # Values read from and written to WKT, over the reals -/
 

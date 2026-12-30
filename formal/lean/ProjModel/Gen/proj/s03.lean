@@ -20,6 +20,28 @@ structure Gen.proj.ProjBuilder (α : Type) where
   net : (Gen.network.GridContext α)
 deriving Inhabited
 
+@[nospecialize] def Gen.proj.ProjBuilder.get_url_endpoint {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : (Except Gen.proj.ProjError String) :=
+  .ok self.net.endpoint
+
+@[nospecialize] def Gen.proj.ProjBuilder.user_writable_directory {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : String :=
+  Gen.network.GridContext.cache_directory (α := α) self.net
+
+@[nospecialize] def Gen.proj.ProjBuilder.enable_network {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (enable : Bool) : (Except Gen.proj.ProjError (Int × (Gen.proj.ProjBuilder α))) := do
+  let mut self := self
+  self := ({ self with net := ({ self.net with enabled := enable } : (Gen.network.GridContext α)) } : (Gen.proj.ProjBuilder α))
+  return (if (enable && (Gen.network.GridContext.network_possible (α := α) self.net)) then (1 : Int) else 0, self)
+
+@[nospecialize] def Gen.proj.ProjBuilder.set_search_paths {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (newpath : String) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α)) := do
+  let mut self := self
+  let path := newpath
+  let t'1 ← Rs.okOr (some path) Gen.proj.ProjError.Path
+  let text := t'1
+  if (Rs.contains text (Rs.pChar '\x00')) = true then
+    throw Gen.proj.ProjError.Path
+  let t'3 := Gen.network.GridContext.push_search_path (α := α) self.net path
+  self := ({ self with net := t'3 } : (Gen.proj.ProjBuilder α))
+  return self
+
 @[nospecialize] def Gen.proj.ProjBuilder.ca_bundle_path {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : (Option String) :=
   Option.map (fun (x__ : String) => x__) (Gen.network.GridContext.ca_bundle' (α := α) self.net)
 
@@ -42,18 +64,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.proj.ProjBuilder.create_user_directory {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : (Except Gen.proj.ProjError Unit) :=
   (let path := Gen.network.GridContext.cache_directory (α := α) self.net; Except.mapError (fun (_ : Gen.outside.IoError) => Gen.proj.ProjError.Path) ((Gen.network.create_directory_all (α := α)) self.net path))
-
-@[noinline, nospecialize] def Gen.proj.ProjBuilder.download_file.hit {α : Type} [Num α] (a0 : (Gen.proj.ProjBuilder α)) (a1 : String) (a2 : Gen.proj.TtlSetting) (a3 : (Option ((Gen.proj.ProjBuilder α) → α → Bool))) : (Except Gen.proj.ProjError Unit) :=
-  dbgTrace "opaque proj::ProjBuilder::download_file" fun _ => default
-@[implemented_by Gen.proj.ProjBuilder.download_file.hit] opaque Gen.proj.ProjBuilder.download_file {α : Type} [Num α] (a0 : (Gen.proj.ProjBuilder α)) (a1 : String) (a2 : Gen.proj.TtlSetting) (a3 : (Option ((Gen.proj.ProjBuilder α) → α → Bool))) : (Except Gen.proj.ProjError Unit)
-
-@[nospecialize] def Gen.proj.ProjBuilder.enable_network {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (enable : Bool) : (Except Gen.proj.ProjError (Int × (Gen.proj.ProjBuilder α))) := do
-  let mut self := self
-  self := ({ self with net := ({ self.net with enabled := enable } : (Gen.network.GridContext α)) } : (Gen.proj.ProjBuilder α))
-  return (if (enable && (Gen.network.GridContext.network_possible (α := α) self.net)) then (1 : Int) else 0, self)
-
-@[nospecialize] def Gen.proj.ProjBuilder.get_url_endpoint {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : (Except Gen.proj.ProjError String) :=
-  .ok self.net.endpoint
 
 @[nospecialize] def Gen.proj.ProjBuilder.set_grid_cache_enabled {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (mode : Gen.proj.GridCacheMode) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α)) := do
   let mut self := self
@@ -140,20 +150,12 @@ deriving Inhabited
   self := ({ self with net := t'2 } : (Gen.proj.ProjBuilder α))
   return self
 
-@[nospecialize] def Gen.proj.ProjBuilder.set_search_paths {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (newpath : String) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α)) := do
+@[nospecialize] def Gen.proj.ProjBuilder.set_url_endpoint {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (endpoint : String) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α)) := do
   let mut self := self
-  let path := newpath
-  let t'1 ← Rs.okOr (some path) Gen.proj.ProjError.Path
-  let text := t'1
-  if (Rs.contains text (Rs.pChar '\x00')) = true then
-    throw Gen.proj.ProjError.Path
-  let t'3 := Gen.network.GridContext.push_search_path (α := α) self.net path
-  self := ({ self with net := t'3 } : (Gen.proj.ProjBuilder α))
+  let t'1 ← Except.mapError Gen.proj.ProjError.Creation ((Gen.outside.CString.new (α := α)) endpoint)
+  let u_checked := t'1
+  self := ({ self with net := ({ self.net with endpoint := endpoint } : (Gen.network.GridContext α)) } : (Gen.proj.ProjBuilder α))
   return self
-
-@[noinline, nospecialize] def Gen.proj.ProjBuilder.set_url_endpoint.hit {α : Type} [Num α] (a0 : (Gen.proj.ProjBuilder α)) (a1 : String) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α)) :=
-  dbgTrace "opaque proj::ProjBuilder::set_url_endpoint" fun _ => default
-@[implemented_by Gen.proj.ProjBuilder.set_url_endpoint.hit] opaque Gen.proj.ProjBuilder.set_url_endpoint {α : Type} [Num α] (a0 : (Gen.proj.ProjBuilder α)) (a1 : String) : (Except Gen.proj.ProjError (Gen.proj.ProjBuilder α))
 
 @[nospecialize] def Gen.proj.ProjBuilder.set_user_directory_path {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (path : String) : (Gen.proj.ProjBuilder α) := Id.run do
   let mut self := self
@@ -172,9 +174,6 @@ deriving Inhabited
   let t'5 := Gen.network.GridContext.set_cache_dir (α := α) self.net path'1
   self := ({ self with net := t'5 } : (Gen.proj.ProjBuilder α))
   return self
-
-@[nospecialize] def Gen.proj.ProjBuilder.user_writable_directory {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) : String :=
-  Gen.network.GridContext.cache_directory (α := α) self.net
 
 @[nospecialize] def Gen.proj.ProjBuilder.within {α : Type} [Num α] {T' : Type} [Inhabited T'] (self : (Gen.proj.ProjBuilder α)) (body : (Unit → T')) : T' :=
   ((Gen.network.with_context (α := α)) self.net body : T')

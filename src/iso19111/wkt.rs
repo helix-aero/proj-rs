@@ -870,7 +870,7 @@ fn export_geocentric(
 ) -> Result<(), FactoryError> {
     if formatter.esri {
         return Err(FactoryError::Format(
-            "a geocentric CRS is not supported in WKT1 Esri".to_owned(),
+            "Geocentric CRS not supported in WKT1_ESRI".to_owned(),
         ));
     }
     let keyword = if formatter.wkt2 { "GEODCRS" } else { "GEOCCS" };
@@ -1187,8 +1187,18 @@ fn projected_proj4_extension(crs: &ProjectedCRS) -> Option<String> {
         crs.conversion.identified.proj_method_override.as_deref(),
         Some("tmerc approx" | "utm approx")
     );
-    if crs.identified.extension_proj4.is_none() && !approx && !loses_authalic_sphere(crs) {
+    let custom = crs.conversion.method().name().starts_with("PROJ ")
+        && crs.identified.extension_proj4.is_none();
+    if crs.identified.extension_proj4.is_none() && !approx && !custom && !loses_authalic_sphere(crs)
+    {
         return None;
+    }
+    if custom {
+        let text = crs.export_to_proj_string().ok()?;
+        return Some(
+            text.replace(" +units=m ", " ")
+                .replace(" +no_defs +type=crs", " +wktext +no_defs"),
+        );
     }
     let text = crs.export_to_proj_string().ok()?;
     Some(text.replace(" +type=crs", ""))
@@ -1923,6 +1933,20 @@ fn export_ensemble_as_datum(ensemble: &DatumEnsemble, formatter: &mut WktFormatt
     }
 }
 
+/// Whether the ESRI authority has one vertical datum of that name.
+fn is_esri_vertical_datum(name: &str, formatter: &WktFormatter) -> bool {
+    formatter.db.as_ref().is_some_and(|db| {
+        AuthorityFactory::create(db, "ESRI")
+            .create_objects_from_name(
+                name,
+                &[ObjectType::VerticalReferenceFrame],
+                NameMatch::Exact,
+                2,
+            )
+            .is_ok_and(|found| found.len() == 1)
+    })
+}
+
 fn export_vertical_datum(datum: &VerticalReferenceFrame, formatter: &mut WktFormatter) {
     if formatter.wkt2 && formatter.keywords_2019 {
         if let Some(epoch) = datum.frame_epoch {
@@ -1953,7 +1977,7 @@ fn export_vertical_datum(datum: &VerticalReferenceFrame, formatter: &mut WktForm
     if !formatter.wkt2 && formatter.esri {
         if let Some(alias) = esri_alias(&datum.identified, "vertical_datum", formatter) {
             name = alias;
-        } else {
+        } else if !is_esri_vertical_datum(&name, formatter) {
             name = morph_name_to_esri(&name);
         }
     }
@@ -3364,23 +3388,15 @@ fn wkt1_parameter_name(
 ) -> Option<String> {
     if let Some(method) = method {
         let code = parameter.code.parse::<i32>().unwrap_or(0);
-        let found = if code != 0 {
-            method
-                .params
-                .iter()
-                .find(|param| param.epsg_code == code)
-                .or_else(|| {
-                    method
-                        .params
-                        .iter()
-                        .find(|param| names_match(param.wkt2_name, &parameter.name))
+        let params = || method.params.iter();
+        let found = params()
+            .find(|param| code != 0 && param.epsg_code == code)
+            .or_else(|| params().find(|param| names_match(param.wkt2_name, &parameter.name)))
+            .or_else(|| {
+                params().find(|param| {
+                    super::equiv::are_equivalent_parameters(param.wkt2_name, &parameter.name)
                 })
-        } else {
-            method
-                .params
-                .iter()
-                .find(|param| names_match(param.wkt2_name, &parameter.name))
-        };
+            });
         if let Some(param) = found {
             return param.wkt1_name.map(str::to_owned);
         }

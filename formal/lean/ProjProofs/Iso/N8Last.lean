@@ -87,20 +87,6 @@ theorem n8_geocentric (tokens : Array (String × String)) (c : model.Crs α) (h 
   cases h
   exact ⟨d, u, _, h1, h2, rfl, rfl, rfl⟩
 
-/-- `read_crs_value` answers exactly when the JSON value is read as a CRS, and it is that CRS. -/
-theorem n8_read_crs_value (r : Unit → Gen.crs.ignf_definition.Cycle α) (v : Gen.crs_text.Value α) (db : factory.DatabaseContext α) (c : model.Crs α) :
-    json_read.read_crs_value.once r v db = some c ↔
-      ∃ rd, (r ()).part2.iso19111_json_read_Reader_create ⟨some db, none⟩ v = .ok (.Crs c, rd) := by
-  unfold json_read.read_crs_value.once
-  dsimp only
-  cases (r ()).part2.iso19111_json_read_Reader_create ⟨some db, none⟩ v with
-  | error e => exact ⟨fun g => (by cases g), fun ⟨_, g⟩ => (by cases g)⟩
-  | ok x =>
-    obtain ⟨o, rd⟩ := x
-    cases o with
-    | Crs d => exact ⟨fun g => (by cases g; exact ⟨rd, rfl⟩), fun ⟨_, g⟩ => (by cases g; rfl)⟩
-    | _ => exact ⟨fun g => (by cases g), fun ⟨_, g⟩ => (by cases g)⟩
-
 /-- With the network on, a file that is not on the disk is to be downloaded, when its address names a file and there is a
 directory to write in. -/
 theorem n8_download_missing (ctx : Gen.network.GridContext α) (name file dir : String) (ttl : Gen.proj.TtlSetting) (hn : ctx.enabled = true)

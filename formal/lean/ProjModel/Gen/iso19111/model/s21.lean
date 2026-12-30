@@ -19,17 +19,17 @@ namespace ProjModel
   formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
   return (t'3, formatter)
 
-@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.model.CoordinateOperation.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
-  let t'2 ← Gen.iso19111.wkt.export_concatenated (α := α) self formatter
+  let t'2 ← Gen.iso19111.wkt.export_operation (α := α) self formatter
   formatter := t'2
   let t'3 := formatter.result
   formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
   return (t'3, formatter)
 
-@[nospecialize] def Gen.iso19111.model.CoordinateOperation.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+@[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter
-  let t'2 ← Gen.iso19111.wkt.export_operation (α := α) self formatter
+  let t'2 ← Gen.iso19111.wkt.export_concatenated (α := α) self formatter
   formatter := t'2
   let t'3 := formatter.result
   formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))

@@ -13,7 +13,11 @@ import ProjModel.Gen.engine.s02
 import ProjModel.Gen.iso19111.alternatives.s00
 import ProjModel.Gen.iso19111.alternatives.s03
 import ProjModel.Gen.iso19111.alternatives.s16
+import ProjModel.Gen.iso19111.factory.s00
+import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
+import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.pipeline.s00
 import ProjModel.Gen.iso19111.select.s00
 import ProjModel.Gen.iso19111.select.s01
 import ProjModel.Gen.iso19111.select.s04
@@ -256,9 +260,23 @@ deriving Inhabited
   | Gen.api.transformer.Route.Unavailable _ =>
     none
 
-@[noinline, nospecialize] def Gen.api.transformer.Transformer.operations.hit {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α))) :=
-  dbgTrace "opaque api::transformer::Transformer::operations" fun _ => default
-@[implemented_by Gen.api.transformer.Transformer.operations.hit] opaque Gen.api.transformer.Transformer.operations {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α)))
+@[nospecialize] def Gen.api.transformer.domain_of {α : Type} [Num α] (area : (Gen.api.crs.BBox α)) : (Except Gen.api.error.Error (Gen.iso19111.model.ObjectDomain α)) :=
+  Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.InvalidInput ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Except.map (Gen.iso19111.model.ObjectDomain.from_bounding_box (α := α)) ((Gen.iso19111.model.BoundingBox.create (α := α)) area.west area.south area.east area.north))
+
+@[nospecialize] def Gen.api.transformer.Transformer.operations {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α))) := do
+  let t'1 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.NoOperation ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Gen.context.Context.database (α := α) self.context.legacy)
+  let db := t'1
+  let mut request := (Gen.iso19111.factory.CoordinateOperationContext.create (α := α)) db ""
+  let (t'2, t'3) := Gen.iso19111.factory.CoordinateOperationContext.set_spatial_criterion (α := α) request Gen.iso19111.factory.SpatialCriterion.PartialIntersection
+  request := t'3
+  let t'4 ← Rs.transposeO (Option.map (Gen.api.transformer.domain_of (α := α)) self.area)
+  let (t'5, t'6) := Gen.iso19111.factory.CoordinateOperationContext.set_area_of_interest (α := α) request t'4
+  request := t'6
+  let (t'7, t'8) := Gen.iso19111.factory.CoordinateOperationContext.set_ballpark_use (α := α) request (match self.ballpark with | Gen.api.transformer.Ballpark.Allowed => Gen.iso19111.factory.BallparkUse.Allow | Gen.api.transformer.Ballpark.Forbidden => Gen.iso19111.factory.BallparkUse.Forbid)
+  request := t'8
+  let t'9 ← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.NoOperation ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) ((Gen.network.with_context (α := α)) self.context.net (fun (_ : Unit) => Gen.iso19111.factory.CoordinateOperationFactory.create_operations (α := α) (Gen.iso19111.factory.CoordinateOperationFactory.create (α := α)) self.source.object self.target.object request) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))))
+  let operations := t'9
+  return operations.map (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => ({ name := some (Gen.iso19111.model.CoordinateOperation.name (α := α) operation), accuracy := Gen.iso19111.model.CoordinateOperation.accuracy (α := α) operation, proj_string := (Gen.iso19111.model.CoordinateOperation.export_to_proj_string_with_database (α := α) operation db Gen.iso19111.pipeline.ProjLines.Single).toOption, ballpark := Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation (α := α) operation } : (Gen.api.transformer.OperationInfo α)))
 
 @[nospecialize] def Gen.api.transformer.TransformerBuilder.allow_ballpark {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (ballpark : Gen.api.transformer.Ballpark) : (Gen.api.transformer.TransformerBuilder α) := Id.run do
   let mut self := self
@@ -274,9 +292,6 @@ deriving Inhabited
   let mut self := self
   self := ({ self with backend := backend } : (Gen.api.transformer.TransformerBuilder α))
   return self
-
-@[nospecialize] def Gen.api.transformer.domain_of {α : Type} [Num α] (area : (Gen.api.crs.BBox α)) : (Except Gen.api.error.Error (Gen.iso19111.model.ObjectDomain α)) :=
-  Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => Gen.api.error.Error.InvalidInput ((Gen.iso19111.model.FactoryError.fmt (α := α) error "").toOption.getD "")) (Except.map (Gen.iso19111.model.ObjectDomain.from_bounding_box (α := α)) ((Gen.iso19111.model.BoundingBox.create (α := α)) area.west area.south area.east area.north))
 
 @[nospecialize] def Gen.api.transformer.TransformerBuilder.select {α : Type} [Num α] (self : (Gen.api.transformer.TransformerBuilder α)) (policy : Gen.iso19111.alternatives.BestPolicy) : (Except Gen.api.error.Error (Gen.api.transformer.Route α)) := do
   let context := self.source.context

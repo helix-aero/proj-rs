@@ -343,7 +343,7 @@ structure Gen.iso19111.json.write_abridged_transformation.Cycle (α : Type) [Num
     | some ensemble =>
       let t'15 := Gen.iso19111.json.Writer.key (α := α) writer "datum_ensemble"
       writer := t'15
-      let t'17 ← Gen.iso19111.json.write_ensemble (α := α) writer ensemble db
+      let t'17 ← Gen.iso19111.json.write_ensemble (α := α) writer ensemble db place.chain
       writer := t'17
     | _ =>
       pure ()

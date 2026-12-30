@@ -420,7 +420,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.projstring.derived_geographic_proj {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) (extras : (Gen.iso19111.projstring.ProjExtras α)) : (Except Gen.iso19111.model.FactoryError String) := do
   if (Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) ≠ Gen.iso19111.niche.DerivedKind.Geographic then
-    throw (Gen.iso19111.model.FactoryError.Format "this CRS kind has no PROJ string export")
+    throw (Gen.iso19111.model.FactoryError.Format ("Derived" ++ (match (Gen.iso19111.niche.DerivedCRS.kind (α := α) crs) with | Gen.iso19111.niche.DerivedKind.Geographic => "Geographic" | Gen.iso19111.niche.DerivedKind.Geodetic => "Geodetic" | Gen.iso19111.niche.DerivedKind.Vertical => "Vertical" | Gen.iso19111.niche.DerivedKind.Engineering => "Engineering" | Gen.iso19111.niche.DerivedKind.Parametric => "Parametric" | Gen.iso19111.niche.DerivedKind.Temporal => "Temporal") ++ "CRS cannot be exported to PROJ string"))
   let some step := (Gen.iso19111.model.Conversion.pole_rotation_proj_string (α := α) (Gen.iso19111.niche.DerivedCRS.deriving_conversion (α := α) crs)).or (Gen.iso19111.model.Conversion.export_to_proj_string (α := α) (Gen.iso19111.niche.DerivedCRS.deriving_conversion (α := α) crs)).toOption
     | throw (Gen.iso19111.model.FactoryError.Format "DerivedGeographicCRS cannot be exported to PROJ string")
   let t'1 ← Rs.okOr (Gen.iso19111.niche.DerivedCRS.geodetic_base (α := α) crs) (Gen.iso19111.model.FactoryError.Format "DerivedGeographicCRS cannot be exported to PROJ string")

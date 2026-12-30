@@ -56,4 +56,7 @@ namespace ProjModel
     let t'1 ← Gen.engine.Params.number (α := α) params "t_final"
     Rs.okOr t'1 (Gen.engine.CreateError.IllegalValue "t_final")
 
+@[nospecialize] def Gen.projections.gridshift.now_year_written {α : Type} [Num α] : α :=
+  (let seconds := (Option.map (fun (elapsed : Int) => Int.tdiv elapsed 1000) (Gen.outside.since_epoch (α := α)).toOption).getD (0 : Int); (1970.0 : α) + (((Gen.projections.gridshift.f64_u64 (α := α)) seconds) / (((365.25 : α) * (24.0 : α)) * (3600.0 : α))))
+
 end ProjModel

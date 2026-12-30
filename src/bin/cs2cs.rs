@@ -563,9 +563,7 @@ enum BuildPath {
     Iso,
     /// (2) Two PROJ strings, `SidePair::open`.
     SidePair,
-    /// (3) The legacy EPSG pipeline builder, `CrsPipeline::create`.
-    LegacyEpsg,
-    /// (4) The facade, `Proj::new_known_crs`.
+    /// (3) The facade, `Proj::new_known_crs`.
     Facade,
 }
 
@@ -574,7 +572,6 @@ impl BuildPath {
         match self {
             Self::Iso => "iso",
             Self::SidePair => "side-pair",
-            Self::LegacyEpsg => "legacy-epsg",
             Self::Facade => "facade",
         }
     }
@@ -790,15 +787,6 @@ fn build_engine(
                 iso,
             })
             .map_err(InitError::Cause);
-    }
-    if epsg_token(source) && epsg_token(target) {
-        if let Ok(pipe) = CrsPipeline::create(source, target) {
-            return Ok(BuiltEngine {
-                engine: Engine::Pipe(pipe),
-                path: BuildPath::LegacyEpsg,
-                iso,
-            });
-        }
     }
     let catalog = Catalog::open();
     let swap_in = catalog.layout(source).lat_first;

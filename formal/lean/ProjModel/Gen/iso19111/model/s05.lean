@@ -259,6 +259,9 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
       return hits.map (fun ((crs, c) : ((Gen.iso19111.model.VerticalCRS α) × Int)) => (Gen.iso19111.model.Crs.Vertical crs, c))
   return #[]
 
+@[nospecialize] def Gen.iso19111.model.Crs.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
+  ((Gen.iso19111.normalize.normalized_crs (α := α)) self).getD self
+
 @[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_json {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (format : Gen.iso19111.json.JsonFormat) : String := Id.run do
   let mut writer := (Gen.iso19111.json.Writer.new (α := α)) format
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer
@@ -277,6 +280,14 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
   let t'14 := Gen.iso19111.json.Writer.end_object (α := α) writer
   writer := t'14
   return Gen.iso19111.json.Writer.finish (α := α) writer
+
+@[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
+  let mut formatter := formatter
+  let t'2 := Gen.iso19111.wkt.export_ellipsoid (α := α) self formatter
+  formatter := t'2
+  let t'3 := formatter.result
+  formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
+  return (t'3, formatter)
 
 @[nospecialize] def Gen.iso19111.model.BoundCRS.from_towgs84 {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (values : (Array α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.BoundCRS α)) := do
   let t'1 ← (Gen.iso19111.bound_import.bind_towgs84 (α := α)) source values
@@ -358,19 +369,8 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
   formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
   return (t'3, formatter)
 
-@[nospecialize] def Gen.iso19111.model.Crs.normalize_for_visualization {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
-  ((Gen.iso19111.normalize.normalized_crs (α := α)) self).getD self
-
 @[nospecialize] def Gen.iso19111.model.DerivedConversion.convert_to_other_method {α : Type} [Num α] (self : (Gen.iso19111.model.DerivedConversion α)) (method_code : Int) : (Option (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.convmethod.convert_to_other_method (α := α)) (Gen.iso19111.model.DerivedConversion.source_crs (α := α) self) (Gen.iso19111.model.DerivedConversion.conversion' (α := α) self) method_code
-
-@[nospecialize] def Gen.iso19111.model.Ellipsoid.export_to_wkt {α : Type} [Num α] (self : (Gen.iso19111.model.Ellipsoid α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
-  let mut formatter := formatter
-  let t'2 := Gen.iso19111.wkt.export_ellipsoid (α := α) self formatter
-  formatter := t'2
-  let t'3 := formatter.result
-  formatter := ({ formatter with result := default } : (Gen.iso19111.wkt.WktFormatter α))
-  return (t'3, formatter)
 
 @[nospecialize] def Gen.iso19111.model.Identifier.export_to_wkt {α : Type} [Num α] (self : Gen.iso19111.model.Identifier) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do
   let mut formatter := formatter

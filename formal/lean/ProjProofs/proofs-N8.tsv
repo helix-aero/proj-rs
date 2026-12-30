@@ -54,6 +54,5 @@ src/iso19111/pipeline.rs	PipelineFormatter::finish_layout	ProjModel.N8PipeWhole.
 src/iso19111/metadata.rs	Extent::from_bbox	ProjModel.N8Last.n8_from_bbox	over the reals: accepted exactly when south is not north of north; every extent made has that one box and nothing else
 src/grid_file.rs	GridFile::read_whole	ProjModel.N8Last.n8_read_whole_local	a local file (the remote one is not covered): what is given has as many bytes as the size known, which is not more than allowed
 src/iso19111/proj_crs.rs	geocentric_from_proj_string	ProjModel.N8Last.n8_geocentric	every CRS made: the frame read from the string, its three axes in the unit of +units and +to_meter
-src/iso19111/json_read.rs	read_crs_value	ProjModel.N8Last.n8_read_crs_value	answers exactly when the JSON value is read as a CRS, and it is that CRS
 src/network_download.rs	is_download_needed	ProjModel.N8Last.n8_download_missing	network on, an address that names a file and a directory to write in: a file that is not on the disk is to be downloaded
 src/proj/bounds.rs	Proj::axis_order	ProjModel.N8Last.n8_axis_order	a native pipeline, both directions, every answer: latitude first exactly when its text ends (forward) or starts (inverse) with the unit step and the axis swap, longitude first exactly when with the unit step alone, else an error

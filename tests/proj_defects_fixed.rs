@@ -911,6 +911,26 @@ fn nicol_covers_one_hemisphere() {
     );
 }
 
+/// The registered transformation (IGNF TSG783) turns by up to 2.38 seconds and scales by 11.47 ppm.
+/// PROJ joins it to a null one and keeps its three translations alone.
+#[test]
+fn a_helmert_after_a_null_one_keeps_its_rotations() {
+    let (lat, lon) = (-17.231_025_6, -149.186_760_1);
+    let wgs84 = cs2cs("EPSG:4326", "EPSG:4978", &format!("{lat} {lon} 50"));
+    let [x, y, z] = cs2cs("EPSG:4326", "IGNF:TAHI79", &format!("{lat} {lon} 50"));
+    let second = std::f64::consts::PI / 648_000.0;
+    let (rx, ry, rz) = (2.3847 * second, 1.3896 * second, 0.877 * second);
+    let scale = 1.0 + 11.4741e-6;
+    let back = [
+        221.525 + scale * (x - rz * y + ry * z),
+        152.948 + scale * (rz * x + y - rx * z),
+        176.768 + scale * (-ry * x + rx * y + z),
+    ];
+    for (got, want) in back.iter().zip(wgs84) {
+        assert!((got - want).abs() < 0.01, "{back:?} {wgs84:?}");
+    }
+}
+
 /// `d` is an axis that points down: a point 100 m up is at -100 on it, and -100 on it is 100 m up.
 #[test]
 fn a_third_axis_down_changes_the_sign_of_the_height() {
@@ -944,4 +964,23 @@ fn a_third_axis_down_changes_the_sign_of_the_height() {
     let down = "+proj=utm +zone=31 +datum=WGS84 +axis=end";
     assert!((height(down, up) + 100.0).abs() < 1e-6);
     assert!((height(down, down) - 100.0).abs() < 1e-6);
+}
+
+/// `gie` ends with the number of failed tests, of which a process keeps the last eight bits (POSIX
+/// `exit`): 256 failures were a success. The number is the count of the lines written here.
+#[test]
+fn a_gie_run_with_256_failures_is_not_a_success() {
+    let mut text = String::from("<gie>\noperation +proj=noop\ntolerance 1 mm\n");
+    for _ in 0..256 {
+        text.push_str("accept 0 0\nexpect 1 1\n");
+    }
+    text.push_str("</gie>\n");
+    let file = std::env::temp_dir().join(format!("proj-rs-gie-256-{}.gie", std::process::id()));
+    std::fs::write(&file, text).expect("write the gie file");
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_gie"))
+        .args([std::ffi::OsStr::new("-q"), file.as_os_str()])
+        .status()
+        .expect("run gie");
+    let _removed = std::fs::remove_file(&file);
+    assert_eq!(status.code(), Some(255));
 }

@@ -41,4 +41,10 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.grid_info.with_records_untouched {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Unit → T')) : T' :=
   body ()
 
+@[nospecialize] def Gen.grid_info.with_network_off_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Int → T')) : (T' × Int) :=
+  (let previous := (Gen.grid_info.SUSPENDED (α := α) : Int); let answer := body (previous + (1 : Int)); (answer, Rs.imax 0 (Rs.imin (2 ^ 32 - 1) ((previous + (1 : Int)) - (1 : Int)))))
+
+@[nospecialize] def Gen.grid_info.with_records_untouched_written {α : Type} [Num α] {T' : Type} [Inhabited T'] (body : (Int → T')) : (T' × Int) :=
+  (let previous := (Gen.grid_info.UNTOUCHED (α := α) : Int); let answer := body (previous + (1 : Int)); (answer, Rs.imax 0 (Rs.imin (2 ^ 32 - 1) ((previous + (1 : Int)) - (1 : Int)))))
+
 end ProjModel
