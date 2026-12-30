@@ -453,6 +453,10 @@ struct Nicol;
 impl Kernel for Nicol {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         const EPS: f64 = 1e-10;
+        let pole = (phi.abs() - FRAC_PI_2).abs() < EPS;
+        if lam.abs() > FRAC_PI_2 + EPS && !pole {
+            return Err(TransformError::OutsideDomain);
+        }
         if lam.abs() < EPS {
             return Ok((0.0, phi));
         }
@@ -462,7 +466,7 @@ impl Kernel for Nicol {
         if (lam.abs() - FRAC_PI_2).abs() < EPS {
             return Ok((lam * phi.cos(), FRAC_PI_2 * phi.sin()));
         }
-        if (phi.abs() - FRAC_PI_2).abs() < EPS {
+        if pole {
             return Ok((0.0, phi));
         }
         let tb = FRAC_PI_2 / lam - lam / FRAC_PI_2;

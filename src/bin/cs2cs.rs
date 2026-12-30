@@ -128,6 +128,8 @@ fn command(argv: Vec<String>) -> ExitCode {
     } else {
         geoid_without_height(&build_source, &build_target)
     };
+    let (source_height, build_source) = HeightAxis::split(build_source);
+    let (target_height, build_target) = HeightAxis::split(build_target);
     let filter = CandidateFilter {
         accuracy: opts.accuracy,
         ballpark: if opts.allow_ballpark {
@@ -196,6 +198,7 @@ fn command(argv: Vec<String>) -> ExitCode {
     let job = Job {
         engine: &engine,
         style: &style,
+        heights: (source_height, target_height),
         echo: opts.echo,
         reverse_out: opts.reverse_out,
         error_text: &opts.error_text,
@@ -254,6 +257,8 @@ struct Job<'a> {
     dst_to_degrees: f64,
     /// `--s_epoch`, else `--t_epoch`. It replaces the input time, as PROJ's `set v_4` does.
     epoch: Option<f64>,
+    /// The third axes of the source and of the target.
+    heights: (HeightAxis, HeightAxis),
 }
 
 fn read_buf<R: BufRead>(reader: R, job: &Job<'_>, stdout: &mut impl Write) -> ExitCode {
@@ -314,8 +319,13 @@ fn emit_line(line: &str, slot: LineSlot, job: &Job<'_>, stdout: &mut impl Write)
         Drawn::Failed(parsed.z)
     } else {
         let t = job.epoch.unwrap_or(parsed.t);
-        match job.engine.apply(parsed.x, parsed.y, parsed.z, t) {
-            Ok((x, y, z)) => Drawn::Value(x * job.dst_to_degrees, y * job.dst_to_degrees, z),
+        let z = job.heights.0.apply(parsed.z);
+        match job.engine.apply(parsed.x, parsed.y, z, t) {
+            Ok((x, y, z)) => Drawn::Value(
+                x * job.dst_to_degrees,
+                y * job.dst_to_degrees,
+                job.heights.1.apply(z),
+            ),
             Err(_) => Drawn::Failed(f64::INFINITY),
         }
     };
@@ -583,6 +593,53 @@ struct BuiltEngine {
     engine: Engine,
     path: BuildPath,
     iso: IsoStatus,
+}
+
+/// The direction of the third axis of a side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeightAxis {
+    Up,
+    Down,
+}
+
+impl HeightAxis {
+    /// `definition` with a third axis up, and the axis that the third letter of its `+axis=` names. The
+    /// CRS read from a PROJ string keeps the first two letters only.
+    fn split(definition: String) -> (Self, String) {
+        let bare = |word: &str| word.trim_start_matches('+').to_owned();
+        let words: Vec<&str> = definition.split(' ').collect();
+        let is_a_step = |word: &str| matches!(bare(word).as_str(), "step" | "proj=axisswap");
+        let is_down = |word: &str| {
+            bare(word)
+                .strip_prefix("axis=")
+                .is_some_and(|axis| axis.len() == 3 && axis.ends_with('d'))
+        };
+        if !words.iter().any(|word| bare(word).starts_with("proj="))
+            || words.iter().any(|word| is_a_step(word))
+            || !words.iter().any(|word| is_down(word))
+        {
+            return (Self::Up, definition);
+        }
+        let up = words
+            .iter()
+            .map(|word| {
+                if is_down(word) {
+                    format!("{}u", &word[..word.len() - 1])
+                } else {
+                    (*word).to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        (Self::Down, up)
+    }
+
+    fn apply(self, z: f64) -> f64 {
+        match self {
+            Self::Up => z,
+            Self::Down => 0.0 - z,
+        }
+    }
 }
 
 /// Writes the path line to stderr when `PROJ_RS_TRACE_PATH` is set. Off by default.

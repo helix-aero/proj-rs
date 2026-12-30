@@ -1750,11 +1750,14 @@ fn build_object(
 }
 
 /// The coordinate operation `text` names, with `-k operation`: `AUTH:code` is
-/// read as a URN, and a name is searched.
+/// read as a URN, a name is searched, and any other text is read as without `-k`.
 fn operation_object(
     db: &crate::DatabaseContext,
     text: &str,
 ) -> Result<crate::AuthorityObject, String> {
+    if looks_like_json(text) || crate::iso19111::opens_as_wkt(text) {
+        return create_default(db, text);
+    }
     let tokens: Vec<&str> = text.split(':').collect();
     if let [authority, code] = tokens.as_slice() {
         return crate::AuthorityFactory::create(db, *authority)
@@ -1762,10 +1765,8 @@ fn operation_object(
             .map(crate::AuthorityObject::Operation)
             .map_err(|error| unreadable(INPUT, text, &reason(&error)));
     }
-    if text.contains(':') {
-        return Err(
-            "-k operation is not supported yet: coordinate operations are not described".to_owned(),
-        );
+    if text.contains([':', '=']) {
+        return create_default(db, text);
     }
     named_object(db, text, ObjectKind::Operation)
 }
@@ -1803,7 +1804,10 @@ fn create_default(
             .map(crate::AuthorityObject::Operation)
             .map_err(|error| unreadable(INPUT, text, &reason(&error)));
     }
-    if looks_like_json(text) || crate::iso19111::opens_as_wkt(text) {
+    if looks_like_json(text)
+        || crate::iso19111::opens_as_wkt(text)
+        || text.starts_with("urn:ogc:def:")
+    {
         return crate::iso19111::create_object_from_user_input(text, db)
             .map_err(|error| reason(&error))
             .and_then(described)

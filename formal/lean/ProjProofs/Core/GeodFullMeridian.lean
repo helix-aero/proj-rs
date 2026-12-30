@@ -10,23 +10,23 @@ namespace ProjModel.Gen.geodesic.FullF1
 
 open LotC ProjModel.Gen.geodesic
 
-private theorem outmask_eq : Rs.bitAnd (GEOD_DISTANCE (α := ℝ)) (OUT_ALL (α := ℝ)) = 1024 := by
+private theorem meridian_outmask_eq : Rs.bitAnd (GEOD_DISTANCE (α := ℝ)) (OUT_ALL (α := ℝ)) = 1024 := by
   show Rs.bitAnd (Rs.bitOr (Rs.shl 1 10) (Rs.shl 1 0)) 32640 = 1024
   decide
 
-private theorem no_scale : Rs.bitAnd 1024 (GEOD_GEODESICSCALE (α := ℝ)) = 0 := by
+private theorem meridian_no_scale : Rs.bitAnd 1024 (GEOD_GEODESICSCALE (α := ℝ)) = 0 := by
   show Rs.bitAnd 1024 (Rs.bitOr (Rs.bitOr (Rs.shl 1 13) (Rs.shl 1 0)) (Rs.shl 1 2)) = 0
   decide
 
-private theorem no_area : Rs.bitAnd 1024 (GEOD_AREA (α := ℝ)) = 0 := by
+private theorem meridian_no_area : Rs.bitAnd 1024 (GEOD_AREA (α := ℝ)) = 0 := by
   show Rs.bitAnd 1024 (Rs.bitOr (Rs.shl 1 14) (Rs.shl 1 4)) = 0
   decide
 
-private theorem no_redl : Rs.bitAnd 1024 (GEOD_REDUCEDLENGTH (α := ℝ)) = 0 := by
+private theorem meridian_no_redl : Rs.bitAnd 1024 (GEOD_REDUCEDLENGTH (α := ℝ)) = 0 := by
   show Rs.bitAnd 1024 (Rs.bitOr (Rs.bitOr (Rs.shl 1 12) (Rs.shl 1 0)) (Rs.shl 1 2)) = 0
   decide
 
-private theorem has_dist : Rs.bitAnd 1024 (GEOD_DISTANCE (α := ℝ)) ≠ 0 := by
+private theorem meridian_has_dist : Rs.bitAnd 1024 (GEOD_DISTANCE (α := ℝ)) ≠ 0 := by
   show Rs.bitAnd 1024 (Rs.bitOr (Rs.shl 1 10) (Rs.shl 1 0)) ≠ 0
   decide
 
@@ -202,7 +202,7 @@ theorem inverse_solution_meridian (g : Geodesic ℝ) (hf : g.f = 0) (hf1 : g.f1 
       r.calp2 = ls := by
     have er : r = g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ)) := rfl
     unfold Geodesic.inverse_solution at er
-    simp only [id_run, id_pure, id_bind, outmask_eq, no_scale, ne_eq, not_true_eq_false, decide_false,
+    simp only [id_run, id_pure, id_bind, meridian_outmask_eq, meridian_no_scale, ne_eq, not_true_eq_false, decide_false,
       Bool.false_eq_true, ↓reduceIte] at er
     simp only [ad, isNeg, decide_eq_true_eq, l1, c0, num_mul, zero_mul, sc, lf1, lf2, ang_round_eq, num_abs, num_lt,
       num_isNan, sw, or_self, c5, decide_false, Bool.false_eq_true, ↓reduceIte] at er
@@ -211,7 +211,7 @@ theorem inverse_solution_meridian (g : Geodesic ℝ) (hf : g.f = 0) (hf1 : g.f1 
     simp only [cne, sne, decide_false, Bool.false_eq_true, ↓reduceIte, ite_self] at er
     simp only [hep, hn, zero_mul, add_zero, num_add, num_sqrt, sq1, num_mul, mul_one, one_mul, m3, z7, num_atan2,
       num_max, num_sub, sig, len1, len2, ge_iff_le, num_le, num_lt, sd, or_true, ↓reduceIte] at er
-    simp only [inner, decide_true, not_true_eq_false, not_false_eq_true, false_and, ↓reduceIte, no_area, no_redl, has_dist, ne_eq] at er
+    simp only [inner, decide_true, not_true_eq_false, not_false_eq_true, false_and, ↓reduceIte, meridian_no_area, meridian_no_redl, meridian_has_dist, ne_eq] at er
     rw [er]
     split_ifs <;> refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [num_add, num_mul, zero_add, zero_mul, one_mul, mul_one]
     all_goals ring

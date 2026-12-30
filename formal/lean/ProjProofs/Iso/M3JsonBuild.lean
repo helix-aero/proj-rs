@@ -216,20 +216,39 @@ theorem m3_coordinate_system_from_json (t : String) (c : CoordinateSystem α)
     | ok w => rw [e] at hv; cases hv; rfl
   · cases h
 
-/-- The value of a parameter is the one of the file: an integer for `EPSG:1049`, else a file name or a measure. -/
+private theorem either {β : Type} {c : Prop} [Decidable c] {a b x : β} (h : (if c then a else b) = x) : (c ∧ a = x) ∨ (¬ c ∧ b = x) := by
+  by_cases k : c
+  · exact .inl ⟨k, by rwa [if_pos k] at h⟩
+  · exact .inr ⟨k, by rwa [if_neg k] at h⟩
+
+/-- The value of a parameter is the one of the file: an integer for the EPSG code of an interpolation or horizontal CRS (parameters 1048
+and 1037), else a file name or a measure. -/
 theorem m3_build_parameter (r : Reader α) (o : Obj α) (p : Parameter α) (h : r.build_parameter o = .ok p) :
-    (∃ n, get_integer o "value" = .ok n ∧ p.value = .Integer n ∧ p.code_space = "EPSG" ∧ p.code = "1049") ∨
+    (∃ n, get_integer o "value" = .ok n ∧ p.value = .Integer n ∧
+      ((p.code_space = "EPSG" ∧ (p.code = "1048" ∨ p.code = "1037")) ∨
+        p.name = "EPSG code for Interpolation CRS" ∨ p.name = "EPSG code for Horizontal CRS")) ∨
     (∃ s, o.get "value" = some (.String s) ∧ p.value = .Filename s) ∨
     (∃ m, get_measure o = .ok m ∧ p.value = .Measure m) := by
   unfold Reader.build_parameter at h
   obtain ⟨i, -, h⟩ := bind_ok h
   dsimp only at h
-  split at h
-  · next k =>
-    obtain ⟨n, hn, h⟩ := bind_ok h
+  rcases either h with ⟨k, h⟩ | ⟨-, h⟩
+  · obtain ⟨n, hn, h⟩ := bind_ok h
     cases h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at k
-    exact .inl ⟨n, hn, rfl, k.1, k.2⟩
+    rw [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at k
+    refine .inl ⟨n, hn, rfl, ?_⟩
+    rcases k with ⟨a, b⟩ | b
+    · left
+      refine ⟨a, ?_⟩
+      split at b
+      · next e => exact .inl e
+      · next e => exact .inr e
+      · cases b
+    · right
+      split at b
+      · next e => exact .inl e
+      · next e => exact .inr e
+      · cases b
   · split at h
     · next s hs =>
       cases h

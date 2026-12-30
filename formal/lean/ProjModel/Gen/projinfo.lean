@@ -656,7 +656,7 @@ deriving Inhabited, Repr, DecidableEq
     return (← Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.projinfo.unreadable (α := α)) (Gen.projinfo.INPUT (α := α) : String) text ((Gen.projinfo.reason (α := α)) error)) (Except.map Gen.iso19111.factory.AuthorityObject.Operation operation))
   | _ =>
     pure ()
-  if (((Gen.projinfo.looks_like_json (α := α)) text) = true) ∨ (((Gen.iso19111.json.opens_as_wkt (α := α)) text) = true) then
+  if ((((Gen.projinfo.looks_like_json (α := α)) text) = true) ∨ (((Gen.iso19111.json.opens_as_wkt (α := α)) text) = true)) ∨ ((Rs.startsWith text (Rs.pStr "urn:ogc:def:")) = true) then
     return (← Except.mapError (fun (error : String) => (Gen.projinfo.unreadable (α := α)) (Gen.projinfo.INPUT (α := α) : String) text error) ((Except.mapError (fun (error : Gen.iso19111.model.FactoryError) => (Gen.projinfo.reason (α := α)) error) ((Gen.iso19111.json.create_object_from_user_input (α := α)) text db)).bind (Gen.projinfo.described (α := α))))
   let t'1 := (Gen.iso19111.json.create_from_user_input (α := α)) text db
   match t'1 with
@@ -700,6 +700,8 @@ deriving Inhabited, Repr, DecidableEq
   throw ("input string: " ++ text ++ ": no matching object")
 
 @[nospecialize] def Gen.projinfo.operation_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do
+  if (((Gen.projinfo.looks_like_json (α := α)) text) = true) ∨ (((Gen.iso19111.json.opens_as_wkt (α := α)) text) = true) then
+    return (← (Gen.projinfo.create_default (α := α)) db text)
   let tokens := Rs.split text (Rs.pChar ':')
   let t'1 := tokens
   let part__2 := t'1
@@ -711,8 +713,8 @@ deriving Inhabited, Repr, DecidableEq
     match t'1 with
     | _ =>
       pure ()
-  if (Rs.contains text (Rs.pChar ':')) = true then
-    throw "-k operation is not supported yet: coordinate operations are not described"
+  if (Rs.contains text (Rs.pAny #[':', '='])) = true then
+    return (← (Gen.projinfo.create_default (α := α)) db text)
   (Gen.projinfo.named_object (α := α)) db text Gen.projinfo.ObjectKind.Operation
 
 @[nospecialize] def Gen.projinfo.build_object {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) (text : String) (kind : (Option Gen.projinfo.ObjectKind)) : (Except String (Gen.iso19111.factory.AuthorityObject α)) := do

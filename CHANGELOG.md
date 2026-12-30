@@ -19,6 +19,18 @@ rest is outside semver.
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- `nicol` refuses a point more than 90 degrees from its central meridian: the map is a disk that covers a hemisphere, and two places had
+  one image.
+- A compressed block of a GeoTIFF read by `defmodel` is refused when its Adler-32 checksum does not agree: a damaged file was read
+  without a word.
+- `projinfo` reads an operation given as text with `-k operation`, and the URN of an operation, a datum, an ensemble, an ellipsoid or a
+  prime meridian.
+- PROJJSON: a transformation from or to an engineering CRS, or with a reference epoch (EPSG parameter 1049), is read.
+- A form feed between two words of a `tinshift` or `defmodel` file is refused: JSON has four blanks (RFC 8259).
+- `urn:ogc:def:coordinateOperation,` with operations that do not follow each other is refused: they were joined all the same.
+- A compound CRS whose parts are not a horizontal then a vertical CRS (or any spatial CRS then a temporal or parametric one) is refused, as
+  in PROJ: two vertical CRSs gave two geoid corrections.
+- `cs2cs` applies a third axis that points down, `+axis=end`: the height was printed with the opposite sign.
 - A WKT or PROJJSON number too large for a double, `inf` and `nan` are refused, as in PROJ: a CRS was read with an infinite longitude, and
   its PROJJSON was not JSON.
 - PROJJSON: control characters are escaped when written and refused when read, `\ud83d\ude00` is read as one character, and

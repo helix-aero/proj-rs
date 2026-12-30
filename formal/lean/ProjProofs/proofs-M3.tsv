@@ -151,7 +151,7 @@ src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_frame	Proj
 src/iso19111/json_read.rs	iso19111::json_read::Reader::properties	ProjModel.M3JsonBuild.m3_properties_name	when the name is required the object has one
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_cs	ProjModel.M3JsonBuild.m3_build_cs	an ellipsoidal or spherical system has two or three axes; only four kinds are read
 src/iso19111/json_read.rs	iso19111::json_read::coordinate_system_from_json	ProjModel.M3JsonBuild.m3_coordinate_system_from_json	the text is a JSON object of type CoordinateSystem
-src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	ProjModel.M3JsonBuild.m3_build_parameter	a value is an integer (EPSG 1049 only), a file name or a measure, as written
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	ProjModel.M3JsonBuild.m3_build_parameter	a value is an integer (EPSG 1048 and 1037, by code or by name, only), a file name or a measure, as written
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_projected_crs	ProjModel.M3JsonCrs.m3_build_projected_crs	a projected CRS has the Cartesian system and the properties of its object
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geographic_crs	ProjModel.M3JsonCrs.m3_build_geographic_crs	the system written is ellipsoidal; the properties are those of the object
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_crs	ProjModel.M3JsonCrs.m3_build_geodetic_crs	the system written is spherical, or Cartesian with exactly three axes

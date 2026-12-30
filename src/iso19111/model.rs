@@ -4033,7 +4033,87 @@ pub struct CompoundCRS {
     pub(crate) components: Vec<Crs>,
 }
 
+/// The message of `CompoundCRS::create` for parts that [`may_be_joined`] refuses.
+pub(crate) const NOT_ALLOWED_PARTS: &str = "components of the compound CRS do not belong to one of the allowed combinations of http://docs.opengeospatial.org/as/18-005r5/18-005r5.html#34";
+
+/// What a CRS is as a part of a compound CRS.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PartKind {
+    Horizontal,
+    Geodetic,
+    Engineering,
+    Vertical,
+    Temporal,
+    Parametric,
+    Compound,
+}
+
+/// The kind of the CRS and the number of its axes. A bound CRS counts as its source.
+fn part_kind(crs: &Crs) -> (PartKind, usize) {
+    let crs = match crs {
+        Crs::Bound(bound) => bound.source_crs(),
+        other => other,
+    };
+    match crs {
+        Crs::Geographic(geographic) => (
+            PartKind::Horizontal,
+            geographic.coordinate_system.axes.len(),
+        ),
+        Crs::Projected(projected) => (PartKind::Horizontal, projected.coordinate_system.axes.len()),
+        Crs::DerivedProjected(derived) => {
+            (PartKind::Horizontal, derived.coordinate_system.axes().len())
+        }
+        Crs::Engineering(engineering) => (
+            PartKind::Engineering,
+            engineering.coordinate_system.axes().len(),
+        ),
+        Crs::Derived(derived) => {
+            let axes = derived.coordinate_system.axes().len();
+            let kind = match derived.base_crs() {
+                Crs::Geographic(_) => PartKind::Horizontal,
+                Crs::Engineering(_) => PartKind::Engineering,
+                Crs::Vertical(_) => PartKind::Vertical,
+                Crs::Temporal(_) => PartKind::Temporal,
+                Crs::Parametric(_) => PartKind::Parametric,
+                _ => PartKind::Geodetic,
+            };
+            (kind, axes)
+        }
+        Crs::Vertical(_) => (PartKind::Vertical, 1),
+        Crs::Temporal(_) => (PartKind::Temporal, 1),
+        Crs::Parametric(_) => (PartKind::Parametric, 1),
+        Crs::Geodetic(_) | Crs::Bound(_) => (PartKind::Geodetic, 3),
+        Crs::Compound(_) => (PartKind::Compound, 3),
+    }
+}
+
+/// `CompoundCRS::create` (`crs.cpp`), after ISO 19111, 9.4: whether `second` may follow `first`.
+pub(crate) fn may_be_joined(first: &Crs, second: &Crs) -> bool {
+    let (first, axes) = part_kind(first);
+    let (second, second_axes) = part_kind(second);
+    let is_height =
+        second == PartKind::Vertical || (second == PartKind::Engineering && second_axes == 1);
+    let is_spatial = matches!(
+        first,
+        PartKind::Horizontal | PartKind::Geodetic | PartKind::Engineering | PartKind::Vertical
+    );
+    (first == PartKind::Horizontal && axes == 2 && is_height)
+        || (first == PartKind::Engineering && axes <= 2 && second == PartKind::Vertical)
+        || (is_spatial && matches!(second, PartKind::Temporal | PartKind::Parametric))
+}
+
 impl CompoundCRS {
+    /// [`Self::create`] for the parts that a text names: the first two have to be one of the
+    /// combinations of ISO 19111.
+    pub(crate) fn of_text(name: &str, components: Vec<Crs>) -> Result<Self, FactoryError> {
+        if let [first, second, ..] = components.as_slice() {
+            if !may_be_joined(first, second) {
+                return Err(FactoryError::Invalid(NOT_ALLOWED_PARTS.to_owned()));
+            }
+        }
+        Self::create(name, components)
+    }
+
     /// Build a compound CRS. An empty name becomes the component names joined
     /// with ` + `.
     ///

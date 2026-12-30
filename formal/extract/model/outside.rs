@@ -35,7 +35,7 @@ impl SqlError {
             Self::QueryReturnedNoRows => "Query returned no rows".to_owned(),
             Self::InvalidQuery => "Query is not read-only".to_owned(),
             Self::InvalidColumnType(index, name, _) => format!("Invalid column type at index: {index}, name: {name}"),
-            Self::ToSqlConversionFailure(_) => "conversion".to_owned(),
+            Self::ToSqlConversionFailure(text) => text.clone(),
             Self::Other(text) => text.clone(),
         }
     }

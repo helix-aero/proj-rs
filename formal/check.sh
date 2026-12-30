@@ -22,7 +22,11 @@ if grep -rnwE 'sorry|native_decide|unsafe|^axiom' formal/lean/ProjProofs --inclu
   echo "a proof is not finished" >&2
   exit 1
 fi
-(cd formal/lean && lake build ProjModel ProjProofs oracle)
+python3 formal/bundle.py
+(cd formal/lean && lake build ProjModel ProjBundle oracle) || {
+  echo "formal/bundle.py --where FILE:LINE names the proof file of a line of a bundle" >&2
+  exit 1
+}
 python3 formal/status.py --audit "$out/Audit.lean"
 (cd formal/lean && lake env lean "$out/Audit.lean") >"$out/audit.txt"
 if grep -oE '\[[^]]*\]' "$out/audit.txt" | tr -d '[]' | tr ',' '\n' | sed 's/^ *//' | sort -u |

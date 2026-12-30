@@ -7,6 +7,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.models.inflate.adler32 {α : Type} [Num α] (data : (Array Int)) : Int := Id.run do
+  let mut low := (1 : Int)
+  let mut high := (0 : Int)
+  for byte in data do
+    low := Int.tmod (low + byte) (65521 : Int)
+    high := Int.tmod (high + low) (65521 : Int)
+  return (high * (65536 : Int)) + low
+
 structure Gen.projections.models.inflate.Bits where
   data : (Array Int)
   pos : Int
@@ -310,7 +318,7 @@ deriving Inhabited, Repr, DecidableEq
       return (none, bits, out)
   return default
 
-@[nospecialize] def Gen.projections.models.inflate.inflate_blocks {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := do
+@[nospecialize] def Gen.projections.models.inflate.inflate_blocks {α : Type} [Num α] (data : (Array Int)) : (Option ((Array Int) × Int)) := do
   let mut bits := (Gen.projections.models.inflate.Bits.new (α := α)) data
   let mut out : (Array Int) := #[]
   let t'1 ← Gen.projections.models.inflate.fixed_pair (α := α)
@@ -376,16 +384,24 @@ deriving Inhabited, Repr, DecidableEq
     | _ =>
       return (← none)
     if last = (1 : Int) then
-      return (← some out)
+      return (← some (out, bits.pos))
   return default
 
-@[nospecialize] def Gen.projections.models.inflate.zlib_decode {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := Id.run do
+@[nospecialize] def Gen.projections.models.inflate.zlib_decode {α : Type} [Num α] (data : (Array Int)) : (Option (Array Int)) := do
   if (Int.ofNat data.size) < (6 : Int) then
-    return none
+    return (← none)
   let cmf := Rs.idx data (0 : Int)
   let flg := Rs.idx data (1 : Int)
   if (((Int.tmod ((cmf * (256 : Int)) + flg) (31 : Int)) ≠ (0 : Int)) ∨ ((Rs.bitAnd cmf (15 : Int)) ≠ (8 : Int))) ∨ ((Rs.bitAnd flg (32 : Int)) ≠ (0 : Int)) then
-    return none
-  return (Gen.projections.models.inflate.inflate_blocks (α := α)) (Rs.slice data (2 : Int) (Int.ofNat data.size))
+    return (← none)
+  let t'1 ← (Gen.projections.models.inflate.inflate_blocks (α := α)) (Rs.slice data (2 : Int) (Int.ofNat data.size))
+  let (out, used) := t'1
+  let t'2 ← Rs.checkedI 0 (2 ^ 64 - 1) (used + (2 : Int))
+  let start := t'2
+  let t'3 ← Rs.checkedI 0 (2 ^ 64 - 1) (start + (4 : Int))
+  let t'4 ← if start ≤ t'3 ∧ t'3 ≤ Int.ofNat data.size then some (Rs.slice data start t'3) else none
+  let stored := t'4
+  let sum := Rs.leInt #[Rs.idx stored (0 : Int), Rs.idx stored (1 : Int), Rs.idx stored (2 : Int), Rs.idx stored (3 : Int)].reverse
+  if (decide (sum = ((Gen.projections.models.inflate.adler32 (α := α)) out))) then some out else none
 
 end ProjModel

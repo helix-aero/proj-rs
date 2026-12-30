@@ -4850,7 +4850,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let t'3 ← (((rec' ()).part1.iso19111_json_crs_of_compound_name) right db).toOption.join
   let second := t'3
   let name := (Gen.iso19111.model.Crs.name (α := α) first) ++ " + " ++ (Gen.iso19111.model.Crs.name (α := α) second)
-  Option.map Gen.iso19111.model.Crs.Compound ((Gen.iso19111.model.CompoundCRS.create (α := α)) name #[first, second]).toOption
+  Option.map Gen.iso19111.model.Crs.Compound ((Gen.iso19111.model.CompoundCRS.of_text (α := α)) name #[first, second]).toOption
 
 @[nospecialize] def Gen.iso19111.json.concatenated_operation_from_urn.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)) := do
   let items : (Array String) := Rs.split ((Rs.stripPrefix text (Rs.pStr "urn:ogc:def:coordinateOperation,")).getD default) (Rs.pChar ',')
@@ -4868,6 +4868,13 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       throw (Gen.iso19111.model.FactoryError.Format (item ++ ": not a coordinateOperation URN item"))
     let t'2 ← ((Gen.iso19111.json.read_urn_object (α := α)) db authority "" (fun (factory : (Gen.iso19111.factory.AuthorityFactory α)) => (rec' ()).part0.iso19111_factory_AuthorityFactory_create_coordinate_operation factory code Gen.iso19111.factory.AlternativeGridNames.Proj) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)))
     operations := operations.push t'2
+  for pair in Rs.windowsA operations (2 : Int) do
+    match (Gen.iso19111.model.CoordinateOperation.target_crs (α := α) (Rs.idx pair (0 : Int)), Gen.iso19111.model.CoordinateOperation.source_crs (α := α) (Rs.idx pair (1 : Int))) with
+    | (some reached, some left) =>
+      if ¬ (((Gen.iso19111.wkt_import.are_more_or_less_equivalent (α := α)) left reached) = true) then
+        throw (Gen.iso19111.model.FactoryError.Format "Inconsistent chaining of CRS in operations")
+    | _ =>
+      pure ()
   let context := (Gen.iso19111.factory.CoordinateOperationContext.create (α := α)) db ""
   Rs.okOr (((rec' ()).part0.iso19111_compound_compute_metadata) operations context) (Gen.iso19111.model.FactoryError.Format "the operations of the URN do not meet")
 
@@ -5047,7 +5054,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       name := name ++ " + "
     name := name ++ (Gen.iso19111.model.Crs.name (α := α) crs)
     components := components.push crs
-  let t'2 ← (Gen.iso19111.model.CompoundCRS.create (α := α)) name components
+  let t'2 ← (Gen.iso19111.model.CompoundCRS.of_text (α := α)) name components
   return Gen.iso19111.model.Crs.Compound t'2
 
 @[nospecialize] def Gen.iso19111.json.crs_from_urn_derived.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (parts : (Array String)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
@@ -5163,7 +5170,21 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let t'3 ← component second_factory second_code
   let vertical := t'3
   let name := (Gen.iso19111.model.Crs.name (α := α) horizontal) ++ " + " ++ (Gen.iso19111.model.Crs.name (α := α) vertical)
-  ((rec' ()).part2.iso19111_model_CompoundCRS_create_lax_with_database) name #[horizontal, vertical] (some db)
+  let is_allowed := (Gen.iso19111.model.may_be_joined (α := α)) horizontal vertical
+  let t'4 ← ((rec' ()).part2.iso19111_model_CompoundCRS_create_lax_with_database) name #[horizontal, vertical] (some db)
+  let t'5 := t'4
+  match t'5 with
+  | Gen.iso19111.model.Crs.Compound _ =>
+    if (¬ (is_allowed = true)) then
+      throw (Gen.iso19111.model.FactoryError.Invalid (Gen.iso19111.model.NOT_ALLOWED_PARTS (α := α) : String))
+    else
+      match t'5 with
+      | crs =>
+        return crs
+  | _ =>
+    match t'5 with
+    | crs =>
+      return crs
 
 @[nospecialize] def Gen.iso19111.json.import_json_object.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) := do
   let mut t'1 : (Gen.iso19111.json.UserObject α) := default
@@ -5222,7 +5243,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
         name := name ++ " + "
       name := name ++ (Gen.iso19111.model.Crs.name (α := α) component)
       components := components.push component
-    let t'5 ← (Gen.iso19111.model.CompoundCRS.create (α := α)) name components
+    let t'5 ← (Gen.iso19111.model.CompoundCRS.of_text (α := α)) name components
     return Gen.iso19111.model.Crs.Compound t'5
   if (Int.ofNat parts.size) < (4 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL")
@@ -5629,7 +5650,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     components := components.push t'3
   let t'5 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
   let identified := t'5
-  let t'6 ← (Gen.iso19111.model.CompoundCRS.create (α := α)) identified.name components
+  let t'6 ← (Gen.iso19111.model.CompoundCRS.of_text (α := α)) identified.name components
   let mut crs := t'6
   crs := ({ crs with identified := identified } : (Gen.iso19111.model.CompoundCRS α))
   return (crs, self)
@@ -6057,48 +6078,55 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     let (t'27, t'28) ← (rec' ()).part2.iso19111_json_read_Reader_build_bound_crs self object
     self := t'28
     t'4 := Gen.iso19111.json_read.JsonObject.Crs (Gen.iso19111.model.Crs.Bound t'27)
+  | "EngineeringCRS" =>
+    let some db := self.db
+      | let t'30 ← ((Gen.iso19111.json_read.invalid (α := α)) "Unsupported value of \"type\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json_read.JsonObject α)))
+        return (t'30, self)
+    let mut db := db
+    let t'32 ← (Gen.iso19111.json.read_engineering_crs (α := α)) object db
+    t'4 := Gen.iso19111.json_read.JsonObject.Crs (Gen.iso19111.model.Crs.Engineering t'32)
   | "DatumEnsemble" =>
-    let t'30 ← (rec' ()).part2.iso19111_json_read_Reader_build_ensemble self object
-    t'4 := Gen.iso19111.json_read.JsonObject.DatumEnsemble t'30
+    let t'34 ← (rec' ()).part2.iso19111_json_read_Reader_build_ensemble self object
+    t'4 := Gen.iso19111.json_read.JsonObject.DatumEnsemble t'34
   | "GeodeticReferenceFrame" =>
-    let t'32 ← Gen.iso19111.json_read.Reader.build_geodetic_frame (α := α) self object false
-    t'4 := Gen.iso19111.json_read.JsonObject.GeodeticReferenceFrame t'32
+    let t'36 ← Gen.iso19111.json_read.Reader.build_geodetic_frame (α := α) self object false
+    t'4 := Gen.iso19111.json_read.JsonObject.GeodeticReferenceFrame t'36
   | "DynamicGeodeticReferenceFrame" =>
-    let t'34 ← Gen.iso19111.json_read.Reader.build_geodetic_frame (α := α) self object true
-    t'4 := Gen.iso19111.json_read.JsonObject.GeodeticReferenceFrame t'34
+    let t'38 ← Gen.iso19111.json_read.Reader.build_geodetic_frame (α := α) self object true
+    t'4 := Gen.iso19111.json_read.JsonObject.GeodeticReferenceFrame t'38
   | "VerticalReferenceFrame" =>
-    let t'36 ← Gen.iso19111.json_read.Reader.build_vertical_frame (α := α) self object false
-    t'4 := Gen.iso19111.json_read.JsonObject.VerticalReferenceFrame t'36
+    let t'40 ← Gen.iso19111.json_read.Reader.build_vertical_frame (α := α) self object false
+    t'4 := Gen.iso19111.json_read.JsonObject.VerticalReferenceFrame t'40
   | "DynamicVerticalReferenceFrame" =>
-    let t'38 ← Gen.iso19111.json_read.Reader.build_vertical_frame (α := α) self object true
-    t'4 := Gen.iso19111.json_read.JsonObject.VerticalReferenceFrame t'38
+    let t'42 ← Gen.iso19111.json_read.Reader.build_vertical_frame (α := α) self object true
+    t'4 := Gen.iso19111.json_read.JsonObject.VerticalReferenceFrame t'42
   | "Ellipsoid" =>
-    let t'40 ← Gen.iso19111.json_read.Reader.build_ellipsoid (α := α) self object
-    t'4 := Gen.iso19111.json_read.JsonObject.Ellipsoid t'40
+    let t'44 ← Gen.iso19111.json_read.Reader.build_ellipsoid (α := α) self object
+    t'4 := Gen.iso19111.json_read.JsonObject.Ellipsoid t'44
   | "PrimeMeridian" =>
-    let t'42 ← Gen.iso19111.json_read.Reader.build_prime_meridian (α := α) self object
-    t'4 := Gen.iso19111.json_read.JsonObject.PrimeMeridian t'42
+    let t'46 ← Gen.iso19111.json_read.Reader.build_prime_meridian (α := α) self object
+    t'4 := Gen.iso19111.json_read.JsonObject.PrimeMeridian t'46
   | "Axis" =>
-    let t'44 ← Gen.iso19111.json_read.Reader.build_axis (α := α) self object
-    t'4 := Gen.iso19111.json_read.JsonObject.Axis t'44
+    let t'48 ← Gen.iso19111.json_read.Reader.build_axis (α := α) self object
+    t'4 := Gen.iso19111.json_read.JsonObject.Axis t'48
   | "Conversion" =>
-    let t'46 ← Gen.iso19111.json_read.Reader.build_conversion (α := α) self object
-    t'4 := Gen.iso19111.json_read.JsonObject.Conversion t'46
+    let t'50 ← Gen.iso19111.json_read.Reader.build_conversion (α := α) self object
+    t'4 := Gen.iso19111.json_read.JsonObject.Conversion t'50
   | "Transformation" =>
-    let (t'48, t'49) ← (rec' ()).part2.iso19111_json_read_Reader_build_transformation self object Gen.iso19111.json_read.Motion.Stationary
-    self := t'49
-    t'4 := Gen.iso19111.json_read.JsonObject.Transformation t'48
+    let (t'52, t'53) ← (rec' ()).part2.iso19111_json_read_Reader_build_transformation self object Gen.iso19111.json_read.Motion.Stationary
+    self := t'53
+    t'4 := Gen.iso19111.json_read.JsonObject.Transformation t'52
   | "PointMotionOperation" =>
-    let (t'51, t'52) ← (rec' ()).part2.iso19111_json_read_Reader_build_transformation self object Gen.iso19111.json_read.Motion.Point
-    self := t'52
-    t'4 := Gen.iso19111.json_read.JsonObject.Transformation t'51
+    let (t'55, t'56) ← (rec' ()).part2.iso19111_json_read_Reader_build_transformation self object Gen.iso19111.json_read.Motion.Point
+    self := t'56
+    t'4 := Gen.iso19111.json_read.JsonObject.Transformation t'55
   | "ConcatenatedOperation" =>
-    let (t'54, t'55) ← (rec' ()).part2.iso19111_json_read_Reader_build_concatenated self object
-    self := t'55
-    t'4 := Gen.iso19111.json_read.JsonObject.Concatenated t'54
+    let (t'58, t'59) ← (rec' ()).part2.iso19111_json_read_Reader_build_concatenated self object
+    self := t'59
+    t'4 := Gen.iso19111.json_read.JsonObject.Concatenated t'58
   | _ =>
-    let t'57 ← ((Gen.iso19111.json_read.invalid (α := α)) "Unsupported value of \"type\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json_read.JsonObject α)))
-    return (t'57, self)
+    let t'61 ← ((Gen.iso19111.json_read.invalid (α := α)) "Unsupported value of \"type\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json_read.JsonObject α)))
+    return (t'61, self)
   return (t'4, self)
 
 @[nospecialize] def Gen.iso19111.json_read.create_object_from_json.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (text : String) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json_read.JsonObject α)) := do
@@ -7385,6 +7413,8 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       return (Gen.iso19111.wkt_import.WktObject.Crs promoted, self)
     | _ =>
       pure ()
+  if ¬ (((Gen.iso19111.model.may_be_joined (α := α)) (Rs.idx components (0 : Int)) (Rs.idx components (1 : Int))) = true) then
+    throw ((Gen.iso19111.wkt_import.invalid (α := α)) (Gen.iso19111.model.NOT_ALLOWED_PARTS (α := α) : String))
   let horizontal := Int.ofNat (components.filter (fun (crs : (Gen.iso19111.model.Crs α)) => Gen.iso19111.model.Crs.is_horizontal (α := α) crs)).size
   let mut t'8 : (Gen.iso19111.model.CompoundCRS α) := default
   if horizontal > (1 : Int) then

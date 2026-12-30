@@ -86,6 +86,11 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `+proj=tmerc +axis=swu` puis `+inv +proj=tmerc` n'est plus réduit à un échange d'axes.
 - PROJJSON : PROJ écrit une version `1.` telle quelle, ce qui n'est pas du JSON (RFC 8259), et change le code `0123` en `123`, un autre
   code. proj-rs les écrit entre guillemets.
+- `nicol` à plus de 90° du méridien central : la carte est un disque qui couvre un hémisphère, et PROJ rend des points au-delà qui
+  retombent dedans (`120 70` et `82.025505 64.480023` ont la même image). proj-rs les refuse ; les pôles restent acceptés.
+- `cs2cs` avec un axe vers le bas (`+axis=end`, `+axis=ned`…) : PROJ n'en lit que les deux premières lettres pour un CRS et rend la
+  hauteur (`2 49 100` vers `+proj=utm +zone=31 +axis=end` : 100). proj-rs rend −100, comme `cct` des deux programmes, et lit une telle
+  valeur comme une profondeur.
 - `projsync --bbox` : PROJ compare les longitudes telles qu'elles sont écrites. La grille de l'Alaska (170 à 230) n'est pas trouvée pour
   `-150,60,-140,65`. proj-rs compare à un tour près (test dans `tests/unit_projsync.rs`).
 - `projinfo -o SQL` d'un objet à deux `USAGE` nouveaux : PROJ donne deux fois le même code et échoue. proj-rs numérote le second.
@@ -99,8 +104,6 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - **L'ordre des opérations candidates** (`SortFunction`) n'est pas un ordre : trois candidats peuvent former un cercle, et le résultat
   dépend de l'algorithme de tri de libstdc++, que proj-rs reproduit. Le changer change l'opération choisie pour des paires courantes :
   c'est un lot à part.
-- `nicol` à plus de 90° du méridien central : deux lieux ont la même image (`120 70` et `82.025505 64.480023`). À refuser, ou à
-  prolonger avec l'autre racine.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
   du domaine de la projection.
 

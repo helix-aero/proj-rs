@@ -23,7 +23,10 @@ theorem skip_stays (pre suf : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) 
     ⟨(Rs.loopFuel - 0 + 1 - 1) / 1 - 1, by unfold Rs.loopFuel; omega⟩
   rw [hn, List.range'_succ, List.forIn_cons]
   have h : Rs.getO (pre ++ c :: suf).toArray (pre.length : Int) = some c := by rw [getO_at]; rfl
-  simp only [h, Option.map_some, Option.getD_some, hc, Bool.false_eq_true, not_false_eq_true, if_true, pure_bind]
+  have w : decide (c = 32 ∨ c = 9 ∨ c = 10 ∨ c = 13) = false := by
+    rw [decide_eq_false_iff_not]
+    rintro (rfl | rfl | rfl | rfl) <;> revert hc <;> decide
+  simp only [h, Option.map_some, Option.getD_some, w, Bool.false_eq_true, not_false_eq_true, if_true, pure_bind]
   rfl
 
 theorem eat_here (pre suf : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) :

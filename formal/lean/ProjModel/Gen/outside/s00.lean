@@ -46,7 +46,7 @@ structure Gen.outside.Connection (α : Type) where
 deriving Inhabited
 
 @[nospecialize] def Gen.outside.SqlError.to_string {α : Type} [Num α] (self : Gen.outside.SqlError) : String :=
-  match self with | Gen.outside.SqlError.QueryReturnedNoRows => "Query returned no rows" | Gen.outside.SqlError.InvalidQuery => "Query is not read-only" | Gen.outside.SqlError.InvalidColumnType index name _ => "Invalid column type at index: " ++ (toString index) ++ ", name: " ++ name | Gen.outside.SqlError.ToSqlConversionFailure _ => "conversion" | Gen.outside.SqlError.Other text => text
+  match self with | Gen.outside.SqlError.QueryReturnedNoRows => "Query returned no rows" | Gen.outside.SqlError.InvalidQuery => "Query is not read-only" | Gen.outside.SqlError.InvalidColumnType index name _ => "Invalid column type at index: " ++ (toString index) ++ ", name: " ++ name | Gen.outside.SqlError.ToSqlConversionFailure text => text | Gen.outside.SqlError.Other text => text
 
 @[nospecialize] def Gen.outside.cell_of {α : Type} [Num α] (text : String) : (Gen.outside.ValueRef α) := Id.run do
   match Rs.stripPrefix text (Rs.pChar 'i') with

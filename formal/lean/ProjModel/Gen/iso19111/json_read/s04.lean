@@ -203,7 +203,7 @@ deriving Inhabited
   let t'1 ← Gen.iso19111.json_read.Reader.properties (α := α) self object true
   let identified := t'1
   let (code_space, code) := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')) (Rs.getO identified.identifiers 0)).getD default
-  let integer := (decide (code_space = "EPSG")) && (decide (code = "1049"))
+  let integer := ((decide (code_space = "EPSG")) && (match code with | "1048" | "1037" => true | _ => false)) || (match identified.name with | "EPSG code for Interpolation CRS" | "EPSG code for Horizontal CRS" => true | _ => false)
   let mut t'2 : (Gen.iso19111.model.ParameterValue α) := default
   if integer = true then
     let t'3 ← (Gen.iso19111.json_read.get_integer (α := α)) object "value"

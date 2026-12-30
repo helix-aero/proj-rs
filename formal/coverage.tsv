@@ -2349,7 +2349,7 @@ src/iso19111/json.rs	iso19111::json::chain_of	fn	7	translated
 src/iso19111/json.rs	iso19111::json::child_object	fn	6	translated	
 src/iso19111/json.rs	iso19111::json::code_ident	fn	8	translated	
 src/iso19111/json.rs	iso19111::json::compound_of_names	fn	14	translated	
-src/iso19111/json.rs	iso19111::json::concatenated_operation_from_urn	fn	32	translated	
+src/iso19111/json.rs	iso19111::json::concatenated_operation_from_urn	fn	41	translated	
 src/iso19111/json.rs	iso19111::json::create_from_user_input	fn	14	translated	
 src/iso19111/json.rs	iso19111::json::create_from_user_input_with_init_rules	fn	15	translated	
 src/iso19111/json.rs	iso19111::json::create_from_user_input_with_optional_database	fn	22	translated	
@@ -2381,7 +2381,7 @@ src/iso19111/json.rs	iso19111::json::geographic_dimension	fn	9	translated
 src/iso19111/json.rs	iso19111::json::has_proj_step	fn	5	translated	
 src/iso19111/json.rs	iso19111::json::id_parts	fn	12	translated	
 src/iso19111/json.rs	iso19111::json::ident	fn	7	translated	
-src/iso19111/json.rs	iso19111::json::implicit_compound	fn	22	translated	
+src/iso19111/json.rs	iso19111::json::implicit_compound	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::import_json_object	fn	27	translated	
 src/iso19111/json.rs	iso19111::json::import_ogc_crs_url	fn	46	translated	
 src/iso19111/json.rs	iso19111::json::import_user_object	fn	26	translated	
@@ -2545,14 +2545,14 @@ src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geographic_crs	fn	1
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geoid_model	fn	15	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_id	fn	53	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_meridian	fn	11	translated	
-src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	fn	22	translated	
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	fn	26	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_prime_meridian	fn	15	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_projected_crs	fn	20	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_transformation	fn	56	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_crs	fn	45	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_extent	fn	18	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_frame	fn	24	translated	
-src/iso19111/json_read.rs	iso19111::json_read::Reader::create	fn	45	translated	
+src/iso19111/json_read.rs	iso19111::json_read::Reader::create	fn	51	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::dynamic_model	fn	8	translated	
 src/iso19111/json_read.rs	iso19111::json_read::Reader::properties	fn	43	translated	
 src/iso19111/json_read.rs	iso19111::json_read::accuracy_of	fn	9	translated	
@@ -2654,6 +2654,7 @@ src/iso19111/identify.rs	iso19111::model::CompoundCRS::identify_with	fn	150	tran
 src/iso19111/equiv.rs	iso19111::model::CompoundCRS::is_equivalent_to	fn	11	translated	
 src/iso19111/equiv.rs	iso19111::model::CompoundCRS::is_equivalent_to_with	fn	14	translated	
 src/iso19111/model.rs	iso19111::model::CompoundCRS::name	fn	5	translated	
+src/iso19111/model.rs	iso19111::model::CompoundCRS::of_text	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::CompoundCRS::with_identifier	fn	8	translated	
 src/iso19111/model.rs	iso19111::model::ConcatenatedOperation	struct	24	translated	
 src/iso19111/model.rs	iso19111::model::ConcatenatedOperation::accuracy	fn	5	translated	
@@ -3108,6 +3109,7 @@ src/iso19111/model.rs	iso19111::model::Measure::value	fn	5	translated
 src/iso19111/model.rs	iso19111::model::Meridian	struct	5	translated	
 src/iso19111/model.rs	iso19111::model::Meridian::create	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::Meridian::longitude	fn	5	translated	
+src/iso19111/model.rs	iso19111::model::NOT_ALLOWED_PARTS	const	2	translated	
 src/iso19111/model.rs	iso19111::model::ObjectDomain	struct	14	translated	
 src/iso19111/model.rs	iso19111::model::ObjectDomain::area	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::ObjectDomain::bounding_box	fn	10	translated	
@@ -3182,6 +3184,7 @@ src/iso19111/model.rs	iso19111::model::ParameterValue::length	fn	5	translated
 src/iso19111/model.rs	iso19111::model::ParameterValue::measure	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::ParameterValue::scale	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::ParameterValue::string	fn	5	translated	
+src/iso19111/model.rs	iso19111::model::PartKind	enum	11	translated	
 src/iso19111/model.rs	iso19111::model::PrimeMeridian	struct	6	translated	
 src/iso19111/model.rs	iso19111::model::PrimeMeridian::create	fn	8	translated	
 src/iso19111/json.rs	iso19111::model::PrimeMeridian::export_to_json	fn	12	translated	
@@ -3362,6 +3365,8 @@ src/iso19111/model.rs	iso19111::model::VerticalReferenceFrame::with_realization_
 src/iso19111/model.rs	iso19111::model::ellipsoidal_height_geographic	fn	23	translated	
 src/iso19111/model.rs	iso19111::model::ensemble_name_as_datum	fn	11	translated	
 src/iso19111/model.rs	iso19111::model::lax_geographic_pair	fn	45	translated	
+src/iso19111/model.rs	iso19111::model::may_be_joined	fn	14	translated	
+src/iso19111/model.rs	iso19111::model::part_kind	fn	38	translated	
 src/iso19111/model.rs	iso19111::model::proj_wording	fn	12	translated	ascii case
 src/iso19111/model.rs	iso19111::model::same_optional	fn	7	translated	
 src/iso19111/model.rs	iso19111::model::set_non_conformant_wkt1	fn	10	translated	
@@ -4347,7 +4352,7 @@ src/iso19111/wkt_import/niche.rs	iso19111::wkt_import::WktParser::base_projected
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::bind_towgs84	fn	40	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_axis	fn	132	translated	panic
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_bound	fn	51	translated	
-src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_compound	fn	47	translated	
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_compound	fn	50	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_concatenated	fn	72	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_conversion	fn	53	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_coordinate_metadata	fn	32	translated	
@@ -6394,12 +6399,13 @@ src/projections/models/inflate.rs	projections::models::inflate::LEN_EXTRA	const	
 src/projections/models/inflate.rs	projections::models::inflate::MAX_BITS	const	1	translated	
 src/projections/models/inflate.rs	projections::models::inflate::MAX_OUT	const	1	translated	
 src/projections/models/inflate.rs	projections::models::inflate::ORDER	const	3	translated	
+src/projections/models/inflate.rs	projections::models::inflate::adler32	fn	10	translated	
 src/projections/models/inflate.rs	projections::models::inflate::construct	fn	37	translated	
 src/projections/models/inflate.rs	projections::models::inflate::dynamic_pair	fn	48	translated	fuel
 src/projections/models/inflate.rs	projections::models::inflate::fixed_pair	fn	13	translated	
-src/projections/models/inflate.rs	projections::models::inflate::inflate_blocks	fn	38	translated	fuel,panic
+src/projections/models/inflate.rs	projections::models::inflate::inflate_blocks	fn	39	translated	fuel,panic
 src/projections/models/inflate.rs	projections::models::inflate::inflate_codes	fn	34	translated	fuel,panic
-src/projections/models/inflate.rs	projections::models::inflate::zlib_decode	fn	12	translated	
+src/projections/models/inflate.rs	projections::models::inflate::zlib_decode	fn	16	translated	
 src/projections/models/json.rs	projections::models::json::MAX_DEPTH	const	1	translated	
 src/projections/models/json.rs	projections::models::json::Parser	struct	4	translated	
 src/projections/models/json.rs	projections::models::json::Parser::array	fn	19	translated	fuel,panic
@@ -6468,7 +6474,7 @@ src/projections/more.rs	projections::more::NatEarth2::inverse	fn	39	translated	f
 src/projections/more.rs	projections::more::NatEarth::forward	fn	18	translated	
 src/projections/more.rs	projections::more::NatEarth::inverse	fn	38	translated	fuel
 src/projections/more.rs	projections::more::Nicol	struct	1	translated	
-src/projections/more.rs	projections::more::Nicol::forward	fn	28	translated	
+src/projections/more.rs	projections::more::Nicol::forward	fn	32	translated	
 src/projections/more.rs	projections::more::Nicol::inverse	fn	3	translated	
 src/projections/more.rs	projections::more::Poly	struct	7	translated	
 src/projections/more.rs	projections::more::Poly::forward	fn	25	translated	
@@ -7159,7 +7165,7 @@ src/projinfo.rs	projinfo::command	fn	32	translated	lossy text cut at the first b
 src/projinfo.rs	projinfo::complete_shell	fn	156	opaque	opaque: string method clone_from
 src/projinfo.rs	projinfo::completion_phrase	fn	20	translated	
 src/projinfo.rs	projinfo::create_crs	fn	5	translated	
-src/projinfo.rs	projinfo::create_default	fn	26	translated	panic
+src/projinfo.rs	projinfo::create_default	fn	29	translated	panic
 src/projinfo.rs	projinfo::crs_box	fn	9	translated	
 src/projinfo.rs	projinfo::crs_infos	fn	17	translated	
 src/projinfo.rs	projinfo::cut_at_dash	fn	7	translated	
@@ -7184,7 +7190,7 @@ src/projinfo.rs	projinfo::name_like	fn	4	translated
 src/projinfo.rs	projinfo::named_object	fn	27	translated	
 src/projinfo.rs	projinfo::not_a_crs	fn	3	translated	
 src/projinfo.rs	projinfo::operation_heading	fn	57	translated	
-src/projinfo.rs	projinfo::operation_object	fn	20	translated	
+src/projinfo.rs	projinfo::operation_object	fn	21	translated	
 src/projinfo.rs	projinfo::output_block	fn	32	translated	panic
 src/projinfo.rs	projinfo::parse_bbox	fn	16	translated	
 src/projinfo.rs	projinfo::proj_based_text	fn	11	translated	

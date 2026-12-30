@@ -201,7 +201,13 @@ theorem n5_implicit_compound (db : Db) (f g : factory.AuthorityFactory α) (a b 
   intro h hh
   refine Ens.bind (part g b) ?_
   intro v hv
-  exact Ens.mono (ens_self _) (fun r hr => ⟨h, v, hh.1, hv.1, hh.2, hv.2, hr⟩)
+  refine Ens.bind (ens_self _) ?_
+  intro r hr
+  dsimp only
+  repeat' split
+  all_goals first
+    | exact Ens.throw
+    | exact Ens.pure ⟨h, v, hh.1, hv.1, hh.2, hv.2, hr⟩
 
 /-- The datum of a name is one the exact search gives. -/
 theorem n5_datum_by_name (db : Db) (name : String) :
@@ -311,10 +317,30 @@ theorem n5_crs_from_urn_derived (parts : Array String) (db : Db) :
       | split
   | _ => exact Ens.throw
 
-/-- `urn:ogc:def:coordinateOperation,…` gives the concatenation of as many steps as the text has items: none is dropped. -/
+/-- Two steps in a row meet: the second starts, as far as both are known, at the CRS where the first ends. -/
+def n5_meet (a b : CoordinateOperation α) : Prop :=
+  ∀ reached left, CoordinateOperation.target_crs a = some reached → CoordinateOperation.source_crs b = some left →
+    Gen.iso19111.wkt_import.are_more_or_less_equivalent left reached = true
+
+private theorem each_checked {β : Type} (Q : β → Prop) (l : List β) (f : β → PUnit → Except FactoryError (ForInStep PUnit))
+    (hf : ∀ i s, Ens (f i s) fun r => r = .yield ⟨⟩ ∧ Q i) : Ens (forIn l ⟨⟩ f) fun _ => ∀ i ∈ l, Q i := by
+  induction l with
+  | nil => exact Ens.pure fun _ h => absurd h List.not_mem_nil
+  | cons i l ih =>
+    rw [List.forIn_cons]
+    refine Ens.bind (hf i _) ?_
+    rintro _ ⟨rfl, h⟩
+    refine Ens.mono ih fun _ rest j hj => ?_
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact h
+    · exact rest j hj
+
+/-- `urn:ogc:def:coordinateOperation,…` gives the concatenation of as many steps as the text has items, none dropped, where each step
+starts at the CRS where the one before ends. -/
 theorem n5_concatenated_operation_from_urn (text : String) (db : Db) :
     Ens (concatenated_operation_from_urn text db) fun r => ∃ steps : Array (CoordinateOperation α),
       steps.size = (Rs.split ((Rs.stripPrefix text (Rs.pStr "urn:ogc:def:coordinateOperation,")).getD "") (Rs.pChar ',')).size ∧
+      (∀ k, k + 1 < steps.size → n5_meet (Rs.idx steps (k : ℕ)) (Rs.idx steps ((k + 1 : ℕ) : ℤ))) ∧
       (sub).part0.iso19111_compound_compute_metadata steps (factory.CoordinateOperationContext.create db "") = some r := by
   unfold concatenated_operation_from_urn concatenated_operation_from_urn.once
   dsimp only
@@ -345,8 +371,36 @@ theorem n5_concatenated_operation_from_urn (text : String) (db : Db) :
     refine Ens.any ?_
     intro o
     exact Ens.pure ⟨o, rfl⟩
-  · intro steps hs r hr
-    refine ⟨steps, hs, ?_⟩
+  · intro steps hs
+    refine Ens.bind (P := fun _ => ∀ p ∈ (Rs.windowsA steps 2).toList, n5_meet (Rs.idx p 0) (Rs.idx p 1)) ?_ ?_
+    · rw [← Array.forIn_toList]
+      refine each_checked _ _ _ fun p s => ?_
+      split
+      · next reached left e =>
+        rw [Prod.mk.injEq] at e
+        split
+        · exact throw_bind
+        next h =>
+        refine Ens.pure ⟨rfl, fun c d ec ed => ?_⟩
+        rw [e.1, Option.some.injEq] at ec
+        rw [e.2, Option.some.injEq] at ed
+        rw [← ec, ← ed]
+        simpa using h
+      · next no =>
+        exact Ens.pure ⟨rfl, fun c d ec ed => absurd (Prod.ext ec ed) (no c d)⟩
+    intro _ meet r hr
+    refine ⟨steps, hs, fun k hk => ?_, ?_⟩
+    · have m := meet (steps.extract k (k + 2)) (by
+        unfold Rs.windowsA
+        rw [Array.mem_toList_iff, Array.mem_map]
+        exact ⟨k, Array.mem_range.mpr (by simp; omega), rfl⟩)
+      have a0 : Rs.idx (steps.extract k (k + 2)) 0 = Rs.idx steps (k : ℕ) := by
+        simp only [Rs.idx, Array.getD_eq_getD_getElem?, Array.getElem?_extract, Int.toNat_natCast, Int.toNat_zero, Nat.add_zero]
+        rw [if_pos (by omega)]
+      have a1 : Rs.idx (steps.extract k (k + 2)) 1 = Rs.idx steps ((k + 1 : ℕ) : ℤ) := by
+        simp only [Rs.idx, Array.getD_eq_getD_getElem?, Array.getElem?_extract, Int.toNat_natCast, Int.toNat_one]
+        rw [if_pos (by omega)]
+      rwa [a0, a1] at m
     revert hr
     generalize (sub).part0.iso19111_compound_compute_metadata steps (factory.CoordinateOperationContext.create db "") = q
     cases q <;> intro hr <;> cases hr

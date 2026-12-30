@@ -1,0 +1,4 @@
+file	item	theorem	says
+src/iso19111/model.rs	may_be_joined, part_kind	ProjModel.Q7Compound.q7_may_be_joined	two CRSs are joined exactly when: horizontal of two axes then a height; engineering of at most two axes then vertical; spatial then temporal or parametric
+src/iso19111/model.rs	may_be_joined, part_kind	ProjModel.Q7Compound.q7_never_joined	two vertical, two projected, or a vertical then a projected CRS: never joined
+src/iso19111/model.rs	CompoundCRS::of_text	ProjModel.Q7Compound.q7_of_text	a compound CRS read is the one create makes of the parts, and the first two may be joined

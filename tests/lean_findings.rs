@@ -1021,3 +1021,127 @@ fn a_number_that_is_not_finite_is_refused() {
         assert!(!read(&json(longitude)), "{longitude}");
     }
 }
+
+fn operation_text(format: &str, object: &str) -> String {
+    run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[
+            "-k",
+            "operation",
+            "-o",
+            format,
+            "-q",
+            "--single-line",
+            object,
+        ],
+        "",
+    )
+}
+
+/// `EPSG:1035` starts from a local grid, `EPSG:8952` has a reference epoch of 2000.4.
+#[test]
+fn a_transformation_written_as_projjson_is_read_back() {
+    for code in ["EPSG:1035", "EPSG:8952", "EPSG:10813"] {
+        let written = operation_text("PROJJSON", code);
+        assert!(written.contains("Transformation"), "{code}: {written}");
+        assert_eq!(projinfo_text("PROJJSON", written.trim()), written, "{code}");
+    }
+}
+
+#[test]
+fn projinfo_reads_an_operation_given_as_text() {
+    let pipeline = operation_text("PROJ", "EPSG:1618");
+    assert!(pipeline.contains("+proj=helmert"), "{pipeline}");
+    for format in ["WKT2:2019", "PROJJSON"] {
+        let text = operation_text(format, "EPSG:1618");
+        assert_eq!(
+            operation_text("PROJ", text.trim()),
+            pipeline,
+            "{format}: {text}"
+        );
+    }
+    let urn = "urn:ogc:def:coordinateOperation:EPSG::1618";
+    assert_eq!(operation_text("PROJ", urn), pipeline);
+    assert_eq!(projinfo_text("PROJ", urn), pipeline);
+}
+
+#[test]
+fn projinfo_reads_the_urn_of_every_kind_of_object() {
+    for (kind, code, name) in [
+        ("ellipsoid", "7030", "WGS 84"),
+        ("datum", "6171", "Reseau Geodesique Francais 1993 v1"),
+        ("ensemble", "6326", "World Geodetic System 1984 ensemble"),
+        ("meridian", "8903", "Paris"),
+    ] {
+        let text = projinfo_text("PROJJSON", &format!("urn:ogc:def:{kind}:EPSG::{code}"));
+        assert!(text.contains(&format!(r#""name":"{name}""#)), "{text}");
+    }
+}
+
+/// `EPSG:3895` ends where `EPSG:1618` starts; `EPSG:1671` does not start where it ends.
+#[test]
+fn the_operations_of_a_urn_have_to_meet() {
+    let joined = |first: u32, second: u32| {
+        projinfo_text(
+            "PROJ",
+            &format!("urn:ogc:def:coordinateOperation,coordinateOperation:EPSG::{first},coordinateOperation:EPSG::{second}"),
+        )
+    };
+    assert!(joined(3895, 1618).contains("+proj=pipeline"));
+    assert!(!joined(1671, 1671).contains("+proj"));
+}
+
+/// ISO 19111, 9.4: a horizontal CRS comes first and a vertical one second.
+#[test]
+fn a_compound_system_is_a_horizontal_then_a_vertical_system() {
+    let text = |code: &str| projinfo_text("WKT2:2019", code).trim().to_owned();
+    let (geographic, projected, first, second, geocentric) = (
+        text("EPSG:4326"),
+        text("EPSG:32631"),
+        text("EPSG:5773"),
+        text("EPSG:3855"),
+        text("EPSG:4978"),
+    );
+    let read = |a: &str, b: &str| {
+        projinfo_text("WKT2:2019", &format!(r#"COMPOUNDCRS["c",{a},{b}]"#))
+            .starts_with("COMPOUNDCRS")
+    };
+    assert!(read(&geographic, &first) && read(&projected, &second));
+    for (a, b) in [
+        (&first, &second),
+        (&first, &projected),
+        (&geocentric, &first),
+        (&projected, &geographic),
+    ] {
+        assert!(!read(a, b), "{a} {b}");
+    }
+    assert!(!projinfo_text("PROJ", "EPSG:5773+EPSG:3855").contains("+proj"));
+}
+
+/// RFC 8259, section 2: the blanks of JSON are space, tab, line feed and carriage return.
+#[test]
+fn a_form_feed_is_not_a_blank_of_json() {
+    let model = |blank: &str| {
+        format!(
+            r#"{{{blank}"file_type":"triangulation_file","format_version":"1.0","input_crs":"EPSG:2393","output_crs":"EPSG:3067","transformed_components":["horizontal"],"vertices_columns":["source_x","source_y","target_x","target_y"],"triangles_columns":["idx_vertex1","idx_vertex2","idx_vertex3"],"vertices":[[0,0,10,20],[2,0,12,20],[0,2,10,22]],"triangles":[[0,1,2]]}}"#
+        )
+    };
+    let shifted = |blank: &str| {
+        let path = std::env::temp_dir().join(format!(
+            "proj-rs-tinshift-{}-{}.json",
+            std::process::id(),
+            blank.len() + usize::from(blank.starts_with('\u{c}'))
+        ));
+        std::fs::write(&path, model(blank)).expect("the model is written");
+        let file = format!("+file={}", path.display());
+        let text = run(
+            env!("CARGO_BIN_EXE_cct"),
+            &["+proj=tinshift", &file],
+            "0.5 0.5 0 0\n",
+        );
+        std::fs::remove_file(&path).expect("the model is removed");
+        text.contains("10.5000")
+    };
+    assert!(shifted("") && shifted(" \t\r\n"));
+    assert!(!shifted("\u{c}"));
+}

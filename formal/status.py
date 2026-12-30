@@ -24,7 +24,7 @@ def main():
     proofs = [r for p in sorted((HERE / "lean/ProjProofs").glob("proofs-*.tsv")) for r in rows(p)]
     if "--audit" in sys.argv:
         names = sorted({name.strip() for r in proofs for name in r["theorem"].split(",")})
-        lines = ["import ProjProofs", *(f"#print axioms {name}" for name in names)]
+        lines = ["import ProjBundle", *(f"#print axioms {name}" for name in names)]
         pathlib.Path(sys.argv[sys.argv.index("--audit") + 1]).write_text("\n".join(lines) + "\n")
         print(len(names))
         return 0

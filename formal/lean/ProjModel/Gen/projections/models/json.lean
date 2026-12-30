@@ -37,7 +37,7 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projections.models.json.Parser.skip {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : Gen.projections.models.json.Parser := Id.run do
   let mut self := self
   for _ in [0:Rs.loopFuel] do
-    if ¬ (((Option.map (fun (x__ : Int) => Rs.isAsciiWs x__) (Rs.getO self.bytes self.index)).getD false) = true) then break
+    if ¬ (((Option.map (fun (byte : Int) => decide ((byte = (32 : Int)) ∨ (byte = (9 : Int)) ∨ (byte = (10 : Int)) ∨ (byte = (13 : Int)))) (Rs.getO self.bytes self.index)).getD false) = true) then break
     self := ({ self with index := self.index + (1 : Int) } : Gen.projections.models.json.Parser)
   return self
 

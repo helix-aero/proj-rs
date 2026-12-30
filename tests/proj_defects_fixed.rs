@@ -889,3 +889,59 @@ fn a_similarity_without_identifiers_keeps_its_parameters() {
     );
     assert!(text.contains("+xoff=-382.138"), "{text}");
 }
+
+/// Snyder, *An Album of Map Projections*: the globular projection shows one hemisphere in a circle.
+#[test]
+fn nicol_covers_one_hemisphere() {
+    let definition = "+proj=nicol +R=1";
+    for (lon, lat) in [(90.0, 40.0), (-90.0, -40.0), (89.0, 89.0), (90.0, 0.0)] {
+        let [x, y, _] = forward(definition, lon, lat).expect("inside the hemisphere");
+        assert!(
+            x.hypot(y) < std::f64::consts::FRAC_PI_2 + 1e-9,
+            "{lon} {lat}"
+        );
+    }
+    for (lon, lat) in [(120.0, 70.0), (-90.001, 10.0), (179.0, 0.0), (100.0, -89.0)] {
+        assert_eq!(forward(definition, lon, lat), None, "{lon} {lat}");
+    }
+    near(
+        forward(definition, 150.0, 90.0),
+        [0.0, std::f64::consts::FRAC_PI_2],
+        1e-9,
+    );
+}
+
+/// `d` is an axis that points down: a point 100 m up is at -100 on it, and -100 on it is 100 m up.
+#[test]
+fn a_third_axis_down_changes_the_sign_of_the_height() {
+    let height = |source: &str, target: &str| -> f64 {
+        let args: Vec<&str> = ["-f", "%.6f"]
+            .into_iter()
+            .chain(source.split(' '))
+            .chain(["+to"])
+            .chain(target.split(' '))
+            .collect();
+        let text = run(env!("CARGO_BIN_EXE_cs2cs"), &args, "500000 5400000 100\n");
+        text.split_whitespace()
+            .last()
+            .and_then(|z| z.parse().ok())
+            .expect("a height")
+    };
+    let up = "+proj=utm +zone=31 +datum=WGS84 +axis=enu";
+    let foot = 1200.0 / 3937.0;
+    for (down, factor) in [
+        ("+proj=utm +zone=31 +datum=WGS84 +axis=end", 1.0),
+        ("+proj=utm +zone=31 +datum=WGS84 +axis=ned +type=crs", 1.0),
+        ("+proj=utm +zone=31 +datum=WGS84 +approx +axis=end", 1.0),
+        ("+proj=longlat +datum=WGS84 +axis=wsd", 1.0),
+        (
+            "+proj=utm +zone=31 +datum=WGS84 +vunits=us-ft +axis=end",
+            foot,
+        ),
+    ] {
+        assert!((height(up, down) + 100.0 / factor).abs() < 1e-5, "{down}");
+    }
+    let down = "+proj=utm +zone=31 +datum=WGS84 +axis=end";
+    assert!((height(down, up) + 100.0).abs() < 1e-6);
+    assert!((height(down, down) - 100.0).abs() < 1e-6);
+}

@@ -39,6 +39,8 @@ proj-fwd-0087:4	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sph�
 proj-fwd-0087:5	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0087:6	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0090:4	mod_krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:4	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:5	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0116:1	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0116:2	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0116:3	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md

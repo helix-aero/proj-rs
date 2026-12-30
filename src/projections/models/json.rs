@@ -77,7 +77,7 @@ impl<'a> Parser<'a> {
         while self
             .bytes
             .get(self.index)
-            .is_some_and(u8::is_ascii_whitespace)
+            .is_some_and(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
         {
             self.index += 1;
         }

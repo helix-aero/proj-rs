@@ -5,6 +5,7 @@
 //! CRS branch of [`JsonObject`].
 
 use super::factory::{AuthorityFactory, DatabaseContext};
+use super::json::read_engineering_crs;
 use super::model::{
     Axis, BoundCRS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS,
@@ -306,6 +307,12 @@ impl Reader<'_> {
             "VerticalCRS" => JsonObject::Crs(Crs::Vertical(self.build_vertical_crs(object)?)),
             "CompoundCRS" => JsonObject::Crs(Crs::Compound(self.build_compound_crs(object)?)),
             "BoundCRS" => JsonObject::Crs(Crs::Bound(self.build_bound_crs(object)?)),
+            "EngineeringCRS" => {
+                let Some(db) = self.db else {
+                    return invalid("Unsupported value of \"type\"");
+                };
+                JsonObject::Crs(Crs::Engineering(read_engineering_crs(object, db)?))
+            }
             "DatumEnsemble" => JsonObject::DatumEnsemble(self.build_ensemble(object)?),
             "GeodeticReferenceFrame" => {
                 JsonObject::GeodeticReferenceFrame(self.build_geodetic_frame(object, false)?)
@@ -858,7 +865,7 @@ impl Reader<'_> {
             components.push(self.build_crs(component)?);
         }
         let identified = self.properties(object, false)?;
-        let mut crs = CompoundCRS::create(identified.name.clone(), components)?;
+        let mut crs = CompoundCRS::of_text(&identified.name, components)?;
         crs.identified = identified;
         Ok(crs)
     }
@@ -1008,7 +1015,11 @@ impl Reader<'_> {
             .first()
             .map(|id| (id.code_space().to_owned(), id.code().to_owned()))
             .unwrap_or_default();
-        let integer = code_space == "EPSG" && code == "1049";
+        let integer = (code_space == "EPSG" && matches!(code.as_str(), "1048" | "1037"))
+            || matches!(
+                identified.name.as_str(),
+                "EPSG code for Interpolation CRS" | "EPSG code for Horizontal CRS"
+            );
         let value = if integer {
             ParameterValue::Integer(get_integer(object, "value")?)
         } else if let Some(Value::String(text)) = object.get("value") {

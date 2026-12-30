@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 mod niche;
 use super::factory::{AuthorityFactory, DatabaseContext, NameMatch};
+use super::model::{may_be_joined, NOT_ALLOWED_PARTS};
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, Ellipsoid, EllipsoidalCS,
@@ -3534,6 +3535,9 @@ impl WktParser {
                 return Ok(WktObject::Crs(promoted));
             }
         }
+        if !may_be_joined(&components[0], &components[1]) {
+            return Err(invalid(NOT_ALLOWED_PARTS));
+        }
         let horizontal = components.iter().filter(|crs| crs.is_horizontal()).count();
         let compound = if horizontal > 1 {
             CompoundCRS {
@@ -4030,7 +4034,7 @@ pub(crate) fn fix_transformation_direction(
 }
 
 /// `areCRSMoreOrLessEquivalent`: the same single identifier, or an equivalent CRS.
-fn are_more_or_less_equivalent(left: &Crs, right: &Crs) -> bool {
+pub(super) fn are_more_or_less_equivalent(left: &Crs, right: &Crs) -> bool {
     let (left_ids, right_ids) = (left.identifiers(), right.identifiers());
     if let ([l], [r]) = (left_ids, right_ids) {
         if l.code() == r.code() && l.code_space() == r.code_space() {

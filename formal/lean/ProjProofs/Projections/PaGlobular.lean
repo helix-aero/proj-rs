@@ -87,43 +87,6 @@ theorem arcs_meet {r d s : ℝ} (hr : 0 < r) (hs : s ^ 2 ≤ 1) :
     linear_combination (1 + r * r) * hX + 2 * X * hmm + hcc
   exact ⟨key, by linear_combination key - d * hY⟩
 
-theorem off_the_arc {r d s : ℝ} (hr : r < 0) (hd : 0 < d) (hs0 : 0 < s) (hs : 0 < 1 - s ^ 2) :
-    let m := (r * s - 1 / 2 * (r * d)) / (1 + r * r)
-    let n := (s / (r * r) + 1 / 2 * d) / (1 + 1 / (r * r))
-    let X := m + √(m * m + (1 - s ^ 2) / (1 + r * r))
-    let Y := n - √(n * n - (s * s / (r * r) + d * s - 1) / (1 + 1 / (r * r)))
-    X ^ 2 + Y ^ 2 + r * d * X < 1 := by
-  intro m n X Y
-  have h0 : r ≠ 0 := hr.ne
-  have hrr : 0 < r * r := mul_pos_of_neg_of_neg hr hr
-  have hq : 0 < m * m + (1 - s ^ 2) / (1 + r * r) := add_pos_of_nonneg_of_pos (mul_self_nonneg _) (by positivity)
-  have hS := sq_sqrt hq.le
-  have hS0 := sqrt_pos.mpr hq
-  have hn : n = s - r * m := by
-    simp only [n, m]
-    field_simp
-    ring
-  have hn0 : 0 < n := by positivity
-  have hin : n * n - (s * s / (r * r) + d * s - 1) / (1 + 1 / (r * r)) =
-      (-r * √(m * m + (1 - s ^ 2) / (1 + r * r))) ^ 2 := by
-    rw [mul_pow, hS, hn]
-    simp only [m]
-    field_simp
-    ring
-  have hY : Y = n + r * √(m * m + (1 - s ^ 2) / (1 + r * r)) := by
-    show n - √_ = _
-    rw [hin, sqrt_sq (mul_nonneg (by linarith) hS0.le)]
-    ring
-  have hmm : (1 + r * r) * m = r * s - 1 / 2 * (r * d) := by simp only [m]; field_simp
-  have hcc : (1 + r * r) * ((1 - s ^ 2) / (1 + r * r)) = 1 - s ^ 2 := by field_simp
-  have hX : X = m + √(m * m + (1 - s ^ 2) / (1 + r * r)) := rfl
-  generalize √(m * m + (1 - s ^ 2) / (1 + r * r)) = S at *
-  have : X ^ 2 + Y ^ 2 + r * d * X = 1 + 4 * (r * (n * S)) := by
-    rw [hY, hX]
-    linear_combination (1 + r * r) * hS + 2 * (m + S) * hmm + hcc + (n + s - r * m - 2 * r * S) * hn
-  have : r * (n * S) < 0 := mul_neg_of_neg_of_pos hr (mul_pos hn0 hS0)
-  linarith
-
 end ProjModel.PaGlob
 
 namespace ProjModel.Gen.projections.more
@@ -145,9 +108,10 @@ theorem Nicol.pa_arcs (lam phi x y : ℝ) (h1 : 1e-10 ≤ lam) (h2 : lam ≤ π 
     rw [he, abs_of_nonneg (by linarith : 0 ≤ lam), abs_of_nonpos (by linarith)]; linarith
   have a4 : ¬ |(|phi| - π / 2)| < 1.0e-10 := by
     rw [he, abs_of_nonneg (by linarith : 0 ≤ phi), abs_of_nonpos (by linarith)]; linarith
+  have a5 : ¬ π / 2 + 1.0e-10 < |lam| := by rw [he, abs_of_nonneg (by linarith : 0 ≤ lam)]; linarith
   unfold Nicol.forward at ok
   pa_glob at ok
-  simp only [a1, a2, a3, a4, not_lt.mpr (by linarith : 0 ≤ lam), not_lt.mpr (by linarith : 0 ≤ phi), ite_false,
+  simp only [a1, a2, a3, a4, a5, false_and, decide_false, Bool.false_eq_true, not_lt.mpr (by linarith : 0 ≤ lam), not_lt.mpr (by linarith : 0 ≤ phi), ite_false,
     Except.ok.injEq, Prod.mk.injEq] at ok
   obtain ⟨hx, hy⟩ := ok
   have hl : 0 < lam := by linarith
@@ -191,57 +155,31 @@ theorem Nicol.pa_arcs (lam phi x y : ℝ) (h1 : 1e-10 ≤ lam) (h2 : lam ≤ π 
       show π / 2 * Y - phi = π / 2 * (Y - c) by linear_combination -hf, ← hdc]
     linear_combination (π / 2) ^ 3 * (sin phi - c) * (c2 - hdc)
 
-/-- `nicol` more than 90° from the central meridian: the point drawn is strictly inside the meridian arc, never on it. The
-root taken for the northing is that of the hemisphere of the central meridian. PROJ 9.9.1 has the same formula. -/
-theorem Nicol.pa_off_the_arc (lam phi x y : ℝ) (h1 : π / 2 + 1e-10 ≤ lam) (h3 : 1e-10 ≤ phi)
-    (h4 : phi ≤ π / 2 - 1e-10) (ok : Nicol.forward Nicol.mk lam phi = .ok (x, y)) :
-    x ^ 2 + y ^ 2 + ((π / 2) ^ 2 / lam - lam) * x < (π / 2) ^ 2 := by
+/-- `nicol` refuses a point more than 90° from the central meridian, unless it is a pole, and refuses nothing else. -/
+theorem Nicol.pa_hemisphere (lam phi : ℝ) (e : Gen.engine.TransformError) :
+    Nicol.forward Nicol.mk lam phi = .error e ↔
+      e = .OutsideDomain ∧ π / 2 + 1e-10 < |lam| ∧ 1e-10 ≤ |(|phi| - π / 2)| := by
   have he : (1.0e-10 : ℝ) = 1e-10 := by norm_num
-  have hp : (0 : ℝ) < 1e-10 := by norm_num
-  have hH : 0 < π / 2 := by positivity
-  have a1 : ¬ |lam| < 1.0e-10 := by rw [he, abs_of_nonneg (by linarith)]; linarith
-  have a2 : ¬ |phi| < 1.0e-10 := by rw [he, abs_of_nonneg (by linarith)]; linarith
-  have a3 : ¬ |(|lam| - π / 2)| < 1.0e-10 := by
-    rw [he, abs_of_nonneg (by linarith : 0 ≤ lam), abs_of_nonneg (by linarith)]; linarith
-  have a4 : ¬ |(|phi| - π / 2)| < 1.0e-10 := by
-    rw [he, abs_of_nonneg (by linarith : 0 ≤ phi), abs_of_nonpos (by linarith)]; linarith
-  unfold Nicol.forward at ok
-  pa_glob at ok
-  simp only [a1, a2, a3, a4, not_lt.mpr (by linarith : 0 ≤ lam), not_lt.mpr (by linarith : 0 ≤ phi), ite_false,
-    Except.ok.injEq, Prod.mk.injEq] at ok
-  obtain ⟨hx, hy⟩ := ok
-  have hl : 0 < lam := by linarith
-  have hjordan : 0 < sin phi - phi / (π / 2) := by
-    have := mul_lt_sin (by linarith : 0 < phi) (by linarith)
-    rw [show phi / (π / 2) = 2 / π * phi by field_simp]
-    linarith
-  have hc1 : phi / (π / 2) < 1 := by rw [div_lt_one hH]; linarith
-  have hc0 : 0 < phi / (π / 2) := div_pos (by linarith) hH
-  generalize hd : (1 - phi / (π / 2) * (phi / (π / 2))) / (sin phi - phi / (π / 2)) = d at *
-  have hd0 : 0 < d := by rw [← hd]; exact div_pos (by nlinarith) hjordan
-  have hdc : d * (sin phi - phi / (π / 2)) = 1 - phi / (π / 2) * (phi / (π / 2)) := by
-    rw [← hd]; exact div_mul_cancel₀ _ hjordan.ne'
-  generalize hB : π / 2 / lam - lam / (π / 2) = B at *
-  have hB0 : B < 0 := by
-    rw [← hB, sub_neg, div_lt_div_iff₀ hl hH]
-    nlinarith
-  have hr : B / d < 0 := div_neg_of_neg_of_pos hB0 hd0
-  have hs0 : 0 < sin phi := by linarith
-  have hc2 : 0 < cos phi := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  have hBr : B / d * d = B := div_mul_cancel₀ _ hd0.ne'
-  have hBs : B * sin phi / d = B / d * sin phi := by ring
-  have hcs : cos phi ^ (2 : ℤ) = 1 - sin phi ^ 2 := by
-    rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast, cos_sq']
-  have hcp : 0 < 1 - sin phi ^ 2 := by rw [← cos_sq']; positivity
-  rw [hBs, hcs] at hx
-  have key := off_the_arc hr hd0 hs0 hcp
-  rw [hBr] at key
-  simp only at key
-  rw [← hx, ← hy, ← sub_eq_add_neg]
-  have : (π / 2) ^ 2 / lam - lam = π / 2 * B := by rw [← hB]; field_simp
-  rw [this]
-  have hH2 : 0 < (π / 2) ^ 2 := by positivity
-  nlinarith [mul_lt_mul_of_pos_left key hH2]
+  unfold Nicol.forward
+  pa_glob
+  rw [← he]
+  simp only [decide_eq_true_eq]
+  by_cases h : π / 2 + 1.0e-10 < |lam| ∧ ¬ |(|phi| - π / 2)| < 1.0e-10
+  · rw [if_pos h]
+    refine ⟨fun k => ?_, fun k => by rw [k.1]⟩
+    cases k
+    exact ⟨rfl, h.1, not_lt.mp h.2⟩
+  · rw [if_neg h]
+    refine ⟨fun k => ?_, fun k => absurd ⟨k.2.1, not_lt.mpr k.2.2⟩ h⟩
+    by_cases a1 : |lam| < 1.0e-10
+    · rw [if_pos a1] at k; cases k
+    by_cases a2 : |phi| < 1.0e-10
+    · rw [if_neg a1, if_pos a2] at k; cases k
+    by_cases a3 : |(|lam| - π / 2)| < 1.0e-10
+    · rw [if_neg a1, if_neg a2, if_pos a3] at k; cases k
+    by_cases a4 : |(|phi| - π / 2)| < 1.0e-10
+    · rw [if_neg a1, if_neg a2, if_neg a3, if_pos a4] at k; cases k
+    · rw [if_neg a1, if_neg a2, if_neg a3, if_neg a4] at k; cases k
 
 /-- `nicol` is symmetric about the equator and the central meridian. -/
 theorem Nicol.pa_symmetric (lam phi x y : ℝ) (ok : Nicol.forward Nicol.mk lam phi = .ok (x, y)) :
@@ -255,7 +193,12 @@ theorem Nicol.pa_symmetric (lam phi x y : ℝ) (ok : Nicol.forward Nicol.mk lam 
   unfold Nicol.forward at ok ⊢
   pa_glob at ok
   pa_glob
-  simp only [abs_neg, cos_neg, sin_neg, hB, hc, hd]
+  simp only [abs_neg, cos_neg, sin_neg, hB, hc, hd, decide_eq_true_eq]
+  simp only [decide_eq_true_eq] at ok
+  by_cases a0 : π / 2 + 1.0e-10 < |lam| ∧ ¬ |(|phi| - π / 2)| < 1.0e-10
+  · rw [if_pos a0] at ok; cases ok
+  rw [if_neg a0] at ok
+  rw [if_neg a0, if_neg a0]
   by_cases a1 : |lam| < 1.0e-10
   · simp only [a1, ite_true, Except.ok.injEq, Prod.mk.injEq] at ok ⊢
     obtain ⟨rfl, rfl⟩ := ok

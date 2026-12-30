@@ -101,13 +101,16 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.more.Nicol.forward {α : Type} [Num α] (self : Gen.projections.more.Nicol) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let EPS : α := (1.0e-10 : α)
+  let pole := decide ((Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) < EPS)
+  if ((Num.abs lam) > ((Rs.fracPi2 : α) + EPS)) ∧ (¬ (pole = true)) then
+    throw Gen.engine.TransformError.OutsideDomain
   if (Num.abs lam) < EPS then
     return ((0.0 : α), phi)
   if (Num.abs phi) < EPS then
     return (lam, (0.0 : α))
   if (Num.abs ((Num.abs lam) - (Rs.fracPi2 : α))) < EPS then
     return (lam * (Num.cos phi), (Rs.fracPi2 : α) * (Num.sin phi))
-  if (Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) < EPS then
+  if pole = true then
     return ((0.0 : α), phi)
   let tb := ((Rs.fracPi2 : α) / lam) - (lam / (Rs.fracPi2 : α))
   let c := phi / (Rs.fracPi2 : α)

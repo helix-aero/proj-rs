@@ -54,5 +54,10 @@ formal/check.sh --write  # writes the model again after a change of the Rust
 The first run downloads Mathlib. The model takes about twenty minutes on four cores, and 5 GB of memory for its
 largest file.
 
+`check.sh` does not build `ProjProofs/` file by file. `bundle.py` joins its files, unchanged, into the modules of
+`lean/ProjBundle/` (not in git): loading Mathlib once for each of the 780 files took longer than checking them. The
+theorems, their names and their axioms are the same. `lake build ProjProofs` still checks the files one by one, and
+`formal/bundle.py --where FILE:LINE` says which file a line of a bundle comes from.
+
 After a change of the Rust: `--write`, then repair the proofs that no longer hold. A proof that breaks is the
 point: the statement was true of the old code.

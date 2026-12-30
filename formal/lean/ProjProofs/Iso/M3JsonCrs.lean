@@ -241,6 +241,16 @@ theorem m3_read_crs_of_type (t : String) (o : Obj α) (db : Db) (c : Crs α) (h 
 
 /-! ### Operations, compounds, and the type of the object -/
 
+private theorem of_text_create {n : String} {l : Array (Crs α)} {c : CompoundCRS α} (h : CompoundCRS.of_text n l = .ok c) :
+    CompoundCRS.create n l = .ok c := by
+  unfold CompoundCRS.of_text at h
+  dsimp only at h
+  split at h
+  · split at h
+    · cases h
+    · exact h
+  · exact h
+
 /-- A compound CRS has at least two components, and its properties are those of the file. -/
 theorem m3_build_compound_crs (r q : Reader α) (o : Obj α) (p : CompoundCRS α)
     (h : r.build_compound_crs o = .ok (p, q)) : 2 ≤ p.components.size ∧ q.properties o false = .ok p.identified := by
@@ -260,6 +270,7 @@ theorem m3_build_compound_crs (r q : Reader α) (o : Obj α) (p : CompoundCRS α
   obtain ⟨c, hc, h⟩ := bind_ok h
   cases h
   refine ⟨?_, hi⟩
+  replace hc := of_text_create hc
   unfold CompoundCRS.create at hc
   split at hc
   · cases hc

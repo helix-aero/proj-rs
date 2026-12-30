@@ -16,6 +16,7 @@ use super::json_read::{
     create_object_from_json, read_crs_value, read_ellipsoid_object, read_prime_meridian_object,
     JsonObject,
 };
+use super::model::{may_be_joined, NOT_ALLOWED_PARTS};
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS,
@@ -31,7 +32,7 @@ use super::niche::{
 };
 use super::parammap::{method_by_code, method_by_name};
 use super::projstring::{create_crs_from_proj_string, create_crs_from_proj_string_with_database};
-use super::wkt_import::{WktObject, WktParser};
+use super::wkt_import::{are_more_or_less_equivalent, WktObject, WktParser};
 use crate::crs_text::{self, Object, Value};
 use std::sync::Arc;
 
@@ -2296,7 +2297,7 @@ fn compound_of_names(text: &str, db: &DatabaseContext) -> Option<Crs> {
     let first = crs_of_compound_name(left, db).ok().flatten()?;
     let second = crs_of_compound_name(right, db).ok().flatten()?;
     let name = format!("{} + {}", first.name(), second.name());
-    CompoundCRS::create(name, vec![first, second])
+    CompoundCRS::of_text(&name, vec![first, second])
         .ok()
         .map(Crs::Compound)
 }
@@ -2508,7 +2509,11 @@ fn implicit_compound(
     let horizontal = component(first_factory, first_code)?;
     let vertical = component(second_factory, second_code)?;
     let name = format!("{} + {}", horizontal.name(), vertical.name());
-    CompoundCRS::create_lax_with_database(name, vec![horizontal, vertical], Some(db))
+    let is_allowed = may_be_joined(&horizontal, &vertical);
+    match CompoundCRS::create_lax_with_database(name, vec![horizontal, vertical], Some(db))? {
+        Crs::Compound(_) if !is_allowed => Err(FactoryError::Invalid(NOT_ALLOWED_PARTS.to_owned())),
+        crs => Ok(crs),
+    }
 }
 
 /// The OGC URN forms of `createFromUserInput` that give a CRS (`io.cpp`, 8015-8155): the
@@ -2610,7 +2615,7 @@ fn crs_from_urn_combination(text: &str, db: &DatabaseContext) -> Result<Crs, Fac
         name.push_str(crs.name());
         components.push(crs);
     }
-    Ok(Crs::Compound(CompoundCRS::create(name, components)?))
+    Ok(Crs::Compound(CompoundCRS::of_text(&name, components)?))
 }
 
 /// The derived CRS of `urn:ogc:def:crs,crs:BASE,cs:CS,coordinateOperation:CONVERSION`
@@ -2797,7 +2802,7 @@ fn import_ogc_crs_url(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryEr
             name.push_str(component.name());
             components.push(component);
         }
-        return Ok(Crs::Compound(CompoundCRS::create(name, components)?));
+        return Ok(Crs::Compound(CompoundCRS::of_text(&name, components)?));
     }
     if parts.len() < 4 {
         return Err(FactoryError::Invalid("invalid OGC CRS URL".to_owned()));
@@ -3719,6 +3724,15 @@ fn concatenated_operation_from_urn(
             factory.create_coordinate_operation(code, AlternativeGridNames::Proj)
         })?);
     }
+    for pair in operations.windows(2) {
+        if let (Some(reached), Some(left)) = (pair[0].target_crs(), pair[1].source_crs()) {
+            if !are_more_or_less_equivalent(left, reached) {
+                return Err(FactoryError::Format(
+                    "Inconsistent chaining of CRS in operations".to_owned(),
+                ));
+            }
+        }
+    }
     let context = CoordinateOperationContext::create(db, "");
     compute_metadata(operations, &context)
         .ok_or_else(|| FactoryError::Format("the operations of the URN do not meet".to_owned()))
@@ -4181,7 +4195,7 @@ fn child_object<'a>(object: &'a Object, key: &str) -> Result<&'a Object, Factory
         .ok_or_else(|| wrong_type(key, "object"))
 }
 
-fn read_engineering_crs(
+pub(super) fn read_engineering_crs(
     object: &Object,
     db: &DatabaseContext,
 ) -> Result<EngineeringCRS, FactoryError> {

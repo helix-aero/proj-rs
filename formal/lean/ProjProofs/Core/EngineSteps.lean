@@ -9,9 +9,9 @@ namespace ProjModel.Gen.engine
 
 open LotC
 
-private theorem ok_bind' {β γ : Type} (a : β) (k : β → Except TransformError γ) : ((Except.ok a : Except TransformError β) >>= k) = k a := rfl
+private theorem steps_ok_bind' {β γ : Type} (a : β) (k : β → Except TransformError γ) : ((Except.ok a : Except TransformError β) >>= k) = k a := rfl
 
-private theorem bind_ok {β γ : Type} {x : Except TransformError β} {k : β → Except TransformError γ} {r : γ} (h : (x >>= k) = .ok r) :
+private theorem steps_bind_ok {β γ : Type} {x : Except TransformError β} {k : β → Except TransformError γ} {r : γ} (h : (x >>= k) = .ok r) :
     ∃ a, x = .ok a ∧ k a = .ok r := by
   cases x with
   | error e => cases h
@@ -48,8 +48,8 @@ theorem Classic.round_trip (self : Classic ℝ) (c d : Coord ℝ) (ha : self.fra
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold Classic.forward at ok
   simp only [num_isNan, Bool.false_eq_true, or_self, ite_false] at ok
-  obtain ⟨⟨lam, phi⟩, hp, ok⟩ := bind_ok ok
-  obtain ⟨⟨x, y⟩, hf, ok⟩ := bind_ok ok
+  obtain ⟨⟨lam, phi⟩, hp, ok⟩ := steps_bind_ok ok
+  obtain ⟨⟨x, y⟩, hf, ok⟩ := steps_bind_ok ok
   cases ok
   obtain ⟨b1, b2⟩ := back_frame self.frame c lam phi hr hg hx hy hp
   have cancel : ∀ v off : ℝ, (self.frame.to_meter * (self.frame.fr_meter * (self.frame.earth.a * v + off)) - off) *
@@ -58,7 +58,7 @@ theorem Classic.round_trip (self : Classic ℝ) (c d : Coord ℝ) (ha : self.fra
     rw [← mul_assoc, hu', one_mul, add_sub_cancel_right, mul_right_comm, ha, one_mul]
   unfold Classic.inverse
   simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, ellipsoid.Ellipsoid.a', ellipsoid.Ellipsoid.ra', cancel,
-    hk lam phi x y hp hf, ok_bind', hg, num_add]
+    hk lam phi x y hp hf, steps_ok_bind', hg, num_add]
   have hz : self.frame.vto_meter * (self.frame.vfr_meter * (c.z + self.frame.z0)) - self.frame.z0 = c.z := by
     rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
   obtain ⟨X, Y, z, t⟩ := c
@@ -74,7 +74,7 @@ theorem GeocentIdentity.round_trip (self : GeocentIdentity ℝ) (c d : Coord ℝ
     self.inverse d = .ok { c with z := self.frame.vto_meter * c.z - self.frame.z0 } := by
   have hu' : self.frame.to_meter * self.frame.fr_meter = 1 := by rw [mul_comm]; exact hu
   unfold GeocentIdentity.forward at ok
-  obtain ⟨⟨lam, phi⟩, hp, ok⟩ := bind_ok ok
+  obtain ⟨⟨lam, phi⟩, hp, ok⟩ := steps_bind_ok ok
   cases ok
   obtain ⟨b1, b2⟩ := back_frame self.frame c lam phi hr hg hx hy hp
   unfold GeocentIdentity.inverse
@@ -92,7 +92,7 @@ theorem LongLat.round_trip (self : LongLat ℝ) (c d : Coord ℝ) (hv : self.fra
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold LongLat.forward at ok
   rw [prepare_forward_ok self.frame c.x c.y hr hg hx'.le hy] at ok
-  simp only [ho, Bool.false_eq_true, ite_false, ok_bind'] at ok
+  simp only [ho, Bool.false_eq_true, ite_false, steps_ok_bind'] at ok
   cases ok
   have hw : ∃ k : ℤ, wrap_longitude self.frame.lon_wrap (angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)) =
       c.x - self.frame.from_greenwich - self.frame.lam0 + 2 * Real.pi * k := by
@@ -127,7 +127,7 @@ theorem NativeProjected.round_trip (self : NativeProjected ℝ) (c d : Coord ℝ
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold NativeProjected.forward at ok
   rw [latitude_gate_ok c.y hy] at ok
-  simp only [ok_bind', num_sub] at ok
+  simp only [steps_ok_bind', num_sub] at ok
   cases hf : self.forward_xy (c.x - self.frame.from_greenwich) c.y with
   | error e => rw [hf] at ok; cases ok
   | ok p =>
@@ -138,7 +138,7 @@ theorem NativeProjected.round_trip (self : NativeProjected ℝ) (c d : Coord ℝ
     rw [hk p hf]
     have hz : self.frame.vto_meter * (self.frame.vfr_meter * (c.z + self.frame.z0)) - self.frame.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
-    simp only [Except.mapError, ok_bind', rad_deg, num_add, num_sub, num_mul, sub_add_cancel, hz]
+    simp only [Except.mapError, steps_ok_bind', rad_deg, num_add, num_sub, num_mul, sub_add_cancel, hz]
     rfl
 
 end ProjModel.Gen.engine

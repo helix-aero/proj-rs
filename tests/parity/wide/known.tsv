@@ -681,3 +681,8 @@ projinfo-candidates-0869:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj
 projinfo-candidates-0948:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0948:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0948:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+proj-fwd-0099:20	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:26	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:29	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:31	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:33	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md

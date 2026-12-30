@@ -294,6 +294,27 @@ deriving Inhabited
     self := ({ self with version := some version'1 } : Gen.iso19111.model.Identifier)
   return self
 
+@[nospecialize] def Gen.iso19111.model.NOT_ALLOWED_PARTS {α : Type} [Num α] : String :=
+  "components of the compound CRS do not belong to one of the allowed combinations of http://docs.opengeospatial.org/as/18-005r5/18-005r5.html#34"
+
+inductive Gen.iso19111.model.PartKind where
+  | Horizontal
+  | Geodetic
+  | Engineering
+  | Vertical
+  | Temporal
+  | Parametric
+  | Compound
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.model.PartKind.toIdx : Gen.iso19111.model.PartKind → Int
+  | .Horizontal => 0
+  | .Geodetic => 1
+  | .Engineering => 2
+  | .Vertical => 3
+  | .Temporal => 4
+  | .Parametric => 5
+  | .Compound => 6
+
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.same_name {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) (other : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
   decide (self.name = other.name)
 

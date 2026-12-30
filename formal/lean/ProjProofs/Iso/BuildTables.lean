@@ -150,10 +150,23 @@ theorem method_by_own_code (m : MethodMap) (h : m ∈ table) (c : m.epsg_code �
   have d := List.find?_some hn
   exact ⟨n, hn, by simpa using d, hs⟩
 
+private def kept (ch : Char) : Bool :=
+  !(decide ((ch = ' ') ∨ (ch = '_') ∨ (ch = '-') ∨ (ch = '/') ∨ (ch = '{') ∨ (ch = '}') ∨ (ch = '(') ∨ (ch = ')') ∨
+    (ch = '.') ∨ (ch = '&') ∨ (ch = ',')))
+
+private def key (s : String) : List Char := (s.toList.filter kept).flatMap fun ch => [Rs.lowerU ch]
+
+private theorem canon_beq (a b : String) : (canon a == canon b) = (key a == key b) := by
+  have h : ∀ s, canon s = String.ofList (key s) := fun s => by
+    unfold canon canonical_name key kept Rs.chars
+    simp only [Array.toList_flatMap, Array.toList_filter]
+  rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, h, h, String.ofList_inj]
+
 private theorem names_ok : (table.all fun m =>
     m.wkt2_name == "Equidistant Conic" || m.wkt2_name == "Change of Vertical Unit" ||
     (table.find? fun n => canon n.wkt2_name == canon m.wkt2_name).map shape == some (shape m)) = true := by
-  unfold table shape canon; decide +kernel
+  simp only [canon_beq]
+  unfold table shape key kept; decide +kernel
 
 /-- The same by name. `Equidistant Conic` and `Change of Vertical Unit` are the two names that stand for two different
 methods, and are left out. -/
