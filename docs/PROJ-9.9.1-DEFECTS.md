@@ -76,12 +76,16 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `ctable2` : le bord nord se calculait avec le pas en longitude.
 - `deformation` moyennait la valeur « sans donnée » d'une grille de vitesses horizontales : le point est refusé quand un nœud qui
   compte n'a pas de donnée.
+- `deformation`, dans le sens inverse : chaque tour ajoute l'écart au lieu de le retrancher, et la hauteur géocentrique n'est pas
+  itérée. Avec la grille NKG et `+dt=100`, l'aller-retour manque le point de 0,13 mm ; il le rend maintenant.
 - `tinshift` : un point sur le bord d'un triangle est accepté quel que soit l'ordre des sommets.
 - `unitconvert` : les dates avant 1859 étaient fausses, et `mjd` 60000.6 donnait le lendemain. Une année décimale à moins d'une
   demi-unité de sa quatrième décimale avant minuit reste arrondie au jour qui commence (`2022.0027` est le 2 janvier).
 - `molobadekas` avec une échelle de −1000000 est refusé : l'inverse divisait par zéro.
 - `+f`, `+rf` avec `+ellps` : appliqués aussi quand la chaîne est lue comme un système (`cs2cs`), comme par `cct`.
 - `+proj=tmerc +axis=swu` puis `+inv +proj=tmerc` n'est plus réduit à un échange d'axes.
+- PROJJSON : PROJ écrit une version `1.` telle quelle, ce qui n'est pas du JSON (RFC 8259), et change le code `0123` en `123`, un autre
+  code. proj-rs les écrit entre guillemets.
 
 ## Reste ouvert
 

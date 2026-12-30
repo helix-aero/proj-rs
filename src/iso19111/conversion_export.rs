@@ -99,7 +99,7 @@ impl Conversion {
     }
 }
 
-/// Axis-order reversal, a vertical unit change, and height-depth reversal.
+/// Affine and similarity methods, axis-order reversal, a vertical unit change, and height-depth reversal.
 /// Other methods are projections and return `false`.
 fn export_body(
     conversion: &Conversion,
@@ -110,6 +110,14 @@ fn export_body(
     match conversion.method().code() {
         "9621" => {
             super::transform_export::similarity_steps(
+                conversion.method().name(),
+                conversion.parameters(),
+                formatter,
+            );
+            Ok(true)
+        }
+        "9624" => {
+            super::transform_export::affine_steps(
                 conversion.method().name(),
                 conversion.parameters(),
                 formatter,

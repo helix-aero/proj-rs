@@ -729,3 +729,94 @@ fn a_rotated_system_names_the_shift_of_its_datum() {
         "{text}"
     );
 }
+
+#[test]
+fn a_derived_system_with_an_affine_method_is_converted() {
+    let site = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/derived_projected/affine_site.wkt"),
+    )
+    .expect("the system");
+    for (source, target, point, expected) in [
+        (
+            site.trim(),
+            "EPSG:4326",
+            "100000 4000000",
+            "34.683740 -3.283681 0.000000",
+        ),
+        (
+            "EPSG:4326",
+            site.trim(),
+            "36.5 4.2",
+            "1171229.343132 4013221.399090 0.000000",
+        ),
+    ] {
+        let text = run(
+            env!("CARGO_BIN_EXE_cs2cs"),
+            &["-f", "%.6f", source, target],
+            &format!("{point}\n"),
+        );
+        let words: Vec<&str> = text.split_whitespace().collect();
+        assert_eq!(words.join(" "), expected);
+    }
+}
+
+fn projinfo_text(format: &str, object: &str) -> String {
+    run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &["-o", format, "-q", "--single-line", object],
+        "",
+    )
+}
+
+#[test]
+fn a_parametric_unit_stays_parametric() {
+    let object = r#"{"type":"VerticalCRS","name":"a","datum":{"type":"VerticalReferenceFrame","name":"da"},
+        "coordinate_system":{"subtype":"vertical","axis":[{"name":"Pressure","abbreviation":"p","direction":"up",
+        "unit":{"type":"ParametricUnit","name":"hectopascal","conversion_factor":100}}]}}"#;
+    let text = projinfo_text("WKT2:2019", object);
+    assert!(
+        text.contains(r#"PARAMETRICUNIT["hectopascal",100]"#),
+        "{text}"
+    );
+}
+
+/// PROJ writes `123` and `1.`: the first is another code, the second is not JSON (RFC 8259).
+#[test]
+fn codes_and_versions_are_written_as_valid_json() {
+    let system = |id: &str| {
+        format!(
+            r#"GEOGCRS["a",DATUM["d",ELLIPSOID["e",6378137,298.257223563]],CS[ellipsoidal,2],AXIS["latitude",north],AXIS["longitude",east],ANGLEUNIT["degree",0.0174532925199433],ID["FOO",{id}]]"#
+        )
+    };
+    for (id, code, version) in [
+        (r#""0123","1.""#, r#""0123""#, r#""1.""#),
+        (r#""0","1.5""#, "0", "1.5"),
+        (r#""120","2""#, "120", "2"),
+        (r#""12a","nan""#, r#""12a""#, r#""nan""#),
+    ] {
+        let text: String = projinfo_text("PROJJSON", &system(id))
+            .split_whitespace()
+            .collect();
+        assert!(
+            text.contains(&format!(r#""code":{code},"version":{version}}}"#)),
+            "{id}: {text}"
+        );
+    }
+}
+
+#[test]
+fn a_datum_read_without_its_system_keeps_its_ellipsoid_and_its_meridian() {
+    let object = r#"{"type":"GeographicCRS","name":"a","datum":{"type":"GeodeticReferenceFrame","name":"d",
+        "ellipsoid":{"name":"e","semi_major_axis":6378249.2,"semi_minor_axis":6356515},
+        "prime_meridian":{"name":"Paris","longitude":{"value":2.5969213,
+        "unit":{"type":"AngularUnit","name":"grad","conversion_factor":0.015707963267949}}}}}"#;
+    let text = projinfo_text("WKT2:2019", object);
+    assert!(
+        text.contains(r#"ELLIPSOID["e",6378249.2,293.466021293627"#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#"PRIMEM["Paris",2.5969213,ANGLEUNIT["grad",0.015707963267949"#),
+        "{text}"
+    );
+}

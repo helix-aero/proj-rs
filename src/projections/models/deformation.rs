@@ -187,10 +187,9 @@ impl Deformation {
 
 fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64), TransformError> {
     let delta = step.shift(input)?;
-    let z0 = delta.2;
     let mut x = input.x - dt * delta.0;
     let mut y = input.y - dt * delta.1;
-    let mut z = input.z + dt * delta.2;
+    let mut z = input.z - dt * delta.2;
     let mut left = 10i32;
     loop {
         let at = Coord {
@@ -202,16 +201,16 @@ fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64),
         let delta = step.shift(at)?;
         let dif_x = x + dt * delta.0 - input.x;
         let dif_y = y + dt * delta.1 - input.y;
-        let dif_z = z - dt * delta.2 - input.z;
-        x += dif_x;
-        y += dif_y;
-        z += dif_z;
+        let dif_z = z + dt * delta.2 - input.z;
+        x -= dif_x;
+        y -= dif_y;
+        z -= dif_z;
         left -= 1;
-        if left == 0 || dif_x.hypot(dif_y) <= TOL {
+        if left == 0 || dif_x.hypot(dif_y).hypot(dif_z) <= TOL {
             break;
         }
     }
-    Ok((x, y, input.z - dt * z0))
+    Ok((x, y, z))
 }
 
 fn sample_horizontal(grids: &[Grid], lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {

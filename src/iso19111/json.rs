@@ -12,7 +12,10 @@ use super::factory::{
     AlternativeGridNames, AuthorityFactory, AuthorityObject, CoordinateOperationContext,
     DatabaseContext, NameMatch, ObjectType,
 };
-use super::json_read::{create_object_from_json, read_crs_value, JsonObject};
+use super::json_read::{
+    create_object_from_json, read_crs_value, read_ellipsoid_object, read_prime_meridian_object,
+    JsonObject,
+};
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, DerivedProjectedCRS,
@@ -1780,7 +1783,7 @@ fn write_identifier(writer: &mut Writer, identifier: &Identifier, db: &DatabaseC
     write_code(writer, identifier.code());
     if let Some(version) = version {
         writer.key("version");
-        if version.parse::<f64>().is_ok() {
+        if is_number_token(&version) {
             writer.raw_token(&version);
         } else {
             writer.string(&version);
@@ -1816,8 +1819,24 @@ fn write_code(writer: &mut Writer, code: &str) {
     }
 }
 
+/// RFC 8259: an integer has no leading zero.
 fn is_integer_token(text: &str) -> bool {
-    !text.is_empty() && text.chars().all(|ch| ch.is_ascii_digit())
+    !text.is_empty()
+        && text.chars().all(|ch| ch.is_ascii_digit())
+        && (text == "0" || !text.starts_with('0'))
+}
+
+/// RFC 8259, without the exponent form: digits, then a fraction that is not empty.
+fn is_number_token(text: &str) -> bool {
+    let text = text.strip_prefix('-').unwrap_or(text);
+    match text.split_once('.') {
+        Some((whole, fraction)) => {
+            is_integer_token(whole)
+                && !fraction.is_empty()
+                && fraction.chars().all(|ch| ch.is_ascii_digit())
+        }
+        None => is_integer_token(text),
+    }
 }
 
 /// `createFromUserInput` for an authority code, PROJJSON (`{...}`), a PROJ
@@ -3172,13 +3191,13 @@ fn read_datum(
     let ellipsoid = object
         .get("ellipsoid")
         .and_then(Value::as_object)
-        .map(|ellipsoid| read_ellipsoid(ellipsoid, db))
+        .map(|ellipsoid| read_ellipsoid_object(ellipsoid, db))
         .transpose()?
         .unwrap_or_else(Ellipsoid::wgs84);
     let prime_meridian = object
         .get("prime_meridian")
         .and_then(Value::as_object)
-        .map(read_meridian)
+        .map(|meridian| read_prime_meridian_object(meridian, db))
         .transpose()?
         .unwrap_or_else(PrimeMeridian::greenwich);
     let mut identified = Identified::named(name);
@@ -3235,47 +3254,6 @@ fn read_ensemble(object: &Object, db: &DatabaseContext) -> Result<DatumEnsemble,
         ensemble.identified.identifiers.push(identifier);
     }
     Ok(ensemble)
-}
-
-fn read_ellipsoid(object: &Object, db: &DatabaseContext) -> Result<Ellipsoid, FactoryError> {
-    let name = optional_name(object);
-    let semi_major = object
-        .get("semi_major_axis")
-        .and_then(Value::as_f64)
-        .unwrap_or(6_378_137.0);
-    let inverse = object
-        .get("inverse_flattening")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    let mut identified = Identified::named(name);
-    if let Some(identifier) = object
-        .get("id")
-        .and_then(Value::as_object)
-        .map(|id| read_id(id, db))
-        .transpose()?
-        .flatten()
-    {
-        identified.identifiers.push(identifier);
-    }
-    Ok(Ellipsoid {
-        identified,
-        semi_major: Measure::length(semi_major),
-        inverse_flattening: Some(inverse),
-        semi_minor: None,
-        body: String::new(),
-    })
-}
-
-fn read_meridian(object: &Object) -> Result<PrimeMeridian, FactoryError> {
-    let name = required_str(object, "name")?;
-    let longitude = object
-        .get("longitude")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    Ok(PrimeMeridian {
-        identified: Identified::named(name),
-        longitude: Measure::angle(longitude),
-    })
 }
 
 fn read_ellipsoidal_cs(object: &Object) -> Result<EllipsoidalCS, FactoryError> {

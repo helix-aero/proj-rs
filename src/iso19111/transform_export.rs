@@ -1484,14 +1484,24 @@ fn affine(
     operation: &Transformation,
     formatter: &mut PipelineFormatter,
 ) -> Result<(), FactoryError> {
-    formatter.add_step("affine");
-    formatter.add_number("xoff", raw_value(operation, 8623));
-    formatter.add_number("s11", raw_value(operation, 8624));
-    formatter.add_number("s12", raw_value(operation, 8625));
-    formatter.add_number("yoff", raw_value(operation, 8639));
-    formatter.add_number("s21", raw_value(operation, 8640));
-    formatter.add_number("s22", raw_value(operation, 8641));
+    affine_steps(operation.method().name(), operation.parameters(), formatter);
     Ok(())
+}
+
+/// The affine step of EPSG:9624, a conversion's or a transformation's: the values in the unit of the grid.
+pub(super) fn affine_steps(
+    method_name: &str,
+    parameters: &[Parameter],
+    formatter: &mut PipelineFormatter,
+) {
+    let raw = |code| measure_of_method(method_name, parameters, code).map_or(0.0, Measure::value);
+    formatter.add_step("affine");
+    formatter.add_number("xoff", raw(8623));
+    formatter.add_number("s11", raw(8624));
+    formatter.add_number("s12", raw(8625));
+    formatter.add_number("yoff", raw(8639));
+    formatter.add_number("s21", raw(8640));
+    formatter.add_number("s22", raw(8641));
 }
 
 fn affine_3d(

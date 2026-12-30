@@ -29,10 +29,17 @@ rest is outside semver.
 - A rotated geographic CRS with `+nadgrids` is rotated back before its grid is read, and its datum is named after its shift.
 - `+init=file:key`: the words of the dictionary come before those of the caller, a definition that is a pipeline is read inside a
   step, and `+inv` applies to it, as in PROJ.
+- The inverse of `+proj=deformation` converges to the point instead of moving away from it: 0.13 mm for a century of the NKG
+  velocities.
+- A CRS derived by the affine method (EPSG:9624) from a projected CRS is converted, instead of being refused.
+- PROJJSON: a parametric unit keeps its kind, a code or a version that is not a JSON number is written as a string, and a datum
+  without its coordinate system keeps its semi-minor axis and the unit of its meridian.
+- PROJJSON: a conversion whose name and method both begin by `Inverse of ` is read as an inverse, as in PROJ.
 - `+proj=deformation` refuses a point whose horizontal velocity needs a node without data, no longer mixes the GTX marker -88.8888
   into the vertical velocity, applies the scale and offset of a GeoTIFF, and reads CTable2 grids up to their north edge.
 - GeoTIFF grids: a predictor on uncompressed data is ignored, as in libtiff, a reversed `FillOrder` is refused, and blanks around a
   GDAL scale are accepted.
+- Two concatenated operations whose steps run in opposite directions are no longer taken for one another when CRSs are compared.
 - `projinfo` reads any WKT or PROJJSON object: ellipsoid, datum, ensemble, operation, `COORDINATEMETADATA`. The accuracy of an
   operation read from WKT is kept as written, and the steps of a PROJJSON concatenated operation are put in the right direction.
 - `cct EPSG:<code>` of an operation that is not a Helmert shift returned the point unchanged.

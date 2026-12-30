@@ -803,6 +803,34 @@ fn wink2_has_no_jump_next_to_the_poles() {
     }
 }
 
+/// The way back must land on the starting point: PROJ adds the miss of each turn instead of taking it off.
+#[test]
+fn deformation_comes_back_to_its_starting_point() {
+    let definition =
+        "+proj=deformation +dt=100 +grids=tests/nkgrf03vel_realigned_extract.tif +ellps=GRS80";
+    for start in [
+        [
+            2_701_317.566_858_2,
+            1_064_077.287_548_1,
+            5_659_978.124_154_3,
+        ],
+        [2_705_140.0, 1_072_340.0, 5_656_400.0],
+    ] {
+        let there = cct(&[], definition, &[start])[0].expect("inside the grid");
+        let moved = there
+            .iter()
+            .zip(start)
+            .map(|(a, b)| (a - b).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!(moved > 0.5, "{there:?}");
+        let back = cct(&["-I"], definition, &[there])[0].expect("inside the grid");
+        for (value, expected) in back.iter().zip(start) {
+            assert!((value - expected).abs() < 1e-6, "{back:?} {start:?}");
+        }
+    }
+}
+
 /// PROJ reads the grid at the rotated coordinates. The shift is the one of the unrotated system.
 #[test]
 fn a_rotated_system_is_rotated_back_before_its_grid() {

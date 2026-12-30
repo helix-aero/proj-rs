@@ -56,6 +56,8 @@ const CORRECTED: &[(&str, &str, usize)] = &[
         "+proj=tissot   +ellps=GRS80  +lat_1=0.5 +lat_2=2",
         8,
     ),
+    // Next to the poles the expected easting is that of a parallel of no width: 7 km.
+    ("builtins.gie", "+proj=wink2   +a=6400000    +lat_1=0.5", 4),
 ];
 
 /// Moves the cases of [`CORRECTED`] from the failures to the handled cases.

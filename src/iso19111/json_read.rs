@@ -113,6 +113,27 @@ pub(super) fn read_crs_value(value: &Value, db: &DatabaseContext) -> Option<Crs>
     }
 }
 
+/// The ellipsoid of a PROJJSON object, in whichever of its forms and units.
+pub(super) fn read_ellipsoid_object(object: &Object, db: &DatabaseContext) -> Read<Ellipsoid> {
+    Reader {
+        db: Some(db),
+        deformation_model: None,
+    }
+    .build_ellipsoid(object)
+}
+
+/// The prime meridian of a PROJJSON object, its longitude a number of degrees or a measure.
+pub(super) fn read_prime_meridian_object(
+    object: &Object,
+    db: &DatabaseContext,
+) -> Read<PrimeMeridian> {
+    Reader {
+        db: Some(db),
+        deformation_model: None,
+    }
+    .build_prime_meridian(object)
+}
+
 struct Reader<'a> {
     db: Option<&'a DatabaseContext>,
     deformation_model: Option<String>,
@@ -193,7 +214,8 @@ fn get_unit(object: &Object, key: &str) -> Read<UnitOfMeasure> {
                 "AngularUnit" => UnitKind::Angular,
                 "ScaleUnit" => UnitKind::Scale,
                 "TimeUnit" => UnitKind::Time,
-                "ParametricUnit" | "Unit" => UnitKind::Unknown,
+                "ParametricUnit" => UnitKind::Parametric,
+                "Unit" => UnitKind::Unknown,
                 _ => return invalid("Unsupported value of \"type\""),
             };
             let name = get_string(unit, "name")?;
@@ -246,6 +268,22 @@ fn get_optional_number(object: &Object, key: &str) -> Read<Option<f64>> {
         get_number(object, key).map(Some)
     } else {
         Ok(None)
+    }
+}
+
+/// `buildProperties(j, true)`: the `Inverse of ` prefix of the name and the `INVERSE(...)` of the code spaces are removed.
+fn remove_inverse_of(identified: &mut Identified) {
+    if let Some(name) = identified.name.strip_prefix("Inverse of ") {
+        identified.name = name.to_owned();
+    }
+    for identifier in &mut identified.identifiers {
+        if let Some(code_space) = identifier
+            .code_space
+            .strip_prefix("INVERSE(")
+            .and_then(|code_space| code_space.strip_suffix(')'))
+        {
+            identifier.code_space = code_space.to_owned();
+        }
     }
 }
 
@@ -827,8 +865,14 @@ impl Reader<'_> {
 
     fn build_conversion(&self, object: &Object) -> Read<Conversion> {
         let method = get_object(object, "method")?;
-        let identified = self.properties(object, false)?;
-        let method_properties = self.properties(method, false)?;
+        let mut identified = self.properties(object, false)?;
+        let mut method_properties = self.properties(method, false)?;
+        let inverse = identified.name.starts_with("Inverse of ")
+            && method_properties.name.starts_with("Inverse of ");
+        if inverse {
+            remove_inverse_of(&mut identified);
+            remove_inverse_of(&mut method_properties);
+        }
         let (code_space, code) = method_properties
             .identifiers
             .first()
@@ -846,7 +890,11 @@ impl Reader<'_> {
         let mut conversion =
             Conversion::create_with_method(&method_properties.name, &code_space, &code, parameters);
         conversion.identified = identified;
-        Ok(conversion)
+        Ok(if inverse {
+            conversion.inverse()
+        } else {
+            conversion
+        })
     }
 
     /// `buildTransformation` and `buildPointMotionOperation`. Accuracy stays the JSON string.
