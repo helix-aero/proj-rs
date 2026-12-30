@@ -182,24 +182,33 @@ pub(crate) fn same_geodetic_datum_with_database(
     let (Some(left), Some(right)) = (geodetic_frame(left), geodetic_frame(right)) else {
         return false;
     };
-    if (left.identified.name == "unknown") != (right.identified.name == "unknown") {
-        return false;
-    }
-    let names = equivalent_name(left.name(), right.name())
-        || frame_names_equivalent_by_db(&left, &right, db);
-    names
+    (left.identified.name == "unknown") == (right.identified.name == "unknown")
+        && frames_equivalent_with_database(&left, &right, db)
+}
+
+/// `GeodeticReferenceFrame::_isEquivalentTo` with the `EQUIVALENT` criterion and the database.
+pub(crate) fn frames_equivalent_with_database(
+    left: &GeodeticReferenceFrame,
+    right: &GeodeticReferenceFrame,
+    db: &super::factory::DatabaseContext,
+) -> bool {
+    (equivalent_name(left.name(), right.name()) || frame_names_equivalent_by_db(left, right, db))
         && ellipsoid_equivalent_criterion(
             left.ellipsoid(),
             right.ellipsoid(),
             Equivalence::Equivalent,
         )
-        && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
+        && meridian_equivalent_criterion(
+            left.prime_meridian(),
+            right.prime_meridian(),
+            Equivalence::Equivalent,
+        )
         && epoch_equivalent(
             left.frame_reference_epoch(),
             right.frame_reference_epoch(),
             Equivalence::Equivalent,
         )
-        && models_equivalent(geodetic_motion(&left), geodetic_motion(&right))
+        && models_equivalent(geodetic_motion(left), geodetic_motion(right))
 }
 
 fn frame_of(
@@ -1327,8 +1336,8 @@ fn conversion_equivalent_for(
     criterion: Equivalence,
 ) -> bool {
     if criterion != Equivalence::Strict
-        && left.method().code() != right.method().code()
-        && spherical_method_pair(left.method().code(), right.method().code())
+        && left.method().epsg_text() != right.method().epsg_text()
+        && spherical_method_pair(left.method().epsg_text(), right.method().epsg_text())
     {
         return spherical_pair_parameters_match(left, right);
     }

@@ -1160,8 +1160,7 @@ fn writes_wkt1_axes(axes: &[Axis], method: &OperationMethod) -> bool {
 /// WKT1 has one name for it and for the projection of the ellipsoid.
 fn loses_authalic_sphere(crs: &ProjectedCRS) -> bool {
     let method = crs.conversion.method();
-    method.code_space() == "EPSG"
-        && method.code() == "1027"
+    method.epsg_number() == 1027
         && crs
             .base_crs()
             .ellipsoid()
@@ -1512,7 +1511,7 @@ fn export_bound(crs: &BoundCRS, formatter: &mut WktFormatter) -> Result<(), Fact
                 return exported;
             }
         }
-        if hub_is_wgs84(crs.target_crs()) && transformation.method().code() == "9615" {
+        if hub_is_wgs84(crs.target_crs()) && transformation.method().epsg_text() == "9615" {
             if let Some(grid) = transformation.nadgrids_filename() {
                 formatter.hdatum_grid = Some(grid.to_owned());
                 let exported = export_crs(&crs.source, formatter);
@@ -2333,7 +2332,7 @@ fn export_interpolation_code(
     else {
         return Ok(());
     };
-    let (name, parameter_code) = if conversion.method.code == "1046" {
+    let (name, parameter_code) = if conversion.method.epsg_text() == "1046" {
         ("EPSG code for Horizontal CRS", "1037")
     } else {
         ("EPSG code for Interpolation CRS", "1048")
@@ -2355,7 +2354,7 @@ fn export_interpolation_code(
 fn omitted_zero_parameter(conversion: &Conversion, parameter: &Parameter) -> bool {
     let zero =
         matches!(&parameter.value, ParameterValue::Measure(measure) if measure.si_value() == 0.0);
-    match (conversion.method.code.as_str(), parameter.code.as_str()) {
+    match (conversion.method.epsg_text(), parameter.code.as_str()) {
         ("1028" | "1029", "8801") => zero,
         ("9838", "8806" | "8807") => zero,
         _ => false,
@@ -2377,8 +2376,8 @@ fn export_conversion_wkt1(
     formatter.output_unit.push(false);
     formatter.output_id.push(false);
     if formatter.esri {
-        let sphere = base_shape == BaseShape::Sphere && conversion.method.code == "1026";
-        let code = conversion.method.code.parse::<i32>().unwrap_or(0);
+        let sphere = base_shape == BaseShape::Sphere && conversion.method.epsg_text() == "1026";
+        let code = conversion.method.epsg_text().parse::<i32>().unwrap_or(0);
         let (name, code) = if sphere {
             ("Mercator (variant A)", 9804)
         } else {
@@ -2391,7 +2390,7 @@ fn export_conversion_wkt1(
             return Ok(());
         }
     }
-    if conversion.method.code == "1024" {
+    if conversion.method.epsg_text() == "1024" {
         formatter.start_node("PROJECTION", NodeId::Absent);
         formatter.add_quoted("Mercator_1SP");
         formatter.end_node();
@@ -2415,8 +2414,8 @@ fn export_conversion_wkt1(
             parameter_number(conversion, "8807")?,
         )?;
     } else {
-        if conversion.method.code == "9804"
-            || (base_shape == BaseShape::Sphere && conversion.method.code == "1026")
+        if conversion.method.epsg_text() == "9804"
+            || (base_shape == BaseShape::Sphere && conversion.method.epsg_text() == "1026")
         {
             let latitude = parameter_number(conversion, "8801").unwrap_or(0.0);
             if latitude != 0.0 {
@@ -2425,7 +2424,10 @@ fn export_conversion_wkt1(
                 ));
             }
         }
-        if !formatter.esri && base_shape == BaseShape::Sphere && conversion.method.code == "1026" {
+        if !formatter.esri
+            && base_shape == BaseShape::Sphere
+            && conversion.method.epsg_text() == "1026"
+        {
             formatter.start_node("PROJECTION", NodeId::Absent);
             formatter.add_quoted("Mercator_1SP");
             formatter.end_node();
@@ -2475,7 +2477,7 @@ fn export_conversion_wkt1(
         // A WKT1 Hotine without a rectified grid angle gets the azimuth as its
         // angle, as PROJ writes it for GDAL.
         if !formatter.esri
-            && matches!(conversion.method.code.as_str(), "9812" | "9815")
+            && matches!(conversion.method.epsg_text(), "9812" | "9815")
             && !conversion
                 .parameters
                 .iter()
@@ -2978,7 +2980,7 @@ fn export_interpolation_parameter(
     if code == 0 {
         return Ok(());
     }
-    let horizontal = transformation.method.code() == "1046";
+    let horizontal = transformation.method.epsg_text() == "1046";
     let (name, param_code) = if horizontal {
         ("EPSG code for Horizontal CRS", "1037")
     } else {

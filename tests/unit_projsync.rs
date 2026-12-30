@@ -475,6 +475,19 @@ fn help_and_version_exit_cleanly() {
     assert!(stdout_of(&version).starts_with("projsync "));
 }
 
+/// The Alaska grid spans 170 to 230: a window from -150 to -140 is inside it.
+#[test]
+fn bbox_finds_a_grid_that_crosses_the_antimeridian_from_its_eastern_side() {
+    let dir = TestDir::new("alaska");
+    let server = server();
+    let output = projsync(
+        &server,
+        dir.path(),
+        &["--bbox", "-150,60,-140,65", "--dry-run"],
+    );
+    assert!(stdout_of(&output).contains("us_noaa_alaska.tif"));
+}
+
 /// The index reader, without a process: the nesting limit, the features that are used, and
 /// the window of `--bbox` brought into the range of the grids.
 mod library {

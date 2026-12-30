@@ -6780,6 +6780,52 @@ pub(crate) fn method_by_name(name: &str) -> Option<&'static MethodMap> {
         .copied()
 }
 
+/// Methods of the grid transformations that `getMethodNameCodes` names and that have no mapping.
+const GRID_METHOD_NAME_CODES: &[(&str, &str)] = &[
+    ("Vertical Offset by Grid Interpolation (NZLVD)", "1071"),
+    ("Vertical Offset by Grid Interpolation (BEV AT)", "1080"),
+    ("Vertical Offset by Grid Interpolation (gtx)", "1084"),
+    ("Vertical Offset by Grid Interpolation (asc)", "1085"),
+    ("Vertical Offset by Grid Interpolation (PL txt)", "1101"),
+    ("Vertical Offset by Grid Interpolation (gtg)", "1129"),
+    ("Vertical Offset using NEU velocity grid (NTv2_Vel)", "1113"),
+    ("Vertical Offset by velocity grid (NRCan NTv2_Vel)", "1113"),
+    (
+        "Geocentric translations using NEU velocity grid (gtg)",
+        "1144",
+    ),
+    (
+        "Geocen translations by grid (gtg) & Geocen translations NEU velocities (gtg)",
+        "1142",
+    ),
+    (
+        "Position Vector (geocen) & Geocen translations NEU velocities (gtg)",
+        "1143",
+    ),
+];
+
+/// The EPSG code of the method of that WKT2 name, less a final ` (3D)`. Empty when there is none.
+pub(crate) fn method_code_by_name(name: &str) -> &'static str {
+    static CODES: OnceLock<HashMap<String, String>> = OnceLock::new();
+    let codes = CODES.get_or_init(|| {
+        let mut codes: HashMap<String, String> = GRID_METHOD_NAME_CODES
+            .iter()
+            .map(|(name, code)| (canonical_name(name), (*code).to_owned()))
+            .collect();
+        for method in PROJECTION_METHODS.iter().chain(OTHER_METHODS) {
+            if method.epsg_code != 0 {
+                codes
+                    .entry(canonical_name(method.wkt2_name))
+                    .or_insert_with(|| method.epsg_code.to_string());
+            }
+        }
+        codes
+    });
+    codes
+        .get(&canonical_name(name.strip_suffix(" (3D)").unwrap_or(name)))
+        .map_or("", String::as_str)
+}
+
 /// First method whose WKT1 (GDAL) projection name matches `name`.
 ///
 /// Spaces and underscores are ignored, as `getMappingFromWKT1` does.
@@ -6794,7 +6840,12 @@ pub(crate) fn method_by_wkt1_name(name: &str) -> Option<&'static MethodMap> {
 
 fn canonical_name(name: &str) -> String {
     name.chars()
-        .filter(|ch| !matches!(ch, ' ' | '_' | '-' | '/' | '{' | '}'))
+        .filter(|ch| {
+            !matches!(
+                ch,
+                ' ' | '_' | '-' | '/' | '{' | '}' | '(' | ')' | '.' | '&' | ','
+            )
+        })
         .flat_map(|ch| ch.to_lowercase())
         .collect()
 }

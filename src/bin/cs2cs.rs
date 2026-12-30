@@ -2009,6 +2009,9 @@ impl Catalog {
                 ..self.layout(text)
             };
         }
+        if let Some(crs) = object_text(def) {
+            return side_of(&crs);
+        }
         if let Some(name) = explicit_proj(def) {
             return layout_from_proj(&name, def);
         }
@@ -2135,6 +2138,16 @@ impl Catalog {
     }
 
     fn geographic_base(&self, def: &str) -> Option<String> {
+        if let Some(crs) = object_text(def) {
+            let proj_rs::unstable::Crs::Projected(projected) = crs else {
+                return None;
+            };
+            return proj_rs::unstable::Crs::Geodetic(projected.base_crs().clone())
+                .export_to_wkt(&mut proj_rs::iso19111::WktFormatter::create(
+                    proj_rs::iso19111::WktConvention::Wkt2_2019,
+                ))
+                .ok();
+        }
         if explicit_proj(def).is_some() {
             return Some(synthesize_longlat(def));
         }
@@ -2172,6 +2185,57 @@ impl Catalog {
                 Err(fail_plain(1, message))
             }
         }
+    }
+}
+
+/// The CRS a WKT or PROJJSON text describes, `None` for any other text.
+fn object_text(def: &str) -> Option<proj_rs::unstable::Crs> {
+    let text = def.trim();
+    if !text.ends_with([']', '}', ')']) || explicit_proj(def).is_some() {
+        return None;
+    }
+    let db = proj_rs::DatabaseContext::create().ok()?;
+    proj_rs::create_from_user_input(text, &db).ok()
+}
+
+/// The side of a CRS object, read as `instantiate_crs` reads it: a geographic CRS is one whose first
+/// axis is named latitude or longitude.
+fn side_of(crs: &proj_rs::unstable::Crs) -> Side {
+    use proj_rs::unstable::Crs;
+    let axes = match crs {
+        Crs::Bound(bound) => return side_of(bound.source_crs()),
+        Crs::Projected(_) => {
+            return Side {
+                layout: Layout::Projected,
+                ..Side::other()
+            };
+        }
+        Crs::Geographic(geographic) => geographic.coordinate_system().axes().to_vec(),
+        Crs::Geodetic(geodetic) => geodetic
+            .coordinate_system()
+            .axes()
+            .into_iter()
+            .cloned()
+            .collect(),
+        _ => return Side::other(),
+    };
+    let Some(axis) = axes.first() else {
+        return Side::other();
+    };
+    let name = axis.name().to_lowercase();
+    let lat_first = name.contains("latitude");
+    if !lat_first && !name.contains("longitude") {
+        return Side::other();
+    }
+    let to_degrees = axis.unit().conversion_to_si().to_degrees();
+    Side {
+        layout: if (to_degrees - 1.0).abs() < 1e-9 {
+            Layout::DegreeLongLat
+        } else {
+            Layout::AngularLongLat { to_degrees }
+        },
+        dynamic: false,
+        lat_first,
     }
 }
 

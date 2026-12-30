@@ -205,7 +205,7 @@ fn get_unit(object: &Object, key: &str) -> Read<UnitOfMeasure> {
         Value::String(name) => match name.as_str() {
             "metre" => Ok(UnitOfMeasure::metre()),
             "degree" => Ok(UnitOfMeasure::degree()),
-            "unity" => Ok(UnitOfMeasure::new("unity", 1.0, UnitKind::Scale)),
+            "unity" => Ok(UnitOfMeasure::unity().with_identifier("EPSG", "9201")),
             other => invalid(format!("Unknown unit name: {other}")),
         },
         Value::Object(unit) => {

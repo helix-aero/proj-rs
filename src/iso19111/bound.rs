@@ -81,12 +81,7 @@ fn starts_with_ci(text: &str, prefix: &str) -> bool {
 
 /// The EPSG method code, or 0 when the method has no EPSG identifier.
 fn epsg_method_code(transformation: &Transformation) -> i32 {
-    let method = transformation.method();
-    if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    }
+    transformation.method().epsg_number()
 }
 
 /// `Transformation::isGeographic3DToGravityRelatedHeight` with `allowInverse` false.
@@ -95,11 +90,7 @@ pub(super) fn is_gravity_related_height(transformation: &Transformation) -> bool
     if starts_with_ci(method.name(), "Geographic3D to GravityRelatedHeight") {
         return true;
     }
-    method.code_space() == "EPSG"
-        && method
-            .code()
-            .parse::<i32>()
-            .is_ok_and(|code| GRAVITY_RELATED_HEIGHT_METHODS.contains(&code))
+    GRAVITY_RELATED_HEIGHT_METHODS.contains(&method.epsg_number())
 }
 
 pub(super) fn geoid_file_parameter(transformation: &Transformation) -> Option<&str> {
@@ -467,9 +458,11 @@ fn helmert_for_towgs84(operation: CoordinateOperation) -> Option<Transformation>
             }
             let longitude_rotation = match steps[0].operation() {
                 CoordinateOperation::Transformation(transformation) => {
-                    transformation.method().code() == "9601"
+                    transformation.method().epsg_text() == "9601"
                 }
-                CoordinateOperation::Conversion(conversion) => conversion.method().code() == "9601",
+                CoordinateOperation::Conversion(conversion) => {
+                    conversion.method().epsg_text() == "9601"
+                }
                 CoordinateOperation::Concatenated(_) => false,
             };
             if !longitude_rotation {

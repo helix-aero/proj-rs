@@ -203,7 +203,7 @@ fn derived_wkt_refusal(kind: DerivedKind) -> &'static str {
 fn simple_vertical_derivation(crs: &DerivedCRS) -> bool {
     let mut current = crs;
     loop {
-        let code = current.conversion.method.code.as_str();
+        let code = current.conversion.method.epsg_text();
         if !matches!(code, "1069" | "1104" | "1068") {
             return false;
         }

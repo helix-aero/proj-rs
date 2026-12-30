@@ -2447,6 +2447,31 @@ impl OperationMethod {
         &self.code
     }
 
+    /// The authority code, or without one the EPSG code of the method of that name, as
+    /// `OperationMethod::getEPSGCode`. Empty for a method that is not in the maps.
+    pub(crate) fn epsg_text(&self) -> &str {
+        if self.code.is_empty() {
+            super::parammap::method_code_by_name(&self.name)
+        } else {
+            &self.code
+        }
+    }
+
+    /// `OperationMethod::getEPSGCode`: the EPSG identifier, or the code of the name, or 0.
+    pub(crate) fn epsg_number(&self) -> i32 {
+        let identified = if self.code_space == "EPSG" {
+            self.code.parse().unwrap_or(0)
+        } else {
+            0
+        };
+        if identified != 0 {
+            return identified;
+        }
+        super::parammap::method_code_by_name(&self.name)
+            .parse()
+            .unwrap_or(0)
+    }
+
     /// The one identifier, when a code is set.
     #[must_use]
     pub fn identifiers(&self) -> Vec<Identifier> {

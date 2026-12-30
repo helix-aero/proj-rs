@@ -31,7 +31,18 @@ rest is outside semver.
   step, and `+inv` applies to it, as in PROJ.
 - The inverse of `+proj=deformation` converges to the point instead of moving away from it: 0.13 mm for a century of the NKG
   velocities.
-- A CRS derived by the affine method (EPSG:9624) from a projected CRS is converted, instead of being refused.
+- A geographic CRS whose longitude is counted westwards is no longer read as eastwards towards a longitude-first CRS: `cs2cs` to `OGC:CRS84`
+  gave 3°W for 3°E.
+- A method without identifier has the EPSG code of its name everywhere, as in PROJ: Krovak and Transverse Mercator (South Orientated) read from a
+  WKT2 or a PROJJSON without identifiers gave coordinates of the opposite sign or order, and grid transformations were refused.
+- A datum named in a WKT without identifier is found when the database defines its ellipsoid by the other parameter (NTF, NAD27): its shift
+  was lost without a message.
+- `cs2cs` prints a geographic CRS given as WKT or PROJJSON in degrees, as PROJ does, and takes the base CRS of a projected one given alone.
+- Helmert constructors use the EPSG method of geographic 3D CRSs, and refuse a geocentric CRS paired with another kind.
+- `projsync --bbox` finds a grid that crosses the antimeridian from either side.
+- `projinfo -o SQL` gives two new usages two codes.
+- Angular units other than degree and grad are written in the exported steps, and a source axis order such as `2,-1` is inverted.
+- A CRS derived by the affine method (EPSG:9624) or its 3D form from a projected CRS is converted, instead of being refused.
 - PROJJSON: a parametric unit keeps its kind, a code or a version that is not a JSON number is written as a string, and a datum
   without its coordinate system keeps its semi-minor axis and the unit of its meridian.
 - PROJJSON: a conversion whose name and method both begin by `Inverse of ` is read as an inverse, as in PROJ.

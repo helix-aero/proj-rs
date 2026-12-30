@@ -354,8 +354,6 @@ fn bbox_matches(geometry: Geometry, query: &Query) -> bool {
     if !query.all && query.bbox.is_none() {
         return true;
     }
-    // The box of the grid, for the test of `--bbox`. A world-wide grid spans all longitudes,
-    // and a grid east of 180 is moved west by 360 when the window starts before -180.
     let (west, east, south, north) = match geometry {
         Geometry::Absent => return query.all,
         Geometry::Unusable => return false,
@@ -374,28 +372,28 @@ fn bbox_matches(geometry: Geometry, query: &Query) -> bool {
             east,
             north,
         } => {
-            let shift = query.bbox.is_some_and(|bbox| bbox.west < -180.0) && east > 180.0;
             if query.all {
                 return true;
             }
-            if shift {
-                (west - 360.0, east - 360.0, south, north)
-            } else {
-                (west, east, south, north)
-            }
+            (west, east, south, north)
         }
     };
     let Some(bbox) = query.bbox else {
         return false;
     };
-    match query.spatial_test {
-        SpatialTest::Intersects => {
-            bbox.west < east && west < bbox.east && bbox.south < north && south < bbox.north
+    // `projsync.cpp` compares the longitudes as they are written, so a grid of 177 to 185 is not
+    // found from -180 to -178.
+    [0.0, -360.0, 360.0].into_iter().any(|turn| {
+        let (west, east) = (west + turn, east + turn);
+        match query.spatial_test {
+            SpatialTest::Intersects => {
+                bbox.west < east && west < bbox.east && bbox.south < north && south < bbox.north
+            }
+            SpatialTest::Contains => {
+                west >= bbox.west && south >= bbox.south && east <= bbox.east && north <= bbox.north
+            }
         }
-        SpatialTest::Contains => {
-            west >= bbox.west && south >= bbox.south && east <= bbox.east && north <= bbox.north
-        }
-    }
+    })
 }
 
 /// The path of a file of `url`: its last component, without a query string.

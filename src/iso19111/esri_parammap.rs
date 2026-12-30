@@ -1515,7 +1515,7 @@ pub(crate) fn mercator_variant_b(
     conversion: &Conversion,
     squared_eccentricity: Option<f64>,
 ) -> Result<Option<Conversion>, FactoryError> {
-    if conversion.method.code != "9804" {
+    if conversion.method.epsg_text() != "9804" {
         return Ok(None);
     }
     let Some(e2) = squared_eccentricity else {

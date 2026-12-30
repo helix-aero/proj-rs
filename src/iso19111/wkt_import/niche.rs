@@ -237,7 +237,7 @@ impl WktParser {
             UnitOfMeasure::new("", 1.0, UnitKind::None),
         )?;
         let geocentric_method = matches!(
-            conversion.method.code.as_str(),
+            conversion.method.epsg_text(),
             "1031" | "1032" | "1033" | "1053" | "1056" | "1132"
         );
         let force_geocentric = matches!(&cs, CoordinateSystem::Cartesian(_))

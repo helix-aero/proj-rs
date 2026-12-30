@@ -522,7 +522,7 @@ impl BoundCRS {
                             let first_is_longitude_rotation = matches!(
                                 &first,
                                 CoordinateOperation::Transformation(transf)
-                                    if transf.method().code() == "9601"
+                                    if transf.method().epsg_text() == "9601"
                             );
                             let first_is_conversion =
                                 matches!(&first, CoordinateOperation::Conversion(_));

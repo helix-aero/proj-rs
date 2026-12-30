@@ -7534,7 +7534,7 @@ pub(crate) fn operation_extent(operation: &CoordinateOperation) -> Option<Object
     let geographic_geocentric = matches!(
         operation,
         CoordinateOperation::Transformation(transformation)
-            if transformation.method().code() == "9602"
+            if transformation.method().epsg_text() == "9602"
     );
     if matches!(operation, CoordinateOperation::Conversion(_)) || geographic_geocentric {
         return Some(world_extent());
@@ -9740,7 +9740,7 @@ fn datum_identity(crs: &Crs, db: &DatabaseContext) -> Option<(String, String)> {
             2,
         ) {
             if let [AuthorityObject::Datum(Datum::Geodetic(found))] = matches.as_slice() {
-                if frame.is_equivalent_to(found) {
+                if super::equiv::frames_equivalent_with_database(&frame, found, db) {
                     if let Some(identifier) = found.identifiers().first() {
                         return Some((
                             identifier.code_space().to_owned(),
@@ -10799,7 +10799,7 @@ fn assign_missing_conversion_crs(
             CoordinateOperation::Conversion(conversion)
                 if conversion.source_crs().is_none() && conversion.target_crs().is_none() =>
             {
-                conversion.method().code().to_owned()
+                conversion.method().epsg_text().to_owned()
             }
             _ => continue,
         };

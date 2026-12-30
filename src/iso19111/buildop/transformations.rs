@@ -15,6 +15,7 @@ use crate::iso19111::model::{
     Crs, FactoryError, GeodeticCRS, GeographicCRS, Identified, Measure, ObjectDomain,
     OperationMethod, Parameter, ParameterValue, Transformation, UnitKind, UnitOfMeasure,
 };
+use crate::iso19111::niche::DerivedKind;
 
 /// Seconds in a year, the factor of the `year` unit.
 const YEAR: f64 = 31_556_925.445;
@@ -75,9 +76,59 @@ fn rate_values(rates: [f64; 7]) -> Vec<ParameterValue> {
     values
 }
 
-/// Geocentric CRS get the geocentric method, geographic CRS the 2D one.
+/// The domain of a Helmert method, each with its own EPSG codes.
+#[derive(Clone, Copy)]
+enum HelmertDomain {
+    Geocentric,
+    Geographic2D,
+    Geographic3D,
+}
+
+impl HelmertDomain {
+    /// `getTransformationType`: 2D when both CRSs have two axes.
+    ///
+    /// # Errors
+    ///
+    /// One CRS is geocentric and the other is not, or one is not geodetic.
+    fn of(source: &Crs, target: &Crs) -> Result<Self, FactoryError> {
+        let inconsistent = || FactoryError::Invalid("Inconsistent CRS type".to_owned());
+        if is_geocentric(source) && is_geocentric(target) {
+            return Ok(Self::Geocentric);
+        }
+        let source = angular_axes(source).ok_or_else(inconsistent)?;
+        let target = angular_axes(target).ok_or_else(inconsistent)?;
+        Ok(if source == 2 && target == 2 {
+            Self::Geographic2D
+        } else {
+            Self::Geographic3D
+        })
+    }
+
+    fn pick(self, geocentric: i32, geographic_2d: i32, geographic_3d: i32) -> i32 {
+        match self {
+            Self::Geocentric => geocentric,
+            Self::Geographic2D => geographic_2d,
+            Self::Geographic3D => geographic_3d,
+        }
+    }
+}
+
 fn is_geocentric(crs: &Crs) -> bool {
-    matches!(crs, Crs::Geodetic(_))
+    matches!(crs, Crs::Geodetic(GeodeticCRS::Geocentric(_)))
+}
+
+/// The number of axes of a geographic or spherical planetocentric CRS.
+fn angular_axes(crs: &Crs) -> Option<usize> {
+    match crs {
+        Crs::Geographic(crs) | Crs::Geodetic(GeodeticCRS::Geographic(crs)) => {
+            Some(crs.coordinate_system().axes().len())
+        }
+        Crs::Geodetic(GeodeticCRS::Spherical(crs)) => Some(crs.coordinate_system.axes().len()),
+        Crs::Derived(derived) if derived.kind() == DerivedKind::Geographic => {
+            Some(derived.coordinate_system().axes().len())
+        }
+        _ => None,
+    }
 }
 
 /// The geodetic CRS `createTOWGS84` transforms, walking projected, bound,
@@ -147,7 +198,7 @@ impl Transformation {
     /// `requiresPerCoordinateInputTime`: the method is a time-dependent Helmert one.
     #[must_use]
     pub fn requires_per_coordinate_input_time(&self) -> bool {
-        let code = self.method.code.parse::<i32>().unwrap_or(0);
+        let code = self.method.epsg_text().parse::<i32>().unwrap_or(0);
         let name = self.method.name.to_ascii_lowercase();
         name.contains("time dependent")
             || name.contains("time-dependent")
@@ -159,8 +210,8 @@ impl Transformation {
     /// offsets, the vertical offset, and Cartesian grid offsets.
     pub(super) fn has_translation_inverse(&self) -> bool {
         matches!(
-            self.method.code.parse::<i32>(),
-            Ok(1031 | 9603 | 9604 | 9605 | 9601 | 9619 | 9660 | 9618 | 9616 | 9656)
+            self.method.epsg_text().parse::<i32>(),
+            Ok(1031 | 9603 | 1035 | 9604 | 9605 | 9601 | 9619 | 9660 | 9618 | 9616 | 9656)
         )
     }
 
@@ -184,11 +235,12 @@ impl Transformation {
         self.towgs84_strict()
     }
 
-    /// Geocentric translations (EPSG:9603 for geographic CRS, 1031 for geocentric).
+    /// Geocentric translations (EPSG:1031 between geocentric CRSs, 9603 between 2D geographic
+    /// ones, else 1035).
     ///
     /// # Errors
     ///
-    /// The method map is missing.
+    /// The CRSs are not two geocentric or two geographic ones, or the method map is missing.
     pub fn create_geocentric_translations(
         props: &OpProps,
         source: Crs,
@@ -198,7 +250,7 @@ impl Transformation {
         z: f64,
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1031 } else { 9603 };
+        let code = HelmertDomain::of(&source, &target)?.pick(1031, 9603, 1035);
         let values = vec![
             ParameterValue::length(x),
             ParameterValue::length(y),
@@ -207,11 +259,12 @@ impl Transformation {
         build(props, source, target, code, values, accuracy)
     }
 
-    /// Position vector transformation (EPSG:9606, or 1033 for geocentric CRS).
+    /// Position vector transformation (EPSG:1033 between geocentric CRSs, 9606 between 2D
+    /// geographic ones, else 1037).
     ///
     /// # Errors
     ///
-    /// The method map is missing.
+    /// The CRSs are not two geocentric or two geographic ones, or the method map is missing.
     pub fn create_position_vector(
         props: &OpProps,
         source: Crs,
@@ -219,7 +272,7 @@ impl Transformation {
         helmert: [f64; 7],
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1033 } else { 9606 };
+        let code = HelmertDomain::of(&source, &target)?.pick(1033, 9606, 1037);
         let values = helmert_values(
             [helmert[0], helmert[1], helmert[2]],
             [helmert[3], helmert[4], helmert[5]],
@@ -262,11 +315,12 @@ impl Transformation {
         }
     }
 
-    /// Coordinate frame rotation (EPSG:9607, or 1032 for geocentric CRS).
+    /// Coordinate frame rotation (EPSG:1032 between geocentric CRSs, 9607 between 2D geographic
+    /// ones, else 1038).
     ///
     /// # Errors
     ///
-    /// The method map is missing.
+    /// The CRSs are not two geocentric or two geographic ones, or the method map is missing.
     pub fn create_coordinate_frame_rotation(
         props: &OpProps,
         source: Crs,
@@ -274,7 +328,7 @@ impl Transformation {
         helmert: [f64; 7],
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1032 } else { 9607 };
+        let code = HelmertDomain::of(&source, &target)?.pick(1032, 9607, 1038);
         let values = helmert_values(
             [helmert[0], helmert[1], helmert[2]],
             [helmert[3], helmert[4], helmert[5]],
@@ -283,12 +337,13 @@ impl Transformation {
         build(props, source, target, code, values, accuracy)
     }
 
-    /// Time-dependent position vector (EPSG:1054, or 1053 for geocentric CRS): seven Helmert values,
+    /// Time-dependent position vector (EPSG:1053 between geocentric CRSs, 1054 between 2D
+    /// geographic ones, else 1055): seven Helmert values,
     /// their seven rates of change, then the parameter reference epoch.
     ///
     /// # Errors
     ///
-    /// The method map is missing.
+    /// The CRSs are not two geocentric or two geographic ones, or the method map is missing.
     pub fn create_time_dependent_position_vector(
         props: &OpProps,
         source: Crs,
@@ -298,16 +353,17 @@ impl Transformation {
         epoch: f64,
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1053 } else { 1054 };
+        let code = HelmertDomain::of(&source, &target)?.pick(1053, 1054, 1055);
         let values = time_dependent_values(helmert, rates, epoch);
         build(props, source, target, code, values, accuracy)
     }
 
-    /// Time-dependent coordinate frame rotation (EPSG:1057, or 1056 for geocentric CRS).
+    /// Time-dependent coordinate frame rotation (EPSG:1056 between geocentric CRSs, 1057
+    /// between 2D geographic ones, else 1058).
     ///
     /// # Errors
     ///
-    /// The method map is missing.
+    /// The CRSs are not two geocentric or two geographic ones, or the method map is missing.
     pub fn create_time_dependent_coordinate_frame_rotation(
         props: &OpProps,
         source: Crs,
@@ -317,7 +373,7 @@ impl Transformation {
         epoch: f64,
         accuracy: Option<f64>,
     ) -> Result<Self, FactoryError> {
-        let code = if is_geocentric(&source) { 1056 } else { 1057 };
+        let code = HelmertDomain::of(&source, &target)?.pick(1056, 1057, 1058);
         let values = time_dependent_values(helmert, rates, epoch);
         build(props, source, target, code, values, accuracy)
     }

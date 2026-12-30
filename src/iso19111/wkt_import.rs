@@ -2792,7 +2792,7 @@ impl WktParser {
                 .first()
                 .map(|axis| axis.unit.clone())
                 .unwrap_or_else(UnitOfMeasure::metre);
-            if conversion.method.code == "9819" {
+            if conversion.method.epsg_text() == "9819" {
                 coordinate_system = CartesianCS {
                     identified: Identified::default(),
                     axes: vec![
@@ -2800,7 +2800,7 @@ impl WktParser {
                         Axis::new("Westing", "", "west", unit),
                     ],
                 };
-            } else if conversion.method.code == "9808" {
+            } else if conversion.method.epsg_text() == "9808" {
                 coordinate_system = CartesianCS {
                     identified: Identified::default(),
                     axes: vec![
@@ -3935,7 +3935,7 @@ fn is_bare_axis_order_reversal(operation: &CoordinateOperation) -> bool {
         CoordinateOperation::Conversion(conversion) => {
             conversion.source_crs().is_none()
                 && conversion.target_crs().is_none()
-                && matches!(conversion.method().code(), "9843" | "9844")
+                && matches!(conversion.method().epsg_text(), "9843" | "9844")
         }
         _ => false,
     }
@@ -4664,7 +4664,7 @@ fn easting_northing(unit: UnitOfMeasure) -> CartesianCS {
 /// a pole as latitude of origin, variant B takes the sign of its standard
 /// parallel.
 fn polar_pole_cs(conversion: &Conversion, cs: &CartesianCS) -> Option<CartesianCS> {
-    let (lat_code, pole_only) = match conversion.method.code.as_str() {
+    let (lat_code, pole_only) = match conversion.method.epsg_text() {
         // 9810 polar stereographic and 9820 Lambert azimuthal equal area.
         "9810" | "9820" => ("8801", true),
         "9829" => ("8832", false),

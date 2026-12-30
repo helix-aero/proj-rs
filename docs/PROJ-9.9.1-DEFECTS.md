@@ -86,6 +86,11 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `+proj=tmerc +axis=swu` puis `+inv +proj=tmerc` n'est plus réduit à un échange d'axes.
 - PROJJSON : PROJ écrit une version `1.` telle quelle, ce qui n'est pas du JSON (RFC 8259), et change le code `0123` en `123`, un autre
   code. proj-rs les écrit entre guillemets.
+- `projsync --bbox` : PROJ compare les longitudes telles qu'elles sont écrites. La grille de l'Alaska (170 à 230) n'est pas trouvée pour
+  `-150,60,-140,65`. proj-rs compare à un tour près (test dans `tests/unit_projsync.rs`).
+- `projinfo -o SQL` d'un objet à deux `USAGE` nouveaux : PROJ donne deux fois le même code et échoue. proj-rs numérote le second.
+- Similitude EPSG 9621 relue d'un WKT2 ou d'un PROJJSON sans identifiant : PROJ écrit `+proj=affine` avec six coefficients nuls, sans
+  message. proj-rs retrouve les paramètres par leur nom.
 
 ## Reste ouvert
 

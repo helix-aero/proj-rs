@@ -8,7 +8,7 @@
 
 use super::buildop::AxisOrderReversal;
 use super::compound::compute_metadata_unchecked;
-use super::equiv::{geodetic_frame, same_geodetic_datum};
+use super::equiv::{geodetic_frame, same_geodetic_datum, Equivalence};
 use super::factory::{
     crs_extent, world_extent, CoordinateOperationContext, CoordinateOperationFactory,
 };
@@ -458,7 +458,8 @@ fn same_ellipsoid(source: &Crs, target: &Crs) -> bool {
     let (Some(left), Some(right)) = (geodetic_frame(source), geodetic_frame(target)) else {
         return false;
     };
-    left.ellipsoid().is_equivalent_to(right.ellipsoid())
+    left.ellipsoid()
+        .is_equivalent_to_with(right.ellipsoid(), Equivalence::Equivalent)
 }
 
 fn vertical_unit(crs: &GeographicCRS) -> f64 {
@@ -468,11 +469,19 @@ fn vertical_unit(crs: &GeographicCRS) -> f64 {
         .map_or(1.0, |axis| axis.unit().conversion_to_si())
 }
 
-/// The axis directions as `lat/lon` order: `Some(true)` for latitude first.
+/// `EllipsoidalCS::axisOrder`: `Some(true)` for latitude north then longitude east,
+/// `Some(false)` for the other order, each with an optional height up. `None` for an axis that
+/// points another way, which a swap alone does not bring back.
 fn latitude_first(crs: &GeographicCRS) -> Option<bool> {
-    match crs.coordinate_system().axes().first()?.direction() {
-        "north" | "south" => Some(true),
-        "east" | "west" => Some(false),
+    let directions: Vec<&str> = crs
+        .coordinate_system()
+        .axes()
+        .iter()
+        .map(Axis::direction)
+        .collect();
+    match directions.as_slice() {
+        ["north", "east"] | ["north", "east", "up"] => Some(true),
+        ["east", "north"] | ["east", "north", "up"] => Some(false),
         _ => None,
     }
 }

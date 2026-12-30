@@ -355,8 +355,7 @@ impl Transformation {
     #[must_use]
     pub fn inverse(&self) -> Self {
         let mut inverse = self.clone();
-        let changes_unit =
-            !self.inverted && self.method.code_space() == "EPSG" && self.method.code() == "1069";
+        let changes_unit = !self.inverted && self.method.epsg_number() == 1069;
         if let Some(forward) = inverse.forward.take() {
             inverse.version = forward.version;
             inverse.accuracy_text = forward.accuracy_text;
@@ -372,7 +371,7 @@ impl Transformation {
             if changes_unit {
                 inverse.invert_unit_factor();
             }
-            if self.method.code() == "9601" {
+            if self.method.epsg_text() == "9601" {
                 inverse.set_accuracy_zero();
             }
         }
@@ -381,7 +380,7 @@ impl Transformation {
             inverse.negate_values();
         } else if let Some(text) = self.method.proj_based_text() {
             inverse.method = OperationMethod::proj_based(&super::pipeline::inverted_string(text));
-        } else if !changes_unit && !self.point_motion && self.method.code() != "9602" {
+        } else if !changes_unit && !self.point_motion && self.method.epsg_text() != "9602" {
             inverse.inverted = !self.inverted;
         }
         std::mem::swap(&mut inverse.source, &mut inverse.target);
@@ -603,10 +602,7 @@ impl Conversion {
     /// `unitconvert` of `exportToPROJStringChangeVerticalUnit`, singleoperation.cpp:3564).
     /// `None` for the other methods.
     fn vertical_unit_proj_string(&self) -> Option<String> {
-        if self.method.code_space() != "EPSG" {
-            return None;
-        }
-        let code: i32 = self.method.code().parse().ok()?;
+        let code = self.method.epsg_number();
         let mut formatter = super::pipeline::PipelineFormatter::with_grid_names(Vec::new());
         match code {
             1068 => {
@@ -635,10 +631,10 @@ impl Conversion {
     /// so it is written as a forward step. `None` for the other methods, and for a conversion
     /// that is already an inverse.
     fn inverse_by_method(&self) -> Option<Self> {
-        if self.inverted || self.method.code_space() != "EPSG" {
+        if self.inverted {
             return None;
         }
-        let code: i32 = self.method.code().parse().ok()?;
+        let code = self.method.epsg_number();
         // `createAxisOrderReversal` again (conversion.cpp:2732-2738): a fresh conversion, with
         // its own name and identifier, not an `Inverse of` one.
         if code == 9843 || code == 9844 {
@@ -1379,8 +1375,8 @@ impl super::model::Conversion {
         if values_equivalent(&self.parameters, &other.parameters, criterion) {
             return true;
         }
-        self.method.code == "9802"
-            && other.method.code == "9802"
+        self.method.epsg_text() == "9802"
+            && other.method.epsg_text() == "9802"
             && lcc2sp_parallels_swapped(self, other)
     }
 
@@ -1482,7 +1478,7 @@ impl super::model::Conversion {
     /// which `+proj=lcc` can carry. PROJ forgets it, 745 m away.
     pub(crate) fn belgian_lambert_on(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
         const TURN: f64 = 29.2985 / 3600.0;
-        if self.inverted || self.method.code_space() != "EPSG" || self.method.code() != "9803" {
+        if self.inverted || self.method.epsg_number() != 9803 {
             return None;
         }
         let es = super::esri_parammap::squared_eccentricity(ellipsoid);

@@ -820,3 +820,184 @@ fn a_datum_read_without_its_system_keeps_its_ellipsoid_and_its_meridian() {
         "{text}"
     );
 }
+
+fn converted(source: &str, target: &str, point: &str) -> String {
+    let text = run(
+        env!("CARGO_BIN_EXE_cs2cs"),
+        &["-f", "%.6f", source, target],
+        &format!("{point}\n"),
+    );
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn a_derived_system_with_the_affine_method_in_3d_is_converted() {
+    let site = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/derived_projected/affine_3d_site.wkt"),
+    )
+    .expect("the system");
+    let site = site.trim();
+    assert_eq!(
+        converted("EPSG:4326", site, "36.5 4.2 10"),
+        "1171234.343132 4013223.899090 18.000000"
+    );
+    assert_eq!(
+        converted(site, "EPSG:4326", "100000 4000000 10"),
+        "34.683725 -3.283694 4.666667"
+    );
+}
+
+fn unnamed_geographic(datum: &str, longitude: &str, unit: &str) -> String {
+    format!(
+        r#"GEOGCRS["x",DATUM[{datum}],PRIMEM["Greenwich",0],CS[ellipsoidal,2],AXIS["latitude",north,ORDER[1],{unit}],AXIS["longitude",{longitude},ORDER[2],{unit}]]"#
+    )
+}
+
+const WGS_84: &str = r#""World Geodetic System 1984",ELLIPSOID["WGS 84",6378137,298.257223563]"#;
+const NTF: &str = r#""Nouvelle Triangulation Francaise",ELLIPSOID["Clarke 1880 (IGN)",6378249.2,293.466021293627]"#;
+const DEGREE: &str = r#"ANGLEUNIT["degree",0.0174532925199433]"#;
+const GRAD: &str = r#"ANGLEUNIT["grad",0.015707963267949]"#;
+
+#[test]
+fn a_longitude_counted_westwards_changes_sign() {
+    let west = unnamed_geographic(WGS_84, "west", DEGREE);
+    assert_eq!(
+        converted(&west, "OGC:CRS84", "45 -3"),
+        "3.000000 45.000000 0.000000"
+    );
+    assert_eq!(
+        converted("OGC:CRS84", &west, "3 45"),
+        "45.000000 -3.000000 0.000000"
+    );
+}
+
+/// The database defines the ellipsoid of NTF by its semi-minor axis, the text by its flattening.
+#[test]
+fn a_datum_is_found_when_its_ellipsoid_is_written_another_way() {
+    assert_eq!(
+        converted(
+            &unnamed_geographic(NTF, "east", DEGREE),
+            "EPSG:4326",
+            "47 3"
+        ),
+        "46.999950 2.999328 0.000000"
+    );
+}
+
+#[test]
+fn a_system_given_as_wkt_is_printed_in_degrees() {
+    let grads = unnamed_geographic(WGS_84, "east", GRAD);
+    assert_eq!(
+        converted("EPSG:4326", &grads, "47 3"),
+        "47.000000 3.000000 0.000000"
+    );
+    let degrees = unnamed_geographic(WGS_84, "east", DEGREE);
+    let text = run(
+        env!("CARGO_BIN_EXE_cs2cs"),
+        &["EPSG:4326", &degrees],
+        "47 3\n",
+    );
+    assert_eq!(text.trim(), "47dN\t3dE 0.000");
+}
+
+#[test]
+fn the_steps_of_an_operation_keep_every_angular_unit() {
+    let source = unnamed_geographic(
+        WGS_84,
+        "west",
+        r#"ANGLEUNIT["arc-second",4.84813681109536E-06]"#,
+    );
+    let text = run(
+        env!("CARGO_BIN_EXE_projinfo"),
+        &[
+            "-q",
+            "-o",
+            "PROJ",
+            "--single-line",
+            "-s",
+            &source,
+            "-t",
+            "EPSG:4978",
+        ],
+        "",
+    );
+    assert_eq!(
+        text.trim(),
+        "+proj=pipeline +step +proj=axisswap +order=-2,1 +step +proj=unitconvert \
+         +xy_in=4.84813681109536e-06 +xy_out=rad +step +proj=cart +ellps=WGS84"
+    );
+}
+
+/// `OperationMethod::getEPSGCode`: a method without identifier has the code of its name.
+#[test]
+fn a_projection_without_identifier_keeps_its_axes() {
+    let system = |method: &str, parameters: &[(&str, &str, &str)], axes: [&str; 2]| {
+        let parameters: String = parameters
+            .iter()
+            .map(|(name, value, unit)| format!(r#",PARAMETER["{name}",{value},{unit}]"#))
+            .collect();
+        format!(
+            r#"PROJCRS["x",BASEGEOGCRS["y",DATUM["World Geodetic System 1984",ELLIPSOID["WGS 84",6378137,298.257223563]]],CONVERSION["z",METHOD["{method}"]{parameters}],CS[Cartesian,2],AXIS["a",{},ORDER[1]],AXIS["b",{},ORDER[2]],LENGTHUNIT["metre",1]]"#,
+            axes[0], axes[1]
+        )
+    };
+    let (metre, one) = (r#"LENGTHUNIT["metre",1]"#, r#"SCALEUNIT["unity",1]"#);
+    let transverse = [
+        ("Latitude of natural origin", "0", DEGREE),
+        ("Longitude of natural origin", "25", DEGREE),
+        ("Scale factor at natural origin", "1", one),
+        ("False easting", "0", metre),
+        ("False northing", "0", metre),
+    ];
+    let krovak = [
+        ("Latitude of projection centre", "49.5", DEGREE),
+        ("Longitude of origin", "24.8333333333333", DEGREE),
+        ("Co-latitude of cone axis", "30.2881397527778", DEGREE),
+        ("Latitude of pseudo standard parallel", "78.5", DEGREE),
+        ("Scale factor on pseudo standard parallel", "0.9999", one),
+        ("False easting", "0", metre),
+        ("False northing", "0", metre),
+    ];
+    for (target, point, expected) in [
+        (
+            system(
+                "Transverse Mercator (South Orientated)",
+                &transverse,
+                ["west", "south"],
+            ),
+            "-30 25.5",
+            "-48243.448606 3320218.650506 0.000000",
+        ),
+        (
+            system("Krovak", &krovak, ["south", "west"]),
+            "50 15",
+            "1058219.600826 703105.689937 0.000000",
+        ),
+        (
+            system("Transverse Mercator 3D", &transverse, ["north", "east"]),
+            "-30 25.5",
+            "-3320218.650506 48243.448606 0.000000",
+        ),
+    ] {
+        assert_eq!(converted("EPSG:4326", &target, point), expected);
+    }
+}
+
+#[test]
+fn a_grid_transformation_without_identifier_keeps_its_method() {
+    let height = |name: &str| {
+        format!(
+            r#"VERTCRS["{name}",VDATUM["{name} datum"],CS[vertical,1],AXIS["gravity-related height",up,LENGTHUNIT["metre",1]]]"#
+        )
+    };
+    let operation = format!(
+        r#"COORDINATEOPERATION["t",SOURCECRS[{}],TARGETCRS[{}],METHOD["Vertical Offset by Grid Interpolation (gtx)"],PARAMETERFILE["Vertical offset file","x.gtx"]]"#,
+        height("a"),
+        height("b")
+    );
+    assert_eq!(
+        projinfo_text("PROJ", &operation).trim(),
+        "+proj=vgridshift +grids=x.gtx +multiplier=1"
+    );
+}

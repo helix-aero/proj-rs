@@ -1951,7 +1951,7 @@ fn is_transformation_step(operation: &CoordinateOperation) -> bool {
     matches!(
         operation,
         CoordinateOperation::Transformation(transformation)
-            if transformation.method().code() != "9602" && !transformation.is_point_motion()
+            if transformation.method().epsg_text() != "9602" && !transformation.is_point_motion()
     )
 }
 
@@ -2667,7 +2667,7 @@ fn interpolation_geographic(
 }
 
 fn is_same_datum_unit_change(transformation: &Transformation) -> bool {
-    transformation.method().code() == "1069"
+    transformation.method().epsg_text() == "1069"
         && !transformation
             .name()
             .to_ascii_lowercase()

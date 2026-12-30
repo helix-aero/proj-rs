@@ -102,7 +102,7 @@ const PARAM_NAME_CODES: &[(&str, i32)] = &[
 impl Parameter {
     /// The EPSG code of this parameter, as `OperationParameter::getEPSGCode` gives it: the code
     /// of an `EPSG` identifier, or else the code of an equivalent name in `gParamNameCodes`, or
-    /// of `Latitude of origin` and `Scale factor`. Zero when none matches.
+    /// of `Latitude of origin`, `Scale factor` and `TIN offset file`. Zero when none matches.
     #[must_use]
     pub fn epsg_code(&self) -> i32 {
         if self.code_space().eq_ignore_ascii_case("EPSG") {
@@ -122,6 +122,9 @@ impl Parameter {
         }
         if equivalent_name_bigger_differences(name, "Scale factor") {
             return 8805;
+        }
+        if equivalent_name_bigger_differences(name, "TIN offset file") {
+            return 1064;
         }
         0
     }

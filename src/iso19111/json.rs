@@ -2712,11 +2712,7 @@ fn crs_from_urn_derived(parts: &[&str], db: &DatabaseContext) -> Result<Crs, Fac
 /// The name of a derived vertical CRS whose conversion changes the vertical unit, or reverses
 /// the height (`io.cpp` 8003-8052). `None` keeps the composed name.
 fn vertical_renamed(base_name: &str, method: &OperationMethod, unit_name: &str) -> Option<String> {
-    let method_code = if method.code_space() == "EPSG" {
-        method.code().parse::<i32>().unwrap_or(0)
-    } else {
-        0
-    };
+    let method_code = method.epsg_number();
     let mut new_name = base_name.to_owned();
     let mut unit_suffix = "";
     for suffix in [" (ft)", " (ftUS)"] {
@@ -4015,7 +4011,7 @@ fn interpolation_parameter(conversion: &Conversion) -> Option<Parameter> {
     let code = crs
         .authority_code("EPSG")
         .and_then(|identifier| identifier.code().parse::<i64>().ok())?;
-    let (name, parameter_code) = if conversion.method().code() == "1046" {
+    let (name, parameter_code) = if conversion.method().epsg_text() == "1046" {
         ("EPSG code for Horizontal CRS", "1037")
     } else {
         ("EPSG code for Interpolation CRS", "1048")

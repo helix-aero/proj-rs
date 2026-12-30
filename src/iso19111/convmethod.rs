@@ -134,7 +134,7 @@ pub(crate) fn convert_to_other_method(
 }
 
 fn method_code(conversion: &Conversion) -> Option<i32> {
-    conversion.method.code.parse().ok()
+    conversion.method.epsg_text().parse().ok()
 }
 
 fn degree() -> UnitOfMeasure {

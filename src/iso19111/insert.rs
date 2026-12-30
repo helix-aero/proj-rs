@@ -1158,7 +1158,12 @@ impl Writer<'_> {
                     match rows.first().map(Vec::as_slice) {
                         Some([row_auth, row_code, ..]) => (row_auth.clone(), row_code.clone()),
                         _ => {
-                            let scope_code = format!("SCOPE_{table}_{code}");
+                            let scope_code = find_free_code(
+                                self.db,
+                                "scope",
+                                auth,
+                                &format!("SCOPE_{table}_{code}"),
+                            )?;
                             self.push(format!(
                                 "INSERT INTO scope VALUES('{}','{}','{}',0);",
                                 quote(auth),
@@ -1198,7 +1203,12 @@ impl Writer<'_> {
                     match rows.first().map(Vec::as_slice) {
                         Some([row_auth, row_code, ..]) => (row_auth.clone(), row_code.clone()),
                         _ => {
-                            let extent_code = format!("EXTENT_{table}_{code}");
+                            let extent_code = find_free_code(
+                                self.db,
+                                "extent",
+                                auth,
+                                &format!("EXTENT_{table}_{code}"),
+                            )?;
                             let description = domain
                                 .description()
                                 .filter(|text| !text.is_empty())

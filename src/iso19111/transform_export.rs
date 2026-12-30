@@ -50,6 +50,8 @@ const METRE_PER_YEAR: f64 = 1.0 / YEAR;
 const FOOT: f64 = 0.3048;
 const US_FOOT: f64 = 0.304_800_609_601_219_241_184;
 
+/// `PROJ_WKT2_NAME_METHOD_3D_AFFINE_PARAMETRIC_TRANSFORMATION`, which has no EPSG code.
+pub(super) const METHOD_AFFINE_3D: &str = "3D Affine parametric transformation";
 const METHOD_AFFINE: i32 = 9624;
 const METHOD_SIMILARITY: i32 = 9621;
 const METHOD_AXIS_ORDER_REVERSAL_2D: i32 = 9843;
@@ -352,7 +354,7 @@ fn export_forward(
     if code == METHOD_AFFINE {
         return affine(operation, formatter);
     }
-    if operation.method().name() == "3D Affine parametric transformation" {
+    if operation.method().name() == METHOD_AFFINE_3D {
         return affine_3d(operation, formatter);
     }
     if code == METHOD_SIMILARITY {
@@ -1394,18 +1396,7 @@ fn unimplemented(operation: &Transformation) -> FactoryError {
 
 /// The EPSG method code, or 0 when the method has no EPSG identifier.
 fn epsg_method_code(operation: &Transformation) -> i32 {
-    let method = operation.method();
-    let identified = if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    };
-    if identified != 0 {
-        return identified;
-    }
-    // `OperationMethod::getEPSGCode`: a method without an EPSG identifier takes the code
-    // of its name.
-    super::parammap::method_by_name(method.name()).map_or(0, |known| known.epsg_code)
+    operation.method().epsg_number()
 }
 
 /// The measure of the parameter with EPSG code `code`, as PROJ's
@@ -1452,8 +1443,8 @@ fn measure_in(parameters: &[Parameter], code: i32) -> Option<&Measure> {
     })
 }
 
-fn measure_by_name<'a>(operation: &'a Transformation, name: &str) -> Option<&'a Measure> {
-    operation.parameters().iter().find_map(|parameter| {
+fn measure_named<'a>(parameters: &'a [Parameter], name: &str) -> Option<&'a Measure> {
+    parameters.iter().find_map(|parameter| {
         if names_match(parameter.name(), name) {
             match parameter.value() {
                 ParameterValue::Measure(measure) => Some(measure),
@@ -1463,11 +1454,6 @@ fn measure_by_name<'a>(operation: &'a Transformation, name: &str) -> Option<&'a 
             None
         }
     })
-}
-
-/// `parameterValueMeasure(code).value()`: the value in its own unit, zero when absent.
-fn raw_value(operation: &Transformation, code: i32) -> f64 {
-    measure_by_code(operation, code).map_or(0.0, Measure::value)
 }
 
 /// `parameterValueNumericAsSI(code)`: the SI value, zero when absent.
@@ -1508,21 +1494,32 @@ fn affine_3d(
     operation: &Transformation,
     formatter: &mut PipelineFormatter,
 ) -> Result<(), FactoryError> {
-    let named = |name: &str| measure_by_name(operation, name).map_or(0.0, Measure::value);
+    affine_3d_steps(operation.method().name(), operation.parameters(), formatter);
+    Ok(())
+}
+
+/// The affine step of the 3D method of PROJ, a conversion's or a transformation's: the values in
+/// the units of the CRSs.
+pub(super) fn affine_3d_steps(
+    method_name: &str,
+    parameters: &[Parameter],
+    formatter: &mut PipelineFormatter,
+) {
+    let raw = |code| measure_of_method(method_name, parameters, code).map_or(0.0, Measure::value);
+    let named = |name: &str| measure_named(parameters, name).map_or(0.0, Measure::value);
     formatter.add_step("affine");
-    formatter.add_number("xoff", raw_value(operation, 8623));
-    formatter.add_number("s11", raw_value(operation, 8624));
-    formatter.add_number("s12", raw_value(operation, 8625));
+    formatter.add_number("xoff", raw(8623));
+    formatter.add_number("s11", raw(8624));
+    formatter.add_number("s12", raw(8625));
     formatter.add_number("s13", named("A3"));
-    formatter.add_number("yoff", raw_value(operation, 8639));
-    formatter.add_number("s21", raw_value(operation, 8640));
-    formatter.add_number("s22", raw_value(operation, 8641));
+    formatter.add_number("yoff", raw(8639));
+    formatter.add_number("s21", raw(8640));
+    formatter.add_number("s22", raw(8641));
     formatter.add_number("s23", named("B3"));
     formatter.add_number("zoff", named("C0"));
     formatter.add_number("s31", named("C1"));
     formatter.add_number("s32", named("C2"));
     formatter.add_number("s33", named("C3"));
-    Ok(())
 }
 
 fn similarity(
@@ -1640,7 +1637,7 @@ fn units_equivalent(left: &UnitOfMeasure, right: &UnitOfMeasure) -> bool {
 }
 
 /// The PROJ name of a unit, or its factor when PROJ has no name for it.
-fn unit_text(unit: &UnitOfMeasure) -> String {
+pub(super) fn unit_text(unit: &UnitOfMeasure) -> String {
     proj_unit_name(unit).map_or_else(|| proj_number(unit.conversion_to_si()), str::to_owned)
 }
 
@@ -1703,12 +1700,7 @@ fn invalid_geographic_geocentric() -> FactoryError {
 
 /// EPSG method code of a conversion, or 0 when the method has no EPSG identifier.
 pub(super) fn conversion_method_code(conversion: &super::model::Conversion) -> i32 {
-    let method = conversion.method();
-    if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    }
+    conversion.method().epsg_number()
 }
 
 /// `Geographic2D offsets` (9619) or `Geographic3D offsets` (9660).

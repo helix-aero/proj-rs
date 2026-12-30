@@ -550,7 +550,7 @@ pub(crate) fn export_operation(
         // A bare axis-order change has no CRS to read units from, so PROJ writes the swap alone
         // (singleoperation.cpp:3479-3500 with null CRS). Its inverse is the same swap.
         CoordinateOperation::Conversion(conversion)
-            if matches!(conversion.method().code(), "9843" | "9844") =>
+            if matches!(conversion.method().epsg_text(), "9843" | "9844") =>
         {
             let mut formatter = super::pipeline::PipelineFormatter::default();
             super::transform_export::axis_order_reversal(None, None, &mut formatter)?;
@@ -588,7 +588,7 @@ fn export(
         // order=2,1` is its own inverse and the pipeline cleanup drops the `+inv` (io.cpp:8938).
         // The pair is the caller's, read in the direction of the operation.
         CoordinateOperation::Conversion(conversion)
-            if matches!(conversion.method().code(), "9843" | "9844") =>
+            if matches!(conversion.method().epsg_text(), "9843" | "9844") =>
         {
             let mut formatter = super::pipeline::PipelineFormatter::default();
             if conversion.inverted {

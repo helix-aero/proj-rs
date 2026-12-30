@@ -852,3 +852,40 @@ fn a_rotated_system_is_rotated_back_before_its_grid() {
         assert!((value - expected).abs() < 1e-7, "{rotated:?} {plain:?}");
     }
 }
+
+/// PROJ gives the scope and the extent of the second usage the codes of the first one, and the
+/// statements break the primary keys of `scope` and `extent`.
+#[test]
+fn two_new_usages_are_written_under_two_codes() {
+    let system = concat!(
+        r#"VERTCRS["my height",VDATUM["my vertical datum"],CS[vertical,1],"#,
+        r#"AXIS["gravity-related height (H)",up,LENGTHUNIT["metre",1]],"#,
+        r#"USAGE[SCOPE["scope one"],AREA["area one"],BBOX[1,2,3,4]],"#,
+        r#"USAGE[SCOPE["scope two"],AREA["area two"],BBOX[5,6,7,8]]]"#
+    );
+    let text = projinfo(&["-o", "SQL", "--output-id", "HOBU:1", system]);
+    for line in [
+        "INSERT INTO scope VALUES('HOBU','SCOPE_vertical_crs_1','scope one',0);",
+        "INSERT INTO scope VALUES('HOBU','SCOPE_vertical_crs_1_2','scope two',0);",
+        "INSERT INTO extent VALUES('HOBU','EXTENT_vertical_crs_1','area one','area one',1,3,2,4,0);",
+        "INSERT INTO extent VALUES('HOBU','EXTENT_vertical_crs_1_2','area two','area two',5,7,6,8,0);",
+    ] {
+        assert!(text.contains(line), "{line}\n{text}");
+    }
+}
+
+/// EPSG:3954 without its identifiers. The coefficients are the rotation and the scale of its parameters.
+#[test]
+fn a_similarity_without_identifiers_keeps_its_parameters() {
+    let operation = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/similarity_without_identifiers.wkt"),
+    )
+    .expect("the operation");
+    let text = projinfo(&["-o", "PROJ", operation.trim()]);
+    assert_eq!(
+        text.trim(),
+        projinfo(&["-o", "PROJ", "-k", "operation", "EPSG:3954"]).trim()
+    );
+    assert!(text.contains("+xoff=-382.138"), "{text}");
+}

@@ -357,11 +357,13 @@ impl ProjectedCRS {
 
     /// Westing then southing axes, which `+czech` names on a Krovak method.
     fn has_west_south_axes(&self) -> bool {
-        matches!(self.deriving_conversion().method().code(), "9819" | "1042")
-            && matches!(
-                self.coordinate_system().axes(),
-                [first, second] if first.direction() == "west" && second.direction() == "south"
-            )
+        matches!(
+            self.deriving_conversion().method().epsg_text(),
+            "9819" | "1042"
+        ) && matches!(
+            self.coordinate_system().axes(),
+            [first, second] if first.direction() == "west" && second.direction() == "south"
+        )
     }
 
     /// The pseudo-Mercator method (EPSG 1024) as PROJ writes it: `+proj=merc` on
@@ -370,7 +372,7 @@ impl ProjectedCRS {
     fn pseudo_mercator_proj(&self) -> Option<String> {
         let conversion = self.deriving_conversion();
         let method = conversion.method();
-        let pseudo = method.code_space() == "EPSG" && method.code() == "1024";
+        let pseudo = method.epsg_number() == 1024;
         if !pseudo
             && !conversion
                 .name()
@@ -757,13 +759,13 @@ pub(crate) fn spherical_omits_geoc(spherical: &SphericalGeodeticCRS) -> bool {
 fn geographic_steps(source: &GeographicCRS, target: &GeographicCRS) -> Vec<String> {
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(source) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_to_radians(source) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     if let Some(step) = radians_to_angular(target) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     if let Some(order) = geographic_axis_order(target) {
         steps.push(format!("+proj=axisswap +order={order}"));
@@ -843,7 +845,7 @@ fn derived_geographic_steps(
     };
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(geographic) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_unit_step(geographic) {
         steps.push(step);
@@ -963,19 +965,15 @@ fn topocentric_steps(
 ) -> Result<Option<Vec<String>>, FactoryError> {
     let conversion = projected.deriving_conversion();
     let method = conversion.method();
-    let code = if method.code_space() == "EPSG" {
-        method.code()
-    } else {
-        ""
-    };
+    let code = method.epsg_number();
     let ellipsoid = projected.base_crs().ellipsoid().map(ellipsoid_proj);
     let mut topocentric = String::from("+proj=topocentric");
     let mut steps = Vec::new();
     match code {
-        "9836" => {
+        9836 => {
             topocentric = conversion.export_to_proj_string()?;
         }
-        "9837" => {
+        9837 => {
             let Some(geographic) = geographic_of(source) else {
                 return Err(FactoryError::Format(
                     "Export of Geographic/Topocentric conversion to a PROJ string requires an \
@@ -984,25 +982,10 @@ fn topocentric_steps(
                 ));
             };
             if let Some(order) = geographic_axis_order(geographic) {
-                steps.push(format!("+proj=axisswap +order={order}"));
+                steps.push(source_axis_swap(&order));
             }
-            let degrees = geographic
-                .coordinate_system()
-                .axes()
-                .first()
-                .is_some_and(|axis| {
-                    angular_proj_unit(axis.unit().conversion_to_si()) == Some("deg")
-                });
-            if degrees {
-                let height = if geographic.coordinate_system().axes().len() == 3 {
-                    " +z_in=m"
-                } else {
-                    ""
-                };
-                let height_out = if height.is_empty() { "" } else { " +z_out=m" };
-                steps.push(format!(
-                    "+proj=unitconvert +xy_in=deg{height} +xy_out=rad{height_out}"
-                ));
+            if let Some(step) = angular_unit_step(geographic) {
+                steps.push(step);
             }
             let mut cart = String::from("+proj=cart");
             if let Some(ellipsoid) = &ellipsoid {
@@ -1066,13 +1049,8 @@ fn linear_out_name(unit: &UnitOfMeasure) -> String {
 /// `None` when they already are. A third axis is converted from its unit into
 /// metres, which is the height the projection consumes.
 fn angular_unit_step(geographic: &GeographicCRS) -> Option<String> {
-    let axes = geographic.coordinate_system().axes();
-    let xy_in = match angular_proj_unit(axes.first()?.unit().conversion_to_si())? {
-        "deg" => "deg",
-        "grad" => "grad",
-        _ => return None,
-    };
-    match axes.get(2) {
+    let xy_in = angular_text(geographic)?;
+    match geographic.coordinate_system().axes().get(2) {
         Some(height) => Some(format!(
             "+proj=unitconvert +xy_in={xy_in} +z_in={} +xy_out=rad +z_out=m",
             linear_out_name(height.unit())
@@ -1081,54 +1059,35 @@ fn angular_unit_step(geographic: &GeographicCRS) -> Option<String> {
     }
 }
 
+/// The unit of the longitudes and latitudes as `unitconvert` reads it: its PROJ name, else its
+/// factor. `None` for radians, which need no conversion.
+fn angular_text(geographic: &GeographicCRS) -> Option<String> {
+    let unit = geographic.coordinate_system().axes().first()?.unit();
+    let text = super::transform_export::unit_text(unit);
+    (text != "rad").then_some(text)
+}
+
 /// The `unitconvert` step that turns the geographic axes into radians, or
 /// `None` when they already are. The geocentric path leaves a height axis to
 /// the `cart` step.
-fn angular_to_radians(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=deg +xy_out=rad"),
-        "grad" => Some("+proj=unitconvert +xy_in=grad +xy_out=rad"),
-        _ => None,
-    }
+fn angular_to_radians(geographic: &GeographicCRS) -> Option<String> {
+    angular_text(geographic).map(|unit| format!("+proj=unitconvert +xy_in={unit} +xy_out=rad"))
 }
 
 /// Degrees or grads into radians, with the metre height PROJ's cart step expects.
-fn angular_z_to_radians(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m"),
-        "grad" => Some("+proj=unitconvert +xy_in=grad +z_in=m +xy_out=rad +z_out=m"),
-        _ => None,
-    }
+fn angular_z_to_radians(geographic: &GeographicCRS) -> Option<String> {
+    let height = geographic
+        .coordinate_system()
+        .axes()
+        .get(2)
+        .map_or_else(|| "m".to_owned(), |axis| linear_out_name(axis.unit()));
+    angular_text(geographic)
+        .map(|unit| format!("+proj=unitconvert +xy_in={unit} +z_in={height} +xy_out=rad +z_out=m"))
 }
 
 /// Radians into the angular unit of `geographic`. A radian axis needs no step.
-fn radians_to_angular(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=rad +xy_out=deg"),
-        "grad" => Some("+proj=unitconvert +xy_in=rad +xy_out=grad"),
-        _ => None,
-    }
+fn radians_to_angular(geographic: &GeographicCRS) -> Option<String> {
+    angular_text(geographic).map(|unit| format!("+proj=unitconvert +xy_in=rad +xy_out={unit}"))
 }
 
 /// Geographic source to a geocentric target: axis swap, degrees to radians,
@@ -1150,10 +1109,10 @@ fn geocentric_steps(source: &Crs, target: &GeocentricCRS) -> Result<Vec<String>,
     }
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(geographic) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_z_to_radians(geographic) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     let mut cart = String::from("+proj=cart");
     if let Some(datum) = target.datum() {
@@ -1242,7 +1201,7 @@ fn trailing_axis_order(projected: &ProjectedCRS) -> Option<String> {
     let writes_axis = projected
         .deriving_conversion()
         .method()
-        .code()
+        .epsg_text()
         .parse::<i32>()
         .ok()
         .and_then(method_by_code)
