@@ -2,6 +2,7 @@ import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.projstring.s00
 import ProjModel.Gen.iso19111.projstring.s01
 import ProjModel.Gen.iso19111.projstring.s02
+import ProjModel.Gen.iso19111.projstring.s03
 
 /-! # `iso19111::projstring`: the tokens of a PROJ string, which are read, kept and written -/
 

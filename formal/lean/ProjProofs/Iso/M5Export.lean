@@ -117,9 +117,9 @@ theorem m5_measure_of_method (n : String) (ps : Array (Parameter α)) (c : Int) 
 
 /-- A missing value counts as 0 in every unit. -/
 theorem m5_missing_value (t : Transformation ℝ) (c : Int) (u : ℝ) (h : measure_by_code t c = none) :
-    si_value t c = 0 ∧ raw_value t c = 0 ∧ numeric t c u = 0 := by
+    si_value t c = 0 ∧ numeric t c u = 0 := by
   have z : si_value t c = 0 := by unfold si_value; rw [h]; exact zero_lit
-  refine ⟨z, by unfold raw_value; rw [h]; exact zero_lit, ?_⟩
+  refine ⟨z, ?_⟩
   unfold numeric; rw [z, zero_div]
 
 /-- The base of a bound CRS is never a bound CRS, and any other CRS is its own base. -/
@@ -231,12 +231,17 @@ theorem m5_similarity_steps (n : String) (ps : Array (Parameter ℝ)) (f : Pipel
   simp only [id_run, id_pure, id_bind, step_eq, number_eq]
   refine ⟨_, _, _, _, rfl, ?_, ?_⟩ <;> intro m h <;> simp only [h] <;> rfl
 
+/-- A parameter of a method in its own unit, zero when absent. -/
+def m5_raw (n : String) (ps : Array (Parameter α)) (code : Int) : α :=
+  ((measure_of_method (α := α) n ps code).map (Measure.value' (α := α))).getD 0.0
+
 /-- The affine step takes the six numbers as they are given, in the order of PROJ. -/
 theorem m5_affine (t : Transformation α) (f : PipelineFormatter) :
-    affine t f = .ok (m5_plus f "affine" #[⟨"xoff", proj_number (raw_value t 8623)⟩, ⟨"s11", proj_number (raw_value t 8624)⟩,
-      ⟨"s12", proj_number (raw_value t 8625)⟩, ⟨"yoff", proj_number (raw_value t 8639)⟩, ⟨"s21", proj_number (raw_value t 8640)⟩,
-      ⟨"s22", proj_number (raw_value t 8641)⟩]) := by
-  unfold affine affine_steps
+    affine t f = .ok (m5_plus f "affine" #[⟨"xoff", proj_number (m5_raw t.method.name t.parameters 8623)⟩,
+      ⟨"s11", proj_number (m5_raw t.method.name t.parameters 8624)⟩, ⟨"s12", proj_number (m5_raw t.method.name t.parameters 8625)⟩,
+      ⟨"yoff", proj_number (m5_raw t.method.name t.parameters 8639)⟩, ⟨"s21", proj_number (m5_raw t.method.name t.parameters 8640)⟩,
+      ⟨"s22", proj_number (m5_raw t.method.name t.parameters 8641)⟩]) := by
+  unfold affine affine_steps m5_raw
   simp only [id_run, id_pure, id_bind, step_eq, number_eq]
   rfl
 
@@ -244,19 +249,12 @@ theorem m5_affine (t : Transformation α) (f : PipelineFormatter) :
 theorem m5_affine_steps (t : Transformation α) (f : PipelineFormatter) :
     affine t f = .ok (affine_steps (α := α) t.method.name t.parameters f) := rfl
 
-/-- The method of a conversion counts only when EPSG names it, and a geographic offset is one of the codes 9619 and 9660. -/
-theorem m5_geographic_offset (c : Conversion α) (h : is_geographic_offset c = true) :
-    c.method.code_space = "EPSG" ∧ (conversion_method_code c = 9619 ∨ conversion_method_code c = 9660) := by
-  unfold is_geographic_offset at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq, METHOD_GEOGRAPHIC2D_OFFSETS, METHOD_GEOGRAPHIC3D_OFFSETS] at h
-  replace h := h.imp of_decide_eq_true of_decide_eq_true
-  refine ⟨?_, h⟩
-  by_contra n
-  have z : conversion_method_code c = 0 := by
-    unfold conversion_method_code
-    exact ite_eq_right n
-  rw [z] at h
-  omega
+/-- A conversion is a geographic offset when the EPSG number of its method is 9619 or 9660, and in no other case. -/
+theorem m5_geographic_offset (c : Conversion α) :
+    is_geographic_offset c = true ↔ (c.method.epsg_number = 9619 ∨ c.method.epsg_number = 9660) := by
+  unfold is_geographic_offset
+  simp only [Bool.or_eq_true, decide_eq_true_eq, METHOD_GEOGRAPHIC2D_OFFSETS, METHOD_GEOGRAPHIC3D_OFFSETS]
+  exact Iff.or decide_eq_true_iff decide_eq_true_iff
 
 /-- The file of the first parameter that holds one is the grid; an operation without any is refused by name. -/
 theorem m5_primary_grid (t : Transformation α) (s : String) (h : primary_grid t = .ok s) :

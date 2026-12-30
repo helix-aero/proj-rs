@@ -36,14 +36,14 @@ theorem code_of (n : String) (k : ℤ) (v : ParameterValue ℝ)
   simp only [Id.run, Parameter.code_space', Parameter.code', e, ↓reduceIte, hp]
   rfl
 
-theorem method_of (code : ℤ) (h : code = 9606 ∨ code = 1033 ∨ code = 9607 ∨ code = 1032) : ∃ m, method_by_code (α := ℝ) code = some m ∧
+theorem method_of (code : ℤ) (h : code = 9606 ∨ code = 1033 ∨ code = 9607 ∨ code = 1032 ∨ code = 1037 ∨ code = 1038) : ∃ m, method_by_code (α := ℝ) code = some m ∧
     m.params.toList.map (fun p => p.epsg_code) = [8605, 8606, 8607, 8608, 8609, 8610, 8611] := by
-  rcases h with rfl | rfl | rfl | rfl
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals exact ⟨_, rfl, rfl⟩
 
 /-- The same for any of these seven-parameter method codes. -/
 theorem seven_read_back (props : Gen.iso19111.buildop.OpProps) (source target : Crs ℝ) (code : ℤ)
-    (hc : code = 9606 ∨ code = 1033 ∨ code = 9607 ∨ code = 1032) (x y z rx ry rz s : ℝ) (acc : Option ℝ)
+    (hc : code = 9606 ∨ code = 1033 ∨ code = 9607 ∨ code = 1032 ∨ code = 1037 ∨ code = 1038) (x y z rx ry rz s : ℝ) (acc : Option ℝ)
     (op : Transformation ℝ)
     (h : build (α := ℝ) props source target code
       (helmert_values (α := ℝ) #[x, y, z] #[rx, ry, rz] s) acc = .ok op) :
@@ -105,10 +105,13 @@ theorem position_vector_read_back (props : Gen.iso19111.buildop.OpProps) (source
       numeric (α := ℝ) op 8610 (ARC_SECOND (α := ℝ)) = rz ∧
       numeric (α := ℝ) op 8611 (PARTS_PER_MILLION (α := ℝ)) = s := by
   unfold Transformation.create_position_vector at h
-  refine seven_read_back props source target _ ?_ x y z rx ry rz s acc op h
-  split <;> simp
+  cases g : HelmertDomain.of source target with
+  | error e => rw [g] at h; cases h
+  | ok d =>
+    rw [g] at h
+    cases d <;> exact seven_read_back props source target _ (by decide) x y z rx ry rz s acc op h
 
-/-- **Coordinate frame rotation** (EPSG 9607, or 1032 from a geocentric source): the values given come back too,
+/-- **Coordinate frame rotation** (EPSG 9607, 1032 between geocentric CRS, 1038 between 3D ones): the values given come back too,
 rotations with the sign given. -/
 theorem coordinate_frame_read_back (props : Gen.iso19111.buildop.OpProps) (source target : Crs ℝ)
     (x y z rx ry rz s : ℝ) (acc : Option ℝ) (op : Transformation ℝ)
@@ -119,17 +122,24 @@ theorem coordinate_frame_read_back (props : Gen.iso19111.buildop.OpProps) (sourc
       numeric (α := ℝ) op 8610 (ARC_SECOND (α := ℝ)) = rz ∧
       numeric (α := ℝ) op 8611 (PARTS_PER_MILLION (α := ℝ)) = s := by
   unfold Transformation.create_coordinate_frame_rotation at h
-  refine seven_read_back props source target _ ?_ x y z rx ry rz s acc op h
-  split <;> simp
+  cases g : HelmertDomain.of source target with
+  | error e => rw [g] at h; cases h
+  | ok d =>
+    rw [g] at h
+    cases d <;> exact seven_read_back props source target _ (by decide) x y z rx ry rz s acc op h
 
-/-- From a geocentric source the coordinate frame rotation is the geocentric method, EPSG 1032, and is built. -/
+/-- Between geocentric CRS the coordinate frame rotation is the geocentric method, EPSG 1032; two CRS that do not go together are
+refused. -/
 theorem coordinate_frame_geocentric (props : Gen.iso19111.buildop.OpProps) (source target : Crs ℝ)
-    (helmert : Array ℝ) (acc : Option ℝ) (hg : is_geocentric (α := ℝ) source = true) :
-    Transformation.create_coordinate_frame_rotation (α := ℝ) props source target helmert acc =
-      build (α := ℝ) props source target 1032 (helmert_values (α := ℝ) #[Rs.idx helmert 0, Rs.idx helmert 1, Rs.idx helmert 2]
-        #[Rs.idx helmert 3, Rs.idx helmert 4, Rs.idx helmert 5] (Rs.idx helmert 6)) acc := by
+    (helmert : Array ℝ) (acc : Option ℝ) :
+    (HelmertDomain.of (α := ℝ) source target = .ok .Geocentric →
+      Transformation.create_coordinate_frame_rotation (α := ℝ) props source target helmert acc =
+        build (α := ℝ) props source target 1032 (helmert_values (α := ℝ) #[Rs.idx helmert 0, Rs.idx helmert 1, Rs.idx helmert 2]
+          #[Rs.idx helmert 3, Rs.idx helmert 4, Rs.idx helmert 5] (Rs.idx helmert 6)) acc) ∧
+    (∀ e, HelmertDomain.of (α := ℝ) source target = .error e →
+      Transformation.create_coordinate_frame_rotation (α := ℝ) props source target helmert acc = .error e) := by
   unfold Transformation.create_coordinate_frame_rotation
-  simp only [hg, ↓reduceIte]
+  exact ⟨fun h => by rw [h]; rfl, fun e h => by rw [h]; rfl⟩
 
 /-- **`+towgs84` with seven values**: the transformation built gives the seven values back, under the codes and in the
 units the `helmert` step is written from. -/

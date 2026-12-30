@@ -27,7 +27,7 @@ structure Gen.iso19111.equiv.conversion_equivalent.Cycle (α : Type) [Num α] wh
   ((rec' ()).iso19111_equiv_conversion_equivalent_for) left right Gen.iso19111.equiv.Equivalence.Strict
 
 @[nospecialize] def Gen.iso19111.equiv.conversion_equivalent_for.once {α : Type} [Num α] (rec' : Unit → Gen.iso19111.equiv.conversion_equivalent.Cycle α) (left : (Gen.iso19111.model.Conversion α)) (right : (Gen.iso19111.model.Conversion α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
-  if ((criterion ≠ Gen.iso19111.equiv.Equivalence.Strict) ∧ ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) left)) ≠ (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) right)))) ∧ (((Gen.iso19111.equiv.spherical_method_pair (α := α)) (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) left)) (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) right))) = true) then
+  if ((criterion ≠ Gen.iso19111.equiv.Equivalence.Strict) ∧ ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) left)) ≠ (Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) right)))) ∧ (((Gen.iso19111.equiv.spherical_method_pair (α := α)) (Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) left)) (Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) right))) = true) then
     return (Gen.iso19111.equiv.spherical_pair_parameters_match (α := α)) left right
   if criterion ≠ Gen.iso19111.equiv.Equivalence.Strict then
     return (rec' ()).iso19111_model_Conversion_is_equivalent_to_with left right criterion
@@ -43,7 +43,7 @@ structure Gen.iso19111.equiv.conversion_equivalent.Cycle (α : Type) [Num α] wh
     return false
   if ((Gen.iso19111.buildop.values_equivalent (α := α)) self.parameters other.parameters criterion) = true then
     return true
-  return ((decide (self.method.code = "9802")) && (decide (other.method.code = "9802"))) && ((Gen.iso19111.buildop.lcc2sp_parallels_swapped (α := α)) self other)
+  return ((decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) self.method) = "9802")) && (decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) other.method) = "9802"))) && ((Gen.iso19111.buildop.lcc2sp_parallels_swapped (α := α)) self other)
 
 @[nospecialize] def Gen.iso19111.equiv.conversion_equivalent.deep {α : Type} [Num α] (n : Nat) : Unit → Gen.iso19111.equiv.conversion_equivalent.Cycle α :=
   match n with

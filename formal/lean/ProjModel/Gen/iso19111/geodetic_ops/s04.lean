@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/iso19111/geodetic_ops.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.iso19111.buildop.s00
+import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
@@ -104,7 +105,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.geodetic_ops.same_ellipsoid {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
   let (some left, some right) := ((Gen.iso19111.equiv.geodetic_frame (α := α)) source, (Gen.iso19111.equiv.geodetic_frame (α := α)) target)
     | return false
-  return Gen.iso19111.model.Ellipsoid.is_equivalent_to (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) left) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) right)
+  return Gen.iso19111.model.Ellipsoid.is_equivalent_to_with (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) left) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) right) Gen.iso19111.equiv.Equivalence.Equivalent
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.geocentric_translation {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (rule : Gen.iso19111.geodetic_ops.BallparkRule) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   let null := Gen.iso19111.geodetic_ops.BallparkRule.same_datum (α := α) rule

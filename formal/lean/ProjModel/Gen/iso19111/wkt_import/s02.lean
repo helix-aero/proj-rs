@@ -189,9 +189,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.wkt_import.derived_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
   Option.map (fun (projected : (Gen.iso19111.model.ProjectedCRS α)) => Gen.iso19111.model.Crs.from_GeodeticCRS (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected)) ((Gen.iso19111.wkt_import.derived_projected (α := α)) crs)
 
-@[nospecialize] def Gen.iso19111.wkt_import.is_bare_axis_order_reversal {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => ((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isNone && (Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isNone) && (match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) | _ => false
-
 @[nospecialize] def Gen.iso19111.wkt_import.set_step_crss {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Conversion α) := Id.run do
   let mut conversion := conversion
   conversion := ({ conversion with source := some source } : (Gen.iso19111.model.Conversion α))
@@ -259,36 +256,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.wkt_import.reference_surface {α : Type} [Num α] (ellipsoid : (Option (Gen.iso19111.model.Ellipsoid α))) : Gen.iso19111.esri_parammap.ReferenceSurface :=
   if ((Option.map (Gen.iso19111.model.Ellipsoid.is_sphere (α := α)) ellipsoid).getD false) = true then Gen.iso19111.esri_parammap.ReferenceSurface.Sphere else Gen.iso19111.esri_parammap.ReferenceSurface.Ellipsoid
-
-@[nospecialize] def Gen.iso19111.wkt_import.polar_pole_cs {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (cs : (Gen.iso19111.model.CartesianCS α)) : (Option (Gen.iso19111.model.CartesianCS α)) := do
-  let mut t'1 : (String × Bool) := default
-  match conversion.method.code with
-  | "9810" | "9820" =>
-    t'1 := ("8801", true)
-  | "9829" =>
-    t'1 := ("8832", false)
-  | _ =>
-    return (← none)
-  let (lat_code, pole_only) := t'1
-  let t'5 ← conversion.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.code = lat_code))
-  let parameter := t'5
-  let Gen.iso19111.model.ParameterValue.Measure measure := parameter.value
-    | return (← none)
-  let degrees := (measure.value * measure.unit.factor) / (Gen.iso19111.model.UnitOfMeasure.degree (α := α)).factor
-  if (pole_only = true) ∧ ((Num.abs ((Num.abs degrees) - (90.0 : α))) ≥ (1.0e-10 : α)) then
-    return (← none)
-  let mut t'6 : String := default
-  if degrees > (0.0 : α) then
-    t'6 := "south"
-  else
-    if degrees < (0.0 : α) then
-      t'6 := "north"
-    else
-      return (← none)
-  let direction := t'6
-  let t'7 ← Rs.getO cs.axes 0
-  let unit := t'7.unit
-  some ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Easting" "E" direction unit, (Gen.iso19111.model.Axis.new (α := α)) "Northing" "N" direction unit] } : (Gen.iso19111.model.CartesianCS α))
 
 @[nospecialize] def Gen.iso19111.wkt_import.conversion_has_foreign_parameter {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : Bool := Id.run do
   let some method := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion))).toOption.bind (Gen.iso19111.parammap.method_by_code (α := α))

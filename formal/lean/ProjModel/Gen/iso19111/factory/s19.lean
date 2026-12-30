@@ -16,7 +16,9 @@ import ProjModel.Gen.iso19111.identify.s09
 import ProjModel.Gen.iso19111.identify.s16
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s05
 import ProjModel.Gen.iso19111.model.s08
 import ProjModel.Gen.iso19111.model.s10
@@ -365,7 +367,7 @@ structure Gen.iso19111.factory.AuthorityFactory.create_compound_crs_from_existin
           let steps := Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated
           if (Int.ofNat steps.size) = (2 : Int) then
             let first := (Gen.iso19111.identify.effective_operation (α := α)) (Rs.idx steps (0 : Int))
-            let first_is_longitude_rotation := match first with | Gen.iso19111.model.CoordinateOperation.Transformation transf => (if ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transf)) = "9601") then true else (match first with | _ => false)) | _ => (match first with | _ => false)
+            let first_is_longitude_rotation := match first with | Gen.iso19111.model.CoordinateOperation.Transformation transf => (if ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transf)) = "9601") then true else (match first with | _ => false)) | _ => (match first with | _ => false)
             let first_is_conversion := match first with | Gen.iso19111.model.CoordinateOperation.Conversion _ => true | _ => false
             let candidate_is_derived := match candidate with | Gen.iso19111.model.Crs.Projected _ | Gen.iso19111.model.Crs.DerivedProjected _ => true | _ => false
             if (first_is_longitude_rotation = true) ∨ ((candidate_is_derived = true) ∧ (first_is_conversion = true)) then

@@ -49,7 +49,7 @@ src/iso19111/compound.rs	with_remarks	ProjModel.M8CompoundOps.m8_with_remarks	on
 src/iso19111/compound.rs	set_crss_update_inverse	ProjModel.M8CompoundOps.m8_set_crss_single	a conversion or a transformation changes only its two ends
 src/iso19111/compound.rs	with_endpoints	ProjModel.M8CompoundOps.m8_set_crss_concatenated	a concatenation keeps its name, accuracy, number of steps and middle steps, and takes the two ends
 src/iso19111/compound.rs	is_same_datum_unit_change	ProjModel.M8CompoundOps.m8_same_datum_unit_change	method 1069 and no ballpark in the lower-case name
-src/iso19111/compound.rs	is_transformation_step	ProjModel.M8CompoundOps.m8_transformation_step	a transformation, not 9602, not a point motion
+src/iso19111/compound.rs	is_transformation_step	ProjModel.M8CompoundOps.m8_transformation_step	a transformation, not 9602 by its code or its name, not a point motion
 src/iso19111/compound.rs	geographic_datum_name,vertical_datum_name	ProjModel.M8CompoundOps.m8_datum_names	the name of the datum, else of the ensemble, else none
 src/iso19111/compound.rs	vertical_si	ProjModel.M8CompoundOps.m8_vertical_si	the factor of the third axis, 1 with two axes; equal to geodetic_ops::vertical_unit
 src/iso19111/geodetic_ops.rs	vertical_unit	ProjModel.M8CompoundOps.m8_vertical_si	the factor of the third axis, 1 with two axes; equal to compound::vertical_si
@@ -64,7 +64,7 @@ src/iso19111/compound.rs	same_datum_derived_vertical	ProjModel.M8CompoundOps.m8_
 src/iso19111/compound.rs	kept_steps,has_nontrivial_transformation	ProjModel.M8CompoundOps.m8_kept_steps	one operation is kept as it is; an empty list has no transformation; one operation without ballpark has one
 src/iso19111/compound.rs	vertical_ballpark	ProjModel.M8CompoundOps.m8_vertical_ballpark	refused when both datum names are equal, for a name other than Ellipsoid
 src/iso19111/compound.rs	skip_horizontal_context	ProjModel.M8CompoundOps.m8_skip_horizontal	only the guards change; twice is once
-src/iso19111/proj_grid_substitution.rs	epsg_method_code	ProjModel.M8GridSubstitution.m8_epsg_method_code	0 for a method that is not of EPSG
+src/iso19111/proj_grid_substitution.rs	epsg_method_code	ProjModel.M8GridSubstitution.m8_epsg_method_code	the EPSG number of the method, by its identifier or its name
 src/iso19111/proj_grid_substitution.rs	file_value	ProjModel.M8GridSubstitution.m8_file_value_sound	the file is the value of a parameter of the operation with that EPSG code or that name
 src/iso19111/proj_grid_substitution.rs	file_value	ProjModel.M8GridSubstitution.m8_file_value_code	a first parameter with the EPSG code gives the file, whatever its name
 src/iso19111/proj_grid_substitution.rs	similar_operation	ProjModel.M8GridSubstitution.m8_similar_operation	what is kept and what is reset, field by field

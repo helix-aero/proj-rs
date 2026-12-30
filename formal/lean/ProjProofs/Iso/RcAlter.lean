@@ -2,6 +2,8 @@ import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.crs_ops.s03
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.bound.s02
+import ProjModel.Gen.iso19111.model.s04
+import ProjModel.Gen.iso19111.bound.s03
 
 /-! # `alter_geodetic_crs`, and three readers of the geographic system that agree -/
 

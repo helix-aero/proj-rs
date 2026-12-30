@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s02
 import ProjModel.Gen.iso19111.json.s04
 import ProjModel.Gen.iso19111.json.s06
+import ProjModel.Gen.iso19111.json.s03
 
 /-! # What the PROJJSON writer adds: nothing written before changes, and all that is opened is closed -/
 

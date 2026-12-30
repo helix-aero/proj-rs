@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.model.s09
 import ProjModel.Gen.iso19111.factory.s10
+import ProjModel.Gen.iso19111.factory.s03
 
 /-! # `iso19111::factory`: the operations kept or left out for their grids, and the names read from texts -/
 

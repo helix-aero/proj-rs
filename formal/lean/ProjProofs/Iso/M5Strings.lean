@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.projstring.s01
 import ProjModel.Gen.iso19111.projstring.s02
+import ProjModel.Gen.iso19111.projstring.s03
 
 /-! # `iso19111::projstring`: the text written from tokens, axes, meridians and names -/
 

@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.alternatives.s16
 import ProjModel.Gen.iso19111.bound.s02
+import ProjModel.Gen.iso19111.bound.s03
 
 /-! # The last used candidate, the points that skip the grids of boxes, and unrelated domains -/
 

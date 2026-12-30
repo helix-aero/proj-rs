@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.bound_import.s01
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
@@ -14,8 +15,8 @@ import ProjModel.Gen.iso19111.proj_crs.s02
 import ProjModel.Gen.iso19111.projstring.s00
 import ProjModel.Gen.iso19111.projstring.s01
 import ProjModel.Gen.iso19111.projstring.s02
+import ProjModel.Gen.iso19111.projstring.s03
 import ProjModel.Gen.iso19111.wkt_import.s00
-import ProjModel.Gen.projections.conversions.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -197,7 +198,7 @@ namespace ProjModel
   let mut steps : (Array String) := #[]
   match (Gen.iso19111.projstring.geographic_axis_order (α := α)) geographic with
   | some order =>
-    steps := steps.push ("+proj=axisswap +order=" ++ order)
+    steps := steps.push ((Gen.iso19111.projstring.source_axis_swap (α := α)) order)
   | _ =>
     pure ()
   match (Gen.iso19111.projstring.angular_unit_step (α := α)) geographic with
@@ -257,27 +258,27 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.projstring.topocentric_steps {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (projected : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError (Option (Array String))) := do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) projected
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
-  let code := if (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG" then (Gen.iso19111.model.OperationMethod.code' (α := α) method) else ""
+  let code := Gen.iso19111.model.OperationMethod.epsg_number (α := α) method
   let ellipsoid := Option.map (Gen.iso19111.projstring.ellipsoid_proj (α := α)) (Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected))
   let mut topocentric := "+proj=topocentric"
   let mut steps : (Array String) := #[]
   match code with
-  | "9836" =>
+  | 9836 =>
     let t'2 ← Gen.iso19111.model.Conversion.export_to_proj_string (α := α) conversion
     topocentric := t'2
-  | "9837" =>
+  | 9837 =>
     let some geographic := (Gen.iso19111.projstring.geographic_of (α := α)) source
       | throw (Gen.iso19111.model.FactoryError.Format "Export of Geographic/Topocentric conversion to a PROJ string requires an input geographic CRS")
     match (Gen.iso19111.projstring.geographic_axis_order (α := α)) geographic with
     | some order =>
-      steps := steps.push ("+proj=axisswap +order=" ++ order)
+      steps := steps.push ((Gen.iso19111.projstring.source_axis_swap (α := α)) order)
     | _ =>
       pure ()
-    let degrees := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => decide (((Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) axis))) = (some "deg"))) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) 0)).getD false
-    if degrees = true then
-      let height := if (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (3 : Int) then " +z_in=m" else ""
-      let height_out := if height.isEmpty = true then "" else " +z_out=m"
-      steps := steps.push ("+proj=unitconvert +xy_in=deg" ++ height ++ " +xy_out=rad" ++ height_out)
+    match (Gen.iso19111.projstring.angular_unit_step (α := α)) geographic with
+    | some step =>
+      steps := steps.push step
+    | _ =>
+      pure ()
     let mut cart := "+proj=cart"
     match ellipsoid with
     | some ellipsoid'4 =>

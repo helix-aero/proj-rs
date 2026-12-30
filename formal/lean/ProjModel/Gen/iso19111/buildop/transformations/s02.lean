@@ -9,6 +9,6 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.buildop.transformations.is_geocentric {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
-  match crs with | Gen.iso19111.model.Crs.Geodetic _ => true | _ => false
+  match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
 
 end ProjModel

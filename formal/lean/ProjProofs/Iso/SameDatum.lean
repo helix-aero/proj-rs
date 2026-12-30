@@ -1,6 +1,7 @@
 import ProjProofs.Iso.ModelAxisEquiv
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.geodetic_ops.s02
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # "Same datum": what the operation factory may treat as one place -/
 

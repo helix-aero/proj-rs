@@ -10,6 +10,7 @@ import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
 import ProjModel.Gen.iso19111.search_cache.s02
@@ -619,6 +620,69 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.SearchScope.lookups {α : Type} [Num α] (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.factory.SearchScope α) := Id.run do
   return ({ db := db, outermost := false } : (Gen.iso19111.factory.SearchScope α))
 
+@[nospecialize] def Gen.iso19111.factory.assign_missing_conversion_crs {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.ConcatenatedStep α))) (concatenated_source : (Gen.iso19111.model.Crs α)) (concatenated_target : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) := Id.run do
+  let mut steps := steps
+  let len := Int.ofNat steps.size
+  if len ≥ (2 : Int) then
+    let first_is_bare_conversion := match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (0 : Int)) with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => (if (((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isNone = true) ∧ ((Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isNone = true)) then true else (match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (0 : Int)) with | _ => false)) | _ => (match Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps (0 : Int)) with | _ => false)
+    if first_is_bare_conversion = true then
+      match ((Gen.iso19111.factory.effective_endpoints (α := α)) (Rs.idx steps (1 : Int))).1 with
+      | some next =>
+        let t'2 := Gen.iso19111.factory.set_effective_endpoints (α := α) (Rs.idx steps (0 : Int)) concatenated_source next
+        steps := Rs.setIdx steps (0 : Int) t'2
+      | _ =>
+        pure ()
+  for index in Rs.rangeI (1 : Int) len do
+    let mut t'3 : String := default
+    let t'4 := Gen.iso19111.model.ConcatenatedStep.operation' (α := α) (Rs.idx steps index)
+    match t'4 with
+    | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
+      let t'7 := index
+      if (((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isNone = true) ∧ ((Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isNone = true)) then
+        t'3 := Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)
+      else
+        match t'4 with
+        | _ =>
+          let t'10 := index
+          continue
+    | _ =>
+      match t'4 with
+      | _ =>
+        let t'13 := index
+        continue
+    let method := t'3
+    let previous := ((Gen.iso19111.factory.effective_endpoints (α := α)) (Rs.idx steps (index - (1 : Int)))).2
+    let next := (if (decide ((index + (1 : Int)) < len)) then some ((Gen.iso19111.factory.effective_endpoints (α := α)) (Rs.idx steps (index + (1 : Int)))).1 else none).join
+    if (index + (1 : Int)) < len then
+      match (previous, next) with
+      | (some source, some target) =>
+        let t'15 := Gen.iso19111.factory.set_effective_endpoints (α := α) (Rs.idx steps index) source target
+        steps := Rs.setIdx steps index t'15
+        continue
+      | _ =>
+        pure ()
+      if method = "1068" then
+        match previous with
+        | some (Gen.iso19111.model.Crs.Vertical vertical) =>
+          if ((Rs.endsWith (Gen.iso19111.model.VerticalCRS.name (α := α) vertical) (Rs.pStr " height")) = true) ∧ ((Gen.iso19111.model.Axis.direction' (α := α) (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) vertical))) = "up") then
+            let depth := (Gen.iso19111.factory.depth_crs_from_height (α := α)) vertical
+            match previous with
+            | some source =>
+              let t'19 := Gen.iso19111.factory.set_effective_endpoints (α := α) (Rs.idx steps index) source depth
+              steps := Rs.setIdx steps index t'19
+            | _ =>
+              pure ()
+        | _ =>
+          pure ()
+    else
+      match previous with
+      | some source =>
+        let t'24 := Gen.iso19111.factory.set_effective_endpoints (α := α) (Rs.idx steps index) source concatenated_target
+        steps := Rs.setIdx steps index t'24
+      | _ =>
+        pure ()
+  return steps
+
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.grid_parameter {α : Type} [Num α] (self : (Gen.iso19111.factory.AuthorityFactory α)) (auth : String) (code : String) (name : String) (grid : String) (grids : Gen.iso19111.factory.AlternativeGridNames) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Parameter α)) := do
   let mut t'1 : String := default
   if grids = Gen.iso19111.factory.AlternativeGridNames.Proj then
@@ -923,6 +987,39 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.database {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Gen.iso19111.factory.DatabaseContext α) :=
   self.db
+
+@[nospecialize] def Gen.iso19111.factory.operation_extent.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Option (Gen.iso19111.model.ObjectDomain α))) (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.ObjectDomain α)) := do
+  let geographic_geocentric := match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9602") then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
+  if ((match operation with | Gen.iso19111.model.CoordinateOperation.Conversion _ => true | _ => false) = true) ∨ (geographic_geocentric = true) then
+    return (← some (Gen.iso19111.factory.world_extent (α := α)))
+  match Rs.getO (Gen.iso19111.model.CoordinateOperation.domains (α := α) operation) 0 with
+  | some domain =>
+    return (← some ((Gen.iso19111.factory.extent_of (α := α)) domain))
+  | _ =>
+    pure ()
+  let Gen.iso19111.model.CoordinateOperation.Concatenated concatenated := operation
+    | return (← none)
+  let mut extent : (Option (Gen.iso19111.model.ObjectDomain α)) := none
+  for step in concatenated.steps do
+    let some part := (rec') step.operation
+      | continue
+    let mut t'4 : (Gen.iso19111.model.ObjectDomain α) := default
+    match extent with
+    | none =>
+      t'4 := part
+    | some sofar =>
+      let t'7 ← (Gen.iso19111.factory.intersect_extents (α := α)) sofar part
+      t'4 := t'7
+    extent := some t'4
+  extent
+
+@[nospecialize] def Gen.iso19111.factory.operation_extent.deep {α : Type} [Num α] (n : Nat) : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  match n with
+  | 0 => fun operation => default
+  | n + 1 => fun operation => Gen.iso19111.factory.operation_extent.once (α := α) (Gen.iso19111.factory.operation_extent.deep (α := α) n) operation
+
+@[nospecialize] def Gen.iso19111.factory.operation_extent {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.ObjectDomain α)) :=
+  Gen.iso19111.factory.operation_extent.once (α := α) (Gen.iso19111.factory.operation_extent.deep (α := α) Rs.loopFuel) operation
 
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.disallows_empty_intersection {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) : Bool :=
   !(match self.crs_extent_use with | Gen.iso19111.factory.CrsExtentUse.Ignore => true | _ => false)

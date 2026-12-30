@@ -107,21 +107,13 @@ theorem m6_contains_intersects (w s e n : ℝ) (q : Query ℝ) (hw : w < e) (hs 
       | some b =>
         simp only [hb] at h ⊢
         simp only [Option.map_some, Option.getD_some, Bool.and_eq_true, decide_eq_true_eq, num_lt, num_le, num_ge, num_gt, num_sub] at h ⊢
-        by_cases k : b.west < (-180.0 : ℝ) ∧ (180.0 : ℝ) < e
-        · rw [ite_eq_left k] at h ⊢
-          have h' := h
-          rw [ite_eq_right Bool.false_ne_true] at h' ⊢
-          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq] at h'
-          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq]
-          obtain ⟨⟨⟨a1, a2⟩, a3⟩, a4⟩ := h'
-          refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;> linarith
-        · rw [ite_eq_right k] at h ⊢
-          have h' := h
-          rw [ite_eq_right Bool.false_ne_true] at h' ⊢
-          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq] at h'
-          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq]
-          obtain ⟨⟨⟨a1, a2⟩, a3⟩, a4⟩ := h'
-          refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;> linarith
+        rw [ite_eq_right Bool.false_ne_true] at h ⊢
+        rw [Array.any_eq_true] at h ⊢
+        obtain ⟨i, hi, h'⟩ := h
+        refine ⟨i, hi, ?_⟩
+        rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq, decide_eq_true_eq] at h' ⊢
+        obtain ⟨⟨⟨a1, a2⟩, a3⟩, a4⟩ := h'
+        refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;> linarith
 
 /-! ## Members, names, versions -/
 

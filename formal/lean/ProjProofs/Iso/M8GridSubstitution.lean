@@ -3,6 +3,7 @@ import ProjModel.Gen.iso19111.proj_grid_substitution.s00
 import ProjModel.Gen.iso19111.proj_grid_substitution.s01
 import ProjModel.Gen.iso19111.proj_grid_substitution.s02
 import ProjModel.Gen.iso19111.proj_grid_substitution.s04
+import ProjModel.Gen.iso19111.proj_grid_substitution.s03
 
 /-! # Grid names of PROJ in place of those of the registry -/
 
@@ -14,10 +15,8 @@ variable {α : Type} [Num α]
 
 open Gen.iso19111.proj_grid_substitution
 
-/-- Only an EPSG method has a code here: with another authority the answer is 0, whatever the code says. -/
-theorem m8_epsg_method_code (t : Transformation α) (h : t.method.code_space ≠ "EPSG") : epsg_method_code t = 0 := by
-  unfold epsg_method_code
-  exact ite_eq_right h
+/-- The code read here is the EPSG number of the method. -/
+theorem m8_epsg_method_code (t : Transformation α) : epsg_method_code t = t.method.epsg_number := rfl
 
 /-- The file name comes from a parameter of the operation, found by its EPSG code or by its name. -/
 theorem m8_file_value_sound (t : Transformation α) (c : ℤ) (n f : String) (h : file_value t c n = some f) :

@@ -1,5 +1,6 @@
 import ProjProofs.Iso.BuildTables
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # `Conversion::create_*` by method name: the method found, and each argument under its parameter, in its unit -/
 

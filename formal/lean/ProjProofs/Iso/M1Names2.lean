@@ -73,7 +73,7 @@ theorem m1_projected_conversion (l r : ProjectedCRS ℝ) (c : Equivalence) :
 /-- Two systems have the same geodetic datum only when both have a geodetic frame, both or none named `unknown`, on equivalent meridians. -/
 theorem m1_same_geodetic_datum (l r : Crs ℝ) (db : Gen.iso19111.factory.DatabaseContext ℝ) (h : same_geodetic_datum_with_database l r db = true) :
     ∃ a b, geodetic_frame l = some a ∧ geodetic_frame r = some b ∧ (a.name = "unknown" ↔ b.name = "unknown") ∧
-      ellipsoid_equivalent_criterion a.ellipsoid' b.ellipsoid' .Equivalent = true ∧ meridian_equivalent a.prime_meridian' b.prime_meridian' = true ∧
+      ellipsoid_equivalent_criterion a.ellipsoid' b.ellipsoid' .Equivalent = true ∧ meridian_equivalent_criterion a.prime_meridian' b.prime_meridian' .Equivalent = true ∧
       models_equivalent (α := ℝ) (geodetic_motion a) (geodetic_motion b) = true := by
   unfold same_geodetic_datum_with_database at h
   cases ha : geodetic_frame l with
@@ -83,13 +83,13 @@ theorem m1_same_geodetic_datum (l r : Crs ℝ) (db : Gen.iso19111.factory.Databa
     | none => simp only [ha, hb] at h; cases h
     | some b =>
       simp only [ha, hb, id_run, id_pure, id_bind] at h
-      split at h
-      · cases h
-      · rename_i k
-        simp only [Bool.and_eq_true] at h
-        refine ⟨a, b, rfl, rfl, ?_, h.1.1.1.2, h.1.1.2, h.2⟩
-        show a.identified.name = "unknown" ↔ b.identified.name = "unknown"
-        by_cases x : a.identified.name = "unknown" <;> by_cases y : b.identified.name = "unknown" <;> simp [x, y] at k ⊢
+      rw [Bool.and_eq_true] at h
+      obtain ⟨k, h⟩ := h
+      unfold frames_equivalent_with_database at h
+      simp only [Bool.and_eq_true] at h
+      refine ⟨a, b, rfl, rfl, ?_, h.1.1.1.2, h.1.1.2, h.2⟩
+      show a.identified.name = "unknown" ↔ b.identified.name = "unknown"
+      by_cases x : a.identified.name = "unknown" <;> by_cases y : b.identified.name = "unknown" <;> simp [x, y] at k ⊢
 
 /-- That comparison never holds for a vertical or an engineering system. -/
 theorem m1_same_geodetic_datum_vertical (v : VerticalCRS ℝ) (e : EngineeringCRS ℝ) (r : Crs ℝ) (db : Gen.iso19111.factory.DatabaseContext ℝ) :

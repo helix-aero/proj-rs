@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 
 /-! # `iso19111::model`: what the constructors and the `with_` methods keep -/
 

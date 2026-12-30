@@ -26,7 +26,9 @@ import ProjModel.Gen.engine.s04
 import ProjModel.Gen.errno
 import ProjModel.Gen.error
 import ProjModel.Gen.iso19111.bound.s02
+import ProjModel.Gen.iso19111.bound.s03
 import ProjModel.Gen.iso19111.bound.s04
+import ProjModel.Gen.iso19111.bound.s05
 import ProjModel.Gen.iso19111.bound_export.s05
 import ProjModel.Gen.iso19111.bound_import.s02
 import ProjModel.Gen.iso19111.bound_import.s03
@@ -49,8 +51,9 @@ import ProjModel.Gen.iso19111.compound.s12
 import ProjModel.Gen.iso19111.coordinate_metadata.s02
 import ProjModel.Gen.iso19111.coordinate_metadata.s05
 import ProjModel.Gen.iso19111.crs_ops.s00
-import ProjModel.Gen.iso19111.crs_ops.s04
+import ProjModel.Gen.iso19111.crs_ops.s05
 import ProjModel.Gen.iso19111.derived.s03
+import ProjModel.Gen.iso19111.derived.s04
 import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.equiv.s04
@@ -83,6 +86,7 @@ import ProjModel.Gen.iso19111.json_read.s05
 import ProjModel.Gen.iso19111.json_read.s06
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s05
@@ -3891,7 +3895,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       let part__6 := t'5
       if ((part__6.size = 1) ∧ ((match Rs.idx part__6 0 with | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic found) => true | _ => false) = true)) then
         let (found) := (match Rs.idx part__6 0 with | Gen.iso19111.factory.AuthorityObject.Datum (Gen.iso19111.model.Datum.Geodetic found) => (found) | _ => default : (Gen.iso19111.model.GeodeticReferenceFrame α))
-        if (Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to (α := α) frame found) = true then
+        if ((Gen.iso19111.equiv.frames_equivalent_with_database (α := α)) frame found db) = true then
           match Rs.getO (Gen.iso19111.model.GeodeticReferenceFrame.identifiers (α := α) found) 0 with
           | some identifier =>
             return (← some (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier))
@@ -6697,7 +6701,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     else
       match t'1 with
       | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
-        if ((match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
+        if ((match Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
           let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
           if conversion.inverted = true then
             let t'6 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
@@ -6745,7 +6749,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   | _ =>
     match t'1 with
     | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
-      if ((match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
+      if ((match Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
         let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
         if conversion.inverted = true then
           let t'19 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
@@ -6841,7 +6845,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     | .error _ => pure ()
     Except.map (fun _ => ()) t'20
     return formatter
-  if (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)) = "3D Affine parametric transformation" then
+  if (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)) = (Gen.iso19111.transform_export.METHOD_AFFINE_3D (α := α) : String) then
     let t'23 := Gen.iso19111.transform_export.affine_3d (α := α) operation formatter
     match t'23 with
     | .ok t'22 =>
@@ -7519,7 +7523,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let (t'5, t'6) ← Gen.iso19111.wkt_import.WktParser.build_cs (α := α) self (some cs_node) node ((Gen.iso19111.model.UnitOfMeasure.new (α := α)) "" (1.0 : α) Gen.iso19111.model.UnitKind.None)
   self := t'6
   let cs := t'5
-  let geocentric_method := match conversion.method.code with | "1031" | "1032" | "1033" | "1053" | "1056" | "1132" => true | _ => false
+  let geocentric_method := match Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method with | "1031" | "1032" | "1033" | "1053" | "1056" | "1132" => true | _ => false
   let force_geocentric := ((match cs with | Gen.iso19111.model.CoordinateSystem.Cartesian _ => true | _ => false) && geocentric_method) && ((Gen.iso19111.wkt_import.ci_eq (α := α)) base_node.value "BASEGEODCRS")
   let mut t'7 : (Gen.iso19111.model.Crs α) := default
   let (t'8, t'9) ← (rec' ()).part2.iso19111_wkt_import_WktParser_build_geodetic_crs self base_node
@@ -8151,10 +8155,10 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let conversion := t'38
   if ((Gen.iso19111.wkt_import.WktNode.child (α := α) node #["CS"]).isNone = true) ∧ ((Gen.iso19111.wkt_import.WktNode.children_named (α := α) node "AXIS").isEmpty = true) then
     let unit := (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => axis.unit) (Rs.getO coordinate_system.axes 0)).getD (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
-    if conversion.method.code = "9819" then
+    if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "9819" then
       coordinate_system := ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Southing" "" "south" unit, (Gen.iso19111.model.Axis.new (α := α)) "Westing" "" "west" unit] } : (Gen.iso19111.model.CartesianCS α))
     else
-      if conversion.method.code = "9808" then
+      if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "9808" then
         coordinate_system := ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Westing" "" "west" unit, (Gen.iso19111.model.Axis.new (α := α)) "Southing" "" "south" unit] } : (Gen.iso19111.model.CartesianCS α))
       else
         match (Gen.iso19111.wkt_import.polar_pole_cs (α := α)) conversion coordinate_system with

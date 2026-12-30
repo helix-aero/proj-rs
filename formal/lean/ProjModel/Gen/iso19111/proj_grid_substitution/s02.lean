@@ -12,9 +12,6 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] def Gen.iso19111.proj_grid_substitution.epsg_method_code {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) : Int :=
-  (let method := Gen.iso19111.model.Transformation.method' (α := α) transformation; if (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) method)).toOption.getD (0 : Int)) else (0 : Int))
-
 @[nospecialize] def Gen.iso19111.proj_grid_substitution.file_value {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) (code : Int) (name : String) : (Option String) := do
   let by_code := transformation.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (decide (parameter.code_space = "EPSG")) && (decide (parameter.code = (toString code))))
   let t'1 ← by_code.or (transformation.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.name = name)))

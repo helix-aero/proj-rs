@@ -2,6 +2,8 @@ import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.projstring.s02
 import ProjModel.Gen.iso19111.projstring.s04
+import ProjModel.Gen.iso19111.model.s04
+import ProjModel.Gen.iso19111.projstring.s03
 
 /-! # `iso19111::projstring`: the export of a CRS as a PROJ string, and what it refuses -/
 

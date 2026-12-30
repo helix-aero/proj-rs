@@ -37,7 +37,6 @@ src/proj_iso.rs	IsoPipeline::run	ProjModel.Gen.proj_iso.run_single	an Ok answer 
 src/proj_iso.rs	IsoPipeline::map_dated	ProjModel.Gen.proj_iso.map_dated_spec	for an Ok answer: the point is moved to the epoch and the answer time is the normalised year when there is one
 src/iso19111/geodetic_ops.rs	geographic_offset	ProjModel.Gen.iso19111.geodetic_ops.geographic_offset_spec	an Ok offset has accuracy 0 only for the same datum, else none and the ballpark name (any Num)
 src/iso19111/geodetic_ops.rs	geocentric_translation	ProjModel.Gen.iso19111.geodetic_ops.geocentric_translation_spec	an Ok translation has accuracy 0 only for the same datum, else none and a ballpark name (any Num)
-src/iso19111/geodetic_ops.rs	latitude_first	ProjModel.Gen.iso19111.geodetic_ops.latitude_first_spec	an answer is read from the first axis: north/south gives true, east/west false
 src/iso19111/geodetic_ops.rs	axis_reversal_between	ProjModel.Gen.iso19111.geodetic_ops.axis_reversal_between_spec	only for non-equivalent systems with one latitude-first and the other longitude-first
 src/iso19111/bound.rs	single_towgs84_candidate	ProjModel.Gen.iso19111.bound.single_towgs84_spec	a transformation is returned exactly when the list holds one usable non-ballpark Helmert, and it is that one
 src/iso19111/bound.rs	towgs84_slot	ProjModel.Gen.iso19111.bound.towgs84_slot_iff	slot k in 0..7 exactly for EPSG parameter 8605+k

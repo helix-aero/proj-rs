@@ -148,9 +148,6 @@ structure Gen.iso19111.compound.set_crss_update_inverse.Cycle (α : Type) [Num �
   operation := t'2
   return operation
 
-@[nospecialize] def Gen.iso19111.compound.is_same_datum_unit_change {α : Type} [Num α] (transformation : (Gen.iso19111.model.Transformation α)) : Bool :=
-  (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "1069")) && (!(Rs.contains (Rs.lower (Gen.iso19111.model.Transformation.name (α := α) transformation)) (Rs.pStr "ballpark")))
-
 @[nospecialize] def Gen.iso19111.compound.flat_operations.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), (Array (Gen.iso19111.model.CoordinateOperation α))) (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
   match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).flatMap (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (rec') (Gen.iso19111.model.ConcatenatedStep.operation' (α := α) step)) | other => #[other]
 
@@ -161,9 +158,6 @@ structure Gen.iso19111.compound.set_crss_update_inverse.Cycle (α : Type) [Num �
 
 @[nospecialize] def Gen.iso19111.compound.flat_operations {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
   Gen.iso19111.compound.flat_operations.once (α := α) (Gen.iso19111.compound.flat_operations.deep (α := α) Rs.loopFuel) operation
-
-@[nospecialize] def Gen.iso19111.compound.is_transformation_step {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Transformation transformation => (if (((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) ≠ "9602") ∧ (¬ ((Gen.iso19111.model.Transformation.is_point_motion (α := α) transformation) = true))) then true else (match operation with | _ => false)) | _ => (match operation with | _ => false)
 
 @[nospecialize] def Gen.iso19111.compound.has_identifiers.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)), Bool) (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool := Id.run do
   if ¬ ((Gen.iso19111.model.CoordinateOperation.identifiers (α := α) operation).isEmpty = true) then

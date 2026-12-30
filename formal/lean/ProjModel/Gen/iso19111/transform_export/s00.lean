@@ -50,6 +50,9 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.iso19111.transform_export.is_time_dependent {α : Type} [Num α] (name : String) : Bool :=
   ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Time dependent") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Time-dependent")
 
+@[nospecialize] def Gen.iso19111.transform_export.METHOD_AFFINE_3D {α : Type} [Num α] : String :=
+  "3D Affine parametric transformation"
+
 @[nospecialize] def Gen.iso19111.transform_export.FOOT {α : Type} [Num α] : α :=
   (0.3048 : α)
 

@@ -9,6 +9,7 @@ import ProjModel.Gen.iso19111.json.s04
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s08
 import ProjModel.Gen.iso19111.niche.s02
 import ProjModel.Gen.iso19111.wkt.s00

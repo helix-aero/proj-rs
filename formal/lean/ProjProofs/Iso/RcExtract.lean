@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # The parts of a coordinate reference system: geographic, vertical, horizontal, datum -/
 

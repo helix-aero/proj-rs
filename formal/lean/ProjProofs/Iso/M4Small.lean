@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.wkt_import.s01
 import ProjModel.Gen.iso19111.wkt_import.s02
 import ProjModel.Gen.iso19111.wkt_import.s04
 import ProjModel.Gen.iso19111.esri_parammap.s01
+import ProjModel.Gen.iso19111.wkt_import.s03
 
 /-! # Small parts of the reader of WKT: names of axes, codes of parameters, units, poles -/
 
@@ -169,7 +170,7 @@ theorem m4_axis_orders (u : UnitOfMeasure α) :
 /-- The axes of a polar projection: only for the methods 9810, 9820 and 9829; both go the same way, south from the north
 pole or north from the south one, in the unit of the first axis. -/
 theorem m4_polar_axes (c : Conversion ℝ) (s t : CartesianCS ℝ) (h : polar_pole_cs (α := ℝ) c s = some t) :
-    (c.method.code = "9810" ∨ c.method.code = "9820" ∨ c.method.code = "9829") ∧
+    (c.method.epsg_text = "9810" ∨ c.method.epsg_text = "9820" ∨ c.method.epsg_text = "9829") ∧
     ∃ d a, (d = "south" ∨ d = "north") ∧ Rs.getO s.axes 0 = some a ∧
       t.axes = #[Axis.new (α := ℝ) "Easting" "E" d a.unit, Axis.new (α := ℝ) "Northing" "N" d a.unit] := by
   unfold polar_pole_cs at h

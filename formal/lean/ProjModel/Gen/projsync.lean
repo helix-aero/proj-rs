@@ -549,21 +549,13 @@ deriving Inhabited
       return true
     t'1 := (-(1.7976931348623157e308 : α), (1.7976931348623157e308 : α), south, north)
   | Gen.projsync.Geometry.Bounds west south east north =>
-    let shift := ((Option.map (fun (bbox : (Gen.projsync.Bbox α)) => decide (bbox.west < (-180.0 : α))) query.bbox).getD false) && (decide (east > (180.0 : α)))
     if query.all = true then
       return true
-    if shift = true then
-      t'1 := (west - (360.0 : α), east - (360.0 : α), south, north)
-    else
-      t'1 := (west, east, south, north)
+    t'1 := (west, east, south, north)
   let (west, east, south, north) := t'1
   let some bbox := query.bbox
     | return false
-  match query.spatial_test with
-  | Gen.projsync.SpatialTest.Intersects =>
-    return (((decide (bbox.west < east)) && (decide (west < bbox.east))) && (decide (bbox.south < north))) && (decide (south < bbox.north))
-  | Gen.projsync.SpatialTest.Contains =>
-    return (((decide (west ≥ bbox.west)) && (decide (south ≥ bbox.south))) && (decide (east ≤ bbox.east))) && (decide (north ≤ bbox.north))
+  return #[(0.0 : α), (-360.0 : α), (360.0 : α)].any (fun (turn : α) => (let (west'7, east'8) := (west + turn, east + turn); match query.spatial_test with | Gen.projsync.SpatialTest.Intersects => (((decide (bbox.west < east'8)) && (decide (west'7 < bbox.east))) && (decide (bbox.south < north))) && (decide (south < bbox.north)) | Gen.projsync.SpatialTest.Contains => (((decide (west'7 ≥ bbox.west)) && (decide (south ≥ bbox.south))) && (decide (east'8 ≤ bbox.east))) && (decide (north ≤ bbox.north))))
 
 @[noinline, nospecialize] def Gen.projsync.database_data_version.hit {α : Type} [Num α] : (Option (Int × Int × String)) :=
   dbgTrace "opaque projsync::database_data_version" fun _ => default

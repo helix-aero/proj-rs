@@ -83,13 +83,13 @@ theorem m4_projected_2d (c : ProjectedCRS α) :
     (nonconformant_projected_2d (α := α) c none).coordinate_system =
       (ProjectedCRS.demote_to_2d (α := α) c none).coordinate_system := ⟨rfl, rfl, rfl⟩
 
-/-- The authalic sphere is lost only for the method 1027 of EPSG, and a sphere loses nothing. -/
+/-- The authalic sphere is lost only for the method whose EPSG number is 1027, and a sphere loses nothing. -/
 theorem m4_authalic (c : ProjectedCRS α) (h : loses_authalic_sphere (α := α) c = true) :
-    c.conversion.method.code = "1027" ∧ c.conversion.method.code_space = "EPSG" ∧
+    c.conversion.method.epsg_number = 1027 ∧
       ∃ e, GeodeticCRS.ellipsoid (α := α) (ProjectedCRS.base_crs (α := α) c) = some e ∧ Ellipsoid.is_sphere (α := α) e = false := by
   simp only [loses_authalic_sphere, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨a, b⟩, k⟩ := h
-  refine ⟨b, a, ?_⟩
+  obtain ⟨b, k⟩ := h
+  refine ⟨b, ?_⟩
   cases he : GeodeticCRS.ellipsoid (α := α) (ProjectedCRS.base_crs (α := α) c) with
   | none => rw [he] at k; simp at k
   | some e => rw [he] at k; exact ⟨e, rfl, by simpa using k⟩
@@ -102,7 +102,7 @@ theorem first_done {β σ : Type} (a : β) (l : List β) (b r : σ) (f : β → 
 
 /-- A derived vertical CRS is a plain change of axis only for the methods 1068, 1069 and 1104. -/
 theorem m4_vertical_derivation (c : niche.DerivedCRS α) (h : niche.simple_vertical_derivation (α := α) c = true) :
-    c.conversion.method.code = "1069" ∨ c.conversion.method.code = "1104" ∨ c.conversion.method.code = "1068" := by
+    c.conversion.method.epsg_text = "1069" ∨ c.conversion.method.epsg_text = "1104" ∨ c.conversion.method.epsg_text = "1068" := by
   by_contra k
   rw [not_or, not_or] at k
   have : niche.simple_vertical_derivation (α := α) c = false := by
@@ -112,7 +112,7 @@ theorem m4_vertical_derivation (c : niche.DerivedCRS α) (h : niche.simple_verti
       ⟨Rs.loopFuel - 1, (Nat.succ_pred_eq_of_pos (by unfold Rs.loopFuel; norm_num)).symm⟩
     rw [Std.Legacy.Range.forIn_eq_forIn_range', hm]
     simp only [Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one, List.range'_succ]
-    have hc : ¬ ((match c.conversion.method.code with | "1069" | "1104" | "1068" => true | _ => false) = true) := by
+    have hc : ¬ ((match c.conversion.method.epsg_text with | "1069" | "1104" | "1068" => true | _ => false) = true) := by
       split <;> simp_all
     generalize hT : forIn (m := Id) (0 :: _) (none, c) _ = T
     have e : T = (some false, c) := hT.symm.trans (first_done _ _ _ _ _ (ite_eq_left hc))

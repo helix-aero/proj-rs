@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjProofs.Iso.ChoiceBound
 import ProjModel.Gen.iso19111.bound.s04
+import ProjModel.Gen.iso19111.bound.s05
 
 /-! # `iso19111::bound`: which method, which area and which file a bound CRS is made from -/
 
@@ -46,14 +47,8 @@ theorem m5_ci (text word : String) :
   unfold contains_ci
   constructor <;> rw [m5_lower_twice]
 
-/-- A code is read only from a method of the authority EPSG; a method of another one counts as code 0. -/
-theorem m5_epsg_method_code (t : Transformation α) :
-    (t.method.code_space ≠ "EPSG" → epsg_method_code t = 0) ∧
-    (∀ n, t.method.code_space = "EPSG" → Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) t.method.code = .ok n → epsg_method_code t = n) := by
-  unfold epsg_method_code Transformation.method' OperationMethod.code_space' OperationMethod.code'
-  constructor
-  · intro h; simp [h]
-  · intro n h h'; simp only [h, h', ite_true]; rfl
+/-- The code of a method is its EPSG number: its identifier, or else what its name gives. -/
+theorem m5_epsg_method_code (t : Transformation α) : epsg_method_code t = t.method.epsg_number := rfl
 
 /-- The file of a geoid model comes from a parameter of the transformation, which is the one numbered 8666 or named as it. -/
 theorem m5_geoid_file (t : Transformation α) (f : String) (h : geoid_file_parameter t = some f) :
@@ -76,16 +71,19 @@ theorem m5_geoid_file (t : Transformation α) (f : String) (h : geoid_file_param
       exact c.imp of_decide_eq_true of_decide_eq_true
     · cases h1
 
-/-- A method of another authority is about gravity-related heights only by its name. -/
-theorem m5_gravity_other_authority (t : Transformation α) (h : t.method.code_space ≠ "EPSG") :
-    is_gravity_related_height t = starts_with_ci (α := α) t.method.name "Geographic3D to GravityRelatedHeight" := by
+/-- A method is about gravity-related heights by its name or by its EPSG number, and in no other way. -/
+theorem m5_gravity_by_name_or_number (t : Transformation α) :
+    is_gravity_related_height t = (starts_with_ci (α := α) t.method.name "Geographic3D to GravityRelatedHeight" ||
+      (GRAVITY_RELATED_HEIGHT_METHODS (α := α) : Array Int).contains t.method.epsg_number) := by
   unfold is_gravity_related_height
   simp only [id_run, id_pure, id_bind]
-  have h' : ¬ t.method'.code_space' = "EPSG" := h
   by_cases s : starts_with_ci (α := α) t.method'.name' "Geographic3D to GravityRelatedHeight" = true
-  · rw [ite_eq_left s]; exact s.symm
-  · rw [ite_eq_right s, decide_eq_false h', Bool.false_and]
-    exact ((Bool.not_eq_true _).mp s).symm
+  · rw [ite_eq_left s]
+    change starts_with_ci (α := α) t.method.name "Geographic3D to GravityRelatedHeight" = true at s
+    rw [s, Bool.true_or]
+  · rw [ite_eq_right s]
+    change ¬ starts_with_ci (α := α) t.method.name "Geographic3D to GravityRelatedHeight" = true at s
+    rw [(Bool.not_eq_true _).mp s, Bool.false_or]; rfl
 
 /-- The area kept for a bound CRS is one that the CRS declares. -/
 theorem m5_bound_extent_mem (crs : Crs α) (d : ObjectDomain α) (h : bound_extent crs = some d) : d ∈ crs.domains := by
@@ -123,7 +121,7 @@ theorem m5_helmert_for_towgs84 (t : Transformation α) (c : Conversion α) (k : 
     helmert_for_towgs84 (.Transformation t) = some t ∧ helmert_for_towgs84 (.Conversion c) = none ∧
     (k.steps.size ≠ 2 → helmert_for_towgs84 (.Concatenated k) = none) ∧
     (∀ s1 s2 r, k.steps = #[s1, s2] → s1.operation = .Transformation r →
-      helmert_for_towgs84 (.Concatenated k) = if r.method.code = "9601" then
+      helmert_for_towgs84 (.Concatenated k) = if r.method.epsg_text = "9601" then
         (match s2.operation with | .Transformation x => some x | _ => none) else none) := by
   refine ⟨rfl, rfl, ?_, ?_⟩
   · intro h
@@ -137,7 +135,7 @@ theorem m5_helmert_for_towgs84 (t : Transformation α) (c : Conversion α) (k : 
     have i0 : Rs.idx #[s1, s2] 0 = s1 := rfl
     have i1 : Rs.idx #[s1, s2] 1 = s2 := rfl
     simp only [i0, i1, h1, List.size_toArray, List.length_cons, List.length_nil]
-    by_cases m : r.method.code = "9601"
+    by_cases m : r.method.epsg_text = "9601"
     · simp [m]; cases s2.operation <;> rfl
     · simp [m]
 

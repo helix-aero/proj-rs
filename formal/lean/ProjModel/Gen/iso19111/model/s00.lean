@@ -483,6 +483,12 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.foot {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
   ({ name := "foot", factor := (0.3048 : α), kind := Gen.iso19111.model.UnitKind.Linear, code_space := "EPSG", code := "9002" } : (Gen.iso19111.model.UnitOfMeasure α))
 
+@[nospecialize] def Gen.iso19111.model.UnitOfMeasure.with_identifier {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) (code_space : String) (code : String) : (Gen.iso19111.model.UnitOfMeasure α) := Id.run do
+  let mut self := self
+  self := ({ self with code_space := code_space } : (Gen.iso19111.model.UnitOfMeasure α))
+  self := ({ self with code := code } : (Gen.iso19111.model.UnitOfMeasure α))
+  return self
+
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.code_space' {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
   self.code_space
 
@@ -590,12 +596,6 @@ def Gen.iso19111.model.StepSide.toIdx : Gen.iso19111.model.StepSide → Int
 
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.radian {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
   ({ name := "radian", factor := (1.0 : α), kind := Gen.iso19111.model.UnitKind.Angular, code_space := "", code := "" } : (Gen.iso19111.model.UnitOfMeasure α))
-
-@[nospecialize] def Gen.iso19111.model.UnitOfMeasure.with_identifier {α : Type} [Num α] (self : (Gen.iso19111.model.UnitOfMeasure α)) (code_space : String) (code : String) : (Gen.iso19111.model.UnitOfMeasure α) := Id.run do
-  let mut self := self
-  self := ({ self with code_space := code_space } : (Gen.iso19111.model.UnitOfMeasure α))
-  self := ({ self with code := code } : (Gen.iso19111.model.UnitOfMeasure α))
-  return self
 
 @[nospecialize] def Gen.iso19111.model.UnitOfMeasure.year {α : Type} [Num α] : (Gen.iso19111.model.UnitOfMeasure α) :=
   ({ name := "year", factor := (31557600.0 : α), kind := Gen.iso19111.model.UnitKind.Time, code_space := "", code := "" } : (Gen.iso19111.model.UnitOfMeasure α))

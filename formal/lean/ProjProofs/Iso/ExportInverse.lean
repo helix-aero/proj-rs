@@ -1,5 +1,6 @@
 import ProjProofs.Iso.PipeHelmert
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # `Transformation::approximate_inverse`: the inverse Helmert has the opposite values -/
 

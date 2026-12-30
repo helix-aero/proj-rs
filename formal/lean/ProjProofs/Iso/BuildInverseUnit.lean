@@ -22,6 +22,11 @@ structure VerticalUnit (c : Conversion ℝ) (p : Parameter ℝ) (m : Measure ℝ
 private theorem code_1069 : (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) "1069").toOption = some 1069 := by
   decide +kernel
 
+private theorem number {c : Conversion ℝ} {p : Parameter ℝ} {m : Measure ℝ} (h : VerticalUnit c p m) : c.method.epsg_number = 1069 := by
+  unfold OperationMethod.epsg_number
+  simp only [Id.run, h.space, h.code, code_1069, ite_true, Option.getD_some]
+  rfl
+
 private theorem keeps (f : Identifier → Conversion ℝ → Option (ForInStep (Conversion ℝ)))
     (hf : ∀ i r, ∃ r', f i r = some (.yield r') ∧ r'.parameters = r.parameters ∧ r'.method = r.method)
     (l : List Identifier) (r : Conversion ℝ) :
@@ -53,7 +58,7 @@ theorem vertical_unit_inverse (c : Conversion ℝ) (p : Parameter ℝ) (m : Meas
       Gen.iso19111.geodetic_ops.NamedOperationKind.Conversion))
   unfold Conversion.inverse_by_method
   have n1 : ¬ ((1069 : ℤ) = 9843 ∨ (1069 : ℤ) = 9844) := by decide
-  simp only [h.forward, OperationMethod.code_space', h.space, OperationMethod.code', h.code, code_1069,
+  simp only [h.forward, number h,
     Bool.false_eq_true, ne_eq, not_true, or_self, if_false, pure_bind,
     Option.bind_eq_bind, Option.pure_def, Option.bind_some, if_neg n1]
   rw [h.factor]
@@ -88,7 +93,7 @@ theorem vertical_unit_zero (c : Conversion ℝ) (p : Parameter ℝ) (m : Measure
   have z : (0.0 : ℝ) = 0 := by norm_num
   unfold Conversion.inverse_by_method
   have n1 : ¬ ((1069 : ℤ) = 9843 ∨ (1069 : ℤ) = 9844) := by decide
-  simp only [h.forward, OperationMethod.code_space', h.space, OperationMethod.code', h.code, code_1069,
+  simp only [h.forward, number h,
     Bool.false_eq_true, ne_eq, not_true, or_self, if_false, pure_bind,
     Option.bind_eq_bind, Option.pure_def, if_neg n1]
   rw [h.factor]

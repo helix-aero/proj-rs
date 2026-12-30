@@ -4,10 +4,12 @@ import ProjModel.Gen.iso19111.esri_parammap.s02
 import ProjModel.Gen.iso19111.esri_parammap.s04
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.parammap.s01
 import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.iso19111.wkt.s01
 import ProjModel.Gen.iso19111.wkt.s02
+import ProjModel.Gen.iso19111.wkt.s03
 import ProjModel.Gen.iso19111.wkt.s04
 
 set_option linter.unusedVariables false
@@ -84,8 +86,8 @@ structure Gen.iso19111.wkt.export_conversion.Cycle (α : Type) [Num α] where
   formatter := ({ formatter with output_unit := formatter.output_unit.push false } : (Gen.iso19111.wkt.WktFormatter α))
   formatter := ({ formatter with output_id := formatter.output_id.push false } : (Gen.iso19111.wkt.WktFormatter α))
   if formatter.esri = true then
-    let sphere := (decide (base_shape = Gen.iso19111.wkt.BaseShape.Sphere)) && (decide (conversion.method.code = "1026"))
-    let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) conversion.method.code).toOption.getD (0 : Int)
+    let sphere := (decide (base_shape = Gen.iso19111.wkt.BaseShape.Sphere)) && (decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "1026"))
+    let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method)).toOption.getD (0 : Int)
     let (name, code'6) := if sphere = true then ("Mercator (variant A)", (9804 : Int)) else (Gen.iso19111.model.OperationMethod.name' (α := α) conversion.method, code)
     match (Gen.iso19111.esri_parammap.esri_method (α := α)) conversion name code'6 (Option.map (fun (owner'7 : (Gen.iso19111.wkt.OwnerCrs α)) => owner'7.name) owner) with
     | some choice =>
@@ -98,7 +100,7 @@ structure Gen.iso19111.wkt.export_conversion.Cycle (α : Type) [Num α] where
       return formatter
     | _ =>
       pure ()
-  if conversion.method.code = "1024" then
+  if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "1024" then
     let t'13 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PROJECTION" Gen.iso19111.wkt.NodeId.Absent
     formatter := t'13
     let t'15 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "Mercator_1SP"
@@ -123,11 +125,11 @@ structure Gen.iso19111.wkt.export_conversion.Cycle (α : Type) [Num α] where
     let t'34 ← Gen.iso19111.wkt.write_wkt1_parameter (α := α) formatter "false_northing" t'32
     formatter := t'34
   else
-    if (conversion.method.code = "9804") ∨ ((base_shape = Gen.iso19111.wkt.BaseShape.Sphere) ∧ (conversion.method.code = "1026")) then
+    if ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "9804") ∨ ((base_shape = Gen.iso19111.wkt.BaseShape.Sphere) ∧ ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "1026")) then
       let latitude := ((Gen.iso19111.wkt.parameter_number (α := α)) conversion "8801").toOption.getD (0.0 : α)
       if ¬ Num.eq latitude (0.0 : α) then
         throw (Gen.iso19111.model.FactoryError.Format "Unsupported value for Latitude of natural origin")
-    if ((¬ (formatter.esri = true)) ∧ (base_shape = Gen.iso19111.wkt.BaseShape.Sphere)) ∧ (conversion.method.code = "1026") then
+    if ((¬ (formatter.esri = true)) ∧ (base_shape = Gen.iso19111.wkt.BaseShape.Sphere)) ∧ ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "1026") then
       let t'36 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PROJECTION" Gen.iso19111.wkt.NodeId.Absent
       formatter := t'36
       let t'38 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter "Mercator_1SP"
@@ -181,7 +183,7 @@ structure Gen.iso19111.wkt.export_conversion.Cycle (α : Type) [Num α] where
       formatter := t'66
       let t'68 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
       formatter := t'68
-    if ((¬ (formatter.esri = true)) ∧ ((match conversion.method.code with | "9812" | "9815" => true | _ => false) = true)) ∧ (¬ ((conversion.parameters.any (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.code = "8814"))) = true)) then
+    if ((¬ (formatter.esri = true)) ∧ ((match Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method with | "9812" | "9815" => true | _ => false) = true)) ∧ (¬ ((conversion.parameters.any (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.code = "8814"))) = true)) then
       match conversion.parameters.find? (fun (p : (Gen.iso19111.model.Parameter α)) => decide (p.code = "8813")) with
       | some azimuth =>
         let t'70 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter "PARAMETER" Gen.iso19111.wkt.NodeId.Absent

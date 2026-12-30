@@ -120,16 +120,17 @@ theorem m5_geocentric_datum (g : GeocentricCRS α) (f : GeodeticReferenceFrame �
   unfold GeocentricCRS.frame; rw [h]; rfl
 
 /-- West-south axes belong to two methods only, Krovak (9819) and Modified Krovak (1042). -/
-theorem m5_west_south (p : ProjectedCRS α) (h : p.conversion.method.code ≠ "9819") (h' : p.conversion.method.code ≠ "1042") :
+theorem m5_west_south (p : ProjectedCRS α) (h : p.conversion.method.epsg_text ≠ "9819")
+    (h' : p.conversion.method.epsg_text ≠ "1042") :
     p.has_west_south_axes = false := by
-  unfold ProjectedCRS.has_west_south_axes ProjectedCRS.deriving_conversion Conversion.method' OperationMethod.code'
+  unfold ProjectedCRS.has_west_south_axes ProjectedCRS.deriving_conversion Conversion.method'
   rw [Bool.and_eq_false_iff]; left
   split <;> simp_all
 
 /-- Pseudo-Mercator is recognised by EPSG:1024 or by the name of the conversion, and by nothing else. -/
-theorem m5_pseudo_mercator (p : ProjectedCRS α) (h : p.conversion.method.code ≠ "1024")
+theorem m5_pseudo_mercator (p : ProjectedCRS α) (h : p.conversion.method.epsg_number ≠ 1024)
     (h' : Rs.eqIgnoreCase p.conversion.name "Popular Visualisation Mercator" = false) : p.pseudo_mercator_proj = none := by
-  unfold ProjectedCRS.pseudo_mercator_proj ProjectedCRS.deriving_conversion Conversion.method' OperationMethod.code'
+  unfold ProjectedCRS.pseudo_mercator_proj ProjectedCRS.deriving_conversion Conversion.method'
   simp only [h, h', decide_false, Bool.and_false, Bool.false_eq_true, not_false_iff, and_self, ite_true]
 
 /-- The PROJ string kept with a pole rotation goes before the one built from its parameters. -/

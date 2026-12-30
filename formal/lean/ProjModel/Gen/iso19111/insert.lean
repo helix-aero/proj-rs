@@ -187,58 +187,62 @@ deriving Inhabited
         else
           match t'6 with
           | _ =>
-            let scope_code := "SCOPE_" ++ table ++ "_" ++ code
-            let t'10 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO scope VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope) ++ "',0);")
-            self := t'10
+            let t'9 ← (Gen.iso19111.insert.find_free_code (α := α)) self.db "scope" auth ("SCOPE_" ++ table ++ "_" ++ code)
+            let scope_code := t'9
+            let t'11 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO scope VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope) ++ "',0);")
+            self := t'11
             t'3 := (auth, scope_code)
       | _ =>
         match t'6 with
         | _ =>
-          let scope_code := "SCOPE_" ++ table ++ "_" ++ code
-          let t'12 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO scope VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope) ++ "',0);")
-          self := t'12
+          let t'12 ← (Gen.iso19111.insert.find_free_code (α := α)) self.db "scope" auth ("SCOPE_" ++ table ++ "_" ++ code)
+          let scope_code := t'12
+          let t'14 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO scope VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope) ++ "',0);")
+          self := t'14
           t'3 := (auth, scope_code)
     | none =>
       t'3 := ("PROJ", "SCOPE_UNKNOWN")
     let (scope_auth, scope_code) := t'3
-    let mut t'14 : (String × String) := default
+    let mut t'16 : (String × String) := default
     match (Gen.iso19111.model.ObjectDomain.south_bound_latitude (α := α) domain, Gen.iso19111.model.ObjectDomain.north_bound_latitude (α := α) domain, Gen.iso19111.model.ObjectDomain.west_bound_longitude (α := α) domain, Gen.iso19111.model.ObjectDomain.east_bound_longitude (α := α) domain) with
     | (some south, some north, some west, some east) =>
       let mut params := #[Num.disp south, Num.disp north, Num.disp west, Num.disp east]
       params := params ++ lookup_authorities
-      let t'15 ← Gen.iso19111.factory.DatabaseContext.text_rows (α := α) self.db ("SELECT auth_name, code, (CASE WHEN auth_name = 'EPSG' THEN 0 ELSE 1 END) AS order_idx FROM extent WHERE south_lat = ? AND north_lat = ? AND west_lon = ? AND east_lon = ? AND deprecated = 0 AND " ++ ((Gen.iso19111.insert.in_list (α := α)) (Int.ofNat lookup_authorities.size)) ++ " ORDER BY order_idx, auth_name, code") params
-      let rows := t'15
-      let t'16 := Option.map (fun (x__ : (Array String)) => x__) (Rs.getO rows 0)
-      match t'16 with
-      | some part__18 =>
-        if ((2 ≤ part__18.size)) then
-          let row_auth := Rs.idx part__18 0
-          let row_code := Rs.idx part__18 1
-          t'14 := (row_auth, row_code)
+      let t'17 ← Gen.iso19111.factory.DatabaseContext.text_rows (α := α) self.db ("SELECT auth_name, code, (CASE WHEN auth_name = 'EPSG' THEN 0 ELSE 1 END) AS order_idx FROM extent WHERE south_lat = ? AND north_lat = ? AND west_lon = ? AND east_lon = ? AND deprecated = 0 AND " ++ ((Gen.iso19111.insert.in_list (α := α)) (Int.ofNat lookup_authorities.size)) ++ " ORDER BY order_idx, auth_name, code") params
+      let rows := t'17
+      let t'18 := Option.map (fun (x__ : (Array String)) => x__) (Rs.getO rows 0)
+      match t'18 with
+      | some part__20 =>
+        if ((2 ≤ part__20.size)) then
+          let row_auth := Rs.idx part__20 0
+          let row_code := Rs.idx part__20 1
+          t'16 := (row_auth, row_code)
         else
-          match t'16 with
+          match t'18 with
           | _ =>
-            let extent_code := "EXTENT_" ++ table ++ "_" ++ code
+            let t'21 ← (Gen.iso19111.insert.find_free_code (α := α)) self.db "extent" auth ("EXTENT_" ++ table ++ "_" ++ code)
+            let extent_code := t'21
             let description := ((Gen.iso19111.model.ObjectDomain.description (α := α) domain).filter (fun (text : String) => !text.isEmpty)).getD "unknown"
-            let t'20 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO extent VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) south) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) north) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) west) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) east) ++ ",0);")
-            self := t'20
-            t'14 := (auth, extent_code)
+            let t'23 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO extent VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) south) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) north) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) west) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) east) ++ ",0);")
+            self := t'23
+            t'16 := (auth, extent_code)
       | _ =>
-        match t'16 with
+        match t'18 with
         | _ =>
-          let extent_code := "EXTENT_" ++ table ++ "_" ++ code
+          let t'24 ← (Gen.iso19111.insert.find_free_code (α := α)) self.db "extent" auth ("EXTENT_" ++ table ++ "_" ++ code)
+          let extent_code := t'24
           let description := ((Gen.iso19111.model.ObjectDomain.description (α := α) domain).filter (fun (text : String) => !text.isEmpty)).getD "unknown"
-          let t'22 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO extent VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) south) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) north) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) west) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) east) ++ ",0);")
-          self := t'22
-          t'14 := (auth, extent_code)
+          let t'26 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO extent VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) description) ++ "'," ++ ((Gen.iso19111.insert.number (α := α)) south) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) north) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) west) ++ "," ++ ((Gen.iso19111.insert.number (α := α)) east) ++ ",0);")
+          self := t'26
+          t'16 := (auth, extent_code)
     | _ =>
-      t'14 := ("PROJ", "EXTENT_UNKNOWN")
-    let (extent_auth, extent_code) := t'14
+      t'16 := ("PROJ", "EXTENT_UNKNOWN")
+    let (extent_auth, extent_code) := t'16
     if (Int.ofNat domains.size) > (1 : Int) then
       usage_code := usage_code.push '_'
       usage_code := usage_code ++ (toString (position + (1 : Int)))
-    let t'24 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO usage VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) usage_code) ++ "','" ++ table ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "');")
-    self := t'24
+    let t'28 ← Gen.iso19111.insert.Writer.push (α := α) self ("INSERT INTO usage VALUES('" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) usage_code) ++ "','" ++ table ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) extent_code) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_auth) ++ "','" ++ ((Gen.iso19111.insert.quote (α := α)) scope_code) ++ "');")
+    self := t'28
   return self
 
 @[nospecialize] def Gen.iso19111.insert.Writer.free_code {α : Type} [Num α] (self : (Gen.iso19111.insert.Writer α)) (table : String) (auth : String) (prototype : String) : (Except Gen.iso19111.model.FactoryError String) :=

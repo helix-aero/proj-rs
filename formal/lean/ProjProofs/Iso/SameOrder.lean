@@ -2,6 +2,7 @@ import ProjProofs.Iso.ModelAxisEquiv
 import ProjProofs.Iso.ModelParams
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s08
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # Whether "equivalent" depends on the order of the two systems -/
 

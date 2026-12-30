@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.iso19111.compound.s00
 import ProjModel.Gen.iso19111.compound.s02
+import ProjModel.Gen.iso19111.compound.s03
 import ProjModel.Gen.iso19111.compound.s04
 import ProjModel.Gen.iso19111.derived.s03
 import ProjModel.Gen.iso19111.equiv.s02

@@ -3,11 +3,11 @@ import ProjModel.World
 import ProjModel.Gen.iso19111.bound.s02
 import ProjModel.Gen.iso19111.bound.s04
 import ProjModel.Gen.iso19111.bound_export.s00
-import ProjModel.Gen.iso19111.bound_export.s04
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.projstring.s00
 import ProjModel.Gen.iso19111.projstring.s02
 import ProjModel.Gen.iso19111.projstring.s04
@@ -18,6 +18,12 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.iso19111.bound_export.horizontal_grids {α : Type} [Num α] (hub : (Gen.iso19111.model.Crs α)) (transformation : (Option (Gen.iso19111.model.Transformation α))) : (Option String) := do
+  if ¬ ((Rs.eqIgnoreCase (Gen.iso19111.model.Crs.name (α := α) hub) "WGS 84") = true) then
+    return (← none)
+  let t'1 ← transformation
+  Gen.iso19111.model.Transformation.nadgrids_filename (α := α) t'1
 
 set_option genInjectivity false in
 set_option genSizeOf false in

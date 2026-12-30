@@ -8,7 +8,9 @@ import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.factory.s19
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s05
 import ProjModel.Gen.iso19111.model.s16
 import ProjModel.Gen.iso19111.wkt.niche.s05
@@ -16,6 +18,7 @@ import ProjModel.Gen.iso19111.wkt.niche.s17
 import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.iso19111.wkt.s01
 import ProjModel.Gen.iso19111.wkt.s02
+import ProjModel.Gen.iso19111.wkt.s03
 import ProjModel.Gen.iso19111.wkt.s04
 import ProjModel.Gen.iso19111.wkt.s05
 import ProjModel.Gen.iso19111.wkt.s16
@@ -115,7 +118,7 @@ structure Gen.iso19111.wkt.export_bound.Cycle (α : Type) [Num α] where
         return formatter
     | _ =>
       pure ()
-    if (((Gen.iso19111.bound.hub_is_wgs84 (α := α)) (Gen.iso19111.model.BoundCRS.target_crs (α := α) crs)) = true) ∧ ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9615") then
+    if (((Gen.iso19111.bound.hub_is_wgs84 (α := α)) (Gen.iso19111.model.BoundCRS.target_crs (α := α) crs)) = true) ∧ ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Transformation.method' (α := α) transformation)) = "9615") then
       match Gen.iso19111.model.Transformation.nadgrids_filename (α := α) transformation with
       | some grid =>
         formatter := ({ formatter with hdatum_grid := some grid } : (Gen.iso19111.wkt.WktFormatter α))

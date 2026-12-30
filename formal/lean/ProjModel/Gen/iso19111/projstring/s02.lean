@@ -334,25 +334,6 @@ namespace ProjModel
   let t'3 ← Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) crs
   Option.map (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α)) ((Gen.iso19111.projstring.geodetic_member (α := α)) t'3)
 
-@[nospecialize] def Gen.iso19111.projstring.angular_unit_step {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : (Option String) := do
-  let axes := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)
-  let mut t'1 : String := default
-  let t'2 ← Rs.getO axes 0
-  let t'3 ← (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) t'2))
-  match t'3 with
-  | "deg" =>
-    t'1 := "deg"
-  | "grad" =>
-    t'1 := "grad"
-  | _ =>
-    return (← none)
-  let xy_in := t'1
-  match Rs.getO axes (2 : Int) with
-  | some height =>
-    some ("+proj=unitconvert +xy_in=" ++ xy_in ++ " +z_in=" ++ ((Gen.iso19111.projstring.linear_out_name (α := α)) (Gen.iso19111.model.Axis.unit' (α := α) height)) ++ " +xy_out=rad +z_out=m")
-  | none =>
-    some ("+proj=unitconvert +xy_in=" ++ xy_in ++ " +xy_out=rad")
-
 @[nospecialize] def Gen.iso19111.projstring.ellipsoid_proj {α : Type} [Num α] (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : String :=
   Rs.join (((Gen.iso19111.projstring.ellipsoid_params (α := α)) ellipsoid).map (fun ((key, value) : (String × String)) => "+" ++ key ++ "=" ++ value)) " "
 
@@ -418,105 +399,8 @@ namespace ProjModel
   head := head ++ rest
   return Rs.join head " "
 
-@[nospecialize] def Gen.iso19111.projstring.angular_z_to_radians {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : (Option String) := do
-  let t'1 ← Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) 0
-  let t'2 ← (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) t'1))
-  match t'2 with
-  | "deg" =>
-    some "+proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m"
-  | "grad" =>
-    some "+proj=unitconvert +xy_in=grad +z_in=m +xy_out=rad +z_out=m"
-  | _ =>
-    none
-
 @[nospecialize] def Gen.iso19111.projstring.same_ellipsoid_and_meridian {α : Type} [Num α] (left : (Gen.iso19111.model.GeodeticReferenceFrame α)) (right : (Gen.iso19111.model.GeodeticReferenceFrame α)) : Bool :=
   (let major := decide ((Num.abs ((Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) left))) - (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) right))))) ≤ (1.0e-6 : α)); let flattening := decide ((Num.abs ((Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) left)) - (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) right)))) ≤ (1.0e-8 : α)); let meridian := decide ((Num.abs ((Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.PrimeMeridian.longitude' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) left))) - (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.PrimeMeridian.longitude' (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) right))))) ≤ (1.0e-12 : α)); (major && flattening) && meridian)
-
-@[nospecialize] def Gen.iso19111.projstring.geocentric_steps {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.GeocentricCRS α)) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
-  let some geographic := (Gen.iso19111.projstring.geographic_of (α := α)) source
-    | throw (Gen.iso19111.model.FactoryError.Format "the source CRS is not geographic")
-  let same_datum := match (Gen.iso19111.model.GeographicCRS.datum' (α := α) geographic, Gen.iso19111.model.GeocentricCRS.datum' (α := α) target) with | (some left, some right) => (Gen.iso19111.projstring.same_ellipsoid_and_meridian (α := α)) left right | _ => false
-  if ¬ (same_datum = true) then
-    throw (Gen.iso19111.model.FactoryError.Format "the geocentric datum is not the source datum")
-  let mut steps : (Array String) := #[]
-  match (Gen.iso19111.projstring.geographic_axis_order (α := α)) geographic with
-  | some order =>
-    steps := steps.push ("+proj=axisswap +order=" ++ order)
-  | _ =>
-    pure ()
-  match (Gen.iso19111.projstring.angular_z_to_radians (α := α)) geographic with
-  | some step =>
-    steps := steps.push step
-  | _ =>
-    pure ()
-  let mut cart := "+proj=cart"
-  match Gen.iso19111.model.GeocentricCRS.datum' (α := α) target with
-  | some datum =>
-    cart := cart.push ' '
-    cart := cart ++ ((Gen.iso19111.projstring.ellipsoid_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) datum))
-    match (Gen.iso19111.projstring.prime_meridian_proj (α := α)) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) datum) with
-    | some clause =>
-      cart := cart.push ' '
-      cart := cart ++ clause
-    | _ =>
-      pure ()
-  | _ =>
-    pure ()
-  steps := steps.push cart
-  match Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.CartesianCS.axes' (α := α) target.coordinate_system) 0) with
-  | some unit =>
-    if ((Gen.iso19111.model.UnitOfMeasure.kind' (α := α) unit) = Gen.iso19111.model.UnitKind.Linear) ∧ ((Num.abs ((Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit) - (1.0 : α))) > (1.0e-10 : α)) then
-      let out := (Gen.iso19111.projstring.linear_out_name (α := α)) unit
-      steps := steps.push ("+proj=unitconvert +xy_in=m +z_in=m +xy_out=" ++ out ++ " +z_out=" ++ out)
-  | _ =>
-    pure ()
-  return steps
-
-@[nospecialize] def Gen.iso19111.projstring.angular_to_radians {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : (Option String) := do
-  let t'1 ← Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) 0
-  let t'2 ← (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) t'1))
-  match t'2 with
-  | "deg" =>
-    some "+proj=unitconvert +xy_in=deg +xy_out=rad"
-  | "grad" =>
-    some "+proj=unitconvert +xy_in=grad +xy_out=rad"
-  | _ =>
-    none
-
-@[nospecialize] def Gen.iso19111.projstring.radians_to_angular {α : Type} [Num α] (geographic : (Gen.iso19111.model.GeographicCRS α)) : (Option String) := do
-  let t'1 ← Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) 0
-  let t'2 ← (Gen.projections.conversions.angular_proj_unit (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) t'1))
-  match t'2 with
-  | "deg" =>
-    some "+proj=unitconvert +xy_in=rad +xy_out=deg"
-  | "grad" =>
-    some "+proj=unitconvert +xy_in=rad +xy_out=grad"
-  | _ =>
-    none
-
-@[nospecialize] def Gen.iso19111.projstring.geographic_steps {α : Type} [Num α] (source : (Gen.iso19111.model.GeographicCRS α)) (target : (Gen.iso19111.model.GeographicCRS α)) : (Array String) := Id.run do
-  let mut steps : (Array String) := #[]
-  match (Gen.iso19111.projstring.geographic_axis_order (α := α)) source with
-  | some order =>
-    steps := steps.push ("+proj=axisswap +order=" ++ order)
-  | _ =>
-    pure ()
-  match (Gen.iso19111.projstring.angular_to_radians (α := α)) source with
-  | some step =>
-    steps := steps.push step
-  | _ =>
-    pure ()
-  match (Gen.iso19111.projstring.radians_to_angular (α := α)) target with
-  | some step =>
-    steps := steps.push step
-  | _ =>
-    pure ()
-  match (Gen.iso19111.projstring.geographic_axis_order (α := α)) target with
-  | some order =>
-    steps := steps.push ("+proj=axisswap +order=" ++ order)
-  | _ =>
-    pure ()
-  return steps
 
 @[nospecialize] def Gen.iso19111.projstring.ob_tran_geographic_step {α : Type} [Num α] (projected : (Gen.iso19111.model.ProjectedCRS α)) (source : (Gen.iso19111.model.GeographicCRS α)) (base : (Gen.iso19111.model.GeographicCRS α)) : (Option String) := do
   let name := Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) projected))
@@ -579,9 +463,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.projstring.projected_axis_order {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) :=
   (Gen.iso19111.projstring.axes_order (α := α)) (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs))
-
-@[nospecialize] def Gen.iso19111.projstring.trailing_axis_order {α : Type} [Num α] (projected : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) :=
-  (let writes_axis := (Option.map (fun (method : Gen.iso19111.parammap.MethodMap) => (Option.map (fun (aux : String) => Rs.startsWith aux (Rs.pStr "axis=")) method.proj_aux).getD false) ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) projected)))).toOption.bind (Gen.iso19111.parammap.method_by_code (α := α)))).getD false; if writes_axis = true then none else ((Gen.iso19111.projstring.projected_axis_order (α := α)) projected))
 
 @[nospecialize] def Gen.iso19111.projstring.base_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.model.Crs α) :=
   match crs with | Gen.iso19111.model.Crs.Bound bound => bound.source | other => other

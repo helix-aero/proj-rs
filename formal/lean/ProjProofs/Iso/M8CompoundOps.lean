@@ -97,33 +97,35 @@ theorem m8_set_crss_concatenated (c : ConcatenatedOperation α) (s t : Crs α) :
       simp only [w, u, Rs.setIdx, e, Int.toNat_zero]
       rw [Array.getElem?_setIfInBounds_ne (by omega), Array.getElem?_setIfInBounds_ne (by omega)]
 
+attribute [local irreducible] OperationMethod.epsg_text in
 /-- A change of unit on the same datum is the method 1069 under a name without `ballpark`, in any case of the letters. -/
 theorem m8_same_datum_unit_change (t : Transformation α) :
     compound.is_same_datum_unit_change t = true ↔
-      t.method.code = "1069" ∧ Rs.contains (Rs.lower t.name) (Rs.pStr "ballpark") = false := by
+      t.method.epsg_text = "1069" ∧ Rs.contains (Rs.lower t.name) (Rs.pStr "ballpark") = false := by
   unfold compound.is_same_datum_unit_change
   rw [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true']; rfl
 
-/-- A longitude rotation (`9602`), a point motion, a conversion or a concatenation is not a transformation step. -/
+attribute [local irreducible] OperationMethod.epsg_text in
+/-- A geographic/geocentric conversion (`9602`), a point motion, a conversion or a concatenation is not a transformation step. -/
 theorem m8_transformation_step (o : CoordinateOperation α) :
     compound.is_transformation_step o = true ↔
-      ∃ t, o = .Transformation t ∧ t.method.code ≠ "9602" ∧ t.is_point_motion = false := by
+      ∃ t, o = .Transformation t ∧ t.method.epsg_text ≠ "9602" ∧ t.is_point_motion = false := by
   cases o with
   | Transformation t =>
     unfold compound.is_transformation_step
-    by_cases h : t.method.code = "9602"
+    by_cases h : t.method.epsg_text = "9602"
     · constructor
       · intro g
-        have : ¬ ((OperationMethod.code' (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := fun k => k.1 h
+        have : ¬ ((OperationMethod.epsg_text (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := fun k => k.1 h
         simp only [this, ite_false] at g; cases g
       · rintro ⟨u, e, k, -⟩; cases e; exact absurd h k
     · by_cases p : t.is_point_motion = true
       · constructor
         · intro g
-          have : ¬ ((OperationMethod.code' (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := fun k => k.2 p
+          have : ¬ ((OperationMethod.epsg_text (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := fun k => k.2 p
           simp only [this, ite_false] at g; cases g
         · rintro ⟨u, e, -, k⟩; cases e; rw [p] at k; cases k
-      · have : ((OperationMethod.code' (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := ⟨h, p⟩
+      · have : ((OperationMethod.epsg_text (Transformation.method' t)) ≠ "9602" ∧ ¬ (t.is_point_motion = true)) := ⟨h, p⟩
         refine ⟨fun _ => ⟨t, rfl, h, by simpa using p⟩, fun _ => ?_⟩
         change (if _ then true else _) = true
         rw [ite_eq_left this]

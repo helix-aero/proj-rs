@@ -157,7 +157,7 @@ theorem m4_effective (o : CoordinateOperation α) :
 
 /-- A bare reversal of axes is a conversion without ends whose method is EPSG 9843 or 9844. -/
 theorem m4_bare_reversal (o : CoordinateOperation α) : is_bare_axis_order_reversal (α := α) o = true ↔
-    ∃ c, o = .Conversion c ∧ c.source = none ∧ c.target = none ∧ (c.method.code = "9843" ∨ c.method.code = "9844") := by
+    ∃ c, o = .Conversion c ∧ c.source = none ∧ c.target = none ∧ (c.method.epsg_text = "9843" ∨ c.method.epsg_text = "9844") := by
   cases o with
   | Transformation t => simp [is_bare_axis_order_reversal]
   | Concatenated t => simp [is_bare_axis_order_reversal]

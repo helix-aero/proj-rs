@@ -3,7 +3,6 @@ import ProjModel.Gen.iso19111.crs_ops.s00
 import ProjModel.Gen.iso19111.crs_ops.s01
 import ProjModel.Gen.iso19111.crs_ops.s02
 import ProjModel.Gen.iso19111.crs_ops.s03
-import ProjModel.Gen.iso19111.crs_ops.s04
 import ProjModel.Gen.iso19111.select.s00
 import ProjModel.Gen.iso19111.select.s01
 import ProjModel.Gen.iso19111.select.s02
@@ -31,6 +30,7 @@ import ProjModel.Gen.iso19111.model.s17
 import ProjModel.Gen.iso19111.model.s18
 import ProjModel.Gen.iso19111.model.s20
 import ProjModel.Gen.iso19111.model.s21
+import ProjModel.Gen.iso19111.crs_ops.s05
 
 /-! # Units of the parameters and of the axes; preparation of the candidates -/
 
@@ -150,14 +150,14 @@ theorem m8_missing_grid_message (n : String) (l : Array String) (h : ∀ g ∈ l
 
 /-- `export_operation`: a conversion without its CRS pair is refused with its name, unless it only swaps axes. -/
 theorem m8_export_operation (c : Conversion α) (db : factory.DatabaseContext α) (h : c.source = none)
-    (k : c.method.code ≠ "9843" ∧ c.method.code ≠ "9844") :
+    (k : c.method.epsg_text ≠ "9843" ∧ c.method.epsg_text ≠ "9844") :
     select.export_operation (.Conversion c) db = .error (.Format ("conversion " ++ c.name ++ " has no CRS pair")) := by
   have a : ¬ ((c.source_crs.isSome = true) ∧ (c.target_crs.isSome = true)) := by
     rintro ⟨x, -⟩
     have : c.source_crs = none := h
     rw [this] at x; cases x
-  have b : ¬ ((match OperationMethod.code' c.method' with | "9843" | "9844" => true | _ => false) = true) := by
-    change ¬ ((match c.method.code with | "9843" | "9844" => true | _ => false) = true)
+  have b : ¬ ((match OperationMethod.epsg_text c.method' with | "9843" | "9844" => true | _ => false) = true) := by
+    change ¬ ((match c.method.epsg_text with | "9843" | "9844" => true | _ => false) = true)
     split
     · exact absurd (by assumption) k.1
     · exact absurd (by assumption) k.2

@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
+import ProjModel.Gen.iso19111.factory.s03
 
 /-! # `iso19111::factory`: the end points of the steps, and what is set on an operation -/
 

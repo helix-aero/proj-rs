@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.projstring.s03
 import ProjModel.Gen.iso19111.projstring.s04
 import ProjModel.Gen.iso19111.projstring.s06
 import ProjModel.Gen.iso19111.transform_export.s05
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # `iso19111`: what the readers and writers of PROJ strings refuse at the door -/
 

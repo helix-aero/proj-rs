@@ -7,6 +7,7 @@ import ProjModel.Gen.iso19111.buildop.s02
 import ProjModel.Gen.iso19111.buildop.transformations.s01
 import ProjModel.Gen.iso19111.buildop.transformations.s02
 import ProjModel.Gen.iso19111.buildop.transformations.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # `iso19111::buildop`: the small methods of conversions, transformations and operations -/
 
@@ -63,8 +64,8 @@ theorem m5_height_file (t : Transformation α) (f : String) (h : t.height_to_geo
 
 /-- Only the methods of EPSG for translations, offsets and rotations by one angle are inverted by a change of sign. -/
 theorem m5_translation_inverse (t : Transformation α) :
-    (t.method.code = "9603" → t.has_translation_inverse = true) ∧ (t.method.code = "9606" → t.has_translation_inverse = false) ∧
-    (t.method.code = "9615" → t.has_translation_inverse = false) ∧ (t.method.code = "" → t.has_translation_inverse = false) := by
+    (t.method.epsg_text = "9603" → t.has_translation_inverse = true) ∧ (t.method.epsg_text = "9606" → t.has_translation_inverse = false) ∧
+    (t.method.epsg_text = "9615" → t.has_translation_inverse = false) ∧ (t.method.epsg_text = "" → t.has_translation_inverse = false) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> unfold Transformation.has_translation_inverse <;> rw [h] <;> decide
 
 /-- An operation has a rate only by the code of a time-dependent method or by a name that says so. -/

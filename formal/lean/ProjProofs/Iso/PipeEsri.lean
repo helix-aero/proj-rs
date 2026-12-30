@@ -39,7 +39,7 @@ theorem standard_parallel (e2 k0 : ℝ) (he : 0 ≤ e2) (he1 : e2 < 1) (hk : 0 <
 /-- **Mercator 1SP to 2SP**: for a variant A conversion with latitude of origin 0 and `0 < k0 ≤ 1`, the result is the
 variant B conversion whose standard parallel `phi` (given in degrees) lies in `[0, π/2]` and has
 `cos phi / sqrt (1 - e2 sin² phi) = k0`; longitude and false easting and northing are carried over. -/
-theorem mercator_variant_b_parallel (c : Conversion ℝ) (e2 : ℝ) (hm : c.method.code = "9804") (he : 0 ≤ e2)
+theorem mercator_variant_b_parallel (c : Conversion ℝ) (e2 : ℝ) (hm : c.method.epsg_text = "9804") (he : 0 ≤ e2)
     (he1 : e2 < 1) (hlat : sv c 8801 = 0) (hk : 0 < sv c 8805) (hk1 : sv c 8805 ≤ 1) :
     ∃ phi, 0 ≤ phi ∧ phi ≤ π / 2 ∧ cos phi / √(1 - e2 * sin phi ^ 2) = sv c 8805 ∧
       mercator_variant_b (α := ℝ) c (some e2) =
@@ -72,13 +72,13 @@ theorem mercator_variant_b_parallel (c : Conversion ℝ) (e2 : ℝ) (hm : c.meth
 /-- What is not converted: another method, no ellipsoid, a latitude of origin other than 0, or a scale factor
 outside `(0, 1 + 1e-10]`. -/
 theorem mercator_variant_b_none (c : Conversion ℝ) (e2 : Option ℝ)
-    (h : c.method.code ≠ "9804" ∨ e2 = none ∨ sv c 8801 ≠ 0 ∨ sv c 8805 ≤ 0 ∨ 1 + 1 / 10000000000 < sv c 8805) :
+    (h : c.method.epsg_text ≠ "9804" ∨ e2 = none ∨ sv c 8801 ≠ 0 ∨ sv c 8805 ≤ 0 ∨ 1 + 1 / 10000000000 < sv c 8805) :
     mercator_variant_b (α := ℝ) c e2 = .ok none := by
   have z : (0.0 : ℝ) = 0 := by norm_num
   have o : (1.0 : ℝ) = 1 := by norm_num
   have t : (1.0e-10 : ℝ) = 1 / 10000000000 := by norm_num
   unfold mercator_variant_b
-  by_cases hm : c.method.code = "9804"
+  by_cases hm : c.method.epsg_text = "9804"
   swap
   · simp only [ne_eq, hm, not_false_eq_true, ↓reduceIte]; rfl
   cases e2 with

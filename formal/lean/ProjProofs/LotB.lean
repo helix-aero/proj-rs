@@ -19,6 +19,7 @@ import ProjProofs.Projections.Aeqd
 import ProjProofs.Projections.Airocean
 import ProjProofs.Projections.Bonne
 import ProjProofs.Projections.Cass
+import ProjProofs.Projections.Cc
 import ProjProofs.Projections.Ccon
 import ProjProofs.Projections.Chamb
 import ProjProofs.Projections.Eqdc

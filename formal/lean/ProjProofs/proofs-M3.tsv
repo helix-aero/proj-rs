@@ -118,7 +118,7 @@ src/iso19111/json.rs	iso19111::json::dynamic_model	ProjModel.M3JsonSmall.m3_dyna
 src/iso19111/json.rs	iso19111::json::parameter_unit	ProjModel.M3JsonSmall.m3_parameter_unit	the default unit of a parameter is metre, degree or unity
 src/iso19111/json.rs	iso19111::json::read_cs_object	ProjModel.M3JsonSmall.m3_read_cs_object	the system is read from the key coordinate_system
 src/iso19111/json.rs	iso19111::json::interpolation_parameter	ProjModel.M3JsonSmall.m3_interpolation_parameter	an interpolation parameter is EPSG 1037 or 1048 with a whole number
-src/iso19111/json.rs	iso19111::json::vertical_renamed	ProjModel.M3JsonSmall.m3_vertical_renamed	a method outside EPSG is not renamed
+src/iso19111/json.rs	iso19111::json::vertical_renamed	ProjModel.M3JsonSmall.m3_vertical_renamed	a method whose EPSG number (identifier or name) is none of 1068, 1069 and 1104 is not renamed
 src/iso19111/json.rs	iso19111::json::auto_arguments	ProjModel.M3JsonSmall.m3_auto_arguments_size	AUTO takes four arguments, three, or two for 42005
 src/iso19111/json.rs	iso19111::json::auto_arguments	ProjModel.M3JsonSmall.m3_auto_arguments_metre	without a unit argument the unit is the metre (9001)
 src/iso19111/json.rs	iso19111::json::split_title	ProjModel.M3JsonSmall.m3_split_title_none	a text without title= is unchanged and has no title

@@ -66,21 +66,6 @@ namespace ProjModel.Gen.iso19111.geodetic_ops
 
 open LotC
 
-/-- The first axis reads as latitude for north or south, as longitude for east or west, else as neither. -/
-theorem latitude_first_spec (crs : Gen.iso19111.model.GeographicCRS ℝ) (b : Bool) (h : latitude_first crs = some b) :
-    ∃ a, Rs.getO crs.coordinate_system'.axes' 0 = some a ∧
-      (if b then a.direction' = "north" ∨ a.direction' = "south" else a.direction' = "east" ∨ a.direction' = "west") := by
-  unfold latitude_first at h
-  cases e : Rs.getO crs.coordinate_system'.axes' 0 with
-  | none =>
-    rw [e] at h
-    cases h
-  | some a =>
-    rw [e] at h
-    refine ⟨a, rfl, ?_⟩
-    simp only [Option.bind_eq_bind, Option.bind_some] at h
-    split at h <;> cases h <;> simp [*]
-
 /-- A reversal of axes between two geographic CRSs is reported only when one writes latitude first and the other
 longitude first. -/
 theorem axis_reversal_between_spec (l r : Gen.iso19111.model.GeographicCRS ℝ) (h : axis_reversal_between l r = true) :

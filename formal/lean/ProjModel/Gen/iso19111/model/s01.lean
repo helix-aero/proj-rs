@@ -648,9 +648,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
   self := ({ self with target := some (Gen.iso19111.model.Crs.share (α := α) target) } : (Gen.iso19111.model.Conversion α))
   return self
 
-@[nospecialize] def Gen.iso19111.model.OperationMethod.code_space' {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) : String :=
-  self.code_space
-
 @[nospecialize] def Gen.iso19111.model.OperationMethod.create {α : Type} [Num α] (name : String) (parameters : (Array (Gen.iso19111.model.OperationParameter α))) : (Gen.iso19111.model.OperationMethod α) :=
   ({ name := name, code_space := "", code := "", parameters := parameters } : (Gen.iso19111.model.OperationMethod α))
 
@@ -659,9 +656,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.OperationMethod.proj_based_text {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) : (Option String) :=
   (Rs.stripPrefix self.name (Rs.pStr "PROJ-based operation method: ")).or (Rs.stripPrefix self.name (Rs.pStr "PROJ-based operation method (approximate): "))
-
-@[nospecialize] def Gen.iso19111.model.Transformation.has_translation_inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : Bool :=
-  match Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) self.method.code with | .ok 1031 | .ok 9603 | .ok 9604 | .ok 9605 | .ok 9601 | .ok 9619 | .ok 9660 | .ok 9618 | .ok 9616 | .ok 9656 => true | _ => false
 
 @[nospecialize] def Gen.iso19111.model.Transformation.invert_unit_factor {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Gen.iso19111.model.Transformation α) := Id.run do
   let mut self := self
@@ -718,6 +712,8 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
     return (8801 : Int)
   if ((Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) name "Scale factor") = true then
     return (8805 : Int)
+  if ((Gen.iso19111.equiv.equivalent_name_bigger_differences (α := α)) name "TIN offset file") = true then
+    return (1064 : Int)
   return (0 : Int)
 
 @[nospecialize] def Gen.iso19111.model.CompoundCRS.identifiers {α : Type} [Num α] (self : (Gen.iso19111.model.CompoundCRS α)) : (Array Gen.iso19111.model.Identifier) :=
@@ -960,6 +956,9 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.anchor_epoch {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) : (Option α) :=
   self.identified.anchor_epoch
 
+@[nospecialize] def Gen.iso19111.model.OperationMethod.code_space' {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) : String :=
+  self.code_space
+
 @[nospecialize] def Gen.iso19111.model.CoordinateOperation.domains {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Array (Gen.iso19111.model.ObjectDomain α)) :=
   match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => operation.identified.domains | Gen.iso19111.model.CoordinateOperation.Transformation operation => operation.identified.domains | Gen.iso19111.model.CoordinateOperation.Concatenated operation => operation.identified.domains
 
@@ -1052,12 +1051,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.CoordinateOperation.epochs {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : ((Option α) × (Option α)) :=
   match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => (operation.source_epoch, operation.target_epoch) | Gen.iso19111.model.CoordinateOperation.Transformation operation => (operation.source_epoch, operation.target_epoch) | Gen.iso19111.model.CoordinateOperation.Concatenated operation => (operation.source_epoch, operation.target_epoch)
-
-@[nospecialize] def Gen.iso19111.model.Transformation.requires_per_coordinate_input_time {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : Bool :=
-  (let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) self.method.code).toOption.getD (0 : Int); let name := Rs.lower self.method.name; ((Rs.contains name (Rs.pStr "time dependent")) || (Rs.contains name (Rs.pStr "time-dependent"))) || ((decide (self.method.code_space = "EPSG")) && (decide ((1053 : Int) ≤ code) && decide (code ≤ (1058 : Int)))))
-
-@[nospecialize] def Gen.iso19111.model.ProjectedCRS.has_west_south_axes {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : Bool :=
-  (match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self)) with | "9819" | "1042" => true | _ => false) && (let part__1 := Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) self); if ((part__1.size = 2)) ∧ (let first := Rs.idx part__1 0; let second := Rs.idx part__1 1; (((Gen.iso19111.model.Axis.direction' (α := α) first) = "west") ∧ ((Gen.iso19111.model.Axis.direction' (α := α) second) = "south"))) then (let first := Rs.idx part__1 0; let second := Rs.idx part__1 1; true) else (match Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) self) with | _ => false))
 
 @[nospecialize] def Gen.iso19111.model.GeodeticCRS.prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Option (Gen.iso19111.model.PrimeMeridian α)) :=
   (Option.map (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α)) (Gen.iso19111.model.GeodeticCRS.datum (α := α) self)).or ((Gen.iso19111.model.GeodeticCRS.datum_ensemble (α := α) self).bind (fun (ensemble : (Gen.iso19111.model.DatumEnsemble α)) => (Gen.iso19111.model.DatumEnsemble.members' (α := α) ensemble).findSome? (fun (member : (Gen.iso19111.model.Datum α)) => match member with | Gen.iso19111.model.Datum.Geodetic frame => some (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) frame) | _ => none)))

@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # `iso19111::model`: what `Crs` answers for every kind of system, and what renaming keeps -/
 

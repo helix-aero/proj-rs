@@ -1,5 +1,6 @@
 import ProjProofs.Iso.ModelAxisEquiv
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # What the confidence of `identify` (without a database) says about the match -/
 

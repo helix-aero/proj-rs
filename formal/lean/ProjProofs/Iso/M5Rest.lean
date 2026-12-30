@@ -3,6 +3,7 @@ import ProjModel.Gen.iso19111.model.s16
 import ProjModel.Gen.iso19111.bound_ops.s09
 import ProjModel.Gen.iso19111.projstring.s04
 import ProjModel.Gen.iso19111.transform_export.s02
+import ProjModel.Gen.iso19111.transform_export.s03
 
 /-! # `iso19111`: units of a pipeline, geocentric strings, and the ends of operations -/
 

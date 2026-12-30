@@ -5,6 +5,7 @@ import ProjModel.Gen.iso19111.wkt_import.s04
 import ProjModel.Gen.iso19111.wkt.s16
 import ProjModel.Gen.iso19111.wkt.niche.s03
 import ProjModel.Gen.iso19111.wkt.niche.s06
+import ProjModel.Gen.iso19111.wkt_import.s03
 
 /-! # The dialect of a text, the directions of the axes, the names written -/
 

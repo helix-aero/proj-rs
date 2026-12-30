@@ -16,20 +16,21 @@ variable {α : Type} [Num α]
 /-- The code of the method counts when it is an EPSG one that can be read and is not 0; without it the name of the method decides. -/
 theorem m5_method_code (t : Transformation α) (c : Int) (n : c ≠ 0) :
     (t.method.code_space = "EPSG" → (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) t.method.code).toOption = some c → epsg_method_code t = c) ∧
-    (t.method.code_space ≠ "EPSG" → epsg_method_code t = ((parammap.method_by_name (α := α) t.method.name).map (·.epsg_code)).getD 0) := by
-  unfold epsg_method_code Transformation.method' OperationMethod.code_space' OperationMethod.code' OperationMethod.name'
+    (t.method.code_space ≠ "EPSG" → epsg_method_code t =
+      (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (parammap.method_code_by_name (α := α) t.method.name)).toOption.getD 0) := by
+  unfold epsg_method_code Transformation.method' OperationMethod.epsg_number
   constructor
   · intro h k
-    simp only [Id.run, pure, bind, h, k, ite_true, Option.getD_some, n, ne_eq, not_false_iff]
+    simp only [Id.run, h, k, ite_true, Option.getD_some, n, ne_eq, not_false_iff]; rfl
   · intro h
-    simp only [Id.run, pure, bind, h, ite_false, ne_eq, not_true]
+    simp only [Id.run, h, ite_false, ne_eq, not_true]; rfl
 
 /-- A measure asked by name comes from a parameter whose name matches, and that holds this measure. -/
-theorem m5_by_name (t : Transformation α) (n : String) (m : Measure α) (h : measure_by_name t n = some m) :
-    ∃ p ∈ t.parameters, buildop.names_match (α := α) p.name n = true ∧ p.value = .Measure m := by
-  unfold measure_by_name at h
+theorem m5_by_name (ps : Array (Parameter α)) (n : String) (m : Measure α) (h : measure_named ps n = some m) :
+    ∃ p ∈ ps, buildop.names_match (α := α) p.name n = true ∧ p.value = .Measure m := by
+  unfold measure_named at h
   obtain ⟨l, p, r, e, h1, _⟩ := Array.findSome?_eq_some_iff.mp h
-  have e' : t.parameters = l.push p ++ r := e
+  have e' : ps = l.push p ++ r := e
   refine ⟨p, by rw [e']; simp, ?_⟩
   split_ifs at h1 with q
   refine ⟨q, ?_⟩

@@ -5,12 +5,14 @@ import ProjModel.Gen.iso19111.esri_parammap.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
 import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.iso19111.wkt.s01
 import ProjModel.Gen.iso19111.wkt.s02
+import ProjModel.Gen.iso19111.wkt.s03
 import ProjModel.Gen.iso19111.wkt_import.s00
 
 set_option linter.unusedVariables false
@@ -474,7 +476,7 @@ deriving Inhabited
     | return formatter
   if code = (0 : Int) then
     return formatter
-  let horizontal := decide ((Gen.iso19111.model.OperationMethod.code' (α := α) transformation.method) = "1046")
+  let horizontal := decide ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) transformation.method) = "1046")
   let (name, param_code) := if horizontal = true then ("EPSG code for Horizontal CRS", "1037") else ("EPSG code for Interpolation CRS", "1048")
   let t'4 := Gen.iso19111.wkt.export_parameter (α := α) ({ name := name, code_space := "EPSG", code := param_code, value := (Gen.iso19111.model.ParameterValue.integer (α := α)) code } : (Gen.iso19111.model.Parameter α)) formatter
   match t'4 with
@@ -590,7 +592,7 @@ deriving Inhabited
     return formatter
   let some code := (Gen.iso19111.model.Crs.authority_code (α := α) crs "EPSG").bind (fun (identifier : Gen.iso19111.model.Identifier) => (Rs.parseInt (-(2 ^ 63)) (2 ^ 63 - 1) (Gen.iso19111.model.Identifier.code' (α := α) identifier)).toOption)
     | return formatter
-  let (name, parameter_code) := if conversion.method.code = "1046" then ("EPSG code for Horizontal CRS", "1037") else ("EPSG code for Interpolation CRS", "1048")
+  let (name, parameter_code) := if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) = "1046" then ("EPSG code for Horizontal CRS", "1037") else ("EPSG code for Interpolation CRS", "1048")
   let t'4 := Gen.iso19111.wkt.export_parameter (α := α) ({ name := name, code_space := "EPSG", code := parameter_code, value := Gen.iso19111.model.ParameterValue.Integer code } : (Gen.iso19111.model.Parameter α)) formatter
   match t'4 with
   | .ok t'3 =>

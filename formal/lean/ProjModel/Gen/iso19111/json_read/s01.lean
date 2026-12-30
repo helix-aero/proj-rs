@@ -53,7 +53,7 @@ namespace ProjModel
     | "degree" =>
       return Gen.iso19111.model.UnitOfMeasure.degree (α := α)
     | "unity" =>
-      return (Gen.iso19111.model.UnitOfMeasure.new (α := α)) "unity" (1.0 : α) Gen.iso19111.model.UnitKind.Scale
+      return Gen.iso19111.model.UnitOfMeasure.with_identifier (α := α) (Gen.iso19111.model.UnitOfMeasure.unity (α := α)) "EPSG" "9201"
     | other =>
       ((Gen.iso19111.json_read.invalid (α := α)) ("Unknown unit name: " ++ other) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)))
   | Gen.crs_text.Value.Object unit =>

@@ -1,5 +1,6 @@
 import ProjProofs.LotK
 import ProjProofs.LotM
+import ProjProofs.LotN
 import ProjProofs.LotJ
 import ProjProofs.LotI
 import ProjProofs.LotH

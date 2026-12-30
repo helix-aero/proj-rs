@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
 
@@ -14,7 +15,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.wkt.niche.simple_vertical_derivation {α : Type} [Num α] (crs : (Gen.iso19111.niche.DerivedCRS α)) : Bool := Id.run do
   let mut current := crs
   for _ in [0:Rs.loopFuel] do
-    let code := current.conversion.method.code
+    let code := Gen.iso19111.model.OperationMethod.epsg_text (α := α) current.conversion.method
     if ¬ ((match code with | "1069" | "1104" | "1068" => true | _ => false) = true) then
       return false
     let t'1 := Gen.iso19111.niche.DerivedCRS.base_crs (α := α) current

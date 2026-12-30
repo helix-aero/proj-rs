@@ -2,6 +2,8 @@ import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.crs_ops.s02
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s02
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # Changing the unit of the axes, or the identifier, of a system -/
 

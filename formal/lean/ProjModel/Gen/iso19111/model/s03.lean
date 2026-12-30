@@ -1,7 +1,5 @@
 -- Written by formal/extract from src/iso19111/model.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.iso19111.bound.s00
-import ProjModel.Gen.iso19111.bound.s02
 import ProjModel.Gen.iso19111.buildop.s00
 import ProjModel.Gen.iso19111.buildop.s01
 import ProjModel.Gen.iso19111.buildop.s02
@@ -18,6 +16,7 @@ import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.identify.s02
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
 import ProjModel.Gen.iso19111.normalize.s01
@@ -32,8 +31,6 @@ import ProjModel.Gen.iso19111.projstring.s02
 import ProjModel.Gen.iso19111.property.s00
 import ProjModel.Gen.iso19111.property.s01
 import ProjModel.Gen.iso19111.property.s02
-import ProjModel.Gen.iso19111.transform_export.s00
-import ProjModel.Gen.iso19111.transform_export.s01
 import ProjModel.Gen.iso19111.transform_export.s02
 import ProjModel.Gen.iso19111.wkt.s00
 import ProjModel.Gen.tmerc.s00
@@ -136,62 +133,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.Conversion.create_height_depth_reversal {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) :=
   (Gen.iso19111.model.Conversion.from_code (α := α)) props (1068 : Int) #[]
 
-@[nospecialize] def Gen.iso19111.model.Transformation.approximate_inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Gen.iso19111.model.Transformation α)) := do
-  if ¬ (self.inverted = true) then
-    return (← none)
-  let t'1 ← (Gen.iso19111.transform_export.helmert_kind (α := α)) self
-  let kind := t'1
-  if kind.params = Gen.iso19111.transform_export.HelmertParams.Three then
-    return (← none)
-  let mut approximate := self
-  approximate := ({ approximate with inverted := false } : (Gen.iso19111.model.Transformation α))
-  approximate := ({ approximate with version := none } : (Gen.iso19111.model.Transformation α))
-  let mut exact' := true
-  for t'3 in Rs.rangeI 0 (Int.ofNat approximate.parameters.size) do
-    let t'6 := t'3
-    let code := (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Rs.idx approximate.parameters t'6).code).toOption.getD (0 : Int)
-    let some (to_si, unit) := (Gen.iso19111.transform_export.approximate_unit (α := α)) code
-      | continue
-    let value := (0.0 : α) - ((Gen.iso19111.transform_export.numeric (α := α)) self code to_si)
-    exact' := exact' && ((!(decide (((8608 : Int) ≤ code ∧ code ≤ (8611 : Int)) ∨ ((1043 : Int) ≤ code ∧ code ≤ (1046 : Int))))) || (decide (Num.eq value (0.0 : α))))
-    approximate := ({ approximate with parameters := Rs.setIdx approximate.parameters t'6 ({ (Rs.idx approximate.parameters t'6) with value := Gen.iso19111.model.ParameterValue.Measure ((Gen.iso19111.model.Measure.new (α := α)) value unit) } : (Gen.iso19111.model.Parameter α)) } : (Gen.iso19111.model.Transformation α))
-  if ¬ (exact' = true) then
-    approximate := ({ approximate with identified := ({ approximate.identified with name := approximate.identified.name ++ " (approx. inversion)" } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Transformation α))
-  some approximate
-
-@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.Transformation α)), (Except Gen.iso19111.model.FactoryError (Option (Array α)))) (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) := do
-  if self.inverted = true then
-    return (← (Option.map (fun (approximate : (Gen.iso19111.model.Transformation α)) => rec' approximate) (Gen.iso19111.model.Transformation.approximate_inverse (α := α) self)).getD ((fun (_ : Unit) => .error (Gen.iso19111.model.FactoryError.Format "Transformation cannot be formatted as WKT1 TOWGS84 parameters")) ()))
-  let some kind := (Gen.iso19111.bound.helmert_kind (α := α)) self
-    | return none
-  let seven := decide (kind ≠ Gen.iso19111.bound.Helmert.Translation)
-  let rotation_sign := if kind = Gen.iso19111.bound.Helmert.CoordinateFrame then (-1.0 : α) else (1.0 : α)
-  let mut params := Array.replicate (Int.toNat (7 : Int)) (0.0 : α)
-  let mut found := Array.replicate (Int.toNat (7 : Int)) false
-  for parameter in Gen.iso19111.model.Transformation.parameters' (α := α) self do
-    let Gen.iso19111.model.ParameterValue.Measure measure := Gen.iso19111.model.Parameter.value' (α := α) parameter
-      | continue
-    let some slot := (Gen.iso19111.bound.towgs84_slot (α := α)) parameter
-      | continue
-    if (slot ≥ (3 : Int)) ∧ (¬ (seven = true)) then
-      continue
-    params := Rs.setIdx params slot (let t'2 := slot; (let part__3 := t'2; if ((0 : Int) ≤ part__3 ∧ part__3 ≤ (2 : Int)) then (Gen.iso19111.model.Measure.si_value (α := α) measure) else (let part__4 := t'2; if ((3 : Int) ≤ part__4 ∧ part__4 ≤ (5 : Int)) then ((Gen.iso19111.bound.fix_negative_zero (α := α)) (rotation_sign * ((Gen.iso19111.model.Measure.si_value (α := α) measure) / ((Num.pi : α) / (648000.0 : α))))) else (match t'2 with | _ => (Gen.iso19111.model.Measure.si_value (α := α) measure) / (1.0e-6 : α)))))
-    found := Rs.setIdx found slot true
-  let translations := (Rs.slice found (0 : Int) (3 : Int)).all (fun (value : Bool) => value)
-  let complete := translations && ((!seven) || ((Rs.slice found (3 : Int) (Int.ofNat found.size)).all (fun (value : Bool) => value)))
-  if complete = true then
-    return some params
-  else
-    throw (Gen.iso19111.model.FactoryError.Format "Missing required parameter values in transformation")
-
-@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.Transformation α)), (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
-  match n with
-  | 0 => fun self => default
-  | n + 1 => fun self => Gen.iso19111.model.Transformation.towgs84_strict.once (α := α) (Gen.iso19111.model.Transformation.towgs84_strict.deep (α := α) n) self
-
-@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_strict {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
-  Gen.iso19111.model.Transformation.towgs84_strict.once (α := α) (Gen.iso19111.model.Transformation.towgs84_strict.deep (α := α) Rs.loopFuel) self
-
 @[nospecialize] def Gen.iso19111.model.VerticalCRS.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return Gen.iso19111.model.VerticalCRS.is_equivalent_to (α := α) self other
@@ -227,9 +168,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.Transformation.create_gravity_related_height_to_geographic_3d {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (filename : String) (accuracy : (Option α)) : (Gen.iso19111.model.Transformation α) :=
   (let name := props.name.getD ((Gen.iso19111.buildop.transformations.transformation_name (α := α)) (Gen.iso19111.model.Crs.name (α := α) source) (Gen.iso19111.model.Crs.name (α := α) target)); ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, method := (Gen.iso19111.model.OperationMethod.create (α := α)) "GravityRelatedHeight to Geographic3D" #[], parameters := #[({ name := "Geoid (height correction) model file", code_space := "EPSG", code := "8666", value := (Gen.iso19111.model.ParameterValue.filename (α := α)) filename } : (Gen.iso19111.model.Parameter α))], source := some source, target := some target, interpolation := none, accuracy := accuracy, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α)))
-
-@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_lenient {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Array α)) :=
-  (Gen.iso19111.model.Transformation.towgs84_strict (α := α) self).toOption.join
 
 @[nospecialize] def Gen.iso19111.model.GeographicCRS.is_2d_part_of_3d {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (other : (Gen.iso19111.model.GeographicCRS α)) : Bool := Id.run do
   let left := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) self)
@@ -291,7 +229,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.Conversion.belgian_lambert_on {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Option String) := Id.run do
   let TURN : α := (29.2985 : α) / (3600.0 : α)
-  if ((self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.code_space' (α := α) self.method) ≠ "EPSG")) ∨ ((Gen.iso19111.model.OperationMethod.code' (α := α) self.method) ≠ "9803") then
+  if (self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) ≠ (9803 : Int)) then
     return none
   let es := (Gen.iso19111.esri_parammap.squared_eccentricity (α := α)) ellipsoid
   let e := Num.sqrt es
@@ -485,22 +423,19 @@ namespace ProjModel
   some (zone_number, hemisphere)
 
 @[nospecialize] def Gen.iso19111.model.Conversion.vertical_unit_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := do
-  if (Gen.iso19111.model.OperationMethod.code_space' (α := α) self.method) ≠ "EPSG" then
-    return (← none)
-  let t'1 ← (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) self.method)).toOption
-  let code := t'1
+  let code := Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method
   let mut formatter := (Gen.iso19111.pipeline.PipelineFormatter.with_grid_names (α := α)) #[]
   match code with
   | 1068 =>
-    let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
-    formatter := t'4
-    let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "1,2,-3"
-    formatter := t'6
+    let t'3 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
+    formatter := t'3
+    let t'5 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "1,2,-3"
+    formatter := t'5
   | 1069 =>
-    let t'8 ← (self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.code' (α := α) parameter) = "1051"))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some (Gen.iso19111.model.Measure.si_value (α := α) measure) | _ => none)
-    let factor := t'8
-    let t'10 := Gen.iso19111.transform_export.change_vertical_unit_by_factor (α := α) factor formatter
-    formatter := t'10
+    let t'7 ← (self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.code' (α := α) parameter) = "1051"))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some (Gen.iso19111.model.Measure.si_value (α := α) measure) | _ => none)
+    let factor := t'7
+    let t'9 := Gen.iso19111.transform_export.change_vertical_unit_by_factor (α := α) factor formatter
+    formatter := t'9
   | _ =>
     return (← none)
   some (Gen.iso19111.pipeline.PipelineFormatter.finish (α := α) formatter Gen.iso19111.pipeline.ProjLines.Single)
@@ -718,39 +653,12 @@ namespace ProjModel
   let stored := (parameters.zip values).map (fun ((parameter, value) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.ParameterValue α))) => (let (code_space, code) := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (identifier.code_space, identifier.code)) (Rs.getO parameter.identified.identifiers 0)).getD ("", ""); ({ name := Gen.iso19111.model.OperationParameter.name (α := α) parameter, code_space := code_space, code := code, value := value } : (Gen.iso19111.model.Parameter α))))
   return ({ identified := (Gen.iso19111.buildop.identified_from (α := α)) props "", method := (Gen.iso19111.model.OperationMethod.create (α := α)) method_name parameters, parameters := stored, source := some source, target := some target, interpolation := interpolation, accuracy := accuracy, accuracy_text := none, version := none, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α))
 
-@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) : Bool :=
-  (Gen.iso19111.equiv.frame_equivalent (α := α)) self other
-
 @[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to_datum {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.Datum α)) : Bool :=
   match other with | Gen.iso19111.model.Datum.Geodetic datum => (if (((Gen.iso19111.equiv.frame_equivalent (α := α)) self datum) = true) then true else (match other with | _ => false)) | _ => (match other with | _ => false)
 
 @[nospecialize] def Gen.iso19111.model.Conversion.create_proj_based {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (proj_string : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
   let t'1 ← (Gen.iso19111.buildop.reject_nested_pipeline (α := α)) proj_string
   return ({ source_epoch := none, target_epoch := none, identified := (Gen.iso19111.buildop.identified_from (α := α)) props "PROJ-based coordinate operation", method := (Gen.iso19111.model.OperationMethod.proj_based (α := α)) proj_string, parameters := #[], source := none, target := none, version := none, inverted := false, interpolation := none } : (Gen.iso19111.model.Conversion α))
-
-@[nospecialize] def Gen.iso19111.model.Transformation.nadgrids_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
-  let file := fun (code : String) => (Gen.iso19111.model.Transformation.parameters' (α := α) self).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (let t'1 := Gen.iso19111.model.Parameter.value' (α := α) parameter; match t'1 with | Gen.iso19111.model.ParameterValue.Filename name => (if ((toString (Gen.iso19111.model.Parameter.epsg_code (α := α) parameter)) = code) then (some name) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none)))
-  if ((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NTV2 (α := α) : Int) then
-    match file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String) with
-    | some grid =>
-      return some grid
-    | _ =>
-      pure ()
-  if (((Gen.iso19111.bound.epsg_method_code (α := α)) self) = (Gen.iso19111.bound.METHOD_NADCON (α := α) : Int)) ∧ ((file (Gen.iso19111.bound.NADCON_LONGITUDE_FILE_PARAMETER (α := α) : String)).isSome = true) then
-    match file (Gen.iso19111.bound.NADCON_LATITUDE_FILE_PARAMETER (α := α) : String) with
-    | some grid =>
-      return some grid
-    | _ =>
-      pure ()
-  if (Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HORIZONTAL_SHIFT_GTIFF (α := α) : String)) = true then
-    return file (Gen.iso19111.bound.NTV2_FILE_PARAMETER (α := α) : String)
-  return none
-
-@[nospecialize] def Gen.iso19111.model.Transformation.height_to_geographic_3d_filename {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option String) := Id.run do
-  let proj_method := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) self)) (Gen.iso19111.bound.HEIGHT_TO_GEOG3D_METHOD (α := α) : String)
-  if (¬ (proj_method = true)) ∧ (¬ (((Gen.iso19111.bound.is_gravity_related_height (α := α)) self) = true)) then
-    return none
-  return (Gen.iso19111.bound.geoid_file_parameter (α := α)) self
 
 @[nospecialize] def Gen.iso19111.model.GeocentricCRS.frame {α : Type} [Num α] (self : (Gen.iso19111.model.GeocentricCRS α)) : (Option (Gen.iso19111.model.GeodeticReferenceFrame α)) :=
   self.datum.or (self.ensemble.bind (Gen.iso19111.projstring.geodetic_member (α := α)))
@@ -805,7 +713,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.pseudo_mercator_proj {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Option String) := do
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self
   let method := Gen.iso19111.model.Conversion.method' (α := α) conversion
-  let pseudo := (decide ((Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG")) && (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) method) = "1024"))
+  let pseudo := decide ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) method) = (1024 : Int))
   if (¬ (pseudo = true)) ∧ (¬ ((Rs.eqIgnoreCase (Gen.iso19111.model.Conversion.name (α := α) conversion) "Popular Visualisation Mercator") = true)) then
     return (← none)
   let t'1 ← Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self)
@@ -950,6 +858,9 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.DatumEnsemble.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.DatumEnsemble α)) (other : (Gen.iso19111.model.DatumEnsemble α)) : Bool :=
   (Gen.iso19111.equiv.ensemble_equivalent (α := α)) self other
+
+@[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) (other : (Gen.iso19111.model.GeodeticReferenceFrame α)) : Bool :=
+  (Gen.iso19111.equiv.frame_equivalent (α := α)) self other
 
 @[nospecialize] def Gen.iso19111.model.VerticalReferenceFrame.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalReferenceFrame α)) (other : (Gen.iso19111.model.VerticalReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.equiv.vertical_equivalent (α := α)) self other criterion
@@ -1487,9 +1398,6 @@ namespace ProjModel
   let mut transformation := t'1
   transformation := ({ transformation with method := method } : (Gen.iso19111.model.Transformation α))
   return transformation
-
-@[nospecialize] def Gen.iso19111.model.Transformation.towgs84_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
-  Gen.iso19111.model.Transformation.towgs84_strict (α := α) self
 
 @[nospecialize] def Gen.iso19111.model.Transformation.validate_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Array String) :=
   (Gen.iso19111.buildop.validate_method_parameters (α := α)) self.method self.parameters

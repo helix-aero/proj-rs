@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.compound.s02
 import ProjModel.Gen.iso19111.select.s02
+import ProjModel.Gen.iso19111.compound.s03
 
 /-! # Reading an operation step by step: single operations, identifiers, ballpark, grids -/
 

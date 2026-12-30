@@ -1220,17 +1220,17 @@ src/iso19111/bound.rs	iso19111::bound::bound_extent	fn	18	translated
 src/iso19111/bound.rs	iso19111::bound::candidate_operations	fn	13	translated	
 src/iso19111/bound.rs	iso19111::bound::compound_bound	fn	19	translated	
 src/iso19111/bound.rs	iso19111::bound::contains_ci	fn	4	translated	
-src/iso19111/bound.rs	iso19111::bound::epsg_method_code	fn	9	translated	
+src/iso19111/bound.rs	iso19111::bound::epsg_method_code	fn	4	translated	
 src/iso19111/bound.rs	iso19111::bound::extract_geographic	fn	14	translated	
 src/iso19111/bound.rs	iso19111::bound::fix_negative_zero	fn	7	translated	
 src/iso19111/bound.rs	iso19111::bound::geodetic_extent	fn	10	translated	
 src/iso19111/bound.rs	iso19111::bound::geoid_file_parameter	fn	10	translated	
 src/iso19111/bound.rs	iso19111::bound::has_known_datum	fn	14	translated	
-src/iso19111/bound.rs	iso19111::bound::helmert_for_towgs84	fn	30	translated	
+src/iso19111/bound.rs	iso19111::bound::helmert_for_towgs84	fn	32	translated	
 src/iso19111/bound.rs	iso19111::bound::helmert_kind	fn	21	translated	
 src/iso19111/bound.rs	iso19111::bound::horizontal_bound	fn	31	translated	
 src/iso19111/bound.rs	iso19111::bound::hub_is_wgs84	fn	5	translated	
-src/iso19111/bound.rs	iso19111::bound::is_gravity_related_height	fn	12	translated	
+src/iso19111/bound.rs	iso19111::bound::is_gravity_related_height	fn	8	translated	
 src/iso19111/bound.rs	iso19111::bound::resolved_domains	fn	9	translated	
 src/iso19111/bound.rs	iso19111::bound::several_unrelated_domains	fn	13	translated	
 src/iso19111/bound.rs	iso19111::bound::single_towgs84_candidate	fn	27	translated	
@@ -1342,12 +1342,16 @@ src/iso19111/buildop.rs	iso19111::buildop::reject_nested_pipeline	fn	20	translat
 src/iso19111/buildop.rs	iso19111::buildop::step_operation	fn	9	translated	
 src/iso19111/buildop.rs	iso19111::buildop::validate_method_parameters	fn	87	translated	
 src/iso19111/buildop.rs	iso19111::buildop::values_equivalent	fn	14	translated	
+src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain	enum	7	translated	
+src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain::of	fn	18	translated	
+src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain::pick	fn	7	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::YEAR	const	2	translated	
+src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::angular_axes	fn	13	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::arc_second	fn	6	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::build	fn	28	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::empty_domain	fn	12	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::helmert_values	fn	11	translated	
-src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::is_geocentric	fn	4	translated	
+src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::is_geocentric	fn	3	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::molodensky	fn	17	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::parts_per_million	fn	6	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::rate_values	fn	29	translated	
@@ -1439,7 +1443,7 @@ src/iso19111/compound.rs	iso19111::compound::vertical_to_geog_candidates	fn	33	t
 src/iso19111/compound.rs	iso19111::compound::vertical_to_vertical	fn	60	translated	
 src/iso19111/compound.rs	iso19111::compound::with_endpoints	fn	13	translated	
 src/iso19111/compound.rs	iso19111::compound::with_remarks	fn	10	translated	
-src/iso19111/conversion_export.rs	iso19111::conversion_export::export_body	fn	66	translated	
+src/iso19111/conversion_export.rs	iso19111::conversion_export::export_body	fn	74	translated	
 src/iso19111/conversion_export.rs	iso19111::conversion_export::export_proj_based	fn	46	translated	
 src/iso19111/conversion_export.rs	iso19111::conversion_export::export_proj_method	fn	77	translated	
 src/iso19111/conversion_export.rs	iso19111::conversion_export::export_projection	fn	17	translated	
@@ -1567,6 +1571,7 @@ src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent	fn	3	translated
 src/iso19111/equiv.rs	iso19111::equiv::frame_equivalent_by	fn	25	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_names_equivalent_by_db	fn	37	translated	
 src/iso19111/equiv.rs	iso19111::equiv::frame_of	fn	21	translated	
+src/iso19111/equiv.rs	iso19111::equiv::frames_equivalent_with_database	fn	24	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_anchor_equivalent	fn	17	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_equivalent	fn	37	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_extensions_compatible	fn	9	translated	
@@ -1601,7 +1606,7 @@ src/iso19111/equiv.rs	iso19111::equiv::proj_extensions_equivalent	fn	13	translat
 src/iso19111/equiv.rs	iso19111::equiv::projected_conversion_equivalent	fn	15	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_epoch	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum	fn	11	translated	
-src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum_with_database	fn	33	translated	
+src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum_with_database	fn	17	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_geographic_base	fn	22	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_name	fn	3	translated	
 src/iso19111/equiv.rs	iso19111::equiv::shares_epsg_code	fn	10	translated	
@@ -2179,13 +2184,13 @@ src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::inverse_joined_name	fn	50	t
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::inverse_operation_name	fn	50	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::is_geocentric	fn	3	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::is_spherical_planetocentric	fn	15	translated	
-src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::latitude_first	fn	8	translated	
+src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::latitude_first	fn	16	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::longitude_rotation	fn	17	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prefixed_inverse_name	fn	14	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prime_meridian_offset	fn	22	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prime_meridian_si	fn	3	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::qualifier	fn	11	translated	
-src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::same_ellipsoid	fn	6	translated	
+src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::same_ellipsoid	fn	7	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::spherical_planetocentric_operations	fn	50	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::transformation_name	fn	3	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::vertical_unit	fn	6	translated	
@@ -2263,7 +2268,7 @@ src/iso19111/insert.rs	iso19111::insert::Writer::projected	fn	55	opaque	opaque: 
 src/iso19111/insert.rs	iso19111::insert::Writer::push	fn	7	translated	
 src/iso19111/insert.rs	iso19111::insert::Writer::statements_of_datum	fn	13	translated	
 src/iso19111/insert.rs	iso19111::insert::Writer::unit	fn	63	translated	ascii case
-src/iso19111/insert.rs	iso19111::insert::Writer::usages	fn	125	translated	ascii case
+src/iso19111/insert.rs	iso19111::insert::Writer::usages	fn	135	translated	ascii case
 src/iso19111/insert.rs	iso19111::insert::Writer::vertical_crs	fn	51	translated	
 src/iso19111/insert.rs	iso19111::insert::Writer::vertical_datum	fn	28	translated	
 src/iso19111/insert.rs	iso19111::insert::atoi	fn	22	translated	
@@ -2448,7 +2453,7 @@ src/iso19111/json.rs	iso19111::json::temporal_cs	fn	7	translated
 src/iso19111/json.rs	iso19111::json::typed_object	fn	24	translated	
 src/iso19111/json.rs	iso19111::json::unit_kind_name	fn	10	translated	
 src/iso19111/json.rs	iso19111::json::user_object_of	fn	18	translated	
-src/iso19111/json.rs	iso19111::json::vertical_renamed	fn	38	translated	
+src/iso19111/json.rs	iso19111::json::vertical_renamed	fn	34	translated	
 src/iso19111/json.rs	iso19111::json::wkt_object	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::wkt_user_object	fn	10	translated	
 src/iso19111/json.rs	iso19111::json::wms_invalid	fn	3	translated	
@@ -2791,7 +2796,7 @@ src/iso19111/model.rs	iso19111::model::Conversion::target_crs	fn	5	translated
 src/iso19111/buildop.rs	iso19111::model::Conversion::utm_zone	fn	52	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::validate_parameters	fn	7	translated	
 src/iso19111/model.rs	iso19111::model::Conversion::version	fn	5	translated	
-src/iso19111/buildop.rs	iso19111::model::Conversion::vertical_unit_proj_string	fn	30	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::vertical_unit_proj_string	fn	27	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::with_endpoints	fn	7	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::with_name	fn	6	translated	
 src/iso19111/ctor.rs	iso19111::model::Conversion::with_source_crs	fn	7	translated	
@@ -3121,6 +3126,8 @@ src/iso19111/model.rs	iso19111::model::OperationMethod	struct	8	translated
 src/iso19111/model.rs	iso19111::model::OperationMethod::code	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::code_space	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::create	fn	10	translated	
+src/iso19111/model.rs	iso19111::model::OperationMethod::epsg_number	fn	14	translated	
+src/iso19111/model.rs	iso19111::model::OperationMethod::epsg_text	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::identifiers	fn	9	translated	
 src/iso19111/buildop.rs	iso19111::model::OperationMethod::inverse	fn	14	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::inverse_of	fn	10	translated	
@@ -3160,7 +3167,7 @@ src/iso19111/ctor.rs	iso19111::model::OrdinalCS::create	fn	8	translated
 src/iso19111/model.rs	iso19111::model::Parameter	struct	8	translated	
 src/iso19111/model.rs	iso19111::model::Parameter::code	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::Parameter::code_space	fn	5	translated	
-src/iso19111/param_codes.rs	iso19111::model::Parameter::epsg_code	fn	25	translated	
+src/iso19111/param_codes.rs	iso19111::model::Parameter::epsg_code	fn	28	translated	
 src/iso19111/model.rs	iso19111::model::Parameter::name	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::Parameter::value	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::ParameterValue	enum	14	translated	
@@ -3205,7 +3212,7 @@ src/iso19111/model.rs	iso19111::model::ProjectedCRS::deriving_operation	fn	12	tr
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::domains	fn	5	translated	
 src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::export_to_proj_string	fn	8	translated	
 src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::export_with	fn	66	translated	
-src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::has_west_south_axes	fn	8	translated	
+src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::has_west_south_axes	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::ProjectedCRS::identifiers	fn	5	translated	
 src/iso19111/identify.rs	iso19111::model::ProjectedCRS::identify_with	fn	18	translated	
 src/iso19111/equiv.rs	iso19111::model::ProjectedCRS::is_equivalent_to	fn	5	translated	
@@ -3235,9 +3242,9 @@ src/iso19111/model.rs	iso19111::model::Transformation::accuracy	fn	5	translated
 src/iso19111/transform_export.rs	iso19111::model::Transformation::approximate_inverse	fn	30	translated	
 src/iso19111/buildop.rs	iso19111::model::Transformation::create	fn	26	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_abridged_molodensky	fn	14	translated	
-src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_coordinate_frame_rotation	fn	20	translated	
+src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_coordinate_frame_rotation	fn	21	translated	
 src/iso19111/buildop.rs	iso19111::model::Transformation::create_from_code	fn	38	translated	
-src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_geocentric_translations	fn	22	translated	
+src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_geocentric_translations	fn	23	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_geographic_2d_offsets	fn	25	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_geographic_2d_with_height_offsets	fn	27	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_geographic_3d_offsets	fn	27	translated	
@@ -3246,10 +3253,10 @@ src/iso19111/ctor.rs	iso19111::model::Transformation::create_identified	fn	41	tr
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_longitude_rotation	fn	20	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_molodensky	fn	15	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_ntv2	fn	21	translated	
-src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_position_vector	fn	20	translated	
+src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_position_vector	fn	21	translated	
 src/iso19111/buildop.rs	iso19111::model::Transformation::create_shared	fn	58	translated	
-src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_time_dependent_coordinate_frame_rotation	fn	18	translated	
-src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_time_dependent_position_vector	fn	19	translated	
+src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_time_dependent_coordinate_frame_rotation	fn	19	translated	
+src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_time_dependent_position_vector	fn	20	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_towgs84	fn	33	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_vertcon	fn	21	translated	
 src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::create_vertical_offset	fn	21	translated	
@@ -3262,7 +3269,7 @@ src/iso19111/buildop/transformations.rs	iso19111::model::Transformation::has_tra
 src/iso19111/bound.rs	iso19111::model::Transformation::height_to_geographic_3d_filename	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::Transformation::identifiers	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::Transformation::interpolation_crs	fn	5	translated	
-src/iso19111/buildop.rs	iso19111::model::Transformation::inverse	fn	58	translated	
+src/iso19111/buildop.rs	iso19111::model::Transformation::inverse	fn	57	translated	
 src/iso19111/buildop.rs	iso19111::model::Transformation::invert_unit_factor	fn	11	translated	
 src/iso19111/transform_export.rs	iso19111::model::Transformation::is_built_from_exports	fn	4	translated	
 src/iso19111/buildop.rs	iso19111::model::Transformation::is_equivalent_to	fn	5	translated	
@@ -3436,15 +3443,17 @@ src/iso19111/normalize.rs	iso19111::normalize::reversed_derived_projected	fn	8	t
 src/iso19111/normalize.rs	iso19111::normalize::reversed_geographic	fn	7	translated	
 src/iso19111/normalize.rs	iso19111::normalize::reversed_projected	fn	6	translated	
 src/iso19111/param_codes.rs	iso19111::param_codes::PARAM_NAME_CODES	const	93	translated	
+src/iso19111/parammap.rs	iso19111::parammap::GRID_METHOD_NAME_CODES	const	23	translated	
 src/iso19111/parammap.rs	iso19111::parammap::MethodMap	struct	16	translated	
 src/iso19111/parammap.rs	iso19111::parammap::OTHER_METHODS	const	2815	translated	
 src/iso19111/parammap.rs	iso19111::parammap::PROJECTION_METHODS	const	3889	translated	
 src/iso19111/parammap.rs	iso19111::parammap::ParamMap	struct	14	translated	
-src/iso19111/parammap.rs	iso19111::parammap::canonical_name	fn	6	translated	
+src/iso19111/parammap.rs	iso19111::parammap::canonical_name	fn	11	translated	
 src/iso19111/parammap.rs	iso19111::parammap::index_by	fn	13	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_by_code	fn	11	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_by_name	fn	9	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_by_wkt1_name	fn	11	translated	
+src/iso19111/parammap.rs	iso19111::parammap::method_code_by_name	fn	21	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Param	struct	6	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Param::is	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::Param::keyed	fn	3	translated	
@@ -3579,7 +3588,7 @@ src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::PARAMET
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::PARAMETER_TIN_OFFSET_FILE	const	1	translated	
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::PARAMETER_VERTICAL_OFFSET_FILE	const	2	translated	
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::REGULAR_VERTICAL_GRID_METHODS	const	1	translated	
-src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::epsg_method_code	fn	9	translated	
+src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::epsg_method_code	fn	4	translated	
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::epsg_parameter	fn	9	translated	
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::file_value	fn	18	translated	
 src/iso19111/proj_grid_substitution.rs	iso19111::proj_grid_substitution::geocentric_grid	fn	44	translated	
@@ -3621,11 +3630,12 @@ src/iso19111/projstring.rs	iso19111::projstring::ProjKind::of	fn	10	translated
 src/iso19111/projstring.rs	iso19111::projstring::ProjKind::read_keys	fn	8	translated	
 src/iso19111/projstring.rs	iso19111::projstring::Shape	enum	8	translated	
 src/iso19111/projstring.rs	iso19111::projstring::UNSUPPORTED_PIPELINE_CRS	const	1	translated	
-src/iso19111/projstring.rs	iso19111::projstring::angular_to_radians	fn	17	translated	
+src/iso19111/projstring.rs	iso19111::projstring::angular_text	fn	7	translated	
+src/iso19111/projstring.rs	iso19111::projstring::angular_to_radians	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::angular_unit	fn	28	translated	
-src/iso19111/projstring.rs	iso19111::projstring::angular_unit_step	fn	18	translated	
+src/iso19111/projstring.rs	iso19111::projstring::angular_unit_step	fn	13	translated	
 src/iso19111/projstring.rs	iso19111::projstring::angular_value	fn	6	translated	
-src/iso19111/projstring.rs	iso19111::projstring::angular_z_to_radians	fn	15	translated	
+src/iso19111/projstring.rs	iso19111::projstring::angular_z_to_radians	fn	10	translated	
 src/iso19111/projstring.rs	iso19111::projstring::append_ellipsoid	fn	6	translated	
 src/iso19111/projstring.rs	iso19111::projstring::append_ellipsoid_and_meridian	fn	15	translated	
 src/iso19111/projstring.rs	iso19111::projstring::append_meridian	fn	6	translated	
@@ -3742,7 +3752,7 @@ src/iso19111/projstring.rs	iso19111::projstring::projected_keys	fn	15	translated
 src/iso19111/projstring.rs	iso19111::projstring::projected_unit_step	fn	23	translated	
 src/iso19111/projstring.rs	iso19111::projstring::projection_steps	fn	98	translated	
 src/iso19111/projstring.rs	iso19111::projstring::quote_title	fn	16	translated	
-src/iso19111/projstring.rs	iso19111::projstring::radians_to_angular	fn	15	translated	
+src/iso19111/projstring.rs	iso19111::projstring::radians_to_angular	fn	4	translated	
 src/iso19111/projstring.rs	iso19111::projstring::recognized	fn	26	translated	
 src/iso19111/projstring.rs	iso19111::projstring::reversed_axes	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::same_ellipsoid_and_meridian	fn	22	translated	
@@ -3760,7 +3770,7 @@ src/iso19111/projstring.rs	iso19111::projstring::step_value	fn	7	translated
 src/iso19111/projstring.rs	iso19111::projstring::swap_order	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::token	fn	7	translated	
 src/iso19111/projstring.rs	iso19111::projstring::topocentric_crs	fn	33	translated	
-src/iso19111/projstring.rs	iso19111::projstring::topocentric_steps	fn	77	translated	
+src/iso19111/projstring.rs	iso19111::projstring::topocentric_steps	fn	58	translated	
 src/iso19111/projstring.rs	iso19111::projstring::towgs84_clause	fn	4	translated	
 src/iso19111/projstring.rs	iso19111::projstring::trailing_axis_order	fn	18	translated	
 src/iso19111/projstring.rs	iso19111::projstring::unit_from_xy_out	fn	16	translated	
@@ -3910,6 +3920,7 @@ src/iso19111/transform_export.rs	iso19111::transform_export::HelmertParams	enum	
 src/iso19111/transform_export.rs	iso19111::transform_export::INVERSE_OF_PREFIX	const	1	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_ABRIDGED_MOLODENSKY	const	1	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_AFFINE	const	1	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_AFFINE_3D	const	2	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_AXIS_ORDER_REVERSAL_2D	const	1	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_AXIS_ORDER_REVERSAL_3D	const	1	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::METHOD_CARTESIAN_GRID_OFFSETS	const	1	translated	
@@ -3974,7 +3985,8 @@ src/iso19111/transform_export.rs	iso19111::transform_export::US_FOOT	const	1	tra
 src/iso19111/transform_export.rs	iso19111::transform_export::YEAR	const	1	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::add_epoch_step	fn	5	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::affine	fn	7	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::affine_3d	fn	20	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::affine_3d	fn	7	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::affine_3d_steps	fn	23	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::affine_steps	fn	15	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::anchor_years	fn	6	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::angular_unit_and_axis_swap	fn	24	translated	
@@ -3990,14 +4002,14 @@ src/iso19111/transform_export.rs	iso19111::transform_export::change_vertical_uni
 src/iso19111/transform_export.rs	iso19111::transform_export::change_vertical_unit_by_factor	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::ci_contains	fn	5	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::constant_geoid_height	fn	9	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::conversion_method_code	fn	9	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::conversion_method_code	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::deformation_grid_shift	fn	38	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::derived_axes	fn	6	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::derived_geographic	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoid_steps	fn	7	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoids_equivalent	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::epoch_years	fn	10	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::epsg_method_code	fn	15	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::epsg_method_code	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::export_forward	fn	112	translated	panic
 src/iso19111/transform_export.rs	iso19111::transform_export::export_operation_steps	fn	12	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::export_proj_based	fn	53	translated	
@@ -4042,8 +4054,8 @@ src/iso19111/transform_export.rs	iso19111::transform_export::is_time_dependent	f
 src/iso19111/transform_export.rs	iso19111::transform_export::linear_unit_convert	fn	11	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::longitude_rotation	fn	55	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::measure_by_code	fn	5	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::measure_by_name	fn	12	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::measure_in	fn	13	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::measure_named	fn	12	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::measure_of_method	fn	23	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::molodensky	fn	33	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::molodensky_badekas	fn	34	translated	
@@ -4058,7 +4070,6 @@ src/iso19111/transform_export.rs	iso19111::transform_export::position_vector_vel
 src/iso19111/transform_export.rs	iso19111::transform_export::primary_grid	fn	11	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::proj_linear_name	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::projected_unit_and_axis_swap	fn	5	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::raw_value	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::saves_horizontal_coordinates	fn	62	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::seismic_bin_grid	fn	53	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::set_step_years	fn	16	translated	
@@ -4145,7 +4156,7 @@ src/iso19111/wkt.rs	iso19111::wkt::export_compound	fn	26	translated
 src/iso19111/wkt.rs	iso19111::wkt::export_concatenated	fn	46	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_concatenated_body	fn	26	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_conversion	fn	51	translated	
-src/iso19111/wkt.rs	iso19111::wkt::export_conversion_wkt1	fn	131	translated	
+src/iso19111/wkt.rs	iso19111::wkt::export_conversion_wkt1	fn	134	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_crs	fn	24	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_cs	fn	45	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_datum_standalone	fn	10	translated	
@@ -4193,7 +4204,7 @@ src/iso19111/wkt.rs	iso19111::wkt::is_integer_code	fn	3	translated
 src/iso19111/wkt.rs	iso19111::wkt::is_iso_8601	fn	4	translated	
 src/iso19111/wkt.rs	iso19111::wkt::is_number_token	fn	6	translated	
 src/iso19111/wkt.rs	iso19111::wkt::lookup_method	fn	8	translated	
-src/iso19111/wkt.rs	iso19111::wkt::loses_authalic_sphere	fn	11	translated	
+src/iso19111/wkt.rs	iso19111::wkt::loses_authalic_sphere	fn	10	translated	
 src/iso19111/wkt.rs	iso19111::wkt::morph_name_to_esri	fn	23	translated	
 src/iso19111/wkt.rs	iso19111::wkt::names_match	fn	3	translated	
 src/iso19111/wkt.rs	iso19111::wkt::node_from_ids	fn	7	translated	
@@ -7273,7 +7284,7 @@ src/projsync.rs	projsync::SpatialTest	enum	9	translated
 src/projsync.rs	projsync::VersionFiltering	enum	10	translated	
 src/projsync.rs	projsync::WorldCoverage	enum	9	translated	
 src/projsync.rs	projsync::atoi	fn	10	translated	
-src/projsync.rs	projsync::bbox_matches	fn	48	translated	
+src/projsync.rs	projsync::bbox_matches	fn	46	translated	
 src/projsync.rs	projsync::database_data_version	fn	17	opaque	opaque: type of a closure
 src/projsync.rs	projsync::download	fn	42	opaque	opaque: path fs::create_dir_all
 src/projsync.rs	projsync::entry_of	fn	31	translated	

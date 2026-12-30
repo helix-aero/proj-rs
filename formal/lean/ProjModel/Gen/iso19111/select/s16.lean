@@ -13,6 +13,7 @@ import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s11
 import ProjModel.Gen.iso19111.pipeline.s00
@@ -75,7 +76,7 @@ namespace ProjModel
     else
       match t'1 with
       | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
-        if ((match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
+        if ((match Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
           let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
           let t'5 ← Gen.iso19111.transform_export.axis_order_reversal (α := α) none none formatter
           formatter := t'5
@@ -95,7 +96,7 @@ namespace ProjModel
   | _ =>
     match t'1 with
     | Gen.iso19111.model.CoordinateOperation.Conversion conversion =>
-      if ((match Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
+      if ((match Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) = true) then
         let mut formatter : Gen.iso19111.pipeline.PipelineFormatter := (default : Gen.iso19111.pipeline.PipelineFormatter)
         let t'12 ← Gen.iso19111.transform_export.axis_order_reversal (α := α) none none formatter
         formatter := t'12

@@ -1,6 +1,7 @@
 import ProjProofs.Reals
 import ProjModel.Gen.iso19111.projstring.s02
 import ProjModel.Gen.iso19111.projstring.s04
+import ProjModel.Gen.iso19111.projstring.s03
 
 /-! # The prime meridian and the body of a frame read from a PROJ string -/
 

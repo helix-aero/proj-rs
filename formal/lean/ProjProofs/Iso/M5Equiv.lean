@@ -3,6 +3,8 @@ import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s12
 import ProjModel.Gen.iso19111.buildop.s02
 import ProjModel.Gen.iso19111.bound.s02
+import ProjModel.Gen.iso19111.model.s04
+import ProjModel.Gen.iso19111.bound.s03
 
 /-! # `iso19111::buildop`: comparison of parameters, creation with free parameters, lookup of values -/
 

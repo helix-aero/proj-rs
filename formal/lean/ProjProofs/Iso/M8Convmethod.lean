@@ -1,13 +1,11 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.convmethod.s00
 import ProjModel.Gen.iso19111.convmethod.s01
-import ProjModel.Gen.iso19111.convmethod.s02
 import ProjModel.Gen.iso19111.convmethod.s04
 import ProjModel.Gen.iso19111.crs_ops.s00
 import ProjModel.Gen.iso19111.crs_ops.s01
 import ProjModel.Gen.iso19111.crs_ops.s02
 import ProjModel.Gen.iso19111.crs_ops.s03
-import ProjModel.Gen.iso19111.crs_ops.s04
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s02
@@ -26,6 +24,8 @@ import ProjModel.Gen.iso19111.model.s17
 import ProjModel.Gen.iso19111.model.s18
 import ProjModel.Gen.iso19111.model.s20
 import ProjModel.Gen.iso19111.model.s21
+import ProjModel.Gen.iso19111.convmethod.s03
+import ProjModel.Gen.iso19111.crs_ops.s05
 
 /-! # Small functions of the change of projection method, and units -/
 

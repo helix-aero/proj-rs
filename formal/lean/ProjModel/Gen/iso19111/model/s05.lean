@@ -3,8 +3,8 @@ import ProjModel.World
 import ProjModel.Gen.iso19111.bound_import.s04
 import ProjModel.Gen.iso19111.buildop.s00
 import ProjModel.Gen.iso19111.buildop.s01
+import ProjModel.Gen.iso19111.buildop.transformations.s00
 import ProjModel.Gen.iso19111.buildop.transformations.s01
-import ProjModel.Gen.iso19111.buildop.transformations.s02
 import ProjModel.Gen.iso19111.buildop.transformations.s03
 import ProjModel.Gen.iso19111.buildop.transformations.s04
 import ProjModel.Gen.iso19111.convmethod.s04
@@ -22,6 +22,7 @@ import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s04
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.normalize.s04
 import ProjModel.Gen.iso19111.pipeline.s01
@@ -35,43 +36,42 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.Conversion.inverse_by_method {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option (Gen.iso19111.model.Conversion α)) := do
-  if (self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.code_space' (α := α) self.method) ≠ "EPSG") then
+  if self.inverted = true then
     return (← none)
-  let t'1 ← (Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) self.method)).toOption
-  let code := t'1
+  let code := Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method
   if (code = (9843 : Int)) ∨ (code = (9844 : Int)) then
     let kind := if code = (9844 : Int) then Gen.iso19111.buildop.AxisOrderReversal.Geographic3d else Gen.iso19111.buildop.AxisOrderReversal.TwoD
-    let t'2 ← ((Gen.iso19111.model.Conversion.create_axis_order_reversal (α := α)) kind).toOption
-    let inverse := t'2
+    let t'1 ← ((Gen.iso19111.model.Conversion.create_axis_order_reversal (α := α)) kind).toOption
+    let inverse := t'1
     return (← some (match (Gen.iso19111.model.Conversion.target_crs (α := α) self, Gen.iso19111.model.Conversion.source_crs (α := α) self) with | (some source, some target) => Gen.iso19111.model.Conversion.with_endpoints (α := α) inverse source target | _ => inverse))
   let name := (Gen.iso19111.geodetic_ops.inverse_operation_name (α := α)) (Gen.iso19111.model.Conversion.name (α := α) self) (Gen.iso19111.model.Conversion.source_crs (α := α) self) (Gen.iso19111.model.Conversion.target_crs (α := α) self) Gen.iso19111.geodetic_ops.NamedOperationKind.Conversion
   let props := Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) name
-  let mut t'3 : (Gen.iso19111.model.Conversion α) := default
+  let mut t'2 : (Gen.iso19111.model.Conversion α) := default
   match code with
   | 1069 =>
-    let t'5 ← (self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.code' (α := α) parameter) = "1051"))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some (Gen.iso19111.model.Measure.si_value (α := α) measure) | _ => none)
-    let factor := t'5
+    let t'4 ← (self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.code' (α := α) parameter) = "1051"))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some (Gen.iso19111.model.Measure.si_value (α := α) measure) | _ => none)
+    let factor := t'4
     if Num.eq factor (0.0 : α) then
       return (← none)
-    let t'6 ← ((Gen.iso19111.model.Conversion.create_change_vertical_unit (α := α)) props ((1.0 : α) / factor)).toOption
-    t'3 := t'6
+    let t'5 ← ((Gen.iso19111.model.Conversion.create_change_vertical_unit (α := α)) props ((1.0 : α) / factor)).toOption
+    t'2 := t'5
   | 1104 =>
-    let t'8 ← ((Gen.iso19111.model.Conversion.create_change_vertical_unit_no_conv_factor (α := α)) props).toOption
-    t'3 := t'8
+    let t'7 ← ((Gen.iso19111.model.Conversion.create_change_vertical_unit_no_conv_factor (α := α)) props).toOption
+    t'2 := t'7
   | 1068 =>
-    let t'10 ← ((Gen.iso19111.model.Conversion.create_height_depth_reversal (α := α)) props).toOption
-    t'3 := t'10
+    let t'9 ← ((Gen.iso19111.model.Conversion.create_height_depth_reversal (α := α)) props).toOption
+    t'2 := t'9
   | 9602 =>
-    let t'12 ← ((Gen.iso19111.model.Conversion.create_geographic_geocentric (α := α)) props).toOption
-    t'3 := t'12
+    let t'11 ← ((Gen.iso19111.model.Conversion.create_geographic_geocentric (α := α)) props).toOption
+    t'2 := t'11
   | _ =>
     return (← none)
-  let mut inverse := t'3
+  let mut inverse := t'2
   inverse := ({ inverse with identified := ({ inverse.identified with domains := self.identified.domains } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Conversion α))
   for identifier in self.identified.identifiers do
-    let mut identifier'14 := identifier
-    identifier'14 := ({ identifier'14 with code_space := (Gen.iso19111.buildop.inverse_code_space (α := α)) identifier'14.code_space } : Gen.iso19111.model.Identifier)
-    inverse := ({ inverse with identified := ({ inverse.identified with identifiers := inverse.identified.identifiers.push identifier'14 } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Conversion α))
+    let mut identifier'13 := identifier
+    identifier'13 := ({ identifier'13 with code_space := (Gen.iso19111.buildop.inverse_code_space (α := α)) identifier'13.code_space } : Gen.iso19111.model.Identifier)
+    inverse := ({ inverse with identified := ({ inverse.identified with identifiers := inverse.identified.identifiers.push identifier'13 } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.Conversion α))
   some (match (Gen.iso19111.model.Conversion.target_crs (α := α) self, Gen.iso19111.model.Conversion.source_crs (α := α) self) with | (some source, some target) => Gen.iso19111.model.Conversion.with_endpoints (α := α) inverse source target | _ => inverse)
 
 @[nospecialize] def Gen.iso19111.model.Conversion.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Gen.iso19111.model.Conversion α) := Id.run do
@@ -95,7 +95,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.model.Transformation.inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Gen.iso19111.model.Transformation α) := Id.run do
   let mut inverse := self
-  let changes_unit := ((!self.inverted) && (decide ((Gen.iso19111.model.OperationMethod.code_space' (α := α) self.method) = "EPSG"))) && (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) self.method) = "1069"))
+  let changes_unit := (!self.inverted) && (decide ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) = (1069 : Int)))
   let t'1 := inverse.forward
   inverse := ({ inverse with forward := none } : (Gen.iso19111.model.Transformation α))
   match t'1 with
@@ -114,7 +114,7 @@ namespace ProjModel
     if changes_unit = true then
       let t'8 := Gen.iso19111.model.Transformation.invert_unit_factor (α := α) inverse
       inverse := t'8
-    if (Gen.iso19111.model.OperationMethod.code' (α := α) self.method) = "9601" then
+    if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) self.method) = "9601" then
       let t'10 := Gen.iso19111.model.Transformation.set_accuracy_zero (α := α) inverse
       inverse := t'10
   if (Gen.iso19111.model.Transformation.has_translation_inverse (α := α) self) = true then
@@ -125,7 +125,7 @@ namespace ProjModel
     | some text =>
       inverse := ({ inverse with method := (Gen.iso19111.model.OperationMethod.proj_based (α := α)) ((Gen.iso19111.pipeline.inverted_string (α := α)) text) } : (Gen.iso19111.model.Transformation α))
     | _ =>
-      if ((¬ (changes_unit = true)) ∧ (¬ (self.point_motion = true))) ∧ ((Gen.iso19111.model.OperationMethod.code' (α := α) self.method) ≠ "9602") then
+      if ((¬ (changes_unit = true)) ∧ (¬ (self.point_motion = true))) ∧ ((Gen.iso19111.model.OperationMethod.epsg_text (α := α) self.method) ≠ "9602") then
         inverse := ({ inverse with inverted := !self.inverted } : (Gen.iso19111.model.Transformation α))
   let t'15 := inverse.source
   inverse := ({ inverse with source := inverse.target } : (Gen.iso19111.model.Transformation α))
@@ -436,11 +436,17 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
 @[nospecialize] def Gen.iso19111.model.Transformation.create_abridged_molodensky {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (shifts : (Array α)) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
   (Gen.iso19111.buildop.transformations.molodensky (α := α)) props source target (9605 : Int) shifts accuracy
 
-@[nospecialize] def Gen.iso19111.model.Transformation.create_coordinate_frame_rotation {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
-  (let code := if ((Gen.iso19111.buildop.transformations.is_geocentric (α := α)) source) = true then (1032 : Int) else (9607 : Int); let values := (Gen.iso19111.buildop.transformations.helmert_values (α := α)) #[Rs.idx helmert (0 : Int), Rs.idx helmert (1 : Int), Rs.idx helmert (2 : Int)] #[Rs.idx helmert (3 : Int), Rs.idx helmert (4 : Int), Rs.idx helmert (5 : Int)] (Rs.idx helmert (6 : Int)); (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy)
+@[nospecialize] def Gen.iso19111.model.Transformation.create_coordinate_frame_rotation {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← (Gen.iso19111.buildop.transformations.HelmertDomain.of (α := α)) source target
+  let code := Gen.iso19111.buildop.transformations.HelmertDomain.pick (α := α) t'1 (1032 : Int) (9607 : Int) (1038 : Int)
+  let values := (Gen.iso19111.buildop.transformations.helmert_values (α := α)) #[Rs.idx helmert (0 : Int), Rs.idx helmert (1 : Int), Rs.idx helmert (2 : Int)] #[Rs.idx helmert (3 : Int), Rs.idx helmert (4 : Int), Rs.idx helmert (5 : Int)] (Rs.idx helmert (6 : Int))
+  (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy
 
-@[nospecialize] def Gen.iso19111.model.Transformation.create_geocentric_translations {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (x : α) (y : α) (z : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
-  (let code := if ((Gen.iso19111.buildop.transformations.is_geocentric (α := α)) source) = true then (1031 : Int) else (9603 : Int); let values := #[(Gen.iso19111.model.ParameterValue.length (α := α)) x, (Gen.iso19111.model.ParameterValue.length (α := α)) y, (Gen.iso19111.model.ParameterValue.length (α := α)) z]; (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy)
+@[nospecialize] def Gen.iso19111.model.Transformation.create_geocentric_translations {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (x : α) (y : α) (z : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← (Gen.iso19111.buildop.transformations.HelmertDomain.of (α := α)) source target
+  let code := Gen.iso19111.buildop.transformations.HelmertDomain.pick (α := α) t'1 (1031 : Int) (9603 : Int) (1035 : Int)
+  let values := #[(Gen.iso19111.model.ParameterValue.length (α := α)) x, (Gen.iso19111.model.ParameterValue.length (α := α)) y, (Gen.iso19111.model.ParameterValue.length (α := α)) z]
+  (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy
 
 @[nospecialize] def Gen.iso19111.model.Transformation.create_geographic_2d_offsets {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (latitude : α) (longitude : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
   (Gen.iso19111.buildop.transformations.build (α := α)) props source target (9619 : Int) #[(Gen.iso19111.model.ParameterValue.angle (α := α)) latitude, (Gen.iso19111.model.ParameterValue.angle (α := α)) longitude] accuracy
@@ -460,14 +466,23 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
 @[nospecialize] def Gen.iso19111.model.Transformation.create_ntv2 {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (filename : String) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
   (Gen.iso19111.buildop.transformations.build (α := α)) props source target (9615 : Int) #[(Gen.iso19111.model.ParameterValue.filename (α := α)) filename] accuracy
 
-@[nospecialize] def Gen.iso19111.model.Transformation.create_position_vector {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
-  (let code := if ((Gen.iso19111.buildop.transformations.is_geocentric (α := α)) source) = true then (1033 : Int) else (9606 : Int); let values := (Gen.iso19111.buildop.transformations.helmert_values (α := α)) #[Rs.idx helmert (0 : Int), Rs.idx helmert (1 : Int), Rs.idx helmert (2 : Int)] #[Rs.idx helmert (3 : Int), Rs.idx helmert (4 : Int), Rs.idx helmert (5 : Int)] (Rs.idx helmert (6 : Int)); (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy)
+@[nospecialize] def Gen.iso19111.model.Transformation.create_position_vector {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← (Gen.iso19111.buildop.transformations.HelmertDomain.of (α := α)) source target
+  let code := Gen.iso19111.buildop.transformations.HelmertDomain.pick (α := α) t'1 (1033 : Int) (9606 : Int) (1037 : Int)
+  let values := (Gen.iso19111.buildop.transformations.helmert_values (α := α)) #[Rs.idx helmert (0 : Int), Rs.idx helmert (1 : Int), Rs.idx helmert (2 : Int)] #[Rs.idx helmert (3 : Int), Rs.idx helmert (4 : Int), Rs.idx helmert (5 : Int)] (Rs.idx helmert (6 : Int))
+  (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy
 
-@[nospecialize] def Gen.iso19111.model.Transformation.create_time_dependent_coordinate_frame_rotation {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (rates : (Array α)) (epoch : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
-  (let code := if ((Gen.iso19111.buildop.transformations.is_geocentric (α := α)) source) = true then (1056 : Int) else (1057 : Int); let values := (Gen.iso19111.buildop.transformations.time_dependent_values (α := α)) helmert rates epoch; (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy)
+@[nospecialize] def Gen.iso19111.model.Transformation.create_time_dependent_coordinate_frame_rotation {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (rates : (Array α)) (epoch : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← (Gen.iso19111.buildop.transformations.HelmertDomain.of (α := α)) source target
+  let code := Gen.iso19111.buildop.transformations.HelmertDomain.pick (α := α) t'1 (1056 : Int) (1057 : Int) (1058 : Int)
+  let values := (Gen.iso19111.buildop.transformations.time_dependent_values (α := α)) helmert rates epoch
+  (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy
 
-@[nospecialize] def Gen.iso19111.model.Transformation.create_time_dependent_position_vector {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (rates : (Array α)) (epoch : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) :=
-  (let code := if ((Gen.iso19111.buildop.transformations.is_geocentric (α := α)) source) = true then (1053 : Int) else (1054 : Int); let values := (Gen.iso19111.buildop.transformations.time_dependent_values (α := α)) helmert rates epoch; (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy)
+@[nospecialize] def Gen.iso19111.model.Transformation.create_time_dependent_position_vector {α : Type} [Num α] (props : Gen.iso19111.buildop.OpProps) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (helmert : (Array α)) (rates : (Array α)) (epoch : α) (accuracy : (Option α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let t'1 ← (Gen.iso19111.buildop.transformations.HelmertDomain.of (α := α)) source target
+  let code := Gen.iso19111.buildop.transformations.HelmertDomain.pick (α := α) t'1 (1053 : Int) (1054 : Int) (1055 : Int)
+  let values := (Gen.iso19111.buildop.transformations.time_dependent_values (α := α)) helmert rates epoch
+  (Gen.iso19111.buildop.transformations.build (α := α)) props source target code values accuracy
 
 @[nospecialize] def Gen.iso19111.model.Transformation.create_towgs84 {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (values : (Array α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   if ((Int.ofNat values.size) ≠ (3 : Int)) ∧ ((Int.ofNat values.size) ≠ (7 : Int)) then

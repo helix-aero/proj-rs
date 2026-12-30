@@ -8,7 +8,6 @@ import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.pipeline.s00
 import ProjModel.Gen.iso19111.pipeline.s01
-import ProjModel.Gen.iso19111.transform_export.s02
 import ProjModel.Gen.iso19111.transform_export.s03
 
 set_option linter.unusedVariables false

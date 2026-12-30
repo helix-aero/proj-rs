@@ -3,6 +3,7 @@ import ProjModel.Gen.iso19111.wkt_import.s01
 import ProjModel.Gen.iso19111.wkt_import.s03
 import ProjModel.Gen.iso19111.wkt.s02
 import ProjModel.Gen.iso19111.wkt.s04
+import ProjModel.Gen.iso19111.wkt.s03
 
 /-! # Values read from and written to WKT, over the reals -/
 
@@ -52,8 +53,8 @@ theorem m4_one_not_zero (p : Parameter ℝ) (h : is_one_measure (α := ℝ) p = 
 when their value is zero. -/
 theorem m4_omitted_zero (c : Conversion ℝ) (p : Parameter ℝ) (h : omitted_zero_parameter (α := ℝ) c p = true) :
     (∃ m, p.value = .Measure m ∧ m.value * m.unit.factor = 0) ∧
-      ((c.method.code = "1028" ∨ c.method.code = "1029") ∧ p.code = "8801" ∨
-        c.method.code = "9838" ∧ (p.code = "8806" ∨ p.code = "8807")) := by
+      ((c.method.epsg_text = "1028" ∨ c.method.epsg_text = "1029") ∧ p.code = "8801" ∨
+        c.method.epsg_text = "9838" ∧ (p.code = "8806" ∨ p.code = "8807")) := by
   have z : ∀ b : Bool, b = (match p.value with
       | .Measure m => if Num.eq (Measure.si_value (α := ℝ) m) (0.0 : ℝ) then true else false
       | _ => false) → b = true → ∃ m, p.value = .Measure m ∧ m.value * m.unit.factor = 0 := by

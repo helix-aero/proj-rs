@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.json.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.niche.s00
 import ProjModel.Gen.iso19111.niche.s02
 import ProjModel.Gen.iso19111.pipeline.s00
@@ -19,6 +20,12 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.iso19111.transform_export.epsg_method_code {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) : Int :=
+  Gen.iso19111.model.OperationMethod.epsg_number (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)
+
+@[nospecialize] def Gen.iso19111.transform_export.helmert_kind {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) : (Option Gen.iso19111.transform_export.HelmertKind) :=
+  (let code := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation; let name := Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation); let count := Int.ofNat (Gen.iso19111.model.Transformation.parameters' (α := α) operation).size; let time_dependent := (Gen.iso19111.transform_export.is_time_dependent (α := α)) name; let is_position_vector := ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Position Vector") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "PV"); let is_coordinate_frame := ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Coordinate Frame") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "CF"); let form := fun position_vector params full_matrix => ({ position_vector := position_vector, params := params, full_matrix := full_matrix } : Gen.iso19111.transform_export.HelmertKind); if (decide ((code = (1132 : Int)) ∨ (code = (1133 : Int)) ∨ (code = (1140 : Int)))) = true then (some (form false Gen.iso19111.transform_export.HelmertParams.Seven true)) else (if (((count = (7 : Int)) ∧ (is_coordinate_frame = true)) ∧ (¬ (time_dependent = true))) ∨ ((decide ((code = (1032 : Int)) ∨ (code = (9607 : Int)) ∨ (code = (1038 : Int)) ∨ (code = (1149 : Int)))) = true) then (some (form false Gen.iso19111.transform_export.HelmertParams.Seven false)) else (if (((count = (15 : Int)) ∧ (is_coordinate_frame = true)) ∧ (time_dependent = true)) ∨ ((decide ((1056 : Int) ≤ code ∧ code ≤ (1058 : Int))) = true) then (some (form false Gen.iso19111.transform_export.HelmertParams.Fifteen false)) else (if (((count = (7 : Int)) ∧ (is_position_vector = true)) ∧ (¬ (time_dependent = true))) ∨ ((decide ((code = (1033 : Int)) ∨ (code = (9606 : Int)) ∨ (code = (1037 : Int)))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Seven false)) else (if (((count = (15 : Int)) ∧ (is_position_vector = true)) ∧ (time_dependent = true)) ∨ ((decide ((1053 : Int) ≤ code ∧ code ≤ (1055 : Int))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Fifteen false)) else (if ((count = (3 : Int)) ∧ (((Gen.iso19111.transform_export.ci_contains (α := α)) name "Geocentric translations") = true)) ∨ ((decide ((code = (1031 : Int)) ∨ (code = (9603 : Int)) ∨ (code = (1035 : Int)))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Three false)) else none))))))
 
 @[nospecialize] def Gen.iso19111.transform_export.axis_order_reversal {α : Type} [Num α] (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
@@ -215,6 +222,9 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.transform_export.vertical_axis {α : Type} [Num α] (crs : (Option (Gen.iso19111.model.Crs α))) : (Option (Gen.iso19111.model.Axis α)) :=
   (let t'1 := crs; match t'1 with | some (Gen.iso19111.model.Crs.Vertical vertical) => some (Gen.iso19111.model.VerticalCS.axis' (α := α) (Gen.iso19111.model.VerticalCRS.coordinate_system' (α := α) vertical)) | some (Gen.iso19111.model.Crs.Derived derived) => (if ((Gen.iso19111.niche.DerivedCRS.kind (α := α) derived) = Gen.iso19111.niche.DerivedKind.Vertical) then (Rs.getO (Gen.iso19111.model.CoordinateSystem.axes (α := α) (Gen.iso19111.niche.DerivedCRS.coordinate_system' (α := α) derived)) 0) else (match t'1 with | _ => none)) | _ => (match t'1 with | _ => none))
 
+@[nospecialize] def Gen.iso19111.transform_export.conversion_method_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : Int :=
+  Gen.iso19111.model.OperationMethod.epsg_number (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)
+
 @[nospecialize] def Gen.iso19111.transform_export.offset_axes.once {α : Type} [Num α] (rec' : ∀ (crs : (Gen.iso19111.model.Crs α)) (message : String), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α)))) (crs : (Gen.iso19111.model.Crs α)) (message : String) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) :=
   (let refused := fun (_ : Unit) => Gen.iso19111.model.FactoryError.Format message; match crs with | Gen.iso19111.model.Crs.Geographic geographic | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic geographic) => .ok (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)) | Gen.iso19111.model.Crs.Derived derived => (match Gen.iso19111.niche.DerivedCRS.coordinate_system' (α := α) derived with | Gen.iso19111.model.CoordinateSystem.Ellipsoidal system => .ok (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) system) | _ => .error (refused ())) | Gen.iso19111.model.Crs.Bound bound => (rec') (Gen.iso19111.model.BoundCRS.source_crs (α := α) bound) message | _ => .error (refused ()))
 
@@ -260,6 +270,9 @@ namespace ProjModel
   | .error _ => pure ()
   Except.map (fun _ => ()) t'19
   return formatter
+
+@[nospecialize] def Gen.iso19111.transform_export.is_geographic_offset {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : Bool :=
+  (let code := (Gen.iso19111.transform_export.conversion_method_code (α := α)) conversion; (decide (code = (Gen.iso19111.transform_export.METHOD_GEOGRAPHIC2D_OFFSETS (α := α) : Int))) || (decide (code = (Gen.iso19111.transform_export.METHOD_GEOGRAPHIC3D_OFFSETS (α := α) : Int))))
 
 @[nospecialize] def Gen.iso19111.transform_export.geocentric_ellipsoid_steps {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut formatter := formatter
@@ -527,6 +540,36 @@ namespace ProjModel
     formatter := t'44
     return (true, formatter)
   return (false, formatter)
+
+@[nospecialize] def Gen.iso19111.transform_export.vertical_grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
+  let mut formatter := formatter
+  let code := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation
+  if code = (Gen.iso19111.transform_export.METHOD_VERTCON (α := α) : Int) then
+    let some file := (Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_VERTICAL_OFFSET_FILE (α := α) : Int)
+      | return (false, formatter)
+    let grid := Gen.iso19111.pipeline.PipelineFormatter.grid_name (α := α) formatter file
+    let multiplier := if (Rs.contains grid (Rs.pStr ".tif")) = true then (1.0 : α) else (0.001 : α)
+    let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "vgridshift"
+    formatter := t'2
+    let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "grids" grid
+    formatter := t'4
+    let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "multiplier" multiplier
+    formatter := t'6
+    return (true, formatter)
+  let reverse := (decide (code = (Gen.iso19111.transform_export.METHOD_NRCAN_BYN (α := α) : Int))) || (decide (code = (Gen.iso19111.transform_export.METHOD_NRCAN_GEOID_DIFFERENCE (α := α) : Int)))
+  if (¬ (reverse = true)) ∧ (¬ (((Gen.iso19111.transform_export.REGULAR_VERTICAL_GRID_METHODS (α := α) : (Array Int)).contains code) = true)) then
+    return (false, formatter)
+  let file := ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_VERTICAL_OFFSET_FILE (α := α) : Int)).or ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_GEOID_MODEL_DIFFERENCE_FILE (α := α) : Int))
+  let some file'7 := file
+    | return (false, formatter)
+  let grid := Gen.iso19111.pipeline.PipelineFormatter.grid_name (α := α) formatter file'7
+  let t'9 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "vgridshift"
+  formatter := t'9
+  let t'11 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "grids" grid
+  formatter := t'11
+  let t'13 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "multiplier" (if reverse = true then (-1.0 : α) else (1.0 : α))
+  formatter := t'13
+  return (true, formatter)
 
 @[nospecialize] def Gen.iso19111.transform_export.height_to_geog3d_grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
   let mut formatter := formatter

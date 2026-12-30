@@ -123,7 +123,7 @@ theorem m3_domain_none (o : Obj α) : Reader.build_domain o = .ok none ↔
 /-- The unit names that need no factor, and the refusal of any other bare name. -/
 theorem m3_get_unit_name (o : Obj α) (k n : String) (u : UnitOfMeasure α) (h : o.get k = some (.String n)) :
     get_unit o k = .ok u ↔ (n = "metre" ∧ u = UnitOfMeasure.metre) ∨ (n = "degree" ∧ u = UnitOfMeasure.degree) ∨
-      (n = "unity" ∧ u = UnitOfMeasure.new "unity" 1.0 UnitKind.Scale) := by
+      (n = "unity" ∧ u = UnitOfMeasure.unity.with_identifier "EPSG" "9201") := by
   have hv : get_value o k = .ok (.String n) := by unfold get_value; simp [h]
   unfold get_unit invalid
   simp only [hv, bind, Except.bind, pure, Except.pure]

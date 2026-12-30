@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/iso19111/transform_export.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.iso19111.buildop.s00
 import ProjModel.Gen.iso19111.json.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.pipeline.s00
@@ -40,6 +41,9 @@ namespace ProjModel
             | _ =>
               return none
   return some t'1
+
+@[nospecialize] def Gen.iso19111.transform_export.measure_named {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
+  parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.names_match (α := α)) (Gen.iso19111.model.Parameter.name' (α := α) parameter) name) = true then (match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
 
 @[nospecialize] def Gen.iso19111.transform_export.units_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.UnitOfMeasure α)) (right : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
   (let left_si := Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) left; decide ((Num.abs (left_si - (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right))) ≤ ((1.0e-10 : α) * (Num.abs left_si))))

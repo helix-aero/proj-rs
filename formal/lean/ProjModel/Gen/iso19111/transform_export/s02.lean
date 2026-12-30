@@ -16,16 +16,6 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] def Gen.iso19111.transform_export.epsg_method_code {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) : Int := Id.run do
-  let method := Gen.iso19111.model.Transformation.method' (α := α) operation
-  let identified := if (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) method)).toOption.getD (0 : Int)) else (0 : Int)
-  if identified ≠ (0 : Int) then
-    return identified
-  return (Option.map (fun (known : Gen.iso19111.parammap.MethodMap) => known.epsg_code) ((Gen.iso19111.parammap.method_by_name (α := α)) (Gen.iso19111.model.OperationMethod.name' (α := α) method))).getD (0 : Int)
-
-@[nospecialize] def Gen.iso19111.transform_export.helmert_kind {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) : (Option Gen.iso19111.transform_export.HelmertKind) :=
-  (let code := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation; let name := Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation); let count := Int.ofNat (Gen.iso19111.model.Transformation.parameters' (α := α) operation).size; let time_dependent := (Gen.iso19111.transform_export.is_time_dependent (α := α)) name; let is_position_vector := ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Position Vector") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "PV"); let is_coordinate_frame := ((Gen.iso19111.transform_export.ci_contains (α := α)) name "Coordinate Frame") || ((Gen.iso19111.transform_export.ci_contains (α := α)) name "CF"); let form := fun position_vector params full_matrix => ({ position_vector := position_vector, params := params, full_matrix := full_matrix } : Gen.iso19111.transform_export.HelmertKind); if (decide ((code = (1132 : Int)) ∨ (code = (1133 : Int)) ∨ (code = (1140 : Int)))) = true then (some (form false Gen.iso19111.transform_export.HelmertParams.Seven true)) else (if (((count = (7 : Int)) ∧ (is_coordinate_frame = true)) ∧ (¬ (time_dependent = true))) ∨ ((decide ((code = (1032 : Int)) ∨ (code = (9607 : Int)) ∨ (code = (1038 : Int)) ∨ (code = (1149 : Int)))) = true) then (some (form false Gen.iso19111.transform_export.HelmertParams.Seven false)) else (if (((count = (15 : Int)) ∧ (is_coordinate_frame = true)) ∧ (time_dependent = true)) ∨ ((decide ((1056 : Int) ≤ code ∧ code ≤ (1058 : Int))) = true) then (some (form false Gen.iso19111.transform_export.HelmertParams.Fifteen false)) else (if (((count = (7 : Int)) ∧ (is_position_vector = true)) ∧ (¬ (time_dependent = true))) ∨ ((decide ((code = (1033 : Int)) ∨ (code = (9606 : Int)) ∨ (code = (1037 : Int)))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Seven false)) else (if (((count = (15 : Int)) ∧ (is_position_vector = true)) ∧ (time_dependent = true)) ∨ ((decide ((1053 : Int) ≤ code ∧ code ≤ (1055 : Int))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Fifteen false)) else (if ((count = (3 : Int)) ∧ (((Gen.iso19111.transform_export.ci_contains (α := α)) name "Geocentric translations") = true)) ∨ ((decide ((code = (1031 : Int)) ∨ (code = (9603 : Int)) ∨ (code = (1035 : Int)))) = true) then (some (form true Gen.iso19111.transform_export.HelmertParams.Three false)) else none))))))
-
 @[nospecialize] def Gen.iso19111.transform_export.measure_in {α : Type} [Num α] (parameters : (Array (Gen.iso19111.model.Parameter α))) (code : Int) : (Option (Gen.iso19111.model.Measure α)) :=
   parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if (Gen.iso19111.model.Parameter.epsg_code (α := α) parameter) = code then (match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
 
@@ -49,6 +39,38 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.transform_export.numeric {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) (to_si : α) : α :=
   ((Gen.iso19111.transform_export.si_value (α := α)) operation code) / to_si
+
+@[nospecialize] def Gen.iso19111.transform_export.affine_3d_steps {α : Type} [Num α] (method_name : String) (parameters : (Array (Gen.iso19111.model.Parameter α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut formatter := formatter
+  let raw := fun code => (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_of_method (α := α)) method_name parameters code)).getD (0.0 : α)
+  let named := fun (name : String) => (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_named (α := α)) parameters name)).getD (0.0 : α)
+  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "affine"
+  formatter := t'2
+  let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "xoff" (raw (8623 : Int))
+  formatter := t'4
+  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s11" (raw (8624 : Int))
+  formatter := t'6
+  let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s12" (raw (8625 : Int))
+  formatter := t'8
+  let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s13" (named "A3")
+  formatter := t'10
+  let t'12 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "yoff" (raw (8639 : Int))
+  formatter := t'12
+  let t'14 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s21" (raw (8640 : Int))
+  formatter := t'14
+  let t'16 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s22" (raw (8641 : Int))
+  formatter := t'16
+  let t'18 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s23" (named "B3")
+  formatter := t'18
+  let t'20 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "zoff" (named "C0")
+  formatter := t'20
+  let t'22 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s31" (named "C1")
+  formatter := t'22
+  let t'24 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s32" (named "C2")
+  formatter := t'24
+  let t'26 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s33" (named "C3")
+  formatter := t'26
+  return formatter
 
 @[nospecialize] def Gen.iso19111.transform_export.affine_steps {α : Type} [Num α] (method_name : String) (parameters : (Array (Gen.iso19111.model.Parameter α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut formatter := formatter
@@ -269,9 +291,6 @@ deriving Inhabited
     pure ()
   return formatter
 
-@[nospecialize] def Gen.iso19111.transform_export.conversion_method_code {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : Int :=
-  (let method := Gen.iso19111.model.Conversion.method' (α := α) conversion; if (Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.OperationMethod.code' (α := α) method)).toOption.getD (0 : Int)) else (0 : Int))
-
 @[nospecialize] def Gen.iso19111.transform_export.parameter_si {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) : α :=
   (((Gen.iso19111.model.Conversion.parameters' (α := α) conversion).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (Id.run do
           if (Gen.iso19111.model.Parameter.epsg_code (α := α) parameter) ≠ code then
@@ -284,9 +303,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.transform_export.parameter_numeric {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : Int) (to_si : α) : α :=
   ((Gen.iso19111.transform_export.parameter_si (α := α)) conversion code) / to_si
-
-@[nospecialize] def Gen.iso19111.transform_export.is_geographic_offset {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : Bool :=
-  (let code := (Gen.iso19111.transform_export.conversion_method_code (α := α)) conversion; (decide (code = (Gen.iso19111.transform_export.METHOD_GEOGRAPHIC2D_OFFSETS (α := α) : Int))) || (decide (code = (Gen.iso19111.transform_export.METHOD_GEOGRAPHIC3D_OFFSETS (α := α) : Int))))
 
 @[nospecialize] def Gen.iso19111.transform_export.add_epoch_step {α : Type} [Num α] (year : α) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut formatter := formatter
@@ -302,41 +318,10 @@ deriving Inhabited
   formatter := t'2
   return formatter
 
-@[nospecialize] def Gen.iso19111.transform_export.measure_by_name {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
-  (Gen.iso19111.model.Transformation.parameters' (α := α) operation).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.names_match (α := α)) (Gen.iso19111.model.Parameter.name' (α := α) parameter) name) = true then (match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
-
-@[nospecialize] def Gen.iso19111.transform_export.raw_value {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) : α :=
-  (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_by_code (α := α)) operation code)).getD (0.0 : α)
-
 @[nospecialize] def Gen.iso19111.transform_export.affine_3d {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
-  let named := fun (name : String) => (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_by_name (α := α)) operation name)).getD (0.0 : α)
-  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "affine"
+  let t'2 := Gen.iso19111.transform_export.affine_3d_steps (α := α) (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)) (Gen.iso19111.model.Transformation.parameters' (α := α) operation) formatter
   formatter := t'2
-  let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "xoff" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8623 : Int))
-  formatter := t'4
-  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s11" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8624 : Int))
-  formatter := t'6
-  let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s12" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8625 : Int))
-  formatter := t'8
-  let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s13" (named "A3")
-  formatter := t'10
-  let t'12 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "yoff" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8639 : Int))
-  formatter := t'12
-  let t'14 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s21" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8640 : Int))
-  formatter := t'14
-  let t'16 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s22" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8641 : Int))
-  formatter := t'16
-  let t'18 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s23" (named "B3")
-  formatter := t'18
-  let t'20 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "zoff" (named "C0")
-  formatter := t'20
-  let t'22 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s31" (named "C1")
-  formatter := t'22
-  let t'24 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s32" (named "C2")
-  formatter := t'24
-  let t'26 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s33" (named "C3")
-  formatter := t'26
   return formatter
 
 @[nospecialize] def Gen.iso19111.transform_export.grid_offset_axes {α : Type} [Num α] (crs : (Option (Gen.iso19111.model.Crs α))) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Axis α))) := do
@@ -509,36 +494,6 @@ deriving Inhabited
   let t'2 := Gen.iso19111.transform_export.cartesian_unit_and_axis_swap (α := α) (Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) projected)) formatter
   formatter := t'2
   return formatter
-
-@[nospecialize] def Gen.iso19111.transform_export.vertical_grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
-  let mut formatter := formatter
-  let code := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation
-  if code = (Gen.iso19111.transform_export.METHOD_VERTCON (α := α) : Int) then
-    let some file := (Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_VERTICAL_OFFSET_FILE (α := α) : Int)
-      | return (false, formatter)
-    let grid := Gen.iso19111.pipeline.PipelineFormatter.grid_name (α := α) formatter file
-    let multiplier := if (Rs.contains grid (Rs.pStr ".tif")) = true then (1.0 : α) else (0.001 : α)
-    let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "vgridshift"
-    formatter := t'2
-    let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "grids" grid
-    formatter := t'4
-    let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "multiplier" multiplier
-    formatter := t'6
-    return (true, formatter)
-  let reverse := (decide (code = (Gen.iso19111.transform_export.METHOD_NRCAN_BYN (α := α) : Int))) || (decide (code = (Gen.iso19111.transform_export.METHOD_NRCAN_GEOID_DIFFERENCE (α := α) : Int)))
-  if (¬ (reverse = true)) ∧ (¬ (((Gen.iso19111.transform_export.REGULAR_VERTICAL_GRID_METHODS (α := α) : (Array Int)).contains code) = true)) then
-    return (false, formatter)
-  let file := ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_VERTICAL_OFFSET_FILE (α := α) : Int)).or ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_GEOID_MODEL_DIFFERENCE_FILE (α := α) : Int))
-  let some file'7 := file
-    | return (false, formatter)
-  let grid := Gen.iso19111.pipeline.PipelineFormatter.grid_name (α := α) formatter file'7
-  let t'9 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "vgridshift"
-  formatter := t'9
-  let t'11 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "grids" grid
-  formatter := t'11
-  let t'13 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "multiplier" (if reverse = true then (-1.0 : α) else (1.0 : α))
-  formatter := t'13
-  return (true, formatter)
 
 @[nospecialize] def Gen.iso19111.transform_export.inverse_constant_geoid_height {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (source : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter

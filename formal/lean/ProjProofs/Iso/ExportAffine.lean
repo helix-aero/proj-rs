@@ -58,38 +58,39 @@ theorem similarity_geometry (X0 Y0 k θ : ℝ) (self : Affine ℝ) (hc : self.fo
 (codes 8623-8625, 8639-8641), each in its own unit. It cannot fail. -/
 theorem affine_written (op : Transformation ℝ) (f : PipelineFormatter) :
     affine (α := ℝ) op f = .ok (built f "affine"
-      [("xoff", proj_number (α := ℝ) (raw_value (α := ℝ) op 8623)),
-       ("s11", proj_number (α := ℝ) (raw_value (α := ℝ) op 8624)),
-       ("s12", proj_number (α := ℝ) (raw_value (α := ℝ) op 8625)),
-       ("yoff", proj_number (α := ℝ) (raw_value (α := ℝ) op 8639)),
-       ("s21", proj_number (α := ℝ) (raw_value (α := ℝ) op 8640)),
-       ("s22", proj_number (α := ℝ) (raw_value (α := ℝ) op 8641))]) := by
-  unfold affine affine_steps
-  simp only [Id.run, id_pure, id_bind, add_step_built, number_built, List.nil_append, List.cons_append]
+      [("xoff", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8623)),
+       ("s11", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8624)),
+       ("s12", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8625)),
+       ("yoff", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8639)),
+       ("s21", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8640)),
+       ("s22", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8641))]) := by
+  have z : (0.0 : ℝ) = 0 := zero_lit
+  unfold affine affine_steps rawOf
+  simp only [Id.run, id_pure, id_bind, add_step_built, number_built, List.nil_append, List.cons_append, z]
   rfl
 
 /-- A parameter found by name, in its own unit, zero when absent. -/
 noncomputable def named (op : Transformation ℝ) (n : String) : ℝ :=
-  ((measure_by_name (α := ℝ) op n).map (Measure.value' (α := ℝ))).getD 0
+  ((measure_named (α := ℝ) op.parameters n).map (Measure.value' (α := ℝ))).getD 0
 
 /-- The 3D parametric transformation: the twelve coefficients by rank; `A3 B3 C0 C1 C2 C3` are found by name. -/
 theorem affine_3d_written (op : Transformation ℝ) (f : PipelineFormatter) :
     affine_3d (α := ℝ) op f = .ok (built f "affine"
-      [("xoff", proj_number (α := ℝ) (raw_value (α := ℝ) op 8623)),
-       ("s11", proj_number (α := ℝ) (raw_value (α := ℝ) op 8624)),
-       ("s12", proj_number (α := ℝ) (raw_value (α := ℝ) op 8625)),
+      [("xoff", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8623)),
+       ("s11", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8624)),
+       ("s12", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8625)),
        ("s13", proj_number (α := ℝ) (named op "A3")),
-       ("yoff", proj_number (α := ℝ) (raw_value (α := ℝ) op 8639)),
-       ("s21", proj_number (α := ℝ) (raw_value (α := ℝ) op 8640)),
-       ("s22", proj_number (α := ℝ) (raw_value (α := ℝ) op 8641)),
+       ("yoff", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8639)),
+       ("s21", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8640)),
+       ("s22", proj_number (α := ℝ) (rawOf op.method.name op.parameters 8641)),
        ("s23", proj_number (α := ℝ) (named op "B3")),
        ("zoff", proj_number (α := ℝ) (named op "C0")),
        ("s31", proj_number (α := ℝ) (named op "C1")),
        ("s32", proj_number (α := ℝ) (named op "C2")),
        ("s33", proj_number (α := ℝ) (named op "C3"))]) := by
   have z : (0.0 : ℝ) = 0 := zero_lit
-  unfold affine_3d named
-  simp only [add_step_built, number_built, List.nil_append, List.cons_append, z]
+  unfold affine_3d affine_3d_steps named rawOf
+  simp only [Id.run, id_pure, id_bind, add_step_built, number_built, List.nil_append, List.cons_append, z]
   rfl
 
 /-! ## The offsets a `geogoffset` step applies -/

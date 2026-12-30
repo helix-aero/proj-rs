@@ -3,6 +3,7 @@ import ProjModel.World
 import ProjModel.Gen.iso19111.coordinate_metadata.s02
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -29,6 +30,39 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktObject.crs {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktObject α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match self with | Gen.iso19111.wkt_import.WktObject.Crs crs => some crs | _ => none
+
+@[nospecialize] def Gen.iso19111.wkt_import.is_bare_axis_order_reversal {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
+  match operation with | Gen.iso19111.model.CoordinateOperation.Conversion conversion => ((Gen.iso19111.model.Conversion.source_crs (α := α) conversion).isNone && (Gen.iso19111.model.Conversion.target_crs (α := α) conversion).isNone) && (match Gen.iso19111.model.OperationMethod.epsg_text (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion) with | "9843" | "9844" => true | _ => false) | _ => false
+
+@[nospecialize] def Gen.iso19111.wkt_import.polar_pole_cs {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (cs : (Gen.iso19111.model.CartesianCS α)) : (Option (Gen.iso19111.model.CartesianCS α)) := do
+  let mut t'1 : (String × Bool) := default
+  match Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method with
+  | "9810" | "9820" =>
+    t'1 := ("8801", true)
+  | "9829" =>
+    t'1 := ("8832", false)
+  | _ =>
+    return (← none)
+  let (lat_code, pole_only) := t'1
+  let t'5 ← conversion.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.code = lat_code))
+  let parameter := t'5
+  let Gen.iso19111.model.ParameterValue.Measure measure := parameter.value
+    | return (← none)
+  let degrees := (measure.value * measure.unit.factor) / (Gen.iso19111.model.UnitOfMeasure.degree (α := α)).factor
+  if (pole_only = true) ∧ ((Num.abs ((Num.abs degrees) - (90.0 : α))) ≥ (1.0e-10 : α)) then
+    return (← none)
+  let mut t'6 : String := default
+  if degrees > (0.0 : α) then
+    t'6 := "south"
+  else
+    if degrees < (0.0 : α) then
+      t'6 := "north"
+    else
+      return (← none)
+  let direction := t'6
+  let t'7 ← Rs.getO cs.axes 0
+  let unit := t'7.unit
+  some ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Easting" "E" direction unit, (Gen.iso19111.model.Axis.new (α := α)) "Northing" "N" direction unit] } : (Gen.iso19111.model.CartesianCS α))
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktObject.bound {α : Type} [Num α] (self : (Gen.iso19111.wkt_import.WktObject α)) : (Option (Gen.iso19111.model.BoundCRS α)) :=
   match self with | Gen.iso19111.wkt_import.WktObject.Crs (Gen.iso19111.model.Crs.Bound crs) => some crs | _ => none

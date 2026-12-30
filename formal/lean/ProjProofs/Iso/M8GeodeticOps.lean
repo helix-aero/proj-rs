@@ -67,7 +67,7 @@ theorem m8_no_frame (a b : Crs α) (h : equiv.geodetic_frame a = none) :
 /-- With a datum on both sides, only the two ellipsoids count. -/
 theorem m8_same_ellipsoid (a b : Crs α) (x y : GeodeticReferenceFrame α) (h : equiv.geodetic_frame a = some x)
     (k : equiv.geodetic_frame b = some y) :
-    same_ellipsoid a b = x.ellipsoid.is_equivalent_to y.ellipsoid ∧ prime_meridian_si a = x.prime_meridian.longitude.si_value := by
+    same_ellipsoid a b = x.ellipsoid.is_equivalent_to_with y.ellipsoid equiv.Equivalence.Equivalent ∧ prime_meridian_si a = x.prime_meridian.longitude.si_value := by
   constructor
   · unfold same_ellipsoid; rw [h, k]; rfl
   · unfold prime_meridian_si; rw [h]; rfl

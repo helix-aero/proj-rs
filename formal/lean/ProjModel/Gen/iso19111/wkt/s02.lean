@@ -27,9 +27,6 @@ namespace ProjModel
     pure ()
   return Rs.replace method.name (Rs.pChar ' ') "_"
 
-@[nospecialize] def Gen.iso19111.wkt.omitted_zero_parameter {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (parameter : (Gen.iso19111.model.Parameter α)) : Bool :=
-  (let zero := match parameter.value with | Gen.iso19111.model.ParameterValue.Measure measure => (if (Num.eq (Gen.iso19111.model.Measure.si_value (α := α) measure) (0.0 : α)) then true else (match parameter.value with | _ => false)) | _ => (match parameter.value with | _ => false); match (conversion.method.code, parameter.code) with | ("1028", "8801") | ("1029", "8801") => zero | ("9838", "8806") | ("9838", "8807") => zero | _ => false)
-
 @[nospecialize] def Gen.iso19111.wkt.parameter_number {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (code : String) : (Except Gen.iso19111.model.FactoryError α) :=
   Rs.okOr ((conversion.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide (parameter.code = code))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match parameter.value with | Gen.iso19111.model.ParameterValue.Measure measure => some (match measure.unit.kind with | Gen.iso19111.model.UnitKind.Angular => Gen.iso19111.model.Measure.convert_to (α := α) measure (Gen.iso19111.model.UnitOfMeasure.degree (α := α)) | Gen.iso19111.model.UnitKind.Linear => Gen.iso19111.model.Measure.si_value (α := α) measure | _ => measure.value) | _ => none)) (Gen.iso19111.model.FactoryError.Format ("missing conversion parameter " ++ code))
 
@@ -67,9 +64,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.wkt.base_angular_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.UnitOfMeasure α) :=
   (let axes := match crs with | Gen.iso19111.model.GeodeticCRS.Geographic crs'1 => Gen.iso19111.model.EllipsoidalCS.axes' (α := α) crs'1.coordinate_system | Gen.iso19111.model.GeodeticCRS.Geocentric crs'2 => Gen.iso19111.model.CartesianCS.axes' (α := α) crs'2.coordinate_system | Gen.iso19111.model.GeodeticCRS.Spherical crs'3 => Gen.iso19111.model.SphericalCS.axes' (α := α) crs'3.coordinate_system; (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.Axis.unit' (α := α) axis) (Rs.getO axes 0)).getD (Gen.iso19111.model.UnitOfMeasure.degree (α := α)))
-
-@[nospecialize] def Gen.iso19111.wkt.loses_authalic_sphere {α : Type} [Num α] (crs : (Gen.iso19111.model.ProjectedCRS α)) : Bool :=
-  (let method := Gen.iso19111.model.Conversion.method' (α := α) crs.conversion; ((decide ((Gen.iso19111.model.OperationMethod.code_space' (α := α) method) = "EPSG")) && (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) method) = "1027"))) && ((Option.map (fun (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) => !(Gen.iso19111.model.Ellipsoid.is_sphere (α := α) ellipsoid)) (Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) crs))).getD false))
 
 @[nospecialize] def Gen.iso19111.wkt.writes_wkt1_axes {α : Type} [Num α] (axes : (Array (Gen.iso19111.model.Axis α))) (method : (Gen.iso19111.model.OperationMethod α)) : Bool :=
   (let east_north := ((decide ((Int.ofNat axes.size) ≥ (2 : Int))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (0 : Int))) = "east"))) && (decide ((Gen.iso19111.model.Axis.direction' (α := α) (Rs.idx axes (1 : Int))) = "north")); let implied := fun (_ : Unit) => (Option.map (fun (aux : String) => Rs.startsWith aux (Rs.pStr "axis=")) (((Gen.iso19111.wkt.lookup_method (α := α)) method).bind (fun (mapped : Gen.iso19111.parammap.MethodMap) => mapped.proj_aux))).getD false; east_north || (((Gen.iso19111.projstring.reversed_axes (α := α)) axes).isSome && (!(implied ()))))

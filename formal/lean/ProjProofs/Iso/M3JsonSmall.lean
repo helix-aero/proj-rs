@@ -233,9 +233,12 @@ theorem m3_interpolation_parameter (c : Conversion α) (p : Parameter α) (h : i
 
 /-- Only the methods 1068, 1069 and 1104 of EPSG rename a vertical CRS. -/
 theorem m3_vertical_renamed (b u : String) (m : OperationMethod α)
-    (h : OperationMethod.code_space' (α := α) m ≠ "EPSG") : vertical_renamed b m u = none := by
+    (h : m.epsg_number ≠ 1068 ∧ m.epsg_number ≠ 1069 ∧ m.epsg_number ≠ 1104) : vertical_renamed b m u = none := by
   unfold vertical_renamed
-  simp only [h, ite_false, Id.run, pure, bind]
+  simp only [Id.run, pure, bind]
+  split
+  · rename_i k; exact absurd k (by first | exact h.1 | exact h.2.1 | exact h.2.2)
+  all_goals first | rfl | (rename_i k; exact absurd k (by first | exact h.1 | exact h.2.1 | exact h.2.2))
 
 /-! ### `AUTO` codes -/
 

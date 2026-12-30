@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjProofs.Iso.Equiv
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 
 /-! # `iso19111::model`: units, measures, and the built-in ellipsoids and meridians -/
 

@@ -3,6 +3,7 @@ import ProjModel.Gen.iso19111.compound.s02
 import ProjModel.Gen.iso19111.geodetic_ops.s03
 import ProjModel.Gen.iso19111.select.s02
 import ProjModel.Gen.iso19111.select.s03
+import ProjModel.Gen.iso19111.compound.s03
 
 /-! # Axis order, prime meridian and area as the choice reads them -/
 

@@ -142,7 +142,7 @@ theorem conversion_inverse_marks (c : Conversion ℝ) (h : c.inverse_by_method =
 
 /-- An EPSG:1069 change of vertical unit that is not marked as an inverse: its factor is turned over. -/
 noncomputable def ChangesUnit (t : Transformation ℝ) : Bool :=
-  !t.inverted && decide (t.method.code_space' = "EPSG") && decide (t.method.code' = "1069")
+  !t.inverted && decide (t.method.epsg_number = 1069)
 
 /-- What `Transformation::inverse` does to every field, for a method that is not a PROJ string. -/
 noncomputable def turned (t : Transformation ℝ) : Transformation ℝ :=
@@ -159,9 +159,9 @@ noncomputable def turned (t : Transformation ℝ) : Transformation ℝ :=
       | some _ => none
       | none => some { version := t.version, accuracy_text := t.accuracy_text, unit_change := if ChangesUnit t then some t.parameters else none },
     version := match t.forward with | some f => f.version | none => none,
-    accuracy_text := match t.forward with | some f => f.accuracy_text | none => if t.method.code' = "9601" then some "0" else t.accuracy_text,
-    accuracy := match t.forward with | some _ => t.accuracy | none => if t.method.code' = "9601" then some (0.0 : ℝ) else t.accuracy,
-    inverted := if t.has_translation_inverse = false ∧ ChangesUnit t = false ∧ t.point_motion = false ∧ t.method.code' ≠ "9602" then !t.inverted else t.inverted,
+    accuracy_text := match t.forward with | some f => f.accuracy_text | none => if t.method.epsg_text = "9601" then some "0" else t.accuracy_text,
+    accuracy := match t.forward with | some _ => t.accuracy | none => if t.method.epsg_text = "9601" then some (0.0 : ℝ) else t.accuracy,
+    inverted := if t.has_translation_inverse = false ∧ ChangesUnit t = false ∧ t.point_motion = false ∧ t.method.epsg_text ≠ "9602" then !t.inverted else t.inverted,
     parameters :=
       let p := match t.forward with
         | some f => f.unit_change.getD t.parameters
@@ -179,20 +179,20 @@ private theorem t_ids (n : ℤ) (s : Transformation ℝ) (hn : n = Int.ofNat s.i
 
 theorem transformation_inverse_eq (t : Transformation ℝ) (hp : t.method.proj_based_text = none) : t.inverse = turned t := by
   unfold Transformation.inverse
-  have cu : ((!t.inverted && decide (t.method.code_space' = "EPSG")) && decide (t.method.code' = "1069")) = ChangesUnit t := rfl
+  have cu : (!t.inverted && decide (t.method.epsg_number = 1069)) = ChangesUnit t := rfl
   simp only [cu, negate_values_spec, invert_unit_factor_spec, Transformation.set_accuracy_zero, hp, id_run, id_pure, id_bind]
   cases h0 : t.forward with
   | some f =>
     obtain ⟨v, a, u⟩ := f
     cases u <;> cases h1 : t.has_translation_inverse <;> cases h2 : t.is_built_from_exports <;> cases h3 : t.point_motion <;>
-      by_cases h5 : t.method.code' = "9602" <;> cases h6 : ChangesUnit t <;>
+      by_cases h5 : t.method.epsg_text = "9602" <;> cases h6 : ChangesUnit t <;>
       simp only [if_true, if_false, reduceCtorEq, Bool.false_eq_true, h5, not_true, not_false_eq_true, and_true, and_false, true_and, false_and, ne_eq] <;>
       refine Eq.trans (t_ids _ _ ?_ _ ?_) ?_ <;> first | exact fun i x => rfl | skip
     all_goals first | rfl | skip
     all_goals simp only [turned, h0, h1, h2, h3, h5, h6, if_true, if_false, reduceCtorEq, Bool.false_eq_true, not_true, not_false_eq_true, and_true, and_false,
       true_and, false_and, ne_eq, Option.getD_some, Option.getD_none]
   | none =>
-    by_cases h4 : t.method.code' = "9601"
+    by_cases h4 : t.method.epsg_text = "9601"
     · have h5 : ¬ ("9601" : String) = "9602" := by decide
       cases h1 : t.has_translation_inverse <;> cases h2 : t.is_built_from_exports <;> cases h3 : t.point_motion <;> cases h6 : ChangesUnit t <;>
         simp only [if_true, if_false, reduceCtorEq, Bool.false_eq_true, h4, h5, not_true, not_false_eq_true, and_true, and_false, true_and, false_and, ne_eq] <;>
@@ -202,7 +202,7 @@ theorem transformation_inverse_eq (t : Transformation ℝ) (hp : t.method.proj_b
         true_and, false_and, ne_eq]
     · have h7 : ¬ ("9602" : String) = "9601" := by decide
       cases h1 : t.has_translation_inverse <;> cases h2 : t.is_built_from_exports <;> cases h3 : t.point_motion <;>
-        by_cases h5 : t.method.code' = "9602" <;> cases h6 : ChangesUnit t <;>
+        by_cases h5 : t.method.epsg_text = "9602" <;> cases h6 : ChangesUnit t <;>
         simp only [if_true, if_false, reduceCtorEq, Bool.false_eq_true, h4, h5, not_true, not_false_eq_true, and_true, and_false, true_and, false_and, ne_eq] <;>
         refine Eq.trans (t_ids _ _ ?_ _ ?_) ?_ <;> first | exact fun i x => rfl | skip
       all_goals first | rfl | skip
@@ -211,11 +211,11 @@ theorem transformation_inverse_eq (t : Transformation ℝ) (hp : t.method.proj_b
 
 /-- The inverse of the inverse of a transformation is that transformation: every field but the name, the identifiers and the accuracy (the inverse of
 EPSG:9601, longitude rotation, sets it to 0), for one whose method is not a PROJ string and that was not built from exports. `inverted` false and no kept
-forward fields are what every constructor starts from. -/
+forward fields are what every constructor starts from; the number 1069 is read from the code or, without one, from the name. -/
 theorem transformation_inverse_twice (t : Transformation ℝ) (hp : t.method.proj_based_text = none) (hx : t.is_built_from_exports = false)
-    (hf : t.forward = none) (hi : t.inverted = false) :
+    (hf : t.forward = none) (hi : t.inverted = false) (hu : t.method.epsg_number = 1069 → t.method.epsg_text = "1069") :
     ({ t.inverse.inverse with identified := t.identified, accuracy := t.accuracy } : Transformation ℝ) = t ∧
-    (t.method.code' ≠ "9601" → t.inverse.inverse.accuracy = t.accuracy) := by
+    (t.method.epsg_text ≠ "9601" → t.inverse.inverse.accuracy = t.accuracy) := by
   have m : (turned t).method = t.method := rfl
   have tr : (turned t).has_translation_inverse = t.has_translation_inverse := rfl
   have ex : (turned t).is_built_from_exports = false := hx
@@ -225,7 +225,7 @@ theorem transformation_inverse_twice (t : Transformation ℝ) (hp : t.method.pro
     apply Array.ext (by simp)
     intro i a b
     simp [opposite_twice]
-  have iv : (turned t).inverted = if t.has_translation_inverse = false ∧ ChangesUnit t = false ∧ t.point_motion = false ∧ t.method.code' ≠ "9602" then true else false := by
+  have iv : (turned t).inverted = if t.has_translation_inverse = false ∧ ChangesUnit t = false ∧ t.point_motion = false ∧ t.method.epsg_text ≠ "9602" then true else false := by
     simp only [turned, hi, Bool.not_false]
   have cu : ChangesUnit t = true → ChangesUnit (turned t) = true := by
     intro h
@@ -237,12 +237,12 @@ theorem transformation_inverse_twice (t : Transformation ℝ) (hp : t.method.pro
     unfold ChangesUnit at h ⊢
     rw [hi] at h; rw [m]
     simp only [Bool.not_false, Bool.true_and] at h
-    rw [Bool.and_assoc, h, Bool.and_false]
+    rw [h, Bool.and_false]
   have ct : ChangesUnit t = true → t.has_translation_inverse = false := by
     intro h
     unfold ChangesUnit at h
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    have c : t.method.code = "1069" := h.2
+    have c : t.method.epsg_text = "1069" := hu h.2
     unfold Transformation.has_translation_inverse
     rw [c]
     decide +kernel
@@ -263,7 +263,7 @@ theorem transformation_inverse_twice (t : Transformation ℝ) (hp : t.method.pro
                · rfl
                · exact oo
   have e2 : (turned (turned t)).inverted = t.inverted := by
-    show (if (turned t).has_translation_inverse = false ∧ ChangesUnit (turned t) = false ∧ (turned t).point_motion = false ∧ (turned t).method.code' ≠ "9602"
+    show (if (turned t).has_translation_inverse = false ∧ ChangesUnit (turned t) = false ∧ (turned t).point_motion = false ∧ (turned t).method.epsg_text ≠ "9602"
       then !(turned t).inverted else (turned t).inverted) = _
     rw [tr, pm, m, iv, hi]
     cases h1 : ChangesUnit t with
@@ -290,12 +290,12 @@ theorem transformation_inverse_twice (t : Transformation ℝ) (hp : t.method.pro
   · intro c
     show (match (turned t).forward with | some _ => (turned t).accuracy | none => _) = _
     rw [fw]
-    show (match t.forward with | some _ => t.accuracy | none => if t.method.code' = "9601" then some (0.0 : ℝ) else t.accuracy) = _
+    show (match t.forward with | some _ => t.accuracy | none => if t.method.epsg_text = "9601" then some (0.0 : ℝ) else t.accuracy) = _
     rw [hf]
     exact if_neg c
 
-/-- A conversion already marked as an inverse, or of another authority than EPSG, has no method of its own for its inverse. -/
-theorem inverse_by_method_none (c : Conversion ℝ) (h : c.inverted = true ∨ c.method.code_space' ≠ "EPSG") : c.inverse_by_method = none := by
+/-- A conversion already marked as an inverse has no method of its own for its inverse. -/
+theorem inverse_by_method_none (c : Conversion ℝ) (h : c.inverted = true) : c.inverse_by_method = none := by
   unfold Conversion.inverse_by_method
   rw [if_pos h]
 
@@ -304,7 +304,7 @@ are lost. -/
 theorem conversion_inverse_twice (c : Conversion ℝ) (h : c.inverse_by_method = none) (hi : c.inverted = false) :
     ({ c.inverse.inverse with identified := c.identified } : Conversion ℝ) = { c with source_epoch := none, target_epoch := none } := by
   have k : c.inverse.inverted = true := by rw [conversion_inverse_marks c h]; simp [hi]
-  rw [conversion_inverse_marks c.inverse (inverse_by_method_none _ (Or.inl k)), conversion_inverse_marks c h]
+  rw [conversion_inverse_marks c.inverse (inverse_by_method_none _ k), conversion_inverse_marks c h]
   simp only [Bool.not_not]
 
 private theorem c_ids (n : ℤ) (s : ConcatenatedOperation ℝ) (hn : n = Int.ofNat s.identified.identifiers.size)

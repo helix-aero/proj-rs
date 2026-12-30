@@ -6,6 +6,7 @@ import ProjModel.Gen.iso19111.identify.s06
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.model.s05
 import ProjModel.Gen.iso19111.model.s10
+import ProjModel.Gen.iso19111.model.s04
 
 /-! # Order of the answers, TOWGS84, equivalence with the database -/
 

@@ -99,14 +99,22 @@ theorem m5_molodensky (props : OpProps) (S T : Crs ℝ) (x y z da df : ℝ) (acc
    build_made props S T acc 9605 [8605, 8606, 8607, 8654, 8655] [.length x, .length y, .length z, .length da, .scale df]
      ⟨_, rfl, rfl, rfl⟩ (by decide) (by decide) (by decide) rfl⟩
 
-/-- Three translations are the method 1031 between geodetic CRS and 9603 from any other. -/
+/-- Three translations are the method 1031 between geocentric CRS, 9603 between 2D geographic ones and 1035 between geographic
+ones of which one is 3D; two CRS that do not go together are refused. -/
 theorem m5_translations (props : OpProps) (S T : Crs ℝ) (x y z : ℝ) (acc : Option ℝ) :
-    Made props acc (Transformation.create_geocentric_translations props S T x y z acc)
-      (if is_geocentric S = true then 1031 else 9603) [("8605", .length x), ("8606", .length y), ("8607", .length z)] := by
+    (∀ d, transformations.HelmertDomain.of S T = .ok d →
+      Made props acc (Transformation.create_geocentric_translations props S T x y z acc)
+        (match d with | .Geocentric => 1031 | .Geographic2D => 9603 | .Geographic3D => 1035)
+        [("8605", .length x), ("8606", .length y), ("8607", .length z)]) ∧
+    (∀ e, transformations.HelmertDomain.of S T = .error e →
+      Transformation.create_geocentric_translations props S T x y z acc = .error e) := by
   unfold Transformation.create_geocentric_translations
-  cases is_geocentric S
-  · exact build_made props S T acc 9603 [8605, 8606, 8607] [.length x, .length y, .length z] ⟨_, rfl, rfl, rfl⟩ (by decide) (by decide) (by decide) rfl
+  refine ⟨fun d h => ?_, fun e h => by rw [h]; rfl⟩
+  rw [h]
+  cases d
   · exact build_made props S T acc 1031 [8605, 8606, 8607] [.length x, .length y, .length z] ⟨_, rfl, rfl, rfl⟩ (by decide) (by decide) (by decide) rfl
+  · exact build_made props S T acc 9603 [8605, 8606, 8607] [.length x, .length y, .length z] ⟨_, rfl, rfl, rfl⟩ (by decide) (by decide) (by decide) rfl
+  · exact build_made props S T acc 1035 [8605, 8606, 8607] [.length x, .length y, .length z] ⟨_, rfl, rfl, rfl⟩ (by decide) (by decide) (by decide) rfl
 
 /-- A code that EPSG does not have here, or 0, is refused by name. -/
 theorem m5_unknown_code (props : OpProps) (S T : Crs ℝ) (code : ℤ) (vals : Array (ParameterValue ℝ)) (d : ObjectDomain ℝ)

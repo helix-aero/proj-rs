@@ -1,5 +1,6 @@
 import ProjProofs.Reals
 import ProjModel.Gen.iso19111.projstring.s02
+import ProjModel.Gen.iso19111.projstring.s03
 
 /-! # CRS to PROJ string: axis order, angular unit steps, prime meridian -/
 
@@ -62,23 +63,28 @@ theorem slot_round_trip (slot : String) (h : slot ∈ Slots) (unit : UnitOfMeasu
   simp only [Slots, List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl <;> cases kind <;> exact ⟨_, rfl, rfl, rfl⟩
 
-/-- The step into radians and the step out of radians answer for the same CRS with the same unit: the export
-never converts in degrees on one side and in grads on the other. -/
+/-- The step into radians and the step out of radians answer for the same CRS with the same unit, whatever it is; both are
+absent for a CRS without axis or in radians. -/
 theorem angular_steps_mirror (g : GeographicCRS ℝ) :
-    (angular_to_radians g = some "+proj=unitconvert +xy_in=deg +xy_out=rad" ∧
-      radians_to_angular g = some "+proj=unitconvert +xy_in=rad +xy_out=deg") ∨
-    (angular_to_radians g = some "+proj=unitconvert +xy_in=grad +xy_out=rad" ∧
-      radians_to_angular g = some "+proj=unitconvert +xy_in=rad +xy_out=grad") ∨
-    (angular_to_radians g = none ∧ radians_to_angular g = none) := by
+    (∃ u, u ≠ "rad" ∧ angular_text g = some u ∧
+      angular_to_radians g = some ("+proj=unitconvert +xy_in=" ++ u ++ " +xy_out=rad") ∧
+      radians_to_angular g = some ("+proj=unitconvert +xy_in=rad +xy_out=" ++ u)) ∨
+    (angular_text g = none ∧ angular_to_radians g = none ∧ radians_to_angular g = none) := by
   unfold angular_to_radians radians_to_angular
-  rcases h0 : Rs.getO g.coordinate_system'.axes' (0 : Int) with _ | axis
-  · simp
-  rcases h1 : (Gen.projections.conversions.angular_proj_unit (α := ℝ) axis.unit'.conversion_to_si) with _ | u
-  · simp [h1]
-  by_cases hd : u = "deg"
-  · subst hd; simp [h1]
-  by_cases hg : u = "grad"
-  · subst hg; simp [h1]
-  · simp [h1, hd, hg]
+  have k : ∀ u, angular_text g = some u → u ≠ "rad" := by
+    intro u h
+    unfold angular_text at h
+    cases e : Rs.getO g.coordinate_system'.axes' (0 : Int) with
+    | none => rw [e] at h; cases h
+    | some a =>
+      rw [e] at h
+      change (if decide (Gen.iso19111.transform_export.unit_text a.unit' ≠ "rad") = true then
+        some (Gen.iso19111.transform_export.unit_text a.unit') else none) = some u at h
+      split at h
+      · rename_i d; cases h; simpa using d
+      · cases h
+  cases h : angular_text g with
+  | none => exact .inr ⟨rfl, rfl, rfl⟩
+  | some u => exact .inl ⟨u, k u h, rfl, rfl, rfl⟩
 
 end ProjProofs.ProjTextG6

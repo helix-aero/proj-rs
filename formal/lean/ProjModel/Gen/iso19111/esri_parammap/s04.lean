@@ -4,6 +4,7 @@ import ProjModel.Gen.iso19111.buildop.s00
 import ProjModel.Gen.iso19111.esri_parammap.s02
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 
 set_option linter.unusedVariables false
@@ -13,7 +14,7 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.esri_parammap.mercator_variant_b {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (squared_eccentricity : (Option α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.Conversion α))) := do
-  if conversion.method.code ≠ "9804" then
+  if (Gen.iso19111.model.OperationMethod.epsg_text (α := α) conversion.method) ≠ "9804" then
     return none
   let some e2 := squared_eccentricity
     | return none

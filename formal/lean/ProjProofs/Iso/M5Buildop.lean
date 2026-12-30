@@ -8,6 +8,7 @@ import ProjModel.Gen.iso19111.buildop.s11
 import ProjModel.Gen.iso19111.buildop.transformations.s01
 import ProjModel.Gen.iso19111.buildop.transformations.s02
 import ProjModel.Gen.iso19111.buildop.transformations.s03
+import ProjModel.Gen.iso19111.buildop.s05
 
 /-! # `iso19111::buildop`: names, values and options of an operation, and when two of them are the same -/
 
@@ -266,8 +267,10 @@ theorem m5_helmert_match (a b : Transformation α) (h : helmert_parameters_match
 theorem m5_measure_ref (v : ParameterValue α) (m : Measure α) : measure_ref v = some m ↔ v = .Measure m := by
   cases v <;> simp [measure_ref]
 
-/-- A geodetic CRS is geocentric here whatever its axes; a geographic, projected, vertical, compound or bound one is not. -/
-theorem m5_is_geocentric (crs : Crs α) : transformations.is_geocentric crs = true ↔ ∃ g, crs = .Geodetic g := by
-  cases crs <;> simp [transformations.is_geocentric]
+/-- Geocentric here is a geodetic CRS with geocentric axes, and nothing else: neither a geographic or spherical one nor a bound one. -/
+theorem m5_is_geocentric (crs : Crs α) : transformations.is_geocentric crs = true ↔ ∃ g, crs = .Geodetic (.Geocentric g) := by
+  cases crs with
+  | Geodetic g => cases g <;> simp [transformations.is_geocentric]
+  | _ => simp [transformations.is_geocentric]
 
 end ProjModel.Gen.iso19111.buildop
