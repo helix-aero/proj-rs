@@ -6,6 +6,7 @@ import ProjProofs.Projections.EllAStereE
 import ProjProofs.Projections.Stere
 import ProjProofs.Projections.Cass
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips: built from parameters, frame included (`gnom`, `cass`, `stere`) -/
 

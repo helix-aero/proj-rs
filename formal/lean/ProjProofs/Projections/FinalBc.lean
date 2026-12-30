@@ -8,6 +8,7 @@ import ProjModel.Gen.projections.robin.s02
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.lcca.s02
 import ProjModel.Gen.projections.more.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `lcca`, van der Grinten on the equator, and `robin` acceptance -/
 

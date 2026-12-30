@@ -1,5 +1,6 @@
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.webmerc_batch.s02
+import ProjModel.Gen.projections.webmerc_batch.s03
 
 /-! # `webmerc_batch`: one point at a time, the batch step is the scalar step -/
 

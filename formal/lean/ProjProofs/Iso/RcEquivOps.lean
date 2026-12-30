@@ -71,7 +71,8 @@ theorem operations_deep_comm (n : ℕ) : ∀ l r : CoordinateOperation ℝ, oper
     · exact conversion_strict_comm _ _
     · exact Same.transformation_comm _ _
     · rename_i l r
-      have z := zip_all_comm (fun a b : ConcatenatedStep ℝ => operations_equivalent.deep (α := ℝ) n a.operation' b.operation') (fun a b => ih _ _)
+      have z := zip_all_comm (fun a b : ConcatenatedStep ℝ => decide (a.is_reverse = b.is_reverse) && operations_equivalent.deep (α := ℝ) n a.operation' b.operation')
+        (fun a b => by rw [ih]; simp only [eq_comm])
         l.steps'.toList r.steps'.toList
       rw [← Array.all_toList, ← Array.all_toList, Array.toList_zip, Array.toList_zip, same_name_comm, z]
       simp only [eq_comm]
@@ -103,28 +104,27 @@ theorem operations_deep_refl (n : ℕ) : ∀ o : CoordinateOperation ℝ, Nested
         rw [List.getElem_zip] at h2
         exact (Prod.ext_iff.mp h2).1.symm.trans (Prod.ext_iff.mp h2).2
       subst e
+      simp only [decide_true, Bool.true_and]
       exact ih a.operation (h a (List.of_mem_zip hx).1)
 
 /-- An operation is equivalent to itself, whatever is in it (concatenations less than a million deep). -/
 theorem operations_equivalent_refl (o : CoordinateOperation ℝ) (h : Nested Rs.loopFuel o) : operations_equivalent o o = true :=
   operations_deep_refl Rs.loopFuel o h
 
-/-- `operations_equivalent` does not look at the direction of the steps: two concatenations of the same steps, some of them taken backwards in one only,
-are equivalent to it. `CoordinateOperation::is_equivalent_to` tells them apart (`concatenated_needs_reverse`). -/
-theorem operations_equivalent_ignores_reverse (c : ConcatenatedOperation ℝ) (o : CoordinateOperation ℝ) (f : ConcatenatedStep ℝ → Bool) :
-    operations_equivalent (.Concatenated { c with steps := c.steps.map fun s => { s with reverse := f s } }) o = operations_equivalent (.Concatenated c) o := by
-  unfold operations_equivalent operations_equivalent.once
-  cases o with
-  | Conversion | Transformation => rfl
-  | Concatenated d =>
-    simp only [ConcatenatedOperation.steps', ConcatenatedOperation.name, Array.size_map]
-    congr 1
-    rw [← Array.all_toList, ← Array.all_toList, Array.toList_zip, Array.toList_zip, Array.toList_map]
-    generalize c.steps.toList = l
-    generalize d.steps.toList = r
-    induction l generalizing r with
-    | nil => rfl
-    | cons a l ih => cases r <;> simp_all [ConcatenatedStep.operation']
+/-- `operations_equivalent` compares the direction of the steps: two concatenations it takes for one another have as many steps, each run the
+same way as the one of the other side. -/
+theorem operations_equivalent_directions (c d : ConcatenatedOperation ℝ) (h : operations_equivalent (.Concatenated c) (.Concatenated d) = true) :
+    c.steps.map (·.reverse) = d.steps.map (·.reverse) := by
+  unfold operations_equivalent operations_equivalent.once at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Int.ofNat_inj, ConcatenatedOperation.steps'] at h
+  obtain ⟨⟨-, h1⟩, h2⟩ := h
+  rw [Array.all_eq_true] at h2
+  apply Array.ext (by simpa using h1)
+  intro i a b
+  simp only [Array.size_map] at a b
+  have := h2 i (by simp; omega)
+  simp only [Array.getElem_zip, Bool.and_eq_true, decide_eq_true_eq] at this
+  simpa [ConcatenatedStep.is_reverse] using this.1
 
 /-- `CoordinateOperation::is_equivalent_to` says yes only for two operations of one kind. For two concatenations it wants as many steps, each in the same
 direction as the one of the other side. -/

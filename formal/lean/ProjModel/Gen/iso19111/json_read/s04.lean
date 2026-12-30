@@ -140,6 +140,25 @@ deriving Inhabited
   identified := ({ identified with vertical_extent := t'14 } : (Gen.iso19111.model.Identified α))
   return identified
 
+@[nospecialize] def Gen.iso19111.json_read.Reader.build_prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α)) := do
+  let t'1 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
+  let identified := t'1
+  let mut t'2 : (Gen.iso19111.model.Measure α) := default
+  let t'3 ← (Gen.iso19111.json_read.get_value (α := α)) object "longitude"
+  match t'3 with
+  | Gen.crs_text.Value.Number number =>
+    t'2 := ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.degree (α := α) } : (Gen.iso19111.model.Measure α))
+  | Gen.crs_text.Value.Object inner =>
+    let t'4 ← (Gen.iso19111.json_read.get_measure (α := α)) inner
+    t'2 := t'4
+  | _ =>
+    return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"longitude\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α))))
+  let longitude := t'2
+  return ({ identified := identified, longitude := longitude } : (Gen.iso19111.model.PrimeMeridian α))
+
+@[nospecialize] def Gen.iso19111.json_read.read_prime_meridian_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α)) :=
+  Gen.iso19111.json_read.Reader.build_prime_meridian (α := α) ({ db := some db, deformation_model := none } : (Gen.iso19111.json_read.Reader α)) object
+
 @[nospecialize] def Gen.iso19111.json_read.Reader.build_axis {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_string (α := α)) object "direction"
   let direction := t'1
@@ -198,26 +217,6 @@ deriving Inhabited
       t'2 := Gen.iso19111.model.ParameterValue.Measure t'4
   let value := t'2
   return ({ name := identified.name, code_space := code_space, code := code, value := value } : (Gen.iso19111.model.Parameter α))
-
-@[nospecialize] def Gen.iso19111.json_read.Reader.build_conversion {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α)) := do
-  let t'1 ← (Gen.iso19111.json_read.get_object (α := α)) object "method"
-  let method := t'1
-  let t'2 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
-  let identified := t'2
-  let t'3 ← Gen.iso19111.json_read.Reader.properties (α := α) self method false
-  let method_properties := t'3
-  let (code_space, code) := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => (Gen.iso19111.model.Identifier.code_space' (α := α) id', Gen.iso19111.model.Identifier.code' (α := α) id')) (Rs.getO method_properties.identifiers 0)).getD default
-  let mut parameters : (Array (Gen.iso19111.model.Parameter α)) := #[]
-  if ((Gen.iso19111.json_read.contains (α := α)) object "parameters") = true then
-    let t'4 ← (Gen.iso19111.json_read.get_array (α := α)) object "parameters"
-    for parameter in t'4 do
-      let Gen.crs_text.Value.Object parameter'5 := parameter
-        | return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for a \"parameters\" child" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Conversion α))))
-      let t'7 ← Gen.iso19111.json_read.Reader.build_parameter (α := α) self parameter'5
-      parameters := parameters.push t'7
-  let mut conversion := (Gen.iso19111.model.Conversion.create_with_method (α := α)) method_properties.name code_space code parameters
-  conversion := ({ conversion with identified := identified } : (Gen.iso19111.model.Conversion α))
-  return conversion
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.build_cs {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateSystem α)) := do
   let t'1 ← (Gen.iso19111.json_read.get_string (α := α)) object "subtype"
@@ -449,22 +448,6 @@ deriving Inhabited
             ((Gen.iso19111.json_read.invalid (α := α)) "Expected 1 axis" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateSystem α)))
           | _ =>
             ((Gen.iso19111.json_read.invalid (α := α)) "Unhandled value for subtype" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateSystem α)))
-
-@[nospecialize] def Gen.iso19111.json_read.Reader.build_prime_meridian {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α)) := do
-  let t'1 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
-  let identified := t'1
-  let mut t'2 : (Gen.iso19111.model.Measure α) := default
-  let t'3 ← (Gen.iso19111.json_read.get_value (α := α)) object "longitude"
-  match t'3 with
-  | Gen.crs_text.Value.Number number =>
-    t'2 := ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.degree (α := α) } : (Gen.iso19111.model.Measure α))
-  | Gen.crs_text.Value.Object inner =>
-    let t'4 ← (Gen.iso19111.json_read.get_measure (α := α)) inner
-    t'2 := t'4
-  | _ =>
-    return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"longitude\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α))))
-  let longitude := t'2
-  return ({ identified := identified, longitude := longitude } : (Gen.iso19111.model.PrimeMeridian α))
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.dynamic_model {α : Type} [Num α] (self : (Gen.iso19111.json_read.Reader α)) (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
   if ((Gen.iso19111.json_read.contains (α := α)) object "deformation_model") = true then

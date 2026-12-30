@@ -64,8 +64,8 @@ theorem affine_written (op : Transformation ℝ) (f : PipelineFormatter) :
        ("yoff", proj_number (α := ℝ) (raw_value (α := ℝ) op 8639)),
        ("s21", proj_number (α := ℝ) (raw_value (α := ℝ) op 8640)),
        ("s22", proj_number (α := ℝ) (raw_value (α := ℝ) op 8641))]) := by
-  unfold affine
-  simp only [add_step_built, number_built, List.nil_append, List.cons_append]
+  unfold affine affine_steps
+  simp only [Id.run, id_pure, id_bind, add_step_built, number_built, List.nil_append, List.cons_append]
   rfl
 
 /-- A parameter found by name, in its own unit, zero when absent. -/

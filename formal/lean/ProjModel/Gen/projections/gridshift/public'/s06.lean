@@ -71,6 +71,14 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.gridshift.public'.Grid.is_null_grid {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) : Bool :=
   self.node.isNone
 
+@[nospecialize] def Gen.projections.gridshift.public'.Grid.is_nodata {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) (value : α) (multiplier : α) : Bool := Id.run do
+  let some node := Gen.projections.gridshift.public'.Grid.node' (α := α) self
+    | return false
+  if self.set.format = "gtx" then
+    let scaled := value * multiplier
+    return ((decide (scaled > (1000.0 : α))) || (decide (scaled < (-1000.0 : α)))) || (decide ((decide (Num.eq value (-88.88880157470703125 : α))) = true))
+  return Gen.projections.gridshift.Node.nodata_value (α := α) node value
+
 @[nospecialize] def Gen.projections.gridshift.public'.Opened.grids' {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Opened α)) : (Array (Gen.projections.gridshift.public'.Grid α)) := Id.run do
   if self.grids.null = true then
     return #[({ set := self, node := none } : (Gen.projections.gridshift.public'.Grid α))]
@@ -111,14 +119,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.projections.gridshift.public'.Grid.has_changed {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) : Bool :=
   false
-
-@[nospecialize] def Gen.projections.gridshift.public'.Grid.is_nodata {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) (value : α) (multiplier : α) : Bool := Id.run do
-  let some node := Gen.projections.gridshift.public'.Grid.node' (α := α) self
-    | return false
-  if self.set.format = "gtx" then
-    let scaled := value * multiplier
-    return ((decide (scaled > (1000.0 : α))) || (decide (scaled < (-1000.0 : α)))) || (decide ((decide (Num.eq value (-88.88880157470703125 : α))) = true))
-  return Gen.projections.gridshift.Node.nodata_value (α := α) node value
 
 @[nospecialize] def Gen.projections.gridshift.public'.Grid.metadata_item_for_sample {α : Type} [Num α] (self : (Gen.projections.gridshift.public'.Grid α)) (key : String) (sample : Int) : (Option String) := do
   let t'1 ← Gen.projections.gridshift.public'.Grid.node' (α := α) self

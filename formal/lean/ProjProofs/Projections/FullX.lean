@@ -9,6 +9,7 @@ import ProjModel.Gen.projections.nsper.s02
 import ProjModel.Gen.projections.ocea.s02
 import ProjModel.Gen.projections.lagrng.s02
 import ProjModel.Gen.projections.bonne.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `nsper`, `ocea`, `lagrng`, spherical `bonne` -/
 

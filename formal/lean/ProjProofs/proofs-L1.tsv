@@ -25,7 +25,7 @@ src/projections/more.rs	Vandg4::forward	ProjModel.Gen.projections.more.Vandg4.pa
 src/projections/gnom.rs	ellipsoid_forward	ProjModel.Gen.projections.gnom.ellipsoid_forward_pa	for whatever (azimuth, m, M) the geodesic solver answers: refused exactly when M <= 0, else the point is at the distance |m/M| on the line of the azimuth
 src/projections/gnom.rs	ellipsoid_inverse	ProjModel.Gen.projections.gnom.ellipsoid_inverse_pa	an answer is a place of the geodesic leaving the origin in the azimuth of (x, y), at a distance where the Newton step is < 0.01 sqrt(epsilon), or one such step further
 src/projections/sphere2.rs	clamp_asin	ProjModel.Gen.projections.sphere2.clamp_asin_pa	tol >= 1: refused exactly for |v| > tol, else the arc sine of v brought back to [-1, 1]
-src/projections/sphere2.rs	wink2_xy	ProjModel.Gen.projections.sphere2.wink2_xy_pa	straight parallels with evenly spaced meridians; the angle t of the parallel is +-pi/2 or half the last Newton iterate for 2t + sin 2t = pi sin phi, after a step < 1e-7
+src/projections/sphere2.rs	wink2_xy	ProjModel.Gen.projections.sphere2.wink2_xy_pa	straight parallels with evenly spaced meridians; the angle t of the parallel is half the last Newton iterate for 2t + sin 2t = pi sin phi, after a step < 1e-7, or the one of the polar series with the sign of the latitude
 src/projections/misc.rs	Boggs::forward	ProjModel.Gen.projections.misc.Boggs.pa_pole	within 1e-7 rad of a pole the parallel is one point of the central meridian
 src/projections/misc.rs	Boggs::forward	ProjModel.Gen.projections.misc.Boggs.pa_linear	always answered; a parallel is a straight line with evenly spaced meridians
 src/projections/misc.rs	Boggs::forward	ProjModel.Gen.projections.misc.Boggs.pa_odd	forward(-p) = -forward(p)

@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/projections/classic_batch.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.angle
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
 
@@ -14,14 +15,6 @@ structure Gen.engine.classic_batch.Vectorized (α : Type) where
   scalar : (Gen.engine.Step α)
   batch : (Gen.engine.ProjectedBatch α)
 deriving Inhabited
-
-@[noinline, nospecialize] def Gen.engine.classic_batch.forward.hit {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
-  dbgTrace "opaque engine::classic_batch::forward" fun _ => default
-@[implemented_by Gen.engine.classic_batch.forward.hit] opaque Gen.engine.classic_batch.forward {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
-
-@[noinline, nospecialize] def Gen.engine.classic_batch.inverse.hit {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) :=
-  dbgTrace "opaque engine::classic_batch::inverse" fun _ => default
-@[implemented_by Gen.engine.classic_batch.inverse.hit] opaque Gen.engine.classic_batch.inverse {α : Type} [Num α] (a0 : (Gen.engine.classic_batch.Vectorized α)) (a1 : (Array (Gen.engine.Coord α))) (a2 : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError)))
 
 @[nospecialize] def Gen.engine.classic_batch.forward_chunk {α : Type} [Num α] (step : (Gen.engine.classic_batch.Vectorized α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
@@ -68,6 +61,61 @@ deriving Inhabited
         failed := Rs.setIdx failed t'18 (some error)
       continue
     coords := Rs.setIdx coords t'15 ({ x := frame.fr_meter * ((Rs.idx east slot) + frame.x0), y := frame.fr_meter * ((Rs.idx north slot) + frame.y0), z := frame.vfr_meter * ((Rs.idx coords t'15).z + frame.z0), t := (Rs.idx coords t'15).t } : (Gen.engine.Coord α))
+  return (coords, failed)
+
+@[nospecialize] def Gen.engine.classic_batch.forward {α : Type} [Num α] (step : (Gen.engine.classic_batch.Vectorized α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+  let mut coords := coords
+  let mut failed := failed
+  for t'2 in Rs.rangeI 0 (Rs.imin ((Int.ofNat coords.size + (Gen.engine.BATCH_CHUNK (α := α) : Int) - 1) / (Gen.engine.BATCH_CHUNK (α := α) : Int)) ((Int.ofNat failed.size + (Gen.engine.BATCH_CHUNK (α := α) : Int) - 1) / (Gen.engine.BATCH_CHUNK (α := α) : Int))) do
+    let t'4 := t'2 * (Gen.engine.BATCH_CHUNK (α := α) : Int)
+    let t'6 := Rs.imin ((t'2 + 1) * (Gen.engine.BATCH_CHUNK (α := α) : Int)) (Int.ofNat coords.size)
+    let t'9 := t'2 * (Gen.engine.BATCH_CHUNK (α := α) : Int)
+    let t'11 := Rs.imin ((t'2 + 1) * (Gen.engine.BATCH_CHUNK (α := α) : Int)) (Int.ofNat failed.size)
+    let (t'14, t'15) := Gen.engine.classic_batch.forward_chunk (α := α) step (Rs.slice coords t'4 t'6) (Rs.slice failed t'9 t'11)
+    coords := Rs.blit coords t'4 t'14
+    failed := Rs.blit failed t'9 t'15
+  return (coords, failed)
+
+@[nospecialize] def Gen.engine.classic_batch.inverse {α : Type} [Num α] (step : (Gen.engine.classic_batch.Vectorized α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
+  let mut coords := coords
+  let mut failed := failed
+  let frame := step.frame
+  for t'2 in Rs.rangeI 0 (Rs.imin ((Int.ofNat coords.size + (Gen.engine.BATCH_CHUNK (α := α) : Int) - 1) / (Gen.engine.BATCH_CHUNK (α := α) : Int)) ((Int.ofNat failed.size + (Gen.engine.BATCH_CHUNK (α := α) : Int) - 1) / (Gen.engine.BATCH_CHUNK (α := α) : Int))) do
+    let t'4 := t'2 * (Gen.engine.BATCH_CHUNK (α := α) : Int)
+    let t'6 := Rs.imin ((t'2 + 1) * (Gen.engine.BATCH_CHUNK (α := α) : Int)) (Int.ofNat coords.size)
+    let t'9 := t'2 * (Gen.engine.BATCH_CHUNK (α := α) : Int)
+    let t'11 := Rs.imin ((t'2 + 1) * (Gen.engine.BATCH_CHUNK (α := α) : Int)) (Int.ofNat failed.size)
+    let count := Int.ofNat (Rs.slice coords t'4 t'6).size
+    let (east, north) := (Array.replicate (Int.toNat (Gen.engine.BATCH_CHUNK (α := α) : Int)) (0.0 : α), Array.replicate (Int.toNat (Gen.engine.BATCH_CHUNK (α := α) : Int)) (0.0 : α))
+    let mut east := east
+    let mut north := north
+    let (lon, lat) := (Array.replicate (Int.toNat (Gen.engine.BATCH_CHUNK (α := α) : Int)) (0.0 : α), Array.replicate (Int.toNat (Gen.engine.BATCH_CHUNK (α := α) : Int)) (0.0 : α))
+    let mut lon := lon
+    let mut lat := lat
+    for (slot, coord) in (Rs.slice coords t'4 t'6).mapIdx fun k x => ((k : Int), x) do
+      east := Rs.setIdx east slot ((frame.to_meter * coord.x) - frame.x0)
+      north := Rs.setIdx north slot ((frame.to_meter * coord.y) - frame.y0)
+    let (t'14, t'15) := step.batch.inverse (Rs.slice east (0 : Int) count) (Rs.slice north (0 : Int) count) (Rs.slice lon (0 : Int) count) (Rs.slice lat (0 : Int) count)
+    lon := Rs.blit lon 0 t'14
+    lat := Rs.blit lat 0 t'15
+    for t'17 in Rs.rangeI 0 (Rs.imin (Int.ofNat (Rs.slice coords t'4 t'6).size) (Int.ofNat (Rs.slice failed t'9 t'11).size)) do
+      let slot := t'17
+      let t'19 := t'17
+      let t'21 := t'17
+      if (Rs.idx (Rs.slice failed t'9 t'11) t'21).isSome = true then
+        continue
+      if (¬ ((Num.isFinite (Rs.idx lon slot)) = true)) ∨ (¬ ((Num.isFinite (Rs.idx lat slot)) = true)) then
+        match step.scalar.inverse (Rs.idx (Rs.slice coords t'4 t'6) t'19) with
+        | .ok out =>
+          coords := Rs.blit coords t'4 (Rs.setIdx (Rs.slice coords t'4 t'6) t'19 out)
+        | .error error =>
+          failed := Rs.blit failed t'9 (Rs.setIdx (Rs.slice failed t'9 t'11) t'21 (some error))
+        continue
+      let lam := (Gen.angle.adjlon (α := α)) (((Rs.toRadians (Rs.idx lon slot)) + frame.from_greenwich) + frame.lam0)
+      let mut phi := Rs.toRadians (Rs.idx lat slot)
+      if frame.geoc = true then
+        phi := (Gen.engine.geographic_to_geocentric (α := α)) phi frame.factor_one_es
+      coords := Rs.blit coords t'4 (Rs.setIdx (Rs.slice coords t'4 t'6) t'19 ({ x := lam, y := phi, z := (frame.vto_meter * (Rs.idx (Rs.slice coords t'4 t'6) t'19).z) - frame.z0, t := (Rs.idx (Rs.slice coords t'4 t'6) t'19).t } : (Gen.engine.Coord α)))
   return (coords, failed)
 
 end ProjModel

@@ -2,6 +2,7 @@ import ProjProofs.LemmasA
 import ProjProofs.LemmasB
 import ProjProofs.Core.Frame
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # The spherical transverse Mercator written in `engine.rs` -/
 

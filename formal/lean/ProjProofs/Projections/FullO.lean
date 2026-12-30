@@ -5,6 +5,7 @@ import ProjProofs.Projections.Laea
 import ProjProofs.Projections.EllALaea
 import ProjProofs.Projections.EllALaeaP
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trip of the oblique ellipsoidal `laea` (EPSG 3035 and alike) -/
 

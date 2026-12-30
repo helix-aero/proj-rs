@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.projections.webmerc_batch.s02
+import ProjModel.Gen.projections.webmerc_batch.s03
 
 /-! # The vector Web Mercator chunk: points that failed, before or in its preparation, keep their coordinates -/
 

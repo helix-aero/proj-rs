@@ -326,26 +326,26 @@ def Held {β : Type} (h w n : Int) (N : Nat) (A : Int → Int → Int → Option
     ∃ c, A r' x' b' = some c ∧ B r' x' b' c = some (Rs.idx v (S r' x' b'))
 
 theorem nodes_bind {β γ : Type} {Q : γ → Prop} {h w n : Int} {N : Nat} {z : α} {A : Int → Int → Int → Option β}
-    {B : Int → Int → Int → β → Option α} {S : Int → Int → Int → Int} {k : Array α → Option γ}
+    {B : Int → Int → Int → β → Option α} {S : Int → Int → Int → Int} {T : Int → α → α} {k : Array α → Option γ}
     (h0 : 0 ≤ h) (w0 : 0 ≤ w) (n0 : 0 ≤ n)
     (fit : ∀ r x b, 0 ≤ r → r < h → 0 ≤ x → x < w → 0 ≤ b → b < n → 0 ≤ S r x b ∧ S r x b < N)
     (inj : ∀ r x b r' x' b', 0 ≤ r → r < h → 0 ≤ x → x < w → 0 ≤ b → b < n → 0 ≤ r' → r' < h → 0 ≤ x' → x' < w →
       0 ≤ b' → b' < n → S r x b = S r' x' b' → r = r' ∧ x = x' ∧ b = b')
-    (hk : ∀ v, Held h w n N A B S h 0 0 v → Post Q (k v)) :
+    (hk : ∀ v, Held h w n N A (fun r x b c => (B r x b c).map (T b)) S h 0 0 v → Post Q (k v)) :
     Post Q ((forIn (Rs.rangeI 0 h) (Array.replicate N z) fun r s =>
       (forIn (Rs.rangeI 0 w) s fun x s => (forIn (Rs.rangeI 0 n) s fun b s =>
-        A r x b >>= fun c => B r x b c >>= fun v => pure (ForInStep.yield (Rs.setIdx s (S r x b) v))) >>= fun s =>
+        A r x b >>= fun c => B r x b c >>= fun v => pure (ForInStep.yield (Rs.setIdx s (S r x b) (T b v)))) >>= fun s =>
           pure (ForInStep.yield s)) >>= fun s => pure (ForInStep.yield s)) >>= k) := by
-  refine Post.bind fun v hv => hk v (Post.count h0 (fun r => Held h w n N A B S r 0 0) _ ?_ _ ?_ v hv)
+  refine Post.bind fun v hv => hk v (Post.count h0 (fun r => Held h w n N A (fun r x b c => (B r x b c).map (T b)) S r 0 0) _ ?_ _ ?_ v hv)
   swap
   · exact ⟨by simp, fun r' x' b' a b c d e f g => by omega⟩
   intro r s r0 r1 H
   refine Post.bind fun v hv => Post.pure ⟨v, rfl, ?_⟩
-  have R := Post.count w0 (fun x => Held h w n N A B S r x 0) _ ?_ s H v hv
+  have R := Post.count w0 (fun x => Held h w n N A (fun r x b c => (B r x b c).map (T b)) S r x 0) _ ?_ s H v hv
   · exact ⟨R.1, fun r' x' b' a b c d e f g => R.2 r' x' b' a b c d e f (by omega)⟩
   intro x s x0 x1 H
   refine Post.bind fun v hv => Post.pure ⟨v, rfl, ?_⟩
-  have R := Post.count n0 (fun b => Held h w n N A B S r x b) _ ?_ s H v hv
+  have R := Post.count n0 (fun b => Held h w n N A (fun r x b c => (B r x b c).map (T b)) S r x b) _ ?_ s H v hv
   · exact ⟨R.1, fun r' x' b' a b c d e f g => R.2 r' x' b' a b c d e f (by omega)⟩
   intro b s b0 b1 H
   refine Post.bind fun c hc => Post.bind fun u hu => Post.pure ⟨_, rfl, ?_⟩
@@ -356,7 +356,7 @@ theorem nodes_bind {β γ : Type} {Q : γ → Prop} {h w n : Int} {N : Nat} {z :
   · obtain ⟨q1, q2, q3⟩ := inj _ _ _ _ _ _ a1 a2 a3 a4 a5 a6 r0 r1 x0 x1 b0 b1 eq
     subst q1 q2 q3
     rw [if_pos rfl]
-    exact ⟨c, hc, hu⟩
+    exact ⟨c, hc, by simp only [hu, Option.map_some]⟩
   · rw [if_neg eq]
     refine H.2 r' x' b' a1 a2 a3 a4 a5 a6 ?_
     by_contra no
@@ -468,8 +468,15 @@ def Laid (entries : Array Entry) (bytes : Array Int) (blocks : Array (Array Int)
       ((entry_u32s (α := α) entries bytes 324 = some offsets ∧ entry_u32s (α := α) entries bytes 325 = some counts) ∨
         (entry_u32s (α := α) entries bytes 273 = some offsets ∧ entry_u32s (α := α) entries bytes 279 = some counts))
 
-/-- **The value of a node is the sample the file holds for it**: the one at the column and band asked for, on the row of
-the file which is the row asked for counted from the side where the file starts, in the block that covers them. -/
+/-- What a sample of the file becomes in the grid: itself when it is the nodata of the file, and otherwise the value
+after the scale and the offset of its band. -/
+abbrev stored (entries : Array Entry) (bytes : Array Int) (samples b : Int) (value : α) : α :=
+  if (grid.Missing.beq (α := α) (.Tiff (gdal_nodata (α := α) entries bytes)) (.Tiff (some value))) = true then value
+  else scaled value (Rs.idx (gdal_bands (α := α) entries bytes samples).scale b) (Rs.idx (gdal_bands (α := α) entries bytes samples).offset b)
+
+/-- **The value of a node is the sample the file holds for it**, through `stored`: the one at the column and band asked
+for, on the row of the file which is the row asked for counted from the side where the file starts, in the block that
+covers them. -/
 theorem open_tiff_node (bytes : Array Int) (g : grid.Grid α) (h : open_tiff bytes = some g) :
     ∃ (entries : Array Entry) (p : Placed α) (blocks : Array (Array Int)) (bw bh across per planar : Int),
       Laid (α := α) entries bytes blocks ∧
@@ -481,8 +488,8 @@ theorem open_tiff_node (bytes : Array Int) (g : grid.Grid α) (h : open_tiff byt
       ∀ r x b : Int, 0 ≤ r → r < g.height → 0 ≤ x → x < g.width → 0 ≤ b → b < g.samples →
         ∃ block, Rs.getO blocks (if planar = 2 then b * per + (Int.tdiv r bh * across + Int.tdiv x bw)
             else Int.tdiv r bh * across + Int.tdiv x bw) = some block ∧
-          grid.f32_at (α := α) block (if planar = 2 then (Int.tmod r bh * bw + Int.tmod x bw) * 4
-            else (Int.tmod r bh * bw + Int.tmod x bw) * g.samples * 4 + b * 4) true =
+          (grid.f32_at (α := α) block (if planar = 2 then (Int.tmod r bh * bw + Int.tmod x bw) * 4
+            else (Int.tmod r bh * bw + Int.tmod x bw) * g.samples * 4 + b * 4) true).map (stored entries bytes g.samples b) =
             some (Rs.idx g.values (slot p.bottom_up g.height g.width g.samples r x b)) := by
   revert g
   change Post _ _
@@ -493,7 +500,7 @@ theorem open_tiff_node (bytes : Array Int) (g : grid.Grid α) (h : open_tiff byt
     | exact Post.no_bind
     | refine Post.ite (fun _ => ?_) (fun _ => ?_)
     | refine Post.side fun _ _ => ?_
-    | (refine nodes_bind (S := fun r x b => slot _ _ _ _ r x b) (by assumption) (by assumption) (entry_usize_getD _ _ _)
+    | (refine nodes_bind (S := fun r x b => slot _ _ _ _ r x b) (T := fun b v => stored _ _ _ b v) (by assumption) (by assumption) (entry_usize_getD _ _ _)
          (fun r x b a1 a2 a3 a4 a5 a6 => slot_fit _ _ _ _ r x b a1 a2 a3 a4 a5 a6)
          (fun r x b r' x' b' _ _ a3 a4 a5 a6 _ _ b3 b4 b5 b6 e => slot_inj _ _ _ _ r x b r' x' b' a3 a4 a5 a6 b3 b4 b5 b6 e) ?_
        intro v hv

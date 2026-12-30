@@ -22,6 +22,22 @@ inductive Gen.iso19111.json_read.JsonObject (α : Type) where
   | Crs (f0 : (Gen.iso19111.model.Crs α))
 deriving Inhabited
 
+@[nospecialize] def Gen.iso19111.json_read.remove_inverse_of {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.Identified α) := Id.run do
+  let mut identified := identified
+  match Rs.stripPrefix identified.name (Rs.pStr "Inverse of ") with
+  | some name =>
+    identified := ({ identified with name := name } : (Gen.iso19111.model.Identified α))
+  | _ =>
+    pure ()
+  for t'2 in Rs.rangeI 0 (Int.ofNat identified.identifiers.size) do
+    let t'5 := t'2
+    match (Rs.stripPrefix (Rs.idx identified.identifiers t'5).code_space (Rs.pStr "INVERSE(")).bind (fun (code_space : String) => Rs.stripSuffix code_space (Rs.pChar ')')) with
+    | some code_space =>
+      identified := ({ identified with identifiers := Rs.setIdx identified.identifiers t'5 ({ (Rs.idx identified.identifiers t'5) with code_space := code_space } : Gen.iso19111.model.Identifier) } : (Gen.iso19111.model.Identified α))
+    | _ =>
+      pure ()
+  return identified
+
 @[nospecialize] def Gen.iso19111.json_read.set_geodetic_identified {α : Type} [Num α] (crs : (Gen.iso19111.model.GeodeticCRS α)) (identified : (Gen.iso19111.model.Identified α)) : (Gen.iso19111.model.GeodeticCRS α) := Id.run do
   let mut crs := crs
   match crs with

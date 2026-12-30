@@ -1,0 +1,242 @@
+file	item	theorem	says
+src/iso19111/json_read.rs	iso19111::json_read::contains	ProjModel.M3JsonRead.m3_contains_iff	a key is contained exactly when the object has a value for it
+src/iso19111/json_read.rs	iso19111::json_read::get_value	ProjModel.M3JsonRead.m3_get_value_ok	get_value succeeds exactly with the value of the key
+src/iso19111/json_read.rs	iso19111::json_read::get_value	ProjModel.M3JsonRead.m3_get_value_missing	a missing key is refused, with the message Missing "key" key
+src/iso19111/json_read.rs	iso19111::json_read::get_number	ProjModel.M3JsonRead.m3_get_number_ok	a number is read exactly when the key holds a JSON number, and it is that number
+src/iso19111/json_read.rs	iso19111::json_read::get_string	ProjModel.M3JsonRead.m3_get_string_ok	a string is read exactly when the key holds a JSON string, and it is that string
+src/iso19111/json_read.rs	iso19111::json_read::get_object	ProjModel.M3JsonRead.m3_get_object_ok	an object is read exactly when the key holds a JSON object, and it is that object
+src/iso19111/json_read.rs	iso19111::json_read::get_array	ProjModel.M3JsonRead.m3_get_array_ok	an array is read exactly when the key holds a JSON array, and it is that array
+src/iso19111/json_read.rs	iso19111::json_read::get_optional_number	ProjModel.M3JsonRead.m3_get_optional_number_none	no number without an error exactly when the key is absent
+src/iso19111/json_read.rs	iso19111::json_read::get_optional_number	ProjModel.M3JsonRead.m3_get_optional_number_some	a number is read exactly when the key holds that number
+src/iso19111/json_read.rs	iso19111::json_read::Reader::anchor_epoch	ProjModel.M3JsonRead.m3_anchor_epoch_none	no anchor epoch exactly when the key is absent
+src/iso19111/json_read.rs	iso19111::json_read::Reader::anchor_epoch	ProjModel.M3JsonRead.m3_anchor_epoch_some	the anchor epoch is the number written
+src/iso19111/json_read.rs	iso19111::json_read::Reader::anchor	ProjModel.M3JsonRead.m3_anchor_none	no anchor exactly when the key is absent
+src/iso19111/json_read.rs	iso19111::json_read::Reader::anchor	ProjModel.M3JsonRead.m3_anchor_some	the anchor is the string written
+src/iso19111/json_read.rs	iso19111::json_read::code_text	ProjModel.M3JsonRead.m3_code_text_ok	a code is a string as written, or a whole number printed without decimals
+src/iso19111/json_read.rs	iso19111::json_read::is_integral	ProjModel.M3JsonRead.m3_is_integral_iff	over the reals: true exactly for the whole numbers that fit 32 bits
+src/iso19111/json_read.rs	iso19111::json_read::code_text	ProjModel.M3JsonRead.m3_code_text_refuses	over the reals: a number that is not a whole number of 32 bits is not a code
+src/iso19111/json_read.rs	iso19111::json_read::get_integer	ProjModel.M3JsonRead.m3_get_integer_refuses	over the reals: a number that is not a whole number of 32 bits is refused, with its message
+src/iso19111/json_read.rs	iso19111::json_read::get_measure	ProjModel.M3JsonRead.m3_get_measure_ok	a measure is the number of "value" in the unit of "unit", and nothing else
+src/iso19111/json_read.rs	iso19111::json_read::get_length	ProjModel.M3JsonRead.m3_get_length_ok	a length is a bare number in metres or a measure object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_meridian	ProjModel.M3JsonRead.m3_build_meridian_ok	a longitude is a bare number in degrees or a measure object
+src/iso19111/json_read.rs	iso19111::json_read::accuracy_of	ProjModel.M3JsonRead.m3_accuracy_of_ok	the accuracy text is the one written; the number is that text parsed (parsing itself is not modelled)
+src/iso19111/json_read.rs	iso19111::json_read::set_geodetic_identified	ProjModel.M3JsonRead.m3_set_geodetic_identified	setting the identity twice keeps only the last one
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_extent	ProjModel.M3JsonDomain.m3_vertical_extent	minimum and maximum are those written, in the unit written, or metres when there is none
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_extent	ProjModel.M3JsonDomain.m3_vertical_extent_none	no extent exactly when the key is absent
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_domain	ProjModel.M3JsonDomain.m3_domain_box	over the reals: a box read has latitudes in order within 90 degrees and longitudes within 180; no bbox key, no bounds
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_domain	ProjModel.M3JsonDomain.m3_domain_none	no domain exactly when scope, area, bbox and both extents are absent
+src/iso19111/json_read.rs	iso19111::json_read::get_unit	ProjModel.M3JsonDomain.m3_get_unit_name	a unit given by its name is metre, degree or unity, and no other name is read
+src/iso19111/json_read.rs	iso19111::json_read::get_unit	ProjModel.M3JsonDomain.m3_get_unit_object	a unit object keeps its name and its conversion factor (its kind is not covered)
+src/crs_text.rs	crs_text::scale_quantity	ProjModel.M3CrsUnits.m3_scale_quantity_zero	over the reals: a zero factor is refused
+src/crs_text.rs	crs_text::scale_quantity	ProjModel.M3CrsUnits.m3_scale_quantity_ok	over the reals: the value is scaled as the quantity asks when the factor is not zero
+src/crs_text.rs	crs_text::named_factor	ProjModel.M3CrsUnits.m3_named_factor	over the reals: a named factor is pi/180, pi/200 or 1, each for its own unit names
+src/crs_text.rs	crs_text::named_factor	ProjModel.M3CrsUnits.m3_named_factor_pos	over the reals: a named factor is positive
+src/crs_text.rs	crs_text::apply_json_unit	ProjModel.M3CrsUnits.m3_json_unit_number	over the reals: a bare number is a factor
+src/crs_text.rs	crs_text::apply_json_unit	ProjModel.M3CrsUnits.m3_json_unit_degree	over the reals: an angle whose unit is named degree is unchanged
+src/crs_text.rs	crs_text::apply_json_unit	ProjModel.M3CrsUnits.m3_json_unit_refuses	over the reals: null, booleans and arrays are not units
+src/crs_text.rs	crs_text::apply_unit	ProjModel.M3CrsUnits.m3_apply_unit_none	over the reals: without a unit node the value is unchanged
+src/crs_text.rs	crs_text::apply_unit	ProjModel.M3CrsUnits.m3_apply_unit_some	over the reals: a unit node scales by its first number; one without a number is refused
+src/crs_text.rs	crs_text::Shape::new	ProjModel.M3CrsUnits.m3_shape_new	over the reals: an ellipsoid is made exactly when the semi-major axis is positive and a flattening or a semi-minor axis is given; the values are kept
+src/crs_text.rs	crs_text::json_method	ProjModel.M3CrsUnits.m3_json_method_ok	over the reals: the method is the string method, or the string name of the object method
+src/crs_text.rs	crs_text::param_key	ProjModel.M3CrsUnits.m3_param_key_quantity	over the reals: the kind of quantity (length, angle or scale) of each PROJ key
+src/crs_text.rs	crs_text::greenwich	ProjModel.M3CrsUnits.m3_greenwich	over the reals: a prime meridian is accepted exactly when its first number is within 1e-8 of zero
+src/crs_text.rs	crs_text::greenwich	ProjModel.M3CrsUnits.m3_greenwich_absent	over the reals: no prime meridian node, accepted
+src/iso19111/json.rs	iso19111::json::write_code	ProjModel.M3JsonClosed.m3_write_code	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_id_code	ProjModel.M3JsonClosed.m3_write_id_code	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_name	ProjModel.M3JsonClosed.m3_write_name	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_temporal_extent	ProjModel.M3JsonClosed.m3_write_temporal_extent	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_deformation_models	ProjModel.M3JsonClosed.m3_write_deformation_models	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_unit_object	ProjModel.M3JsonClosed.m3_write_unit_object	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_parameter	ProjModel.M3JsonClosed.m3_write_parameter	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_vertical_extent	ProjModel.M3JsonClosed.m3_write_vertical_extent	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_angle	ProjModel.M3JsonClosed.m3_write_angle	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_length	ProjModel.M3JsonClosed.m3_write_length	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_method	ProjModel.M3JsonClosed.m3_write_method	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_anchor	ProjModel.M3JsonClosed.m3_write_anchor	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_axis_members	ProjModel.M3JsonClosed.m3_write_axis_members	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_axis	ProjModel.M3JsonClosed.m3_write_axis	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_domain_members	ProjModel.M3JsonClosed.m3_write_domain_members	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_usage	ProjModel.M3JsonClosed.m3_write_usage	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_identifier	ProjModel.M3JsonClosed.m3_write_identifier	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_id	ProjModel.M3JsonClosed.m3_write_id	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_id_if	ProjModel.M3JsonClosed.m3_write_id_if	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_base	ProjModel.M3JsonClosed.m3_write_base	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_ellipsoid_members	ProjModel.M3JsonClosed.m3_write_ellipsoid_members	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_meridian_members	ProjModel.M3JsonClosed.m3_write_meridian_members	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_ellipsoid	ProjModel.M3JsonClosed.m3_write_ellipsoid	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_meridian	ProjModel.M3JsonClosed.m3_write_meridian	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_conversion_members	ProjModel.M3JsonClosed.m3_write_conversion_members	it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_conversion	ProjModel.M3JsonClosed.m3_write_conversion	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_deriving_conversion	ProjModel.M3JsonClosed.m3_write_deriving_conversion	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_cs	ProjModel.M3JsonClosed.m3_write_cs	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_system	ProjModel.M3JsonClosed.m3_write_system	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_datum_fields	ProjModel.M3JsonClosed.m3_write_datum_fields	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_datum	ProjModel.M3JsonClosed.m3_write_datum	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_plain_datum_fields	ProjModel.M3JsonClosed.m3_write_plain_datum_fields	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_plain_datum_object	ProjModel.M3JsonClosed.m3_write_plain_datum_object	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_vertical_datum_members	ProjModel.M3JsonClosed.m3_write_vertical_datum_members	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_vertical_datum	ProjModel.M3JsonClosed.m3_write_vertical_datum	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_ensemble_members	ProjModel.M3JsonClosed.m3_write_ensemble_members	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_ensemble	ProjModel.M3JsonClosed.m3_write_ensemble	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_datum_or_ensemble	ProjModel.M3JsonClosed.m3_write_datum_or_ensemble	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_geocentric	ProjModel.M3JsonClosed.m3_write_geocentric	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_geographic	ProjModel.M3JsonClosed.m3_write_geographic	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_spherical	ProjModel.M3JsonClosed.m3_write_spherical	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_engineering	ProjModel.M3JsonClosed.m3_write_engineering	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_parametric	ProjModel.M3JsonClosed.m3_write_parametric	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_temporal	ProjModel.M3JsonClosed.m3_write_temporal	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_projected	ProjModel.M3JsonClosed.m3_write_projected	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::write_derived_projected	ProjModel.M3JsonClosed.m3_write_derived_projected	when it succeeds, it only appends text, closes every object and array it opens, and leaves the format and the indentation as they were (indentation: while the levels fit usize)
+src/iso19111/json.rs	iso19111::json::ident	ProjModel.M3JsonSmall.m3_ident_has	an identity exists exactly when there is an identifier
+src/iso19111/json.rs	iso19111::json::code_ident	ProjModel.M3JsonSmall.m3_code_ident_has	a code exists exactly when it is not empty
+src/iso19111/json.rs	iso19111::json::chain_of	ProjModel.M3JsonSmall.m3_chain_of	the chain has an id exactly when the object has one
+src/iso19111/json.rs	iso19111::json::Place::inside	ProjModel.M3JsonSmall.m3_place_inside	an inner id is written exactly when it is asked for or no outer object has one
+src/iso19111/json.rs	iso19111::json::Place::inside	ProjModel.M3JsonSmall.m3_place_inside_chain	the chain has an id once an outer object or this one has one
+src/iso19111/json.rs	iso19111::json::Place::top	ProjModel.M3JsonSmall.m3_place_top	the id of the outermost object is written
+src/iso19111/json.rs	iso19111::json::write_id_if	ProjModel.M3JsonSmall.m3_write_id_if_silent	nothing is written where the id is not allowed
+src/iso19111/json.rs	iso19111::json::same_token	ProjModel.M3JsonSmall.m3_same_token_refl	a name is the same as itself
+src/iso19111/json.rs	iso19111::json::same_token	ProjModel.M3JsonSmall.m3_same_token_symm	the comparison of names is symmetric
+src/iso19111/json.rs	iso19111::json::same_token	ProjModel.M3JsonSmall.m3_same_token_trans	the comparison of names is transitive
+src/iso19111/json.rs	iso19111::json::is_integer_token	ProjModel.M3JsonSmall.m3_is_integer_token	true exactly for a non-empty text of ASCII digits, without a leading zero unless it is 0
+src/iso19111/json.rs	iso19111::json::is_number_token	ProjModel.M3JsonSmall.m3_is_number_token	without a decimal point, only an integer token, its sign aside, is accepted
+src/iso19111/json.rs	iso19111::json::JsonFormat::with_indent_width	ProjModel.M3JsonSmall.m3_with_indent_width	sets the width and keeps the rest
+src/iso19111/json.rs	iso19111::json::JsonFormat::with_schema	ProjModel.M3JsonSmall.m3_with_schema	sets the schema and keeps the rest
+src/iso19111/json.rs	iso19111::json::required	ProjModel.M3JsonSmall.m3_required_ok	the value read is the one of the key
+src/iso19111/json.rs	iso19111::json::required_str	ProjModel.M3JsonSmall.m3_required_str_ok	the string read is the string of the key
+src/iso19111/json.rs	iso19111::json::child_object	ProjModel.M3JsonSmall.m3_child_object_ok	the object read is the object of the key
+src/iso19111/json.rs	iso19111::json::require_database	ProjModel.M3JsonSmall.m3_require_database	succeeds exactly when there is a database
+src/iso19111/json.rs	iso19111::json::auto_unit	ProjModel.M3JsonSmall.m3_auto_unit	the units of AUTO codes are 9001, 9002 and 9003, no other
+src/iso19111/json.rs	iso19111::json::unit_kind_name	ProjModel.M3JsonSmall.m3_unit_kind_name	the kind is unknown exactly for a name other than the five unit types
+src/iso19111/json.rs	iso19111::json::read_unit	ProjModel.M3JsonSmall.m3_read_unit	the unit keeps the name and factor written, given both are there and the name is not degree, metre, meter or unity
+src/iso19111/json.rs	iso19111::json::named_unit	ProjModel.M3JsonSmall.m3_named_unit_total	a named unit is never refused
+src/iso19111/json.rs	iso19111::json::one_axis	ProjModel.M3JsonSmall.m3_one_axis	succeeds exactly on one axis
+src/iso19111/json.rs	iso19111::json::temporal_cs	ProjModel.M3JsonSmall.m3_temporal_cs	a temporal system has one axis and the kind asked for
+src/iso19111/json.rs	iso19111::json::read_ellipsoidal_cs	ProjModel.M3JsonSmall.m3_read_ellipsoidal_cs	an ellipsoidal system has two or three axes
+src/iso19111/json.rs	iso19111::json::read_coordinate_system	ProjModel.M3JsonSmall.m3_read_coordinate_system_ellipsoidal	an ellipsoidal system has two or three axes
+src/iso19111/json.rs	iso19111::json::geographic_dimension	ProjModel.M3JsonSmall.m3_geographic_dimension	a dimension is given only for a geographic CRS, and is its number of axes
+src/iso19111/json.rs	iso19111::json::dynamic_model	ProjModel.M3JsonSmall.m3_dynamic_model_static	a frame without an epoch has no deformation model to write
+src/iso19111/json.rs	iso19111::json::parameter_unit	ProjModel.M3JsonSmall.m3_parameter_unit	the default unit of a parameter is metre, degree or unity
+src/iso19111/json.rs	iso19111::json::read_cs_object	ProjModel.M3JsonSmall.m3_read_cs_object	the system is read from the key coordinate_system
+src/iso19111/json.rs	iso19111::json::interpolation_parameter	ProjModel.M3JsonSmall.m3_interpolation_parameter	an interpolation parameter is EPSG 1037 or 1048 with a whole number
+src/iso19111/json.rs	iso19111::json::vertical_renamed	ProjModel.M3JsonSmall.m3_vertical_renamed	a method outside EPSG is not renamed
+src/iso19111/json.rs	iso19111::json::auto_arguments	ProjModel.M3JsonSmall.m3_auto_arguments_size	AUTO takes four arguments, three, or two for 42005
+src/iso19111/json.rs	iso19111::json::auto_arguments	ProjModel.M3JsonSmall.m3_auto_arguments_metre	without a unit argument the unit is the metre (9001)
+src/iso19111/json.rs	iso19111::json::split_title	ProjModel.M3JsonSmall.m3_split_title_none	a text without title= is unchanged and has no title
+src/iso19111/json.rs	iso19111::json::finite_integer	ProjModel.M3JsonSmall.m3_finite_integer_whole	an integer is given only for a finite number equal to its truncation
+src/iso19111/json.rs	iso19111::json::crs_ident	ProjModel.M3JsonSmall.m3_crs_ident_bound	a bound CRS counts as having no id
+src/crs_text.rs	crs_text::Object::get	ProjModel.M3CrsText.m3_object_get_mem	the value found is one of the pairs of the object
+src/crs_text.rs	crs_text::Object::get	ProjModel.M3CrsText.m3_object_get_none	nothing is found exactly when no pair has the key
+src/crs_text.rs	crs_text::numbers_of	ProjModel.M3CrsText.m3_numbers_of	exactly the numbers written directly in the node
+src/crs_text.rs	crs_text::first_string	ProjModel.M3CrsText.m3_first_string	the string is one written directly in the node
+src/crs_text.rs	crs_text::find_one	ProjModel.M3CrsText.m3_find_one	the node found is the first of one of the keywords
+src/crs_text.rs	crs_text::ellipsoid_of	ProjModel.M3CrsText.m3_ellipsoid_of	over the reals: an ellipsoid read has a positive semi-major axis and a flattening, and no semi-minor axis
+src/crs_text.rs	crs_text::WktParser::bump	ProjModel.M3CrsText.m3_bump_end	at the end of the text nothing moves
+src/crs_text.rs	crs_text::WktParser::bump	ProjModel.M3CrsText.m3_bump	advances by the size of the character read
+src/crs_text.rs	crs_text::JsonParser::hex4	ProjModel.M3CrsText.m3_hex4	advances by exactly four bytes, inside the text (the value read is not covered)
+src/crs_text.rs	crs_text::JsonParser::unicode_escape	ProjModel.M3CrsText.m3_unicode_escape	advances by four bytes, or ten for a surrogate pair (the character is not covered)
+src/crs_text.rs	crs_text::to_proj, crs_text::is_crs_text	ProjModel.M3CrsText.m3_to_proj	only a text recognised as a CRS gives a PROJ string
+src/crs_text.rs	crs_text::json_proj	ProjModel.M3CrsText.m3_json_proj	the text is a JSON object of type GeographicCRS or ProjectedCRS
+src/crs_text.rs	crs_text::wkt_proj	ProjModel.M3CrsText.m3_wkt_proj	the text parses as WKT and has no TOWGS84
+src/crs_text.rs	crs_text::projected_wkt	ProjModel.M3CrsText.m3_projected_wkt	a projected WKT converted has an ellipsoid, a Greenwich meridian and a method
+src/projections/models/json.rs	projections::models::json::req_str, projections::models::json::opt_str	ProjModel.M3CrsText.m3_req_str	the required and the optional string are read by the same rule: absent gives nothing
+src/projections/models/json.rs	projections::models::json::opt_str	ProjModel.M3CrsText.m3_opt_str	the string is the string of the key
+src/projections/models/json.rs	projections::models::json::arr	ProjModel.M3CrsText.m3_arr	the array is the array of the key
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ellipsoid	ProjModel.M3JsonBuild.m3_build_ellipsoid	exactly one of semi-minor axis, inverse flattening or radius is kept, as written
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_prime_meridian	ProjModel.M3JsonBuild.m3_build_prime_meridian	the longitude is the one written, in degrees when it is a bare number
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_axis, iso19111::json_read::AXIS_DIRECTIONS	ProjModel.M3JsonBuild.m3_build_axis	the direction is one of the known ones; direction, abbreviation and range are those written
+src/iso19111/json_read.rs	iso19111::json_read::Reader::dynamic_model	ProjModel.M3JsonBuild.m3_dynamic_model	without its own key an object takes the model of the reader
+src/iso19111/json_read.rs	iso19111::json_read::Reader::dynamic_model	ProjModel.M3JsonBuild.m3_dynamic_model_own	with its own key an object takes that model
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_frame	ProjModel.M3JsonBuild.m3_build_vertical_frame	a dynamic frame has the epoch written; a static one has neither epoch nor model
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_frame	ProjModel.M3JsonBuild.m3_build_geodetic_frame	the ellipsoid is the one written; the meridian is the one written, or Greenwich when there is none
+src/iso19111/json_read.rs	iso19111::json_read::Reader::properties	ProjModel.M3JsonBuild.m3_properties_name	when the name is required the object has one
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_cs	ProjModel.M3JsonBuild.m3_build_cs	an ellipsoidal or spherical system has two or three axes; only four kinds are read
+src/iso19111/json_read.rs	iso19111::json_read::coordinate_system_from_json	ProjModel.M3JsonBuild.m3_coordinate_system_from_json	the text is a JSON object of type CoordinateSystem
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_parameter	ProjModel.M3JsonBuild.m3_build_parameter	a value is an integer (EPSG 1049 only), a file name or a measure, as written
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_projected_crs	ProjModel.M3JsonCrs.m3_build_projected_crs	a projected CRS has the Cartesian system and the properties of its object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geographic_crs	ProjModel.M3JsonCrs.m3_build_geographic_crs	the system written is ellipsoidal; the properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_crs	ProjModel.M3JsonCrs.m3_build_geodetic_crs	the system written is spherical, or Cartesian with exactly three axes
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_derived_projected_crs	ProjModel.M3JsonCrs.m3_build_derived_projected_crs	the base is written as a ProjectedCRS; system and properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geoid_model	ProjModel.M3JsonCrs.m3_build_geoid_model	name and identifiers are those written; an interpolation CRS exactly when its key is there
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_vertical_crs	ProjModel.M3JsonCrs.m3_build_vertical_crs	a datum or an ensemble, never both and never none
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ensemble	ProjModel.M3JsonCrs.m3_build_ensemble	the accuracy text and the properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::create_object_from_json	ProjModel.M3JsonCrs.m3_create_object_from_json	an object comes only from a text that parses as JSON
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_compound_crs	ProjModel.M3JsonCrs.m3_build_compound_crs	at least two components; the properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_concatenated	ProjModel.M3JsonCrs.m3_build_concatenated	at least two steps, a source and a target; the properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_transformation	ProjModel.M3JsonCrs.m3_build_transformation	always a source; a target exactly when it is not a point motion; no interpolation CRS for a point motion
+src/iso19111/json_read.rs	iso19111::json_read::Reader::create	ProjModel.M3JsonCrs.m3_create	only a JSON object with a string type is read
+src/iso19111/json.rs	iso19111::json::read_projected_crs	ProjModel.M3JsonCrs.m3_read_projected_crs	a projected CRS has the Cartesian system and the identity of its object
+src/iso19111/json.rs	iso19111::json::read_derived	ProjModel.M3JsonCrs.m3_read_derived	a derived CRS has the system and the identity of its object
+src/iso19111/json.rs	iso19111::json::read_derived_projected	ProjModel.M3JsonCrs.m3_read_derived_projected	a derived projected CRS has the system and the identity of its object
+src/iso19111/json.rs	iso19111::json::read_crs_of_type	ProjModel.M3JsonCrs.m3_read_crs_of_type	the type written decides the kind of the CRS
+src/iso19111/json.rs	iso19111::json::read_id	ProjModel.M3JsonLenient.m3_read_id_no_authority	an id without an authority identifies nothing
+src/iso19111/json.rs	iso19111::json::read_id	ProjModel.M3JsonLenient.m3_read_id_no_code	an id with an authority and no code is refused
+src/iso19111/json.rs	iso19111::json::read_id	ProjModel.M3JsonLenient.m3_read_id	without a version the identifier is the authority and the code written
+src/iso19111/json.rs	iso19111::json::read_name_id	ProjModel.M3JsonLenient.m3_read_name_id	the name is the one written; at most one identifier
+src/iso19111/json.rs	iso19111::json::id_parts	ProjModel.M3JsonLenient.m3_id_parts_none	no id, empty code space and code
+src/iso19111/json.rs	iso19111::json::read_parameter	ProjModel.M3JsonLenient.m3_read_parameter	the name is the one written; with a unit the value is the number written in that unit
+src/iso19111/json.rs	iso19111::json::read_datum_identified	ProjModel.M3JsonLenient.m3_read_datum_identified	the name and the anchor are those written
+src/iso19111/json.rs	iso19111::json::read_engineering_crs	ProjModel.M3JsonLenient.m3_read_engineering_crs	identity, system and datum are those of the object
+src/iso19111/json.rs	iso19111::json::read_engineering_datum	ProjModel.M3JsonLenient.m3_read_engineering_datum	the name is the one written
+src/iso19111/json.rs	iso19111::json::read_parametric_crs	ProjModel.M3JsonLenient.m3_read_parametric_crs	the system is parametric; identity and datum are those of the object
+src/iso19111/json.rs	iso19111::json::read_parametric_datum	ProjModel.M3JsonLenient.m3_read_parametric_datum	the name is the one written
+src/iso19111/json.rs	iso19111::json::read_temporal_crs	ProjModel.M3JsonLenient.m3_read_temporal_crs	the system is temporal; identity and datum are those of the object
+src/iso19111/json.rs	iso19111::json::read_temporal_datum	ProjModel.M3JsonLenient.m3_read_temporal_datum	name and origin are those written; the calendar is proleptic Gregorian when none is given
+src/iso19111/json.rs	iso19111::json::read_vertical_crs	ProjModel.M3JsonLenient.m3_read_vertical_crs	the system is vertical; the identity is that of the object
+src/iso19111/json.rs	iso19111::json::read_vertical_crs	ProjModel.M3JsonLenient.m3_read_vertical_crs_datum	the datum is read from the key datum when it holds an object
+src/iso19111/json.rs	iso19111::json::read_vertical_frame	ProjModel.M3JsonLenient.m3_read_vertical_frame	the name is the one written; no frame epoch
+src/iso19111/json.rs	iso19111::json::read_geographic	ProjModel.M3JsonLenient.m3_read_geographic	a datum when the key is there, else an ensemble, never both (values of ellipsoid and meridian are not covered)
+src/iso19111/json.rs	iso19111::json::read_method	ProjModel.M3JsonLenient.m3_read_method	the method keeps the name written
+src/iso19111/json.rs	iso19111::json::read_parameters	ProjModel.M3JsonLenient.m3_read_parameters	one parameter per item: none is dropped
+src/crs_text.rs	crs_text::Value::as_str	ProjModel.M3JsonMisc.m3_as_str	exactly the text of a string value
+src/crs_text.rs	crs_text::Value::as_array	ProjModel.M3JsonMisc.m3_as_array	exactly the items of an array value
+src/crs_text.rs	crs_text::Value::as_object	ProjModel.M3JsonMisc.m3_as_object	exactly the object of an object value
+src/crs_text.rs	crs_text::Value::as_f64	ProjModel.M3JsonMisc.m3_as_f64	a number is that of a number value, or of a string that parses as one (parsing itself is not modelled)
+src/crs_text.rs	crs_text::JsonParser::eat, crs_text::JsonParser::peek	ProjModel.M3JsonMisc.m3_json_eat	succeeds exactly when the byte after the blanks is the one expected, and moves just past it
+src/projections/models/json.rs	projections::models::json::Value::as_f64	ProjModel.M3JsonMisc.m3_model_as_f64	exactly the number of a number value
+src/projections/models/json.rs	projections::models::json::Value::as_str	ProjModel.M3JsonMisc.m3_model_as_str	exactly the text of a string value
+src/projections/models/json.rs	projections::models::json::Value::as_array	ProjModel.M3JsonMisc.m3_model_as_array	exactly the items of an array value
+src/projections/models/json.rs	projections::models::json::Value::as_object	ProjModel.M3JsonMisc.m3_model_as_object	exactly the pairs of an object value
+src/iso19111/json.rs	iso19111::json::json_code	ProjModel.M3JsonMisc.m3_json_code_text	a code written as text is kept as written
+src/iso19111/json.rs	iso19111::json::json_code	ProjModel.M3JsonMisc.m3_json_code_number	a whole number is printed without decimals
+src/iso19111/json.rs	iso19111::json::json_code	ProjModel.M3JsonMisc.m3_json_code_refuses	null, booleans, arrays and objects are not codes
+src/iso19111/json.rs	iso19111::json::json_version	ProjModel.M3JsonMisc.m3_json_version_text	a version written as text is kept as written
+src/iso19111/json.rs	iso19111::json::optional_name	ProjModel.M3JsonMisc.m3_optional_name	the name is the string written
+src/iso19111/json.rs	iso19111::json::optional_name	ProjModel.M3JsonMisc.m3_optional_name_absent	without a name the object is called unnamed
+src/iso19111/json.rs	iso19111::json::operation_ident	ProjModel.M3JsonMisc.m3_operation_ident	an operation has an id exactly when it has an identifier
+src/iso19111/json.rs	iso19111::json::read_unit_value	ProjModel.M3JsonMisc.m3_read_unit_value	a unit is a name or an object, nothing else
+src/iso19111/json.rs	iso19111::json::read_axis	ProjModel.M3JsonMisc.m3_read_axis_default	an axis without a unit takes the unit of its system
+src/iso19111/json.rs	iso19111::json::read_axis	ProjModel.M3JsonMisc.m3_read_axis_unit	an axis with a unit has that one, whatever the unit of its system
+src/iso19111/json.rs	iso19111::json::read_json_axis	ProjModel.M3JsonMisc.m3_read_json_axis	the direction written is kept
+src/iso19111/json.rs	iso19111::json::read_axes	ProjModel.M3JsonMisc.m3_read_axes	one axis per item of the array: none is dropped
+src/iso19111/json.rs	iso19111::json::read_conversion	ProjModel.M3JsonMisc.m3_read_conversion	the method is the one of the object method
+src/iso19111/json.rs	iso19111::json::read_projected	ProjModel.M3JsonMisc.m3_read_projected	a projected CRS has the geographic base and the conversion of its object
+src/iso19111/json.rs	iso19111::json::lenient_projected_json	ProjModel.M3JsonMisc.m3_lenient_projected_json	only a JSON object of type ProjectedCRS is read, by read_projected
+src/iso19111/json.rs	iso19111::json::user_object_of	ProjModel.M3JsonMisc.m3_user_object_of	every object of the database is a user object, except an extent and a unit
+src/iso19111/json.rs	iso19111::json::auto_conversion	ProjModel.M3JsonMisc.m3_auto_conversion_utm	over the reals: AUTO:42001 takes a longitude from -180 included to 180 excluded
+src/iso19111/json.rs	iso19111::json::auto_conversion	ProjModel.M3JsonMisc.m3_auto_conversion_method	the AUTO projections are 42001 to 42005
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_crs	ProjModel.M3JsonUser.m3_build_crs	what is read as a CRS is an object that Reader::create reads as a CRS
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_derived_crs	ProjModel.M3JsonUser.m3_build_derived_crs	base, system and conversion are there, the last two are read; the properties are those of the object
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_geodetic_datum_or_ensemble	ProjModel.M3JsonUser.m3_build_geodetic_datum_or_ensemble	a datum exactly when the key is there, an ensemble exactly when it is not
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_conversion	ProjModel.M3JsonUser.m3_build_conversion	a method object is needed; the properties are those of the object, unless both names begin by "Inverse of ": then the conversion is the inverse of the one without the prefix
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_id	ProjModel.M3JsonUser.m3_build_id	an identifier needs an authority
+src/iso19111/json.rs	iso19111::json::read_crs_object	ProjModel.M3JsonUser.m3_read_crs_object	an object is a CRS when read_crs_of_type reads one for its type
+src/iso19111/json.rs	iso19111::json::take_json_interpolation	ProjModel.M3JsonUser.m3_take_json_interpolation_none	without an interpolation CRS taken out, the parameters are left as they were
+src/iso19111/json.rs	iso19111::json::take_json_interpolation	ProjModel.M3JsonUser.m3_take_json_interpolation_some	the interpolation CRS taken out is geographic
+src/iso19111/json.rs	iso19111::json::read_user_conversion	ProjModel.M3JsonUser.m3_read_user_conversion	the identity is that of the object; the method object has a name
+src/iso19111/json.rs	iso19111::json::import_user_object	ProjModel.M3JsonUser.m3_import_user_object	only a JSON object with a string type is read
+src/iso19111/json.rs	iso19111::json::import_wms_auto	ProjModel.M3JsonUser.m3_import_wms_auto	AUTO: gives a projected CRS whose base is EPSG:4326
+src/iso19111/json.rs	iso19111::json::crs_from_ogc_auto	ProjModel.M3JsonUser.m3_crs_from_ogc_auto	what is read as an OGC AUTO CRS is projected, with base EPSG:4326
+src/iso19111/json.rs	iso19111::json::import_ogc_crs_url, iso19111::json::is_ogc_crs_url	ProjModel.M3JsonUser.m3_import_ogc_crs_url	a URL without one of the OGC prefixes is refused
+src/iso19111/json.rs	iso19111::json::crs_from_urn_part	ProjModel.M3JsonUser.m3_crs_from_urn_part	a URN of another kind than crs is refused, with its message
+src/iso19111/json.rs	iso19111::json::crs_from_urn	ProjModel.M3JsonUser.m3_crs_from_urn_space	a text with a space, not a combined URN, is no URN of a CRS
+src/iso19111/json.rs	iso19111::json::object_from_urn	ProjModel.M3JsonUser.m3_object_from_urn_space	a text with a space, not a combined URN, is no URN of an object
+src/iso19111/json.rs	iso19111::json::crs_from_authority_code	ProjModel.M3JsonUser.m3_crs_from_authority_code_space	a text with a space or a tab is no AUTHORITY:CODE
+src/iso19111/json.rs	iso19111::json::compound_of_names	ProjModel.M3JsonUser.m3_compound_of_names	two names joined by " + ", and only two, give a compound CRS
+src/iso19111/json.rs	iso19111::json::typed_object	ProjModel.M3JsonUser.m3_typed_object_ellipsoid	an ellipsoid of the database is read as that ellipsoid
+src/iso19111/json.rs	iso19111::json::epsg_identity	ProjModel.M3JsonUser.m3_epsg_identity	the short identity of a text starts with EPSG:
+src/crs_text.rs	crs_text::parameter_number	ProjModel.M3JsonRest.m3_parameter_number	the value and the unit are a number and a node written directly in the parameter
+src/crs_text.rs	crs_text::json_ellipsoid	ProjModel.M3JsonRest.m3_json_ellipsoid	the ellipsoid is the one walk_ellipsoid finds, else the text is refused
+src/iso19111/json.rs	iso19111::json::read_ensemble	ProjModel.M3JsonRest.m3_read_ensemble	an ensemble read has a name and a list of at least two members
+src/iso19111/json.rs	iso19111::json::Writer::new, iso19111::json::Writer::finish	ProjModel.M3JsonRest.m3_writer_new	the text of a writer that wrote nothing is empty
+src/iso19111/json.rs	iso19111::json::derived_json_type	ProjModel.M3JsonRest.m3_derived_json_type	DerivedVerticalCRS exactly for a vertical base
+src/iso19111/json_read.rs	iso19111::json_read::Reader::build_ensemble_member	ProjModel.M3JsonRest.m3_build_ensemble_member	without a database: geodetic when the ensemble has an ellipsoid, vertical when not

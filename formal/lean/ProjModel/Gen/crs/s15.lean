@@ -74,11 +74,13 @@ import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s02
 import ProjModel.Gen.iso19111.json.s03
 import ProjModel.Gen.iso19111.json.s04
+import ProjModel.Gen.iso19111.json.s06
 import ProjModel.Gen.iso19111.json_read.s00
 import ProjModel.Gen.iso19111.json_read.s01
 import ProjModel.Gen.iso19111.json_read.s02
 import ProjModel.Gen.iso19111.json_read.s04
 import ProjModel.Gen.iso19111.json_read.s05
+import ProjModel.Gen.iso19111.json_read.s06
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s03
@@ -5662,10 +5664,12 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   if (Int.ofNat steps.size) < (2 : Int) then
     let t'15 ← ((Gen.iso19111.json_read.invalid (α := α)) "a concatenated operation needs at least two steps" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.ConcatenatedOperation α)))
     return (t'15, self)
-  let t'16 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
-  let identified := t'16
-  let t'17 ← (Gen.iso19111.json_read.accuracy_of (α := α)) object
-  let (accuracy, accuracy_text) := t'17
+  let t'17 := Gen.iso19111.wkt_import.fix_steps (α := α) source target steps
+  steps := t'17
+  let t'18 ← Gen.iso19111.json_read.Reader.properties (α := α) self object false
+  let identified := t'18
+  let t'19 ← (Gen.iso19111.json_read.accuracy_of (α := α)) object
+  let (accuracy, accuracy_text) := t'19
   let interpolation := (Gen.iso19111.buildop.concatenation_interpolation_of_steps (α := α)) steps
   return (({ identified := identified, steps := steps, source := some source, target := some target, accuracy := accuracy, accuracy_text := accuracy_text, version := none, computed_name := false, source_epoch := none, target_epoch := none, proj_based := none, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α)), self)
 
@@ -7437,8 +7441,12 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     steps := t'18
   | _ =>
     pure ()
+  let accuracy := (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["OPERATIONACCURACY"]).bind (fun (accuracy : Gen.iso19111.wkt_import.WktNode) => Rs.getO accuracy.children 0)
+  let accuracy_text := Option.map (fun (accuracy'19 : Gen.iso19111.wkt_import.WktNode) => accuracy'19.value) accuracy
+  let t'20 ← Rs.transposeO (Option.map (Gen.iso19111.wkt_import.as_f64 (α := α)) accuracy)
+  let accuracy'21 := t'20
   let interpolation := (Gen.iso19111.buildop.concatenation_interpolation_of_steps (α := α)) steps
-  return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, steps := steps, source := source, target := target, accuracy := none, accuracy_text := none, version := props.version, computed_name := false, source_epoch := none, target_epoch := none, proj_based := none, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α)), self)
+  return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, steps := steps, source := source, target := target, accuracy := accuracy'21, accuracy_text := accuracy_text, version := props.version, computed_name := false, source_epoch := none, target_epoch := none, proj_based := none, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α)), self)
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_conversion.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (linear : (Gen.iso19111.model.UnitOfMeasure α)) (angular : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self
@@ -8253,9 +8261,11 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       interpolation := some crs
     | _ =>
       pure ()
-  let t'20 ← Rs.transposeO (Option.map (Gen.iso19111.wkt_import.as_f64 (α := α)) ((Gen.iso19111.wkt_import.WktNode.child (α := α) node #["OPERATIONACCURACY"]).bind (fun (accuracy : Gen.iso19111.wkt_import.WktNode) => Rs.getO accuracy.children 0)))
-  let accuracy := t'20
-  return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, method := ({ name := method_props.name, code_space := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => id'.code_space) (Rs.getO method_props.identifiers 0)).getD default, code := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => id'.code) (Rs.getO method_props.identifiers 0)).getD default, parameters := #[] } : (Gen.iso19111.model.OperationMethod α)), parameters := parameters, source := source, target := target, interpolation := interpolation, accuracy := accuracy, accuracy_text := none, version := props.version, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α)), self)
+  let accuracy := (Gen.iso19111.wkt_import.WktNode.child (α := α) node #["OPERATIONACCURACY"]).bind (fun (accuracy : Gen.iso19111.wkt_import.WktNode) => Rs.getO accuracy.children 0)
+  let accuracy_text := Option.map (fun (accuracy'20 : Gen.iso19111.wkt_import.WktNode) => accuracy'20.value) accuracy
+  let t'21 ← Rs.transposeO (Option.map (Gen.iso19111.wkt_import.as_f64 (α := α)) accuracy)
+  let accuracy'22 := t'21
+  return (({ identified := Gen.iso19111.wkt_import.Props.identified (α := α) props, method := ({ name := method_props.name, code_space := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => id'.code_space) (Rs.getO method_props.identifiers 0)).getD default, code := (Option.map (fun (id' : Gen.iso19111.model.Identifier) => id'.code) (Rs.getO method_props.identifiers 0)).getD default, parameters := #[] } : (Gen.iso19111.model.OperationMethod α)), parameters := parameters, source := source, target := target, interpolation := interpolation, accuracy := accuracy'22, accuracy_text := accuracy_text, version := props.version, point_motion := false, forward := none, ballpark := false, source_epoch := none, target_epoch := none, inverted := false } : (Gen.iso19111.model.Transformation α)), self)
 
 @[nospecialize] def Gen.iso19111.wkt_import.WktParser.build_wkt1_projection.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (self : (Gen.iso19111.wkt_import.WktParser α)) (node : Gen.iso19111.wkt_import.WktNode) (projection : Gen.iso19111.wkt_import.WktNode) (linear : (Gen.iso19111.model.UnitOfMeasure α)) (angular : (Gen.iso19111.model.UnitOfMeasure α)) (surface : Gen.iso19111.esri_parammap.ReferenceSurface) : (Except Gen.iso19111.model.FactoryError ((Gen.iso19111.model.Conversion α) × (Gen.iso19111.wkt_import.WktParser α))) := do
   let mut self := self

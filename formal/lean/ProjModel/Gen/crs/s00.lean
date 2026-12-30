@@ -7,11 +7,50 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.crs.bare {α : Type} [Num α] (word : String) : String :=
+  (Rs.stripPrefix word (Rs.pChar '+')).getD word
+
 @[nospecialize] def Gen.crs.chomp_init_line {α : Type} [Num α] (line : String) : String :=
   (let line'1 := (Rs.getO (Rs.split line (Rs.pChar '#')) 0).getD default; Rs.trimMatches line'1 (Rs.pFn (fun (ch : Char) => (Rs.isWs ch) || (decide (ch = ';')))))
 
 @[nospecialize] def Gen.crs.is_dictionary_spec {α : Type} [Num α] (spec : String) : Bool :=
   (let lower := Rs.lower spec; (((Rs.contains spec (Rs.pChar ':')) && (!(Rs.startsWith lower (Rs.pStr "epsg:")))) && (!(Rs.startsWith lower (Rs.pStr "ignf:")))) && (!(Rs.startsWith lower (Rs.pStr "nad27:"))))
+
+@[nospecialize] def Gen.crs.dictionary_spec {α : Type} [Num α] (word : String) : (Option String) :=
+  (Rs.stripPrefix ((Gen.crs.bare (α := α)) word) (Rs.pStr "init=")).filter (fun (spec : String) => (Gen.crs.is_dictionary_spec (α := α)) spec)
+
+@[nospecialize] def Gen.crs.is_inverted {α : Type} [Num α] (words : (Array String)) : Bool :=
+  decide ((Int.tmod (Int.ofNat (words.filter (fun (word : String) => decide (((Gen.crs.bare (α := α)) word) = "inv"))).size) (2 : Int)) = (1 : Int))
+
+@[nospecialize] def Gen.crs.split_steps {α : Type} [Num α] (words : (Array String)) : (Array (Array String)) := Id.run do
+  let mut groups : (Array (Array String)) := #[]
+  let mut group : (Array String) := #[]
+  for word in words do
+    if ((Gen.crs.bare (α := α)) word) = "step" then
+      groups := groups.push group
+      group := #[]
+    else
+      group := group.push word
+  groups := groups.push group
+  return groups
+
+@[nospecialize] def Gen.crs.inlined_steps {α : Type} [Num α] (section' : (Array String)) (own : (Array String)) (header : (Array String)) : (Array String) := Id.run do
+  let words := section'.map (fun (x__ : String) => x__)
+  let groups := (Gen.crs.split_steps (α := α)) words
+  let backwards := decide (((Gen.crs.is_inverted (α := α)) own) ≠ ((Gen.crs.is_inverted (α := α)) (Rs.idx groups (0 : Int))))
+  let shared := ((own ++ (Rs.idx groups (0 : Int))) ++ header).filter (fun (word : String) => !(match (Gen.crs.bare (α := α)) word with | "inv" | "proj=pipeline" => true | _ => false))
+  let mut steps := Rs.slice groups (1 : Int) (Int.ofNat groups.size)
+  if backwards = true then
+    steps := steps.reverse
+  let mut out : (Array String) := #[]
+  for words'1 in steps do
+    out := out.push "+step"
+    if ((Gen.crs.is_inverted (α := α)) words'1) ≠ backwards then
+      out := out.push "+inv"
+    for word in words'1.filter (fun (word : String) => decide (((Gen.crs.bare (α := α)) word) ≠ "inv")) do
+      out := out.push word
+    out := out ++ (shared.map (fun (word : String) => word))
+  return out
 
 inductive Gen.crs.LoadedKind where
   | Geographic

@@ -21,37 +21,41 @@ namespace ProjModel
     let t'3 := Gen.iso19111.transform_export.similarity_steps (α := α) (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) formatter
     formatter := t'3
     return (true, formatter)
-  | "1068" =>
-    let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
+  | "9624" =>
+    let t'6 := Gen.iso19111.transform_export.affine_steps (α := α) (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Conversion.method' (α := α) conversion)) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) formatter
     formatter := t'6
-    let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "1,2,-3"
-    formatter := t'8
+    return (true, formatter)
+  | "1068" =>
+    let t'9 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "axisswap"
+    formatter := t'9
+    let t'11 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "order" "1,2,-3"
+    formatter := t'11
     return (true, formatter)
   | "1104" =>
-    let t'10 ← (Gen.iso19111.conversion_export.vertical_unit_factor (α := α)) source target
-    let t'12 := Gen.iso19111.transform_export.export_vertical_unit_factor (α := α) t'10 formatter
-    formatter := t'12
-    return (true, formatter)
-  | "9843" | "9844" =>
-    let t'15 ← Gen.iso19111.transform_export.axis_order_reversal (α := α) source target formatter
+    let t'13 ← (Gen.iso19111.conversion_export.vertical_unit_factor (α := α)) source target
+    let t'15 := Gen.iso19111.transform_export.export_vertical_unit_factor (α := α) t'13 formatter
     formatter := t'15
     return (true, formatter)
-  | "9616" =>
-    let t'18 ← Gen.iso19111.transform_export.vertical_offset (α := α) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) source target formatter
+  | "9843" | "9844" =>
+    let t'18 ← Gen.iso19111.transform_export.axis_order_reversal (α := α) source target formatter
     formatter := t'18
     return (true, formatter)
-  | "1046" =>
-    let t'21 ← Gen.iso19111.transform_export.vertical_offset_and_slope (α := α) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) source target formatter
+  | "9616" =>
+    let t'21 ← Gen.iso19111.transform_export.vertical_offset (α := α) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) source target formatter
     formatter := t'21
     return (true, formatter)
-  | "9602" =>
-    let t'24 ← Gen.iso19111.transform_export.geographic_geocentric (α := α) source target formatter
+  | "1046" =>
+    let t'24 ← Gen.iso19111.transform_export.vertical_offset_and_slope (α := α) (Gen.iso19111.model.Conversion.parameters' (α := α) conversion) source target formatter
     formatter := t'24
+    return (true, formatter)
+  | "9602" =>
+    let t'27 ← Gen.iso19111.transform_export.geographic_geocentric (α := α) source target formatter
+    formatter := t'27
     return (true, formatter)
   | "1069" =>
     let factor := (((Gen.iso19111.model.Conversion.parameters' (α := α) conversion).find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.epsg_code (α := α) parameter) = (1051 : Int)))).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some (Gen.iso19111.model.Measure.si_value (α := α) measure) | _ => none)).getD (0.0 : α)
-    let t'27 := Gen.iso19111.transform_export.change_vertical_unit_by_factor (α := α) factor formatter
-    formatter := t'27
+    let t'30 := Gen.iso19111.transform_export.change_vertical_unit_by_factor (α := α) factor formatter
+    formatter := t'30
     return (true, formatter)
   | _ =>
     return (false, formatter)

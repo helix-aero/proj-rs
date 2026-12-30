@@ -68,55 +68,59 @@ namespace ProjModel
   decoder := t'18
   let (extent, bottom_up) := t'17
   let storage := if planar = (2 : Int) then Gen.projections.gridshift.tiles.Storage.Separate else Gen.projections.gridshift.tiles.Storage.Chunky
-  let (t'19, t'20) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.coded.codec_tags (α := α) decoder)
+  let (t'19, t'20) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.tags.optional_u32 (α := α) decoder Gen.outside.Tag.FillOrder)
   decoder := t'20
-  let (compression, predictor) := t'19
-  let mut t'21 : (Gen.projections.gridshift.tiles.Samples α) := default
-  let t'22 := mode
+  if (t'19.getD (1 : Int)) ≠ (1 : Int) then
+    throw Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid
+  let (t'21, t'22) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.coded.codec_tags (α := α) decoder)
+  decoder := t'22
+  let (compression, predictor) := t'21
+  let mut t'23 : (Gen.projections.gridshift.tiles.Samples α) := default
+  let t'24 := mode
   if (((Gen.projections.gridshift.geotiff.coded.is_undecoded (α := α)) compression) = true) then
-    t'21 := Gen.projections.gridshift.tiles.Samples.Undecoded
+    t'23 := Gen.projections.gridshift.tiles.Samples.Undecoded
   else
-    match t'22 with
+    match t'24 with
     | Gen.projections.gridshift.geotiff.ifd.Mode.Eager order =>
       match (Gen.projections.gridshift.geotiff.coded.coded_of (α := α)) compression predictor bits format with
       | some coded =>
         let whole := ({ size := (width_u, height_u), spp := spp, storage := storage, bits := bits, format := format, order := order } : Gen.projections.gridshift.geotiff.coded.Whole)
-        let (t'24, t'25) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.coded.decode_coded_samples (α := α) decoder coded whole)
-        decoder := t'25
-        t'21 := Gen.projections.gridshift.tiles.Samples.Flat t'24
-      | none =>
-        let (t'26, t'27) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.samples.decode_samples (α := α) decoder width_u height_u spp storage)
+        let (t'26, t'27) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.coded.decode_coded_samples (α := α) decoder coded whole)
         decoder := t'27
-        t'21 := Gen.projections.gridshift.tiles.Samples.Flat t'26
+        t'23 := Gen.projections.gridshift.tiles.Samples.Flat t'26
+      | none =>
+        let (t'28, t'29) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.samples.decode_samples (α := α) decoder width_u height_u spp storage)
+        decoder := t'29
+        t'23 := Gen.projections.gridshift.tiles.Samples.Flat t'28
     | Gen.projections.gridshift.geotiff.ifd.Mode.Lazy file order ifd =>
-      let (t'29, t'30) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.lazy.lazy_layout (α := α) decoder bits format)
-      decoder := t'30
-      let some (layout, reading) := t'29
+      let (t'31, t'32) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.lazy.lazy_layout (α := α) decoder bits format)
+      decoder := t'32
+      let some (layout, reading) := t'31
         | throw Gen.projections.gridshift.geotiff.ifd.IfdFail.NotLazy
       let (offset_tag, count_tag) := match layout with | Gen.projections.gridshift.tiles.Layout.Tiles => (Gen.outside.Tag.TileOffsets, Gen.outside.Tag.TileByteCounts) | Gen.projections.gridshift.tiles.Layout.Strips => (Gen.outside.Tag.StripOffsets, Gen.outside.Tag.StripByteCounts)
       let tile := Gen.outside.Decoder.chunk_dimensions (α := α) decoder
-      let t'31 ← Except.mapError (fun (_ : Unit) => Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid) (Gen.outside.Decoder.get_tag_u64_vec (α := α) decoder offset_tag)
-      let offsets := t'31
-      let t'32 ← Except.mapError (fun (_ : Unit) => Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid) (Gen.outside.Decoder.get_tag_u64_vec (α := α) decoder count_tag)
-      let counts := t'32
+      let t'33 ← Except.mapError (fun (_ : Unit) => Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid) (Gen.outside.Decoder.get_tag_u64_vec (α := α) decoder offset_tag)
+      let offsets := t'33
+      let t'34 ← Except.mapError (fun (_ : Unit) => Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid) (Gen.outside.Decoder.get_tag_u64_vec (α := α) decoder count_tag)
+      let counts := t'34
       if (Int.ofNat offsets.size) ≠ (Int.ofNat counts.size) then
         throw Gen.projections.gridshift.geotiff.ifd.IfdFail.Invalid
       let image := ({ size := (width_u, height_u), tile := tile, spp := spp, bits := bits, format := format, order := order, layout := layout, storage := storage, reading := reading, ifd := ifd, places := offsets.zip counts } : Gen.projections.gridshift.tiles.ImageTiles)
-      let t'33 ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) ((Gen.projections.gridshift.tiles.LazyIfd.new (α := α)) file image)
-      t'21 := Gen.projections.gridshift.tiles.Samples.Lazy t'33
+      let t'35 ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) ((Gen.projections.gridshift.tiles.LazyIfd.new (α := α)) file image)
+      t'23 := Gen.projections.gridshift.tiles.Samples.Lazy t'35
     | _ =>
       throw default
-  let samples := t'21
-  let (t'34, t'35) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.tags.optional_string (α := α) decoder ((Gen.outside.Tag.from_u16_exhaustive (α := α)) (Gen.projections.gridshift.geotiff.gdal.GDAL_METADATA (α := α) : Int)))
-  decoder := t'35
-  let text := t'34
+  let samples := t'23
+  let (t'36, t'37) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.tags.optional_string (α := α) decoder ((Gen.outside.Tag.from_u16_exhaustive (α := α)) (Gen.projections.gridshift.geotiff.gdal.GDAL_METADATA (α := α) : Int)))
+  decoder := t'37
+  let text := t'36
   let fields := (Option.map (fun (value : String) => (Gen.projections.gridshift.geotiff.gdal.parse_gdal (α := α)) value spp) text).getD ({ meta' := #[], scale := #[], offset := #[] } : (Gen.projections.gridshift.geotiff.gdal.GdalFields α))
   let meta' := fields.meta'
   let scale := fields.scale
   let offset := fields.offset
-  let (t'36, t'37) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.tags.optional_string (α := α) decoder ((Gen.outside.Tag.from_u16_exhaustive (α := α)) (Gen.projections.gridshift.geotiff.gdal.GDAL_NODATA (α := α) : Int)))
-  decoder := t'37
-  let nodata := t'36.bind (Gen.projections.gridshift.geotiff.gdal.parse_nodata (α := α))
+  let (t'38, t'39) ← Except.mapError (Gen.projections.gridshift.geotiff.ifd.IfdFail.from_Unit (α := α)) (Gen.projections.gridshift.geotiff.tags.optional_string (α := α) decoder ((Gen.outside.Tag.from_u16_exhaustive (α := α)) (Gen.projections.gridshift.geotiff.gdal.GDAL_NODATA (α := α) : Int)))
+  decoder := t'39
+  let nodata := t'38.bind (Gen.projections.gridshift.geotiff.gdal.parse_nodata (α := α))
   return (({ width := width, height := height, extent := extent, bottom_up := bottom_up, spp := spp, samples := samples, scale := scale, offset := offset, nodata := nodata, meta' := meta', subfile := subfile } : (Gen.projections.gridshift.geotiff.RawIfd α)), decoder)
 
 end ProjModel

@@ -161,20 +161,8 @@ deriving Inhabited, Repr, DecidableEq
     throw Gen.error.ProjectionError.InvalidZone
   return Gen.tmerc.UtmZone.mk zone'1
 
-@[noinline, nospecialize] def Gen.tmerc.Tmerc.forward_rad_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque tmerc::Tmerc::forward_rad_batch" fun _ => default
-@[implemented_by Gen.tmerc.Tmerc.forward_rad_batch.hit] opaque Gen.tmerc.Tmerc.forward_rad_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
-@[noinline, nospecialize] def Gen.tmerc.Tmerc.inverse_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque tmerc::Tmerc::inverse_batch" fun _ => default
-@[implemented_by Gen.tmerc.Tmerc.inverse_batch.hit] opaque Gen.tmerc.Tmerc.inverse_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
 @[nospecialize] def Gen.tmerc.Tmerc.forward {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
   Gen.tmerc.Tmerc.forward_rad (α := α) self (Rs.toRadians lon_deg) (Rs.toRadians lat_deg)
-
-@[noinline, nospecialize] def Gen.tmerc.Tmerc.forward_batch.hit {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque tmerc::Tmerc::forward_batch" fun _ => default
-@[implemented_by Gen.tmerc.Tmerc.forward_batch.hit] opaque Gen.tmerc.Tmerc.forward_batch {α : Type} [Num α] (a0 : (Gen.tmerc.Tmerc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
 
 @[nospecialize] def Gen.tmerc.Tmerc.forward_batch_portable {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
   let mut east := east

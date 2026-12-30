@@ -42,10 +42,9 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.models.deformation.reverse {α : Type} [Num α] (step : (Gen.projections.models.deformation.Deformation α)) (input : (Gen.engine.Coord α)) (dt : α) : (Except Gen.engine.TransformError (α × α × α)) := do
   let t'1 ← Gen.projections.models.deformation.Deformation.shift (α := α) step input
   let delta := t'1
-  let z0 := delta.2.2
   let mut x := input.x - (dt * delta.1)
   let mut y := input.y - (dt * delta.2.1)
-  let mut z := input.z + (dt * delta.2.2)
+  let mut z := input.z - (dt * delta.2.2)
   let mut left := (10 : Int)
   for _ in [0:Rs.loopFuel] do
     let at' := ({ x := x, y := y, z := z, t := input.t } : (Gen.engine.Coord α))
@@ -53,14 +52,14 @@ namespace ProjModel
     let delta'3 := t'2
     let dif_x := (x + (dt * delta'3.1)) - input.x
     let dif_y := (y + (dt * delta'3.2.1)) - input.y
-    let dif_z := (z - (dt * delta'3.2.2)) - input.z
-    x := x + dif_x
-    y := y + dif_y
-    z := z + dif_z
+    let dif_z := (z + (dt * delta'3.2.2)) - input.z
+    x := x - dif_x
+    y := y - dif_y
+    z := z - dif_z
     left := left - (1 : Int)
-    if (left = (0 : Int)) ∨ ((Num.hypot dif_x dif_y) ≤ (Gen.projections.models.deformation.TOL (α := α) : α)) then
+    if (left = (0 : Int)) ∨ ((Num.hypot (Num.hypot dif_x dif_y) dif_z) ≤ (Gen.projections.models.deformation.TOL (α := α) : α)) then
       break
-  return (x, y, input.z - (dt * z0))
+  return (x, y, z)
 
 @[nospecialize] def Gen.projections.models.deformation.Deformation.inverse {α : Type} [Num α] (self : (Gen.projections.models.deformation.Deformation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← Gen.projections.models.deformation.Deformation.delta_t (α := α) self coord.t

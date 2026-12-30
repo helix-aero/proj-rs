@@ -1,0 +1,170 @@
+file	item	theorem	says
+src/iso19111/factory.rs	Cell::empty	ProjModel.Gen.iso19111.factory.M2.empty_iff	a cell is empty when it is NULL or the empty text, and only then: a number never is
+src/iso19111/factory.rs	Cell::text, Cell::flag	ProjModel.Gen.iso19111.factory.M2.empty_reads	an empty cell reads as the empty text and as the flag false
+src/iso19111/factory.rs	Cell::f64	ProjModel.Gen.iso19111.factory.M2.f64_spec	NULL is refused, a number is kept, a text gives the number it spells or an error that quotes it
+src/iso19111/factory.rs	Cell::f64	ProjModel.Gen.iso19111.factory.M2.f64_empty	an empty cell is always an error, never zero
+src/iso19111/factory.rs	optional_text	ProjModel.Gen.iso19111.factory.M2.optional_text_spec	none for the empty text and only for it, otherwise the text
+src/iso19111/factory.rs	accuracy_of	ProjModel.Gen.iso19111.factory.M2.accuracy_of_spec	v is the accuracy exactly when the cell is the number v and v is not 999
+src/iso19111/factory.rs	accuracy_of	ProjModel.Gen.iso19111.factory.M2.accuracy_of_real	over the reals, 999 gives none and any other number is kept
+src/iso19111/factory.rs	genuine_table	ProjModel.Gen.iso19111.factory.M2.genuine_table_spec	never answers a geographic view, and is idempotent
+src/iso19111/factory.rs	authority_restricts	ProjModel.Gen.iso19111.factory.M2.authority_restricts_iff	every authority restricts but the empty one and any
+src/iso19111/factory.rs	Epochs::differing	ProjModel.Gen.iso19111.factory.M2.differing_iff	answers (s, t) exactly when both epochs are known and differ
+src/iso19111/factory.rs	Epochs::swapped	ProjModel.Gen.iso19111.factory.M2.swapped_swapped	swapping twice gives the epochs back
+src/iso19111/factory.rs	Epochs::swapped, Epochs::differing	ProjModel.Gen.iso19111.factory.M2.differing_swapped	over the reals, the swapped epochs differ when the epochs do, in the other order
+src/iso19111/factory.rs	GeodeticNature::sql_type	ProjModel.Gen.iso19111.factory.M2.sql_type_injective	three natures, three names in the database
+src/iso19111/factory.rs	CrsInfo::object_type	ProjModel.Gen.iso19111.factory.M2.object_type_of_nature	the type read back from the name of each geodetic nature
+src/iso19111/factory.rs	canonical_authority	ProjModel.Gen.iso19111.factory.M2.canonical_authority_spec	EPSG, ESRI and PROJ in any case are written in capitals, any other name is kept
+src/iso19111/factory.rs	canonical_authority	ProjModel.Gen.iso19111.factory.M2.canonical_authority_idem	idempotent
+src/iso19111/factory.rs	domain_from_extent	ProjModel.Gen.iso19111.factory.M2.domain_from_extent_box	when it answers: no box if the south cell is empty, otherwise the four numbers, never a part of them
+src/iso19111/factory.rs	row_box	ProjModel.Gen.iso19111.factory.M2.row_box_iff	a box exactly when the four cells are numbers, and these are its sides
+src/iso19111/factory.rs	extent_of	ProjModel.Gen.iso19111.factory.M2.extent_of_spec	drops the scope, keeps the area and the box, idempotent
+src/iso19111/factory.rs	helmert_parameter	ProjModel.Gen.iso19111.factory.M2.helmert_parameter_spec	an empty cell is zero, a number is kept, anything else is the error of the cell
+src/iso19111/factory.rs	layout_from_rows	ProjModel.Gen.iso19111.factory.M2.layout_from_rows_ok	accepted only with two rows, major 1 and minor at least 7
+src/iso19111/factory.rs	canonical_object_name	ProjModel.Gen.iso19111.factory.M2.canonical_object_name_spec	the text without its separators, in lower case, in the same order
+src/iso19111/factory.rs	canonical_object_name	ProjModel.Gen.iso19111.factory.M2.canonical_object_name_idem	idempotent
+src/iso19111/factory.rs	equivalent_object_name	ProjModel.Gen.iso19111.factory.M2.equivalent_object_name_equivalence	reflexive, symmetric and transitive
+src/iso19111/factory.rs	equivalent_object_name	ProjModel.Gen.iso19111.factory.M2.equivalent_to_canonical	a name is equivalent to its canonical form
+src/iso19111/factory.rs	equivalent_object_name	ProjModel.Gen.iso19111.factory.M2.equivalent_ignores_separator	a separator added anywhere in a name changes nothing
+src/iso19111/factory.rs	canonical_datum_key	ProjModel.Gen.iso19111.factory.M2.canonical_datum_key_spec	the text without space, _ and -, in lower case
+src/iso19111/factory.rs	canonical_datum_key, equivalent_object_name	ProjModel.Gen.iso19111.factory.M2.datum_key_implies_object_name	two names with the same datum key are equivalent object names
+src/iso19111/factory.rs	is_ignored_search_char	ProjModel.Gen.iso19111.factory.M2.is_ignored_search_char_iff	the nine separators, and no other character
+src/iso19111/factory.rs	add_type_crs_if_needed	ProjModel.Gen.iso19111.factory.M2.add_type_crs_spec	the text, or the text followed by +type=crs
+src/iso19111/factory.rs	add_type_crs_if_needed	ProjModel.Gen.iso19111.factory.M2.add_type_crs_idem	idempotent
+src/iso19111/factory.rs	approximate_name	ProjModel.Gen.iso19111.factory.M2.approximate_name_self	a name matches itself
+src/iso19111/factory.rs	approximate_name	ProjModel.Gen.iso19111.factory.M2.approximate_name_canonical	a name whose canonical search form is the one searched matches
+src/iso19111/factory.rs	quote_identifier	ProjModel.Gen.iso19111.insert.M2.quote_identifier_reads_back	SQL reads back the name given, when the next character is not a double quote
+src/iso19111/factory.rs	escape_like	ProjModel.Gen.iso19111.insert.M2.escape_like_spec	a backslash before each backslash, _ and %, nothing else changed
+src/iso19111/factory.rs	escape_like	ProjModel.Gen.iso19111.insert.M2.escape_like_accepts_itself	as a LIKE pattern (letter case aside) it accepts the text and no other
+src/iso19111/factory.rs	escape_like	ProjModel.Gen.iso19111.insert.M2.escape_like_between_percents	with % around it, it accepts exactly the texts that contain the text
+src/iso19111/factory.rs	CoordinateOperationContext::set_grid_availability_use, CoordinateOperationContext::set_alternative_grid_names, CoordinateOperationContext::set_crs_extent_use, CoordinateOperationContext::set_ballpark_use, CoordinateOperationContext::set_spatial_criterion, CoordinateOperationContext::set_intermediate_crs_use, CoordinateOperationContext::set_superseded_operations, CoordinateOperationContext::set_desired_accuracy, CoordinateOperationContext::uses_proj_grid_names, CoordinateOperationContext::disallows_empty_intersection	ProjModel.Gen.iso19111.factory.M2.context_setters	the value set is the one read back
+src/iso19111/factory.rs	CoordinateOperationContext::discards_missing_grids	ProjModel.Gen.iso19111.factory.M2.discards_missing_grids_iff	true for KnownAvailable and DiscardIfMissing only
+src/iso19111/factory.rs	crs_extents_of	ProjModel.Gen.iso19111.factory.M2.crs_extents_ignored	no extent when they are ignored, even an inherited one
+src/iso19111/factory.rs	crs_extents_of, CoordinateOperationContext::with_inherited_extents	ProjModel.Gen.iso19111.factory.M2.inherited_extents_used	the extents inherited from a pair of CRSs are used for any other pair, when none was inherited before and they are not ignored
+src/iso19111/factory.rs	CoordinateOperationContext::with_inherited_extents	ProjModel.Gen.iso19111.factory.M2.with_inherited_extents_once	extents already inherited are not replaced
+src/iso19111/factory.rs	candidate_authorities	ProjModel.Gen.iso19111.factory.M2.candidate_authorities_named	a named authority is the only candidate, without a query; any is no restriction
+src/iso19111/factory.rs	pivot_authorities	ProjModel.Gen.iso19111.factory.M2.pivot_authorities_named	an authority named in the context leaves the list empty
+src/iso19111/factory.rs	pivot_authorities	ProjModel.Gen.iso19111.factory.M2.pivot_authorities_size	when it answers, never a list of one
+src/iso19111/factory.rs	ogc_temporal_crs	ProjModel.Gen.iso19111.factory.M2.ogc_temporal_crs_iff	answers for AnsiDate, JulianDate and UnixTime only, with the identifier OGC and that code
+src/iso19111/factory.rs	has_too_small_areas	ProjModel.Gen.iso19111.factory.M2.has_too_small_areas_count	false without operations and from ten on
+src/iso19111/factory.rs	same_registered_crs	ProjModel.Gen.iso19111.factory.M2.same_registered_crs_of_id	true both ways when the first identifiers agree, authority in any case
+src/iso19111/factory.rs	geographic_geocentric_link	ProjModel.Gen.iso19111.factory.M2.link_needs_same_name	a link needs the same name and one CRS of each kind
+src/iso19111/factory.rs	fix_unspecified_step_directions	ProjModel.Gen.iso19111.factory.M2.fix_directions_short	fewer than two steps are left as they are
+src/iso19111/factory.rs	DatabaseContext::metadata	ProjModel.Gen.iso19111.factory.M2.metadata_spec	from the rows of the query: the first one, or nothing
+src/iso19111/factory.rs	DatabaseContext::layout_version	ProjModel.Gen.iso19111.factory.M2.layout_version_missing	a missing version is 0
+src/iso19111/factory.rs	DatabaseContext::aliases	ProjModel.Gen.iso19111.factory.M2.aliases_spec	when it answers: one text for each row of the real table, in order
+src/iso19111/factory.rs	DatabaseContext::non_deprecated_codes	ProjModel.Gen.iso19111.factory.M2.non_deprecated_codes_spec	from the rows of the query: those of PROJ when there are some, otherwise all
+src/iso19111/factory.rs	AuthorityFactory::child	ProjModel.Gen.iso19111.factory.M2.child_spec	the same database; an empty or equal authority changes nothing
+src/iso19111/factory.rs	AuthorityFactory::properties	ProjModel.Gen.iso19111.factory.M2.properties_spec	when it answers: name, remarks, flag and usages as read, and one identifier when neither authority nor code is empty
+src/iso19111/factory.rs	AuthorityFactory::create_unit_of_measure	ProjModel.Gen.iso19111.factory.M2.unit_of_measure_spec	no row is an error that names the code; a unit carries the authority and the code asked for
+src/iso19111/factory.rs	AuthorityFactory::create_datum_ensemble_in	ProjModel.Gen.iso19111.factory.M2.datum_ensemble_other_table	any table but the two of datums is refused
+src/iso19111/factory.rs	DatabaseContext::text_definition	ProjModel.Gen.iso19111.factory.M2.text_definition_spec	nothing outside three tables, and never an empty definition
+src/iso19111/factory.rs	AuthorityFactory::grid_parameter	ProjModel.Gen.iso19111.factory.M2.grid_parameter_original	the original grid name is kept when the PROJ names are not asked for
+src/iso19111/factory.rs	AuthorityFactory::grid_parameter	ProjModel.Gen.iso19111.factory.M2.grid_parameter_proj	the original grid name is kept when the query has no row
+src/iso19111/factory.rs	DatabaseContext::proj_grid_name	ProjModel.Gen.iso19111.factory.M2.proj_grid_name_spec	the name that proj_grid_alternative answers
+src/iso19111/factory.rs	AuthorityFactory::get_description_text	ProjModel.Gen.iso19111.factory.M2.description_text_missing	no row is an error that names the code
+src/iso19111/factory.rs	DatabaseContext::has_single_esri_name	ProjModel.Gen.iso19111.factory.M2.has_single_esri_name_other	false for any table but nine
+src/iso19111/factory.rs	AuthorityFactory::identify_body_from_semi_major_axis	ProjModel.Gen.iso19111.factory.M2.identify_body_none	no row is an error, never a default body
+src/iso19111/factory.rs	AuthorityFactory::create_extent	ProjModel.Gen.iso19111.factory.M2.create_extent_missing	an error of the lookup becomes a missing extent that names the code
+src/iso19111/factory.rs	DatabaseContext::to_wgs84_autocorrect_wrong_values	ProjModel.Gen.iso19111.factory.M2.towgs84_no_rotation	over the reals, parameters without a rotation are left as they are
+src/iso19111/factory.rs	derived_from_identifier	ProjModel.Gen.iso19111.factory.M2.derived_from_only_one	an operation without exactly one identifier is unchanged
+src/iso19111/factory.rs	derived_from_identifier	ProjModel.Gen.iso19111.factory.M2.derived_from_marked	an operation whose first code space holds DERIVED_FROM is unchanged
+src/iso19111/factory.rs	pivot_allowed	ProjModel.Gen.iso19111.factory.M2.pivot_allowed_csrs	between two NAD83(CSRS) systems, NAD83 and WGS 84 are refused
+src/iso19111/factory.rs	SortExtents::new	ProjModel.Gen.iso19111.factory.M2.sort_extents_area	the area of interest wins over the extents of the CRSs
+src/iso19111/factory.rs	projection_uses_source	ProjModel.Gen.iso19111.factory.M2.projection_uses_source_same	true when the source has the identifier of the base
+src/iso19111/factory.rs	depth_crs_from_height	ProjModel.Gen.iso19111.factory.M2.depth_from_height	same datum, same unit, axis down
+src/iso19111/factory.rs	append_geographic_geocentric_tail	ProjModel.Gen.iso19111.factory.M2.append_tail_spec	adds nothing, or one forward conversion at the end
+src/iso19111/factory.rs	semi_minor_si	ProjModel.Gen.iso19111.factory.M2.semi_minor_si_real	over the reals: the axis given, else a when 1/f is 0, else a (1 - 1/rf)
+src/iso19111/factory.rs	pseudo_area	ProjModel.Gen.iso19111.factory.M2.pseudo_area_real	over the reals: the exact formula, with 360 degrees more when east is under west
+src/iso19111/factory.rs	pseudo_area	ProjModel.Gen.iso19111.factory.M2.pseudo_area_missing	over the reals: 0 when the south, the west or the north is not a number
+src/iso19111/factory.rs	extent_pseudo_area	ProjModel.Gen.iso19111.factory.M2.extent_pseudo_area_none	over the reals: 0 without a box
+src/iso19111/factory.rs	retain_available_grids	ProjModel.Gen.iso19111.factory.M2.retain_available_grids_ok	when it answers: a sublist in the same order, each with all its grids available
+src/iso19111/factory.rs	without_missing_grids	ProjModel.Gen.iso19111.factory.M2.without_missing_grids_ok	the same under the policies that discard, the operations unchanged under the others
+src/iso19111/factory.rs	remove_synthetic_null_transforms	ProjModel.Gen.iso19111.factory.M2.remove_synthetic_spec	takes away the last operation at most, and never the only one
+src/iso19111/factory.rs	object_name	ProjModel.Gen.iso19111.factory.M2.object_name_none	unnamed, not deprecated, without a name
+src/iso19111/factory.rs	axis_direction	ProjModel.Gen.iso19111.factory.M2.axis_direction_known	twenty directions of the list are kept as they are, without a meridian
+src/iso19111/factory.rs	name_filter_sql	ProjModel.Gen.iso19111.factory.M2.name_filter_sql_spec	no filter gives no SQL; a type other than an ensemble or a frame gives the condition on the type
+src/iso19111/factory.rs	geographic_with_other_axis_order	ProjModel.Gen.iso19111.factory.M2.other_axis_order	when it answers: at least two axes, the identification kept, and the axes swapped when there are two
+src/iso19111/factory.rs	AuthorityFactory::one	ProjModel.Gen.iso19111.factory.M2.one_spec	the first row, or an error that names the authority and the code
+src/iso19111/factory.rs	AuthorityFactory::one	ProjModel.Gen.iso19111.factory.M2.one_error	an error of the query is passed on
+src/iso19111/factory.rs	angular_unit, linear_unit	ProjModel.Gen.iso19111.factory.M2.default_units	no name gives degree and metre, and these names are read in any case whatever the factor
+src/iso19111/factory.rs	linear_unit	ProjModel.Gen.iso19111.factory.M2.linear_unit_other	any other name is kept with its factor
+src/iso19111/factory.rs	order_of_identifiers	ProjModel.Gen.iso19111.factory.M2.order_of_identifiers_self	a list is equal to itself
+src/iso19111/factory.rs	check_same_celestial_body	ProjModel.Gen.iso19111.factory.M2.same_body_accepted	accepted when an ellipsoid is unknown, or when both name the same known body
+src/iso19111/factory.rs	use_only_replaced_operations	ProjModel.Gen.iso19111.factory.M2.use_only_replaced_append	true of a list when it is true of its two parts
+src/iso19111/factory.rs	epsg_code_of_identifiers	ProjModel.Gen.iso19111.factory.M2.epsg_code_of_identifiers_none	0 when no identifier is of EPSG
+src/iso19111/factory.rs	is_ignf	ProjModel.Gen.iso19111.factory.M2.is_ignf_iff	exactly when the first identifier is of IGNF
+src/iso19111/factory.rs	AuthorityFactory::create_object	ProjModel.Gen.iso19111.factory.M2.create_object_refuses	no row and several rows are two errors that name the code
+src/iso19111/factory.rs	effective_endpoints	ProjModel.Gen.iso19111.factory.M2.effective_endpoints_reverse	turning a step swaps its end points
+src/iso19111/factory.rs	set_effective_endpoints, effective_endpoints	ProjModel.Gen.iso19111.factory.M2.set_effective_endpoints_reads_back	on a conversion, the end points set are the ones read, in both directions
+src/iso19111/factory.rs	set_effective_endpoints, set_conversion_endpoints	ProjModel.Gen.iso19111.factory.M2.set_effective_endpoints_other	a step that is not a conversion is unchanged
+src/iso19111/factory.rs	set_conversion_endpoints	ProjModel.Gen.iso19111.factory.M2.set_conversion_endpoints_twice	the last end points set are the ones kept
+src/iso19111/factory.rs	interpolation_of, set_interpolation_of	ProjModel.Gen.iso19111.factory.M2.interpolation_reads_back	the CRS set is the one read, on any operation, and the last one is kept
+src/iso19111/factory.rs	with_epochs	ProjModel.Gen.iso19111.factory.M2.with_epochs_twice	the last epochs are kept, and the interpolation CRS stays
+src/iso19111/factory.rs	with_identified, geodetic_class	ProjModel.Gen.iso19111.factory.M2.with_identified_class	the kind stays, the identifiers are the new ones
+src/iso19111/factory.rs	is_geodetic, is_geocentric_crs, as_geodetic, crs_qualifier, axis_count	ProjModel.Gen.iso19111.factory.M2.geodetic_kinds	a geocentric CRS is geodetic with three axes; a geodetic one always has a geodetic part
+src/iso19111/factory.rs	ensemble_of, as_geodetic	ProjModel.Gen.iso19111.factory.M2.not_geodetic	a CRS without a geodetic part has no ensemble and is neither geodetic nor geocentric
+src/iso19111/factory.rs	same_authority	ProjModel.Gen.iso19111.factory.M2.same_authority_iff	exactly when the first identifier of the source is among those of the base
+src/iso19111/factory.rs	transformation_step_count	ProjModel.Gen.iso19111.factory.M2.step_count_single	1 for an operation that is not a chain
+src/iso19111/factory.rs	transformation_step_count	ProjModel.Gen.iso19111.factory.M2.step_count_chain	between 0 and the number of steps for a chain, 1 for one that is a PROJ string
+src/iso19111/factory.rs	useless_pivot, only_results_with_proj_step	ProjModel.Gen.iso19111.factory.M2.useless_pivot_single	false for an operation that is not a chain
+src/iso19111/factory.rs	DatumTrfm::key	ProjModel.Gen.iso19111.factory.M2.trfm_key_iff	two keys are equal when table, authority and code are
+src/iso19111/factory.rs	extent_contains	ProjModel.Gen.iso19111.factory.M2.extent_contains_no_box	true both ways when one extent has no box
+src/iso19111/factory.rs	intersect_extents	ProjModel.Gen.iso19111.factory.M2.intersect_extents_inner	the extent inside the other is given back as it is
+src/iso19111/factory.rs	intersect_extents	ProjModel.Gen.iso19111.factory.M2.intersect_extents_no_box	the first extent when one of the two has no box
+src/iso19111/factory.rs	epsg_code_of_parameter	ProjModel.Gen.iso19111.factory.M2.epsg_code_of_parameter_spec	0 for a parameter of another authority
+src/iso19111/factory.rs	normalize_measure	ProjModel.Gen.iso19111.factory.M2.normalize_measure_spec	when it answers: 9110 becomes 9102, any other unit is kept, empty is 0 and the rest is the number read
+src/iso19111/factory.rs	same_unit	ProjModel.Gen.iso19111.factory.M2.same_unit_real	over the reals: a unit is itself, and two kinds are never the same unit
+src/iso19111/factory.rs	with_endpoints_of, step_endpoints, owned_endpoints	ProjModel.Gen.iso19111.factory.M2.with_endpoints_read_back	the end points given are the ones read, on any operation, and the last ones are kept
+src/iso19111/factory.rs	owned_endpoints, step_endpoints	ProjModel.Gen.iso19111.factory.M2.owned_endpoints_iff	a pair exactly when both end points are known
+src/iso19111/factory.rs	geographic_of, geodetic_of_crs	ProjModel.Gen.iso19111.factory.M2.geodetic_of_geographic	the geodetic part of a CRS with a geographic part is that part
+src/iso19111/factory.rs	geodetic_nature	ProjModel.Gen.iso19111.factory.M2.geodetic_nature_iff	2D exactly with a geographic part of two axes, geocentric exactly without a geographic part
+src/iso19111/factory.rs	point_motion_with_epochs	ProjModel.Gen.iso19111.factory.M2.point_motion_epochs	both epochs set; end points and identifiers kept
+src/iso19111/factory.rs	identity_of	ProjModel.Gen.iso19111.factory.M2.identity_of_spec	the first identifier, or two empty texts without one
+src/iso19111/factory.rs	superseded_by_listed	ProjModel.Gen.iso19111.factory.M2.superseded_by_listed_empty	an empty list gives an empty list, without a query
+src/iso19111/factory.rs	operation_crs_name	ProjModel.Gen.iso19111.factory.M2.operation_crs_name_distinct	two different names are written without a qualifier
+src/iso19111/factory.rs	operation_crs_name	ProjModel.Gen.iso19111.factory.M2.operation_crs_name_same	the same name twice is written with the two qualifiers when they differ
+src/iso19111/factory.rs	member_of_ensemble	ProjModel.Gen.iso19111.factory.M2.member_of_no_ensemble	false for a CRS without an ensemble
+src/iso19111/factory.rs	CoordinateOperationContext::create	ProjModel.Gen.iso19111.factory.M2.context_create	no area, no intermediate, ballpark allowed, and the authority in its canonical form
+src/iso19111/factory.rs	DatabaseContext::authority_and_version	ProjModel.Gen.iso19111.factory.M2.authority_and_version_spec	the first row; nothing without a row or when the query fails
+src/iso19111/factory.rs	Cell::read	ProjModel.Gen.iso19111.factory.M2.cell_read_spec	NULL is empty, an integer is its digits, a real number is kept, an error is passed on
+src/iso19111/insert.rs	same_kind	ProjModel.Gen.iso19111.insert.M2.same_kind_refuses	a CRS, a unit and an operation are refused
+src/iso19111/insert.rs	same_kind	ProjModel.Gen.iso19111.insert.M2.same_kind_ellipsoid	when it answers for an ellipsoid, it is the ellipsoid read with this code
+src/iso19111/insert.rs	same_system	ProjModel.Gen.iso19111.insert.M2.same_system_type	two systems that are the same have the same type
+src/iso19111/insert.rs	quote	ProjModel.Gen.iso19111.insert.M2.quote_reads_back	SQL reads back the text given, when the next character is not a quote
+src/iso19111/insert.rs	quote	ProjModel.Gen.iso19111.insert.M2.quote_injective	two texts are written differently
+src/iso19111/insert.rs	quote	ProjModel.Gen.iso19111.insert.M2.quote_plain	a text without a quote is unchanged
+src/iso19111/insert.rs	optional	ProjModel.Gen.iso19111.insert.M2.optional_injective	a missing text is never written like a text, not even NULL
+src/iso19111/insert.rs	atoi	ProjModel.Gen.iso19111.insert.M2.atoi_bounds	between -2^31 and 2^31 for any text
+src/iso19111/insert.rs	find_free_code	ProjModel.Gen.iso19111.insert.M2.find_free_code_ok	when it answers: the prototype or prototype_2 to _9, and the query found no row with this code
+src/iso19111/insert.rs	suggested_table	ProjModel.Gen.iso19111.insert.M2.suggested_table_refuses	engineering datums, transformations and concatenated operations are refused
+src/iso19111/insert.rs	suggested_table	ProjModel.Gen.iso19111.insert.M2.suggested_table_ensemble	an ensemble whose first member is a geodetic datum goes to the table of that datum
+src/iso19111/insert.rs	suggests_code_for	ProjModel.Gen.iso19111.insert.M2.suggests_code_numeric	for an object that is not a bound CRS: one more than the largest code the query found, 1 without one
+src/iso19111/insert.rs	suggests_code_for	ProjModel.Gen.iso19111.insert.M2.suggests_code_refused	for an object that is not a bound CRS: the error of suggested_table is passed on
+src/iso19111/insert.rs	Writer::part_code	ProjModel.Gen.iso19111.insert.M2.part_code_from_parent	with FromParentCode, the derived code
+src/iso19111/insert.rs	Writer::authorities	ProjModel.Gen.iso19111.insert.M2.authorities_spec	the authorities allowed and the parent, no other
+src/iso19111/insert.rs	unit_database_type	ProjModel.Gen.iso19111.insert.M2.unit_database_type_injective	two kinds of unit never share a name
+src/iso19111/insert.rs	unit_database_type	ProjModel.Gen.iso19111.insert.M2.unit_database_type_none	none for None and Unknown only
+src/iso19111/insert.rs	equivalent	ProjModel.Gen.iso19111.insert.M2.equivalent_kinds	an ellipsoid and a prime meridian are never equivalent
+src/iso19111/insert.rs	Writer::push	ProjModel.Gen.iso19111.insert.M2.push_ok	when it answers, the database ran the statement and it is added last, unchanged
+src/iso19111/insert.rs	Writer::celestial_body	ProjModel.Gen.iso19111.insert.M2.celestial_body_adds	when it answers, statements are only added at the end; database, authorities and components stay
+src/iso19111/insert.rs	Writer::unit	ProjModel.Gen.iso19111.insert.M2.unit_adds	when it answers, statements are only added at the end; database, authorities and components stay
+src/iso19111/insert.rs	Writer::usages	ProjModel.Gen.iso19111.insert.M2.usages_adds	when it answers, statements are only added at the end; database, authorities and components stay
+src/iso19111/insert.rs	Writer::ellipsoid	ProjModel.Gen.iso19111.insert.M2.ellipsoid_adds	when it answers, statements are only added at the end; database, authorities and components stay
+src/iso19111/insert.rs	Writer::prime_meridian	ProjModel.Gen.iso19111.insert.M2.prime_meridian_adds	when it answers, statements are only added at the end; database, authorities and components stay
+src/iso19111/niche.rs	DerivedCRS::create, DerivedCRS::derived_kind	ProjModel.Gen.iso19111.niche.M2.create_ok_iff	made exactly when base and coordinate system fit, and holds what it was given
+src/iso19111/niche.rs	DerivedCRS::create, DerivedCRS::name, DerivedCRS::base_crs, DerivedCRS::deriving_conversion, DerivedCRS::coordinate_system, DerivedCRS::kind	ProjModel.Gen.iso19111.niche.M2.create_reads_back	name, base, conversion and coordinate system are read back, and the kind is the derived one
+src/iso19111/niche.rs	DerivedCRS::create	ProjModel.Gen.iso19111.niche.M2.create_refuses_projected	a projected base is refused with any coordinate system
+src/iso19111/niche.rs	DerivedCRS::create, DerivedCRS::kind	ProjModel.Gen.iso19111.niche.M2.create_on_geographic	on a geographic base: ellipsoidal gives Geographic, Cartesian and spherical give Geodetic, the rest is refused
+src/iso19111/niche.rs	DerivedCRS::geodetic_base, DerivedCRS::kind	ProjModel.Gen.iso19111.niche.M2.geodetic_base_iff	for a CRS whose kind exists: a geodetic base exactly when the kind is Geographic or Geodetic
+src/iso19111/niche.rs	TemporalDatum::is_equivalent_to	ProjModel.Gen.iso19111.niche.M2.temporal_datum_equivalent_iff	the same name, origin and calendar, and nothing else
+src/iso19111/niche.rs	TemporalDatum::is_equivalent_to	ProjModel.Gen.iso19111.niche.M2.temporal_datum_equivalence	reflexive, symmetric and transitive
+src/iso19111/niche.rs	TemporalDatum::create, TemporalDatum::is_equivalent_to	ProjModel.Gen.iso19111.niche.M2.temporal_datum_create_equivalent	equivalent exactly when made from the same three texts
+src/iso19111/niche.rs	TemporalCRS::is_equivalent_to	ProjModel.Gen.iso19111.niche.M2.temporal_crs_equivalent	equivalent CRSs have the same name and equivalent datums
+src/iso19111/niche.rs	ParametricCRS::is_equivalent_to	ProjModel.Gen.iso19111.niche.M2.parametric_crs_equivalent	equivalent CRSs have the same name and datums of the same name
+src/iso19111/niche.rs	ParametricDatum::with_anchor, ParametricDatum::anchor	ProjModel.Gen.iso19111.niche.M2.with_anchor_spec	the anchor set is read back, name and identifiers stay, the last one is kept
+src/iso19111/wkt.rs	ParametricDatum::export_to_wkt	ProjModel.Gen.iso19111.niche.M2.parametric_datum_wkt	refused in WKT1, always written in WKT2
+src/iso19111/wkt.rs	TemporalDatum::export_to_wkt	ProjModel.Gen.iso19111.niche.M2.temporal_datum_wkt	refused in WKT1, always written in WKT2
+src/projdb.rs	DbFail::fmt	ProjModel.Gen.projdb.M2.fmt_appends	the text of the error is added after what is there, and it never fails
+src/projdb.rs	with_db	ProjModel.Gen.projdb.M2.with_db_spec	an answer is kept and an error is marked as one of SQLite; none becomes the other
+src/projdb.rs	open_lazy_or_copy	ProjModel.Gen.projdb.M2.open_lazy_or_copy_embedded	in the model, the embedded database with or without PROJ_AUX_DB
+src/projdb.rs	with_aux	ProjModel.Gen.projdb.M2.with_aux_ok	answers the connection given, exactly when attach_aux answers

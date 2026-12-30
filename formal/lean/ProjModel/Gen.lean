@@ -211,6 +211,7 @@ import ProjModel.Gen.iso19111.json.s01
 import ProjModel.Gen.iso19111.json.s02
 import ProjModel.Gen.iso19111.json.s03
 import ProjModel.Gen.iso19111.json.s04
+import ProjModel.Gen.iso19111.json.s06
 import ProjModel.Gen.iso19111.json.s09
 import ProjModel.Gen.iso19111.json.s16
 import ProjModel.Gen.iso19111.json.s17
@@ -220,6 +221,7 @@ import ProjModel.Gen.iso19111.json_read.s01
 import ProjModel.Gen.iso19111.json_read.s02
 import ProjModel.Gen.iso19111.json_read.s04
 import ProjModel.Gen.iso19111.json_read.s05
+import ProjModel.Gen.iso19111.json_read.s06
 import ProjModel.Gen.iso19111.json_read.s18
 import ProjModel.Gen.iso19111.metadata.s00
 import ProjModel.Gen.iso19111.metadata.s01
@@ -343,13 +345,15 @@ import ProjModel.Gen.iso19111.wkt_import.s11
 import ProjModel.Gen.iso19111.wkt_import.niche.s02
 import ProjModel.Gen.lcc.s00
 import ProjModel.Gen.lcc.s01
-import ProjModel.Gen.lcc.batch
+import ProjModel.Gen.lcc.s02
+import ProjModel.Gen.lcc.batch.s01
 import ProjModel.Gen.listing
 import ProjModel.Gen.log_channel
 import ProjModel.Gen.math
 import ProjModel.Gen.merc.s00
 import ProjModel.Gen.merc.s01
-import ProjModel.Gen.merc.batch
+import ProjModel.Gen.merc.s02
+import ProjModel.Gen.merc.batch.s01
 import ProjModel.Gen.names
 import ProjModel.Gen.network.s00
 import ProjModel.Gen.network.s01
@@ -686,6 +690,7 @@ import ProjModel.Gen.projections.tpeqd.s01
 import ProjModel.Gen.projections.tpeqd.s02
 import ProjModel.Gen.projections.webmerc_batch.s00
 import ProjModel.Gen.projections.webmerc_batch.s02
+import ProjModel.Gen.projections.webmerc_batch.s03
 import ProjModel.Gen.projinfo
 import ProjModel.Gen.projmath
 import ProjModel.Gen.projsync
@@ -693,7 +698,8 @@ import ProjModel.Gen.simd
 import ProjModel.Gen.simd.neon
 import ProjModel.Gen.tmerc.s00
 import ProjModel.Gen.tmerc.s01
-import ProjModel.Gen.tmerc.batch
+import ProjModel.Gen.tmerc.s02
+import ProjModel.Gen.tmerc.batch.s01
 import ProjModel.Gen.tmerc_approx.s00
 import ProjModel.Gen.tmerc_approx.s01
 import ProjModel.Gen.transform

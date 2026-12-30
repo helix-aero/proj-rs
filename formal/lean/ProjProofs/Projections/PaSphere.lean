@@ -136,9 +136,10 @@ theorem clamp_asin_pa (v tol : ℝ) (ht : 1 ≤ tol) :
 
 /-- Winkel II: a parallel is a straight line with evenly spaced meridians, half-way between the Mollweide parallel of an
 angle `t` that depends on the latitude alone and the equirectangular one. `2 t` is the last Newton iterate for
-`2 t + sin 2 t = π sin phi`, after a step below 1e-7, or `t` is a quarter turn. -/
+`2 t + sin 2 t = π sin phi`, after a step below 1e-7, or `t` comes from the series near the pole, with the sign of the
+latitude. -/
 theorem wink2_xy_pa (phi : ℝ) :
-    ∃ t, (t = π / 2 ∨ t = -(π / 2) ∨ ∃ u, |newton (π * sin phi) u| < 1e-7 ∧ 2 * t = u - newton (π * sin phi) u) ∧
+    ∃ t, (t = (if phi < 0 then -wink2_polar_angle |phi| else wink2_polar_angle |phi|) ∨ ∃ u, |newton (π * sin phi) u| < 1e-7 ∧ 2 * t = u - newton (π * sin phi) u) ∧
       ∀ c lam, wink2_xy c lam phi = (lam * ((cos t + c) / 2), (π / 2 * sin t + phi) / 2) := by
   have he : (1.0e-7 : ℝ) = 1e-7 := by norm_num
   have key := wink_loop (π * sin phi) 1e-7 (List.range' [:Rs.loopFuel].start [:Rs.loopFuel].size [:Rs.loopFuel].step)
@@ -162,11 +163,9 @@ theorem wink2_xy_pa (phi : ℝ) :
     ring
   simp only [hv]
   by_cases h0 : r.2 = 0
-  · by_cases h1 : r.1 < 0
-    · exact ⟨-(π / 2), .inr (.inl rfl), fun c lam => by simp only [h0, h1, ite_true]⟩
-    · exact ⟨π / 2, .inl rfl, fun c lam => by simp only [h0, h1, ite_true, ite_false]⟩
+  · exact ⟨_, .inl rfl, fun c lam => by simp only [h0, ite_true]⟩
   · obtain ⟨u, h2, h3⟩ := key.resolve_left h0
-    exact ⟨r.1 * (1 / 2), .inr (.inr ⟨u, h2, by rw [← h3]; ring⟩), fun c lam => by simp only [h0, ite_false]⟩
+    exact ⟨r.1 * (1 / 2), .inr ⟨u, h2, by rw [← h3]; ring⟩, fun c lam => by simp only [h0, ite_false]⟩
 
 end ProjModel.Gen.projections.sphere2
 

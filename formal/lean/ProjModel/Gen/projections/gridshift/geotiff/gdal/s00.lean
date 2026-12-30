@@ -52,7 +52,7 @@ deriving Inhabited
         if scale.isEmpty = true then
           scale := Rs.slice scale 0 spp ++ Array.replicate (spp.toNat - scale.size) (1.0 : α)
           offset := Rs.slice offset 0 spp ++ Array.replicate (spp.toNat - offset.size) (0.0 : α)
-        match ((Rs.parseF value : Except Unit α), if 0 ≤ sample ∧ sample ≤ (2 ^ 64 - 1) then Except.ok sample else Except.error ()) with
+        match ((Rs.parseF (Rs.trim value) : Except Unit α), if 0 ≤ sample ∧ sample ≤ (2 ^ 64 - 1) then Except.ok sample else Except.error ()) with
         | (.ok number, .ok slot) =>
           if role = "offset" then
             offset := Rs.setIdx offset slot number

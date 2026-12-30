@@ -8,6 +8,7 @@ import ProjProofs.Projections.EllALaeaP
 import ProjProofs.Core.RoundTripBounds
 import ProjProofs.Projections.EllAGstmerc
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from parameters: `aeqd`, ellipsoidal `laea`, `gstmerc` -/
 

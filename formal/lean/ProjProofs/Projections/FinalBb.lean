@@ -12,6 +12,7 @@ import ProjModel.Gen.projections.simple.s02
 import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.sphere_ops.s02
 import ProjModel.Gen.projections.more.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `s2`, `eck5`, `eck4`, `gn_sinu` -/
 

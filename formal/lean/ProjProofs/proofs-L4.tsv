@@ -24,7 +24,7 @@ src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.
 src/iso19111/equiv.rs	transformation_equivalent	ProjModel.Gen.iso19111.equiv.transformation_refl	a transformation is equivalent to itself, no hypothesis
 src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_comm	symmetric, for any two operations, concatenations in concatenations included
 src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_refl	an operation is equivalent to itself, concatenations at most a million deep
-src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_ignores_reverse	does not look at the direction of the steps of a concatenation
+src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_directions	two concatenations it takes for one another have as many steps, each in the same direction
 src/iso19111/buildop.rs	ConcatenatedOperation::is_equivalent_to	ProjModel.Gen.iso19111.equiv.concatenated_needs_reverse	two equivalent concatenations have as many steps, in the same directions
 src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.is_equivalent_kind	every criterion: two equivalent operations are of one kind (conversion, transformation, concatenation)
 src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_comm	symmetric when the geodetic datum of one side has no reference epoch

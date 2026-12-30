@@ -5,6 +5,7 @@ import ProjProofs.Projections.EllAOmerc
 import ProjProofs.Projections.Krovak
 import ProjProofs.Projections.EllAKrovak
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from parameters: `omerc` and `krovak`, which move the central meridian -/
 

@@ -72,4 +72,9 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.transform_export.set_step_years {α : Type} [Num α] (source : (Option α)) (target : (Option α)) : ((Option α) × (Option α)) :=
   (let round := fun (epoch : (Option α)) => (Option.map (Gen.iso19111.json.rounded_epoch_in_decimal_year (α := α)) epoch).filter (fun (year : α) => decide (year > (0.0 : α))); match (round source, round target) with | (some year, none) | (none, some year) => (some year, some year) | other => other)
 
+structure Gen.iso19111.transform_export.ShiftedSide (α : Type) where
+  pole : (Option String)
+  axes : (Array (Gen.iso19111.model.Axis α))
+deriving Inhabited
+
 end ProjModel

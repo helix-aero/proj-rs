@@ -88,12 +88,6 @@ namespace ProjModel
   let t'1 ← (Gen.iso19111.json.child_object (α := α)) object "coordinate_system"
   (Gen.iso19111.json.read_coordinate_system (α := α)) t'1
 
-@[nospecialize] def Gen.iso19111.json.read_meridian {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.PrimeMeridian α)) := do
-  let t'1 ← (Gen.iso19111.json.required_str (α := α)) object "name"
-  let name := t'1
-  let longitude := ((Gen.crs_text.Object.get (α := α) object "longitude").bind (Gen.crs_text.Value.as_f64 (α := α))).getD (0.0 : α)
-  return ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, longitude := (Gen.iso19111.model.Measure.angle (α := α)) longitude } : (Gen.iso19111.model.PrimeMeridian α))
-
 @[nospecialize] def Gen.iso19111.json.read_ellipsoidal_cs {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.EllipsoidalCS α)) := do
   let some axes := (Gen.crs_text.Object.get (α := α) object "axis").bind (Gen.crs_text.Value.as_array (α := α))
     | return (Gen.iso19111.model.EllipsoidalCS.create_latitude_longitude (α := α)) (Gen.iso19111.model.UnitOfMeasure.degree (α := α))

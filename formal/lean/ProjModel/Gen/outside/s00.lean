@@ -299,6 +299,7 @@ inductive Gen.outside.Tag where
   | ImageLength
   | BitsPerSample
   | Compression
+  | FillOrder
   | PhotometricInterpretation
   | StripOffsets
   | SamplesPerPixel
@@ -315,7 +316,7 @@ inductive Gen.outside.Tag where
 deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.outside.Tag.code {α : Type} [Num α] (self : Gen.outside.Tag) : Int :=
-  match self with | Gen.outside.Tag.NewSubfileType => (254 : Int) | Gen.outside.Tag.ImageWidth => (256 : Int) | Gen.outside.Tag.ImageLength => (257 : Int) | Gen.outside.Tag.BitsPerSample => (258 : Int) | Gen.outside.Tag.Compression => (259 : Int) | Gen.outside.Tag.PhotometricInterpretation => (262 : Int) | Gen.outside.Tag.StripOffsets => (273 : Int) | Gen.outside.Tag.SamplesPerPixel => (277 : Int) | Gen.outside.Tag.RowsPerStrip => (278 : Int) | Gen.outside.Tag.StripByteCounts => (279 : Int) | Gen.outside.Tag.PlanarConfiguration => (284 : Int) | Gen.outside.Tag.Predictor => (317 : Int) | Gen.outside.Tag.TileWidth => (322 : Int) | Gen.outside.Tag.TileLength => (323 : Int) | Gen.outside.Tag.TileOffsets => (324 : Int) | Gen.outside.Tag.TileByteCounts => (325 : Int) | Gen.outside.Tag.SampleFormat => (339 : Int) | Gen.outside.Tag.Unknown code => code
+  match self with | Gen.outside.Tag.NewSubfileType => (254 : Int) | Gen.outside.Tag.ImageWidth => (256 : Int) | Gen.outside.Tag.ImageLength => (257 : Int) | Gen.outside.Tag.BitsPerSample => (258 : Int) | Gen.outside.Tag.Compression => (259 : Int) | Gen.outside.Tag.FillOrder => (266 : Int) | Gen.outside.Tag.PhotometricInterpretation => (262 : Int) | Gen.outside.Tag.StripOffsets => (273 : Int) | Gen.outside.Tag.SamplesPerPixel => (277 : Int) | Gen.outside.Tag.RowsPerStrip => (278 : Int) | Gen.outside.Tag.StripByteCounts => (279 : Int) | Gen.outside.Tag.PlanarConfiguration => (284 : Int) | Gen.outside.Tag.Predictor => (317 : Int) | Gen.outside.Tag.TileWidth => (322 : Int) | Gen.outside.Tag.TileLength => (323 : Int) | Gen.outside.Tag.TileOffsets => (324 : Int) | Gen.outside.Tag.TileByteCounts => (325 : Int) | Gen.outside.Tag.SampleFormat => (339 : Int) | Gen.outside.Tag.Unknown code => code
 
 inductive Gen.outside.Value (α : Type) where
   | Unsigned (f0 : Int)

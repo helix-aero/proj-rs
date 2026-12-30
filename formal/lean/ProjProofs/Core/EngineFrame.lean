@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjProofs.Core.Ellipsoid
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.engine.s03
 
 /-! # What `Frame::from_params` puts in the frame: the facts the round trips of the steps assume -/
 

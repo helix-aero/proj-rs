@@ -105,30 +105,6 @@ deriving Inhabited
   let phi := t'1
   return ((Num.atan2 x y) / self.n, phi)
 
-@[noinline, nospecialize] def Gen.lcc.Lcc.forward_batch.hit {α : Type} [Num α] (a0 : (Gen.lcc.Lcc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque lcc::Lcc::forward_batch" fun _ => default
-@[implemented_by Gen.lcc.Lcc.forward_batch.hit] opaque Gen.lcc.Lcc.forward_batch {α : Type} [Num α] (a0 : (Gen.lcc.Lcc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
-@[noinline, nospecialize] def Gen.lcc.Lcc.inverse_batch.hit {α : Type} [Num α] (a0 : (Gen.lcc.Lcc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque lcc::Lcc::inverse_batch" fun _ => default
-@[implemented_by Gen.lcc.Lcc.inverse_batch.hit] opaque Gen.lcc.Lcc.inverse_batch {α : Type} [Num α] (a0 : (Gen.lcc.Lcc α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
-structure Gen.lcc.Cone (α : Type) where
-  lon0_deg : α
-  lat0_deg : α
-  lat1_deg : α
-  lat2_deg : α
-  x0 : α
-  y0 : α
-  k0 : α
-deriving Inhabited
-
-@[nospecialize] def Gen.lcc.Cone.beq {α : Type} [Num α] (a b : (Gen.lcc.Cone α)) : Bool :=
-  (decide (Num.eq a.lon0_deg b.lon0_deg)) && (decide (Num.eq a.lat0_deg b.lat0_deg)) && (decide (Num.eq a.lat1_deg b.lat1_deg)) && (decide (Num.eq a.lat2_deg b.lat2_deg)) && (decide (Num.eq a.x0 b.x0)) && (decide (Num.eq a.y0 b.y0)) && (decide (Num.eq a.k0 b.k0))
-
-@[nospecialize] def Gen.lcc.Cone.lambert93 {α : Type} [Num α] : (Gen.lcc.Cone α) :=
-  ({ lon0_deg := (3.0 : α), lat0_deg := (46.5 : α), lat1_deg := (49.0 : α), lat2_deg := (44.0 : α), x0 := (700000.0 : α), y0 := (6600000.0 : α), k0 := (1.0 : α) } : (Gen.lcc.Cone α))
-
 @[nospecialize] def Gen.lcc.Lcc.forward_rad {α : Type} [Num α] (self : (Gen.lcc.Lcc α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if ¬ ((Num.isFinite lon_rad) = true) then
     throw Gen.error.ProjectionError.NonFinite
@@ -150,6 +126,22 @@ deriving Inhabited
   let t'1 ← Gen.lcc.Lcc.inv_unit (α := α) self ((xy.east - self.x0) * self.ra) ((xy.north - self.y0) * self.ra)
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
+
+structure Gen.lcc.Cone (α : Type) where
+  lon0_deg : α
+  lat0_deg : α
+  lat1_deg : α
+  lat2_deg : α
+  x0 : α
+  y0 : α
+  k0 : α
+deriving Inhabited
+
+@[nospecialize] def Gen.lcc.Cone.beq {α : Type} [Num α] (a b : (Gen.lcc.Cone α)) : Bool :=
+  (decide (Num.eq a.lon0_deg b.lon0_deg)) && (decide (Num.eq a.lat0_deg b.lat0_deg)) && (decide (Num.eq a.lat1_deg b.lat1_deg)) && (decide (Num.eq a.lat2_deg b.lat2_deg)) && (decide (Num.eq a.x0 b.x0)) && (decide (Num.eq a.y0 b.y0)) && (decide (Num.eq a.k0 b.k0))
+
+@[nospecialize] def Gen.lcc.Cone.lambert93 {α : Type} [Num α] : (Gen.lcc.Cone α) :=
+  ({ lon0_deg := (3.0 : α), lat0_deg := (46.5 : α), lat1_deg := (49.0 : α), lat2_deg := (44.0 : α), x0 := (700000.0 : α), y0 := (6600000.0 : α), k0 := (1.0 : α) } : (Gen.lcc.Cone α))
 
 @[nospecialize] def Gen.lcc.Lcc.try_new {α : Type} [Num α] (ell : (Gen.ellipsoid.Ellipsoid α)) (cone : (Gen.lcc.Cone α)) : (Except Gen.error.ProjectionError (Gen.lcc.Lcc α)) := do
   let { lon0_deg := lon0_deg, lat0_deg := lat0_deg, lat1_deg := lat1_deg, lat2_deg := lat2_deg, x0 := x0, y0 := y0, k0 := k0 } := cone

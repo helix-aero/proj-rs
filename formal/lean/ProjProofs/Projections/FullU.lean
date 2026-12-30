@@ -3,6 +3,7 @@ import ProjProofs.Core.Frame
 import ProjProofs.Projections.Simple
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.simple.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: the simple pseudocylindricals and cylindricals -/
 

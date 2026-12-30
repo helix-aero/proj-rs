@@ -8,6 +8,7 @@ import ProjProofs.Projections.ModelsHealpix
 import ProjProofs.Projections.EllALaea
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.healpix.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `healpix` and `rhealpix`, sphere or ellipsoid -/
 

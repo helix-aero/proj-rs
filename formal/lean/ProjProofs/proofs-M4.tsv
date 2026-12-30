@@ -1,0 +1,205 @@
+file	item	theorem	says
+src/iso19111/wkt_import.rs	iso19111::wkt_import::ci_eq	ProjModel.M4Names.m4_ci_eq_equivalence	Equality without case is reflexive, symmetric and transitive
+src/iso19111/wkt_import.rs	iso19111::wkt_import::matches_any	ProjModel.M4Names.m4_matches_any	True exactly when the name equals one of the list, case ignored
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_crs_keyword	ProjModel.M4Names.m4_crs_keyword_case	The answer does not depend on the case of the keyword
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_geodetic_keyword,iso19111::wkt_import::is_crs_keyword	ProjModel.M4Names.m4_geodetic_is_crs	A keyword of a geodetic CRS is a keyword of a CRS
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktNode::children_named	ProjModel.M4Names.m4_children_named	Exactly the children of the node that bear the name, case ignored
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktNode::child	ProjModel.M4Names.m4_child_found	The child found is a child of the node and bears one of the names
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktNode::child	ProjModel.M4Names.m4_child_none	Nothing is found exactly when no child bears one of the names
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktNode::count_named,iso19111::wkt_import::WktNode::child	ProjModel.M4Names.m4_child_count	A child of one name is found exactly when the count of that name is not 0
+src/iso19111/wkt.rs	iso19111::wkt::names_match	ProjModel.M4Names.m4_names_match_equivalence	Matching of names in the writer is an equivalence
+src/iso19111/wkt_import.rs	iso19111::wkt_import::same_parameter_name	ProjModel.M4Names.m4_same_parameter_equivalence	Sameness of parameter names is an equivalence
+src/iso19111/wkt_import.rs	iso19111::wkt_import::same_parameter_name,iso19111::wkt_import::canonical_name	ProjModel.M4Names.m4_same_parameter_canonical	Two parameter names are the same exactly when their canonical names are equal
+src/iso19111/wkt_import.rs	iso19111::wkt_import::canonical_name	ProjModel.M4Names.m4_canonical_ignores	Removing a character that is neither a letter nor a digit does not change the canonical name
+src/iso19111/wkt.rs	iso19111::wkt::canonical_name	ProjModel.M4Names.m4_writer_canonical_ignores	Removing a space, _, -, /, { or } does not change the canonical name
+src/iso19111/wkt.rs	iso19111::wkt::is_integer_code	ProjModel.M4Names.m4_integer_code	True exactly for a text that is not empty and holds digits only
+src/iso19111/wkt.rs	iso19111::wkt::is_number_token,iso19111::wkt::is_integer_code	ProjModel.M4Names.m4_integer_is_number	An integer code is a number token
+src/iso19111/wkt.rs	iso19111::wkt::node_from_text	ProjModel.M4Names.m4_node_from_text	No identifier is announced exactly for an empty code
+src/iso19111/wkt.rs	iso19111::wkt::has_code	ProjModel.M4Names.m4_has_code	True exactly when the code is neither empty nor 0
+src/iso19111/wkt.rs	iso19111::wkt::is_iso_8601	ProjModel.M4Names.m4_iso_8601	The test of the writer is that of the niche module, plus no space in the text
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::is_iso_8601	ProjModel.M4Names.m4_iso_8601	The test of the writer is that of the niche module, plus no space in the text
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::add_quoted	ProjModel.M4Nodes.m4_add_quoted	The exact text written: the comma of start_child if any, a quote, the text with each quote doubled, a quote
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::start_node	ProjModel.M4Nodes.m4_start_node	One more node: text at the end, one more level, one more entry on each stack, every setting unchanged
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::end_node,iso19111::wkt::WktFormatter::start_node	ProjModel.M4Nodes.m4_node_keeps	A node closed after writing that keeps the open nodes gives back the state before it, with more text
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::export_unit	ProjModel.M4Nodes.m4_export_unit	Every node opened is closed and no setting changes, for every unit
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::export_domain	ProjModel.M4Nodes.m4_export_domain	Every node opened is closed and no setting changes, for every domain
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::format_ids	ProjModel.M4Nodes.m4_format_ids	Every node opened is closed and no setting changes, for every list of identifiers
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::base_usage	ProjModel.M4Nodes.m4_base_usage	Every node opened is closed and no setting changes, for every object
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_anchor	ProjModel.M4Nodes.m4_export_anchor	Every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_ellipsoid	ProjModel.M4Nodes.m4_export_ellipsoid	Every node opened is closed and no setting changes, for every ellipsoid
+src/iso19111/wkt.rs	iso19111::wkt::export_prime_meridian	ProjModel.M4Nodes.m4_export_prime_meridian	Every node opened is closed and no setting changes, written or omitted
+src/iso19111/wkt.rs	iso19111::wkt::export_engineering_datum	ProjModel.M4Nodes.m4_export_engineering_datum	Every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_extension_proj4	ProjModel.M4Nodes.m4_export_extension_proj4	Every node opened is closed and no setting changes
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_parametric_datum	ProjModel.M4Nodes.m4_export_parametric_datum	Every node opened is closed and no setting changes
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_temporal_datum	ProjModel.M4Nodes.m4_export_temporal_datum	Every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_ensemble	ProjModel.M4Nodes.m4_export_ensemble	Every node opened is closed and no setting changes, for every list of members
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::ingest_node	ProjModel.M4Nodes.m4_ingest_node	Every node of a tree written back is closed, for a tree of at most loopFuel + 1 levels (an accepted WKT text has at most 16)
+src/iso19111/wkt.rs	iso19111::wkt::write_esri_value	ProjModel.M4Nodes.m4_write_esri_value	No node is left open and no setting changes, parameter found or not
+src/iso19111/wkt.rs	iso19111::wkt::export_esri_method	ProjModel.M4Nodes.m4_export_esri_method	Every node opened is closed and no setting changes, for every row
+src/iso19111/wkt.rs	iso19111::wkt::write_wkt1_parameter	ProjModel.M4Nodes.m4_write_wkt1_parameter	Never refused; the node is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::add_measure	ProjModel.M4Nodes.m4_add_measure	When the value is accepted, the open nodes and the settings are those of before
+src/iso19111/wkt.rs	iso19111::wkt::add_parameter_value	ProjModel.M4Nodes.m4_add_parameter_value	When accepted, the open nodes and the settings are those of before; a boolean is always refused
+src/iso19111/wkt.rs	iso19111::wkt::export_parameter	ProjModel.M4Nodes.m4_export_parameter	When accepted, every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_method	ProjModel.M4Nodes.m4_export_method	When accepted, every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_interpolation_parameter	ProjModel.M4Nodes.m4_export_interpolation	When accepted, every node opened is closed and no setting changes
+src/iso19111/wkt.rs	iso19111::wkt::export_vertical_datum	ProjModel.M4Frames.m4_export_vertical_datum	Every node opened is closed and no setting changes, for every vertical datum
+src/iso19111/wkt.rs	iso19111::wkt::export_vertical_ensemble	ProjModel.M4Frames.m4_export_vertical_ensemble	Every node opened is closed and no setting changes, as an ensemble or as a datum
+src/iso19111/wkt_import.rs	iso19111::wkt_import::projected_of	ProjModel.M4Crs.m4_projected_of	Finds the projected CRS inside up to loopFuel nested bound CRSs
+src/iso19111/wkt_import.rs	iso19111::wkt_import::horizontal_geographic	ProjModel.M4Crs.m4_horizontal_geographic	Finds the geographic CRS, or the geographic base of a projected CRS, inside up to loopFuel nested bound CRSs
+src/iso19111/wkt_import.rs	iso19111::wkt_import::add_height_axis	ProjModel.M4Crs.m4_add_height_axis	A geographic CRS of two axes, inside bound CRSs, gets the axis as third one and the new name (not empty), nothing else
+src/iso19111/wkt_import.rs	iso19111::wkt_import::add_height_axis	ProjModel.M4Crs.m4_add_height_axis_three	A geographic CRS that does not have two axes is unchanged when no name is given
+src/iso19111/wkt_import.rs	iso19111::wkt_import::attach_compound	ProjModel.M4Crs.m4_attach_compound	The compound CRS is noted on the geographic or projected CRS inside bound CRSs, nothing else
+src/iso19111/wkt_import.rs	iso19111::wkt_import::set_nonconformant	ProjModel.M4Crs.m4_set_nonconformant	The mark is put on the geographic or projected CRS inside bound CRSs, nothing else
+src/iso19111/wkt_import.rs	iso19111::wkt_import::default_up_axis	ProjModel.M4Crs.m4_default_up_axis	Metre for a geographic CRS, the unit of the first axis for a projected one, inside bound CRSs
+src/iso19111/wkt_import.rs	iso19111::wkt_import::derived_projected,iso19111::wkt_import::leading_crs	ProjModel.M4Crs.m4_derived_projected	The first component of a compound CRS, when it is projected, is the one taken
+src/iso19111/wkt_import.rs	iso19111::wkt_import::set_operation_crss	ProjModel.M4Crs.m4_set_operation_crss	A conversion gets the two ends given, its method and parameters stay
+src/iso19111/wkt_import.rs	iso19111::wkt_import::set_operation_crss	ProjModel.M4Crs.m4_set_operation_crss_other	An operation that is not a conversion does not change
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_bare_axis_order_reversal	ProjModel.M4Crs.m4_bare_reversal	True exactly for a conversion with no ends whose method is 9843 or 9844
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_bare_axis_order_reversal,iso19111::wkt_import::set_operation_crss	ProjModel.M4Crs.m4_bare_reversal_once	Once its ends are set, no operation is a bare reversal
+src/iso19111/wkt_import.rs	iso19111::wkt_import::promote_ellipsoidal_height	ProjModel.M4Crs.m4_promote_height	The axes, then a height (or a depth when the vertical axis goes down) in the vertical unit; name and datum kept
+src/iso19111/wkt_import.rs	iso19111::wkt_import::promote_projected_height	ProjModel.M4Crs.m4_promote_projected_height	The axes, then a height (or a depth when the vertical axis goes down) in the vertical unit; base and conversion kept
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktObject::projected,iso19111::wkt_import::WktObject::crs,iso19111::wkt_import::WktObject::geographic,iso19111::wkt_import::WktObject::vertical,iso19111::wkt_import::WktObject::compound,iso19111::wkt_import::WktObject::bound,iso19111::wkt_import::WktObject::geodetic_crs	ProjModel.M4Crs.m4_object_kinds	An object read as a projected CRS is that CRS and no other kind
+src/iso19111/wkt_import.rs	iso19111::wkt_import::units_close	ProjModel.M4Values.m4_units_close	True exactly when the factors differ by at most 1e-10 of the larger of the two and 1
+src/iso19111/wkt_import.rs	iso19111::wkt_import::units_close	ProjModel.M4Values.m4_units_close_symm	A unit is close to itself, and the order does not matter
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_one_measure,iso19111::wkt_import::non_zero_measure	ProjModel.M4Values.m4_is_one	True exactly for a measure whose number is 1 (not 0), whatever its unit
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_one_measure,iso19111::wkt_import::non_zero_measure	ProjModel.M4Values.m4_one_not_zero	A parameter that is one is not zero
+src/iso19111/wkt.rs	iso19111::wkt::omitted_zero_parameter	ProjModel.M4Values.m4_omitted_zero	Left out only when its value is zero, and only 8801 of 1028 and 1029, 8806 and 8807 of 9838
+src/iso19111/wkt.rs	iso19111::wkt::parameter_number	ProjModel.M4Values.m4_parameter_number	Degrees for an angle, metres for a length, the number for the rest; a code that is absent is refused by its name
+src/iso19111/wkt_import.rs	iso19111::wkt_import::latitude_near_pole	ProjModel.M4Values.m4_latitude_near_pole	For a latitude of origin in degrees, true exactly within 1e-10 of 90 or -90
+src/iso19111/wkt_import.rs	iso19111::wkt_import::latitude_near_pole	ProjModel.M4Values.m4_latitude_absent	Without a latitude of origin, false
+src/iso19111/wkt_import.rs	iso19111::wkt_import::helmert_parameters	ProjModel.M4Values.m4_helmert	Seven numbers give the parameters 8605 to 8611 in that order, values kept
+src/iso19111/wkt_import.rs	iso19111::wkt_import::helmert_parameters	ProjModel.M4Values.m4_helmert_three	Three numbers give the three translations only
+src/iso19111/wkt_import.rs	iso19111::wkt_import::convert_from_abridged	ProjModel.M4Values.m4_abridged	For a code 8605..8611 and a name that is none of the seven: metre, arc-second, or ppm with (value - 1) * 1e6
+src/iso19111/wkt_import.rs	iso19111::wkt_import::guess_parameter_unit	ProjModel.M4Values.m4_guess_unit	The unit guessed is the angular one, the linear one, or unity for a name with scale
+src/iso19111/wkt_import.rs	iso19111::wkt_import::optional_number	ProjModel.M4Values.m4_optional_number	Absent, no value and no error; present with a number of children other than one, refused
+src/iso19111/wkt_import.rs	iso19111::wkt_import::optional_number	ProjModel.M4Values.m4_optional_number_some	A value accepted is the number of the only child, which is not between quotes
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::set_alias	ProjModel.M4Esri.m4_set_alias	The alias set is the first found under its name, the list grows by one at most and stays without doubled names
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::wkt2_link,iso19111::esri_parammap::esri_param_name	ProjModel.M4Esri.m4_wkt2_link	No link exactly for a fixed parameter; else the ESRI name is the one of the parameter
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::score_esri_row	ProjModel.M4Esri.m4_score	hits and misses are not negative and hits + misses <= number of parameters of the row; the parameters given stay first in the list
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::numbers_equal	ProjModel.M4Esri.m4_numbers_equal	The order of the two texts does not matter
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::numbers_equal	ProjModel.M4Esri.m4_numbers_equal_iff	True exactly when both texts are numbers of the same value
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::first_mapping	ProjModel.M4Esri.m4_first_mapping	The row found has the code asked for (not 0), or the name, case ignored
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::measure_by_code,iso19111::esri_parammap::si_value,iso19111::esri_parammap::numeric	ProjModel.M4Esri.m4_missing_is_zero	A parameter that is absent or not a measure counts as zero
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::measure_by_code	ProjModel.M4Esri.m4_measure_by_code	The measure found is that of a parameter of the conversion with that code
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::rectified_angle_is_azimuth	ProjModel.M4Esri.m4_rectified_absent	True for a conversion without parameters
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::find_parameter	ProjModel.M4Esri.m4_find_parameter	The parameter found is one of the conversion, with the code asked for (not 0) or the name
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::import_esri_projection	ProjModel.M4Esri.m4_import_unknown	A name in no row of the table gives nothing, without an error
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::spherical_or_ellipsoidal	ProjModel.M4Esri.m4_surface_other	A method other than 9834, 9835, 1027, 9820, 1028 and 1029 does not change
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::recover	ProjModel.M4Parser.m4_recover	A strict reader is refused with the message; a lenient one gets one more warning and nothing else
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::grammar_bytes	ProjModel.M4Parser.m4_grammar_bytes	A strict reader is refused; a lenient one keeps the fault and its bytes, warnings unchanged
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::missing_unit	ProjModel.M4Parser.m4_missing_unit	A strict reader is refused with that message; a lenient one gets one more warning and nothing else
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::anchor_of	ProjModel.M4Parser.m4_anchor	Absent, none; one child, its text without quotes; any other number, refused
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::anchor_epoch_of	ProjModel.M4Parser.m4_anchor_epoch	Absent, none; a number of children other than one, refused
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::parse_dynamic	ProjModel.M4Parser.m4_dynamic	Refused without FRAMEEPOCH, or when it does not have one child
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::read_towgs84	ProjModel.M4Parser.m4_towgs84	Absent, the reader is unchanged; neither three nor seven children, refused
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_vertical_extent	ProjModel.M4Parser.m4_vertical_extent	Refused with fewer than two or more than three children
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_id	ProjModel.M4Parser.m4_id_refused	Fewer than two children: refused with the same message, strict or not
+src/iso19111/wkt_import.rs	iso19111::wkt_import::are_more_or_less_equivalent	ProjModel.M4Parser.m4_same_identifier	Two CRSs with one identifier each, of the same code and authority, are taken for the same
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_axis_order_ends	ProjModel.M4Parser.m4_axis_order_ends	Same number of steps; nothing changes below two steps; the steps in between never change
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_transformation_direction	ProjModel.M4Parser.m4_transformation_direction	The chain is unchanged, or that step alone is inverted
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_intermediate_conversion	ProjModel.M4Parser.m4_intermediate_conversion	Same number of steps
+src/iso19111/wkt_import.rs	iso19111::wkt_import::check_steps_chaining	ProjModel.M4Parser.m4_chaining_error	The only error is the one that says the steps do not follow each other
+src/iso19111/wkt_import.rs	iso19111::wkt_import::fix_steps	ProjModel.M4Parser.m4_fix_steps	Same number of steps
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::guess_body	ProjModel.M4Parser.m4_guess_earth	A semi-major axis within the tolerance of that of the Earth gives Earth, whatever the name and the database
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::create,iso19111::wkt::WktFormatter::convention	ProjModel.M4Settings.m4_create	Nothing written, no open node, strict; WKT 2, 2019 keywords, ESRI and the number of lines by the convention
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::output_id_now,iso19111::wkt::WktFormatter::hide_identifiers	ProjModel.M4Settings.m4_hide_new	A new writer writes identifiers unless it is ESRI, and none once they are hidden
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::hide_identifiers	ProjModel.M4Settings.m4_hide_refused	Refused while a node is open
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::simul_cur_node_has_id,iso19111::wkt::WktFormatter::simul_cur_node_has_id_cleared	ProjModel.M4Settings.m4_mark_id	When the last mark is not set: it alone is set, and clearing gives back the writer
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::require_wkt2	ProjModel.M4Settings.m4_require_wkt2	Accepted exactly by a WKT 2 writer; the refusal names what was asked
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::derived_wkt_refusal	ProjModel.M4Settings.m4_derived_refusal	Two kinds of derived CRS never have the same message
+src/iso19111/wkt.rs	iso19111::wkt::geographic_without_height	ProjModel.M4Settings.m4_without_height	The first two axes, same name, identifiers and datum; twice is once
+src/iso19111/wkt.rs	iso19111::wkt::horizontal_for_compound	ProjModel.M4Settings.m4_horizontal_part	Without a database: the first two axes, no identifier, same name and datum
+src/iso19111/wkt.rs	iso19111::wkt::nonconformant_geographic_2d	ProjModel.M4Settings.m4_nonconformant_2d	Without a database: the CRS demoted to two dimensions, without its height
+src/iso19111/wkt.rs	iso19111::wkt::base_angular_unit	ProjModel.M4Settings.m4_base_unit	For a geographic CRS: the unit of the first axis, the degree when there is no axis
+src/iso19111/wkt.rs	iso19111::wkt::geodetic_meridian	ProjModel.M4Settings.m4_meridian	That of the datum when there is one, none with neither datum nor ensemble
+src/iso19111/wkt.rs	iso19111::wkt::esri_projected_name,iso19111::wkt::esri_registered_name	ProjModel.M4Settings.m4_esri_name	Without a database: the alias if any, else the name in ESRI letters
+src/iso19111/wkt.rs	iso19111::wkt::writes_wkt1_axes	ProjModel.M4Settings.m4_east_north	True for two axes going east then north, whatever the method
+src/iso19111/wkt_import.rs	iso19111::wkt_import::strip_quotes	ProjModel.M4Text.m4_strip_quotes	A text between two quotes is read without them, whatever it holds
+src/iso19111/wkt_import.rs	iso19111::wkt_import::strip_quotes	ProjModel.M4Text.m4_no_quotes	A text that does not start with a quote is unchanged
+src/iso19111/wkt.rs	iso19111::wkt::inverted_method	ProjModel.M4Text.m4_inverted_name	Taking "Inverse of " off the name of the inverted method gives the name; same code
+src/iso19111/wkt.rs	iso19111::wkt::format_number	ProjModel.M4Text.m4_zero	Zero is written 0, and 0.0 for ESRI
+src/iso19111/wkt.rs	iso19111::wkt::strip_fixed	ProjModel.M4Text.m4_strip_fixed	A text without a point is unchanged
+src/iso19111/wkt.rs	iso19111::wkt::esri_unit_name	ProjModel.M4Text.m4_esri_unit	Unchanged out of ESRI; metre gives Meter for ESRI; twice is once
+src/iso19111/wkt.rs	iso19111::wkt::node_from_ids	ProjModel.M4Text.m4_node_from_ids	Present exactly when the list is not empty
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::split_authority	ProjModel.M4Text.m4_split_authority	Without a database: the text as it is and no version
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::warn_unset_geographic_id	ProjModel.M4Text.m4_unset_id	One more warning, no identifier left, name, datum and axes kept
+src/iso19111/wkt.rs	iso19111::wkt::wkt1_method_name	ProjModel.M4Text.m4_proj_method	A method whose name starts with "PROJ " is custom_proj4
+src/iso19111/wkt.rs	iso19111::wkt::wkt1_method_name	ProjModel.M4Text.m4_unknown_method	A method in no table is accepted under its name, spaces replaced by _
+src/iso19111/wkt.rs	iso19111::wkt::lookup_method	ProjModel.M4Text.m4_lookup_method	The method found has the code asked for (not 0) or a matching name
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::apply_las_vertical	ProjModel.M4Text.m4_las	5703 upward in metres, 6360 upward in US survey feet, unchanged for the rest
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::bind_towgs84,iso19111::wkt_import::WktParser::datum_grids	ProjModel.M4Text.m4_bind_towgs84	Always a bound CRS; the reader keeps neither the parameters nor the grids, and gets no warning
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_unit	ProjModel.M4Text.m4_unit_refused	Refused without a child, or with one child when the unit is not one of time
+src/iso19111/wkt.rs	iso19111::wkt::export_axis	ProjModel.M4Axes.m4_export_axis	Every node opened is closed and no setting changes, for every axis
+src/iso19111/wkt.rs	iso19111::wkt::export_cs	ProjModel.M4Axes.m4_export_cs	Every node opened is closed and no setting changes, for every coordinate system; the unit rule of the axes is taken off
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_axes	ProjModel.M4Axes.m4_export_axes	Every node opened is closed and no setting changes, the rule for the axes included
+src/iso19111/wkt.rs	iso19111::wkt::export_geodetic_datum	ProjModel.M4Frames.m4_export_geodetic_datum	Every node opened is closed and no setting changes, for every datum
+src/iso19111/wkt.rs	iso19111::wkt::export_ensemble_as_datum	ProjModel.M4Frames.m4_export_ensemble_as_datum	Every node opened is closed and no setting changes, whatever the members
+src/iso19111/wkt.rs	iso19111::wkt::export_geodetic_anchor	ProjModel.M4Frames.m4_export_geodetic_anchor	Every node opened is closed and no setting changes; with neither datum nor ensemble nothing is written
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::start_child	ProjModel.M4Nodes.start_child_keeps	Every node opened is closed and no setting changes; text is added at the end only
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::add_raw	ProjModel.M4Nodes.add_raw_keeps	Every node opened is closed and no setting changes; text is added at the end only
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::add_number	ProjModel.M4Nodes.add_number_keeps	Every node opened is closed and no setting changes; text is added at the end only
+src/iso19111/wkt_import.rs	iso19111::wkt_import::ci_contains	ProjModel.M4Small.m4_contains_case	The answer does not depend on the case of either text, and the two functions agree
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::contains_ci	ProjModel.M4Small.m4_contains_case	The answer does not depend on the case of either text, and the two functions agree
+src/iso19111/wkt_import.rs	iso19111::wkt_import::normalize_axis	ProjModel.M4Small.m4_normalize_axis	The first letter in capital, the rest unchanged; empty stays empty
+src/iso19111/wkt_import.rs	iso19111::wkt_import::split_axis	ProjModel.M4Small.m4_split_axis_short	The names of (E), (N), (lat) and (lon), on these four texts
+src/iso19111/wkt_import.rs	iso19111::wkt_import::split_axis	ProjModel.M4Small.m4_split_axis_long	The name and the abbreviation, on four texts
+src/iso19111/wkt_import.rs	iso19111::wkt_import::skip_space	ProjModel.M4Small.m4_skip_space	The index never goes back
+src/iso19111/wkt_import.rs	iso19111::wkt_import::is_interpolation_code_parameter,iso19111::wkt_import::is_interpolation_parameter	ProjModel.M4Small.m4_interpolation_parameter	The two tests agree when the first identifier is EPSG and has the code of the parameter
+src/iso19111/wkt_import.rs	iso19111::wkt_import::assign_parameter_codes	ProjModel.M4Small.m4_assign_codes	Same number of parameters, and a parameter that has a code does not change
+src/iso19111/wkt_import.rs	iso19111::wkt_import::remove_inverse_of	ProjModel.M4Small.m4_remove_inverse	Same number of identifiers, and the name without its prefix "Inverse of "
+src/iso19111/wkt_import.rs	iso19111::wkt_import::interpolation_code	ProjModel.M4Small.m4_interpolation_code	No code for a number that is not whole
+src/iso19111/wkt_import.rs	iso19111::wkt_import::latitude_longitude,iso19111::wkt_import::longitude_latitude,iso19111::wkt_import::easting_northing	ProjModel.M4Small.m4_axis_orders	Longitude first is latitude first with the axes swapped; all axes have the unit given
+src/iso19111/wkt_import.rs	iso19111::wkt_import::polar_pole_cs	ProjModel.M4Small.m4_polar_axes	Only for the methods 9810, 9820 and 9829: both axes go the same way, south or north, in the unit of the first axis
+src/iso19111/wkt_import.rs	iso19111::wkt_import::vertical_grid_source	ProjModel.M4Small.m4_grid_source	Always a vertical CRS going up, with a unit within 1e-12 of the metre
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::unit_in	ProjModel.M4Small.m4_no_unit	A node without children has no unit and the reader is unchanged
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::angular_or_warn	ProjModel.M4Small.m4_angular	The unit accepted is angular, or is the fallback
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::linear_or_warn,iso19111::wkt_import::WktParser::angular_or_warn	ProjModel.M4Small.m4_linear_missing	Without children: the refusal of missing_unit, or its warning and the fallback
+src/iso19111/wkt_import/niche.rs	iso19111::wkt_import::WktParser::build_temporal_cs,iso19111::wkt_import::WktParser::build_parametric_cs	ProjModel.M4Small.m4_cs_missing	Refused without a CS node, but for the base of a derived CRS
+src/iso19111/wkt_import.rs	iso19111::wkt_import::wkt1_utm_named	ProjModel.M4Small.m4_utm_named	A conversion that is no UTM zone, or has a parameter of another method, does not change
+src/iso19111/wkt_import.rs	iso19111::wkt_import::set_step_crss	ProjModel.M4Small.m4_step_crss	The two ends are set; method, parameters and name are kept
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::set_lines,iso19111::wkt::WktFormatter::set_indentation_width,iso19111::wkt::WktFormatter::set_output_axis,iso19111::wkt::WktFormatter::set_strictness,iso19111::wkt::WktFormatter::set_linunit,iso19111::wkt::WktFormatter::set_ellipsoidal_height	ProjModel.M4Writer.m4_settings	The axis rule, the strictness, LINUNIT and the height hold what is asked; for the lines the last call wins, and they commute with the indentation
+src/iso19111/wkt.rs	iso19111::wkt::WktFormatter::write_indent	ProjModel.M4Writer.m4_indent	Adds spaces at the end and changes nothing else
+src/iso19111/wkt.rs	iso19111::wkt::cs_wkt2_type	ProjModel.M4Writer.m4_temporal_2015	Without the keywords of 2019, temporal axes are always "temporal"
+src/iso19111/wkt.rs	iso19111::wkt::cs_wkt2_type	ProjModel.M4Writer.m4_temporal_2019	With the keywords of 2019, two temporal systems have the same word exactly when they are of the same kind
+src/iso19111/wkt.rs	iso19111::wkt::strip_trailing_zeros	ProjModel.M4Writer.m4_no_zeros	A text without exponent and without point is unchanged
+src/iso19111/wkt.rs	iso19111::wkt::c_exponent	ProjModel.M4Writer.m4_c_exponent	A text without e is unchanged
+src/iso19111/wkt.rs	iso19111::wkt::c_exponent	ProjModel.M4Writer.m4_c_exponent_examples	A sign and two digits at least, on three numbers
+src/iso19111/wkt.rs	iso19111::wkt::esri_ellipsoidal_vertical	ProjModel.M4Writer.m4_no_database	Without a database nothing is found
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::known_projected_name	ProjModel.M4Writer.m4_no_database	Without a database nothing is found
+src/iso19111/wkt.rs	iso19111::wkt::nonconformant_projected_2d	ProjModel.M4Writer.m4_projected_2d	Without a database: the CRS demoted to two dimensions, without its mark
+src/iso19111/wkt.rs	iso19111::wkt::loses_authalic_sphere	ProjModel.M4Writer.m4_authalic	True only for EPSG 1027 on an ellipsoid that is not a sphere
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::simple_vertical_derivation	ProjModel.M4Writer.m4_vertical_derivation	True only when the method is 1068, 1069 or 1104
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::geodetic_parts	ProjModel.M4Writer.m4_geodetic_parts	The datum and the ensemble of a geographic CRS, in its two forms; nothing for a projected CRS
+src/iso19111/wkt.rs	iso19111::wkt::export_geocentric	ProjModel.M4Writer.m4_geocentric_esri	Refused for ESRI with its message
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_temporal,iso19111::wkt::niche::export_parametric	ProjModel.M4Writer.m4_wkt2_only	Refused with its message when the writer is not of WKT 2
+src/iso19111/wkt.rs	iso19111::wkt::export_geographic	ProjModel.M4Writer.m4_geographic_3d	For WKT 1 not ESRI, strict, three axes, axes written, not marked, not read from a compound CRS, no vertical CRS allowed: refused with its message, the height is not dropped in silence
+src/iso19111/wkt.rs	iso19111::wkt::export_projected	ProjModel.M4Writer.m4_projected_3d	For WKT 1 not ESRI, three axes, not marked, not read from a compound CRS, no vertical CRS allowed: refused with its message
+src/iso19111/wkt.rs	iso19111::wkt::export_projected	ProjModel.M4Writer.m4_projected_3d_2015	For WKT 2 of 2015, not ESRI, three axes: refused with its message
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_projected	ProjModel.M4Refuse.m4_projected_missing	Refused with its message without CONVERSION or PROJECTION
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_geodetic_crs	ProjModel.M4Refuse.m4_geodetic_missing	Refused with its message with neither datum nor ensemble
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_conversion	ProjModel.M4Refuse.m4_conversion_missing	Refused with its message without METHOD or PROJECTION
+src/iso19111/wkt_import/niche.rs	iso19111::wkt_import::WktParser::build_derived_projected,iso19111::wkt_import::WktParser::build_derived_vertical	ProjModel.M4Refuse.m4_derived_missing	Refused with its message without its base
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_geodetic_datum,iso19111::wkt_import::WktParser::build_ensemble	ProjModel.M4Refuse.m4_datum_missing	Refused with its message without ELLIPSOID or SPHEROID (an ensemble only when it must have one)
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_vertical	ProjModel.M4Refuse.m4_vertical_missing	Refused with its message without a vertical datum, an ensemble, or the DATUM of a VERTCS
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_ellipsoid,iso19111::wkt_import::WktParser::build_prime_meridian	ProjModel.M4Refuse.m4_too_short	Refused with its message with fewer than three (two) children
+src/iso19111/wkt_import/niche.rs	iso19111::wkt_import::WktParser::build_temporal_crs,iso19111::wkt_import::WktParser::build_parametric_crs	ProjModel.M4Refuse.m4_niche_missing	Refused with its message without its datum
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_engineering	ProjModel.M4Refuse.m4_engineering_missing	Never accepted without its datum, but for LOCAL_CS
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_transformation	ProjModel.M4Refuse.m4_transformation_missing	Never accepted without METHOD
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_domain	ProjModel.M4Refuse.m4_no_domain	No domain and the same reader when none of the five nodes is there
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_derived_projected	ProjModel.M4Refuse.m4_write_derived_projected	Refused with its message out of WKT 2 of 2019
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_derived	ProjModel.M4Refuse.m4_write_derived	For WKT 1, a derived CRS that is not vertical is refused with the message of its kind
+src/iso19111/wkt.rs	iso19111::wkt::export_transformation	ProjModel.M4Refuse.m4_write_motion	A motion of points is refused with its message out of WKT 2 of 2019
+src/iso19111/wkt.rs	iso19111::wkt::export_ellipsoidal_height_compound	ProjModel.M4Refuse.m4_write_height	Refused with its message for a CRS of two axes or fewer
+src/iso19111/wkt_import.rs	iso19111::wkt_import::canonical_direction	ProjModel.M4Last.m4_direction_known	A direction accepted is one of the 40 of the standard
+src/iso19111/wkt_import.rs	iso19111::wkt_import::canonical_direction	ProjModel.M4Last.m4_direction_self	Each of the 40 directions is read as itself
+src/iso19111/wkt_import.rs	iso19111::wkt_import::canonical_direction	ProjModel.M4Last.m4_direction_wkt1	NORTH, EAST and UP are read, OTHER is not, on these four texts
+src/iso19111/wkt_import.rs	iso19111::wkt_import::guess_dialect	ProjModel.M4Last.m4_dialect_vertcs	A text starting with VERTCS, after spaces, is taken for ESRI
+src/iso19111/wkt_import.rs	iso19111::wkt_import::Props::identified	ProjModel.M4Last.m4_props_kept	Name, identifiers, remarks, domains and the deprecated mark are kept
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_standalone_id	ProjModel.M4Last.m4_standalone_id	Without CITATION or URI, the same answer as build_id, errors included
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::build_properties,iso19111::wkt_import::WktParser::build_properties_without_name	ProjModel.M4Last.m4_properties	The same answer as properties, with the name or without it, errors included
+src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::set_strictness,iso19111::wkt_import::WktParser::attach_database	ProjModel.M4Last.m4_reader_settings	Each sets what it names and leaves the other
+src/iso19111/wkt.rs	iso19111::wkt::esri_alias,iso19111::wkt::esri_official_name	ProjModel.M4Last.m4_no_alias	Without a database: no alias and no official name
+src/iso19111/wkt.rs	iso19111::wkt::wkt1_datum_name	ProjModel.M4Last.m4_datum_name	D_WGS_1984 for ESRI; not ESRI, without database and identifier: the name of the datum, but for World_Geodetic_System_1984
+src/iso19111/wkt.rs	iso19111::wkt::export_spherical,iso19111::wkt::export_engineering	ProjModel.M4Last.m4_always_written	Never refused, whatever the edition
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::export_deriving_conversion	ProjModel.M4Last.m4_deriving_mark	When accepted, the mark of a deriving conversion is off
+src/iso19111/wkt/niche.rs	iso19111::wkt::niche::vertical_view	ProjModel.M4Last.m4_vertical_view	Name and identifiers of the derived CRS kept, and its axis when it is vertical

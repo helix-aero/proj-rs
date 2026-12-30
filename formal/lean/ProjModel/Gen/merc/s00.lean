@@ -58,14 +58,6 @@ deriving Inhabited
     throw Gen.error.ProjectionError.InvalidScale
   return ({ a := Gen.ellipsoid.Ellipsoid.a' (α := α) ell, k0 := k0, lam0 := Rs.toRadians lon0_deg, x0 := x0, y0 := y0, model := Gen.merc.Model.Ellipsoid (Gen.ellipsoid.Ellipsoid.e' (α := α) ell) } : (Gen.merc.Mercator α))
 
-@[noinline, nospecialize] def Gen.merc.Mercator.forward_batch.hit {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque merc::Mercator::forward_batch" fun _ => default
-@[implemented_by Gen.merc.Mercator.forward_batch.hit] opaque Gen.merc.Mercator.forward_batch {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
-@[noinline, nospecialize] def Gen.merc.Mercator.inverse_batch.hit {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque merc::Mercator::inverse_batch" fun _ => default
-@[implemented_by Gen.merc.Mercator.inverse_batch.hit] opaque Gen.merc.Mercator.inverse_batch {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
 @[nospecialize] def Gen.merc.Mercator.project {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lam : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   let half := (Rs.fracPi2 : α)
   if (¬ ((Num.isFinite lat_rad) = true)) ∨ ((Num.abs lat_rad) > (half + (1.0e-12 : α))) then
@@ -84,15 +76,6 @@ deriving Inhabited
 @[nospecialize] def Gen.merc.Mercator.forward {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lon_deg : α) (lat_deg : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) :=
   Gen.merc.Mercator.forward_rad (α := α) self (Rs.toRadians lon_deg) (Rs.toRadians lat_deg)
 
-@[noinline, nospecialize] def Gen.merc.Mercator.forward_rad_batch.hit {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque merc::Mercator::forward_rad_batch" fun _ => default
-@[implemented_by Gen.merc.Mercator.forward_rad_batch.hit] opaque Gen.merc.Mercator.forward_rad_batch {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
-
-@[nospecialize] def Gen.merc.Mercator.forward_rad_over {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
-  if ¬ ((Num.isFinite lon_rad) = true) then
-    throw Gen.error.ProjectionError.NonFinite
-  Gen.merc.Mercator.project (α := α) self (lon_rad - self.lam0) lat_rad
-
 @[nospecialize] def Gen.merc.Mercator.inverse {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
@@ -100,16 +83,17 @@ deriving Inhabited
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
 
+@[nospecialize] def Gen.merc.Mercator.forward_rad_over {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
+  if ¬ ((Num.isFinite lon_rad) = true) then
+    throw Gen.error.ProjectionError.NonFinite
+  Gen.merc.Mercator.project (α := α) self (lon_rad - self.lam0) lat_rad
+
 @[nospecialize] def Gen.merc.Mercator.inverse_over {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (xy : (Gen.coord.Projected α)) : (Except Gen.error.ProjectionError (Gen.coord.Geographic α)) := do
   if ¬ ((Gen.coord.Projected.is_finite (α := α) xy) = true) then
     throw Gen.error.ProjectionError.NonFinite
   let t'1 ← Gen.merc.Mercator.inv_unit (α := α) self ((xy.east - self.x0) / self.a) ((xy.north - self.y0) / self.a)
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees (lam + self.lam0), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
-
-@[noinline, nospecialize] def Gen.merc.Mercator.inverse_unit_batch.hit {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α)) :=
-  dbgTrace "opaque merc::Mercator::inverse_unit_batch" fun _ => default
-@[implemented_by Gen.merc.Mercator.inverse_unit_batch.hit] opaque Gen.merc.Mercator.inverse_unit_batch {α : Type} [Num α] (a0 : (Gen.merc.Mercator α)) (a1 : (Array α)) (a2 : (Array α)) (a3 : (Array α)) (a4 : (Array α)) : ((Array α) × (Array α))
 
 @[nospecialize] def Gen.merc.WEB_RADIUS {α : Type} [Num α] : α :=
   (6378137.0 : α)

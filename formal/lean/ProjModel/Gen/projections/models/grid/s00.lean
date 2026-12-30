@@ -7,6 +7,12 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+inductive Gen.projections.models.grid.Missing (α : Type) where
+  | Never
+  | Gtx
+  | Tiff (f0 : (Option α))
+deriving Inhabited
+
 structure Gen.projections.models.grid.Grid (α : Type) where
   width : Int
   height : Int
@@ -21,7 +27,11 @@ structure Gen.projections.models.grid.Grid (α : Type) where
   geographic : Bool
   desc : (Array String)
   unit : (Array String)
+  missing : (Gen.projections.models.grid.Missing α)
 deriving Inhabited
+
+@[nospecialize] def Gen.projections.models.grid.Grid.is_missing {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (value : α) : Bool :=
+  match self.missing with | Gen.projections.models.grid.Missing.Never => false | Gen.projections.models.grid.Missing.Gtx => ((decide (value > (1000.0 : α))) || (decide (value < (-1000.0 : α)))) || (decide ((decide (Num.eq value (-88.88880157470703125 : α))) = true)) | Gen.projections.models.grid.Missing.Tiff marker => (Num.isNan value) || (decide ((match marker, (some value) with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false) = true))
 
 @[nospecialize] def Gen.projections.models.grid.Grid.value {α : Type} [Num α] (self : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (sample : Int) : (Option α) := Id.run do
   if ((x ≥ self.width) ∨ (y ≥ self.height)) ∨ (sample ≥ self.samples) then
@@ -117,7 +127,7 @@ deriving Inhabited
     let north := t'12
     values := values.push east
     values := values.push north
-  some ({ width := width, height := height, samples := (2 : Int), values := values, west := west, south := south, east := west + (res_x * ((Gen.projections.models.grid.dim (α := α)) (width - (1 : Int)))), north := south + (res_x * ((Gen.projections.models.grid.dim (α := α)) (height - (1 : Int)))), res_x := res_x, res_y := res_y, geographic := true, desc := #["east", "north"], unit := #["", ""] } : (Gen.projections.models.grid.Grid α))
+  some ({ width := width, height := height, samples := (2 : Int), values := values, west := west, south := south, east := west + (res_x * ((Gen.projections.models.grid.dim (α := α)) (width - (1 : Int)))), north := south + (res_y * ((Gen.projections.models.grid.dim (α := α)) (height - (1 : Int)))), res_x := res_x, res_y := res_y, geographic := true, desc := #["east", "north"], unit := #["", ""], missing := Gen.projections.models.grid.Missing.Never } : (Gen.projections.models.grid.Grid α))
 
 @[nospecialize] def Gen.projections.models.grid.DEG_TO_RAD {α : Type} [Num α] : α :=
   (Num.pi : α) / (180.0 : α)
@@ -157,6 +167,13 @@ deriving Inhabited
   let south := yorigin * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)
   let res_x := xstep * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)
   let res_y := ystep * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)
-  some ({ width := width, height := height, samples := (1 : Int), values := values, west := west, south := south, east := west + (res_x * ((Gen.projections.models.grid.dim (α := α)) (width - (1 : Int)))), north := south + (res_y * ((Gen.projections.models.grid.dim (α := α)) (height - (1 : Int)))), res_x := res_x, res_y := res_y, geographic := true, desc := #[""], unit := #[""] } : (Gen.projections.models.grid.Grid α))
+  some ({ width := width, height := height, samples := (1 : Int), values := values, west := west, south := south, east := west + (res_x * ((Gen.projections.models.grid.dim (α := α)) (width - (1 : Int)))), north := south + (res_y * ((Gen.projections.models.grid.dim (α := α)) (height - (1 : Int)))), res_x := res_x, res_y := res_y, geographic := true, desc := #[""], unit := #[""], missing := Gen.projections.models.grid.Missing.Gtx } : (Gen.projections.models.grid.Grid α))
+
+@[nospecialize] def Gen.projections.models.grid.Missing.beq {α : Type} [Num α] (a b : (Gen.projections.models.grid.Missing α)) : Bool :=
+  match a, b with
+  | .Never , .Never  => true
+  | .Gtx , .Gtx  => true
+  | .Tiff x0, .Tiff y0 => (match x0, y0 with | some x, some y => (decide (Num.eq x y)) | none, none => true | _, _ => false)
+  | _, _ => false
 
 end ProjModel

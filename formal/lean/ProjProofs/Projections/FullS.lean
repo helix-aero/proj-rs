@@ -3,6 +3,7 @@ import ProjProofs.Core.Frame
 import ProjProofs.Projections.Ellip
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.ellip.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trip of `somerc` (the Swiss oblique Mercator) -/
 

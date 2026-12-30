@@ -13,9 +13,12 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.models.deformation.index {α : Type} [Num α] (value : Int) : (Except Gen.engine.TransformError Int) :=
   Except.mapError (fun (_ : Unit) => Gen.engine.TransformError.OutsideGrid) (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ())
 
-@[nospecialize] def Gen.projections.models.deformation.node {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
-  let t'1 ← Rs.okOr (Gen.projections.models.grid.Grid.value (α := α) grid x y east_band) Gen.engine.TransformError.OutsideGrid
-  let t'2 ← Rs.okOr (Gen.projections.models.grid.Grid.value (α := α) grid x y north_band) Gen.engine.TransformError.OutsideGrid
+@[nospecialize] def Gen.projections.models.deformation.node {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : Int) (y : Int) (bands : (Int × Int)) (weight : α) : (Except Gen.engine.TransformError (α × α)) := do
+  if Num.eq weight (0.0 : α) then
+    return ((0.0 : α), (0.0 : α))
+  let known := fun band => Rs.okOr (Option.map (fun x => x) ((Gen.projections.models.grid.Grid.value (α := α) grid x y band).filter (fun (value : α) => !(Gen.projections.models.grid.Grid.is_missing (α := α) grid value)))) Gen.engine.TransformError.OutsideGrid
+  let t'1 ← known bands.1
+  let t'2 ← known bands.2
   return (t'1, t'2)
 
 @[nospecialize] def Gen.projections.models.deformation.hgrid_interpolate {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) (x : α) (y : α) (east_band : Int) (north_band : Int) : (Except Gen.engine.TransformError (α × α)) := do
@@ -55,18 +58,19 @@ namespace ProjModel
   let ix'2 := t'1
   let t'3 ← (Gen.projections.models.deformation.index (α := α)) iy
   let iy'4 := t'3
-  let t'5 ← (Gen.projections.models.deformation.node (α := α)) grid ix'2 iy'4 east_band north_band
-  let s00 := t'5
-  let t'6 ← (Gen.projections.models.deformation.node (α := α)) grid (ix'2 + (1 : Int)) iy'4 east_band north_band
-  let s10 := t'6
-  let t'7 ← (Gen.projections.models.deformation.node (α := α)) grid ix'2 (iy'4 + (1 : Int)) east_band north_band
-  let s01 := t'7
-  let t'8 ← (Gen.projections.models.deformation.node (α := α)) grid (ix'2 + (1 : Int)) (iy'4 + (1 : Int)) east_band north_band
-  let s11 := t'8
+  let corner := fun x'5 y'6 weight => (Gen.projections.models.deformation.node (α := α)) grid x'5 y'6 (east_band, north_band) weight
   let m10 := frct_x * ((1.0 : α) - frct_y)
   let m11 := frct_x * frct_y
   let m01 := ((1.0 : α) - frct_x) * frct_y
   let m00 := ((1.0 : α) - frct_x) * ((1.0 : α) - frct_y)
+  let t'7 ← corner ix'2 iy'4 m00
+  let s00 := t'7
+  let t'8 ← corner (ix'2 + (1 : Int)) iy'4 m10
+  let s10 := t'8
+  let t'9 ← corner ix'2 (iy'4 + (1 : Int)) m01
+  let s01 := t'9
+  let t'10 ← corner (ix'2 + (1 : Int)) (iy'4 + (1 : Int)) m11
+  let s11 := t'10
   return ((((m00 * s00.1) + (m10 * s10.1)) + (m01 * s01.1)) + (m11 * s11.1), (((m00 * s00.2) + (m10 * s10.2)) + (m01 * s01.2)) + (m11 * s11.2))
 
 @[nospecialize] def Gen.projections.models.deformation.horizontal_layout {α : Type} [Num α] (grid : (Gen.projections.models.grid.Grid α)) : (Int × Int × α) := Id.run do
@@ -142,16 +146,14 @@ namespace ProjModel
   let c := t'12
   let t'13 ← Rs.okOr (Gen.projections.models.grid.Grid.value (α := α) grid ix2 iy2 (0 : Int)) Gen.engine.TransformError.OutsideGrid
   let d := t'13
-  if (((((Gen.projections.models.deformation.nodata (α := α)) a) = true) ∧ (((Gen.projections.models.deformation.nodata (α := α)) b) = true)) ∧ (((Gen.projections.models.deformation.nodata (α := α)) c) = true)) ∧ (((Gen.projections.models.deformation.nodata (α := α)) d) = true) then
-    throw Gen.engine.TransformError.OutsideGrid
   let w00 := ((1.0 : α) - fx) * ((1.0 : α) - fy)
   let w10 := fx * ((1.0 : α) - fy)
   let w01 := ((1.0 : α) - fx) * fy
   let w11 := fx * fy
   let mut value := (0.0 : α)
   let mut weight := (0.0 : α)
-  for (valid, sample, sample_weight) in #[(!((Gen.projections.models.deformation.nodata (α := α)) a), a, w00), (!((Gen.projections.models.deformation.nodata (α := α)) b), b, w10), (!((Gen.projections.models.deformation.nodata (α := α)) c), c, w01), (!((Gen.projections.models.deformation.nodata (α := α)) d), d, w11)] do
-    if valid = true then
+  for (sample, sample_weight) in #[(a, w00), (b, w10), (c, w01), (d, w11)] do
+    if ¬ ((Gen.projections.models.grid.Grid.is_missing (α := α) grid sample) = true) then
       value := value + (sample * sample_weight)
       weight := weight + sample_weight
   if Num.eq weight (0.0 : α) then

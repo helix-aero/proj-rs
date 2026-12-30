@@ -565,6 +565,9 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.ConcatenatedOperation.steps' {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedOperation α)) : (Array (Gen.iso19111.model.ConcatenatedStep α)) :=
   self.steps
 
+@[nospecialize] def Gen.iso19111.model.ConcatenatedStep.is_reverse {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedStep α)) : Bool :=
+  self.reverse
+
 @[nospecialize] def Gen.iso19111.model.ConcatenatedStep.operation' {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedStep α)) : (Gen.iso19111.model.CoordinateOperation α) :=
   self.operation
 
@@ -632,9 +635,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.VerticalCS.axis' {α : Type} [Num α] (self : (Gen.iso19111.model.VerticalCS α)) : (Gen.iso19111.model.Axis α) :=
   self.axis
-
-@[nospecialize] def Gen.iso19111.model.ConcatenatedStep.is_reverse {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedStep α)) : Bool :=
-  self.reverse
 
 @[nospecialize] def Gen.iso19111.model.CoordinateOperation.name {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : String :=
   match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => Gen.iso19111.model.Conversion.name (α := α) operation | Gen.iso19111.model.CoordinateOperation.Transformation operation => Gen.iso19111.model.Transformation.name (α := α) operation | Gen.iso19111.model.CoordinateOperation.Concatenated operation => Gen.iso19111.model.ConcatenatedOperation.name (α := α) operation

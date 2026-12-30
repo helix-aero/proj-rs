@@ -32,28 +32,30 @@ namespace ProjModel
     throw Gen.engine.TransformError.OutsideGrid
   let ix2 := Rs.imin (ix + (1 : Int)) ((Gen.projections.gridshift.public'.Grid.width (α := α) grid) - (1 : Int))
   let iy2 := Rs.imin (iy + (1 : Int)) ((Gen.projections.gridshift.public'.Grid.height (α := α) grid) - (1 : Int))
-  let corner := (fun x y => (do
+  let corner := (fun x y (weight : α) => (do
           let mut out := Array.replicate (Int.toNat (3 : Int)) (0.0 : α)
+          if Num.eq weight (0.0 : α) then
+            return out
           for t'4 in Rs.rangeI 0 (Rs.imin (Int.ofNat out.size) (Int.ofNat bands.size)) do
             let t'7 := t'4
             let band := Rs.idx bands t'4
-            let t'8 ← Rs.okOr (Option.map (fun x => x) (Gen.projections.gridshift.public'.Grid.value_at (α := α) grid x y band)) Gen.engine.TransformError.OutsideGrid
+            let t'8 ← Rs.okOr (Option.map (fun x => x) ((Gen.projections.gridshift.public'.Grid.value_at (α := α) grid x y band).filter (fun (value : α) => !(Gen.projections.gridshift.public'.Grid.is_nodata (α := α) grid value (1.0 : α))))) Gen.engine.TransformError.OutsideGrid
             out := Rs.setIdx out t'7 t'8
           return out))
-  let t'9 ← corner ix iy
-  let c00 := t'9
-  let t'10 ← corner ix2 iy
-  let c10 := t'10
-  let t'11 ← corner ix iy2
-  let c01 := t'11
-  let t'12 ← corner ix2 iy2
-  let c11 := t'12
   let frct_x := grid_x - ((Gen.projections.models.deformation.dim (α := α)) ix)
   let frct_y := grid_y - ((Gen.projections.models.deformation.dim (α := α)) iy)
   let m10 := frct_x * ((1.0 : α) - frct_y)
   let m11 := frct_x * frct_y
   let m01 := ((1.0 : α) - frct_x) * frct_y
   let m00 := ((1.0 : α) - frct_x) * ((1.0 : α) - frct_y)
+  let t'9 ← corner ix iy m00
+  let c00 := t'9
+  let t'10 ← corner ix2 iy m10
+  let c10 := t'10
+  let t'11 ← corner ix iy2 m01
+  let c01 := t'11
+  let t'12 ← corner ix2 iy2 m11
+  let c11 := t'12
   let mix := fun (band : Int) => (((m00 * (Rs.idx c00 band)) + (m10 * (Rs.idx c10 band))) + (m01 * (Rs.idx c01 band))) + (m11 * (Rs.idx c11 band))
   return (mix (0 : Int), mix (1 : Int), mix (2 : Int))
 

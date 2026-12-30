@@ -9,6 +9,7 @@ import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.sphere3.s02
 import ProjModel.Gen.projections.ccon.s02
 import ProjModel.Gen.projections.geos.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `aitoff`, `loxim`, spherical `sinu`, `ccon`, `geos` -/
 

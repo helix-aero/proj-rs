@@ -3,6 +3,7 @@ import ProjProofs.Core.Frame
 import ProjProofs.Projections.Eqdc
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.eqdc.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trip of `eqdc` -/
 

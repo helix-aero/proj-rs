@@ -289,7 +289,10 @@ def Gen.iso19111.json.Allow.toIdx : Gen.iso19111.json.Allow → Int
   return self
 
 @[nospecialize] def Gen.iso19111.json.is_integer_token {α : Type} [Num α] (text : String) : Bool :=
-  (!text.isEmpty) && ((Rs.chars text).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))
+  ((!text.isEmpty) && ((Rs.chars text).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch)))) && ((decide (text = "0")) || (!(Rs.startsWith text (Rs.pChar '0'))))
+
+@[nospecialize] def Gen.iso19111.json.is_number_token {α : Type} [Num α] (text : String) : Bool :=
+  (let text'1 := (Rs.stripPrefix text (Rs.pChar '-')).getD text; match Rs.splitOnce text'1 (Rs.pChar '.') with | some (whole, fraction) => (((Gen.iso19111.json.is_integer_token (α := α)) whole) && (!fraction.isEmpty)) && ((Rs.chars fraction).all (fun (ch : Char) => Rs.isDigit (Rs.cp ch))) | none => (Gen.iso19111.json.is_integer_token (α := α)) text'1)
 
 @[nospecialize] def Gen.iso19111.json.write_code {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (code : String) : Gen.iso19111.json.Writer := Id.run do
   let mut writer := writer

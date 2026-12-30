@@ -50,6 +50,25 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.transform_export.numeric {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) (to_si : α) : α :=
   ((Gen.iso19111.transform_export.si_value (α := α)) operation code) / to_si
 
+@[nospecialize] def Gen.iso19111.transform_export.affine_steps {α : Type} [Num α] (method_name : String) (parameters : (Array (Gen.iso19111.model.Parameter α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
+  let mut formatter := formatter
+  let raw := fun code => (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_of_method (α := α)) method_name parameters code)).getD (0.0 : α)
+  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "affine"
+  formatter := t'2
+  let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "xoff" (raw (8623 : Int))
+  formatter := t'4
+  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s11" (raw (8624 : Int))
+  formatter := t'6
+  let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s12" (raw (8625 : Int))
+  formatter := t'8
+  let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "yoff" (raw (8639 : Int))
+  formatter := t'10
+  let t'12 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s21" (raw (8640 : Int))
+  formatter := t'12
+  let t'14 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s22" (raw (8641 : Int))
+  formatter := t'14
+  return formatter
+
 @[nospecialize] def Gen.iso19111.transform_export.unit_text {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : String :=
   (Option.map (fun (x__ : String) => x__) ((Gen.iso19111.projstring.proj_unit_name (α := α)) unit)).getD ((fun (_ : Unit) => (Gen.iso19111.pipeline.proj_number (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) unit)) ())
 
@@ -277,29 +296,17 @@ deriving Inhabited
   formatter := t'4
   return formatter
 
-@[nospecialize] def Gen.iso19111.transform_export.raw_value {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) : α :=
-  (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_by_code (α := α)) operation code)).getD (0.0 : α)
-
 @[nospecialize] def Gen.iso19111.transform_export.affine {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
-  let t'2 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "affine"
+  let t'2 := Gen.iso19111.transform_export.affine_steps (α := α) (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)) (Gen.iso19111.model.Transformation.parameters' (α := α) operation) formatter
   formatter := t'2
-  let t'4 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "xoff" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8623 : Int))
-  formatter := t'4
-  let t'6 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s11" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8624 : Int))
-  formatter := t'6
-  let t'8 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s12" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8625 : Int))
-  formatter := t'8
-  let t'10 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "yoff" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8639 : Int))
-  formatter := t'10
-  let t'12 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s21" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8640 : Int))
-  formatter := t'12
-  let t'14 := Gen.iso19111.pipeline.PipelineFormatter.add_number (α := α) formatter "s22" ((Gen.iso19111.transform_export.raw_value (α := α)) operation (8641 : Int))
-  formatter := t'14
   return formatter
 
 @[nospecialize] def Gen.iso19111.transform_export.measure_by_name {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
   (Gen.iso19111.model.Transformation.parameters' (α := α) operation).findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.names_match (α := α)) (Gen.iso19111.model.Parameter.name' (α := α) parameter) name) = true then (match Gen.iso19111.model.Parameter.value' (α := α) parameter with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
+
+@[nospecialize] def Gen.iso19111.transform_export.raw_value {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) : α :=
+  (Option.map (Gen.iso19111.model.Measure.value' (α := α)) ((Gen.iso19111.transform_export.measure_by_code (α := α)) operation code)).getD (0.0 : α)
 
 @[nospecialize] def Gen.iso19111.transform_export.affine_3d {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter
@@ -480,6 +487,22 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.transform_export.vertical_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.VerticalCRS α)) :=
   match crs with | Gen.iso19111.model.Crs.Vertical vertical => some vertical | Gen.iso19111.model.Crs.Compound compound => (Gen.iso19111.model.CompoundCRS.components' (α := α) compound).findSome? (fun (component : (Gen.iso19111.model.Crs α)) => match component with | Gen.iso19111.model.Crs.Vertical vertical => some vertical | _ => none) | _ => none
+
+@[nospecialize] def Gen.iso19111.transform_export.ShiftedSide.export' {α : Type} [Num α] (self : (Gen.iso19111.transform_export.ShiftedSide α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
+  let mut formatter := formatter
+  match self.pole with
+  | some pole =>
+    let t'3 := Gen.iso19111.pipeline.PipelineFormatter.ingest_proj_string (α := α) formatter pole
+    formatter := t'3
+  | _ =>
+    pure ()
+  let t'7 := Gen.iso19111.transform_export.angular_unit_and_axis_swap (α := α) self.axes formatter
+  match t'7 with
+  | .ok t'6 =>
+    formatter := t'6
+  | .error _ => pure ()
+  Except.map (fun _ => ()) t'7
+  return formatter
 
 @[nospecialize] def Gen.iso19111.transform_export.projected_unit_and_axis_swap {α : Type} [Num α] (projected : (Gen.iso19111.model.ProjectedCRS α)) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : Gen.iso19111.pipeline.PipelineFormatter := Id.run do
   let mut formatter := formatter

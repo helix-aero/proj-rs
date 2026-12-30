@@ -175,9 +175,52 @@ deriving Inhabited
 @[nospecialize] def Gen.api.transformer.Transformer.forward {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (point : (Gen.api.point.Point α)) : (Except Gen.api.error.Error (Gen.api.point.Point α)) :=
   Gen.api.transformer.Transformer.run (α := α) self point Gen.proj.Direction.Forward
 
-@[noinline, nospecialize] def Gen.api.transformer.Transformer.run_slice.hit {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) (a1 : (Array (Gen.api.point.Point α))) (a2 : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) :=
-  dbgTrace "opaque api::transformer::Transformer::run_slice" fun _ => default
-@[implemented_by Gen.api.transformer.Transformer.run_slice.hit] opaque Gen.api.transformer.Transformer.run_slice {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) (a1 : (Array (Gen.api.point.Point α))) (a2 : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α)))
+@[nospecialize] def Gen.api.transformer.Transformer.map_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coords : (Array (Gen.engine.Coord α))) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.engine.Coord α))) := do
+  let mut coords := coords
+  match (self.route, self.backend) with
+  | (Gen.api.transformer.Route.Single operation _, Gen.api.backend.Backend.Auto) =>
+    let mut failed := Array.replicate (Int.toNat (Int.ofNat coords.size)) none
+    match way with
+    | Gen.proj.Direction.Forward =>
+      let (t'3, t'4) := Gen.engine.Operation.forward_batch (α := α) operation coords failed
+      coords := t'3
+      failed := t'4
+    | Gen.proj.Direction.Inverse =>
+      let (t'7, t'8) := Gen.engine.Operation.inverse_batch (α := α) operation coords failed
+      coords := t'7
+      failed := t'8
+    match Rs.getO (failed.filterMap fun x => x) 0 with
+    | some error =>
+      throw (Gen.api.error.Error.from_TransformError (α := α) error)
+    | none =>
+      return coords
+  | _ =>
+    for t'12 in Rs.rangeI 0 (Int.ofNat coords.size) do
+      let t'15 := t'12
+      let t'16 ← Gen.api.transformer.Transformer.map (α := α) self (Rs.idx coords t'15) way
+      coords := Rs.setIdx coords t'15 t'16
+    return coords
+
+@[nospecialize] def Gen.api.transformer.Transformer.run_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
+  let mut points := points
+  let (from', to) := Gen.api.transformer.Transformer.swaps (α := α) self way
+  for point in points do
+    let t'1 ← (Gen.api.transformer.to_coord (α := α)) point from'
+  let mut block : (Array (Gen.engine.Coord α)) := #[]
+  for t'3 in Rs.rangeI 0 ((Int.ofNat points.size + (Gen.api.transformer.SLICE_CHUNK (α := α) : Int) - 1) / (Gen.api.transformer.SLICE_CHUNK (α := α) : Int)) do
+    let t'5 := t'3 * (Gen.api.transformer.SLICE_CHUNK (α := α) : Int)
+    let t'7 := Rs.imin ((t'3 + 1) * (Gen.api.transformer.SLICE_CHUNK (α := α) : Int)) (Int.ofNat points.size)
+    block := #[]
+    for point in Rs.slice points t'5 t'7 do
+      let t'9 ← (Gen.api.transformer.to_coord (α := α)) point from'
+      block := block.push t'9
+    let t'11 ← Gen.api.transformer.Transformer.map_slice (α := α) self block way
+    block := t'11
+    for t'13 in Rs.rangeI 0 (Rs.imin (Int.ofNat (Rs.slice points t'5 t'7).size) (Int.ofNat block.size)) do
+      let t'15 := t'13
+      let coord := Rs.idx block t'13
+      points := Rs.blit points t'5 (Rs.setIdx (Rs.slice points t'5 t'7) t'15 ((Gen.api.transformer.from_coord (α := α)) coord (Rs.idx (Rs.slice points t'5 t'7) t'15).t to))
+  return points
 
 @[nospecialize] def Gen.api.transformer.Transformer.forward_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (points : (Array (Gen.api.point.Point α))) : (Except Gen.api.error.Error (Array (Gen.api.point.Point α))) := do
   let mut points := points
@@ -212,32 +255,6 @@ deriving Inhabited
     some ({ name := some info.name, accuracy := info.accuracy, proj_string := some info.definition, ballpark := info.ballpark } : (Gen.api.transformer.OperationInfo α))
   | Gen.api.transformer.Route.Unavailable _ =>
     none
-
-@[nospecialize] def Gen.api.transformer.Transformer.map_slice {α : Type} [Num α] (self : (Gen.api.transformer.Transformer α)) (coords : (Array (Gen.engine.Coord α))) (way : Gen.proj.Direction) : (Except Gen.api.error.Error (Array (Gen.engine.Coord α))) := do
-  let mut coords := coords
-  match (self.route, self.backend) with
-  | (Gen.api.transformer.Route.Single operation _, Gen.api.backend.Backend.Auto) =>
-    let mut failed := Array.replicate (Int.toNat (Int.ofNat coords.size)) none
-    match way with
-    | Gen.proj.Direction.Forward =>
-      let (t'3, t'4) := Gen.engine.Operation.forward_batch (α := α) operation coords failed
-      coords := t'3
-      failed := t'4
-    | Gen.proj.Direction.Inverse =>
-      let (t'7, t'8) := Gen.engine.Operation.inverse_batch (α := α) operation coords failed
-      coords := t'7
-      failed := t'8
-    match Rs.getO (failed.filterMap fun x => x) 0 with
-    | some error =>
-      throw (Gen.api.error.Error.from_TransformError (α := α) error)
-    | none =>
-      return coords
-  | _ =>
-    for t'12 in Rs.rangeI 0 (Int.ofNat coords.size) do
-      let t'15 := t'12
-      let t'16 ← Gen.api.transformer.Transformer.map (α := α) self (Rs.idx coords t'15) way
-      coords := Rs.setIdx coords t'15 t'16
-    return coords
 
 @[noinline, nospecialize] def Gen.api.transformer.Transformer.operations.hit {α : Type} [Num α] (a0 : (Gen.api.transformer.Transformer α)) : (Except Gen.api.error.Error (Array (Gen.api.transformer.OperationInfo α))) :=
   dbgTrace "opaque api::transformer::Transformer::operations" fun _ => default

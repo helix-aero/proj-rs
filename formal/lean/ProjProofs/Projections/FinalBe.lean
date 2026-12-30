@@ -5,6 +5,7 @@ import ProjProofs.Projections.S2
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.s2.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: ellipsoidal `sinu`, and `s2` with the linear map -/
 

@@ -131,7 +131,21 @@ structure Gen.projections.sphere2.Wink2 (α : Type) where
   cosphi1 : α
 deriving Inhabited
 
-@[nospecialize] def Gen.projections.sphere2.wink2_xy {α : Type} [Num α] (cosphi1 : α) (lam : α) (phi : α) : (α × α) := Id.run do
+@[nospecialize] def Gen.projections.sphere2.wink2_polar_angle {α : Type} [Num α] (lat : α) : α := Id.run do
+  let half := Num.sin ((0.5 : α) * ((Rs.fracPi2 : α) - lat))
+  let c := (((2.0 : α) * (Num.pi : α)) * half) * half
+  let mut u := Num.cbrt ((6.0 : α) * c)
+  for _ in Rs.rangeI (0 : Int) (4 : Int) do
+    if Num.eq u (0.0 : α) then
+      break
+    let s := u * u
+    let tail := (1.0 : α) - ((s / (20.0 : α)) * ((1.0 : α) - ((s / (42.0 : α)) * ((1.0 : α) - ((s / (72.0 : α)) * ((1.0 : α) - (s / (110.0 : α))))))))
+    let chord := Num.sin ((0.5 : α) * u)
+    u := u - (((((u * s) / (6.0 : α)) * tail) - c) / (((2.0 : α) * chord) * chord))
+  return (Rs.fracPi2 : α) - ((0.5 : α) * u)
+
+@[nospecialize] def Gen.projections.sphere2.wink2_xy {α : Type} [Num α] (cosphi1 : α) (lam : α) (lat : α) : (α × α) := Id.run do
+  let phi := lat
   let y_lin := phi * ((2.0 : α) / (Num.pi : α))
   let k := (Num.pi : α) * (Num.sin phi)
   let mut phi'1 := phi * (1.8 : α)
@@ -144,7 +158,8 @@ deriving Inhabited
       break
     guard := guard - (1 : Int)
   if guard = (0 : Int) then
-    phi'1 := if phi'1 < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
+    let theta := (Gen.projections.sphere2.wink2_polar_angle (α := α)) (Num.abs lat)
+    phi'1 := if lat < (0.0 : α) then (-theta) else theta
   else
     phi'1 := phi'1 * (0.5 : α)
   return (((0.5 : α) * lam) * ((Num.cos phi'1) + cosphi1), (Rs.fracPi4 : α) * ((Num.sin phi'1) + y_lin))

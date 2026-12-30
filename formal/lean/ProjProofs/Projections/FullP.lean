@@ -3,6 +3,7 @@ import ProjProofs.Core.Frame
 import ProjProofs.Projections.Aea
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.aea.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trip of the ellipsoidal `aea` -/
 

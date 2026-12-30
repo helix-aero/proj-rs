@@ -3,6 +3,7 @@ import ProjProofs.Core.Frame
 import ProjProofs.Projections.Sphere2
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.sphere2.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from the parameters: `urmfps`, `eck6`, `mbtfps` -/
 

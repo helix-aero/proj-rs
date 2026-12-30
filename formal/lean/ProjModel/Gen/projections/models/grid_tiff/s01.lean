@@ -204,6 +204,8 @@ namespace ProjModel
   let t'35 ← (Gen.projections.models.grid_tiff.tiff_extent (α := α)) entries bytes width height
   let placed := t'35
   let { west := west, south := south, east := east, north := north, res_x := res_x, res_y := res_y, geographic := geographic, bottom_up := bottom_up } := placed
+  let { desc := desc, unit := unit, scale := scale, offset := offset } := (Gen.projections.models.grid_tiff.gdal_bands (α := α)) entries bytes samples
+  let missing := Gen.projections.models.grid.Missing.Tiff ((Gen.projections.models.grid_tiff.gdal_nodata (α := α)) entries bytes)
   let mut values := Array.replicate (Int.toNat ((width * height) * samples)) (0.0 : α)
   for tiff_row in Rs.rangeI (0 : Int) height do
     let y_south := if bottom_up = true then tiff_row else ((height - (1 : Int)) - tiff_row)
@@ -220,8 +222,7 @@ namespace ProjModel
         let t'37 ← (Gen.projections.models.grid.f32_at (α := α)) block pixel true
         let value := t'37
         let slot := (((y_south * width) + x) * samples) + sample
-        values := Rs.setIdx values slot value
-  let (desc, unit) := (Gen.projections.models.grid_tiff.gdal_bands (α := α)) entries bytes samples
-  some ({ width := width, height := height, samples := samples, values := values, west := west, south := south, east := east, north := north, res_x := res_x, res_y := res_y, geographic := geographic, desc := desc, unit := unit } : (Gen.projections.models.grid.Grid α))
+        values := Rs.setIdx values slot (if (Gen.projections.models.grid.Missing.beq (α := α) missing (Gen.projections.models.grid.Missing.Tiff (some value))) = true then value else ((Gen.projections.models.grid_tiff.scaled (α := α)) value (Rs.idx scale sample) (Rs.idx offset sample)))
+  some ({ width := width, height := height, samples := samples, values := values, west := west, south := south, east := east, north := north, res_x := res_x, res_y := res_y, geographic := geographic, desc := desc, unit := unit, missing := missing } : (Gen.projections.models.grid.Grid α))
 
 end ProjModel

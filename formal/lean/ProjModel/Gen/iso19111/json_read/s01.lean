@@ -24,6 +24,14 @@ namespace ProjModel
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a number") : (Except Gen.iso19111.model.FactoryError α))
 
+@[nospecialize] def Gen.iso19111.json_read.get_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
+  let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
+  match t'1 with
+  | Gen.crs_text.Value.Object inner =>
+    return inner
+  | _ =>
+    ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a object") : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)))
+
 @[nospecialize] def Gen.iso19111.json_read.code_text {α : Type} [Num α] (value : (Gen.crs_text.Value α)) : (Except Gen.iso19111.model.FactoryError String) :=
   (let t'1 := value; match t'1 with | Gen.crs_text.Value.String text => .ok text | Gen.crs_text.Value.Number number => (if (((Gen.iso19111.json_read.is_integral (α := α)) number) = true) then (.ok (Num.fixed 0 number)) else (match t'1 with | _ => ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"code\"" : (Except Gen.iso19111.model.FactoryError String)))) | _ => (match t'1 with | _ => ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"code\"" : (Except Gen.iso19111.model.FactoryError String))))
 
@@ -60,7 +68,9 @@ namespace ProjModel
       t'6 := Gen.iso19111.model.UnitKind.Scale
     | "TimeUnit" =>
       t'6 := Gen.iso19111.model.UnitKind.Time
-    | "ParametricUnit" | "Unit" =>
+    | "ParametricUnit" =>
+      t'6 := Gen.iso19111.model.UnitKind.Parametric
+    | "Unit" =>
       t'6 := Gen.iso19111.model.UnitKind.Unknown
     | _ =>
       return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unsupported value of \"type\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α))))
@@ -79,33 +89,6 @@ namespace ProjModel
     return built
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a string or an object") : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.UnitOfMeasure α)))
-
-@[nospecialize] def Gen.iso19111.json_read.get_measure {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
-  let t'1 ← (Gen.iso19111.json_read.get_number (α := α)) object "value"
-  let t'2 ← (Gen.iso19111.json_read.get_unit (α := α)) object "unit"
-  return ({ value := t'1, unit := t'2 } : (Gen.iso19111.model.Measure α))
-
-@[nospecialize] def Gen.iso19111.json_read.Reader.build_meridian {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α)) := do
-  let mut t'1 : (Gen.iso19111.model.Measure α) := default
-  let t'2 ← (Gen.iso19111.json_read.get_value (α := α)) object "longitude"
-  match t'2 with
-  | Gen.crs_text.Value.Number number =>
-    t'1 := ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.degree (α := α) } : (Gen.iso19111.model.Measure α))
-  | Gen.crs_text.Value.Object inner =>
-    let t'3 ← (Gen.iso19111.json_read.get_measure (α := α)) inner
-    t'1 := t'3
-  | _ =>
-    return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"longitude\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α))))
-  let longitude := t'1
-  return ({ longitude := longitude } : (Gen.iso19111.model.Meridian α))
-
-@[nospecialize] def Gen.iso19111.json_read.get_object {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)) := do
-  let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
-  match t'1 with
-  | Gen.crs_text.Value.Object inner =>
-    return inner
-  | _ =>
-    ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a object") : (Except Gen.iso19111.model.FactoryError (Gen.crs_text.Object α)))
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.build_vertical_extent {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.model.VerticalExtent α))) := do
   if ¬ (((Gen.iso19111.json_read.contains (α := α)) object "vertical_extent") = true) then
@@ -179,6 +162,35 @@ namespace ProjModel
   | _ =>
     ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a array") : (Except Gen.iso19111.model.FactoryError (Array (Gen.crs_text.Value α))))
 
+@[nospecialize] def Gen.iso19111.json_read.get_measure {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
+  let t'1 ← (Gen.iso19111.json_read.get_number (α := α)) object "value"
+  let t'2 ← (Gen.iso19111.json_read.get_unit (α := α)) object "unit"
+  return ({ value := t'1, unit := t'2 } : (Gen.iso19111.model.Measure α))
+
+@[nospecialize] def Gen.iso19111.json_read.get_length {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
+  let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
+  match t'1 with
+  | Gen.crs_text.Value.Number number =>
+    return ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.metre (α := α) } : (Gen.iso19111.model.Measure α))
+  | Gen.crs_text.Value.Object inner =>
+    (Gen.iso19111.json_read.get_measure (α := α)) inner
+  | _ =>
+    ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a number or an object") : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)))
+
+@[nospecialize] def Gen.iso19111.json_read.Reader.build_meridian {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α)) := do
+  let mut t'1 : (Gen.iso19111.model.Measure α) := default
+  let t'2 ← (Gen.iso19111.json_read.get_value (α := α)) object "longitude"
+  match t'2 with
+  | Gen.crs_text.Value.Number number =>
+    t'1 := ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.degree (α := α) } : (Gen.iso19111.model.Measure α))
+  | Gen.crs_text.Value.Object inner =>
+    let t'3 ← (Gen.iso19111.json_read.get_measure (α := α)) inner
+    t'1 := t'3
+  | _ =>
+    return (← ((Gen.iso19111.json_read.invalid (α := α)) "Unexpected type for value of \"longitude\"" : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Meridian α))))
+  let longitude := t'1
+  return ({ longitude := longitude } : (Gen.iso19111.model.Meridian α))
+
 @[nospecialize] def Gen.iso19111.json_read.get_optional_number {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Option α)) :=
   if ((Gen.iso19111.json_read.contains (α := α)) object key) = true then (Except.map some ((Gen.iso19111.json_read.get_number (α := α)) object key)) else (.ok none)
 
@@ -205,16 +217,6 @@ namespace ProjModel
   let text := t'1
   let parsed := (Rs.parseF text : Except Unit α).toOption
   return (parsed, some text)
-
-@[nospecialize] def Gen.iso19111.json_read.get_length {α : Type} [Num α] (object : (Gen.crs_text.Object α)) (key : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)) := do
-  let t'1 ← (Gen.iso19111.json_read.get_value (α := α)) object key
-  match t'1 with
-  | Gen.crs_text.Value.Number number =>
-    return ({ value := number, unit := Gen.iso19111.model.UnitOfMeasure.metre (α := α) } : (Gen.iso19111.model.Measure α))
-  | Gen.crs_text.Value.Object inner =>
-    (Gen.iso19111.json_read.get_measure (α := α)) inner
-  | _ =>
-    ((Gen.iso19111.json_read.invalid (α := α)) ("The value of \"" ++ key ++ "\" should be a number or an object") : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Measure α)))
 
 @[nospecialize] def Gen.iso19111.json_read.Reader.anchor {α : Type} [Num α] (object : (Gen.crs_text.Object α)) : (Except Gen.iso19111.model.FactoryError (Option String)) := do
   if ((Gen.iso19111.json_read.contains (α := α)) object "anchor") = true then

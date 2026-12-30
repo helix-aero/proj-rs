@@ -59,14 +59,14 @@ private theorem frac (g : ℝ) (i : Int) (hi : i = trunc_i32 (Num.floor g : ℝ)
 private theorem mean (g : Gen.projections.models.grid.Grid ℝ) (lo hi gx gy a b c d : ℝ) (i j : Int)
     (hi6 : i = trunc_i32 (Num.floor gx : ℝ)) (hi0 : 0 ≤ i) (hi1 : i < 2147483647)
     (hj6 : j = trunc_i32 (Num.floor gy : ℝ)) (hj0 : 0 ≤ j) (hj1 : j < 2147483647)
-    (ha : nodata a = false → lo ≤ a ∧ a ≤ hi) (hb : nodata b = false → lo ≤ b ∧ b ≤ hi)
-    (hc : nodata c = false → lo ≤ c ∧ c ≤ hi) (hd : nodata d = false → lo ≤ d ∧ d ≤ hi)
+    (ha : g.is_missing a = false → lo ≤ a ∧ a ≤ hi) (hb : g.is_missing b = false → lo ≤ b ∧ b ≤ hi)
+    (hc : g.is_missing c = false → lo ≤ c ∧ c ≤ hi) (hd : g.is_missing d = false → lo ≤ d ∧ d ≤ hi)
     (s : ℝ × ℝ)
     (hf : forIn (m := Except TransformError)
-        #[(!nodata a, a, (1.0 - (gx - dim i)) * (1.0 - (gy - dim j))), (!nodata b, b, (gx - dim i) * (1.0 - (gy - dim j))),
-          (!nodata c, c, (1.0 - (gx - dim i)) * (gy - dim j)), (!nodata d, d, (gx - dim i) * (gy - dim j))]
+        #[(a, (1.0 - (gx - dim i)) * (1.0 - (gy - dim j))), (b, (gx - dim i) * (1.0 - (gy - dim j))),
+          (c, (1.0 - (gx - dim i)) * (gy - dim j)), (d, (gx - dim i) * (gy - dim j))]
         ((0.0 : ℝ), (0.0 : ℝ)) (fun x t =>
-          if x.1 = true then pure (ForInStep.yield (t.1 + x.2.1 * x.2.2, t.2 + x.2.2))
+          if ¬ g.is_missing x.1 = true then pure (ForInStep.yield (t.1 + x.1 * x.2, t.2 + x.2))
           else pure (ForInStep.yield (t.1, t.2))) = .ok s)
     (hw : ¬ Num.eq s.2 (0.0 : ℝ)) : lo ≤ s.1 / s.2 ∧ s.1 / s.2 ≤ hi := by
   have fx := frac gx i hi6 hi0 hi1
@@ -78,7 +78,7 @@ private theorem mean (g : Gen.projections.models.grid.Grid ℝ) (lo hi gx gy a b
     refine loop_keeps (fun t : ℝ × ℝ => lo * t.2 ≤ t.1 ∧ t.1 ≤ hi * t.2 ∧ 0 ≤ t.2) _ _ _ s
       (by simp [zero_lit]) ?_ hf
     intro x hx t t' ht e
-    have hx' : 0 ≤ x.2.2 ∧ (x.1 = true → lo ≤ x.2.1 ∧ x.2.1 ≤ hi) := by
+    have hx' : 0 ≤ x.2 ∧ (¬ g.is_missing x.1 = true → lo ≤ x.1 ∧ x.1 ≤ hi) := by
       simp only [List.mem_cons, List.not_mem_nil, or_false, ei, ej, one_lit, num_sub, num_mul] at hx
       have x0 := fx.1
       have x1 : 0 ≤ 1 - (gx - (i : ℝ)) := by linarith [fx.2]
@@ -88,14 +88,15 @@ private theorem mean (g : Gen.projections.models.grid.Grid ℝ) (lo hi gx gy a b
         exact ⟨mul_nonneg ‹_› ‹_›, fun h => by first
           | exact ha (by simpa using h) | exact hb (by simpa using h)
           | exact hc (by simpa using h) | exact hd (by simpa using h)⟩
-    split_ifs at e with hv
-    · cases e
+    by_cases hv : ¬ g.is_missing x.1 = true
+    · rw [if_pos hv] at e
+      cases e
       obtain ⟨l, u⟩ := hx'.2 hv
       refine ⟨_, rfl, ?_, ?_, ?_⟩
       · simp only [num_add, num_mul]; nlinarith [ht.1, mul_le_mul_of_nonneg_right l hx'.1]
       · simp only [num_add, num_mul]; nlinarith [ht.2.1, mul_le_mul_of_nonneg_right u hx'.1]
       · simp only [num_add]; linarith [ht.2.2, hx'.1]
-    · cases e; exact ⟨_, rfl, ht⟩
+    · rw [if_neg hv] at e; cases e; exact ⟨_, rfl, ht⟩
   have pos : 0 < s.2 := lt_of_le_of_ne key.2.2 (fun h => hw (by rw [zero_lit]; exact h.symm))
   exact ⟨(le_div_iff₀ pos).mpr key.1, (div_le_iff₀ pos).mpr key.2.1⟩
 
@@ -103,12 +104,12 @@ private theorem mean (g : Gen.projections.models.grid.Grid ℝ) (lo hi gx gy a b
 them, and a no-data value never enters it. The width and height fit in an `i32`, as the file reader gives. -/
 theorem sample_vertical_bounded (grids : Array (Gen.projections.models.grid.Grid ℝ)) (lam phi r lo hi : ℝ)
     (hg : ∀ g ∈ grids, g.width ≤ 2147483647 ∧ g.height ≤ 2147483647 ∧
-      ∀ i j w, g.value i j 0 = some w → nodata w = false → lo ≤ w ∧ w ≤ hi)
+      ∀ i j w, g.value i j 0 = some w → g.is_missing w = false → lo ≤ w ∧ w ≤ hi)
     (ok : sample_vertical grids lam phi = .ok r) : lo ≤ r ∧ r ≤ hi := by
   unfold sample_vertical at ok
   obtain ⟨g, hp, ok⟩ := bind_eq_ok ok
   obtain ⟨hw, hh, hv⟩ := hg g (pick_contains grids lam phi g hp).1
-  have val : ∀ i j w, Rs.okOr (g.value i j 0) TransformError.OutsideGrid = .ok w → nodata w = false →
+  have val : ∀ i j w, Rs.okOr (g.value i j 0) TransformError.OutsideGrid = .ok w → g.is_missing w = false →
       lo ≤ w ∧ w ≤ hi := by
     intro i j w e
     cases h : g.value i j 0 with
@@ -154,8 +155,6 @@ theorem sample_vertical_bounded (grids : Array (Gen.projections.models.grid.Grid
     obtain ⟨b, eb, ok⟩ := bind_eq_ok ok
     obtain ⟨c, ec, ok⟩ := bind_eq_ok ok
     obtain ⟨d, ed, ok⟩ := bind_eq_ok ok
-    split at ok
-    · cases ok
     obtain ⟨t, hf, ok⟩ := bind_eq_ok ok
     split at ok
     · cases ok

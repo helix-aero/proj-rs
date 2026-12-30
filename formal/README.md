@@ -36,7 +36,8 @@ why) or `no`.
 - A loop has fuel, and so has a recursion. When it runs out the model stops, the program does not.
 - `&mut` arguments are lost when a function fails.
 - State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`.
-- The SIMD and GPU paths are not translated. `tests/` compare them with the scalar path.
+- The SIMD and GPU paths are not translated: a loop over lanes is written with its scalar kernel, row by row. `tests/`
+  compare the lanes with the scalar path; the oracle runs no batch function.
 - An opaque function has no meaning in Lean. A theorem that goes through one says nothing about it.
 - The `tiff` crate and SQLite are models, not the real code.
 

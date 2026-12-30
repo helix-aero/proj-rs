@@ -11,6 +11,7 @@ import ProjProofs.Projections.Sch
 import ProjProofs.Projections.ModelsSchBuild
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.sphere3.s02
+import ProjModel.Gen.engine.s03
 
 /-! # Final round trips from parameters: `ups`, `molobadekas`, the simple conics, `sch` -/
 

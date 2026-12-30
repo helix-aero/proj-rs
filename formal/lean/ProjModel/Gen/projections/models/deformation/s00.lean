@@ -25,9 +25,6 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.models.deformation.dim {α : Type} [Num α] (value : Int) : α :=
   (Num.ofInt value : α)
 
-@[nospecialize] def Gen.projections.models.deformation.nodata {α : Type} [Num α] (value : α) : Bool :=
-  ((decide (value > (1000.0 : α))) || (decide (value < (-1000.0 : α)))) || (decide (Num.eq value (-88.88880 : α)))
-
 @[nospecialize] def Gen.projections.models.deformation.TOL {α : Type} [Num α] : α :=
   (1.0e-8 : α)
 

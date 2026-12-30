@@ -69,7 +69,8 @@ private theorem operations_comm (n : ℕ) : ∀ l r : CoordinateOperation ℝ, o
     · exact (conversion_comm _ _).2.2
     · exact Same.transformation_comm _ _
     · rename_i l r
-      have z := zip_all_comm (fun a b : ConcatenatedStep ℝ => operations_equivalent.deep (α := ℝ) n a.operation' b.operation') (fun a b => ih _ _)
+      have z := zip_all_comm (fun a b : ConcatenatedStep ℝ => decide (a.is_reverse = b.is_reverse) && operations_equivalent.deep (α := ℝ) n a.operation' b.operation')
+        (fun a b => by rw [ih]; simp only [eq_comm])
         l.steps'.toList r.steps'.toList
       rw [← Array.all_toList, ← Array.all_toList, Array.toList_zip, Array.toList_zip, same_name_comm, z]
       simp only [eq_comm]

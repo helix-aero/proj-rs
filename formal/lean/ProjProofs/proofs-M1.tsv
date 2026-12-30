@@ -1,0 +1,188 @@
+file	item	theorem	says
+src/iso19111/equiv.rs	same_name	ProjModel.Gen.iso19111.equiv.m1_same_name_iff	two names are the same exactly when their ASCII lower case is
+src/iso19111/equiv.rs	same_name	ProjModel.Gen.iso19111.equiv.m1_same_name_trans	the relation is transitive
+src/iso19111/equiv.rs	accent_ascii, is_ignored_char	ProjModel.Gen.iso19111.equiv.m1_accent_once	an accent becomes one of a e i o c, which has none and is not skipped
+src/iso19111/equiv.rs	accent_ascii	ProjModel.Gen.iso19111.equiv.m1_accent_ascii	an ASCII character has no accent
+src/iso19111/equiv.rs	is_ignored_char, lower_ascii	ProjModel.Gen.iso19111.equiv.m1_ignored	a skipped character is no digit, has no accent and is its own lower case
+src/iso19111/equiv.rs	lower_ascii	ProjModel.Gen.iso19111.equiv.m1_lower_idem	the lower case of a lower case is itself
+src/iso19111/equiv.rs	is_digit_at	ProjModel.Gen.iso19111.equiv.m1_digit_at	true exactly when the index is in the text and holds a digit
+src/iso19111/equiv.rs	preceded_by	ProjModel.Gen.iso19111.equiv.m1_preceded	true exactly when there is a character before, in the text, that passes the test
+src/iso19111/equiv.rs	matches_at	ProjModel.Gen.iso19111.equiv.m1_matches_fits	a word found at an index i >= 0 fits: its end is in the text (word not empty)
+src/iso19111/equiv.rs	shorten_word	ProjModel.Gen.iso19111.equiv.m1_shorten_inside	a shortened word leaves the index in the text (word of one byte per letter)
+src/iso19111/equiv.rs	skip_word	ProjModel.Gen.iso19111.equiv.m1_skip_inside	a skipped word moves the index on, at most to the end of the text (word of one byte per letter)
+src/iso19111/equiv.rs	skip_word, shorten_word	ProjModel.Gen.iso19111.equiv.m1_word_absent	a word that is not found does not move the index
+src/iso19111/equiv.rs	names_equivalent_with	ProjModel.Gen.iso19111.equiv.m1_names_strict	the strict comparison does not use the alias rule
+src/iso19111/equiv.rs	names_equivalent_with	ProjModel.Gen.iso19111.equiv.m1_names_loose	out of strict: the loose names, the alias rule, or unknown against unnamed, and nothing else
+src/iso19111/equiv.rs	object_name_equivalent	ProjModel.Gen.iso19111.equiv.m1_object_name_refl	an object has its own name in every criterion (name under 400000 characters)
+src/iso19111/equiv.rs	object_name_equivalent, never_alias	ProjModel.Gen.iso19111.equiv.m1_object_name_loose	out of strict, no alias is tried for an object that is not a datum
+src/iso19111/equiv.rs	models_equivalent	ProjModel.Gen.iso19111.equiv.m1_models	an absent deformation model matches any; two given ones are compared by name
+src/iso19111/equiv.rs	spherical_method_pair	ProjModel.Gen.iso19111.equiv.m1_spherical_pair	true exactly for 1027 with 9820 and 1029 with 1028, in both orders
+src/iso19111/equiv.rs	spherical_method_pair	ProjModel.Gen.iso19111.equiv.m1_spherical_pair_comm	symmetric
+src/iso19111/equiv.rs	same_epoch	ProjModel.Gen.iso19111.equiv.m1_same_epoch	true exactly for two equal epochs or two absent ones
+src/iso19111/equiv.rs	starts_with_ci	ProjModel.Gen.iso19111.equiv.m1_starts_with	a text starts with itself and with the empty text
+src/iso19111/equiv.rs	meridian_value	ProjModel.Gen.iso19111.equiv.m1_meridian_value	the number of the meridian of the axis is read, not its unit; nothing without a meridian
+src/iso19111/equiv.rs	parameter_value_equivalent	ProjModel.Gen.iso19111.equiv.m1_parameter_value_iff	true exactly for two measures with one number and one unit name
+src/iso19111/equiv.rs	parameter_value_equivalent	ProjModel.Gen.iso19111.equiv.m1_parameter_value_comm	symmetric
+src/iso19111/equiv.rs	directions_and_units	ProjModel.Gen.iso19111.equiv.m1_directions_and_units	lists that agree have one length and, axis by axis, one direction, one kind of unit, factors within 1e-10
+src/iso19111/equiv.rs	directions_and_units	ProjModel.Gen.iso19111.equiv.m1_directions_and_units_refl	reflexive
+src/iso19111/equiv.rs	geographic_axes_for_identify	ProjModel.Gen.iso19111.equiv.m1_geographic_axes	the axes agree in order or, in the implicit order only, two axes agree swapped
+src/iso19111/equiv.rs	geographic_axes_for_identify	ProjModel.Gen.iso19111.equiv.m1_geographic_axes_exact	in the exact order this is directions_and_units
+src/iso19111/equiv.rs	identify_axes_match	ProjModel.Gen.iso19111.equiv.m1_identify_axes	a system matches itself exactly when it is not spherical
+src/iso19111/equiv.rs	identify_axes_match	ProjModel.Gen.iso19111.equiv.m1_identify_axes_mono	an exact match is an implicit match
+src/iso19111/equiv.rs	identify_axes_swapped	ProjModel.Gen.iso19111.equiv.m1_identify_swapped	only two geographic systems of 2 or 3 axes, the candidate without PROJ.4 extension, first and second directions exchanged
+src/iso19111/equiv.rs	extensions_compatible	ProjModel.Gen.iso19111.equiv.m1_extensions_equivalence	an equivalence relation
+src/iso19111/equiv.rs	geodetic_extensions_compatible	ProjModel.Gen.iso19111.equiv.m1_geodetic_extensions	true exactly when both systems have a PROJ.4 extension or neither has
+src/iso19111/equiv.rs	ensemble_equivalent, DatumEnsemble::is_equivalent_to	ProjModel.Gen.iso19111.equiv.m1_ensemble_by_name	ensembles are compared by name alone, without the case
+src/iso19111/equiv.rs	geodetic_motion, vertical_motion	ProjModel.Gen.iso19111.equiv.m1_static_motion	no motion exactly when the frame has no reference epoch
+src/iso19111/equiv.rs	frame_of	ProjModel.Gen.iso19111.equiv.m1_frame_of_datum	with a datum, that datum, whatever the ensemble
+src/iso19111/equiv.rs	frame_of	ProjModel.Gen.iso19111.equiv.m1_frame_of_none	nothing without datum nor ensemble
+src/iso19111/equiv.rs	frame_of	ProjModel.Gen.iso19111.equiv.m1_frame_of_ensemble	an ensemble whose first member is geodetic: a static frame with the ellipsoid and meridian of that member
+src/iso19111/model.rs	model::ensemble_name_as_datum	ProjModel.Gen.iso19111.equiv.m1_ensemble_name	exactly three ensemble names are replaced
+src/iso19111/equiv.rs	equiv::geodetic_frame	ProjModel.Gen.iso19111.equiv.m1_geodetic_frame_kinds	only a geographic or geodetic system has one
+src/iso19111/equiv.rs	equiv::geodetic_frame, datum_frame	ProjModel.Gen.iso19111.equiv.m1_geodetic_frame_wrap	the same datum whether the system is held as Geographic or as Geodetic
+src/iso19111/equiv.rs	candidate_as_crs	ProjModel.Gen.iso19111.equiv.m1_candidate	the datum, name and identifiers of the candidate are kept
+src/iso19111/equiv.rs	datum_equivalent_to_frame	ProjModel.Gen.iso19111.equiv.m1_datum_to_frame	true exactly when the system has a geodetic frame equivalent to the one given
+src/iso19111/equiv.rs	datum_equivalent	ProjModel.Gen.iso19111.equiv.m1_datum_kinds	datums of two kinds are never equivalent
+src/iso19111/equiv.rs	datum_equivalent	ProjModel.Gen.iso19111.equiv.m1_datum_refl	reflexive (deformation model name under 400000 characters)
+src/iso19111/equiv.rs	vertical_anchor	ProjModel.Gen.iso19111.equiv.m1_vertical_anchor	two datums of one name and epoch, or two ensembles of one name; never one of each
+src/iso19111/equiv.rs	datum_alias_equivalent	ProjModel.Gen.iso19111.equiv.m1_datum_alias	when both names or neither start with D_: equal, or one is unknown
+src/iso19111/equiv.rs	datum_name_equivalent	ProjModel.Gen.iso19111.equiv.m1_datum_unknown	unknown matches every datum name without D_, on both sides, out of the strict criterion
+src/iso19111/equiv.rs	has_prefix_ci	ProjModel.Gen.iso19111.equiv.m1_prefix_short	a text shorter than the prefix, in bytes, does not have it
+src/iso19111/equiv.rs	ellipsoid_equivalent_loose	ProjModel.Gen.iso19111.equiv.m1_ellipsoid_loose	it implies equivalent names, equal semi-major axes and flattenings, and a semi-minor axis on both or neither
+src/iso19111/equiv.rs	projected_conversion_equivalent	ProjModel.Gen.iso19111.equiv.m1_projected_conversion	strict: the strict comparison of the conversions; else their direct comparison is enough
+src/iso19111/equiv.rs	same_geodetic_datum_with_database	ProjModel.Gen.iso19111.equiv.m1_same_geodetic_datum	it implies two geodetic frames, both or none named unknown, with equivalent ellipsoids, meridians and models
+src/iso19111/equiv.rs	same_geodetic_datum_with_database	ProjModel.Gen.iso19111.equiv.m1_same_geodetic_datum_vertical	never when the first system is a vertical or an engineering one
+src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to_with_database, ProjectedCRS::is_equivalent_to_with_database	ProjModel.Gen.iso19111.equiv.m1_with_database	the database only adds equivalences, and none in the strict criterion
+src/iso19111/equiv.rs	frame_names_equivalent_by_db	ProjModel.Gen.iso19111.equiv.m1_frame_names_db	equal names, or one unknown, are equivalent whatever the database (names without D_)
+src/iso19111/equiv.rs	VerticalCRS::datum_non_null, VerticalCRS::same_datum	ProjModel.Gen.iso19111.equiv.m1_vertical_datum_non_null	with a datum on both sides the database is not read
+src/iso19111/equiv.rs	VerticalCRS::datum_non_null, VerticalCRS::same_datum	ProjModel.Gen.iso19111.equiv.m1_vertical_no_datum	without datum nor ensemble: none, and on the datum of no other system
+src/iso19111/equiv.rs	folded_name	ProjModel.Gen.iso19111.equiv.m1_folded_drop	a space, one of _ - / ( ) . & or a comma anywhere in a name does not change its folded form
+src/iso19111/equiv.rs	Crs::identify	ProjModel.Gen.iso19111.equiv.m1_identify	the method of the kind for a geodetic or projected system; empty for a vertical, compound or engineering one
+src/iso19111/model.rs	model::lax_geographic_pair, CompoundCRS::create_lax	ProjModel.Gen.iso19111.equiv.m1_create_lax	a second part that is vertical or projected makes no lax pair; without a database the constructor is the one with none
+src/iso19111/equiv.rs	Crs::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.m1_crs_equivalent_kinds	two engineering or two projected systems are compared by the method of their kind
+src/iso19111/equiv.rs	Crs::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.m1_crs_geographic	out of strict, a geographic system is compared as such whether held as Geographic or Geodetic
+src/iso19111/equiv.rs	Ellipsoid::is_equivalent_to, PrimeMeridian::is_equivalent_to, GeodeticReferenceFrame::is_equivalent_to, VerticalReferenceFrame::is_equivalent_to, GeodeticCRS::is_equivalent_to, Ellipsoid::is_equivalent_to_with, PrimeMeridian::is_equivalent_to_with, GeodeticReferenceFrame::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_default_is_strict	without a criterion the comparison is the strict one
+src/iso19111/equiv.rs	GeodeticReferenceFrame::is_equivalent_to_datum	ProjModel.Gen.iso19111.model.m1_geodetic_frame_to_datum	true exactly for a geodetic datum equivalent to the frame
+src/iso19111/equiv.rs	VerticalReferenceFrame::is_equivalent_to_datum	ProjModel.Gen.iso19111.model.m1_vertical_frame_to_datum	true exactly for a vertical datum equivalent to the frame
+src/iso19111/equiv.rs	EngineeringDatum::is_equivalent_to_datum	ProjModel.Gen.iso19111.model.m1_engineering_to_datum	true exactly for an engineering datum equivalent to this one
+src/iso19111/equiv.rs	Datum::is_equivalent_to	ProjModel.Gen.iso19111.model.m1_datum_to_datum	it agrees with the method of the frame that the datum holds
+src/iso19111/equiv.rs	EngineeringDatum::is_equivalent_to	ProjModel.Gen.iso19111.model.m1_engineering_name	true exactly when the names agree without the case
+src/iso19111/equiv.rs	GeodeticCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_geodetic_kinds	systems of two kinds are never equivalent, in any criterion
+src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to_geographic	ProjModel.Gen.iso19111.model.m1_geographic_option	an absent system is equivalent to nothing
+src/iso19111/equiv.rs	CoordinateSystem::is_equivalent_to	ProjModel.Gen.iso19111.model.m1_coordinate_system	equivalent systems have one kind and one number of axes
+src/iso19111/equiv.rs	CoordinateSystem::is_equivalent_to	ProjModel.Gen.iso19111.model.m1_coordinate_system_comm	symmetric and reflexive
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_projected_extension	out of strict, two PROJ.4 extensions are compared and nothing else
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_projected_parts	without two extensions, equivalence implies equivalent conversions and axes
+src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_vertical_loose	out of strict: exactly the name, the datum, the direction and the unit of the axis
+src/iso19111/equiv.rs	CompoundCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.model.m1_compound_size	out of strict, equivalence implies one number of components
+src/iso19111/equiv.rs	GeographicCRS::is_2d_part_of_3d	ProjModel.Gen.iso19111.model.m1_2d_part	a system of two axes with a datum is the 2D part of itself made 3D (model name under 400000 characters)
+src/iso19111/equiv.rs	GeographicCRS::is_2d_part_of_3d	ProjModel.Gen.iso19111.model.m1_2d_part_irrefl	no system is its own 2D part
+src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.m1_epoch_mono	strictly equivalent epochs are equivalent in every criterion
+src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to, EngineeringCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.m1_engineering_crs_strict	strict: exactly the name, the datum and the coordinate system
+src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to_with, engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.m1_engineering_crs_loose	out of strict the name of the system is not read
+src/iso19111/equiv.rs	CoordinateSystem::is_equivalent_to	ProjModel.Gen.iso19111.equiv.m1_strict_ignores_factor	two systems exist, with one unit name of two factors, that are strictly equivalent and not so in the loose criterion
+src/iso19111/equiv.rs	CoordinateSystem::is_equivalent_to, axes_direction_and_unit	ProjModel.Gen.iso19111.equiv.m1_strict_implies_loose	strict implies loose when one unit name has one factor
+src/iso19111/equiv.rs	GeodeticReferenceFrame::is_equivalent_to, frame_equivalent	ProjModel.Gen.iso19111.equiv.m1_frame_strict_parts	strict equivalence implies one epoch and ellipsoids of one name and shape
+src/iso19111/equiv.rs	VerticalReferenceFrame::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.m1_vertical_realization	frames realized in two ways are never equivalent
+src/iso19111/model.rs	UnitOfMeasure::radian, Measure::new, Measure::si_value	ProjModel.Gen.iso19111.model.m1_turn	360 degrees, 400 grads and 2 pi radians have one SI value, 2 pi
+src/iso19111/model.rs	UnitOfMeasure::foot, UnitOfMeasure::year, UnitOfMeasure::metre, Measure::convert_to_unit	ProjModel.Gen.iso19111.model.m1_foot_year	10000 feet are 3048 metres; a year is 365.25 days of 86400 s
+src/iso19111/model.rs	Measure::length, Measure::scale, Measure::angle, UnitOfMeasure::kind	ProjModel.Gen.iso19111.model.m1_measures	the SI value and the kind of unit of each
+src/iso19111/model.rs	Measure::convert_to_unit	ProjModel.Gen.iso19111.model.m1_convert_own	a measure converted to its own unit keeps its value, a factor of zero included
+src/iso19111/model.rs	UnitOfMeasure::eq, UnitOfMeasure::same_name	ProjModel.Gen.iso19111.model.m1_unit_eq	two units are equal exactly when their names are: the factor is not read
+src/iso19111/model.rs	UnitOfMeasure::with_identifier, UnitOfMeasure::new, UnitOfMeasure::name, UnitOfMeasure::code, UnitOfMeasure::code_space, UnitOfMeasure::conversion_to_si	ProjModel.Gen.iso19111.model.m1_unit_identifier	a code is added without changing the name, factor or kind
+src/iso19111/model.rs	UnitOfMeasure::none, UnitOfMeasure::unity	ProjModel.Gen.iso19111.model.m1_unit_none	the absent unit changes no value and is not the unity
+src/iso19111/model.rs	VerticalExtent::eq, VerticalExtent::minimum, VerticalExtent::maximum, VerticalExtent::unit	ProjModel.Gen.iso19111.model.m1_vertical_extent_eq	equal exactly when the bounds and the name, kind and factor of the unit are
+src/iso19111/model.rs	VerticalExtent::eq	ProjModel.Gen.iso19111.model.m1_vertical_extent_equivalence	an equivalence relation
+src/iso19111/model.rs	ParameterValue::measure, ParameterValue::length, ParameterValue::angle, ParameterValue::scale, ParameterValue::integer, ParameterValue::boolean_true, ParameterValue::boolean_false, ParameterValue::filename, ParameterValue::string	ProjModel.Gen.iso19111.model.m1_parameter_values	lengths in metres, angles in degrees, scales without unit; a file is no text and true is not false
+src/iso19111/model.rs	Ellipsoid::create, Ellipsoid::semi_minor_axis, Ellipsoid::declared_inverse_flattening, Ellipsoid::semi_major_axis, Ellipsoid::celestial_body	ProjModel.Gen.iso19111.model.m1_ellipsoid_create	an inverse flattening of zero makes a sphere; otherwise the shape given is kept, and only that one
+src/iso19111/model.rs	Ellipsoid::wgs84, Ellipsoid::grs80, Ellipsoid::flattened	ProjModel.Gen.iso19111.model.m1_wgs84_grs80	one semi-major axis, and semi-minor axes 0.10 to 0.11 mm apart
+src/iso19111/model.rs	Ellipsoid::clarke_1880_ign, Ellipsoid::flattened	ProjModel.Gen.iso19111.model.m1_clarke_ign	its semi-minor axis is 6356515 m within 1e-7 m
+src/iso19111/model.rs	Ellipsoid::clarke_1866, Ellipsoid::two_axis	ProjModel.Gen.iso19111.model.m1_clarke_1866	semi-minor axis 6356583.8 m, inverse flattening 294.978698214 within 1e-9
+src/iso19111/model.rs	PrimeMeridian::greenwich, PrimeMeridian::paris, PrimeMeridian::identifiers	ProjModel.Gen.iso19111.model.m1_paris	Paris is at 2 deg 20 min 14.025012 s, Greenwich at 0, with their EPSG codes
+src/iso19111/model.rs	PrimeMeridian::create, PrimeMeridian::longitude, PrimeMeridian::name, Meridian::create, Meridian::longitude	ProjModel.Gen.iso19111.model.m1_meridian	a meridian keeps its name and its angle, in its unit
+src/iso19111/model.rs	Identified::with_id	ProjModel.Gen.iso19111.model.m1_with_id	the identifier is appended when both parts are written; else nothing changes
+src/iso19111/model.rs	Identified::named, Identified::default	ProjModel.Gen.iso19111.model.m1_named	a fresh object has a name and no identifier, alias, remark or domain
+src/iso19111/model.rs	Identifier::with_version	ProjModel.Gen.iso19111.model.m1_identifier_version	an empty version is not recorded
+src/iso19111/model.rs	Identifier::authority, Identifier::with_authority	ProjModel.Gen.iso19111.model.m1_identifier_authority	the title of the citation is read back; the code is kept
+src/iso19111/model.rs	Identifier::create, Identifier::new, Identifier::with_code_space, Identifier::with_description, Identifier::code, Identifier::code_space, Identifier::description	ProjModel.Gen.iso19111.model.m1_identifier_setters	the setters commute and keep the code
+src/iso19111/model.rs	OperationParameter::create, OperationParameter::name, OperationParameter::alias, OperationParameter::aliases, OperationParameter::with_alias, OperationParameter::with_remarks, OperationParameter::remarks, OperationParameter::with_deprecated, OperationParameter::is_deprecated, OperationParameter::with_identifier_object	ProjModel.Gen.iso19111.model.m1_parameter_setters	each value given is read back; the alias is the first one given
+src/iso19111/model.rs	OperationParameter::with_identifier, OperationParameter::identifiers	ProjModel.Gen.iso19111.model.m1_parameter_identifier	an identifier with an empty part is dropped
+src/iso19111/model.rs	OperationMethod::identifiers, OperationMethod::create, OperationMethod::with_identifier, OperationMethod::named_code	ProjModel.Gen.iso19111.model.m1_method_identifiers	no identifier exactly when the code is empty
+src/iso19111/model.rs	OperationMethod::inverse_of	ProjModel.Gen.iso19111.model.m1_method_inverse_of	the name and code space say it is inverted; the code and parameters are kept
+src/iso19111/model.rs	OperationMethod::proj_based, OperationMethod::proj_based_text	ProjModel.Gen.iso19111.model.m1_proj_based_round_trip	the PROJ string put in a method is read back unchanged
+src/iso19111/model.rs	GeoidModel::create, GeoidModel::with_accuracy, GeoidModel::with_identifier, GeoidModel::with_interpolation_crs, GeoidModel::accuracy, GeoidModel::identifiers, GeoidModel::name	ProjModel.Gen.iso19111.model.m1_geoid_model	each value given is read back, in whatever order they were given
+src/iso19111/model.rs	GeodeticReferenceFrame::create, GeodeticReferenceFrame::with_anchor, GeodeticReferenceFrame::with_anchor_epoch, GeodeticReferenceFrame::with_frame_epoch, GeodeticReferenceFrame::with_deformation_model, GeodeticReferenceFrame::anchor, GeodeticReferenceFrame::anchor_epoch, GeodeticReferenceFrame::frame_reference_epoch, GeodeticReferenceFrame::deformation_model, GeodeticReferenceFrame::ellipsoid, GeodeticReferenceFrame::prime_meridian	ProjModel.Gen.iso19111.model.m1_geodetic_frame	each value given is read back; the ellipsoid and meridian are kept
+src/iso19111/model.rs	DynamicGeodeticReferenceFrame::create, GeodeticReferenceFrame::from_DynamicGeodeticReferenceFrame	ProjModel.Gen.iso19111.model.m1_dynamic_frame	the epoch is always set; the anchor and model are there exactly when given
+src/iso19111/model.rs	VerticalReferenceFrame::named, VerticalReferenceFrame::with_anchor, VerticalReferenceFrame::with_anchor_epoch, VerticalReferenceFrame::with_frame_epoch, VerticalReferenceFrame::with_deformation_model, VerticalReferenceFrame::with_realization_method, VerticalReferenceFrame::with_identifier, VerticalReferenceFrame::anchor, VerticalReferenceFrame::anchor_epoch, VerticalReferenceFrame::frame_reference_epoch, VerticalReferenceFrame::deformation_model, VerticalReferenceFrame::realization_method, VerticalReferenceFrame::identifiers	ProjModel.Gen.iso19111.model.m1_vertical_datum	each value given is read back
+src/iso19111/model.rs	EngineeringDatum::create, EngineeringDatum::with_anchor, EngineeringDatum::anchor, EngineeringDatum::anchor_epoch, EngineeringDatum::publication_date	ProjModel.Gen.iso19111.model.m1_engineering_datum	the anchor given is read back; none before
+src/iso19111/model.rs	Axis::create, Axis::with_meridian, Axis::name, Axis::abbreviation, Axis::direction, Axis::unit, Axis::meridian, Axis::minimum_value, Axis::maximum_value, Axis::range_meaning	ProjModel.Gen.iso19111.model.m1_axis	an axis given a meridian keeps the rest, and has no range
+src/iso19111/model.rs	ObjectDomain::from_bounding_box, ObjectDomain::bounding_box, ObjectDomain::with_scope, ObjectDomain::scope, ObjectDomain::description	ProjModel.Gen.iso19111.model.m1_domain_box	a box put in a domain comes back whole, a scope given after included
+src/iso19111/model.rs	ObjectDomain::bounding_box	ProjModel.Gen.iso19111.model.m1_domain_box_iff	a domain has a box exactly when it has its four sides
+src/iso19111/model.rs	ObjectDomain::west_bound_longitude, ObjectDomain::east_bound_longitude, ObjectDomain::south_bound_latitude, ObjectDomain::north_bound_latitude	ProjModel.Gen.iso19111.model.m1_domain_sides	the sides of the domain are those of its box
+src/iso19111/model.rs	Crs::identified, Crs::identified_mut, Crs::name, Crs::identifiers, Crs::domains, Crs::is_deprecated	ProjModel.Gen.iso19111.model.m1_crs_identified	for every kind, they are the fields of the one record the system carries
+src/iso19111/model.rs	GeodeticCRS::name, GeodeticCRS::identifiers, GeodeticCRS::domains	ProjModel.Gen.iso19111.model.m1_geodetic_identified	the same through GeodeticCRS
+src/iso19111/model.rs	Crs::alter_name	ProjModel.Gen.iso19111.model.m1_alter_name	without the suffix (deprecated) the name is replaced, and only the name
+src/iso19111/model.rs	Crs::alter_name	ProjModel.Gen.iso19111.model.m1_alter_name_deprecated	the suffix is cut and marks the system as deprecated; the rest is kept
+src/iso19111/model.rs	Crs::with_canonical_bound, Crs::canonical_bound_crs	ProjModel.Gen.iso19111.model.m1_canonical_bound	the bound system is read back; the rest of the record is kept
+src/iso19111/model.rs	Crs::authority_code	ProjModel.Gen.iso19111.model.m1_authority_code	what is found is an identifier in the space asked for; nothing is found exactly when there is none
+src/iso19111/model.rs	Crs::is_derived	ProjModel.Gen.iso19111.model.m1_is_derived	exactly the projected, derived projected and derived systems
+src/iso19111/model.rs	Crs::vertical_frame	ProjModel.Gen.iso19111.model.m1_vertical_frame	the datum of a vertical system; none for a geographic, projected or engineering one
+src/iso19111/model.rs	Crs::is_dynamic	ProjModel.Gen.iso19111.model.m1_is_dynamic	a vertical system is dynamic exactly when its datum has a reference epoch; an engineering one never
+src/iso19111/model.rs	model::set_non_conformant_wkt1	ProjModel.Gen.iso19111.model.m1_non_conformant	the name, identifiers and kind are kept
+src/iso19111/model.rs	model::set_non_conformant_wkt1	ProjModel.Gen.iso19111.model.m1_non_conformant_mark	a geographic or projected system is marked; a vertical one is unchanged
+src/iso19111/model.rs	Crs::add_horizontal_derived_conversion	ProjModel.Gen.iso19111.model.m1_horizontal_derived	accepted for a projected system; refused for a geographic or vertical one
+src/iso19111/model.rs	GeographicCRS::with_identifier, ProjectedCRS::with_identifier, VerticalCRS::with_identifier, CompoundCRS::with_identifier, GeodeticCRS::with_identifier	ProjModel.Gen.iso19111.model.m1_with_identifier	the identifier is appended
+src/iso19111/model.rs	GeodeticCRS::with_domains, GeographicCRS::with_domains, GeodeticCRS::coordinate_system, GeodeticCRS::datum_ensemble	ProjModel.Gen.iso19111.model.m1_geodetic_with_domains	the domains are replaced; name, datum, ensemble, axes and identifiers are kept
+src/iso19111/model.rs	GeodeticCRS::ellipsoid, GeodeticCRS::prime_meridian, GeodeticCRS::datum	ProjModel.Gen.iso19111.model.m1_geodetic_of_datum	with a datum they are those of the datum
+src/iso19111/model.rs	GeographicCRS::ellipsoid	ProjModel.Gen.iso19111.model.m1_geographic_ellipsoid	without a datum, the ellipsoid of the first member of the ensemble when it is geodetic
+src/iso19111/model.rs	GeographicCRS::promote_to_3d	ProjModel.Gen.iso19111.model.m1_promote	idempotent; 2 axes become 3; any other number is left alone; name, identifiers and datum are kept
+src/iso19111/model.rs	model::ellipsoidal_height_geographic	ProjModel.Gen.iso19111.model.m1_ellipsoidal_height	no identifier, the datum of the first, and a height axis with the direction and unit of the second
+src/iso19111/model.rs	VerticalCRS::with_geoid_model, VerticalCRS::geoid_models	ProjModel.Gen.iso19111.model.m1_geoid_models	only the last model given is kept
+src/iso19111/model.rs	ProjectedCRS::deriving_operation, DerivedConversion::source_crs, DerivedConversion::target_crs, DerivedConversion::conversion	ProjModel.Gen.iso19111.model.m1_deriving_operation	it goes from the base to the system, by its conversion
+src/iso19111/model.rs	GeographicCRS::create	ProjModel.Gen.iso19111.model.m1_geographic_create	accepted exactly with a datum alone, or an ensemble alone whose members are all geodetic
+src/iso19111/model.rs	GeographicCRS::create, GeographicCRS::name, GeographicCRS::datum, GeographicCRS::datum_ensemble, GeographicCRS::coordinate_system	ProjModel.Gen.iso19111.model.m1_geographic_create_fields	what is accepted is kept
+src/iso19111/model.rs	VerticalCRS::create_ensemble, VerticalCRS::datum_ensemble	ProjModel.Gen.iso19111.model.m1_vertical_ensemble	accepted exactly when every member is vertical; it then has no single datum
+src/iso19111/model.rs	CartesianCS::create_allowing_mixed_units, CartesianCS::axes, EllipsoidalCS::axes	ProjModel.Gen.iso19111.model.m1_two_or_three	accepted exactly with 2 or 3 axes, which are kept
+src/iso19111/model.rs	CartesianCS::create_easting_northing, CartesianCS::create_northing_easting, CartesianCS::create_westing_southing, CartesianCS::create_geocentric	ProjModel.Gen.iso19111.model.m1_plane_axes	the directions in order, and the unit given on every axis
+src/iso19111/model.rs	EllipsoidalCS::create_latitude_longitude, EllipsoidalCS::create_longitude_latitude, EllipsoidalCS::create_latitude_longitude_height, EllipsoidalCS::create_longitude_latitude_height, VerticalCS::create_gravity_related_height, VerticalCS::axis	ProjModel.Gen.iso19111.model.m1_ellipsoidal_axes	one order is the reverse of the other; the height is third, up, in its unit
+src/iso19111/model.rs	CartesianCS::create_north_pole_easting_south_northing_south, CartesianCS::create_south_pole_easting_north_northing_north	ProjModel.Gen.iso19111.model.m1_polar_axes	both axes go south along 90 and 180, or north along 90 and 0
+src/iso19111/model.rs	GeographicCRS::ogc_crs84, GeographicCRS::epsg_4326	ProjModel.Gen.iso19111.model.m1_crs84	one datum, and the same axes in reverse order
+src/iso19111/model.rs	GeographicCRS::epsg_4979, GeographicCRS::epsg_4326, GeodeticCRS::epsg_4978	ProjModel.Gen.iso19111.model.m1_wgs84_3d	4326 made 3D has the axes, datum and name of 4979; 4978 has the same datum
+src/iso19111/model.rs	GeographicCRS::epsg_4267, GeographicCRS::epsg_4269, GeographicCRS::epsg_4807, GeographicCRS::from_datum, GeographicCRS::identifiers	ProjModel.Gen.iso19111.model.m1_builtin_codes	each has its EPSG code, ellipsoid and meridian
+src/iso19111/model.rs	GeodeticReferenceFrame::anonymous_wgs84, GeodeticReferenceFrame::epsg_6326, GeodeticReferenceFrame::epsg_6267, GeodeticReferenceFrame::epsg_6269, GeodeticReferenceFrame::epsg	ProjModel.Gen.iso19111.model.m1_anonymous_wgs84	the shape of 6326 without name nor code; Clarke 1866 for 6267, GRS 80 for 6269
+src/iso19111/model.rs	DatumEnsemble::as_datum	ProjModel.Gen.iso19111.model.m1_as_datum	a datum exactly when the first member is not an engineering one, of the kind of that member, with the identifiers of the ensemble
+src/iso19111/model.rs	DatumEnsemble::as_datum	ProjModel.Gen.iso19111.model.m1_as_datum_empty	none without member
+src/iso19111/model.rs	CoordinateOperation::accuracy, CoordinateOperation::accuracy_text, CoordinateOperation::name, CoordinateOperation::identifiers, CoordinateOperation::remarks, CoordinateOperation::domains	ProjModel.Gen.iso19111.model.m1_operation_fields	the fields of the operation held; a conversion states no accuracy
+src/iso19111/model.rs	ConcatenatedOperation::crs_pair	ProjModel.Gen.iso19111.model.m1_crs_pair	the two systems declared, whatever the steps
+src/iso19111/model.rs	ConcatenatedOperation::crs_pair	ProjModel.Gen.iso19111.model.m1_crs_pair_empty	none without step nor declared source
+src/iso19111/model.rs	model::step_end	ProjModel.Gen.iso19111.model.m1_step_end	the end of a step is the source or target of its operation; none without step
+src/iso19111/model.rs	FactoryError::fmt, FactoryError::missing, FactoryError::wrap	ProjModel.Gen.iso19111.model.m1_error_text	the text written after what is already there, for each sort of error
+src/iso19111/model.rs	model::proj_wording	ProjModel.Gen.iso19111.model.m1_proj_wording	a message that does not end with a parenthesis is unchanged
+src/iso19111/model.rs	model::same_optional	ProjModel.Gen.iso19111.model.m1_same_optional	true exactly for equal options
+src/iso19111/buildop.rs	Transformation::create	ProjModel.Gen.iso19111.model.m1_transformation_accepts	accepted exactly with as many values as parameters
+src/iso19111/model.rs	Transformation::source_crs, Transformation::target_crs, Transformation::interpolation_crs, Transformation::accuracy, Transformation::method, Transformation::is_point_motion, Transformation::version	ProjModel.Gen.iso19111.model.m1_transformation_fields	what is given is kept, one parameter for each value
+src/iso19111/model.rs	Transformation::parameters, Parameter::name, Parameter::value	ProjModel.Gen.iso19111.model.m1_transformation_parameters	the k-th parameter has the k-th name and the k-th value
+src/iso19111/model.rs	Conversion::source_crs, Conversion::target_crs, Conversion::interpolation_crs, Conversion::version, Conversion::method, Conversion::parameters	ProjModel.Gen.iso19111.model.m1_conversion	a conversion built with exactly as many values as parameters keeps the method and its parameters, has as many values, and has no system
+src/iso19111/buildop.rs	Conversion::with_endpoints	ProjModel.Gen.iso19111.model.m1_with_endpoints	the two ends are set; name, method, parameters and identifiers are kept
+src/iso19111/model.rs	ConcatenatedStep::oriented_operation, ConcatenatedStep::is_reverse, ConcatenatedStep::operation	ProjModel.Gen.iso19111.model.m1_oriented	the inverse of the operation exactly when the step is reversed
+src/iso19111/model.rs	ConcatenatedOperation::accuracy_text	ProjModel.Gen.iso19111.model.m1_concatenated_accuracy	the text of the source, else the number written, else nothing
+src/iso19111/model.rs	BoundCRS::create, BoundCRS::name, BoundCRS::source_crs, BoundCRS::target_crs, BoundCRS::transformation	ProjModel.Gen.iso19111.model.m1_bound_create	it has the name of its source and keeps its three parts
+src/iso19111/model.rs	ProjectedCRS::create, ProjectedCRS::name, ProjectedCRS::base_crs, ProjectedCRS::deriving_conversion, ProjectedCRS::coordinate_system, ProjectedCRS::identifiers, ProjectedCRS::domains	ProjModel.Gen.iso19111.model.m1_projected_create	what is given is kept; no identifier nor domain
+src/iso19111/model.rs	DerivedProjectedCRS::create, DerivedProjectedCRS::name, DerivedProjectedCRS::base_crs, DerivedProjectedCRS::deriving_conversion, DerivedProjectedCRS::coordinate_system	ProjModel.Gen.iso19111.model.m1_derived_projected_create	what is given is kept
+src/iso19111/model.rs	VerticalCRS::create, VerticalCRS::name, VerticalCRS::datum, VerticalCRS::coordinate_system, VerticalCRS::identifiers	ProjModel.Gen.iso19111.model.m1_vertical_create	what is given is kept; no ensemble nor geoid model
+src/iso19111/model.rs	EngineeringCRS::create, EngineeringCRS::name, EngineeringCRS::datum, EngineeringCRS::coordinate_system, EngineeringCRS::identifiers, EngineeringCRS::domains	ProjModel.Gen.iso19111.model.m1_engineering_create	what is given is kept; no identifier nor domain
+src/iso19111/model.rs	CompoundCRS::create, CompoundCRS::components, CompoundCRS::name, CompoundCRS::identifiers	ProjModel.Gen.iso19111.model.m1_compound_create	at least two components, which are kept; the name given, or theirs joined
+src/iso19111/model.rs	OperationParameterValue::create, OperationParameterValue::parameter, OperationParameterValue::value, Parameter::code, Parameter::code_space	ProjModel.Gen.iso19111.model.m1_parameter_value_pair	what is given is read back
+src/iso19111/model.rs	BoundingBox::new, BoundingBox::west_bound_longitude, BoundingBox::south_bound_latitude, BoundingBox::east_bound_longitude, BoundingBox::north_bound_latitude	ProjModel.Gen.iso19111.model.m1_bounding_box	the arguments are west, south, east, north
+src/iso19111/model.rs	CoordinateSystem::wkt2_type	ProjModel.Gen.iso19111.model.m1_wkt2_type	one written kind means one kind of system
+src/iso19111/model.rs	CoordinateSystem::axes	ProjModel.Gen.iso19111.model.m1_cs_axes	the axes of the system held; one for a vertical system
+src/iso19111/equiv.rs	direction_and_unit	ProjModel.Gen.iso19111.equiv.m1_direction_and_unit_refl	reflexive
+src/iso19111/model.rs	CompoundCRS::create_lax_with_database	ProjModel.Gen.iso19111.model.m1_lax_three	with three components it accepts and refuses what CompoundCRS::create does
+src/iso19111/model.rs	Datum::name, Datum::identifiers, GeodeticReferenceFrame::name, VerticalReferenceFrame::name, EngineeringDatum::name, EngineeringDatum::identifiers	ProjModel.Gen.iso19111.model.m1_datum_fields	those of the frame held
+src/iso19111/model.rs	GeodeticReferenceFrame::epsg, GeodeticReferenceFrame::identifiers, GeodeticReferenceFrame::domains, GeodeticReferenceFrame::publication_date	ProjModel.Gen.iso19111.model.m1_epsg_frame	the name given and one identifier in EPSG, when the code is not empty
+src/iso19111/model.rs	Ellipsoid::identifiers, Ellipsoid::name	ProjModel.Gen.iso19111.model.m1_ellipsoid_codes	WGS 84 is EPSG 7030 and GRS 1980 is EPSG 7019
+src/iso19111/model.rs	CoordinateSystem::identifiers, EllipsoidalCS::identifiers, CartesianCS::identifiers, VerticalCS::identifiers	ProjModel.Gen.iso19111.model.m1_cs_identifiers	those of the system held; none for the built-in easting-northing, latitude-longitude and gravity-height systems
+src/iso19111/model.rs	GeocentricCRS::name, GeocentricCRS::identifiers, GeocentricCRS::domains, GeocentricCRS::datum, GeocentricCRS::coordinate_system	ProjModel.Gen.iso19111.model.m1_geocentric	GeodeticCRS answers the same for a geocentric system
+src/iso19111/equiv.rs	names_equivalent_by_identifier	ProjModel.Gen.iso19111.model.m1_names_without_identifier	never, for a frame without identifier
+src/iso19111/equiv.rs	names_equivalent_by_identifier	ProjModel.Gen.iso19111.model.m1_names_by_identifier_self	a name that agrees with the official one is equivalent to itself
+src/iso19111/model.rs	DynamicGeodeticReferenceFrame::deref	ProjModel.Gen.iso19111.model.m1_frame_dynamic_deref	the frame it converts to, with the epoch and ellipsoid given

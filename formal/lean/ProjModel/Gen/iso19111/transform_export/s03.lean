@@ -452,68 +452,6 @@ namespace ProjModel
     formatter := t'25
   return (true, formatter)
 
-@[nospecialize] def Gen.iso19111.transform_export.horizontal_grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
-  let mut formatter := formatter
-  let method_name := Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)
-  let gtiff := (Gen.iso19111.transform_export.is_gtiff_method (α := α)) method_name
-  let code := (let t'1 := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation; match t'1 with | 0 => (if ((Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)) "CTABLE2") = true) then (Gen.iso19111.transform_export.METHOD_NTV2 (α := α) : Int) else (match t'1 with | code => code)) | _ => (match t'1 with | code => code))
-  let mut t'2 : (Option String) := default
-  if gtiff = true then
-    t'2 := (((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_LAT_LON_DIFFERENCE_FILE (α := α) : Int)).or ((Gen.iso19111.transform_export.file_by_name (α := α)) operation "Latitude and longitude difference file")).or ((Gen.iso19111.transform_export.file_by_name (α := α)) operation "Latitude, longitude and ellipsoidal height difference file")
-  else
-    let t'3 := code
-    let part__4 := t'3
-    if ((part__4 = (Gen.iso19111.transform_export.METHOD_NTV1 (α := α) : Int)) ∨ (part__4 = (Gen.iso19111.transform_export.METHOD_NTV2 (α := α) : Int))) then
-      t'2 := ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_LAT_LON_DIFFERENCE_FILE (α := α) : Int)).or ((Gen.iso19111.transform_export.file_by_name (α := α)) operation "Latitude and longitude difference file")
-    else
-      let part__5 := t'3
-      if ((part__5 = (Gen.iso19111.transform_export.METHOD_NADCON (α := α) : Int)) ∨ (part__5 = (Gen.iso19111.transform_export.METHOD_NADCON5_2D (α := α) : Int)) ∨ (part__5 = (Gen.iso19111.transform_export.METHOD_NADCON5_3D (α := α) : Int))) then
-        t'2 := ((Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_LONGITUDE_DIFFERENCE_FILE (α := α) : Int)).bind (fun (_ : String) => (Gen.iso19111.transform_export.file_by_code (α := α)) operation (Gen.iso19111.transform_export.PARAMETER_LATITUDE_DIFFERENCE_FILE (α := α) : Int))
-      else
-        match t'3 with
-        | _ =>
-          return (false, formatter)
-  let file := t'2
-  let some file'7 := file
-    | return (false, formatter)
-  let method := Gen.iso19111.model.OperationMethod.name' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) operation)
-  let t'8 ← Rs.okOr (source.bind (Gen.iso19111.transform_export.extract_geographic (α := α))) ((Gen.iso19111.transform_export.geographic_required (α := α)) method)
-  let source'9 := t'8
-  let t'10 ← Rs.okOr (target.bind (Gen.iso19111.transform_export.extract_geographic (α := α))) ((Gen.iso19111.transform_export.geographic_required (α := α)) method)
-  let target'11 := t'10
-  let grid := Gen.iso19111.pipeline.PipelineFormatter.grid_name (α := α) formatter file'7
-  let nadcon5 := if gtiff = true then (Rs.contains method_name (Rs.pStr "GENERAL_SHIFT_GTIFF")) else (decide ((code = (Gen.iso19111.transform_export.METHOD_NADCON5_2D (α := α) : Int)) ∨ (code = (Gen.iso19111.transform_export.METHOD_NADCON5_3D (α := α) : Int))))
-  if ((¬ (gtiff = true)) ∧ (nadcon5 = true)) ∧ (grid = file'7) then
-    return (false, formatter)
-  let inverse := Gen.iso19111.pipeline.PipelineFormatter.grid_is_inverse (α := α) formatter file'7
-  let t'13 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
-  formatter := t'13
-  let t'15 ← Gen.iso19111.transform_export.angular_unit_and_axis_swap (α := α) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) source'9)) formatter
-  formatter := t'15
-  let t'17 := Gen.iso19111.pipeline.PipelineFormatter.stop_inversion (α := α) formatter
-  formatter := t'17
-  if inverse = true then
-    let t'19 := Gen.iso19111.pipeline.PipelineFormatter.start_inversion (α := α) formatter
-    formatter := t'19
-  if nadcon5 = true then
-    let t'21 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "gridshift"
-    formatter := t'21
-    let three_d := if gtiff = true then ((Gen.iso19111.model.Transformation.parameters' (α := α) operation).any (fun (parameter : (Gen.iso19111.model.Parameter α)) => decide ((Gen.iso19111.model.Parameter.name' (α := α) parameter) = "Latitude, longitude and ellipsoidal height difference file"))) else (decide (code = (Gen.iso19111.transform_export.METHOD_NADCON5_3D (α := α) : Int)))
-    if (three_d = true) ∧ ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) source'9)).size) = (2 : Int)) then
-      let t'23 := Gen.iso19111.pipeline.PipelineFormatter.add_flag (α := α) formatter "no_z_transform"
-      formatter := t'23
-  else
-    let t'25 := Gen.iso19111.pipeline.PipelineFormatter.add_step (α := α) formatter "hgridshift"
-    formatter := t'25
-  let t'27 := Gen.iso19111.pipeline.PipelineFormatter.add_param (α := α) formatter "grids" grid
-  formatter := t'27
-  if inverse = true then
-    let t'29 := Gen.iso19111.pipeline.PipelineFormatter.stop_inversion (α := α) formatter
-    formatter := t'29
-  let t'31 ← Gen.iso19111.transform_export.angular_unit_and_axis_swap (α := α) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) target'11)) formatter
-  formatter := t'31
-  return (true, formatter)
-
 @[nospecialize] def Gen.iso19111.transform_export.tin_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
   let mut formatter := formatter
   let code := (Gen.iso19111.transform_export.epsg_method_code (α := α)) operation
@@ -589,34 +527,6 @@ namespace ProjModel
     formatter := t'44
     return (true, formatter)
   return (false, formatter)
-
-@[nospecialize] def Gen.iso19111.transform_export.grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (source : (Option (Gen.iso19111.model.Crs α))) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
-  let mut formatter := formatter
-  if ¬ ((Gen.iso19111.pipeline.PipelineFormatter.grid_steps' (α := α) formatter) = true) then
-    return (false, formatter)
-  let (t'1, t'2) ← Gen.iso19111.transform_export.horizontal_grid_shift (α := α) operation source target formatter
-  formatter := t'2
-  let mut t'3 : Bool := t'1
-  if ¬ t'3 then
-    let (t'4, t'5) ← Gen.iso19111.transform_export.geoid_grid_shift (α := α) operation source target formatter
-    formatter := t'5
-    t'3 := t'4
-  let mut t'6 : Bool := t'3
-  if ¬ t'6 then
-    let (t'7, t'8) ← Gen.iso19111.transform_export.vertical_grid_shift (α := α) operation formatter
-    formatter := t'8
-    t'6 := t'7
-  let mut t'9 : Bool := t'6
-  if ¬ t'9 then
-    let (t'10, t'11) ← Gen.iso19111.transform_export.deformation_grid_shift (α := α) operation source target formatter
-    formatter := t'11
-    t'9 := t'10
-  let mut t'12 : Bool := t'9
-  if ¬ t'12 then
-    let (t'13, t'14) ← Gen.iso19111.transform_export.tin_shift (α := α) operation source target formatter
-    formatter := t'14
-    t'12 := t'13
-  return (t'12, formatter)
 
 @[nospecialize] def Gen.iso19111.transform_export.height_to_geog3d_grid_shift {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (target : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError (Bool × Gen.iso19111.pipeline.PipelineFormatter)) := do
   let mut formatter := formatter

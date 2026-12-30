@@ -22,9 +22,9 @@ namespace ProjModel
   let mut t'5 : Gen.projections.gridshift.tiles.Reading := default
   let t'6 := (compression, predictor)
   match t'6 with
-  | (1, 1) =>
+  | (1, _) =>
     t'5 := Gen.projections.gridshift.tiles.Reading.Raw
-  | (1, part__7) | (8, part__7) | (32946, part__7) =>
+  | (8, part__7) | (32946, part__7) =>
     if ((1 : Int) ≤ part__7 ∧ part__7 ≤ (3 : Int)) then
       t'5 := Gen.projections.gridshift.tiles.Reading.Decoded
     else
