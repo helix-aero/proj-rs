@@ -4,13 +4,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 5711 | 103998 |
-| Translated to Lean | 5472 | 100490 |
+| In `src/` | 5711 | 104004 |
+| Translated to Lean | 5472 | 100496 |
 | Opaque: signature only | 81 | 1855 |
 | Not translated | 158 | 1653 |
-| Named by at least one theorem | 4022 | 80934 |
+| Named by at least one theorem | 4023 | 80944 |
 
-4210 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+4211 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -92,7 +92,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/wkt_grammar/mod.rs` | 15 | 15 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt_grammar/wkt1.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/iso19111/wkt_grammar/wkt2.rs` | 1 | 1 | 0 | 0 | 0 | 0 |
-| `src/iso19111/wkt_import.rs` | 176 | 176 | 0 | 0 | 107 | 130 |
+| `src/iso19111/wkt_import.rs` | 176 | 176 | 0 | 0 | 108 | 131 |
 | `src/iso19111/wkt_import/niche.rs` | 18 | 18 | 0 | 0 | 10 | 11 |
 | `src/lcc.rs` | 13 | 13 | 0 | 0 | 12 | 17 |
 | `src/lcc/batch.rs` | 2 | 2 | 0 | 0 | 0 | 0 |

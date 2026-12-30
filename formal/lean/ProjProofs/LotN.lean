@@ -1,3 +1,4 @@
+import ProjProofs.Iso.FiniteNumbers
 import ProjProofs.Iso.MethodCode
 import ProjProofs.Iso.AxisReversal
 import ProjProofs.Core.N3Info

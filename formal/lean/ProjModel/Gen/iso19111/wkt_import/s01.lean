@@ -27,7 +27,7 @@ deriving Inhabited
   let text := Rs.trim node.value
   if (text.isEmpty = true) ∨ ((Rs.startsWith text (Rs.pChar '"')) = true) then
     throw ((Gen.iso19111.wkt_import.invalid (α := α)) ("not a number: " ++ text))
-  Except.mapError (fun (_ : Unit) => (Gen.iso19111.wkt_import.invalid (α := α)) ("not a number: " ++ text)) (Rs.parseF text : Except Unit α)
+  Rs.okOr ((Rs.parseF text : Except Unit α).toOption.filter (fun (number : α) => Num.isFinite number)) ((Gen.iso19111.wkt_import.invalid (α := α)) ("not a number: " ++ text))
 
 @[nospecialize] def Gen.iso19111.wkt_import.convert_from_abridged {α : Type} [Num α] (name : String) (value : α) (epsg_code : Int) : (Option (Int × (Gen.iso19111.model.UnitOfMeasure α) × α)) := do
   let HELMERT : (Array (String × Int)) := #[("X-axis translation", (8605 : Int)), ("Y-axis translation", (8606 : Int)), ("Z-axis translation", (8607 : Int)), ("X-axis rotation", (8608 : Int)), ("Y-axis rotation", (8609 : Int)), ("Z-axis rotation", (8610 : Int)), ("Scale difference", (8611 : Int))]

@@ -357,7 +357,9 @@ fn as_f64(node: &WktNode) -> Result<f64, FactoryError> {
         return Err(invalid(format!("not a number: {text}")));
     }
     text.parse::<f64>()
-        .map_err(|_| invalid(format!("not a number: {text}")))
+        .ok()
+        .filter(|number| number.is_finite())
+        .ok_or_else(|| invalid(format!("not a number: {text}")))
 }
 
 struct Props {

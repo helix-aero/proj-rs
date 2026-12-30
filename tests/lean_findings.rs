@@ -1001,3 +1001,23 @@ fn a_grid_transformation_without_identifier_keeps_its_method() {
         "+proj=vgridshift +grids=x.gtx +multiplier=1"
     );
 }
+
+#[test]
+fn a_number_that_is_not_finite_is_refused() {
+    let wkt = |longitude: &str| {
+        format!(
+            r#"GEOGCRS["x",DATUM["d",ELLIPSOID["e",6378137,298.257223563]],PRIMEM["g",{longitude},ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["lat",north],AXIS["lon",east],ANGLEUNIT["degree",0.0174532925199433]]"#
+        )
+    };
+    let json = |longitude: &str| {
+        format!(
+            r#"{{"type":"GeographicCRS","name":"x","datum":{{"type":"GeodeticReferenceFrame","name":"d","ellipsoid":{{"name":"e","semi_major_axis":6378137,"inverse_flattening":298.257223563}},"prime_meridian":{{"name":"g","longitude":{longitude}}}}},"coordinate_system":{{"subtype":"ellipsoidal","axis":[{{"name":"a","abbreviation":"b","direction":"north","unit":"degree"}},{{"name":"c","abbreviation":"d","direction":"east","unit":"degree"}}]}}}}"#
+        )
+    };
+    let read = |text: &str| projinfo_text("PROJJSON", text).contains("GeographicCRS");
+    assert!(read(&wkt("1E2")) && read(&json("1e2")));
+    for longitude in ["1E400", "-1e400", "inf", "nan"] {
+        assert!(!read(&wkt(longitude)), "{longitude}");
+        assert!(!read(&json(longitude)), "{longitude}");
+    }
+}

@@ -99,7 +99,7 @@ deriving Inhabited, Repr, DecidableEq
       throw "PROJJSON number is empty"
   let t'3 ← Except.mapError (fun (_ : Unit) => "PROJJSON number is not UTF-8") (Rs.fromUtf8 (Rs.slice self.bytes start self.index))
   let text := t'3
-  let t'4 ← Except.mapError (fun (_ : Unit) => "PROJJSON number is not finite") (Rs.parseF text : Except Unit α)
+  let t'4 ← Rs.okOr ((Rs.parseF text : Except Unit α).toOption.filter (fun (number : α) => Num.isFinite number)) "PROJJSON number is not finite"
   let value := t'4
   return (Gen.crs_text.Value.Number value, self)
 
@@ -827,7 +827,7 @@ deriving Inhabited, Repr, DecidableEq
       self := ({ self with index := self.index + (1 : Int) } : Gen.crs_text.WktParser)
     if self.index = exp then
       self := ({ self with index := mark } : Gen.crs_text.WktParser)
-  let t'3 ← Except.mapError (fun (_ : Unit) => "WKT number is not finite") (Rs.parseF (Rs.sliceStr self.text start self.index) : Except Unit α)
+  let t'3 ← Rs.okOr ((Rs.parseF (Rs.sliceStr self.text start self.index) : Except Unit α).toOption.filter (fun (number : α) => Num.isFinite number)) "WKT number is not finite"
   return (t'3, self)
 
 @[nospecialize] def Gen.crs_text.WktParser.peek {α : Type} [Num α] (self : Gen.crs_text.WktParser) : ((Option Char) × Gen.crs_text.WktParser) := Id.run do

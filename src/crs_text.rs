@@ -734,8 +734,10 @@ impl<'a> WktParser<'a> {
             }
         }
         self.text[start..self.index]
-            .parse()
-            .map_err(|_| "WKT number is not finite".to_owned())
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite())
+            .ok_or_else(|| "WKT number is not finite".to_owned())
     }
 }
 
@@ -1033,8 +1035,10 @@ impl<'a> JsonParser<'a> {
         let text = std::str::from_utf8(&self.bytes[start..self.index])
             .map_err(|_| "PROJJSON number is not UTF-8".to_owned())?;
         let value = text
-            .parse()
-            .map_err(|_| "PROJJSON number is not finite".to_owned())?;
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite())
+            .ok_or_else(|| "PROJJSON number is not finite".to_owned())?;
         Ok(Value::Number(value))
     }
 }

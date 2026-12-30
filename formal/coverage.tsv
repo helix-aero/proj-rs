@@ -277,7 +277,7 @@ src/crs_text.rs	crs_text::JsonParser::array	fn	20	translated	fuel
 src/crs_text.rs	crs_text::JsonParser::eat	fn	8	translated	
 src/crs_text.rs	crs_text::JsonParser::hex4	fn	12	translated	
 src/crs_text.rs	crs_text::JsonParser::literal	fn	13	translated	
-src/crs_text.rs	crs_text::JsonParser::number	fn	43	translated	fuel
+src/crs_text.rs	crs_text::JsonParser::number	fn	45	translated	fuel
 src/crs_text.rs	crs_text::JsonParser::object	fn	23	translated	fuel
 src/crs_text.rs	crs_text::JsonParser::peek	fn	4	translated	
 src/crs_text.rs	crs_text::JsonParser::skip	fn	9	translated	fuel
@@ -301,7 +301,7 @@ src/crs_text.rs	crs_text::WktParser	struct	4	translated
 src/crs_text.rs	crs_text::WktParser::bump	fn	5	translated	
 src/crs_text.rs	crs_text::WktParser::item	fn	13	translated	
 src/crs_text.rs	crs_text::WktParser::node	fn	47	translated	fuel
-src/crs_text.rs	crs_text::WktParser::number	fn	57	translated	fuel
+src/crs_text.rs	crs_text::WktParser::number	fn	59	translated	fuel
 src/crs_text.rs	crs_text::WktParser::peek	fn	4	translated	
 src/crs_text.rs	crs_text::WktParser::skip	fn	9	translated	fuel
 src/crs_text.rs	crs_text::WktParser::string	fn	20	translated	fuel,panic
@@ -4423,7 +4423,7 @@ src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::warnings	fn	5	transl
 src/iso19111/wkt_import.rs	iso19111::wkt_import::WktParser::wrapped_crs	fn	15	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::add_height_axis	fn	22	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::are_more_or_less_equivalent	fn	31	translated	
-src/iso19111/wkt_import.rs	iso19111::wkt_import::as_f64	fn	8	translated	
+src/iso19111/wkt_import.rs	iso19111::wkt_import::as_f64	fn	10	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::assign_parameter_codes	fn	26	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::attach_compound	fn	12	translated	
 src/iso19111/wkt_import.rs	iso19111::wkt_import::axes_are	fn	14	translated	

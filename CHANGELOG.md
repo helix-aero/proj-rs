@@ -19,6 +19,8 @@ rest is outside semver.
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- A WKT or PROJJSON number too large for a double, `inf` and `nan` are refused, as in PROJ: a CRS was read with an infinite longitude, and
+  its PROJJSON was not JSON.
 - PROJJSON: control characters are escaped when written and refused when read, `\ud83d\ude00` is read as one character, and
   `projinfo --single-line` applies.
 - A rotated geographic CRS keeps `+towgs84` and `+nadgrids` in its PROJ string, and `+pm` in a form that can be read back.
