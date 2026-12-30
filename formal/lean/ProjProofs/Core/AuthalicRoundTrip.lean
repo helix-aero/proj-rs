@@ -1,10 +1,10 @@
-import ProjProofs.Core.SeriesRoundTrip
+import ProjProofs.Core.PolyReflect
 
 /-! # `projmath`: the round trip of the authalic latitude -/
 
 namespace ProjModel.Gen.projmath
 
-open Real LemmasB
+open Real LemmasB Reflect
 
 set_option maxRecDepth 100000 in
 /-- The table from `Geographic` to `Authalic`. -/
@@ -770,8 +770,7 @@ def authalic15 : List (ℤ × ℕ × ℕ) :=
   (-82952291219678463845000065792587352125528974408935821803520, 29, 29),
   (227600287273307329029819366096397951132619743981135275753472, 29, 30)]
 
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 1000000 in
+set_option maxRecDepth 100000 in
 /-- Every term up to `n⁶` cancels. -/
 theorem authalic_left (n c : ℝ) :
     left (n ^ 1 * ((-(4 / 3)) + n * ((-(4 / 45)) + n * ((88 / 315) + n * ((538 / 4725) + n * ((20824 / 467775) + n *
@@ -790,12 +789,27 @@ theorem authalic_left (n c : ℝ) :
           authalic9 n c + evalList authalic10 n c + evalList authalic11 n c + evalList authalic12 n c + evalList
           authalic13 n c + evalList authalic14 n c + evalList authalic15 n c) /
         82336846754843064313673951642068886066599788665771484375) := by
-  unfold left evalList
-  simp only [authalic1, authalic2, authalic3, authalic4, authalic5, authalic6, authalic7, authalic8, authalic9,
-    authalic10, authalic11, authalic12, authalic13, authalic14, authalic15, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil]
-  push_cast
-  ring
+  have h := same (leftE
+      (coef 1 [-(4 / 3), -(4 / 45), 88 / 315, 538 / 4725, 20824 / 467775, -(44732 / 2837835)])
+      (coef 2 [34 / 45, 8 / 105, -(2482 / 14175), -(37192 / 467775), -(12467764 / 212837625)])
+      (coef 3 [-(1532 / 2835), -(898 / 14175), 54968 / 467775, 100320856 / 1915538625])
+      (coef 4 [6007 / 14175, 24496 / 467775, -(5884124 / 70945875)])
+      (coef 5 [-(23356 / 66825), -(839792 / 19348875)])
+      (coef 6 [570284222 / 1915538625])
+      (coef 1 [4 / 3, 4 / 45, -(16 / 35), -(2582 / 14175), 60136 / 467775, 28112932 / 212837625])
+      (coef 2 [46 / 45, 152 / 945, -(11966 / 14175), -(21016 / 51975), 251310128 / 638512875])
+      (coef 3 [3044 / 2835, 3802 / 14175, -(94388 / 66825), -(8797648 / 10945935)])
+      (coef 4 [6059 / 4725, 41072 / 93555, -(1472637812 / 638512875)])
+      (coef 5 [768272 / 467775, 455935736 / 638512875])
+      (coef 6 [4210684958 / 1915538625]))
+    (.mul (.pow .n 7) (.mul (total [authalic1, authalic2, authalic3, authalic4, authalic5, authalic6, authalic7, authalic8, authalic9, authalic10, authalic11, authalic12, authalic13, authalic14, authalic15])
+      (.q (1 / 82336846754843064313673951642068886066599788665771484375)))) (by decide +kernel) n c
+  rw [leftE_val] at h
+  simp only [E.val, coef, total_val, List.foldr, Rat.cast_zero, mul_zero, add_zero] at h
+  push_cast at h
+  refine (Eq.trans ?_ h).trans ?_
+  · congr 1
+  · ring
 
 set_option maxHeartbeats 4000000 in
 /-- From the geographic latitude to the authalic one and back, by the two tables. -/

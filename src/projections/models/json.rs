@@ -142,7 +142,10 @@ impl<'a> Parser<'a> {
                         b'r' => out.push('\r'),
                         b't' => out.push('\t'),
                         b'u' => {
-                            let hex = self.bytes.get(self.index..self.index + 4)?;
+                            let hex = self
+                                .bytes
+                                .get(self.index..self.index + 4)
+                                .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))?;
                             self.index += 4;
                             let text = std::str::from_utf8(hex).ok()?;
                             let code = u32::from_str_radix(text, 16).ok()?;

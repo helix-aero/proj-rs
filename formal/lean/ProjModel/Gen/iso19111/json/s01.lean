@@ -150,18 +150,22 @@ namespace ProjModel
   else
     some ((Gen.iso19111.wkt.format_g (α := α)) number (15 : Int))
 
+@[nospecialize] def Gen.iso19111.json.not_an_axis {α : Type} [Num α] : Gen.iso19111.model.FactoryError :=
+  Gen.iso19111.model.FactoryError.Invalid "Unexpected type for value of a \"axis\" member"
+
 @[nospecialize] def Gen.iso19111.json.read_axis {α : Type} [Num α] (axis : (Gen.crs_text.Object α)) (default_unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Axis α)) := do
   let name := ((Gen.crs_text.Object.get (α := α) axis "name").bind (Gen.crs_text.Value.as_str (α := α))).getD "axis"
   let abbreviation := ((Gen.crs_text.Object.get (α := α) axis "abbreviation").bind (Gen.crs_text.Value.as_str (α := α))).getD ""
-  let direction := ((Gen.crs_text.Object.get (α := α) axis "direction").bind (Gen.crs_text.Value.as_str (α := α))).getD "north"
-  let mut t'1 : (Gen.iso19111.model.UnitOfMeasure α) := default
+  let t'1 ← Rs.okOr ((Gen.crs_text.Object.get (α := α) axis "direction").bind (Gen.crs_text.Value.as_str (α := α))) (Gen.iso19111.model.FactoryError.Invalid "Missing \"direction\" key")
+  let direction := t'1
+  let mut t'2 : (Gen.iso19111.model.UnitOfMeasure α) := default
   match Gen.crs_text.Object.get (α := α) axis "unit" with
   | some unit =>
-    let t'2 ← (Gen.iso19111.json.read_unit_value (α := α)) unit
-    t'1 := t'2
+    let t'3 ← (Gen.iso19111.json.read_unit_value (α := α)) unit
+    t'2 := t'3
   | none =>
-    t'1 := default_unit
-  let unit := t'1
+    t'2 := default_unit
+  let unit := t'2
   return (Gen.iso19111.model.Axis.new (α := α)) name abbreviation direction unit
 
 @[nospecialize] def Gen.iso19111.json.ident {α : Type} [Num α] (identifiers : (Array Gen.iso19111.model.Identifier)) : Gen.iso19111.json.Ident :=

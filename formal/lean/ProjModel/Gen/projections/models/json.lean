@@ -153,7 +153,7 @@ deriving Inhabited, Repr, DecidableEq
       | 116 =>
         out := out.push '\t'
       | 117 =>
-        let some t'16 := if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none
+        let some t'16 := (if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none).filter (fun (digits : (Array Int)) => digits.all (fun (x__ : Int) => Rs.isHex x__))
           | return (none, self)
         let hex := t'16
         self := ({ self with index := self.index + (4 : Int) } : Gen.projections.models.json.Parser)

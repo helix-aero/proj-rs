@@ -917,11 +917,25 @@ fn export_spherical(
     formatter: &mut WktFormatter,
 ) -> Result<(), FactoryError> {
     let keyword = if formatter.wkt2 { "GEODCRS" } else { "GEOGCS" };
+    let mut name = identified.name.clone();
+    if formatter.esri {
+        name = esri_geographic_name(identified, cs.axes().len(), formatter);
+    } else if !formatter.wkt2 && identified.deprecated {
+        name.push_str(" (deprecated)");
+    }
     formatter.start_node(keyword, node_from_ids(&identified.identifiers));
-    formatter.add_quoted(&identified.name);
+    formatter.add_quoted(&name);
+    let unit = cs.axes().first().map(Axis::unit);
+    formatter.axis_angular.extend(unit.cloned());
     export_geodetic_anchor(datum, ensemble, formatter);
     if let Some(meridian) = geodetic_meridian(datum, ensemble) {
         export_prime_meridian(meridian, formatter);
+    }
+    if let Some(unit) = unit {
+        formatter.axis_angular.pop();
+        if !formatter.wkt2 {
+            formatter.export_unit(unit, None);
+        }
     }
     export_cs(&CoordinateSystem::Spherical(cs.clone()), formatter);
     formatter.base_usage(identified);

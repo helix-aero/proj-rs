@@ -204,17 +204,57 @@ theorem n2_compound_bound (r : Unit → Gen.crs.ignf_definition.Cycle α) (c : C
   exact ⟨c0, c1, _, rfl, rfl, create_components c.name _ k hk, rfl, rfl, ne⟩
 
 /-- What `bound_to_wgs84` may make of a CRS: nothing of a CRS already bound, or with several areas that have no link; else a compound of
-bound components, a vertical CRS bound to EPSG:4979 or a horizontal CRS bound to EPSG:4326 or EPSG:4978, with the candidates of the
-authority of the CRS. -/
+bound components, a vertical CRS bound to EPSG:4979 or a horizontal CRS bound to EPSG:4326 or EPSG:4978, with the candidates of one of the
+authorities that the database allows from the authority of the CRS to EPSG. -/
 theorem n2_bound_to_wgs84 (r : Unit → Gen.crs.ignf_definition.Cycle α) (crs : Crs α) (db : factory.DatabaseContext α) (o : Option (Crs α))
     (h : Crs.bound_to_wgs84.once r crs db = .ok o) :
     (∀ c, crs = .Bound c → o = none) ∧
       (∀ b, o = some b →
         (∃ c, crs = .Compound c ∧ (r ()).part0.iso19111_bound_compound_bound c db = .ok (some b)) ∨
-        (several_unrelated_domains crs = false ∧ ∃ authority, authority = ((crs.identifiers[0]?).map fun i => i.code_space).getD "" ∧
+        (several_unrelated_domains crs = false ∧ ∃ l authority,
+          factory.candidate_authorities db "" (((crs.identifiers[0]?).map fun i => i.code_space).getD "") "EPSG" = .ok l ∧ authority ∈ l ∧
           ((∃ v, crs = .Vertical v ∧ (r ()).part0.iso19111_bound_vertical_bound crs db authority = .ok (some b)) ∨
             ((∀ v, crs ≠ .Vertical v) ∧ (r ()).part0.iso19111_bound_horizontal_bound crs db authority = .ok (some b))))) := by
   unfold Crs.bound_to_wgs84.once at h
+  have loop : ∀ (l : List String) (g : String → Except FactoryError (Option (Crs α))) (b : Crs α),
+      ((forIn l ((none : Option (Option (Crs α))), ()) fun allowed _ =>
+          match g allowed with
+          | .ok (some v) => (pure (ForInStep.done (some (some v), ())) : Except FactoryError _)
+          | _ => pure (ForInStep.yield (none, ()))) >>= fun s => match s.1 with
+        | some r => pure r
+        | none => pure none) = Except.ok (some b) → ∃ a ∈ l, g a = .ok (some b) := by
+    intro l g b
+    induction l with
+    | nil => intro h; cases h
+    | cons a l ih =>
+      intro h
+      rw [List.forIn_cons] at h
+      rcases k : g a with e | _ | v
+      · rw [k] at h; obtain ⟨x, hx, e⟩ := ih h; exact ⟨x, List.mem_cons_of_mem _ hx, e⟩
+      · rw [k] at h; obtain ⟨x, hx, e⟩ := ih h; exact ⟨x, List.mem_cons_of_mem _ hx, e⟩
+      · rw [k] at h; cases h; exact ⟨a, List.mem_cons_self .., k⟩
+  have fin : ∀ (g : String → Except FactoryError (Option (Crs α))) (b : Crs α), o = some b →
+      (if several_unrelated_domains crs = true then pure none else
+        factory.candidate_authorities db "" (((crs.identifiers[0]?).map fun i => i.code_space).getD "") "EPSG" >>= fun t =>
+          (forIn t ((none : Option (Option (Crs α))), ()) fun allowed _ =>
+            match g allowed with
+            | .ok (some v) => (pure (ForInStep.done (some (some v), ())) : Except FactoryError _)
+            | _ => pure (ForInStep.yield (none, ()))) >>= fun s => match s.1 with
+          | some r => pure r
+          | none => pure none) = Except.ok o →
+      several_unrelated_domains crs = false ∧ ∃ l a,
+        factory.candidate_authorities db "" (((crs.identifiers[0]?).map fun i => i.code_space).getD "") "EPSG" = .ok l ∧ a ∈ l ∧ g a = .ok (some b) := by
+    intro g b e h
+    subst e
+    by_cases s : several_unrelated_domains crs = true
+    · rw [ite_eq_left s] at h; cases h
+    · rw [ite_eq_right s] at h
+      refine ⟨by simpa using s, ?_⟩
+      rcases k : factory.candidate_authorities db "" (((crs.identifiers[0]?).map fun i => i.code_space).getD "") "EPSG" with x | l
+      · rw [k] at h; cases h
+      · rw [k] at h
+        obtain ⟨a, ha, e⟩ := loop l.toList g b (by rw [Array.forIn_toList]; exact h)
+        exact ⟨l, a, k, Array.mem_toList_iff.mp ha, e⟩
   cases crs with
   | Compound c =>
     have h : (r ()).part0.iso19111_bound_compound_bound c db = .ok o := h
@@ -222,20 +262,38 @@ theorem n2_bound_to_wgs84 (r : Unit → Gen.crs.ignf_definition.Cycle α) (crs :
   | Bound c => cases h; exact ⟨fun _ _ => rfl, fun _ e => (by cases e)⟩
   | Vertical v =>
     refine ⟨fun _ e => (by cases e), fun b e => Or.inr ?_⟩
-    subst e
-    replace h : (if several_unrelated_domains (α := α) (.Vertical v) = true then pure none else _) = Except.ok (some b) := h
-    by_cases s : several_unrelated_domains (α := α) (.Vertical v) = true
-    · rw [ite_eq_left s] at h; cases h
-    · rw [ite_eq_right s] at h
-      exact ⟨by simpa using s, _, rfl, Or.inl ⟨v, rfl, h⟩⟩
+    dsimp only at h
+    rw [ite_eq_right (by decide)] at h
+    obtain ⟨s, l, a, hl, ha, k⟩ := fin (fun a => (r ()).part0.iso19111_bound_vertical_bound (.Vertical v) db a) b e (by
+      refine Eq.trans ?_ h
+      split
+      · rfl
+      · refine congrArg₂ _ rfl (funext fun t => ?_)
+        refine congrArg₂ _ (congrArg _ (funext fun a => funext fun s => ?_))
+          (funext fun s => by rcases s with ⟨_ | _, _⟩ <;> rfl)
+        split
+        · next k => rw [k]
+        · next k => split
+                    · next m => exact absurd m (k _)
+                    · rfl)
+    exact ⟨s, l, a, hl, ha, Or.inl ⟨v, rfl, k⟩⟩
   | _ =>
     refine ⟨fun _ e => (by cases e), fun b e => Or.inr ?_⟩
-    subst e
-    replace h : (if several_unrelated_domains (α := α) _ = true then pure none else _) = Except.ok (some b) := h
-    split at h
-    · cases h
-    · rename_i s
-      exact ⟨Bool.eq_false_iff.mpr s, _, rfl, Or.inr ⟨fun _ e => (by cases e), h⟩⟩
+    dsimp only at h
+    rw [ite_eq_right (by decide)] at h
+    obtain ⟨s, l, a, hl, ha, k⟩ := fin (fun a => (r ()).part0.iso19111_bound_horizontal_bound _ db a) b e (by
+      refine Eq.trans ?_ h
+      split
+      · rfl
+      · refine congrArg₂ _ rfl (funext fun t => ?_)
+        refine congrArg₂ _ (congrArg _ (funext fun a => funext fun s => ?_))
+          (funext fun s => by rcases s with ⟨_ | _, _⟩ <;> rfl)
+        split
+        · next k => rw [k]
+        · next k => split
+                    · next m => exact absurd m (k _)
+                    · rfl)
+    exact ⟨s, l, a, hl, ha, Or.inr ⟨fun _ e => (by cases e), k⟩⟩
 
 /-- `create_bound_crs_to_wgs84_if_possible` gives the bound CRS when there is one, and the CRS as it was otherwise, a failure included. -/
 theorem n2_create_bound_if_possible (r : Unit → Gen.crs.ignf_definition.Cycle α) (crs : Crs α) (db : factory.DatabaseContext α) :

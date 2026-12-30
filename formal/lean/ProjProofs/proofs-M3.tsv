@@ -204,7 +204,7 @@ src/iso19111/json.rs	iso19111::json::optional_name	ProjModel.M3JsonMisc.m3_optio
 src/iso19111/json.rs	iso19111::json::optional_name	ProjModel.M3JsonMisc.m3_optional_name_absent	without a name the object is called unnamed
 src/iso19111/json.rs	iso19111::json::operation_ident	ProjModel.M3JsonMisc.m3_operation_ident	an operation has an id exactly when it has an identifier
 src/iso19111/json.rs	iso19111::json::read_unit_value	ProjModel.M3JsonMisc.m3_read_unit_value	a unit is a name or an object, nothing else
-src/iso19111/json.rs	iso19111::json::read_axis	ProjModel.M3JsonMisc.m3_read_axis_default	an axis without a unit takes the unit of its system
+src/iso19111/json.rs	iso19111::json::read_axis	ProjModel.M3JsonMisc.m3_read_axis_default	an axis with a direction and without a unit takes the unit of its system
 src/iso19111/json.rs	iso19111::json::read_axis	ProjModel.M3JsonMisc.m3_read_axis_unit	an axis with a unit has that one, whatever the unit of its system
 src/iso19111/json.rs	iso19111::json::read_json_axis	ProjModel.M3JsonMisc.m3_read_json_axis	the direction written is kept
 src/iso19111/json.rs	iso19111::json::read_axes	ProjModel.M3JsonMisc.m3_read_axes	one axis per item of the array: none is dropped

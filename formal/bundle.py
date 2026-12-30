@@ -20,8 +20,8 @@ OUT = LEAN / "ProjBundle"
 SIZE = 160_000
 HEAD = "section -- "
 MODIFIERS = r"^\s*(?:@\[[^\]]*\]\s*)?"
-PRIVATE = re.compile(
-    MODIFIERS + r"private\s+(?:noncomputable\s+)?(?:theorem|lemma|def|abbrev|structure|inductive|instance)\s+(\S+)", re.M
+DECLARED = re.compile(
+    MODIFIERS + r"(private\s+)?(?:noncomputable\s+)?(?:theorem|lemma|def|abbrev|structure|inductive|instance)\s+(\S+)", re.M
 )
 SYNTAX = re.compile(r"^\s*(?:local\s+|scoped\s+)?(?:macro|syntax|elab|notation|infixl?|infixr)\b.*", re.M)
 GLOBAL = re.compile(
@@ -59,24 +59,28 @@ def bundles(text, size):
     marked = {m for m, t in text.items() if GLOBAL.search(t)}
     outside = {m: {i for i in imports[m] if not i.startswith("Proj")} for m in text}
     sees = {m: frozenset(below[m] & marked).union(*(outside[i] for i in below[m])) for m in text}
+    # A file that others wait for is not held back by one that no other file needs.
+    needed = {i for m in text for i in imports[m]}
+    kind = {m: (level[m], m not in needed, sees[m]) for m in text}
     words = {m: set(re.findall(r"[\w!?']+", t)) for m, t in text.items()}
-    private = {m: set(PRIVATE.findall(t)) for m, t in text.items()}
+    names = {m: {name for _, name in DECLARED.findall(t)} for m, t in text.items()}
+    private = {m: {name for hidden, name in DECLARED.findall(t) if hidden} for m, t in text.items()}
     tokens = {
         m: {t.strip() for line in SYNTAX.findall(source) for t in re.findall(r'"([^"]+)"', line.split("=>")[0])}
         for m, source in text.items()
     }
 
     def apart(a, b):
-        return bool(private[a] & private[b] or tokens[a] & words[b] or tokens[b] & words[a])
+        return bool(private[a] & names[b] or private[b] & names[a] or tokens[a] & words[b] or tokens[b] & words[a])
 
     found = []
-    for m in sorted(text, key=lambda m: (level[m], sorted(sees[m]), m)):
+    for m in sorted(text, key=lambda m: (*kind[m][:2], sorted(sees[m]), m)):
         length = len(text[m])
         for b in found:
-            if b["key"] == (level[m], sees[m]) and b["size"] + length <= size and not any(apart(m, o) for o in b["files"]):
+            if b["key"] == kind[m] and b["size"] + length <= size and not any(apart(m, o) for o in b["files"]):
                 break
         else:
-            b = {"key": (level[m], sees[m]), "size": 0, "files": [], "imports": set()}
+            b = {"key": kind[m], "size": 0, "files": [], "imports": set()}
             found.append(b)
         b["files"].append(m)
         b["size"] += length

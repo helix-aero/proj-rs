@@ -5836,6 +5836,16 @@ impl AuthorityFactory {
         }
         append_geographic_geocentric_tail(&mut steps, &target);
         super::wkt_import::check_steps_chaining(&steps, &source, &target)?;
+        let first = steps.first().and_then(|step| effective_endpoints(step).0);
+        let source = match first {
+            Some(first) if !same_registered_crs(first, &source) => Arc::new(first.clone()),
+            _ => source,
+        };
+        let last = steps.last().and_then(|step| effective_endpoints(step).1);
+        let target = match last {
+            Some(last) if !same_registered_crs(last, &target) => Arc::new(last.clone()),
+            _ => target,
+        };
         let interpolation = concatenation_interpolation_of_steps(&steps);
         let accuracy_text = accuracy_of(&row[6]).and_then(|_| accuracy_text(&row[6]));
         let accuracy = if row[6].empty() {
@@ -10345,7 +10355,7 @@ fn canonical_authority(name: String) -> String {
 /// the context names is the only one. Otherwise the table `authority_to_authority_preference`
 /// gives the list for the pair of CRS authorities, so that `ESRI` operations are not read for
 /// an `EPSG` pair. `""` stands for every authority.
-fn candidate_authorities(
+pub(super) fn candidate_authorities(
     db: &DatabaseContext,
     authority: &str,
     source: &str,
@@ -10825,9 +10835,25 @@ fn assign_missing_conversion_crs(
                 }
             }
         } else if let Some(source) = previous {
+            if !steps[index].reverse && undoes_projection(steps[index].operation(), &source) {
+                steps[index].operation = steps[index].operation.inverse();
+            }
             set_effective_endpoints(&mut steps[index], source, concatenated_target.clone());
         }
     }
+}
+
+/// Whether a step that starts from `source` can only be the projection of `source` run backwards.
+fn undoes_projection(step: &CoordinateOperation, source: &Crs) -> bool {
+    let horizontal = match source {
+        Crs::Compound(compound) => compound.components().first(),
+        other => Some(other),
+    };
+    matches!(
+        (step, horizontal),
+        (CoordinateOperation::Conversion(conversion), Some(Crs::Projected(projected)))
+            if conversion.is_equivalent_to(projected.deriving_conversion())
+    )
 }
 
 /// The source and target of a step in the direction the concatenated operation runs:

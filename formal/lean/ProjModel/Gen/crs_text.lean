@@ -105,7 +105,7 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.crs_text.JsonParser.hex4 {α : Type} [Num α] (self : Gen.crs_text.JsonParser) : (Except String (Int × Gen.crs_text.JsonParser)) := do
   let mut self := self
-  let t'1 ← Rs.okOr (if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none) "PROJJSON string escape is short"
+  let t'1 ← Rs.okOr ((if self.index ≤ (self.index + (4 : Int)) ∧ (self.index + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (self.index + (4 : Int))) else none).filter (fun (digits : (Array Int)) => digits.all (fun (x__ : Int) => Rs.isHex x__))) "PROJJSON string escape is not four digits"
   let digits := t'1
   let t'2 ← Except.mapError (fun (_ : Unit) => "PROJJSON string escape is not hex") (Rs.fromUtf8 digits)
   let text := t'2

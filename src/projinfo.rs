@@ -1773,7 +1773,9 @@ fn operation_object(
 
 /// Text that can only be an object name: no WKT, PROJ string, JSON, or `AUTH:code`.
 fn name_like(text: &str) -> bool {
-    !text.contains([':', '[', '{', '=']) && !text.trim_start().starts_with('+')
+    !text.contains([':', '{', '='])
+        && !crate::iso19111::opens_as_wkt(text.trim_start())
+        && !text.trim_start().starts_with('+')
 }
 
 fn looks_like_json(text: &str) -> bool {

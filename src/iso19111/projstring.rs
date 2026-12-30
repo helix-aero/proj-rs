@@ -1778,14 +1778,14 @@ fn krovak_from_pipeline(tokens: &[(String, String)]) -> Result<Option<Crs>, Fact
             continue;
         }
         if is_south_west_swap(step) {
-            if swap_to_south_west {
+            if swap_to_south_west || projection.is_none() {
                 return Ok(None);
             }
             swap_to_south_west = true;
             continue;
         }
         if matches!(name, "krovak" | "mod_krovak") {
-            if projection.is_some() {
+            if projection.is_some() || step.iter().any(|(key, _)| key == "inv") {
                 return Ok(None);
             }
             projection = Some(step.clone());

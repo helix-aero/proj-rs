@@ -602,7 +602,7 @@ deriving Inhabited, Repr, DecidableEq
   Rs.startsWith (Rs.trimStart text) (Rs.pChar '{')
 
 @[nospecialize] def Gen.projinfo.name_like {α : Type} [Num α] (text : String) : Bool :=
-  (!(Rs.contains text (Rs.pAny #[':', '[', '{', '=']))) && (!(Rs.startsWith (Rs.trimStart text) (Rs.pChar '+')))
+  ((!(Rs.contains text (Rs.pAny #[':', '{', '=']))) && (!((Gen.iso19111.json.opens_as_wkt (α := α)) (Rs.trimStart text)))) && (!(Rs.startsWith (Rs.trimStart text) (Rs.pChar '+')))
 
 @[nospecialize] def Gen.projinfo.geographic_axes {α : Type} [Num α] (object : (Gen.iso19111.factory.AuthorityObject α)) : (Option Int) :=
   match object with | Gen.iso19111.factory.AuthorityObject.Crs (Gen.iso19111.model.Crs.Geographic crs) => some (Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)).size) | _ => none

@@ -136,7 +136,8 @@ theorem m4_always_written (i : Identified α) (d : Option (GeodeticReferenceFram
   constructor
   · unfold wkt.export_spherical
     simp only [pure, Except.pure]
-    split <;> exact ⟨_, rfl⟩
+    repeat' split
+    all_goals exact ⟨_, rfl⟩
   · unfold wkt.export_engineering
     simp only [pure, Except.pure]
     repeat' split

@@ -15,9 +15,10 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::process::ExitCode;
 
+use proj_rs::iso19111::{create_object_from_user_input, UserObject};
 use proj_rs::{
     errno, AlternativeGridNames, AuthorityFactory, CoordinateOperation, DatabaseContext, Error,
-    Operation, ProjLines, WktObject, WktParser, Xyzt,
+    Operation, ProjLines, Xyzt,
 };
 
 const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
@@ -503,95 +504,25 @@ fn resolve_operation(definition: &str) -> Result<Operation, String> {
     if trimmed.contains("proj=") || trimmed.contains("init=") {
         return Operation::create(trimmed).map_err(|error| error.to_string());
     }
-    if looks_like_crs(trimmed) {
-        return Err("Input object is not a coordinate operation, but a CRS.".to_owned());
-    }
-    if trimmed.starts_with("COORDINATEOPERATION")
-        || trimmed.starts_with("CONVERSION")
-        || trimmed.starts_with("CONCATENATEDOPERATION")
-    {
-        let mut parser = WktParser::new();
-        let object = parser
-            .create_from_wkt(trimmed)
-            .map_err(|error| error.to_string())?;
-        return operation_from_wkt(object);
-    }
-    if let Some((auth, code)) = authority_code(trimmed) {
-        return operation_from_database(&auth, &code);
-    }
-    operation_from_name(trimmed)
-}
-
-fn looks_like_crs(text: &str) -> bool {
-    let head = text.trim_start();
-    head.starts_with("GEOGCRS")
-        || head.starts_with("GEODCRS")
-        || head.starts_with("PROJCRS")
-        || head.starts_with("VERTCRS")
-        || head.starts_with("COMPOUNDCRS")
-        || head.starts_with("BOUNDCRS")
-        || head.starts_with("GEOCCS")
-        || head.starts_with("GEOGCS")
-        || head.starts_with("PROJCS")
-}
-
-fn authority_code(text: &str) -> Option<(String, String)> {
-    let (auth, code) = text.split_once(':')?;
-    if auth.is_empty()
-        || !auth
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
-        || code.is_empty()
-        || !code.chars().all(|ch| ch.is_ascii_digit())
-    {
-        return None;
-    }
-    Some((auth.to_owned(), code.to_owned()))
-}
-
-fn operation_from_database(auth: &str, code: &str) -> Result<Operation, String> {
     let db = DatabaseContext::create().map_err(|error| error.to_string())?;
-    let factory = AuthorityFactory::create(&db, auth);
-    let operation = factory
-        .create_coordinate_operation(code, AlternativeGridNames::Official)
-        .map_err(|error| error.to_string())?;
+    let of_code = trimmed.split_once(':').and_then(|(authority, code)| {
+        AuthorityFactory::create(&db, authority)
+            .create_coordinate_operation(code, AlternativeGridNames::Official)
+            .ok()
+    });
+    let operation = match of_code {
+        Some(operation) => operation,
+        None => match create_object_from_user_input(trimmed, &db) {
+            Ok(UserObject::Operation(operation)) => operation,
+            Ok(UserObject::Crs(_)) => {
+                return Err("Input object is not a coordinate operation, but a CRS.".to_owned())
+            }
+            Ok(_) => return Err("Input object is not a coordinate operation.".to_owned()),
+            Err(error) => return Err(error.to_string()),
+        },
+    };
     let definition = coordinate_operation_proj(&operation, &db)?;
     Operation::create(&definition).map_err(|error| error.to_string())
-}
-
-fn operation_from_name(name: &str) -> Result<Operation, String> {
-    let connection = proj_rs::embedded_proj_db()?;
-    let code: i64 = connection
-        .query_row(
-            "SELECT code FROM coordinate_operation_view \
-             WHERE name = ?1 AND auth_name = 'EPSG' \
-             ORDER BY code LIMIT 1",
-            rusqlite::params![name],
-            |row| row.get(0),
-        )
-        .map_err(|_| format!("unknown operation `{name}`"))?;
-    operation_from_database("EPSG", &code.to_string())
-}
-
-fn operation_from_wkt(object: WktObject) -> Result<Operation, String> {
-    match object {
-        WktObject::Conversion(conversion) => conversion
-            .export_to_proj_string()
-            .map_err(|error| error.to_string())
-            .and_then(|definition| {
-                Operation::create(&definition).map_err(|error| error.to_string())
-            }),
-        WktObject::Transformation(transformation) => {
-            let db = DatabaseContext::create().map_err(|error| error.to_string())?;
-            let operation = CoordinateOperation::Transformation(transformation);
-            let definition = coordinate_operation_proj(&operation, &db)?;
-            Operation::create(&definition).map_err(|error| error.to_string())
-        }
-        WktObject::Crs(_) => {
-            Err("Input object is not a coordinate operation, but a CRS.".to_owned())
-        }
-        _ => Err("Input object is not a coordinate operation.".to_owned()),
-    }
 }
 
 /// The conversion of a projection has no CRS pair: it is written alone.

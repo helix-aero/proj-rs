@@ -105,12 +105,12 @@ namespace ProjModel
     if ((Gen.iso19111.projstring.is_degree_radian_convert (α := α)) step) = true then
       continue
     if ((Gen.iso19111.projstring.is_south_west_swap (α := α)) step) = true then
-      if swap_to_south_west = true then
+      if (swap_to_south_west = true) ∨ (projection.isNone = true) then
         return none
       swap_to_south_west := true
       continue
     if (match name with | "krovak" | "mod_krovak" => true | _ => false) = true then
-      if projection.isSome = true then
+      if (projection.isSome = true) ∨ ((step.any (fun ((key, _) : (String × String)) => decide (key = "inv"))) = true) then
         return none
       projection := some step
       continue

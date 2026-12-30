@@ -1,5 +1,6 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s06
 
 /-! # `iso19111::factory`: codes, aliases and official names, for any answer of the database -/
 

@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
+import ProjModel.Gen.iso19111.factory.s06
 
 /-! # `iso19111::factory`: the extent of an operation -/
 

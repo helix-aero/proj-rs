@@ -503,10 +503,18 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.wkt.export_spherical {α : Type} [Num α] (identified : (Gen.iso19111.model.Identified α)) (datum : (Option (Gen.iso19111.model.GeodeticReferenceFrame α))) (ensemble : (Option (Gen.iso19111.model.DatumEnsemble α))) (cs : (Gen.iso19111.model.SphericalCS α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.wkt.WktFormatter α)) := do
   let mut formatter := formatter
   let keyword := if formatter.wkt2 = true then "GEODCRS" else "GEOGCS"
+  let mut name := identified.name
+  if formatter.esri = true then
+    name := (Gen.iso19111.wkt.esri_geographic_name (α := α)) identified (Int.ofNat (Gen.iso19111.model.SphericalCS.axes' (α := α) cs).size) formatter
+  else
+    if (¬ (formatter.wkt2 = true)) ∧ (identified.deprecated = true) then
+      name := name ++ " (deprecated)"
   let t'2 := Gen.iso19111.wkt.WktFormatter.start_node (α := α) formatter keyword ((Gen.iso19111.wkt.node_from_ids (α := α)) identified.identifiers)
   formatter := t'2
-  let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter identified.name
+  let t'4 := Gen.iso19111.wkt.WktFormatter.add_quoted (α := α) formatter name
   formatter := t'4
+  let unit := Option.map (Gen.iso19111.model.Axis.unit' (α := α)) (Rs.getO (Gen.iso19111.model.SphericalCS.axes' (α := α) cs) 0)
+  formatter := ({ formatter with axis_angular := formatter.axis_angular ++ unit.toArray } : (Gen.iso19111.wkt.WktFormatter α))
   let t'6 := Gen.iso19111.wkt.export_geodetic_anchor (α := α) datum ensemble formatter
   formatter := t'6
   match (Gen.iso19111.wkt.geodetic_meridian (α := α)) datum ensemble with
@@ -515,12 +523,21 @@ namespace ProjModel
     formatter := t'8
   | _ =>
     pure ()
-  let t'10 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Spherical cs) formatter
-  formatter := t'10
-  let t'12 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter identified
-  formatter := t'12
-  let t'14 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
-  formatter := t'14
+  match unit with
+  | some unit'9 =>
+    let t'11 := formatter.axis_angular.back?
+    formatter := ({ formatter with axis_angular := formatter.axis_angular.pop } : (Gen.iso19111.wkt.WktFormatter α))
+    if ¬ (formatter.wkt2 = true) then
+      let t'13 := Gen.iso19111.wkt.WktFormatter.export_unit (α := α) formatter unit'9 none
+      formatter := t'13
+  | _ =>
+    pure ()
+  let t'16 := Gen.iso19111.wkt.export_cs (α := α) (Gen.iso19111.model.CoordinateSystem.Spherical cs) formatter
+  formatter := t'16
+  let t'18 := Gen.iso19111.wkt.WktFormatter.base_usage (α := α) formatter identified
+  formatter := t'18
+  let t'20 := Gen.iso19111.wkt.WktFormatter.end_node (α := α) formatter
+  formatter := t'20
   return formatter
 
 @[nospecialize] def Gen.iso19111.wkt.export_datum_standalone {α : Type} [Num α] (datum : (Gen.iso19111.model.GeodeticReferenceFrame α)) (formatter : (Gen.iso19111.wkt.WktFormatter α)) : (Except Gen.iso19111.model.FactoryError (String × (Gen.iso19111.wkt.WktFormatter α))) := do

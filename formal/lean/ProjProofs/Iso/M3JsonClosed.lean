@@ -641,7 +641,7 @@ theorem m3_write_temporal (w x : Writer) (c : Gen.iso19111.niche.TemporalCRS α)
   all_goals cases h
   all_goals steps5
 
-attribute [local irreducible] write_geocentric write_geographic
+attribute [local irreducible] write_geocentric write_geographic write_spherical
 
 theorem thrown (e : FactoryError) (v : Unit) (h : (throw e : Except FactoryError Unit) = .ok v) : False := by cases h
 
@@ -650,7 +650,6 @@ theorem m3_write_projected (w x : Writer) (c : ProjectedCRS α) (db : Db) (p : P
   unfold write_projected at h; simp only [bind, Except.bind, pure, Except.pure] at h
   repeat' split at h
   all_goals cases h
-  any_goals exact (thrown _ _ (by assumption)).elim
   all_goals
     refine Kept.trans ?_ (Kept.mono (m3_write_base (α := α) _ _ _ _) (by decide))
     refine Kept.trans ?_ (Kept.mono (m3_write_cs (α := α) _ _ _ _ _ (by assumption)) (by decide))
@@ -661,6 +660,7 @@ theorem m3_write_projected (w x : Writer) (c : ProjectedCRS α) (db : Db) (p : P
     · first
       | exact m3_write_geographic (α := α) _ _ _ _ _ (by assumption)
       | exact m3_write_geocentric (α := α) _ _ _ _ _ (by assumption)
+      | exact m3_write_spherical (α := α) _ _ _ _ _ (by assumption)
     · steps5
 
 attribute [local irreducible] write_projected

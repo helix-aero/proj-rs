@@ -188,6 +188,7 @@ import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.factory.s05
+import ProjModel.Gen.iso19111.factory.s06
 import ProjModel.Gen.iso19111.factory.s07
 import ProjModel.Gen.iso19111.factory.s09
 import ProjModel.Gen.iso19111.factory.s10

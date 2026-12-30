@@ -318,10 +318,17 @@ impl Crs {
             .identifiers()
             .first()
             .map_or_else(String::new, |identifier| identifier.code_space().to_owned());
-        if let Self::Vertical(_) = self {
-            return vertical_bound(self, db, &authority);
+        for allowed in super::factory::candidate_authorities(db, "", &authority, "EPSG")? {
+            let bound = if let Self::Vertical(_) = self {
+                vertical_bound(self, db, &allowed)
+            } else {
+                horizontal_bound(self, db, &allowed)
+            };
+            if let Ok(Some(bound)) = bound {
+                return Ok(Some(bound));
+            }
         }
-        horizontal_bound(self, db, &authority)
+        Ok(None)
     }
 }
 

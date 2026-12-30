@@ -699,10 +699,10 @@ fn write_projected(
             let base_place = Place::inside(place.chain, ident(base.identifiers()), Allow::Asked);
             write_geocentric(writer, base, db, base_place)?;
         }
-        GeodeticCRS::Spherical(_) => {
-            return Err(FactoryError::Format(
-                "PROJJSON export of a spherical base CRS is not built".to_owned(),
-            ));
+        GeodeticCRS::Spherical(base) => {
+            let identifiers = ident(&base.identified.identifiers);
+            let base_place = Place::inside(place.chain, identifiers, Allow::Asked);
+            write_spherical(writer, base, db, base_place)?;
         }
     }
     writer.end_object();
@@ -2009,7 +2009,7 @@ fn read_user_object(
         if let Some(crs) = crs_from_urn(text, db)? {
             return Ok(UserObject::Crs(crs));
         }
-        if !text.contains('[') {
+        if !opens_as_wkt(text.trim_start()) {
             if let Some(object) = object_from_name(text, db)? {
                 return Ok(object);
             }
@@ -3086,15 +3086,17 @@ fn same_token(left: &str, right: &str) -> bool {
     fold(left) == fold(right)
 }
 
+fn not_an_axis() -> FactoryError {
+    FactoryError::Invalid("Unexpected type for value of a \"axis\" member".to_owned())
+}
+
 fn read_cartesian_cs(object: &Object) -> Result<CartesianCS, FactoryError> {
     let Some(axes) = object.get("axis").and_then(Value::as_array) else {
         return Ok(CartesianCS::create_easting_northing(UnitOfMeasure::metre()));
     };
     let mut built = Vec::new();
     for axis in axes {
-        let Some(axis) = axis.as_object() else {
-            continue;
-        };
+        let axis = axis.as_object().ok_or_else(not_an_axis)?;
         built.push(read_axis(axis, UnitOfMeasure::metre())?);
     }
     CartesianCS::create(built)
@@ -3109,7 +3111,7 @@ fn read_axis(axis: &Object, default_unit: UnitOfMeasure) -> Result<Axis, Factory
     let direction = axis
         .get("direction")
         .and_then(Value::as_str)
-        .unwrap_or("north");
+        .ok_or_else(|| FactoryError::Invalid("Missing \"direction\" key".to_owned()))?;
     let unit = match axis.get("unit") {
         Some(unit) => read_unit_value(unit)?,
         None => default_unit,
@@ -3265,9 +3267,7 @@ fn read_ellipsoidal_cs(object: &Object) -> Result<EllipsoidalCS, FactoryError> {
     };
     let mut built = Vec::new();
     for axis in axes {
-        let Some(axis) = axis.as_object() else {
-            continue;
-        };
+        let axis = axis.as_object().ok_or_else(not_an_axis)?;
         built.push(read_axis(axis, UnitOfMeasure::degree())?);
     }
     if built.len() == 2 || built.len() == 3 {

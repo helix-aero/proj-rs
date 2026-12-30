@@ -987,7 +987,8 @@ impl<'a> JsonParser<'a> {
         let digits = self
             .bytes
             .get(self.index..self.index + 4)
-            .ok_or_else(|| "PROJJSON string escape is short".to_owned())?;
+            .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+            .ok_or_else(|| "PROJJSON string escape is not four digits".to_owned())?;
         let text = std::str::from_utf8(digits)
             .map_err(|_| "PROJJSON string escape is not hex".to_owned())?;
         let value = u32::from_str_radix(text, 16)

@@ -1,10 +1,10 @@
-import ProjProofs.Core.SeriesRoundTrip
+import ProjProofs.Core.PolyReflect
 
 /-! # `projmath`: the round trip of the rectifying latitude -/
 
 namespace ProjModel.Gen.projmath
 
-open Real LemmasB
+open Real LemmasB Reflect
 
 def rectifying1 : List (ℤ × ℕ × ℕ) :=
   [(920835428856732057600000, 0, 0), (-1926350639079830323200000, 0, 2), (2419881304101853593600000, 0, 4),
@@ -145,8 +145,7 @@ def rectifying7 : List (ℤ × ℕ × ℕ) :=
   (-409123275750253755250560000000, 28, 24), (191537839910301591407500800000, 28, 26),
   (-53440583516776175040921600000, 28, 28), (6727115706777282597580800000, 28, 30)]
 
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 1000000 in
+set_option maxRecDepth 100000 in
 /-- Every term up to `n⁶` cancels. -/
 theorem rectifying_left (n c : ℝ) :
     left (n ^ 1 * ((-(3 / 2)) + n ^ 2 * ((9 / 16) + n ^ 2 * (-(3 / 32))))) (n ^ 2 * ((15 / 16) + n ^ 2 * ((-(15 /
@@ -158,11 +157,27 @@ theorem rectifying_left (n c : ℝ) :
       n ^ 7 * ((evalList rectifying1 n c + evalList rectifying2 n c + evalList rectifying3 n c + evalList rectifying4 n c +
           evalList rectifying5 n c + evalList rectifying6 n c + evalList rectifying7 n c) /
         51298814505517056000000) := by
-  unfold left evalList
-  simp only [rectifying1, rectifying2, rectifying3, rectifying4, rectifying5, rectifying6, rectifying7,
-    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-  push_cast
-  ring
+  have h := same (leftE
+      (coef 1 [-(3 / 2), 0, 9 / 16, 0, -(3 / 32)])
+      (coef 2 [15 / 16, 0, -(15 / 32), 0, 135 / 2048])
+      (coef 3 [-(35 / 48), 0, 105 / 256])
+      (coef 4 [315 / 512, 0, -(189 / 512)])
+      (coef 5 [-(693 / 1280)])
+      (coef 6 [1001 / 2048])
+      (coef 1 [3 / 2, 0, -(27 / 32), 0, 269 / 512])
+      (coef 2 [21 / 16, 0, -(55 / 32), 0, 6759 / 4096])
+      (coef 3 [151 / 96, 0, -(417 / 128)])
+      (coef 4 [1097 / 512, 0, -(15543 / 2560)])
+      (coef 5 [8011 / 2560])
+      (coef 6 [293393 / 61440]))
+    (.mul (.pow .n 7) (.mul (total [rectifying1, rectifying2, rectifying3, rectifying4, rectifying5, rectifying6, rectifying7])
+      (.q (1 / 51298814505517056000000)))) (by decide +kernel) n c
+  rw [leftE_val] at h
+  simp only [E.val, coef, total_val, List.foldr, Rat.cast_zero, mul_zero, add_zero] at h
+  push_cast at h
+  refine (Eq.trans ?_ h).trans ?_
+  · congr 1 <;> ring
+  · ring
 
 set_option maxHeartbeats 4000000 in
 /-- From the geographic latitude to the rectifying one and back: under `2e-16` rad on the ellipsoids of the Earth. -/

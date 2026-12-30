@@ -129,11 +129,12 @@ theorem m3_read_unit_value (v : Val α) (u : UnitOfMeasure α) (h : read_unit_va
   · exact .inr ⟨_, rfl, h⟩
   all_goals cases h
 
-/-- An axis without a unit takes the unit of its system. -/
-theorem m3_read_axis_default (o : Obj α) (u : UnitOfMeasure α) (h : o.get "unit" = none) :
+/-- An axis with a direction and without a unit takes the unit of its system. -/
+theorem m3_read_axis_default (o : Obj α) (u : UnitOfMeasure α) (h : o.get "unit" = none) (d : String)
+    (hd : (o.get "direction").bind (Gen.crs_text.Value.as_str (α := α)) = some d) :
     ∃ a, read_axis o u = .ok a ∧ a.unit = u := by
   unfold read_axis
-  rw [h]
+  rw [h, hd]
   exact ⟨_, rfl, rfl⟩
 
 /-- An axis with a unit has that one, whatever the unit of its system. -/
@@ -141,6 +142,7 @@ theorem m3_read_axis_unit (o : Obj α) (d : UnitOfMeasure α) (v : Val α) (a : 
     (k : read_axis o d = .ok a) : read_unit_value v = .ok a.unit := by
   unfold read_axis at k
   rw [h] at k
+  obtain ⟨_, -, k⟩ := bind_ok k
   obtain ⟨u, hu, k⟩ := bind_ok k
   cases k
   exact hu

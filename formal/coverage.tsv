@@ -275,7 +275,7 @@ src/crs_text.rs	crs_text::Item	enum	5	translated
 src/crs_text.rs	crs_text::JsonParser	struct	4	translated	
 src/crs_text.rs	crs_text::JsonParser::array	fn	20	translated	fuel
 src/crs_text.rs	crs_text::JsonParser::eat	fn	8	translated	
-src/crs_text.rs	crs_text::JsonParser::hex4	fn	12	translated	
+src/crs_text.rs	crs_text::JsonParser::hex4	fn	13	translated	
 src/crs_text.rs	crs_text::JsonParser::literal	fn	13	translated	
 src/crs_text.rs	crs_text::JsonParser::number	fn	45	translated	fuel
 src/crs_text.rs	crs_text::JsonParser::object	fn	23	translated	fuel
@@ -1744,7 +1744,7 @@ src/iso19111/factory.rs	iso19111::factory::AuthorityFactory	struct	6	translated
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::authority	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::child	fn	10	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::collect_geodetic_crs	fn	17	translated	
-src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::concatenated	fn	80	translated	
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::concatenated	fn	90	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create	fn	8	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs_by_name	fn	18	translated	
@@ -2012,7 +2012,7 @@ src/iso19111/factory.rs	iso19111::factory::append_geographic_geocentric_tail	fn	
 src/iso19111/factory.rs	iso19111::factory::append_vertical_ballpark	fn	21	translated	
 src/iso19111/factory.rs	iso19111::factory::approximate_name	fn	6	translated	
 src/iso19111/factory.rs	iso19111::factory::as_geodetic	fn	8	translated	
-src/iso19111/factory.rs	iso19111::factory::assign_missing_conversion_crs	fn	61	translated	
+src/iso19111/factory.rs	iso19111::factory::assign_missing_conversion_crs	fn	64	translated	
 src/iso19111/factory.rs	iso19111::factory::attach	fn	13	opaque	opaque: method Connection::execute
 src/iso19111/factory.rs	iso19111::factory::auth_name_code_in	fn	42	translated	
 src/iso19111/factory.rs	iso19111::factory::authority_restricts	fn	5	translated	
@@ -2146,6 +2146,7 @@ src/iso19111/factory.rs	iso19111::factory::step_endpoints	fn	13	translated
 src/iso19111/factory.rs	iso19111::factory::steps_accuracy	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::superseded_by_listed	fn	38	translated	
 src/iso19111/factory.rs	iso19111::factory::transformation_step_count	fn	15	translated	
+src/iso19111/factory.rs	iso19111::factory::undoes_projection	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::use_only_replaced_operations	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::useless_pivot	fn	23	translated	
 src/iso19111/factory.rs	iso19111::factory::with_endpoints_of	fn	23	translated	
@@ -2396,6 +2397,7 @@ src/iso19111/json.rs	iso19111::json::json_code	fn	13	translated
 src/iso19111/json.rs	iso19111::json::json_version	fn	11	translated	
 src/iso19111/json.rs	iso19111::json::lenient_projected_json	fn	16	translated	
 src/iso19111/json.rs	iso19111::json::named_unit	fn	16	translated	
+src/iso19111/json.rs	iso19111::json::not_an_axis	fn	3	translated	
 src/iso19111/json.rs	iso19111::json::object_from_name	fn	42	translated	
 src/iso19111/json.rs	iso19111::json::object_from_urn	fn	32	translated	
 src/iso19111/json.rs	iso19111::json::one_axis	fn	6	translated	
@@ -2406,7 +2408,7 @@ src/iso19111/json.rs	iso19111::json::parameter_unit	fn	27	translated
 src/iso19111/json.rs	iso19111::json::proj_based_operation_of_text	fn	26	translated	
 src/iso19111/json.rs	iso19111::json::read_axes	fn	13	translated	
 src/iso19111/json.rs	iso19111::json::read_axis	fn	16	translated	
-src/iso19111/json.rs	iso19111::json::read_cartesian_cs	fn	13	translated	
+src/iso19111/json.rs	iso19111::json::read_cartesian_cs	fn	11	translated	
 src/iso19111/json.rs	iso19111::json::read_conversion	fn	36	translated	
 src/iso19111/json.rs	iso19111::json::read_coordinate_metadata	fn	30	translated	
 src/iso19111/json.rs	iso19111::json::read_coordinate_system	fn	42	translated	
@@ -2417,7 +2419,7 @@ src/iso19111/json.rs	iso19111::json::read_datum	fn	42	translated
 src/iso19111/json.rs	iso19111::json::read_datum_identified	fn	10	translated	
 src/iso19111/json.rs	iso19111::json::read_derived	fn	8	translated	
 src/iso19111/json.rs	iso19111::json::read_derived_projected	fn	19	translated	
-src/iso19111/json.rs	iso19111::json::read_ellipsoidal_cs	fn	24	translated	
+src/iso19111/json.rs	iso19111::json::read_ellipsoidal_cs	fn	22	translated	
 src/iso19111/json.rs	iso19111::json::read_engineering_crs	fn	10	translated	
 src/iso19111/json.rs	iso19111::json::read_engineering_datum	fn	8	translated	
 src/iso19111/json.rs	iso19111::json::read_ensemble	fn	29	translated	
@@ -2846,7 +2848,7 @@ src/iso19111/crs_ops.rs	iso19111::model::Crs::alter_geodetic_crs	fn	39	translate
 src/iso19111/model.rs	iso19111::model::Crs::alter_id	fn	7	translated	
 src/iso19111/model.rs	iso19111::model::Crs::alter_name	fn	15	translated	
 src/iso19111/model.rs	iso19111::model::Crs::authority_code	fn	7	translated	
-src/iso19111/bound.rs	iso19111::model::Crs::bound_to_wgs84	fn	21	translated	
+src/iso19111/bound.rs	iso19111::model::Crs::bound_to_wgs84	fn	28	translated	
 src/iso19111/model.rs	iso19111::model::Crs::canonical_bound_crs	fn	6	translated	
 src/iso19111/bound.rs	iso19111::model::Crs::create_bound_crs_to_wgs84_if_possible	fn	16	translated	
 src/iso19111/crs_ops.rs	iso19111::model::Crs::demote_to_2d	fn	21	translated	
@@ -4193,7 +4195,7 @@ src/iso19111/wkt.rs	iso19111::wkt::export_prime_meridian	fn	39	translated
 src/iso19111/wkt.rs	iso19111::wkt::export_projected	fn	148	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_projected_ellipsoidal_height	fn	44	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_source_and_target	fn	34	translated	
-src/iso19111/wkt.rs	iso19111::wkt::export_spherical	fn	19	translated	
+src/iso19111/wkt.rs	iso19111::wkt::export_spherical	fn	33	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_transformation	fn	81	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_vertical	fn	64	translated	
 src/iso19111/wkt.rs	iso19111::wkt::export_vertical_datum	fn	61	translated	
@@ -6415,7 +6417,7 @@ src/projections/models/json.rs	projections::models::json::Parser::number	fn	44	t
 src/projections/models/json.rs	projections::models::json::Parser::object	fn	22	translated	fuel,panic
 src/projections/models/json.rs	projections::models::json::Parser::peek	fn	4	translated	
 src/projections/models/json.rs	projections::models::json::Parser::skip	fn	9	translated	fuel
-src/projections/models/json.rs	projections::models::json::Parser::string	fn	43	translated	fuel,panic
+src/projections/models/json.rs	projections::models::json::Parser::string	fn	46	translated	fuel,panic
 src/projections/models/json.rs	projections::models::json::Parser::value	fn	15	translated	
 src/projections/models/json.rs	projections::models::json::Value	enum	13	translated	
 src/projections/models/json.rs	projections::models::json::Value::as_array	fn	6	translated	
@@ -7186,7 +7188,7 @@ src/projinfo.rs	projinfo::load_side	fn	45	translated
 src/projinfo.rs	projinfo::looks_like_json	fn	3	translated	
 src/projinfo.rs	projinfo::looks_like_wkt	fn	11	translated	
 src/projinfo.rs	projinfo::missing_grids	fn	37	translated	
-src/projinfo.rs	projinfo::name_like	fn	4	translated	
+src/projinfo.rs	projinfo::name_like	fn	6	translated	
 src/projinfo.rs	projinfo::named_object	fn	27	translated	
 src/projinfo.rs	projinfo::not_a_crs	fn	3	translated	
 src/projinfo.rs	projinfo::operation_heading	fn	57	translated	
@@ -7276,7 +7278,7 @@ src/projsync.rs	projsync::Reader	struct	5	translated
 src/projsync.rs	projsync::Reader::array	fn	22	translated	fuel,panic
 src/projsync.rs	projsync::Reader::enter	fn	7	translated	
 src/projsync.rs	projsync::Reader::error	fn	6	translated	
-src/projsync.rs	projsync::Reader::hex4	fn	10	translated	
+src/projsync.rs	projsync::Reader::hex4	fn	11	translated	
 src/projsync.rs	projsync::Reader::literal	fn	8	translated	
 src/projsync.rs	projsync::Reader::number	fn	39	translated	fuel
 src/projsync.rs	projsync::Reader::object	fn	33	translated	fuel,panic

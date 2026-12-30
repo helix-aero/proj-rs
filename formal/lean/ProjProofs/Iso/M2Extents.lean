@@ -3,6 +3,7 @@ import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.factory.s04
+import ProjModel.Gen.iso19111.factory.s06
 
 /-! # `iso19111::factory`: areas, ellipsoids and identifiers derived from others -/
 

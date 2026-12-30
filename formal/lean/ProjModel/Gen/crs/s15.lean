@@ -65,6 +65,7 @@ import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.factory.s04
 import ProjModel.Gen.iso19111.factory.s05
+import ProjModel.Gen.iso19111.factory.s06
 import ProjModel.Gen.iso19111.factory.s09
 import ProjModel.Gen.iso19111.factory.s10
 import ProjModel.Gen.iso19111.geodetic_ops.s00
@@ -2667,11 +2668,15 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let t'13 := Gen.iso19111.factory.append_geographic_geocentric_tail (α := α) steps target
   steps := t'13
   let t'14 ← (Gen.iso19111.wkt_import.check_steps_chaining (α := α)) steps source target
+  let first := (Rs.getO steps 0).bind (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => ((Gen.iso19111.factory.effective_endpoints (α := α)) step).1)
+  let source'17 := (let t'15 := first; match t'15 with | some first'16 => (if (¬ (((Gen.iso19111.factory.same_registered_crs (α := α)) first'16 source) = true)) then first'16 else (match t'15 with | _ => source)) | _ => (match t'15 with | _ => source))
+  let last := (steps.back?).bind (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => ((Gen.iso19111.factory.effective_endpoints (α := α)) step).2)
+  let target'20 := (let t'18 := last; match t'18 with | some last'19 => (if (¬ (((Gen.iso19111.factory.same_registered_crs (α := α)) last'19 target) = true)) then last'19 else (match t'18 with | _ => target)) | _ => (match t'18 with | _ => target))
   let interpolation := (Gen.iso19111.buildop.concatenation_interpolation_of_steps (α := α)) steps
   let accuracy_text := ((Gen.iso19111.factory.accuracy_of (α := α)) (Rs.idx row (6 : Int))).bind (fun (_ : α) => (Gen.iso19111.factory.accuracy_text (α := α)) (Rs.idx row (6 : Int)))
   let accuracy := if (Gen.iso19111.factory.Cell.empty (α := α) (Rs.idx row (6 : Int))) = true then ((Gen.iso19111.factory.steps_accuracy (α := α)) steps) else ((Gen.iso19111.factory.accuracy_of (α := α)) (Rs.idx row (6 : Int)))
-  let t'15 ← Gen.iso19111.factory.AuthorityFactory.properties (α := α) self code (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (8 : Int)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))) "concatenated_operation"
-  return ({ identified := t'15, steps := steps, source := some source, target := some target, accuracy := accuracy, accuracy_text := accuracy_text, version := (Gen.iso19111.factory.optional_text (α := α)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (7 : Int))), computed_name := false, source_epoch := none, target_epoch := none, proj_based := none, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α))
+  let t'21 ← Gen.iso19111.factory.AuthorityFactory.properties (α := α) self code (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int))) (Rs.idx row (8 : Int)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int))) "concatenated_operation"
+  return ({ identified := t'21, steps := steps, source := some source'17, target := some target'20, accuracy := accuracy, accuracy_text := accuracy_text, version := (Gen.iso19111.factory.optional_text (α := α)) (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (7 : Int))), computed_name := false, source_epoch := none, target_epoch := none, proj_based := none, interpolation := interpolation } : (Gen.iso19111.model.ConcatenatedOperation α))
 
 @[nospecialize] def Gen.iso19111.factory.AuthorityFactory.create_compound_crs.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (self : (Gen.iso19111.factory.AuthorityFactory α)) (code : String) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CompoundCRS α)) := do
   let t'1 ← Except.mapError (fun (_ : Gen.iso19111.model.FactoryError) => (Gen.iso19111.model.FactoryError.missing (α := α)) "compound CRS" self.authority code) (Gen.iso19111.factory.AuthorityFactory.one (α := α) self "SELECT name, horiz_crs_auth_name, horiz_crs_code, vertical_crs_auth_name, vertical_crs_code, deprecated FROM compound_crs WHERE auth_name = ? AND code = ?" code)
@@ -5487,7 +5492,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       return Gen.iso19111.json.UserObject.Crs crs
     | _ =>
       pure ()
-    if ¬ ((Rs.contains text'1 (Rs.pChar '[')) = true) then
+    if ¬ (((Gen.iso19111.json.opens_as_wkt (α := α)) (Rs.trimStart text'1)) = true) then
       let t'10 ← ((rec' ()).part1.iso19111_json_object_from_name) text'1 db'5
       match t'10 with
       | some object =>
@@ -6303,12 +6308,15 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   if ((Gen.iso19111.bound.several_unrelated_domains (α := α)) self) = true then
     return none
   let authority := (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => Gen.iso19111.model.Identifier.code_space' (α := α) identifier) (Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) self) 0)).getD ((fun (_ : Unit) => "") ())
-  match self with
-  | Gen.iso19111.model.Crs.Vertical _ =>
-    return (← ((rec' ()).part0.iso19111_bound_vertical_bound) self db authority)
-  | _ =>
-    pure ()
-  ((rec' ()).part0.iso19111_bound_horizontal_bound) self db authority
+  let t'3 ← (Gen.iso19111.factory.candidate_authorities (α := α)) db "" authority "EPSG"
+  for allowed in t'3 do
+    let bound := match self with | Gen.iso19111.model.Crs.Vertical _ => ((rec' ()).part0.iso19111_bound_vertical_bound) self db allowed | _ => ((rec' ()).part0.iso19111_bound_horizontal_bound) self db allowed
+    match bound with
+    | .ok (some bound'4) =>
+      return some bound'4
+    | _ =>
+      pure ()
+  return none
 
 @[nospecialize] def Gen.iso19111.model.Crs.create_bound_crs_to_wgs84_if_possible.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (self : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Gen.iso19111.model.Crs α) :=
   ((rec' ()).part2.iso19111_model_Crs_bound_to_wgs84 self db).toOption.join.getD self

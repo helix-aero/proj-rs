@@ -61,9 +61,9 @@ namespace ProjModel
     | return (Gen.iso19111.model.EllipsoidalCS.create_latitude_longitude (α := α)) (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
   let mut built : (Array (Gen.iso19111.model.Axis α)) := #[]
   for axis in axes do
-    let some axis'1 := Gen.crs_text.Value.as_object (α := α) axis
-      | continue
-    let t'3 ← (Gen.iso19111.json.read_axis (α := α)) axis'1 (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
+    let t'1 ← Rs.okOr (Gen.crs_text.Value.as_object (α := α) axis) ((fun (_ : Unit) => Gen.iso19111.json.not_an_axis (α := α)) ())
+    let axis'2 := t'1
+    let t'3 ← (Gen.iso19111.json.read_axis (α := α)) axis'2 (Gen.iso19111.model.UnitOfMeasure.degree (α := α))
     built := built.push t'3
   if ((Int.ofNat built.size) = (2 : Int)) ∨ ((Int.ofNat built.size) = (3 : Int)) then
     return ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := built } : (Gen.iso19111.model.EllipsoidalCS α))
@@ -75,9 +75,9 @@ namespace ProjModel
     | return (Gen.iso19111.model.CartesianCS.create_easting_northing (α := α)) (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
   let mut built : (Array (Gen.iso19111.model.Axis α)) := #[]
   for axis in axes do
-    let some axis'1 := Gen.crs_text.Value.as_object (α := α) axis
-      | continue
-    let t'3 ← (Gen.iso19111.json.read_axis (α := α)) axis'1 (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
+    let t'1 ← Rs.okOr (Gen.crs_text.Value.as_object (α := α) axis) ((fun (_ : Unit) => Gen.iso19111.json.not_an_axis (α := α)) ())
+    let axis'2 := t'1
+    let t'3 ← (Gen.iso19111.json.read_axis (α := α)) axis'2 (Gen.iso19111.model.UnitOfMeasure.metre (α := α))
     built := built.push t'3
   (Gen.iso19111.model.CartesianCS.create (α := α)) built
 

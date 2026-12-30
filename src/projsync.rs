@@ -893,7 +893,8 @@ impl Reader<'_> {
         let digits = self
             .bytes
             .get(self.position..self.position + 4)
-            .ok_or_else(|| self.error("short unicode escape"))?;
+            .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+            .ok_or_else(|| self.error("bad unicode escape"))?;
         let text = std::str::from_utf8(digits).map_err(|_| self.error("bad unicode escape"))?;
         let value = u32::from_str_radix(text, 16).map_err(|_| self.error("bad unicode escape"))?;
         self.position += 4;

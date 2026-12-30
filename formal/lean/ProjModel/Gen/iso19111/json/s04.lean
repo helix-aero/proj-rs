@@ -744,6 +744,26 @@ structure Gen.iso19111.json.read_urn_object.Cycle (α : Type) [Num α] where
   writer := t'16
   return writer
 
+@[nospecialize] def Gen.iso19111.json.write_spherical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.SphericalGeodeticCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
+  let mut writer := writer
+  let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
+  writer := t'2
+  let t'4 := Gen.iso19111.json.Writer.string (α := α) writer "GeodeticCRS"
+  writer := t'4
+  let t'6 := Gen.iso19111.json.write_name (α := α) writer crs.identified.name
+  writer := t'6
+  let t'8 ← Gen.iso19111.json.write_datum_or_ensemble (α := α) writer crs.datum crs.ensemble db place.chain
+  writer := t'8
+  let t'10 := Gen.iso19111.json.Writer.key (α := α) writer "coordinate_system"
+  writer := t'10
+  let t'12 ← Gen.iso19111.json.write_cs (α := α) writer ({ subtype := "spherical", axes := crs.coordinate_system.axes, identifiers := crs.coordinate_system.identified.identifiers } : (Gen.iso19111.json.SystemParts α)) db place.chain
+  writer := t'12
+  let t'14 := Gen.iso19111.json.write_deformation_models (α := α) writer ((Gen.iso19111.json.dynamic_model (α := α)) crs.datum)
+  writer := t'14
+  let t'16 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
+  writer := t'16
+  return writer
+
 @[nospecialize] def Gen.iso19111.json.write_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.ProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
   let mut writer := writer
   let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
@@ -765,22 +785,25 @@ structure Gen.iso19111.json.read_urn_object.Cycle (α : Type) [Num α] where
     let base_place := (Gen.iso19111.json.Place.inside (α := α)) place.chain ((Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.GeocentricCRS.identifiers (α := α) base)) Gen.iso19111.json.Allow.Asked
     let t'16 ← Gen.iso19111.json.write_geocentric (α := α) writer base db base_place
     writer := t'16
-  | Gen.iso19111.model.GeodeticCRS.Spherical _ =>
-    throw (Gen.iso19111.model.FactoryError.Format "PROJJSON export of a spherical base CRS is not built")
-  let t'19 := Gen.iso19111.json.Writer.end_object (α := α) writer
-  writer := t'19
-  let t'21 := Gen.iso19111.json.Writer.key (α := α) writer "conversion"
+  | Gen.iso19111.model.GeodeticCRS.Spherical base =>
+    let identifiers := (Gen.iso19111.json.ident (α := α)) base.identified.identifiers
+    let base_place := (Gen.iso19111.json.Place.inside (α := α)) place.chain identifiers Gen.iso19111.json.Allow.Asked
+    let t'19 ← Gen.iso19111.json.write_spherical (α := α) writer base db base_place
+    writer := t'19
+  let t'21 := Gen.iso19111.json.Writer.end_object (α := α) writer
   writer := t'21
+  let t'23 := Gen.iso19111.json.Writer.key (α := α) writer "conversion"
+  writer := t'23
   let conversion := Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) crs
   let conversion_place := (Gen.iso19111.json.Place.inside (α := α)) place.chain ((Gen.iso19111.json.ident (α := α)) (Gen.iso19111.model.Conversion.identifiers (α := α) conversion)) Gen.iso19111.json.Allow.Plain
-  let t'23 ← Gen.iso19111.json.write_conversion (α := α) writer conversion db conversion_place
-  writer := t'23
-  let t'25 := Gen.iso19111.json.Writer.key (α := α) writer "coordinate_system"
+  let t'25 ← Gen.iso19111.json.write_conversion (α := α) writer conversion db conversion_place
   writer := t'25
-  let t'27 ← Gen.iso19111.json.write_cs (α := α) writer ({ subtype := "Cartesian", axes := Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs), identifiers := (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs).identified.identifiers } : (Gen.iso19111.json.SystemParts α)) db place.chain
+  let t'27 := Gen.iso19111.json.Writer.key (α := α) writer "coordinate_system"
   writer := t'27
-  let t'29 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
+  let t'29 ← Gen.iso19111.json.write_cs (α := α) writer ({ subtype := "Cartesian", axes := Gen.iso19111.model.CartesianCS.axes' (α := α) (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs), identifiers := (Gen.iso19111.model.ProjectedCRS.coordinate_system' (α := α) crs).identified.identifiers } : (Gen.iso19111.json.SystemParts α)) db place.chain
   writer := t'29
+  let t'31 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
+  writer := t'31
   return writer
 
 @[nospecialize] def Gen.iso19111.json.write_derived_projected {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.DerivedProjectedCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
@@ -901,26 +924,6 @@ structure Gen.iso19111.json.read_urn_object.Cycle (α : Type) [Num α] where
   writer := t'16
   let t'18 := Gen.iso19111.json.write_id_if (α := α) writer place (Gen.iso19111.niche.ParametricCRS.identifiers (α := α) crs) db
   writer := t'18
-  return writer
-
-@[nospecialize] def Gen.iso19111.json.write_spherical {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.model.SphericalGeodeticCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do
-  let mut writer := writer
-  let t'2 := Gen.iso19111.json.Writer.key (α := α) writer "type"
-  writer := t'2
-  let t'4 := Gen.iso19111.json.Writer.string (α := α) writer "GeodeticCRS"
-  writer := t'4
-  let t'6 := Gen.iso19111.json.write_name (α := α) writer crs.identified.name
-  writer := t'6
-  let t'8 ← Gen.iso19111.json.write_datum_or_ensemble (α := α) writer crs.datum crs.ensemble db place.chain
-  writer := t'8
-  let t'10 := Gen.iso19111.json.Writer.key (α := α) writer "coordinate_system"
-  writer := t'10
-  let t'12 ← Gen.iso19111.json.write_cs (α := α) writer ({ subtype := "spherical", axes := crs.coordinate_system.axes, identifiers := crs.coordinate_system.identified.identifiers } : (Gen.iso19111.json.SystemParts α)) db place.chain
-  writer := t'12
-  let t'14 := Gen.iso19111.json.write_deformation_models (α := α) writer ((Gen.iso19111.json.dynamic_model (α := α)) crs.datum)
-  writer := t'14
-  let t'16 := Gen.iso19111.json.write_base (α := α) writer crs.identified place db
-  writer := t'16
   return writer
 
 @[nospecialize] def Gen.iso19111.json.write_temporal {α : Type} [Num α] (writer : Gen.iso19111.json.Writer) (crs : (Gen.iso19111.niche.TemporalCRS α)) (db : (Gen.iso19111.factory.DatabaseContext α)) (place : Gen.iso19111.json.Place) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer) := do

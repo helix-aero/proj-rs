@@ -30,6 +30,14 @@ rest is outside semver.
 - `urn:ogc:def:coordinateOperation,` with operations that do not follow each other is refused: they were joined all the same.
 - A compound CRS whose parts are not a horizontal then a vertical CRS (or any spatial CRS then a temporal or parametric one) is refused, as
   in PROJ: two vertical CRSs gave two geoid corrections.
+- `cct` reads an operation by its URN, its name in any case, its PROJJSON, and by a code of any authority.
+- A name with square brackets, such as `ETRS89-BEL [BEREF2011]`, is no longer taken for WKT.
+- `EPSG:10778` is written with its last step reversed, as it runs. `EPSG:9731`, `EPSG:10146`, `EPSG:12091` and `EPSG:12092` are written with
+  the CRSs their steps start from and lead to, as in PROJ.
+- PROJJSON is written for a projected CRS on planetocentric latitudes (`IAU_2015:19987` and the 1,767 others of the planets), and its WKT1 has the unit of its base.
+- The PROJ string of a CRS of ESRI or IGNF has the `+towgs84` of its EPSG transformation: `ESRI:102581` was written without its 360 m shift.
+- A pipeline that swaps the axes before Krovak, and not after it, is no longer read as the south-west Krovak CRS.
+- PROJJSON: an axis without a direction and a `\u` without four hexadecimal digits are refused.
 - `cs2cs` applies a third axis that points down, `+axis=end`: the height was printed with the opposite sign.
 - A WKT or PROJJSON number too large for a double, `inf` and `nan` are refused, as in PROJ: a CRS was read with an infinite longitude, and
   its PROJJSON was not JSON.

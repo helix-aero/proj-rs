@@ -1,10 +1,10 @@
-import ProjProofs.Core.SeriesRoundTrip
+import ProjProofs.Core.PolyReflect
 
 /-! # `projmath`: the round trip of the conformal latitude -/
 
 namespace ProjModel.Gen.projmath
 
-open Real LemmasB
+open Real LemmasB Reflect
 
 set_option maxRecDepth 100000 in
 /-- The table from `Geographic` to `Conformal`. -/
@@ -458,8 +458,7 @@ def conformal15 : List (ℤ × ℕ × ℕ) :=
   (141609937822165190012679090634387514982400, 29, 27), (26313545100018029979335234579858632736768, 29, 28),
   (-20456268137943246819588509108303770419200, 29, 29), (-6634775682482737613515209672918390800384, 29, 30)]
 
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 1000000 in
+set_option maxRecDepth 100000 in
 /-- Every term up to `n⁶` cancels. -/
 theorem conformal_left (n c : ℝ) :
     left (n ^ 1 * ((-(2)) + n * ((2 / 3) + n * ((4 / 3) + n * ((-(82 / 45)) + n * ((32 / 45) + n * (4642 /
@@ -476,12 +475,27 @@ theorem conformal_left (n c : ℝ) :
           evalList conformal9 n c + evalList conformal10 n c + evalList conformal11 n c + evalList conformal12 n c +
           evalList conformal13 n c + evalList conformal14 n c + evalList conformal15 n c) /
         933197991718291420308837890625) := by
-  unfold left evalList
-  simp only [conformal1, conformal2, conformal3, conformal4, conformal5, conformal6, conformal7, conformal8,
-    conformal9, conformal10, conformal11, conformal12, conformal13, conformal14, conformal15, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil]
-  push_cast
-  ring
+  have h := same (leftE
+      (coef 1 [-(2), 2 / 3, 4 / 3, -(82 / 45), 32 / 45, 4642 / 4725])
+      (coef 2 [5 / 3, -(16 / 15), -(13 / 9), 904 / 315, -(1522 / 945)])
+      (coef 3 [-(26 / 15), 34 / 21, 8 / 5, -(12686 / 2835)])
+      (coef 4 [1237 / 630, -(12 / 5), -(24832 / 14175)])
+      (coef 5 [-(734 / 315), 109598 / 31185])
+      (coef 6 [444337 / 155925])
+      (coef 1 [2, -(2 / 3), -(2), 116 / 45, 26 / 45, -(2854 / 675)])
+      (coef 2 [7 / 3, -(8 / 5), -(227 / 45), 2704 / 315, 2323 / 945])
+      (coef 3 [56 / 15, -(136 / 35), -(1262 / 105), 73814 / 2835])
+      (coef 4 [4279 / 630, -(332 / 35), -(399572 / 14175)])
+      (coef 5 [4174 / 315, -(144838 / 6237)])
+      (coef 6 [601676 / 22275]))
+    (.mul (.pow .n 7) (.mul (total [conformal1, conformal2, conformal3, conformal4, conformal5, conformal6, conformal7, conformal8, conformal9, conformal10, conformal11, conformal12, conformal13, conformal14, conformal15])
+      (.q (1 / 933197991718291420308837890625)))) (by decide +kernel) n c
+  rw [leftE_val] at h
+  simp only [E.val, coef, total_val, List.foldr, Rat.cast_zero, mul_zero, add_zero] at h
+  push_cast at h
+  refine (Eq.trans ?_ h).trans ?_
+  · congr 1
+  · ring
 
 set_option maxHeartbeats 4000000 in
 /-- From the geographic latitude to the conformal one and back, by the two tables. -/

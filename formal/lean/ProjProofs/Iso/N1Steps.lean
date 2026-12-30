@@ -315,11 +315,28 @@ theorem n1_get_point_motion_operations_for (f : AuthorityFactory α) (crs : Geod
   · exact rest_ok () _
   · exact Ok.pure none'
 
-/-- A concatenated operation of the registry goes between the two CRSs its row names, and its steps are chained from the first to the second:
-a chain with a hole is refused, never given back. -/
+private theorem end_of (o : Option (Crs α)) (d : Crs α) :
+    (match o with
+      | some f => if ¬ (same_registered_crs f d = true) then f else (match o with | _ => d)
+      | _ => (match o with | _ => d)) = d ∨
+    o = some (match o with
+      | some f => if ¬ (same_registered_crs f d = true) then f else (match o with | _ => d)
+      | _ => (match o with | _ => d)) := by
+  cases o with
+  | none => exact .inl rfl
+  | some f =>
+    by_cases h : same_registered_crs f d = true
+    · left; simp [h]
+    · right; simp [h]
+
+/-- The steps of a concatenated operation of the registry are chained from the first of the two CRSs its row names to the second: a chain with
+a hole is refused, never given back. The operation goes from the CRS its first step starts from to the one its last step leads to, or, where a
+step names none, between those of the row. -/
 theorem n1_concatenated (f : AuthorityFactory α) (code : String) (grids : AlternativeGridNames) :
     Ok (fun c : ConcatenatedOperation α => ∃ sql row source target, f.one sql code = .ok row
-      ∧ Wears c.identified f code (Rs.idx row 0).text (Rs.idx row 8) ∧ c.source = some source ∧ c.target = some target
+      ∧ Wears c.identified f code (Rs.idx row 0).text (Rs.idx row 8)
+      ∧ (∃ s, c.source = some s ∧ (s = source ∨ ((Rs.getO c.steps 0).bind fun p => (effective_endpoints p).1) = some s))
+      ∧ (∃ t, c.target = some t ∧ (t = target ∨ (c.steps.back?.bind fun p => (effective_endpoints p).2) = some t))
       ∧ AuthorityFactory.create_shared_crs.once (Gen.crs.ignf_definition.deep 999999) (f.child (Rs.idx row 2).text) (Rs.idx row 3).text = .ok source
       ∧ AuthorityFactory.create_shared_crs.once (Gen.crs.ignf_definition.deep 999999) (f.child (Rs.idx row 4).text) (Rs.idx row 5).text = .ok target
       ∧ wkt_import.check_steps_chaining c.steps source target = .ok ()) (f.concatenated code grids) := by
@@ -329,8 +346,8 @@ theorem n1_concatenated (f : AuthorityFactory α) (code : String) (grids : Alter
   dsimp only
   refine Ok.ite (fun _ v hv => by cases hv) (fun _ => Ok.bind (fun source hs => Ok.bind (fun target ht => ?_)))
   refine Ok.ite (fun _ => Ok.bind (fun steps _ => ?_)) (fun _ => ?_)
-  · exact Ok.bind (fun u hu => Ok.bind (fun i hi => Ok.pure ⟨_, row, source, target, hr, wears hi, rfl, rfl, hs, ht, hu⟩))
-  · exact Ok.bind (fun u hu => Ok.bind (fun i hi => Ok.pure ⟨_, row, source, target, hr, wears hi, rfl, rfl, hs, ht, hu⟩))
+  · exact Ok.bind (fun u hu => Ok.bind (fun i hi => Ok.pure ⟨_, row, source, target, hr, wears hi, ⟨_, rfl, end_of _ _⟩, ⟨_, rfl, end_of _ _⟩, hs, ht, hu⟩))
+  · exact Ok.bind (fun u hu => Ok.bind (fun i hi => Ok.pure ⟨_, row, source, target, hr, wears hi, ⟨_, rfl, end_of _ _⟩, ⟨_, rfl, end_of _ _⟩, hs, ht, hu⟩))
 
 /-- An operation of the third table, when it is not a WKT text, goes between the two CRSs its row names, under the code asked for. It is a
 conversion exactly for the five methods of EPSG that change a height into a depth, a unit or the order of the axes. -/

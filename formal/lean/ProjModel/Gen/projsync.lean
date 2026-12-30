@@ -217,7 +217,7 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.projsync.Reader.hex4 {α : Type} [Num α] (self : Gen.projsync.Reader) : (Except String (Int × Gen.projsync.Reader)) := do
   let mut self := self
-  let t'1 ← Rs.okOr (if self.position ≤ (self.position + (4 : Int)) ∧ (self.position + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.position (self.position + (4 : Int))) else none) (Gen.projsync.Reader.error (α := α) self "short unicode escape")
+  let t'1 ← Rs.okOr ((if self.position ≤ (self.position + (4 : Int)) ∧ (self.position + (4 : Int)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.position (self.position + (4 : Int))) else none).filter (fun (digits : (Array Int)) => digits.all (fun (x__ : Int) => Rs.isHex x__))) (Gen.projsync.Reader.error (α := α) self "bad unicode escape")
   let digits := t'1
   let t'2 ← Except.mapError (fun (_ : Unit) => Gen.projsync.Reader.error (α := α) self "bad unicode escape") (Rs.fromUtf8 digits)
   let text := t'2

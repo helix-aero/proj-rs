@@ -719,7 +719,7 @@ theorem t_write_temporal {w x : Writer} {c : Gen.iso19111.niche.TemporalCRS α} 
   all_goals cases h
   fill5
 
-attribute [local irreducible] write_geographic write_geocentric
+attribute [local irreducible] write_geographic write_geocentric write_spherical
 
 theorem t_write_projected {w x : Writer} {c : ProjectedCRS α} {db : Db} {p : Place}
     (h : write_projected w c db p = .ok x) : Mem w x := by
@@ -734,6 +734,7 @@ theorem t_write_projected {w x : Writer} {c : ProjectedCRS α} {db : Db} {p : Pl
     · first
       | exact t_write_geographic (by assumption)
       | exact t_write_geocentric (by assumption)
+      | exact t_write_spherical (by assumption)
     · fill5
 
 attribute [local irreducible] write_projected
@@ -749,7 +750,7 @@ theorem t_write_derived_projected {w x : Writer} {c : DerivedProjectedCRS α} {d
   · exact t_write_projected (by assumption)
   · fill5
 
-attribute [local irreducible] write_spherical write_engineering write_temporal write_parametric write_derived_projected
+attribute [local irreducible] write_engineering write_temporal write_parametric write_derived_projected
 
 local notation "Cyc" => write_abridged_transformation.Cycle α
 

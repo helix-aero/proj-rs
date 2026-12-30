@@ -2,6 +2,7 @@
 //! text is an output of `cct`, `cs2cs` or `projinfo` of PROJ 9.9.1, except for the GeoTIFF grids: the reference
 //! is built without TIFF, and their values follow from the samples of the file.
 
+use proj_rs::create_crs_from_proj_string;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -1144,4 +1145,108 @@ fn a_form_feed_is_not_a_blank_of_json() {
     };
     assert!(shifted("") && shifted(" \t\r\n"));
     assert!(!shifted("\u{c}"));
+}
+
+/// `EPSG:16031` is one conversion, however it is named.
+#[test]
+fn cct_reads_an_operation_by_its_code_its_urn_and_its_name() {
+    let point = "2 49 0 0\n";
+    let expected = run(
+        env!("CARGO_BIN_EXE_cct"),
+        &["+proj=utm", "+zone=31", "+ellps=GRS80"],
+        point,
+    );
+    assert!(expected.contains("5427937.5233"), "{expected}");
+    for name in [
+        "EPSG:16031",
+        "urn:ogc:def:coordinateOperation:EPSG::16031",
+        "UTM zone 31N",
+    ] {
+        assert_eq!(
+            run(env!("CARGO_BIN_EXE_cct"), &[name], point),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+/// The name of `EPSG:11215`, as of some 900 other objects of the database, holds square brackets.
+#[test]
+fn a_name_with_square_brackets_is_not_wkt() {
+    let text = projinfo_text("PROJJSON", "ETRS89-BEL [BEREF2011]");
+    assert!(
+        text.contains(r#""name":"ETRS89-BEL [BEREF2011]""#),
+        "{text}"
+    );
+}
+
+/// `EPSG:10778` ends with the projection TM35FIN run backwards, `EPSG:10146` starts from a compound CRS.
+#[test]
+fn a_concatenated_operation_names_the_direction_of_its_last_step() {
+    let text = |code: &str| {
+        run(
+            env!("CARGO_BIN_EXE_projinfo"),
+            &["-k", "operation", "-o", "WKT2:2019", "-q", code],
+            "",
+        )
+    };
+    let finland = text("EPSG:10778");
+    assert!(
+        finland.contains(r#"CONVERSION["Inverse of TM35FIN""#),
+        "{finland}"
+    );
+    let indonesia = text("EPSG:10146");
+    let source = indonesia.split("TARGETCRS").next().unwrap_or_default();
+    assert!(source.contains("COMPOUNDCRS["), "{indonesia}");
+}
+
+/// Mercury in planetocentric latitudes: `IAU_2015:19987` is a projected CRS on a spherical coordinate system.
+#[test]
+fn a_projected_crs_on_planetocentric_latitudes_is_written_whole() {
+    let json = projinfo_text("PROJJSON", "IAU_2015:19987");
+    assert!(json.contains(r#""subtype":"spherical""#), "{json}");
+    let wkt = projinfo_text("WKT1:GDAL", "IAU_2015:19987");
+    let base = wkt.split("PROJECTION[").next().unwrap_or_default();
+    assert!(
+        base.contains(r#"UNIT["degree",0.0174532925199433"#),
+        "{wkt}"
+    );
+    let esri = projinfo_text("WKT1:ESRI", "IAU_2015:19987");
+    assert!(
+        esri.contains(r#"GEOGCS["GCS_Mercury_2015_Ocentric""#),
+        "{esri}"
+    );
+}
+
+/// `EPSG:1193` moves NTF by -168, -60, 320 m; `ESRI:102581` is NTF with a French zone.
+#[test]
+fn the_shift_of_a_crs_of_esri_is_the_one_of_epsg() {
+    let text = projinfo_text("PROJ", "ESRI:102581");
+    assert!(text.contains("+towgs84=-168,-60,320,0,0,0,0"), "{text}");
+}
+
+/// Axes swapped before Krovak are those of the angles, not of the projected coordinates.
+#[test]
+fn a_pipeline_that_does_not_end_in_krovak_is_no_projected_crs() {
+    let krovak = "+proj=krovak +ellps=bessel";
+    let swap = "+proj=axisswap +order=-2,-1";
+    let read = |steps: &str| create_crs_from_proj_string(&format!("+proj=pipeline {steps}"));
+    assert!(read(&format!("+step {krovak} +step {swap}")).is_ok());
+    assert!(read(&format!("+step +inv {krovak}")).is_err());
+    assert!(read(&format!("+step {swap} +step {krovak}")).is_err());
+}
+
+/// RFC 8259, section 7: `\u` is followed by four hexadecimal digits. An axis has to name its direction.
+#[test]
+fn projjson_with_a_bad_escape_or_an_axis_without_direction_is_refused() {
+    let crs = |name: &str, direction: &str| {
+        format!(
+            r#"{{"type":"ProjectedCRS","name":"{name}","base_crs":{{"name":"WGS 84","datum":{{"type":"GeodeticReferenceFrame","name":"World Geodetic System 1984","ellipsoid":{{"name":"WGS 84","semi_major_axis":6378137,"inverse_flattening":298.257223563}}}},"coordinate_system":{{"subtype":"ellipsoidal","axis":[{{"name":"Geodetic latitude","abbreviation":"Lat","direction":"north","unit":"degree"}},{{"name":"Geodetic longitude","abbreviation":"Lon","direction":"east","unit":"degree"}}]}}}},"conversion":{{"name":"c","method":{{"name":"Transverse Mercator","id":{{"authority":"EPSG","code":9807}}}},"parameters":[]}},"coordinate_system":{{"subtype":"Cartesian","axis":[{{"name":"Easting","abbreviation":"E"{direction},"unit":"metre"}},{{"name":"Northing","abbreviation":"N","direction":"north","unit":"metre"}}]}}}}"#
+        )
+    };
+    let east = r#","direction":"east""#;
+    let read = |text: String| projinfo_text("PROJ", &text).contains("+proj=tmerc");
+    assert!(read(crs(r"\u0041", east)));
+    assert!(!read(crs(r"\u+041", east)));
+    assert!(!read(crs("a", "")));
 }

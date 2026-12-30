@@ -1,10 +1,10 @@
-import ProjProofs.Core.SeriesRoundTrip
+import ProjProofs.Core.PolyReflect
 
 /-! # `projmath`: from the conformal latitude to the rectifying one and back -/
 
 namespace ProjModel.Gen.projmath
 
-open Real LemmasB
+open Real LemmasB Reflect
 
 set_option maxRecDepth 100000 in
 /-- The table from `Conformal` to `Rectifying`. -/
@@ -703,8 +703,7 @@ def transverse15 : List (ℤ × ℕ × ℕ) :=
   (35080944675253295222260490734870463477843695815884800, 29, 29),
   (-5448008022057665330801937887141188852287703023484928, 29, 30)]
 
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 1000000 in
+set_option maxRecDepth 100000 in
 /-- Every term up to `n⁶` cancels. -/
 theorem transverse_left (n c : ℝ) :
     left (n ^ 1 * ((1 / 2) + n * ((-(2 / 3)) + n * ((5 / 16) + n * ((41 / 180) + n * ((-(127 / 288)) + n * (7891 /
@@ -722,12 +721,27 @@ theorem transverse_left (n c : ℝ) :
           + evalList transverse9 n c + evalList transverse10 n c + evalList transverse11 n c + evalList transverse12
           n c + evalList transverse13 n c + evalList transverse14 n c + evalList transverse15 n c) /
         29419250894357747169038898529566720000000000000) := by
-  unfold left evalList
-  simp only [transverse1, transverse2, transverse3, transverse4, transverse5, transverse6, transverse7, transverse8,
-    transverse9, transverse10, transverse11, transverse12, transverse13, transverse14, transverse15, List.map_cons,
-    List.map_nil, List.sum_cons, List.sum_nil]
-  push_cast
-  ring
+  have h := same (leftE
+      (coef 1 [1 / 2, -(2 / 3), 5 / 16, 41 / 180, -(127 / 288), 7891 / 37800])
+      (coef 2 [13 / 48, -(3 / 5), 557 / 1440, 281 / 630, -(1983433 / 1935360)])
+      (coef 3 [61 / 240, -(103 / 140), 15061 / 26880, 167603 / 181440])
+      (coef 4 [49561 / 161280, -(179 / 168), 6601661 / 7257600])
+      (coef 5 [34729 / 80640, -(3418889 / 1995840)])
+      (coef 6 [212378941 / 319334400])
+      (coef 1 [-(1 / 2), 2 / 3, -(37 / 96), 1 / 360, 81 / 512, -(96199 / 604800)])
+      (coef 2 [-(1 / 48), -(1 / 15), 437 / 1440, -(46 / 105), 1118711 / 3870720])
+      (coef 3 [-(17 / 480), 37 / 840, 209 / 4480, -(5569 / 90720)])
+      (coef 4 [-(4397 / 161280), 11 / 504, 830251 / 7257600])
+      (coef 5 [-(4583 / 161280), 108847 / 3991680])
+      (coef 6 [-(20648693 / 638668800)]))
+    (.mul (.pow .n 7) (.mul (total [transverse1, transverse2, transverse3, transverse4, transverse5, transverse6, transverse7, transverse8, transverse9, transverse10, transverse11, transverse12, transverse13, transverse14, transverse15])
+      (.q (1 / 29419250894357747169038898529566720000000000000)))) (by decide +kernel) n c
+  rw [leftE_val] at h
+  simp only [E.val, coef, total_val, List.foldr, Rat.cast_zero, mul_zero, add_zero] at h
+  push_cast at h
+  refine (Eq.trans ?_ h).trans ?_
+  · congr 1
+  · ring
 
 set_option maxHeartbeats 4000000 in
 /-- From the conformal latitude to the rectifying one and back, by the two tables. -/
