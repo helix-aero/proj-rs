@@ -47,7 +47,7 @@ namespace ProjModel
   let tolerance := (2.0e-10 : α) * (Num.max (Num.abs left_si) (Num.abs right_si))
   if (Num.abs difference) ≤ tolerance then
     return true
-  if (Gen.iso19111.model.UnitOfMeasure.kind' (α := α) (Gen.iso19111.model.Measure.unit' (α := α) left)) = Gen.iso19111.model.UnitKind.Angular then
+  if ((Gen.iso19111.model.UnitOfMeasure.kind' (α := α) (Gen.iso19111.model.Measure.unit' (α := α) left)) = Gen.iso19111.model.UnitKind.Angular) ∧ ((Gen.iso19111.model.UnitOfMeasure.kind' (α := α) (Gen.iso19111.model.Measure.unit' (α := α) right)) = Gen.iso19111.model.UnitKind.Angular) then
     let turns := Num.round (difference / (Rs.tau : α))
     let residual := difference - (turns * (Rs.tau : α))
     return decide ((Num.abs residual) ≤ tolerance)

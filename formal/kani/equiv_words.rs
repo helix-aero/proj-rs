@@ -37,3 +37,25 @@ fn an_accent_is_replaced_by_one_lower_case_letter() {
         assert!(accent_ascii(plain).is_none());
     }
 }
+
+fn any_match(_: &[char], _: usize, _: &str) -> bool {
+    kani::any()
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+#[kani::stub(matches_at, any_match)]
+fn two_names_read_in_step_come_to_their_end() {
+    let letters: [[u8; 2]; 2] = kani::any();
+    let [left, right] = letters.map(|name| name.map(char::from));
+    kani::assume(!left.contains(&'\0') && !right.contains(&'\0'));
+    let one = kani::any_where(|count| *count <= 2);
+    let other = kani::any_where(|count| *count <= 2);
+    let comparison = if kani::any() {
+        NameComparison::BiggerDifferences
+    } else {
+        NameComparison::Exact
+    };
+    let same = read_in_step(&left[..one], &right[..other], comparison);
+    kani::cover!(same && one != other);
+}

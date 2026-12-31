@@ -41,7 +41,9 @@ fn a_count_of_decimals_that_rust_cannot_write_is_refused() {
 
 #[test]
 fn a_compound_url_nested_without_end_is_refused() {
-    let url = "http://www.opengis.net/def/crs-compound?1=".repeat(2_000);
+    // A command line of Windows holds 32,767 characters.
+    let levels = if cfg!(windows) { 700 } else { 2_000 };
+    let url = "http://www.opengis.net/def/crs-compound?1=".repeat(levels);
     let output = run(env!("CARGO_BIN_EXE_projinfo"), &[&url]);
     assert_eq!(output.status.code(), Some(1));
     assert!(!output.stderr.is_empty());

@@ -6,7 +6,7 @@ sites.py [--check]
 Clippy finds the places: `indexing_slicing` leaves out the constant index of an array of known length, which the compiler checks,
 and `arithmetic_side_effects` the operations that cannot overflow. Each is counted with the function that holds it. `guarded` are the
 indices that a test of the length keeps in the array, `fitting` the operations that such a test keeps from overflowing
-(`extract/src/bin/guards`), `counting` the others that only add 1. The functions on lanes of floats (`Vector<N>`) have no integer in
+(`extract/src/bin/guards`), `counting` the others that only add 1. The functions on lanes of floats (`Vector<N>`, methods of its traits included) have no integer in
 their operations: only their indices are counted. With PROJ_FORMAL_SITES=<file>, Clippy's answer is
 kept in that file, or read from it.
 """
@@ -60,8 +60,13 @@ def adds_one(lines, place):
 
 
 def on_lanes(lines, function):
-    header = "\n".join(lines[function[0] - 1 : function[1]]).split("{")[0]
-    return re.search(r"\bVector<", header) is not None
+    def depth(line):
+        return len(line) - len(line.lstrip())
+
+    first = function[0] - 1
+    around = next((line for line in reversed(lines[:first]) if line.strip() and depth(line) < depth(lines[first])), "")
+    header = "\n".join(lines[first : function[1]]).split("{")[0]
+    return re.search(r"\bVector<", header + around) is not None
 
 
 def functions(path):

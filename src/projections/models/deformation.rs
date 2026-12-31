@@ -268,8 +268,8 @@ fn hgrid_interpolate(
         } else {
             return Err(TransformError::OutsideGrid);
         }
-    } else if ix + 1 >= i32_width(grid.width) {
-        if ix + 1 == i32_width(grid.width) && frct_x < 10.0 * REL {
+    } else if ix >= i32_width(grid.width) - 1 {
+        if ix == i32_width(grid.width) - 1 && frct_x < 10.0 * REL {
             ix -= 1;
             frct_x = 1.0;
         } else {
@@ -283,8 +283,8 @@ fn hgrid_interpolate(
         } else {
             return Err(TransformError::OutsideGrid);
         }
-    } else if iy + 1 >= i32_width(grid.height) {
-        if iy + 1 == i32_width(grid.height) && frct_y < 10.0 * REL {
+    } else if iy >= i32_width(grid.height) - 1 {
+        if iy == i32_width(grid.height) - 1 && frct_y < 10.0 * REL {
             iy -= 1;
             frct_y = 1.0;
         } else {

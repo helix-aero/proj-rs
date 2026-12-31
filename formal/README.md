@@ -39,7 +39,8 @@ why) or `no`.
 - An index outside an array gives a default value instead of a panic, and an integer has no bound. `sites.tsv` counts, function by
   function, the indices and the operations that Clippy cannot settle; `GAPS.md` says what settles each: Kani or Verus on the function, a
   test of the length or a search just before (`extract/src/bin/guards`), or the columns of the SQL query (`columns.tsv`).
-- A loop has fuel, and so has a recursion. When it runs out the model stops, the program does not. Verus proves that a loop ends.
+- A loop has fuel, and so has a recursion. When it runs out the model stops, the program does not. Kani and Verus prove that a loop
+  ends; `loops.tsv` says what ends each of the others. Its lines come from reading the Rust: they are not proofs.
 - `&mut` arguments are lost when a function fails. `lost.py` finds every caller that goes on after such a failure, and `lost.tsv`
   says of each one what the Rust does there; a new one stops the check.
 - State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`. What the

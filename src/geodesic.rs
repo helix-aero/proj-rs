@@ -2399,3 +2399,7 @@ pub(crate) fn degrees(radians: f64) -> f64 {
 pub(crate) fn radians(degrees: f64) -> f64 {
     degrees * DEG_TO_RAD
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/geodesic.rs"]
+mod kani_proofs;

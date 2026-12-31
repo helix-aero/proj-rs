@@ -509,3 +509,7 @@ fn antimeridian_max(data: &[f64]) -> f64 {
 fn index_f64(index: usize) -> f64 {
     index as f64
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_bounds.rs"]
+mod kani_proofs;

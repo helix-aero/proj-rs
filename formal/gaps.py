@@ -87,6 +87,11 @@ def main():
         c["counting checked"] += int(site["counting"]) if by else 0
         if any(has.values()) and not by:
             left.append((has["index"], has["arithmetic"], has["loop"], file, item))
+    told = {(r["file"], r["item"]) for r in rows(FORMAL / "loops.tsv")}
+    ends = {(file, item) for _, _, loop, file, item in left if loop}
+    for why, items in (("no line in loops.tsv for", ends - told), ("checked, or without a loop: take out of loops.tsv", told - ends)):
+        for file, item in sorted(items):
+            print(f"{why} {item} of {file}", file=sys.stderr)
     total = collections.Counter()
     for c in table.values():
         total.update(c)
@@ -110,6 +115,7 @@ def main():
         f"| … such operations | {total['arithmetic sites']} | {total['arithmetic sites checked']} |",
         f"| … of which add 1 to a counter | {total['counting']} | {total['counting checked']} |",
         f"| Functions with a loop without a fixed count | {total['loop']} | {total['loop checked']} |",
+        f"| … the others, read one by one: what ends each is in `loops.tsv` | {len(ends)} | 0 |",
         "",
         f"{count['kani']} lines of Kani harnesses, {count['verus']} lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.",
         "",

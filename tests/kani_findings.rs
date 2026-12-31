@@ -1,5 +1,6 @@
 //! Answers that the Kani harnesses of `formal/kani` found wrong, where PROJ is right or refuses.
 
+use proj_rs::iso19111::{Equivalence, Measure, ParameterValue, UnitOfMeasure};
 use proj_rs::Proj;
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
@@ -111,4 +112,49 @@ fn a_bounding_box_is_finite() {
     let args = ["--bbox", "nan,0,1,1", "-s", "EPSG:4326", "-t", "EPSG:4258"];
     let output = run(env!("CARGO_BIN_EXE_projinfo"), &args, "");
     assert_ne!(output.status.code(), Some(0));
+}
+
+#[test]
+fn a_velocity_grid_with_a_tiny_step_refuses_the_point() {
+    for steps in [[1e-300_f64, 0.1], [0.1, 1e-300]] {
+        let mut bytes = Vec::new();
+        for value in [40.0, 10.0, steps[0], steps[1]] {
+            bytes.extend_from_slice(&f64::to_be_bytes(value));
+        }
+        bytes.extend_from_slice(&[0, 0, 0, 4, 0, 0, 0, 4]);
+        bytes.extend_from_slice(&[0; 64]);
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("tiny_step_{:e}.gtx", steps[0]));
+        std::fs::write(&path, bytes).expect("the grid is written");
+        let args = [
+            "+proj=deformation",
+            "+dt=1",
+            "+ellps=GRS80",
+            &format!("+xy_grids={}", path.display()),
+            &format!("+z_grids={}", path.display()),
+        ];
+        let answer = run(
+            env!("CARGO_BIN_EXE_cct"),
+            &args,
+            "3200000 1100000 5400000 2020\n",
+        );
+        let text = String::from_utf8_lossy(&answer.stdout);
+        assert!(text.contains("outside grid"), "{answer:?}");
+    }
+}
+
+#[test]
+fn an_angle_is_a_length_in_neither_order() {
+    let metre = UnitOfMeasure::metre();
+    let turn_and_one = Measure::new(std::f64::consts::TAU + 1.0, UnitOfMeasure::radian());
+    let angle = ParameterValue::Measure(turn_and_one);
+    let length = ParameterValue::Measure(Measure::new(1.0, metre));
+    for criterion in [
+        Equivalence::Strict,
+        Equivalence::Equivalent,
+        Equivalence::ExceptAxisOrder,
+    ] {
+        assert!(!angle.is_equivalent_to_with(&length, criterion));
+        assert!(!length.is_equivalent_to_with(&angle, criterion));
+    }
 }

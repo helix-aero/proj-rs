@@ -196,16 +196,16 @@ theorem x4_horizontal_grid (g : Grid ℝ) (x y : ℝ) (be bn : ℤ) (E N : ℤ �
   have last : ∀ Z : ℝ, Z = ⌊Z⌋ → Int.fract Z = 0 := fun Z h => by unfold Int.fract; linarith
   rw [if_neg fx0, dx, dy]
   rcases ax with ⟨-, a1⟩ | ⟨a1, a2⟩ <;> rcases ay with ⟨-, b1⟩ | ⟨b1, b2⟩
-  · rw [if_neg (show ¬ ⌊X⌋ + 1 ≥ g.width by omega), if_neg fy0, if_neg (show ¬ ⌊Y⌋ + 1 ≥ g.height by omega)]
+  · rw [if_neg (show ¬ ⌊X⌋ ≥ g.width - 1 by omega), if_neg fy0, if_neg (show ¬ ⌊Y⌋ ≥ g.height - 1 by omega)]
     exact x4_corners g be bn E N he hn hw.2 hh.2 _ _ _ _ (not_lt.mp fx0) a1 (not_lt.mp fy0) b1
-  · rw [if_neg (show ¬ ⌊X⌋ + 1 ≥ g.width by omega), if_neg fy0, if_pos (show ⌊Y⌋ + 1 ≥ g.height by omega), if_pos (show ⌊Y⌋ + 1 = g.height ∧ Int.fract Y < 10.0 * REL from ⟨b1, by rw [last Y b2]; exact r⟩)]
+  · rw [if_neg (show ¬ ⌊X⌋ ≥ g.width - 1 by omega), if_neg fy0, if_pos (show ⌊Y⌋ ≥ g.height - 1 by omega), if_pos (show ⌊Y⌋ = g.height - 1 ∧ Int.fract Y < 10.0 * REL from ⟨by omega, by rw [last Y b2]; exact r⟩)]
     refine (x4_corners g be bn E N he hn hw.2 hh.2 _ _ _ _ (not_lt.mp fx0) a1 (by omega) (by omega)).trans ?_
     refine congrArg Except.ok (Prod.ext ?_ ?_) <;> simp only [x4_sheet, x4_line, last Y b2, one_lit, sub_add_cancel] <;> ring
-  · rw [if_pos (show ⌊X⌋ + 1 ≥ g.width by omega), if_pos (show ⌊X⌋ + 1 = g.width ∧ Int.fract X < 10.0 * REL from ⟨a1, by rw [last X a2]; exact r⟩), if_neg fy0, if_neg (show ¬ ⌊Y⌋ + 1 ≥ g.height by omega)]
+  · rw [if_pos (show ⌊X⌋ ≥ g.width - 1 by omega), if_pos (show ⌊X⌋ = g.width - 1 ∧ Int.fract X < 10.0 * REL from ⟨by omega, by rw [last X a2]; exact r⟩), if_neg fy0, if_neg (show ¬ ⌊Y⌋ ≥ g.height - 1 by omega)]
     refine (x4_corners g be bn E N he hn hw.2 hh.2 _ _ _ _ (by omega) (by omega) (not_lt.mp fy0) b1).trans ?_
     refine congrArg Except.ok (Prod.ext ?_ ?_) <;> simp only [x4_sheet, x4_line, last X a2, one_lit, sub_add_cancel] <;> ring
-  · rw [if_pos (show ⌊X⌋ + 1 ≥ g.width by omega), if_pos (show ⌊X⌋ + 1 = g.width ∧ Int.fract X < 10.0 * REL from ⟨a1, by rw [last X a2]; exact r⟩), if_neg fy0,
-      if_pos (show ⌊Y⌋ + 1 ≥ g.height by omega), if_pos (show ⌊Y⌋ + 1 = g.height ∧ Int.fract Y < 10.0 * REL from ⟨b1, by rw [last Y b2]; exact r⟩)]
+  · rw [if_pos (show ⌊X⌋ ≥ g.width - 1 by omega), if_pos (show ⌊X⌋ = g.width - 1 ∧ Int.fract X < 10.0 * REL from ⟨by omega, by rw [last X a2]; exact r⟩), if_neg fy0,
+      if_pos (show ⌊Y⌋ ≥ g.height - 1 by omega), if_pos (show ⌊Y⌋ = g.height - 1 ∧ Int.fract Y < 10.0 * REL from ⟨by omega, by rw [last Y b2]; exact r⟩)]
     refine (x4_corners g be bn E N he hn hw.2 hh.2 _ _ _ _ (by omega) (by omega) (by omega) (by omega)).trans ?_
     refine congrArg Except.ok (Prod.ext ?_ ?_) <;> simp only [x4_sheet, x4_line, last X a2, last Y b2, one_lit, sub_add_cancel] <;> ring
 

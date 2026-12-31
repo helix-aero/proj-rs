@@ -37,3 +37,15 @@ fn a_batch_push_then_pop_gives_each_point_its_own_values() {
     }
     assert!(stack.axes[axis].is_empty());
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn two_steps_in_one_read_the_four_axes_every_f64() {
+    let four = |src: &[usize; 4]| src.iter().all(|index| *index < 4);
+    let first = Affine::new(kani::any_where(four), kani::any());
+    let next = Affine::new(kani::any_where(four), kani::any());
+    let both = first.then(next);
+    for axis in 0..4 {
+        assert!(both.src[axis] == first.src[next.src[axis]]);
+    }
+}

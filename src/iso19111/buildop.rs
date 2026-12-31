@@ -1175,7 +1175,7 @@ fn measures_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) 
     // Under `Equivalent`, an angle equals the same angle a whole turn away:
     // `-3` and `357` degrees describe one Hotine azimuth (PROJ test
     // `hotine_oblique_mercator_variant_A_export_equivalent_modulo_360`).
-    if left.unit().kind() == UnitKind::Angular {
+    if left.unit().kind() == UnitKind::Angular && right.unit().kind() == UnitKind::Angular {
         let turns = (difference / std::f64::consts::TAU).round();
         let residual = difference - turns * std::f64::consts::TAU;
         return residual.abs() <= tolerance;

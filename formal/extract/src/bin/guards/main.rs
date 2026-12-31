@@ -100,9 +100,12 @@ impl State {
                 }
                 Fact::Below(ident, place) => {
                     let (name, more) = ident.split_once('+').map_or((&*ident, 0), |(name, k)| (name, k.parse().unwrap_or(0)));
-                    self.below.insert((name.to_owned(), place.clone()));
-                    for k in 1..=more {
-                        self.below.insert((format!("{name}+{k}"), place.clone()));
+                    let others: Vec<_> = self.same.iter().filter(|(p, _)| *p == place).map(|(_, q)| q.clone()).collect();
+                    for p in others.into_iter().chain([place]) {
+                        self.below.insert((name.to_owned(), p.clone()));
+                        for k in 1..=more {
+                            self.below.insert((format!("{name}+{k}"), p.clone()));
+                        }
                     }
                 }
                 Fact::Cut(ident, place, k) => {
@@ -289,6 +292,7 @@ fn place(expr: &Expr) -> Option<Place> {
 
 struct Reader<'a> {
     reads: &'a BTreeSet<String>,
+    lends: &'a BTreeSet<String>,
     consts: &'a BTreeMap<String, usize>,
     state: State,
     sites: BTreeSet<(usize, usize)>,
@@ -496,6 +500,22 @@ impl Reader<'_> {
         let Pat::TupleStruct(some) = pat else { return };
         let (Some(Pat::Ident(name)), true) = (some.elems.first(), some.path.is_ident("Some")) else { return };
         self.position(&name.ident.to_string(), expr);
+        self.kept(&name.ident.to_string(), expr);
+    }
+
+    /// `Some(m) = _.filter(|m| m.len() == k)`: `m` has `k` places.
+    fn kept(&mut self, name: &str, expr: &Expr) {
+        let Expr::MethodCall(call) = plain(expr) else { return };
+        let (true, Some(Expr::Closure(asked))) = (call.method == "filter", call.args.first()) else { return };
+        let (Some(Pat::Ident(input)), Expr::Binary(e)) = (asked.inputs.first(), plain(&asked.body)) else { return };
+        let input = Place(vec![input.ident.to_string()]);
+        for fact in self.compare(&e.left, &e.op, &e.right).0 {
+            if let Fact::Least(p, k) = fact {
+                if p == input {
+                    self.state.learn(&[Fact::Least(Place(vec![name.to_owned()]), k)]);
+                }
+            }
+        }
     }
 
     fn position(&mut self, name: &str, expr: &Expr) {
@@ -542,6 +562,13 @@ impl Reader<'_> {
     }
 
     fn index(&mut self, e: &syn::ExprIndex) {
+        if let Expr::Array(list) = plain(&e.expr) {
+            let start = e.span().start();
+            let inside = term(&e.index).and_then(|i| self.state.under.get(&i)).is_some_and(|k| *k <= list.elems.len());
+            if self.silent == 0 && !self.state.dead && inside {
+                self.sites.insert((start.line, start.column + 1));
+            }
+        }
         let Some(p) = place(&e.expr) else { return };
         let least = self.state.least.get(&p).copied().unwrap_or(0);
         let inside = match plain(&e.index) {
@@ -1103,6 +1130,10 @@ impl Reader<'_> {
             Expr::Macro(e) if e.mac.path.is_ident("vec") => {
                 if let Ok(list) = Punctuated::<Expr, Token![,]>::parse_terminated.parse2(e.mac.tokens.clone()) {
                     self.state.least.insert(Place(vec![ident.clone()]), list.len());
+                } else if let Ok(Expr::Repeat(e)) = syn::parse_str::<Expr>(&format!("[{}]", e.mac.tokens)) {
+                    if let Some(p) = self.length_of(&e.len).filter(|p| !p.names(&ident)) {
+                        self.state.learn(&[Fact::Same(Place(vec![ident.clone()]), p)]);
+                    }
                 }
             }
             _ => {}
@@ -1121,6 +1152,9 @@ impl Reader<'_> {
                 self.state.shared.insert(ident);
             }
             Expr::Try(e) => self.position(&ident, &e.expr),
+            Expr::MethodCall(e) if self.lends.contains(&e.method.to_string()) => {
+                self.state.shared.insert(ident);
+            }
             _ => {}
         }
     }
@@ -1177,6 +1211,9 @@ struct Functions {
     found: Vec<Function>,
     shared: BTreeSet<String>,
     exclusive: BTreeSet<String>,
+    /// Names of the functions whose result holds no `&mut`, and of the others.
+    lends: BTreeSet<String>,
+    gives: BTreeSet<String>,
     /// The constants, by name; none for a value that is not written as a number.
     consts: BTreeMap<String, BTreeSet<Option<usize>>>,
 }
@@ -1196,6 +1233,15 @@ impl Functions {
             let names = if shared { &mut self.shared } else { &mut self.exclusive };
             names.insert(sig.ident.to_string());
         }
+        let lends = match &sig.output {
+            syn::ReturnType::Default => true,
+            syn::ReturnType::Type(_, kind) => {
+                let text = kind.to_token_stream().to_string();
+                let unknown = |word: &str| ["mut", "impl", "dyn", "Self"].contains(&word) || word.len() == 1;
+                !text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(unknown)
+            }
+        };
+        if lends { &mut self.lends } else { &mut self.gives }.insert(sig.ident.to_string());
         self.found.extend(block.map(|b| Function { sig: sig.clone(), block: b.clone(), inner }));
     }
 }
@@ -1335,7 +1381,16 @@ fn whole_sums(block: &Block, fit: &BTreeSet<Span>) -> Vec<Span> {
 }
 
 /// The sites of each file, each function read again with what its callers held at the last reading.
+/// Methods whose every definition here gives back a value without `&mut`: under a name that is not `mut`, it keeps its length. Those of the standard library that
+/// give back a `&mut` are left out by their names.
+fn lenders(all: &[Functions]) -> BTreeSet<String> {
+    let given = |name: &String| all.iter().any(|f| f.gives.contains(name));
+    let known = |name: &str| name == "insert" || name == "by_ref" || name.contains("mut") || name.starts_with("or_") || name.starts_with("get_or");
+    all.iter().flat_map(|f| f.lends.iter().cloned()).filter(|name| !given(name) && !known(name)).collect()
+}
+
 fn sites(all: &[Functions], reads: &BTreeSet<String>) -> Vec<Sites> {
+    let lends = lenders(all);
     let sum = |of: fn(&Functions) -> &BTreeMap<String, usize>, name: &str| -> usize {
         all.iter().map(|f| of(f).get(name).copied().unwrap_or(0)).sum()
     };
@@ -1358,7 +1413,7 @@ fn sites(all: &[Functions], reads: &BTreeSet<String>) -> Vec<Sites> {
                 let held = known.get(&function.sig.ident.to_string()).filter(|_| function.inner);
                 let state = start(function, held);
                 let calls = std::mem::take(&mut here);
-                let mut reader = Reader { reads, consts: &consts, state, sites: BTreeSet::new(), silent: 0, leaves: vec![], returns: vec![], calls, sums: BTreeSet::new() };
+                let mut reader = Reader { reads, lends: &lends, consts: &consts, state, sites: BTreeSet::new(), silent: 0, leaves: vec![], returns: vec![], calls, sums: BTreeSet::new() };
                 reader.block(&function.block);
                 kept.indices.extend(reader.sites);
                 kept.sums.extend(whole_sums(&function.block, &reader.sums));
