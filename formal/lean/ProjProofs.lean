@@ -17,3 +17,4 @@ import ProjProofs.LotB
 import ProjProofs.LotC
 import ProjProofs.LotU
 import ProjProofs.LotW
+import ProjProofs.LotX
