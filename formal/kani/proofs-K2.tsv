@@ -47,3 +47,4 @@ src/simd/drive.rs	run3_simd,groups3,Groups3::call	each_point_of_three_is_written
 src/simd/mod.rs	scalar	each_point_is_written_once_at_its_own_place_for_any_length	0 to 5 points, every f64	the tail is written at its place
 src/simd/mod.rs	scalar3	each_point_of_three_is_written_once_at_its_own_place_for_any_length	0 to 5 points, every f64	the tail is written at its place
 src/projections/classic_batch.rs	one_by_one	a_step_without_lanes_runs_the_points_not_refused_one_by_one	3 points, any of them refused earlier or by the step	a refused point keeps its place and its error, each other point has its own answer
+src/projections/gridshift/geotiff/samples.rs	raw_samples,word	a_raw_tile_gives_one_sample_for_each_whole_word_or_is_refused	0 to 4 bytes, every format and size of sample, both byte orders	one sample per whole word, or a refusal

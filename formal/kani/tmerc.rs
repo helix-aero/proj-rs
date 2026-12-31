@@ -34,3 +34,32 @@ kernels_never_panic! {
         });
     };
 }
+
+fn any_projected(_: &Tmerc, _: f64, _: f64) -> Result<Projected, ProjectionError> {
+    if kani::any() {
+        Ok(Projected {
+            east: kani::any(),
+            north: kani::any(),
+        })
+    } else {
+        Err(ProjectionError::NonFinite)
+    }
+}
+
+fn any_sum(_: &[f64; ORDER], _: f64, _: f64, _: f64, _: f64) -> (f64, f64) {
+    kani::any()
+}
+
+kernels_never_panic! {
+    #[kani::unwind(6)]
+    #[kani::stub(Tmerc::forward, any_projected)]
+    #[kani::stub(clenshaw_complex, any_sum)]
+    #[kani::stub(crate::angle::adjlon, crate::kani_support::any_of_one)]
+    tmerc_packets_of_four_stay_in_their_points_every_f64 => {
+        let tmerc: Tmerc = kani::any();
+        let (lon, lat): ([f64; 5], [f64; 5]) = kani::any();
+        let (mut east, mut north) = ([0.0; 5], [0.0; 5]);
+        let count: usize = kani::any_where(|count| *count <= 5);
+        tmerc.forward_batch_portable(&lon[..count], &lat[..count], &mut east[..count], &mut north[..count]);
+    };
+}

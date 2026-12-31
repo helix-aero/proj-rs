@@ -32,7 +32,7 @@ src/engine.rs	CartStep::forward	ProjModel.z1_cart_turns	hence cart gives them th
 src/engine.rs	Pipeline::forward	ProjModel.z1_wrap_then_projection	unitconvert to radians with a +lon_wrap of at most 392 degrees, then any projection: the pipeline gives what it gives without the wrap
 src/iso19111/equiv.rs	axes_direction_and_unit	ProjModel.Gen.iso19111.equiv.z1_axes_direction_comm	two coordinate systems by the directions and units of their axes: same answer in both orders
 src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.z1_ellipsoid_parameters_comm	two ellipsoids by their two parameters, "Clarke 1880 mod." included: same answer in both orders
-src/iso19111/buildop.rs	measures_equivalent	ProjModel.Gen.iso19111.equiv.z1_values_comm	two values of a parameter of one kind, angles up to a turn: same answer in both orders
+src/iso19111/buildop.rs	measures_equivalent	ProjModel.Gen.iso19111.equiv.z1_values_comm	two values of a parameter, two angles up to a turn: same answer in both orders
 src/iso19111/buildop.rs	helmert_parameters_match	ProjModel.Gen.iso19111.equiv.z1_helmert_comm	two transformations by their seven parameters: same answer in both orders
 src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z1_vertical_crs_comm	two vertical CRS, three criteria: same answer in both orders
 src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z1_engineering_crs_comm	two engineering CRS, three criteria: same answer in both orders

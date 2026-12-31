@@ -27,7 +27,8 @@ rest is outside semver.
 - A text no longer stops the program: an accent in the name of a datum, `cct -d 70000`, 2,000 nested OGC URLs or suffixes of a name, `proj -d`
   with a count too large. They are refused, or read.
 - A damaged grid file is refused before its sizes are trusted: GTX, NTv1, NTv2, GeoTIFF. A size could overflow, or ask for more memory than
-  the file can fill. Grids nested 100,000 deep no longer overflow the stack.
+  the file can fill. Grids nested 100,000 deep no longer overflow the stack. Nor does the cell number of a velocity
+  grid whose step is close to 0.
 - `tmerczoned` refuses a longitude or an easting too far to have a zone: it answered with zone 1. A NaN coordinate stays NaN in every projection.
 - `aeqd +guam` on a sphere uses the formulas of the sphere, as in PROJ: it stopped the program.
 - `affine` refuses a matrix whose determinant overflows when it is inverted, and `unitconvert` keeps a missing time as it is: PROJ gives 0 in both cases.

@@ -35,8 +35,8 @@ namespace ProjModel
     else
       throw Gen.engine.TransformError.OutsideGrid
   else
-    if (ix + (1 : Int)) ≥ ((Gen.projections.models.deformation.i32_width (α := α)) grid.width) then
-      if ((ix + (1 : Int)) = ((Gen.projections.models.deformation.i32_width (α := α)) grid.width)) ∧ (frct_x < ((10.0 : α) * (Gen.projections.models.deformation.REL (α := α) : α))) then
+    if ix ≥ (((Gen.projections.models.deformation.i32_width (α := α)) grid.width) - (1 : Int)) then
+      if (ix = (((Gen.projections.models.deformation.i32_width (α := α)) grid.width) - (1 : Int))) ∧ (frct_x < ((10.0 : α) * (Gen.projections.models.deformation.REL (α := α) : α))) then
         ix := ix - (1 : Int)
         frct_x := (1.0 : α)
       else
@@ -48,8 +48,8 @@ namespace ProjModel
     else
       throw Gen.engine.TransformError.OutsideGrid
   else
-    if (iy + (1 : Int)) ≥ ((Gen.projections.models.deformation.i32_width (α := α)) grid.height) then
-      if ((iy + (1 : Int)) = ((Gen.projections.models.deformation.i32_width (α := α)) grid.height)) ∧ (frct_y < ((10.0 : α) * (Gen.projections.models.deformation.REL (α := α) : α))) then
+    if iy ≥ (((Gen.projections.models.deformation.i32_width (α := α)) grid.height) - (1 : Int)) then
+      if (iy = (((Gen.projections.models.deformation.i32_width (α := α)) grid.height) - (1 : Int))) ∧ (frct_y < ((10.0 : α) * (Gen.projections.models.deformation.REL (α := α) : α))) then
         iy := iy - (1 : Int)
         frct_y := (1.0 : α)
       else

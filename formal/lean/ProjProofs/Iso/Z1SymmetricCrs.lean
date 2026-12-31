@@ -42,19 +42,19 @@ private theorem round_neg (x : ℝ) : Num.round (-x) = -(Num.round x : ℝ) := b
   · subst h; norm_num
   · rw [if_neg (by linarith), if_pos (by linarith), show -x - 1 / 2 = -(x + 1 / 2) by ring, Int.ceil_neg]; push_cast; ring
 
-/-- Two values of a parameter of one kind, angles taken up to a turn. -/
-theorem z1_values_comm (a b : Measure ℝ) (c : Equivalence) (h : a.unit'.kind' = b.unit'.kind') : buildop.measures_equivalent a b c = buildop.measures_equivalent b a c := by
+/-- Two values of a parameter, two angles taken up to a turn. -/
+theorem z1_values_comm (a b : Measure ℝ) (c : Equivalence) : buildop.measures_equivalent a b c = buildop.measures_equivalent b a c := by
   unfold buildop.measures_equivalent
   by_cases hc : c = .Strict
   · simp only [hc, if_true, id_run, id_pure, num_eq, eq_comm]
-  rw [if_neg hc, if_neg hc, h]
+  rw [if_neg hc, if_neg hc]
   generalize a.si_value = x
   generalize b.si_value = y
   have turn : |y - x - Num.round ((y - x) / Rs.tau) * Rs.tau| = |x - y - Num.round ((x - y) / Rs.tau) * (Rs.tau : ℝ)| := by
     rw [show y - x = -(x - y) by ring, neg_div, round_neg, ← abs_neg]
     congr 1; ring
   simp only [num_isInfinite, Bool.false_eq_true, false_and, if_false, num_abs, num_max, num_sub, num_mul, num_div, id_run, id_pure, id_bind]
-  simp only [turn, abs_sub_comm y x, max_comm |y| |x|]
+  simp only [turn, abs_sub_comm y x, max_comm |y| |x|, and_comm (a := b.unit'.kind' = _)]
 
 /-- Two transformations to WGS 84 by their seven parameters. -/
 theorem z1_helmert_comm (l r : Transformation ℝ) : buildop.helmert_parameters_match l r = buildop.helmert_parameters_match r l := by

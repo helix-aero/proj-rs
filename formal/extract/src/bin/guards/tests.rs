@@ -237,3 +237,38 @@ fn a_piece_has_the_length_it_was_cut_to() {
         assert_eq!(kept(body), 0, "{body}");
     }
 }
+
+#[test]
+fn what_is_lent_keeps_its_length() {
+    let lent = "impl C { fn parts(&self) -> &[u8] { h() } fn hold(&mut self) -> &mut Vec<u8> { h() } fn all(&self) -> Vec<u8> { h() } fn any<T>(&self) -> T { h() } }";
+    for body in [
+        "fn f(c: &C) { let a = c.parts(); if a.is_empty() { return; } h(a); g(a[0]); }",
+        "fn f(c: &C, d: &C) { let (a, b) = (c.parts(), d.parts()); if a.len() != 2 { return; } h((a, b)); g(a[1]); }",
+        "fn f(c: &C) { let a = c.all(); if a.is_empty() { return; } h(a); g(a[0]); }",
+        "fn f(m: Option<Vec<u8>>) { if let Some(m) = m.filter(|m| m.len() == 16) { g(m[15]); } }",
+        "fn f(a: &[u8]) { let b = vec![0; a.len()]; let Some(i) = a.iter().position(|x| h(x)) else { return; }; g(b[i]); }",
+        "fn f(a: &[u8]) { let mut b = vec![0; a.len()]; for i in 0..a.len() { b[i] = 1; } }",
+        "fn f() { for i in 0..3 { g([1, 2, 3][i]); } }",
+        "fn f(m: Option<Vec<u8>>) { let Some(a) = m.filter(|m| m.len() >= 2) else { return; }; g(a[1]); }",
+    ] {
+        assert_eq!(kept(&format!("{lent} {body}")), 1, "{body}");
+    }
+    for body in [
+        "fn f(c: &mut C) { let a = c.hold(); if a.is_empty() { return; } h(a); g(a[0]); }",
+        "fn f(c: &C) { let mut a = c.parts(); if a.is_empty() { return; } h(&mut a); g(a[0]); }",
+        "fn f(c: &C) { let mut a = c.all(); if a.is_empty() { return; } h(&mut a); g(a[0]); }",
+        "fn f(c: &C) { let a = c.any(); if a.is_empty() { return; } h(a); g(a[0]); }",
+        "fn f(a: &[u8]) { let mut b = vec![0; a.len()]; b.pop(); for i in 0..a.len() { b[i] = 1; } }",
+        "fn f(a: &[u8]) { let mut b = vec![0; a.len()]; for i in 0..a.len() { b.pop(); b[i] = 1; } }",
+        "fn f(mut a: Vec<u8>) { let b = vec![0; a.len()]; a.push(1); for i in 0..a.len() { g(b[i]); } }",
+        "fn f() { for i in 0..4 { g([1, 2, 3][i]); } }",
+        "fn f(c: &C) { let a = c.other(); if a.is_empty() { return; } h(a); g(a[0]); }",
+        "fn f(c: &C) { let a = c.parts(); if a.is_empty() { return; } let a = h(); g(a[0]); }",
+        "fn f(m: Option<Vec<u8>>) { if let Some(m) = m.filter(|m| m.len() == 16) { g(m[16]); } }",
+        "fn f(m: Option<Vec<u8>>) { if let Some(m) = m.filter(|m| m.len() != 16) { g(m[0]); } }",
+        "fn f(m: Option<Vec<u8>>, n: &[u8]) { if let Some(m) = m.filter(|m| n.len() == 16) { g(m[0]); } }",
+        "fn f(m: Option<Vec<u8>>) { if let Some(m) = m.filter(|m| m.len() == 16 || h()) { g(m[0]); } }",
+    ] {
+        assert_eq!(kept(&format!("{lent} {body}")), 0, "{body}");
+    }
+}

@@ -75,3 +75,11 @@ kernels_never_panic! {
         any_inverse(&kani::any::<ImollO>());
     };
 }
+
+kernels_never_panic! {
+    #[kani::stub(crate::projections::sphere2::mollweide_forward, any_pair)]
+    #[kani::unwind(13)]
+    the_lobes_are_set_inside_their_list_every_f64 => {
+        let _ = (Igh::new(), IghO::new(), Imoll::new(), ImollO::new());
+    };
+}
