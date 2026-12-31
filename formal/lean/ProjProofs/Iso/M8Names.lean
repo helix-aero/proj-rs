@@ -231,38 +231,102 @@ theorem m8_prefixed_inverse_joined_twice (n : String) (h : " + ".toList <:+: n.t
 
 /-! ## Order between two candidates by their names -/
 
-theorem pair_symm (a b : Bool) : (match (b, a) with | (true, false) => some true | (false, true) => some false | _ => none : Option Bool)
-    = (match (a, b) with | (true, false) => some true | (false, true) => some false | _ => none : Option Bool).map (!·) := by
-  cases a <;> cases b <;> rfl
+private theorem m8_split_once (s q a b : String) (h : Rs.splitOnce s (Rs.pStr q) = some (a, b)) : s = a ++ q ++ b := by
+  have locate : ∀ (q s : List Char) (k i n : Nat), Rs.locate (fun s => if q.isPrefixOf s then some q.length else none) s k = some (i, n) →
+      k ≤ i ∧ n = q.length ∧ s = s.take (i - k) ++ q ++ s.drop (i - k + n) := by
+    intro q s
+    induction s with
+    | nil =>
+      intro k i n h
+      unfold Rs.locate at h
+      by_cases c : q.isPrefixOf ([] : List Char) = true
+      · simp only [c, ite_true, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        have : q = [] := by simpa using List.isPrefixOf_iff_prefix.1 c
+        subst this
+        simp
+      · simp [c] at h
+    | cons a t ih =>
+      intro k i n h
+      unfold Rs.locate at h
+      by_cases c : q.isPrefixOf (a :: t) = true
+      · simp only [c, ite_true, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        obtain ⟨r, hr⟩ := List.isPrefixOf_iff_prefix.1 c
+        refine ⟨le_rfl, rfl, ?_⟩
+        rw [Nat.sub_self, List.take_zero, List.nil_append, Nat.zero_add, ← hr, List.drop_left]
+      · simp only [c, Bool.false_eq_true, ite_false] at h
+        obtain ⟨h1, h2, h3⟩ := ih (k + 1) i n h
+        refine ⟨by omega, h2, ?_⟩
+        obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h1
+        have e1 : k + 1 + d - k = d + 1 := by omega
+        have e2 : k + 1 + d - (k + 1) = d := by omega
+        rw [e2] at h3
+        rw [e1, List.take_succ_cons, show d + 1 + n = (d + n) + 1 by omega, List.drop_succ_cons, List.cons_append, List.cons_append, ← h3]
+  unfold Rs.splitOnce Rs.pStr at h
+  obtain ⟨⟨i, n⟩, h1, h2⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨-, -, h3⟩ := locate q.toList s.toList 0 i n h1
+  simp only [Prod.mk.injEq] at h2
+  apply String.toList_injective
+  rw [← h2.1, ← h2.2]
+  simpa using h3
 
-/-- `ballpark_similarity` asked the other way round gives the opposite answer, and none when there was none. -/
-theorem m8_ballpark_similarity (a b : String) :
-    select.ballpark_similarity (α := α) b a = (select.ballpark_similarity (α := α) a b).map (!·) := by
-  unfold select.ballpark_similarity
-  simp only []
-  generalize (do let t ← Rs.find a _; _ : Option (String × String)) = x
-  generalize (do let t ← Rs.find b _; _ : Option (String × String)) = y
-  rcases x with _ | ⟨x1, x2⟩ <;> rcases y with _ | ⟨y1, y2⟩
-  · rfl
-  · rfl
-  · rfl
-  · exact pair_symm _ _
+/-- The two CRS of a ballpark offset are those its name says, `... Ballpark geographic offset from X to Y`, with nothing or ` + ` after them. -/
+theorem m8_ballpark_ends (n x y : String) (h : select.ballpark_ends (α := α) n = some (x, y)) :
+    ∃ before, n = before ++ "Ballpark geographic offset" ++ " from " ++ x ++ " to " ++ y ∨
+      ∃ rest, n = before ++ "Ballpark geographic offset" ++ " from " ++ x ++ " to " ++ y ++ " + " ++ rest := by
+  unfold select.ballpark_ends at h
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+  obtain ⟨⟨before, offset⟩, h1, tail, h2, ⟨from', after⟩, h3, h4⟩ := h
+  have e1 : n = before ++ "Ballpark geographic offset" ++ offset := m8_split_once _ _ _ _ h1
+  have e2 : offset = " from " ++ tail := by
+    by_cases p : " from ".toList <+: offset.toList
+    · obtain ⟨r, hr⟩ := p
+      have : offset = " from " ++ String.ofList r := by apply String.toList_injective; simpa using hr.symm
+      rw [this, stripPrefix_append] at h2
+      rw [this, Option.some.inj h2]
+    · rw [stripPrefix_none _ _ p] at h2; cases h2
+  have e3 : tail = from' ++ " to " ++ after := m8_split_once _ _ _ _ h3
+  refine ⟨before, ?_⟩
+  cases h5 : Rs.splitOnce after (Rs.pStr " + ") with
+  | none =>
+    rw [h5] at h4
+    simp only [Option.map_none, Option.getD_none, Option.some.injEq, Prod.mk.injEq] at h4
+    obtain ⟨rfl, rfl⟩ := h4
+    left; rw [e1, e2, e3]; simp only [String.append_assoc]
+  | some p =>
+    obtain ⟨last, rest⟩ := p
+    rw [h5] at h4
+    simp only [Option.map_some, Option.getD_some, Option.some.injEq, Prod.mk.injEq] at h4
+    obtain ⟨rfl, rfl⟩ := h4
+    right; refine ⟨rest, ?_⟩
+    rw [e1, e2, e3, m8_split_once _ _ _ _ h5]; simp only [String.append_assoc]
 
-/-- `ntf_preference` asked the other way round gives the opposite answer, and none when there was none: two names never each go before the other, though
-one name can hold both sides of a pair. -/
-theorem m8_ntf_preference (a b : String) :
-    select.ntf_preference (α := α) b a = (select.ntf_preference (α := α) a b).map (!·) := by
-  unfold select.ntf_preference
-  simp only [List.forIn_toArray, List.forIn_cons, List.forIn_nil]
-  generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") = a1
-  generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (2)") = a2
-  generalize Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = a3
-  generalize Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = a4
-  generalize Rs.contains b (Rs.pStr "NTF (Paris) to NTF (1)") = b1
-  generalize Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)") = b2
-  generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = b3
-  generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = b4
-  cases a1 <;> cases a2 <;> cases a3 <;> cases a4 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> rfl
+/-- An offset is unlike when neither name starts with the other; a name without an offset is not. -/
+theorem m8_is_unlike_ballpark (n : String) :
+    select.is_unlike_ballpark (α := α) n = true ↔
+      ∃ source target, select.ballpark_ends (α := α) n = some (source, target) ∧ Rs.startsWith source (Rs.pStr target) = false ∧ Rs.startsWith target (Rs.pStr source) = false := by
+  unfold select.is_unlike_ballpark
+  rcases select.ballpark_ends (α := α) n with _ | ⟨x, y⟩
+  · simp
+  · simp only [Option.map_some, Option.getD_some, Bool.and_eq_true, Bool.not_eq_true', Option.some.injEq, Prod.mk.injEq]
+    constructor
+    · exact fun h => ⟨x, y, ⟨rfl, rfl⟩, h.1, h.2⟩
+    · rintro ⟨_, _, ⟨rfl, rfl⟩, h1, h2⟩; exact ⟨h1, h2⟩
+
+/-- The second choice of an NTF transformation is a name with the variant (2) and not the variant (1), of one of the two pairs. -/
+theorem m8_is_second_ntf_choice (n : String) :
+    select.is_second_ntf_choice (α := α) n = true ↔
+      ("NTF (Paris) to NTF (2)".toList <:+: n.toList ∧ ¬ "NTF (Paris) to NTF (1)".toList <:+: n.toList) ∨
+      ("NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)".toList <:+: n.toList ∧ ¬ "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)".toList <:+: n.toList) := by
+  unfold select.is_second_ntf_choice
+  simp only [List.any_toArray, List.any_cons, List.any_nil, Bool.or_false, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, contains_iff]
+
+/-- The way through the ETRS89 ensemble: between two national realizations, by the two transformations of the ensemble and not by ETRF2000. -/
+theorem m8_crosses_etrs89_ensemble (c : select.Characteristics α) :
+    select.crosses_etrs89_ensemble (α := α) c = true ↔ c.etrs_pair = true ∧ c.uses_etrs89_generic = true ∧ c.uses_etrf2000 = false := by
+  unfold select.crosses_etrs89_ensemble
+  simp [and_assoc]
 
 theorem m8_prefer (a b : Bool) :
     identify.prefer (α := α) b a = (identify.prefer (α := α) a b).swap ∧ identify.prefer (α := α) a a = .eq := by

@@ -472,7 +472,7 @@ theorem partition_spec (s : Sorter) (w : Asymm s.less) (first last p : ℤ) (p0 
   exact h2
 
 /-- One cut of the sort, on more than sixteen elements: the two parts are both shorter than the range, so the sort ends, and no place out of
-the range is read or written. Asymmetry is enough: `precedes_asymm` gives it for the operations, for which `precedes` is no order. -/
+the range is read or written. Asymmetry is enough: `precedes_asymm` gives it for the operations. -/
 theorem partition_pivot_spec (s : Sorter) (w : Asymm s.less) (first last : ℤ) (f0 : 0 ≤ first) (fl : first + 16 < last) (l1 : last ≤ s.order.size)
     (hs : s.order.size < 1000000) :
     let r := s.unguarded_partition_pivot (α := ℝ) first last

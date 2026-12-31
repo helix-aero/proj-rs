@@ -673,10 +673,13 @@ projinfo-candidates-0342:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj
 projinfo-candidates-0389:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0389:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0389:3	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0494:6	PROJ ne trie pas les opérations candidates par un ordre : la transformation approchée entre deux systèmes sans rapport passe après la vraie	docs/PROJ-9.9.1-DEFECTS.md
+projinfo-candidates-0494:7	PROJ ne trie pas les opérations candidates par un ordre : la transformation approchée entre deux systèmes sans rapport passe après la vraie	docs/PROJ-9.9.1-DEFECTS.md
 projinfo-candidates-0708:6	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0708:8	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0708:9	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0708:16	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
+projinfo-candidates-0839:2	PROJ ne trie pas les opérations candidates par un ordre : le passage par l'ensemble ETRS89 vient en dernier	docs/PROJ-9.9.1-DEFECTS.md
 projinfo-candidates-0869:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0948:1	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md
 projinfo-candidates-0948:2	attendu de PROJ 9.9.0 ; PROJ 9.9.1 répond comme proj-rs	docs/PROJ-UPSTREAM.md

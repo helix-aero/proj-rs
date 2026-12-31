@@ -19,6 +19,9 @@ rest is outside semver.
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- The candidate operations between two CRSs are ranked by an order: PROJ's comparison allows circles, and its first answer then depends on
+  the sort of the C++ library. The operation applied changes for some pairs of national realizations of ETRS89, such as `EPSG:11047` to
+  `EPSG:11053`, which goes through ETRF2000.
 - Twenty-five CRSs that PROJ accepts and cannot compute work: the EPSG methods 9817, 9826, 9828 and 9830 (`EPSG:2218` in Greenland, `EPSG:22700`
   in the Levant, `EPSG:5017` in Portugal, `EPSG:2985` in Antarctica).
 - `calcofi`, `nzmg` and `s2` take a latitude less than 1e-12 radian beyond the south pole as the pole, as they did in the north.

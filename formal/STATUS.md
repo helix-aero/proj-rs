@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6296 | 113658 |
-| Translated to Lean | 6296 | 113658 |
+| In `src/` | 6298 | 113646 |
+| Translated to Lean | 6298 | 113646 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6296 | 113658 |
-| … of these, only by a statement that restates the definition | 596 | 4508 |
+| Named by at least one theorem | 6298 | 113646 |
+| … of these, only by a statement that restates the definition | 597 | 4513 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6148 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6154 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -112,7 +112,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/projstring.rs` | 174 | 174 | 0 | 0 | 174 | 190 |
 | `src/iso19111/property.rs` | 7 | 7 | 0 | 0 | 7 | 4 |
 | `src/iso19111/search_cache.rs` | 11 | 11 | 0 | 0 | 11 | 9 |
-| `src/iso19111/select.rs` | 63 | 63 | 0 | 0 | 63 | 71 |
+| `src/iso19111/select.rs` | 65 | 65 | 0 | 0 | 65 | 77 |
 | `src/iso19111/shared.rs` | 7 | 7 | 0 | 0 | 7 | 3 |
 | `src/iso19111/suggest.rs` | 9 | 9 | 0 | 0 | 9 | 8 |
 | `src/iso19111/transform_export.rs` | 122 | 122 | 0 | 0 | 122 | 129 |

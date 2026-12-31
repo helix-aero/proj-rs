@@ -4,7 +4,7 @@ import ProjProofs.Core.Select
 /-! # `iso19111::introsort`: the recursion of `introsort_loop`, and the whole sort
 
 `less` only has to be asymmetric for the sort to lose nothing. It has to be a strict weak order for the result to be in order: `precedes`, for the candidate operations, is
-only asymmetric. -/
+one. -/
 
 set_option linter.unusedSimpArgs false
 
@@ -414,10 +414,82 @@ theorem sort_less_asymm (c : Array (Gen.iso19111.model.CoordinateOperation ℝ �
     Gen.iso19111.introsort.Asymm (fun l r => precedes (α := ℝ) (Rs.idx c l).2 (Rs.idx c r).2) := by
   exact fun _ _ => precedes_asymm _ _
 
-/-- `sort`, on less than a million candidates: the same candidates come back, each as many times. None is lost, repeated or made up, though `precedes` is not transitive. -/
+/-- `sort`, on less than a million candidates: the same candidates come back, each as many times. None is lost, repeated or made up. -/
 theorem sort_keeps_all (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000) :
     (sort c).toList.Perm c.toList ∧ (sort c).size = c.size := by
   have p := sort_perm c (Gen.iso19111.introsort.sorted_indices_perm _ _ (sort_less_asymm c) (by simp) (by simpa using by exact_mod_cast small)).1
   exact ⟨p, by simpa using p.length_eq⟩
+
+/-- The comparison that `sort` gives to `sorted_indices` is a strict weak order. -/
+theorem sort_less_weak (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) :
+    Gen.iso19111.introsort.Weak (fun l r => precedes (α := ℝ) (Rs.idx c l).2 (Rs.idx c r).2) :=
+  ⟨sort_less_asymm c, fun _ _ _ h k => Bool.eq_false_iff.2 (precedes_ranks.neg _ _ _ (Bool.eq_false_iff.1 h) (Bool.eq_false_iff.1 k))⟩
+
+/-- `sort`, on less than a million candidates, puts them in order: none goes before one that stands ahead of it. -/
+theorem sort_in_order (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000) :
+    (sort c).toList.Pairwise fun x y => precedes y.2 x.2 = false := by
+  obtain ⟨p, o⟩ := Gen.iso19111.introsort.sorted_indices_sorts _ _ (sort_less_weak c) (by simp : 0 ≤ Int.ofNat c.size) (by simpa using by exact_mod_cast small)
+  rw [sort_list, List.pairwise_map, List.pairwise_iff_getElem]
+  generalize Gen.iso19111.introsort.sorted_indices (α := ℝ) _ _ = order at p o
+  have size : order.toList.length = c.size := by rw [p.length_eq]; simp [Rs.rangeI]
+  intro i j hi hj ij
+  have := o i j (by omega) (by exact_mod_cast ij) (by simp only [Int.ofNat_eq_natCast]; omega)
+  rw [LotC.idx_eq _ _ (by simpa using hj), LotC.idx_eq order _ (by simpa using hi)] at this
+  simpa using this
+
+/-- Two lists of the same elements, both in the order of a strict weak order: at each place neither element is before the other. -/
+theorem ranks_perm {β : Type} {r : β → β → Prop} [DecidableRel r] (h : Ranks r) {l m : List β} (p : l.Perm m) (hl : l.Pairwise fun x y => ¬ r y x)
+    (hm : m.Pairwise fun x y => ¬ r y x) (k : ℕ) (h1 : k < l.length) (h2 : k < m.length) : ¬ r l[k] m[k] := by
+  intro c
+  have irr : ∀ x, ¬ r x x := fun x q => h.asymm _ _ q q
+  rw [List.pairwise_iff_getElem] at hl hm
+  have up : k + 1 ≤ l.countP fun x => decide (r x m[k]) := by
+    have a : (l.take (k + 1)).countP (fun x => decide (r x m[k])) = (l.take (k + 1)).length := by
+      rw [List.countP_eq_length]
+      intro x hx
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+      rw [List.length_take] at hi
+      rw [List.getElem_take]
+      refine decide_eq_true (by_contra fun n => ?_)
+      refine h.neg _ _ _ ?_ n c
+      rcases Nat.lt_or_ge i k with q | q
+      · exact hl i k (by omega) h1 q
+      · have : i = k := by omega
+        subst this; exact irr _
+    have b := (List.take_sublist (k + 1) l).countP_le (p := fun x => decide (r x m[k]))
+    rw [a, List.length_take] at b
+    omega
+  have down : (m.countP fun x => decide (r x m[k])) ≤ k := by
+    rw [(congrArg (List.countP _) (List.take_append_drop k m).symm).trans List.countP_append]
+    have a : (m.drop k).countP (fun x => decide (r x m[k])) = 0 := by
+      rw [List.countP_eq_zero]
+      intro x hx
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+      rw [List.getElem_drop, decide_eq_true_eq]
+      rcases Nat.eq_zero_or_pos i with q | q
+      · subst q; simpa using irr _
+      · rw [List.length_drop] at hi
+        exact hm k (k + i) h2 (by omega) (by omega)
+    have b := List.countP_le_length (p := fun x => decide (r x m[k])) (l := m.take k)
+    rw [List.length_take] at b
+    omega
+  rw [p.countP_eq] at up
+  omega
+
+/-- The answer of `sort` does not depend on the order of the candidates it is given: at each place, the two answers have operations of the same name, the same numbers of steps, the same
+accuracy and the same area, those that `precedes_tie` cannot tell apart. -/
+theorem sort_any_order (c d : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000) (p : c.toList.Perm d.toList)
+    (k : ℕ) (h1 : k < (sort c).size) (h2 : k < (sort d).size) :
+    precedes (sort c)[k].2 (sort d)[k].2 = false ∧ precedes (sort d)[k].2 (sort c)[k].2 = false ∧ (sort c)[k].2.name = (sort d)[k].2.name := by
+  have small' : d.size < 1000000 := by have := p.length_eq; simp only [Array.length_toList] at this; omega
+  have q : (sort c).toList.Perm (sort d).toList := (sort_keeps_all c small).1.trans (p.trans (sort_keeps_all d small').1.symm)
+  let r := fun x y : Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ => precedes x.2 y.2 = true
+  have ranks : Ranks r := ⟨fun x y => precedes_ranks.asymm x.2 y.2, fun x y z => precedes_ranks.neg x.2 y.2 z.2⟩
+  have oc := (sort_in_order c small).imp fun {x y} h => (Bool.eq_false_iff.1 h : ¬ r y x)
+  have od := (sort_in_order d small').imp fun {x y} h => (Bool.eq_false_iff.1 h : ¬ r y x)
+  have a := Bool.eq_false_iff.2 (ranks_perm ranks q oc od k (by simpa using h1) (by simpa using h2))
+  have b := Bool.eq_false_iff.2 (ranks_perm ranks q.symm od oc k (by simpa using h2) (by simpa using h1))
+  simp only [Array.getElem_toList] at a b
+  exact ⟨a, b, (precedes_tie _ _ a b).1⟩
 
 end ProjModel.Gen.iso19111.select

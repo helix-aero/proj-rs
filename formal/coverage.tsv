@@ -4316,7 +4316,7 @@ src/iso19111/select.rs	iso19111::select::Preparer::prepare	fn	65	translated
 src/iso19111/select.rs	iso19111::select::Selection	enum	8	translated	
 src/iso19111/select.rs	iso19111::select::SelectionRequest	struct	15	translated	
 src/iso19111/select.rs	iso19111::select::area_of_interest_from_name	fn	22	translated	
-src/iso19111/select.rs	iso19111::select::ballpark_similarity	fn	24	translated	
+src/iso19111/select.rs	iso19111::select::ballpark_ends	fn	7	translated	
 src/iso19111/select.rs	iso19111::select::base_to_crs	fn	19	translated	
 src/iso19111/select.rs	iso19111::select::best_operation_filtered	fn	132	translated	
 src/iso19111/select.rs	iso19111::select::best_pipeline	fn	22	translated	
@@ -4330,6 +4330,7 @@ src/iso19111/select.rs	iso19111::select::characteristics	fn	56	translated
 src/iso19111/select.rs	iso19111::select::collect_file_parameters	fn	39	translated	
 src/iso19111/select.rs	iso19111::select::collect_grids	fn	30	translated	
 src/iso19111/select.rs	iso19111::select::creation_warning	fn	35	translated	
+src/iso19111/select.rs	iso19111::select::crosses_etrs89_ensemble	fn	5	translated	
 src/iso19111/select.rs	iso19111::select::degree_order	fn	15	translated	
 src/iso19111/select.rs	iso19111::select::discard_missing	fn	9	translated	
 src/iso19111/select.rs	iso19111::select::endpoint_url	fn	15	translated	
@@ -4346,12 +4347,13 @@ src/iso19111/select.rs	iso19111::select::grid_serves	fn	5	translated
 src/iso19111/select.rs	iso19111::select::horizontal_crs	fn	11	translated	
 src/iso19111/select.rs	iso19111::select::is_engineering	fn	8	translated	
 src/iso19111/select.rs	iso19111::select::is_null_transformation	fn	13	translated	
+src/iso19111/select.rs	iso19111::select::is_second_ntf_choice	fn	12	translated	
+src/iso19111/select.rs	iso19111::select::is_unlike_ballpark	fn	4	translated	
 src/iso19111/select.rs	iso19111::select::lat_or_northing_first	fn	11	translated	
 src/iso19111/select.rs	iso19111::select::lon_lat_base	fn	42	translated	
 src/iso19111/select.rs	iso19111::select::missing_grid_message	fn	11	translated	
-src/iso19111/select.rs	iso19111::select::ntf_preference	fn	17	translated	
 src/iso19111/select.rs	iso19111::select::only_best_default	fn	13	translated	
-src/iso19111/select.rs	iso19111::select::precedes	fn	71	translated	
+src/iso19111/select.rs	iso19111::select::precedes	fn	72	translated	
 src/iso19111/select.rs	iso19111::select::proj_based_grid_names	fn	20	translated	
 src/iso19111/select.rs	iso19111::select::proj_grid_names	fn	14	translated	
 src/iso19111/select.rs	iso19111::select::proj_grids	fn	22	translated	

@@ -67,40 +67,23 @@ deriving Inhabited
     return (1 : Int)
   return Int.ofNat ((Rs.words text).filter (fun (token : String) => decide (token = "+step"))).size
 
-@[nospecialize] def Gen.iso19111.select.ballpark_similarity {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := do
-  let from_of := (fun (name : String) => (do
-          let t'1 ← Rs.find name (Rs.pStr (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String))
-          let start := t'1 + (Rs.slen (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String))
-          let t'2 ← Rs.stripPrefix (Rs.sliceStr name start (Rs.slen name)) (Rs.pStr " from ")
-          let rest := t'2
-          let t'3 ← Rs.find rest (Rs.pStr " to ")
-          let split := t'3
-          let (from', after) := (Rs.sliceStr rest 0 split, Rs.sliceStr rest split (Rs.slen rest))
-          let after'4 := Rs.sliceStr after (Rs.slen " to ") (Rs.slen after)
-          let to := match Rs.find after'4 (Rs.pStr " + ") with | some end' => Rs.sliceStr after'4 0 end' | none => after'4
-          some (from', to)))
-  let t'5 ← from_of a
-  let (from_a, to_a) := t'5
-  let t'6 ← from_of b
-  let (from_b, to_b) := t'6
-  let similar_a := (Rs.startsWith from_a (Rs.pStr to_a)) || (Rs.startsWith to_a (Rs.pStr from_a))
-  let similar_b := (Rs.startsWith from_b (Rs.pStr to_b)) || (Rs.startsWith to_b (Rs.pStr from_b))
-  match (similar_a, similar_b) with
-  | (true, false) =>
-    some true
-  | (false, true) =>
-    some false
-  | _ =>
-    none
+@[nospecialize] def Gen.iso19111.select.crosses_etrs89_ensemble {α : Type} [Num α] (operation : (Gen.iso19111.select.Characteristics α)) : Bool :=
+  (operation.etrs_pair && operation.uses_etrs89_generic) && (!operation.uses_etrf2000)
 
-@[nospecialize] def Gen.iso19111.select.ntf_preference {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := Id.run do
-  let PAIRS : (Array (String × String)) := #[("NTF (Paris) to NTF (1)", "NTF (Paris) to NTF (2)"), ("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)", "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)")]
-  for (first, second) in PAIRS do
-    let a_first := (Rs.contains a (Rs.pStr first)) && (Rs.contains b (Rs.pStr second))
-    let b_first := (Rs.contains a (Rs.pStr second)) && (Rs.contains b (Rs.pStr first))
-    if a_first ≠ b_first then
-      return some a_first
-  return none
+@[nospecialize] def Gen.iso19111.select.is_second_ntf_choice {α : Type} [Num α] (name : String) : Bool :=
+  (let PAIRS : (Array (String × String)) := #[("NTF (Paris) to NTF (1)", "NTF (Paris) to NTF (2)"), ("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)", "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)")]; let holds := fun ((first, second) : (String × String)) => (Rs.contains name (Rs.pStr second)) && (!(Rs.contains name (Rs.pStr first))); PAIRS.any holds)
+
+@[nospecialize] def Gen.iso19111.select.ballpark_ends {α : Type} [Num α] (name : String) : (Option (String × String)) := do
+  let t'1 ← Rs.splitOnce name (Rs.pStr (Gen.iso19111.select.BALLPARK_GEOGRAPHIC_OFFSET (α := α) : String))
+  let (_, offset) := t'1
+  let t'2 ← Rs.stripPrefix offset (Rs.pStr " from ")
+  let t'3 ← Rs.splitOnce t'2 (Rs.pStr " to ")
+  let (from', after) := t'3
+  let to := (Option.map (fun ((to, _) : (String × String)) => to) (Rs.splitOnce after (Rs.pStr " + "))).getD after
+  some (from', to)
+
+@[nospecialize] def Gen.iso19111.select.is_unlike_ballpark {α : Type} [Num α] (name : String) : Bool :=
+  (Option.map (fun ((from', to) : (String × String)) => (!(Rs.startsWith from' (Rs.pStr to))) && (!(Rs.startsWith to (Rs.pStr from')))) ((Gen.iso19111.select.ballpark_ends (α := α)) name)).getD false
 
 @[nospecialize] def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.Characteristics α)) (b : (Gen.iso19111.select.Characteristics α)) : Bool := Id.run do
   if a.exportable ≠ b.exportable then
@@ -135,25 +118,20 @@ deriving Inhabited
     return !a.has_grids
   if a.xyz_gridshift ≠ b.xyz_gridshift then
     return a.xyz_gridshift
-  if (a.etrs_pair = true) ∧ (b.etrs_pair = true) then
-    if (((a.uses_etrs89_generic = true) ∧ (¬ (a.uses_etrf2000 = true))) ∧ (b.uses_etrf2000 = true)) ∧ (¬ (b.uses_etrs89_generic = true)) then
-      return false
+  if ((Gen.iso19111.select.crosses_etrs89_ensemble (α := α)) a) ≠ ((Gen.iso19111.select.crosses_etrs89_ensemble (α := α)) b) then
+    return (Gen.iso19111.select.crosses_etrs89_ensemble (α := α)) b
   if a.step_count ≠ b.step_count then
     return decide (a.step_count < b.step_count)
-  if ((a.proj_step_count ≠ (0 : Int)) ∧ (b.proj_step_count ≠ (0 : Int))) ∧ (a.proj_step_count ≠ b.proj_step_count) then
+  if a.proj_step_count ≠ b.proj_step_count then
     return decide (a.proj_step_count < b.proj_step_count)
-  match (Gen.iso19111.select.ballpark_similarity (α := α)) a.name b.name with
-  | some order =>
-    return order
-  | _ =>
-    pure ()
+  let (a_unlike, b_unlike) := ((Gen.iso19111.select.is_unlike_ballpark (α := α)) a.name, (Gen.iso19111.select.is_unlike_ballpark (α := α)) b.name)
+  if a_unlike ≠ b_unlike then
+    return b_unlike
   if (Rs.slen a.name) ≠ (Rs.slen b.name) then
     return decide ((Rs.slen a.name) < (Rs.slen b.name))
-  match (Gen.iso19111.select.ntf_preference (α := α)) a.name b.name with
-  | some order =>
-    return order
-  | _ =>
-    pure ()
+  let (a_second, b_second) := ((Gen.iso19111.select.is_second_ntf_choice (α := α)) a.name, (Gen.iso19111.select.is_second_ntf_choice (α := α)) b.name)
+  if a_second ≠ b_second then
+    return b_second
   return decide (a.name > b.name)
 
 inductive Gen.iso19111.select.Ballpark where

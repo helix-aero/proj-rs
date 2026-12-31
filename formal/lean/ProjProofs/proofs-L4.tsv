@@ -80,3 +80,5 @@ src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.mode
 src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_strict_refl	a vertical system with a datum or an ensemble is equivalent to itself
 src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.engineering_strict_refl	equivalent to itself, no hypothesis
 src/iso19111/model.rs	BoundingBox::crosses_antimeridian	ProjModel.Gen.iso19111.model.BoundingBox.crosses_iff	its west bound is east of its east bound, and it has some width on one side of the antimeridian
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_in_order	under 1e6 candidates: no candidate goes before one that stands ahead of it
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_any_order	under 1e6 candidates: the answer does not depend on the order they come in; at each place the two answers have operations of the same name that the order cannot tell apart

@@ -35,8 +35,6 @@ src/iso19111/geodetic_ops.rs	build_op_name	ProjModel.M8Names.m8_build_op_name_sa
 src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_twice	for a name without " + ", not starting with Inverse of or a quote: inverting twice gives the name back
 src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_joined	a name with " + " that is not a quoted inverse is quoted after Inverse of
 src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_joined_twice	a joined name, not itself a quoted inverse and without ' + : inverting twice gives the name back
-src/iso19111/select.rs	ballpark_similarity	ProjModel.M8Names.m8_ballpark_similarity	swapping the two names gives the opposite answer, or none
-src/iso19111/select.rs	ntf_preference	ProjModel.M8Names.m8_ntf_preference	the names swapped give the opposite answer, and none when there was none, whatever the names
 src/iso19111/identify.rs	prefer	ProjModel.M8Names.m8_prefer	swapping the arguments reverses the order; equal arguments are equal
 src/iso19111/identify.rs	insignificant	ProjModel.M8Names.m8_insignificant	for non-empty names, depends only on the name in lower case
 src/iso19111/select.rs	endpoint_url	ProjModel.M8Names.m8_endpoint_url	only an address of the PROJ CDN moves, with one slash added when the endpoint has none; an empty endpoint changes nothing
@@ -226,3 +224,7 @@ src/iso19111/compound.rs	compute_metadata_unchecked	ProjModel.M8Rest.m8_metadata
 src/iso19111/crs_ops.rs	Crs::promote_to_3d_as	ProjModel.M8Rest.m8_promote_as	a vertical and a compound CRS are unchanged
 src/iso19111/compound.rs	geoid_vertical_non_metre_geographic	ProjModel.M8Rest.m8_geoid_non_metre	no operation in metres: no candidate
 src/iso19111/geodetic_ops.rs	geocentric_translation	ProjModel.M8Rest.m8_geocentric_translation	a result between two CRS of one datum has accuracy 0
+src/iso19111/select.rs	ballpark_ends	ProjModel.M8Names.m8_ballpark_ends	the two CRSs given are those of the name: Ballpark geographic offset from X to Y, with nothing or ` + ` after them
+src/iso19111/select.rs	is_unlike_ballpark	ProjModel.M8Names.m8_is_unlike_ballpark	true exactly for an offset between two CRSs of which neither name starts with the other
+src/iso19111/select.rs	is_second_ntf_choice	ProjModel.M8Names.m8_is_second_ntf_choice	true exactly for a name that holds the variant (2) and not the variant (1) of one of the two NTF pairs
+src/iso19111/select.rs	crosses_etrs89_ensemble	ProjModel.M8Names.m8_crosses_etrs89_ensemble	By definition: between two national realizations, by the ensemble and not by ETRF2000
