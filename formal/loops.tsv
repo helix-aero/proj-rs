@@ -63,6 +63,7 @@ src/projections/models/deformation.rs	projections::models::deformation::reverse	
 src/projections/models/grid_tiff.rs	projections::models::grid_tiff::gdal_bands	advances	the text left to read is shorter each turn
 src/projections/more.rs	projections::more::NatEarth2::inverse	counter	100 turns at most
 src/projections/more.rs	projections::more::NatEarth::inverse	counter	100 turns at most
+src/projections/polyhedral.rs	projections::polyhedral::unfold	advances	each face enters the queue once, after its parent
 src/projections/robin.rs	projections::robin::Robin::inverse	condition	the search of the row stops because the table grows from row to row: it then goes one way only; the second loop has 100 turns at most
 src/projections/som.rs	projections::som::Som::forward	counter	3 turns of 51 at most
 src/projections/som.rs	projections::som::Som::inverse	counter	50 turns at most

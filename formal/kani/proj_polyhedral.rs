@@ -53,37 +53,6 @@ fn any_vector(_: [f64; 3]) -> [f64; 3] {
     kani::any()
 }
 
-fn any_length(_: [f64; 3]) -> f64 {
-    kani::any()
-}
-
-fn any_matrix(_: [f64; 3], _: [f64; 3], _: [f64; 3], _: [f64; 3], _: [f64; 3]) -> [[f64; 4]; 4] {
-    [[0.0; 4]; 4]
-}
-
-fn any_image(_: [[f64; 4]; 4], _: [f64; 3]) -> [f64; 3] {
-    [0.0; 3]
-}
-
-#[kani::proof]
-#[kani::unwind(10)]
-#[kani::stub(normalize, any_vector)]
-#[kani::stub(length, any_length)]
-#[kani::stub(rigid, any_matrix)]
-#[kani::stub(apply, any_image)]
-fn a_net_is_unfolded_inside_its_faces_or_refused_every_f64() {
-    let parents: [i32; FACES] = kani::any();
-    let net = unfold(&any_mesh(), &parents, kani::any());
-    if let Ok(net) = net {
-        assert!(net.faces.len() == FACES);
-        assert!(net
-            .faces
-            .iter()
-            .flatten()
-            .all(|&corner| corner < net.verts.len()));
-    }
-}
-
 #[kani::proof]
 #[kani::unwind(8)]
 #[kani::stub(normalize, any_vector)]

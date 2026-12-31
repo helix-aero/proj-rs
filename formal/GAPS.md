@@ -7,19 +7,19 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 
 | | All | Checked by Kani or Verus |
 |---|---|---|
-| Functions of `src/` | 6307 | 820 (663 Kani, 229 Verus) |
+| Functions of `src/` | 6307 | 818 (661 Kani, 229 Verus) |
 | Indices that a test of the length, or a search in the text, keeps inside (`sites.tsv`) | 744 | 744 |
 | Columns read from an SQL answer: the query gives them (`columns.tsv`) | 479 | 479 |
-| Functions with another index that can leave its array | 314 | 133 |
-| … such indices | 875 | 464 |
+| Functions with another index that can leave its array | 314 | 131 |
+| … such indices | 875 | 428 |
 | Operations that a test of the length keeps from overflowing (`sites.tsv`) | 163 | 163 |
-| Functions with another operation that can overflow | 368 | 193 |
-| … such operations | 1008 | 650 |
-| … of which add 1 to a counter | 362 | 218 |
-| Functions with a loop without a fixed count | 156 | 86 |
-| … the others, read one by one: what ends each is in `loops.tsv` | 70 | 0 |
+| Functions with another operation that can overflow | 368 | 192 |
+| … such operations | 1008 | 647 |
+| … of which add 1 to a counter | 362 | 216 |
+| Functions with a loop without a fixed count | 156 | 85 |
+| … the others, read one by one: what ends each is in `loops.tsv` | 71 | 0 |
 
-302 lines of Kani harnesses, 79 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
+301 lines of Kani harnesses, 79 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
 
 | File | Functions | Checked | With an index | Checked | With integers | Checked | With a loop | Checked |
 |---|---|---|---|---|---|---|---|---|
@@ -170,7 +170,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/patterson.rs` | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/peirce.rs` | 17 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/plan.rs` | 16 | 7 | 4 | 3 | 2 | 2 | 0 | 0 |
-| `src/projections/polyhedral.rs` | 48 | 31 | 6 | 5 | 3 | 3 | 1 | 1 |
+| `src/projections/polyhedral.rs` | 48 | 29 | 6 | 3 | 3 | 2 | 1 | 0 |
 | `src/projections/qsc.rs` | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/robin.rs` | 6 | 2 | 2 | 1 | 1 | 0 | 1 | 0 |
 | `src/projections/rouss.rs` | 7 | 3 | 2 | 2 | 2 | 2 | 2 | 2 |
