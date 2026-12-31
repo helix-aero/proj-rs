@@ -103,6 +103,23 @@ set_option maxRecDepth 4000 in
 theorem word_kw : Word "proj=pipeline" ∧ Word "step" ∧ Word "proj=axisswap" ∧ Word "order=2,1" ∧ Word "proj=set" := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> exact ⟨by decide, by unfold PipeText.NoWs; simp <;> decide, by decide⟩
 
+private theorem m6_not_noop (r : List String) (h : ∀ t ∈ "proj=pipeline" :: "step" :: r, Word t) :
+    Rs.join ("proj=pipeline" :: "step" :: r).toArray " " ≠ LONE_NOOP (α := α) := by
+  intro e
+  have a := words_join (α := α) _ h
+  have b := words_join (α := α) ["proj=noop"] (by
+    intro t ht
+    rw [List.mem_singleton.1 ht]
+    exact ⟨by decide, by unfold PipeText.NoWs; simp <;> decide, by decide⟩)
+  have c : Rs.join ["proj=noop"].toArray " " = LONE_NOOP (α := α) := by unfold LONE_NOOP; decide
+  rw [e, ← c, b] at a
+  simpa using congrArg Array.size a
+
+private theorem m6_not_swap (l : List String) : ("proj=pipeline" :: l).toArray ≠ LONE_SWAP (α := α) := by
+  intro e
+  have := congrArg (fun a => a[0]?) e
+  simp [LONE_SWAP] at this
+
 /-- The text of a pipeline in the authority's order is the one in the normalised order with an axis swap at each end
 where the latitude or the northing is first: taking the swaps off gives the normalised text back. -/
 theorem m6_swaps_round_trip (r : List String) (h : ∀ t ∈ r, Word t) (s t : Side) :
@@ -115,6 +132,7 @@ theorem m6_swaps_round_trip (r : List String) (h : ∀ t ∈ r, Word t) (s t : S
       Rs.join ("proj=pipeline" :: ((if s.lead = .LatOrNorthing then ["step", "proj=axisswap", "order=2,1"] else []) ++ "step" :: r) ++
         (if t.lead = .LatOrNorthing then ["step", "proj=axisswap", "order=2,1"] else [])).toArray " " := by
     unfold with_authority_swaps
+    rw [ite_eq_right (fun k => m6_not_noop r hw k.1)]
     simp only [LotC.id_run, LotC.id_pure, words_join _ hw]
     rw [ite_eq_right (by simp [Rs.getO])]
     have : Rs.slice ("proj=pipeline" :: "step" :: r).toArray 1 (Int.ofNat ("proj=pipeline" :: "step" :: r).toArray.size) = ("step" :: r).toArray := by
@@ -138,6 +156,7 @@ theorem m6_swaps_round_trip (r : List String) (h : ∀ t ∈ r, Word t) (s t : S
     · split at hx
       · exact sw _ hx
       · cases hx)]
+  rw [ite_eq_right (fun k => m6_not_swap _ k.1)]
   have l1 := drop_leading (α := α)
   have l2 := drop_trailing (α := α)
   by_cases h1 : s.lead = .LatOrNorthing <;> by_cases h2 : t.lead = .LatOrNorthing
