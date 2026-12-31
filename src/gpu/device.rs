@@ -269,17 +269,16 @@ impl GpuContext {
             failures.last = error.to_string();
         }));
         let limits = device.limits();
-        let chunk_points = options
-            .chunk_points
-            .min(
-                usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX)
-                    / POINT,
-            )
-            .min(
-                usize::try_from(limits.max_compute_workgroups_per_dimension).unwrap_or(usize::MAX)
-                    * GROUP,
-            )
-            .max(GROUP);
+        let chunk_points = fitting_points(
+            options.chunk_points,
+            limits.max_storage_buffer_binding_size,
+            limits.max_compute_workgroups_per_dimension,
+        );
+        if chunk_points == 0 {
+            return Err(GpuError::Unusable(
+                "the storage buffers of the device do not hold one point".to_owned(),
+            ));
+        }
         let order: &[Precision] = if want_f64 {
             &[Precision::Float64, Precision::DoubleFloat]
         } else {
@@ -410,6 +409,17 @@ impl GpuContext {
     }
 }
 
+/// The points of a block: `asked`, one workgroup at least, within the bytes a buffer binds and the
+/// workgroups of a dispatch. Zero when a buffer does not hold a point.
+fn fitting_points(asked: usize, binding_size: u64, workgroups: u32) -> usize {
+    let bytes = usize::try_from(binding_size).unwrap_or(usize::MAX);
+    let groups = usize::try_from(workgroups).unwrap_or(usize::MAX);
+    asked
+        .max(GROUP)
+        .min(bytes / POINT)
+        .min(groups.saturating_mul(GROUP))
+}
+
 /// The device and what every transfer needs to know about it.
 struct Link {
     device: wgpu::Device,
@@ -466,7 +476,7 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
         Precision::DoubleFloat => &[Product::Fma, Product::Dekker],
         Precision::Float64 => &[Product::Dekker],
     };
-    let mut refused = String::new();
+    let mut refused = Vec::new();
     for &product in products {
         let before = link.failures();
         let module = link
@@ -490,19 +500,28 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             // The self-check first: the interpreter is compiled once, with the product that
             // passed.
             let canary = make("canary");
-            link.failed(before)?;
-            if !double_float_exact(link, &canary)? {
-                refused = format!(
-                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
-                );
+            let exact = link
+                .failed(before)
+                .and_then(|()| double_float_exact(link, &canary));
+            let why = match exact {
+                Ok(true) => None,
+                Ok(false) => {
+                    Some("two_sum or two_prod is not exact: the driver reassociates".to_owned())
+                }
+                Err(why) => Some(why),
+            };
+            if let Some(why) = why {
+                refused.push(format!("{product:?}: {why}"));
                 continue;
             }
         }
         let pipeline = make("main");
-        link.failed(before)?;
-        return Ok(pipeline);
+        match link.failed(before) {
+            Ok(()) => return Ok(pipeline),
+            Err(why) => refused.push(format!("{product:?}: {why}")),
+        }
     }
-    Err(refused)
+    Err(refused.join("; "))
 }
 
 /// The self-check of the double-float: `two_sum(1, 2^-30)` must be `(1, 2^-30)` and

@@ -5,7 +5,7 @@ src/projections/s2.rs	face_uv_to_xyz	ProjModel.Gen.projections.s2.face_uv_unit	e
 src/projections/s2.rs	face_uv_to_xyz, xyz_to_face_uv	ProjModel.Gen.projections.s2.uv_xyz	face coordinates of the point built from (u,v) are (u,v), every face
 src/projections/s2.rs	face_from_origin	ProjModel.Gen.projections.s2.face_from_origin_holds	for |phi0|<=pi/2 and |lam0|<=pi the face is 0..5 and the origin lies on the side of its axis
 src/projections/s2.rs	S2::prepare	ProjModel.Gen.projections.s2.S2.prepare_in_range	latitude in range, no geoc, no over: kept, longitude reduced by adjlon
-src/projections/s2.rs	S2::prepare	ProjModel.Gen.projections.s2.S2.prepare_north	a latitude above pi/2 + 1e-12 is refused as InvalidCoord
+src/projections/s2.rs	S2::prepare	ProjModel.Gen.projections.s2.S2.prepare_beyond	a latitude more than 1e-12 radian beyond a pole is refused as InvalidCoord, in the south as in the north
 src/projections/s2.rs	s2::build	ProjModel.Gen.projections.s2.build_ok	without +UVtoST, stores the frame, the face of the origin and the quadratic map
 src/projections/s2.rs	s2::build	ProjModel.Gen.projections.s2.build_refuses	any other +UVtoST than quadratic, linear, tangent, none is refused
 src/projections/models/horner.rs	Polynomials::iterative_complex	ProjModel.Gen.projections.models.horner.iterative_complex_spec	complex coefficients, any order: if it answers, the input offsets are in range and the answer (signed, moved to the forward origin) is one Newton step w = dz/Q(w') from an iterate within inv_tolerance of w

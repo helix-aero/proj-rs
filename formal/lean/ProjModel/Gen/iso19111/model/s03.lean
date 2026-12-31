@@ -233,31 +233,6 @@ namespace ProjModel
     pure ()
   return ({ identified := (Gen.iso19111.model.Identified.named (α := α)) name, members := members, accuracy := accuracy, accuracy_text := none } : (Gen.iso19111.model.DatumEnsemble α))
 
-@[nospecialize] def Gen.iso19111.model.Conversion.belgian_lambert_on {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Option String) := Id.run do
-  let TURN : α := (29.2985 : α) / (3600.0 : α)
-  if (self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) ≠ (9803 : Int)) then
-    return none
-  let es := (Gen.iso19111.esri_parammap.squared_eccentricity (α := α)) ellipsoid
-  let e := Num.sqrt es
-  let terms := fun (code : Int) => (let phi := Rs.toRadians (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self code); let sine := Num.sin phi; let m := (Num.cos phi) / (Num.sqrt ((1.0 : α) - ((es * sine) * sine))); let half := Num.tan ((Rs.fracPi4 : α) - ((0.5 : α) * phi)); let t := half / (Num.powf (((1.0 : α) - (e * sine)) / ((1.0 : α) + (e * sine))) ((0.5 : α) * e)); (m, t))
-  let (m1, t1) := terms (8823 : Int)
-  let (m2, t2) := terms (8824 : Int)
-  let cone := if (Num.abs (t1 - t2)) > (1.0e-12 : α) then ((Num.ln (m1 / m2)) / (Num.ln (t1 / t2))) else (Num.sin (Rs.toRadians (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8823 : Int))))
-  let mut parts := #["+proj=lcc"]
-  let t'2 := Gen.iso19111.buildop.push_number (α := α) parts "lat_0" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8821 : Int))
-  parts := t'2
-  let t'4 := Gen.iso19111.buildop.push_number (α := α) parts "lon_0" ((Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8822 : Int)) + (TURN / cone))
-  parts := t'4
-  let t'6 := Gen.iso19111.buildop.push_number (α := α) parts "lat_1" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8823 : Int))
-  parts := t'6
-  let t'8 := Gen.iso19111.buildop.push_number (α := α) parts "lat_2" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8824 : Int))
-  parts := t'8
-  let t'10 := Gen.iso19111.buildop.push_number (α := α) parts "x_0" (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8826 : Int))
-  parts := t'10
-  let t'12 := Gen.iso19111.buildop.push_number (α := α) parts "y_0" (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8827 : Int))
-  parts := t'12
-  return some (Rs.join parts " ")
-
 @[nospecialize] def Gen.iso19111.model.Conversion.adams_square_ii_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : String := Id.run do
   let value := fun (name : String) (unit : (Gen.iso19111.model.UnitOfMeasure α)) => (Option.map (fun (measure : (Gen.iso19111.model.Measure α)) => Gen.iso19111.model.Measure.convert_to (α := α) measure unit) ((self.parameters.find? (fun (parameter : (Gen.iso19111.model.Parameter α)) => Rs.eqIgnoreCase parameter.name name)).bind (fun (parameter : (Gen.iso19111.model.Parameter α)) => (Gen.iso19111.buildop.measure_ref (α := α)) parameter.value))).getD (0.0 : α)
   let metre := Gen.iso19111.model.UnitOfMeasure.metre (α := α)
@@ -326,6 +301,55 @@ namespace ProjModel
       pure ()
   let by_name := self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.names_match (α := α)) parameter.name param.wkt2_name) = true then (match parameter.value with | Gen.iso19111.model.ParameterValue.Measure measure => some measure | _ => none) else none)
   return by_name.or (self.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => if ((Gen.iso19111.buildop.are_equivalent_parameters (α := α)) param.wkt2_name parameter.name) = true then ((Gen.iso19111.buildop.measure_ref (α := α)) parameter.value) else none))
+
+@[nospecialize] def Gen.iso19111.model.Conversion.belgian_lambert_on {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Option String) := Id.run do
+  let TURN : α := (29.2985 : α) / (3600.0 : α)
+  if (self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) ≠ (9803 : Int)) then
+    return none
+  let es := (Gen.iso19111.esri_parammap.squared_eccentricity (α := α)) ellipsoid
+  let e := Num.sqrt es
+  let terms := fun (code : Int) => (let phi := Rs.toRadians (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self code); let sine := Num.sin phi; let m := (Num.cos phi) / (Num.sqrt ((1.0 : α) - ((es * sine) * sine))); let half := Num.tan ((Rs.fracPi4 : α) - ((0.5 : α) * phi)); let t := half / (Num.powf (((1.0 : α) - (e * sine)) / ((1.0 : α) + (e * sine))) ((0.5 : α) * e)); (m, t))
+  let (m1, t1) := terms (8823 : Int)
+  let (m2, t2) := terms (8824 : Int)
+  let cone := if (Num.abs (t1 - t2)) > (1.0e-12 : α) then ((Num.ln (m1 / m2)) / (Num.ln (t1 / t2))) else (Num.sin (Rs.toRadians (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8823 : Int))))
+  let mut parts := #["+proj=lcc"]
+  let t'2 := Gen.iso19111.buildop.push_number (α := α) parts "lat_0" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8821 : Int))
+  parts := t'2
+  let t'4 := Gen.iso19111.buildop.push_number (α := α) parts "lon_0" ((Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8822 : Int)) + (TURN / cone))
+  parts := t'4
+  let t'6 := Gen.iso19111.buildop.push_number (α := α) parts "lat_1" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8823 : Int))
+  parts := t'6
+  let t'8 := Gen.iso19111.buildop.push_number (α := α) parts "lat_2" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8824 : Int))
+  parts := t'8
+  let t'10 := Gen.iso19111.buildop.push_number (α := α) parts "x_0" (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8826 : Int))
+  parts := t'10
+  let t'12 := Gen.iso19111.buildop.push_number (α := α) parts "y_0" (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8827 : Int))
+  parts := t'12
+  return some (Rs.join parts " ")
+
+@[nospecialize] def Gen.iso19111.model.Conversion.polar_stereographic_c_on {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Option String) := Id.run do
+  if (self.inverted = true) ∨ ((Gen.iso19111.model.OperationMethod.epsg_number (α := α) self.method) ≠ (9830 : Int)) then
+    return none
+  let es := (Gen.iso19111.esri_parammap.squared_eccentricity (α := α)) ellipsoid
+  let latitude := Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8832 : Int)
+  let (sine, cosine) := (Num.sin (Rs.toRadians latitude), Num.cos (Rs.toRadians latitude))
+  let radius := ((Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) ellipsoid)) * cosine) / (Num.sqrt ((1.0 : α) - ((es * sine) * sine)))
+  let (pole, northing) := if latitude ≥ (0.0 : α) then ((90.0 : α), (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8827 : Int)) + radius) else ((-90.0 : α), (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8827 : Int)) - radius)
+  let mut parts := #["+proj=stere"]
+  let t'2 := Gen.iso19111.buildop.push_number (α := α) parts "lat_0" pole
+  parts := t'2
+  let t'4 := Gen.iso19111.buildop.push_number (α := α) parts "lat_ts" latitude
+  parts := t'4
+  let t'6 := Gen.iso19111.buildop.push_number (α := α) parts "lon_0" (Gen.iso19111.model.Conversion.numeric_degrees (α := α) self (8833 : Int))
+  parts := t'6
+  let t'8 := Gen.iso19111.buildop.push_number (α := α) parts "x_0" (Gen.iso19111.model.Conversion.numeric_si (α := α) self (8826 : Int))
+  parts := t'8
+  let t'10 := Gen.iso19111.buildop.push_number (α := α) parts "y_0" northing
+  parts := t'10
+  return some (Rs.join parts " ")
+
+@[nospecialize] def Gen.iso19111.model.Conversion.on_ellipsoid {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) : (Option String) :=
+  (Gen.iso19111.model.Conversion.belgian_lambert_on (α := α) self ellipsoid).or (Gen.iso19111.model.Conversion.polar_stereographic_c_on (α := α) self ellipsoid)
 
 @[nospecialize] def Gen.iso19111.model.Conversion.pole_rotation_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.Conversion α)) : (Option String) := Id.run do
   let grib := Rs.eqIgnoreCase (Gen.iso19111.model.OperationMethod.name' (α := α) self.method) "Pole rotation (GRIB convention)"
@@ -562,8 +586,8 @@ namespace ProjModel
     pure ()
   let some proj_name := mapped.proj_name
     | throw (Gen.iso19111.model.FactoryError.Format ("Unsupported conversion method: " ++ (Gen.iso19111.model.OperationMethod.name' (α := α) self.method)))
-  if code = (9803 : Int) then
-    return (← Rs.okOr ((((Gen.iso19111.model.Conversion.source_crs (α := α) self).bind (Gen.iso19111.projstring.geographic_of (α := α))).bind (Gen.iso19111.model.GeographicCRS.ellipsoid (α := α))).bind (fun (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) => Gen.iso19111.model.Conversion.belgian_lambert_on (α := α) self ellipsoid)) (Gen.iso19111.model.FactoryError.Format "Lambert Conic Conformal (2SP Belgium) needs the ellipsoid of its CRS"))
+  if (decide ((code = (9803 : Int)) ∨ (code = (9830 : Int)))) = true then
+    return (← Rs.okOr ((((Gen.iso19111.model.Conversion.source_crs (α := α) self).bind (Gen.iso19111.projstring.geographic_of (α := α))).bind (Gen.iso19111.model.GeographicCRS.ellipsoid (α := α))).bind (fun (ellipsoid : (Gen.iso19111.model.Ellipsoid α)) => Gen.iso19111.model.Conversion.on_ellipsoid (α := α) self ellipsoid)) (Gen.iso19111.model.FactoryError.Format (mapped.wkt2_name ++ " needs the ellipsoid of its CRS")))
   let mut parts := #["+proj=" ++ proj_name]
   if (approx_tmerc = Gen.iso19111.pipeline.TmercExport.Approximate) ∧ ((code = (9807 : Int)) ∨ (code = (1111 : Int))) then
     parts := parts.push "+approx"
@@ -582,12 +606,12 @@ namespace ProjModel
       | continue
     if ((param.epsg_code = (8814 : Int)) ∧ ((Gen.iso19111.model.Conversion.measure_of (α := α) self param).isNone = true)) ∧ ((decide ((code = (9812 : Int)) ∨ (code = (9815 : Int)))) = true) then
       continue
-    let value := Gen.iso19111.model.Conversion.proj_value (α := α) self param
+    let value := match (code, param.epsg_code) with | (9826, 8806) | (9828, 8806) | (9828, 8807) => (0.0 : α) - (Gen.iso19111.model.Conversion.proj_value (α := α) self param) | _ => Gen.iso19111.model.Conversion.proj_value (α := α) self param
     if (param.epsg_code = (8836 : Int)) ∧ (Num.eq value (0.0 : α)) then
       continue
     let t'43 := Gen.iso19111.buildop.push_number (α := α) parts proj_name'40 value
     parts := t'43
-    if (code = (9801 : Int)) ∧ (proj_name'40 = "lat_1") then
+    if ((decide ((code = (9801 : Int)) ∨ (code = (9826 : Int)))) = true) ∧ (proj_name'40 = "lat_1") then
       let t'45 := Gen.iso19111.buildop.push_number (α := α) parts "lat_0" value
       parts := t'45
   return Rs.join parts " "
@@ -627,7 +651,7 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.ProjectedCRS.conversion_proj_string {α : Type} [Num α] (self : (Gen.iso19111.model.ProjectedCRS α)) : (Except Gen.iso19111.model.FactoryError String) := do
   match Gen.iso19111.model.GeodeticCRS.ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) self) with
   | some ellipsoid =>
-    match Gen.iso19111.model.Conversion.belgian_lambert_on (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self) ellipsoid with
+    match Gen.iso19111.model.Conversion.on_ellipsoid (α := α) (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) self) ellipsoid with
     | some text =>
       return text
     | _ =>

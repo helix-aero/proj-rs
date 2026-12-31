@@ -202,7 +202,7 @@ impl ProjectedCRS {
     /// override of a `+approx` CRS (`Conversion::_exportToPROJString`, `projMethodOverride`).
     fn conversion_proj_string(&self) -> Result<String, FactoryError> {
         if let Some(ellipsoid) = self.base_crs().ellipsoid() {
-            if let Some(text) = self.deriving_conversion().belgian_lambert_on(ellipsoid) {
+            if let Some(text) = self.deriving_conversion().on_ellipsoid(ellipsoid) {
                 return Ok(text);
             }
         }
@@ -1210,18 +1210,21 @@ pub(crate) fn projected_axis_order(crs: &ProjectedCRS) -> Option<String> {
 
 /// The trailing swap of a projected CRS in its conversion export. A method whose `proj_aux` is
 /// `axis=` writes its own axis order (`+axis=wsu`), so no swap follows it (conversion.cpp
-/// 4285-4313 sets `bAxisSpecFound`, read by crs.cpp 4768).
+/// 4285-4313 sets `bAxisSpecFound`, read by crs.cpp 4768). The methods PROJ does not know, with
+/// `+axis=wnu` and `+axis=wsu`, write the westing first: a CRS that has it second needs the swap.
 fn trailing_axis_order(projected: &ProjectedCRS) -> Option<String> {
-    let writes_axis = projected
+    let method = projected
         .deriving_conversion()
         .method()
         .epsg_text()
         .parse::<i32>()
         .ok()
         .and_then(method_by_code)
-        .is_some_and(|method| method.proj_aux.is_some_and(|aux| aux.starts_with("axis=")));
-    if writes_axis {
-        None
+        .filter(|method| method.proj_aux.is_some_and(|aux| aux.starts_with("axis=")));
+    if let Some(method) = method {
+        let axes = projected.coordinate_system().axes();
+        let west_second = axes.get(1).is_some_and(|axis| axis.direction() == "west");
+        (matches!(method.epsg_code, 9826 | 9828) && west_second).then(|| "2,1".to_owned())
     } else {
         projected_axis_order(projected)
     }

@@ -59,9 +59,6 @@ structure Gen.gpu.device.Room where
   program : Int
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.gpu.device.GROUP {α : Type} [Num α] : Int :=
-  (64 : Int)
-
 inductive Gen.gpu.device.GpuError where
   | NoAdapter (f0 : String)
   | Device (f0 : String)
@@ -69,11 +66,11 @@ inductive Gen.gpu.device.GpuError where
   | Unusable (f0 : String)
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.gpu.device.POINT {α : Type} [Num α] : Int :=
-  (16 : Int)
-
 @[nospecialize] def Gen.gpu.device.mapped {α : Type} [Num α] (answer : (Option String)) : (Except String Unit) :=
   match answer with | some error => .error error | none => .ok ()
+
+@[nospecialize] def Gen.gpu.device.POINT {α : Type} [Num α] : Int :=
+  (16 : Int)
 
 @[nospecialize] def Gen.gpu.device.PARAMS_BYTES {α : Type} [Num α] : Int :=
   (4096 : Int)
@@ -87,8 +84,14 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.gpu.device.buffer {α : Type} [Num α] (size : Int) : (Array Int) :=
   Array.replicate (Int.toNat size) (0 : Int)
 
+@[nospecialize] def Gen.gpu.device.GROUP {α : Type} [Num α] : Int :=
+  (64 : Int)
+
 @[nospecialize] def Gen.gpu.device.decode {α : Type} [Num α] (precision : Gen.gpu.device.Precision) (bytes : (Array Int)) : (Array α) :=
   match precision with | Gen.gpu.device.Precision.Float64 => #[(Num.ofBits (Rs.leInt (Rs.slice bytes (0 : Int) (8 : Int))) : α), (Num.ofBits (Rs.leInt (Rs.slice bytes (8 : Int) (16 : Int))) : α)] | Gen.gpu.device.Precision.DoubleFloat => (let part := fun (at' : Int) => (Num.ofBits32 (Rs.leInt (Rs.slice bytes ((4 : Int) * at') (((4 : Int) * at') + (4 : Int)))) : α); #[(part (0 : Int)) + (part (1 : Int)), (part (2 : Int)) + (part (3 : Int))])
+
+@[nospecialize] def Gen.gpu.device.fitting_points {α : Type} [Num α] (asked : Int) (binding_size : Int) (workgroups : Int) : Int :=
+  (let bytes := (if 0 ≤ binding_size ∧ binding_size ≤ (2 ^ 64 - 1) then Except.ok binding_size else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int); let groups := (if 0 ≤ workgroups ∧ workgroups ≤ (2 ^ 64 - 1) then Except.ok workgroups else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int); Rs.imin (Rs.imin (Rs.imax asked (Gen.gpu.device.GROUP (α := α) : Int)) (Int.tdiv bytes (Gen.gpu.device.POINT (α := α) : Int))) (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (groups * (Gen.gpu.device.GROUP (α := α) : Int)))))
 
 @[nospecialize] def Gen.gpu.device.GpuError.fmt {α : Type} [Num α] (self : Gen.gpu.device.GpuError) (f : String) : (Except Unit String) := do
   let mut f := f

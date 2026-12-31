@@ -19,6 +19,14 @@ rest is outside semver.
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- Twenty-five CRSs that PROJ accepts and cannot compute work: the EPSG methods 9817, 9826, 9828 and 9830 (`EPSG:2218` in Greenland, `EPSG:22700`
+  in the Levant, `EPSG:5017` in Portugal, `EPSG:2985` in Antarctica).
+- `calcofi`, `nzmg` and `s2` take a latitude less than 1e-12 radian beyond the south pole as the pole, as they did in the north.
+- `proj_pj_info` gives `proj=noop` for two CRSs that differ by the order of their axes, once normalised for visualisation, as in PROJ. It
+  gave `proj=axisswap`; the coordinates were right.
+- GPU: the shader without `fma` is tried when the driver refuses the one with it, and no longer only when its result is wrong. A block of
+  points is never larger than the buffers of the device.
+- `proj-rs serve` refuses a request with two different `Content-Length`: it kept the last one.
 - `nicol` refuses a point more than 90 degrees from its central meridian: the map is a disk that covers a hemisphere, and two places had
   one image.
 - A compressed block of a GeoTIFF read by `defmodel` is refused when its Adler-32 checksum does not agree: a damaged file was read

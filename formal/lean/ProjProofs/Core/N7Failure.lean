@@ -1,4 +1,5 @@
 import ProjProofs.LemmasC
+import ProjProofs.Core.Frame
 import ProjModel.Gen.engine.failure_log.s02
 
 /-! # `failure_log`: the line that says which step refused a point -/
@@ -24,6 +25,12 @@ theorem n7_forIn_inv {ι σ : Type} (l : List ι) (f : ι → σ → Id (ForInSt
     rw [List.forIn_cons, e]
     exact ih (fun b hb => hy b (by simp [hb])) s' h'
 
+/-- `latitude_gate` refuses a latitude exactly when it is more than `1e-12` radian beyond a pole, the same in the north and in the south. -/
+theorem n7_refused (y : ℝ) : (Gen.engine.latitude_gate y).toOption.isNone = true ↔ π / 2 + 1e-12 < |y| := by
+  rcases Gen.engine.latitude_gate_cases y with ⟨h, e⟩ | ⟨h, p, e, -⟩
+  · rw [e]; exact iff_of_true rfl h
+  · rw [e]; exact iff_of_false Bool.false_ne_true (not_lt.2 h)
+
 /-- `gate` calls a longitude invalid only beyond ten radians, a latitude only beyond the pole; and it calls invalid every latitude that
 is more than `1e-12` radian beyond a pole. A point inside `±90°` and `±10` radians with a height is let through. -/
 theorem n7_gate (c : Gen.engine.Coord ℝ) :
@@ -37,6 +44,7 @@ theorem n7_gate (c : Gen.engine.Coord ℝ) :
   have p3 := pi_gt_three
   have n : ("Invalid longitude" : String) ≠ "Invalid latitude" := by decide
   unfold gate
+  simp only [n7_refused]
   simp only [id_run, id_pure, num_abs, fracPi2_real, num_eq, num_pi, num_ofScientific, Gen.engine.EPS_LAT, gt_iff_lt, decide_eq_true_eq]
   norm_num
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -45,13 +53,7 @@ theorem n7_gate (c : Gen.engine.Coord ℝ) :
   · intro h1 h2 h3
     rw [if_pos (by linarith)]
     simp only [h2, h3, or_self, if_false]
-    by_cases h : 0 < c.y
-    · rw [abs_of_pos h] at h1
-      simp only [h, if_true, decide_eq_true_eq]
-      rw [if_pos (by linarith)]
-    · rw [abs_of_nonpos (not_lt.mp h)] at h1
-      simp only [h, if_false, decide_eq_true_eq]
-      rw [if_pos (by linarith)]
+    rw [if_pos (by linarith)]
   · intro h1 h2
     rw [if_neg (not_lt.mpr h1), if_pos ⟨by linarith, h2⟩]
   · intro h1 h2 h3

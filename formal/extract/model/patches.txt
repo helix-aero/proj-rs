@@ -7774,7 +7774,7 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
         Precision::DoubleFloat => &[Product::Fma, Product::Dekker],
         Precision::Float64 => &[Product::Dekker],
     };
-    let mut refused = String::new();
+    let mut refused = Vec::new();
     for &product in products {
         let before = link.failures();
         let module = link
@@ -7798,19 +7798,28 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             // The self-check first: the interpreter is compiled once, with the product that
             // passed.
             let canary = make("canary");
-            link.failed(before)?;
-            if !double_float_exact(link, &canary)? {
-                refused = format!(
-                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
-                );
+            let exact = link
+                .failed(before)
+                .and_then(|()| double_float_exact(link, &canary));
+            let why = match exact {
+                Ok(true) => None,
+                Ok(false) => {
+                    Some("two_sum or two_prod is not exact: the driver reassociates".to_owned())
+                }
+                Err(why) => Some(why),
+            };
+            if let Some(why) = why {
+                refused.push(format!("{product:?}: {why}"));
                 continue;
             }
         }
         let pipeline = make("main");
-        link.failed(before)?;
-        return Ok(pipeline);
+        match link.failed(before) {
+            Ok(()) => return Ok(pipeline),
+            Err(why) => refused.push(format!("{product:?}: {why}")),
+        }
     }
-    Err(refused)
+    Err(refused.join("; "))
 }
 ===
 fn build(link: &Link) -> Result<crate::outside::Pipeline, String> {
@@ -7818,7 +7827,7 @@ fn build(link: &Link) -> Result<crate::outside::Pipeline, String> {
         Precision::DoubleFloat => vec![Product::Fma, Product::Dekker],
         Precision::Float64 => vec![Product::Dekker],
     };
-    let mut refused = String::new();
+    let mut refused: Vec<String> = Vec::new();
     let mut at: u64 = 0;
     for product in products {
         at += 1;
@@ -7826,19 +7835,29 @@ fn build(link: &Link) -> Result<crate::outside::Pipeline, String> {
         let module = shader::source(link.precision, product);
         if link.precision == Precision::DoubleFloat {
             let canary = crate::outside::Pipeline { shader: module.clone(), entry: "canary".to_owned() };
-            link.failed(before, "the self-check is compiled", at)?;
-            if !double_float_exact(link, &canary, at)? {
-                refused = format!(
-                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
-                );
+            let exact = match link.failed(before, "the self-check is compiled", at) {
+                Ok(()) => double_float_exact(link, &canary, at),
+                Err(why) => Err(why),
+            };
+            let why = match exact {
+                Ok(true) => None,
+                Ok(false) => {
+                    Some("two_sum or two_prod is not exact: the driver reassociates".to_owned())
+                }
+                Err(why) => Some(why),
+            };
+            if let Some(why) = why {
+                refused.push(format!("{product:?}: {why}"));
                 continue;
             }
         }
         let pipeline = crate::outside::Pipeline { shader: module.clone(), entry: "main".to_owned() };
-        link.failed(before, "the interpreter is compiled", at)?;
-        return Ok(pipeline);
+        match link.failed(before, "the interpreter is compiled", at) {
+            Ok(()) => return Ok(pipeline),
+            Err(why) => refused.push(format!("{product:?}: {why}")),
+        }
     }
-    Err(refused)
+    Err(refused.join("; "))
 }
 >>>
 <<<
@@ -8510,17 +8529,16 @@ pub struct GpuContext {
             failures.last = error.to_string();
         }));
         let limits = device.limits();
-        let chunk_points = options
-            .chunk_points
-            .min(
-                usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX)
-                    / POINT,
-            )
-            .min(
-                usize::try_from(limits.max_compute_workgroups_per_dimension).unwrap_or(usize::MAX)
-                    * GROUP,
-            )
-            .max(GROUP);
+        let chunk_points = fitting_points(
+            options.chunk_points,
+            limits.max_storage_buffer_binding_size,
+            limits.max_compute_workgroups_per_dimension,
+        );
+        if chunk_points == 0 {
+            return Err(GpuError::Unusable(
+                "the storage buffers of the device do not hold one point".to_owned(),
+            ));
+        }
         let order: &[Precision] = if want_f64 {
             &[Precision::Float64, Precision::DoubleFloat]
         } else {
@@ -8586,11 +8604,12 @@ pub struct GpuContext {
         let Some((binding_size, workgroups)) = crate::outside::gpu_device(want_f64, transfer == Transfer::Mapped) else {
             return Err(GpuError::Device(crate::outside::gpu_reason("device")));
         };
-        let chunk_points = options
-            .chunk_points
-            .min(usize::try_from(binding_size).unwrap_or(usize::MAX) / POINT)
-            .min(usize::try_from(workgroups).unwrap_or(usize::MAX) * GROUP)
-            .max(GROUP);
+        let chunk_points = fitting_points(options.chunk_points, binding_size, workgroups);
+        if chunk_points == 0 {
+            return Err(GpuError::Unusable(
+                "the storage buffers of the device do not hold one point".to_owned(),
+            ));
+        }
         let order: Vec<Precision> = if want_f64 {
             vec![Precision::Float64, Precision::DoubleFloat]
         } else {
@@ -9334,12 +9353,16 @@ fn handle(state: &State, stream: &TcpStream) {
         return;
     }
     let mut line = String::new();
-    let mut length = 0_usize;
+    let mut length: Option<usize> = None;
     let mut expects_continue = false;
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse().unwrap_or(usize::MAX);
+                let told = value.trim().parse().unwrap_or(usize::MAX);
+                length = match length {
+                    Some(before) if before != told => Some(usize::MAX),
+                    _ => Some(told),
+                };
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }
@@ -9394,8 +9417,8 @@ fn handle(state: &State, stream: &mut proj_rs::outside::Stream) {
 }
 
 /// The length of the body and whether the client waits for a word before it sends it.
-fn headers(stream: &mut proj_rs::outside::Stream) -> (usize, bool) {
-    let mut length: usize = 0;
+fn headers(stream: &mut proj_rs::outside::Stream) -> (Option<usize>, bool) {
+    let mut length: Option<usize> = None;
     let mut expects_continue = false;
     loop {
         let mut line = String::new();
@@ -9405,7 +9428,11 @@ fn headers(stream: &mut proj_rs::outside::Stream) -> (usize, bool) {
         }
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse::<usize>().unwrap_or(usize::MAX);
+                let told = value.trim().parse::<usize>().unwrap_or(usize::MAX);
+                length = match length {
+                    Some(before) if before != told => Some(usize::MAX),
+                    _ => Some(told),
+                };
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }

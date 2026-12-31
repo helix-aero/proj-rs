@@ -354,7 +354,7 @@ Le test `parity_export_against_proj_9_9_0` est ignoré par défaut : environ 6 m
 sur quatre coeurs, au-delà du seuil de 30 secondes. La fiche du lot est `docs/PORTING-export-rest.md`.
 
 Les attendus de ce corpus viennent de PROJ 9.9.1 (réenregistrés le 2026-12-30 ; 314 invocations ont changé, base EPSG et exports).
-Les 68 lignes de `known.tsv` sont des défauts de PROJ corrigés ici, avec leur cause.
+Les 87 lignes de `known.tsv` sont des défauts de PROJ corrigés ici, avec leur cause.
 
 ## Corpus réseau (`tests/parity/network`)
 

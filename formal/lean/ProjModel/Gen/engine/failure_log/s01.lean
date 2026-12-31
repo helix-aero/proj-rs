@@ -13,8 +13,7 @@ namespace ProjModel
   if (Num.abs coord.y) > (Rs.fracPi2 : α) then
     if (Num.eq coord.x (Num.infinity : α)) ∨ (Num.eq coord.y (Num.infinity : α)) then
       return Gen.engine.failure_log.Gate.Silent
-    let beyond := if coord.y > (0.0 : α) then (decide ((coord.y - (Rs.fracPi2 : α)) > (Gen.engine.EPS_LAT (α := α) : α))) else (decide ((coord.y - (Rs.fracPi2 : α)) < (-(Gen.engine.EPS_LAT (α := α) : α))))
-    if beyond = true then
+    if ((Gen.engine.latitude_gate (α := α)) coord.y).toOption.isNone = true then
       return Gen.engine.failure_log.Gate.Logged "Invalid latitude"
   if ((Num.abs coord.x) > (Num.pi : α)) ∧ ((Num.abs coord.x) > (10.0 : α)) then
     return Gen.engine.failure_log.Gate.Logged "Invalid longitude"

@@ -45,3 +45,5 @@ src/iso19111/projstring.rs	projstring::angular_unit_step	ProjModel.N3Small.n3_an
 src/iso19111/projstring.rs	projstring::angular_z_to_radians	ProjModel.N3Small.n3_angular_z	Every answer reads the angular unit of the system and the unit of its height (metres without a third axis), and gives rad and metres
 src/iso19111/projstring.rs	projstring::normalize_ob_tran	ProjModel.N3Small.n3_normalize_ob_tran	No word lost: +proj=ob_tran and +o_proj= words first, then +over once, then the others in order, a numeric value being written again by proj_number
 src/proj_iso.rs	proj_iso::horizontal_part	ProjModel.N3Small.n3_horizontal_part	What it finds is never a compound nor a bound CRS, at any depth
+src/iso19111/buildop.rs	Conversion::polar_stereographic_c_on	ProjModel.N3BuildText.n3_polar_c_when	A string exactly for a direct conversion of EPSG method 9830
+src/iso19111/buildop.rs	Conversion::on_ellipsoid	ProjModel.N3BuildText.n3_on_ellipsoid	The string of the one of the two methods that has one; they never both have one, so their order does not matter

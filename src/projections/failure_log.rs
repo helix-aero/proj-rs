@@ -4,7 +4,7 @@
 //! (`unitconvert`, `axisswap`, a pipeline) and reads radians on its left is checked. The line is
 //! worked out after a failure, by running the steps again, so a point that succeeds costs nothing.
 
-use super::{Coord, IoKind, PipeStep, PipelineStack, Step, EPS_LAT};
+use super::{latitude_gate, Coord, IoKind, PipeStep, PipelineStack, Step};
 use std::f64::consts::{FRAC_PI_2, PI};
 
 /// What `fwd_prepare` does with a point.
@@ -23,12 +23,7 @@ fn gate(coord: Coord) -> Gate {
         if coord.x == f64::INFINITY || coord.y == f64::INFINITY {
             return Gate::Silent;
         }
-        let beyond = if coord.y > 0.0 {
-            coord.y - FRAC_PI_2 > EPS_LAT
-        } else {
-            coord.y - FRAC_PI_2 < -EPS_LAT
-        };
-        if beyond {
+        if latitude_gate(coord.y).is_err() {
             return Gate::Logged("Invalid latitude");
         }
     }

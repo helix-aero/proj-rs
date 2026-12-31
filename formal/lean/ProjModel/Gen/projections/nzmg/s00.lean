@@ -48,9 +48,6 @@ deriving Inhabited
   a := ({ a with im := (z.re * a.im) + (z.im * t) } : (Gen.projections.nzmg.Complex α))
   return a
 
-@[nospecialize] def Gen.projections.nzmg.EPS_LAT {α : Type} [Num α] : α :=
-  (1.0e-12 : α)
-
 @[nospecialize] def Gen.projections.nzmg.EPSLN {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 

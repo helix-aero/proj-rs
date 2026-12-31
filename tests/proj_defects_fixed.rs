@@ -1037,3 +1037,75 @@ fn a_crs_with_a_downward_axis_takes_depths_in_the_library() {
     assert_eq!(height(up, down, 5e5, 5.4e6), -100.0);
     assert_eq!(height(down, down, 5e5, 5.4e6), 100.0);
 }
+
+/// EPSG 9830, Polar Stereographic (variant C): the example of the guidance note 7-2, 3.3.1.
+#[test]
+fn a_polar_stereographic_with_its_origin_on_a_parallel() {
+    let [x, y, _] = cs2cs(
+        "EPSG:4636",
+        "EPSG:2985",
+        "66d36'18.820\"S 140d04'17.040\"E 0",
+    );
+    assert!((x - 303_169.52).abs() < 0.01, "{x}");
+    assert!((y - 244_055.72).abs() < 0.01, "{y}");
+    let [lat, lon, _] = cs2cs("EPSG:2985", "EPSG:4636", "303169.522 244055.721 0");
+    assert!((lat + 66.605_227_78).abs() < 1e-6, "{lat}");
+    assert!((lon - 140.071_4).abs() < 1e-6, "{lon}");
+}
+
+/// EPSG 9817, Lambert Conic Near-Conformal: the example of the guidance note 7-2, 3.1.1.6.
+#[test]
+fn a_near_conformal_conic() {
+    let [x, y, _] = cs2cs(
+        "EPSG:4227",
+        "EPSG:22700",
+        "37d31'17.625\"N 34d08'11.291\"E 0",
+    );
+    assert!((x - 15_707.96).abs() < 0.01, "{x}");
+    assert!((y - 623_165.96).abs() < 0.01, "{y}");
+}
+
+/// EPSG 9826 and 9828 count their first axis to the west: `W = FE - r sin(theta)`, and 9828 the
+/// second to the south: `S = FN - (a mO / sin(phiO) - rho cos(T))` (guidance note 7-2, 3.1.1.3 and
+/// 3.1.4.1). The maps to the east are those of `+proj=lcc` and `+proj=bonne`.
+#[test]
+fn maps_counted_to_the_west() {
+    let near = |got: [f64; 3], want: [f64; 2]| {
+        assert!((got[0] - want[0]).abs() < 1e-4, "{got:?} {want:?}");
+        assert!((got[1] - want[1]).abs() < 1e-4, "{got:?} {want:?}");
+    };
+    let conic = "+proj=lcc +lat_1=65 +lat_0=65 +lon_0=-18 +k_0=1 +ellps=intl";
+    let [east, north, _] = forward(conic, -19.0, 66.0).expect("a point");
+    let iceland = [500_000.0 - east, 500_000.0 + north];
+    near(cs2cs("EPSG:4658", "EPSG:3053", "66 -19 0"), iceland);
+    let back = format!("{:.6} {:.6} 0", iceland[0], iceland[1]);
+    near(cs2cs("EPSG:3053", "EPSG:4658", &back), [66.0, -19.0]);
+    let conic = "+proj=lcc +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +ellps=intl";
+    let [east, north, _] = forward(conic, -10.0, 63.0).expect("a point");
+    let faroe = [500_000.0 + north, 500_000.0 - east];
+    near(cs2cs("EPSG:4741", "EPSG:3144", "63 -10 0"), faroe);
+    let bonne = "+proj=bonne +lat_1=39.6666666666666667 +lon_0=-8.13190611111111 +ellps=bessel";
+    let [east, north, _] = forward(bonne, -9.0, 39.0).expect("a point");
+    near(cs2cs("EPSG:4666", "EPSG:5017", "39 -9 0"), [-north, -east]);
+}
+
+/// A latitude past a pole by the last bits of a rounding is the pole, in the south as in the
+/// north; one 1e-9 degree past it is refused, on both sides.
+#[test]
+fn both_poles_take_the_same_rounding() {
+    for map in ["+proj=s2", "+proj=nzmg", "+proj=eqc", "+proj=moll"] {
+        for side in [1.0, -1.0] {
+            let at = |past: f64| {
+                let text = format!("+proj=pipeline +step {map} +ellps=GRS80");
+                let line = format!("0.1 {:.13} 0 0\n", side * (90.0 + past));
+                let args: Vec<&str> = ["-d", "6"]
+                    .into_iter()
+                    .chain(text.split_whitespace())
+                    .collect();
+                run(env!("CARGO_BIN_EXE_cct"), &args, &line)
+            };
+            assert_eq!(at(3e-11), at(0.0), "{map} {side}");
+            assert!(at(1e-9).contains("Invalid"), "{map} {side}: {}", at(1e-9));
+        }
+    }
+}

@@ -37,7 +37,7 @@ src/projections/cass.rs	Cass::forward, Cass::forward_ellipsoid	ProjModel.Gen.pro
 src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.oblique_refused	sphere oblique: refused exactly when 1 + cos z <= 1e-10, next to the antipode of the origin
 src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.north_refused	sphere north polar: refused exactly within 1e-8 of the south pole
 src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.north_pole	sphere north polar: the north pole is (0, 0)
-src/projections/nzmg.rs	nzmg::geographic	ProjModel.Gen.projections.nzmg.geographic_refused	refused as InvalidCoord exactly when lat > pi/2 + 1e-12, lat < -pi/2 (no tolerance on that side) or |lon| > 10
+src/projections/nzmg.rs	nzmg::geographic	ProjModel.Gen.projections.nzmg.geographic_refused	refused as InvalidCoord exactly when |lat| > pi/2 + 1e-12 (the same at both poles) or |lon| > 10
 src/projections/calcofi.rs	Calcofi::unit_inverse	ProjModel.Gen.projections.calcofi.Calcofi.inverse_origin	line 80, station 60 inverts to the point O exactly
 src/projections/ortho.rs	ortho::clamp_asin	ProjModel.Gen.projections.ortho.clamp_asin_eq	equals the arcsine clamped to [-1, 1]
 src/projections/mod_ster.rs	mod_ster::aasin	ProjModel.Gen.projections.mod_ster.aasin_eq	refused exactly beyond ONE_TOL, otherwise the clamped arcsine

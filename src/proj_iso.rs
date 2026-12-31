@@ -894,14 +894,24 @@ fn is_step_list(operation: &CoordinateOperation) -> bool {
     matches!(operation, CoordinateOperation::Concatenated(list) if !list.is_proj_based())
 }
 
+/// The text of a pair that only swaps its two horizontal axes.
+const LONE_SWAP: [&str; 2] = ["proj=axisswap", "order=2,1"];
+
+/// The text of a pair that changes nothing.
+const LONE_NOOP: &str = "proj=noop";
+
 /// The PROJ string `proj_normalize_for_visualization` leaves in `proj_pj_info`.
 ///
 /// A side whose first axis is latitude or northing contributes
 /// `step proj=axisswap order=2,1` at that end of the authority pipeline. The
 /// normalized object drops those steps. Measured on PROJ 9.8.1: `EPSG:4326` to
-/// `EPSG:3857` loses the leading swap and keeps the unit conversion and `webmerc`.
+/// `EPSG:3857` loses the leading swap and keeps the unit conversion and `webmerc`. A pair that
+/// only swaps the axes (`EPSG:4326` to `OGC:CRS84`) has nothing left: `proj=noop`.
 fn visualization_definition(definition: &str, source: Side, target: Side) -> String {
     let mut tokens = bare_tokens(definition);
+    if tokens == LONE_SWAP && source.lead != target.lead {
+        return LONE_NOOP.to_owned();
+    }
     if source.lead == Lead::LatOrNorthing {
         tokens = drop_leading_swap(tokens);
     }
@@ -922,8 +932,11 @@ enum AxisOrder {
 
 /// The swaps `proj_create_crs_to_crs` puts at the ends of a pipeline: `axisswap order=2,1` first
 /// when the source writes latitude first, last when the target does. A text that is not a
-/// pipeline has none: PROJ gives `proj=noop` for a pair with no axis to swap.
+/// pipeline has none, but for `proj=noop` between two sides of different orders.
 fn with_authority_swaps(visualized: &str, source: Side, target: Side) -> String {
+    if visualized == LONE_NOOP && source.lead != target.lead {
+        return LONE_SWAP.join(" ");
+    }
     let tokens = bare_tokens(visualized);
     if tokens.first().map(String::as_str) != Some("proj=pipeline") {
         return visualized.to_owned();

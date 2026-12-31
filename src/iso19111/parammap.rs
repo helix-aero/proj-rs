@@ -3928,6 +3928,173 @@ pub(crate) static PROJECTION_METHODS: &[MethodMap] = &[
     },
 ];
 
+/// EPSG methods that PROJ 9.9.1 names and does not compute. A PROJ string is never read as one of
+/// them: their `+proj=` belongs to another method.
+static UNKNOWN_TO_PROJ_METHODS: &[MethodMap] = &[
+    MethodMap {
+        wkt2_name: "Lambert Conic Conformal (West Orientated)",
+        epsg_code: 9826,
+        wkt1_name: None,
+        proj_name: Some("lcc"),
+        proj_aux: Some("axis=wnu"),
+        params: &[
+            ParamMap {
+                wkt2_name: "Latitude of natural origin",
+                epsg_code: 8801,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lat_1"),
+            },
+            ParamMap {
+                wkt2_name: "Longitude of natural origin",
+                epsg_code: 8802,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lon_0"),
+            },
+            ParamMap {
+                wkt2_name: "Scale factor at natural origin",
+                epsg_code: 8805,
+                wkt1_name: None,
+                unit: UnitKind::Scale,
+                proj_name: Some("k_0"),
+            },
+            ParamMap {
+                wkt2_name: "False easting",
+                epsg_code: 8806,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("x_0"),
+            },
+            ParamMap {
+                wkt2_name: "False northing",
+                epsg_code: 8807,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("y_0"),
+            },
+        ],
+    },
+    MethodMap {
+        wkt2_name: "Lambert Conic Near-Conformal",
+        epsg_code: 9817,
+        wkt1_name: None,
+        proj_name: Some("lcca"),
+        proj_aux: None,
+        params: &[
+            ParamMap {
+                wkt2_name: "Latitude of natural origin",
+                epsg_code: 8801,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lat_0"),
+            },
+            ParamMap {
+                wkt2_name: "Longitude of natural origin",
+                epsg_code: 8802,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lon_0"),
+            },
+            ParamMap {
+                wkt2_name: "Scale factor at natural origin",
+                epsg_code: 8805,
+                wkt1_name: None,
+                unit: UnitKind::Scale,
+                proj_name: Some("k_0"),
+            },
+            ParamMap {
+                wkt2_name: "False easting",
+                epsg_code: 8806,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("x_0"),
+            },
+            ParamMap {
+                wkt2_name: "False northing",
+                epsg_code: 8807,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("y_0"),
+            },
+        ],
+    },
+    MethodMap {
+        wkt2_name: "Bonne (South Orientated)",
+        epsg_code: 9828,
+        wkt1_name: None,
+        proj_name: Some("bonne"),
+        proj_aux: Some("axis=wsu"),
+        params: &[
+            ParamMap {
+                wkt2_name: "Latitude of natural origin",
+                epsg_code: 8801,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lat_1"),
+            },
+            ParamMap {
+                wkt2_name: "Longitude of natural origin",
+                epsg_code: 8802,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lon_0"),
+            },
+            ParamMap {
+                wkt2_name: "False easting",
+                epsg_code: 8806,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("x_0"),
+            },
+            ParamMap {
+                wkt2_name: "False northing",
+                epsg_code: 8807,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("y_0"),
+            },
+        ],
+    },
+    MethodMap {
+        wkt2_name: "Polar Stereographic (variant C)",
+        epsg_code: 9830,
+        wkt1_name: None,
+        proj_name: Some("stere"),
+        proj_aux: None,
+        params: &[
+            ParamMap {
+                wkt2_name: "Latitude of standard parallel",
+                epsg_code: 8832,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lat_ts"),
+            },
+            ParamMap {
+                wkt2_name: "Longitude of origin",
+                epsg_code: 8833,
+                wkt1_name: None,
+                unit: UnitKind::Angular,
+                proj_name: Some("lon_0"),
+            },
+            ParamMap {
+                wkt2_name: "Easting at false origin",
+                epsg_code: 8826,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("x_0"),
+            },
+            ParamMap {
+                wkt2_name: "Northing at false origin",
+                epsg_code: 8827,
+                wkt1_name: None,
+                unit: UnitKind::Linear,
+                proj_name: Some("y_0"),
+            },
+        ],
+    },
+];
+
 pub(crate) static OTHER_METHODS: &[MethodMap] = &[
     MethodMap {
         wkt2_name: "Change of Vertical Unit",
@@ -6753,6 +6920,7 @@ pub(crate) fn method_by_code(code: i32) -> Option<&'static MethodMap> {
     PROJECTION_METHODS
         .iter()
         .chain(OTHER_METHODS)
+        .chain(UNKNOWN_TO_PROJ_METHODS)
         .find(|method| method.epsg_code == code)
 }
 
@@ -6762,7 +6930,11 @@ fn index_by(
     name_of: impl Fn(&MethodMap) -> Option<&'static str>,
 ) -> HashMap<String, &'static MethodMap> {
     let mut index = HashMap::new();
-    for method in PROJECTION_METHODS.iter().chain(OTHER_METHODS) {
+    for method in PROJECTION_METHODS
+        .iter()
+        .chain(OTHER_METHODS)
+        .chain(UNKNOWN_TO_PROJ_METHODS)
+    {
         if let Some(name) = name_of(method) {
             index.entry(canonical_name(name)).or_insert(method);
         }

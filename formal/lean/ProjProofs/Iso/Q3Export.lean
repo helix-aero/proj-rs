@@ -136,11 +136,11 @@ theorem q3_topocentric_crs (n : String) (b : model.GeographicCRS α) (c : model.
   with_reducible refine q3e_bind q3e_self fun cs hcs => ?_
   with_reducible exact q3e_pure ⟨_, cs, rfl, rfl, rfl, hcs⟩
 
-/-- The projection text is the one of the Belgian Lambert when the ellipsoid calls for it; else the approximate transverse Mercator when it was asked for;
+/-- The projection text is the one that needs the ellipsoid (Belgian Lambert, polar stereographic variant C) when there is one; else the approximate transverse Mercator when it was asked for;
 else the text of the conversion. -/
 theorem q3_conversion_text (p : model.ProjectedCRS α) :
-    (∀ e t, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = some t → p.conversion_proj_string = .ok t) ∧
-    ((∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = none) → p.conversion.with_positive_scale = none →
+    (∀ e t, p.base_crs.ellipsoid = some e → p.deriving_conversion.on_ellipsoid e = some t → p.conversion_proj_string = .ok t) ∧
+    ((∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.on_ellipsoid e = none) → p.conversion.with_positive_scale = none →
       p.conversion_proj_string =
         if p.conversion.identified.proj_method_override = some "tmerc approx" ∨ p.conversion.identified.proj_method_override = some "utm approx"
         then p.conversion.export_to_proj_string_approx_tmerc else p.conversion.export_to_proj_string) := by
@@ -171,7 +171,7 @@ theorem q3_conversion_text (p : model.ProjectedCRS α) :
 /-- A transverse Mercator of negative scale, on axes east then north, is written with the scale made positive and its two axes turned round: `+axis=wsu` in
 front of `+lat_0`. -/
 theorem q3_negative_scale (p : model.ProjectedCRS α) (positive : model.Conversion α) (text : String)
-    (h : ∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.belgian_lambert_on e = none) (s : p.conversion.with_positive_scale = some positive)
+    (h : ∀ e, p.base_crs.ellipsoid = some e → p.deriving_conversion.on_ellipsoid e = none) (s : p.conversion.with_positive_scale = some positive)
     (o : p.conversion.identified.proj_method_override = none) (two : 2 ≤ p.coordinate_system'.axes'.size)
     (east : (Rs.idx p.coordinate_system'.axes' 0).direction' = "east") (north : (Rs.idx p.coordinate_system'.axes' 1).direction' = "north")
     (t : positive.export_to_proj_string = .ok text) :

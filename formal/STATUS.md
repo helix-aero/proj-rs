@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6293 | 113620 |
-| Translated to Lean | 6293 | 113620 |
+| In `src/` | 6296 | 113658 |
+| Translated to Lean | 6296 | 113658 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6293 | 113620 |
+| Named by at least one theorem | 6296 | 113658 |
 | … of these, only by a statement that restates the definition | 596 | 4508 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6143 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6148 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/bin/support/lists.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/bin/support/proj_cli.rs` | 24 | 24 | 0 | 0 | 24 | 21 |
 | `src/bin/support/proj_monitor.rs` | 7 | 7 | 0 | 0 | 7 | 6 |
-| `src/bin/support/serve.rs` | 53 | 53 | 0 | 0 | 53 | 49 |
+| `src/bin/support/serve.rs` | 53 | 53 | 0 | 0 | 53 | 50 |
 | `src/compat.rs` | 2 | 2 | 0 | 0 | 2 | 4 |
 | `src/context.rs` | 26 | 26 | 0 | 0 | 26 | 8 |
 | `src/coord.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
@@ -64,7 +64,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/gie.rs` | 20 | 20 | 0 | 0 | 20 | 22 |
 | `src/gie_api.rs` | 15 | 15 | 0 | 0 | 15 | 20 |
 | `src/gpu/array.rs` | 8 | 8 | 0 | 0 | 8 | 9 |
-| `src/gpu/device.rs` | 52 | 52 | 0 | 0 | 52 | 40 |
+| `src/gpu/device.rs` | 53 | 53 | 0 | 0 | 53 | 42 |
 | `src/gpu/program.rs` | 6 | 6 | 0 | 0 | 6 | 3 |
 | `src/gpu/shader.rs` | 9 | 9 | 0 | 0 | 9 | 10 |
 | `src/grid_file.rs` | 10 | 10 | 0 | 0 | 10 | 8 |
@@ -79,7 +79,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/bound_export.rs` | 4 | 4 | 0 | 0 | 4 | 4 |
 | `src/iso19111/bound_import.rs` | 24 | 24 | 0 | 0 | 24 | 27 |
 | `src/iso19111/bound_ops.rs` | 24 | 24 | 0 | 0 | 24 | 25 |
-| `src/iso19111/buildop.rs` | 162 | 162 | 0 | 0 | 162 | 125 |
+| `src/iso19111/buildop.rs` | 164 | 164 | 0 | 0 | 164 | 127 |
 | `src/iso19111/buildop/projections.rs` | 20 | 20 | 0 | 0 | 20 | 7 |
 | `src/iso19111/buildop/transformations.rs` | 34 | 34 | 0 | 0 | 34 | 31 |
 | `src/iso19111/compound.rs` | 81 | 81 | 0 | 0 | 81 | 74 |

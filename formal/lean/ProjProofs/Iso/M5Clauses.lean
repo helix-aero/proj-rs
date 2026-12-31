@@ -196,12 +196,26 @@ theorem m5_angular_value (t : String) (d : α) (h : angular_value t = some d) :
   cases h
   exact ⟨r, by rw [c.2], rfl⟩
 
-/-- A trailing axis step is never written with another order than that of the axes. -/
+/-- A trailing axis step has the order of the axes, except after EPSG 9826 and 9828, whose projection already turns its own axes west: there it is `2,1`, and only when the
+second axis of the CRS is the west one. -/
 theorem m5_trailing (p : ProjectedCRS α) (t : String) (h : trailing_axis_order p = some t) :
-    axes_order p.coordinate_system.axes = some t := by
+    axes_order p.coordinate_system.axes = some t ∨
+      t = "2,1" ∧ ∃ axis, Rs.getO p.coordinate_system.axes 1 = some axis ∧ axis.direction = "west" := by
   unfold trailing_axis_order at h
   dsimp only at h
-  split_ifs at h
-  exact h
+  split at h
+  · rename_i method _
+    right
+    generalize hw : Rs.getO _ (1 : Int) = o at h
+    cases o with
+    | none => simp at h
+    | some axis =>
+      simp only [Option.map_some, Option.getD_some, decide_eq_true_eq] at h
+      split_ifs at h with c
+      cases h
+      refine ⟨rfl, axis, hw, ?_⟩
+      simp at c
+      exact c.2
+  · exact Or.inl h
 
 end ProjModel.Gen.iso19111.projstring

@@ -11,12 +11,11 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
-    UnitForward, UnitProjection,
+    geographic_to_geocentric, latitude_gate, Coord, CreateError, Frame, IoKind, Params, Step,
+    TransformError, UnitForward, UnitProjection,
 };
 use std::f64::consts::{FRAC_1_PI, FRAC_PI_2, FRAC_PI_4, FRAC_PI_8};
 
-const EPS_LAT: f64 = 1e-12;
 const TAN_EPS: f64 = 1.0 / (1u64 << 53) as f64;
 
 #[derive(Clone, Copy)]
@@ -124,18 +123,7 @@ impl S2 {
         if !lon.is_finite() || !lat.is_finite() {
             return Err(TransformError::NonFinite);
         }
-        if lat.abs() > FRAC_PI_2 {
-            if lat > 0.0 {
-                if lat - FRAC_PI_2 > EPS_LAT {
-                    return Err(TransformError::InvalidCoord);
-                }
-                lat = FRAC_PI_2;
-            } else if lat - FRAC_PI_2 < -EPS_LAT {
-                return Err(TransformError::InvalidCoord);
-            } else {
-                lat = -FRAC_PI_2;
-            }
-        }
+        lat = latitude_gate(lat)?;
         if self.frame.geoc {
             lat = geocentric_latitude(lat, self.frame.earth.one_es());
         }

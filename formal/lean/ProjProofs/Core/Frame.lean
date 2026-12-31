@@ -35,6 +35,26 @@ theorem latitude_gate_south (lat : ℝ) (h : lat < -(Real.pi / 2)) :
   rw [if_neg (by rw [abs_of_neg (by linarith)]; linarith), if_neg (by linarith)]
   split_ifs <;> rfl
 
+/-- The two poles are alike: a latitude is refused when it is more than `1e-12` radian beyond one, else it gives a latitude of `[-π/2, π/2]`. -/
+theorem latitude_gate_cases (lat : ℝ) :
+    (Real.pi / 2 + 1e-12 < |lat| ∧ latitude_gate lat = .error .InvalidCoord) ∨
+      (|lat| ≤ Real.pi / 2 + 1e-12 ∧ ∃ p, latitude_gate lat = .ok p ∧ |p| ≤ Real.pi / 2) := by
+  have p3 := Real.pi_gt_three
+  have e : (0 : ℝ) < 1e-12 := by norm_num
+  have e' : (1.0e-12 : ℝ) = 1e-12 := by norm_num
+  have pole : |Real.pi / 2| = Real.pi / 2 := abs_of_pos (by linarith)
+  rcases le_or_gt |lat| (Real.pi / 2) with h | h
+  · exact Or.inr ⟨by linarith, lat, latitude_gate_ok lat h, h⟩
+  rcases lt_abs.1 h with p | p
+  · rw [latitude_gate_north lat p, abs_of_pos (by linarith), e']
+    split_ifs with c
+    · exact Or.inl ⟨by linarith, rfl⟩
+    · exact Or.inr ⟨by linarith, _, rfl, pole.le⟩
+  · rw [latitude_gate_south lat (by linarith), abs_of_neg (by linarith), show (-1.0e-12 : ℝ) = -1e-12 by norm_num]
+    split_ifs with c
+    · exact Or.inl ⟨by linarith, rfl⟩
+    · exact Or.inr ⟨by linarith, _, rfl, by rw [abs_neg]; exact pole.le⟩
+
 /-- What `prepare_forward` gives when the point is in range and the latitudes are geographic, for a step that prepares its
 points (`Skip` is the frame of a step that takes them as they are). -/
 theorem prepare_forward_ok (f : Frame ℝ) (lon lat : ℝ) (hr : f.prepare = .Run) (hg : f.geoc = false) (h1 : |lon| ≤ Real.pi) (h2 : |lat| ≤ Real.pi / 2) :

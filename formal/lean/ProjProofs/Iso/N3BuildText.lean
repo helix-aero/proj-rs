@@ -109,6 +109,38 @@ theorem n3_belgian_lambert (c : Conversion α) (e : Ellipsoid α) :
     push Not at h
     simpa [and_assoc] using h
 
+/-- `polar_stereographic_c_on`: a string for a direct conversion of EPSG method 9830, and for no other. -/
+theorem n3_polar_c_when (c : Conversion α) (e : Ellipsoid α) :
+    (Conversion.polar_stereographic_c_on c e).isSome = true ↔ c.inverted = false ∧ c.method.epsg_number = 9830 := by
+  unfold Conversion.polar_stereographic_c_on
+  simp only [id_run, id_pure, id_bind]
+  split
+  · rename_i h
+    simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+    rintro ⟨a, b⟩
+    simp [a, b] at h
+  · rename_i h
+    push Not at h
+    simpa [and_assoc] using h
+
+/-- `on_ellipsoid`: the two methods whose string needs the ellipsoid never answer for the same conversion, so their order does not matter. -/
+theorem n3_on_ellipsoid (c : Conversion α) (e : Ellipsoid α) (t : String) :
+    Conversion.on_ellipsoid c e = some t ↔ Conversion.belgian_lambert_on c e = some t ∨ Conversion.polar_stereographic_c_on c e = some t := by
+  unfold Conversion.on_ellipsoid
+  have one := n3_belgian_lambert c e
+  have two := n3_polar_c_when c e
+  cases h : Conversion.belgian_lambert_on c e with
+  | none => simp
+  | some a =>
+    have : Conversion.polar_stereographic_c_on c e = none := by
+      cases k : Conversion.polar_stereographic_c_on c e with
+      | none => rfl
+      | some b =>
+        have n1 := (one.1 (by rw [h]; rfl)).2
+        have n2 := (two.1 (by rw [k]; rfl)).2
+        rw [n1] at n2; exact absurd n2 (by decide)
+    rw [this]; simp
+
 /-- `vertical_unit_factor`: the size of the source unit in target units, for two vertical CRS; anything else is refused. -/
 theorem n3_vertical_unit_factor (s t : Option (Crs α)) (x : α) :
     conversion_export.vertical_unit_factor s t = .ok x ↔ ∃ a b, s = some (.Vertical a) ∧ t = some (.Vertical b) ∧

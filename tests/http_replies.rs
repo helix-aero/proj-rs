@@ -182,7 +182,7 @@ fn any_success_of_the_proxy_opens_the_tunnel() {
     }
 }
 
-/// RFC 9112, 6.3: a `Content-Length` that is no number is answered 400, not read as an empty body.
+/// RFC 9112, 6.3: a `Content-Length` that is no number, or two that differ, is answered 400.
 #[test]
 fn a_body_of_an_unreadable_length_is_refused() {
     let port = TcpListener::bind("127.0.0.1:0")
@@ -194,7 +194,7 @@ fn a_body_of_an_unreadable_length_is_refused() {
         .stdout(Stdio::null())
         .spawn()
         .expect("the server starts");
-    let answer = |length: &str| {
+    let answer = |lengths: &[&str]| {
         let mut stream = (0..100)
             .find_map(|_| {
                 TcpStream::connect(("127.0.0.1", port))
@@ -202,20 +202,25 @@ fn a_body_of_an_unreadable_length_is_refused() {
                     .ok()
             })
             .expect("the server listens");
+        let fields: String = lengths
+            .iter()
+            .map(|length| format!("Content-Length: {length}\r\n"))
+            .collect();
         write!(
             stream,
-            "POST /api/transform/batch?src=EPSG:4326&dst=EPSG:3857 HTTP/1.1\r\nContent-Length: {length}\r\n\r\n"
+            "POST /api/transform/batch?src=EPSG:4326&dst=EPSG:3857 HTTP/1.1\r\n{fields}\r\n"
         )
         .expect("the request is sent");
         let mut text = String::new();
         let _read = stream.read_to_string(&mut text);
         text.lines().next().unwrap_or_default().to_owned()
     };
-    let (empty, unreadable) = (answer("0"), answer("12x"));
+    let same = [answer(&[]), answer(&["0"]), answer(&["0", "0"])];
+    let refused = [answer(&["12x"]), answer(&["5", "0"]), answer(&["0", "5"])];
     server.kill().expect("the server stops");
     let _stopped = server.wait();
-    assert_eq!(empty, "HTTP/1.1 200 OK");
-    assert_eq!(unreadable, "HTTP/1.1 400 Bad Request");
+    assert_eq!(same, ["HTTP/1.1 200 OK"; 3]);
+    assert_eq!(refused, ["HTTP/1.1 400 Bad Request"; 3]);
 }
 
 /// RFC 3986, 3.2.2: an IPv6 address stands in brackets, also in the `Host` header (RFC 9110, 7.2).

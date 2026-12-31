@@ -19,9 +19,6 @@ def Gen.projections.s2.Uv.toIdx : Gen.projections.s2.Uv → Int
   | .Tangent => 2
   | .None => 3
 
-@[nospecialize] def Gen.projections.s2.EPS_LAT {α : Type} [Num α] : α :=
-  (1.0e-12 : α)
-
 @[nospecialize] def Gen.projections.s2.geocentric_latitude {α : Type} [Num α] (phi : α) (one_es : α) : α :=
   (let limit := (Rs.fracPi2 : α) - (1.0e-9 : α); if ((Num.abs phi) > limit) ∨ (Num.eq one_es (1.0 : α)) then phi else (Num.atan ((Num.tan phi) / one_es)))
 

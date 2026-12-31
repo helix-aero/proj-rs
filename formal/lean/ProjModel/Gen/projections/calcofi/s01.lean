@@ -45,25 +45,16 @@ deriving Inhabited
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   if (¬ ((Num.isFinite coord.x) = true)) ∨ (¬ ((Num.isFinite coord.y) = true)) then
     throw Gen.engine.TransformError.NonFinite
-  let mut phi := coord.y
-  if (Num.abs phi) > (Rs.fracPi2 : α) then
-    if phi > (0.0 : α) then
-      if (phi - (Rs.fracPi2 : α)) > (Gen.projections.calcofi.EPS_LAT (α := α) : α) then
-        throw Gen.engine.TransformError.InvalidCoord
-      phi := (Rs.fracPi2 : α)
-    else
-      if (phi - (Rs.fracPi2 : α)) < (-(Gen.projections.calcofi.EPS_LAT (α := α) : α)) then
-        throw Gen.engine.TransformError.InvalidCoord
-      else
-        phi := -(Rs.fracPi2 : α)
+  let t'1 ← (Gen.engine.latitude_gate (α := α)) coord.y
+  let mut phi := t'1
   let earth := self.frame.earth
   if self.frame.geoc = true then
     let limit := (Rs.fracPi2 : α) - (1.0e-9 : α)
     if ((Num.abs phi) ≤ limit) ∧ (¬ Num.eq (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth) (1.0 : α)) then
       phi := Num.atan ((Num.tan phi) / (Gen.ellipsoid.Ellipsoid.one_es (α := α) earth))
   let lam := coord.x - self.frame.from_greenwich
-  let t'1 ← Gen.projections.calcofi.Calcofi.unit_forward (α := α) self lam phi
-  let (line, station) := t'1
+  let t'2 ← Gen.projections.calcofi.Calcofi.unit_forward (α := α) self lam phi
+  let (line, station) := t'2
   return ({ x := self.frame.fr_meter * line, y := self.frame.fr_meter * station, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.calcofi.Calcofi.input_kind {α : Type} [Num α] (self : (Gen.projections.calcofi.Calcofi α)) : Gen.engine.IoKind :=

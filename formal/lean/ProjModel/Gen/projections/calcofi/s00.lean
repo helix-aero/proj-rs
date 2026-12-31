@@ -32,9 +32,6 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.calcofi.mercator {α : Type} [Num α] (phi : α) (e : α) (sphere : Bool) : α :=
   if sphere = true then (Num.ln (Num.tan ((Rs.fracPi4 : α) + ((0.5 : α) * phi)))) else (-(Num.ln ((Gen.projmath.tsfn (α := α)) phi (Num.sin phi) e)))
 
-@[nospecialize] def Gen.projections.calcofi.EPS_LAT {α : Type} [Num α] : α :=
-  (1.0e-12 : α)
-
 @[nospecialize] def Gen.projections.calcofi.LINE_TO_RAD {α : Type} [Num α] : α :=
   (0.0034906585039886592 : α)
 

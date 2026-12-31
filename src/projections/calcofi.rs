@@ -10,14 +10,13 @@
 )]
 
 use crate::engine::{
-    geographic_to_geocentric, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
-    UnitForward, UnitProjection,
+    geographic_to_geocentric, latitude_gate, Coord, CreateError, Frame, IoKind, Params, Step,
+    TransformError, UnitForward, UnitProjection,
 };
 use crate::projmath::{phi2, tsfn};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
 const EPS10: f64 = 1e-10;
-const EPS_LAT: f64 = 1e-12;
 const RAD_TO_DEG: f64 = 57.295_779_513_082_321;
 const LINE_TO_RAD: f64 = 0.003_490_658_503_988_659_2;
 const STATION_TO_RAD: f64 = 0.001_163_552_834_662_886_3;
@@ -101,19 +100,7 @@ impl Step for Calcofi {
         if !coord.x.is_finite() || !coord.y.is_finite() {
             return Err(TransformError::NonFinite);
         }
-        let mut phi = coord.y;
-        if phi.abs() > FRAC_PI_2 {
-            if phi > 0.0 {
-                if phi - FRAC_PI_2 > EPS_LAT {
-                    return Err(TransformError::InvalidCoord);
-                }
-                phi = FRAC_PI_2;
-            } else if phi - FRAC_PI_2 < -EPS_LAT {
-                return Err(TransformError::InvalidCoord);
-            } else {
-                phi = -FRAC_PI_2;
-            }
-        }
+        let mut phi = latitude_gate(coord.y)?;
         let earth = self.frame.earth;
         if self.frame.geoc {
             let limit = FRAC_PI_2 - 1e-9;

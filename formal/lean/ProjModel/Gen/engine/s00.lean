@@ -690,6 +690,19 @@ def Gen.engine.LatitudeMean.toIdx : Gen.engine.LatitudeMean → Int
 @[nospecialize] def Gen.engine.EPS_LAT {α : Type} [Num α] : α :=
   (1.0e-12 : α)
 
+@[nospecialize] def Gen.engine.latitude_gate {α : Type} [Num α] (lat : α) : (Except Gen.engine.TransformError α) := do
+  if (Num.abs lat) ≤ (Rs.fracPi2 : α) then
+    return lat
+  if lat > (0.0 : α) then
+    if (lat - (Rs.fracPi2 : α)) > (Gen.engine.EPS_LAT (α := α) : α) then
+      throw Gen.engine.TransformError.InvalidCoord
+    return (Rs.fracPi2 : α)
+  else
+    if (lat + (Rs.fracPi2 : α)) < (-(Gen.engine.EPS_LAT (α := α) : α)) then
+      throw Gen.engine.TransformError.InvalidCoord
+    else
+      return -(Rs.fracPi2 : α)
+
 inductive Gen.engine.UnknownKeys where
   | Refuse
   | Keep
@@ -736,19 +749,6 @@ deriving Inhabited
 
 @[nospecialize] def Gen.engine.geocentric_to_geographic {α : Type} [Num α] (phi : α) (one_es : α) : α :=
   (let limit := (Rs.fracPi2 : α) - (1.0e-9 : α); if ((phi > limit) ∨ (phi < (-limit))) ∨ (Num.eq one_es (1.0 : α)) then phi else (Num.atan ((Num.tan phi) / one_es)))
-
-@[nospecialize] def Gen.engine.latitude_gate {α : Type} [Num α] (lat : α) : (Except Gen.engine.TransformError α) := do
-  if (Num.abs lat) ≤ (Rs.fracPi2 : α) then
-    return lat
-  if lat > (0.0 : α) then
-    if (lat - (Rs.fracPi2 : α)) > (Gen.engine.EPS_LAT (α := α) : α) then
-      throw Gen.engine.TransformError.InvalidCoord
-    return (Rs.fracPi2 : α)
-  else
-    if (lat + (Rs.fracPi2 : α)) < (-(Gen.engine.EPS_LAT (α := α) : α)) then
-      throw Gen.engine.TransformError.InvalidCoord
-    else
-      return -(Rs.fracPi2 : α)
 
 @[nospecialize] def Gen.engine.prepare_forward {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lon : α) (lat : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lon := lon

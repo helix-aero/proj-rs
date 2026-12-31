@@ -1,5 +1,6 @@
 import ProjProofs.LemmasB
 import ProjProofs.LemmasC
+import ProjProofs.Core.Frame
 import ProjModel.Gen.projections.s2.s01
 
 /-! # `s2`: the latitude on the sphere and back -/
@@ -193,16 +194,11 @@ theorem S2.round_trip_answers (self : S2 ℝ) (f0 : 0 ≤ self.face) (f5 : self.
       (Real.cos (self.sphere_latitude c.y) * Real.sin c.x) (Real.sin (self.sphere_latitude c.y))) :
     (do let p ← self.forward c; self.inverse p) = .ok c := by
   have key := S2.unit_round_trip self f0 f5 huv ha hb c.x c.y l0 l1 h0 h1 inFront
-  have half : (Rs.fracPi2 : ℝ) = Real.pi / 2 := by
-    show Real.pi / (2.0 : ℝ) = Real.pi / 2
-    norm_num
-  have ab : ∀ x : ℝ, (Num.abs x : ℝ) = |x| := fun _ => rfl
-  have inside : ¬ Num.abs c.y > (Rs.fracPi2 : ℝ) := by
-    rw [ab, half]
-    exact not_lt.mpr (abs_le.mpr ⟨h0.le, h1.le⟩)
   have prep : self.prepare c.x c.y = .ok (c.x, c.y) := by
     unfold S2.prepare
-    simp only [num_isFinite, not_true, or_self, ite_false, ite_eq_right inside, hg, ho, Bool.false_eq_true,
+    dsimp only
+    rw [Gen.engine.latitude_gate_ok c.y (abs_le.mpr ⟨h0.le, h1.le⟩)]
+    simp only [num_isFinite, not_true, or_self, ite_false, hg, ho, Bool.false_eq_true,
       not_false_eq_true, ite_true, LemmasB.adjlon_id (abs_le.mpr ⟨l0.le, l1⟩), bind, Except.bind, pure, Except.pure]
   unfold S2.unit_forward at key
   unfold S2.forward S2.inverse

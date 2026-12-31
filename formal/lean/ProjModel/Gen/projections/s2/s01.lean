@@ -25,16 +25,8 @@ deriving Inhabited
   let mut lat := lat
   if (¬ ((Num.isFinite lon) = true)) ∨ (¬ ((Num.isFinite lat) = true)) then
     throw Gen.engine.TransformError.NonFinite
-  if (Num.abs lat) > (Rs.fracPi2 : α) then
-    if lat > (0.0 : α) then
-      if (lat - (Rs.fracPi2 : α)) > (Gen.projections.s2.EPS_LAT (α := α) : α) then
-        throw Gen.engine.TransformError.InvalidCoord
-      lat := (Rs.fracPi2 : α)
-    else
-      if (lat - (Rs.fracPi2 : α)) < (-(Gen.projections.s2.EPS_LAT (α := α) : α)) then
-        throw Gen.engine.TransformError.InvalidCoord
-      else
-        lat := -(Rs.fracPi2 : α)
+  let t'1 ← (Gen.engine.latitude_gate (α := α)) lat
+  lat := t'1
   if self.frame.geoc = true then
     lat := (Gen.projections.s2.geocentric_latitude (α := α)) lat (Gen.ellipsoid.Ellipsoid.one_es (α := α) self.frame.earth)
   if ¬ (self.frame.over = true) then

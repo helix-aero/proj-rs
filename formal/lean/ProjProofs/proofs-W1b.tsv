@@ -19,9 +19,11 @@ src/gpu/device.rs	gpu::device::GpuContext::fmt	ProjModel.W1Open.w1_fmt	By defini
 src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_check	the slot, the block sent, the block received: the error of the first that fails, otherwise what the bytes say
 src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_check_true	true exactly when none of the three fails, no point is flagged, a point came back and its two numbers equal the two wanted
 src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_wanted	over the reals, the two numbers wanted are the first number sent and the square of the second
-src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_build	for pairs fma, then the product of Dekker only when the self-check refuses fma; for 64-bit floats Dekker without a self-check; an error of the driver ends it at once
+src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_build	for pairs fma, then the product of Dekker whatever the reason why there is no fma; for 64-bit floats Dekker without a self-check; the reasons of all when none is left
 src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_built	a pipeline it gives is the main of the shader for the precision asked, and for pairs the self-check passed for this very product
 src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_with_options	the context or the error for every answer of the driver, in the order of the checks
 src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_context	what holds of every context that opens: precision, transfer, threads, limits, empty pool, pipeline
-src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_chunk	a chunk has at least 64 points; above that it is no more than asked and fits the largest buffer and a dispatch
+src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_chunk	a chunk always fits the largest buffer and a dispatch; it has the points asked, 64 at least, or as many as one of the two limits allows
 src/gpu/device.rs	gpu::device::GpuContext::new, gpu::device::GpuContext::shared	ProjModel.W1Open.w1_new	By definition: with_options with the defaults; the shared context is that one, opened once
+src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_dekker	when fma fails for any reason and the product of Dekker passes, the pipeline is that of Dekker
+src/gpu/device.rs	gpu::device::fitting_points	ProjModel.W1Open.w1_with_options	the points of the chunk of the context, and no context when they are none

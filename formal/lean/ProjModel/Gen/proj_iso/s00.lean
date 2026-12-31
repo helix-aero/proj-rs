@@ -104,6 +104,12 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
 @[nospecialize] def Gen.proj_iso.DEFERRED_TEXT {α : Type} [Num α] : String :=
   "unavailable until proj_trans is called"
 
+@[nospecialize] def Gen.proj_iso.LONE_NOOP {α : Type} [Num α] : String :=
+  "proj=noop"
+
+@[nospecialize] def Gen.proj_iso.LONE_SWAP {α : Type} [Num α] : (Array String) :=
+  #["proj=axisswap", "order=2,1"]
+
 @[nospecialize] def Gen.proj_iso.drop_leading_swap {α : Type} [Num α] (tokens : (Array String)) : (Array String) := Id.run do
   let mut tokens := tokens
   if (((((Int.ofNat tokens.size) ≥ (4 : Int)) ∧ ((Rs.idx tokens (0 : Int)) = "proj=pipeline")) ∧ ((Rs.idx tokens (1 : Int)) = "step")) ∧ ((Rs.idx tokens (2 : Int)) = "proj=axisswap")) ∧ ((Rs.idx tokens (3 : Int)) = "order=2,1") then
@@ -124,6 +130,8 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
 
 @[nospecialize] def Gen.proj_iso.visualization_definition {α : Type} [Num α] (definition : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
   let mut tokens := (Gen.proj_iso.bare_tokens (α := α)) definition
+  if (tokens = (Gen.proj_iso.LONE_SWAP (α := α) : (Array String))) ∧ (source.lead ≠ target.lead) then
+    return (Gen.proj_iso.LONE_NOOP (α := α) : String)
   if source.lead = Gen.proj_iso.Lead.LatOrNorthing then
     tokens := (Gen.proj_iso.drop_leading_swap (α := α)) tokens
   if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
@@ -131,6 +139,8 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
   return Rs.join tokens " "
 
 @[nospecialize] def Gen.proj_iso.with_authority_swaps {α : Type} [Num α] (visualized : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
+  if (visualized = (Gen.proj_iso.LONE_NOOP (α := α) : String)) ∧ (source.lead ≠ target.lead) then
+    return Rs.join (Gen.proj_iso.LONE_SWAP (α := α) : (Array String)) " "
   let tokens := (Gen.proj_iso.bare_tokens (α := α)) visualized
   if (Option.map (fun (x__ : String) => x__) (Rs.getO tokens 0)) ≠ (some "proj=pipeline") then
     return visualized

@@ -131,14 +131,73 @@ theorem w2_run (args : Array String) (out err : Gen.outside.Sink) (few : args.si
     · rw [e]
     · rw [e]
 
+/-- The length that a line of the head tells, for a `Content-Length` line: the largest there is when it is no number. -/
+def w2_length_of (line : String) : Option Int :=
+  match Rs.splitOnce line (Rs.pChar ':') with
+  | none => none
+  | some (name, value) => if Rs.eqIgnoreCase name "content-length" = true then some ((Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (2 ^ 64 - 1)) else none
+
+/-- A length told after another one: the same one keeps it, a different one gives the largest there is. -/
+def w2_again (before : Option Int) (told : Int) : Option Int :=
+  match before with
+  | some before => if before ≠ told then some (2 ^ 64 - 1) else some told
+  | none => some told
+
 /-- What a line of the head changes in the length of the body and in whether the caller waits for a word before it sends it. -/
-def w2_told (now : Int × Bool) (line : String) : Int × Bool :=
+def w2_told (now : Option Int × Bool) (line : String) : Option Int × Bool :=
   match Rs.splitOnce line (Rs.pChar ':') with
   | none => now
   | some (name, value) =>
-    if Rs.eqIgnoreCase name "content-length" = true then ((Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (2 ^ 64 - 1), now.2)
+    if Rs.eqIgnoreCase name "content-length" = true then (w2_again now.1 ((Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (2 ^ 64 - 1)), now.2)
     else if Rs.eqIgnoreCase name "expect" = true then (now.1, Rs.eqIgnoreCase (Rs.trim value) "100-continue")
     else now
+
+/-- The length of a head: none when no line tells one, the one told when all the lines that tell one agree, else the largest there is, which `handle` refuses. -/
+theorem w2_length (lines : List String) (wait : Bool) :
+    (lines.foldl w2_told (none, wait)).1 = match lines.filterMap w2_length_of with
+      | [] => none
+      | first :: rest => if ∀ n ∈ rest, n = first then some first else some (2 ^ 64 - 1) := by
+  have step : ∀ (now : Option Int × Bool) (line : String), (w2_told now line).1 = match w2_length_of line with | none => now.1 | some n => w2_again now.1 n := by
+    intro now line
+    unfold w2_told w2_length_of
+    cases Rs.splitOnce line (Rs.pChar ':') with
+    | none => rfl
+    | some p =>
+      obtain ⟨name, value⟩ := p
+      dsimp only
+      split
+      · rfl
+      · split <;> rfl
+  have go : ∀ (lines : List String) (now : Option Int × Bool), (lines.foldl w2_told now).1 = (lines.filterMap w2_length_of).foldl w2_again now.1 := by
+    intro lines
+    induction lines with
+    | nil => intro now; rfl
+    | cons line lines ih =>
+      intro now
+      rw [List.foldl_cons, ih, step, List.filterMap_cons]
+      cases w2_length_of line <;> rfl
+  have top : ∀ l : List Int, l.foldl w2_again (some (2 ^ 64 - 1)) = some (2 ^ 64 - 1) := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons n l ih =>
+      rw [List.foldl_cons, show w2_again (some (2 ^ 64 - 1)) n = some (2 ^ 64 - 1) by unfold w2_again; dsimp only; split_ifs with c; rfl; rw [← not_not.1 c]]
+      exact ih
+  have all : ∀ (l : List Int) (first : Int), l.foldl w2_again (some first) = if ∀ n ∈ l, n = first then some first else some (2 ^ 64 - 1) := by
+    intro l first
+    induction l with
+    | nil => simp
+    | cons n l ih =>
+      rw [List.foldl_cons]
+      by_cases c : n = first
+      · subst c
+        rw [show w2_again (some n) n = some n by simp [w2_again], ih]
+        simp
+      · rw [show w2_again (some first) n = some (2 ^ 64 - 1) by simp [w2_again, Ne.symm c], top, if_neg (fun h => c (h n List.mem_cons_self))]
+  rw [go]
+  cases lines.filterMap w2_length_of with
+  | nil => rfl
+  | cons first rest => exact all rest first
 
 /-- The lines of a head: each has more than two bytes, and the first that has not, or that cannot be read, ends it. -/
 inductive W2Lines (α : Type) [Num α] : Gen.outside.Stream → List String → Gen.outside.Stream → Prop where
@@ -147,11 +206,11 @@ inductive W2Lines (α : Type) [Num α] : Gen.outside.Stream → List String → 
   | more (s next after : Gen.outside.Stream) (n : Int) (line : String) (lines : List String) (h : s.read_line (α := α) "" = .ok (n, next, line)) (long : 2 < n)
       (rest : W2Lines α next lines after) : W2Lines α s (line :: lines) after
 
-theorem w2_lines (f : Nat → Gen.outside.Stream × Int × Bool → Id (ForInStep (Gen.outside.Stream × Int × Bool))) (after : Gen.outside.Stream)
+theorem w2_lines (f : Nat → Gen.outside.Stream × Option Int × Bool → Id (ForInStep (Gen.outside.Stream × Option Int × Bool))) (after : Gen.outside.Stream)
     (h1 : ∀ i s now n next line, s.read_line (α := α) "" = .ok (n, next, line) → n ≤ 2 → f i (s, now) = .done (next, now))
     (h2 : ∀ i s now e, s.read_line (α := α) "" = .error e → f i (s, now) = .done (s, now))
     (h3 : ∀ i s now n next line, s.read_line (α := α) "" = .ok (n, next, line) → 2 < n → f i (s, now) = .yield (next, w2_told now line))
-    (s : Gen.outside.Stream) (lines : List String) (h : W2Lines α s lines after) (now : Int × Bool) (l : List Nat) (few : lines.length < l.length) :
+    (s : Gen.outside.Stream) (lines : List String) (h : W2Lines α s lines after) (now : Option Int × Bool) (l : List Nat) (few : lines.length < l.length) :
     Id.run (forIn l (s, now) f) = (after, lines.foldl w2_told now) := by
   induction h generalizing now l with
   | short s after n line h few' =>
@@ -169,14 +228,13 @@ theorem w2_lines (f : Nat → Gen.outside.Stream × Int × Bool → Id (ForInSte
       rw [List.forIn_cons, h3 _ _ _ _ _ _ h long]
       exact ih _ l (by simpa using few)
 
-/-- The head is read line by line up to its empty line, and no further. The length is the one of the last `Content-Length`, in any case, 0 when there is
-none, and when it is no number the largest there is, which `handle` refuses; the caller waits when the last `Expect` is `100-continue`. -/
+/-- The head is read line by line up to its empty line, and no further. The length is the one of `w2_length`; the caller waits when the last `Expect` is `100-continue`. -/
 theorem w2_headers (s after : Gen.outside.Stream) (lines : List String) (h : W2Lines α s lines after) (few : lines.length < Rs.loopFuel) :
-    headers (α := α) s = (lines.foldl w2_told (0, false), after) := by
+    headers (α := α) s = (lines.foldl w2_told (none, false), after) := by
   unfold headers
   dsimp only [id_pure, id_run]
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
-  refine (w2_go (w2_lines (α := α) _ after ?_ ?_ ?_ s lines h (0, false) _ (by simpa [Std.Legacy.Range.size] using few))).trans rfl
+  refine (w2_go (w2_lines (α := α) _ after ?_ ?_ ?_ s lines h (none, false) _ (by simpa [Std.Legacy.Range.size] using few))).trans rfl
   · rintro i s now n next line e few
     dsimp only
     rw [e]
@@ -196,7 +254,9 @@ theorem w2_headers (s after : Gen.outside.Stream) (lines : List String) (h : W2L
       obtain ⟨name, value⟩ := p
       dsimp only
       split
-      · rfl
+      · cases now.1 with
+        | none => rfl
+        | some before => rfl
       · split <;> rfl
 
 /-- What the server says of a reply before its body. -/
@@ -240,7 +300,7 @@ theorem w2_handle (state : State α) (s : Gen.outside.Stream) :
     ∀ n s1 first, s.read_line (α := α) "" = .ok (n, s1, first) →
       let head := headers (α := α) s1
       let ready := if head.1.2 = true then w2_wrote head.2 (Rs.bytes "HTTP/1.1 100 Continue\r\n\r\n") else head.2
-      let reply := w2_reply α state first head.1.1 ready
+      let reply := w2_reply α state first (head.1.1.getD 0) ready
       handle (α := α) state s = if w2_goes reply.2 (w2_front reply.1) then w2_wrote (w2_put reply.2 (w2_front reply.1)) reply.1.body else reply.2 := by
   unfold handle
   dsimp only [id_pure, id_run]
@@ -274,7 +334,7 @@ theorem w2_handle (state : State α) (s : Gen.outside.Stream) :
       split
       · rename_i c
         rw [ite_eq_left (show words.head?.getD "" = "POST" ∧ _ ∧ _ from ⟨g, c⟩)]
-        cases w.read_exact_len (α := α) length with
+        cases w.read_exact_len (α := α) (length.getD 0) with
         | ok p =>
           obtain ⟨body, after⟩ := p
           exact w2_replied (α := α) after (batch (α := α) state _ (Rs.fromUtf8Lossy body))

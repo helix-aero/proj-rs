@@ -94,6 +94,10 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `projsync --bbox` : PROJ compare les longitudes telles qu'elles sont écrites. La grille de l'Alaska (170 à 230) n'est pas trouvée pour
   `-150,60,-140,65`. proj-rs compare à un tour près (test dans `tests/unit_projsync.rs`).
 - `projinfo -o SQL` d'un objet à deux `USAGE` nouveaux : PROJ donne deux fois le même code et échoue. proj-rs numérote le second.
+- Quatre méthodes EPSG sans projection dans PROJ, qui accepte leurs CRS et rend `* * inf` à chaque point : 9826 (Lambert à axe ouest,
+  Groenland, Islande, Féroé), 9817 (Lambert conique presque conforme, Levant), 9828 (Bonne à axes sud et ouest, Portugal) et 9830 (stéréographique
+  polaire variante C, terre Adélie). proj-rs les écrit avec `lcc`, `lcca`, `bonne` et `stere`, et rend les exemples de la note 7-2 de
+  l'IOGP au centimètre. `EPSG:2985`, `EPSG:5017`, `EPSG:22700` et 22 autres CRS fonctionnent.
 - Similitude EPSG 9621 relue d'un WKT2 ou d'un PROJJSON sans identifiant : PROJ écrit `+proj=affine` avec six coefficients nuls, sans
   message. proj-rs retrouve les paramètres par leur nom.
 - Deux unités de même nom et de longueurs différentes sont égales pour PROJ (`UnitOfMeasure::operator==` ne compare que le nom).
@@ -127,8 +131,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 
 ## Autres différences avec PROJ
 
-- Les 21 codes EPSG dont la méthode n'est pas programmée (9816, 9817, 9826, 9828, 9830) : proj-rs les refuse à la création, PROJ les
-  accepte et rend `* * inf` à chaque point.
+- `EPSG:22300` (Tunisie, méthode EPSG 9816) : ni PROJ ni proj-rs n'ont cette projection. proj-rs refuse le code à la création, PROJ
+  l'accepte et rend `* * inf` à chaque point.
 - `cct` avec deux colonnes (`2 45`) : PROJ refuse presque toutes les opérations, proj-rs rend les bonnes coordonnées suivies de
   `inf inf`. Avec `-z 0`, les deux répondent pareil.
 - PROJ simplifie une chaîne avant de la calculer : deux étapes inverses l'une de l'autre et `noop` disparaissent. proj-rs calcule la

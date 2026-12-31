@@ -1,4 +1,5 @@
 import ProjProofs.LemmasA
+import ProjProofs.Core.Frame
 import ProjModel.Gen.projections.calcofi.s01
 
 /-! # `calcofi`: the lines and stations of the California cooperative surveys -/
@@ -25,8 +26,11 @@ theorem Calcofi.sphere_latitude (self : Calcofi ℝ) (c d : Gen.engine.Coord ℝ
   have hsr : sin (ROTATION : ℝ) ≠ 0 := (sin_pos_of_pos_of_lt_pi (by rw [hrot]; norm_num) (by rw [hrot]; norm_num; linarith)).ne'
   obtain ⟨u1, u2⟩ := unit_factors
   unfold Calcofi.forward Calcofi.unit_forward at ok
+  rw [Gen.engine.latitude_gate_ok c.y h] at ok
+  have ok_bind : ∀ {γ : Type} (x : ℝ) (f : ℝ → Except Gen.engine.TransformError γ), ((Except.ok x : Except Gen.engine.TransformError ℝ) >>= f) = f x := fun _ _ => rfl
+  rw [ok_bind] at ok
   simp only [num_isNan, num_isFinite, num_abs, num_eq, num_sin, num_cos, num_atan, num_exp, fracPi2_real, hes, hg, lit0, lit2,
-    not_lt.mpr h, gt_iff_lt, Bool.false_eq_true, or_self, not_true_eq_false, decide_true, ite_true, ite_false, throw_error, pure_ok] at ok
+    not_lt.mpr h, Bool.false_eq_true, or_self, not_true_eq_false, decide_true, ite_true, ite_false, throw_error, pure_ok] at ok
   split at ok
   · cases ok
   · generalize ((_ : ℝ) * cos ROTATION * sin ROTATION + _) = w at ok

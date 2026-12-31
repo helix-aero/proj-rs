@@ -14,7 +14,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.gpu.device.build {α : Type} [Num α] (link : Gen.gpu.device.Link) : (Except String Gen.outside.Pipeline) := do
   let products := match link.precision with | Gen.gpu.device.Precision.DoubleFloat => #[Gen.gpu.shader.Product.Fma, Gen.gpu.shader.Product.Dekker] | Gen.gpu.device.Precision.Float64 => #[Gen.gpu.shader.Product.Dekker]
-  let mut refused : String := ""
+  let mut refused : (Array String) := #[]
   let mut at' := (0 : Int)
   for product in products do
     at' := at' + (1 : Int)
@@ -22,15 +22,21 @@ namespace ProjModel
     let module' := (Gen.gpu.shader.source (α := α)) link.precision product
     if link.precision = Gen.gpu.device.Precision.DoubleFloat then
       let canary := ({ shader := module', entry := "canary" } : Gen.outside.Pipeline)
-      let t'1 ← Gen.gpu.device.Link.failed (α := α) link before "the self-check is compiled" at'
-      let t'2 ← (Gen.gpu.device.double_float_exact (α := α)) link canary at'
-      if ¬ (t'2 = true) then
-        refused := "two_sum or two_prod (" ++ (match product with | Gen.gpu.shader.Product.Fma => "Fma" | Gen.gpu.shader.Product.Dekker => "Dekker") ++ ") is not exact: the driver reassociates"
+      let exact' := match Gen.gpu.device.Link.failed (α := α) link before "the self-check is compiled" at' with | .ok () => (Gen.gpu.device.double_float_exact (α := α)) link canary at' | .error why => .error why
+      let why := match exact' with | .ok true => none | .ok false => some "two_sum or two_prod is not exact: the driver reassociates" | .error why => some why
+      match why with
+      | some why'1 =>
+        refused := refused.push ((match product with | Gen.gpu.shader.Product.Fma => "Fma" | Gen.gpu.shader.Product.Dekker => "Dekker") ++ ": " ++ why'1)
         continue
+      | _ =>
+        pure ()
     let pipeline := ({ shader := module', entry := "main" } : Gen.outside.Pipeline)
-    let t'3 ← Gen.gpu.device.Link.failed (α := α) link before "the interpreter is compiled" at'
-    return pipeline
-  throw refused
+    match Gen.gpu.device.Link.failed (α := α) link before "the interpreter is compiled" at' with
+    | .ok () =>
+      return pipeline
+    | .error why =>
+      refused := refused.push ((match product with | Gen.gpu.shader.Product.Fma => "Fma" | Gen.gpu.shader.Product.Dekker => "Dekker") ++ ": " ++ why)
+  throw (Rs.join refused "; ")
 
 @[nospecialize] def Gen.gpu.device.GpuContext.with_options {α : Type} [Num α] (options : Gen.gpu.device.GpuOptions) : (Except Gen.gpu.device.GpuError Gen.gpu.device.GpuContext) := do
   let high := match options.power with | Gen.gpu.device.Power.HighPerformance => true | Gen.gpu.device.Power.LowPower => false
@@ -86,7 +92,9 @@ namespace ProjModel
   let transfer := t'1
   let some (binding_size, workgroups) := (Gen.outside.gpu_device (α := α)) want_f64 (decide (transfer = Gen.gpu.device.Transfer.Mapped))
     | throw (Gen.gpu.device.GpuError.Device ((Gen.outside.gpu_reason (α := α)) "device"))
-  let chunk_points := Rs.imax (Rs.imin (Rs.imin options.chunk_points (Int.tdiv ((if 0 ≤ binding_size ∧ binding_size ≤ (2 ^ 64 - 1) then Except.ok binding_size else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)) (Gen.gpu.device.POINT (α := α) : Int))) (((if 0 ≤ workgroups ∧ workgroups ≤ (2 ^ 64 - 1) then Except.ok workgroups else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)) * (Gen.gpu.device.GROUP (α := α) : Int))) (Gen.gpu.device.GROUP (α := α) : Int)
+  let chunk_points := (Gen.gpu.device.fitting_points (α := α)) options.chunk_points binding_size workgroups
+  if chunk_points = (0 : Int) then
+    throw (Gen.gpu.device.GpuError.Unusable "the storage buffers of the device do not hold one point")
   let order := if want_f64 = true then #[Gen.gpu.device.Precision.Float64, Gen.gpu.device.Precision.DoubleFloat] else #[Gen.gpu.device.Precision.DoubleFloat]
   let threads := match options.threads with | 0 => (match Gen.outside.cores (α := α) with | some cores => Rs.imin cores (4 : Int) | none => (1 : Int)) | threads => threads
   let mut refused : (Array String) := #[]

@@ -43,11 +43,6 @@ namespace ProjModel
   let method := (Gen.iso19111.model.OperationMethod.named_code (α := α)) mapped.wkt2_name method_space method_code
   return (method, parameters)
 
-@[nospecialize] def Gen.iso19111.buildop.push_number {α : Type} [Num α] (parts : (Array String)) (name : String) (value : α) : (Array String) := Id.run do
-  let mut parts := parts
-  parts := parts.push ("+" ++ name ++ "=" ++ ((Gen.iso19111.pipeline.proj_number (α := α)) value))
-  return parts
-
 @[nospecialize] def Gen.iso19111.buildop.adams_measure {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : (Option (Gen.iso19111.model.Measure α)) :=
   (conversion.parameters.findSome? (fun (parameter : (Gen.iso19111.model.Parameter α)) => (Id.run do
           let same := ((Gen.iso19111.equiv.equivalent_name (α := α)) parameter.name name) || ((Gen.iso19111.equiv.are_equivalent_parameters (α := α)) parameter.name name)
@@ -64,6 +59,11 @@ namespace ProjModel
 
 @[nospecialize] def Gen.iso19111.buildop.adams_metres {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) (name : String) : α :=
   (Option.map (Gen.iso19111.model.Measure.si_value (α := α)) ((Gen.iso19111.buildop.adams_measure (α := α)) conversion name)).getD (0.0 : α)
+
+@[nospecialize] def Gen.iso19111.buildop.push_number {α : Type} [Num α] (parts : (Array String)) (name : String) (value : α) : (Array String) := Id.run do
+  let mut parts := parts
+  parts := parts.push ("+" ++ name ++ "=" ++ ((Gen.iso19111.pipeline.proj_number (α := α)) value))
+  return parts
 
 @[nospecialize] def Gen.iso19111.buildop.adams_square_ii_proj {α : Type} [Num α] (conversion : (Gen.iso19111.model.Conversion α)) : String := Id.run do
   let mut parts := #["+proj=spilhaus"]

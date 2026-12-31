@@ -333,9 +333,9 @@ deriving Inhabited, Repr, DecidableEq
   r := ({ r with extra := "X-Proj-Batch: " ++ ((Gen.bin.serve.header_value (α := α)) meta') ++ "\r\n" } : Gen.bin.serve.Reply)
   return r
 
-@[nospecialize] def Gen.bin.serve.headers {α : Type} [Num α] (stream : Gen.outside.Stream) : ((Int × Bool) × Gen.outside.Stream) := Id.run do
+@[nospecialize] def Gen.bin.serve.headers {α : Type} [Num α] (stream : Gen.outside.Stream) : (((Option Int) × Bool) × Gen.outside.Stream) := Id.run do
   let mut stream := stream
-  let mut length := (0 : Int)
+  let mut length : (Option Int) := none
   let mut expects_continue := false
   for _ in [0:Rs.loopFuel] do
     let mut line : String := ""
@@ -351,7 +351,8 @@ deriving Inhabited, Repr, DecidableEq
     match Rs.splitOnce line (Rs.pChar ':') with
     | some (name, value) =>
       if (Rs.eqIgnoreCase name "content-length") = true then
-        length := (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD ((2 ^ 64 - 1) : Int)
+        let told := (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD ((2 ^ 64 - 1) : Int)
+        length := (let t'5 := length; match t'5 with | some before => (if (before ≠ told) then (some ((2 ^ 64 - 1) : Int)) else (match t'5 with | _ => some told)) | _ => (match t'5 with | _ => some told))
       else
         if (Rs.eqIgnoreCase name "expect") = true then
           expects_continue := Rs.eqIgnoreCase (Rs.trim value) "100-continue"
@@ -732,43 +733,44 @@ deriving Inhabited, Repr, DecidableEq
   let (method, target) := (t'10.getD "", t'11.getD "/")
   let (path, query) := (Rs.splitOnce target (Rs.pChar '?')).getD (target, "")
   let params := (Gen.bin.serve.parse_query (α := α)) query
-  let mut t'12 : Gen.bin.serve.Reply := default
-  let t'13 := method
-  match t'13 with
+  let length'12 := length.getD (0 : Int)
+  let mut t'13 : Gen.bin.serve.Reply := default
+  let t'14 := method
+  match t'14 with
   | "GET" =>
-    t'12 := (Gen.bin.serve.route (α := α)) state path params
+    t'13 := (Gen.bin.serve.route (α := α)) state path params
   | "POST" =>
-    if ((path = "/api/transform/batch") ∧ (length ≤ (Gen.bin.serve.MAX_BODY (α := α) : Int))) then
-      let t'18 := Gen.outside.Stream.read_exact_len (α := α) stream length
-      match t'18 with
-      | .ok (t'16, t'17) =>
-        stream := t'17
+    if ((path = "/api/transform/batch") ∧ (length'12 ≤ (Gen.bin.serve.MAX_BODY (α := α) : Int))) then
+      let t'19 := Gen.outside.Stream.read_exact_len (α := α) stream length'12
+      match t'19 with
+      | .ok (t'17, t'18) =>
+        stream := t'18
       | .error _ => pure ()
-      match Except.map (fun x => x.1) t'18 with
+      match Except.map (fun x => x.1) t'19 with
       | .ok body =>
-        t'12 := (Gen.bin.serve.batch (α := α)) state params (Rs.fromUtf8Lossy body)
+        t'13 := (Gen.bin.serve.batch (α := α)) state params (Rs.fromUtf8Lossy body)
       | .error e =>
-        t'12 := (Gen.bin.serve.error (α := α)) (Gen.outside.IoError.to_string (α := α) e)
+        t'13 := (Gen.bin.serve.error (α := α)) (Gen.outside.IoError.to_string (α := α) e)
     else
-      match t'13 with
+      match t'14 with
       | _ =>
-        t'12 := (Gen.bin.serve.error (α := α)) "unsupported request"
+        t'13 := (Gen.bin.serve.error (α := α)) "unsupported request"
   | _ =>
-    match t'13 with
+    match t'14 with
     | _ =>
-      t'12 := (Gen.bin.serve.error (α := α)) "unsupported request"
-  let reply := t'12
+      t'13 := (Gen.bin.serve.error (α := α)) "unsupported request"
+  let reply := t'13
   let head := "HTTP/1.1 " ++ reply.status ++ "\r\nContent-Type: " ++ reply.content_type ++ "\r\nContent-Length: " ++ (toString (Int.ofNat reply.body.size)) ++ "\r\nCache-Control: no-store\r\nConnection: close\r\n" ++ reply.extra ++ "\r\n"
-  let t'23 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes head)
-  match t'23 with
-  | .ok t'22 =>
-    stream := t'22
+  let t'24 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes head)
+  match t'24 with
+  | .ok t'23 =>
+    stream := t'23
   | .error _ => pure ()
-  if (Except.map (fun _ => ()) t'23).toOption.isSome = true then
-    let t'26 := Gen.outside.Stream.write_all (α := α) stream reply.body
-    match t'26 with
-    | .ok t'25 =>
-      stream := t'25
+  if (Except.map (fun _ => ()) t'24).toOption.isSome = true then
+    let t'27 := Gen.outside.Stream.write_all (α := α) stream reply.body
+    match t'27 with
+    | .ok t'26 =>
+      stream := t'26
     | .error _ => pure ()
   return stream
 

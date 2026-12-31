@@ -1,4 +1,5 @@
 import ProjProofs.Core.Ellipsoid
+import ProjProofs.Core.Frame
 import ProjModel.Gen.projections.s2.s02
 
 /-! # `s2`: face coordinates, face choice, refusals and `build` -/
@@ -115,24 +116,18 @@ theorem face_from_origin_holds (phi0 lam0 : ℝ) (hp : |phi0| ≤ π / 2) (hl : 
 theorem S2.prepare_in_range (self : S2 ℝ) (hg : self.frame.geoc = false) (ho : self.frame.over = false)
     (lon lat : ℝ) (h : |lat| ≤ π / 2) : S2.prepare self lon lat = .ok (lon |> Gen.angle.adjlon, lat) := by
   unfold S2.prepare
+  dsimp only
+  rw [Gen.engine.latitude_gate_ok lat h]
   num_goal
-  simp only [ite_eq_right (not_lt.mpr h), hg, ho, Bool.false_eq_true, not_false_eq_true, ite_false, ite_true]
+  simp only [hg, ho, Bool.false_eq_true, not_false_eq_true, ite_false, ite_true, bind, Except.bind]
 
-/-- A latitude past the north pole by more than `1e-12` is refused. -/
-theorem S2.prepare_north (self : S2 ℝ) (lon lat : ℝ) (h : π / 2 + 1.0e-12 < lat) :
+/-- A latitude past a pole by more than `1e-12` is refused, in the south as in the north. -/
+theorem S2.prepare_beyond (self : S2 ℝ) (lon lat : ℝ) (h : π / 2 + 1e-12 < |lat|) :
     S2.prepare self lon lat = .error .InvalidCoord := by
-  have h2 : (Rs.fracPi2 : ℝ) = π / 2 := by show π / (2.0 : ℝ) = π / 2; norm_num
-  have hpos : 0 < lat := by
-    have := pi_pos
-    have : (0 : ℝ) < 1.0e-12 := by norm_num
-    linarith
-  have habs : π / 2 < |lat| := by
-    rw [abs_of_pos hpos]
-    have : (0 : ℝ) < 1.0e-12 := by norm_num
-    linarith
-  unfold S2.prepare EPS_LAT
-  num_goal
-  simp only [h2, lit0, habs, hpos, show (1.0e-12 : ℝ) < lat - π / 2 by linarith, not_true, or_self, ite_true,
-    ite_false]
+  unfold S2.prepare
+  dsimp only
+  rcases Gen.engine.latitude_gate_cases lat with ⟨-, e⟩ | ⟨h', -⟩
+  · rw [e]; num_goal
+  · exact absurd h (not_lt.2 h')
 
 end ProjModel.Gen.projections.s2

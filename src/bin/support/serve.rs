@@ -235,12 +235,16 @@ fn handle(state: &State, stream: &TcpStream) {
         return;
     }
     let mut line = String::new();
-    let mut length = 0_usize;
+    let mut length: Option<usize> = None;
     let mut expects_continue = false;
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse().unwrap_or(usize::MAX);
+                let told = value.trim().parse().unwrap_or(usize::MAX);
+                length = match length {
+                    Some(before) if before != told => Some(usize::MAX),
+                    _ => Some(told),
+                };
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }
@@ -255,6 +259,7 @@ fn handle(state: &State, stream: &TcpStream) {
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let params = parse_query(query);
+    let length = length.unwrap_or(0);
     let reply = match method {
         "GET" => route(state, path, &params),
         "POST" if path == "/api/transform/batch" && length <= MAX_BODY => {

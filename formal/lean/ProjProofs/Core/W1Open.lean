@@ -113,31 +113,34 @@ def quiet (link : Link) (step : String) (at' : ℤ) : Except String Unit := link
 /-- The entry `entry` of the shader for a precision and a product. -/
 def entryOf (link : Link) (product : Product) (entry : String) : Gen.outside.Pipeline := ⟨source (α := α) link.precision product, entry⟩
 
-/-- One product tried: the first error of the driver, or no pipeline when the self-check says the sums are not exact, or the pipeline. -/
-def attempt (link : Link) (product : Product) (at' : ℤ) : Except String (Option Gen.outside.Pipeline) :=
+/-- One product tried: the pipeline, or why there is none, an error of the driver or the self-check that says the sums are not exact. -/
+def attempt (link : Link) (product : Product) (at' : ℤ) : Except String Gen.outside.Pipeline :=
+  let main := (quiet (α := α) link "the interpreter is compiled" at').map fun _ => entryOf (α := α) link product "main"
   if link.precision = .DoubleFloat then
     (quiet (α := α) link "the self-check is compiled" at').bind fun _ => (double_float_exact (α := α) link (entryOf (α := α) link product "canary") at').bind fun ok =>
-      if ok = true then (quiet (α := α) link "the interpreter is compiled" at').map fun _ => some (entryOf (α := α) link product "main") else .ok none
-  else (quiet (α := α) link "the interpreter is compiled" at').map fun _ => some (entryOf (α := α) link product "main")
+      if ok = true then main else .error "two_sum or two_prod is not exact: the driver reassociates"
+  else main
 
-/-- The shader is built with `fma`, then, only when the self-check says the sums with it are not exact, with the product of Dekker; 64-bit floats have the second only, and no self-check. An error of
-the driver ends it at once. -/
+/-- The shader is built with `fma`, then with the product of Dekker whatever the reason why there is none with `fma`; 64-bit floats have the second only, and no self-check. When there is none at all
+the two reasons are given. -/
 theorem w1_build (link : Link) :
     build (α := α) link = match link.precision with
-      | .Float64 => (quiet (α := α) link "the interpreter is compiled" 1).map fun _ => entryOf (α := α) link .Dekker "main"
-      | .DoubleFloat => (attempt (α := α) link .Fma 1).bind fun
-        | some pipeline => .ok pipeline
-        | none => (attempt (α := α) link .Dekker 2).bind fun
-          | some pipeline => .ok pipeline
-          | none => .error "two_sum or two_prod (Dekker) is not exact: the driver reassociates" := by
+      | .Float64 => match attempt (α := α) link .Dekker 1 with
+        | .ok pipeline => .ok pipeline
+        | .error why => .error (Rs.join #["Dekker: " ++ why] "; ")
+      | .DoubleFloat => match attempt (α := α) link .Fma 1 with
+        | .ok pipeline => .ok pipeline
+        | .error fused => match attempt (α := α) link .Dekker 2 with
+          | .ok pipeline => .ok pipeline
+          | .error split => .error (Rs.join #["Fma: " ++ fused, "Dekker: " ++ split] "; ") := by
   obtain ⟨precision, transfer, threads⟩ := link
   have one : (0 : ℤ) + 1 = 1 := rfl
   have two : (1 : ℤ) + 1 = 2 := rfl
   cases precision
-  · unfold build
+  · unfold build attempt quiet entryOf
     dsimp only
     rw [← Array.forIn_toList]
-    simp only [List.forIn_cons, List.forIn_nil, quiet, entryOf, bind, Except.bind, pure, Except.pure, Except.map, reduceCtorEq, if_false, one]
+    simp only [List.forIn_cons, List.forIn_nil, bind, Except.bind, pure, Except.pure, Except.map, reduceCtorEq, if_false, one]
     generalize Link.failed (α := α) _ _ _ _ = a
     cases a <;> rfl
   · unfold build attempt quiet entryOf
@@ -147,90 +150,78 @@ theorem w1_build (link : Link) :
     generalize Link.failed (α := α) _ _ "the self-check is compiled" 1 = a1
     generalize Link.failed (α := α) _ _ "the interpreter is compiled" 1 = a2
     generalize double_float_exact (α := α) _ _ 1 = a3
-    rcases a1 with e | _ <;> [rfl; skip]
-    rcases a3 with e | _ | _ <;> [rfl; skip; skip]
-    · simp only [Bool.false_eq_true, not_false_eq_true, if_true, if_false, two]
+    rcases a1 with e | _ <;> rcases a3 with e | _ | _ <;> rcases a2 with e | _ <;> try rfl
+    all_goals
+      dsimp only
+      simp only [two]
       generalize Link.failed (α := α) _ _ "the self-check is compiled" 2 = b1
       generalize Link.failed (α := α) _ _ "the interpreter is compiled" 2 = b2
       generalize double_float_exact (α := α) _ _ 2 = b3
-      rcases b1 with e | _ <;> [rfl; skip]
-      rcases b3 with e | _ | _ <;> [rfl; rfl; skip]
-      rcases b2 with e | _ <;> rfl
-    · rcases a2 with e | _ <;> rfl
+      rcases b1 with e | _ <;> rcases b3 with e | _ | _ <;> rcases b2 with e | _ <;> rfl
 
-/-- What a product that was tried and gave a pipeline has passed. -/
-theorem attempt_some (link : Link) (product : Product) (at' : ℤ) (pipeline : Gen.outside.Pipeline) (h : attempt (α := α) link product at' = .ok (some pipeline)) :
+/-- What a product that gave a pipeline has passed. -/
+theorem attempt_ok (link : Link) (product : Product) (at' : ℤ) (pipeline : Gen.outside.Pipeline) (h : attempt (α := α) link product at' = .ok pipeline) :
     pipeline = entryOf (α := α) link product "main" ∧
       (link.precision = .DoubleFloat → double_float_exact (α := α) link (entryOf (α := α) link product "canary") at' = .ok true) := by
   unfold attempt at h
+  dsimp only at h
+  generalize quiet (α := α) link "the interpreter is compiled" at' = b at h
   split at h
   · generalize quiet (α := α) link "the self-check is compiled" at' = a at h
     rcases a with e | _ <;> [cases h; skip]
     generalize ht : double_float_exact (α := α) link (entryOf (α := α) link product "canary") at' = t at h
     rcases t with e | _ | _ <;> [cases h; cases h; skip]
-    generalize quiet (α := α) link "the interpreter is compiled" at' = b at h
     rcases b with e | _ <;> [cases h; skip]
     cases h
     exact ⟨rfl, fun _ => rfl⟩
   · next hp =>
-    generalize quiet (α := α) link "the interpreter is compiled" at' = b at h
     rcases b with e | _ <;> [cases h; skip]
     cases h
     exact ⟨rfl, fun h => absurd h hp⟩
 
-/-- A product that was tried and gave no pipeline and no error is one that the self-check refused. -/
-theorem attempt_none (link : Link) (product : Product) (at' : ℤ) (h : attempt (α := α) link product at' = .ok none) :
-    double_float_exact (α := α) link (entryOf (α := α) link product "canary") at' = .ok false := by
-  unfold attempt at h
-  split at h
-  · generalize quiet (α := α) link "the self-check is compiled" at' = a at h
-    rcases a with e | _ <;> [cases h; skip]
-    generalize ht : double_float_exact (α := α) link (entryOf (α := α) link product "canary") at' = t at h
-    rcases t with e | _ | _ <;> [cases h; rfl; skip]
-    generalize quiet (α := α) link "the interpreter is compiled" at' = b at h
-    rcases b with e | _ <;> cases h
-  · generalize quiet (α := α) link "the interpreter is compiled" at' = b at h
-    rcases b with e | _ <;> cases h
-
 /-- What is known of a pipeline that `build` gives: it is the `main` of the shader for the precision asked, with one of the two products; and for pairs, the self-check passed for this very product,
-the one of Dekker being there only when the self-check refused `fma`. -/
+the one of Dekker being there only when there is none with `fma`. -/
 theorem w1_built (link : Link) (pipeline : Gen.outside.Pipeline) (h : build (α := α) link = .ok pipeline) :
     ∃ product, pipeline = entryOf (α := α) link product "main" ∧
       (link.precision = .Float64 → product = .Dekker) ∧
       (link.precision = .DoubleFloat → double_float_exact (α := α) link (entryOf (α := α) link product "canary") (match product with | .Fma => 1 | .Dekker => 2) = .ok true ∧
-        (product = .Dekker → double_float_exact (α := α) link (entryOf (α := α) link .Fma "canary") 1 = .ok false)) := by
+        (product = .Dekker → ∃ why, attempt (α := α) link .Fma 1 = .error why)) := by
   rw [w1_build] at h
   cases hp : link.precision with
   | Float64 =>
     rw [hp] at h
     dsimp only at h
-    generalize quiet (α := α) link "the interpreter is compiled" 1 = b at h
-    rcases b with e | _ <;> cases h
-    exact ⟨.Dekker, rfl, fun _ => rfl, fun h => by cases h⟩
+    cases h1 : attempt (α := α) link .Dekker 1 with
+    | error why => rw [h1] at h; cases h
+    | ok p =>
+      rw [h1] at h; cases h
+      exact ⟨.Dekker, (attempt_ok link .Dekker 1 pipeline h1).1, fun _ => rfl, fun h => by cases h⟩
   | DoubleFloat =>
     rw [hp] at h
     dsimp only at h
     cases h1 : attempt (α := α) link .Fma 1 with
-    | error e => rw [h1] at h; cases h
-    | ok a =>
+    | ok p =>
+      rw [h1] at h; cases h
+      have := attempt_ok link .Fma 1 pipeline h1
+      exact ⟨.Fma, this.1, fun h => (by cases h), fun _ => ⟨this.2 hp, fun h => by cases h⟩⟩
+    | error why =>
       rw [h1] at h
-      cases a with
-      | some p =>
-        cases h
-        have := attempt_some link .Fma 1 pipeline h1
-        exact ⟨.Fma, this.1, fun h => (by cases h), fun _ => ⟨this.2 hp, fun h => by cases h⟩⟩
-      | none =>
-        have no := attempt_none link .Fma 1 h1
-        cases h2 : attempt (α := α) link .Dekker 2 with
-        | error e => rw [h2] at h; cases h
-        | ok b =>
-          rw [h2] at h
-          cases b with
-          | none => cases h
-          | some p =>
-            cases h
-            have := attempt_some link .Dekker 2 pipeline h2
-            exact ⟨.Dekker, this.1, fun h => (by cases h), fun _ => ⟨this.2 hp, fun _ => no⟩⟩
+      dsimp only at h
+      cases h2 : attempt (α := α) link .Dekker 2 with
+      | error e => rw [h2] at h; cases h
+      | ok p =>
+        rw [h2] at h; cases h
+        have := attempt_ok link .Dekker 2 pipeline h2
+        exact ⟨.Dekker, this.1, fun h => (by cases h), fun _ => ⟨this.2 hp, fun _ => ⟨why, rfl⟩⟩⟩
+
+/-- A driver that refuses or miscompiles `fma` does not cost the graphics card: the product of Dekker is tried, and used when it passes. -/
+theorem w1_dekker (link : Link) (pairs : link.precision = .DoubleFloat) (why : String) (h1 : attempt (α := α) link .Fma 1 = .error why) (pipeline : Gen.outside.Pipeline)
+    (h2 : attempt (α := α) link .Dekker 2 = .ok pipeline) : build (α := α) link = .ok pipeline := by
+  rw [w1_build, pairs]
+  dsimp only
+  rw [h1]
+  dsimp only
+  rw [h2]
 
 /-- How the points move: as asked, except that an adapter that cannot map its buffers refuses a mapped transfer; when nothing is asked, mapped if the adapter shares its memory with the processor and can map. -/
 def transferOf (options : GpuOptions) (shared can_map : Bool) : Except GpuError Transfer :=
@@ -239,10 +230,10 @@ def transferOf (options : GpuOptions) (shared can_map : Bool) : Except GpuError 
   | some .Staged => .ok .Staged
   | none => .ok (if can_map = true ∧ shared = true then .Mapped else .Staged)
 
-/-- The points of a chunk: as asked, but no more than a buffer (16 bytes a point) and the groups of a dispatch (64 points each) hold, and never fewer than 64. A limit that does not fit 64 bits is none. -/
+/-- The points of a chunk: as asked, 64 at least, then no more than a buffer (16 bytes a point) and the groups of a dispatch (64 points each) hold. A limit that does not fit 64 bits is none. -/
 def chunkOf (options : GpuOptions) (binding workgroups : ℤ) : ℤ :=
   let fits := fun n : ℤ => if 0 ≤ n ∧ n ≤ 2 ^ 64 - 1 then n else 2 ^ 64 - 1
-  Rs.imax (Rs.imin (Rs.imin options.chunk_points ((fits binding).tdiv 16)) (fits workgroups * 64)) 64
+  Rs.imin (Rs.imin (Rs.imax options.chunk_points 64) ((fits binding).tdiv 16)) (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (fits workgroups * 64)))
 
 /-- The threads that fill and read the blocks: as asked, or, for 0, those of the machine up to 4, and 1 when it does not tell. -/
 def threadsOf (options : GpuOptions) : ℤ :=
@@ -266,7 +257,9 @@ def after (options : GpuOptions) (name backend : String) (has_f64 : Bool) (trans
   let want_f64 := has_f64 && (decide (options.precision ≠ (some Precision.DoubleFloat)))
   let some (binding_size, workgroups) := (Gen.outside.gpu_device (α := α)) want_f64 (decide (transfer = Transfer.Mapped))
     | throw (GpuError.Device ((Gen.outside.gpu_reason (α := α)) "device"))
-  let chunk_points := Rs.imax (Rs.imin (Rs.imin options.chunk_points (Int.tdiv ((if 0 ≤ binding_size ∧ binding_size ≤ (2 ^ 64 - 1) then Except.ok binding_size else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)) (POINT (α := α) : Int))) (((if 0 ≤ workgroups ∧ workgroups ≤ (2 ^ 64 - 1) then Except.ok workgroups else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)) * (GROUP (α := α) : Int))) (GROUP (α := α) : Int)
+  let chunk_points := (fitting_points (α := α)) options.chunk_points binding_size workgroups
+  if chunk_points = (0 : Int) then
+    throw (GpuError.Unusable "the storage buffers of the device do not hold one point")
   let order := if want_f64 = true then #[Precision.Float64, Precision.DoubleFloat] else #[Precision.DoubleFloat]
   let threads := match options.threads with | 0 => (match Gen.outside.cores (α := α) with | some cores => Rs.imin cores (4 : Int) | none => (1 : Int)) | threads => threads
   let mut refused : (Array String) := #[]
@@ -317,6 +310,7 @@ theorem w1_with_options (options : GpuOptions) :
           match Gen.outside.gpu_device (α := α) (has_f64 && decide (options.precision ≠ some .DoubleFloat)) (decide (transfer = .Mapped)) with
           | none => .error (.Device (Gen.outside.gpu_reason (α := α) "device"))
           | some (binding, workgroups) =>
+            if chunkOf options binding workgroups = 0 then .error (.Unusable "the storage buffers of the device do not hold one point") else
             (firstOf (fun precision => build (α := α) ⟨precision, transfer, threadsOf (α := α) options⟩) (tried options has_f64) #[]).map fun found =>
               ⟨⟨found.1, transfer, threadsOf (α := α) options⟩, found.2, options, chunkOf options binding workgroups, name, backend, #[]⟩ := by
   rw [before]
@@ -341,9 +335,14 @@ theorem w1_with_options (options : GpuOptions) :
     split
     · next h => rw [if_pos h]
     · next h => rw [if_neg h]
-  have hc : Rs.imax (Rs.imin (Rs.imin options.chunk_points ((if 0 ≤ binding ∧ binding ≤ 2 ^ 64 - 1 then binding else 2 ^ 64 - 1).tdiv (POINT (α := α)))) ((if 0 ≤ workgroups ∧ workgroups ≤ 2 ^ 64 - 1 then workgroups else 2 ^ 64 - 1) * GROUP (α := α))) (GROUP (α := α)) =
-      chunkOf options binding workgroups := rfl
-  rw [ht, fits, fits, hc, ← Array.forIn_toList]
+  have hc : fitting_points (α := α) options.chunk_points binding workgroups = chunkOf options binding workgroups := by
+    unfold fitting_points chunkOf
+    dsimp only
+    rw [fits, fits]; rfl
+  rw [ht, hc, ← Array.forIn_toList]
+  by_cases none' : chunkOf options binding workgroups = 0
+  · rw [if_pos none', if_pos none']; rfl
+  rw [if_neg none', if_neg none']
   generalize chunkOf options binding workgroups = points
   generalize threadsOf (α := α) options = threads
   obtain ⟨asked, power, min_points, chunk, moved, count⟩ := options
@@ -381,19 +380,21 @@ theorem firstOf_ok (make : Precision → Except String Gen.outside.Pipeline) (l 
       · exact ⟨why, hm⟩
       · exact h3 q hq
 
-/-- The points of a chunk are at least 64; above 64 they are no more than asked, their 16 bytes fit the largest buffer and their groups of 64 fit a dispatch. -/
-theorem w1_chunk (options : GpuOptions) (binding workgroups : ℤ) (hb : 0 ≤ binding ∧ binding ≤ 2 ^ 64 - 1) (hw : 0 ≤ workgroups ∧ workgroups ≤ 2 ^ 64 - 1) :
-    64 ≤ chunkOf options binding workgroups ∧ (64 < chunkOf options binding workgroups →
-      chunkOf options binding workgroups ≤ options.chunk_points ∧ chunkOf options binding workgroups * 16 ≤ binding ∧ chunkOf options binding workgroups ≤ workgroups * 64) := by
+/-- The points of a chunk fit the device, always: their 16 bytes each in the largest buffer, and their groups of 64 in a dispatch. They are as many as asked, 64 at least, or as many as one of these two
+limits allows. -/
+theorem w1_chunk (options : GpuOptions) (binding workgroups : ℤ) (hb : 0 ≤ binding ∧ binding ≤ 2 ^ 64 - 1) (hw : 0 ≤ workgroups ∧ workgroups ≤ 2 ^ 32 - 1) :
+    0 ≤ chunkOf options binding workgroups ∧ chunkOf options binding workgroups * 16 ≤ binding ∧ chunkOf options binding workgroups ≤ workgroups * 64 ∧
+      (chunkOf options binding workgroups = max options.chunk_points 64 ∨ binding < (chunkOf options binding workgroups + 1) * 16 ∨
+        chunkOf options binding workgroups = workgroups * 64) := by
   unfold chunkOf
   dsimp only
-  rw [if_pos hb, if_pos hw, Int.tdiv_eq_ediv_of_nonneg hb.1]
+  rw [if_pos hb, if_pos (show 0 ≤ workgroups ∧ workgroups ≤ 2 ^ 64 - 1 by omega), Int.tdiv_eq_ediv_of_nonneg hb.1]
   unfold Rs.imax Rs.imin
-  refine ⟨?_, fun h => ⟨?_, ?_, ?_⟩⟩ <;> omega
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
 
 /-- What holds of every context that opens. The adapter answered, and the context keeps its two names, the options and an empty pool. The precision is the one asked, or, when none is, pairs only if the
 adapter has no 64-bit floats or their shader did not build; 64-bit floats are used only when the adapter has them. The transfer is the one asked, or mapped exactly when the adapter shares its memory
-and can map; it is mapped only when the adapter can map. The device was given for this choice, and its limits bound the chunk (`w1_chunk`). The pipeline is what `build` gave (`w1_built`). -/
+and can map; it is mapped only when the adapter can map. The device was given for this choice, and its limits bound the chunk (`w1_chunk`), which is not empty. The pipeline is what `build` gave (`w1_built`). -/
 theorem w1_context (options : GpuOptions) (c : GpuContext) (h : GpuContext.with_options (α := α) options = .ok c) :
     ∃ shared has_f64 can_map binding workgroups,
       Gen.outside.gpu_adapter (α := α) (match options.power with | .HighPerformance => true | .LowPower => false) = some (c.adapter, c.backend, shared, has_f64, can_map) ∧
@@ -403,7 +404,7 @@ theorem w1_context (options : GpuOptions) (c : GpuContext) (h : GpuContext.with_
       (∀ t, options.transfer = some t → c.link.transfer = t) ∧ (options.transfer = none → (c.link.transfer = .Mapped ↔ can_map = true ∧ shared = true)) ∧
       (c.link.transfer = .Mapped → can_map = true) ∧
       Gen.outside.gpu_device (α := α) (has_f64 && decide (options.precision ≠ some .DoubleFloat)) (decide (c.link.transfer = .Mapped)) = some (binding, workgroups) ∧
-      c.chunk_points = chunkOf options binding workgroups ∧ build (α := α) c.link = .ok c.pipeline := by
+      c.chunk_points = chunkOf options binding workgroups ∧ c.chunk_points ≠ 0 ∧ build (α := α) c.link = .ok c.pipeline := by
   rw [w1_with_options] at h
   cases ha : Gen.outside.gpu_adapter (α := α) (match options.power with | .HighPerformance => true | .LowPower => false) with
   | none => rw [ha] at h; cases h
@@ -425,13 +426,16 @@ theorem w1_context (options : GpuOptions) (c : GpuContext) (h : GpuContext.with_
         obtain ⟨binding, workgroups⟩ := limits
         rw [hd] at h
         dsimp only at h
+        by_cases none' : chunkOf options binding workgroups = 0
+        · rw [if_pos none'] at h; cases h
+        rw [if_neg none'] at h
         cases hb : firstOf (fun precision => build (α := α) ⟨precision, transfer, threadsOf (α := α) options⟩) (tried options has_f64) #[] with
         | error e => rw [hb] at h; cases h
         | ok found =>
           rw [hb] at h
           cases h
           obtain ⟨l1, l2, h1, h2, h3⟩ := firstOf_ok _ _ _ _ hb
-          refine ⟨shared, has_f64, can_map, binding, workgroups, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, hd, rfl, h2⟩
+          refine ⟨shared, has_f64, can_map, binding, workgroups, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, hd, rfl, none', h2⟩
           · intro p hp
             unfold tried at h1
             rw [hp] at h1

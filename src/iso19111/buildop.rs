@@ -1496,6 +1496,39 @@ impl super::model::Conversion {
         Some(positive)
     }
 
+    /// The PROJ string of a method whose numbers depend on `ellipsoid`: [`Self::belgian_lambert_on`]
+    /// or [`Self::polar_stereographic_c_on`]. `None` for any other method.
+    pub(crate) fn on_ellipsoid(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        self.belgian_lambert_on(ellipsoid)
+            .or_else(|| self.polar_stereographic_c_on(ellipsoid))
+    }
+
+    /// `Polar Stereographic (variant C)`, EPSG 9830: variant B with its false origin on the
+    /// standard parallel, `a cos(phi) / sqrt(1 - e2 sin2(phi))` from the pole (guidance note 7-2,
+    /// 3.3.1). PROJ does not know the method.
+    fn polar_stereographic_c_on(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        if self.inverted || self.method.epsg_number() != 9830 {
+            return None;
+        }
+        let es = super::esri_parammap::squared_eccentricity(ellipsoid);
+        let latitude = self.numeric_degrees(8832);
+        let (sine, cosine) = latitude.to_radians().sin_cos();
+        let radius =
+            ellipsoid.semi_major_axis().si_value() * cosine / (1.0 - es * sine * sine).sqrt();
+        let (pole, northing) = if latitude >= 0.0 {
+            (90.0, self.numeric_si(8827) + radius)
+        } else {
+            (-90.0, self.numeric_si(8827) - radius)
+        };
+        let mut parts = vec!["+proj=stere".to_owned()];
+        push_number(&mut parts, "lat_0", pole);
+        push_number(&mut parts, "lat_ts", latitude);
+        push_number(&mut parts, "lon_0", self.numeric_degrees(8833));
+        push_number(&mut parts, "x_0", self.numeric_si(8826));
+        push_number(&mut parts, "y_0", northing);
+        Some(parts.join(" "))
+    }
+
     /// `Lambert Conic Conformal (2SP Belgium)`, EPSG 9803, on `ellipsoid`: `None` for any other
     /// method. The map is turned by 29.2985 seconds. Its angle is `n` times the longitude from the
     /// origin, `n` the constant of the cone: the turn is a shift of that origin by `1/n` of it,
@@ -1690,17 +1723,17 @@ impl super::model::Conversion {
                 self.method.name()
             )));
         };
-        if code == 9803 {
+        if matches!(code, 9803 | 9830) {
             return self
                 .source_crs()
                 .and_then(super::projstring::geographic_of)
                 .and_then(super::model::GeographicCRS::ellipsoid)
-                .and_then(|ellipsoid| self.belgian_lambert_on(ellipsoid))
+                .and_then(|ellipsoid| self.on_ellipsoid(ellipsoid))
                 .ok_or_else(|| {
-                    FactoryError::Format(
-                        "Lambert Conic Conformal (2SP Belgium) needs the ellipsoid of its CRS"
-                            .to_owned(),
-                    )
+                    FactoryError::Format(format!(
+                        "{} needs the ellipsoid of its CRS",
+                        mapped.wkt2_name
+                    ))
                 });
         }
         let mut parts = vec![format!("+proj={proj_name}")];
@@ -1728,12 +1761,17 @@ impl super::model::Conversion {
             {
                 continue;
             }
-            let value = self.proj_value(param);
+            let value = match (code, param.epsg_code) {
+                // Guidance note 7-2: the false values add to the westing and the southing, where
+                // `+axis=` turns them with the map.
+                (9826 | 9828, 8806) | (9828, 8807) => 0.0 - self.proj_value(param),
+                _ => self.proj_value(param),
+            };
             if param.epsg_code == 8836 && value == 0.0 {
                 continue;
             }
             push_number(&mut parts, proj_name, value);
-            if code == 9801 && proj_name == "lat_1" {
+            if matches!(code, 9801 | 9826) && proj_name == "lat_1" {
                 push_number(&mut parts, "lat_0", value);
             }
         }

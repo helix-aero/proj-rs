@@ -497,10 +497,10 @@ src/bin/support/serve.rs	bin::serve::grid_dirs	fn	16	translated
 src/bin/support/serve.rs	bin::serve::grid_is_local	fn	4	translated	
 src/bin/support/serve.rs	bin::serve::grid_item	fn	33	translated	
 src/bin/support/serve.rs	bin::serve::grids_of	fn	21	translated	
-src/bin/support/serve.rs	bin::serve::handle	fn	34	translated	lossy text cut at the first bad byte
+src/bin/support/serve.rs	bin::serve::handle	fn	35	translated	lossy text cut at the first bad byte
 src/bin/support/serve.rs	bin::serve::has_unsigned_group	fn	8	translated	
 src/bin/support/serve.rs	bin::serve::header_value	fn	12	translated	
-src/bin/support/serve.rs	bin::serve::headers	fn	20	translated	fuel
+src/bin/support/serve.rs	bin::serve::headers	fn	24	translated	fuel
 src/bin/support/serve.rs	bin::serve::index	fn	19	translated	
 src/bin/support/serve.rs	bin::serve::intersects	fn	7	translated	
 src/bin/support/serve.rs	bin::serve::is_horizontal	fn	11	translated	
@@ -1113,7 +1113,7 @@ src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Inverse::lane
 src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Inverse::point	fn	3	translated	
 src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::run	fn	48	translated	
 src/projections/failure_log.rs	engine::failure_log::Gate	enum	9	translated	
-src/projections/failure_log.rs	engine::failure_log::gate	fn	23	translated	
+src/projections/failure_log.rs	engine::failure_log::gate	fn	18	translated	
 src/projections/failure_log.rs	engine::failure_log::operation_failure	fn	10	translated	
 src/projections/failure_log.rs	engine::failure_log::pipeline_failure	fn	39	translated	
 src/projections/failure_log.rs	engine::failure_log::resolved_lefts	fn	37	translated	
@@ -1505,7 +1505,7 @@ src/gpu/device.rs	gpu::device::GpuContext::session	fn	26	translated	fuel
 src/gpu/device.rs	gpu::device::GpuContext::shared	fn	9	translated	the context is a new one each time: the first one is not kept
 src/gpu/device.rs	gpu::device::GpuContext::threads	fn	5	translated	
 src/gpu/device.rs	gpu::device::GpuContext::transfer	fn	5	translated	
-src/gpu/device.rs	gpu::device::GpuContext::with_options	fn	70	translated	panic
+src/gpu/device.rs	gpu::device::GpuContext::with_options	fn	71	translated	panic
 src/gpu/device.rs	gpu::device::GpuError	enum	12	translated	
 src/gpu/device.rs	gpu::device::GpuError::fmt	fn	8	translated	
 src/gpu/device.rs	gpu::device::GpuOptions	struct	24	translated	
@@ -1548,12 +1548,13 @@ src/gpu/device.rs	gpu::device::Slot::write	fn	25	translated
 src/gpu/device.rs	gpu::device::THREAD_POINTS	const	3	translated	
 src/gpu/device.rs	gpu::device::Transfer	enum	10	translated	
 src/gpu/device.rs	gpu::device::buffer	fn	3	translated	
-src/gpu/device.rs	gpu::device::build	fn	29	translated	
+src/gpu/device.rs	gpu::device::build	fn	39	translated	
 src/gpu/device.rs	gpu::device::decode	fn	14	translated	
 src/gpu/device.rs	gpu::device::double_float_exact	fn	25	translated	
 src/gpu/device.rs	gpu::device::encode	fn	19	translated	
 src/gpu/device.rs	gpu::device::entry	fn	3	translated	
 src/gpu/device.rs	gpu::device::fill	fn	9	translated	
+src/gpu/device.rs	gpu::device::fitting_points	fn	10	translated	
 src/gpu/device.rs	gpu::device::map	fn	4	translated	
 src/gpu/device.rs	gpu::device::mapped	fn	6	translated	
 src/gpu/device.rs	gpu::device::share	fn	6	translated	
@@ -3230,7 +3231,7 @@ src/iso19111/buildop/projections.rs	iso19111::model::Conversion::create_wagner_v
 src/iso19111/buildop.rs	iso19111::model::Conversion::create_with_method	fn	28	translated	
 src/iso19111/conversion_export.rs	iso19111::model::Conversion::export_pipeline	fn	10	translated	
 src/iso19111/conversion_export.rs	iso19111::model::Conversion::export_steps	fn	64	translated	
-src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_inner	fn	202	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_inner	fn	207	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_string	fn	9	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::export_to_proj_string_approx_tmerc	fn	8	translated	
 src/iso19111/wkt.rs	iso19111::model::Conversion::export_to_wkt	fn	9	translated	
@@ -3253,8 +3254,10 @@ src/iso19111/model.rs	iso19111::model::Conversion::method	fn	5	translated
 src/iso19111/model.rs	iso19111::model::Conversion::name	fn	5	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::numeric_degrees	fn	5	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::numeric_si	fn	5	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::on_ellipsoid	fn	6	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::parameter	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::Conversion::parameters	fn	5	translated	
+src/iso19111/buildop.rs	iso19111::model::Conversion::polar_stereographic_c_on	fn	25	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::pole_rotation_proj_string	fn	43	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::proj_based_string	fn	17	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::proj_ob_tran_string	fn	13	translated	
@@ -3921,9 +3924,10 @@ src/iso19111/parammap.rs	iso19111::parammap::MethodMap	struct	16	translated
 src/iso19111/parammap.rs	iso19111::parammap::OTHER_METHODS	const	2815	translated	
 src/iso19111/parammap.rs	iso19111::parammap::PROJECTION_METHODS	const	3889	translated	
 src/iso19111/parammap.rs	iso19111::parammap::ParamMap	struct	14	translated	
+src/iso19111/parammap.rs	iso19111::parammap::UNKNOWN_TO_PROJ_METHODS	const	166	translated	
 src/iso19111/parammap.rs	iso19111::parammap::canonical_name	fn	11	translated	
-src/iso19111/parammap.rs	iso19111::parammap::index_by	fn	13	translated	
-src/iso19111/parammap.rs	iso19111::parammap::method_by_code	fn	11	translated	
+src/iso19111/parammap.rs	iso19111::parammap::index_by	fn	17	translated	
+src/iso19111/parammap.rs	iso19111::parammap::method_by_code	fn	12	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_by_name	fn	9	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_by_wkt1_name	fn	11	translated	
 src/iso19111/parammap.rs	iso19111::parammap::method_code_by_name	fn	21	translated	
@@ -4245,7 +4249,7 @@ src/iso19111/projstring.rs	iso19111::projstring::token	fn	7	translated
 src/iso19111/projstring.rs	iso19111::projstring::topocentric_crs	fn	33	translated	
 src/iso19111/projstring.rs	iso19111::projstring::topocentric_steps	fn	58	translated	
 src/iso19111/projstring.rs	iso19111::projstring::towgs84_clause	fn	4	translated	
-src/iso19111/projstring.rs	iso19111::projstring::trailing_axis_order	fn	18	translated	
+src/iso19111/projstring.rs	iso19111::projstring::trailing_axis_order	fn	21	translated	
 src/iso19111/projstring.rs	iso19111::projstring::unit_from_xy_out	fn	16	translated	
 src/iso19111/projstring.rs	iso19111::projstring::vertical_proj	fn	19	translated	
 src/iso19111/projstring.rs	iso19111::projstring::well_known_ellps	fn	6	translated	
@@ -6021,6 +6025,8 @@ src/proj_iso.rs	proj_iso::IsoPipeline::run	fn	38	translated
 src/proj_iso.rs	proj_iso::IsoPipeline::single_operation	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::source_crs	fn	4	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::target_crs	fn	4	translated	
+src/proj_iso.rs	proj_iso::LONE_NOOP	const	2	translated	
+src/proj_iso.rs	proj_iso::LONE_SWAP	const	2	translated	
 src/proj_iso.rs	proj_iso::Lead	enum	8	translated	
 src/proj_iso.rs	proj_iso::Reported	struct	6	translated	
 src/proj_iso.rs	proj_iso::Route	enum	9	translated	
@@ -6048,8 +6054,8 @@ src/proj_iso.rs	proj_iso::sides	fn	14	translated
 src/proj_iso.rs	proj_iso::step_error	fn	7	translated	
 src/proj_iso.rs	proj_iso::swaps_for_visualization	fn	8	translated	
 src/proj_iso.rs	proj_iso::upward_pipeline_at	fn	86	translated	panic,what iso19111.alternatives.Item.pipeline leaves is not kept,what projdb.session leaves is not kept
-src/proj_iso.rs	proj_iso::visualization_definition	fn	16	translated	
-src/proj_iso.rs	proj_iso::with_authority_swaps	fn	19	translated	
+src/proj_iso.rs	proj_iso::visualization_definition	fn	20	translated	
+src/proj_iso.rs	proj_iso::with_authority_swaps	fn	22	translated	
 src/proj_iso.rs	proj_iso::with_epoch_steps	fn	57	translated	
 src/proj_iso.rs	proj_iso::with_height_axes	fn	15	translated	
 src/proj_iso.rs	proj_iso::without_epoch_steps	fn	19	translated	
@@ -6343,7 +6349,7 @@ src/projections/bonne.rs	projections::bonne::KEYS	const	1	translated
 src/projections/bonne.rs	projections::bonne::build	fn	34	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi	struct	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::distance_ellipsoid	fn	3	translated	
-src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	41	translated	
+src/projections/calcofi.rs	projections::calcofi::Calcofi::forward	fn	29	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::input_kind	fn	3	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::inverse	fn	21	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::lam0	fn	3	translated	
@@ -6352,7 +6358,6 @@ src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_forward	fn	21	tra
 src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_inverse	fn	13	translated	
 src/projections/calcofi.rs	projections::calcofi::Calcofi::unit_projection	fn	6	translated	
 src/projections/calcofi.rs	projections::calcofi::EPS10	const	1	translated	
-src/projections/calcofi.rs	projections::calcofi::EPS_LAT	const	1	translated	
 src/projections/calcofi.rs	projections::calcofi::LINE_TO_RAD	const	1	translated	
 src/projections/calcofi.rs	projections::calcofi::PT_O_LAMBDA	const	1	translated	
 src/projections/calcofi.rs	projections::calcofi::PT_O_LINE	const	1	translated	
@@ -7500,7 +7505,6 @@ src/projections/nzmg.rs	projections::nzmg::AXIS	const	1	translated
 src/projections/nzmg.rs	projections::nzmg::BF	const	26	translated	
 src/projections/nzmg.rs	projections::nzmg::Complex	struct	5	translated	
 src/projections/nzmg.rs	projections::nzmg::EPSLN	const	1	translated	
-src/projections/nzmg.rs	projections::nzmg::EPS_LAT	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::FALSE_EASTING	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::FALSE_NORTHING	const	1	translated	
 src/projections/nzmg.rs	projections::nzmg::Nzmg	struct	5	translated	
@@ -7519,7 +7523,7 @@ src/projections/nzmg.rs	projections::nzmg::TPHI	const	11	translated
 src/projections/nzmg.rs	projections::nzmg::TPSI	const	12	translated	
 src/projections/nzmg.rs	projections::nzmg::build	fn	14	translated	
 src/projections/nzmg.rs	projections::nzmg::extra_keys	fn	7	translated	
-src/projections/nzmg.rs	projections::nzmg::geographic	fn	36	translated	
+src/projections/nzmg.rs	projections::nzmg::geographic	fn	25	translated	
 src/projections/nzmg.rs	projections::nzmg::horner	fn	7	translated	
 src/projections/nzmg.rs	projections::nzmg::zpoly1	fn	12	translated	
 src/projections/nzmg.rs	projections::nzmg::zpolyd1	fn	26	translated	fuel
@@ -7729,7 +7733,6 @@ src/projections/rouss.rs	projections::rouss::Rouss::forward	fn	18	translated
 src/projections/rouss.rs	projections::rouss::Rouss::inverse	fn	19	translated	
 src/projections/rouss.rs	projections::rouss::build	fn	62	translated	
 src/projections/rouss.rs	projections::rouss::extra_keys	fn	7	translated	
-src/projections/s2.rs	projections::s2::EPS_LAT	const	1	translated	
 src/projections/s2.rs	projections::s2::S2	struct	5	translated	
 src/projections/s2.rs	projections::s2::S2::distance_ellipsoid	fn	3	translated	
 src/projections/s2.rs	projections::s2::S2::forward	fn	26	translated	
@@ -7738,7 +7741,7 @@ src/projections/s2.rs	projections::s2::S2::input_kind	fn	3	translated
 src/projections/s2.rs	projections::s2::S2::inverse	fn	22	translated	
 src/projections/s2.rs	projections::s2::S2::lam0	fn	3	translated	
 src/projections/s2.rs	projections::s2::S2::output_kind	fn	3	translated	
-src/projections/s2.rs	projections::s2::S2::prepare	fn	24	translated	
+src/projections/s2.rs	projections::s2::S2::prepare	fn	13	translated	
 src/projections/s2.rs	projections::s2::S2::sphere_latitude	fn	8	translated	
 src/projections/s2.rs	projections::s2::S2::unit_forward	fn	11	translated	
 src/projections/s2.rs	projections::s2::S2::unit_inverse	fn	5	translated	
