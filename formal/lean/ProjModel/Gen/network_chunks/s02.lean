@@ -182,7 +182,7 @@ deriving Inhabited
   let needed := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (high - low))) + (1 : Int)))
   self := ({ self with blocks := Rs.imax self.blocks needed } : (Gen.network_chunks.RemoteFile α))
   let mut cached_at : (Option Int) := none
-  for step in Rs.rangeI (1 : Int) self.blocks do
+  for step in Rs.rangeI (1 : Int) (Rs.imin self.blocks (Gen.network_chunks.MAX_CHUNKS (α := α) : Int)) do
     let index := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low + step))
     self := ({ self with callbacks := ({ self.callbacks with chunks := Gen.network_chunks.RemoteFile.load_from_disk (α := α) self index index } : (Gen.network.Callbacks α)) } : (Gen.network_chunks.RemoteFile α))
     if (Gen.network_chunks.ChunkCache.get (α := α) (Gen.network_chunks.RemoteFile.cache (α := α) self) self.url index).isSome = true then
@@ -245,7 +245,7 @@ deriving Inhabited
   let mut self := self
   if len = (0 : Int) then
     return (#[], self)
-  let mut left := (if 0 ≤ len ∧ len ≤ (2 ^ 64 - 1) then Except.ok len else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)
+  let mut left := Rs.imin ((if 0 ≤ len ∧ len ≤ (2 ^ 64 - 1) then Except.ok len else Except.error ()).toOption.getD ((2 ^ 64 - 1) : Int)) (((2 ^ 64 - 1) : Int) - offset)
   match self.total with
   | some total =>
     if offset ≥ total then
@@ -382,11 +382,11 @@ deriving Inhabited
   self := ({ self with version := some known'7 } : (Gen.network_chunks.RemoteFile α))
   return self
 
-@[nospecialize] def Gen.network_chunks.RemoteFile.has_changed {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Bool :=
-  self.changed
-
 @[nospecialize] def Gen.network_chunks.RemoteFile.size {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Option Int) :=
   self.total
+
+@[nospecialize] def Gen.network_chunks.RemoteFile.has_changed {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : Bool :=
+  self.changed
 
 @[nospecialize] def Gen.network_chunks.RemoteFile.drop {α : Type} [Num α] (self : (Gen.network_chunks.RemoteFile α)) : (Gen.network_chunks.RemoteFile α) := Id.run do
   let mut self := self

@@ -159,6 +159,7 @@ theorem q4_factors_without_units (n m : NativeProjected â„) (a b : Operation â„
     congr 1
     funext l q
     unfold NativeProjected.forward
+    rw [ite_eq_right (by simp)]
     cases latitude_gate q with
     | error e => rfl
     | ok q' =>

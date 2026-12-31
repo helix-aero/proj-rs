@@ -352,6 +352,10 @@ fn equal_gore_count(value: f64) -> Result<usize, CreateError> {
     Ok(truncated as usize)
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_interrupted.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::CreateError;

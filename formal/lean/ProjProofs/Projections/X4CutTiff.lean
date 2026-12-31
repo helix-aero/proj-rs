@@ -78,6 +78,62 @@ theorem x4_part {β : Type} (p t : Array ℤ) (lo hi : ℤ) (k k' : Array ℤ �
   · rw [x4_part_eq p t lo hi k' c]; exact x4_same_if (fun _ => h _) fun _ => x4_same_none_bind _ _
   · rw [if_neg fun k => c k.2]; exact x4_same_none_bind _ _
 
+/-- What `x` answers, `y` answers with a value in the relation `R` to it. -/
+def X4Rel {β γ : Type} (R : β → γ → Prop) (x : Option β) (y : Option γ) : Prop := ∀ v, x = some v → ∃ w, y = some w ∧ R v w
+
+theorem x4_rel_bind {β γ δ ε : Type} {S : β → γ → Prop} {R : δ → ε → Prop} {x : Option β} {y : Option γ} {f : β → Option δ} {g : γ → Option ε}
+    (h : X4Rel S x y) (k : ∀ v w, S v w → X4Rel R (f v) (g w)) : X4Rel R (x >>= f) (y >>= g) := by
+  intro v e
+  cases hx : x with
+  | none => rw [hx] at e; cases e
+  | some a => rw [hx] at e; obtain ⟨b, hb, r⟩ := h a hx; rw [hb]; exact k a b r v e
+
+theorem x4_rel_same {β δ ε : Type} {R : δ → ε → Prop} (x : Option β) {f : β → Option δ} {g : β → Option ε} (k : ∀ v, X4Rel R (f v) (g v)) :
+    X4Rel R (x >>= f) (x >>= g) := x4_rel_bind (S := Eq) (fun v h => ⟨v, h, rfl⟩) fun v _ e => e ▸ k v
+
+theorem x4_rel_if {β γ : Type} {R : β → γ → Prop} {c : Prop} [Decidable c] {x y : Option β} {x' y' : Option γ} (h : c → X4Rel R x x') (h' : ¬ c → X4Rel R y y') :
+    X4Rel R (if c then x else y) (if c then x' else y') := by
+  by_cases hc : c
+  · rw [if_pos hc, if_pos hc]; exact h hc
+  · rw [if_neg hc, if_neg hc]; exact h' hc
+
+theorem x4_rel_array {σ ρ τ : Type} (l : Array τ) (R : σ → ρ → Prop) (f : τ → σ → Option (ForInStep σ)) (g : τ → ρ → Option (ForInStep ρ))
+    (h : ∀ a s r, R s r → X4Rel (fun u v => ∃ s' r', u = .yield s' ∧ v = .yield r' ∧ R s' r') (f a s) (g a r)) (s : σ) (r : ρ) (i : R s r) :
+    X4Rel R (forIn l s f) (forIn l r g) := by
+  rw [← Array.forIn_toList, ← Array.forIn_toList]
+  generalize l.toList = l
+  induction l generalizing s r with
+  | nil => intro v e; cases e; exact ⟨r, rfl, i⟩
+  | cons a l ih =>
+    rw [List.forIn_cons, List.forIn_cons]
+    refine x4_rel_bind (h a s r i) ?_
+    rintro _ _ ⟨s', r', rfl, rfl, i'⟩
+    exact ih s' r' i'
+
+theorem x4_rel_part {β γ : Type} {R : β → γ → Prop} (p t : Array ℤ) (lo hi : ℤ) (k : Array ℤ → Option β) (k' : Array ℤ → Option γ) (h : ∀ v, X4Rel R (k v) (k' v)) :
+    X4Rel R (if lo ≤ hi ∧ hi ≤ Int.ofNat p.size then some (Rs.slice p lo hi) >>= k else none >>= k) (if lo ≤ hi ∧ hi ≤ Int.ofNat (p ++ t).size then some (Rs.slice (p ++ t) lo hi) >>= k' else none >>= k') := by
+  by_cases c : hi ≤ p.size
+  · rw [x4_part_eq p t lo hi k' c]; exact x4_rel_if (fun _ => h _) fun _ _ e => by cases e
+  · rw [if_neg fun k => c k.2]; exact fun _ e => by cases e
+
+/-- The blocks read so far, and the bytes that may still be unpacked: as many in the longer file, or more. -/
+def X4Ahead (s r : Array (Array ℤ) × ℤ) : Prop := s.1 = r.1 ∧ s.2 ≤ r.2 ∧ r.2 ≤ 2 ^ 64 - 1
+
+theorem x4_ahead_step (d : Array ℤ) (s r : Array (Array ℤ) × ℤ) (h : X4Ahead s r) :
+    X4Rel (fun u v => ∃ s' r', u = ForInStep.yield s' ∧ v = ForInStep.yield r' ∧ X4Ahead s' r')
+      (Rs.checkedI 0 (2 ^ 64 - 1) (s.2 - Int.ofNat d.size) >>= fun left => (pure (.yield (s.1.push d, left)) : Option _))
+      (Rs.checkedI 0 (2 ^ 64 - 1) (r.2 - Int.ofNat d.size) >>= fun left => (pure (.yield (r.1.push d, left)) : Option _)) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have d0 : (0 : ℤ) ≤ Int.ofNat d.size := Int.natCast_nonneg _
+  unfold Rs.checkedI
+  by_cases c : 0 ≤ s.2 - Int.ofNat d.size ∧ s.2 - Int.ofNat d.size ≤ 2 ^ 64 - 1
+  · rw [if_pos c, if_pos ⟨by omega, by omega⟩]
+    intro v e
+    cases e
+    exact ⟨_, rfl, _, _, rfl, rfl, by rw [h1], by dsimp only; omega, by dsimp only; omega⟩
+  · rw [if_neg c]
+    exact fun _ e => by cases e
+
 theorem x4_f64 (p t : Array ℤ) (o : ℤ) (b : Bool) : X4Same (f64_at (α := α) p o b) (f64_at (p ++ t) o b) := x4_part p t _ _ _ _ fun _ => x4_same _
 theorem x4_f32 (p t : Array ℤ) (o : ℤ) (b : Bool) : X4Same (f32_at (α := α) p o b) (f32_at (p ++ t) o b) := x4_part p t _ _ _ _ fun _ => x4_same _
 theorem x4_i32 (p t : Array ℤ) (o : ℤ) (b : Bool) : X4Same (i32_at (α := α) p o b) (i32_at (α := α) (p ++ t) o b) := x4_part p t _ _ _ _ fun _ => x4_same _
@@ -86,6 +142,29 @@ theorem x4_u32 (p t : Array ℤ) (o : ℤ) : X4Same (u32_at (α := α) p o) (u32
 theorem x4_u16_eq (p t : Array ℤ) (o : ℤ) (h : o + 2 ≤ p.size) : u16_at (α := α) (p ++ t) o = u16_at (α := α) p o := x4_part_eq p t _ _ _ h
 theorem x4_u32_eq (p t : Array ℤ) (o : ℤ) (h : o + 4 ≤ p.size) : u32_at (α := α) (p ++ t) o = u32_at (α := α) p o := x4_part_eq p t _ _ _ h
 theorem x4_f64_eq (p t : Array ℤ) (o : ℤ) (b : Bool) (h : o + 8 ≤ p.size) : f64_at (α := α) (p ++ t) o b = f64_at p o b := x4_part_eq p t _ _ _ h
+
+theorem x4_same_ahead {β : Type} {x y : Option (Array (Array ℤ) × ℤ)} {f g : Array (Array ℤ) × ℤ → Option β} (h : X4Rel X4Ahead x y)
+    (k : ∀ b m n, X4Same (f (b, m)) (g (b, n))) : X4Same (x >>= f) (y >>= g) := by
+  intro v e
+  cases hx : x with
+  | none => rw [hx] at e; cases e
+  | some a =>
+    rw [hx] at e
+    obtain ⟨⟨b, n⟩, hb, r, -⟩ := h a hx
+    obtain ⟨b', m⟩ := a
+    dsimp only at r
+    subst r
+    rw [hb]; exact k _ m n v e
+
+theorem x4_most_cap (p : Array ℤ) : Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (Int.ofNat p.size * DEFLATE_MOST (α := α))) ≤ 2 ^ 64 - 1 := by
+  unfold Rs.imax Rs.imin; omega
+
+theorem x4_most_le (p t : Array ℤ) : Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (Int.ofNat p.size * DEFLATE_MOST (α := α))) ≤
+    Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (Int.ofNat (p ++ t).size * DEFLATE_MOST (α := α))) := by
+  have a : (Int.ofNat (p ++ t).size : ℤ) = Int.ofNat p.size + Int.ofNat t.size := x4_size p t
+  have b : (0 : ℤ) ≤ Int.ofNat t.size := Int.natCast_nonneg _
+  rw [a]
+  unfold Rs.imax Rs.imin DEFLATE_MOST; omega
 
 /-- A GTX file that is read is read the same with anything after it. -/
 theorem x4_gtx (p t : Array ℤ) : X4Same (open_gtx (α := α) p) (open_gtx (p ++ t)) := by
@@ -100,7 +179,7 @@ theorem x4_gtx (p t : Array ℤ) : X4Same (open_gtx (α := α) p) (open_gtx (p +
   refine x4_same_check (fun h => h) fun _ => ?_
   refine x4_same_if (fun _ => ?_) fun _ => ?_
   all_goals
-    iterate 3 refine x4_same_bind (x4_same _) fun _ _ => ?_
+    iterate 5 refine x4_same_bind (x4_same _) fun _ _ => ?_
     exact x4_part p t _ _ _ _ fun _ => x4_same _
 
 /-- The same for CTable2. -/
@@ -136,8 +215,9 @@ theorem x4_ctable2 (p t : Array ℤ) : X4Same (open_ctable2 (α := α) p) (open_
   have sd := x4_size d t
   rw [x4_some_bind, x4_some_bind]
   refine x4_same_check (fun h => ?_) fun _ => ?_
-  · have h : ¬ (d.size : ℤ) < _ := h
-    show ¬ ((d ++ t).size : ℤ) < _
+  · have h : ¬ Int.tdiv (d.size : ℤ) 8 < _ := h
+    show ¬ Int.tdiv ((d ++ t).size : ℤ) 8 < _
+    rw [Int.tdiv_eq_ediv_of_nonneg (by positivity)] at h ⊢
     omega
   refine x4_same_bind (x4_same_array _ _ _ (fun i s => ?_) _) fun _ _ => ?_
   · refine x4_same_bind (x4_f32 d t _ _) fun _ _ => ?_
@@ -177,18 +257,72 @@ theorem x4_conv {c : Prop} [Decidable c] {x v : ℤ} (h : (if c then Except.ok x
   · cases h; rfl
   · cases h
 
+/-- A file whose directory passes `cut_off` has whole the lists whose absence would mean something. -/
+theorem x4_kept (p : Array ℤ) (e : Entry) (h : cut_off (α := α) e p = false) (m : e.tag ∈ OPTIONAL_TAGS (α := α)) : X4Here p e := by
+  unfold X4Here x4_width
+  unfold cut_off at h
+  simp only [id_run, id_pure, id_bind] at h
+  have c : (OPTIONAL_TAGS (α := α)).contains e.tag = true := by simpa using m
+  have last : ∀ w : ℤ, (decide (w * e.n > 4) && (OPTIONAL_TAGS (α := α)).contains e.tag &&
+      !((Option.map (fun x => decide (x ≤ Int.ofNat p.size))
+        (Except.toOption (if 0 ≤ e.raw + w * e.n ∧ e.raw + w * e.n ≤ 2 ^ 64 - 1 then Except.ok (e.raw + w * e.n) else (Except.error () : Except Unit ℤ)))).getD false)) = false →
+      e.n * w ≤ 4 ∨ e.raw + e.n * w ≤ p.size := by
+    intro w h
+    rw [c, Bool.and_true, Bool.and_eq_false_iff] at h
+    rcases h with h | h
+    · left; have := of_decide_eq_false h; rw [mul_comm]; omega
+    · right
+      split at h
+      · simp only [Except.toOption, Option.map_some, Option.getD_some, Bool.not_eq_false', decide_eq_true_eq] at h
+        rw [mul_comm]; exact h
+      · simp [Except.toOption] at h
+  split at h
+  all_goals first
+    | (rename_i k; rw [k]; exact last _ h)
+    | (rename_i k1 k2 k3 k4
+       rw [if_neg k1, if_neg k2, if_neg k3, if_neg k4, mul_zero]; left; norm_num)
+
+/-- A list cut off in the whole is cut off in the part. -/
+theorem x4_kept_whole (p t : Array ℤ) (e : Entry) (h : cut_off (α := α) (e) (p ++ t) = true) : cut_off (α := α) e p = true := by
+  have sz := x4_size p t
+  have t0 : (0 : ℤ) ≤ t.size := by positivity
+  unfold cut_off at h ⊢
+  simp only [id_run, id_pure, id_bind] at h ⊢
+  have last : ∀ w : ℤ, (decide (w * e.n > 4) && (OPTIONAL_TAGS (α := α)).contains e.tag &&
+      !((Option.map (fun x => decide (x ≤ Int.ofNat (p ++ t).size))
+        (Except.toOption (if 0 ≤ e.raw + w * e.n ∧ e.raw + w * e.n ≤ 2 ^ 64 - 1 then Except.ok (e.raw + w * e.n) else (Except.error () : Except Unit ℤ)))).getD false)) = true →
+      (decide (w * e.n > 4) && (OPTIONAL_TAGS (α := α)).contains e.tag &&
+      !((Option.map (fun x => decide (x ≤ Int.ofNat p.size))
+        (Except.toOption (if 0 ≤ e.raw + w * e.n ∧ e.raw + w * e.n ≤ 2 ^ 64 - 1 then Except.ok (e.raw + w * e.n) else (Except.error () : Except Unit ℤ)))).getD false)) = true := by
+    intro w h
+    rw [Bool.and_eq_true] at h ⊢
+    refine ⟨h.1, ?_⟩
+    have h := h.2
+    by_cases q : 0 ≤ e.raw + w * e.n ∧ e.raw + w * e.n ≤ 2 ^ 64 - 1
+    · rw [if_pos q] at h ⊢
+      simp only [Except.toOption, Option.map_some, Option.getD_some, Bool.not_eq_true', decide_eq_false_iff_not, Int.ofNat_eq_natCast] at h ⊢
+      omega
+    · rw [if_neg q]; rfl
+  split at h
+  all_goals first
+    | exact last _ h
+    | cases h
+
 section entries
-variable (es : Array Entry) (p t : Array ℤ) (here : ∀ e ∈ es, X4Here p e)
+variable (es : Array Entry) (p t : Array ℤ) (tag : ℤ) (here : ∀ e ∈ es, e.tag = tag → X4Here p e)
 include here
 
-theorem x4_find (tag : ℤ) (e : Entry) (h : find (α := α) es tag = some e) : X4Here p e := here e (Array.mem_of_find?_eq_some h)
+theorem x4_find (e : Entry) (h : find (α := α) es tag = some e) : X4Here p e := by
+  refine here e (Array.mem_of_find?_eq_some h) ?_
+  have := Array.find?_some h
+  exact of_decide_eq_true this
 
-theorem x4_shorts (tag : ℤ) : entry_shorts (α := α) es (p ++ t) tag = entry_shorts (α := α) es p tag := by
+theorem x4_shorts : entry_shorts (α := α) es (p ++ t) tag = entry_shorts (α := α) es p tag := by
   unfold entry_shorts
   cases f : find (α := α) es tag with
   | none => rfl
   | some e =>
-    have k := x4_find (α := α) es p here tag e f
+    have k := x4_find (α := α) es p tag here e f
     unfold X4Here x4_width at k
     simp only [Option.bind_eq_bind, Option.bind_some]
     split
@@ -212,13 +346,13 @@ theorem x4_shorts (tag : ℤ) : entry_shorts (α := α) es (p ++ t) tag = entry_
       · rfl
     · rfl
 
-theorem x4_u32s (tag : ℤ) : entry_u32s (α := α) es (p ++ t) tag = entry_u32s (α := α) es p tag := by
+theorem x4_u32s : entry_u32s (α := α) es (p ++ t) tag = entry_u32s (α := α) es p tag := by
   unfold entry_u32s
-  rw [x4_shorts (α := α) es p t here]
+  rw [x4_shorts (α := α) es p t tag here]
   cases f : find (α := α) es tag with
   | none => rfl
   | some e =>
-    have k := x4_find (α := α) es p here tag e f
+    have k := x4_find (α := α) es p tag here e f
     unfold X4Here x4_width at k
     simp only [Option.bind_eq_bind, Option.bind_some]
     split
@@ -240,12 +374,12 @@ theorem x4_u32s (tag : ℤ) : entry_u32s (α := α) es (p ++ t) tag = entry_u32s
       · rfl
     · rfl
 
-theorem x4_f64s (tag : ℤ) : entry_f64s (α := α) es (p ++ t) tag = entry_f64s es p tag := by
+theorem x4_f64s : entry_f64s (α := α) es (p ++ t) tag = entry_f64s es p tag := by
   unfold entry_f64s
   cases f : find (α := α) es tag with
   | none => rfl
   | some e =>
-    have k := x4_find (α := α) es p here tag e f
+    have k := x4_find (α := α) es p tag here e f
     unfold X4Here x4_width at k
     simp only [Option.bind_eq_bind, Option.bind_some]
     split
@@ -263,12 +397,12 @@ theorem x4_f64s (tag : ℤ) : entry_f64s (α := α) es (p ++ t) tag = entry_f64s
       · rfl
     · rfl
 
-theorem x4_ascii (tag : ℤ) : ascii (α := α) es (p ++ t) tag = ascii (α := α) es p tag := by
+theorem x4_ascii : ascii (α := α) es (p ++ t) tag = ascii (α := α) es p tag := by
   unfold ascii
   cases f : find (α := α) es tag with
   | none => rfl
   | some e =>
-    have k := x4_find (α := α) es p here tag e f
+    have k := x4_find (α := α) es p tag here e f
     unfold X4Here x4_width at k
     simp only [Option.bind_eq_bind, Option.bind_some]
     split
@@ -292,52 +426,77 @@ theorem x4_ascii (tag : ℤ) : ascii (α := α) es (p ++ t) tag = ascii (α := �
       · rfl
     · rfl
 
-theorem x4_usize (tag : ℤ) : entry_usize (α := α) es (p ++ t) tag = entry_usize (α := α) es p tag := by
-  unfold entry_usize; rw [x4_u32s (α := α) es p t here]
-
-theorem x4_bands (n : ℤ) : gdal_bands (α := α) es (p ++ t) n = gdal_bands es p n := by
-  unfold gdal_bands; rw [x4_ascii (α := α) es p t here]
-
-theorem x4_nodata : gdal_nodata (α := α) es (p ++ t) = gdal_nodata es p := by
-  unfold gdal_nodata; rw [x4_ascii (α := α) es p t here]
-
-theorem x4_extent (w h : ℤ) : tiff_extent (α := α) es (p ++ t) w h = tiff_extent es p w h := by
-  unfold tiff_extent; simp only [x4_shorts (α := α) es p t here, x4_f64s (α := α) es p t here]
+theorem x4_usize : entry_usize (α := α) es (p ++ t) tag = entry_usize (α := α) es p tag := by
+  unfold entry_usize; rw [x4_u32s (α := α) es p t tag here]
 
 end entries
 
-theorem x4_rounds {σ : Type} (f : ℤ → σ → Option (ForInStep σ)) (I : ℤ → σ → Prop) (c : ℤ) (h : ∀ i s r, 0 ≤ i → i < c → I i s → f i s = some r → ∃ s', r = .yield s' ∧ I (i + 1) s') :
-    ∀ (l : List ℤ) (a : ℤ) (s r : σ), (∀ j (hj : j < l.length), l[j] = a + j) → 0 ≤ a → (l ≠ [] → a + l.length ≤ c) → I a s → forIn l s f = some r → ∃ k, I k r := by
-  intro l
-  induction l with
-  | nil => intro a s r _ _ _ i e; cases e; exact ⟨a, i⟩
-  | cons b l ih =>
-    intro a s r get a0 hc i e
-    have b0 : b = a := by have := get 0 (by simp); simpa using this
-    subst b0
-    have len := hc (by simp)
-    rw [List.length_cons] at len
-    push_cast at len
-    rw [List.forIn_cons] at e
-    cases hf : f b s with
-    | none => rw [hf] at e; cases e
-    | some q =>
-      obtain ⟨s', rfl, i'⟩ := h b s q a0 (by omega) i hf
-      rw [hf] at e
-      refine ih (b + 1) s' r (fun j hj => ?_) (by omega) (fun _ => by omega) i' e
-      have := get (j + 1) (by simpa using hj)
-      rw [List.getElem_cons_succ] at this
-      rw [this]; push_cast; ring
+theorem x4_bands (es : Array Entry) (p t : Array ℤ) (here : ∀ e ∈ es, e.tag = 42112 → X4Here p e) (n : ℤ) :
+    gdal_bands (α := α) es (p ++ t) n = gdal_bands es p n := by
+  unfold gdal_bands; rw [x4_ascii (α := α) es p t _ here]
 
-/-- The entry `e` is one of those of the first directory of the file `p`: `c` of them, of twelve bytes, from two bytes after the place that bytes 4 to 7 say. -/
-def X4Listed (α : Type) [Num α] (p : Array ℤ) (e : Entry) : Prop :=
-  ∃ d c k : ℤ, u32_at (α := α) p 4 = some d ∧ u16_at (α := α) p d = some c ∧ 0 ≤ k ∧ k < c ∧ u16_at (α := α) p (d + 2 + 12 * k) = some e.tag ∧
-    u16_at (α := α) p (d + 2 + 12 * k + 2) = some e.kind ∧ u32_at (α := α) p (d + 2 + 12 * k + 4) = some e.n ∧ u32_at (α := α) p (d + 2 + 12 * k + 8) = some e.raw
+theorem x4_nodata (es : Array Entry) (p t : Array ℤ) (here : ∀ e ∈ es, e.tag = 42113 → X4Here p e) :
+    gdal_nodata (α := α) es (p ++ t) = gdal_nodata es p := by
+  unfold gdal_nodata; rw [x4_ascii (α := α) es p t _ here]
+
+/-- A list that is read in the part is the list of the whole, wherever it lies. -/
+theorem x4_shorts_same (es : Array Entry) (p t : Array ℤ) (tag : ℤ) : X4Same (entry_shorts (α := α) es p tag) (entry_shorts (α := α) es (p ++ t) tag) := by
+  unfold entry_shorts
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_check (fun h => h) fun _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_check (fun h => h) fun _ => ?_
+  refine x4_same_if (fun _ => x4_same _) fun _ => ?_
+  refine x4_same_if (fun _ => x4_same _) fun _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_same_array _ _ _ (fun i s => ?_) _) fun _ _ => x4_same _
+  exact x4_same_bind (x4_u16 p t _) fun _ _ => x4_same _
+
+theorem x4_u32s_same (es : Array Entry) (p t : Array ℤ) (tag : ℤ) : X4Same (entry_u32s (α := α) es p tag) (entry_u32s (α := α) es (p ++ t) tag) := by
+  unfold entry_u32s
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_if (fun _ => x4_same_bind (x4_shorts_same es p t tag) fun _ _ => x4_same _) fun _ => ?_
+  refine x4_same_check (fun h => h) fun _ => ?_
+  refine x4_same_if (fun _ => x4_same _) fun _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_same_array _ _ _ (fun i s => ?_) _) fun _ _ => x4_same _
+  exact x4_same_bind (x4_u32 p t _) fun _ _ => x4_same _
+
+theorem x4_f64s_same (es : Array Entry) (p t : Array ℤ) (tag : ℤ) : X4Same (entry_f64s (α := α) es p tag) (entry_f64s es (p ++ t) tag) := by
+  unfold entry_f64s
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_check (fun h => h) fun _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_same_array _ _ _ (fun i s => ?_) _) fun _ _ => x4_same _
+  exact x4_same_bind (x4_f64 p t _ _) fun _ _ => x4_same _
+
+theorem x4_usize_same (es : Array Entry) (p t : Array ℤ) (tag : ℤ) : X4Same (entry_usize (α := α) es p tag) (entry_usize (α := α) es (p ++ t) tag) := by
+  unfold entry_usize
+  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_if (fun _ => x4_same _) fun _ => ?_
+  exact x4_same_bind (x4_u32s_same es p t tag) fun _ _ => x4_same _
+
+theorem x4_extent (es : Array Entry) (p t : Array ℤ) (keys : ∀ e ∈ es, e.tag = 34735 → X4Here p e) (matrix : ∀ e ∈ es, e.tag = 34264 → X4Here p e)
+    (w h : ℤ) : X4Same (tiff_extent (α := α) es p w h) (tiff_extent es (p ++ t) w h) := by
+  unfold tiff_extent
+  rw [x4_shorts (α := α) es p t _ keys, x4_f64s (α := α) es p t _ matrix]
+  cases entry_shorts (α := α) es p 34735 <;> cases entry_f64s (α := α) es p 34264 <;> dsimp only
+  · refine x4_same_bind (x4_f64s_same (α := α) es p t _) fun _ _ => ?_
+    exact x4_same_bind (x4_f64s_same (α := α) es p t _) fun _ _ => x4_same _
+  · exact x4_same _
+  · refine x4_same_check (fun h => h) fun _ => ?_
+    refine x4_same_bind (x4_same _) fun r _ => ?_
+    split
+    · exact x4_same _
+    refine x4_same_bind (x4_f64s_same (α := α) es p t _) fun _ _ => ?_
+    exact x4_same_bind (x4_f64s_same (α := α) es p t _) fun _ _ => x4_same _
+  · exact x4_same _
 
 set_option maxHeartbeats 2000000 in
-/-- A GeoTIFF of `deformation` that is read, and whose lists (scale, corner, keys, texts of GDAL, places of the blocks) all lie in it, is read the same with
-anything after it. The blocks of values need no hypothesis: one that is cut refuses the file. -/
-theorem x4_tiff (p t : Array ℤ) (here : ∀ e, X4Listed α p e → X4Here p e) : X4Same (open_tiff (α := α) p) (open_tiff (p ++ t)) := by
+/-- A GeoTIFF of `deformation` that is read is read the same with anything after it: whatever is cut in its directory, its lists or its blocks refuses it. -/
+theorem x4_tiff (p t : Array ℤ) : X4Same (open_tiff (α := α) p) (open_tiff (p ++ t)) := by
   have sz := x4_size p t
   unfold open_tiff
   dsimp only
@@ -363,53 +522,34 @@ theorem x4_tiff (p t : Array ℤ) (here : ∀ e, X4Listed α p e → X4Here p e)
   refine x4_same_bind (x4_u32 p t _) fun d' hd => ?_
   refine x4_same_bind (x4_same _) fun d hd' => ?_
   refine x4_same_bind (x4_u16 p t _) fun c hc => ?_
-  have dd : d = d' := by
-    unfold Except.toOption at hd'
-    split at hd'
-    · rename_i q; cases hd'; exact x4_conv q
-    · cases hd'
-  subst dd
   refine x4_same_bind (x4_same_array _ _ _ (fun i s => ?_) _) fun r hr => ?_
   · refine x4_same_bind (x4_u16 p t _) fun _ _ => ?_
     refine x4_same_bind (x4_u16 p t _) fun _ _ => ?_
     refine x4_same_bind (x4_u32 p t _) fun _ _ => ?_
     refine x4_same_bind (x4_u32 p t _) fun _ _ => ?_
     exact x4_same _
-  have all : ∀ e ∈ r.2, X4Here p e := by
-    rw [← Array.forIn_toList] at hr
-    obtain ⟨k, -, h⟩ := x4_rounds _ (fun k s => s.1 = d + 2 + 12 * k ∧ ∀ e ∈ s.2, X4Listed α p e) c (by
-      intro i s r i0 i1 ⟨h1, h2⟩ hf
-      cases e1 : u16_at (α := α) p s.1 with
-      | none => rw [e1] at hf; cases hf
-      | some a =>
-      cases e2 : u16_at (α := α) p (s.1 + 2) with
-      | none => rw [e1, e2] at hf; cases hf
-      | some b =>
-      cases e3 : u32_at (α := α) p (s.1 + 4) with
-      | none => rw [e1, e2, e3] at hf; cases hf
-      | some n =>
-      cases e4 : u32_at (α := α) p (s.1 + 8) with
-      | none => rw [e1, e2, e3, e4] at hf; cases hf
-      | some w =>
-        rw [e1, e2, e3, e4] at hf
-        cases hf
-        refine ⟨_, rfl, by dsimp only; rw [h1]; ring, fun e he => ?_⟩
-        rcases Array.mem_push.mp he with he | rfl
-        · exact h2 e he
-        · rw [h1] at e1 e2 e3 e4
-          exact ⟨d, c, i, hd, hc, i0, i1, e1, e2, e3, e4⟩) (Rs.rangeI 0 c).toList 0 _ _ (by intro j hj; simp [Rs.rangeI]) (le_refl _) (by
-      intro ne
-      rw [Array.length_toList, rangeI_size]
-      have : (Rs.rangeI 0 c).toList.length ≠ 0 := by rwa [ne_eq, List.length_eq_zero_iff]
-      rw [Array.length_toList, rangeI_size] at this
-      omega) ⟨by ring, by simp⟩ hr
-    exact fun e he => here e (h e he)
-  generalize r.2 = es at all
-  simp only [x4_usize (α := α) es p t all, x4_shorts (α := α) es p t all, x4_u32s (α := α) es p t all, x4_extent (α := α) es p t all, x4_bands (α := α) es p t all, x4_nodata (α := α) es p t all]
+  generalize r.2 = es
+  refine x4_same_check (fun h k => h ?_) fun cut => ?_
+  · rw [Array.any_eq_true] at k ⊢
+    obtain ⟨i, hi, k⟩ := k
+    exact ⟨i, hi, x4_kept_whole p t _ k⟩
+  have kept : ∀ tag : ℤ, tag ∈ OPTIONAL_TAGS (α := α) → ∀ e ∈ es, e.tag = tag → X4Here p e := by
+    intro tag m e he rfl
+    refine x4_kept (α := α) p e ?_ m
+    by_contra c
+    apply cut
+    rw [Array.any_eq_true]
+    obtain ⟨i, hi, q⟩ := Array.mem_iff_getElem.mp he
+    exact ⟨i, hi, by rw [q]; simpa using c⟩
+  have u : ∀ tag : ℤ, tag ∈ OPTIONAL_TAGS (α := α) → entry_usize (α := α) es (p ++ t) tag = entry_usize (α := α) es p tag :=
+    fun tag m => x4_usize (α := α) es p t tag (kept tag m)
+  simp only [u 277 (by simp [OPTIONAL_TAGS]), u 278 (by simp [OPTIONAL_TAGS]), u 322 (by simp [OPTIONAL_TAGS]), u 323 (by simp [OPTIONAL_TAGS]),
+    x4_bands (α := α) es p t (kept _ (by simp [OPTIONAL_TAGS])), x4_nodata (α := α) es p t (kept _ (by simp [OPTIONAL_TAGS]))]
+  have extent := x4_extent (α := α) es p t (kept _ (by simp [OPTIONAL_TAGS])) (kept _ (by simp [OPTIONAL_TAGS]))
   generalize entry_usize (α := α) es p 322 = tw
   generalize entry_usize (α := α) es p 323 = th
-  refine x4_same_bind (x4_same _) fun _ _ => ?_
-  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  refine x4_same_bind (x4_usize_same es p t _) fun _ _ => ?_
+  refine x4_same_bind (x4_usize_same es p t _) fun _ _ => ?_
   refine x4_same_check (fun h => h) fun _ => ?_
   refine x4_same_check (fun h => h) fun _ => ?_
   refine x4_same_check (fun h => h) fun _ => ?_
@@ -422,30 +562,37 @@ theorem x4_tiff (p t : Array ℤ) (here : ∀ e, X4Listed α p e → X4Here p e)
     on_goal 2 => exact x4_same_none _
   all_goals
     refine x4_same_check (fun h => h) fun _ => ?_
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
+    refine x4_same_bind (x4_shorts_same es p t _) fun _ _ => ?_
+    refine x4_same_bind (x4_shorts_same es p t _) fun _ _ => ?_
     refine x4_same_check (fun h => h) fun _ => ?_
     refine x4_same_check (fun h => h) fun _ => ?_
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
+    refine x4_same_bind (x4_u32s_same es p t _) fun _ _ => ?_
+    refine x4_same_bind (x4_u32s_same es p t _) fun _ _ => ?_
     refine x4_same_check (fun h => h) fun _ => ?_
-    refine x4_same_bind (x4_same_array _ _ _ (fun x s => ?_) _) fun _ _ => x4_same _
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
-    refine x4_same_bind (x4_same _) fun _ _ => ?_
-    exact x4_part p t _ _ _ _ fun _ => x4_same _
+    iterate 3 refine x4_same_bind (x4_same _) fun _ _ => ?_
+    refine x4_same_ahead (x4_rel_array _ X4Ahead _ _ (fun x s r h => ?_) _ _ ⟨rfl, ?_, ?_⟩) fun _ _ _ => ?_
+    on_goal 4 =>
+      refine x4_same_if (fun _ => ?_) fun _ => ?_
+      · refine x4_same_bind (x4_same _) fun _ _ => ?_
+        exact x4_same_bind (extent _ _) fun _ _ => x4_same _
+      · exact x4_same_bind (extent _ _) fun _ _ => x4_same _
+    on_goal 2 => exact x4_most_le p t
+    on_goal 2 => exact x4_most_cap (p ++ t)
+    refine x4_rel_same _ fun _ => x4_rel_same _ fun _ => x4_rel_part p t _ _ _ _ fun _ => ?_
+    refine x4_rel_if (fun _ => ?_) fun _ => x4_ahead_step _ s r h
+    exact x4_rel_same _ fun _ => x4_ahead_step _ s r h
 
-/-- For any place `n` where such a file is cut: the part that is left is refused, or read as the whole. For a GeoTIFF this is when the lists of its directory
-lie in that part. -/
+/-- For any place `n` where such a file is cut: the part that is left is refused, or read as the whole. -/
 theorem x4_cut (file : Array ℤ) (n : ℕ) :
     (∀ g : Grid α, open_gtx (file.extract 0 n) = some g → open_gtx file = some g) ∧
     (∀ g : Grid α, open_ctable2 (file.extract 0 n) = some g → open_ctable2 file = some g) ∧
-    ((∀ e, X4Listed α (file.extract 0 n) e → X4Here (file.extract 0 n) e) → ∀ g : Grid α, open_tiff (file.extract 0 n) = some g → open_tiff file = some g) := by
+    (∀ g : Grid α, open_tiff (file.extract 0 n) = some g → open_tiff file = some g) := by
   have e : file.extract 0 n ++ file.extract n file.size = file := by
     apply Array.ext'
     simp [List.extract_eq_take_drop]
-  refine ⟨fun g h => ?_, fun g h => ?_, fun k g h => ?_⟩
+  refine ⟨fun g h => ?_, fun g h => ?_, fun g h => ?_⟩
   · rw [← e]; exact x4_gtx _ _ g h
   · rw [← e]; exact x4_ctable2 _ _ g h
-  · rw [← e]; exact x4_tiff _ _ k g h
+  · rw [← e]; exact x4_tiff _ _ g h
 
 end ProjModel.X4CutTiff

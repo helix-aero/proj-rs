@@ -40,6 +40,7 @@ pub(super) enum Missing {
 }
 
 impl Grid {
+    // verus-mirror:start grid_value
     pub(super) fn value(&self, x: usize, y: usize, sample: usize) -> Option<f32> {
         if x >= self.width || y >= self.height || sample >= self.samples {
             return None;
@@ -48,6 +49,7 @@ impl Grid {
             .get(((y * self.width) + x) * self.samples + sample)
             .copied()
     }
+    // verus-mirror:end grid_value
 
     pub(super) fn is_missing(&self, value: f32) -> bool {
         match self.missing {
@@ -106,6 +108,7 @@ fn is_le_tiff(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && bytes[0] == b'I' && bytes[1] == b'I' && bytes[2] == 42 && bytes[3] == 0
 }
 
+// verus-mirror:start grid_open_gtx
 fn open_gtx(bytes: &[u8]) -> Option<Grid> {
     if bytes.len() < 40 {
         return None;
@@ -120,6 +123,7 @@ fn open_gtx(bytes: &[u8]) -> Option<Grid> {
         || rows <= 0
         || !(-360.0..=360.0).contains(&xorigin)
         || !(-90.0..=90.0).contains(&yorigin)
+        || !(xstep > 0.0 && ystep > 0.0)
     {
         return None;
     }
@@ -129,7 +133,7 @@ fn open_gtx(bytes: &[u8]) -> Option<Grid> {
     let width = usize::try_from(columns).ok()?;
     let height = usize::try_from(rows).ok()?;
     let count = width.checked_mul(height)?;
-    let data = bytes.get(40..40 + count * 4)?;
+    let data = bytes.get(40..count.checked_mul(4)?.checked_add(40)?)?;
     let mut values = Vec::with_capacity(count);
     for index in 0..count {
         values.push(f32_at(data, index * 4, false)?);
@@ -155,7 +159,9 @@ fn open_gtx(bytes: &[u8]) -> Option<Grid> {
         missing: Missing::Gtx,
     })
 }
+// verus-mirror:end grid_open_gtx
 
+// verus-mirror:start grid_open_ctable2
 fn open_ctable2(bytes: &[u8]) -> Option<Grid> {
     if bytes.len() < 160 {
         return None;
@@ -179,7 +185,7 @@ fn open_ctable2(bytes: &[u8]) -> Option<Grid> {
     }
     let count = width.checked_mul(height)?;
     let data = bytes.get(160..)?;
-    if data.len() < count * 8 {
+    if data.len() / 8 < count {
         return None;
     }
     // PROJ stores (lat, long) after an optional sign flip. deformation calls
@@ -209,7 +215,9 @@ fn open_ctable2(bytes: &[u8]) -> Option<Grid> {
         missing: Missing::Never,
     })
 }
+// verus-mirror:end grid_open_ctable2
 
+// verus-mirror:start grid_f64_at
 pub(super) fn f64_at(bytes: &[u8], offset: usize, little: bool) -> Option<f64> {
     let chunk = bytes.get(offset..offset + 8)?;
     let mut raw = [0u8; 8];
@@ -219,7 +227,9 @@ pub(super) fn f64_at(bytes: &[u8], offset: usize, little: bool) -> Option<f64> {
     }
     Some(f64::from_le_bytes(raw))
 }
+// verus-mirror:end grid_f64_at
 
+// verus-mirror:start grid_f32_at
 pub(super) fn f32_at(bytes: &[u8], offset: usize, little: bool) -> Option<f32> {
     let chunk = bytes.get(offset..offset + 4)?;
     let mut raw = [0u8; 4];
@@ -229,7 +239,9 @@ pub(super) fn f32_at(bytes: &[u8], offset: usize, little: bool) -> Option<f32> {
     }
     Some(f32::from_le_bytes(raw))
 }
+// verus-mirror:end grid_f32_at
 
+// verus-mirror:start grid_i32_at
 fn i32_at(bytes: &[u8], offset: usize, little: bool) -> Option<i32> {
     let chunk = bytes.get(offset..offset + 4)?;
     let mut raw = [0u8; 4];
@@ -239,6 +251,7 @@ fn i32_at(bytes: &[u8], offset: usize, little: bool) -> Option<i32> {
     }
     Some(i32::from_le_bytes(raw))
 }
+// verus-mirror:end grid_i32_at
 
 #[expect(
     clippy::cast_precision_loss,
@@ -248,3 +261,7 @@ fn i32_at(bytes: &[u8], offset: usize, little: bool) -> Option<i32> {
 pub(super) fn dim(value: usize) -> f64 {
     value as f64
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/model_grid.rs"]
+mod kani_proofs;

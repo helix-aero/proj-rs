@@ -135,3 +135,7 @@ impl Step for Topo {
         (1.0, 0.0)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_topocentric.rs"]
+mod kani_proofs;

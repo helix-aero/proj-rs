@@ -207,7 +207,6 @@ deriving Inhabited
   let mut wkt1_esri := false
   let mut json := false
   let mut saw_format := false
-  let mut code : (Option String) := none
   let mut source : (Option String) := none
   let mut target : (Option String) := none
   let mut single_line := false
@@ -334,8 +333,8 @@ deriving Inhabited
                                     if ¬ ((t'20.size = 2)) then
                                       throw "Invalid value for option --output-id"
                                     let authority := Rs.idx t'20 0
-                                    let code'21 := Rs.idx t'20 1
-                                    output_id := some (authority, code'21)
+                                    let code := Rs.idx t'20 1
+                                    output_id := some (authority, code)
                                   else
                                     if arg = "--searchpaths" then
                                       searchpaths := true
@@ -347,74 +346,74 @@ deriving Inhabited
                                           dump_db_structure := true
                                         else
                                           if arg = "--list-crs" then
-                                            let mut t'22 : String := default
-                                            let t'23 := Rs.getO args (index + (1 : Int))
-                                            match t'23 with
+                                            let mut t'21 : String := default
+                                            let t'22 := Rs.getO args (index + (1 : Int))
+                                            match t'22 with
                                             | some next =>
                                               if (¬ ((Rs.startsWith next (Rs.pChar '-')) = true)) then
                                                 index := index + (1 : Int)
-                                                t'22 := next
+                                                t'21 := next
                                               else
-                                                match t'23 with
+                                                match t'22 with
                                                 | _ =>
-                                                  t'22 := ""
+                                                  t'21 := ""
                                             | _ =>
-                                              match t'23 with
+                                              match t'22 with
                                               | _ =>
-                                                t'22 := ""
-                                            list_crs := some t'22
+                                                t'21 := ""
+                                            list_crs := some t'21
                                           else
                                             if arg = "-k" then
                                               index := index + (1 : Int)
-                                              let t'24 ← Rs.okOr (Rs.getO args index) "missing value for -k"
-                                              let value := t'24
-                                              let t'25 ← (Gen.projinfo.classify_kind (α := α)) value
-                                              kind := some t'25
+                                              let t'23 ← Rs.okOr (Rs.getO args index) "missing value for -k"
+                                              let value := t'23
+                                              let t'24 ← (Gen.projinfo.classify_kind (α := α)) value
+                                              kind := some t'24
                                             else
                                               if arg = "--area" then
                                                 index := index + (1 : Int)
-                                                let t'26 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                area := some t'26
+                                                let t'25 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                area := some t'25
                                               else
                                                 if arg = "--bbox" then
                                                   index := index + (1 : Int)
-                                                  let t'27 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                  bbox := some t'27
+                                                  let t'26 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                  bbox := some t'26
                                                 else
                                                   if arg = "--authority" then
                                                     index := index + (1 : Int)
-                                                    let t'28 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                    let value := t'28
+                                                    let t'27 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                    let value := t'27
                                                     authorities := (Rs.split value (Rs.pChar ',')).map (fun (x__ : String) => x__)
                                                   else
                                                     if arg = "--spatial-test" then
                                                       index := index + (1 : Int)
-                                                      let t'29 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                      let value := t'29
-                                                      let mut t'30 : Gen.projinfo.SpatialTest := default
+                                                      let t'28 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                      let value := t'28
+                                                      let mut t'29 : Gen.projinfo.SpatialTest := default
                                                       match Rs.lower value with
                                                       | "contains" =>
-                                                        t'30 := Gen.projinfo.SpatialTest.Contains
+                                                        t'29 := Gen.projinfo.SpatialTest.Contains
                                                       | "intersects" =>
-                                                        t'30 := Gen.projinfo.SpatialTest.Intersects
+                                                        t'29 := Gen.projinfo.SpatialTest.Intersects
                                                       | _ =>
                                                         throw ("Unrecognized value for option --spatial-test: " ++ value)
-                                                      spatial_test := some t'30
+                                                      spatial_test := some t'29
                                                     else
                                                       if (arg = "-s") ∨ (arg = "--source-crs") then
                                                         index := index + (1 : Int)
-                                                        let t'34 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                        source := some t'34
+                                                        let t'33 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                        source := some t'33
                                                       else
                                                         if (arg = "-t") ∨ (arg = "--target-crs") then
                                                           index := index + (1 : Int)
-                                                          let t'35 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
-                                                          target := some t'35
+                                                          let t'34 ← Rs.okOr (Rs.getO args index) ("missing value for " ++ arg)
+                                                          target := some t'34
                                                         else
                                                           if arg = "-o" then
                                                             index := index + (1 : Int)
-                                                            let t'36 ← Rs.okOr (Rs.getO args index) "missing value for -o"
-                                                            let value := t'36
+                                                            let t'35 ← Rs.okOr (Rs.getO args index) "missing value for -o"
+                                                            let value := t'35
                                                             saw_format := true
                                                             for piece in Rs.split value (Rs.pChar ',') do
                                                               if (Rs.eqIgnoreCase piece "all") = true then
@@ -427,8 +426,8 @@ deriving Inhabited
                                                                 wkt1_esri := true
                                                                 json := true
                                                                 continue
-                                                              let t'37 ← (Gen.projinfo.classify_dialect (α := α)) piece
-                                                              match t'37 with
+                                                              let t'36 ← (Gen.projinfo.classify_dialect (α := α)) piece
+                                                              match t'36 with
                                                               | some Gen.projinfo.Dialect.Proj =>
                                                                 proj := true
                                                               | some Gen.projinfo.Dialect.Wkt2_2015 =>
@@ -451,16 +450,39 @@ deriving Inhabited
                                                               throw ("unrecognized option " ++ arg)
                                                             else
                                                               positionals := positionals.push arg
-                                                              if source.isNone = true then
-                                                                source := some arg
-                                                              else
-                                                                if target.isNone = true then
-                                                                  target := some arg
-                                                                else
-                                                                  throw ("Too many parameters: " ++ (Rs.idx positionals (1 : Int)))
-                                                              if code.isNone = true then
-                                                                code := some arg
     index := index + (1 : Int)
+  let code := Rs.getO positionals 0
+  let t'37 := positionals
+  let part__38 := t'37
+  if ((part__38.size = 0)) then
+    pure ()
+  else
+    let part__39 := t'37
+    if ((part__39.size = 2)) ∧ (let first := Rs.idx part__39 0; let second := Rs.idx part__39 1; ((source.isNone = true) ∧ (target.isNone = true))) then
+      let first := Rs.idx part__39 0
+      let second := Rs.idx part__39 1
+      source := some first
+      target := some second
+    else
+      let part__40 := t'37
+      if ((2 ≤ part__40.size)) then
+        let second := Rs.idx part__40 1
+        throw ("Too many parameters: " ++ second)
+      else
+        let part__41 := t'37
+        if ((part__41.size = 1)) then
+          let only := Rs.idx part__41 0
+          match (source, target) with
+          | (none, none) =>
+            source := some only
+          | (some _, none) =>
+            throw "Source CRS specified, but missing target CRS"
+          | (none, some _) =>
+            throw "Target CRS specified, but missing source CRS"
+          | (some _, some _) =>
+            throw "Unused extra value"
+        else
+          throw default
   let mut dialects : (Array Gen.projinfo.Dialect) := #[]
   if ¬ (saw_format = true) then
     proj := true
@@ -503,7 +525,7 @@ def Gen.projinfo.Side.toIdx : Gen.projinfo.Side → Int
 @[nospecialize] def Gen.projinfo.parse_bbox {α : Type} [Num α] (text : String) : (Except String (Gen.iso19111.model.BoundingBox α)) := do
   if (Int.ofNat (Rs.split text (Rs.pChar ',')).size) ≠ (4 : Int) then
     throw ("Incorrect number of values for option --bbox: " ++ text)
-  let t'1 ← Except.mapError (fun (_ : Unit) => "Invalid value for option --bbox: " ++ text) (Rs.sequence ((Rs.split text (Rs.pChar ',')).map (fun (value : String) => (Rs.parseF (Rs.trim value) : Except Unit α))))
+  let t'1 ← Rs.okOr ((Rs.sequence ((Rs.split text (Rs.pChar ',')).map (fun (value : String) => (Rs.parseF (Rs.trim value) : Except Unit α)))).toOption.filter (fun (values : (Array α)) => values.all (fun (value : α) => Num.isFinite value))) ("Invalid value for option --bbox: " ++ text)
   let values := t'1
   let t'2 := values
   if ¬ ((t'2.size = 4)) then

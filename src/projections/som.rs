@@ -365,3 +365,7 @@ pub(crate) fn build(
     };
     Ok(Some(classic_step(&placed, Som::new(alf, p22, rlm, frame))))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_som.rs"]
+mod kani_proofs;

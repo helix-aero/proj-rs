@@ -74,3 +74,7 @@ pub(super) fn optional_string<R: Read + Seek>(
         None => Ok(None),
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../../formal/kani/tiff_tags.rs"]
+mod kani_proofs;

@@ -40,7 +40,8 @@ def u4_switch : List Char → List String → Options α → Option α → U4Swi
         | .ok x => u4_switch l rest o (some x)
     else if c = 'd' then match rest with
       | [] => .fail "missing argument for -d"
-      | v :: rest => .next rest { o with oform := some ("%." ++ toString (atoi (α := α) v) ++ "f") } s
+      | v :: rest => if (Gen.bin.dms.format_number (α := α) ("%." ++ toString (atoi (α := α) v) ++ "f") 0.0).isNone = true then .fail ("invalid format string " ++ ("%." ++ toString (atoi (α := α) v) ++ "f")) else
+          .next rest { o with oform := some ("%." ++ toString (atoi (α := α) v) ++ "f") } s
     else if c = 'f' then match rest with
       | [] => .fail "missing -f value"
       | v :: rest => if (Gen.bin.dms.format_number (α := α) v 0.0).isNone = true then .fail ("invalid format string " ++ v) else u4_switch l rest { o with oform := some v } s
@@ -111,7 +112,8 @@ private def u4_switch_step (args : Array String) (z : U4SwitchIn α) : Except St
         | .ok x => .ok (.yield (none, o, some x, i + 1, l))
     else if c = 'd' then match Rs.getO args (i + 1) with
       | none => .error "missing argument for -d"
-      | some v => .ok (.done (none, { o with oform := some ("%." ++ toString (atoi (α := α) v) ++ "f") }, s, i + 1, l))
+      | some v => if (Gen.bin.dms.format_number (α := α) ("%." ++ toString (atoi (α := α) v) ++ "f") 0.0).isNone = true then .error ("invalid format string " ++ ("%." ++ toString (atoi (α := α) v) ++ "f")) else
+          .ok (.done (none, { o with oform := some ("%." ++ toString (atoi (α := α) v) ++ "f") }, s, i + 1, l))
     else if c = 'f' then match Rs.getO args (i + 1) with
       | none => .error "missing -f value"
       | some v => if (Gen.bin.dms.format_number (α := α) v 0.0).isNone = true then .error ("invalid format string " ++ v) else .ok (.yield (none, { o with oform := some v }, s, i + 1, l))
@@ -210,7 +212,11 @@ private theorem u4_switch_run (args : Array String) : ∀ (L : List ℕ) (i : �
       · simp only [d5, ite_true]
         cases k : args.toList.drop (i + 1) with
         | nil => exact rfl
-        | cons t r => exact ⟨i + 1, l.toArray, by omega, tailArg t r k, rfl⟩
+        | cons t r =>
+          simp only [List.head?_cons]
+          by_cases f : (Gen.bin.dms.format_number (α := α) ("%." ++ toString (atoi (α := α) t) ++ "f") 0.0).isNone = true
+          · simp only [f, ite_true]; exact rfl
+          · simp only [f, ite_false]; exact ⟨i + 1, l.toArray, by omega, tailArg t r k, rfl⟩
       simp only [d5, ite_false]
       by_cases d6 : c = 'f'
       · simp only [d6, ite_true]
@@ -408,7 +414,14 @@ theorem u4_proj_options_parse (args : Array String) (d : Gen.bin.dms.Direction) 
                 | none => rfl
                 | some v => simp only [Rs.okOr]; cases scale_argument (α := α) v <;> rfl
               by_cases d5 : c = 'd'
-              · subst d5; cases Rs.getO args (t.2.2.2.1 + 1) <;> rfl
+              · subst d5
+                cases Rs.getO args (t.2.2.2.1 + 1) with
+                | none => rfl
+                | some v =>
+                  simp only [Rs.okOr]
+                  by_cases f : (Gen.bin.dms.format_number (α := α) ("%." ++ toString (atoi (α := α) v) ++ "f") 0.0).isNone = true
+                  · simp only [f, ite_true]; rfl
+                  · simp only [f, ite_false]; rfl
               by_cases d6 : c = 'f'
               · subst d6
                 cases Rs.getO args (t.2.2.2.1 + 1) with

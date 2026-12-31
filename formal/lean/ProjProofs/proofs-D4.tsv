@@ -13,7 +13,7 @@ src/projections/gridshift/tiles.rs	Geometry::new	ProjModel.Gen.projections.grids
 src/projections/models/grid.rs	Grid::value	ProjModel.Gen.projections.models.grid.Grid.value_total	with width*height*samples values every node is read at its own index, never out of the array
 src/projections/models/grid.rs	Grid::contains	ProjModel.Gen.projections.models.grid.Grid.contains_sound	yes implies the point is within eps of the extent, after at most one turn on geographic grids
 src/projections/models/grid.rs	Grid::contains	ProjModel.Gen.projections.models.grid.Grid.contains_of_mem	for eps >= 0, every point of the extent is contained
-src/projections/models/grid.rs	open_gtx	ProjModel.Gen.projections.models.grid.open_gtx_spec	an opened GTX has width*height values, one sample, positive sizes, east and north on the last nodes, data inside the file
+src/projections/models/grid.rs	open_gtx	ProjModel.Gen.projections.models.grid.open_gtx_spec	an opened GTX has width*height values, one sample, positive sizes, steps above 0, east and north on the last nodes, data inside the file
 src/projections/gridshift/mod.rs	h_normalize	ProjModel.Gen.projections.gridshift.h_normalize_spec	offsets from the south-west corner, moved by at most one turn, by none when already over the grid
 src/projections/gridshift/mod.rs	normalize_xy	ProjModel.Gen.projections.gridshift.normalize_xy_spec	latitude unchanged, longitude moved by at most one turn, only on geographic grids and only outside the extent
 src/projections/gridshift/mod.rs	finish_shift	ProjModel.Gen.projections.gridshift.finish_shift_units	arc-second offsets become radians when both horizontal bands are planned; metre offsets, a lone band and heights are not scaled

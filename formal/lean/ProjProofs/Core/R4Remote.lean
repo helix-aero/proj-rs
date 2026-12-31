@@ -314,8 +314,8 @@ theorem r4_fetch (f g : RemoteFile α) (C : Array Int) (low high : Int) (d : Arr
       refine array_inv_e _ (v, c0) r _ (fun _ s => Same f C s.1) (fun s => Same f C s.1) ⟨hb1.imp, hb1.url, hb1.disk, hb1.memory, hb1.total⟩ (fun _ h => h) ?_ hr
       intro i hi s' t' hp h
       dsimp only at h
-      have m := good_load (hp.serves sv) (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low + (Rs.rangeI 1 v.blocks)[i])))
-        (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low + (Rs.rangeI 1 v.blocks)[i]))) (by simp only [Rs.imax]; omega)
+      have m := good_load (hp.serves sv) (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low + (Rs.rangeI 1 (Rs.imin v.blocks (MAX_CHUNKS (α := α))))[i])))
+        (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) (low + (Rs.rangeI 1 (Rs.imin v.blocks (MAX_CHUNKS (α := α))))[i]))) (by simp only [Rs.imax]; omega)
       rw [hp.url] at m
       split at h <;> (cases h; exact ⟨hp.imp, hp.url, hp.disk, m, hp.total⟩)
     dsimp only at h
@@ -497,7 +497,9 @@ theorem r4_read_at (f g : RemoteFile α) (C : Array Int) (o n : Int) (b : Array 
     exact ⟨fin.bytes, by have := fin.size; have := fin.left; omega, fin.same⟩
   clear_value jp
   have hl0 : left0 = n := by
-    simp only [left0]; rw [ite_eq_left (by omega)]; rfl
+    simp only [left0]; rw [ite_eq_left (by omega)]
+    show min n (2 ^ 64 - 1 - o) = n
+    omega
   split at h
   · have h : (#[], f) = (b, g) := Except.ok.inj h
     cases h

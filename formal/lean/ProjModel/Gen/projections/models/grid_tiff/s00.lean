@@ -14,6 +14,9 @@ structure Gen.projections.models.grid_tiff.Bands (α : Type) where
   offset : (Array α)
 deriving Inhabited
 
+@[nospecialize] def Gen.projections.models.grid_tiff.DEFLATE_MOST {α : Type} [Num α] : Int :=
+  (1032 : Int)
+
 structure Gen.projections.models.grid_tiff.Entry where
   tag : Int
   kind : Int
@@ -31,6 +34,26 @@ structure Gen.projections.models.grid_tiff.Placed (α : Type) where
   geographic : Bool
   bottom_up : Bool
 deriving Inhabited
+
+@[nospecialize] def Gen.projections.models.grid_tiff.OPTIONAL_TAGS {α : Type} [Num α] : (Array Int) :=
+  #[(277 : Int), (278 : Int), (322 : Int), (323 : Int), (34264 : Int), (34735 : Int), (42112 : Int), (42113 : Int)]
+
+@[nospecialize] def Gen.projections.models.grid_tiff.cut_off {α : Type} [Num α] (entry : Gen.projections.models.grid_tiff.Entry) (bytes : (Array Int)) : Bool := Id.run do
+  let mut t'1 : Int := default
+  match entry.kind with
+  | 2 =>
+    t'1 := (1 : Int)
+  | 3 =>
+    t'1 := (2 : Int)
+  | 4 =>
+    t'1 := (4 : Int)
+  | 12 =>
+    t'1 := (8 : Int)
+  | _ =>
+    return false
+  let item := t'1
+  let size := item * entry.n
+  return ((decide (size > (4 : Int))) && ((Gen.projections.models.grid_tiff.OPTIONAL_TAGS (α := α) : (Array Int)).contains entry.tag)) && (!((Option.map (fun (end' : Int) => decide (end' ≤ (Int.ofNat bytes.size))) (if 0 ≤ (entry.raw + size) ∧ (entry.raw + size) ≤ (2 ^ 64 - 1) then Except.ok (entry.raw + size) else Except.error ()).toOption).getD false))
 
 @[nospecialize] def Gen.projections.models.grid_tiff.find {α : Type} [Num α] (entries : (Array Gen.projections.models.grid_tiff.Entry)) (tag : Int) : (Option Gen.projections.models.grid_tiff.Entry) :=
   entries.find? (fun (entry : Gen.projections.models.grid_tiff.Entry) => decide (entry.tag = tag))

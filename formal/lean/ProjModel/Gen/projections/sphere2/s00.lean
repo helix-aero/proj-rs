@@ -127,6 +127,13 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.sphere2.URMFPS_CX {α : Type} [Num α] : α :=
   (0.8773826753 : α)
 
+structure Gen.projections.sphere2.WagnerV (α : Type) where
+  moll : (Gen.projections.sphere2.Moll α)
+deriving Inhabited
+
+@[nospecialize] def Gen.projections.sphere2.WAGNER_V_LATITUDE {α : Type} [Num α] : α :=
+  (0.8855 : α)
+
 structure Gen.projections.sphere2.Wink2 (α : Type) where
   cosphi1 : α
 deriving Inhabited

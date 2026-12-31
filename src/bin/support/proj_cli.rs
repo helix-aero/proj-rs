@@ -333,7 +333,11 @@ impl Options {
                             let digits = args
                                 .get(index)
                                 .ok_or_else(|| "missing argument for -d".to_owned())?;
-                            options.oform = Some(format!("%.{}f", atoi(digits)));
+                            let format = format!("%.{}f", atoi(digits));
+                            if format_number(&format, 0.0).is_none() {
+                                return Err(format!("invalid format string {format}"));
+                            }
+                            options.oform = Some(format);
                             // `proj.cpp` ends the switches of this argument here.
                             break;
                         }
@@ -774,3 +778,7 @@ fn projected_definition(text: &str) -> Result<(String, CrsAxes), String> {
         .map_err(|error| error.to_string())?;
     Ok((definition, CrsAxes::of(projected)))
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/bin_proj_cli.rs"]
+mod kani_proofs;

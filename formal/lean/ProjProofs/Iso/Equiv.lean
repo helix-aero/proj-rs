@@ -18,40 +18,41 @@ theorem same_name_comm (a b : String) : same_name (α := ℝ) a b = same_name (�
 
 /-! ## Numbers -/
 
-theorem close_si_eq (l r e : ℝ) : close_si l r e = decide (|l - r| ≤ e * |l|) := by
+theorem close_si_eq (l r e : ℝ) : close_si l r e = decide (|l - r| ≤ e * max |l| |r|) := by
   simp [close_si]
 
 theorem close_si_refl (l e : ℝ) (h : 0 ≤ e) : close_si l l e = true := by
   rw [close_si_eq]; simp; positivity
 
-/-- The error is relative to the left side: `close_si` is not symmetric, nor is `Measure::_isEquivalentTo` of PROJ 9.9.1. -/
-theorem close_si_not_symmetric : ∃ l r : ℝ, close_si l r 1.0e-10 = true ∧ close_si r l 1.0e-10 = false := by
-  refine ⟨1, 1 - 1.0e-10, ?_, ?_⟩
-  · rw [close_si_eq, decide_eq_true_eq]; norm_num
-  · rw [close_si_eq, decide_eq_false_iff_not]; norm_num [abs_of_nonneg, abs_of_neg]
+/-- The error is relative to the larger of the two, so their order does not count. `Measure::_isEquivalentTo` of PROJ 9.9.1 takes
+the left one, and can answer yes one way and no the other. -/
+theorem close_si_comm (l r e : ℝ) : close_si l r e = close_si r l e := by
+  rw [close_si_eq, close_si_eq, abs_sub_comm, max_comm]
 
-/-- The other way round it takes an error barely greater. -/
-theorem close_si_swap (l r e : ℝ) (h0 : 0 ≤ e) (h1 : e < 1) (h : close_si l r e = true) : close_si r l (e / (1 - e)) = true := by
-  rw [close_si_eq, decide_eq_true_eq] at h ⊢
-  have a : (1 - e) * |l| ≤ |r| := by
-    have := abs_sub_abs_le_abs_sub l r
-    linarith
+/-- What was close relative to the left value alone still is. -/
+theorem close_si_of_left (l r e : ℝ) (h0 : 0 ≤ e) (h : |l - r| ≤ e * |l|) : close_si l r e = true := by
+  rw [close_si_eq, decide_eq_true_eq]
+  exact h.trans (mul_le_mul_of_nonneg_left (le_max_left _ _) h0)
+
+/-- And nothing much more: the values are within an error barely greater of either of them. -/
+theorem close_si_left (l r e : ℝ) (h0 : 0 ≤ e) (h1 : e < 1) (h : close_si l r e = true) : |l - r| ≤ e / (1 - e) * |l| := by
+  rw [close_si_eq, decide_eq_true_eq] at h
   have p : 0 < 1 - e := by linarith
-  rw [abs_sub_comm, div_mul_eq_mul_div, le_div_iff₀ p]
-  nlinarith [abs_nonneg l]
+  rw [div_mul_eq_mul_div, le_div_iff₀ p]
+  have a := abs_sub_abs_le_abs_sub r l
+  rw [abs_sub_comm] at a
+  rcases max_cases |l| |r| with ⟨m, -⟩ | ⟨m, -⟩ <;> rw [m] at h <;> nlinarith [abs_nonneg l, abs_nonneg (l - r)]
 
 /-- Against zero, only zero is close, in both directions. -/
 theorem close_si_zero (r e : ℝ) (h1 : e < 1) : (close_si 0 r e = true ↔ r = 0) ∧ (close_si r 0 e = true ↔ r = 0) := by
-  simp only [close_si_eq, decide_eq_true_eq]
-  constructor
-  · simp
-  · constructor
+  have k : close_si r 0 e = true ↔ r = 0 := by
+    rw [close_si_eq, decide_eq_true_eq, sub_zero, abs_zero, max_eq_left (abs_nonneg r)]
+    constructor
     · intro h
       by_contra c
-      have := abs_pos.mpr c
-      simp at h
-      nlinarith
+      nlinarith [abs_pos.mpr c]
     · rintro rfl; simp
+  exact ⟨by rw [close_si_comm]; exact k, k⟩
 
 theorem measure_equivalent_refl (m : Gen.iso19111.model.Measure ℝ) (c : Gen.iso19111.equiv.Equivalence) : measure_equivalent m m c = true := by
   unfold measure_equivalent
@@ -60,10 +61,8 @@ theorem measure_equivalent_refl (m : Gen.iso19111.model.Measure ℝ) (c : Gen.is
     positivity
   · exact close_si_refl _ _ (by norm_num)
 
-/-- An ellipsoid is equivalent to itself, but for a null axis or a sphere under the name "Clarke 1880 mod.", where `<` is strict. -/
-theorem ellipsoid_equivalent_refl (e : Gen.iso19111.model.Ellipsoid ℝ) (c : Gen.iso19111.equiv.Equivalence)
-    (h : c ≠ .Strict → Gen.iso19111.model.Ellipsoid.name e = "Clarke 1880 mod." →
-      Gen.iso19111.model.Measure.si_value (Gen.iso19111.model.Ellipsoid.semi_major_axis e) ≠ 0 ∧ Gen.iso19111.model.Ellipsoid.inverse_flattening' e ≠ 0) :
+/-- An ellipsoid is equivalent to itself, whatever its name and its axes. -/
+theorem ellipsoid_equivalent_refl (e : Gen.iso19111.model.Ellipsoid ℝ) (c : Gen.iso19111.equiv.Equivalence) :
     ellipsoid_equivalent_criterion e e c = true := by
   unfold ellipsoid_equivalent_criterion
   simp only [same_name_refl, measure_equivalent_refl, id_run, id_pure, not_true, and_false, if_false, or_self, CLARKE_1880_MOD, id_bind]
@@ -73,9 +72,7 @@ theorem ellipsoid_equivalent_refl (e : Gen.iso19111.model.Ellipsoid ℝ) (c : Ge
       simp only [measure_equivalent_refl, not_true, if_false]
   · simp only [k, decide_false, Bool.false_eq_true, not_false_eq_true, true_and, if_false]
     split_ifs with n
-    · obtain ⟨a, b⟩ := h k n
-      simp only [num_abs, num_sub, sub_self, abs_zero, num_mul, num_lt, Bool.and_eq_true, decide_eq_true_eq]
-      exact ⟨mul_pos (by norm_num) (abs_pos.mpr a), mul_pos (by norm_num) (abs_pos.mpr b)⟩
+    · rw [close_si_refl _ _ (by norm_num), close_si_refl _ _ (by norm_num), Bool.and_self]
     · cases Gen.iso19111.model.Ellipsoid.semi_minor_axis e <;> cases Gen.iso19111.model.Ellipsoid.declared_inverse_flattening e <;>
         simp only [measure_equivalent_refl, not_true, if_false]
 
@@ -210,23 +207,11 @@ theorem takeWhileA_eq (f : Char → Bool) (s : String) : Rs.takeWhileA f (Rs.cha
   apply Array.toList_inj.mp
   simp [Rs.takeWhileA, Rs.chars, Array.toList_takeWhile]
 
-/-- A name is equivalent to itself, with or without the bigger differences. What follows a NUL is not read. -/
-theorem equivalent_name_with_refl (s : String) (c : NameComparison) (hs : s.toList.length < 400000) :
-    equivalent_name_with (α := ℝ) s s c = true := by
-  unfold equivalent_name_with
+/-- A text read in step with itself agrees, when no NUL is in it. -/
+theorem read_in_step_refl (a : Array Char) (c : NameComparison) (sz : a.size < 400000)
+    (nz : ∀ i : ℤ, i.toNat < a.size → (Rs.getO a i).getD '\x00' ≠ '\x00') : read_in_step (α := ℝ) a a c = true := by
+  unfold read_in_step
   simp only [id_bind]
-  obtain ⟨a, ha⟩ : ∃ a, a = Rs.takeWhileA (fun ch : Char => decide (ch ≠ '\x00')) (Rs.chars s) := ⟨_, rfl⟩
-  have sz : a.size < 400000 := by
-    rw [ha, Rs.takeWhileA, ← Array.length_toList, Array.toList_takeWhile]
-    refine lt_of_le_of_lt (List.takeWhile_sublist _).length_le ?_
-    simpa [Rs.chars] using hs
-  have nz (i : ℤ) (h : i.toNat < a.size) : (Rs.getO a i).getD '\x00' ≠ '\x00' := by
-    simp only [Rs.getO, Array.getElem?_eq_getElem h, Option.getD_some]
-    have m : a[i.toNat] ∈ a.toList := by simp
-    generalize a[i.toNat] = ch at m
-    rw [ha, Rs.takeWhileA, Array.toList_takeWhile] at m
-    simpa using List.mem_takeWhile_imp m
-  rw [← ha]
   generalize hr : Id.run (forIn [0:Rs.loopFuel] _ _) = r
   have key : r.1 = none ∨ r.1 = some true := by
     rw [← hr]
@@ -367,6 +352,36 @@ theorem equivalent_name_with_refl (s : String) (c : NameComparison) (hs : s.toLi
         exact last i _ (le_refl _) l rfl
   rcases key with h | h <;> rw [h] <;> rfl
 
+/-- A name is equivalent to itself, with or without the bigger differences. What follows a NUL is not read. -/
+theorem equivalent_name_with_refl (s : String) (c : NameComparison) (hs : s.toList.length < 400000) :
+    equivalent_name_with (α := ℝ) s s c = true := by
+  unfold equivalent_name_with
+  simp only [Bool.or_self]
+  obtain ⟨a, ha⟩ : ∃ a, a = Rs.takeWhileA (fun ch : Char => decide (ch ≠ '\x00')) (Rs.chars s) := ⟨_, rfl⟩
+  rw [← ha]
+  refine read_in_step_refl a c ?_ fun i h => ?_
+  · rw [ha, Rs.takeWhileA, ← Array.length_toList, Array.toList_takeWhile]
+    refine lt_of_le_of_lt (List.takeWhile_sublist _).length_le ?_
+    simpa [Rs.chars] using hs
+  · simp only [Rs.getO, Array.getElem?_eq_getElem h, Option.getD_some]
+    have m : a[i.toNat] ∈ a.toList := by simp
+    generalize a[i.toNat] = ch at m
+    rw [ha, Rs.takeWhileA, Array.toList_takeWhile] at m
+    simpa using List.mem_takeWhile_imp m
+
+/-- The order of two names does not count, whatever the names. -/
+theorem equivalent_name_with_comm (a b : String) (c : NameComparison) :
+    equivalent_name_with (α := ℝ) a b c = equivalent_name_with (α := ℝ) b a c := by
+  unfold equivalent_name_with
+  exact Bool.or_comm _ _
+
+theorem equivalent_name_comm (a b : String) : equivalent_name (α := ℝ) a b = equivalent_name (α := ℝ) b a :=
+  equivalent_name_with_comm a b _
+
+theorem equivalent_name_bigger_differences_comm (a b : String) :
+    equivalent_name_bigger_differences (α := ℝ) a b = equivalent_name_bigger_differences (α := ℝ) b a :=
+  equivalent_name_with_comm a b _
+
 /-- The database lookup of a datum by its name goes through `equivalent_name`. -/
 theorem equivalent_name_refl (s : String) (hs : s.toList.length < 400000) : equivalent_name (α := ℝ) s s = true :=
   equivalent_name_with_refl s _ hs
@@ -375,12 +390,14 @@ theorem equivalent_name_refl (s : String) (hs : s.toList.length < 400000) : equi
 theorem equivalent_name_year : equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1927" = true ∧
     equivalent_name (α := ℝ) "North American Datum 1927" "North_American_Datum_27" = true ∧
     equivalent_name (α := ℝ) "North_American_Datum_27" "North American Datum 1983" = false := by
-  refine ⟨?_, ?_, ?_⟩ <;> simp only [equivalent_name, equivalent_name_with, takeWhileA_eq] <;> decide +kernel
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [equivalent_name, equivalent_name_with, read_in_step, takeWhileA_eq] <;> decide +kernel
 
-/-- The order of two names can decide: `_Feet` and `_IntlFeet` are one unit only when both sides reach the underscore together,
-and only the left side is moved past a space first. -/
-theorem equivalent_name_not_symmetric : equivalent_name_bigger_differences (α := ℝ) "x _IntlFeet" "x_Feet" = true ∧
-    equivalent_name_bigger_differences (α := ℝ) "x_Feet" "x _IntlFeet" = false := by
-  refine ⟨?_, ?_⟩ <;> simp only [equivalent_name_bigger_differences, equivalent_name_with, takeWhileA_eq] <;> decide +kernel
+/-- `x _IntlFeet` and `x_Feet` are one name in both orders. PROJ 9.9.1 answers no when `x_Feet` comes first. -/
+theorem equivalent_name_feet : equivalent_name_bigger_differences (α := ℝ) "x _IntlFeet" "x_Feet" = true ∧
+    equivalent_name_bigger_differences (α := ℝ) "x_Feet" "x _IntlFeet" = true := by
+  have h : equivalent_name_bigger_differences (α := ℝ) "x _IntlFeet" "x_Feet" = true := by
+    simp only [equivalent_name_bigger_differences, equivalent_name_with, read_in_step, takeWhileA_eq]
+    decide +kernel
+  exact ⟨h, (equivalent_name_bigger_differences_comm _ _).trans h⟩
 
 end ProjModel.Gen.iso19111.equiv

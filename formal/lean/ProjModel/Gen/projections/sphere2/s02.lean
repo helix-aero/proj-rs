@@ -54,10 +54,6 @@ namespace ProjModel
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Mbtfpq.forward (α := α) self, inverse := Gen.projections.sphere2.Mbtfpq.inverse (α := α) self }
   { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
-@[nospecialize] def Gen.projections.sphere2.Moll.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Moll α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Moll.forward (α := α) self, inverse := Gen.projections.sphere2.Moll.inverse (α := α) self }
-  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
-
 @[nospecialize] def Gen.projections.sphere2.NellH.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.NellH) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.NellH.forward (α := α) self, inverse := Gen.projections.sphere2.NellH.inverse (α := α) self }
   { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
@@ -90,11 +86,19 @@ namespace ProjModel
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Urmfps.forward (α := α) self, inverse := Gen.projections.sphere2.Urmfps.inverse (α := α) self }
   { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
+@[nospecialize] def Gen.projections.sphere2.WagnerV.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.WagnerV α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.WagnerV.forward (α := α) self, inverse := Gen.projections.sphere2.WagnerV.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.sphere2.Wink2.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let cosphi1 := self.cosphi1; (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y x y (1.0e-10 : α) (fun (lam : α) (phi : α) => .ok ((Gen.projections.sphere2.wink2_xy (α := α)) cosphi1 lam phi)))
 
 @[nospecialize] def Gen.projections.sphere2.Wink2.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Wink2.forward (α := α) self, inverse := Gen.projections.sphere2.Wink2.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Moll.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Moll α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Moll.forward (α := α) self, inverse := Gen.projections.sphere2.Moll.inverse (α := α) self }
   { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.sphere2.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
@@ -126,7 +130,7 @@ namespace ProjModel
   | "wag4" =>
     t'1 := (Gen.projections.sphere2.moll_from_p (α := α)) frame ((Num.pi : α) / (3.0 : α))
   | "wag5" =>
-    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Moll.toKernel (α := α) ({ c_x := (0.90977 : α), c_y := (1.65014 : α), c_p := (3.00896 : α) } : (Gen.projections.sphere2.Moll α)))
+    t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.WagnerV.toKernel (α := α) ({ moll := ({ c_x := (0.90977 : α), c_y := (1.65014 : α), c_p := (3.00896 : α) } : (Gen.projections.sphere2.Moll α)) } : (Gen.projections.sphere2.WagnerV α)))
   | "tobmerc" =>
     t'1 := (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Tobmerc.toKernel (α := α) ({ k0 := frame.k0 } : (Gen.projections.sphere2.Tobmerc α)))
   | "hammer" =>

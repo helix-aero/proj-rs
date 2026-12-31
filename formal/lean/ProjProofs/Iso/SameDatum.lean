@@ -58,38 +58,36 @@ theorem same_geodetic_datum_exact (l r : Crs ℝ) (h : same_geodetic_datum l r =
   obtain ⟨x, y, -, z⟩ := frame_strict_exact f g e
   exact ⟨f, g, a, b, u, x, y, z⟩
 
-/-- Its answer does not depend on the order of the two CRS, when the deformation models of the datums compare alike. -/
-theorem same_geodetic_datum_comm (l r : Crs ℝ) (hm : ∀ f g, geodetic_frame l = some f → geodetic_frame r = some g →
-    ModelsAgree (geodetic_motion f) (geodetic_motion g)) : same_geodetic_datum l r = same_geodetic_datum r l := by
+/-- Its answer does not depend on the order of the two CRS. -/
+theorem same_geodetic_datum_comm (l r : Crs ℝ) : same_geodetic_datum l r = same_geodetic_datum r l := by
   unfold same_geodetic_datum
-  revert hm
   cases geodetic_frame l with
   | none => cases geodetic_frame r <;> simp [id_run]
   | some f =>
     cases geodetic_frame r with
     | none => simp [id_run]
     | some g =>
-      intro hm
       simp only [id_run, id_pure, id_bind]
       unfold frame_equivalent
-      rw [frame_strict_comm _ _ (hm _ _ rfl rfl)]
+      rw [frame_strict_comm]
       simp only [ne_comm]
 
 /-- Identification: an ellipsoid accepted by `ellipsoid_parameters_match`, "Clarke 1880 mod." apart, has the semi-major
-axis within `1e-10` and the inverse flattening within `1e-10 · max(|1/f|, 1)` of the left one. -/
+axis within `1e-10` and the inverse flattening within `1e-10 · max(|1/f|, 1)`, both relative to the larger of the two. -/
 theorem ellipsoid_parameters_bound (l r : Ellipsoid ℝ) (hl : l.name ≠ "Clarke 1880 mod.")
     (hr : r.name ≠ "Clarke 1880 mod.") (h : ellipsoid_parameters_match l r = true) :
-    |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤ 1e-10 * |l.semi_major_axis.si_value| ∧
-      |l.inverse_flattening' - r.inverse_flattening'| ≤ 1e-10 * max |l.inverse_flattening'| 1 := by
+    |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤
+        1e-10 * max |l.semi_major_axis.si_value| |r.semi_major_axis.si_value| ∧
+      |l.inverse_flattening' - r.inverse_flattening'| ≤ 1e-10 * max (max |l.inverse_flattening'| |r.inverse_flattening'|) 1 := by
   have t : (1.0e-10 : ℝ) = 1e-10 := by norm_num
   have o : (1.0 : ℝ) = 1 := by norm_num
   unfold ellipsoid_parameters_match at h
   simp only [id_run, id_pure, id_bind, hl, hr, or_self, if_false, t, o, num_abs, num_sub, num_mul, num_max,
     num_ofScientific] at h
-  by_cases m : |l.semi_major_axis.si_value - r.semi_major_axis.si_value| > 1e-10 * |l.semi_major_axis.si_value|
-  · simp [m] at h
-  · simp [m] at h
-    exact ⟨not_lt.mp m, h⟩
+  by_cases m : |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤ 1e-10 * max |l.semi_major_axis.si_value| |r.semi_major_axis.si_value|
+  · simp [close_si_eq, m] at h
+    exact ⟨m, h⟩
+  · simp [close_si_eq, m] at h
 
 private theorem all_zip_swap {β : Type} (p : β × β → Bool) (h : ∀ a b, p (a, b) = p (b, a)) (l r : List β) :
     (l.zip r).all p = (r.zip l).all p := by

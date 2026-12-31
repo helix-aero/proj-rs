@@ -279,3 +279,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_omerc.rs"]
+mod kani_proofs;

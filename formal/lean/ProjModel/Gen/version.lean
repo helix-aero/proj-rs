@@ -17,7 +17,7 @@ namespace ProjModel
   (1 : Int)
 
 @[nospecialize] def Gen.version.compute {α : Type} [Num α] (major : Int) (minor : Int) (patch : Int) : Int :=
-  ((major * (10000 : Int)) + (minor * (100 : Int))) + patch
+  Rs.imax 0 (Rs.imin (2 ^ 32 - 1) ((Rs.imax 0 (Rs.imin (2 ^ 32 - 1) ((Rs.imax 0 (Rs.imin (2 ^ 32 - 1) (major * (10000 : Int)))) + (Rs.imax 0 (Rs.imin (2 ^ 32 - 1) (minor * (100 : Int))))))) + patch))
 
 @[nospecialize] def Gen.version.NUMBER {α : Type} [Num α] : Int :=
   (Gen.version.compute (α := α)) (Gen.version.MAJOR (α := α) : Int) (Gen.version.MINOR (α := α) : Int) (Gen.version.PATCH (α := α) : Int)

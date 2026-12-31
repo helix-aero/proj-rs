@@ -230,7 +230,7 @@ pub(crate) fn build(
     } else {
         (Mode::Oblique, frame.phi0.sin(), frame.phi0.cos())
     };
-    let guam = params.switch("guam")?;
+    let guam = params.switch("guam")? && frame.earth.es() != 0.0;
     let geodesic =
         if frame.earth.es() != 0.0 && !guam && matches!(mode, Mode::Equator | Mode::Oblique) {
             Some(Geodesic::unit(frame.earth.flattening()))
@@ -265,3 +265,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_aeqd.rs"]
+mod kani_proofs;

@@ -688,6 +688,7 @@ impl Transformer {
         Ok(from_coord(out, point.t, to))
     }
 
+    // verus-mirror:start transformer_run_slice
     fn run_slice(&self, points: &mut [Point], way: Direction) -> Result<(), Error> {
         let (from, to) = self.swaps(way);
         for point in &*points {
@@ -708,6 +709,7 @@ impl Transformer {
             Ok(())
         })
     }
+    // verus-mirror:end transformer_run_slice
 
     fn map(&self, coord: Coord, way: Direction) -> Result<Coord, Error> {
         match (&self.route, way) {
@@ -719,6 +721,7 @@ impl Transformer {
         }
     }
 
+    // verus-mirror:start transformer_map_slice
     fn map_slice(&self, coords: &mut [Coord], way: Direction) -> Result<(), Error> {
         match (&self.route, self.backend) {
             (Route::Single(operation, _), Backend::Auto) => {
@@ -740,11 +743,13 @@ impl Transformer {
             }
         }
     }
+    // verus-mirror:end transformer_map_slice
 }
 
 /// The engine coordinate of `point`, its first two axes swapped when `swap`. A coordinate that
 /// is not finite is refused, never carried through. A time of `+inf` means no time, which the
 /// engine reads as 0.
+// verus-mirror:start transformer_to_coord
 fn to_coord(point: Point, swap: Swap) -> Result<Coord, Error> {
     if !(point.x.is_finite() && point.y.is_finite() && point.z.is_finite() && !point.t.is_nan()) {
         return Err(Error::InvalidCoordinate);
@@ -761,9 +766,11 @@ fn to_coord(point: Point, swap: Swap) -> Result<Coord, Error> {
         t: if point.t.is_infinite() { 0.0 } else { point.t },
     })
 }
+// verus-mirror:end transformer_to_coord
 
 /// The point of an engine coordinate, its first two axes swapped when `swap`. A point that came
 /// in with no time (`+inf`) goes out with none.
+// verus-mirror:start transformer_from_coord
 fn from_coord(coord: Coord, time_in: f64, swap: Swap) -> Point {
     let (x, y) = if swap == Swap::Swapped {
         (coord.y, coord.x)
@@ -781,6 +788,7 @@ fn from_coord(coord: Coord, time_in: f64, swap: Swap) -> Point {
         },
     }
 }
+// verus-mirror:end transformer_from_coord
 
 #[cfg(test)]
 mod tests {

@@ -179,6 +179,7 @@ theorem n7_open_ctable2 (bytes : Array ℤ) (g : grid.Grid ℝ) (h : grid.open_c
     simp [Rs.rangeI]
     omega
   simp only [Int.ofNat_eq_natCast] at c3
+  rw [Int.tdiv_eq_ediv_of_nonneg (by omega)] at c3
   have dim : ∀ n : ℤ, grid.dim (α := ℝ) (n - 1) = (n : ℝ) - 1 := by intro n; simp [grid.dim]
   refine ⟨by simp only [sz, ec], rfl, by simp only; omega, by simp only; omega, rfl, by norm_num at a1 ⊢; exact a1, by norm_num at a2 ⊢; exact a2,
     by norm_num at a3 ⊢; exact a3, by norm_num at a4 ⊢; exact a4, by simp only [dim], by simp only [dim], ?_⟩

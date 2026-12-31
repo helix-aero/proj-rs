@@ -318,3 +318,7 @@ pub(crate) fn build(
     };
     Ok(Some(step(frame, sconic(frame, params, kind)?)))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sphere3.rs"]
+mod kani_proofs;

@@ -71,6 +71,7 @@ impl Side {
     /// The coordinate with its first two axes in pipeline order: latitude or northing
     /// first when this side writes that axis first, and its third axis up. The change is its own
     /// inverse, so one function serves both directions.
+    // verus-mirror:start iso_in_pipeline_order
     fn in_pipeline_order(self, coord: Coord) -> Coord {
         let z = self.height.apply(coord.z);
         match self.lead {
@@ -83,6 +84,7 @@ impl Side {
             Lead::LonOrEasting => Coord { z, ..coord },
         }
     }
+    // verus-mirror:end iso_in_pipeline_order
 }
 
 /// What a pair transforms with: one operation, or the candidates `proj_trans` chooses from point
@@ -724,6 +726,7 @@ impl IsoPipeline {
     ///
     /// A single operation takes the slice at once, so its vector steps see all the points. The
     /// candidates of `proj_trans` are chosen per point, so they go one at a time.
+    // verus-mirror:start iso_map_batch
     pub(crate) fn map_batch(
         &self,
         coords: &mut [Coord],
@@ -769,6 +772,7 @@ impl IsoPipeline {
             }
         }
     }
+    // verus-mirror:end iso_map_batch
 
     /// The GPU program of a single operation with the axis swap of each side, as
     /// [`Self::map_batch`] applies them. `false` for a transform that picks its operation per

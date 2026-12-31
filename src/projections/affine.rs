@@ -197,7 +197,7 @@ fn inverse_coeffs(forward: &Coeffs) -> Option<Coeffs> {
     let big_h = -(a * f - c * d);
     let big_i = a * e - b * d;
     let det = a * big_a + b * big_b + c * big_c;
-    if det == 0.0 || forward.tscale == 0.0 {
+    if det == 0.0 || !det.is_finite() || forward.tscale == 0.0 {
         return None;
     }
     Some(Coeffs {
@@ -344,7 +344,10 @@ impl Step for VertOffset {
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let z = self.frame.vto_meter * coord.z - self.frame.z0;
-        let lam = coord.x - self.frame.lam0;
+        let mut lam = coord.x - self.frame.lam0;
+        if !self.frame.over {
+            lam = adjlon(lam);
+        }
         let phi = coord.y;
         let z = z - self.offset(phi, lam);
         let (lam, phi) = finish_angular(&self.frame, lam, phi);
@@ -380,6 +383,10 @@ fn finish_angular(frame: &Frame, mut lam: f64, mut phi: f64) -> (f64, f64) {
     }
     (lam, phi)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_affine.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

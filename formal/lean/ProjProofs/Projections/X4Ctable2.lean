@@ -502,8 +502,13 @@ theorem x4_found (set : GridSet ℝ) (r : ℤ) (x y : ℝ) (hn : set.null = fals
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq]; exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
     split_ifs <;> first | rfl | exact this
   have deep : GridSet.deepest set r x y .Horizontal = r := by
-    unfold GridSet.deepest GridSet.deepest.once
-    rw [hc]; rfl
+    have leaf : GridSet.child_at set r x y .Horizontal = none := by
+      unfold GridSet.child_at
+      rw [hc]; rfl
+    unfold GridSet.deepest
+    refine LotC.while_inv Rs.loopFuel r _ (· = r) (· = r) (fun _ => 0) rfl (by simp [Rs.loopFuel]) ?_
+    rintro _ s rfl
+    exact .inl ⟨s, by simp only [leaf]; rfl, rfl⟩
   have loc : GridSet.locate set x y .Horizontal = some (.Grid r) := by
     unfold GridSet.locate
     simp only [hn, hr, ← Array.forIn_toList, List.forIn_cons, inside, deep, Bool.false_eq_true, if_false, if_true]

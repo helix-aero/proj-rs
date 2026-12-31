@@ -250,3 +250,7 @@ impl Mdist {
         Err(TransformError::OutsideDomain)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_rouss.rs"]
+mod kani_proofs;

@@ -16,6 +16,21 @@ namespace ProjModel
 @[nospecialize] def Gen.projdb_pages.HEADER {α : Type} [Num α] : Int :=
   (32 : Int)
 
+@[nospecialize] def Gen.projdb_pages.long {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
+  let t'1 ← if at' ≤ (at' + (8 : Int)) ∧ (at' + (8 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes at' (at' + (8 : Int))) else none
+  let raw := t'1
+  (if 0 ≤ (Rs.leInt raw) ∧ (Rs.leInt raw) ≤ (2 ^ 64 - 1) then Except.ok (Rs.leInt raw) else Except.error ()).toOption
+
+@[nospecialize] def Gen.projdb_pages.read_u32 {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
+  let t'1 ← if at' ≤ (at' + (4 : Int)) ∧ (at' + (4 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes at' (at' + (4 : Int))) else none
+  let raw := t'1
+  some (Rs.leInt raw)
+
+@[nospecialize] def Gen.projdb_pages.number {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
+  let t'1 ← (Gen.projdb_pages.read_u32 (α := α)) bytes at'
+  let value := t'1
+  (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ()).toOption
+
 @[nospecialize] def Gen.projdb_pages.mapping {α : Type} [Num α] (line : String) (start : Int) (end' : Int) : (Option (String × Int × Int)) := do
   let fields := Rs.splitn line (6 : Int) (Rs.pChar ' ')
   let t'1 ← Rs.getO fields 0
@@ -40,21 +55,6 @@ namespace ProjModel
   let t'13 ← Rs.getO fields (5 : Int)
   let path := Rs.trimStart t'13
   some (path, file_offset + (start - from''4), inode)
-
-@[nospecialize] def Gen.projdb_pages.long {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
-  let t'1 ← if at' ≤ (at' + (8 : Int)) ∧ (at' + (8 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes at' (at' + (8 : Int))) else none
-  let raw := t'1
-  (if 0 ≤ (Rs.leInt raw) ∧ (Rs.leInt raw) ≤ (2 ^ 64 - 1) then Except.ok (Rs.leInt raw) else Except.error ()).toOption
-
-@[nospecialize] def Gen.projdb_pages.read_u32 {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
-  let t'1 ← if at' ≤ (at' + (4 : Int)) ∧ (at' + (4 : Int)) ≤ Int.ofNat bytes.size then some (Rs.slice bytes at' (at' + (4 : Int))) else none
-  let raw := t'1
-  some (Rs.leInt raw)
-
-@[nospecialize] def Gen.projdb_pages.number {α : Type} [Num α] (bytes : (Array Int)) (at' : Int) : (Option Int) := do
-  let t'1 ← (Gen.projdb_pages.read_u32 (α := α)) bytes at'
-  let value := t'1
-  (if 0 ≤ value ∧ value ≤ (2 ^ 64 - 1) then Except.ok value else Except.error ()).toOption
 
 @[nospecialize] def Gen.projdb_pages.unfilter {α : Type} [Num α] (index : Int) (page : (Array Int)) (out : (Array Int)) : ((Option Unit) × (Array Int)) := Id.run do
   let mut out := out

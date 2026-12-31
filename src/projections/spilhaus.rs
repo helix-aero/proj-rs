@@ -234,3 +234,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_spilhaus.rs"]
+mod kani_proofs;

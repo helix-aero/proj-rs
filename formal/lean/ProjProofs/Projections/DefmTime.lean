@@ -100,6 +100,9 @@ private theorem bind_none_of {β γ : Type} (o : Option β) (k : β → Option �
   | none => rfl
   | some b => exact h b
 
+private theorem ite_none_of {β : Type} {P : Prop} [Decidable P] {a b : Option β} (ha : a = none) (hb : b = none) :
+    (if P then a else b) = none := by split_ifs <;> assumption
+
 /-- On a geographic CRS too, the forward pass refuses every latitude more than `1e-10` rad outside the model extent,
 whatever the longitude: there is no extrapolation in latitude. -/
 theorem defm_forward_outside_latitude (self : Evaluator ℝ) (x y z t : ℝ) (hg : self.geographic = true)
@@ -121,10 +124,7 @@ theorem defm_forward_outside_latitude (self : Evaluator ℝ) (x y z t : ℝ) (hg
   unfold Evaluator.forward
   rw [hg]
   simp only [if_true]
-  by_cases hx : Num.abs x ≤ (MAX_WRAPPED_LONGITUDE : ℝ)
-  · rw [if_neg (not_not.mpr hx)]
-    refine bind_none_of _ _ fun a => bind_none_of _ _ fun b => ?_
-    simp only [hb, Bool.false_eq_true, not_false_eq_true, if_true]
-  · rw [if_pos hx]
+  refine ite_none_of rfl (bind_none_of _ _ fun a => bind_none_of _ _ fun b => ?_)
+  simp only [hb, Bool.false_eq_true, not_false_eq_true, if_true]
 
 end ProjModel.Gen.projections.models.defmodel

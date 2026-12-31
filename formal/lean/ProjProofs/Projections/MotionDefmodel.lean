@@ -16,6 +16,9 @@ private theorem bind_none {β γ : Type} (o : Option β) (k : β → Option γ) 
   | none => rfl
   | some b => exact h b
 
+private theorem ite_none {β : Type} {P : Prop} [Decidable P] {a b : Option β} (ha : a = none) (hb : b = none) :
+    (if P then a else b) = none := by split_ifs <;> assumption
+
 /-- A date outside the time extent of the master file is refused, in both passes. -/
 theorem forward_outside_time (self : Evaluator ℝ) (x y z t : ℝ) (pass : Pass)
     (ht : t < self.model.time_extent.first.decimal_year ∨ self.model.time_extent.last.decimal_year < t) :
@@ -24,11 +27,8 @@ theorem forward_outside_time (self : Evaluator ℝ) (x y z t : ℝ) (pass : Pass
   simp only [gt_iff_lt, if_pos ht]
   by_cases hg : self.geographic = true
   · rw [if_pos hg]
-    by_cases hx : Num.abs x ≤ (MAX_WRAPPED_LONGITUDE : ℝ)
-    · rw [if_neg (not_not.mpr hx)]
-      refine bind_none _ _ fun a => bind_none _ _ fun b => ?_
-      exact ite_self _
-    · rw [if_pos hx]
+    refine ite_none rfl (bind_none _ _ fun a => bind_none _ _ fun b => ?_)
+    exact ite_self _
   · rw [if_neg hg]
     exact ite_self _
 

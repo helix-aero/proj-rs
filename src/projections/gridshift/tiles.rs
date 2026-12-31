@@ -36,6 +36,7 @@ impl Samples {
     /// The sample `sample` of pixel `(x, y)`, in a raster `width` pixels wide with `spp` samples
     /// per pixel. `None` outside the raster, or in a chunk that is not read yet: the chunk is then
     /// noted for [`with_tiles`].
+    // verus-mirror:start samples_get
     pub(super) fn get(
         &self,
         x: usize,
@@ -76,6 +77,7 @@ impl Samples {
             Self::Undecoded => Some(f32::INFINITY),
         }
     }
+    // verus-mirror:end samples_get
 }
 
 /// How the samples of an image are cut in the file.
@@ -160,6 +162,7 @@ pub(super) struct Geometry {
 impl Geometry {
     /// The cut of an image of `size` pixels into chunks of `tile` pixels. A strip's height is
     /// clamped to the image: a single strip may be `RowsPerStrip` = 2^32 - 1.
+    // verus-mirror:start geometry_new
     pub(super) fn new(
         size: (u32, u32),
         tile: (u32, u32),
@@ -207,8 +210,10 @@ impl Geometry {
             storage,
         })
     }
+    // verus-mirror:end geometry_new
 
     /// The number of chunks of the image, all planes together.
+    // verus-mirror:start geometry_chunk_count
     pub(super) fn chunk_count(&self) -> Result<usize, ()> {
         let planes = match self.storage {
             Storage::Chunky => 1,
@@ -216,9 +221,11 @@ impl Geometry {
         };
         self.per_plane.checked_mul(planes).ok_or(())
     }
+    // verus-mirror:end geometry_chunk_count
 
     /// The chunk that holds sample `sample` of pixel `(x, y)`, and the position of the sample in
     /// that chunk.
+    // verus-mirror:start geometry_locate
     pub(super) fn locate(&self, x: usize, y: usize, sample: usize) -> Option<(usize, usize)> {
         if sample >= self.spp {
             return None;
@@ -246,14 +253,18 @@ impl Geometry {
             )),
         }
     }
+    // verus-mirror:end geometry_locate
 
     /// The chunk of `chunk` within its plane.
+    // verus-mirror:start geometry_plane_tile
     pub(super) fn plane_tile(&self, chunk: usize) -> usize {
         chunk % self.per_plane
     }
+    // verus-mirror:end geometry_plane_tile
 
     /// The width and the height of the pixels of the chunk `tile` of a plane that are in the image:
     /// a whole tile, or less at the right and bottom edges. A strip is the image width.
+    // verus-mirror:start geometry_data_dims
     pub(super) fn data_dims(&self, tile: usize) -> (usize, usize) {
         let col = tile % self.across;
         let row = tile / self.across;
@@ -267,9 +278,11 @@ impl Geometry {
             .min(self.tile_h);
         (width, height)
     }
+    // verus-mirror:end geometry_data_dims
 
     /// The number of samples a raw read of the chunk holds: a whole tile, or for a strip the rows
     /// that the image has in it.
+    // verus-mirror:start geometry_expected_len
     pub(super) fn expected_len(&self, tile: usize) -> usize {
         match self.layout {
             Layout::Tiles => self.tile_w * self.tile_h * self.chunk_spp,
@@ -279,6 +292,7 @@ impl Geometry {
             }
         }
     }
+    // verus-mirror:end geometry_expected_len
 }
 
 /// What [`decode_coded`] needs of a chunk: its length in samples, and how its samples are laid out.
@@ -356,6 +370,7 @@ pub(super) struct Resident {
 impl Resident {
     /// Notes `chunk`, just read, of `bytes` decoded bytes, and gives the chunks to drop so that the
     /// image stays within `budget`. The chunk just read is never dropped: a point needs it.
+    // verus-mirror:start resident_admit
     pub(super) fn admit(&mut self, chunk: usize, bytes: usize, budget: usize) -> Vec<usize> {
         self.order.push_back((chunk, bytes));
         self.bytes += bytes;
@@ -369,11 +384,13 @@ impl Resident {
         }
         dropped
     }
+    // verus-mirror:end resident_admit
 }
 
 impl LazyIfd {
     pub(super) fn new(file: Arc<Mutex<GridFile>>, image: ImageTiles) -> Result<Self, ()> {
-        let image = chop_single_strip(image)?;
+        let file_size = file.lock().unwrap_or_else(PoisonError::into_inner).size();
+        let image = chop_single_strip(image, file_size)?;
         let geo = Geometry::new(
             image.size,
             image.tile,
@@ -541,10 +558,13 @@ impl LazyIfd {
 /// libtiff's size of a strip it cuts from a single uncompressed strip (`STRIP_SIZE_DEFAULT`).
 const STRIP_SIZE_DEFAULT: u64 = 8192;
 
+/// Past this number of strips, libtiff cuts a strip only when the file holds what they need.
+const UNCHECKED_STRIPS: u32 = 1_000_000;
+
 /// The strips libtiff reads of an image stored as one uncompressed chunky strip: it cuts the strip
 /// into strips of about 8 KiB, whole rows (`ChopUpSingleUncompressedStrip`, libtiff 4.7). PROJ reads
 /// a point's strip through libtiff, so the bytes asked of a remote file are the same.
-fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
+fn chop_single_strip(mut image: ImageTiles, file_size: Option<u64>) -> Result<ImageTiles, ()> {
     let &[(offset, count)] = image.places.as_slice() else {
         return Ok(image);
     };
@@ -568,21 +588,33 @@ fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
     if rows >= image.tile.1 {
         return Ok(image);
     }
+    offset.checked_add(count).ok_or(())?;
     let strips = image.size.1.div_ceil(rows);
-    let mut left = count;
-    let mut at = offset;
-    image.places = (0..strips)
-        .map(|_| {
-            let bytes = strip_bytes.min(left);
-            let place = (if bytes == 0 { 0 } else { at }, bytes);
-            at += bytes;
-            left -= bytes;
-            place
-        })
-        .collect();
+    let held = file_size.is_some_and(|size| {
+        offset < size && u64::from(strips - 1).saturating_mul(strip_bytes) <= size - offset
+    });
+    if strips > UNCHECKED_STRIPS && !held {
+        return Ok(image);
+    }
+    image.places = strip_places(offset, count, strip_bytes, strips);
     image.tile.1 = rows;
     Ok(image)
 }
+
+// verus-mirror:start strip_places
+fn strip_places(offset: u64, count: u64, strip_bytes: u64, strips: u32) -> Vec<(u64, u64)> {
+    let mut left = count;
+    let mut at = offset;
+    let mut places = Vec::new();
+    for _ in 0..strips {
+        let bytes = strip_bytes.min(left);
+        places.push((if bytes == 0 { 0 } else { at }, bytes));
+        at += bytes;
+        left -= bytes;
+    }
+    places
+}
+// verus-mirror:end strip_places
 
 thread_local! {
     /// The chunks that the current pass of a point found missing.
@@ -718,6 +750,10 @@ fn passes_watch<T>(
     }
     (Err(TransformError::NetworkUnavailable), false)
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/tiles.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

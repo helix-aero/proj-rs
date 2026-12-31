@@ -155,3 +155,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_tpeqd.rs"]
+mod kani_proofs;

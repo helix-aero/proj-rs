@@ -84,7 +84,7 @@ theorem q2_json_skip (r : JsonParser) :
         refine ⟨n + 1, by simpa using h1, ?_, ?_, ?_⟩
         · simp only [c, not_true_eq_false, ite_false]
           refine h2.trans ?_
-          exact congrArg (JsonParser.mk s.bytes) (by push_cast; omega)
+          exact congrArg (JsonParser.mk s.text s.bytes) (by push_cast; omega)
         · intro k hk
           cases k with
           | zero =>

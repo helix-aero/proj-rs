@@ -36,6 +36,9 @@ structure Gen.bin.cct.Options (α : Type) where
   files : (Array String)
 deriving Inhabited
 
+@[nospecialize] def Gen.bin.cct.MAX_DECIMALS {α : Type} [Num α] : Int :=
+  (60000 : Int)
+
 @[nospecialize] def Gen.bin.cct.leading_number {α : Type} [Num α] (text : String) : (Option α) := Id.run do
   let text'1 := Rs.trimStart text
   if ((Option.map (fun (word : String) => Rs.eqIgnoreCase word "nan") (Rs.getStr text'1 0 (3 : Int))).getD false) = true then
@@ -279,7 +282,7 @@ deriving Inhabited
         let (t'3, t'4) ← Except.mapError (fun (e, t'4) => e) (Gen.bin.cct.option_value (α := α) args index key attached)
         index := t'4
         let text := t'3
-        let t'5 ← Except.mapError (fun (_ : Unit) => "-d " ++ text ++ " is not a decimal count") (Rs.parseInt 0 (2 ^ 64 - 1) text)
+        let t'5 ← Rs.okOr ((Rs.parseInt 0 (2 ^ 64 - 1) text).toOption.filter (fun (count : Int) => decide (count ≤ (Gen.bin.cct.MAX_DECIMALS (α := α) : Int)))) ("-d " ++ text ++ " is not a decimal count")
         decimals := some t'5
       | 'z' =>
         let (t'7, t'8) ← Except.mapError (fun (e, t'8) => e) (Gen.bin.cct.option_value (α := α) args index key attached)
@@ -346,7 +349,7 @@ deriving Inhabited
       let t'35 := t'32
       let column := Rs.idx given' t'32
       columns'30 := Rs.setIdx columns'30 t'35 column
-    t'27 := (columns'30, (Option.map (fun (last : Int) => last + (1 : Int)) (Rs.maxBy Rs.cmpI columns'30)).getD (1 : Int))
+    t'27 := (columns'30, (Option.map (fun (last : Int) => Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) (last + (1 : Int)))) (Rs.maxBy Rs.cmpI columns'30)).getD (1 : Int))
   let (columns'36, comment) := t'27
   return ({ help := help, version := version, inverse := inverse, decimals := decimals, z := z, t := t, columns := columns'36, comment := comment, skip_lines := skip_lines, output := output, definition := Rs.join parts " ", files := files } : (Gen.bin.cct.Options α))
 
@@ -375,6 +378,8 @@ def Gen.bin.cct.Columns.toIdx : Gen.bin.cct.Columns → Int
 @[nospecialize] def Gen.bin.cct.column {α : Type} [Num α] (line : String) (number : Int) : String := Id.run do
   let mut rest := line
   for passed in Rs.rangeI (0 : Int) number do
+    if rest.isEmpty = true then
+      break
     rest := Rs.trimStart rest
     if (passed + (1 : Int)) < number then
       rest := Rs.trimStartMatches rest (Rs.pFn (fun (letter : Char) => !(Rs.isWs letter)))

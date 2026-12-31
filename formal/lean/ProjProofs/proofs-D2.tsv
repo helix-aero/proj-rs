@@ -9,6 +9,7 @@ src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversion
 src/projections/conversions.rs	TimeUnit::to_mjd,TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.gps_week_to_mjd	GPS week w is MJD 44244+7w, and the two conversions undo each other
 src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_inverse_swaps	converting back is converting with the two units swapped
 src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_round_trip	the time comes back, when each unit is absent, mjd or gps_week
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_kept	a time that is not finite is kept, both ways, whatever the units
 src/projections/conversions.rs	TimeUnit::parse	ProjModel.Gen.projections.conversions.parse_iff	each time unit has one spelling and nothing else is accepted
 src/projections/conversions.rs	parse_time	ProjModel.Gen.projections.conversions.parse_time_ok_iff	succeeds exactly when the key is absent (not flagged) or names a time unit
 src/projections/conversions.rs	same_family	ProjModel.Gen.projections.conversions.same_family_ok_iff	refused exactly when both units are named and one is linear, the other angular

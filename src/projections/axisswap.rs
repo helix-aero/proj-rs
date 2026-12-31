@@ -205,3 +205,7 @@ impl AxisSwap {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_axisswap.rs"]
+mod kani_proofs;

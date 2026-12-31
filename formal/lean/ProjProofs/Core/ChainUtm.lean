@@ -112,11 +112,11 @@ theorem deg_utm_pipeline_round_trip (p : Pipeline ℝ) (hfp : p.forward_plan = p
   have hrad : (Horizontal.Degrees : Horizontal) ≠ .Radians := by decide
   have uf : u.forward c = .ok ⟨c.x * (Real.pi / 180), c.y * (Real.pi / 180), c.z, c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true, hxy, hzf, hvf, hz0,
+    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true, hxy, hzf, hvf, hz0,
       mul_one, one_mul, add_zero, hlw, wrap_longitude]
   have ub (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / (Real.pi / 180)), q.y * (1 / (Real.pi / 180)), q.z, q.t⟩ := by
     unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-    simp only [ti, tu, hleft, hrad, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false,
+    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hleft, hrad, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false,
       hxy, hzf]
     norm_num
   have d : ∀ x b : ℝ, |x| ≤ b → |x * (Real.pi / 180)| ≤ b * (Real.pi / 180) := by

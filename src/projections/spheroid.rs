@@ -104,6 +104,10 @@ fn nan_plane(coord: Coord) -> Coord {
     }
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_spheroid.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::{build, Frame};

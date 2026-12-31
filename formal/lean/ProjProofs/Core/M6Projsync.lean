@@ -189,10 +189,10 @@ theorem contains_iff (f : Char → Bool) (s : String) : Rs.contains s (Rs.pFn f)
 theorem contains_char (c : Char) (s : String) : Rs.contains s (Rs.pChar c) = true ↔ c ∈ s.toList := by
   rw [show Rs.pChar c = Rs.pFn (· == c) from rfl, contains_iff]; simp
 
-/-- The name of the file written on disk for an address: never empty, `.` or `..`, with no `/` and no `?` in it, so that
+/-- The name of the file written on disk for an address: never empty, `.` or `..`, with no `/`, no `\` and no `?` in it, so that
 no address can write outside of the directory asked for. -/
 theorem m6_file_name_safe (url name : String) (h : file_name_of (α := α) url = some name) :
-    name ≠ "" ∧ name ≠ "." ∧ name ≠ ".." ∧ '/' ∉ name.toList ∧ '?' ∉ name.toList := by
+    name ≠ "" ∧ name ≠ "." ∧ name ≠ ".." ∧ '/' ∉ name.toList ∧ '\\' ∉ name.toList ∧ '?' ∉ name.toList := by
   unfold file_name_of at h
   obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨m, hm, h⟩ := Option.bind_eq_some_iff.1 h
@@ -202,14 +202,15 @@ theorem m6_file_name_safe (url name : String) (h : file_name_of (α := α) url =
     cases h
     have h1 : p ∈ Rs.split url (Rs.pChar '?') := by
       unfold Rs.getO at hp; exact Array.mem_of_getElem? hp
-    have h2 : name ∈ Rs.split p (Rs.pChar '/') := by
+    have h2 : name ∈ Rs.split p (Rs.pAny #['/', '\\']) := by
       unfold Rs.getO at hm; exact Array.mem_reverse.1 (Array.mem_of_getElem? hm)
     have q1 := split_pieces (· == '?') url p h1
-    have q2 := split_pieces (· == '/') p name h2
+    have q2 := split_pieces (#['/', '\\'] : Array Char).contains p name h2
     simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at c
-    refine ⟨?_, c.1.2, c.2, fun hc => ?_, fun hc => ?_⟩
+    refine ⟨?_, c.1.2, c.2, fun hc => ?_, fun hc => ?_, fun hc => ?_⟩
     · rintro rfl; exact absurd c.1.1 (by decide)
-    · simpa using (q2 _ hc).1
+    · exact absurd (q2 _ hc).1 (by simp)
+    · exact absurd (q2 _ hc).1 (by simp)
     · simpa using (q1 _ (q2 _ hc).2).1
   · cases h
 

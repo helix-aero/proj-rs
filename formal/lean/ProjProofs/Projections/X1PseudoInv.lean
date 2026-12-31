@@ -174,13 +174,11 @@ theorem x1_moll (o : Moll ℝ) (hx : 0 < o.c_x) (hy : 0 < o.c_y) (hp : 0 < o.c_p
   · rw [neg_mul, mul_one_div_cancel hy.ne', arcsin_neg, arcsin_one, show -(π / 2) + -(π / 2) = -π by ring, sin_neg, sin_pi,
       neg_zero, add_zero, neg_div, neg_le_neg_iff, le_div_iff₀ hp]; linarith
 
-/-- **`moll`, `wag4`, `wag5` by name**: as built, the map is a region of the plane that the inverse takes one to one onto the
-whole globe (poles and date line apart). A piece of `moll` or `wag4` has exactly the area of what it shows. The ratio is the
-same everywhere on `wag5` too, but it is `0.8855`, the factor that Wagner puts on the latitude and that is not in the code. -/
+/-- **`moll` and `wag4` by name**: as built, the map is a region of the plane that the inverse takes one to one onto the
+whole globe (poles and date line apart), and every piece of the map has exactly the area of what it shows. -/
 theorem x1_moll_built (name : String) (params : Gen.engine.Params) (frame : Gen.engine.Frame ℝ)
-    (hn : name ∈ ["moll", "wag4", "wag5"]) :
-    ∃ K : Gen.engine.Kernel ℝ, build name params frame = .ok (some (step frame K)) ∧
-      ∃ c, (name ≠ "wag5" → c = 1) ∧ (name = "wag5" → |c - 0.8855| < 1e-4) ∧ Back K.inverse (globe 1) c := by
+    (hn : name ∈ ["moll", "wag4"]) :
+    ∃ K : Gen.engine.Kernel ℝ, build name params frame = .ok (some (step frame K)) ∧ Back K.inverse (globe 1) 1 := by
   have gen : ∀ p : ℝ, 0 < p → p ≤ π / 2 → ∃ K : Gen.engine.Kernel ℝ, moll_from_p frame p = step frame K ∧
       Back K.inverse (globe 1) 1 := by
     intro p h0 h1
@@ -207,15 +205,13 @@ theorem x1_moll_built (name : String) (params : Gen.engine.Params) (frame : Gen.
     simp only [e] at this
     exact this
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-  rcases hn with rfl | rfl | rfl
+  rcases hn with rfl | rfl
   · obtain ⟨K, h1, h2⟩ := gen (π / 2) (by positivity) le_rfl
-    refine ⟨K, ?_, 1, fun _ => rfl, by simp, h2⟩
+    refine ⟨K, ?_, h2⟩
     rw [← h1, ← fracPi2_real]; rfl
   · obtain ⟨K, h1, h2⟩ := gen (π / 3) (by positivity) (by linarith [pi_pos])
-    refine ⟨K, ?_, 1, fun _ => rfl, by simp, h2⟩
+    refine ⟨K, ?_, h2⟩
     rw [← h1, ← lit3]; rfl
-  · refine ⟨_, rfl, 4 / (0.90977 * 1.65014 * 3.00896), fun h => absurd rfl h, fun _ => by norm_num [abs_lt], ?_⟩
-    exact x1_moll (⟨0.90977, 1.65014, 3.00896⟩ : Moll ℝ) (by norm_num) (by norm_num) (by norm_num) (by linarith [pi_gt_d2])
 
 /-- The sinusoidal family `m θ + sin θ = n sin φ` with `m > 0`: exact area scale 1. -/
 theorem x1_gn_sinu (m n σ : ℝ) (hm : 0 < m) (hn : 0 < n) (hσ : σ ≤ 1) (hs : σ * n ≤ m * (π / 2) + 1) :

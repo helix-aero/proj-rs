@@ -17,6 +17,22 @@ rest is outside semver.
 - Corrected projections: `laea`, `aeqd`, `ccon`, `lcca`, `geos`, `krovak` on another ellipsoid than Bessel, `tmerczoned`, `som`,
   `lsat`, `misrsom`, `omerc` at 90 degrees, `tpeqd`, `bipc`, `gs48`, `lee_os`, `mil_os`, `alsk`, `gs50`, `weren`, `putp4p`, `somerc`,
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
+- `wag5` has the factor 0.8855 of Wagner V on the latitude, which PROJ leaves out: on the unit sphere `10 40` is at 0.1417 0.7456,
+  not 0.1370 0.8350. The inverse refuses a point beyond its poles.
+- The inverse of `vertoffset` with a slope along the longitude gives the height back on the other side of the antimeridian and with
+  `+lon_wrap`. It was wrong by the slope over a whole turn, as in PROJ.
+- `A.is_equivalent_to(B)` and `B.is_equivalent_to(A)` agree on names and values: a tolerance is relative to the larger of the two values,
+  and names are read in both orders.
+- A velocity GeoTIFF cut in the middle of its metadata, of its nodata value or of its keys is refused: it was read without the scale.
+- A text no longer stops the program: an accent in the name of a datum, `cct -d 70000`, 2,000 nested OGC URLs or suffixes of a name, `proj -d`
+  with a count too large. They are refused, or read.
+- A damaged grid file is refused before its sizes are trusted: GTX, NTv1, NTv2, GeoTIFF. A size could overflow, or ask for more memory than
+  the file can fill. Grids nested 100,000 deep no longer overflow the stack.
+- `tmerczoned` refuses a longitude or an easting too far to have a zone: it answered with zone 1. A NaN coordinate stays NaN in every projection.
+- `aeqd +guam` on a sphere uses the formulas of the sphere, as in PROJ: it stopped the program.
+- `affine` refuses a matrix whose determinant overflows when it is inverted, and `unitconvert` keeps a missing time as it is: PROJ gives 0 in both cases.
+- `projinfo -s A B`, `projinfo -t A B` and a third positional argument are refused, as in PROJ, as is a `--bbox` that is not finite.
+- `projsync` takes the name of a file after the last `/` or `\`: an address could name a file in another directory on Windows.
 - The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
 - A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
 - Twenty-five CRSs that PROJ accepts and cannot compute work: the EPSG methods 9817, 9826, 9828 and 9830 (`EPSG:2218` in Greenland, `EPSG:22700`

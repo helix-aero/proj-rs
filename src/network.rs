@@ -994,6 +994,10 @@ pub(crate) fn nonempty_env(key: &str) -> Option<String> {
     std::env::var(key).ok().filter(|value| !value.is_empty())
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/network.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::{

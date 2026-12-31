@@ -313,6 +313,10 @@ impl Mercator {
     }
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/merc.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

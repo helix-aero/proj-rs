@@ -54,6 +54,12 @@ proj-fwd-0138:3	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DE
 proj-fwd-0138:4	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0138:5	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0138:6	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:1	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:2	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:3	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:4	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:5	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:6	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0161:1	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0161:4	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
 proj-fwd-0161:5	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md

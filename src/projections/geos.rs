@@ -132,3 +132,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_geos.rs"]
+mod kani_proofs;

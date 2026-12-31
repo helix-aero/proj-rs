@@ -1262,7 +1262,10 @@ impl<P: GridProvider> Evaluator<P> {
         if self.geographic {
             // `1e300 - 2π == 1e300` and `inf - 2π == inf`: past this bound the loops never end.
             // PROJ's `fwd_prepare` already refuses |lam| > 10 radians before this code runs.
-            if !(x.abs() <= MAX_WRAPPED_LONGITUDE) {
+            if !(x.abs() <= MAX_WRAPPED_LONGITUDE)
+                || model_bounds.minx > MAX_WRAPPED_LONGITUDE
+                || model_bounds.maxx < -MAX_WRAPPED_LONGITUDE
+            {
                 return None;
             }
             while x < model_bounds.minx - eps {
@@ -1668,3 +1671,7 @@ impl Step for Model {
         (self.a, self.es)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/defmodel.rs"]
+mod kani_proofs;

@@ -3433,16 +3433,16 @@ fn write_wkt1_parameter(
 }
 
 fn morph_name_to_esri(name: &str) -> String {
-    for suffix in ["(m)", "(ftUS)", "(E-N)", "(N-E)"] {
-        if let Some(prefix) = name.strip_suffix(suffix) {
-            let mut morphed = morph_name_to_esri(prefix);
-            morphed.push_str(suffix);
-            return morphed;
-        }
+    let mut body = name;
+    while let Some(prefix) = ["(m)", "(ftUS)", "(E-N)", "(N-E)"]
+        .iter()
+        .find_map(|suffix| body.strip_suffix(suffix))
+    {
+        body = prefix;
     }
     let mut out = String::new();
     let mut underscore = false;
-    for ch in name.chars() {
+    for ch in body.chars() {
         if ch == '+' || ch == '-' || ch.is_ascii_alphanumeric() {
             if underscore && !out.is_empty() {
                 out.push('_');
@@ -3453,6 +3453,7 @@ fn morph_name_to_esri(name: &str) -> String {
             underscore = true;
         }
     }
+    out.push_str(&name[body.len()..]);
     out
 }
 

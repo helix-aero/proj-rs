@@ -12,6 +12,7 @@
     clippy::too_many_arguments,
     reason = "PROJ sources are transcribed with their coefficients and branches"
 )]
+#![cfg_attr(kani, recursion_limit = "1024")]
 #![allow(
     rustdoc::private_intra_doc_links,
     rustdoc::bare_urls,
@@ -97,6 +98,9 @@ mod helmert;
 pub mod info;
 #[doc(hidden)]
 pub mod iso19111;
+#[cfg(kani)]
+#[path = "../formal/kani/support.rs"]
+mod kani_support;
 mod lcc;
 #[doc(hidden)]
 pub mod listing;

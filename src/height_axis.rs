@@ -51,3 +51,7 @@ impl HeightAxis {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/height_axis.rs"]
+mod kani_proofs;

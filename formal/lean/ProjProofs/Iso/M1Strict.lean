@@ -50,7 +50,7 @@ theorem m1_strict_ignores_factor : ∃ l r : CoordinateSystem ℝ, l.is_equivale
     exact ⟨rfl, rfl⟩
   · unfold axes_direction_and_unit
     simp [CoordinateSystem.axes, VerticalCS.create_gravity_related_height, Axis.new, Axis.direction', Axis.unit',
-      UnitOfMeasure.conversion_to_si, UnitOfMeasure.new]
+      UnitOfMeasure.conversion_to_si, UnitOfMeasure.new, close_si_eq]
     norm_num [abs_of_neg]
 
 /-- With one factor for one unit name, the strict comparison does imply the loose one. -/
@@ -71,10 +71,10 @@ theorem m1_strict_implies_loose (l r : CoordinateSystem ℝ) (h : l.is_equivalen
   simp only [Bool.and_eq_true, decide_eq_true_eq] at q
   have e := u _ (Array.getElem_mem hl) _ (Array.getElem_mem hr) q.1.2
   rw [Bool.and_eq_true]
-  refine ⟨decide_eq_true q.1.1.2, decide_eq_true ?_⟩
-  show |l.axes[i].unit.factor - r.axes[i].unit.factor| ≤ 1.0e-10 * |l.axes[i].unit.factor|
-  rw [e, sub_self, abs_zero]
-  positivity
+  refine ⟨decide_eq_true q.1.1.2, ?_⟩
+  show close_si l.axes[i].unit.factor r.axes[i].unit.factor 1.0e-10 = true
+  rw [e]
+  exact close_si_refl _ _ (by norm_num)
 
 /-- Strictly equivalent geodetic frames have ellipsoids of one name and one shape, and one epoch, even when it is a shared EPSG code that makes their names agree. -/
 theorem m1_frame_strict_parts (l r : GeodeticReferenceFrame ℝ) (h : l.is_equivalent_to r = true) :

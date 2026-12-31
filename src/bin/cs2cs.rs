@@ -3142,6 +3142,10 @@ fn parse_inf_nan(text: &str) -> Option<(f64, usize)> {
     None
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/bin_cs2cs.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

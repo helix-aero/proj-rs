@@ -596,7 +596,7 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projsync.file_name_of {α : Type} [Num α] (url : String) : (Option String) := do
   let t'1 ← Rs.getO (Rs.split url (Rs.pChar '?')) 0
   let without_query := t'1
-  let t'2 ← Rs.getO (Rs.split without_query (Rs.pChar '/')).reverse 0
+  let t'2 ← Rs.getO (Rs.split without_query (Rs.pAny #['/', '\\'])).reverse 0
   let name := t'2
   if (((!name.isEmpty) && (decide (name ≠ "."))) && (decide (name ≠ ".."))) then some name else none
 

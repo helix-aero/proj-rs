@@ -304,3 +304,7 @@ pub(crate) fn build(
         },
     ))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_ortho.rs"]
+mod kani_proofs;

@@ -63,7 +63,7 @@ theorem overlap_once (rec' : BoundingBox ℝ → BoundingBox ℝ → Option (Bou
       else if b.west ≤ b.east then rec' b a else around a b := by
   have l : (180.0 : ℝ) = 180 := by norm_num
   unfold overlap.once flat around band
-  simp only [id_run, id_pure, num_eq, num_lt, num_gt, num_le, num_neg, num_max, num_min, num_sub, l, BoundingBox.new, decide_eq_true_eq, crosses_iff,
+  simp only [id_run, id_pure, num_eq, num_lt, num_gt, num_le, num_neg, num_max, num_min, num_sub, num_isNan, Bool.false_eq_true, false_or, l, BoundingBox.new, decide_eq_true_eq, crosses_iff,
     Bool.or_eq_true]
   split_ifs <;> try rfl
   cases rec' a ⟨b.west, b.south, 180, b.north⟩ <;> cases rec' a ⟨-180, b.south, b.east, b.north⟩ <;> rfl
@@ -85,7 +85,7 @@ theorem intersects_once (rec' : BoundingBox ℝ → BoundingBox ℝ → Bool) (a
     · rw [not_or] at h1; simp only [h1.1, h1.2, h2]; rfl
   rw [e]
   unfold intersects.once
-  simp only [id_run, id_pure, num_eq, num_lt, num_gt, num_le, num_neg, num_max, num_min, num_sub, l, crosses_iff]
+  simp only [id_run, id_pure, num_eq, num_lt, num_gt, num_le, num_neg, num_max, num_min, num_sub, num_isNan, Bool.false_eq_true, false_or, l, crosses_iff]
 
 /-- What `overlap` answers, without recursion. -/
 noncomputable def meet (a b : BoundingBox ℝ) : Option (BoundingBox ℝ) :=

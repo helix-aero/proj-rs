@@ -806,5 +806,9 @@ fn apply(operation: &Operation, coord: Coord, way: Direction) -> Result<Coord, T
     }
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/alternatives.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod equivalence_tests;

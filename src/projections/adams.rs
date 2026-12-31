@@ -294,3 +294,7 @@ pub(crate) fn build(
     };
     Ok(Some(classic_step(frame, Adams { mode })))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_adams.rs"]
+mod kani_proofs;

@@ -95,3 +95,7 @@ impl Kernel for Lcca {
         Ok((lam, self.meridian.inverse(distance + self.m0)))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_lcca.rs"]
+mod kani_proofs;

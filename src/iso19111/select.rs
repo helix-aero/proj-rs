@@ -2235,3 +2235,7 @@ pub(super) fn reproject_box(
     }
     bounds
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/select_order.rs"]
+mod kani_proofs;

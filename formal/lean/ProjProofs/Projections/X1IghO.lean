@@ -1076,7 +1076,7 @@ private theorem x1_ighoUnion : (⋃ i : Fin 12, (![box (-π) (deg (-90.0)) PHI_B
 
 /-- **`igh_o` by name**, the same map interrupted over the continents: the same. -/
 theorem _root_.ProjModel.Gen.projections.interrupt.x1_igho (params : Gen.engine.Params) (frame : Gen.engine.Frame ℝ) :
-    ∃ K : Gen.engine.Kernel ℝ, build "igh_o" params frame = .ok (some (Gen.engine.classic_step frame K)) ∧
+    ∃ K : Gen.engine.Kernel ℝ, Gen.projections.interrupt.build "igh_o" params frame = .ok (some (Gen.engine.classic_step frame K)) ∧
       Draws K.inverse (offSeams [-90.0, 60.0] [-60.0, 90.0]) := by
   refine ⟨(IghO.new : IghO ℝ).toKernel, rfl, ?_⟩
   show Draws (IghO.inverse IghO.new) _

@@ -713,6 +713,132 @@ fn a_node_without_data_leaves_the_velocity_of_the_others() {
     std::fs::remove_file(vertical).expect("the grid is removed");
 }
 
+/// A grid of 3 by 3 nodes, one degree apart, with 10 and 20 in its two samples. `last` names the tag whose
+/// value ends the file.
+fn velocity_tiff(last: u16) -> Vec<u8> {
+    let data: Vec<u8> = [10.0_f32, 20.0]
+        .repeat(9)
+        .iter()
+        .flat_map(|value| value.to_le_bytes())
+        .collect();
+    let doubles = |values: &[f64]| -> Vec<u8> {
+        values
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect()
+    };
+    let shorts = |values: &[u16]| -> Vec<u8> {
+        values
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect()
+    };
+    let item = |sample: u16, role: &str, value: &str| {
+        format!("<Item name=\"{role}\" sample=\"{sample}\" role=\"{role}\">{value}</Item>")
+    };
+    let metadata = format!(
+        "<GDALMetadata>{}{}{}{}{}{}</GDALMetadata>\0",
+        item(0, "description", "east_velocity"),
+        item(1, "description", "north_velocity"),
+        item(0, "unittype", "millimetres per year"),
+        item(1, "unittype", "millimetres per year"),
+        item(0, "scale", "100"),
+        item(1, "scale", "100"),
+    );
+    let long = |value: u32| (4_u16, 1_u32, value.to_le_bytes().to_vec());
+    let short = |value: u16| (3_u16, 1_u32, vec![value.to_le_bytes()[0], 0]);
+    let size = u32::try_from(data.len()).expect("a size");
+    let tags = [
+        (256, short(3)),
+        (257, short(3)),
+        (258, (3, 2, shorts(&[32, 32]))),
+        (259, short(1)),
+        (262, short(1)),
+        (273, (4, 18, data)),
+        (277, short(2)),
+        (278, short(3)),
+        (279, long(size)),
+        (284, short(1)),
+        (339, (3, 2, shorts(&[3, 3]))),
+        (33550, (12, 3, doubles(&[1.0, 1.0, 0.0]))),
+        (33922, (12, 6, doubles(&[0.0, 0.0, 0.0, 9.0, 52.0, 0.0]))),
+        (34735, (3, 8, shorts(&[1, 1, 0, 1, 1024, 0, 1, 2]))),
+        (
+            42112,
+            (
+                2,
+                u32::try_from(metadata.len()).expect("a size"),
+                metadata.into_bytes(),
+            ),
+        ),
+        (42113, (2, 8, b"-9999.0\0".to_vec())),
+    ];
+    let mut order: Vec<usize> = (0..tags.len()).collect();
+    order.sort_by_key(|index| tags[*index].0 == last);
+    let mut at = 8 + 2 + 12 * tags.len() + 4;
+    let mut places = vec![0; tags.len()];
+    let mut values: Vec<u8> = Vec::new();
+    for index in order {
+        let bytes = &tags[index].1 .2;
+        if bytes.len() > 4 {
+            places[index] = at;
+            at += bytes.len();
+            values.extend(bytes);
+        }
+    }
+    let mut file = b"II*\0\x08\0\0\0".to_vec();
+    file.extend(u16::try_from(tags.len()).expect("a count").to_le_bytes());
+    for ((tag, (kind, count, bytes)), place) in tags.iter().zip(places) {
+        let strip = *tag == 273;
+        file.extend(u16::to_le_bytes(*tag));
+        file.extend(u16::to_le_bytes(*kind));
+        file.extend(u32::to_le_bytes(if strip { 1 } else { *count }));
+        if place == 0 {
+            let mut inline = bytes.clone();
+            inline.resize(4, 0);
+            file.extend(inline);
+        } else {
+            file.extend(u32::try_from(place).expect("a place").to_le_bytes());
+        }
+    }
+    file.extend([0; 4]);
+    file.extend(values);
+    file
+}
+
+/// 10 and 20 scaled by 100 are 1 m a year to the east and 2 m to the north. A file cut in the middle of the
+/// scale, of the marker of the missing nodes or of the keys of its system is refused, not read without them.
+#[test]
+fn a_velocity_file_cut_in_a_tag_is_refused() {
+    let (horizontal, vertical) = velocity_grids("cut-tag", [0.0; 4]);
+    let grid = std::env::temp_dir().join(format!("proj-rs-cut-tag-{}.tif", std::process::id()));
+    let definition = format!(
+        "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=cart +ellps=GRS80 \
+         +step +proj=deformation +dt=1 +ellps=GRS80 +xy_grids={} +z_grids={} \
+         +step +inv +proj=cart +ellps=GRS80 +step +proj=unitconvert +xy_in=rad +xy_out=deg",
+        grid.display(),
+        vertical.display()
+    );
+    let (a, es) = (6_378_137.0_f64, 0.006_694_380_022_9);
+    let sine = 51.0_f64.to_radians().sin();
+    let w = 1.0 - es * sine * sine;
+    let east = (w.sqrt() / (a * (1.0 - sine * sine).sqrt())).to_degrees();
+    let north = (2.0 * w * w.sqrt() / (a * (1.0 - es))).to_degrees();
+    for last in [34735, 42112, 42113] {
+        let whole = velocity_tiff(last);
+        std::fs::write(&grid, &whole).expect("the grid is written");
+        assert_eq!(
+            cct(&definition, "10.5 51 0 0"),
+            format!("{:.6} {:.6} 0.000000", 10.5 + east, 51.0 + north)
+        );
+        std::fs::write(&grid, &whole[..whole.len() - 3]).expect("the grid is written");
+        assert_eq!(cct(&definition, "10.5 51 0 0"), "", "{last}");
+    }
+    for path in [&grid, &horizontal, &vertical] {
+        std::fs::remove_file(path).expect("the grid is removed");
+    }
+}
+
 #[test]
 fn a_rotated_system_names_the_shift_of_its_datum() {
     let text = run(

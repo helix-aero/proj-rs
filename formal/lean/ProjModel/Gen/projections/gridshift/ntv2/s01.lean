@@ -60,22 +60,24 @@ deriving Inhabited
     let t'6 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ gs_count ∧ gs_count ≤ (2 ^ 64 - 1) then Except.ok gs_count else Except.error ())
     let t'7 ← Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (t'6 * (16 : Int))) ()
     let bytes_len := t'7
-    if (Int.ofNat bytes.size) < (cursor + bytes_len) then
+    let t'8 ← Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (cursor + bytes_len)) ()
+    let end' := t'8
+    if (Int.ofNat bytes.size) < end' then
       throw ()
-    let data := Rs.slice bytes cursor (cursor + bytes_len)
-    cursor := cursor + bytes_len
-    let t'8 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ columns ∧ columns ≤ (2 ^ 64 - 1) then Except.ok columns else Except.error ())
-    let cols_us := t'8
-    let t'9 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ rows ∧ rows ≤ (2 ^ 64 - 1) then Except.ok rows else Except.error ())
-    let rows_us := t'9
+    let data := Rs.slice bytes cursor end'
+    cursor := end'
+    let t'9 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ columns ∧ columns ≤ (2 ^ 64 - 1) then Except.ok columns else Except.error ())
+    let cols_us := t'9
+    let t'10 ← Except.mapError (fun (_ : Unit) => ()) (if 0 ≤ rows ∧ rows ≤ (2 ^ 64 - 1) then Except.ok rows else Except.error ())
+    let rows_us := t'10
     let mut samples := Array.replicate (Int.toNat ((rows_us * cols_us) * (2 : Int))) (0.0 : α)
     for row in Rs.rangeI (0 : Int) rows_us do
       for col in Rs.rangeI (0 : Int) cols_us do
         let record := ((row * cols_us) + col) * (4 : Int)
-        let t'10 ← (Gen.projections.gridshift.ntv2.read_f32_at (α := α)) data record order
-        let lat := t'10
-        let t'11 ← (Gen.projections.gridshift.ntv2.read_f32_at (α := α)) data (record + (1 : Int)) order
-        let lon := t'11
+        let t'11 ← (Gen.projections.gridshift.ntv2.read_f32_at (α := α)) data record order
+        let lat := t'11
+        let t'12 ← (Gen.projections.gridshift.ntv2.read_f32_at (α := α)) data (record + (1 : Int)) order
+        let lon := t'12
         let dest_col := (cols_us - (1 : Int)) - col
         let dest := ((row * cols_us) + dest_col) * (2 : Int)
         samples := Rs.setIdx samples dest ((Gen.projections.gridshift.ntv2.seconds_to_rad (α := α)) lat)

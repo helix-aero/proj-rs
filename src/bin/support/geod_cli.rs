@@ -605,3 +605,7 @@ fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     }
     Some(line)
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/bin_geod_cli.rs"]
+mod kani_proofs;

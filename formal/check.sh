@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that the Lean model is the one of the source, that the proofs hold on the usual axioms, that the model
-# compiled computes what the Rust computes, then the TLA+ models.
+# compiled computes what the Rust computes, then the Kani harnesses, the Verus proofs and the TLA+ models.
 #   check.sh [--write]   --write: writes the model and STATUS.md again first
 set -euo pipefail
 
@@ -16,6 +16,10 @@ cargo build --release --manifest-path formal/extract/Cargo.toml
 # shellcheck disable=SC2086
 formal/extract/target/release/proj-formal-extract $mode "$root"
 python3 formal/status.py $mode
+python3 formal/lost.py --check
+python3 formal/sites.py $mode
+python3 formal/columns.py $mode
+python3 formal/gaps.py $mode
 
 echo "== proofs"
 if grep -rnwE 'sorry|native_decide|unsafe|^axiom' formal/lean/ProjProofs --include='*.lean'; then
@@ -51,6 +55,12 @@ while :; do
 done
 grep '^opaque' "$out/oracle.err" | sort | uniq -c || true
 tail -2 "$out/oracle.txt"
+
+echo "== Kani"
+formal/kani.sh
+
+echo "== Verus"
+formal/verus.sh
 
 echo "== TLA+"
 formal/tla/check.sh

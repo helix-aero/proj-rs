@@ -22,12 +22,12 @@ theorem inverse_coeffs_spec (c : Coeffs ℝ) :
       c.s13 * (c.s21 * c.s32 - c.s22 * c.s31) := by
     simp [Coeffs.matrix, Matrix.det_fin_three]; ring
   constructor
-  · simp only [inverse_coeffs, id_run, id_pure, num_eq, num_ofScientific, zero_lit, num_add, num_sub, num_mul, num_neg, hdet]
+  · simp only [inverse_coeffs, num_isFinite, not_true_eq_false, or_false, id_run, id_pure, num_eq, num_ofScientific, zero_lit, num_add, num_sub, num_mul, num_neg, hdet]
     split_ifs with h
     · exact iff_of_true rfl h
     · exact iff_of_false (by simp) h
   · intro r hr
-    simp only [inverse_coeffs, id_run, id_pure, num_eq, num_ofScientific, zero_lit, one_lit, num_add, num_sub, num_mul, num_neg, num_div] at hr
+    simp only [inverse_coeffs, num_isFinite, not_true_eq_false, or_false, id_run, id_pure, num_eq, num_ofScientific, zero_lit, one_lit, num_add, num_sub, num_mul, num_neg, num_div] at hr
     split_ifs at hr with h
     push Not at h
     obtain ⟨h1, h2⟩ := h
@@ -73,20 +73,51 @@ theorem Affine.no_inverse (self : Affine ℝ) (hr : self.reverse = none) (c : Ge
     self.inverse_raw c = .error .NoInverse := by
   simp only [inverse_raw, hr]; rfl
 
-/-- `vertoffset` without `+lon_wrap` gives the point back, for any central meridian, prime meridian and vertical unit. -/
+/-- `vertoffset` gives the point back, for any central meridian, prime meridian, vertical unit and `+lon_wrap`, but for the meridian
+opposite to `+lon_0` when there is a wrap: the slope in longitude has a step there. PROJ 9.9.1 loses the height by the slope over a whole
+turn as soon as the wrap moves the longitude. -/
 theorem VertOffset.round_trip (self : VertOffset ℝ) (c q : Gen.engine.Coord ℝ) (hr : self.frame.prepare = .Run) (hg : self.frame.geoc = false)
-    (hv : self.frame.vto_meter * self.frame.vfr_meter = 1) (hw : self.frame.lon_wrap = none)
+    (hv : self.frame.vto_meter * self.frame.vfr_meter = 1)
+    (hw : self.frame.lon_wrap = none ∨ self.frame.over = false ∧
+      |angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)| < Real.pi - 1.0e-12)
     (h1 : |c.x| < Real.pi - 1.0e-12) (h2 : |c.y| ≤ Real.pi / 2) (ok : self.forward c = .ok q) : self.inverse q = .ok c := by
   obtain ⟨x, y, z, t⟩ := c
-  simp only at h1 h2
+  simp only at h1 h2 hw
   have hp := Gen.engine.prepare_forward_ok self.frame x y hr hg (by norm_num at h1 ⊢; linarith) h2
   have hf := Gen.engine.finish_prepare self.frame x y _ _ hr hg h1 h2 hp
+  obtain ⟨lam, hl⟩ : ∃ l, l = (if self.frame.over = true then x - self.frame.from_greenwich - self.frame.lam0
+    else angle.adjlon (x - self.frame.from_greenwich - self.frame.lam0)) := ⟨_, rfl⟩
+  rw [← hl] at hp hf
   simp only [forward, hp, bind, Except.bind, pure, Except.pure] at ok
   cases ok
-  have w (l : ℝ) : engine.wrap_longitude self.frame.lon_wrap l = l := by rw [hw]; rfl
-  simp only [inverse, w, num_add, num_sub, num_mul, add_sub_cancel_right]
-  rw [show finish_angular self.frame _ _ = (x, y) from hf]
-  simp only [← mul_assoc, hv, one_mul, add_sub_cancel_right]
+  have back : (if ¬ self.frame.over = true then
+      angle.adjlon (Gen.engine.wrap_longitude self.frame.lon_wrap (lam + self.frame.lam0) - self.frame.lam0)
+      else Gen.engine.wrap_longitude self.frame.lon_wrap (lam + self.frame.lam0) - self.frame.lam0) = lam := by
+    rcases hw with hw | ⟨ho, hw⟩
+    · have w (l : ℝ) : engine.wrap_longitude self.frame.lon_wrap l = l := by rw [hw]; rfl
+      rw [w, add_sub_cancel_right]
+      cases ho : self.frame.over
+      · simp only [ho, Bool.false_eq_true, if_false] at hl
+        simp only [Bool.false_eq_true, not_false_eq_true, if_true]
+        rw [hl, angle.adjlon_idem]
+      · simp
+    · simp only [ho, Bool.false_eq_true, if_false] at hl
+      rw [← hl] at hw
+      simp only [ho, Bool.false_eq_true, not_false_eq_true, if_true]
+      cases hc : self.frame.lon_wrap with
+      | none =>
+        have w (l : ℝ) : engine.wrap_longitude none l = l := rfl
+        rw [w, add_sub_cancel_right, hl, angle.adjlon_idem]
+      | some center =>
+        obtain ⟨k, hk⟩ := (Gen.engine.wrap_longitude_spec center (lam + self.frame.lam0)).1
+        rw [hk, show lam + self.frame.lam0 - 2 * Real.pi * k - self.frame.lam0 = lam + 2 * Real.pi * ((-k : ℤ) : ℝ) by push_cast; ring,
+          angle.adjlon_add_turns lam _ hw]
+  unfold VertOffset.inverse
+  simp only [id_run, id_pure, bind, Except.bind, pure, Except.pure, num_add, num_sub, num_mul] at back ⊢
+  have hz : self.frame.vto_meter * (self.frame.vfr_meter * (z + self.offset y lam + self.frame.z0)) - self.frame.z0 = z + self.offset y lam := by
+    rw [← mul_assoc, hv, one_mul, add_sub_cancel_right]
+  have hf' : finish_angular self.frame lam y = (x, y) := hf
+  split_ifs at back ⊢ <;> simp only [back, hz, add_sub_cancel_right, hf']
 
 /-- The surface of `vertoffset` is the plane offset at the origin, and turns around it. -/
 theorem VertOffset.offset_origin (self : VertOffset ℝ) : self.offset self.frame.phi0 0 = self.zoff := by

@@ -409,6 +409,10 @@ const PTRS: [usize; 37] = [
     108, 108, 108, 129, 129, 129, 150, 150, 150, 150, 150, 150,
 ];
 
+#[cfg(kani)]
+#[path = "../formal/kani/projmath.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

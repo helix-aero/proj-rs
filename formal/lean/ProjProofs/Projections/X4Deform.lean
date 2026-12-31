@@ -287,11 +287,15 @@ theorem x4_both (self : Evaluator ℝ) (geo : Bool) (x y z t : ℝ) (p : Pass) (
   cases geo
   on_goal 2 =>
     have mx : Num.abs x ≤ (MAX_WRAPPED_LONGITUDE : ℝ) := (small rfl).trans (le_of_eq (by unfold MAX_WRAPPED_LONGITUDE; norm_num))
+    have b1 : ¬ (x4_box true self.model.extent).minx > (MAX_WRAPPED_LONGITUDE : ℝ) := by
+      have := le_abs_self x; have mx' : |x| ≤ (MAX_WRAPPED_LONGITUDE : ℝ) := mx; linarith [hx.1]
+    have b2 : ¬ (x4_box true self.model.extent).maxx < -(MAX_WRAPPED_LONGITUDE : ℝ) := by
+      have := neg_abs_le x; have mx' : |x| ≤ (MAX_WRAPPED_LONGITUDE : ℝ) := mx; linarith [hx.2]
     have l1 : ¬ x < (x4_box true self.model.extent).minx - eps := by linarith [hx.1]
     have l2 : ¬ x > (x4_box true self.model.extent).maxx + eps := by linarith [hx.2]
     have L1 := x4_idle x (fun s => s < (x4_box true self.model.extent).minx - eps) (fun s => s + 2.0 * Num.pi) l1
     have L2 := x4_idle x (fun s => s > (x4_box true self.model.extent).maxx + eps) (fun s => s - 2.0 * Num.pi) l2
-    simp only [if_true, mx, not_true_eq_false, if_false]
+    simp only [if_true, mx, b1, b2, or_self, not_true_eq_false, if_false]
     rw [L1]
     simp only [Option.bind_eq_bind, Option.bind_some]
     rw [L2]

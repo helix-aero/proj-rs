@@ -49,7 +49,7 @@ impl Kernel for Zoned {
         }
         // Bias the lower bound inclusive and the upper bound exclusive.
         const EPS: f64 = 1e-12;
-        let zone = trunc_i32(lam / self.zone_width + EPS) + 1;
+        let zone = whole_zone(lam / self.zone_width + EPS)? + 1;
         let center = (f64::from(zone) - 0.5) * self.zone_width;
         let xy = self
             .tmerc
@@ -62,7 +62,7 @@ impl Kernel for Zoned {
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        let zone = trunc_i32(x / self.offset + 0.5);
+        let zone = whole_zone(x / self.offset + 0.5)?;
         let (offset, lat) = self.inverse_in(zone, x, y)?;
         if self.overlap {
             // The easting may also be one of the next zone. Only a point that belongs to a single
@@ -148,19 +148,20 @@ fn step_err(error: ProjectionError) -> TransformError {
     }
 }
 
-/// C++ `static_cast<int>` truncates toward zero.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::as_conversions,
-    reason = "zone index matches PROJ's cast of a small finite quotient to int"
+    reason = "the range was checked against i32"
 )]
-fn trunc_i32(value: f64) -> i32 {
-    if !value.is_finite() {
-        return 0;
-    }
+fn whole_zone(value: f64) -> Result<i32, TransformError> {
     let truncated = value.trunc();
-    if truncated < f64::from(i32::MIN) || truncated > f64::from(i32::MAX) {
-        return 0;
+    if truncated.abs() < f64::from(i32::MAX) {
+        Ok(truncated as i32)
+    } else {
+        Err(TransformError::OutsideDomain)
     }
-    truncated as i32
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_tmerczoned.rs"]
+mod kani_proofs;

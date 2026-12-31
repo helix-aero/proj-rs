@@ -112,8 +112,8 @@ theorem m5_measures_same_si (a b : Measure ℝ) (c : equiv.Equivalence) (hc : c 
   unfold measures_equivalent
   simp only [id_run, id_pure, id_bind, hc, ite_false, h]
   have i : Num.isInfinite b.si_value = false := rfl
-  have z : Num.abs (b.si_value - b.si_value) ≤ (2.0e-10 : ℝ) * Num.abs b.si_value := by
-    show |b.si_value - b.si_value| ≤ (2.0e-10 : ℝ) * |b.si_value|
+  have z : Num.abs (b.si_value - b.si_value) ≤ (2.0e-10 : ℝ) * Num.max (Num.abs b.si_value) (Num.abs b.si_value) := by
+    show |b.si_value - b.si_value| ≤ (2.0e-10 : ℝ) * max |b.si_value| |b.si_value|
     rw [sub_self, abs_zero]
     positivity
   simp only [i, z, ite_true]

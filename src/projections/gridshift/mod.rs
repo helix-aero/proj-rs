@@ -147,6 +147,7 @@ struct Node {
 }
 
 impl Node {
+    // verus-mirror:start node_value
     fn value(&self, sample: usize, x: i32, y: i32) -> Option<f32> {
         if x < 0 || y < 0 || x >= self.width || y >= self.height || sample >= self.spp {
             return None;
@@ -169,6 +170,7 @@ impl Node {
         }
         Some(raw)
     }
+    // verus-mirror:end node_value
 
     fn nodata_value(&self, value: f32) -> bool {
         self.nodata.is_some_and(|nodata| value == nodata) || value.is_nan()
@@ -1009,6 +1011,7 @@ impl GridSet {
         Ok(set)
     }
 
+    // verus-mirror:start gridset_from_gtx
     fn from_gtx(bytes: &[u8]) -> Result<Self, Fail> {
         if bytes.len() < 40 {
             return Err(Fail::Invalid);
@@ -1034,7 +1037,11 @@ impl GridSet {
         let width_us = usize::try_from(columns).map_err(|_| Fail::Invalid)?;
         let height_us = usize::try_from(rows).map_err(|_| Fail::Invalid)?;
         let count = width_us.checked_mul(height_us).ok_or(Fail::Invalid)?;
-        let data = bytes.get(40..40 + count * 4).ok_or(Fail::Invalid)?;
+        let end = count
+            .checked_mul(4)
+            .and_then(|size| size.checked_add(40))
+            .ok_or(Fail::Invalid)?;
+        let data = bytes.get(40..end).ok_or(Fail::Invalid)?;
         let mut samples = Vec::with_capacity(count);
         for index in 0..count {
             let mut value = be_f32(data, index * 4)?;
@@ -1080,7 +1087,9 @@ impl GridSet {
         }
         Ok(set)
     }
+    // verus-mirror:end gridset_from_gtx
 
+    // verus-mirror:start gridset_from_ctable2
     fn from_ctable2(bytes: &[u8]) -> Result<Self, Fail> {
         if bytes.len() < 160 || !is_ctable2(bytes) {
             return Err(Fail::Invalid);
@@ -1151,7 +1160,9 @@ impl GridSet {
         }
         Ok(set)
     }
+    // verus-mirror:end gridset_from_ctable2
 
+    // verus-mirror:start gridset_insert
     fn insert(&mut self, mut node: Node, attach: Attach) {
         let own_type = node.own_meta(-1, "TYPE");
         node.inherit = if own_type.is_empty() {
@@ -1194,42 +1205,54 @@ impl GridSet {
             self.note_root(id);
         }
     }
+    // verus-mirror:end gridset_insert
 
+    // verus-mirror:start gridset_note_root
     fn note_root(&mut self, id: usize) {
         if self.first_root.is_none() {
             self.first_root = Some(id);
         }
     }
+    // verus-mirror:end gridset_note_root
 
+    // verus-mirror:start gridset_nest
     fn nest(&mut self, parent: usize, id: usize) {
         let extent = self.nodes[id].extent;
-        let host = self.nodes[parent]
+        let mut place = parent;
+        while let Some(child) = self.nodes[place]
             .children
             .iter()
             .copied()
-            .find(|&child| self.nodes[child].extent.contains(extent));
-        if let Some(child) = host {
-            self.nest(child, id);
-        } else {
-            self.nodes[parent].children.push(id);
+            .find(|&child| self.nodes[child].extent.contains(extent))
+        {
+            place = child;
         }
+        self.nodes[place].children.push(id);
     }
+    // verus-mirror:end gridset_nest
 
+    // verus-mirror:start gridset_find_name
     fn find_name(&self, name: &str, skip: usize) -> Option<usize> {
         self.nodes
             .iter()
             .enumerate()
             .find_map(|(index, node)| (index != skip && node.grid_name == name).then_some(index))
     }
+    // verus-mirror:end gridset_find_name
 
+    // verus-mirror:start gridset_local_type
     fn local_type(&self, id: usize) -> String {
         self.nodes[id].own_meta(-1, "TYPE")
     }
+    // verus-mirror:end gridset_local_type
 
+    // verus-mirror:start gridset_kind_of
     fn kind_of(&self, id: usize) -> String {
         self.meta_of(id, -1, "TYPE")
     }
+    // verus-mirror:end gridset_kind_of
 
+    // verus-mirror:start gridset_meta_of
     fn meta_of(&self, id: usize, sample: i32, key: &str) -> String {
         let own = self.nodes[id].own_meta(sample, key);
         if !own.is_empty() {
@@ -1240,7 +1263,9 @@ impl GridSet {
         }
         String::new()
     }
+    // verus-mirror:end gridset_meta_of
 
+    // verus-mirror:start gridset_locate
     fn locate(&self, x: f64, y: f64, eps_mode: Eps) -> Option<Hit> {
         if self.null {
             return Some(Hit::Null);
@@ -1256,7 +1281,9 @@ impl GridSet {
         }
         None
     }
+    // verus-mirror:end gridset_locate
 
+    // verus-mirror:start gridset_locate_type
     fn locate_type(&self, kind: &str, x: f64, y: f64) -> Option<Hit> {
         if self.null {
             return Some(Hit::Null);
@@ -1271,19 +1298,32 @@ impl GridSet {
         }
         None
     }
+    // verus-mirror:end gridset_locate_type
 
+    // verus-mirror:start gridset_deepest
     fn deepest(&self, id: usize, x: f64, y: f64, eps_mode: Eps) -> usize {
+        let mut place = id;
+        while let Some(child) = self.child_at(place, x, y, eps_mode) {
+            place = child;
+        }
+        place
+    }
+    // verus-mirror:end gridset_deepest
+
+    // verus-mirror:start gridset_child_at
+    fn child_at(&self, id: usize, x: f64, y: f64, eps_mode: Eps) -> Option<usize> {
         for &child in &self.nodes[id].children {
             let eps = match eps_mode {
                 Eps::Horizontal => self.nodes[child].extent.epsilon(),
                 Eps::Strict => 0.0,
             };
             if point_in(self.nodes[child].extent, x, y, eps) {
-                return self.deepest(child, x, y, eps_mode);
+                return Some(child);
             }
         }
-        id
+        None
     }
+    // verus-mirror:end gridset_child_at
 }
 
 #[derive(Clone, Copy)]
@@ -1570,6 +1610,7 @@ fn round_factor(raw: f32, factor: f64) -> f64 {
     f64::from(f32_from_f64(f64::from(raw) * factor))
 }
 
+// verus-mirror:start snap_index
 fn snap_index(index: i32, fraction: f64, limit: i32) -> Option<(i32, f64)> {
     if index < 0 {
         if index == -1 && fraction > 1.0 - 10.0 * REL {
@@ -1587,7 +1628,9 @@ fn snap_index(index: i32, fraction: f64, limit: i32) -> Option<(i32, f64)> {
         Some((index, fraction))
     }
 }
+// verus-mirror:end snap_index
 
+// verus-mirror:start h_corner
 fn h_corner(node: &Node, x: i32, y: i32) -> Option<(f64, f64)> {
     let spec = node.horizontal.as_ref()?;
     let lat = node.value(spec.lat, x, y)?;
@@ -1602,7 +1645,9 @@ fn h_corner(node: &Node, x: i32, y: i32) -> Option<(f64, f64)> {
     }
     Some((lon_r, lat_r))
 }
+// verus-mirror:end h_corner
 
+// verus-mirror:start h_interpolate
 fn h_interpolate(node: &Node, east: f64, north: f64) -> Option<(f64, f64)> {
     let x = east / node.extent.res_x;
     let y = north / node.extent.res_y;
@@ -1630,6 +1675,7 @@ fn h_interpolate(node: &Node, east: f64, north: f64) -> Option<(f64, f64)> {
         west * lat00 + east_w * lat10 + north_w * lat01 + north_e * lat11,
     ))
 }
+// verus-mirror:end h_interpolate
 
 fn h_normalize(extent: Extent, lon: f64, lat: f64) -> (f64, f64) {
     let eps = extent.epsilon();
@@ -1774,6 +1820,7 @@ fn plan_for(set: &GridSet, id: usize, kind: &str, interp: &Interp, height: Heigh
     })
 }
 
+// verus-mirror:start sample_raw
 fn sample_raw(node: &Node, sample: usize, x: i32, y: i32) -> Option<f64> {
     let value = node.value(sample, x, y)?;
     if node.nodata_value(value) {
@@ -1781,7 +1828,9 @@ fn sample_raw(node: &Node, sample: usize, x: i32, y: i32) -> Option<f64> {
     }
     Some(f64::from(value))
 }
+// verus-mirror:end sample_raw
 
+// verus-mirror:start g_interpolate
 fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Option<Shift> {
     let node = &set.nodes[id];
     let extent = node.extent;
@@ -1829,9 +1878,11 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
         Some(quadratic(fy, rows[0], rows[1], rows[2]))
     })
 }
+// verus-mirror:end g_interpolate
 
 /// A height next to a node without data: the bilinear weights of the nodes that have some, as in
 /// `vgridshift`. `None` when no node counts.
+// verus-mirror:start remaining_corners
 fn remaining_corners(
     node: &Node,
     sample: usize,
@@ -1854,9 +1905,11 @@ fn remaining_corners(
     }
     (total > 0.0).then_some(sum / total)
 }
+// verus-mirror:end remaining_corners
 
 /// The shift of a plan, where `take` interpolates one sample: `None` when a node it needs has no
 /// data.
+// verus-mirror:start g_shift
 fn g_shift(plan: &Plan, take: impl Fn(usize) -> Option<f64>) -> Option<Shift> {
     let (Some(x), Some(y)) = (plan.x, plan.y) else {
         return Some(Shift {
@@ -1878,6 +1931,7 @@ fn g_shift(plan: &Plan, take: impl Fn(usize) -> Option<f64>) -> Option<Shift> {
     };
     Some(finish_shift(shift, plan))
 }
+// verus-mirror:end g_shift
 
 fn finish_shift(mut shift: Shift, plan: &Plan) -> Shift {
     if plan.x.is_some() && plan.y.is_some() && !plan.easting {
@@ -1910,6 +1964,7 @@ fn v_sample(node: &Node, lon: f64, lat: f64) -> Result<f64, TransformError> {
     bilinear_sample(node, node.vertical.unwrap_or(0), lon, lat)
 }
 
+// verus-mirror:start bilinear_sample
 fn bilinear_sample(node: &Node, sample: usize, lon: f64, lat: f64) -> Result<f64, TransformError> {
     let extent = node.extent;
     if !extent.geographic {
@@ -1986,6 +2041,7 @@ fn bilinear_sample(node: &Node, sample: usize, lon: f64, lat: f64) -> Result<f64
     }
     Ok(sum / weight)
 }
+// verus-mirror:end bilinear_sample
 
 impl Step for Horizontal {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
@@ -2333,47 +2389,59 @@ impl Generic {
     }
 }
 
+// verus-mirror:start gs_le_f64
 fn le_f64(bytes: &[u8], offset: usize) -> Result<f64, Fail> {
     let slice = bytes.get(offset..offset + 8).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 8];
     raw.copy_from_slice(slice);
     Ok(f64::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_f64
 
+// verus-mirror:start gs_le_f32
 fn le_f32(bytes: &[u8], offset: usize) -> Result<f32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(f32::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_f32
 
+// verus-mirror:start gs_le_i32
 fn le_i32(bytes: &[u8], offset: usize) -> Result<i32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(i32::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_i32
 
+// verus-mirror:start gs_be_f64
 fn be_f64(bytes: &[u8], offset: usize) -> Result<f64, Fail> {
     let slice = bytes.get(offset..offset + 8).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 8];
     raw.copy_from_slice(slice);
     Ok(f64::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_f64
 
+// verus-mirror:start gs_be_f32
 fn be_f32(bytes: &[u8], offset: usize) -> Result<f32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(f32::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_f32
 
+// verus-mirror:start gs_be_i32
 fn be_i32(bytes: &[u8], offset: usize) -> Result<i32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(i32::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_i32
 
 struct XyzShift {
     sets: GridSets,
@@ -2566,6 +2634,10 @@ impl Step for XyzShift {
         (self.a, self.es)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/gridshift.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

@@ -25,12 +25,21 @@ theorem convert_time_inverse_swaps (α : Type) [Num α] (t : α) (a b : Option T
     convert_time_inverse t a b = convert_time t b a := by
   cases a <;> cases b <;> rfl
 
+/-- A time that is not finite is kept as it is, both ways. -/
+theorem convert_time_kept (α : Type) [Num α] (t : α) (a b : Option TimeUnit) (h : Num.isFinite t = false) :
+    convert_time t a b = t ∧ convert_time_inverse t a b = t := by
+  unfold convert_time convert_time_inverse
+  rw [ite_eq_left (by rw [h]; decide), ite_eq_left (by rw [h]; decide)]
+  exact ⟨rfl, rfl⟩
+
 /-- Through the modified Julian date; a date without its hour first rounds to the day of the unit it comes from. -/
-theorem convert_time_eq (α : Type) [Num α] (t : α) (a b : Option TimeUnit) :
+theorem convert_time_eq (α : Type) [Num α] (t : α) (a b : Option TimeUnit) (h : Num.isFinite t = true) :
     convert_time t a b =
       b.elim (a.elim t (fun u => TimeUnit.to_mjd u t)) (fun u => TimeUnit.leave_mjd u
         (if u = .Yyyymmdd then a.elim t (fun v => TimeUnit.to_mjd v t) + (a.map TimeUnit.day_rounding).getD 0.0
           else a.elim t (fun v => TimeUnit.to_mjd v t))) := by
+  unfold convert_time
+  rw [ite_eq_right (not_not.2 h)]
   cases a <;> rcases b with _ | u <;> first | rfl | (cases u <;> rfl)
 
 theorem convert_time_round_trip (t : ℝ) (a b : Option TimeUnit) (ha : TimeUnit.Linear a) (hb : TimeUnit.Linear b) :
@@ -39,7 +48,7 @@ theorem convert_time_round_trip (t : ℝ) (a b : Option TimeUnit) (ha : TimeUnit
   have m2 (x : ℝ) : TimeUnit.leave_mjd .Mjd x = x := rfl
   have g1 (x : ℝ) := (gps_week_to_mjd x).2.1
   have g2 (x : ℝ) := (gps_week_to_mjd 0).2.2 x
-  rw [convert_time_inverse_swaps, convert_time_eq, convert_time_eq]
+  rw [convert_time_inverse_swaps, convert_time_eq _ _ _ _ rfl, convert_time_eq _ _ _ _ rfl]
   rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
     simp only [Option.elim_none, Option.elim_some, reduceCtorEq, ite_false, m1, m2, g1, g2]
 

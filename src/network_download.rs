@@ -274,3 +274,7 @@ fn chunk_size() -> u64 {
 fn usize_of(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/network_download.rs"]
+mod kani_proofs;

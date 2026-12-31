@@ -220,8 +220,8 @@ theorem m3_crs_from_ogc_auto (t : String) (c : Crs α) (h : crs_from_ogc_auto t 
     · cases h
 
 /-- A URL without one of the OGC prefixes is refused. -/
-theorem m3_import_ogc_crs_url (t : String) (db : Db) (h : is_ogc_crs_url (α := α) t = false) :
-    ∃ e, import_ogc_crs_url t db = .error e := by
+theorem m3_import_ogc_crs_url (t : String) (db : Db) (levels : ℤ) (h : is_ogc_crs_url (α := α) t = false) :
+    ∃ e, import_ogc_crs_url t db levels = .error e := by
   unfold is_ogc_crs_url at h
   unfold import_ogc_crs_url import_ogc_crs_url.once
   have k : (OGC_CRS_URL_PREFIXES (α := α) : Array String).find? (fun p => Rs.startsWith t (Rs.pStr p)) = none := by

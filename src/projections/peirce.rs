@@ -438,3 +438,7 @@ fn scroll_shift(params: &Params, key: &'static str) -> Result<f64, CreateError> 
         Ok(shift)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_peirce.rs"]
+mod kani_proofs;

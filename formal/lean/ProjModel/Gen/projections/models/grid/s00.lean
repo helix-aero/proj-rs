@@ -117,7 +117,7 @@ deriving Inhabited
   let count := t'9
   let t'10 ← if (160 : Int) ≤ (Int.ofNat bytes.size) ∧ (Int.ofNat bytes.size) ≤ Int.ofNat bytes.size then some (Rs.slice bytes (160 : Int) (Int.ofNat bytes.size)) else none
   let data := t'10
-  if (Int.ofNat data.size) < (count * (8 : Int)) then
+  if (Int.tdiv (Int.ofNat data.size) (8 : Int)) < count then
     return (← none)
   let mut values : (Array α) := #[]
   for index in Rs.rangeI (0 : Int) count do
@@ -147,7 +147,7 @@ deriving Inhabited
   let rows := t'5
   let t'6 ← (Gen.projections.models.grid.i32_at (α := α)) bytes (36 : Int) false
   let columns := t'6
-  if (((columns ≤ (0 : Int)) ∨ (rows ≤ (0 : Int))) ∨ (¬ ((decide ((-360.0 : α) ≤ xorigin) && decide (xorigin ≤ (360.0 : α))) = true))) ∨ (¬ ((decide ((-90.0 : α) ≤ yorigin) && decide (yorigin ≤ (90.0 : α))) = true)) then
+  if ((((columns ≤ (0 : Int)) ∨ (rows ≤ (0 : Int))) ∨ (¬ ((decide ((-360.0 : α) ≤ xorigin) && decide (xorigin ≤ (360.0 : α))) = true))) ∨ (¬ ((decide ((-90.0 : α) ≤ yorigin) && decide (yorigin ≤ (90.0 : α))) = true))) ∨ (¬ ((xstep > (0.0 : α)) ∧ (ystep > (0.0 : α)))) then
     return (← none)
   if xorigin ≥ (180.0 : α) then
     xorigin := xorigin - (360.0 : α)
@@ -157,12 +157,14 @@ deriving Inhabited
   let height := t'8
   let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (width * height)
   let count := t'9
-  let t'10 ← if (40 : Int) ≤ ((40 : Int) + (count * (4 : Int))) ∧ ((40 : Int) + (count * (4 : Int))) ≤ Int.ofNat bytes.size then some (Rs.slice bytes (40 : Int) ((40 : Int) + (count * (4 : Int)))) else none
-  let data := t'10
+  let t'10 ← Rs.checkedI 0 (2 ^ 64 - 1) (count * (4 : Int))
+  let t'11 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'10 + (40 : Int))
+  let t'12 ← if (40 : Int) ≤ t'11 ∧ t'11 ≤ Int.ofNat bytes.size then some (Rs.slice bytes (40 : Int) t'11) else none
+  let data := t'12
   let mut values : (Array α) := #[]
   for index in Rs.rangeI (0 : Int) count do
-    let t'11 ← (Gen.projections.models.grid.f32_at (α := α)) data (index * (4 : Int)) false
-    values := values.push t'11
+    let t'13 ← (Gen.projections.models.grid.f32_at (α := α)) data (index * (4 : Int)) false
+    values := values.push t'13
   let west := xorigin * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)
   let south := yorigin * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)
   let res_x := xstep * (Gen.projections.models.grid.DEG_TO_RAD (α := α) : α)

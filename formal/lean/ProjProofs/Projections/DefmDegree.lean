@@ -106,13 +106,17 @@ theorem defm_degree_forward (self : Evaluator ℝ) (c : Component ℝ) (bl : Boo
     refine hx.trans (le_of_eq ?_)
     unfold MAX_WRAPPED_LONGITUDE
     norm_num
+  have b1 : ¬ (MAX_WRAPPED_LONGITUDE : ℝ) < (self.model.extent.normalized true).minx := by
+    have := hm.1; have := le_abs_self x; linarith
+  have b2 : ¬ (self.model.extent.normalized true).maxx < -(MAX_WRAPPED_LONGITUDE : ℝ) := by
+    have := hm.2.1; have := neg_abs_le x; linarith
   have l1 : ¬ x < (self.model.extent.normalized true).minx - 1.0e-10 := by have := hm.1; linarith
   have l2 : ¬ (self.model.extent.normalized true).maxx + 1.0e-10 < x := by have := hm.2.1; linarith
   have L1 := loop_idle x (fun s => s < (self.model.extent.normalized true).minx - 1.0e-10) (fun s => s + 2.0 * π) l1
   have L2 := loop_idle x (fun s => (self.model.extent.normalized true).maxx + 1.0e-10 < s) (fun s => s - 2.0 * π) l2
   unfold Evaluator.forward
   simp only [hg, if_true, num_abs, num_le, mx, not_true_eq_false, if_false, num_lt, num_gt, num_sub, num_add, num_mul,
-    num_pi]
+    num_pi, num_neg, b1, b2, or_self]
   rw [L1]
   simp only [Option.bind_eq_bind, Option.bind_some]
   rw [L2]

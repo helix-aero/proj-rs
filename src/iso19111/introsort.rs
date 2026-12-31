@@ -2,10 +2,13 @@
 //! (coordinateoperationfactory.cpp:1552). The sort is not stable: the order of the elements that
 //! compare equal, and so the copy kept by `removeUninterestingOps`, is the one of this algorithm.
 
+// verus-mirror:start threshold
 const THRESHOLD: usize = 16;
+// verus-mirror:end threshold
 
 /// The permutation `std::sort(first, last, less)` applies to `len` elements: the original index
 /// of each element of the result, in order.
+// verus-mirror:start sorted_indices
 pub(crate) fn sorted_indices(len: usize, less: impl Fn(usize, usize) -> bool) -> Vec<usize> {
     let mut order: Vec<usize> = (0..len).collect();
     if len > 1 {
@@ -19,7 +22,9 @@ pub(crate) fn sorted_indices(len: usize, less: impl Fn(usize, usize) -> bool) ->
     }
     order
 }
+// verus-mirror:end sorted_indices
 
+// verus-mirror:start sorter
 struct Sorter<'a, F: Fn(usize, usize) -> bool> {
     order: &'a mut [usize],
     less: &'a F,
@@ -165,3 +170,8 @@ impl<F: Fn(usize, usize) -> bool> Sorter<'_, F> {
         self.order[first + hole] = value;
     }
 }
+// verus-mirror:end sorter
+
+#[cfg(kani)]
+#[path = "../../formal/kani/introsort.rs"]
+mod kani_proofs;

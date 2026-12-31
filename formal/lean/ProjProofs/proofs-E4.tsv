@@ -42,7 +42,7 @@ src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_missin
 src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_equivalent_refl	an epoch, or none, matches itself under every criterion
 src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.epoch_strict_iff	Strict: true exactly when equal or both absent
 src/iso19111/equiv.rs	meridian_equivalent,meridian_equivalent_criterion	ProjModel.Gen.iso19111.equiv.meridian_strict_longitude	if Strict accepts two meridians their longitudes differ by at most 1e-12 rad
-src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.ellipsoid_parameters_refl	an ellipsoid matches itself (Clarke 1880 mod. needs a != 0 and 1/f != 0)
+src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.ellipsoid_parameters_refl	an ellipsoid matches itself, whatever its name and axes
 src/iso19111/equiv.rs	axis_direction_unit	ProjModel.Gen.iso19111.equiv.axis_direction_unit_comm	symmetric
 src/iso19111/equiv.rs	axis_direction_unit	ProjModel.Gen.iso19111.equiv.axis_direction_unit_refl	reflexive
 src/iso19111/equiv.rs	direction_and_unit,axis_direction_unit	ProjModel.Gen.iso19111.equiv.metre_is_not_foot	a metre axis (first argument) and a foot axis (second) never match
@@ -56,7 +56,7 @@ src/iso19111/equiv.rs	axis_equivalent	ProjModel.Gen.iso19111.equiv.axis_equivale
 src/iso19111/equiv.rs	cs_axes_match_refs	ProjModel.Gen.iso19111.equiv.cs_axes_match_refs_comm	symmetric
 src/iso19111/equiv.rs	coordinate_system_equivalent	ProjModel.Gen.iso19111.equiv.coordinate_system_equivalent_comm	symmetric
 src/iso19111/equiv.rs	coordinate_system_equivalent	ProjModel.Gen.iso19111.equiv.coordinate_system_equivalent_refl	reflexive
-src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.cs_axes_match_loose_one	one axis each, criterion not Strict: true exactly when direction is equal and unit factors differ by at most 1e-10 relative to the left one
+src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.cs_axes_match_loose_one	one axis each, criterion not Strict: true exactly when direction is equal and unit factors differ by at most 1e-10 relative to the larger one
 src/iso19111/equiv.rs	ellipsoid_equivalent_by	ProjModel.Gen.iso19111.equiv.ellipsoid_equivalent_by_comm	symmetric when the name comparison is symmetric
 src/iso19111/equiv.rs	are_equivalent_parameters	ProjModel.Gen.iso19111.equiv.are_equivalent_parameters_comm	symmetric
 src/iso19111/equiv.rs	are_equivalent_parameters	ProjModel.Gen.iso19111.equiv.are_equivalent_parameters_same	a name against itself returns false
@@ -68,8 +68,8 @@ src/iso19111/model.rs	CompoundCRS::create	ProjModel.Gen.iso19111.model.compound_
 src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.measure_strict_comm	Strict is symmetric
 src/iso19111/equiv.rs	meridian_equivalent_criterion	ProjModel.Gen.iso19111.equiv.meridian_strict_comm	Strict is symmetric
 src/iso19111/equiv.rs	shares_epsg_code	ProjModel.Gen.iso19111.equiv.shares_epsg_code_comm	symmetric
-src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_strict_comm	Strict comparison of two geodetic datums is symmetric, when their deformation models (if both are dynamic) compare alike in either order: always so for one same model
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.frame_strict_comm	Strict comparison of two geodetic datums is symmetric, static or dynamic, whatever their deformation models
 src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_comm	symmetric
 src/iso19111/equiv.rs	engineering_datum_equivalent	ProjModel.Gen.iso19111.equiv.engineering_datum_equivalent_refl	reflexive
 src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_strict_comm	Strict is symmetric
-src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.vertical_strict_comm	Strict comparison of two vertical datums is symmetric, when their deformation models (if both are dynamic) compare alike in either order: always so for one same model
+src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.vertical_strict_comm	Strict comparison of two vertical datums is symmetric, static or dynamic, whatever their deformation models

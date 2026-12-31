@@ -19,18 +19,18 @@ open LotC
 
 /-! ## Versions -/
 
-/-- The number of a version orders versions as their three parts do, when minor and patch have two digits at most. -/
-theorem q4_version_order (a b c a' b' c' : Int) (hb : 0 ≤ b ∧ b < 100) (hc : 0 ≤ c ∧ c < 100) (hb' : 0 ≤ b' ∧ b' < 100)
+/-- The number of a version orders versions as their three parts do, when minor and patch have two digits at most and the number fits 32 bits. -/
+theorem q4_version_order (a b c a' b' c' : Int) (ha : 0 ≤ a ∧ a < 429496) (ha' : 0 ≤ a' ∧ a' < 429496) (hb : 0 ≤ b ∧ b < 100) (hc : 0 ≤ c ∧ c < 100) (hb' : 0 ≤ b' ∧ b' < 100)
     (hc' : 0 ≤ c' ∧ c' < 100) : Gen.version.compute (α := ℝ) a b c ≤ Gen.version.compute (α := ℝ) a' b' c' ↔
       a < a' ∨ (a = a' ∧ (b < b' ∨ (b = b' ∧ c ≤ c'))) := by
-  unfold Gen.version.compute; omega
+  unfold Gen.version.compute Rs.imax Rs.imin; omega
 
 /-- `at_least` says yes exactly for the versions that are not after 9.9.1. -/
 theorem q4_at_least (a b c : Int) (hb : 0 ≤ b ∧ b < 100) (hc : 0 ≤ c ∧ c < 100) :
     Gen.version.at_least (α := ℝ) a b c = true ↔ a < 9 ∨ (a = 9 ∧ (b < 9 ∨ (b = 9 ∧ c ≤ 1))) := by
   have : (Gen.version.NUMBER (α := ℝ) : Int) = 90901 := by decide
   unfold Gen.version.at_least
-  rw [decide_eq_true_iff, this]; unfold Gen.version.compute; omega
+  rw [decide_eq_true_iff, this]; unfold Gen.version.compute Rs.imax Rs.imin; omega
 
 /-- The version the API writes is the text of `proj_info`. -/
 theorem q4_version_text (path : String) : Gen.api.metadata.ProjVersion.fmt (α := ℝ) (Gen.api.metadata.proj_version (α := ℝ)) "" =

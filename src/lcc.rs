@@ -348,6 +348,10 @@ pub(crate) fn tsfn(phi: f64, sin_phi: f64, e: f64) -> f64 {
         }
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/lcc.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

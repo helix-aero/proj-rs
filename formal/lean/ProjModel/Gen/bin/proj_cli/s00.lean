@@ -137,7 +137,10 @@ deriving Inhabited
                 index := index + (1 : Int)
                 let t'21 ← Rs.okOr (Rs.getO args index) "missing argument for -d"
                 let digits := t'21
-                options := ({ options with oform := some ("%." ++ (toString ((Gen.bin.proj_cli.atoi (α := α)) digits)) ++ "f") } : (Gen.bin.proj_cli.Options α))
+                let format := "%." ++ (toString ((Gen.bin.proj_cli.atoi (α := α)) digits)) ++ "f"
+                if ((Gen.bin.dms.format_number (α := α)) format (0.0 : α)).isNone = true then
+                  throw ("invalid format string " ++ format)
+                options := ({ options with oform := some format } : (Gen.bin.proj_cli.Options α))
                 break
               | 'f' =>
                 index := index + (1 : Int)
@@ -198,7 +201,10 @@ deriving Inhabited
               index := index + (1 : Int)
               let t'47 ← Rs.okOr (Rs.getO args index) "missing argument for -d"
               let digits := t'47
-              options := ({ options with oform := some ("%." ++ (toString ((Gen.bin.proj_cli.atoi (α := α)) digits)) ++ "f") } : (Gen.bin.proj_cli.Options α))
+              let format := "%." ++ (toString ((Gen.bin.proj_cli.atoi (α := α)) digits)) ++ "f"
+              if ((Gen.bin.dms.format_number (α := α)) format (0.0 : α)).isNone = true then
+                throw ("invalid format string " ++ format)
+              options := ({ options with oform := some format } : (Gen.bin.proj_cli.Options α))
               break
             | 'f' =>
               index := index + (1 : Int)

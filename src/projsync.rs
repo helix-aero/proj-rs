@@ -400,7 +400,7 @@ fn bbox_matches(geometry: Geometry, query: &Query) -> bool {
 #[must_use]
 pub fn file_name_of(url: &str) -> Option<&str> {
     let without_query = url.split('?').next()?;
-    let name = without_query.rsplit('/').next()?;
+    let name = without_query.rsplit(['/', '\\']).next()?;
     (!name.is_empty() && name != "." && name != "..").then_some(name)
 }
 
@@ -581,6 +581,7 @@ fn geometry_of(geometry: Option<&Json>) -> Geometry {
 
 /// The box of a MultiPolygon: the polygon boxes merged, with a polygon that starts at -180
 /// moved to 180 when the set has polygons on both sides of the antimeridian.
+// verus-mirror:start sync_multipolygon_bounds
 fn multipolygon_bounds(polygons: &[Json]) -> Vec<f64> {
     let mut found_minus_180 = false;
     let mut found_plus_180 = false;
@@ -616,9 +617,11 @@ fn multipolygon_bounds(polygons: &[Json]) -> Vec<f64> {
     }
     merged
 }
+// verus-mirror:end sync_multipolygon_bounds
 
 /// The box of the coordinates of `json`, `get_bbox` in `projsync.cpp`: a point gives a degenerate
 /// box, a list of arrays gives the union of the boxes of its arrays that have one.
+// verus-mirror:start sync_get_bbox
 fn get_bbox(json: &Json) -> Vec<f64> {
     let Json::Array(items) = json else {
         return Vec::new();
@@ -646,6 +649,7 @@ fn get_bbox(json: &Json) -> Vec<f64> {
     }
     result
 }
+// verus-mirror:end sync_get_bbox
 
 /// A JSON value, as far as the index needs it.
 #[derive(Clone, Debug, PartialEq)]
@@ -660,6 +664,7 @@ enum Json {
 
 impl Json {
     /// Parse a whole document: one value, surrounded by white space.
+    // verus-mirror:start sync_parse
     fn parse(text: &str) -> Result<Json, String> {
         let mut parser = Reader {
             bytes: text.as_bytes(),
@@ -673,6 +678,7 @@ impl Json {
         }
         Ok(value)
     }
+    // verus-mirror:end sync_parse
 }
 
 struct Reader<'a> {
@@ -681,6 +687,7 @@ struct Reader<'a> {
     position: usize,
 }
 
+// verus-mirror:start sync_reader
 impl Reader<'_> {
     fn error(&self, what: &str) -> String {
         format!(
@@ -901,3 +908,8 @@ impl Reader<'_> {
         Ok(value)
     }
 }
+// verus-mirror:end sync_reader
+
+#[cfg(kani)]
+#[path = "../formal/kani/projsync.rs"]
+mod kani_proofs;

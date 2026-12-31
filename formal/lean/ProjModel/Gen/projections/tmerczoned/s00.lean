@@ -7,14 +7,6 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] def Gen.projections.tmerczoned.trunc_i32 {α : Type} [Num α] (value : α) : Int := Id.run do
-  if ¬ ((Num.isFinite value) = true) then
-    return (0 : Int)
-  let truncated := Num.trunc value
-  if (truncated < (Num.ofInt ((-(2 ^ 31)) : Int) : α)) ∨ (truncated > (Num.ofInt ((2 ^ 31 - 1) : Int) : α)) then
-    return (0 : Int)
-  return Rs.satInt (-(2 ^ 31)) (2 ^ 31 - 1) truncated
-
 @[nospecialize] def Gen.projections.tmerczoned.KEYS {α : Type} [Num α] : (Array String) :=
   #["width"]
 

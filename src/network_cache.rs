@@ -604,6 +604,10 @@ fn to_usize(value: u64) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/network_cache.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::{DiskChunkCache, FileProperties};

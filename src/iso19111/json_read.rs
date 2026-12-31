@@ -1416,3 +1416,7 @@ const AXIS_DIRECTIONS: &[&str] = &[
     "past",
     "unspecified",
 ];
+
+#[cfg(kani)]
+#[path = "../../formal/kani/json_numbers.rs"]
+mod kani_proofs;

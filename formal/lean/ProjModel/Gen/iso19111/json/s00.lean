@@ -15,6 +15,9 @@ def Gen.iso19111.json.InitRules.toIdx : Gen.iso19111.json.InitRules → Int
   | .Iso19111 => 0
   | .Proj4 => 1
 
+@[nospecialize] def Gen.iso19111.json.MAX_COMPOUND_URL_LEVELS {α : Type} [Num α] : Int :=
+  (16 : Int)
+
 @[nospecialize] def Gen.iso19111.json.UNRECOGNIZED_USER_INPUT {α : Type} [Num α] : String :=
   "unrecognized format / unknown name"
 

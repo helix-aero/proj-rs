@@ -152,7 +152,7 @@ theorem load_places (bytes : Array Int) (gs : Array (NtvGrid ℝ)) (hb : ∀ x �
     obtain ⟨hsize, hchain, hle, hge⟩ := hP
     repeat' (split at hf <;> try (cases hf; done))
     rename_i hlen1 hmagic _ extent hext _ columns hcols _ rows hrows hdim _ cu hcu _ ru hru hdiv _ gsn hgs _ len hlen
-      hlen2 _ cw hcw _ rw' hrw _ grid hloop
+      _ fin hfin hlen2 _ cw hcw _ rw' hrw _ grid hloop
     obtain ⟨e1, -⟩ := castJ4 hcu
     obtain ⟨e2, -⟩ := castJ4 hru
     obtain ⟨e3, -⟩ := castJ4 hgs
@@ -191,6 +191,16 @@ theorem load_places (bytes : Array Int) (gs : Array (NtvGrid ℝ)) (hb : ∀ x �
         · cases hw
       · cases hlen
     subst len
+    obtain rfl : fin = st.1 + HEADER (α := ℝ) + nCount bytes order st.1 * 16 := by
+      unfold Rs.checkedI Rs.okOr at hfin
+      split at hfin
+      · rename_i w hw
+        split at hw
+        · injection hw with hw
+          injection hfin with e
+          omega
+        · cases hw
+      · cases hfin
     rw [eH] at hlen2 hloop
     have hin : st.1 + 176 + 16 * nCount bytes order st.1 ≤ (bytes.size : Int) := by
       rw [not_lt] at hlen2

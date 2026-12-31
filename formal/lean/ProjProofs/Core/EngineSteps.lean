@@ -126,6 +126,7 @@ theorem NativeProjected.round_trip (self : NativeProjected ℝ) (c d : Coord ℝ
   have hu' : self.frame.to_meter * self.frame.fr_meter = 1 := by rw [mul_comm]; exact hu
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold NativeProjected.forward at ok
+  rw [ite_eq_right (by simp)] at ok
   rw [latitude_gate_ok c.y hy] at ok
   simp only [steps_ok_bind', num_sub] at ok
   cases hf : self.forward_xy (c.x - self.frame.from_greenwich) c.y with

@@ -160,3 +160,7 @@ impl Kernel for Labrd {
         Ok((lam, phi))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_labrd.rs"]
+mod kani_proofs;

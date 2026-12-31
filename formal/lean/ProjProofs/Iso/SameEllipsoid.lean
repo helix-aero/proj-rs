@@ -8,23 +8,23 @@ namespace ProjModel.Gen.iso19111.equiv.Same
 
 open LotC Gen.iso19111.model Gen.iso19111.equiv
 
-theorem close_si_bound (l r e : ℝ) (h : close_si l r e = true) : |l - r| ≤ e * |l| := by
+theorem close_si_bound (l r e : ℝ) (h : close_si l r e = true) : |l - r| ≤ e * max |l| |r| := by
   rw [close_si_eq, decide_eq_true_eq] at h; exact h
 
 theorem measure_loose_bound (a b : Measure ℝ) (c : Equivalence) (hc : c ≠ .Strict) (h : measure_equivalent a b c = true) :
-    |a.si_value - b.si_value| ≤ 1e-10 * |a.si_value| := by
+    |a.si_value - b.si_value| ≤ 1e-10 * max |a.si_value| |b.si_value| := by
   unfold measure_equivalent at h
   rw [if_neg hc] at h
   exact (close_si_bound _ _ _ h).trans (le_of_eq (by norm_num))
 
 /-- Outside `Strict` and away from the name "Clarke 1880 mod.", equivalent ellipsoids have both axes within `1e-10`
-of the left one. -/
+of the larger. -/
 theorem ellipsoid_loose_axes (l r : Ellipsoid ℝ) (c : Equivalence) (hc : c ≠ .Strict)
     (hl : l.name ≠ "Clarke 1880 mod.") (hr : r.name ≠ "Clarke 1880 mod.")
     (h : ellipsoid_equivalent_criterion l r c = true) :
-    |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤ 1e-10 * |l.semi_major_axis.si_value| ∧
+    |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤ 1e-10 * max |l.semi_major_axis.si_value| |r.semi_major_axis.si_value| ∧
       |l.computed_semi_minor_axis.si_value - r.computed_semi_minor_axis.si_value| ≤
-        1e-10 * |l.computed_semi_minor_axis.si_value| := by
+        1e-10 * max |l.computed_semi_minor_axis.si_value| |r.computed_semi_minor_axis.si_value| := by
   unfold ellipsoid_equivalent_criterion at h
   simp only [id_run, id_pure, CLARKE_1880_MOD, id_bind, hc, decide_false, Bool.false_eq_true, not_false_eq_true, true_and,
     false_and, if_false, hl, hr, or_self] at h
@@ -60,7 +60,7 @@ theorem surface_distance (a b a' b' d β ψ : ℝ) (ha : |a - a'| ≤ d) (hb : |
     rw [← mul_add, add_comm, s, mul_one]
   linarith
 
-/-- The surfaces of two equivalent ellipsoids are within `1e-10` of the larger left axis (0.64 mm on the Earth),
+/-- The surfaces of two equivalent ellipsoids are within `1e-10` of the largest axis (0.64 mm on the Earth),
 point by point. -/
 theorem ellipsoid_loose_surfaces (l r : Ellipsoid ℝ) (c : Equivalence) (hc : c ≠ .Strict)
     (hl : l.name ≠ "Clarke 1880 mod.") (hr : r.name ≠ "Clarke 1880 mod.")
@@ -71,22 +71,22 @@ theorem ellipsoid_loose_surfaces (l r : Ellipsoid ℝ) (c : Equivalence) (hc : c
     let b' := r.computed_semi_minor_axis.si_value
     Real.sqrt ((a * Real.cos β * Real.cos ψ - a' * Real.cos β * Real.cos ψ) ^ 2 +
       (a * Real.cos β * Real.sin ψ - a' * Real.cos β * Real.sin ψ) ^ 2 + (b * Real.sin β - b' * Real.sin β) ^ 2)
-      ≤ 1e-10 * max |a| |b| := by
+      ≤ 1e-10 * max (max |a| |a'|) (max |b| |b'|) := by
   obtain ⟨x, y⟩ := ellipsoid_loose_axes l r c hc hl hr h
   exact surface_distance _ _ _ _ _ _ _ (x.trans (mul_le_mul_of_nonneg_left (le_max_left _ _) (by norm_num)))
     (y.trans (mul_le_mul_of_nonneg_left (le_max_right _ _) (by norm_num)))
 
-/-- With the name "Clarke 1880 mod." on either side, exactly two strict inequalities are read: the semi-major axes to
-`1e-8` and the inverse flattenings to `1e-5`, both relative to the left one. -/
+/-- With the name "Clarke 1880 mod." on either side, exactly two inequalities are read: the semi-major axes to
+`1e-8` and the inverse flattenings to `1e-5`, both relative to the larger one. -/
 theorem ellipsoid_clarke_iff (l r : Ellipsoid ℝ) (c : Equivalence) (hc : c ≠ .Strict)
     (hn : l.name = "Clarke 1880 mod." ∨ r.name = "Clarke 1880 mod.") :
     ellipsoid_equivalent_criterion l r c = true ↔
-      |l.semi_major_axis.si_value - r.semi_major_axis.si_value| < 1e-8 * |l.semi_major_axis.si_value| ∧
-        |l.inverse_flattening' - r.inverse_flattening'| < 1e-5 * |l.inverse_flattening'| := by
+      |l.semi_major_axis.si_value - r.semi_major_axis.si_value| ≤ 1e-8 * max |l.semi_major_axis.si_value| |r.semi_major_axis.si_value| ∧
+        |l.inverse_flattening' - r.inverse_flattening'| ≤ 1e-5 * max |l.inverse_flattening'| |r.inverse_flattening'| := by
   have p : (1.0e-8 : ℝ) = 1e-8 := by norm_num
   have q : (1.0e-5 : ℝ) = 1e-5 := by norm_num
   unfold ellipsoid_equivalent_criterion
-  simp [id_run, id_pure, CLARKE_1880_MOD, hc, hn, p, q, num_abs, num_sub, num_mul, num_lt, num_ofScientific]
+  simp [id_run, id_pure, CLARKE_1880_MOD, hc, hn, p, q, close_si_eq, num_abs, num_sub, num_mul, num_lt, num_ofScientific]
 
 /-- That lax test accepts two ellipsoids whose semi-minor axes, `a (1 - 1/rf)`, differ by more than 18 cm. -/
 theorem ellipsoid_clarke_lax (l r : Ellipsoid ℝ) (hn : l.name = "Clarke 1880 mod.")
@@ -108,10 +108,10 @@ theorem frame_loose_parts (f g : GeodeticReferenceFrame ℝ) (c : Equivalence) (
   simp only [Bool.and_eq_true] at h
   exact ⟨h.1.2, h.2⟩
 
-/-- Outside `Strict`, equivalent prime meridians differ by at most `1e-8` of the left longitude. -/
+/-- Outside `Strict`, equivalent prime meridians differ by at most `1e-8` of the larger longitude. -/
 theorem meridian_loose_bound (a b : PrimeMeridian ℝ) (c : Equivalence) (hc : c ≠ .Strict)
     (h : meridian_equivalent_criterion a b c = true) :
-    |a.longitude'.si_value - b.longitude'.si_value| ≤ 1e-8 * |a.longitude'.si_value| := by
+    |a.longitude'.si_value - b.longitude'.si_value| ≤ 1e-8 * max |a.longitude'.si_value| |b.longitude'.si_value| := by
   unfold meridian_equivalent_criterion at h
   rw [if_neg hc, Bool.and_eq_true] at h
   exact (close_si_bound _ _ _ h.2).trans (le_of_eq (by norm_num))
@@ -145,7 +145,7 @@ theorem meridian_loose_distance (a b : PrimeMeridian ℝ) (c : Equivalence) (hc 
     let p := a.longitude'.si_value
     let q := b.longitude'.si_value
     Real.sqrt ((ρ * Real.cos (lam + p) - ρ * Real.cos (lam + q)) ^ 2 +
-      (ρ * Real.sin (lam + p) - ρ * Real.sin (lam + q)) ^ 2) ≤ ρ * (1e-8 * |p|) := by
+      (ρ * Real.sin (lam + p) - ρ * Real.sin (lam + q)) ^ 2) ≤ ρ * (1e-8 * max |p| |q|) := by
   intro p q
   have k := parallel_chord ρ (lam + q) (p - q) hρ
   rw [show lam + q + (p - q) = lam + p by ring] at k
@@ -157,12 +157,12 @@ theorem geographic_loose_datum (l r : GeographicCRS ℝ) (c : Equivalence) (hc :
     (h : geographic_equivalent l r c = true) :
     ∃ f g, datum_frame l = some f ∧ datum_frame r = some g ∧
       |f.prime_meridian'.longitude'.si_value - g.prime_meridian'.longitude'.si_value| ≤
-        1e-8 * |f.prime_meridian'.longitude'.si_value| ∧
+        1e-8 * max |f.prime_meridian'.longitude'.si_value| |g.prime_meridian'.longitude'.si_value| ∧
       (f.ellipsoid'.name ≠ "Clarke 1880 mod." → g.ellipsoid'.name ≠ "Clarke 1880 mod." →
         |f.ellipsoid'.semi_major_axis.si_value - g.ellipsoid'.semi_major_axis.si_value| ≤
-            1e-10 * |f.ellipsoid'.semi_major_axis.si_value| ∧
+            1e-10 * max |f.ellipsoid'.semi_major_axis.si_value| |g.ellipsoid'.semi_major_axis.si_value| ∧
           |f.ellipsoid'.computed_semi_minor_axis.si_value - g.ellipsoid'.computed_semi_minor_axis.si_value| ≤
-            1e-10 * |f.ellipsoid'.computed_semi_minor_axis.si_value|) := by
+            1e-10 * max |f.ellipsoid'.computed_semi_minor_axis.si_value| |g.ellipsoid'.computed_semi_minor_axis.si_value|) := by
   have anchor : geographic_anchor l r c = true := by
     unfold geographic_equivalent at h
     simp only [id_run, id_pure, id_bind, hc, false_and, if_false] at h

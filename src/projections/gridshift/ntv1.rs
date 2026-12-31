@@ -15,14 +15,17 @@ const ARCSEC_TO_RAD: f64 = (std::f64::consts::PI / 180.0) / 3600.0;
 const DEG_TO_RAD: f64 = std::f64::consts::PI / 180.0;
 
 /// `header[0..6]`, `header[96..102]` and `header[144..160]` of PROJ's `pj_gridinfo_init`.
+// verus-mirror:start is_ntv1
 pub(super) fn is_ntv1(bytes: &[u8]) -> bool {
     bytes.len() >= 160
         && bytes.starts_with(b"HEADER")
         && &bytes[96..102] == b"W GRID"
         && &bytes[144..160] == b"TO      NAD83   "
 }
+// verus-mirror:end is_ntv1
 
 /// The one grid of an NTv1 file.
+// verus-mirror:start ntv1_load
 pub(super) fn load(bytes: &[u8]) -> Result<NtvGrid, ()> {
     if bytes.len() < HEADER || read_i32(&bytes[8..12]) != 12 {
         return Err(());
@@ -70,6 +73,7 @@ pub(super) fn load(bytes: &[u8]) -> Result<NtvGrid, ()> {
         parent_name: String::new(),
     })
 }
+// verus-mirror:end ntv1_load
 
 fn f32_from_f64(value: f64) -> f32 {
     #[expect(
@@ -105,3 +109,7 @@ fn read_f64(bytes: &[u8]) -> f64 {
     buf.copy_from_slice(&bytes[..8]);
     f64::from_be_bytes(buf)
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/ntv1.rs"]
+mod kani_proofs;

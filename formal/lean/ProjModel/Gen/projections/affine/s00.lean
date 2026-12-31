@@ -50,7 +50,7 @@ deriving Inhabited
   let big_h := -((a * f) - (c * d))
   let big_i := (a * e) - (b * d)
   let det := ((a * big_a) + (b * big_b)) + (c * big_c)
-  if (Num.eq det (0.0 : α)) ∨ (Num.eq forward.tscale (0.0 : α)) then
+  if ((Num.eq det (0.0 : α)) ∨ (¬ ((Num.isFinite det) = true))) ∨ (Num.eq forward.tscale (0.0 : α)) then
     return none
   return some ({ s11 := big_a / det, s12 := big_d / det, s13 := big_g / det, s21 := big_b / det, s22 := big_e / det, s23 := big_h / det, s31 := big_c / det, s32 := big_f / det, s33 := big_i / det, tscale := (1.0 : α) / forward.tscale } : (Gen.projections.affine.Coeffs α))
 

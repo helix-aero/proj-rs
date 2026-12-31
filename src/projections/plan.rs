@@ -208,6 +208,7 @@ struct BatchStack {
 }
 
 impl BatchStack {
+    // verus-mirror:start plan_stack_apply
     fn apply(&mut self, op: StackOp, coords: &mut [Coord], failed: &[Option<TransformError>]) {
         let count = coords.len();
         for (index, saved) in self.axes.iter_mut().enumerate() {
@@ -228,8 +229,10 @@ impl BatchStack {
             }
         }
     }
+    // verus-mirror:end plan_stack_apply
 }
 
+// verus-mirror:start plan_axis_of
 fn axis_of(coord: &Coord, index: usize) -> f64 {
     match index {
         0 => coord.x,
@@ -238,7 +241,9 @@ fn axis_of(coord: &Coord, index: usize) -> f64 {
         _ => coord.t,
     }
 }
+// verus-mirror:end plan_axis_of
 
+// verus-mirror:start plan_set_axis
 fn set_axis(coord: &mut Coord, index: usize, value: f64) {
     match index {
         0 => coord.x = value,
@@ -247,11 +252,13 @@ fn set_axis(coord: &mut Coord, index: usize, value: f64) {
         _ => coord.t = value,
     }
 }
+// verus-mirror:end plan_set_axis
 
 /// Whether a slice can go through `plan` at once: every step that reads the stack is a push or a
 /// pop, and on each axis the pops never outnumber the pushes before them and the two end equal.
 /// An unbalanced pipeline keeps values from one point to the next, and only the order of the
 /// points one at a time gives that.
+// verus-mirror:start plan_stack_balanced
 pub(super) fn stack_balanced(plan: &[Exec]) -> bool {
     let mut depth = [0_i64; 4];
     for exec in plan {
@@ -277,9 +284,11 @@ pub(super) fn stack_balanced(plan: &[Exec]) -> bool {
     }
     depth == [0; 4]
 }
+// verus-mirror:end plan_stack_balanced
 
 /// The slice through the plan, one step at a time over every point. A point that has failed
 /// keeps its input.
+// verus-mirror:start plan_run_batch
 pub(super) fn run_batch(
     plan: &[Exec],
     coords: &mut [Coord],
@@ -309,3 +318,8 @@ pub(super) fn run_batch(
         }
     }
 }
+// verus-mirror:end plan_run_batch
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_plan.rs"]
+mod kani_proofs;

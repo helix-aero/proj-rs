@@ -147,15 +147,15 @@ theorem q1_same_coordinate_system (c d : Crs ℝ) (g h : GeographicCRS ℝ) :
   · unfold same_coordinate_system
     dsimp only
     have key : ∀ a : Array (String × ℝ × String), (decide (Int.ofNat a.size = Int.ofNat a.size) && (a.zip a).all fun x => decide (x.1.1 = x.2.1) && decide (x.1.2.2 = x.2.2.2)
-        && decide (Num.abs (x.1.2.1 - x.2.2.1) ≤ (1.0e-10 : ℝ) * Num.abs x.1.2.1)) = true := by
+        && equiv.close_si x.1.2.1 x.2.2.1 (1.0e-10 : ℝ)) = true := by
       intro a
       simp only [Bool.and_eq_true, decide_eq_true_eq, true_and]
       rw [Array.all_eq_true]
       intro i hi
-      simp only [Array.getElem_zip, decide_true, Bool.true_and, sub_self]
-      rw [decide_eq_true_eq]
-      show |(_ : ℝ)| ≤ _ * |_|
-      simp only [abs_zero]
+      simp only [Array.getElem_zip, decide_true, Bool.true_and]
+      unfold equiv.close_si
+      show decide (|(_ : ℝ) - _| ≤ (1.0e-10 : ℝ) * max |_| |_|) = true
+      rw [sub_self, abs_zero, decide_eq_true_eq]
       positivity
     exact key _
   · intro a b n

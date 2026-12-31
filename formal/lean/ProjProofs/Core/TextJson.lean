@@ -7,7 +7,9 @@ namespace ProjModel.TextE2J
 
 open ProjModel Gen.crs_text
 
-def parser (bytes : List Int) (i : ℕ) : JsonParser := { bytes := bytes.toArray, index := (i : Int) }
+def parser (text : String) (bytes : List Int) (i : ℕ) : JsonParser := { text := text, bytes := bytes.toArray, index := (i : Int) }
+
+variable (whole : String)
 
 theorem getO_at (pre suf : List Int) : Rs.getO (pre ++ suf).toArray (pre.length : Int) = suf.head? := by
   unfold Rs.getO
@@ -16,7 +18,7 @@ theorem getO_at (pre suf : List Int) : Rs.getO (pre ++ suf).toArray (pre.length 
 
 /-- `skip` does nothing in front of a byte that is not ASCII white space. -/
 theorem skip_stays (pre suf : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) :
-    JsonParser.skip (α := ℝ) (parser (pre ++ c :: suf) pre.length) = parser (pre ++ c :: suf) pre.length := by
+    JsonParser.skip (α := ℝ) (parser whole (pre ++ c :: suf) pre.length) = parser whole (pre ++ c :: suf) pre.length := by
   unfold JsonParser.skip parser
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size]
   obtain ⟨n, hn⟩ : ∃ n, (Rs.loopFuel - 0 + 1 - 1) / 1 = n + 1 :=
@@ -27,13 +29,13 @@ theorem skip_stays (pre suf : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) 
   rfl
 
 theorem eat_here (pre suf : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) :
-    JsonParser.eat (α := ℝ) (parser (pre ++ c :: suf) pre.length) c
-      = .ok (parser (pre ++ c :: suf) (pre.length + 1)) := by
+    JsonParser.eat (α := ℝ) (parser whole (pre ++ c :: suf) pre.length) c
+      = .ok (parser whole (pre ++ c :: suf) (pre.length + 1)) := by
   have h : Rs.getO (pre ++ c :: suf).toArray (pre.length : Int) = some c := by rw [getO_at]; rfl
-  have peek : JsonParser.peek (α := ℝ) (parser (pre ++ c :: suf) pre.length)
-      = (some c, parser (pre ++ c :: suf) pre.length) := by
+  have peek : JsonParser.peek (α := ℝ) (parser whole (pre ++ c :: suf) pre.length)
+      = (some c, parser whole (pre ++ c :: suf) pre.length) := by
     unfold JsonParser.peek
-    simp only [skip_stays pre suf c hc]
+    simp only [skip_stays whole pre suf c hc]
     show (Rs.getO (pre ++ c :: suf).toArray (pre.length : Int), _) = _
     rw [h]
   unfold JsonParser.eat
@@ -58,10 +60,10 @@ def Printable (l : List Char) : Prop := ∀ c ∈ l, 32 ≤ c.toNat ∧ c.toNat 
 /-- A JSON string of printable ASCII, with its quotes and backslashes escaped, reads back as it was, and the
 parser stops right after the closing quote. -/
 theorem json_string_quoted (pre rest : List Int) (v : List Char) (hv : Printable v) (hl : v.length < Rs.loopFuel) :
-    JsonParser.string (α := ℝ) (parser (pre ++ 34 :: (esc v ++ 34 :: rest)) pre.length)
+    JsonParser.string (α := ℝ) (parser whole (pre ++ 34 :: (esc v ++ 34 :: rest)) pre.length)
       = .ok (String.ofList v,
-          parser (pre ++ 34 :: (esc v ++ 34 :: rest)) (pre.length + 1 + (esc v).length + 1)) := by
-  have heat := eat_here pre (esc v ++ 34 :: rest) 34 (by decide)
+          parser whole (pre ++ 34 :: (esc v ++ 34 :: rest)) (pre.length + 1 + (esc v).length + 1)) := by
+  have heat := eat_here whole pre (esc v ++ 34 :: rest) 34 (by decide)
   generalize hB : pre ++ 34 :: (esc v ++ 34 :: rest) = B at heat ⊢
   unfold JsonParser.string
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size]
@@ -140,8 +142,8 @@ theorem json_string_quoted (pre rest : List Int) (v : List Char) (hv : Printable
 
 /-- `true`, `false` and `null` are taken exactly when the bytes start with the word, and refused otherwise. -/
 theorem literal_exact (pre suf text : List Int) (c : Int) (hc : Rs.isAsciiWs c = false) (value : Value ℝ) :
-    JsonParser.literal (α := ℝ) (parser (pre ++ c :: suf) pre.length) text.toArray value
-      = if text.isPrefixOf (c :: suf) = true then .ok (value, parser (pre ++ c :: suf) (pre.length + text.length))
+    JsonParser.literal (α := ℝ) (parser whole (pre ++ c :: suf) pre.length) text.toArray value
+      = if text.isPrefixOf (c :: suf) = true then .ok (value, parser whole (pre ++ c :: suf) (pre.length + text.length))
         else .error "PROJJSON literal is not valid" := by
   have hslice : Rs.slice (pre ++ c :: suf).toArray (pre.length : Int) (Int.ofNat (pre ++ c :: suf).toArray.size)
       = (c :: suf).toArray := by
@@ -153,7 +155,7 @@ theorem literal_exact (pre suf text : List Int) (c : Int) (hc : Rs.isAsciiWs c =
     refine ⟨?_, le_refl _⟩
     simp; omega
   unfold JsonParser.literal
-  simp only [skip_stays pre suf c hc]
+  simp only [skip_stays whole pre suf c hc]
   unfold parser
   simp only [if_pos cond, hslice, Option.map_some, Option.getD_some]
   rw [List.size_toArray, show Int.ofNat text.length = (text.length : Int) from rfl, ← Nat.cast_add]

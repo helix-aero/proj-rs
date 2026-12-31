@@ -376,3 +376,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_stere.rs"]
+mod kani_proofs;

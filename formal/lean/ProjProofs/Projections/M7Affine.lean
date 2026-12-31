@@ -20,7 +20,7 @@ theorem m7_identity_translates (o : Offsets ℝ) (c : engine.Coord ℝ) :
 /-- The matrix of departure is its own inverse. -/
 theorem m7_identity_inverse : inverse_coeffs (Coeffs.identity (α := ℝ)) = some (Coeffs.identity (α := ℝ)) := by
   unfold inverse_coeffs Coeffs.identity
-  simp only [Id.run, num_eq]
+  simp only [Id.run, num_isFinite, not_true_eq_false, or_false, num_eq]
   norm_num [pure, OfScientific.ofScientific]
 
 /-- Without an inverse matrix the way back is refused, whatever the point; with one it always answers. -/

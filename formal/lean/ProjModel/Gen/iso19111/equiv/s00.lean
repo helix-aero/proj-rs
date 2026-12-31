@@ -17,6 +17,11 @@ def Gen.iso19111.equiv.Equivalence.toIdx : Gen.iso19111.equiv.Equivalence → In
   | .Equivalent => 1
   | .ExceptAxisOrder => 2
 
+@[nospecialize] def Gen.iso19111.equiv.close_si {α : Type} [Num α] (left : α) (right : α) (max_relative_error : α) : Bool := Id.run do
+  if ((Num.isInfinite left) = true) ∧ ((Num.isInfinite right) = true) then
+    return decide ((left * right) > (0.0 : α))
+  return decide ((Num.abs (left - right)) ≤ (max_relative_error * (Num.max (Num.abs left) (Num.abs right))))
+
 @[nospecialize] def Gen.iso19111.equiv.same_name {α : Type} [Num α] (left : String) (right : String) : Bool :=
   Rs.eqIgnoreCase left right
 
@@ -76,10 +81,8 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
     return (true, idx)
   return (false, idx)
 
-@[nospecialize] def Gen.iso19111.equiv.equivalent_name_with {α : Type} [Num α] (left : String) (right : String) (comparison : Gen.iso19111.equiv.NameComparison) : Bool := Id.run do
+@[nospecialize] def Gen.iso19111.equiv.read_in_step {α : Type} [Num α] (a : (Array Char)) (b : (Array Char)) (comparison : Gen.iso19111.equiv.NameComparison) : Bool := Id.run do
   let bigger := decide (comparison = Gen.iso19111.equiv.NameComparison.BiggerDifferences)
-  let a := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars left)
-  let b := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars right)
   let at' := fun (text : (Array Char)) (idx : Int) => (Rs.getO text idx).getD '\x00'
   let (i, j) := ((0 : Int), (0 : Int))
   let mut i := i
@@ -162,6 +165,9 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
       j := j + (1 : Int)
   return true
 
+@[nospecialize] def Gen.iso19111.equiv.equivalent_name_with {α : Type} [Num α] (left : String) (right : String) (comparison : Gen.iso19111.equiv.NameComparison) : Bool :=
+  (let left'1 := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars left); let right'2 := Rs.takeWhileA (fun (ch : Char) => decide (ch ≠ '\x00')) (Rs.chars right); ((Gen.iso19111.equiv.read_in_step (α := α)) left'1 right'2 comparison) || ((Gen.iso19111.equiv.read_in_step (α := α)) right'2 left'1 comparison))
+
 @[nospecialize] def Gen.iso19111.equiv.equivalent_name_bigger_differences {α : Type} [Num α] (left : String) (right : String) : Bool :=
   (Gen.iso19111.equiv.equivalent_name_with (α := α)) left right Gen.iso19111.equiv.NameComparison.BiggerDifferences
 
@@ -181,11 +187,6 @@ def Gen.iso19111.equiv.NameComparison.toIdx : Gen.iso19111.equiv.NameComparison 
 
 @[nospecialize] def Gen.iso19111.equiv.CLARKE_1880_MOD {α : Type} [Num α] : String :=
   "Clarke 1880 mod."
-
-@[nospecialize] def Gen.iso19111.equiv.close_si {α : Type} [Num α] (left : α) (right : α) (max_relative_error : α) : Bool := Id.run do
-  if ((Num.isInfinite left) = true) ∧ ((Num.isInfinite right) = true) then
-    return decide ((left * right) > (0.0 : α))
-  return decide ((Num.abs (left - right)) ≤ (max_relative_error * (Num.abs left)))
 
 @[nospecialize] def Gen.iso19111.equiv.epoch_equivalent {α : Type} [Num α] (left : (Option α)) (right : (Option α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   match (left, right) with | (some left'1, some right'2) => (if criterion = Gen.iso19111.equiv.Equivalence.Strict then (decide (Num.eq left'1 right'2)) else ((Gen.iso19111.equiv.close_si (α := α)) left'1 right'2 (1.0e-10 : α))) | (none, none) => true | _ => decide (criterion ≠ Gen.iso19111.equiv.Equivalence.Strict)

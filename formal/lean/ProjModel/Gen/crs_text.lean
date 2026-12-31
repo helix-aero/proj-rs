@@ -8,6 +8,7 @@ set_option match.ignoreUnusedAlts true
 namespace ProjModel
 
 structure Gen.crs_text.JsonParser where
+  text : String
   bytes : (Array Int)
   index : Int
 deriving Inhabited, Repr, DecidableEq
@@ -181,11 +182,8 @@ instance Gen.crs_text.Value.instInhabited {α : Type} [Inhabited α] : Inhabited
           match t'4 with
           | _ =>
             self := ({ self with index := self.index - (1 : Int) } : Gen.crs_text.JsonParser)
-            let t'22 ← Rs.okOr (if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none) "PROJJSON string is not closed"
-            let t'23 ← Except.mapError (fun (_ : Unit) => "PROJJSON string is not UTF-8") (Rs.fromUtf8 t'22)
-            let rest := t'23
-            let t'24 ← Rs.okOr (Rs.getO (Rs.chars rest) 0) "PROJJSON string is not closed"
-            let ch := t'24
+            let t'22 ← Rs.okOr ((Rs.getStr self.text self.index (Rs.slen self.text)).bind (fun (rest : String) => Rs.getO (Rs.chars rest) 0)) "PROJJSON string is not UTF-8"
+            let ch := t'22
             out := out.push ch
             self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.crs_text.JsonParser)
   throw default
@@ -348,7 +346,7 @@ structure Gen.crs_text.JsonParser.array.Cycle (α : Type) [Num α] where
   Gen.crs_text.JsonParser.value.once (α := α) (Gen.crs_text.JsonParser.array.deep (α := α) Rs.loopFuel) self depth
 
 @[nospecialize] def Gen.crs_text.parse_json {α : Type} [Num α] (text : String) : (Except String (Gen.crs_text.Value α)) := do
-  let mut parser := ({ bytes := Rs.bytes text, index := (0 : Int) } : Gen.crs_text.JsonParser)
+  let mut parser := ({ text := text, bytes := Rs.bytes text, index := (0 : Int) } : Gen.crs_text.JsonParser)
   let (t'1, t'2) ← Gen.crs_text.JsonParser.value (α := α) parser (0 : Int)
   parser := t'2
   let value := t'1

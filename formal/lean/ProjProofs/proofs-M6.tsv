@@ -117,7 +117,7 @@ src/projsync.rs	Bbox::new	ProjModel.M6Projsync.m6_bbox_idempotent	Making a box o
 src/projsync.rs	bbox_matches	ProjModel.M6Projsync.m6_bbox_matches_all	With `--all`, only an unreadable area is left aside, and a world wide file when these are excluded. Without `--all` and without a box, every file is kept
 src/projsync.rs	bbox_matches	ProjModel.M6Projsync.m6_contains_intersects	Over the reals, for a file whose area is a true box: what the query contains, it also intersects
 src/projsync.rs	member	ProjModel.M6Projsync.m6_member	A key given twice in an object of `files.geojson` has its last value; a key that is not there has none
-src/projsync.rs	file_name_of	ProjModel.M6Projsync.m6_file_name_safe	The name of the file written on disk for an address: never empty, `.` or `..`, with no `/` and no `?` in it, so that no address can write outside of the directory asked for
+src/projsync.rs	file_name_of	ProjModel.M6Projsync.m6_file_name_safe	The name of the file written on disk for an address: never empty, `.` or `..`, with no `/`, no `\` and no `?` in it, so that no address can write outside of the directory asked for
 src/projsync.rs	version_pair	ProjModel.M6Projsync.m6_version_pair	A version is read from a text exactly when there is a dot in it
 src/projsync.rs	select	ProjModel.M6Projsync.m6_select_unversioned	When no version of the data is known, every decision is to keep a file: one of the index, that has a source and whose area the query accepts
 src/projsync.rs	geometry_of	ProjModel.M6ProjsyncIndex.m6_geometry_of	A file without an area, or whose area is no object, has none; an area without its list of coordinates or without its kind cannot be used

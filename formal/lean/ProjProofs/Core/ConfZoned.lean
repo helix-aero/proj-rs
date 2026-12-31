@@ -13,7 +13,7 @@ set_option linter.all false
 point with its longitude in `[0, 2π)`, provided `tmerc` itself comes back, the easting in the zone is under half
 the zone spacing, and, where zones overlap, the neighbour does not claim the point as well. -/
 theorem Zoned.back (self : Zoned ℝ) (lam phi lam' center : ℝ) (n : ℤ) (xy : coord.Projected ℝ)
-    (hl : lam' = if lam < 0 then lam + 2 * π else lam) (hn : n = trunc_i32 (lam' / self.zone_width + 1.0e-12) + 1)
+    (hl : lam' = if lam < 0 then lam + 2 * π else lam) (hn : whole_zone (lam' / self.zone_width + 1.0e-12) = .ok (n - 1))
     (hc : center = ((n : ℝ) - 0.5) * self.zone_width)
     (hf : tmerc.Tmerc.forward_rad self.tmerc (lam' - center) phi = .ok xy)
     (ho : 0 < self.offset) (hra : self.ra ≠ 0) (he : |xy.east * self.ra| < self.offset / 2) (h0 : 0 < n)
@@ -38,16 +38,17 @@ theorem Zoned.back (self : Zoned ℝ) (lam phi lam' center : ℝ) (n : ℤ) (xy 
     num_goal
     have split : (if lam < 0 then
         (fun x => x) (lam + (Rs.tau : ℝ)) else lam) = lam' := hl'
-    have z : trunc_i32 (lam' / self.zone_width + 1.0e-12) + 1 = n := hn.symm
+    have z : n - 1 + 1 = n := by ring
     by_cases h : lam < 0
     · have e : lam + (Rs.tau : ℝ) = lam' := by rw [← hl', if_pos h]
       rw [tau_real] at e
-      simp only [if_pos h, e, z]
+      simp only [if_pos h, e, hn, bind, Except.bind, z]
       rw [← hc, hf]
       rfl
     · have e : lam = lam' := by rw [hl, if_neg h]
       simp only [if_neg h]
-      rw [e, z, ← hc, hf]
+      simp only [e, hn, bind, Except.bind, z]
+      rw [← hc, hf]
       rfl
   rw [fw]
   show Zoned.inverse self (xy.east * self.ra + (n : ℝ) * self.offset) (xy.north * self.ra) = _
@@ -84,7 +85,7 @@ theorem Zoned.back (self : Zoned ℝ) (lam phi lam' center : ℝ) (n : ℤ) (xy 
 
 /-- Where zones overlap, a first answer that lies outside its own zone gives way to the neighbour's. -/
 theorem Zoned.inverse_next (self : Zoned ℝ) (x y : ℝ) (n m : ℤ) (p q : ℝ × ℝ) (ov : self.overlap = true)
-    (hn : trunc_i32 (x / self.offset + 0.5) = n) (hp : Zoned.inverse_in self n x y = .ok p)
+    (hn : whole_zone (x / self.offset + 0.5) = .ok n) (hp : Zoned.inverse_in self n x y = .ok p)
     (out : Zoned.holds self p.1 = false) (hm : m = if x - (n : ℝ) * self.offset < 0 then n - 1 else n + 1) (h1 : 1 ≤ m)
     (hq : Zoned.inverse_in self m x y = .ok q) (inside : Zoned.holds self q.1 = true) :
     Zoned.inverse self x y = .ok (Zoned.longitude self m q.1, q.2) := by
@@ -97,7 +98,7 @@ theorem Zoned.inverse_next (self : Zoned ℝ) (x y : ℝ) (n m : ℤ) (p q : ℝ
 
 /-- A point that two zones claim has two pre-images: the inverse refuses it rather than choose one. -/
 theorem Zoned.inverse_twice (self : Zoned ℝ) (x y : ℝ) (n m : ℤ) (p q : ℝ × ℝ) (ov : self.overlap = true)
-    (hn : trunc_i32 (x / self.offset + 0.5) = n) (hp : Zoned.inverse_in self n x y = .ok p)
+    (hn : whole_zone (x / self.offset + 0.5) = .ok n) (hp : Zoned.inverse_in self n x y = .ok p)
     (own : Zoned.holds self p.1 = true) (hm : m = if x - (n : ℝ) * self.offset < 0 then n - 1 else n + 1) (h1 : 1 ≤ m)
     (hq : Zoned.inverse_in self m x y = .ok q) (inside : Zoned.holds self q.1 = true) :
     Zoned.inverse self x y = .error .OutsideDomain := by

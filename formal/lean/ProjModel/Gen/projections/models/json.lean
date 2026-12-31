@@ -118,6 +118,9 @@ deriving Inhabited, Repr, DecidableEq
   else
     return (none, self)
 
+@[nospecialize] def Gen.projections.models.json.sequence_len {α : Type} [Num α] (first : Int) : Int :=
+  (let t'1 := first; (let part__2 := t'1; if ((0 : Int) ≤ part__2 ∧ part__2 ≤ (127 : Int)) then (1 : Int) else (let part__3 := t'1; if ((128 : Int) ≤ part__3 ∧ part__3 ≤ (223 : Int)) then (2 : Int) else (let part__4 := t'1; if ((224 : Int) ≤ part__4 ∧ part__4 ≤ (239 : Int)) then (3 : Int) else (match t'1 with | _ => (4 : Int))))))
+
 @[nospecialize] def Gen.projections.models.json.Parser.string {α : Type} [Num α] (self : Gen.projections.models.json.Parser) : ((Option String) × Gen.projections.models.json.Parser) := Id.run do
   let mut self := self
   let (t'1, t'2) := Gen.projections.models.json.Parser.eat (α := α) self (34 : Int)
@@ -175,19 +178,19 @@ deriving Inhabited, Repr, DecidableEq
       else
         match t'5 with
         | _ =>
-          self := ({ self with index := self.index - (1 : Int) } : Gen.projections.models.json.Parser)
-          let some t'24 := if self.index ≤ (Int.ofNat self.bytes.size) ∧ (Int.ofNat self.bytes.size) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes self.index (Int.ofNat self.bytes.size)) else none
+          let start := self.index - (1 : Int)
+          let some t'24 := if start ≤ (start + ((Gen.projections.models.json.sequence_len (α := α)) byte)) ∧ (start + ((Gen.projections.models.json.sequence_len (α := α)) byte)) ≤ Int.ofNat self.bytes.size then some (Rs.slice self.bytes start (start + ((Gen.projections.models.json.sequence_len (α := α)) byte))) else none
             | return (none, self)
-          let some t'25 := (Rs.fromUtf8 t'24).toOption
+          let sequence := t'24
+          let some t'25 := (Rs.fromUtf8 sequence).toOption
             | return (none, self)
-          let rest := t'25
-          let some t'26 := Rs.getO (Rs.chars rest) 0
+          let some t'26 := Rs.getO (Rs.chars t'25) 0
             | return (none, self)
           let ch := t'26
           if ((ch = '"') ∨ (ch = '\\')) ∨ ((Rs.cp ch) < (32 : Int)) then
             return (none, self)
           out := out.push ch
-          self := ({ self with index := self.index + (Int.ofNat ch.utf8Size) } : Gen.projections.models.json.Parser)
+          self := ({ self with index := start + (Int.ofNat sequence.size) } : Gen.projections.models.json.Parser)
   return default
 
 set_option genInjectivity false in

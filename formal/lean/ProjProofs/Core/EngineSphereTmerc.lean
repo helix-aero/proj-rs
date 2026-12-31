@@ -155,6 +155,7 @@ theorem sphere_tmerc_step_round_trip (f : Frame ℝ) (c d : Coord ℝ) (ha : 0 <
   rw [ef] at ok
   rw [ei]
   unfold NativeProjected.forward at ok
+  rw [ite_eq_right (by simp)] at ok
   rw [latitude_gate_ok c.y hlat.le] at ok
   change (Except.mapError TransformError.from_ProjectionError (sphere_tmerc_forward s (c.x - f.from_greenwich) c.y) >>= _) = _ at ok
   cases hf : sphere_tmerc_forward s (c.x - f.from_greenwich) c.y with

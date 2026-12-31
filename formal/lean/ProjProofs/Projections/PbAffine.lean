@@ -16,7 +16,7 @@ private theorem inverse_cases (f r : Coeffs ℝ) (h : inverse_coeffs f = some r)
         (f.s21 * f.s32 - f.s22 * f.s31) / D, -(f.s11 * f.s32 - f.s12 * f.s31) / D, (f.s11 * f.s22 - f.s12 * f.s21) / D,
         1 / f.tscale⟩ := by
   unfold inverse_coeffs at h
-  simp only [Id.run, pure, num_eq, show (0.0 : ℝ) = 0 by norm_num, show (1.0 : ℝ) = 1 by norm_num] at h
+  simp only [Id.run, pure, num_isFinite, not_true_eq_false, or_false, num_eq, show (0.0 : ℝ) = 0 by norm_num, show (1.0 : ℝ) = 1 by norm_num] at h
   split_ifs at h with c
   rw [not_or] at c
   exact ⟨_, c.1, c.2, rfl, (Option.some.inj h).symm⟩
@@ -59,7 +59,7 @@ theorem pb_inverse_inverse (f r : Coeffs ℝ) (h : inverse_coeffs f = some r) : 
     field_simp
     rw [hD]; ring
   unfold inverse_coeffs
-  simp only [Id.run, pure, num_eq, show (0.0 : ℝ) = 0 by norm_num, show (1.0 : ℝ) = 1 by norm_num, det]
+  simp only [Id.run, pure, num_isFinite, not_true_eq_false, or_false, num_eq, show (0.0 : ℝ) = 0 by norm_num, show (1.0 : ℝ) = 1 by norm_num, det]
   rw [ite_eq_right (by rw [not_or]; exact ⟨one_div_ne_zero h0, one_div_ne_zero ht⟩)]
   simp only [Option.some.injEq, Coeffs.mk.injEq]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> field_simp <;> rw [hD] <;> ring
