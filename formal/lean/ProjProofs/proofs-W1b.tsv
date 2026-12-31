@@ -1,0 +1,27 @@
+file	item	theorem	says
+src/engine.rs	engine::Step::lower_gpu, engine::Kernel::gpu_kernel	ProjModel.W1Lower.w1_defaults	By definition: a step without a GPU path answers no and leaves the program, and a projection without a GPU kernel has none
+src/engine.rs	engine::Classic::lower_gpu	ProjModel.W1Lower.w1_classic	yes exactly when the frame has neither +over nor +geoc and the kernel has an operation; it then adds three operations, the frame before, the kernel, the frame after, with their constants in the two ways; otherwise the program is left as it was
+src/engine.rs	engine::Pipeline::lower_gpu, engine::Operation::lower_gpu	ProjModel.W1Lower.w1_pipeline	a pipeline that keeps coordinates aside has no program, another has the one of its plan in the way asked; an operation has the one of its step
+src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::lower_gpu	ProjModel.W1Lower.w1_pipeline	By definition: the program of the scalar form of the step
+src/projections/plan.rs	engine::plan::lower_gpu	ProjModel.W1Lower.w1_plan	the steps in order, each after what the ones before wrote, up to the first that says no; yes exactly when all said yes
+src/projections/plan.rs	engine::plan::lower_gpu	ProjModel.W1Lower.w1_plan_appends	when each step only adds its own operations at the end, the program is the old one followed by the operations of each step in the order of the plan
+src/projections/plan.rs	engine::plan::Affine::lower_gpu	ProjModel.W1Lower.w1_affine	yes exactly when the first two axes stay in place or are exchanged; one operation with the two factors
+src/proj_iso.rs	proj_iso::IsoPipeline::lower_gpu	ProjModel.W1Lower.w1_iso	only a single operation has a program: the exchange of the axes of the side read, the operations of the transform, the exchange of the side written
+src/proj.rs	proj::Proj::gpu_program	ProjModel.W1Lower.w1_gpu_program	some program exactly when the body is an operation or a pair of CRS that, given an empty program, says yes and leaves this one
+src/gpu/shader.rs	gpu::shader::konst, gpu::shader::konst_part	ProjModel.W1Shader.w1_konst	By definition: one 64-bit literal, or the two 32-bit parts of split; a part alone has a second part of zero
+src/gpu/shader.rs	gpu::shader::horner	ProjModel.W1Shader.w1_horner	a line with the last coefficient, then one line for each other, from the last to the first, that multiplies by the variable and adds it
+src/gpu/shader.rs	gpu::shader::horner	ProjModel.W1Shader.w1_horner_value	over the reals, these lines compute the polynomial with these coefficients, the first being the constant term
+src/gpu/shader.rs	gpu::shader::generated	ProjModel.W1Shader.w1_generated	the text: one constant for each opcode, the named constants, the three parts of pi/2 and of ln 2, the sine and cosine, the exponential
+src/gpu/shader.rs	gpu::shader::generated	ProjModel.W1Shader.w1_coefficients	over the reals, the coefficients of its polynomials are those of the series of the sine, the cosine and the exponential
+src/gpu/shader.rs	gpu::shader::source	ProjModel.W1Shader.w1_source	the parts of the shader in their order; the product of the pairs and the self-check are there for pairs only
+src/gpu/device.rs	gpu::device::GpuContext::adapter_name, gpu::device::GpuContext::backend, gpu::device::GpuContext::chunk_points, gpu::device::GpuContext::options, gpu::device::GpuContext::precision, gpu::device::GpuContext::threads, gpu::device::GpuContext::transfer	ProjModel.W1Open.w1_told	By definition: what the context was opened with
+src/gpu/device.rs	gpu::device::GpuContext::fmt	ProjModel.W1Open.w1_fmt	By definition: the words of the debug text; it never fails
+src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_check	the slot, the block sent, the block received: the error of the first that fails, otherwise what the bytes say
+src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_check_true	true exactly when none of the three fails, no point is flagged, a point came back and its two numbers equal the two wanted
+src/gpu/device.rs	gpu::device::double_float_exact	ProjModel.W1Open.w1_wanted	over the reals, the two numbers wanted are the first number sent and the square of the second
+src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_build	for pairs fma, then the product of Dekker only when the self-check refuses fma; for 64-bit floats Dekker without a self-check; an error of the driver ends it at once
+src/gpu/device.rs	gpu::device::build	ProjModel.W1Open.w1_built	a pipeline it gives is the main of the shader for the precision asked, and for pairs the self-check passed for this very product
+src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_with_options	the context or the error for every answer of the driver, in the order of the checks
+src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_context	what holds of every context that opens: precision, transfer, threads, limits, empty pool, pipeline
+src/gpu/device.rs	gpu::device::GpuContext::with_options	ProjModel.W1Open.w1_chunk	a chunk has at least 64 points; above that it is no more than asked and fits the largest buffer and a dispatch
+src/gpu/device.rs	gpu::device::GpuContext::new, gpu::device::GpuContext::shared	ProjModel.W1Open.w1_new	By definition: with_options with the defaults; the shared context is that one, opened once

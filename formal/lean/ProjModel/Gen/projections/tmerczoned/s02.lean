@@ -14,6 +14,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.tmerczoned.Zoned.toKernel {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.tmerczoned.Zoned.forward (α := α) self, inverse := Gen.projections.tmerczoned.Zoned.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.tmerczoned.build_zoned {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "width"
   let some zone_width := t'1

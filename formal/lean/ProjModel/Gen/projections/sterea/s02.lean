@@ -12,6 +12,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.sterea.Sterea.toKernel {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sterea.Sterea.forward (α := α) self, inverse := Gen.projections.sterea.Sterea.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.sterea.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "sterea" then
     return none

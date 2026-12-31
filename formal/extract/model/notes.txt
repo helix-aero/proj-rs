@@ -16,3 +16,9 @@ bin::gie::run_with	what is written on the standard output or in the file of -o i
 bin::cct::run_with	what is written in the file of -o is not given back
 iso19111::shared::Scope::drop	the list of the thread is not shortened
 iso19111::factory::DatabaseContext::flush_statements_written	the connection is given back also when its lock is taken
+gpu::device::Session::drop	the pool is given back, the context does not keep it
+gpu::device::GpuContext::shared	the context is a new one each time: the first one is not kept
+bin::serve::run	what each caller is told is in `served`
+bin::bench_main::libproj_facade_linked	the program that times the C library is not waited for at the end
+bin::bench_main::billion::seconds	the points after the last pass are given back with the time
+bin::gpu_bench_main::cpu_times	the images of the last passes are given back with the times

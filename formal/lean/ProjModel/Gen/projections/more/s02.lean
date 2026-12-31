@@ -13,6 +13,42 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.more.NatEarth2.toKernel {α : Type} [Num α] (self : Gen.projections.more.NatEarth2) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.NatEarth2.forward (α := α) self, inverse := Gen.projections.more.NatEarth2.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.NatEarth.toKernel {α : Type} [Num α] (self : Gen.projections.more.NatEarth) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.NatEarth.forward (α := α) self, inverse := Gen.projections.more.NatEarth.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Nicol.toKernel {α : Type} [Num α] (self : Gen.projections.more.Nicol) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Nicol.forward (α := α) self, inverse := Gen.projections.more.Nicol.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Poly α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Poly.forward (α := α) self, inverse := Gen.projections.more.Poly.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Rpoly.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Rpoly α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Rpoly.forward (α := α) self, inverse := Gen.projections.more.Rpoly.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Urm5.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Urm5 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Urm5.forward (α := α) self, inverse := Gen.projections.more.Urm5.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Vandg23.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg23) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg23.forward (α := α) self, inverse := Gen.projections.more.Vandg23.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Vandg4.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg4) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg4.forward (α := α) self, inverse := Gen.projections.more.Vandg4.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.more.Vandg.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg.forward (α := α) self, inverse := Gen.projections.more.Vandg.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.more.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
   (Gen.engine.classic_step (α := α)) frame kernel
 

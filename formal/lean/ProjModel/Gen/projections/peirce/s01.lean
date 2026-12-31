@@ -88,10 +88,6 @@ namespace ProjModel
         pure ()
   throw refused
 
-@[nospecialize] def Gen.projections.peirce.PeirceQ.toKernel {α : Type} [Num α] (self : (Gen.projections.peirce.PeirceQ α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.peirce.PeirceQ.forward (α := α) self, inverse := Gen.projections.peirce.PeirceQ.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.peirce.scroll_shift {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     return (0.0 : α)

@@ -12,6 +12,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.rouss.Rouss.toKernel {α : Type} [Num α] (self : (Gen.projections.rouss.Rouss α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.rouss.Rouss.forward (α := α) self, inverse := Gen.projections.rouss.Rouss.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.rouss.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "rouss" then
     return none

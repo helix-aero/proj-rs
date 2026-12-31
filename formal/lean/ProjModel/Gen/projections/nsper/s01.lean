@@ -154,8 +154,4 @@ deriving Inhabited
   let phi := t'2
   return (Num.atan2 x y, phi)
 
-@[nospecialize] def Gen.projections.nsper.NsPer.toKernel {α : Type} [Num α] (self : (Gen.projections.nsper.NsPer α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.nsper.NsPer.forward (α := α) self, inverse := Gen.projections.nsper.NsPer.inverse (α := α) self }
-  base
-
 end ProjModel

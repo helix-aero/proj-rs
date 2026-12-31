@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/projections/sterea.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.engine.s01
 import ProjModel.Gen.outside.s00
 import ProjModel.Gen.outside.s02
 import ProjModel.Gen.projections.sterea.s00
@@ -57,6 +58,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.sterea.Sterea.toUnitLanes {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) : (Gen.projections.unit_batch.UnitLanes α) :=
   let base : (Gen.projections.unit_batch.UnitLanes α) := { (default : (Gen.projections.unit_batch.UnitLanes α)) with forward := Gen.projections.sterea.Sterea.forward (α := α) self, inverse := Gen.projections.sterea.Sterea.inverse (α := α) self, forward_lanes := Gen.projections.sterea.Sterea.forward_lanes (α := α) self, inverse_lanes := Gen.projections.sterea.Sterea.inverse_lanes (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) ({ forward := base.forward, inverse := base.inverse, gpu_kernel := base.gpu_kernel } : (Gen.engine.Kernel α)) }
 
 end ProjModel

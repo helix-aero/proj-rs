@@ -148,8 +148,4 @@ deriving Inhabited
   let lam := Num.atan2 x (if self.mode = Gen.projections.aeqd.Mode.North then (-y) else y)
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.aeqd.Aeqd.toKernel {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aeqd.Aeqd.forward (α := α) self, inverse := Gen.projections.aeqd.Aeqd.inverse (α := α) self }
-  base
-
 end ProjModel

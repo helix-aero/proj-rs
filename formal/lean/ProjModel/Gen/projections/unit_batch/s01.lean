@@ -2,7 +2,9 @@
 import ProjModel.World
 import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.s00
+import ProjModel.Gen.gpu.program
 import ProjModel.Gen.outside.s00
+import ProjModel.Gen.proj.s00
 import ProjModel.Gen.simd.kernels.s00
 
 set_option linter.unusedVariables false
@@ -14,6 +16,7 @@ namespace ProjModel
 structure Gen.projections.unit_batch.UnitLanes (α : Type) where
   forward : (α → α → (Except Gen.engine.TransformError (α × α)))
   inverse : (α → α → (Except Gen.engine.TransformError (α × α)))
+  gpu_kernel : (Gen.proj.Direction → (Option (Gen.gpu.program.GpuOp α)))
   forward_lanes : (Gen.outside.PacketToken → (Gen.outside.Packet α) → (Gen.outside.Packet α) → (Option ((Gen.outside.Packet α) × (Gen.outside.Packet α))))
   inverse_lanes : (Gen.outside.PacketToken → (Gen.outside.Packet α) → (Gen.outside.Packet α) → (Option ((Gen.outside.Packet α) × (Gen.outside.Packet α))))
 deriving Inhabited

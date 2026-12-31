@@ -1,7 +1,6 @@
 -- Written by formal/extract from src/bin/bench.rs. Do not edit.
 import ProjModel.World
-import ProjModel.Gen.proj.s18
-import ProjModel.Gen.proj.s19
+import ProjModel.Gen.bin.bench_main.libproj_timer
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -50,12 +49,21 @@ namespace ProjModel
     ys := ys.push (lat.1 + (u'5 * (lat.2 - lat.1)))
   return (xs, ys)
 
-@[nospecialize] def Gen.bin.bench_main.facade_inputs {α : Type} [Num α] : ((Array (α × α)) × (Array (α × α))) :=
-  (let (lon, lat) := (Gen.bin.bench_main.grid (α := α)) (6 : Int) ((-4.5 : α), (8.0 : α)) ((41.5 : α), (51.0 : α)); let geographic := Rs.slice (lon.zip lat) 0 (Gen.bin.bench_main.FACADE_N (α := α) : Int); let to_lambert := ((Gen.proj.Proj.new_known_crs (α := α)) "EPSG:4326" "EPSG:2154" none).toOption.getD default; let lambert := geographic.map (fun (p : (α × α)) => (Gen.proj.Proj.convert (α := α) to_lambert p).toOption.getD default); (geographic, lambert))
-
 @[nospecialize] def Gen.bin.bench_main.median {α : Type} [Num α] (values : (Array α)) : (α × (Array α)) := Id.run do
   let mut values := values
   values := Rs.sortBy (fun (x__ : α) (y__ : α) => Rs.totalCmpF x__ y__) values
   return (Rs.idx values (Int.tdiv (Int.ofNat values.size) (2 : Int)), values)
+
+@[nospecialize] def Gen.bin.bench_main.libproj_ratios_linked {α : Type} [Num α] (grids : (Array (String × String × ((Array α) × (Array α))))) : (Array (String × α)) := Id.run do
+  let mut timer := Gen.bin.bench_main.libproj_timer.Timer.start (α := α)
+  let mut ratios : (Array (String × α)) := #[]
+  for (name, definition, (lon, lat)) in grids do
+    let points := (lon.zip lat).map (fun ((lon_deg, lat_deg) : (α × α)) => (Rs.toRadians lon_deg, Rs.toRadians lat_deg))
+    let check := if name = "utm31_forward" then Gen.bin.bench_main.libproj_timer.UtmCheck.Check else Gen.bin.bench_main.libproj_timer.UtmCheck.Skip
+    let (t'1, t'2) := Gen.bin.bench_main.libproj_timer.Timer.pipeline (α := α) timer definition check points
+    timer := t'2
+    let ns := t'1
+    ratios := ratios.push (name, ns)
+  return ratios
 
 end ProjModel

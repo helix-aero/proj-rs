@@ -69,8 +69,4 @@ namespace ProjModel
   let lam := Num.atan2 (point.re * sinz) (((rh * self.cchio) * cosz) - ((point.im * self.schio) * sinz))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.mod_ster.ModSter.toKernel {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.mod_ster.ModSter.forward (α := α) self, inverse := Gen.projections.mod_ster.ModSter.inverse (α := α) self }
-  base
-
 end ProjModel

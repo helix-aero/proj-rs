@@ -14,6 +14,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.aeqd.Aeqd.toKernel {α : Type} [Num α] (self : (Gen.projections.aeqd.Aeqd α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aeqd.Aeqd.forward (α := α) self, inverse := Gen.projections.aeqd.Aeqd.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.aeqd.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "aeqd" then
     return none

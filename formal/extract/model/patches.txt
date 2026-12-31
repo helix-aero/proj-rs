@@ -18,6 +18,8 @@ the function gives it back as a value, and the ledger names each caller that dro
   they leave. network_http.rs http_fetch does not call record_status.
 - projections/gridshift: with_files_kept_open, LazyIfd::load.
 - bin: the flag of the first use of a pair (cs2cs), the level of PROJ_DEBUG, which the first call reads.
+- gpu/device.rs: Session::drop gives back the pool of the context, which convert_array_gpu_in does not keep. Session::receive gives back
+  the bytes instead of calling a function on them. shared gives a new context each time, the source keeps the first.
 
 3. The same program under a condition.
 - simd/mod.rs scalar, scalar3 and simd/drive.rs groups, groups3: slices of equal lengths, which `run` and `run3` assert.
@@ -42,8 +44,20 @@ the function gives it back as a value, and the ledger names each caller that dro
 - network_http.rs read_http: a read does not fail. projections/gridshift/geotiff/coded.rs chunk_bytes: the same.
 - projections/gridshift/tiles.rs and geotiff load_whole: a file on the disk, not a remote one.
 - gpu/device.rs encode: no single below 2^-126, which is written as zero here.
+- gpu/device.rs: a buffer is its bytes and the graphics card is a set of free answers of `Rs.World` (the adapter, the errors it reports,
+  what a dispatch leaves in the output and in the status word). It answers the same to the same question, and a copy between buffers of
+  the device copies. Slot::bytes counts the length of the scratch, not its capacity.
+- gpu/array.rs land and gpu/device.rs fill: the threads are written as one loop over the points. A conversion of a number does not panic.
+- gpu/shader.rs: the digits of a single in the text of the shader are those of its value as an `f64`.
 - bin/support/bench_billion.rs: a list that is not empty.
-
+- network_http.rs connect: the time limits of 30 seconds are left out; what they do is an error of the outside, `cut` or `unsent`, like any other.
+- bin/support/serve.rs run, handle: the callers are answered one after the other, not each in its thread, there is an end to them, and the
+  time limit of 10 seconds is an error of the outside. The wires once they are answered are in `served`.
+- bin/bench.rs, bin/gpu_bench.rs, bin/support/bench_billion.rs: `black_box` gives its argument. What a timed work leaves for its next run is
+  given back with the time, and all the times come from one clock, which never goes back. Rust stops when an assertion fails: check_same_output
+  gives back whether it holds, and its callers stop.
+- bin/gpu_bench.rs cpu_times: the pieces are converted one after the other, not each in its thread.
+- bin/support/libproj_timer.rs: the numbers on the wire have their low byte first; what is left on the wire when the program ends is not read.
 @ src/projinfo.rs
 <<<
 fn run_on(context: Option<crate::context::Context>, args: &[&str]) -> Report {
@@ -7671,4 +7685,2643 @@ fn grid(seed: u64, lon: (f64, f64), lat: (f64, f64)) -> (Vec<f64>, Vec<f64>) {
     geographic.iter().copied().cycle().take(CHUNK).collect()
 ===
     (0..CHUNK).map(|i| geographic[i % geographic.len()]).collect()
+>>>
+
+@ src/gpu/device.rs
+<<<
+struct Link {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    precision: Precision,
+    transfer: Transfer,
+    threads: usize,
+    /// The errors no scope caught, see [`GpuContext::with_options`].
+    failures: Arc<Mutex<Failures>>,
+}
+===
+struct Link {
+    precision: Precision,
+    transfer: Transfer,
+    threads: usize,
+}
+>>>
+<<<
+struct Failures {
+    count: u64,
+    last: String,
+}
+===
+struct Failures {
+    count: u64,
+    last: String,
+}
+>>>
+<<<
+    fn failures(&self) -> u64 {
+        self.failures
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .count
+    }
+===
+    fn failures(&self, step: &str, at: u64) -> u64 {
+        crate::outside::gpu_reports(step, at).0
+    }
+>>>
+<<<
+    fn failed(&self, before: u64) -> Result<(), String> {
+        let failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
+        if failures.count > before {
+            Err(failures.last.clone())
+        } else {
+            Ok(())
+        }
+    }
+===
+    fn failed(&self, before: u64, step: &str, at: u64) -> Result<(), String> {
+        let (count, last) = crate::outside::gpu_reports(step, at);
+        if count > before {
+            Err(last)
+        } else {
+            Ok(())
+        }
+    }
+>>>
+<<<
+    fn wait(&self, submission: Option<wgpu::SubmissionIndex>) -> Result<(), String> {
+        self.device
+            .poll(wgpu::PollType::Wait {
+                submission_index: submission,
+                timeout: None,
+            })
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+===
+    fn wait(&self, submission: Option<u64>) -> Result<(), String> {
+        let Some(submission) = submission else {
+            return Ok(());
+        };
+        match crate::outside::gpu_waited(submission) {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
+    }
+>>>
+<<<
+fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
+    let products: &[Product] = match link.precision {
+        Precision::DoubleFloat => &[Product::Fma, Product::Dekker],
+        Precision::Float64 => &[Product::Dekker],
+    };
+    let mut refused = String::new();
+    for &product in products {
+        let before = link.failures();
+        let module = link
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("proj-rs interpreter"),
+                source: wgpu::ShaderSource::Wgsl(shader::source(link.precision, product).into()),
+            });
+        let make = |entry: &str| {
+            link.device
+                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                    label: Some(entry),
+                    layout: None,
+                    module: &module,
+                    entry_point: Some(entry),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    cache: None,
+                })
+        };
+        if link.precision == Precision::DoubleFloat {
+            // The self-check first: the interpreter is compiled once, with the product that
+            // passed.
+            let canary = make("canary");
+            link.failed(before)?;
+            if !double_float_exact(link, &canary)? {
+                refused = format!(
+                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
+                );
+                continue;
+            }
+        }
+        let pipeline = make("main");
+        link.failed(before)?;
+        return Ok(pipeline);
+    }
+    Err(refused)
+}
+===
+fn build(link: &Link) -> Result<crate::outside::Pipeline, String> {
+    let products: Vec<Product> = match link.precision {
+        Precision::DoubleFloat => vec![Product::Fma, Product::Dekker],
+        Precision::Float64 => vec![Product::Dekker],
+    };
+    let mut refused = String::new();
+    let mut at: u64 = 0;
+    for product in products {
+        at += 1;
+        let before = link.failures("before a shader", at);
+        let module = shader::source(link.precision, product);
+        if link.precision == Precision::DoubleFloat {
+            let canary = crate::outside::Pipeline { shader: module.clone(), entry: "canary".to_owned() };
+            link.failed(before, "the self-check is compiled", at)?;
+            if !double_float_exact(link, &canary, at)? {
+                refused = format!(
+                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
+                );
+                continue;
+            }
+        }
+        let pipeline = crate::outside::Pipeline { shader: module.clone(), entry: "main".to_owned() };
+        link.failed(before, "the interpreter is compiled", at)?;
+        return Ok(pipeline);
+    }
+    Err(refused)
+}
+>>>
+<<<
+fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<bool, String> {
+    let program = Encoded {
+        instructions: vec![[u32::MAX, 0, 0, 0]],
+        constants: vec![0.0],
+    };
+    let before = link.failures();
+    let mut slot = Slot::new(link, canary, Room::of(&program, 2))?;
+    slot.load(link, &program);
+    let tiny = 2f64.powi(-30);
+    let step = 1.0 + 2f64.powi(-12);
+    let flight = slot.send(link, 1, &|_| [1.0 + tiny, step], 1)?;
+    let (_, got) = flight.receive(link, before, |bytes| {
+        bytes
+            .first_chunk()
+            .map(|point| decode(link.precision, point))
+    })?;
+    let want = [1.0 + tiny, 1.0 + 2f64.powi(-11) + 2f64.powi(-24)];
+    Ok(got.flatten() == Some(want))
+}
+===
+fn double_float_exact(link: &Link, canary: &crate::outside::Pipeline, at: u64) -> Result<bool, String> {
+    let program = Encoded {
+        instructions: vec![[u32::MAX, 0, 0, 0]],
+        constants: vec![0.0],
+    };
+    let before = link.failures("before the self-check", at);
+    let mut slot = Slot::new(link, canary, Room::of(&program, 2), at)?;
+    slot.load(link, &program);
+    let tiny = 2f64.powi(-30);
+    let step = 1.0 + 2f64.powi(-12);
+    let flight = slot.send(link, 1, &|_: usize| -> [f64; 2] { [1.0 + tiny, step] }, 1)?;
+    let (_, got) = flight.receive(link, before)?;
+    let want = [1.0 + tiny, 1.0 + 2f64.powi(-11) + 2f64.powi(-24)];
+    let Some(bytes) = got else {
+        return Ok(false);
+    };
+    if bytes.len() < POINT {
+        return Ok(false);
+    }
+    let point = decode(link.precision, &bytes[0..POINT]);
+    Ok(point[0] == want[0] && point[1] == want[1])
+}
+>>>
+<<<
+struct Slot {
+    room: Room,
+    params: wgpu::Buffer,
+    instructions: wgpu::Buffer,
+    input: wgpu::Buffer,
+    output: wgpu::Buffer,
+    status: wgpu::Buffer,
+    count: wgpu::Buffer,
+    /// [`Transfer::Staged`]: the copy of the output the CPU reads.
+    read: Option<wgpu::Buffer>,
+    status_read: wgpu::Buffer,
+    bind: wgpu::BindGroup,
+    pipeline: wgpu::ComputePipeline,
+    /// [`Transfer::Mapped`]: the answer to the request to map `input` again, sent with the
+    /// dispatch that reads it. `None` when no request is out.
+    remap: Option<mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>>,
+    /// The block in the device format, written by the threads before it is copied to the device.
+    scratch: Vec<u8>,
+    /// Sixteen zero bytes on the device: the status word is cleared by a copy in the command
+    /// buffer of the dispatch, not by an upload of its own.
+    zero: wgpu::Buffer,
+    /// What `params`, `instructions` and `count` hold: a call that repeats the last one uploads
+    /// none of them.
+    loaded: Loaded,
+}
+===
+struct Slot {
+    room: Room,
+    params: Vec<u8>,
+    instructions: Vec<u8>,
+    input: Vec<u8>,
+    output: Vec<u8>,
+    count: Vec<u8>,
+    read: Option<Vec<u8>>,
+    status_read: Vec<u8>,
+    pipeline: crate::outside::Pipeline,
+    remap: Option<Option<String>>,
+    scratch: Vec<u8>,
+    loaded: Loaded,
+}
+>>>
+<<<
+fn entry(binding: u32, buffer: &wgpu::Buffer) -> wgpu::BindGroupEntry<'_> {
+    wgpu::BindGroupEntry {
+        binding,
+        resource: buffer.as_entire_binding(),
+    }
+}
+===
+fn entry(binding: u32, buffer: &[u8]) -> (u32, Vec<u8>) {
+    (binding, buffer.to_vec())
+}
+>>>
+<<<
+fn buffer(device: &wgpu::Device, size: usize, usage: wgpu::BufferUsages) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: u64::try_from(size).unwrap_or(u64::MAX),
+        usage,
+        // A buffer the CPU writes first is born mapped: no request, no wait.
+        mapped_at_creation: usage.contains(wgpu::BufferUsages::MAP_WRITE),
+    })
+}
+===
+fn buffer(size: usize) -> Vec<u8> {
+    vec![0; size]
+}
+>>>
+<<<
+fn map(
+    buffer: &wgpu::Buffer,
+    mode: wgpu::MapMode,
+    bytes: u64,
+) -> mpsc::Receiver<Result<(), wgpu::BufferAsyncError>> {
+    let (tx, rx) = mpsc::channel();
+    buffer.slice(..bytes).map_async(mode, move |result| {
+        let _ = tx.send(result);
+    });
+    rx
+}
+===
+fn map(buffer: &[u8], mode: &str, bytes: u64) -> Option<String> {
+    crate::outside::gpu_mapped(&buffer[..bytes as usize], mode)
+}
+>>>
+<<<
+fn mapped(answer: &mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>) -> Result<(), String> {
+    answer
+        .recv()
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+===
+fn mapped(answer: &Option<String>) -> Result<(), String> {
+    match answer {
+        Some(error) => Err(error.clone()),
+        None => Ok(()),
+    }
+}
+>>>
+<<<
+fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sync), count: usize) {
+    let precision = link.precision;
+    let write = |part: &mut [u8], from: usize| {
+        for (i, slot) in part.as_chunks_mut::<POINT>().0.iter_mut().enumerate() {
+            slot.copy_from_slice(&encode(precision, source(from + i)));
+        }
+    };
+    let share = share(link.threads, count);
+    if share >= count {
+        return write(bytes, 0);
+    }
+    std::thread::scope(|scope| {
+        let write = &write;
+        for (part, bytes) in bytes.chunks_mut(share * POINT).enumerate() {
+            scope.spawn(move || write(bytes, part * share));
+        }
+    });
+}
+===
+fn fill(link: &Link, bytes: &mut Vec<u8>, source: &impl Fn(usize) -> [f64; 2], count: usize) {
+    let mut out: Vec<u8> = Vec::new();
+    for i in 0..count {
+        out.extend(encode(link.precision, source(i)));
+    }
+    *bytes = out;
+}
+>>>
+<<<
+    fn new(link: &Link, pipeline: &wgpu::ComputePipeline, room: Room) -> Result<Self, String> {
+        use wgpu::BufferUsages as U;
+        let before = link.failures();
+        let device = &link.device;
+        let bytes = room.points * POINT;
+        let direct = link.transfer == Transfer::Mapped;
+        let params = buffer(device, room.params, U::STORAGE | U::COPY_DST);
+        let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST);
+        let input = if direct {
+            buffer(device, bytes, U::STORAGE | U::MAP_WRITE)
+        } else {
+            buffer(device, bytes, U::STORAGE | U::COPY_DST)
+        };
+        let output = if direct {
+            buffer(device, bytes, U::STORAGE | U::MAP_READ)
+        } else {
+            buffer(device, bytes, U::STORAGE | U::COPY_SRC)
+        };
+        let status = buffer(device, 16, U::STORAGE | U::COPY_DST | U::COPY_SRC);
+        let count = buffer(device, 16, U::UNIFORM | U::COPY_DST);
+        let read = (!direct).then(|| buffer(device, bytes, U::MAP_READ | U::COPY_DST));
+        let status_read = buffer(device, 16, U::MAP_READ | U::COPY_DST);
+        let zero = buffer(device, 16, U::COPY_SRC);
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[
+                entry(0, &params),
+                entry(1, &input),
+                entry(2, &output),
+                entry(3, &count),
+                entry(4, &instructions),
+                entry(5, &status),
+            ],
+        });
+        link.failed(before)?;
+        Ok(Self {
+            room,
+            params,
+            instructions,
+            input,
+            output,
+            status,
+            count,
+            read,
+            status_read,
+            bind,
+            pipeline: pipeline.clone(),
+            remap: None,
+            scratch: Vec::new(),
+            zero,
+            loaded: Loaded::default(),
+        })
+    }
+===
+    fn new(link: &Link, pipeline: &crate::outside::Pipeline, room: Room, at: u64) -> Result<Self, String> {
+        let before = link.failures("before a slot", at);
+        let bytes = room.points * POINT;
+        let direct = link.transfer == Transfer::Mapped;
+        let params = buffer(room.params);
+        let instructions = buffer(room.program);
+        let input = buffer(bytes);
+        let output = buffer(bytes);
+        let count = buffer(16);
+        let read = if direct { None } else { Some(buffer(bytes)) };
+        let status_read = buffer(16);
+        link.failed(before, "a slot", at)?;
+        Ok(Self {
+            room,
+            params,
+            instructions,
+            input,
+            output,
+            count,
+            read,
+            status_read,
+            pipeline: pipeline.clone(),
+            remap: None,
+            scratch: Vec::new(),
+            loaded: Loaded {
+                constants: Vec::new(),
+                instructions: Vec::new(),
+                header: [0, 0, 0, 0],
+            },
+        })
+    }
+>>>
+<<<
+            + self.scratch.capacity()
+===
+            + self.scratch.len()
+>>>
+<<<
+    fn load(&mut self, link: &Link, program: &Encoded) {
+        let constants: Vec<u8> = match link.precision {
+            Precision::Float64 => bytemuck::cast_slice::<f64, u8>(&program.constants).to_vec(),
+            Precision::DoubleFloat => program
+                .constants
+                .iter()
+                .flat_map(|&value| {
+                    let (hi, lo) = shader::split(value);
+                    let mut pair = [0; 8];
+                    pair[..4].copy_from_slice(&hi.to_le_bytes());
+                    pair[4..].copy_from_slice(&lo.to_le_bytes());
+                    pair
+                })
+                .collect(),
+        };
+        if self.loaded.constants != constants {
+            link.queue.write_buffer(&self.params, 0, &constants);
+            self.loaded.constants = constants;
+        }
+        if self.loaded.instructions != program.instructions {
+            link.queue.write_buffer(
+                &self.instructions,
+                0,
+                bytemuck::cast_slice(&program.instructions),
+            );
+            self.loaded.instructions.clone_from(&program.instructions);
+        }
+    }
+===
+    fn load(&mut self, link: &Link, program: &Encoded) {
+        let mut constants: Vec<u8> = Vec::new();
+        for value in &program.constants {
+            match link.precision {
+                Precision::Float64 => constants.extend(crate::outside::number_bytes(*value)),
+                Precision::DoubleFloat => {
+                    let (hi, lo) = shader::split(*value);
+                    constants.extend(crate::outside::single_bytes(f64::from(hi)));
+                    constants.extend(crate::outside::single_bytes(f64::from(lo)));
+                }
+            }
+        }
+        if self.loaded.constants != constants {
+            self.params = crate::outside::uploaded(&self.params, &constants);
+            self.loaded.constants = constants;
+        }
+        if self.loaded.instructions != program.instructions {
+            let mut words: Vec<u8> = Vec::new();
+            for instruction in &program.instructions {
+                words.extend(crate::outside::word_bytes(instruction));
+            }
+            self.instructions = crate::outside::uploaded(&self.instructions, &words);
+            self.loaded.instructions = program.instructions.clone();
+        }
+    }
+>>>
+<<<
+    fn write(
+        &mut self,
+        link: &Link,
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<(), String> {
+        let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+        self.scratch.resize(count * POINT, 0);
+        fill(link, &mut self.scratch, source, count);
+        if link.transfer == Transfer::Mapped {
+            if let Some(answer) = self.remap.take() {
+                // The request went out with the last dispatch of this slot, which is over.
+                link.device
+                    .poll(wgpu::PollType::Poll)
+                    .map_err(|error| error.to_string())?;
+                mapped(&answer)?;
+            }
+            {
+                let mut view = self
+                    .input
+                    .slice(..size)
+                    .get_mapped_range_mut()
+                    .map_err(|error| error.to_string())?;
+                view.copy_from_slice(&self.scratch);
+            }
+            self.input.unmap();
+        } else {
+            let size = wgpu::BufferSize::new(size).ok_or("an empty block")?;
+            let mut view = link
+                .queue
+                .write_buffer_with(&self.input, 0, size)
+                .ok_or("the device refused the upload")?;
+            view.copy_from_slice(&self.scratch);
+        }
+        Ok(())
+    }
+===
+    fn write(&mut self, link: &Link, source: &impl Fn(usize) -> [f64; 2], count: usize) -> Result<(), String> {
+        let size = (count * POINT) as u64;
+        fill(link, &mut self.scratch, source, count);
+        if link.transfer == Transfer::Mapped {
+            if let Some(answer) = self.remap.take() {
+                if let Some(error) = crate::outside::gpu_polled(&self.input) {
+                    return Err(error);
+                }
+                mapped(&answer)?;
+            }
+            if let Some(error) = crate::outside::gpu_viewed(&self.input) {
+                return Err(error);
+            }
+        } else {
+            if size == 0 {
+                return Err("an empty block".to_owned());
+            }
+            if !crate::outside::gpu_uploads(size) {
+                return Err("the device refused the upload".to_owned());
+            }
+        }
+        self.input = crate::outside::uploaded(&self.input, &self.scratch);
+        Ok(())
+    }
+>>>
+<<<
+    fn dispatch(
+        &mut self,
+        link: &Link,
+        instructions: u32,
+        count: usize,
+        repeats: u32,
+    ) -> Result<wgpu::SubmissionIndex, String> {
+        let points = u32::try_from(count).map_err(|e| e.to_string())?;
+        let header = [points, u32::MAX, instructions, 0];
+        if self.loaded.header != header {
+            link.queue
+                .write_buffer(&self.count, 0, bytemuck::cast_slice(&header));
+            self.loaded.header = header;
+        }
+        let mut encoder = link.device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&self.zero, 0, &self.status, 0, 16);
+        {
+            let mut pass = encoder.begin_compute_pass(&Default::default());
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.bind, &[]);
+            let groups = u32::try_from(count.div_ceil(GROUP)).map_err(|e| e.to_string())?;
+            for _ in 0..repeats {
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
+        }
+        if let Some(read) = &self.read {
+            let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+            encoder.copy_buffer_to_buffer(&self.output, 0, read, 0, size);
+        }
+        encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_read, 0, 16);
+        let submission = link
+            .queue
+            .submit([encoder.finish()])
+            .ok_or("the device refused the dispatch")?;
+        if link.transfer == Transfer::Mapped {
+            // Answered when this dispatch is over: the input is then ready for the next block.
+            let whole = u64::try_from(self.room.points * POINT).map_err(|e| e.to_string())?;
+            self.remap = Some(map(&self.input, wgpu::MapMode::Write, whole));
+        }
+        Ok(submission)
+    }
+===
+    fn dispatch(&mut self, link: &Link, instructions: u32, count: usize, repeats: u32) -> Result<u64, String> {
+        let points = u32::try_from(count).map_err(|_| "out of range integral type conversion attempted".to_owned())?;
+        let header = [points, u32::MAX, instructions, 0];
+        if self.loaded.header != header {
+            self.count = crate::outside::uploaded(&self.count, &crate::outside::word_bytes(&header));
+            self.loaded.header = header;
+        }
+        let _ = u32::try_from(count.div_ceil(GROUP)).map_err(|_| "out of range integral type conversion attempted".to_owned())?;
+        let submission = crate::outside::gpu_submitted(&self.input, &self.count)
+            .ok_or("the device refused the dispatch".to_owned())?;
+        let (output, status) = crate::outside::gpu_computed(
+            &self.pipeline.shader,
+            &self.pipeline.entry,
+            &self.params,
+            &self.instructions,
+            &self.input,
+            &self.count,
+            repeats,
+        );
+        self.output = crate::outside::sized(&output, self.output.len());
+        self.status_read = crate::outside::sized(&status, 16);
+        if self.read.is_some() {
+            self.read = Some(self.output.clone());
+        }
+        if link.transfer == Transfer::Mapped {
+            let whole = (self.room.points * POINT) as u64;
+            self.remap = Some(map(&self.input, "write", whole));
+        }
+        Ok(submission)
+    }
+>>>
+<<<
+    fn send(
+        mut self,
+        link: &Link,
+        instructions: u32,
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<Flight, String> {
+        self.write(link, source, count)?;
+        let submission = self.dispatch(link, instructions, count, 1)?;
+        let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
+        let data = map(
+            self.read.as_ref().unwrap_or(&self.output),
+            wgpu::MapMode::Read,
+            size,
+        );
+        let flag = map(&self.status_read, wgpu::MapMode::Read, 16);
+        Ok(Flight {
+            slot: self,
+            submission,
+            data,
+            flag,
+            size,
+        })
+    }
+===
+    fn send(mut self, link: &Link, instructions: u32, source: &impl Fn(usize) -> [f64; 2], count: usize) -> Result<Flight, String> {
+        self.write(link, source, count)?;
+        let submission = self.dispatch(link, instructions, count, 1)?;
+        let size = (count * POINT) as u64;
+        let data = match &self.read {
+            Some(read) => map(read, "read", size),
+            None => map(&self.output, "read", size),
+        };
+        let flag = map(&self.status_read, "read", 16);
+        Ok(Flight {
+            slot: self,
+            submission,
+            data,
+            flag,
+            size,
+        })
+    }
+>>>
+<<<
+pub(crate) struct Flight {
+    slot: Slot,
+    submission: wgpu::SubmissionIndex,
+    data: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    flag: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    size: u64,
+}
+===
+pub(crate) struct Flight {
+    slot: Slot,
+    submission: u64,
+    data: Option<String>,
+    flag: Option<String>,
+    size: u64,
+}
+>>>
+<<<
+    fn receive<T>(
+        self,
+        link: &Link,
+        before: u64,
+        read: impl FnOnce(&[u8]) -> T,
+    ) -> Result<(Slot, Option<T>), String> {
+        link.wait(Some(self.submission))?;
+        link.failed(before)?;
+        mapped(&self.data)?;
+        mapped(&self.flag)?;
+        let slot = self.slot;
+        let flagged = {
+            let view = slot
+                .status_read
+                .slice(..)
+                .get_mapped_range()
+                .map_err(|error| error.to_string())?;
+            view[..4] != [0; 4]
+        };
+        slot.status_read.unmap();
+        let source = slot.read.as_ref().unwrap_or(&slot.output);
+        let result = if flagged {
+            None
+        } else {
+            let view = source
+                .slice(..self.size)
+                .get_mapped_range()
+                .map_err(|error| error.to_string())?;
+            Some(read(&view))
+        };
+        source.unmap();
+        Ok((slot, result))
+    }
+===
+    fn receive(self, link: &Link, before: u64) -> Result<(Slot, Option<Vec<u8>>), String> {
+        link.wait(Some(self.submission))?;
+        link.failed(before, "a block", self.submission)?;
+        mapped(&self.data)?;
+        mapped(&self.flag)?;
+        let slot = self.slot;
+        if let Some(error) = crate::outside::gpu_viewed(&slot.status_read) {
+            return Err(error);
+        }
+        let flagged = slot.status_read[..4] != [0, 0, 0, 0];
+        if flagged {
+            return Ok((slot, None));
+        }
+        let source = match &slot.read {
+            Some(read) => read.clone(),
+            None => slot.output.clone(),
+        };
+        let view = source[..self.size as usize].to_vec();
+        if let Some(error) = crate::outside::gpu_viewed(&view) {
+            return Err(error);
+        }
+        Ok((slot, Some(view)))
+    }
+>>>
+<<<
+pub struct GpuContext {
+    link: Link,
+    pipeline: wgpu::ComputePipeline,
+    options: GpuOptions,
+    chunk_points: usize,
+    adapter: String,
+    backend: String,
+    /// The buffers of the last calls, at most [`IN_FLIGHT`] sets.
+    pool: Mutex<Vec<Slot>>,
+}
+===
+pub struct GpuContext {
+    link: Link,
+    pipeline: crate::outside::Pipeline,
+    options: GpuOptions,
+    chunk_points: usize,
+    adapter: String,
+    backend: String,
+    pool: Vec<Slot>,
+}
+>>>
+<<<
+    pub fn shared() -> Result<&'static Self, &'static GpuError> {
+        static SHARED: OnceLock<Result<GpuContext, GpuError>> = OnceLock::new();
+        SHARED.get_or_init(Self::new).as_ref()
+    }
+===
+    pub fn shared() -> Result<Self, GpuError> {
+        Self::new()
+    }
+>>>
+<<<
+    pub fn with_options(options: GpuOptions) -> Result<Self, GpuError> {
+        let instance = wgpu::Instance::default();
+        let power_preference = match options.power {
+            Power::HighPerformance => wgpu::PowerPreference::HighPerformance,
+            Power::LowPower => wgpu::PowerPreference::LowPower,
+        };
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference,
+            ..Default::default()
+        }))
+        .map_err(|error| GpuError::NoAdapter(error.to_string()))?;
+        let info = adapter.get_info();
+        let has_f64 = adapter.features().contains(wgpu::Features::SHADER_F64);
+        if options.precision == Some(Precision::Float64) && !has_f64 {
+            return Err(GpuError::Float64Unavailable);
+        }
+        let want_f64 = has_f64 && options.precision != Some(Precision::DoubleFloat);
+        let can_map = adapter
+            .features()
+            .contains(wgpu::Features::MAPPABLE_PRIMARY_BUFFERS);
+        let shared_memory = matches!(
+            info.device_type,
+            wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::Cpu
+        );
+        let transfer = match options.transfer {
+            Some(Transfer::Mapped) if !can_map => {
+                return Err(GpuError::Device(
+                    "the adapter cannot map the buffers a shader uses".to_owned(),
+                ));
+            }
+            Some(transfer) => transfer,
+            None if can_map && shared_memory => Transfer::Mapped,
+            None => Transfer::Staged,
+        };
+        let mut required_features = wgpu::Features::empty();
+        if want_f64 {
+            required_features |= wgpu::Features::SHADER_F64;
+        }
+        if transfer == Transfer::Mapped {
+            required_features |= wgpu::Features::MAPPABLE_PRIMARY_BUFFERS;
+        }
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("proj-rs"),
+            required_features,
+            ..Default::default()
+        }))
+        .map_err(|error| GpuError::Device(error.to_string()))?;
+        // An error no scope catches lands here, not in a panic: the call that finds it sends
+        // its points to the CPU.
+        let failures = Arc::new(Mutex::new(Failures::default()));
+        let sink = Arc::clone(&failures);
+        device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
+            let mut failures = sink.lock().unwrap_or_else(PoisonError::into_inner);
+            failures.count += 1;
+            failures.last = error.to_string();
+        }));
+        let limits = device.limits();
+        let chunk_points = options
+            .chunk_points
+            .min(
+                usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX)
+                    / POINT,
+            )
+            .min(
+                usize::try_from(limits.max_compute_workgroups_per_dimension).unwrap_or(usize::MAX)
+                    * GROUP,
+            )
+            .max(GROUP);
+        let order: &[Precision] = if want_f64 {
+            &[Precision::Float64, Precision::DoubleFloat]
+        } else {
+            &[Precision::DoubleFloat]
+        };
+        let mut link = Link {
+            device,
+            queue,
+            precision: Precision::DoubleFloat,
+            transfer,
+            threads: match options.threads {
+                0 => std::thread::available_parallelism().map_or(1, |cores| cores.get().min(4)),
+                threads => threads,
+            },
+            failures,
+        };
+        let mut refused = Vec::new();
+        for &precision in order {
+            if options.precision.is_some_and(|asked| asked != precision) {
+                continue;
+            }
+            link.precision = precision;
+            match build(&link) {
+                Ok(pipeline) => {
+                    return Ok(Self {
+                        link,
+                        pipeline,
+                        options,
+                        chunk_points,
+                        adapter: info.name,
+                        backend: format!("{:?}", info.backend),
+                        pool: Mutex::new(Vec::new()),
+                    });
+                }
+                Err(why) => refused.push(format!("{precision:?}: {why}")),
+            }
+        }
+        Err(GpuError::Unusable(refused.join("; ")))
+    }
+===
+    pub fn with_options(options: GpuOptions) -> Result<Self, GpuError> {
+        let high = match options.power {
+            Power::HighPerformance => true,
+            Power::LowPower => false,
+        };
+        let Some((name, backend, shared_memory, has_f64, can_map)) = crate::outside::gpu_adapter(high) else {
+            return Err(GpuError::NoAdapter(crate::outside::gpu_reason("adapter")));
+        };
+        if options.precision == Some(Precision::Float64) && !has_f64 {
+            return Err(GpuError::Float64Unavailable);
+        }
+        let want_f64 = has_f64 && options.precision != Some(Precision::DoubleFloat);
+        let transfer = match options.transfer {
+            Some(Transfer::Mapped) if !can_map => {
+                return Err(GpuError::Device(
+                    "the adapter cannot map the buffers a shader uses".to_owned(),
+                ));
+            }
+            Some(transfer) => transfer,
+            None if can_map && shared_memory => Transfer::Mapped,
+            None => Transfer::Staged,
+        };
+        let Some((binding_size, workgroups)) = crate::outside::gpu_device(want_f64, transfer == Transfer::Mapped) else {
+            return Err(GpuError::Device(crate::outside::gpu_reason("device")));
+        };
+        let chunk_points = options
+            .chunk_points
+            .min(usize::try_from(binding_size).unwrap_or(usize::MAX) / POINT)
+            .min(usize::try_from(workgroups).unwrap_or(usize::MAX) * GROUP)
+            .max(GROUP);
+        let order: Vec<Precision> = if want_f64 {
+            vec![Precision::Float64, Precision::DoubleFloat]
+        } else {
+            vec![Precision::DoubleFloat]
+        };
+        let threads = match options.threads {
+            0 => match crate::outside::cores() {
+                Some(cores) => cores.min(4),
+                None => 1,
+            },
+            threads => threads,
+        };
+        let mut refused: Vec<String> = Vec::new();
+        for precision in order {
+            if options.precision.is_some_and(|asked| asked != precision) {
+                continue;
+            }
+            let link = Link { precision, transfer, threads };
+            match build(&link) {
+                Ok(pipeline) => {
+                    return Ok(Self {
+                        link,
+                        pipeline,
+                        options,
+                        chunk_points,
+                        adapter: name,
+                        backend,
+                        pool: Vec::new(),
+                    });
+                }
+                Err(why) => refused.push(format!("{precision:?}: {why}")),
+            }
+        }
+        Err(GpuError::Unusable(refused.join("; ")))
+    }
+>>>
+<<<
+    pub fn release_buffers(&self) {
+        self.pool().clear();
+    }
+===
+    pub fn release_buffers(&mut self) {
+        self.pool = Vec::new();
+    }
+>>>
+<<<
+    fn pool(&self) -> std::sync::MutexGuard<'_, Vec<Slot>> {
+        self.pool.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+===
+    fn pool(&self) -> Vec<Slot> {
+        self.pool.clone()
+    }
+>>>
+<<<
+    pub(crate) fn session(
+        &self,
+        program: &Encoded,
+        capacity: usize,
+        slots: usize,
+    ) -> Result<Session<'_>, String> {
+        let capacity = capacity.clamp(1, self.chunk_points);
+        let need = Room::of(program, capacity);
+        let before = self.link.failures();
+        let mut kept = std::mem::take(&mut *self.pool());
+        let mut taken = Vec::with_capacity(slots);
+        while taken.len() < slots {
+            let slot = match kept.iter().position(|slot| slot.room.holds(need)) {
+                Some(at) => kept.swap_remove(at),
+                None => Slot::new(&self.link, &self.pipeline, need)?,
+            };
+            let mut slot = slot;
+            slot.load(&self.link, program);
+            taken.push(slot);
+        }
+        Ok(Session {
+            context: self,
+            before,
+            instructions: u32::try_from(program.instructions.len()).map_err(|e| e.to_string())?,
+            capacity,
+            free: taken,
+        })
+    }
+===
+    pub(crate) fn session(&self, program: &Encoded, capacity: usize, slots: usize) -> Result<Session, String> {
+        let capacity = capacity.clamp(1, self.chunk_points);
+        let need = Room::of(program, capacity);
+        let before = self.link.failures("before a session", 0);
+        let mut kept = self.pool();
+        let mut taken: Vec<Slot> = Vec::with_capacity(slots);
+        while taken.len() < slots {
+            let mut slot = match kept.iter().position(|slot| slot.room.holds(need)) {
+                Some(at) => kept.swap_remove(at),
+                None => Slot::new(&self.link, &self.pipeline, need, taken.len() as u64)?,
+            };
+            slot.load(&self.link, program);
+            taken.push(slot);
+        }
+        let mut context = self.clone();
+        context.pool = Vec::new();
+        Ok(Session {
+            context,
+            before,
+            instructions: u32::try_from(program.instructions.len()).map_err(|_| "out of range integral type conversion attempted".to_owned())?,
+            capacity,
+            free: taken,
+        })
+    }
+>>>
+<<<
+pub(crate) struct Session<'a> {
+    context: &'a GpuContext,
+    /// [`Link::failures`] when the session began.
+    before: u64,
+    instructions: u32,
+    capacity: usize,
+    free: Vec<Slot>,
+}
+===
+pub(crate) struct Session {
+    context: GpuContext,
+    before: u64,
+    instructions: u32,
+    capacity: usize,
+    free: Vec<Slot>,
+}
+>>>
+<<<
+impl Session<'_> {
+===
+impl Session {
+>>>
+<<<
+impl Drop for Session<'_> {
+===
+impl Drop for Session {
+>>>
+<<<
+    pub(crate) fn send(
+        &mut self,
+        source: &(impl Fn(usize) -> [f64; 2] + Sync),
+        count: usize,
+    ) -> Result<Flight, String> {
+        if count > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let slot = self.free.pop().ok_or("no free slot")?;
+        slot.send(&self.context.link, self.instructions, source, count)
+    }
+===
+    pub(crate) fn send(&mut self, source: &impl Fn(usize) -> [f64; 2], count: usize) -> Result<Flight, String> {
+        if count > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let Some(slot) = self.free.pop() else {
+            return Err("no free slot".to_owned());
+        };
+        slot.send(&self.context.link, self.instructions, source, count)
+    }
+>>>
+<<<
+    pub(crate) fn receive(
+        &mut self,
+        flight: Flight,
+        read: impl FnOnce(&[u8]),
+    ) -> Result<Block, String> {
+        let (slot, done) = flight.receive(&self.context.link, self.before, read)?;
+        self.free.push(slot);
+        Ok(match done {
+            Some(()) => Block::Done,
+            None => Block::Flagged,
+        })
+    }
+===
+    pub(crate) fn receive(&mut self, flight: Flight) -> Result<(Block, Vec<u8>), String> {
+        let (slot, done) = flight.receive(&self.context.link, self.before)?;
+        self.free.push(slot);
+        Ok(match done {
+            Some(bytes) => (Block::Done, bytes),
+            None => (Block::Flagged, Vec::new()),
+        })
+    }
+>>>
+<<<
+    pub(crate) fn time_dispatches(
+        &mut self,
+        points: &[[f64; 2]],
+        repeats: u32,
+    ) -> Result<f64, String> {
+        if points.len() > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let link = &self.context.link;
+        let mut slot = self.free.pop().ok_or("no free slot")?;
+        slot.write(link, &|i| points[i], points.len())?;
+        let start = std::time::Instant::now();
+        let submission = slot.dispatch(link, self.instructions, points.len(), repeats)?;
+        link.wait(Some(submission))?;
+        let seconds = start.elapsed().as_secs_f64();
+        link.failed(self.before)?;
+        self.free.push(slot);
+        Ok(seconds)
+    }
+===
+    pub(crate) fn time_dispatches(&mut self, points: &[[f64; 2]], repeats: u32) -> Result<f64, String> {
+        if points.len() > self.capacity {
+            return Err("block larger than the session".to_owned());
+        }
+        let link = self.context.link.clone();
+        let Some(slot) = self.free.pop() else {
+            return Err("no free slot".to_owned());
+        };
+        let mut slot = slot;
+        slot.write(&link, &|i: usize| -> [f64; 2] { points[i] }, points.len())?;
+        let submission = slot.dispatch(&link, self.instructions, points.len(), repeats)?;
+        link.wait(Some(submission))?;
+        let seconds = crate::outside::elapsed(1) as f64 / 1000.0;
+        link.failed(self.before, "a block", submission)?;
+        self.free.push(slot);
+        Ok(seconds)
+    }
+>>>
+<<<
+    fn drop(&mut self) {
+        let mut pool = self.context.pool();
+        pool.append(&mut self.free);
+        // The largest ones stay.
+        pool.sort_by_key(|slot| std::cmp::Reverse(slot.room.points));
+        pool.truncate(IN_FLIGHT);
+    }
+===
+    fn drop(&mut self) -> Vec<Slot> {
+        let mut pool = self.context.pool();
+        pool.extend(self.free.clone());
+        pool.sort_by(|a, b| b.room.points.cmp(&a.room.points));
+        pool.truncate(IN_FLIGHT);
+        pool
+    }
+>>>
+
+@ src/gpu/array.rs
+<<<
+fn land<C, F>(
+    window: &mut [C],
+    bytes: &[u8],
+    precision: Precision,
+    share: usize,
+) -> Option<ProjError>
+where
+    C: Coord<F> + Send,
+    F: CoordinateType,
+{
+    let read = |points: &mut [C], bytes: &[u8]| {
+        let mut narrowing = None;
+        for (point, bytes) in points.iter_mut().zip(bytes.as_chunks::<POINT>().0) {
+            let value = decode(precision, bytes);
+            match (F::from_f64(value[0]), F::from_f64(value[1])) {
+                (Ok(x), Ok(y)) => *point = C::from_xy(x, y),
+                (Err(error), _) | (_, Err(error)) => {
+                    narrowing.get_or_insert(error);
+                }
+            }
+        }
+        narrowing
+    };
+    if share >= window.len() {
+        return read(window, bytes);
+    }
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = window
+            .chunks_mut(share)
+            .zip(bytes.chunks(share * POINT))
+            .map(|(points, bytes)| scope.spawn(move || read(points, bytes)))
+            .collect();
+        parts
+            .into_iter()
+            .find_map(|part| part.join().unwrap_or(Some(ProjError::FloatConversion)))
+    })
+}
+===
+fn land<C, F>(window: &mut [C], bytes: &[u8], precision: Precision, share: usize) -> Option<ProjError>
+where
+    C: Coord<F> + Send,
+    F: CoordinateType,
+{
+    let _ = share;
+    let mut narrowing = None;
+    for i in 0..window.len().min(bytes.len() / POINT) {
+        let value = decode(precision, &bytes[i * POINT..(i + 1) * POINT]);
+        match (F::from_f64(value[0]), F::from_f64(value[1])) {
+            (Ok(x), Ok(y)) => window[i] = C::from_xy(x, y),
+            (Err(error), _) | (_, Err(error)) => {
+                narrowing.get_or_insert(error);
+            }
+        }
+    }
+    narrowing
+}
+>>>
+<<<
+    pub fn convert_array_gpu_in<'a, C, F>(
+        &self,
+        points: &'a mut [C],
+        direction: Direction,
+        gpu: &GpuContext,
+    ) -> Result<(&'a mut [C], GpuReport), ProjError>
+    where
+        C: Coord<F> + Send + Sync,
+        F: CoordinateType,
+    {
+        let total = points.len();
+        let mut report = GpuReport::default();
+        if total < gpu.options().min_points {
+            return all_on_cpu(self, points, direction, report, Fallback::TooFewPoints);
+        }
+        let program = match self.gpu_program(direction) {
+            Some(program) if program.has_projection() => program,
+            _ => return all_on_cpu(self, points, direction, report, Fallback::Unsupported),
+        };
+        // As `fill_array`: a coordinate that is not an `f64` is refused first, slice untouched.
+        for point in &*points {
+            point.x().into_f64()?;
+            point.y().into_f64()?;
+        }
+        let encoded = program.encode();
+        let blocks = total.div_ceil(gpu.chunk_points());
+        let mut session = match gpu.session(&encoded, total, blocks.min(IN_FLIGHT)) {
+            Ok(session) => session,
+            Err(why) => {
+                return all_on_cpu(self, points, direction, report, Fallback::Device(why));
+            }
+        };
+        let chunk = session.capacity();
+        // Blocks on the device, oldest first, with where each starts. The next one is written
+        // while the device computes these.
+        let mut flights: VecDeque<(usize, Flight)> = VecDeque::with_capacity(IN_FLIGHT);
+        let mut narrowing = None;
+        // Where the points nobody answered for yet start.
+        let mut settled = 0;
+        let mut next = 0;
+        let failed = loop {
+            if next < total && session.has_room() {
+                let end = (next + chunk).min(total);
+                let block = &points[next..end];
+                // Checked above: every coordinate is an `f64`.
+                let source = |i: usize| {
+                    let point = &block[i];
+                    [
+                        point.x().into_f64().unwrap_or(f64::NAN),
+                        point.y().into_f64().unwrap_or(f64::NAN),
+                    ]
+                };
+                match session.send(&source, end - next) {
+                    Ok(flight) => flights.push_back((next, flight)),
+                    Err(why) => break Some(why),
+                }
+                next = end;
+                continue;
+            }
+            let Some((start, flight)) = flights.pop_front() else {
+                break None;
+            };
+            let end = (start + chunk).min(total);
+            let window = &mut points[start..end];
+            let precision = session.precision();
+            let share = share(gpu.threads(), window.len());
+            let landed = session.receive(flight, |bytes| {
+                if let Some(error) = land(window, bytes, precision, share) {
+                    narrowing.get_or_insert(error);
+                }
+            });
+            match landed {
+                Ok(Block::Done) => report.gpu_points += end - start,
+                Ok(Block::Flagged) => {
+                    cpu_block(self, &mut points[start..end], direction, &mut narrowing)?;
+                    report.cpu_points += end - start;
+                    report.fallback.get_or_insert(Fallback::Flagged);
+                }
+                Err(why) => break Some(why),
+            }
+            settled = end;
+        };
+        if let Some(why) = failed {
+            // The device is not trusted for the rest of the call. The blocks still on it were
+            // not written back: their points are as the caller gave them.
+            drop(flights);
+            drop(session);
+            cpu_block(self, &mut points[settled..], direction, &mut narrowing)?;
+            report.cpu_points += total - settled;
+            report.fallback.get_or_insert(Fallback::Device(why));
+        }
+        match narrowing {
+            Some(error) => Err(error),
+            None => Ok((points, report)),
+        }
+    }
+===
+    pub fn convert_array_gpu_in<'a, C, F>(
+        &self,
+        points: &'a mut [C],
+        direction: Direction,
+        gpu: &GpuContext,
+    ) -> Result<(&'a mut [C], GpuReport), ProjError>
+    where
+        C: Coord<F> + Send + Sync,
+        F: CoordinateType,
+    {
+        let total = points.len();
+        let mut report = GpuReport::default();
+        if total < gpu.options().min_points {
+            return all_on_cpu(self, points, direction, report, Fallback::TooFewPoints);
+        }
+        let program = match self.gpu_program(direction) {
+            Some(program) if program.has_projection() => program,
+            _ => return all_on_cpu(self, points, direction, report, Fallback::Unsupported),
+        };
+        for point in &*points {
+            point.x().into_f64()?;
+            point.y().into_f64()?;
+        }
+        let encoded = program.encode();
+        let blocks = total.div_ceil(gpu.chunk_points());
+        let mut session = match gpu.session(&encoded, total, blocks.min(IN_FLIGHT)) {
+            Ok(session) => session,
+            Err(why) => {
+                return all_on_cpu(self, points, direction, report, Fallback::Device(why));
+            }
+        };
+        let chunk = session.capacity();
+        let mut flights: Vec<(usize, Flight)> = Vec::with_capacity(IN_FLIGHT);
+        let mut narrowing = None;
+        let mut settled = 0;
+        let mut next = 0;
+        let mut failed: Option<String> = None;
+        loop {
+            if next < total && session.has_room() {
+                let end = (next + chunk).min(total);
+                let block = points[next..end].to_vec();
+                let source = |i: usize| -> [f64; 2] {
+                    [
+                        block[i].x().into_f64().unwrap_or(f64::NAN),
+                        block[i].y().into_f64().unwrap_or(f64::NAN),
+                    ]
+                };
+                match session.send(&source, end - next) {
+                    Ok(flight) => flights.push((next, flight)),
+                    Err(why) => {
+                        failed = Some(why);
+                        break;
+                    }
+                }
+                next = end;
+                continue;
+            }
+            if flights.is_empty() {
+                break;
+            }
+            let (start, flight) = flights.remove(0);
+            let end = (start + chunk).min(total);
+            let precision = session.precision();
+            match session.receive(flight) {
+                Ok((Block::Done, bytes)) => {
+                    let share = share(gpu.threads(), end - start);
+                    if let Some(error) = land(&mut points[start..end], &bytes, precision, share) {
+                        narrowing.get_or_insert(error);
+                    }
+                    report.gpu_points += end - start;
+                }
+                Ok((Block::Flagged, _)) => {
+                    cpu_block(self, &mut points[start..end], direction, &mut narrowing)?;
+                    report.cpu_points += end - start;
+                    report.fallback.get_or_insert(Fallback::Flagged);
+                }
+                Err(why) => {
+                    failed = Some(why);
+                    break;
+                }
+            }
+            settled = end;
+        }
+        if let Some(why) = failed {
+            cpu_block(self, &mut points[settled..], direction, &mut narrowing)?;
+            report.cpu_points += total - settled;
+            report.fallback.get_or_insert(Fallback::Device(why));
+        }
+        match narrowing {
+            Some(error) => Err(error),
+            None => Ok((points, report)),
+        }
+    }
+>>>
+
+@ src/gpu/shader.rs
+<<<
+        Precision::Float64 => format!("({value:e}lf)"),
+        Precision::DoubleFloat => {
+            let (hi, lo) = split(value);
+            format!("DF({hi:e}, {lo:e})")
+        }
+===
+        Precision::Float64 => format!("({}lf)", crate::outside::exponent_form(value)),
+        Precision::DoubleFloat => {
+            let (hi, lo) = split(value);
+            format!(
+                "DF({}, {})",
+                crate::outside::exponent_form(f64::from(hi)),
+                crate::outside::exponent_form(f64::from(lo))
+            )
+        }
+>>>
+<<<
+        Precision::Float64 => format!("({:e}lf)", f64::from(part)),
+        Precision::DoubleFloat => format!("DF({part:e}, 0.0)"),
+===
+        Precision::Float64 => format!("({}lf)", crate::outside::exponent_form(f64::from(part))),
+        Precision::DoubleFloat => format!("DF({}, 0.0)", crate::outside::exponent_form(f64::from(part))),
+>>>
+
+@ src/projections/plan.rs
+<<<
+    plan.iter().all(|exec| match exec {
+        Exec::Forward(step) => step.lower_gpu(Direction::Forward, program),
+        Exec::Inverse(step) => step.lower_gpu(Direction::Inverse, program),
+        Exec::Affine(affine) => affine.lower_gpu(program),
+    })
+===
+    for exec in plan {
+        let lowered = match exec {
+            Exec::Forward(step) => step.lower_gpu(Direction::Forward, program),
+            Exec::Inverse(step) => step.lower_gpu(Direction::Inverse, program),
+            Exec::Affine(affine) => affine.lower_gpu(program),
+        };
+        if !lowered {
+            return false;
+        }
+    }
+    true
+>>>
+
+@ src/network_http.rs
+<<<
+    let (sent, lost) = io_step(stream.sent.write_all(request.as_bytes()));
+===
+    let (sent, lost) = io_step(stream.write_all(request.as_bytes()));
+>>>
+<<<
+    let stream = connect(target)?;
+    if target.https {
+        let connector = native_tls::TlsConnector::new().ok()?;
+        let tls = connector
+            .connect(&target.host, stream)
+            .map_err(|error| {
+                if !error.to_string().contains("certificate") {
+                    note_transient();
+                }
+            })
+            .ok()?;
+        read_http(tls, target, range)
+    } else {
+        read_http(stream, target, range)
+    }
+===
+    let (stream, lost) = connect(target);
+    let Some(stream) = stream else {
+        return (None, lost);
+    };
+    if target.https {
+        match stream.secure(&target.host) {
+            Ok(tls) => {
+                let (reply, cut) = read_http(tls, target, range);
+                (reply, lost || cut)
+            }
+            Err(why) => (None, lost || (!why.contains("certificate") && note_transient())),
+        }
+    } else {
+        let (reply, cut) = read_http(stream, target, range);
+        (reply, lost || cut)
+    }
+>>>
+<<<
+fn connect(target: &HttpTarget) -> Option<TcpStream> {
+    let proxy = https_proxy(target);
+    let (host, port) = match &proxy {
+        Some((host, port)) => (host.as_str(), *port),
+        None => (target.host.as_str(), target.port),
+    };
+    let stream = io_step(TcpStream::connect((host, port)))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .ok()?;
+    stream
+        .set_write_timeout(Some(Duration::from_secs(30)))
+        .ok()?;
+    match proxy {
+        Some(_) => open_tunnel(stream, target),
+        None => Some(stream),
+    }
+}
+===
+/// The second value is the flag of the thread after the step.
+fn connect(target: &HttpTarget) -> (Option<crate::outside::Stream>, bool) {
+    let proxy = https_proxy(target);
+    let (host, port) = match &proxy {
+        Some((host, port)) => (host.clone(), *port),
+        None => (target.host.clone(), target.port),
+    };
+    let (stream, lost) = io_step(crate::outside::Stream::connect(&host, port));
+    let Some(stream) = stream else {
+        return (None, lost);
+    };
+    match proxy {
+        Some(_) => open_tunnel(stream, target),
+        None => (Some(stream), lost),
+    }
+}
+>>>
+<<<
+fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> {
+===
+/// The second value is the flag of the thread after the step.
+fn open_tunnel(mut stream: crate::outside::Stream, target: &HttpTarget) -> (Option<crate::outside::Stream>, bool) {
+>>>
+<<<
+    io_step(stream.write_all(request.as_bytes()))?;
+    let mut head = Vec::new();
+    let mut byte = [0_u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        if head.len() > 16_384 {
+            return None;
+        }
+        if io_step(stream.read(&mut byte))? == 0 {
+            note_transient();
+            return None;
+        }
+        head.push(byte[0]);
+    }
+    let status_line = std::str::from_utf8(&head).ok()?.lines().next()?;
+    let status = status_line.split_whitespace().nth(1)?;
+    if matches!(status, "429" | "500" | "502" | "503" | "504") {
+        note_transient();
+    }
+    (status == "200").then_some(stream)
+}
+===
+    let (sent, lost) = io_step(stream.write_all(request.as_bytes()));
+    if sent.is_none() {
+        return (None, lost);
+    }
+    let mut head: Vec<u8> = Vec::new();
+    while !head.ends_with(b"\r\n\r\n") {
+        if head.len() > 16_384 {
+            return (None, false);
+        }
+        let (read, lost) = io_step(stream.read_byte());
+        let Some(byte) = read else {
+            return (None, lost);
+        };
+        let Some(byte) = byte else {
+            return (None, note_transient());
+        };
+        head.push(byte);
+    }
+    let Some(status) = tunnel_status(&head) else {
+        return (None, false);
+    };
+    let lost = matches!(status.as_str(), "429" | "500" | "502" | "503" | "504") && note_transient();
+    if status == "200" {
+        (Some(stream), lost)
+    } else {
+        (None, lost)
+    }
+}
+
+/// The second word of the first line of what the proxy answers.
+fn tunnel_status(head: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(head).ok()?;
+    let line = text.lines().next()?;
+    line.split_whitespace().nth(1).map(str::to_owned)
+}
+>>>
+
+@ src/bin/support/serve.rs
+<<<
+    let listener = match TcpListener::bind(("127.0.0.1", port)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("proj-rs serve: cannot listen on 127.0.0.1:{port}: {e}");
+            return ExitCode::from(1);
+        }
+    };
+===
+    let callers = match proj_rs::outside::listen(port) {
+        Ok(callers) => callers,
+        Err(e) => {
+            let why = e.to_string();
+            eprintln!("proj-rs serve: cannot listen on 127.0.0.1:{port}: {why}");
+            return ExitCode::from(1);
+        }
+    };
+>>>
+<<<
+    let mut port = DEFAULT_PORT;
+===
+    let mut port: u16 = DEFAULT_PORT;
+>>>
+<<<
+            "--port" => match it.next().and_then(|p| p.parse().ok()) {
+===
+            "--port" => match it.next().and_then(|p| p.parse::<u16>().ok()) {
+>>>
+<<<
+    let state = Arc::new(State::new());
+    for stream in listener.incoming().flatten() {
+        let state = Arc::clone(&state);
+        std::thread::spawn(move || handle(&state, &stream));
+    }
+    ExitCode::SUCCESS
+}
+===
+    let _ = served(&State::new(), callers);
+    ExitCode::SUCCESS
+}
+
+/// The connections once they are answered, one after the other.
+fn served(state: &State, callers: Vec<proj_rs::outside::Stream>) -> Vec<proj_rs::outside::Stream> {
+    let mut done = Vec::new();
+    for caller in callers {
+        let mut stream = caller;
+        handle(state, &mut stream);
+        done.push(stream);
+    }
+    done
+}
+>>>
+<<<
+fn handle(state: &State, stream: &TcpStream) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let mut reader = BufReader::new(stream);
+    let mut first = String::new();
+    if reader.read_line(&mut first).is_err() {
+        return;
+    }
+    let mut line = String::new();
+    let mut length = 0_usize;
+    let mut expects_continue = false;
+    while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse().unwrap_or(0);
+            } else if name.eq_ignore_ascii_case("expect") {
+                expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
+            }
+        }
+        line.clear();
+    }
+    if expects_continue {
+        let mut out = stream;
+        let _ = out.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
+    }
+===
+fn handle(state: &State, stream: &mut proj_rs::outside::Stream) {
+    let mut first = String::new();
+    if stream.read_line(&mut first).is_err() {
+        return;
+    }
+    let (length, expects_continue) = headers(stream);
+    if expects_continue {
+        let _ = stream.write_all("HTTP/1.1 100 Continue\r\n\r\n".as_bytes());
+    }
+>>>
+<<<
+        "POST" if path == "/api/transform/batch" && length <= MAX_BODY => {
+            let mut body = vec![0_u8; length];
+            match reader.read_exact(&mut body) {
+                Ok(()) => batch(state, &params, &String::from_utf8_lossy(&body)),
+                Err(e) => error(&e.to_string()),
+            }
+        }
+        _ => error("unsupported request"),
+    };
+===
+        "POST" if path == "/api/transform/batch" && length <= MAX_BODY => {
+            match stream.read_exact_len(length) {
+                Ok(body) => batch(state, &params, &String::from_utf8_lossy(&body)),
+                Err(e) => error(&e.to_string()),
+            }
+        }
+        _ => error("unsupported request"),
+    };
+>>>
+<<<
+    let mut out = stream;
+    let _ = out
+        .write_all(head.as_bytes())
+        .and_then(|()| out.write_all(&reply.body));
+}
+===
+    if stream.write_all(head.as_bytes()).is_ok() {
+        let _ = stream.write_all(&reply.body);
+    }
+}
+
+/// The length of the body and whether the client waits for a word before it sends it.
+fn headers(stream: &mut proj_rs::outside::Stream) -> (usize, bool) {
+    let mut length: usize = 0;
+    let mut expects_continue = false;
+    loop {
+        let mut line = String::new();
+        let read = stream.read_line(&mut line).unwrap_or(0);
+        if read <= 2 {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse::<usize>().unwrap_or(0);
+            } else if name.eq_ignore_ascii_case("expect") {
+                expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
+            }
+        }
+    }
+    (length, expects_continue)
+}
+>>>
+
+@ src/bin/bench.rs
+<<<
+fn time_stable(count: usize, mut run: impl FnMut()) -> f64 {
+    let mut trials = [0.0; TRIALS];
+    for trial in &mut trials {
+        run();
+        let mut samples = [0.0; REPEATS];
+        for sample in &mut samples {
+            let start = Instant::now();
+            run();
+            #[expect(
+                clippy::cast_precision_loss,
+                clippy::as_conversions,
+                reason = "the point count is at most 1_000_000 and fits in f64"
+            )]
+            let n = count as f64;
+            *sample = start.elapsed().as_secs_f64() * 1e9 / n;
+        }
+        *trial = median(&mut samples);
+    }
+    median(&mut trials)
+}
+===
+/// `state` is what the work leaves for its next run; it is given back with the time.
+fn time_stable<S>(clock: &mut proj_rs::outside::Clock, count: usize, state: S, run: impl Fn(S) -> S) -> (f64, S) {
+    let mut state = state;
+    let mut trials: Vec<f64> = vec![0.0; TRIALS];
+    for trial in 0..TRIALS {
+        state = run(state);
+        let mut samples: Vec<f64> = vec![0.0; REPEATS];
+        for sample in 0..REPEATS {
+            let start = clock.read();
+            state = run(state);
+            samples[sample] = proj_rs::outside::seconds_of(clock.read() - start) * 1e9 / count as f64;
+        }
+        trials[trial] = median(&mut samples);
+    }
+    (median(&mut trials), state)
+}
+>>>
+<<<
+fn per_point<T: Copy>(points: &[T], op: impl Fn(T) -> f64) -> f64 {
+    time_stable(points.len(), || {
+        black_box(points.iter().map(|&p| op(black_box(p))).sum::<f64>());
+    })
+}
+
+type Batch<'a> = &'a dyn Fn(&[f64], &[f64], &mut [f64], &mut [f64]);
+===
+fn per_point<T: Copy>(clock: &mut proj_rs::outside::Clock, points: &[T], op: impl Fn(T) -> f64) -> f64 {
+    time_stable(clock, points.len(), 0.0_f64, |_: f64| -> f64 { points.iter().map(|&p| op(p)).sum::<f64>() }).0
+}
+
+type Batch<'a> = &'a dyn Fn(&[f64], &[f64], (Vec<f64>, Vec<f64>)) -> (Vec<f64>, Vec<f64>);
+>>>
+<<<
+fn scalar_pair(
+    cases:===
+fn scalar_pair(
+    clock: &mut proj_rs::outside::Clock,
+    cases:>>>
+<<<
+    let fwd = per_point(points, |p| forward(p).map_or(0.0, |q| q.east));
+    cases.push((format!("{name}_forward"), fwd));
+    cases.push((
+        format!("{name}_inverse"),
+        per_point(&xy, |p| inverse(p).unwrap_or(0.0)),
+    ));
+===
+    let fwd = per_point(clock, points, |p: (f64, f64)| forward(p).map_or(0.0, |q| q.east));
+    cases.push((format!("{name}_forward"), fwd));
+    let inv = per_point(clock, &xy, |p: Projected| inverse(p).unwrap_or(0.0));
+    cases.push((format!("{name}_inverse"), inv));
+>>>
+<<<
+    if std::env::args().nth(1).as_deref() == Some("--billion") {
+        let (ours_point, ours_array) = billion::proj_rs();
+        let libproj = billion::libproj().map_or_else(String::new, |(point, array)| {
+            format!(",\"libproj_convert_s\":{point:.3},\"libproj_convert_array_s\":{array:.3}")
+        });
+===
+    let mut clock = proj_rs::outside::Clock::started();
+    if proj_rs::outside::arguments().get(1).map(String::as_str) == Some("--billion") {
+        let (ours_point, ours_array) = billion::proj_rs(&mut clock);
+        let theirs = if proj_rs::outside::linked_libproj() {
+            billion::libproj()
+        } else {
+            billion::libproj_without_libproj()
+        };
+        let libproj = match theirs {
+            None => String::new(),
+            Some((point, array)) => {
+                format!(",\"libproj_convert_s\":{point:.3},\"libproj_convert_array_s\":{array:.3}")
+            }
+        };
+>>>
+<<<
+    let zip = |g: &(Vec<f64>, Vec<f64>)| -> Vec<(f64, f64)> {
+        g.0.iter().copied().zip(g.1.iter().copied()).collect()
+    };
+
+    let mut cases = Vec::new();
+    // Lots 2, 3, 6: scalar paths.
+    scalar_pair(
+        &mut cases,
+===
+    let zip = |g: &(Vec<f64>, Vec<f64>)| -> Vec<(f64, f64)> {
+        g.0.iter().copied().zip(g.1.iter().copied()).collect()
+    };
+
+    let mut cases: Vec<(String, f64)> = Vec::new();
+    // Lots 2, 3, 6: scalar paths.
+    scalar_pair(
+        &mut clock,
+        &mut cases,
+>>>
+<<<
+    scalar_pair(
+        &mut cases,
+        "lambert93",
+===
+    scalar_pair(
+        &mut clock,
+        &mut cases,
+        "lambert93",
+>>>
+<<<
+    scalar_pair(
+        &mut cases,
+        "webmerc",
+===
+    scalar_pair(
+        &mut clock,
+        &mut cases,
+        "webmerc",
+>>>
+<<<
+    let (mut east, mut north) = (vec![0.0; N], vec![0.0; N]);
+    let batches: [(&str, Batch<'_>, _); 3] = [
+        (
+            "utm31_batch_center",
+            &|a, b, c, d| utm.forward_batch(a, b, c, d),
+            &utm_center,
+        ),
+        (
+            "utm31_batch_edge",
+            &|a, b, c, d| utm.forward_batch(a, b, c, d),
+            &utm_edge,
+        ),
+        (
+            "lambert93_batch",
+            &|a, b, c, d| l93.forward_batch(a, b, c, d),
+            &france,
+        ),
+    ];
+    for (name, batch, (lon, lat)) in batches {
+        let ns = time_stable(lon.len(), || {
+            batch(black_box(lon), black_box(lat), &mut east, &mut north);
+        });
+        black_box((&east, &north));
+        cases.push((name.to_owned(), ns));
+    }
+===
+    let mut out: (Vec<f64>, Vec<f64>) = (vec![0.0; N], vec![0.0; N]);
+    let utm_forward = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        utm.forward_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let l93_forward = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        l93.forward_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let web_forward = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        web.forward_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let batches: Vec<(&str, Batch<'_>, (Vec<f64>, Vec<f64>))> = vec![
+        ("utm31_batch_center", utm_forward, utm_center.clone()),
+        ("utm31_batch_edge", utm_forward, utm_edge.clone()),
+        ("lambert93_batch", l93_forward, france.clone()),
+    ];
+    for (name, batch, points) in batches {
+        let (ns, after) = time_batch(&mut clock, batch, &points, out);
+        out = after;
+        cases.push((name.to_owned(), ns));
+    }
+>>>
+<<<
+    type Points = (Vec<f64>, Vec<f64>);
+    let project = |batch: Batch<'_>, points: &Points| -> Points {
+        let (mut x, mut y) = (vec![0.0; N], vec![0.0; N]);
+        batch(&points.0, &points.1, &mut x, &mut y);
+        (x, y)
+    };
+    let utm_xy = project(&|a, b, c, d| utm.forward_batch(a, b, c, d), &utm_center);
+    let l93_xy = project(&|a, b, c, d| l93.forward_batch(a, b, c, d), &france);
+    let web_xy = project(&|a, b, c, d| web.forward_batch(a, b, c, d), &world);
+    let more: [(&str, Batch<'_>, &Points); 4] = [
+        (
+            "utm31_inverse_batch",
+            &|a, b, c, d| utm.inverse_batch(a, b, c, d),
+            &utm_xy,
+        ),
+        (
+            "lambert93_inverse_batch",
+            &|a, b, c, d| l93.inverse_batch(a, b, c, d),
+            &l93_xy,
+        ),
+        (
+            "webmerc_batch",
+            &|a, b, c, d| web.forward_batch(a, b, c, d),
+            &world,
+        ),
+        (
+            "webmerc_inverse_batch",
+            &|a, b, c, d| web.inverse_batch(a, b, c, d),
+            &web_xy,
+        ),
+    ];
+    for (name, batch, (first, second)) in more {
+        let ns = time_stable(first.len(), || {
+            batch(black_box(first), black_box(second), &mut east, &mut north);
+        });
+        black_box((&east, &north));
+        cases.push((name.to_owned(), ns));
+    }
+===
+    let utm_xy: (Vec<f64>, Vec<f64>) = utm_forward(&utm_center.0, &utm_center.1, (vec![0.0; N], vec![0.0; N]));
+    let l93_xy: (Vec<f64>, Vec<f64>) = l93_forward(&france.0, &france.1, (vec![0.0; N], vec![0.0; N]));
+    let web_xy: (Vec<f64>, Vec<f64>) = web_forward(&world.0, &world.1, (vec![0.0; N], vec![0.0; N]));
+    let utm_inverse = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        utm.inverse_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let l93_inverse = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        l93.inverse_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let web_inverse = |a: &[f64], b: &[f64], out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        let (mut c, mut d) = out;
+        web.inverse_batch(a, b, &mut c, &mut d);
+        (c, d)
+    };
+    let more: Vec<(&str, Batch<'_>, (Vec<f64>, Vec<f64>))> = vec![
+        ("utm31_inverse_batch", utm_inverse, utm_xy),
+        ("lambert93_inverse_batch", l93_inverse, l93_xy),
+        ("webmerc_batch", web_forward, world.clone()),
+        ("webmerc_inverse_batch", web_inverse, web_xy),
+    ];
+    for (name, batch, points) in more {
+        let (ns, after) = time_batch(&mut clock, batch, &points, out);
+        out = after;
+        cases.push((name.to_owned(), ns));
+    }
+>>>
+<<<
+    cases.push((
+        "helmert7_apply".to_owned(),
+        per_point(&xyz, |(x, y, z)| helmert.apply(x, y, z).0),
+    ));
+
+    cases.extend(catalogue_cases());
+    cases.extend(facade_cases());
+===
+    let ns = per_point(&mut clock, &xyz, |(x, y, z): (f64, f64, f64)| helmert.apply(x, y, z).0);
+    cases.push(("helmert7_apply".to_owned(), ns));
+
+    cases.extend(catalogue_cases(&mut clock));
+    cases.extend(facade_cases(&mut clock));
+>>>
+<<<
+    let mut rows = String::new();
+    for (name, ns) in &cases {
+        let sep = if rows.is_empty() { "" } else { "," };
+        write!(
+            rows,
+            "{sep}{{\"name\":\"{name}\",\"ns_per_point\":{ns:.6}}}"
+        )
+        .expect("String write");
+    }
+===
+    let mut rows = String::new();
+    for (name, ns) in &cases {
+        let sep = if rows.is_empty() { "" } else { "," };
+        rows += &format!("{sep}{{\"name\":\"{name}\",\"ns_per_point\":{ns:.6}}}");
+    }
+>>>
+<<<
+        let sep = if ratio_rows.is_empty() { "" } else { "," };
+        write!(
+            ratio_rows,
+            "{sep}{{\"name\":\"{name}\",\"libproj_ratio\":{ratio:.6},\"libproj_ns\":{proj_ns:.6}}}"
+        )
+        .expect("String write");
+===
+        let sep = if ratio_rows.is_empty() { "" } else { "," };
+        ratio_rows += &format!("{sep}{{\"name\":\"{name}\",\"libproj_ratio\":{ratio:.6},\"libproj_ns\":{proj_ns:.6}}}");
+>>>
+<<<
+fn facade_cases() -> Vec<(String, f64)> {
+    let mut cases = Vec::new();
+===
+fn facade_cases(clock: &mut proj_rs::outside::Clock) -> Vec<(String, f64)> {
+    let mut cases: Vec<(String, f64)> = Vec::new();
+>>>
+<<<
+        let one_by_one = per_point(points, |p| proj.convert(p).map_or(0.0, |q| q.0));
+        cases.push((name.to_owned(), one_by_one));
+        let mut buffer = points.clone();
+        let array = time_stable(points.len(), || {
+            buffer.copy_from_slice(black_box(points));
+            black_box(proj.convert_array(&mut buffer).map(|done| done.len()).ok());
+        });
+        cases.push((name.replace("convert", "convert_array"), array));
+===
+        let one_by_one = per_point(clock, points, |p: (f64, f64)| proj.convert(p).map_or(0.0, |q| q.0));
+        cases.push((name.to_owned(), one_by_one));
+        let (array, _) = time_stable(clock, points.len(), points.clone(), |_: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+            let mut buffer = points.clone();
+            let _ = proj.convert_array(&mut buffer);
+            buffer
+        });
+        cases.push((name.replace("convert", "convert_array"), array));
+>>>
+<<<
+fn catalogue_cases() -> Vec<(String, f64)> {
+===
+fn time_batch(
+    clock: &mut proj_rs::outside::Clock,
+    batch: Batch<'_>,
+    points: &(Vec<f64>, Vec<f64>),
+    out: (Vec<f64>, Vec<f64>),
+) -> (f64, (Vec<f64>, Vec<f64>)) {
+    time_stable(clock, points.0.len(), out, |out: (Vec<f64>, Vec<f64>)| -> (Vec<f64>, Vec<f64>) {
+        batch(&points.0, &points.1, out)
+    })
+}
+
+fn catalogue_cases(clock: &mut proj_rs::outside::Clock) -> Vec<(String, f64)> {
+>>>
+<<<
+    PORTED
+        .iter()
+        .map(|name| {
+            let definition = bench_definition(name);
+            let operation = Operation::create(&definition).expect(name);
+            let points: Vec<Xyzt> = lon
+                .iter()
+                .zip(lat)
+                .map(|(&lon_deg, &lat_deg)| {
+                    if operation.angular_input(false) {
+                        Xyzt::xy(lon_deg.to_radians(), lat_deg.to_radians())
+                    } else {
+                        Xyzt::xy(lon_deg, lat_deg)
+                    }
+                })
+                .collect();
+            let ns = per_point(&points, |coord| {
+                operation.forward(coord).map_or(0.0, |out| out.x)
+            });
+            (format!("op_{name}"), ns)
+        })
+        .collect()
+}
+===
+    let mut cases: Vec<(String, f64)> = Vec::new();
+    for name in PORTED {
+        let definition = bench_definition(name);
+        let operation = Operation::create(&definition).expect(name);
+        let points: Vec<Xyzt> = lon
+            .iter()
+            .zip(lat)
+            .map(|(&lon_deg, &lat_deg)| {
+                if operation.angular_input(false) {
+                    Xyzt::xy(lon_deg.to_radians(), lat_deg.to_radians())
+                } else {
+                    Xyzt::xy(lon_deg, lat_deg)
+                }
+            })
+            .collect();
+        let ns = per_point(clock, &points, |coord: Xyzt| operation.forward(coord).map_or(0.0, |out| out.x));
+        cases.push((format!("op_{name}"), ns));
+    }
+    cases
+}
+>>>
+<<<
+fn libproj_ratios(grids: &[ProjGrid<'_>]) -> Vec<(String, f64)> {
+    #[cfg(not(link_libproj))]
+    {
+        let _ = grids;
+        Vec::new()
+    }
+    #[cfg(link_libproj)]
+    {
+        libproj_ratios_linked(grids)
+    }
+}
+===
+fn libproj_ratios(grids: &[ProjGrid<'_>]) -> Vec<(String, f64)> {
+    if proj_rs::outside::linked_libproj() {
+        libproj_ratios_linked(grids)
+    } else {
+        Vec::new()
+    }
+}
+>>>
+<<<
+fn libproj_facade() -> Vec<(String, f64)> {
+    #[cfg(not(link_libproj))]
+    {
+        Vec::new()
+    }
+    #[cfg(link_libproj)]
+    {
+        libproj_facade_linked()
+    }
+}
+===
+fn libproj_facade() -> Vec<(String, f64)> {
+    if proj_rs::outside::linked_libproj() {
+        libproj_facade_linked()
+    } else {
+        Vec::new()
+    }
+}
+>>>
+<<<
+    let mut ratios = Vec::new();
+    for (name, definition, (lon, lat)) in grids {
+===
+    let mut ratios: Vec<(String, f64)> = Vec::new();
+    for (name, definition, (lon, lat)) in grids {
+>>>
+<<<
+    let mut times = Vec::new();
+===
+    let mut times: Vec<(String, f64)> = Vec::new();
+>>>
+<<<
+        check_same_output(name, &images, points, (from, to));
+    }
+    times
+===
+        if !check_same_output(name, &images, points, (from, to)) {
+            panic!("the two sides do not do the same work");
+        }
+    }
+    times
+>>>
+<<<
+    (from, to): (&str, &str),
+) {
+    let mut ours = points.to_vec();
+    Proj::new_known_crs(from, to, None)
+        .expect(name)
+        .convert_array(&mut ours)
+        .expect(name);
+===
+    (from, to): (&str, &str),
+) -> bool {
+    let mut ours = points.to_vec();
+    let proj = Proj::new_known_crs(from, to, None).expect(name);
+    let _ = proj.convert_array(&mut ours);
+>>>
+<<<
+    assert!(
+        worst <= tolerance,
+        "{name}: proj-rs and libproj disagree by {worst}, the two sides do not do the same work"
+    );
+===
+    worst <= tolerance
+>>>
+
+@ src/bin/support/bench_billion.rs
+<<<
+fn seconds(source: &[(f64, f64)], mut pass: impl FnMut(&mut [(f64, f64)])) -> f64 {
+    let mut buffer = source.to_vec();
+    let start = Instant::now();
+    for index in 0..TOTAL / CHUNK {
+        refill(&mut buffer, source, index);
+        pass(&mut buffer);
+        black_box(&buffer);
+    }
+    start.elapsed().as_secs_f64()
+}
+===
+/// The buffer after the last pass is given back with the time.
+fn seconds(
+    clock: &mut proj_rs::outside::Clock,
+    source: &[(f64, f64)],
+    pass: impl Fn(Vec<(f64, f64)>) -> Vec<(f64, f64)>,
+) -> (f64, Vec<(f64, f64)>) {
+    let mut buffer = source.to_vec();
+    let start = clock.read();
+    for index in 0..TOTAL / CHUNK {
+        refill(&mut buffer, source, index);
+        buffer = pass(buffer);
+    }
+    (proj_rs::outside::seconds_of(clock.read() - start), buffer)
+}
+>>>
+<<<
+pub(crate) fn proj_rs() -> (f64, f64) {
+===
+pub(crate) fn proj_rs(clock: &mut proj_rs::outside::Clock) -> (f64, f64) {
+>>>
+<<<
+    let one_by_one = seconds(&points, |buffer| {
+        for point in buffer.iter_mut() {
+            *point = proj.convert(black_box(*point)).unwrap_or((0.0, 0.0));
+        }
+    });
+    let array = seconds(&points, |buffer| {
+        black_box(proj.convert_array(buffer).map(|done| done.len()).ok());
+    });
+===
+    let (one_by_one, _) = seconds(clock, &points, |buffer: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+        buffer.iter().map(|point| proj.convert(*point).unwrap_or((0.0, 0.0))).collect()
+    });
+    let (array, _) = seconds(clock, &points, |buffer: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+        let mut buffer = buffer;
+        let _ = proj.convert_array(&mut buffer);
+        buffer
+    });
+>>>
+<<<
+    check_same_output(
+        "billion_4326_2154",
+        &first,
+        &points,
+        ("EPSG:4326", "EPSG:2154"),
+    );
+===
+    if !check_same_output("billion_4326_2154", &first, &points, ("EPSG:4326", "EPSG:2154")) {
+        panic!("the two sides do not do the same work");
+    }
+>>>
+
+@ src/bin/support/libproj_timer.rs
+<<<
+pub(crate) struct Timer {
+    child: Child,
+    input: Option<ChildStdin>,
+    output: BufReader<ChildStdout>,
+}
+===
+pub(crate) struct Timer {
+    child: proj_rs::outside::Stream,
+}
+>>>
+<<<
+        let mut child = Command::new(env!("PROJ_RS_LIBPROJ_TIMER"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("start the libproj timer");
+        let input = child.stdin.take().expect("timer stdin");
+        let output = BufReader::new(child.stdout.take().expect("timer stdout"));
+        Self {
+            child,
+            input: Some(input),
+            output,
+        }
+===
+        let child = proj_rs::outside::Stream::start(env!("PROJ_RS_LIBPROJ_TIMER")).expect("start the libproj timer");
+        Self { child }
+>>>
+<<<
+    fn ask(&mut self, command: &str, points: impl Iterator<Item = (f64, f64)>) -> Vec<f64> {
+        let mut bytes = Vec::new();
+        writeln!(bytes, "{command}").expect("Vec write");
+        for (x, y) in points {
+            bytes.extend_from_slice(&x.to_ne_bytes());
+            bytes.extend_from_slice(&y.to_ne_bytes());
+        }
+        let input = self.input.as_mut().expect("timer stdin");
+        input.write_all(&bytes).expect("send to the timer");
+        input.flush().expect("send to the timer");
+        let mut line = String::new();
+        self.output
+            .read_line(&mut line)
+            .expect("read the timer reply");
+        let numbers = line
+            .strip_prefix("ok ")
+            .unwrap_or_else(|| panic!("libproj timer: {command}: {line}"));
+        numbers
+            .split_whitespace()
+            .map(|number| number.parse().expect("a time"))
+            .collect()
+    }
+===
+    fn ask(&mut self, command: &str, points: &[(f64, f64)]) -> Vec<f64> {
+        let mut bytes: Vec<u8> = format!("{command}\n").as_bytes().to_vec();
+        for (x, y) in points {
+            bytes.extend_from_slice(&proj_rs::outside::number_bytes(*x));
+            bytes.extend_from_slice(&proj_rs::outside::number_bytes(*y));
+        }
+        self.child.write_all(&bytes).expect("send to the timer");
+        let mut line = String::new();
+        self.child.read_line(&mut line).expect("read the timer reply");
+        let numbers: String = line.strip_prefix("ok ").expect("a reply").to_owned();
+        numbers
+            .split_whitespace()
+            .map(|number| number.parse::<f64>().expect("a time"))
+            .collect()
+    }
+>>>
+<<<
+        let mut bytes = vec![0_u8; count * 16];
+        self.output
+            .read_exact(&mut bytes)
+            .expect("read the timer points");
+        let value = |chunk: &[u8]| f64::from_ne_bytes(chunk.try_into().expect("eight bytes"));
+        bytes
+            .as_chunks::<16>()
+            .0
+            .iter()
+            .map(|pair| (value(&pair[..8]), value(&pair[8..])))
+            .collect()
+===
+        let bytes: Vec<u8> = self.child.read_exact_len(count * 16).expect("read the timer points");
+        let value = |at: usize| -> f64 { f64::from_le_bytes(&bytes[at..at + 8]) };
+        (0..count).map(|pair| (value(16 * pair), value(16 * pair + 8))).collect()
+>>>
+<<<
+        self.ask(&command, points.iter().copied())[0]
+===
+        self.ask(&command, points)[0]
+>>>
+<<<
+        let command = format!("facade {} {from} {to}", points.len());
+        let times = self.ask(&command, points.iter().copied());
+        (times[0], times[1], self.points(points.len()))
+===
+        let command = format!("facade {} {from} {to}", points.len());
+        let times = self.ask(&command, points);
+        let images = self.points(points.len());
+        (times[0], times[1], images)
+>>>
+<<<
+        let times = self.ask(&command, source.iter().copied());
+        (times[0], times[1], self.points(source.len()))
+===
+        let times = self.ask(&command, source);
+        let images = self.points(source.len());
+        (times[0], times[1], images)
+>>>
+<<<
+impl Drop for Timer {
+    fn drop(&mut self) {
+        // Closing stdin ends the program's loop.
+        drop(self.input.take());
+        let _ = self.child.wait();
+    }
+}
+===
+impl Drop for Timer {
+    fn drop(&mut self) {
+        self.child.sent.open = false;
+    }
+}
+>>>
+
+@ src/bin/gpu_bench.rs
+<<<
+fn cpu_times(proj: &Proj, points: &[(f64, f64)], way: Direction) -> CpuTimes {
+    let few = &points[..points.len().min(200_000)];
+    let start = Instant::now();
+    let mut sink = 0.0;
+    for &point in few {
+        sink += proj
+            .project(point, way == Direction::Inverse)
+            .map_or(0.0, |out: (f64, f64)| out.0);
+    }
+    black_box(sink);
+    let scalar = ns_per_point(start.elapsed().as_secs_f64(), few.len());
+    let mut buffer = points.to_vec();
+    let mut best = f64::MAX;
+    for _ in 0..3 {
+        buffer.copy_from_slice(points);
+        let start = Instant::now();
+        cpu(proj, &mut buffer, way);
+        best = best.min(start.elapsed().as_secs_f64());
+    }
+    let array = ns_per_point(best, points.len());
+    let thread_count = std::thread::available_parallelism().map_or(1, usize::from);
+    let part = points.len().div_ceil(thread_count);
+    let mut best_threads = f64::MAX;
+    for _ in 0..3 {
+        // One transform per thread, made before the clock: `Proj` is `Send`, not `Sync`.
+        let locals: Vec<Proj> = (0..thread_count).map(|_| proj.clone()).collect();
+        let mut buffer = points.to_vec();
+        let start = Instant::now();
+        std::thread::scope(|scope| {
+            for (chunk, local) in buffer.chunks_mut(part).zip(locals) {
+                scope.spawn(move || cpu(&local, chunk, way));
+            }
+        });
+        best_threads = best_threads.min(start.elapsed().as_secs_f64());
+    }
+    CpuTimes {
+===
+/// The images of the last pass over the points, in one piece then in one piece per thread, are given back with the times.
+fn cpu_times(
+    clock: &mut proj_rs::outside::Clock,
+    proj: &Proj,
+    points: &[(f64, f64)],
+    way: Direction,
+) -> (CpuTimes, Vec<(f64, f64)>, Vec<(f64, f64)>) {
+    let few = &points[..points.len().min(200_000)];
+    let start = clock.read();
+    let mut sink = 0.0;
+    for &point in few {
+        sink += proj
+            .project(point, way == Direction::Inverse)
+            .map_or(0.0, |out: (f64, f64)| out.0);
+    }
+    let scalar = ns_per_point(proj_rs::outside::seconds_of(clock.read() - start), few.len());
+    let mut buffer = points.to_vec();
+    let mut best = f64::MAX;
+    for _ in 0..3 {
+        buffer = points.to_vec();
+        let start = clock.read();
+        cpu(proj, &mut buffer, way);
+        best = best.min(proj_rs::outside::seconds_of(clock.read() - start));
+    }
+    let array = ns_per_point(best, points.len());
+    let thread_count = proj_rs::outside::cores().unwrap_or(1);
+    let part = points.len().div_ceil(thread_count);
+    let mut best_threads = f64::MAX;
+    let mut pieces: Vec<(f64, f64)> = Vec::new();
+    for _ in 0..3 {
+        pieces = Vec::new();
+        let start = clock.read();
+        for chunk in points.chunks(part) {
+            let mut chunk = chunk.to_vec();
+            cpu(proj, &mut chunk, way);
+            pieces.extend(chunk);
+        }
+        best_threads = best_threads.min(proj_rs::outside::seconds_of(clock.read() - start));
+    }
+    let times = CpuTimes {
+>>>
+<<<
+        threads: ns_per_point(best_threads, points.len()),
+        thread_count,
+    }
+}
+===
+        threads: ns_per_point(best_threads, points.len()),
+        thread_count,
+    };
+    (times, buffer, pieces)
+}
+>>>
+<<<
+    points.iter().copied().cycle().take(count).collect()
+===
+    (0..count).map(|i| points[i % points.len()]).collect()
+>>>
+
+@ src/bin/bench.rs
+<<<
+fn gpu_cases() -> Vec<(String, f64)> {
+===
+fn gpu_cases(clock: &mut proj_rs::outside::Clock) -> Vec<(String, f64)> {
+>>>
+<<<
+    let gpu = match GpuContext::with_options(GpuOptions::default().with_min_points(0)) {
+===
+    let gpu: proj_rs::gpu::GpuContext = match proj_rs::gpu::GpuContext::with_options(proj_rs::gpu::GpuOptions::default().with_min_points(0)) {
+>>>
+<<<
+    cases.extend(gpu_cases());
+===
+    cases.extend(gpu_cases(&mut clock));
+>>>
+<<<
+    eprintln!("gpu cases on {gpu:?}");
+    let (geographic, lambert) = facade_inputs();
+    let mut cases = Vec::new();
+===
+    let shown = format!(
+        "GpuContext {{ adapter: {:?}, backend: {:?}, precision: {:?}, transfer: {:?}, chunk_points: {}, .. }}",
+        gpu.adapter_name(),
+        gpu.backend(),
+        gpu.precision(),
+        gpu.transfer(),
+        gpu.chunk_points()
+    );
+    eprintln!("gpu cases on {shown}");
+    let (geographic, lambert) = facade_inputs();
+    let mut cases: Vec<(String, f64)> = Vec::new();
+>>>
+<<<
+        let mut buffer = points.clone();
+        let covered = proj
+            .convert_array_gpu(&mut buffer, &gpu)
+            .is_ok_and(|(_, report)| report.cpu_points == 0);
+        if !covered {
+            continue;
+        }
+        let ns = time_stable(points.len(), || {
+            buffer.copy_from_slice(black_box(points));
+            black_box(
+                proj.convert_array_gpu(&mut buffer, &gpu)
+                    .map(|(done, _)| done.len())
+                    .ok(),
+            );
+        });
+===
+        let mut buffer = points.clone();
+        let covered = proj
+            .convert_array_gpu(&mut buffer, &gpu)
+            .is_ok_and(|(_, report)| report.cpu_points == 0);
+        if !covered {
+            continue;
+        }
+        let (ns, _) = time_stable(clock, points.len(), buffer, |_: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+            let mut buffer = points.clone();
+            let _ = proj.convert_array_gpu(&mut buffer, &gpu);
+            buffer
+        });
+>>>
+
+@ src/bin/gpu_bench.rs
+<<<
+    black_box(
+        proj.project_array(points, way == Direction::Inverse)
+            .map(|done| done.len())
+            .ok(),
+    );
+===
+    let _ = proj.project_array(points, way == Direction::Inverse);
+>>>
+<<<
+fn main() {
+    let options = parse_args();
+===
+fn main() {
+    let mut clock = proj_rs::outside::Clock::started();
+    let options = parse_args();
+>>>
+<<<
+    let contexts: Vec<GpuContext> = [Precision::DoubleFloat, Precision::Float64]
+        .into_iter()
+        .filter_map(|precision| {
+            let options = GpuOptions::default()
+                .with_precision(precision)
+                .with_min_points(0);
+            match GpuContext::with_options(options) {
+                Ok(gpu) => Some(gpu),
+                Err(error) => {
+                    writeln!(out, "- no {precision:?} context: {error}").ok();
+                    None
+                }
+            }
+        })
+        .collect();
+===
+    let mut contexts: Vec<GpuContext> = Vec::new();
+    for precision in [Precision::DoubleFloat, Precision::Float64] {
+        let options = GpuOptions::default()
+            .with_precision(precision)
+            .with_min_points(0);
+        match GpuContext::with_options(options) {
+            Ok(gpu) => contexts.push(gpu),
+            Err(error) => {
+                writeln!(out, "- no {precision:?} context: {error}").ok();
+            }
+        }
+    }
+>>>
+<<<
+        let times = cpu_times(&proj, &cpu_input, case.way);
+===
+        let (times, _, _) = cpu_times(&mut clock, &proj, &cpu_input, case.way);
+>>>
+<<<
+                let mut whole = Vec::new();
+                let mut on_gpu = true;
+                for _ in 0..3 {
+                    let mut buffer = bench[..size].to_vec();
+                    let start = Instant::now();
+                    let report = proj
+                        .convert_array_gpu_in(&mut buffer, case.way, gpu)
+                        .map(|(_, report)| report);
+                    whole.push(start.elapsed().as_secs_f64());
+                    on_gpu &= report.is_ok_and(|report| report.cpu_points == 0);
+                    black_box(&buffer);
+                }
+===
+                let mut whole: Vec<f64> = Vec::new();
+                let mut on_gpu = true;
+                for _ in 0..3 {
+                    let mut buffer = bench[..size].to_vec();
+                    let start = clock.read();
+                    let alone = proj
+                        .convert_array_gpu_in(&mut buffer, case.way, gpu)
+                        .is_ok_and(|(_, report)| report.cpu_points == 0);
+                    whole.push(proj_rs::outside::seconds_of(clock.read() - start));
+                    on_gpu = on_gpu && alone;
+                }
 >>>

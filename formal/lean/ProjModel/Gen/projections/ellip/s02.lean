@@ -13,6 +13,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.ellip.Gstmerc.toKernel {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ellip.Gstmerc.forward (α := α) self, inverse := Gen.projections.ellip.Gstmerc.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.ellip.Somerc.toKernel {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ellip.Somerc.forward (α := α) self, inverse := Gen.projections.ellip.Somerc.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.ellip.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let earth := frame.earth
   let mut t'1 : (Gen.engine.Step α) := default

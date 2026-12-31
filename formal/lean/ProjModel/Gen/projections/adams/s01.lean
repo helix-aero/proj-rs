@@ -132,8 +132,4 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.adams.Adams.inverse {α : Type} [Num α] (self : Gen.projections.adams.Adams) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   if self.mode = Gen.projections.adams.Mode.Ws2 then ((Gen.projections.adams.ws2_inverse (α := α)) x y) else (.error Gen.engine.TransformError.NoInverse)
 
-@[nospecialize] def Gen.projections.adams.Adams.toKernel {α : Type} [Num α] (self : Gen.projections.adams.Adams) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.adams.Adams.forward (α := α) self, inverse := Gen.projections.adams.Adams.inverse (α := α) self }
-  base
-
 end ProjModel

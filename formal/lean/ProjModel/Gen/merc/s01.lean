@@ -17,10 +17,6 @@ namespace ProjModel
 @[nospecialize] def Gen.merc.Mercator.Kernel_inverse {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.merc.Mercator.inv_unit (α := α) self x y)
 
-@[nospecialize] def Gen.merc.Mercator.toKernel {α : Type} [Num α] (self : (Gen.merc.Mercator α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.merc.Mercator.Kernel_forward (α := α) self, inverse := Gen.merc.Mercator.Kernel_inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.merc.Mercator.gpu_op {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuOp α)) := Id.run do
   if ¬ ((match self.model with | Gen.merc.Model.Sphere => true | _ => false) = true) then
     return none

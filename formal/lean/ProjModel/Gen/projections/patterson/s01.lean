@@ -36,8 +36,4 @@ namespace ProjModel
   else
     throw Gen.engine.TransformError.OutsideDomain
 
-@[nospecialize] def Gen.projections.patterson.Patterson.toKernel {α : Type} [Num α] (self : Gen.projections.patterson.Patterson) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.patterson.Patterson.forward (α := α) self, inverse := Gen.projections.patterson.Patterson.inverse (α := α) self }
-  base
-
 end ProjModel

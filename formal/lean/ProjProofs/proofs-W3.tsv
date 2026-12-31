@@ -1,0 +1,4 @@
+file	item	theorem	says
+src/bin/bench.rs	bin::bench_main::gpu_cases	ProjModel.W3Gpu.w3_gpu_cases	without a card: no row, one line that says why, the clock not read; with one: a row for each pair of systems that the card converts whole, in the order of the list, and none for a pair of which one point goes to the processor
+src/bin/gpu_bench.rs	bin::gpu_bench_main::describe	ProjModel.W3Gpu.w3_describe	By definition: the name of the card, its interface, the precision, the way of the bytes, the points of one dispatch and the threads
+src/bin/gpu_bench.rs	bin::gpu_bench_main::main	ProjModel.W3Gpu.w3_main	the report goes out in one piece: without a card it says that there is nothing to measure; with one it names every context that could be made before its tables, and the error stream gets the label of each case, in order

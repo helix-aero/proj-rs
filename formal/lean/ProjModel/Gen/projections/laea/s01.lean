@@ -143,8 +143,4 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.laea.Laea.inverse {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   if self.ellips = true then (Gen.projections.laea.Laea.inverse_ellipsoid (α := α) self x y) else (Gen.projections.laea.Laea.inverse_sphere (α := α) self x y)
 
-@[nospecialize] def Gen.projections.laea.Laea.toKernel {α : Type} [Num α] (self : (Gen.projections.laea.Laea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.laea.Laea.forward (α := α) self, inverse := Gen.projections.laea.Laea.inverse (α := α) self }
-  base
-
 end ProjModel

@@ -39,10 +39,6 @@ namespace ProjModel
   let (lam, phi) := if ¬ Num.eq rho (0.0 : α) then (let c := (2.0 : α) * (Num.atan2 rho self.r2); let sinc := Num.sin c; let cosc := Num.cos c; let phi := Num.asin ((cosc * self.sinc0) + (((y * sinc) * self.cosc0) / rho)); let lam := Num.atan2 (x * sinc) (((rho * self.cosc0) * cosc) - ((y * self.sinc0) * sinc)); (lam, phi)) else ((0.0 : α), Num.atan2 self.sinc0 self.cosc0)
   Gen.projections.sterea.Gauss.inverse (α := α) self.gauss lam phi
 
-@[nospecialize] def Gen.projections.sterea.Sterea.toKernel {α : Type} [Num α] (self : (Gen.projections.sterea.Sterea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sterea.Sterea.forward (α := α) self, inverse := Gen.projections.sterea.Sterea.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.sterea.gauss_failure {α : Type} [Num α] : Gen.engine.CreateError :=
   (Gen.engine.CreateError.rejected (α := α)) (Gen.errno.PROJ_ERR_OTHER (α := α) : Int) ""
 

@@ -65,8 +65,4 @@ namespace ProjModel
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.krovak.Krovak.toKernel {α : Type} [Num α] (self : (Gen.projections.krovak.Krovak α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.krovak.Krovak.forward (α := α) self, inverse := Gen.projections.krovak.Krovak.inverse (α := α) self }
-  base
-
 end ProjModel

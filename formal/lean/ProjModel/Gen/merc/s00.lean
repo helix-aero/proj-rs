@@ -83,6 +83,12 @@ deriving Inhabited
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees ((Gen.angle.adjlon (α := α)) (lam + self.lam0)), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
 
+@[nospecialize] def Gen.merc.WEB_RADIUS {α : Type} [Num α] : α :=
+  (6378137.0 : α)
+
+@[nospecialize] def Gen.merc.Mercator.web {α : Type} [Num α] : (Gen.merc.Mercator α) :=
+  ({ a := (Gen.merc.WEB_RADIUS (α := α) : α), k0 := (1.0 : α), lam0 := (0.0 : α), x0 := (0.0 : α), y0 := (0.0 : α), model := Gen.merc.Model.Sphere } : (Gen.merc.Mercator α))
+
 @[nospecialize] def Gen.merc.Mercator.forward_rad_over {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lon_rad : α) (lat_rad : α) : (Except Gen.error.ProjectionError (Gen.coord.Projected α)) := do
   if ¬ ((Num.isFinite lon_rad) = true) then
     throw Gen.error.ProjectionError.NonFinite
@@ -94,11 +100,5 @@ deriving Inhabited
   let t'1 ← Gen.merc.Mercator.inv_unit (α := α) self ((xy.east - self.x0) / self.a) ((xy.north - self.y0) / self.a)
   let (lam, phi) := t'1
   return ({ lon_deg := Rs.toDegrees (lam + self.lam0), lat_deg := Rs.toDegrees phi } : (Gen.coord.Geographic α))
-
-@[nospecialize] def Gen.merc.WEB_RADIUS {α : Type} [Num α] : α :=
-  (6378137.0 : α)
-
-@[nospecialize] def Gen.merc.Mercator.web {α : Type} [Num α] : (Gen.merc.Mercator α) :=
-  ({ a := (Gen.merc.WEB_RADIUS (α := α) : α), k0 := (1.0 : α), lam0 := (0.0 : α), x0 := (0.0 : α), y0 := (0.0 : α), model := Gen.merc.Model.Sphere } : (Gen.merc.Mercator α))
 
 end ProjModel

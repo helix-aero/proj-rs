@@ -13,6 +13,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.healpix.Healpix.toKernel {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.healpix.Healpix.forward (α := α) self, inverse := Gen.projections.healpix.Healpix.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.healpix.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let earth := frame.earth
   let ellipsoidal := decide (¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := α) earth) (0.0 : α))

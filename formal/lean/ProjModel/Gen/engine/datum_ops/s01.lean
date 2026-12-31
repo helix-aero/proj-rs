@@ -19,15 +19,14 @@ namespace ProjModel
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, y)
 
+@[nospecialize] def Gen.engine.datum_ops.WebMerc.gpu_kernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuOp α)) :=
+  (let code := if way = Gen.proj.Direction.Inverse then Gen.gpu.program.Opcode.MercInv else Gen.gpu.program.Opcode.MercFwd; some ((Gen.gpu.program.GpuOp.new (α := α)) code #[(1.0 : α)]))
+
 @[nospecialize] def Gen.engine.datum_ops.WebMerc.inverse {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   let phi := Num.atan (Num.sinh y)
   if (¬ ((Num.isFinite x) = true)) ∨ (¬ ((Num.isFinite phi) = true)) then
     throw Gen.engine.TransformError.OutsideDomain
   return (x, phi)
-
-@[nospecialize] def Gen.engine.datum_ops.WebMerc.toKernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.engine.datum_ops.WebMerc.forward (α := α) self, inverse := Gen.engine.datum_ops.WebMerc.inverse (α := α) self }
-  base
 
 structure Gen.engine.datum_ops.EpochShift (α : Type) where
   frame : (Gen.engine.Frame α)
@@ -223,8 +222,5 @@ deriving Inhabited
   if ¬ ((Gen.engine.Params.flag (α := α) params key) = true) then
     throw ((Gen.engine.CreateError.missing (α := α)) ("missing " ++ key))
   (Gen.engine.datum_ops.optional_number (α := α)) params key
-
-@[nospecialize] def Gen.engine.datum_ops.WebMerc.gpu_kernel {α : Type} [Num α] (self : Gen.engine.datum_ops.WebMerc) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuOp α)) :=
-  (let code := if way = Gen.proj.Direction.Inverse then Gen.gpu.program.Opcode.MercInv else Gen.gpu.program.Opcode.MercFwd; some ((Gen.gpu.program.GpuOp.new (α := α)) code #[(1.0 : α)]))
 
 end ProjModel

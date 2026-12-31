@@ -1,13 +1,19 @@
 -- Written by formal/extract from src/merc.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.engine.s01
 import ProjModel.Gen.merc.batch.s01
 import ProjModel.Gen.merc.s00
+import ProjModel.Gen.merc.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.merc.Mercator.toKernel {α : Type} [Num α] (self : (Gen.merc.Mercator α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.merc.Mercator.Kernel_forward (α := α) self, inverse := Gen.merc.Mercator.Kernel_inverse (α := α) self, gpu_kernel := Gen.merc.Mercator.gpu_kernel (α := α) self }
+  base
 
 @[nospecialize] def Gen.merc.Mercator.forward_batch {α : Type} [Num α] (self : (Gen.merc.Mercator α)) (lon_deg : (Array α)) (lat_deg : (Array α)) (east : (Array α)) (north : (Array α)) : ((Array α) × (Array α)) := Id.run do
   let mut east := east

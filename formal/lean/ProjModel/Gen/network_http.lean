@@ -27,9 +27,11 @@ structure Gen.network_http.HttpTarget where
   path : String
 deriving Inhabited, Repr, DecidableEq
 
-@[noinline, nospecialize] def Gen.network_http.http_exchange.hit {α : Type} [Num α] (a0 : Gen.network_http.HttpTarget) (a1 : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool) :=
-  dbgTrace "opaque network_http::http_exchange" fun _ => default
-@[implemented_by Gen.network_http.http_exchange.hit] opaque Gen.network_http.http_exchange {α : Type} [Num α] (a0 : Gen.network_http.HttpTarget) (a1 : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool)
+@[nospecialize] def Gen.network_http.bypasses_proxy {α : Type} [Num α] (host : String) : Bool := Id.run do
+  let some list := ((Gen.network.nonempty_env (α := α)) "no_proxy").or ((Gen.network.nonempty_env (α := α)) "NO_PROXY")
+    | return false
+  let host'1 := Rs.lower host
+  return (((Rs.split list (Rs.pChar ',')).map (fun (entry : String) => Rs.lower (Rs.trimStartMatches (Rs.trim entry) (Rs.pChar '.')))).filter (fun (entry : String) => !entry.isEmpty)).any (fun (entry : String) => ((decide (entry = "*")) || (decide (host'1 = entry))) || (Rs.endsWith host'1 (Rs.pStr ("." ++ entry))))
 
 @[nospecialize] def Gen.network_http.split_host_port {α : Type} [Num α] (authority : String) (default_port : Int) : (Option (String × Int)) := do
   match Rs.stripPrefix authority (Rs.pChar '[') with
@@ -65,64 +67,80 @@ deriving Inhabited, Repr, DecidableEq
     return (← none)
   some (authority, default_port)
 
-@[nospecialize] def Gen.network_http.parse_http_url {α : Type} [Num α] (url : String) : (Option Gen.network_http.HttpTarget) := do
-  let mut t'1 : (Bool × String) := default
-  match Rs.stripPrefix url (Rs.pStr "https://") with
-  | some rest =>
-    t'1 := (true, rest)
-  | _ =>
-    let t'2 ← Rs.stripPrefix url (Rs.pStr "http://")
-    t'1 := (false, t'2)
-  let (https, rest) := t'1
-  if (rest.isEmpty = true) ∨ ((Rs.contains rest (Rs.pAny #['\r', '\n', ' '])) = true) then
+@[nospecialize] def Gen.network_http.https_proxy {α : Type} [Num α] (target : Gen.network_http.HttpTarget) : (Option (String × Int)) := do
+  if (¬ (target.https = true)) ∨ (((Gen.network_http.bypasses_proxy (α := α)) target.host) = true) then
     return (← none)
-  let (authority, path) := match Rs.splitOnce rest (Rs.pChar '/') with | some (authority, path) => (authority, "/" ++ path) | none => (rest, "/")
+  let t'1 ← ((Gen.network.nonempty_env (α := α)) "https_proxy").or ((Gen.network.nonempty_env (α := α)) "HTTPS_PROXY")
+  let value := t'1
+  let rest := ((Rs.stripPrefix value (Rs.pStr "http://")).or (Rs.stripPrefix value (Rs.pStr "https://"))).getD value
+  let t'2 ← Rs.getO (Rs.split rest (Rs.pChar '/')) 0
+  let authority := t'2
   if (authority.isEmpty = true) ∨ ((Rs.contains authority (Rs.pChar '@')) = true) then
     return (← none)
-  let t'3 ← (Gen.network_http.split_host_port (α := α)) authority (if https = true then (443 : Int) else (80 : Int))
-  let (host, port) := t'3
-  some ({ https := https, host := host, port := port, path := path } : Gen.network_http.HttpTarget)
+  (Gen.network_http.split_host_port (α := α)) authority (80 : Int)
+
+@[nospecialize] def Gen.network_http.note_transient {α : Type} [Num α] : Bool :=
+  true
+
+@[nospecialize] def Gen.network_http.io_step {α : Type} [Num α] {T' : Type} [Inhabited T'] (result : (Except Gen.outside.IoError T')) : ((Option T') × Bool) :=
+  match result with | .ok value => (some value, false) | .error error => (let transient := match Gen.outside.IoError.kind (α := α) error with | Gen.outside.ErrorKind.ConnectionReset | Gen.outside.ErrorKind.ConnectionAborted | Gen.outside.ErrorKind.BrokenPipe | Gen.outside.ErrorKind.TimedOut | Gen.outside.ErrorKind.WouldBlock | Gen.outside.ErrorKind.UnexpectedEof => true | _ => false; (none, transient && (Gen.network_http.note_transient (α := α))))
 
 @[nospecialize] def Gen.network_http.HttpTarget.uri_host {α : Type} [Num α] (self : Gen.network_http.HttpTarget) : String :=
   if (Rs.contains self.host (Rs.pChar ':')) = true then ("[" ++ self.host ++ "]") else self.host
 
-@[nospecialize] def Gen.network_http.resolve_location {α : Type} [Num α] (current : Gen.network_http.HttpTarget) (location : String) : (Option String) := do
-  if ((Gen.network.is_http (α := α)) location) = true then
-    return (← some location)
-  let t'1 ← Rs.stripPrefix location (Rs.pChar '/')
-  let path := t'1
-  let scheme := if current.https = true then "https" else "http"
-  if (Rs.startsWith path (Rs.pChar '/')) = true then
-    return (← some (scheme ++ ":" ++ location))
-  some (scheme ++ "://" ++ (Gen.network_http.HttpTarget.uri_host (α := α) current) ++ ":" ++ (toString current.port) ++ "/" ++ path)
+@[nospecialize] def Gen.network_http.tunnel_status {α : Type} [Num α] (head : (Array Int)) : (Option String) := do
+  let t'1 ← (Rs.fromUtf8 head).toOption
+  let text := t'1
+  let t'2 ← Rs.getO (Rs.lines text) 0
+  let line := t'2
+  Option.map (fun (x__ : String) => x__) (Rs.getO (Rs.words line) (1 : Int))
 
-@[nospecialize] def Gen.network_http.http_fetch {α : Type} [Num α] (url : String) (range : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool) := Id.run do
-  let mut transient := false
-  let mut url'1 := url
-  for _ in Rs.rangeI (0 : Int) (4 : Int) do
-    let some target := (Gen.network_http.parse_http_url (α := α)) url'1
-      | return (none, transient)
-    let (reply, lost) := (Gen.network_http.http_exchange (α := α)) target range
-    transient := transient || lost
-    let some reply'2 := reply
-      | return (none, transient)
-    if ¬ ((decide ((reply'2.status = (301 : Int)) ∨ (reply'2.status = (302 : Int)) ∨ (reply'2.status = (303 : Int)) ∨ (reply'2.status = (307 : Int)) ∨ (reply'2.status = (308 : Int)))) = true) then
-      return (some reply'2, transient)
-    let some location := (Gen.network_http.header_value (α := α)) reply'2.headers "location"
-      | return (none, transient)
-    let some next := (Gen.network_http.resolve_location (α := α)) target location
-      | return (none, transient)
-    url'1 := next
-  return (none, transient)
+@[nospecialize] def Gen.network_http.open_tunnel {α : Type} [Num α] (stream : Gen.outside.Stream) (target : Gen.network_http.HttpTarget) : ((Option Gen.outside.Stream) × Bool) := Id.run do
+  let mut stream := stream
+  let request := "CONNECT " ++ (Gen.network_http.HttpTarget.uri_host (α := α) target) ++ ":" ++ (toString target.port) ++ " HTTP/1.1\r\nHost: " ++ (Gen.network_http.HttpTarget.uri_host (α := α) target) ++ ":" ++ (toString target.port) ++ "\r\nUser-Agent: proj-rs\r\n\r\n"
+  let t'3 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes request)
+  match t'3 with
+  | .ok t'2 =>
+    stream := t'2
+  | .error _ => pure ()
+  let (sent, lost) := ((Gen.network_http.io_step (α := α)) (Except.map (fun _ => ()) t'3) : ((Option Unit) × Bool))
+  if sent.isNone = true then
+    return (none, lost)
+  let mut head : (Array Int) := #[]
+  for _ in [0:Rs.loopFuel] do
+    if ¬ (¬ ((#[(13 : Int), (10 : Int), (13 : Int), (10 : Int)].toList.isSuffixOf head.toList) = true)) then break
+    if (Int.ofNat head.size) > (16384 : Int) then
+      return (none, false)
+    let t'6 := Gen.outside.Stream.read_byte (α := α) stream
+    match t'6 with
+    | .ok (t'4, t'5) =>
+      stream := t'5
+    | .error _ => pure ()
+    let (read, lost'7) := ((Gen.network_http.io_step (α := α)) (Except.map (fun x => x.1) t'6) : ((Option (Option Int)) × Bool))
+    let some byte := read
+      | return (none, lost'7)
+    let some byte'8 := byte
+      | return (none, Gen.network_http.note_transient (α := α))
+    head := head.push byte'8
+  let some status := (Gen.network_http.tunnel_status (α := α)) head
+    | return (none, false)
+  let lost'9 := (match status with | "429" | "500" | "502" | "503" | "504" => true | _ => false) && (Gen.network_http.note_transient (α := α))
+  if status = "200" then
+    return (some stream, lost'9)
+  else
+    return (none, lost'9)
 
-@[nospecialize] def Gen.network_http.LAST_TRANSIENT {α : Type} [Num α] : Bool :=
-  false
-
-@[nospecialize] def Gen.network_http.bypasses_proxy {α : Type} [Num α] (host : String) : Bool := Id.run do
-  let some list := ((Gen.network.nonempty_env (α := α)) "no_proxy").or ((Gen.network.nonempty_env (α := α)) "NO_PROXY")
-    | return false
-  let host'1 := Rs.lower host
-  return (((Rs.split list (Rs.pChar ',')).map (fun (entry : String) => Rs.lower (Rs.trimStartMatches (Rs.trim entry) (Rs.pChar '.')))).filter (fun (entry : String) => !entry.isEmpty)).any (fun (entry : String) => ((decide (entry = "*")) || (decide (host'1 = entry))) || (Rs.endsWith host'1 (Rs.pStr ("." ++ entry))))
+@[nospecialize] def Gen.network_http.connect {α : Type} [Num α] (target : Gen.network_http.HttpTarget) : ((Option Gen.outside.Stream) × Bool) := Id.run do
+  let proxy := (Gen.network_http.https_proxy (α := α)) target
+  let (host, port) := match proxy with | some (host, port) => (host, port) | none => (target.host, target.port)
+  let (stream, lost) := ((Gen.network_http.io_step (α := α)) ((Gen.outside.Stream.connect (α := α)) host port) : ((Option Gen.outside.Stream) × Bool))
+  let some stream'1 := stream
+    | return (none, lost)
+  match proxy with
+  | some _ =>
+    return (Gen.network_http.open_tunnel (α := α)) stream'1 target
+  | none =>
+    return (some stream'1, lost)
 
 @[nospecialize] def Gen.network_http.decode_chunks {α : Type} [Num α] (bytes : (Array Int)) : (Option (Array Int)) := do
   let mut bytes := bytes
@@ -149,35 +167,6 @@ deriving Inhabited, Repr, DecidableEq
       return (← none)
     bytes := Rs.slice bytes (2 : Int) (Int.ofNat bytes.size)
   return default
-
-@[nospecialize] def Gen.network_http.http_get_validated {α : Type} [Num α] (url : String) : (Option Gen.network_cache.Fetched) := do
-  let t'1 ← ((Gen.network_http.http_fetch (α := α)) url none).1
-  let reply := t'1
-  if (reply.status ≠ (200 : Int)) ∨ (reply.body.isEmpty = true) then
-    return (← none)
-  let validator := fun name => ((Gen.network_http.header_value (α := α)) reply.headers name).getD ""
-  some ({ last_modified := validator "last-modified", etag := validator "etag", body := reply.body } : Gen.network_cache.Fetched)
-
-@[nospecialize] def Gen.network_http.https_proxy {α : Type} [Num α] (target : Gen.network_http.HttpTarget) : (Option (String × Int)) := do
-  if (¬ (target.https = true)) ∨ (((Gen.network_http.bypasses_proxy (α := α)) target.host) = true) then
-    return (← none)
-  let t'1 ← ((Gen.network.nonempty_env (α := α)) "https_proxy").or ((Gen.network.nonempty_env (α := α)) "HTTPS_PROXY")
-  let value := t'1
-  let rest := ((Rs.stripPrefix value (Rs.pStr "http://")).or (Rs.stripPrefix value (Rs.pStr "https://"))).getD value
-  let t'2 ← Rs.getO (Rs.split rest (Rs.pChar '/')) 0
-  let authority := t'2
-  if (authority.isEmpty = true) ∨ ((Rs.contains authority (Rs.pChar '@')) = true) then
-    return (← none)
-  (Gen.network_http.split_host_port (α := α)) authority (80 : Int)
-
-@[nospecialize] def Gen.network_http.note_transient {α : Type} [Num α] : Bool :=
-  true
-
-@[nospecialize] def Gen.network_http.io_step {α : Type} [Num α] {T' : Type} [Inhabited T'] (result : (Except Gen.outside.IoError T')) : ((Option T') × Bool) :=
-  match result with | .ok value => (some value, false) | .error error => (let transient := match Gen.outside.IoError.kind (α := α) error with | Gen.outside.ErrorKind.ConnectionReset | Gen.outside.ErrorKind.ConnectionAborted | Gen.outside.ErrorKind.BrokenPipe | Gen.outside.ErrorKind.TimedOut | Gen.outside.ErrorKind.WouldBlock | Gen.outside.ErrorKind.UnexpectedEof => true | _ => false; (none, transient && (Gen.network_http.note_transient (α := α))))
-
-@[nospecialize] def Gen.network_http.last_fetch_transient {α : Type} [Num α] : Bool :=
-  (Gen.network_http.LAST_TRANSIENT (α := α) : Bool)
 
 @[nospecialize] def Gen.network_http.split_http {α : Type} [Num α] (raw : (Array Int)) : (Option Gen.network_http.HttpReply) := do
   let t'1 ← ((Rs.windowsA raw (4 : Int)).findIdx? (fun (mark : (Array Int)) => decide (mark = #[(13 : Int), (10 : Int), (13 : Int), (10 : Int)]))).map Int.ofNat
@@ -217,10 +206,10 @@ deriving Inhabited, Repr, DecidableEq
   let host := if ((target.https = true) ∧ (target.port = (443 : Int))) ∨ ((¬ (target.https = true)) ∧ (target.port = (80 : Int))) then (Gen.network_http.HttpTarget.uri_host (α := α) target) else ((Gen.network_http.HttpTarget.uri_host (α := α) target) ++ ":" ++ (toString target.port))
   let range'2 := (Option.map (fun (range'1 : String) => "Range: " ++ range'1 ++ "\r\n") range).getD ((fun (_ : Unit) => "") ())
   let request := "GET " ++ target.path ++ " HTTP/1.1\r\nHost: " ++ host ++ "\r\nUser-Agent: proj-rs\r\n" ++ range'2 ++ "Connection: close\r\n\r\n"
-  let t'5 := Gen.outside.Sink.write_all (α := α) stream.sent (Rs.bytes request)
+  let t'5 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes request)
   match t'5 with
   | .ok t'4 =>
-    stream := ({ stream with sent := t'4 } : Gen.outside.Stream)
+    stream := t'4
   | .error _ => pure ()
   let (sent, lost) := ((Gen.network_http.io_step (α := α)) (Except.map (fun _ => ()) t'5) : ((Option Unit) × Bool))
   if sent.isNone = true then
@@ -233,5 +222,81 @@ deriving Inhabited, Repr, DecidableEq
   if (Int.ofNat reply.body.size) > (Gen.network.MAX_GRID_BYTES (α := α) : Int) then
     return (none, lost)
   return (some reply, lost)
+
+@[nospecialize] def Gen.network_http.http_exchange {α : Type} [Num α] (target : Gen.network_http.HttpTarget) (range : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool) := Id.run do
+  let (stream, lost) := (Gen.network_http.connect (α := α)) target
+  let some stream'1 := stream
+    | return (none, lost)
+  if target.https = true then
+    match Gen.outside.Stream.secure (α := α) stream'1 target.host with
+    | .ok tls =>
+      let (reply, cut) := (Gen.network_http.read_http (α := α)) tls target range
+      return (reply, lost || cut)
+    | .error why =>
+      return (none, lost || ((!(Rs.contains why (Rs.pStr "certificate"))) && (Gen.network_http.note_transient (α := α))))
+  else
+    let (reply, cut) := (Gen.network_http.read_http (α := α)) stream'1 target range
+    return (reply, lost || cut)
+
+@[nospecialize] def Gen.network_http.parse_http_url {α : Type} [Num α] (url : String) : (Option Gen.network_http.HttpTarget) := do
+  let mut t'1 : (Bool × String) := default
+  match Rs.stripPrefix url (Rs.pStr "https://") with
+  | some rest =>
+    t'1 := (true, rest)
+  | _ =>
+    let t'2 ← Rs.stripPrefix url (Rs.pStr "http://")
+    t'1 := (false, t'2)
+  let (https, rest) := t'1
+  if (rest.isEmpty = true) ∨ ((Rs.contains rest (Rs.pAny #['\r', '\n', ' '])) = true) then
+    return (← none)
+  let (authority, path) := match Rs.splitOnce rest (Rs.pChar '/') with | some (authority, path) => (authority, "/" ++ path) | none => (rest, "/")
+  if (authority.isEmpty = true) ∨ ((Rs.contains authority (Rs.pChar '@')) = true) then
+    return (← none)
+  let t'3 ← (Gen.network_http.split_host_port (α := α)) authority (if https = true then (443 : Int) else (80 : Int))
+  let (host, port) := t'3
+  some ({ https := https, host := host, port := port, path := path } : Gen.network_http.HttpTarget)
+
+@[nospecialize] def Gen.network_http.resolve_location {α : Type} [Num α] (current : Gen.network_http.HttpTarget) (location : String) : (Option String) := do
+  if ((Gen.network.is_http (α := α)) location) = true then
+    return (← some location)
+  let t'1 ← Rs.stripPrefix location (Rs.pChar '/')
+  let path := t'1
+  let scheme := if current.https = true then "https" else "http"
+  if (Rs.startsWith path (Rs.pChar '/')) = true then
+    return (← some (scheme ++ ":" ++ location))
+  some (scheme ++ "://" ++ (Gen.network_http.HttpTarget.uri_host (α := α) current) ++ ":" ++ (toString current.port) ++ "/" ++ path)
+
+@[nospecialize] def Gen.network_http.http_fetch {α : Type} [Num α] (url : String) (range : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool) := Id.run do
+  let mut transient := false
+  let mut url'1 := url
+  for _ in Rs.rangeI (0 : Int) (4 : Int) do
+    let some target := (Gen.network_http.parse_http_url (α := α)) url'1
+      | return (none, transient)
+    let (reply, lost) := (Gen.network_http.http_exchange (α := α)) target range
+    transient := transient || lost
+    let some reply'2 := reply
+      | return (none, transient)
+    if ¬ ((decide ((reply'2.status = (301 : Int)) ∨ (reply'2.status = (302 : Int)) ∨ (reply'2.status = (303 : Int)) ∨ (reply'2.status = (307 : Int)) ∨ (reply'2.status = (308 : Int)))) = true) then
+      return (some reply'2, transient)
+    let some location := (Gen.network_http.header_value (α := α)) reply'2.headers "location"
+      | return (none, transient)
+    let some next := (Gen.network_http.resolve_location (α := α)) target location
+      | return (none, transient)
+    url'1 := next
+  return (none, transient)
+
+@[nospecialize] def Gen.network_http.LAST_TRANSIENT {α : Type} [Num α] : Bool :=
+  false
+
+@[nospecialize] def Gen.network_http.http_get_validated {α : Type} [Num α] (url : String) : (Option Gen.network_cache.Fetched) := do
+  let t'1 ← ((Gen.network_http.http_fetch (α := α)) url none).1
+  let reply := t'1
+  if (reply.status ≠ (200 : Int)) ∨ (reply.body.isEmpty = true) then
+    return (← none)
+  let validator := fun name => ((Gen.network_http.header_value (α := α)) reply.headers name).getD ""
+  some ({ last_modified := validator "last-modified", etag := validator "etag", body := reply.body } : Gen.network_cache.Fetched)
+
+@[nospecialize] def Gen.network_http.last_fetch_transient {α : Type} [Num α] : Bool :=
+  (Gen.network_http.LAST_TRANSIENT (α := α) : Bool)
 
 end ProjModel

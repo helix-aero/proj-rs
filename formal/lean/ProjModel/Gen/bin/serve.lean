@@ -34,9 +34,8 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[noinline, nospecialize] def Gen.bin.serve.run.hit {α : Type} [Num α] (a0 : (Array String)) (a1 : Gen.outside.Sink) (a2 : Gen.outside.Sink) : (Int × Gen.outside.Sink × Gen.outside.Sink) :=
-  dbgTrace "opaque bin::serve::run" fun _ => default
-@[implemented_by Gen.bin.serve.run.hit] opaque Gen.bin.serve.run {α : Type} [Num α] (a0 : (Array String)) (a1 : Gen.outside.Sink) (a2 : Gen.outside.Sink) : (Int × Gen.outside.Sink × Gen.outside.Sink)
+@[nospecialize] def Gen.bin.serve.DEFAULT_PORT {α : Type} [Num α] : Int :=
+  (8765 : Int)
 
 structure Gen.bin.serve.Built (α : Type) where
   offline : (Gen.api.context.Context α)
@@ -56,30 +55,26 @@ deriving Inhabited
 @[nospecialize] def Gen.bin.serve.Built.new {α : Type} [Num α] (env : (Gen.api.context.Context α)) : (Gen.bin.serve.Built α) :=
   ({ offline := (Gen.bin.serve.context_like (α := α)) env Gen.api.context.Network.Disabled, online := (Gen.bin.serve.context_like (α := α)) env Gen.api.context.Network.Enabled, downloads := (0 : Int), transformers := #[] } : (Gen.bin.serve.Built α))
 
-@[nospecialize] def Gen.bin.serve.DEFAULT_PORT {α : Type} [Num α] : Int :=
-  (8765 : Int)
+structure Gen.bin.serve.State (α : Type) where
+  offline : (Gen.api.context.Context α)
+  catalog : (Array (Gen.api.catalog.CrsEntry α))
+  built : (Gen.bin.serve.Built α)
+  grids : (Array (String × (Int × Int × String)))
+deriving Inhabited
 
-@[nospecialize] def Gen.bin.serve.GRID_EXTENSIONS {α : Type} [Num α] : (Array String) :=
-  #["tif", "tiff", "gtx", "gsb", "byn", "ct2",
-    "lla", "json", "gvb"]
+@[nospecialize] def Gen.bin.serve.State.new {α : Type} [Num α] : (Gen.bin.serve.State α) :=
+  (let env := Gen.api.context.Context.from_environment (α := α); let catalog := (Gen.api.catalog.CrsCatalog.list (α := α) (Gen.api.context.Context.crs_catalog (α := α) env) (Gen.api.catalog.CrsFilter.new (α := α))).toOption.getD default; ({ built := (Gen.bin.serve.Built.new (α := α)) env, offline := (Gen.bin.serve.context_like (α := α)) env Gen.api.context.Network.Disabled, catalog := catalog, grids := default } : (Gen.bin.serve.State α)))
 
-structure Gen.bin.serve.GridFile where
-  path : String
-  dir : String
-  name : String
-  ext : String
-  size : Int
-  modified : Int
-deriving Inhabited, Repr, DecidableEq
-
-@[nospecialize] def Gen.bin.serve.HEMISPHERES {α : Type} [Num α] : String :=
-  "NSEWnsew"
+@[nospecialize] def Gen.bin.serve.open_browser {α : Type} [Num α] (url : String) (err_stream : Gen.outside.Sink) : Gen.outside.Sink := Id.run do
+  let mut err_stream := err_stream
+  let (program, args) := if false = true then ("cmd", #["/C", "start", "", url]) else (if false = true then ("open", #[url]) else ("xdg-open", #[url]))
+  if ¬ (((Gen.outside.spawned (α := α)) program args) = true) then
+    let t'2 := Gen.outside.Sink.print (α := α) err_stream ("proj-rs serve: open " ++ url ++ " in a browser\n")
+    err_stream := t'2
+  return err_stream
 
 @[nospecialize] def Gen.bin.serve.MAX_BODY {α : Type} [Num α] : Int :=
   Rs.shl (64 : Int) (20 : Int)
-
-@[nospecialize] def Gen.bin.serve.PAGE {α : Type} [Num α] : String :=
-  Rs.fromUtf8Lossy ((Rs.World.files "src/bin/support/serve.html").getD #[])
 
 structure Gen.bin.serve.Reply where
   status : String
@@ -88,21 +83,8 @@ structure Gen.bin.serve.Reply where
   extra : String
 deriving Inhabited, Repr, DecidableEq
 
-structure Gen.bin.serve.State (α : Type) where
-  offline : (Gen.api.context.Context α)
-  catalog : (Array (Gen.api.catalog.CrsEntry α))
-  built : (Gen.bin.serve.Built α)
-  grids : (Array (String × (Int × Int × String)))
-deriving Inhabited
-
 @[nospecialize] def Gen.bin.serve.State.built' {α : Type} [Num α] (self : (Gen.bin.serve.State α)) : (Gen.bin.serve.Built α) :=
   (.ok self.built : Except Unit _).toOption.getD default
-
-@[nospecialize] def Gen.bin.serve.State.grids_changed {α : Type} [Num α] (self : (Gen.bin.serve.State α)) : (Gen.bin.serve.Built α) :=
-  (let downloads := (Gen.bin.serve.State.built' (α := α) self).downloads + (1 : Int); ({ ((Gen.bin.serve.Built.new (α := α)) self.offline) with downloads := downloads } : (Gen.bin.serve.Built α)))
-
-@[nospecialize] def Gen.bin.serve.State.new {α : Type} [Num α] : (Gen.bin.serve.State α) :=
-  (let env := Gen.api.context.Context.from_environment (α := α); let catalog := (Gen.api.catalog.CrsCatalog.list (α := α) (Gen.api.context.Context.crs_catalog (α := α) env) (Gen.api.catalog.CrsFilter.new (α := α))).toOption.getD default; ({ built := (Gen.bin.serve.Built.new (α := α)) env, offline := (Gen.bin.serve.context_like (α := α)) env Gen.api.context.Network.Disabled, catalog := catalog, grids := default } : (Gen.bin.serve.State α)))
 
 @[nospecialize] def Gen.bin.serve.State.transformer {α : Type} [Num α] (self : (Gen.bin.serve.State α)) (src : String) (dst : String) (network : Gen.api.context.Network) : (Except String (Gen.api.transformer.Transformer α)) := do
   let key := (src, dst, network)
@@ -129,37 +111,6 @@ deriving Inhabited
     let t'6 := Rs.mapGet built.transformers key
     built := ({ built with transformers := Rs.mapPut none built.transformers key transformer'5 } : (Gen.bin.serve.Built α))
   return transformer'5
-
-@[nospecialize] def Gen.bin.serve.has_unsigned_group {α : Type} [Num α] (text : String) : Bool :=
-  (let words := Rs.words text; (Rs.windowsA words (2 : Int)).any (fun (pair : (Array String)) => (Rs.endsWith (Rs.idx pair (0 : Int)) (Rs.pFn (fun (c : Char) => (Rs.isDigit (Rs.cp c)) || (decide (c = '.'))))) && (Rs.startsWith (Rs.idx pair (1 : Int)) (Rs.pFn (fun (c : Char) => (Rs.isDigit (Rs.cp c)) || (decide (c = '.')))))))
-
-@[nospecialize] def Gen.bin.serve.number {α : Type} [Num α] (text : String) : (Option α) :=
-  (let t := Rs.trim text; ((Rs.parseF t : Except Unit α).toOption.or (Rs.parseF (Rs.replace t (Rs.pChar ',') ".") : Except Unit α).toOption).filter (fun (v : α) => Num.isFinite v))
-
-@[nospecialize] def Gen.bin.serve.angle {α : Type} [Num α] (text : String) : (Option α) := Id.run do
-  match (Gen.bin.serve.number (α := α)) text with
-  | some v =>
-    return some v
-  | _ =>
-    pure ()
-  let mut s := String.ofList ((Rs.chars (Rs.trim text)).map (fun (c : Char) => match c with | '°' | 'º' => 'd' | '′' | '’' | '‘' | '´' => '\'' | '″' | '”' | '“' => '"' | ',' => '.' | c'1 => c'1)).toList
-  match (Rs.getO (Rs.chars s) 0).filter (fun (c : Char) => Rs.contains (Gen.bin.serve.HEMISPHERES (α := α) : String) (Rs.pChar c)) with
-  | some first =>
-    s := (Rs.trim (Rs.sliceStr s (1 : Int) (Rs.slen s))) ++ (String.singleton first)
-  | _ =>
-    pure ()
-  if ¬ ((Rs.contains s (Rs.pAny #['d', 'D', '\'', '"'])) = true) then
-    let (groups, hemisphere) := (let t'2 := (Rs.chars s).back?; match t'2 with | some c => (if ((Rs.contains (Gen.bin.serve.HEMISPHERES (α := α) : String) (Rs.pChar c)) = true) then (Rs.trim (Rs.sliceStr s 0 ((Rs.slen s) - (1 : Int))), String.singleton c) else (match t'2 with | _ => (s, ""))) | _ => (match t'2 with | _ => (s, "")))
-    let parts := Rs.words groups
-    if (parts.isEmpty = true) ∨ ((Int.ofNat parts.size) > (3 : Int)) then
-      return none
-    s := Rs.join ((parts.zip #["d", "'", "\""]).map (fun ((p, m) : (String × String)) => p ++ m)) ""
-    s := s ++ hemisphere
-  if ((Gen.bin.serve.has_unsigned_group (α := α)) s) = true then
-    return none
-  let s'3 := Rs.replace s (Rs.pChar ' ') ""
-  let (radians, end') := (Gen.dms.dmstor_with_end (α := α)) (Rs.bytes s'3)
-  return if ((decide (end' = (Rs.slen s'3))) && (Num.isFinite radians)) then some (Rs.toDegrees radians) else none
 
 @[nospecialize] def Gen.bin.serve.js {α : Type} [Num α] (text : String) : String := Id.run do
   let mut out : String := ""
@@ -211,6 +162,9 @@ deriving Inhabited
 @[nospecialize] def Gen.bin.serve.millis {α : Type} [Num α] (d : Int) : String :=
   (Gen.bin.serve.num (α := α)) (((Num.ofInt d : α) / (1000.0 : α)) * (1.0e3 : α))
 
+@[nospecialize] def Gen.bin.serve.number {α : Type} [Num α] (text : String) : (Option α) :=
+  (let t := Rs.trim text; ((Rs.parseF t : Except Unit α).toOption.or (Rs.parseF (Rs.replace t (Rs.pChar ',') ".") : Except Unit α).toOption).filter (fun (v : α) => Num.isFinite v))
+
 @[nospecialize] def Gen.bin.serve.grid_dirs {α : Type} [Num α] (state : (Gen.bin.serve.State α)) : (Array String) := Id.run do
   let mut dirs := #[Gen.api.context.Context.user_directory (α := α) state.offline]
   for p in Gen.api.context.Context.search_paths (α := α) state.offline do
@@ -241,6 +195,37 @@ deriving Inhabited
 
 @[nospecialize] def Gen.bin.serve.operation_json {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (op : (Gen.api.transformer.OperationInfo α)) : String :=
   (let grids := ((Gen.bin.serve.grids_of (α := α)) ((Gen.api.transformer.OperationInfo.proj_string' (α := α) op).getD "")).map (fun ((g, optional) : (String × Bool)) => "{\"name\":" ++ ((Gen.bin.serve.js (α := α)) g) ++ ",\"optional\":" ++ (toString optional) ++ ",\"local\":" ++ (toString ((Gen.bin.serve.grid_is_local (α := α)) state g)) ++ "}"); "{\"name\":" ++ ((Option.map (Gen.bin.serve.js (α := α)) (Gen.api.transformer.OperationInfo.name' (α := α) op)).getD ((fun (_ : Unit) => "null") ())) ++ ",\"accuracy\":" ++ ((Option.map (Gen.bin.serve.num (α := α)) (Gen.api.transformer.OperationInfo.accuracy' (α := α) op)).getD ((fun (_ : Unit) => "null") ())) ++ ",\"proj\":" ++ ((Option.map (Gen.bin.serve.js (α := α)) (Gen.api.transformer.OperationInfo.proj_string' (α := α) op)).getD ((fun (_ : Unit) => "null") ())) ++ ",\"ballpark\":" ++ (toString (Gen.api.transformer.OperationInfo.is_ballpark (α := α) op)) ++ ",\"grids\":[" ++ (Rs.join grids ",") ++ "]}")
+
+@[nospecialize] def Gen.bin.serve.HEMISPHERES {α : Type} [Num α] : String :=
+  "NSEWnsew"
+
+@[nospecialize] def Gen.bin.serve.has_unsigned_group {α : Type} [Num α] (text : String) : Bool :=
+  (let words := Rs.words text; (Rs.windowsA words (2 : Int)).any (fun (pair : (Array String)) => (Rs.endsWith (Rs.idx pair (0 : Int)) (Rs.pFn (fun (c : Char) => (Rs.isDigit (Rs.cp c)) || (decide (c = '.'))))) && (Rs.startsWith (Rs.idx pair (1 : Int)) (Rs.pFn (fun (c : Char) => (Rs.isDigit (Rs.cp c)) || (decide (c = '.')))))))
+
+@[nospecialize] def Gen.bin.serve.angle {α : Type} [Num α] (text : String) : (Option α) := Id.run do
+  match (Gen.bin.serve.number (α := α)) text with
+  | some v =>
+    return some v
+  | _ =>
+    pure ()
+  let mut s := String.ofList ((Rs.chars (Rs.trim text)).map (fun (c : Char) => match c with | '°' | 'º' => 'd' | '′' | '’' | '‘' | '´' => '\'' | '″' | '”' | '“' => '"' | ',' => '.' | c'1 => c'1)).toList
+  match (Rs.getO (Rs.chars s) 0).filter (fun (c : Char) => Rs.contains (Gen.bin.serve.HEMISPHERES (α := α) : String) (Rs.pChar c)) with
+  | some first =>
+    s := (Rs.trim (Rs.sliceStr s (1 : Int) (Rs.slen s))) ++ (String.singleton first)
+  | _ =>
+    pure ()
+  if ¬ ((Rs.contains s (Rs.pAny #['d', 'D', '\'', '"'])) = true) then
+    let (groups, hemisphere) := (let t'2 := (Rs.chars s).back?; match t'2 with | some c => (if ((Rs.contains (Gen.bin.serve.HEMISPHERES (α := α) : String) (Rs.pChar c)) = true) then (Rs.trim (Rs.sliceStr s 0 ((Rs.slen s) - (1 : Int))), String.singleton c) else (match t'2 with | _ => (s, ""))) | _ => (match t'2 with | _ => (s, "")))
+    let parts := Rs.words groups
+    if (parts.isEmpty = true) ∨ ((Int.ofNat parts.size) > (3 : Int)) then
+      return none
+    s := Rs.join ((parts.zip #["d", "'", "\""]).map (fun ((p, m) : (String × String)) => p ++ m)) ""
+    s := s ++ hemisphere
+  if ((Gen.bin.serve.has_unsigned_group (α := α)) s) = true then
+    return none
+  let s'3 := Rs.replace s (Rs.pChar ' ') ""
+  let (radians, end') := (Gen.dms.dmstor_with_end (α := α)) (Rs.bytes s'3)
+  return if ((decide (end' = (Rs.slen s'3))) && (Num.isFinite radians)) then some (Rs.toDegrees radians) else none
 
 @[nospecialize] def Gen.bin.serve.fields3 {α : Type} [Num α] (line : String) : (Array (Option String)) := Id.run do
   let mut out := Array.replicate (Int.toNat (3 : Int)) none
@@ -348,16 +333,58 @@ deriving Inhabited
   r := ({ r with extra := "X-Proj-Batch: " ++ ((Gen.bin.serve.header_value (α := α)) meta') ++ "\r\n" } : Gen.bin.serve.Reply)
   return r
 
+@[nospecialize] def Gen.bin.serve.headers {α : Type} [Num α] (stream : Gen.outside.Stream) : ((Int × Bool) × Gen.outside.Stream) := Id.run do
+  let mut stream := stream
+  let mut length := (0 : Int)
+  let mut expects_continue := false
+  for _ in [0:Rs.loopFuel] do
+    let mut line : String := ""
+    let t'4 := Gen.outside.Stream.read_line (α := α) stream line
+    match t'4 with
+    | .ok (t'1, t'2, t'3) =>
+      stream := t'2
+      line := t'3
+    | .error _ => pure ()
+    let read := (Except.map (fun x => x.1) t'4).toOption.getD (0 : Int)
+    if read ≤ (2 : Int) then
+      break
+    match Rs.splitOnce line (Rs.pChar ':') with
+    | some (name, value) =>
+      if (Rs.eqIgnoreCase name "content-length") = true then
+        length := (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (0 : Int)
+      else
+        if (Rs.eqIgnoreCase name "expect") = true then
+          expects_continue := Rs.eqIgnoreCase (Rs.trim value) "100-continue"
+    | _ =>
+      pure ()
+  return ((length, expects_continue), stream)
+
+@[nospecialize] def Gen.bin.serve.percent_decode {α : Type} [Num α] (text : String) : String := Id.run do
+  let bytes := Rs.bytes text
+  let mut out : (Array Int) := #[]
+  let mut i := (0 : Int)
+  for _ in [0:Rs.loopFuel] do
+    if ¬ (i < (Int.ofNat bytes.size)) then break
+    let hex := ((if ((decide ((Rs.idx bytes i) = (37 : Int))) && (decide ((i + (2 : Int)) < (Int.ofNat bytes.size)))) then some (Rs.fromUtf8 (Rs.slice bytes (i + (1 : Int)) (i + (3 : Int)))).toOption else none).join.filter (fun (h : String) => !(Rs.startsWith h (Rs.pChar '+')))).bind (fun (h : String) => (Rs.parseRadix 0 (2 ^ 8 - 1) h (16 : Int)).toOption)
+    match (Rs.idx bytes i, hex) with
+    | (_, some b) =>
+      out := out.push b
+      i := i + (2 : Int)
+    | (43, none) =>
+      out := out.push (32 : Int)
+    | (b, none) =>
+      out := out.push b
+    i := i + (1 : Int)
+  return Rs.fromUtf8Lossy out
+
+@[nospecialize] def Gen.bin.serve.parse_query {α : Type} [Num α] (query : String) : (Array (String × String)) :=
+  ((((Rs.split query (Rs.pChar '&')).map (fun (pair : String) => (Rs.splitOnce pair (Rs.pChar '=')).getD (pair, ""))).filter (fun ((k, _) : (String × String)) => !k.isEmpty)).map (fun ((k, v) : (String × String)) => ((Gen.bin.serve.percent_decode (α := α)) k, (Gen.bin.serve.percent_decode (α := α)) v))).foldl (fun m x => Rs.mapPut none m x.1 x.2) #[]
+
+@[nospecialize] def Gen.bin.serve.PAGE {α : Type} [Num α] : String :=
+  Rs.fromUtf8Lossy ((Rs.World.files "src/bin/support/serve.html").getD #[])
+
 @[nospecialize] def Gen.bin.serve.bbox_json {α : Type} [Num α] (b : (Option (Gen.api.crs.BBox α))) : String :=
   (Option.map (fun (b'1 : (Gen.api.crs.BBox α)) => "[" ++ ((Gen.bin.serve.num (α := α)) b'1.west) ++ "," ++ ((Gen.bin.serve.num (α := α)) b'1.south) ++ "," ++ ((Gen.bin.serve.num (α := α)) b'1.east) ++ "," ++ ((Gen.bin.serve.num (α := α)) b'1.north) ++ "]") b).getD ((fun (_ : Unit) => "null") ())
-
-@[nospecialize] def Gen.bin.serve.bbox_param {α : Type} [Num α] (p : (Array (String × String))) : (Option (Gen.api.crs.BBox α)) := do
-  let f := fun (k : String) => (Rs.mapGet p k).bind (fun (v : String) => (Rs.parseF v : Except Unit α).toOption)
-  let t'1 ← f "west"
-  let t'2 ← f "south"
-  let t'3 ← f "east"
-  let t'4 ← f "north"
-  some ((Gen.api.crs.BBox.new (α := α)) t'1 t'2 t'3 t'4)
 
 @[nospecialize] def Gen.bin.serve.json {α : Type} [Num α] (body : String) : Gen.bin.serve.Reply :=
   (Gen.bin.serve.reply (α := α)) "200 OK" "application/json; charset=utf-8" (Rs.bytes body)
@@ -373,6 +400,14 @@ deriving Inhabited
     return (Gen.bin.serve.error (α := α)) (code ++ " : " ++ ((Gen.api.error.Error.fmt (α := α) e "").toOption.getD ""))
   let crs := t'1
   return (Gen.bin.serve.json (α := α)) ("{\"code\":" ++ ((Gen.bin.serve.js (α := α)) code) ++ ",\"name\":" ++ ((Gen.bin.serve.js (α := α)) (Gen.api.crs.Crs.name (α := α) crs)) ++ ",\"kind\":" ++ ((Gen.bin.serve.js (α := α)) (match (Gen.api.crs.Crs.kind (α := α) crs) with | Gen.api.crs.CrsKind.Geographic => "Geographic" | Gen.api.crs.CrsKind.Geocentric => "Geocentric" | Gen.api.crs.CrsKind.Projected => "Projected" | Gen.api.crs.CrsKind.Vertical => "Vertical" | Gen.api.crs.CrsKind.Compound => "Compound" | Gen.api.crs.CrsKind.Bound => "Bound" | Gen.api.crs.CrsKind.Engineering => "Engineering" | Gen.api.crs.CrsKind.Other => "Other")) ++ ",\"area\":" ++ ((Gen.bin.serve.js (α := α)) ((Gen.api.crs.Crs.area_name (α := α) crs).getD "")) ++ ",\"bbox\":" ++ ((Gen.bin.serve.bbox_json (α := α)) (Gen.api.crs.Crs.area_of_use (α := α) crs)) ++ ",\"proj\":" ++ ((Gen.bin.serve.js (α := α)) ((Gen.api.crs.Crs.to_proj_string (α := α) crs).toOption.getD default)) ++ ",\"wkt\":" ++ ((Gen.bin.serve.js (α := α)) ((Gen.api.crs.Crs.to_wkt (α := α) crs Gen.api.crs.WktVersion.Wkt2019).toOption.getD default)) ++ ",\"projjson\":" ++ ((Gen.bin.serve.js (α := α)) ((Gen.api.crs.Crs.to_projjson (α := α) crs).toOption.getD default)) ++ "}")
+
+@[nospecialize] def Gen.bin.serve.bbox_param {α : Type} [Num α] (p : (Array (String × String))) : (Option (Gen.api.crs.BBox α)) := do
+  let f := fun (k : String) => (Rs.mapGet p k).bind (fun (v : String) => (Rs.parseF v : Except Unit α).toOption)
+  let t'1 ← f "west"
+  let t'2 ← f "south"
+  let t'3 ← f "east"
+  let t'4 ← f "north"
+  some ((Gen.api.crs.BBox.new (α := α)) t'1 t'2 t'3 t'4)
 
 @[nospecialize] def Gen.bin.serve.spans {α : Type} [Num α] (b : (Gen.api.crs.BBox α)) : (Array (α × α)) :=
   if b.west ≤ b.east then #[(b.west, b.east)] else #[(b.west, (180.0 : α)), ((-180.0 : α), b.east)]
@@ -458,6 +493,9 @@ deriving Inhabited
   exact' := Rs.slice exact' 0 limit
   return "[" ++ (Rs.join exact' ",") ++ "]"
 
+@[nospecialize] def Gen.bin.serve.State.grids_changed {α : Type} [Num α] (self : (Gen.bin.serve.State α)) : (Gen.bin.serve.Built α) :=
+  (let downloads := (Gen.bin.serve.State.built' (α := α) self).downloads + (1 : Int); ({ ((Gen.bin.serve.Built.new (α := α)) self.offline) with downloads := downloads } : (Gen.bin.serve.Built α)))
+
 @[nospecialize] def Gen.bin.serve.download_grid {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (p : (Array (String × String))) : Gen.bin.serve.Reply := Id.run do
   let name := (Rs.mapGet p "name").filter (fun (n : String) => ((!n.isEmpty) && (!(Rs.contains n (Rs.pAny #['/', '\\'])))) && (!(Rs.contains n (Rs.pStr ".."))))
   let some name'1 := name
@@ -474,9 +512,6 @@ deriving Inhabited
     return (Gen.bin.serve.json (α := α)) ("{\"path\":" ++ ((Gen.bin.serve.js (α := α)) path) ++ "}")
   | .error e =>
     return (Gen.bin.serve.error (α := α)) ("download of " ++ (Gen.projsync.DownloadError.url' (α := α) e) ++ " failed")
-
-@[nospecialize] def Gen.bin.serve.download_grid_without_network {α : Type} [Num α] (_ : (Gen.bin.serve.State α)) (_ : (Array (String × String))) : Gen.bin.serve.Reply :=
-  (Gen.bin.serve.error (α := α)) "proj-rs was built without the `network` feature"
 
 @[nospecialize] def Gen.bin.serve.num_f64 {α : Type} [Num α] (n : Int) : α :=
   (Num.ofInt ((if 0 ≤ n ∧ n ≤ (2 ^ 32 - 1) then Except.ok n else Except.error ()).toOption.getD ((2 ^ 32 - 1) : Int)) : α)
@@ -525,21 +560,21 @@ deriving Inhabited
   r := ({ r with extra := "X-Geoid: " ++ ((Gen.bin.serve.header_value (α := α)) meta') ++ "\r\n" } : Gen.bin.serve.Reply)
   return r
 
+@[nospecialize] def Gen.bin.serve.GRID_EXTENSIONS {α : Type} [Num α] : (Array String) :=
+  #["tif", "tiff", "gtx", "gsb", "byn", "ct2",
+    "lla", "json", "gvb"]
+
+structure Gen.bin.serve.GridFile where
+  path : String
+  dir : String
+  name : String
+  ext : String
+  size : Int
+  modified : Int
+deriving Inhabited, Repr, DecidableEq
+
 @[nospecialize] def Gen.bin.serve.grid_item {α : Type} [Num α] (f : Gen.bin.serve.GridFile) : String :=
   (let (format_name, extent) := match (Gen.info.grid_info (α := α)) f.name with | some g => (let deg := fun (v : α) => if (Num.abs v) ≤ (Rs.tau : α) then (Rs.toDegrees v) else v; let extent := "[" ++ ((Gen.bin.serve.num (α := α)) (deg g.lower_left.lon)) ++ "," ++ ((Gen.bin.serve.num (α := α)) (deg g.lower_left.lat)) ++ "," ++ ((Gen.bin.serve.num (α := α)) (deg g.upper_right.lon)) ++ "," ++ ((Gen.bin.serve.num (α := α)) (deg g.upper_right.lat)) ++ "]"; (g.format, extent)) | none => (f.ext, "null"); let vertical := ((Gen.projections.gridshift.public'.VerticalShiftGridSet.open' (α := α)) f.name).toOption.isSome; "{\"name\":" ++ ((Gen.bin.serve.js (α := α)) f.name) ++ ",\"dir\":" ++ ((Gen.bin.serve.js (α := α)) f.dir) ++ ",\"size\":" ++ (toString f.size) ++ ",\"modified\":" ++ (toString f.modified) ++ ",\"format\":" ++ ((Gen.bin.serve.js (α := α)) format_name) ++ ",\"extent\":" ++ extent ++ ",\"vertical\":" ++ (toString vertical) ++ "}")
-
-@[nospecialize] def Gen.bin.serve.index {α : Type} [Num α] (state : (Gen.bin.serve.State α)) : (Except String (Gen.projsync.Index α)) := do
-  let dir := Gen.api.context.Context.user_directory (α := α) state.offline
-  let t'1 ← Except.mapError (fun (e : Gen.outside.IoError) => dir ++ ": " ++ (Gen.outside.IoError.to_string (α := α) e)) ((Gen.outside.create_dir_all (α := α)) dir)
-  let path := Rs.pathJoin dir (Gen.projsync.INDEX_FILE_NAME (α := α) : String)
-  let now := Gen.outside.unix_seconds (α := α)
-  let fresh := (Option.map (fun (at' : Int) => (decide (at' ≤ now)) && (decide ((now - at') < (86400 : Int)))) ((Gen.outside.modified (α := α)) path)).getD false
-  if ¬ (fresh = true) then
-    let url := (Rs.trimEndMatches (Gen.api.context.Context.endpoint (α := α) state.offline) (Rs.pChar '/')) ++ "/" ++ (Gen.projsync.INDEX_FILE_NAME (α := α) : String)
-    let t'2 ← Except.mapError (fun (e : Gen.projsync.DownloadError) => "download of " ++ (Gen.projsync.DownloadError.url' (α := α) e) ++ " failed") ((Gen.projsync.download (α := α)) dir url)
-  let t'3 ← Except.mapError (fun (e : Gen.outside.IoError) => Gen.outside.IoError.to_string (α := α) e) ((Gen.outside.read_to_string (α := α)) path)
-  let text := t'3
-  Except.mapError (fun (e : Gen.projsync.IndexError) => "IndexError(" ++ (Rs.quoted ((Gen.projsync.IndexError.fmt (α := α) e "").toOption.getD "")) ++ ")") ((Gen.projsync.Index.parse (α := α)) text)
 
 @[nospecialize] def Gen.bin.serve.local_grids {α : Type} [Num α] (state : (Gen.bin.serve.State α)) : String := Id.run do
   let mut found : (Array Gen.bin.serve.GridFile) := #[]
@@ -560,37 +595,18 @@ deriving Inhabited
   let items := found.map (fun (f : Gen.bin.serve.GridFile) => (cached f).getD ((Gen.bin.serve.grid_item (α := α)) f))
   return "[" ++ (Rs.join items ",") ++ "]"
 
-@[nospecialize] def Gen.bin.serve.lonlat {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (crs : String) (point : (Gen.api.point.Point α)) (network : Gen.api.context.Network) : String :=
-  (let to_wgs84 := (Gen.bin.serve.State.transformer (α := α) state crs "EPSG:4326" network).bind (fun (t : (Gen.api.transformer.Transformer α)) => Except.mapError (fun (e : Gen.api.error.Error) => (Gen.api.error.Error.fmt (α := α) e "").toOption.getD "") (Gen.api.transformer.Transformer.forward (α := α) t point)); (let t'1 := to_wgs84; match t'1 with | .ok q => (if (((Num.isFinite q.x) = true) ∧ ((Num.isFinite q.y) = true)) then ("[" ++ ((Gen.bin.serve.num (α := α)) q.x) ++ "," ++ ((Gen.bin.serve.num (α := α)) q.y) ++ "]") else (match t'1 with | _ => "null")) | _ => (match t'1 with | _ => "null")))
-
-@[nospecialize] def Gen.bin.serve.open_browser {α : Type} [Num α] (url : String) (err_stream : Gen.outside.Sink) : Gen.outside.Sink := Id.run do
-  let mut err_stream := err_stream
-  let (program, args) := if false = true then ("cmd", #["/C", "start", "", url]) else (if false = true then ("open", #[url]) else ("xdg-open", #[url]))
-  if ¬ (((Gen.outside.spawned (α := α)) program args) = true) then
-    let t'2 := Gen.outside.Sink.print (α := α) err_stream ("proj-rs serve: open " ++ url ++ " in a browser\n")
-    err_stream := t'2
-  return err_stream
-
-@[nospecialize] def Gen.bin.serve.percent_decode {α : Type} [Num α] (text : String) : String := Id.run do
-  let bytes := Rs.bytes text
-  let mut out : (Array Int) := #[]
-  let mut i := (0 : Int)
-  for _ in [0:Rs.loopFuel] do
-    if ¬ (i < (Int.ofNat bytes.size)) then break
-    let hex := ((if ((decide ((Rs.idx bytes i) = (37 : Int))) && (decide ((i + (2 : Int)) < (Int.ofNat bytes.size)))) then some (Rs.fromUtf8 (Rs.slice bytes (i + (1 : Int)) (i + (3 : Int)))).toOption else none).join.filter (fun (h : String) => !(Rs.startsWith h (Rs.pChar '+')))).bind (fun (h : String) => (Rs.parseRadix 0 (2 ^ 8 - 1) h (16 : Int)).toOption)
-    match (Rs.idx bytes i, hex) with
-    | (_, some b) =>
-      out := out.push b
-      i := i + (2 : Int)
-    | (43, none) =>
-      out := out.push (32 : Int)
-    | (b, none) =>
-      out := out.push b
-    i := i + (1 : Int)
-  return Rs.fromUtf8Lossy out
-
-@[nospecialize] def Gen.bin.serve.parse_query {α : Type} [Num α] (query : String) : (Array (String × String)) :=
-  ((((Rs.split query (Rs.pChar '&')).map (fun (pair : String) => (Rs.splitOnce pair (Rs.pChar '=')).getD (pair, ""))).filter (fun ((k, _) : (String × String)) => !k.isEmpty)).map (fun ((k, v) : (String × String)) => ((Gen.bin.serve.percent_decode (α := α)) k, (Gen.bin.serve.percent_decode (α := α)) v))).foldl (fun m x => Rs.mapPut none m x.1 x.2) #[]
+@[nospecialize] def Gen.bin.serve.index {α : Type} [Num α] (state : (Gen.bin.serve.State α)) : (Except String (Gen.projsync.Index α)) := do
+  let dir := Gen.api.context.Context.user_directory (α := α) state.offline
+  let t'1 ← Except.mapError (fun (e : Gen.outside.IoError) => dir ++ ": " ++ (Gen.outside.IoError.to_string (α := α) e)) ((Gen.outside.create_dir_all (α := α)) dir)
+  let path := Rs.pathJoin dir (Gen.projsync.INDEX_FILE_NAME (α := α) : String)
+  let now := Gen.outside.unix_seconds (α := α)
+  let fresh := (Option.map (fun (at' : Int) => (decide (at' ≤ now)) && (decide ((now - at') < (86400 : Int)))) ((Gen.outside.modified (α := α)) path)).getD false
+  if ¬ (fresh = true) then
+    let url := (Rs.trimEndMatches (Gen.api.context.Context.endpoint (α := α) state.offline) (Rs.pChar '/')) ++ "/" ++ (Gen.projsync.INDEX_FILE_NAME (α := α) : String)
+    let t'2 ← Except.mapError (fun (e : Gen.projsync.DownloadError) => "download of " ++ (Gen.projsync.DownloadError.url' (α := α) e) ++ " failed") ((Gen.projsync.download (α := α)) dir url)
+  let t'3 ← Except.mapError (fun (e : Gen.outside.IoError) => Gen.outside.IoError.to_string (α := α) e) ((Gen.outside.read_to_string (α := α)) path)
+  let text := t'3
+  Except.mapError (fun (e : Gen.projsync.IndexError) => "IndexError(" ++ (Rs.quoted ((Gen.projsync.IndexError.fmt (α := α) e "").toOption.getD "")) ++ ")") ((Gen.projsync.Index.parse (α := α)) text)
 
 @[nospecialize] def Gen.bin.serve.remote_grids {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (p : (Array (String × String))) : Gen.bin.serve.Reply := Id.run do
   let mut t'1 : (Gen.projsync.Index α) := default
@@ -622,11 +638,11 @@ deriving Inhabited
       break
   return (Gen.bin.serve.json (α := α)) ("[" ++ (Rs.join items ",") ++ "]")
 
-@[nospecialize] def Gen.bin.serve.remote_grids_without_network {α : Type} [Num α] (_ : (Gen.bin.serve.State α)) (_ : (Array (String × String))) : Gen.bin.serve.Reply :=
-  (Gen.bin.serve.error (α := α)) "proj-rs was built without the `network` feature"
-
 @[nospecialize] def Gen.bin.serve.status {α : Type} [Num α] (state : (Gen.bin.serve.State α)) : String :=
   (let paths := (Gen.api.context.Context.search_paths (α := α) state.offline).map (fun (p : String) => (Gen.bin.serve.js (α := α)) p); "{\"proj\":" ++ ((Gen.bin.serve.js (α := α)) ((Gen.api.metadata.ProjVersion.fmt (α := α) (Gen.api.metadata.proj_version (α := α)) "").toOption.getD "")) ++ ",\"version\":" ++ ((Gen.bin.serve.js (α := α)) ((Rs.World.builtWith "CARGO_PKG_VERSION").getD "")) ++ ",\"network_feature\":" ++ (toString false) ++ ",\"user_directory\":" ++ ((Gen.bin.serve.js (α := α)) (Gen.api.context.Context.user_directory (α := α) state.offline)) ++ ",\"search_paths\":[" ++ (Rs.join paths ",") ++ "],\"endpoint\":" ++ ((Gen.bin.serve.js (α := α)) (Gen.api.context.Context.endpoint (α := α) state.offline)) ++ ",\"crs_count\":" ++ (toString (Int.ofNat state.catalog.size)) ++ "}")
+
+@[nospecialize] def Gen.bin.serve.lonlat {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (crs : String) (point : (Gen.api.point.Point α)) (network : Gen.api.context.Network) : String :=
+  (let to_wgs84 := (Gen.bin.serve.State.transformer (α := α) state crs "EPSG:4326" network).bind (fun (t : (Gen.api.transformer.Transformer α)) => Except.mapError (fun (e : Gen.api.error.Error) => (Gen.api.error.Error.fmt (α := α) e "").toOption.getD "") (Gen.api.transformer.Transformer.forward (α := α) t point)); (let t'1 := to_wgs84; match t'1 with | .ok q => (if (((Num.isFinite q.x) = true) ∧ ((Num.isFinite q.y) = true)) then ("[" ++ ((Gen.bin.serve.num (α := α)) q.x) ++ "," ++ ((Gen.bin.serve.num (α := α)) q.y) ++ "]") else (match t'1 with | _ => "null")) | _ => (match t'1 with | _ => "null")))
 
 @[nospecialize] def Gen.bin.serve.transform {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (p : (Array (String × String))) : Gen.bin.serve.Reply := Id.run do
   let (some src, some dst) := (Rs.mapGet p "src", Rs.mapGet p "dst")
@@ -687,5 +703,138 @@ deriving Inhabited
 
 @[nospecialize] def Gen.bin.serve.route {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (path : String) (p : (Array (String × String))) : Gen.bin.serve.Reply :=
   match path with | "/" | "/index.html" => (Gen.bin.serve.reply (α := α)) "200 OK" "text/html; charset=utf-8" (Rs.bytes (Gen.bin.serve.PAGE (α := α) : String)) | "/api/status" => (Gen.bin.serve.json (α := α)) ((Gen.bin.serve.status (α := α)) state) | "/api/crs" => (Gen.bin.serve.json (α := α)) ((Gen.bin.serve.crs_list (α := α)) state p) | "/api/crs/info" => (Gen.bin.serve.crs_info (α := α)) state p | "/api/transform" => (Gen.bin.serve.transform (α := α)) state p | "/api/grids" => (Gen.bin.serve.json (α := α)) ((Gen.bin.serve.local_grids (α := α)) state) | "/api/geoid" => (Gen.bin.serve.geoid (α := α)) state p | "/api/grids/remote" => (Gen.bin.serve.remote_grids (α := α)) state p | "/api/grids/download" => (Gen.bin.serve.download_grid (α := α)) state p | _ => (Gen.bin.serve.reply (α := α)) "404 Not Found" "text/plain; charset=utf-8" (Rs.bytes "not found")
+
+@[nospecialize] def Gen.bin.serve.handle {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (stream : Gen.outside.Stream) : Gen.outside.Stream := Id.run do
+  let mut stream := stream
+  let mut first : String := ""
+  let t'4 := Gen.outside.Stream.read_line (α := α) stream first
+  match t'4 with
+  | .ok (t'1, t'2, t'3) =>
+    stream := t'2
+    first := t'3
+  | .error _ => pure ()
+  if (Except.map (fun x => x.1) t'4).toOption.isNone = true then
+    return stream
+  let (t'5, t'6) := Gen.bin.serve.headers (α := α) stream
+  stream := t'6
+  let (length, expects_continue) := t'5
+  if expects_continue = true then
+    let t'9 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes "HTTP/1.1 100 Continue\r\n\r\n")
+    match t'9 with
+    | .ok t'8 =>
+      stream := t'8
+    | .error _ => pure ()
+  let mut parts := Rs.words first
+  let t'10 := Rs.getO parts 0
+  parts := Rs.slice parts 1 (Int.ofNat parts.size)
+  let t'11 := Rs.getO parts 0
+  parts := Rs.slice parts 1 (Int.ofNat parts.size)
+  let (method, target) := (t'10.getD "", t'11.getD "/")
+  let (path, query) := (Rs.splitOnce target (Rs.pChar '?')).getD (target, "")
+  let params := (Gen.bin.serve.parse_query (α := α)) query
+  let mut t'12 : Gen.bin.serve.Reply := default
+  let t'13 := method
+  match t'13 with
+  | "GET" =>
+    t'12 := (Gen.bin.serve.route (α := α)) state path params
+  | "POST" =>
+    if ((path = "/api/transform/batch") ∧ (length ≤ (Gen.bin.serve.MAX_BODY (α := α) : Int))) then
+      let t'18 := Gen.outside.Stream.read_exact_len (α := α) stream length
+      match t'18 with
+      | .ok (t'16, t'17) =>
+        stream := t'17
+      | .error _ => pure ()
+      match Except.map (fun x => x.1) t'18 with
+      | .ok body =>
+        t'12 := (Gen.bin.serve.batch (α := α)) state params (Rs.fromUtf8Lossy body)
+      | .error e =>
+        t'12 := (Gen.bin.serve.error (α := α)) (Gen.outside.IoError.to_string (α := α) e)
+    else
+      match t'13 with
+      | _ =>
+        t'12 := (Gen.bin.serve.error (α := α)) "unsupported request"
+  | _ =>
+    match t'13 with
+    | _ =>
+      t'12 := (Gen.bin.serve.error (α := α)) "unsupported request"
+  let reply := t'12
+  let head := "HTTP/1.1 " ++ reply.status ++ "\r\nContent-Type: " ++ reply.content_type ++ "\r\nContent-Length: " ++ (toString (Int.ofNat reply.body.size)) ++ "\r\nCache-Control: no-store\r\nConnection: close\r\n" ++ reply.extra ++ "\r\n"
+  let t'23 := Gen.outside.Stream.write_all (α := α) stream (Rs.bytes head)
+  match t'23 with
+  | .ok t'22 =>
+    stream := t'22
+  | .error _ => pure ()
+  if (Except.map (fun _ => ()) t'23).toOption.isSome = true then
+    let t'26 := Gen.outside.Stream.write_all (α := α) stream reply.body
+    match t'26 with
+    | .ok t'25 =>
+      stream := t'25
+    | .error _ => pure ()
+  return stream
+
+@[nospecialize] def Gen.bin.serve.served {α : Type} [Num α] (state : (Gen.bin.serve.State α)) (callers : (Array Gen.outside.Stream)) : (Array Gen.outside.Stream) := Id.run do
+  let mut done : (Array Gen.outside.Stream) := #[]
+  for caller in callers do
+    let mut stream := caller
+    let t'2 := Gen.bin.serve.handle (α := α) state stream
+    stream := t'2
+    done := done.push stream
+  return done
+
+@[nospecialize] def Gen.bin.serve.run {α : Type} [Num α] (args : (Array String)) (out_stream : Gen.outside.Sink) (err_stream : Gen.outside.Sink) : (Int × Gen.outside.Sink × Gen.outside.Sink) := Id.run do
+  let mut out_stream := out_stream
+  let mut err_stream := err_stream
+  let mut port := (Gen.bin.serve.DEFAULT_PORT (α := α) : Int)
+  let mut open' := false
+  let mut it := args
+  for _ in [0:Rs.loopFuel] do
+    let t'1 := Rs.getO it 0
+    it := Rs.slice it 1 (Int.ofNat it.size)
+    let some arg := t'1
+      | break
+    match arg with
+    | "--port" =>
+      let t'3 := Rs.getO it 0
+      it := Rs.slice it 1 (Int.ofNat it.size)
+      match t'3.bind (fun (p : String) => (Rs.parseInt 0 (2 ^ 16 - 1) p).toOption) with
+      | some p =>
+        port := p
+      | none =>
+        let t'5 := Gen.outside.Sink.print (α := α) err_stream "proj-rs serve: --port takes a number\n"
+        err_stream := t'5
+        return ((1 : Int), out_stream, err_stream)
+    | "--open" =>
+      open' := true
+    | "-h" | "--help" =>
+      let t'9 := Gen.outside.Sink.print (α := α) out_stream ("usage: proj-rs serve [--port N] [--open]\n\nServes a conversion page on http://localhost:N/ (default " ++ (toString (Gen.bin.serve.DEFAULT_PORT (α := α) : Int)) ++ ").\n")
+      out_stream := t'9
+      return ((0 : Int), out_stream, err_stream)
+    | other =>
+      let t'12 := Gen.outside.Sink.print (α := α) err_stream ("proj-rs serve: unknown argument '" ++ other ++ "'\n")
+      err_stream := t'12
+      return ((1 : Int), out_stream, err_stream)
+  let mut t'13 : (Array Gen.outside.Stream) := default
+  match (Gen.outside.listen (α := α)) port with
+  | .ok callers =>
+    t'13 := callers
+  | .error e =>
+    let why := Gen.outside.IoError.to_string (α := α) e
+    let t'15 := Gen.outside.Sink.print (α := α) err_stream ("proj-rs serve: cannot listen on 127.0.0.1:" ++ (toString port) ++ ": " ++ why ++ "\n")
+    err_stream := t'15
+    return ((1 : Int), out_stream, err_stream)
+  let callers := t'13
+  let url := "http://127.0.0.1:" ++ (toString port) ++ "/"
+  let t'17 := Gen.outside.Sink.print (α := α) out_stream ("proj-rs serve: " ++ url ++ " (Ctrl+C to stop)\n")
+  out_stream := t'17
+  if open' = true then
+    let t'19 := Gen.bin.serve.open_browser (α := α) url err_stream
+    err_stream := t'19
+  return ((0 : Int), out_stream, err_stream)
+
+@[nospecialize] def Gen.bin.serve.download_grid_without_network {α : Type} [Num α] (_ : (Gen.bin.serve.State α)) (_ : (Array (String × String))) : Gen.bin.serve.Reply :=
+  (Gen.bin.serve.error (α := α)) "proj-rs was built without the `network` feature"
+
+@[nospecialize] def Gen.bin.serve.remote_grids_without_network {α : Type} [Num α] (_ : (Gen.bin.serve.State α)) (_ : (Array (String × String))) : Gen.bin.serve.Reply :=
+  (Gen.bin.serve.error (α := α)) "proj-rs was built without the `network` feature"
 
 end ProjModel

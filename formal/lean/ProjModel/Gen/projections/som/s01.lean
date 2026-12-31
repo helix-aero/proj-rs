@@ -153,10 +153,6 @@ namespace ProjModel
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.som.Som.toKernel {α : Type} [Num α] (self : (Gen.projections.som.Som α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.som.Som.forward (α := α) self, inverse := Gen.projections.som.Som.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.som.require_range {α : Type} [Num α] (value : α) (lo : α) (hi : α) (name : String) : (Except Gen.engine.CreateError α) :=
   if (value < lo) ∨ (value > hi) then (.error (Gen.engine.CreateError.IllegalValue name)) else (.ok value)
 

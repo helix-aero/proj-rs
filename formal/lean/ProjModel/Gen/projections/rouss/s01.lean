@@ -37,8 +37,4 @@ namespace ProjModel
   let lam := (al * (Num.sqrt ((1.0 : α) - ((self.es * sin_phi) * sin_phi)))) / (Num.cos phi)
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.rouss.Rouss.toKernel {α : Type} [Num α] (self : (Gen.projections.rouss.Rouss α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.rouss.Rouss.forward (α := α) self, inverse := Gen.projections.rouss.Rouss.inverse (α := α) self }
-  base
-
 end ProjModel

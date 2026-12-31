@@ -53,10 +53,6 @@ namespace ProjModel
   let (lam, phi) := t'1
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.omerc.Omerc.toKernel {α : Type} [Num α] (self : (Gen.projections.omerc.Omerc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.omerc.Omerc.forward (α := α) self, inverse := Gen.projections.omerc.Omerc.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.omerc.asin_arg {α : Type} [Num α] (v : α) (name : String) : (Except Gen.engine.CreateError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.CreateError.IllegalValue name) ((Gen.projmath.aasin (α := α)) v)
 

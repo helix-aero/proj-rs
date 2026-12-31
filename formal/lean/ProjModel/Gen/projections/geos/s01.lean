@@ -45,8 +45,4 @@ namespace ProjModel
   let phi := if self.ellips = true then (Num.atan ((self.radius_p_inv2 * vz'2) / (Num.hypot vx vy'1))) else (Num.atan (vz'2 / (Num.hypot vx vy'1)))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.geos.Geos.toKernel {α : Type} [Num α] (self : (Gen.projections.geos.Geos α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.geos.Geos.forward (α := α) self, inverse := Gen.projections.geos.Geos.inverse (α := α) self }
-  base
-
 end ProjModel

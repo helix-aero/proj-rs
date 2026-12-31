@@ -48,8 +48,4 @@ namespace ProjModel
       phi := -phi
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.qsc.Qsc.toKernel {α : Type} [Num α] (self : (Gen.projections.qsc.Qsc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.qsc.Qsc.forward (α := α) self, inverse := Gen.projections.qsc.Qsc.inverse (α := α) self }
-  base
-
 end ProjModel

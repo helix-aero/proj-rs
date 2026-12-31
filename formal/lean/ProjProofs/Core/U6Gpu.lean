@@ -1,5 +1,6 @@
 import ProjProofs.Reals
-import ProjModel.Gen.gpu.array
+import ProjModel.Gen.gpu.array.s00
+import ProjModel.Gen.gpu.array.s19
 import ProjModel.Gen.gpu.device.s01
 import ProjModel.Gen.gpu.shader.s01
 

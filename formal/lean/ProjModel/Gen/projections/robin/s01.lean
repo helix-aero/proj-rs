@@ -70,8 +70,4 @@ namespace ProjModel
   let lam'4 := t'3
   return (lam'4, phi)
 
-@[nospecialize] def Gen.projections.robin.Robin.toKernel {α : Type} [Num α] (self : Gen.projections.robin.Robin) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.robin.Robin.forward (α := α) self, inverse := Gen.projections.robin.Robin.inverse (α := α) self }
-  base
-
 end ProjModel

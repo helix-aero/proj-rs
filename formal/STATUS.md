@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6282 | 113670 |
-| Translated to Lean | 6191 | 111536 |
-| Opaque: signature only | 2 | 62 |
-| Not translated | 89 | 2072 |
-| Named by at least one theorem | 6190 | 111535 |
-| … of these, only by a statement that restates the definition | 569 | 4325 |
+| In `src/` | 6286 | 113479 |
+| Translated to Lean | 6286 | 113479 |
+| Opaque: signature only | 0 | 0 |
+| Not translated | 0 | 0 |
+| Named by at least one theorem | 6286 | 113479 |
+| … of these, only by a statement that restates the definition | 596 | 4508 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6039 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6137 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -25,26 +25,26 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/api/metadata.rs` | 3 | 3 | 0 | 0 | 3 | 2 |
 | `src/api/point.rs` | 5 | 5 | 0 | 0 | 5 | 2 |
 | `src/api/transformer.rs` | 27 | 27 | 0 | 0 | 27 | 28 |
-| `src/bin/bench.rs` | 16 | 4 | 0 | 12 | 4 | 7 |
+| `src/bin/bench.rs` | 17 | 17 | 0 | 0 | 17 | 22 |
 | `src/bin/cct.rs` | 17 | 17 | 0 | 0 | 17 | 20 |
 | `src/bin/cs2cs.rs` | 121 | 121 | 0 | 0 | 121 | 126 |
 | `src/bin/geod.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/bin/gie.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
-| `src/bin/gpu_bench.rs` | 11 | 5 | 0 | 6 | 5 | 7 |
+| `src/bin/gpu_bench.rs` | 11 | 11 | 0 | 0 | 11 | 13 |
 | `src/bin/invgeod.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/bin/invproj.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/bin/proj-rs.rs` | 4 | 4 | 0 | 0 | 4 | 4 |
 | `src/bin/proj.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/bin/projinfo.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/bin/projsync.rs` | 11 | 11 | 0 | 0 | 11 | 11 |
-| `src/bin/support/bench_billion.rs` | 6 | 2 | 0 | 4 | 2 | 2 |
+| `src/bin/support/bench_billion.rs` | 6 | 6 | 0 | 0 | 6 | 5 |
 | `src/bin/support/dms.rs` | 10 | 10 | 0 | 0 | 10 | 11 |
 | `src/bin/support/geod_cli.rs` | 28 | 28 | 0 | 0 | 28 | 25 |
-| `src/bin/support/libproj_timer.rs` | 7 | 0 | 0 | 7 | 0 | 0 |
+| `src/bin/support/libproj_timer.rs` | 7 | 7 | 0 | 0 | 7 | 6 |
 | `src/bin/support/lists.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/bin/support/proj_cli.rs` | 24 | 24 | 0 | 0 | 24 | 21 |
 | `src/bin/support/proj_monitor.rs` | 7 | 7 | 0 | 0 | 7 | 6 |
-| `src/bin/support/serve.rs` | 51 | 49 | 1 | 1 | 49 | 45 |
+| `src/bin/support/serve.rs` | 53 | 53 | 0 | 0 | 53 | 49 |
 | `src/compat.rs` | 2 | 2 | 0 | 0 | 2 | 4 |
 | `src/context.rs` | 26 | 26 | 0 | 0 | 26 | 8 |
 | `src/coord.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
@@ -53,7 +53,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/datadir.rs` | 22 | 22 | 0 | 0 | 22 | 29 |
 | `src/dms.rs` | 16 | 16 | 0 | 0 | 16 | 19 |
 | `src/ellipsoid.rs` | 14 | 14 | 0 | 0 | 14 | 7 |
-| `src/engine.rs` | 228 | 223 | 0 | 5 | 223 | 200 |
+| `src/engine.rs` | 228 | 228 | 0 | 0 | 228 | 203 |
 | `src/errno.rs` | 4 | 4 | 0 | 0 | 4 | 4 |
 | `src/error.rs` | 2 | 2 | 0 | 0 | 2 | 1 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 7 | 9 |
@@ -63,10 +63,10 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 6 | 1 |
 | `src/gie.rs` | 20 | 20 | 0 | 0 | 20 | 22 |
 | `src/gie_api.rs` | 15 | 15 | 0 | 0 | 15 | 20 |
-| `src/gpu/array.rs` | 8 | 4 | 0 | 4 | 4 | 3 |
-| `src/gpu/device.rs` | 52 | 13 | 0 | 39 | 13 | 6 |
+| `src/gpu/array.rs` | 8 | 8 | 0 | 0 | 8 | 9 |
+| `src/gpu/device.rs` | 52 | 52 | 0 | 0 | 52 | 40 |
 | `src/gpu/program.rs` | 6 | 6 | 0 | 0 | 6 | 3 |
-| `src/gpu/shader.rs` | 9 | 4 | 0 | 5 | 4 | 4 |
+| `src/gpu/shader.rs` | 9 | 9 | 0 | 0 | 9 | 10 |
 | `src/grid_file.rs` | 10 | 10 | 0 | 0 | 10 | 8 |
 | `src/grid_info.rs` | 12 | 12 | 0 | 0 | 12 | 9 |
 | `src/gridpath.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
@@ -131,20 +131,20 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/merc.rs` | 16 | 16 | 0 | 0 | 16 | 17 |
 | `src/merc/batch.rs` | 12 | 12 | 0 | 0 | 12 | 13 |
 | `src/names.rs` | 10 | 10 | 0 | 0 | 10 | 7 |
-| `src/network.rs` | 92 | 92 | 0 | 0 | 91 | 66 |
+| `src/network.rs` | 92 | 92 | 0 | 0 | 92 | 67 |
 | `src/network_builtin.rs` | 11 | 11 | 0 | 0 | 11 | 10 |
 | `src/network_cache.rs` | 26 | 26 | 0 | 0 | 26 | 30 |
 | `src/network_chunks.rs` | 37 | 37 | 0 | 0 | 37 | 38 |
 | `src/network_download.rs` | 12 | 12 | 0 | 0 | 12 | 21 |
-| `src/network_http.rs` | 18 | 15 | 1 | 2 | 15 | 19 |
+| `src/network_http.rs` | 19 | 19 | 0 | 0 | 19 | 26 |
 | `src/ported.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
-| `src/proj.rs` | 117 | 116 | 0 | 1 | 116 | 85 |
+| `src/proj.rs` | 117 | 117 | 0 | 0 | 117 | 87 |
 | `src/proj/bounds.rs` | 16 | 16 | 0 | 0 | 16 | 23 |
 | `src/proj/convert_iter.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
 | `src/proj/raw.rs` | 11 | 11 | 0 | 0 | 11 | 9 |
 | `src/proj_export.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
 | `src/proj_info.rs` | 16 | 16 | 0 | 0 | 16 | 17 |
-| `src/proj_iso.rs` | 51 | 50 | 0 | 1 | 50 | 37 |
+| `src/proj_iso.rs` | 51 | 51 | 0 | 0 | 51 | 38 |
 | `src/proj_meta.rs` | 4 | 4 | 0 | 0 | 4 | 3 |
 | `src/proj_words.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
 | `src/projdb.rs` | 26 | 26 | 0 | 0 | 26 | 24 |
@@ -229,7 +229,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 9 | 14 |
 | `src/projections/patterson.rs` | 4 | 4 | 0 | 0 | 4 | 5 |
 | `src/projections/peirce.rs` | 17 | 17 | 0 | 0 | 17 | 24 |
-| `src/projections/plan.rs` | 16 | 15 | 0 | 1 | 15 | 17 |
+| `src/projections/plan.rs` | 16 | 16 | 0 | 0 | 16 | 20 |
 | `src/projections/polyhedral.rs` | 48 | 48 | 0 | 0 | 48 | 59 |
 | `src/projections/qsc.rs` | 8 | 8 | 0 | 0 | 8 | 11 |
 | `src/projections/robin.rs` | 6 | 6 | 0 | 0 | 6 | 10 |
@@ -254,7 +254,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/topocentric.rs` | 7 | 7 | 0 | 0 | 7 | 8 |
 | `src/projections/tpeqd.rs` | 6 | 6 | 0 | 0 | 6 | 11 |
 | `src/projections/unit_batch.rs` | 6 | 6 | 0 | 0 | 6 | 6 |
-| `src/projections/webmerc_batch.rs` | 21 | 20 | 0 | 1 | 20 | 8 |
+| `src/projections/webmerc_batch.rs` | 21 | 21 | 0 | 0 | 21 | 9 |
 | `src/projinfo.rs` | 72 | 72 | 0 | 0 | 72 | 68 |
 | `src/projmath.rs` | 23 | 23 | 0 | 0 | 23 | 35 |
 | `src/projsync.rs` | 32 | 32 | 0 | 0 | 32 | 35 |

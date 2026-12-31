@@ -7,14 +7,6 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-inductive Gen.proj.ForceOver where
-  | No
-  | Yes
-deriving Inhabited, Repr, DecidableEq
-def Gen.proj.ForceOver.toIdx : Gen.proj.ForceOver → Int
-  | .No => 0
-  | .Yes => 1
-
 inductive Gen.proj.Direction where
   | Forward
   | Inverse
@@ -22,6 +14,14 @@ deriving Inhabited, Repr, DecidableEq
 def Gen.proj.Direction.toIdx : Gen.proj.Direction → Int
   | .Forward => 0
   | .Inverse => 1
+
+inductive Gen.proj.ForceOver where
+  | No
+  | Yes
+deriving Inhabited, Repr, DecidableEq
+def Gen.proj.ForceOver.toIdx : Gen.proj.ForceOver → Int
+  | .No => 0
+  | .Yes => 1
 
 structure Gen.proj.Area (α : Type) where
   north : α

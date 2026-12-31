@@ -125,8 +125,4 @@ namespace ProjModel
   | .error _ =>
     Gen.projections.bipc.Bipc.checked (α := α) self (Gen.projections.bipc.Cone.unroll (α := α) (Gen.projections.bipc.Cone.other (α := α) near) x y) drawn
 
-@[nospecialize] def Gen.projections.bipc.Bipc.toKernel {α : Type} [Num α] (self : Gen.projections.bipc.Bipc) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.bipc.Bipc.forward (α := α) self, inverse := Gen.projections.bipc.Bipc.inverse (α := α) self }
-  base
-
 end ProjModel

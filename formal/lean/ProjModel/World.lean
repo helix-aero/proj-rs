@@ -111,10 +111,51 @@ opaque modified (path : String) : Option Int
 opaque spawned (program : String) (args : Array String) : Bool
 /-- What a stopwatch reads at its reading `count`, in milliseconds. -/
 opaque elapsed (count : Int) : Int
+/-- What a peer adds to its answer when all it has got is `sent`. -/
+opaque heard (peer : String) (sent : Array Int) : Array Int
+/-- The error that ends what a peer answers. -/
+opaque cut (peer : String) (sent : Array Int) : Option Int
+/-- The error of a write to a peer. -/
+opaque unsent (peer : String) (sent : Array Int) : Option Int
+/-- The error of a connection to a peer. -/
+opaque unreached (peer : String) : Option Int
+/-- What a TLS handshake with a host says when it fails. -/
+opaque unsecured (host peer : String) : Option String
+/-- The names of the connections a port gets. -/
+opaque callers (port : Int) : Array String
+/-- The nanoseconds between two readings of the clock. -/
+opaque ticks (reading : Int) : Nat
+/-- Whether the program was built beside the C library. -/
+opaque linkedLibproj : Bool
 /-- The time of the test. -/
 opaque seconds : Int
 /-- The nanoseconds of the clock within its second. -/
 opaque nanoseconds : Int
+
+/-- A graphics adapter: name, interface, whether it shares the memory of the program, 64-bit floats in shaders, buffers of shaders that map. -/
+opaque gpuAdapter (high : Bool) : Option (String × String × Bool × Bool × Bool)
+/-- The limits of the device opened on it: bytes of a storage buffer, workgroups of a dispatch. -/
+opaque gpuDevice (doubles mappable : Bool) : Option (Int × Int)
+/-- The text of an error of the driver. -/
+opaque gpuReason (what : String) : String
+/-- The errors of the device that no scope caught, at a reading of their count: how many, and the last one. -/
+opaque gpuReports (step : String) (work : Int) : Int × String
+/-- What a dispatch leaves in the output and in the status word. -/
+opaque gpuComputed (shader entry : String) (params program input header : Array Int) (repeats : Int) : Array Int × Array Int
+/-- The number of a submission; `none` when the device refuses it. -/
+opaque gpuSubmitted (input header : Array Int) : Option Int
+/-- The error of the wait for a submission. -/
+opaque gpuWaited (submission : Int) : Option String
+/-- The error of the request to map a buffer. -/
+opaque gpuMapped (bytes : Array Int) (mode : String) : Option String
+/-- The error of the view of a mapped buffer. -/
+opaque gpuViewed (bytes : Array Int) : Option String
+/-- Whether the queue gives room for an upload. -/
+opaque gpuUploads (size : Int) : Bool
+/-- The threads the machine runs at once, less one; `none` when it is not known. -/
+opaque cores : Option Nat
+/-- The error of a poll of the device that does not wait. -/
+opaque gpuPolled (bytes : Array Int) : Option String
 
 /-- The rows `proj.db` gives to a query; `none` when the record does not have it. -/
 def answer (sql : String) (params : Array String) : Option (Array (Array String)) :=

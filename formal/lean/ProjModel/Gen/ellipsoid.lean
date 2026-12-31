@@ -83,10 +83,10 @@ deriving Inhabited
 @[nospecialize] def Gen.ellipsoid.Ellipsoid.e' {α : Type} [Num α] (self : (Gen.ellipsoid.Ellipsoid α)) : α :=
   self.e
 
-@[nospecialize] def Gen.ellipsoid.Ellipsoid.beq {α : Type} [Num α] (a b : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
-  (decide (Num.eq a.a b.a)) && (decide (Num.eq a.f b.f)) && (decide (Num.eq a.es b.es)) && (decide (Num.eq a.e b.e)) && (decide (Num.eq a.n b.n)) && (decide (Num.eq a.ra b.ra))
-
 @[nospecialize] def Gen.ellipsoid.Ellipsoid.wgs84 {α : Type} [Num α] : (Gen.ellipsoid.Ellipsoid α) :=
   ((Gen.ellipsoid.Ellipsoid.try_new (α := α)) (6378137.0 : α) (298.257223563 : α)).toOption.getD default
+
+@[nospecialize] def Gen.ellipsoid.Ellipsoid.beq {α : Type} [Num α] (a b : (Gen.ellipsoid.Ellipsoid α)) : Bool :=
+  (decide (Num.eq a.a b.a)) && (decide (Num.eq a.f b.f)) && (decide (Num.eq a.es b.es)) && (decide (Num.eq a.e b.e)) && (decide (Num.eq a.n b.n)) && (decide (Num.eq a.ra b.ra))
 
 end ProjModel

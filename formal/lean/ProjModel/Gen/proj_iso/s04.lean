@@ -2,6 +2,7 @@
 import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s02
+import ProjModel.Gen.gpu.program
 import ProjModel.Gen.iso19111.alternatives.s03
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.normalize.s00
@@ -76,6 +77,30 @@ deriving Inhabited
     t'3 := t'7.definition
   let definition := t'3
   if ((Gen.proj_iso.without_epoch_steps (α := α)) definition).2.isNone then some year else none
+
+@[nospecialize] def Gen.proj_iso.IsoPipeline.lower_gpu {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) (way : Gen.proj.Direction) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program := program
+  let Gen.proj_iso.Route.Single operation := self.route
+    | return (false, program)
+  let (from', to) := match way with | Gen.proj.Direction.Forward => (self.source, self.target) | Gen.proj.Direction.Inverse => (self.target, self.source)
+  let swap := fun (side : Gen.proj_iso.Side) => if (decide (side.lead = Gen.proj_iso.Lead.LatOrNorthing)) then some ((Gen.gpu.program.GpuOp.affine (α := α)) Gen.gpu.program.Swap.Yes (1.0 : α) (1.0 : α)) else none
+  match swap from' with
+  | some op =>
+    let t'3 := Gen.gpu.program.GpuProgram.push (α := α) program op
+    program := t'3
+  | _ =>
+    pure ()
+  let (t'4, t'5) := Gen.engine.Operation.lower_gpu (α := α) operation way program
+  program := t'5
+  if ¬ (t'4 = true) then
+    return (false, program)
+  match swap to with
+  | some op =>
+    let t'7 := Gen.gpu.program.GpuProgram.push (α := α) program op
+    program := t'7
+  | _ =>
+    pure ()
+  return (true, program)
 
 @[nospecialize] def Gen.proj_iso.IsoPipeline.alternative_count {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : Int :=
   match self.route with | Gen.proj_iso.Route.Alternatives alternatives => Gen.iso19111.alternatives.Alternatives.len (α := α) alternatives | Gen.proj_iso.Route.Single _ => (0 : Int)

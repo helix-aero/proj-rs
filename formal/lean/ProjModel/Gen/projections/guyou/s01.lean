@@ -48,8 +48,4 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.guyou.Guyou.inverse {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-@[nospecialize] def Gen.projections.guyou.Guyou.toKernel {α : Type} [Num α] (self : Gen.projections.guyou.Guyou) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.guyou.Guyou.forward (α := α) self, inverse := Gen.projections.guyou.Guyou.inverse (α := α) self }
-  base
-
 end ProjModel

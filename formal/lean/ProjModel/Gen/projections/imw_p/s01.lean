@@ -39,8 +39,4 @@ namespace ProjModel
   else
     return (lam, phi)
 
-@[nospecialize] def Gen.projections.imw_p.Imw.toKernel {α : Type} [Num α] (self : (Gen.projections.imw_p.Imw α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.imw_p.Imw.forward (α := α) self, inverse := Gen.projections.imw_p.Imw.inverse (α := α) self }
-  base
-
 end ProjModel

@@ -33,8 +33,4 @@ namespace ProjModel
     pure ()
   return ((Num.atan2 x y) / self.n, phi)
 
-@[nospecialize] def Gen.projections.eqdc.Eqdc.toKernel {α : Type} [Num α] (self : (Gen.projections.eqdc.Eqdc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.eqdc.Eqdc.forward (α := α) self, inverse := Gen.projections.eqdc.Eqdc.inverse (α := α) self }
-  base
-
 end ProjModel

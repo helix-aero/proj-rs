@@ -53,7 +53,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.Igh.toKernel {α : Type} [Num α] (self : (Gen.projections.interrupt.Igh α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.interrupt.Igh.forward (α := α) self, inverse := Gen.projections.interrupt.Igh.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.interrupt.IghO.new {α : Type} [Num α] : (Gen.projections.interrupt.IghO α) :=
   (let dy0 := Gen.projections.interrupt.raw_y_gap (α := α); let zones := #[(Gen.projections.interrupt.lobe (α := α)) true (-140.0 : α) dy0, (Gen.projections.interrupt.lobe (α := α)) true (-10.0 : α) dy0, (Gen.projections.interrupt.lobe (α := α)) true (130.0 : α) dy0, (Gen.projections.interrupt.lobe (α := α)) false (-140.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) false (-10.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) false (130.0 : α) (0.0 : α),
@@ -78,7 +78,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.IghO.toKernel {α : Type} [Num α] (self : (Gen.projections.interrupt.IghO α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.interrupt.IghO.forward (α := α) self, inverse := Gen.projections.interrupt.IghO.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.interrupt.shift_to {α : Type} [Num α] (zones : (Array (Gen.projections.interrupt.Zone α))) (from' : Int) (onto : Int) (lam : α) (phi_from : α) (phi_onto : α) : (Array (Gen.projections.interrupt.Zone α)) := Id.run do
   let mut zones := zones
@@ -125,7 +125,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.Imoll.toKernel {α : Type} [Num α] (self : (Gen.projections.interrupt.Imoll α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.interrupt.Imoll.forward (α := α) self, inverse := Gen.projections.interrupt.Imoll.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.interrupt.ImollO.new {α : Type} [Num α] : (Gen.projections.interrupt.ImollO α) := Id.run do
   let mut zones := #[(Gen.projections.interrupt.lobe (α := α)) true (-140.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) true (-10.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) true (130.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) true (-110.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) true (20.0 : α) (0.0 : α), (Gen.projections.interrupt.lobe (α := α)) true (150.0 : α) (0.0 : α)]
@@ -165,7 +165,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.interrupt.ImollO.toKernel {α : Type} [Num α] (self : (Gen.projections.interrupt.ImollO α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.interrupt.ImollO.forward (α := α) self, inverse := Gen.projections.interrupt.ImollO.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.interrupt.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.engine.Step α) := default

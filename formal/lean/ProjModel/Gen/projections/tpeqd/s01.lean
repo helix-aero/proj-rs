@@ -54,8 +54,4 @@ namespace ProjModel
   lam := (Num.atan2 (cp * (Num.sin lam)) (((self.sa * cp) * side) - (self.ca * sp))) + self.lamc
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.tpeqd.Tpeqd.toKernel {α : Type} [Num α] (self : (Gen.projections.tpeqd.Tpeqd α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.tpeqd.Tpeqd.forward (α := α) self, inverse := Gen.projections.tpeqd.Tpeqd.inverse (α := α) self }
-  base
-
 end ProjModel

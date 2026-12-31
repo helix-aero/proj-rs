@@ -93,9 +93,9 @@ fn is_test(attrs: &[syn::Attribute]) -> bool {
     })
 }
 
-/// `#[cfg(...)]` of code the model leaves out: tests, GPU, the C library, and the other of two builds.
+/// `#[cfg(...)]` of code the model leaves out: tests, GPU, and the other of two builds.
 pub fn excluded(attrs: &[syn::Attribute]) -> bool {
-    left_out(attrs) || attrs.iter().any(|a| a.path().is_ident("cfg") && quote::quote!(#a).to_string().contains("\"gpu\""))
+    left_out(attrs)
 }
 
 /// The same with the steps of the GPU path kept: they describe an operation, and no record of the model has them.
@@ -104,7 +104,7 @@ pub fn left_out(attrs: &[syn::Attribute]) -> bool {
         a.path().is_ident("test")
             || (a.path().is_ident("cfg") && {
                 let text = quote::quote!(#a).to_string();
-                ["not (simd_lanes)", "not (unix)", "test", "link_libproj"]
+                ["not (simd_lanes)", "not (unix)", "test"]
                     .iter()
                     .any(|t| text.contains(t))
             })
@@ -172,7 +172,7 @@ fn both_builds(items: &mut [Item]) {
         let Item::Fn(f) = i else { continue };
         let name = f.sig.ident.to_string();
         let Some(k) = f.attrs.iter().position(|a| {
-            a.path().is_ident("cfg") && matches!(quote::quote!(#a).to_string().as_str(), "# [cfg (not (feature = \"network\"))]" | "# [cfg (not (unix))]")
+            a.path().is_ident("cfg") && matches!(quote::quote!(#a).to_string().as_str(), "# [cfg (not (feature = \"network\"))]" | "# [cfg (not (unix))]" | "# [cfg (not (link_libproj))]")
         }) else {
             continue;
         };
@@ -180,7 +180,8 @@ fn both_builds(items: &mut [Item]) {
             continue;
         }
         let attrs = &mut f.attrs;
-        let what = if quote::quote!(#(#attrs)*).to_string().contains("unix") { "unix" } else { "network" };
+        let text = quote::quote!(#(#attrs)*).to_string();
+        let what = ["unix", "libproj"].into_iter().find(|w| text.contains(w)).unwrap_or("network");
         attrs.remove(k);
         f.sig.ident = syn::Ident::new(&format!("{name}_without_{what}"), f.sig.ident.span());
     }
@@ -455,7 +456,7 @@ impl Crate {
         let (first, rest) = path.split_first()?;
         let absolute = match first.as_str() {
             ROOT => Some(rest.to_vec()),
-            "proj_rs" if from.first().is_some_and(|m| m == "bin") => Some(rest.to_vec()),
+            "proj_rs" if !rest.is_empty() && from.first().is_some_and(|m| m == "bin") => Some(rest.to_vec()),
             "crate" if from.first().is_some_and(|m| m == "bin") => Some([&["bin".to_owned()], rest].concat()),
             "crate" => Some(rest.to_vec()),
             "self" => Some([from, rest].concat()),

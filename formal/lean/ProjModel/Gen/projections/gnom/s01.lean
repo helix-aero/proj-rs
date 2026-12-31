@@ -105,8 +105,4 @@ deriving Inhabited
     y := -y
   return (Num.atan2 x y, phi)
 
-@[nospecialize] def Gen.projections.gnom.Gnom.toKernel {α : Type} [Num α] (self : (Gen.projections.gnom.Gnom α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.gnom.Gnom.forward (α := α) self, inverse := Gen.projections.gnom.Gnom.inverse (α := α) self }
-  base
-
 end ProjModel

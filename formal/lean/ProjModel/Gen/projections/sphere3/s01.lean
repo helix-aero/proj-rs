@@ -79,10 +79,6 @@ namespace ProjModel
       break
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.sphere3.Aitoff.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere3.Aitoff.forward (α := α) self, inverse := Gen.projections.sphere3.Aitoff.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.sphere3.tissot_radius {α : Type} [Num α] (n : α) (rho_c : α) (phi : α) : (Except Gen.engine.TransformError α) :=
   (let square := (rho_c - ((2.0 : α) * (Num.sin phi))) / n; if square ≥ (0.0 : α) then (.ok (Num.copysign (Num.sqrt square) n)) else (.error Gen.engine.TransformError.OutsideDomain))
 
@@ -127,10 +123,6 @@ namespace ProjModel
     t'1 := self.rho_c - rho
   let phi := t'1
   return (lam, phi)
-
-@[nospecialize] def Gen.projections.sphere3.Sconic.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere3.Sconic.forward (α := α) self, inverse := Gen.projections.sphere3.Sconic.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"

@@ -64,8 +64,4 @@ deriving Inhabited
         pure ()
   return (Gen.projections.tmerczoned.Zoned.longitude (α := α) self zone offset, lat)
 
-@[nospecialize] def Gen.projections.tmerczoned.Zoned.toKernel {α : Type} [Num α] (self : (Gen.projections.tmerczoned.Zoned α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.tmerczoned.Zoned.forward (α := α) self, inverse := Gen.projections.tmerczoned.Zoned.inverse (α := α) self }
-  base
-
 end ProjModel

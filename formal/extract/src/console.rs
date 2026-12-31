@@ -228,7 +228,7 @@ pub fn thread(krate: &mut Crate) {
     let mut calls: BTreeMap<Name, BTreeSet<Name>> = BTreeMap::new();
     for m in &bins {
         let mut items = krate.modules[m].items.clone();
-        let mut plain = Plain { text: m.last().is_some_and(|m| m == "serve") };
+        let mut plain = Plain { text: m.last().is_some_and(|m| m == "serve" || m == "gpu_bench_main") };
         for i in &mut items {
             plain.visit_item_mut(i);
         }

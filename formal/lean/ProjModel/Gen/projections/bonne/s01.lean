@@ -44,8 +44,4 @@ namespace ProjModel
   let lam := if self.phi1 > (0.0 : α) then (lm * (Num.atan2 x y)) else (lm * (Num.atan2 (-x) (-y)))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.bonne.Bonne.toKernel {α : Type} [Num α] (self : (Gen.projections.bonne.Bonne α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.bonne.Bonne.forward (α := α) self, inverse := Gen.projections.bonne.Bonne.inverse (α := α) self }
-  base
-
 end ProjModel

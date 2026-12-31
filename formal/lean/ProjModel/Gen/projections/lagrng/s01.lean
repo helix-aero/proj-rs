@@ -33,8 +33,4 @@ namespace ProjModel
   let phi := ((2.0 : α) * (Num.atan (Num.powf (((y2p * y2p) + x2) / (self.a2 * ((y2m * y2m) + x2))) self.hw))) - (Rs.fracPi2 : α)
   return (self.w * (Num.atan2 ((4.0 : α) * x) c), phi)
 
-@[nospecialize] def Gen.projections.lagrng.Lagrange.toKernel {α : Type} [Num α] (self : (Gen.projections.lagrng.Lagrange α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.lagrng.Lagrange.forward (α := α) self, inverse := Gen.projections.lagrng.Lagrange.inverse (α := α) self }
-  base
-
 end ProjModel

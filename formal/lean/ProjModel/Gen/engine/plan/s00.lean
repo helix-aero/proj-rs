@@ -29,6 +29,26 @@ structure Gen.engine.plan.StackOp where
   push : Bool
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.engine.plan.Affine.lower_gpu {α : Type} [Num α] (self : (Gen.engine.plan.Affine α)) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program := program
+  let mut t'1 : Gen.gpu.program.Swap := default
+  let t'2 := #[Rs.idx self.src (0 : Int), Rs.idx self.src (1 : Int)]
+  let part__3 := t'2
+  if ((part__3.size = 2) ∧ ((Rs.idx part__3 0) = (0 : Int)) ∧ ((Rs.idx part__3 1) = (1 : Int))) then
+    t'1 := Gen.gpu.program.Swap.No
+  else
+    let part__4 := t'2
+    if ((part__4.size = 2) ∧ ((Rs.idx part__4 0) = (1 : Int)) ∧ ((Rs.idx part__4 1) = (0 : Int))) then
+      t'1 := Gen.gpu.program.Swap.Yes
+    else
+      match t'2 with
+      | _ =>
+        return (false, program)
+  let swap := t'1
+  let t'6 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.affine (α := α)) swap (Rs.idx self.mul (0 : Int)) (Rs.idx self.mul (1 : Int)))
+  program := t'6
+  return (true, program)
+
 @[nospecialize] def Gen.engine.plan.Affine.new {α : Type} [Num α] (src : (Array Int)) (mul : (Array α)) : (Gen.engine.plan.Affine α) := Id.run do
   let shape := (let t'1 := src; (let part__2 := t'1; if ((part__2.size = 4) ∧ ((Rs.idx part__2 0) = (0 : Int)) ∧ ((Rs.idx part__2 1) = (1 : Int)) ∧ ((Rs.idx part__2 2) = (2 : Int)) ∧ ((Rs.idx part__2 3) = (3 : Int))) then Gen.engine.plan.Shape.InPlace else (let part__3 := t'1; if ((part__3.size = 4) ∧ ((Rs.idx part__3 0) = (1 : Int)) ∧ ((Rs.idx part__3 1) = (0 : Int)) ∧ ((Rs.idx part__3 2) = (2 : Int)) ∧ ((Rs.idx part__3 3) = (3 : Int))) then Gen.engine.plan.Shape.SwapXy else (match t'1 with | _ => Gen.engine.plan.Shape.Any))))
   return ({ src := src, mul := mul, shape := shape } : (Gen.engine.plan.Affine α))
@@ -57,25 +77,5 @@ deriving Inhabited, Repr, DecidableEq
 structure Gen.engine.plan.BatchStack (α : Type) where
   axes : (Array (Array α))
 deriving Inhabited
-
-@[nospecialize] def Gen.engine.plan.Affine.lower_gpu {α : Type} [Num α] (self : (Gen.engine.plan.Affine α)) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
-  let mut program := program
-  let mut t'1 : Gen.gpu.program.Swap := default
-  let t'2 := #[Rs.idx self.src (0 : Int), Rs.idx self.src (1 : Int)]
-  let part__3 := t'2
-  if ((part__3.size = 2) ∧ ((Rs.idx part__3 0) = (0 : Int)) ∧ ((Rs.idx part__3 1) = (1 : Int))) then
-    t'1 := Gen.gpu.program.Swap.No
-  else
-    let part__4 := t'2
-    if ((part__4.size = 2) ∧ ((Rs.idx part__4 0) = (1 : Int)) ∧ ((Rs.idx part__4 1) = (0 : Int))) then
-      t'1 := Gen.gpu.program.Swap.Yes
-    else
-      match t'2 with
-      | _ =>
-        return (false, program)
-  let swap := t'1
-  let t'6 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.affine (α := α)) swap (Rs.idx self.mul (0 : Int)) (Rs.idx self.mul (1 : Int)))
-  program := t'6
-  return (true, program)
 
 end ProjModel

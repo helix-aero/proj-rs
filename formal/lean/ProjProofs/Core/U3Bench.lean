@@ -1,6 +1,6 @@
 import ProjProofs.LemmasC
-import ProjModel.Gen.bin.bench_main
-import ProjModel.Gen.bin.bench_main.billion
+import ProjModel.Gen.bin.bench_main.s20
+import ProjModel.Gen.bin.bench_main.billion.s21
 import ProjModel.Gen.bin.gpu_bench_main
 
 /-! # The benches: the pseudo random points, the median, the options -/

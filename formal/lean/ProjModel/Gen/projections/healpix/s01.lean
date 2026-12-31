@@ -28,10 +28,6 @@ namespace ProjModel
   let (lam, phi) := (Gen.projections.healpix.healpix_inverse_sphere (α := α)) x'6 y'7
   return (lam, Gen.projections.healpix.Healpix.auth_inverse (α := α) self phi)
 
-@[nospecialize] def Gen.projections.healpix.Healpix.toKernel {α : Type} [Num α] (self : (Gen.projections.healpix.Healpix α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.healpix.Healpix.forward (α := α) self, inverse := Gen.projections.healpix.Healpix.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.healpix.square {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError Int) := do
   let t'1 ← Gen.engine.Params.integer (α := α) params key
   let value := t'1.getD (0 : Int)

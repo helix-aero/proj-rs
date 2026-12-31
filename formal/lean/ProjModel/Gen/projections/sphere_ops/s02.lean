@@ -13,6 +13,14 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.sphere_ops.EqEarth.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.EqEarth.forward (α := α) self, inverse := Gen.projections.sphere_ops.EqEarth.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere_ops.Bertin1953.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.Bertin1953.forward (α := α) self, inverse := Gen.projections.sphere_ops.Bertin1953.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.sphere_ops.bertin_step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let mut placed := frame
   placed := ({ placed with lam0 := (0.0 : α) } : (Gen.engine.Frame α))

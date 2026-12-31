@@ -55,8 +55,4 @@ namespace ProjModel
   let phi := t'1
   return ((Num.atan2 x y) / self.cone_n, phi)
 
-@[nospecialize] def Gen.projections.aea.Aea.toKernel {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aea.Aea.forward (α := α) self, inverse := Gen.projections.aea.Aea.inverse (α := α) self }
-  base
-
 end ProjModel

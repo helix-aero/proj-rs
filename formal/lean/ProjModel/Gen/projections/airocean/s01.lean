@@ -44,8 +44,4 @@ namespace ProjModel
   let phi := Gen.projections.airocean.Airocean.to_geodetic (α := α) self ((Num.acos (-s)) - (Rs.fracPi2 : α))
   return (Num.atan2 r q, phi)
 
-@[nospecialize] def Gen.projections.airocean.Airocean.toKernel {α : Type} [Num α] (self : (Gen.projections.airocean.Airocean α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.airocean.Airocean.forward (α := α) self, inverse := Gen.projections.airocean.Airocean.inverse (α := α) self }
-  base
-
 end ProjModel

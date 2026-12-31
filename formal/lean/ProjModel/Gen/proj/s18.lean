@@ -78,23 +78,6 @@ namespace ProjModel
   proj := ({ proj with pipeline := some ((Gen.iso19111.pipeline.Pipeline.parse (α := α)) definition) } : (Gen.proj.Proj α))
   return proj
 
-@[nospecialize] def Gen.proj.Proj.map_f64 {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
-  let t'1 ← Gen.proj.Proj.map_xyz (α := α) self x y (0.0 : α) way report
-  let coord := t'1
-  return (coord.x, coord.y)
-
-@[nospecialize] def Gen.proj.Proj.map_point {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
-  let t'1 ← (Except.ok x : Except Gen.proj.ProjError α)
-  let t'2 ← (Except.ok y : Except Gen.proj.ProjError α)
-  Gen.proj.Proj.map_f64 (α := α) self t'1 t'2 way report
-
-@[nospecialize] def Gen.proj.Proj.convert {α : Type} [Num α] (self : (Gen.proj.Proj α)) (point : (α × α)) : (Except Gen.proj.ProjError (α × α)) := do
-  let t'1 ← Gen.proj.Proj.map_point (α := α) self point.1 point.2 Gen.proj.Direction.Forward Gen.proj.Report.Conversion
-  let (x, y) := t'1
-  let t'2 ← (Except.ok x : Except Gen.proj.ProjError α)
-  let t'3 ← (Except.ok y : Except Gen.proj.ProjError α)
-  return (t'2, t'3)
-
 @[nospecialize] def Gen.proj.ProjBuilder.proj {α : Type} [Num α] (self : (Gen.proj.ProjBuilder α)) (definition : String) : (Except Gen.proj.ProjCreateError (Gen.proj.Proj α)) :=
   ((Gen.network.with_context (α := α)) self.net (fun (_ : Unit) => (Gen.proj.Proj.new (α := α)) definition) : (Except Gen.proj.ProjCreateError (Gen.proj.Proj α)))
 
@@ -226,6 +209,42 @@ namespace ProjModel
   let t'4 ← Except.map (fun x => x.1) t'3
   return (t'4, points)
 
+@[nospecialize] def Gen.proj.Proj.map_f64 {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
+  let t'1 ← Gen.proj.Proj.map_xyz (α := α) self x y (0.0 : α) way report
+  let coord := t'1
+  return (coord.x, coord.y)
+
+@[nospecialize] def Gen.proj.Proj.map_point {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (way : Gen.proj.Direction) (report : Gen.proj.Report) : (Except Gen.proj.ProjError (α × α)) := do
+  let t'1 ← (Except.ok x : Except Gen.proj.ProjError α)
+  let t'2 ← (Except.ok y : Except Gen.proj.ProjError α)
+  Gen.proj.Proj.map_f64 (α := α) self t'1 t'2 way report
+
+@[nospecialize] def Gen.proj.Proj.convert {α : Type} [Num α] (self : (Gen.proj.Proj α)) (point : (α × α)) : (Except Gen.proj.ProjError (α × α)) := do
+  let t'1 ← Gen.proj.Proj.map_point (α := α) self point.1 point.2 Gen.proj.Direction.Forward Gen.proj.Report.Conversion
+  let (x, y) := t'1
+  let t'2 ← (Except.ok x : Except Gen.proj.ProjError α)
+  let t'3 ← (Except.ok y : Except Gen.proj.ProjError α)
+  return (t'2, t'3)
+
+@[nospecialize] def Gen.proj.Proj.project_array {α : Type} [Num α] (self : (Gen.proj.Proj α)) (points : (Array (α × α))) (inverse : Bool) : (Except Gen.proj.ProjError ((Array (α × α)) × (Array (α × α)))) := do
+  let mut points := points
+  let way := if inverse = true then Gen.proj.Direction.Inverse else Gen.proj.Direction.Forward
+  let t'3 := Gen.proj.Proj.fill_array (α := α) self points way
+  match t'3 with
+  | .ok (t'1, t'2) =>
+    points := t'2
+  | .error _ => pure ()
+  let t'4 ← Except.map (fun x => x.1) t'3
+  return (t'4, points)
+
+@[nospecialize] def Gen.proj.Proj.project {α : Type} [Num α] (self : (Gen.proj.Proj α)) (point : (α × α)) (inverse : Bool) : (Except Gen.proj.ProjError (α × α)) := do
+  let way := if inverse = true then Gen.proj.Direction.Inverse else Gen.proj.Direction.Forward
+  let t'1 ← Gen.proj.Proj.map_point (α := α) self point.1 point.2 way Gen.proj.Report.Projection
+  let (x, y) := t'1
+  let t'2 ← (Except.ok x : Except Gen.proj.ProjError α)
+  let t'3 ← (Except.ok y : Except Gen.proj.ProjError α)
+  return (t'2, t'3)
+
 @[nospecialize] def Gen.proj.Proj.map_or_inf {α : Type} [Num α] (self : (Gen.proj.Proj α)) (x : α) (y : α) (z : α) (direction : Gen.proj.Direction) : (α × α × α) :=
   match Gen.proj.Proj.map_xyz (α := α) self x y z direction Gen.proj.Report.Conversion with | .ok coord => (coord.x, coord.y, coord.z) | .error _ => ((Gen.proj.bounds.HUGE (α := α) : α), (Gen.proj.bounds.HUGE (α := α) : α), (Gen.proj.bounds.HUGE (α := α) : α))
 
@@ -293,25 +312,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.proj.Proj.from_str {α : Type} [Num α] (definition : String) : (Except Gen.proj.ProjCreateError (Gen.proj.Proj α)) :=
   (Gen.proj.Proj.new (α := α)) definition
-
-@[nospecialize] def Gen.proj.Proj.project {α : Type} [Num α] (self : (Gen.proj.Proj α)) (point : (α × α)) (inverse : Bool) : (Except Gen.proj.ProjError (α × α)) := do
-  let way := if inverse = true then Gen.proj.Direction.Inverse else Gen.proj.Direction.Forward
-  let t'1 ← Gen.proj.Proj.map_point (α := α) self point.1 point.2 way Gen.proj.Report.Projection
-  let (x, y) := t'1
-  let t'2 ← (Except.ok x : Except Gen.proj.ProjError α)
-  let t'3 ← (Except.ok y : Except Gen.proj.ProjError α)
-  return (t'2, t'3)
-
-@[nospecialize] def Gen.proj.Proj.project_array {α : Type} [Num α] (self : (Gen.proj.Proj α)) (points : (Array (α × α))) (inverse : Bool) : (Except Gen.proj.ProjError ((Array (α × α)) × (Array (α × α)))) := do
-  let mut points := points
-  let way := if inverse = true then Gen.proj.Direction.Inverse else Gen.proj.Direction.Forward
-  let t'3 := Gen.proj.Proj.fill_array (α := α) self points way
-  match t'3 with
-  | .ok (t'1, t'2) =>
-    points := t'2
-  | .error _ => pure ()
-  let t'4 ← Except.map (fun x => x.1) t'3
-  return (t'4, points)
 
 @[nospecialize] def Gen.proj.Proj.trans_batch {α : Type} [Num α] (self : (Gen.proj.Proj α)) (coords : (Array (Gen.engine.Coord α))) (direction : Gen.proj.Direction) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords

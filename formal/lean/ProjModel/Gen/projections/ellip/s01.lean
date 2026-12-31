@@ -23,10 +23,6 @@ namespace ProjModel
   let phi := -t'1
   return (l / self.n1, phi)
 
-@[nospecialize] def Gen.projections.ellip.Gstmerc.toKernel {α : Type} [Num α] (self : (Gen.projections.ellip.Gstmerc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ellip.Gstmerc.forward (α := α) self, inverse := Gen.projections.ellip.Gstmerc.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.ellip.asin_or {α : Type} [Num α] (value : α) : (Except Gen.engine.TransformError α) :=
   Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) value)
 
@@ -69,9 +65,5 @@ namespace ProjModel
   if guard = (0 : Int) then
     throw Gen.engine.TransformError.OutsideDomain
   return (lamp / self.c, phip)
-
-@[nospecialize] def Gen.projections.ellip.Somerc.toKernel {α : Type} [Num α] (self : (Gen.projections.ellip.Somerc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ellip.Somerc.forward (α := α) self, inverse := Gen.projections.ellip.Somerc.inverse (α := α) self }
-  base
 
 end ProjModel

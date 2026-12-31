@@ -85,8 +85,4 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.chamb.Chamb.inverse {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-@[nospecialize] def Gen.projections.chamb.Chamb.toKernel {α : Type} [Num α] (self : (Gen.projections.chamb.Chamb α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.chamb.Chamb.forward (α := α) self, inverse := Gen.projections.chamb.Chamb.inverse (α := α) self }
-  base
-
 end ProjModel

@@ -1,4 +1,5 @@
 import ProjProofs.LemmasC
+import ProjProofs.Core.W2Wire
 import ProjModel.Gen.network_http
 
 /-! # `network_http`: requests, their failures, and the proxy -/
@@ -7,7 +8,7 @@ set_option linter.unusedSectionVars false
 
 namespace ProjModel.U5Fetch
 
-open LotC Gen.network_http
+open LotC W2Wire Gen.network_http
 
 variable {α : Type} [Num α]
 
@@ -282,23 +283,44 @@ theorem u5_http_get_validated (url : String) (f : Gen.network_cache.Fetched) :
     · intro k; cases k; exact ⟨h.1, fun e => h.2 (by rw [e]; rfl), rfl⟩
     · rintro ⟨_, _, rfl⟩; rfl
 
-/-- One exchange on an open wire: nothing, and no failure that may pass, when the request cannot be sent because the wire is closed; else what comes back,
-512 MB and 64 KB at most, is read as a reply. When it is none, the failure may pass; a body of more than 512 MB is refused. The request that is sent is not
-in the answer of the model. -/
+/-- The request that `read_http` sends. The port is written when it is not the one of the scheme. -/
+def u5_request (α : Type) [Num α] (t : HttpTarget) (range : Option String) : String :=
+  "GET " ++ t.path ++ " HTTP/1.1\r\nHost: " ++
+    (if (t.https = true ∧ t.port = 443) ∨ (¬ (t.https = true) ∧ t.port = 80) then t.uri_host (α := α) else t.uri_host (α := α) ++ ":" ++ toString t.port) ++
+    "\r\nUser-Agent: proj-rs\r\n" ++ (range.map fun range => "Range: " ++ range ++ "\r\n").getD "" ++ "Connection: close\r\n\r\n"
+
+/-- One exchange on a wire. When the request does not go through there is nothing, and a failure that may pass exactly for the kinds of `u5_transient`.
+When it goes, the wire has got the request and nothing else more, and what comes back, 512 MB and 64 KB at most, is read as a reply. When it is none, the
+failure may pass; a body of more than 512 MB is refused. -/
 theorem u5_read_http (s : Gen.outside.Stream) (t : HttpTarget) (range : Option String) :
-    (s.sent.open' = false → read_http (α := α) s t range = (none, false)) ∧
-    (s.sent.open' = true → read_http (α := α) s t range =
-      match split_http (α := α) (s.answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with
+    let request := Rs.bytes (u5_request α t range)
+    (¬ w2_goes s request → (read_http (α := α) s t range).1 = none ∧
+      ((read_http (α := α) s t range).2 = true ↔ u5_transient (w2_fault α s request).code)) ∧
+    (w2_goes s request → read_http (α := α) s t range =
+      match split_http (α := α) ((w2_put s request).answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with
       | none => (none, true)
       | some r => if (r.body.size : ℤ) > 512 * 1024 * 1024 then (none, false) else (some r, false)) := by
-  obtain ⟨⟨bytes, op⟩, answer⟩ := s
+  intro request
   constructor
-  · rintro rfl; rfl
-  · rintro rfl
+  · intro h
+    have e : read_http (α := α) s t range = (none, (io_step (α := α) (.error (w2_fault α s request) : Except Gen.outside.IoError Unit)).2) := by
+      unfold read_http
+      dsimp only [id_pure, id_run]
+      rw [show Rs.bytes (_ ++ "Connection: close\r\n\r\n") = request from rfl, w2_write (α := α) s request, ite_eq_right h]
+      rfl
+    rw [e]
+    refine ⟨rfl, ?_⟩
+    dsimp only
+    rw [(u5_io_step (α := α) (.error (w2_fault α s request) : Except Gen.outside.IoError Unit)).2]
+    constructor
+    · rintro ⟨_, q, k⟩; cases q; exact k
+    · intro k; exact ⟨_, rfl, k⟩
+  · intro h
     unfold read_http
-    simp only [id_run, id_pure]
-    show (match split_http (α := α) (answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with | some _ => _ | _ => _) = _
-    cases split_http (α := α) (answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with
+    dsimp only [id_pure, id_run]
+    rw [show Rs.bytes (_ ++ "Connection: close\r\n\r\n") = request from rfl, w2_write (α := α) s request, ite_eq_left h]
+    show (match split_http (α := α) ((w2_put s request).answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with | some _ => _ | _ => _) = _
+    cases split_http (α := α) ((w2_put s request).answer.read_at_most (α := α) (512 * 1024 * 1024 + 65536)).1 with
     | none => rfl
     | some r => rfl
 

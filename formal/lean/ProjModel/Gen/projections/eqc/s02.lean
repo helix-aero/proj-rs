@@ -13,6 +13,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.eqc.Eqc.toKernel {α : Type} [Num α] (self : (Gen.projections.eqc.Eqc α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.eqc.Eqc.forward (α := α) self, inverse := Gen.projections.eqc.Eqc.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.eqc.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   let lat_ts := t'1.getD (0.0 : α)

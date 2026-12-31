@@ -6,8 +6,10 @@ import ProjModel.Gen.ellipsoid
 import ProjModel.Gen.engine.plan.s00
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.error
+import ProjModel.Gen.gpu.program
 import ProjModel.Gen.lcc.s00
 import ProjModel.Gen.merc.s00
+import ProjModel.Gen.proj.s00
 import ProjModel.Gen.projections.s00
 import ProjModel.Gen.tmerc.s00
 import ProjModel.Gen.tmerc_approx.s00
@@ -35,6 +37,7 @@ structure Gen.engine.Step (α : Type) where
   needs_pipeline_stack : Bool
   affine : (Bool → (Option (Gen.engine.plan.Affine α)))
   stack_op : (Bool → (Option Gen.engine.plan.StackOp))
+  lower_gpu : (Gen.proj.Direction → (Gen.gpu.program.GpuProgram α) → (Bool × (Gen.gpu.program.GpuProgram α)))
   forward_in_pipeline : ((Gen.engine.Coord α) → (Gen.engine.PipelineStack α) → (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))))
   inverse_in_pipeline : ((Gen.engine.Coord α) → (Gen.engine.PipelineStack α) → (Except Gen.engine.TransformError ((Gen.engine.Coord α) × (Gen.engine.PipelineStack α))))
   forward_batch : ((Array (Gen.engine.Coord α)) → (Array (Option Gen.engine.TransformError)) → ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))))
@@ -181,18 +184,114 @@ structure Gen.engine.Built (α : Type) where
   build : (Gen.engine.Params → (Gen.engine.Frame α) → (Except Gen.engine.CreateError (Gen.engine.Step α)))
 deriving Inhabited
 
+@[nospecialize] def Gen.engine.Step.lower_gpu' {α : Type} [Num α] (self : (Gen.engine.Step α)) (way : Gen.proj.Direction) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program := program
+  return (false, program)
+
 @[nospecialize] def Gen.engine.Step.pipeline_failure' {α : Type} [Num α] (self : (Gen.engine.Step α)) (u_coord : (Gen.engine.Coord α)) (u_inverse_chain : Bool) : (Option (Option String)) :=
   none
 
 @[nospecialize] def Gen.engine.CartStep.toStep {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.CartStep.forward (α := α) self, inverse := Gen.engine.CartStep.inverse (α := α) self, input_kind := Gen.engine.CartStep.input_kind (α := α) self, output_kind := Gen.engine.CartStep.output_kind (α := α) self, distance_ellipsoid := Gen.engine.CartStep.distance_ellipsoid (α := α) self, unit_projection := Gen.engine.CartStep.unit_projection (α := α) self, computes_height := Gen.engine.CartStep.computes_height (α := α) self }
-  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
+  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, lower_gpu := Gen.engine.Step.lower_gpu' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 @[nospecialize] def Gen.engine.build_cart {α : Type} [Num α] (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) :=
   .ok (Gen.engine.CartStep.toStep (α := α) ({ frame := frame } : (Gen.engine.CartStep α)))
 
+structure Gen.engine.Kernel (α : Type) where
+  forward : (α → α → (Except Gen.engine.TransformError (α × α)))
+  inverse : (α → α → (Except Gen.engine.TransformError (α × α)))
+  gpu_kernel : (Gen.proj.Direction → (Option (Gen.gpu.program.GpuOp α)))
+deriving Inhabited
+
+structure Gen.engine.Classic (α : Type) where
+  frame : (Gen.engine.Frame α)
+  kernel : (Gen.engine.Kernel α)
+  batch : (Option (Gen.engine.ProjectedBatch α))
+deriving Inhabited
+
+@[nospecialize] def Gen.engine.Classic.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Classic α) :=
+  ({ frame := frame, kernel := kernel, batch := none } : (Gen.engine.Classic α))
+
+@[nospecialize] def Gen.engine.Classic.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (α × α) :=
+  (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
+
+@[nospecialize] def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
+    return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+  let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
+  let (lam, phi) := t'1
+  let t'2 ← self.kernel.forward lam phi
+  let (x, y) := t'2
+  return ({ x := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * x) + self.frame.x0), y := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * y) + self.frame.y0), z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
+
+@[nospecialize] def Gen.engine.Classic.input_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Angular
+
+@[nospecialize] def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
+    return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+  let x := ((self.frame.to_meter * coord.x) - self.frame.x0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
+  let y := ((self.frame.to_meter * coord.y) - self.frame.y0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
+  let t'1 ← self.kernel.inverse x y
+  let (lam, phi) := t'1
+  let mut lam := lam
+  let mut phi := phi
+  lam := (lam + self.frame.from_greenwich) + self.frame.lam0
+  if ¬ (self.frame.over = true) then
+    lam := (Gen.angle.adjlon (α := α)) lam
+  if self.frame.geoc = true then
+    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
+  return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
+
+@[nospecialize] def Gen.engine.Classic.lower_gpu {α : Type} [Num α] (self : (Gen.engine.Classic α)) (way : Gen.proj.Direction) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program := program
+  let frame := self.frame
+  if (frame.over = true) ∨ (frame.geoc = true) then
+    return (false, program)
+  let some kernel := self.kernel.gpu_kernel way
+    | return (false, program)
+  let offset := frame.from_greenwich + frame.lam0
+  if way = Gen.proj.Direction.Inverse then
+    let t'2 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.new (α := α)) Gen.gpu.program.Opcode.PrepInv #[frame.to_meter, frame.x0, frame.y0, Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth])
+    program := t'2
+    let t'4 := Gen.gpu.program.GpuProgram.push (α := α) program kernel
+    program := t'4
+    let t'6 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.new (α := α)) Gen.gpu.program.Opcode.FinishInv #[offset])
+    program := t'6
+  else
+    let t'8 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.new (α := α)) Gen.gpu.program.Opcode.PrepFwd #[offset])
+    program := t'8
+    let t'10 := Gen.gpu.program.GpuProgram.push (α := α) program kernel
+    program := t'10
+    let t'12 := Gen.gpu.program.GpuProgram.push (α := α) program ((Gen.gpu.program.GpuOp.new (α := α)) Gen.gpu.program.Opcode.FinishFwd #[frame.fr_meter * (Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth), frame.fr_meter * frame.x0, frame.fr_meter * frame.y0])
+    program := t'12
+  return (true, program)
+
+@[nospecialize] def Gen.engine.Classic.output_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
+  Gen.engine.IoKind.Projected
+
+@[nospecialize] def Gen.engine.Classic.output_to_metre {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
+  self.frame.to_meter
+
+@[nospecialize] def Gen.engine.Classic.lam0 {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
+  self.frame.lam0
+
+@[nospecialize] def Gen.engine.Classic.unit_forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+  self.kernel.forward lam phi
+
+@[nospecialize] def Gen.engine.Classic.unit_inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  self.kernel.inverse x y
+
+@[nospecialize] def Gen.engine.Classic.toUnitForward {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Gen.engine.UnitForward α) :=
+  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.Classic.lam0 (α := α) self, unit_forward := Gen.engine.Classic.unit_forward (α := α) self, unit_inverse := Gen.engine.Classic.unit_inverse (α := α) self }
+  base
+
+@[nospecialize] def Gen.engine.Classic.unit_projection {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Option (Gen.engine.UnitProjection α)) :=
+  some ({ frame := self.frame, forward := Gen.engine.Classic.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
+
 @[nospecialize] def Gen.engine.Classic.toStep {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Gen.engine.Step α) :=
-  let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.Classic.forward (α := α) self, inverse := Gen.engine.Classic.inverse (α := α) self, input_kind := Gen.engine.Classic.input_kind (α := α) self, output_kind := Gen.engine.Classic.output_kind (α := α) self, distance_ellipsoid := Gen.engine.Classic.distance_ellipsoid (α := α) self, output_to_metre := Gen.engine.Classic.output_to_metre (α := α) self, unit_projection := Gen.engine.Classic.unit_projection (α := α) self }
+  let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.Classic.forward (α := α) self, inverse := Gen.engine.Classic.inverse (α := α) self, input_kind := Gen.engine.Classic.input_kind (α := α) self, output_kind := Gen.engine.Classic.output_kind (α := α) self, distance_ellipsoid := Gen.engine.Classic.distance_ellipsoid (α := α) self, output_to_metre := Gen.engine.Classic.output_to_metre (α := α) self, unit_projection := Gen.engine.Classic.unit_projection (α := α) self, lower_gpu := Gen.engine.Classic.lower_gpu (α := α) self }
   { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 structure Gen.engine.TmercBatch (α : Type) where
@@ -201,7 +300,7 @@ deriving Inhabited
 
 @[nospecialize] def Gen.engine.GeocentIdentity.toStep {α : Type} [Num α] (self : (Gen.engine.GeocentIdentity α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.GeocentIdentity.forward (α := α) self, inverse := Gen.engine.GeocentIdentity.inverse (α := α) self, input_kind := Gen.engine.GeocentIdentity.input_kind (α := α) self, output_kind := Gen.engine.GeocentIdentity.output_kind (α := α) self, distance_ellipsoid := Gen.engine.GeocentIdentity.distance_ellipsoid (α := α) self, unit_projection := Gen.engine.GeocentIdentity.unit_projection (α := α) self }
-  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
+  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, lower_gpu := Gen.engine.Step.lower_gpu' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 @[nospecialize] def Gen.engine.build_geocent {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   if (Gen.engine.Params.flag (α := α) params "break_cs2cs_recursion") = true then
@@ -217,7 +316,7 @@ deriving Inhabited
 
 @[nospecialize] def Gen.engine.LongLat.toStep {α : Type} [Num α] (self : (Gen.engine.LongLat α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.LongLat.forward (α := α) self, inverse := Gen.engine.LongLat.inverse (α := α) self, input_kind := Gen.engine.LongLat.input_kind (α := α) self, output_kind := Gen.engine.LongLat.output_kind (α := α) self, distance_ellipsoid := Gen.engine.LongLat.distance_ellipsoid (α := α) self }
-  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
+  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, output_to_metre := Gen.engine.Step.output_to_metre' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, lower_gpu := Gen.engine.Step.lower_gpu' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 @[nospecialize] def Gen.engine.build_longlat {α : Type} [Num α] (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) :=
   .ok (Gen.engine.LongLat.toStep (α := α) ({ frame := frame } : (Gen.engine.LongLat α)))
@@ -225,12 +324,15 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.approx_from_degrees {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (lon0_deg : α) (lat0_deg : α) (k0 : α) (x0 : α) (y0 : α) : (Except Gen.engine.CreateError (Gen.tmerc_approx.ApproxTmerc α)) :=
   Except.mapError (fun (_ : Gen.error.ProjectionError) => Gen.engine.CreateError.IllegalValue "tmerc") ((Gen.tmerc_approx.ApproxTmerc.try_new (α := α)) frame.earth lon0_deg lat0_deg k0 x0 y0)
 
+@[nospecialize] def Gen.engine.Kernel.gpu_kernel' {α : Type} [Num α] (self : (Gen.engine.Kernel α)) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuOp α)) :=
+  (let _ := way; none)
+
 @[nospecialize] def Gen.engine.exact_from_frame {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.tmerc.Tmerc α)) :=
   Except.mapError (fun (_ : Gen.error.ProjectionError) => Gen.engine.CreateError.IllegalValue "tmerc") ((Gen.tmerc.Tmerc.try_new (α := α)) frame.earth (Rs.toDegrees frame.lam0) (Rs.toDegrees frame.phi0) frame.k0 frame.x0 frame.y0)
 
 @[nospecialize] def Gen.engine.NativeProjected.toStep {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : (Gen.engine.Step α) :=
   let base : (Gen.engine.Step α) := { (default : (Gen.engine.Step α)) with forward := Gen.engine.NativeProjected.forward (α := α) self, inverse := Gen.engine.NativeProjected.inverse (α := α) self, input_kind := Gen.engine.NativeProjected.input_kind (α := α) self, output_kind := Gen.engine.NativeProjected.output_kind (α := α) self, distance_ellipsoid := Gen.engine.NativeProjected.distance_ellipsoid (α := α) self, output_to_metre := Gen.engine.NativeProjected.output_to_metre (α := α) self }
-  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
+  { base with angular_input_forward := Gen.engine.Step.angular_input_forward' (α := α) base, angular_output_forward := Gen.engine.Step.angular_output_forward' (α := α) base, degree_input_forward := Gen.engine.Step.degree_input_forward' (α := α) base, degree_output_forward := Gen.engine.Step.degree_output_forward' (α := α) base, pipeline_failure := Gen.engine.Step.pipeline_failure' (α := α) base, unit_projection := Gen.engine.Step.unit_projection' (α := α) base, computes_height := Gen.engine.Step.computes_height' (α := α) base, needs_pipeline_stack := Gen.engine.Step.needs_pipeline_stack' (α := α) base, affine := Gen.engine.Step.affine' (α := α) base, stack_op := Gen.engine.Step.stack_op' (α := α) base, lower_gpu := Gen.engine.Step.lower_gpu' (α := α) base, forward_in_pipeline := Gen.engine.Step.forward_in_pipeline' (α := α) base, inverse_in_pipeline := Gen.engine.Step.inverse_in_pipeline' (α := α) base, forward_batch := Gen.engine.Step.forward_batch' (α := α) base, inverse_batch := Gen.engine.Step.inverse_batch' (α := α) base }
 
 @[nospecialize] def Gen.engine.native_auto {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (exact' : (Gen.tmerc.Tmerc α)) (approx : (Gen.tmerc_approx.ApproxTmerc α)) (lam0 : α) (x0 : α) (y0 : α) (ra : α) : (Gen.engine.Step α) :=
   (let inverse_exact := exact'; Gen.engine.NativeProjected.toStep (α := α) ((Gen.engine.NativeProjected.new (α := α)) frame (fun (lon : α) (lat : α) => (let lam := (Gen.angle.adjlon (α := α)) (((Gen.angle.adjlon (α := α)) lon) - lam0); if (Num.abs lam) > (Rs.toRadians (3.0 : α)) then (Gen.tmerc.Tmerc.forward_rad (α := α) exact' lon lat) else (Gen.tmerc_approx.ApproxTmerc.forward (α := α) approx lon lat))) (fun (xy : (Gen.coord.Projected α)) => (let x := (xy.east - x0) * ra; let y := (xy.north - y0) * ra; if (Num.abs x) > ((0.053 : α) - (((0.022 : α) * y) * y)) then (Gen.tmerc.Tmerc.inverse (α := α) inverse_exact xy) else (Gen.tmerc_approx.ApproxTmerc.inverse (α := α) approx xy)))))
@@ -257,6 +359,12 @@ deriving Inhabited
     if (Rs.idx kinds index) = UNKNOWN then
       kinds := Rs.setIdx kinds index ((Rs.idx kinds (index - (1 : Int))).2, (Rs.idx kinds (index - (1 : Int))).2)
   return kinds
+
+@[nospecialize] def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
+  let mut self := self
+  if ¬ (self.frame.over = true) then
+    self := ({ self with batch := some batch } : (Gen.engine.Classic α))
+  return self
 
 structure Gen.engine.MercBatch (α : Type) where
   f0 : (Gen.merc.Mercator α)

@@ -27,8 +27,4 @@ namespace ProjModel
   let phi := if t ≥ (1.0 : α) then (if y < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)) else (Num.asin y)
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.cea.Cea.toKernel {α : Type} [Num α] (self : (Gen.projections.cea.Cea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.cea.Cea.forward (α := α) self, inverse := Gen.projections.cea.Cea.inverse (α := α) self }
-  base
-
 end ProjModel

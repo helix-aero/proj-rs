@@ -17,10 +17,6 @@ namespace ProjModel
 @[nospecialize] def Gen.tmerc.Tmerc.Kernel_inverse {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (Gen.tmerc.Tmerc.inv_unit (α := α) self x y)
 
-@[nospecialize] def Gen.tmerc.Tmerc.toKernel {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.tmerc.Tmerc.Kernel_forward (α := α) self, inverse := Gen.tmerc.Tmerc.Kernel_inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.tmerc.Tmerc.gpu_op {α : Type} [Num α] (self : (Gen.tmerc.Tmerc α)) (way : Gen.proj.Direction) : (Gen.gpu.program.GpuOp α) := Id.run do
   let mut constants := #[self.qn, self.zb]
   for table in #[self.cbg, self.cgb, self.gtu, self.utg] do

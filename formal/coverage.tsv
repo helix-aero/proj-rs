@@ -121,25 +121,40 @@ src/bin/bench.rs	bin::bench_main::GIE_PASSES	const	1	translated	text read from t
 src/bin/bench.rs	bin::bench_main::N	const	1	translated	
 src/bin/bench.rs	bin::bench_main::REPEATS	const	1	translated	
 src/bin/bench.rs	bin::bench_main::TRIALS	const	1	translated	
-src/bin/bench.rs	bin::bench_main::catalogue_cases	fn	27	no	measures time
-src/bin/bench.rs	bin::bench_main::facade_cases	fn	24	no	measures time
+src/bin/bench.rs	bin::bench_main::catalogue_cases	fn	24	translated	panic
+src/bin/bench.rs	bin::bench_main::check_same_output	fn	26	translated	panic
+src/bin/bench.rs	bin::bench_main::facade_cases	fn	24	translated	panic
 src/bin/bench.rs	bin::bench_main::facade_inputs	fn	13	translated	panic
-src/bin/bench.rs	bin::bench_main::gpu_cases	fn	47	no	measures time
+src/bin/bench.rs	bin::bench_main::gpu_cases	fn	52	translated	panic
 src/bin/bench.rs	bin::bench_main::grid	fn	12	translated	
-src/bin/bench.rs	bin::bench_main::libproj_facade	fn	13	no	measures time
-src/bin/bench.rs	bin::bench_main::libproj_ratios	fn	11	no	measures time
-src/bin/bench.rs	bin::bench_main::main	fn	200	no	measures time
+src/bin/bench.rs	bin::bench_main::libproj_facade	fn	10	translated	
+src/bin/bench.rs	bin::bench_main::libproj_facade_linked	fn	20	translated	panic,the program that times the C library is not waited for at the end
+src/bin/bench.rs	bin::bench_main::libproj_ratios	fn	7	translated	
+src/bin/bench.rs	bin::bench_main::libproj_ratios_linked	fn	22	translated	
+src/bin/bench.rs	bin::bench_main::main	fn	194	translated	panic
 src/bin/bench.rs	bin::bench_main::median	fn	4	translated	
-src/bin/bench.rs	bin::bench_main::per_point	fn	6	no	measures time
-src/bin/bench.rs	bin::bench_main::scalar_pair	fn	17	no	measures time
-src/bin/bench.rs	bin::bench_main::time_stable	fn	20	no	measures time
+src/bin/bench.rs	bin::bench_main::per_point	fn	4	translated	
+src/bin/bench.rs	bin::bench_main::scalar_pair	fn	16	translated	assert
+src/bin/bench.rs	bin::bench_main::time_batch	fn	10	translated	
+src/bin/bench.rs	bin::bench_main::time_stable	fn	16	translated	
 src/bin/bench.rs	bin::bench_main::unit	fn	7	translated	
 src/bin/support/bench_billion.rs	bin::bench_main::billion::CHUNK	const	2	translated	
 src/bin/support/bench_billion.rs	bin::bench_main::billion::TOTAL	const	2	translated	
-src/bin/support/bench_billion.rs	bin::bench_main::billion::proj_rs	fn	14	no	measures time
+src/bin/support/bench_billion.rs	bin::bench_main::billion::libproj	fn	14	translated	panic
+src/bin/support/bench_billion.rs	bin::bench_main::billion::libproj_without_libproj	fn	3	translated	
+src/bin/support/bench_billion.rs	bin::bench_main::billion::proj_rs	fn	14	translated	panic
 src/bin/support/bench_billion.rs	bin::bench_main::billion::refill	fn	12	translated	
-src/bin/support/bench_billion.rs	bin::bench_main::billion::seconds	fn	11	no	measures time
+src/bin/support/bench_billion.rs	bin::bench_main::billion::seconds	fn	15	translated	the points after the last pass are given back with the time
 src/bin/support/bench_billion.rs	bin::bench_main::billion::source	fn	5	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer	struct	4	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::ask	fn	16	translated	panic
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::billion	fn	14	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::drop	fn	3	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::facade	fn	14	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::pipeline	fn	15	translated	
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::points	fn	6	translated	panic
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::start	fn	5	translated	panic
+src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::UtmCheck	enum	8	translated	
 src/bin/cct.rs	bin::cct::Columns	enum	7	translated	
 src/bin/cct.rs	bin::cct::DEFAULT_ANGLE_DECIMALS	const	1	translated	
 src/bin/cct.rs	bin::cct::DEFAULT_DISTANCE_DECIMALS	const	1	translated	
@@ -381,13 +396,13 @@ src/bin/gpu_bench.rs	bin::gpu_bench_main::FRANCE	const	1	translated
 src/bin/gpu_bench.rs	bin::gpu_bench_main::Options	struct	4	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::WORLD	const	1	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::ZONE_31	const	1	translated	
-src/bin/gpu_bench.rs	bin::gpu_bench_main::cpu	fn	8	no	measures the GPU
-src/bin/gpu_bench.rs	bin::gpu_bench_main::cpu_times	fn	42	no	measures the GPU
-src/bin/gpu_bench.rs	bin::gpu_bench_main::cycle	fn	3	no	measures the GPU
-src/bin/gpu_bench.rs	bin::gpu_bench_main::describe	fn	11	no	measures the GPU
-src/bin/gpu_bench.rs	bin::gpu_bench_main::inputs	fn	11	no	measures the GPU
+src/bin/gpu_bench.rs	bin::gpu_bench_main::cpu	fn	4	translated	
+src/bin/gpu_bench.rs	bin::gpu_bench_main::cpu_times	fn	47	translated	the images of the last passes are given back with the times
+src/bin/gpu_bench.rs	bin::gpu_bench_main::cycle	fn	3	translated	
+src/bin/gpu_bench.rs	bin::gpu_bench_main::describe	fn	11	translated	
+src/bin/gpu_bench.rs	bin::gpu_bench_main::inputs	fn	11	translated	panic
 src/bin/gpu_bench.rs	bin::gpu_bench_main::lcg	fn	6	translated	panic
-src/bin/gpu_bench.rs	bin::gpu_bench_main::main	fn	200	no	measures the GPU
+src/bin/gpu_bench.rs	bin::gpu_bench_main::main	fn	197	translated	ascii case,panic
 src/bin/gpu_bench.rs	bin::gpu_bench_main::median	fn	4	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::ns_per_point	fn	8	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::parse_args	fn	26	translated	fuel,panic
@@ -485,9 +500,10 @@ src/bin/support/serve.rs	bin::serve::grid_dirs	fn	16	translated
 src/bin/support/serve.rs	bin::serve::grid_is_local	fn	4	translated	
 src/bin/support/serve.rs	bin::serve::grid_item	fn	33	translated	
 src/bin/support/serve.rs	bin::serve::grids_of	fn	21	translated	
-src/bin/support/serve.rs	bin::serve::handle	fn	51	no	a socket
+src/bin/support/serve.rs	bin::serve::handle	fn	34	translated	lossy text cut at the first bad byte
 src/bin/support/serve.rs	bin::serve::has_unsigned_group	fn	8	translated	
 src/bin/support/serve.rs	bin::serve::header_value	fn	12	translated	
+src/bin/support/serve.rs	bin::serve::headers	fn	20	translated	fuel
 src/bin/support/serve.rs	bin::serve::index	fn	19	translated	
 src/bin/support/serve.rs	bin::serve::intersects	fn	7	translated	
 src/bin/support/serve.rs	bin::serve::is_horizontal	fn	11	translated	
@@ -509,7 +525,8 @@ src/bin/support/serve.rs	bin::serve::remote_grids	fn	54	translated	ascii case
 src/bin/support/serve.rs	bin::serve::remote_grids_without_network	fn	3	translated	
 src/bin/support/serve.rs	bin::serve::reply	fn	8	translated	
 src/bin/support/serve.rs	bin::serve::route	fn	14	translated	
-src/bin/support/serve.rs	bin::serve::run	fn	45	opaque	opaque: type of a block value: match TcpListener :: bind (("127.0.0.1" , port)) { Ok (l) =>
+src/bin/support/serve.rs	bin::serve::run	fn	42	translated	fuel,what bin.serve.served leaves is not kept,what each caller is told is in `served`
+src/bin/support/serve.rs	bin::serve::served	fn	10	translated	
 src/bin/support/serve.rs	bin::serve::spans	fn	8	translated	
 src/bin/support/serve.rs	bin::serve::status	fn	18	translated	
 src/bin/support/serve.rs	bin::serve::transform	fn	62	translated	
@@ -781,7 +798,7 @@ src/engine.rs	engine::Classic::input_kind	fn	3	translated
 src/engine.rs	engine::Classic::inverse	fn	26	translated	
 src/engine.rs	engine::Classic::inverse_batch	fn	6	translated	
 src/engine.rs	engine::Classic::lam0	fn	3	translated	
-src/engine.rs	engine::Classic::lower_gpu	fn	35	no	a step of the GPU path, of a method that the record of the model has not
+src/engine.rs	engine::Classic::lower_gpu	fn	35	translated	
 src/engine.rs	engine::Classic::new	fn	7	translated	
 src/engine.rs	engine::Classic::output_kind	fn	3	translated	
 src/engine.rs	engine::Classic::output_to_metre	fn	3	translated	
@@ -825,6 +842,7 @@ src/engine.rs	engine::Item::is_used	fn	3	translated
 src/engine.rs	engine::Item::mark_used	fn	5	translated	
 src/engine.rs	engine::Item::new	fn	9	translated	
 src/engine.rs	engine::Kernel	trait	23	translated	
+src/engine.rs	engine::Kernel::gpu_kernel	fn	6	translated	
 src/engine.rs	engine::LatitudeMean	enum	5	translated	
 src/engine.rs	engine::LccBatch	struct	2	translated	
 src/engine.rs	engine::LccBatch::forward	fn	8	translated	
@@ -868,7 +886,7 @@ src/engine.rs	engine::Operation::forward_batch	fn	8	translated
 src/engine.rs	engine::Operation::has_inverse	fn	6	translated	
 src/engine.rs	engine::Operation::inverse	fn	8	translated	
 src/engine.rs	engine::Operation::inverse_batch	fn	8	translated	
-src/engine.rs	engine::Operation::lower_gpu	fn	9	no	a step of the GPU path, of a method that the record of the model has not
+src/engine.rs	engine::Operation::lower_gpu	fn	9	translated	
 src/engine.rs	engine::Operation::output_to_metre	fn	4	translated	
 src/engine.rs	engine::Operation::parameters	fn	6	translated	
 src/gie_api.rs	engine::Operation::roundtrip	fn	48	translated	
@@ -907,7 +925,7 @@ src/engine.rs	engine::Pipeline::input_kind	fn	3	translated
 src/engine.rs	engine::Pipeline::inverse	fn	6	translated	state behind a lock not kept
 src/engine.rs	engine::Pipeline::inverse_batch	fn	14	translated	
 src/engine.rs	engine::Pipeline::lock_stack	fn	5	translated	
-src/engine.rs	engine::Pipeline::lower_gpu	fn	13	no	a step of the GPU path, of a method that the record of the model has not
+src/engine.rs	engine::Pipeline::lower_gpu	fn	13	translated	
 src/engine.rs	engine::Pipeline::output_kind	fn	3	translated	
 src/engine.rs	engine::Pipeline::pipeline_failure	fn	7	translated	
 src/engine.rs	engine::PipelineStack	struct	9	translated	
@@ -928,6 +946,7 @@ src/engine.rs	engine::Step::forward_batch	fn	21	translated	assert
 src/engine.rs	engine::Step::forward_in_pipeline	fn	13	translated	
 src/engine.rs	engine::Step::inverse_batch	fn	16	translated	assert
 src/engine.rs	engine::Step::inverse_in_pipeline	fn	13	translated	
+src/engine.rs	engine::Step::lower_gpu	fn	8	translated	
 src/engine.rs	engine::Step::needs_pipeline_stack	fn	4	translated	
 src/engine.rs	engine::Step::output_to_metre	fn	6	translated	
 src/engine.rs	engine::Step::pipeline_failure	fn	5	translated	
@@ -1218,7 +1237,7 @@ src/projections/plan.rs	engine::plan::StackOp	struct	6	translated
 src/projections/plan.rs	engine::plan::StackOp::new	fn	3	translated	
 src/projections/plan.rs	engine::plan::axis_of	fn	8	translated	
 src/projections/plan.rs	engine::plan::flush	fn	5	translated	
-src/projections/plan.rs	engine::plan::lower_gpu	fn	10	no	a step of the GPU path, of a method that the record of the model has not
+src/projections/plan.rs	engine::plan::lower_gpu	fn	16	translated	
 src/projections/plan.rs	engine::plan::plan	fn	27	translated	
 src/projections/plan.rs	engine::plan::run	fn	12	translated	
 src/projections/plan.rs	engine::plan::run_batch	fn	31	translated	
@@ -1468,28 +1487,28 @@ src/gpu/array.rs	gpu::array::GpuReport	struct	10	translated
 src/gpu/array.rs	gpu::array::GpuReport::warning	fn	6	translated	
 src/gpu/array.rs	gpu::array::all_on_cpu	fn	23	translated	
 src/gpu/array.rs	gpu::array::cpu_block	fn	21	translated	panic
-src/gpu/array.rs	gpu::array::land	fn	39	no	runs on the GPU
+src/gpu/array.rs	gpu::array::land	fn	20	translated	
 src/gpu/device.rs	gpu::device::Block	enum	8	translated	
 src/gpu/device.rs	gpu::device::Failures	struct	7	translated	
-src/gpu/device.rs	gpu::device::Flight	struct	8	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Flight::receive	fn	36	no	runs on the GPU
+src/gpu/device.rs	gpu::device::Flight	struct	8	translated	
+src/gpu/device.rs	gpu::device::Flight::receive	fn	26	translated	
 src/gpu/device.rs	gpu::device::GROUP	const	2	translated	
-src/gpu/device.rs	gpu::device::GpuContext	struct	14	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::adapter_name	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::backend	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::chunk_points	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::fmt	fn	9	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::held_bytes	fn	6	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::new	fn	8	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::options	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::pool	fn	3	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::precision	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::release_buffers	fn	4	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::session	fn	30	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::shared	fn	10	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::threads	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::transfer	fn	5	no	runs on the GPU
-src/gpu/device.rs	gpu::device::GpuContext::with_options	fn	112	no	runs on the GPU
+src/gpu/device.rs	gpu::device::GpuContext	struct	13	translated	
+src/gpu/device.rs	gpu::device::GpuContext::adapter_name	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::backend	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::chunk_points	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::fmt	fn	9	translated	
+src/gpu/device.rs	gpu::device::GpuContext::held_bytes	fn	6	translated	
+src/gpu/device.rs	gpu::device::GpuContext::new	fn	8	translated	
+src/gpu/device.rs	gpu::device::GpuContext::options	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::pool	fn	3	translated	
+src/gpu/device.rs	gpu::device::GpuContext::precision	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::release_buffers	fn	4	translated	
+src/gpu/device.rs	gpu::device::GpuContext::session	fn	26	translated	fuel
+src/gpu/device.rs	gpu::device::GpuContext::shared	fn	9	translated	the context is a new one each time: the first one is not kept
+src/gpu/device.rs	gpu::device::GpuContext::threads	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::transfer	fn	5	translated	
+src/gpu/device.rs	gpu::device::GpuContext::with_options	fn	70	translated	panic
 src/gpu/device.rs	gpu::device::GpuError	enum	12	translated	
 src/gpu/device.rs	gpu::device::GpuError::fmt	fn	8	translated	
 src/gpu/device.rs	gpu::device::GpuOptions	struct	24	translated	
@@ -1501,10 +1520,10 @@ src/gpu/device.rs	gpu::device::GpuOptions::with_precision	fn	6	translated
 src/gpu/device.rs	gpu::device::GpuOptions::with_threads	fn	6	translated	
 src/gpu/device.rs	gpu::device::GpuOptions::with_transfer	fn	6	translated	
 src/gpu/device.rs	gpu::device::IN_FLIGHT	const	2	translated	
-src/gpu/device.rs	gpu::device::Link	struct	10	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Link::failed	fn	9	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Link::failures	fn	7	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Link::wait	fn	9	no	runs on the GPU
+src/gpu/device.rs	gpu::device::Link	struct	6	translated	
+src/gpu/device.rs	gpu::device::Link::failed	fn	9	translated	
+src/gpu/device.rs	gpu::device::Link::failures	fn	4	translated	
+src/gpu/device.rs	gpu::device::Link::wait	fn	9	translated	
 src/gpu/device.rs	gpu::device::Loaded	struct	7	translated	
 src/gpu/device.rs	gpu::device::PARAMS_BYTES	const	3	translated	
 src/gpu/device.rs	gpu::device::POINT	const	2	translated	
@@ -1514,32 +1533,32 @@ src/gpu/device.rs	gpu::device::Precision	enum	9	translated
 src/gpu/device.rs	gpu::device::Room	struct	7	translated	
 src/gpu/device.rs	gpu::device::Room::holds	fn	3	translated	
 src/gpu/device.rs	gpu::device::Room::of	fn	8	translated	
-src/gpu/device.rs	gpu::device::Session	struct	9	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::capacity	fn	4	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::drop	fn	9	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::has_room	fn	4	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::precision	fn	4	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::receive	fn	14	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::send	fn	13	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Session::time_dispatches	fn	21	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot	struct	26	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::bytes	fn	8	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::dispatch	fn	43	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::load	fn	29	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::new	fn	54	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::send	fn	25	no	runs on the GPU
-src/gpu/device.rs	gpu::device::Slot::write	fn	37	no	runs on the GPU
+src/gpu/device.rs	gpu::device::Session	struct	8	translated	
+src/gpu/device.rs	gpu::device::Session::capacity	fn	4	translated	
+src/gpu/device.rs	gpu::device::Session::drop	fn	9	translated	the pool is given back, the context does not keep it
+src/gpu/device.rs	gpu::device::Session::has_room	fn	4	translated	
+src/gpu/device.rs	gpu::device::Session::precision	fn	4	translated	
+src/gpu/device.rs	gpu::device::Session::receive	fn	10	translated	
+src/gpu/device.rs	gpu::device::Session::send	fn	11	translated	
+src/gpu/device.rs	gpu::device::Session::time_dispatches	fn	19	translated	
+src/gpu/device.rs	gpu::device::Slot	struct	15	translated	
+src/gpu/device.rs	gpu::device::Slot::bytes	fn	8	translated	
+src/gpu/device.rs	gpu::device::Slot::dispatch	fn	32	translated	
+src/gpu/device.rs	gpu::device::Slot::load	fn	26	translated	
+src/gpu/device.rs	gpu::device::Slot::new	fn	31	translated	
+src/gpu/device.rs	gpu::device::Slot::send	fn	18	translated	
+src/gpu/device.rs	gpu::device::Slot::write	fn	25	translated	
 src/gpu/device.rs	gpu::device::THREAD_POINTS	const	3	translated	
 src/gpu/device.rs	gpu::device::Transfer	enum	10	translated	
-src/gpu/device.rs	gpu::device::buffer	fn	9	no	runs on the GPU
-src/gpu/device.rs	gpu::device::build	fn	45	no	runs on the GPU
+src/gpu/device.rs	gpu::device::buffer	fn	3	translated	
+src/gpu/device.rs	gpu::device::build	fn	29	translated	
 src/gpu/device.rs	gpu::device::decode	fn	14	translated	
-src/gpu/device.rs	gpu::device::double_float_exact	fn	22	no	runs on the GPU
+src/gpu/device.rs	gpu::device::double_float_exact	fn	25	translated	
 src/gpu/device.rs	gpu::device::encode	fn	19	translated	
-src/gpu/device.rs	gpu::device::entry	fn	6	no	runs on the GPU
-src/gpu/device.rs	gpu::device::fill	fn	20	no	runs on the GPU
-src/gpu/device.rs	gpu::device::map	fn	12	no	runs on the GPU
-src/gpu/device.rs	gpu::device::mapped	fn	6	no	runs on the GPU
+src/gpu/device.rs	gpu::device::entry	fn	3	translated	
+src/gpu/device.rs	gpu::device::fill	fn	9	translated	
+src/gpu/device.rs	gpu::device::map	fn	4	translated	
+src/gpu/device.rs	gpu::device::mapped	fn	6	translated	
 src/gpu/device.rs	gpu::device::share	fn	6	translated	
 src/gpu/program.rs	gpu::program::Encoded	struct	8	translated	
 src/gpu/program.rs	gpu::program::GpuOp	struct	7	translated	
@@ -1555,12 +1574,12 @@ src/gpu/program.rs	gpu::program::Opcode::code	fn	15	translated
 src/gpu/program.rs	gpu::program::Swap	enum	8	translated	
 src/gpu/shader.rs	gpu::shader::Product	enum	10	translated	
 src/gpu/shader.rs	gpu::shader::factorial	fn	3	translated	
-src/gpu/shader.rs	gpu::shader::generated	fn	81	no	runs on the GPU
-src/gpu/shader.rs	gpu::shader::horner	fn	15	no	runs on the GPU
-src/gpu/shader.rs	gpu::shader::konst	fn	10	no	runs on the GPU
-src/gpu/shader.rs	gpu::shader::konst_part	fn	7	no	runs on the GPU
+src/gpu/shader.rs	gpu::shader::generated	fn	81	translated	
+src/gpu/shader.rs	gpu::shader::horner	fn	15	translated	
+src/gpu/shader.rs	gpu::shader::konst	fn	14	translated	
+src/gpu/shader.rs	gpu::shader::konst_part	fn	7	translated	
 src/gpu/shader.rs	gpu::shader::precision_io	fn	15	translated	
-src/gpu/shader.rs	gpu::shader::source	fn	28	no	runs on the GPU
+src/gpu/shader.rs	gpu::shader::source	fn	28	translated	text read from the file
 src/gpu/shader.rs	gpu::shader::split	fn	16	translated	
 src/gpu/shader.rs	gpu::shader::split3	fn	23	translated	
 src/grid_file.rs	grid_file::GridFile	enum	6	translated	
@@ -5292,24 +5311,28 @@ src/network_http.rs	network_http::HttpTarget	struct	6	translated
 src/network_http.rs	network_http::HttpTarget::uri_host	fn	8	translated	
 src/network_http.rs	network_http::LAST_TRANSIENT	const	1	translated	
 src/network_http.rs	network_http::bypasses_proxy	fn	11	translated	
-src/network_http.rs	network_http::connect	fn	20	no	a socket
+src/network_http.rs	network_http::connect	fn	18	translated	
 src/network_http.rs	network_http::decode_chunks	fn	25	translated	fuel,panic
 src/network_http.rs	network_http::header_value	fn	6	translated	
-src/network_http.rs	network_http::http_exchange	fn	17	opaque	opaque: type TcpStream
+src/network_http.rs	network_http::http_exchange	fn	18	translated	
 src/network_http.rs	network_http::http_fetch	fn	28	translated	
 src/network_http.rs	network_http::http_get_validated	fn	13	translated	
 src/network_http.rs	network_http::https_proxy	fn	19	translated	
 src/network_http.rs	network_http::io_step	fn	19	translated	
 src/network_http.rs	network_http::last_fetch_transient	fn	7	translated	flag of the thread at its first value
 src/network_http.rs	network_http::note_transient	fn	4	translated	
-src/network_http.rs	network_http::open_tunnel	fn	28	no	a socket
+src/network_http.rs	network_http::open_tunnel	fn	37	translated	fuel
 src/network_http.rs	network_http::parse_http_url	fn	24	translated	
 src/network_http.rs	network_http::read_http	fn	29	translated	
 src/network_http.rs	network_http::resolve_location	fn	16	translated	
 src/network_http.rs	network_http::split_host_port	fn	28	translated	
 src/network_http.rs	network_http::split_http	fn	30	translated	
+src/network_http.rs	network_http::tunnel_status	fn	6	translated	
 formal/extract/model/outside.rs	outside::CString	struct	1	translated	
 formal/extract/model/outside.rs	outside::CString::new	fn	6	translated	
+formal/extract/model/outside.rs	outside::Clock	struct	6	translated	
+formal/extract/model/outside.rs	outside::Clock::read	fn	6	translated	
+formal/extract/model/outside.rs	outside::Clock::started	fn	3	translated	
 formal/extract/model/outside.rs	outside::Connection	struct	5	translated	
 formal/extract/model/outside.rs	outside::Connection::backup	fn	5	translated	
 formal/extract/model/outside.rs	outside::Connection::execute	fn	6	translated	
@@ -5587,6 +5610,7 @@ formal/extract/model/outside.rs	outside::PacketMask::not	fn	3	translated
 formal/extract/model/outside.rs	outside::PacketMask::or	fn	3	translated	
 formal/extract/model/outside.rs	outside::PacketToken	struct	5	translated	
 formal/extract/model/outside.rs	outside::PacketToken::vectorize	fn	3	translated	
+formal/extract/model/outside.rs	outside::Pipeline	struct	6	translated	
 formal/extract/model/outside.rs	outside::Register	struct	5	translated	
 formal/extract/model/outside.rs	outside::Register::compared	fn	3	translated	
 formal/extract/model/outside.rs	outside::Register::each	fn	3	translated	
@@ -5621,7 +5645,16 @@ formal/extract/model/outside.rs	outside::Statement::exists	fn	4	translated
 formal/extract/model/outside.rs	outside::Statement::query	fn	4	translated	
 formal/extract/model/outside.rs	outside::Statement::query_map	fn	4	translated	
 formal/extract/model/outside.rs	outside::Statement::query_row	fn	3	translated	
-formal/extract/model/outside.rs	outside::Stream	struct	6	translated	
+formal/extract/model/outside.rs	outside::Stream	struct	7	translated	
+formal/extract/model/outside.rs	outside::Stream::connect	fn	8	translated	
+formal/extract/model/outside.rs	outside::Stream::end	fn	7	translated	
+formal/extract/model/outside.rs	outside::Stream::open	fn	5	translated	
+formal/extract/model/outside.rs	outside::Stream::read_byte	fn	11	translated	
+formal/extract/model/outside.rs	outside::Stream::read_exact_len	fn	9	translated	
+formal/extract/model/outside.rs	outside::Stream::read_line	fn	15	translated	
+formal/extract/model/outside.rs	outside::Stream::secure	fn	8	translated	lossy text cut at the first bad byte
+formal/extract/model/outside.rs	outside::Stream::start	fn	8	translated	
+formal/extract/model/outside.rs	outside::Stream::write_all	fn	9	translated	
 formal/extract/model/outside.rs	outside::TINFLStatus	enum	6	translated	
 formal/extract/model/outside.rs	outside::TINFL_FLAG_HAS_MORE_INPUT	const	1	translated	
 formal/extract/model/outside.rs	outside::TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF	const	1	translated	
@@ -5664,9 +5697,12 @@ formal/extract/model/outside.rs	outside::built_with	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::byte_at	fn	6	translated	
 formal/extract/model/outside.rs	outside::cache_base	fn	3	translated	
 formal/extract/model/outside.rs	outside::cache_opens	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::callers	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::cell_of	fn	13	translated	
 formal/extract/model/outside.rs	outside::compares	fn	15	translated	
+formal/extract/model/outside.rs	outside::cores	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::create_dir_all	fn	4	translated	
+formal/extract/model/outside.rs	outside::cut	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::database	fn	9	translated	
 formal/extract/model/outside.rs	outside::decompress	fn	17	translated	
 formal/extract/model/outside.rs	outside::elapsed	fn	3	translated	the outside
@@ -5675,18 +5711,33 @@ formal/extract/model/outside.rs	outside::empty_sink	fn	3	translated
 formal/extract/model/outside.rs	outside::entries	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::environment	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::executable	fn	2	translated	the outside
+formal/extract/model/outside.rs	outside::exponent_form	fn	25	translated	
 formal/extract/model/outside.rs	outside::extension	fn	8	translated	
 formal/extract/model/outside.rs	outside::file_bytes	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::file_stem	fn	8	translated	
 formal/extract/model/outside.rs	outside::first_of	fn	10	translated	
+formal/extract/model/outside.rs	outside::gpu_adapter	fn	4	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_computed	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_device	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_mapped	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_polled	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_reason	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_reports	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_submitted	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_uploads	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_viewed	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::gpu_waited	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::has_unit	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::has_vfs	fn	2	translated	the outside
+formal/extract/model/outside.rs	outside::heard	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::if_writable	fn	7	translated	
 formal/extract/model/outside.rs	outside::inflated	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::inode	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::is_dir	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::is_file	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::key_of	fn	10	translated	lossy text cut at the first bad byte
+formal/extract/model/outside.rs	outside::linked_libproj	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::listen	fn	7	translated	
 formal/extract/model/outside.rs	outside::modified	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::named	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::nanoseconds	fn	3	translated	the outside
@@ -5702,17 +5753,26 @@ formal/extract/model/outside.rs	outside::remove_file	fn	3	translated
 formal/extract/model/outside.rs	outside::rename	fn	3	translated	
 formal/extract/model/outside.rs	outside::round_even	fn	15	translated	
 formal/extract/model/outside.rs	outside::rounded	fn	8	translated	
+formal/extract/model/outside.rs	outside::seconds_of	fn	4	translated	
 formal/extract/model/outside.rs	outside::shifted_left	fn	3	translated	
 formal/extract/model/outside.rs	outside::signed	fn	4	translated	
 formal/extract/model/outside.rs	outside::since_epoch	fn	8	translated	
 formal/extract/model/outside.rs	outside::single_bytes	fn	20	translated	
 formal/extract/model/outside.rs	outside::size_of_kind	fn	9	translated	
+formal/extract/model/outside.rs	outside::sized	fn	6	translated	
 formal/extract/model/outside.rs	outside::spawned	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::split_paths	fn	4	translated	
+formal/extract/model/outside.rs	outside::system_error	fn	14	translated	
+formal/extract/model/outside.rs	outside::ticks	fn	3	translated	the outside
 formal/extract/model/outside.rs	outside::unix_seconds	fn	2	translated	the outside
+formal/extract/model/outside.rs	outside::unreached	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::unsecured	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::unsent	fn	3	translated	the outside
+formal/extract/model/outside.rs	outside::uploaded	fn	9	translated	
 formal/extract/model/outside.rs	outside::var	fn	7	translated	
 formal/extract/model/outside.rs	outside::var_os	fn	4	translated	
 formal/extract/model/outside.rs	outside::whole_file	fn	7	translated	
+formal/extract/model/outside.rs	outside::word_bytes	fn	12	translated	
 formal/extract/model/outside.rs	outside::wrapped	fn	4	translated	
 formal/extract/model/outside.rs	outside::writable	fn	2	translated	the outside
 formal/extract/model/outside.rs	outside::write	fn	3	translated	
@@ -5739,8 +5799,8 @@ src/proj/bounds.rs	proj::Proj::axis_order	fn	43	translated
 src/proj/bounds.rs	proj::Proj::bounds	fn	51	translated	
 src/proj.rs	proj::Proj::convert	fn	18	translated	
 src/proj.rs	proj::Proj::convert_array	fn	28	translated	
-src/gpu/array.rs	proj::Proj::convert_array_gpu	fn	28	no	uses gpu::device::GpuContext
-src/gpu/array.rs	proj::Proj::convert_array_gpu_in	fn	101	no	path VecDeque::with_capacity
+src/gpu/array.rs	proj::Proj::convert_array_gpu	fn	28	translated	
+src/gpu/array.rs	proj::Proj::convert_array_gpu_in	fn	98	translated	fuel
 src/proj.rs	proj::Proj::convert_iter	fn	23	translated	
 src/proj.rs	proj::Proj::convert_xyz	fn	13	translated	
 src/proj.rs	proj::Proj::convert_xyzt	fn	20	translated	
@@ -5760,8 +5820,8 @@ src/proj_info.rs	proj::Proj::fmt	fn	11	translated
 src/proj.rs	proj::Proj::force_over	fn	7	translated	
 src/proj.rs	proj::Proj::from_str	fn	3	translated	
 src/proj.rs	proj::Proj::get_url_endpoint	fn	9	translated	
-src/gpu/array.rs	proj::Proj::gpu_dispatch_seconds	fn	21	no	uses gpu::device::GpuContext
-src/proj.rs	proj::Proj::gpu_program	fn	12	no	a step of the GPU path, of a method that the record of the model has not
+src/gpu/array.rs	proj::Proj::gpu_dispatch_seconds	fn	21	translated	
+src/proj.rs	proj::Proj::gpu_program	fn	12	translated	
 src/proj.rs	proj::Proj::grids_needed	fn	29	translated	
 src/proj.rs	proj::Proj::has_inverse	fn	7	translated	
 src/proj.rs	proj::Proj::is_equivalent_to	fn	15	translated	
@@ -5942,7 +6002,7 @@ src/proj_iso.rs	proj_iso::IsoPipeline::has_inverse	fn	16	translated	what iso1911
 src/proj_iso.rs	proj_iso::IsoPipeline::is_alternatives	fn	4	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::is_equivalent_to	fn	12	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::is_switched	fn	3	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::lower_gpu	fn	27	no	a step of the GPU path, of a method that the record of the model has not
+src/proj_iso.rs	proj_iso::IsoPipeline::lower_gpu	fn	27	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map	fn	9	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_batch	fn	50	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_dated	fn	12	translated	
@@ -8040,7 +8100,7 @@ src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::invers
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::inverse_batch	fn	6	translated	assert
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::inverse_chunk	fn	39	translated	
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::inverse_in_pipeline	fn	7	translated	
-src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::lower_gpu	fn	5	no	a step of the GPU path, of a method that the record of the model has not
+src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::lower_gpu	fn	5	translated	
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::needs_pipeline_stack	fn	3	translated	
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::output_kind	fn	3	translated	
 src/projections/webmerc_batch.rs	projections::webmerc_batch::WebMercStep::output_to_metre	fn	3	translated	
@@ -8504,20 +8564,6 @@ src/version.rs	version::NUMBER	const	2	translated
 src/version.rs	version::PATCH	const	2	translated	
 src/version.rs	version::at_least	fn	6	translated	
 src/version.rs	version::compute	fn	5	translated	
-src/engine.rs	engine::Step::lower_gpu	fn	8	no	a step of the GPU path
-src/engine.rs	engine::Kernel::gpu_kernel	fn	6	no	a step of the GPU path
-src/bin/bench.rs	bin::bench_main::libproj_ratios_linked	fn	22	no	measures time
-src/bin/bench.rs	bin::bench_main::libproj_facade_linked	fn	18	no	measures time
-src/bin/bench.rs	bin::bench_main::check_same_output	fn	31	no	measures time
-src/bin/support/bench_billion.rs	bin::bench_main::billion::libproj	fn	17	no	measures time
-src/bin/support/bench_billion.rs	bin::bench_main::billion::libproj	fn	4	no	measures time
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::start	fn	15	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::ask	fn	23	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::points	fn	14	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::pipeline	fn	15	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::facade	fn	13	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Timer::billion	fn	13	no	runs the C library
-src/bin/support/libproj_timer.rs	bin::bench_main::libproj_timer::Drop::Timer::drop	fn	5	no	runs the C library
 src/grid_info.rs	grid_info::Drop::Restore::drop	fn	3	translated	written in the function that uses it
 src/grid_info.rs	grid_info::Drop::Restore::drop	fn	3	translated	written in the function that uses it
 src/iso19111/factory.rs	iso19111::factory::NamedAuthorityObject::AuthorityObject::name	fn	13	translated	written in the function that uses it

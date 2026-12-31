@@ -11,6 +11,38 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.misc.August.toKernel {α : Type} [Num α] (self : Gen.projections.misc.August) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.August.forward (α := α) self, inverse := Gen.projections.misc.August.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Boggs.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Boggs) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Boggs.forward (α := α) self, inverse := Gen.projections.misc.Boggs.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Denoy.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Denoy) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Denoy.forward (α := α) self, inverse := Gen.projections.misc.Denoy.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Larr.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Larr) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Larr.forward (α := α) self, inverse := Gen.projections.misc.Larr.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Lask.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Lask) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Lask.forward (α := α) self, inverse := Gen.projections.misc.Lask.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Nell.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Nell) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Nell.forward (α := α) self, inverse := Gen.projections.misc.Nell.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Putp2.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Putp2) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Putp2.forward (α := α) self, inverse := Gen.projections.misc.Putp2.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.misc.Wag7.toKernel {α : Type} [Num α] (self : Gen.projections.misc.Wag7) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.misc.Wag7.forward (α := α) self, inverse := Gen.projections.misc.Wag7.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.misc.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let mut t'1 : (Gen.engine.Step α) := default
   match name with

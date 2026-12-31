@@ -32,10 +32,6 @@ namespace ProjModel
       throw Gen.engine.TransformError.OutsideDomain
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.hourglass.Hourglass.toKernel {α : Type} [Num α] (self : (Gen.projections.hourglass.Hourglass α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.hourglass.Hourglass.forward (α := α) self, inverse := Gen.projections.hourglass.Hourglass.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.hourglass.positive_param {α : Type} [Num α] (params : Gen.engine.Params) (key : String) : (Except Gen.engine.CreateError α) := do
   let mut t'1 : α := default
   if (Gen.engine.Params.flag (α := α) params key) = true then

@@ -49,8 +49,4 @@ namespace ProjModel
   let lam := (Gen.projmath.aatan2 (α := α)) (sz * (Num.sin az)) ((self.cp0 * cz) - ((self.sp0 * sz) * caz))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.oea.Oea.toKernel {α : Type} [Num α] (self : (Gen.projections.oea.Oea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.oea.Oea.forward (α := α) self, inverse := Gen.projections.oea.Oea.inverse (α := α) self }
-  base
-
 end ProjModel

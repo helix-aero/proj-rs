@@ -4,6 +4,8 @@ import ProjModel.Gen.engine.plan.s00
 import ProjModel.Gen.engine.plan.s01
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
+import ProjModel.Gen.gpu.program
+import ProjModel.Gen.proj.s00
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -51,6 +53,28 @@ deriving Inhabited
       t'1 := Gen.engine.plan.Affine.apply (α := α) affine coord
     coord := t'1
   return (coord, stack)
+
+@[nospecialize] def Gen.engine.plan.lower_gpu {α : Type} [Num α] (plan : (Array (Gen.engine.plan.Exec α))) (program : (Gen.gpu.program.GpuProgram α)) : (Bool × (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program := program
+  for exec in plan do
+    let mut t'1 : Bool := default
+    match exec with
+    | Gen.engine.plan.Exec.Forward step =>
+      let (t'3, t'4) := step.lower_gpu Gen.proj.Direction.Forward program
+      program := t'4
+      t'1 := t'3
+    | Gen.engine.plan.Exec.Inverse step =>
+      let (t'6, t'7) := step.lower_gpu Gen.proj.Direction.Inverse program
+      program := t'7
+      t'1 := t'6
+    | Gen.engine.plan.Exec.Affine affine =>
+      let (t'9, t'10) := Gen.engine.plan.Affine.lower_gpu (α := α) affine program
+      program := t'10
+      t'1 := t'9
+    let lowered := t'1
+    if ¬ (lowered = true) then
+      return (false, program)
+  return (true, program)
 
 @[nospecialize] def Gen.engine.plan.flush {α : Type} [Num α] (out : (Array (Gen.engine.plan.Exec α))) (pending : (Option (Gen.engine.plan.Affine α))) : (Array (Gen.engine.plan.Exec α)) := Id.run do
   let mut out := out

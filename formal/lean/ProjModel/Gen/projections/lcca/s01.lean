@@ -33,8 +33,4 @@ namespace ProjModel
     throw Gen.engine.TransformError.OutsideDomain
   return (lam, Gen.projmath.Meridian.inverse (α := α) self.meridian (distance + self.m0))
 
-@[nospecialize] def Gen.projections.lcca.Lcca.toKernel {α : Type} [Num α] (self : (Gen.projections.lcca.Lcca α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.lcca.Lcca.forward (α := α) self, inverse := Gen.projections.lcca.Lcca.inverse (α := α) self }
-  base
-
 end ProjModel

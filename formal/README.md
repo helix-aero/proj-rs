@@ -38,8 +38,10 @@ why) or `no`.
 - `&mut` arguments are lost when a function fails.
 - State behind a lock, caches included, is not kept from one call to the next: that part is in `tla/`. What the
   crate writes to a file or to a database is not kept either: the model says whether it could be written.
-- Threads, sockets and the work of the GPU are not in it: a parallel loop is a loop, an HTTP answer and the result
-  of a dispatch come from outside.
+- Threads are not in it: a parallel loop is a loop.
+- A socket, a child process, a clock, a graphics card and its driver are answers of the outside: what a peer says depends on its name and on
+  all it was sent, any read, write or dispatch may fail, a clock only goes forward, and a dispatch may give back any numbers. A time limit is
+  one of these failures. The shaders are texts here: what they compute is compared with the scalar path by `tests/`, not proved.
 - The SIMD paths are translated on an abstract packet: a list of lanes, on which each instruction does what its
   documentation says, lane by lane. That the processor does so is not proved; `tests/` compare the lanes with the
   scalar path. The oracle runs no batch function.
@@ -52,9 +54,7 @@ A function with a theorem is not proved correct as a whole: read what the statem
 `lean/ProjProofs/proofs-*.tsv`. A statement that begins with `By definition` only restates the body in other words:
 `STATUS.md` counts the functions that have nothing better.
 
-Every function of `src/` that is translated is named by a theorem, but one: `network::NoNetwork::close`, whose body is empty. The
-functions that are not translated run on the graphics card (its shaders and their dispatch), measure time (`bench`, `gpu_bench`), call the C
-library, or hold a socket. `coverage.tsv` gives the reason of each.
+Every function of `src/` is translated and named by a theorem.
 
 ## Running
 

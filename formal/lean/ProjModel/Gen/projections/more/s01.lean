@@ -51,10 +51,6 @@ namespace ProjModel
   let lam := x / ((A0 + (A1 * y2)) + ((y6 * y6) * (((A2 + (A3 * y2)) + (A4 * y4)) + (A5 * y6))))
   return (lam, yc)
 
-@[nospecialize] def Gen.projections.more.NatEarth2.toKernel {α : Type} [Num α] (self : Gen.projections.more.NatEarth2) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.NatEarth2.forward (α := α) self, inverse := Gen.projections.more.NatEarth2.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.more.NatEarth.forward {α : Type} [Num α] (self : Gen.projections.more.NatEarth) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let A0 : α := (0.8707 : α); let A1 : α := (-0.131979 : α); let A2 : α := (-0.013791 : α); let A3 : α := (0.003971 : α); let A4 : α := (-0.001529 : α); let B0 : α := (1.007226 : α); let B1 : α := (0.015085 : α); let B2 : α := (-0.044475 : α); let B3 : α := (0.028874 : α); let B4 : α := (-0.005916 : α); let phi2 := phi * phi; let phi4 := phi2 * phi2; .ok (lam * (A0 + (phi2 * (A1 + (phi2 * (A2 + ((phi4 * phi2) * (A3 + (phi2 * A4)))))))), phi * (B0 + (phi2 * (B1 + (phi4 * ((B2 + (B3 * phi2)) + (B4 * phi4))))))))
 
@@ -95,10 +91,6 @@ namespace ProjModel
   let lam := x / (A0 + (y2 * (A1 + (y2 * (A2 + (((y2 * y2) * y2) * (A3 + (y2 * A4))))))))
   return (lam, yc)
 
-@[nospecialize] def Gen.projections.more.NatEarth.toKernel {α : Type} [Num α] (self : Gen.projections.more.NatEarth) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.NatEarth.forward (α := α) self, inverse := Gen.projections.more.NatEarth.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.more.Nicol.forward {α : Type} [Num α] (self : Gen.projections.more.Nicol) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let EPS : α := (1.0e-10 : α)
   let pole := decide ((Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) < EPS)
@@ -128,10 +120,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.more.Nicol.inverse {α : Type} [Num α] (self : Gen.projections.more.Nicol) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
-
-@[nospecialize] def Gen.projections.more.Nicol.toKernel {α : Type} [Num α] (self : Gen.projections.more.Nicol) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Nicol.forward (α := α) self, inverse := Gen.projections.more.Nicol.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.more.Poly.forward {α : Type} [Num α] (self : (Gen.projections.more.Poly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   match self.meridian with
@@ -206,10 +194,6 @@ namespace ProjModel
     let turn := Num.atan2 (x * (Num.tan phi)) ((1.0 : α) - ((y'4 - phi) * (Num.tan phi)))
     return (turn / (Num.sin phi), phi)
 
-@[nospecialize] def Gen.projections.more.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Poly α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Poly.forward (α := α) self, inverse := Gen.projections.more.Poly.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.more.Rpoly.forward {α : Type} [Num α] (self : (Gen.projections.more.Rpoly α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let fa := if self.mode = true then ((Num.tan (lam * self.fxb)) * self.fxa) else ((0.5 : α) * lam)
   if (Num.abs phi) < (1.0e-9 : α) then
@@ -221,10 +205,6 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.more.Rpoly.inverse {α : Type} [Num α] (self : (Gen.projections.more.Rpoly α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
 
-@[nospecialize] def Gen.projections.more.Rpoly.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Rpoly α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Rpoly.forward (α := α) self, inverse := Gen.projections.more.Rpoly.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.more.Urm5.forward {α : Type} [Num α] (self : (Gen.projections.more.Urm5 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) (self.n * (Num.sin phi)))
   let phi'2 := t'1
@@ -233,10 +213,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.more.Urm5.inverse {α : Type} [Num α] (self : (Gen.projections.more.Urm5 α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
-
-@[nospecialize] def Gen.projections.more.Urm5.toKernel {α : Type} [Num α] (self : (Gen.projections.more.Urm5 α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Urm5.forward (α := α) self, inverse := Gen.projections.more.Urm5.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.more.Vandg23.forward {α : Type} [Num α] (self : Gen.projections.more.Vandg23) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let two_d_pi := (2.0 : α) / (Num.pi : α)
@@ -258,10 +234,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.more.Vandg23.inverse {α : Type} [Num α] (self : Gen.projections.more.Vandg23) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
-
-@[nospecialize] def Gen.projections.more.Vandg23.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg23) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg23.forward (α := α) self, inverse := Gen.projections.more.Vandg23.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.more.Vandg4.forward {α : Type} [Num α] (self : Gen.projections.more.Vandg4) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let two_d_pi := (2.0 : α) / (Num.pi : α)
@@ -294,10 +266,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.more.Vandg4.inverse {α : Type} [Num α] (self : Gen.projections.more.Vandg4) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
-
-@[nospecialize] def Gen.projections.more.Vandg4.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg4) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg4.forward (α := α) self, inverse := Gen.projections.more.Vandg4.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.more.Vandg.forward {α : Type} [Num α] (self : Gen.projections.more.Vandg) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut p2 := Num.abs (phi / (Rs.fracPi2 : α))
@@ -368,9 +336,5 @@ namespace ProjModel
   let t'2 := r2 + ((Gen.projections.more.VANDG_TPISQ (α := α) : α) * ((x2 - y2) + (Gen.projections.more.VANDG_HPISQ (α := α) : α)))
   let lam := if (Num.abs x) ≤ (Gen.projections.more.VANDG_TOL (α := α) : α) then (0.0 : α) else (((0.5 : α) * ((r - (Gen.projections.more.VANDG_PISQ (α := α) : α)) + (if t'2 ≤ (0.0 : α) then (0.0 : α) else (Num.sqrt t'2)))) / x)
   return (lam, phi)
-
-@[nospecialize] def Gen.projections.more.Vandg.toKernel {α : Type} [Num α] (self : Gen.projections.more.Vandg) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.more.Vandg.forward (α := α) self, inverse := Gen.projections.more.Vandg.inverse (α := α) self }
-  base
 
 end ProjModel

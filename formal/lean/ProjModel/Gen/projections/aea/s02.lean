@@ -13,6 +13,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.aea.Aea.toKernel {α : Type} [Num α] (self : (Gen.projections.aea.Aea α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.aea.Aea.forward (α := α) self, inverse := Gen.projections.aea.Aea.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.aea.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) (leac : Bool) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let mut t'1 : (α × α) := default
   if leac = true then

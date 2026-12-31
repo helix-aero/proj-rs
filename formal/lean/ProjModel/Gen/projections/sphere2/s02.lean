@@ -14,18 +14,98 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.sphere2.Bacon.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Bacon) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Bacon.forward (α := α) self, inverse := Gen.projections.sphere2.Bacon.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Gins8.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Gins8) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Gins8.forward (α := α) self, inverse := Gen.projections.sphere2.Gins8.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.GnSinu.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.GnSinu α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.GnSinu.forward (α := α) self, inverse := Gen.projections.sphere2.GnSinu.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Goode.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Goode α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Goode.forward (α := α) self, inverse := Gen.projections.sphere2.Goode.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Hammer.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Hammer α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Hammer.forward (α := α) self, inverse := Gen.projections.sphere2.Hammer.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Hatano.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Hatano) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Hatano.forward (α := α) self, inverse := Gen.projections.sphere2.Hatano.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Loxim.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Loxim α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Loxim.forward (α := α) self, inverse := Gen.projections.sphere2.Loxim.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.MbtFps.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.MbtFps) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.MbtFps.forward (α := α) self, inverse := Gen.projections.sphere2.MbtFps.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Mbtfpp.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Mbtfpp) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Mbtfpp.forward (α := α) self, inverse := Gen.projections.sphere2.Mbtfpp.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Mbtfpq.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Mbtfpq) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Mbtfpq.forward (α := α) self, inverse := Gen.projections.sphere2.Mbtfpq.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Moll.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Moll α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Moll.forward (α := α) self, inverse := Gen.projections.sphere2.Moll.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.NellH.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.NellH) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.NellH.forward (α := α) self, inverse := Gen.projections.sphere2.NellH.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Putp3.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp3 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Putp3.forward (α := α) self, inverse := Gen.projections.sphere2.Putp3.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Putp4.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp4 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Putp4.forward (α := α) self, inverse := Gen.projections.sphere2.Putp4.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Putp5.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp5 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Putp5.forward (α := α) self, inverse := Gen.projections.sphere2.Putp5.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Putp6.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp6 α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Putp6.forward (α := α) self, inverse := Gen.projections.sphere2.Putp6.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Times.toKernel {α : Type} [Num α] (self : Gen.projections.sphere2.Times) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Times.forward (α := α) self, inverse := Gen.projections.sphere2.Times.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Tobmerc.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Tobmerc α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Tobmerc.forward (α := α) self, inverse := Gen.projections.sphere2.Tobmerc.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
+@[nospecialize] def Gen.projections.sphere2.Urmfps.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Urmfps α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Urmfps.forward (α := α) self, inverse := Gen.projections.sphere2.Urmfps.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.sphere2.Wink2.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let cosphi1 := self.cosphi1; (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y x y (1.0e-10 : α) (fun (lam : α) (phi : α) => .ok ((Gen.projections.sphere2.wink2_xy (α := α)) cosphi1 lam phi)))
 
 @[nospecialize] def Gen.projections.sphere2.Wink2.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Wink2.forward (α := α) self, inverse := Gen.projections.sphere2.Wink2.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.sphere2.step {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Step α) :=
   (Gen.engine.classic_step (α := α)) frame kernel
 
 @[nospecialize] def Gen.projections.sphere2.moll_from_p {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) : (Gen.engine.Step α) :=
   (let p2 := p + p; let sp := Num.sin p; let r := Num.sqrt ((((2.0 : α) * (Num.pi : α)) * sp) / (p2 + (Num.sin p2))); (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Moll.toKernel (α := α) ({ c_x := ((2.0 : α) * r) / (Num.pi : α), c_y := r / sp, c_p := p2 + (Num.sin p2) } : (Gen.projections.sphere2.Moll α))))
+
+@[nospecialize] def Gen.projections.sphere2.Sts.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere2.Sts α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere2.Sts.forward (α := α) self, inverse := Gen.projections.sphere2.Sts.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.sphere2.sts {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (p : α) (q : α) (tan_mode : Bool) : (Gen.engine.Step α) :=
   (Gen.projections.sphere2.step (α := α)) frame (Gen.projections.sphere2.Sts.toKernel (α := α) ({ c_x := q / p, c_y := p, c_p := (1.0 : α) / q, tan_mode := tan_mode } : (Gen.projections.sphere2.Sts α)))

@@ -47,10 +47,6 @@ namespace ProjModel
       return (← Gen.projections.polyhedral.Poly.to_lonlat (α := α) self vector)
   throw Gen.engine.TransformError.OutsideDomain
 
-@[nospecialize] def Gen.projections.polyhedral.Poly.toKernel {α : Type} [Num α] (self : (Gen.projections.polyhedral.Poly α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.polyhedral.Poly.forward (α := α) self, inverse := Gen.projections.polyhedral.Poly.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.polyhedral.unfold {α : Type} [Num α] (poly : (Gen.projections.polyhedral.Mesh α)) (parents : (Array Int)) (up : (Array α)) : (Except Gen.engine.CreateError (Gen.projections.polyhedral.Mesh α)) := do
   let face_count := Int.ofNat poly.faces.size
   let nfv := (Option.map (fun (x__ : (Array Int)) => Int.ofNat x__.size) (Rs.getO poly.faces 0)).getD (0 : Int)

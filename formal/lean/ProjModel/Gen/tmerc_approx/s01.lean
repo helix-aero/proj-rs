@@ -15,8 +15,4 @@ namespace ProjModel
 @[nospecialize] def Gen.tmerc_approx.ApproxTmerc.Kernel_inverse {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (Gen.tmerc_approx.ApproxTmerc.inv_unit (α := α) self x y)
 
-@[nospecialize] def Gen.tmerc_approx.ApproxTmerc.toKernel {α : Type} [Num α] (self : (Gen.tmerc_approx.ApproxTmerc α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.tmerc_approx.ApproxTmerc.Kernel_forward (α := α) self, inverse := Gen.tmerc_approx.ApproxTmerc.Kernel_inverse (α := α) self }
-  base
-
 end ProjModel

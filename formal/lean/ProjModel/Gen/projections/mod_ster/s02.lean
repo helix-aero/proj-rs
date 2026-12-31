@@ -13,6 +13,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.mod_ster.ModSter.toKernel {α : Type} [Num α] (self : (Gen.projections.mod_ster.ModSter α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.mod_ster.ModSter.forward (α := α) self, inverse := Gen.projections.mod_ster.ModSter.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.mod_ster.build {α : Type} [Num α] (name : String) (u_params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   let input_es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth
   let input_a := Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth

@@ -35,7 +35,7 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.cass.Cass.toKernel {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.cass.Cass.forward (α := α) self, inverse := Gen.projections.cass.Cass.inverse (α := α) self }
-  base
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
 
 @[nospecialize] def Gen.projections.cass.build {α : Type} [Num α] (name : String) (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Option (Gen.engine.Step α))) := do
   if name ≠ "cass" then

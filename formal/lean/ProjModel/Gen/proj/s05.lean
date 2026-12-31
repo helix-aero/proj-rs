@@ -1,6 +1,8 @@
 -- Written by formal/extract from src/proj.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.engine.s02
+import ProjModel.Gen.gpu.device.s01
+import ProjModel.Gen.gpu.program
 import ProjModel.Gen.iso19111.alternatives.s00
 import ProjModel.Gen.iso19111.alternatives.s03
 import ProjModel.Gen.iso19111.model.s01
@@ -54,6 +56,45 @@ deriving Inhabited
 
 @[nospecialize] def Gen.proj.ProjBuilder.new {α : Type} [Num α] : (Gen.proj.ProjBuilder α) :=
   ({ net := Gen.network.GridContext.load (α := α) } : (Gen.proj.ProjBuilder α))
+
+@[nospecialize] def Gen.proj.Proj.gpu_program {α : Type} [Num α] (self : (Gen.proj.Proj α)) (way : Gen.proj.Direction) : (Option (Gen.gpu.program.GpuProgram α)) := Id.run do
+  let mut program : (Gen.gpu.program.GpuProgram α) := (default : (Gen.gpu.program.GpuProgram α))
+  let mut t'1 : Bool := default
+  match self.body with
+  | Gen.proj.Body.Native operation =>
+    let (t'3, t'4) := Gen.engine.Operation.lower_gpu (α := α) operation way program
+    program := t'4
+    t'1 := t'3
+  | Gen.proj.Body.Iso pipeline =>
+    let (t'6, t'7) := Gen.proj_iso.IsoPipeline.lower_gpu (α := α) pipeline way program
+    program := t'7
+    t'1 := t'6
+  | Gen.proj.Body.Single =>
+    t'1 := false
+  let lowered := t'1
+  return if lowered then some program else none
+
+@[nospecialize] def Gen.proj.Proj.gpu_dispatch_seconds {α : Type} [Num α] (self : (Gen.proj.Proj α)) (points : (Array (α × α))) (direction : Gen.proj.Direction) (gpu : Gen.gpu.device.GpuContext) (repeats : Int) : (Option (Int × α)) := do
+  let t'1 ← Gen.proj.Proj.gpu_program (α := α) self direction
+  let program := t'1
+  let count := Rs.imin (Int.ofNat points.size) (Gen.gpu.device.GpuContext.chunk_points' (α := α) gpu)
+  let block := (Rs.slice points (0 : Int) count).map (fun ((x, y) : (α × α)) => #[x, y])
+  let t'2 ← (Gen.gpu.device.GpuContext.session (α := α) gpu (Gen.gpu.program.GpuProgram.encode (α := α) program) count (1 : Int)).toOption
+  let mut session := t'2
+  let t'5 := Gen.gpu.device.Session.time_dispatches (α := α) session block (1 : Int)
+  match t'5 with
+  | .ok (t'3, t'4) =>
+    session := t'4
+  | .error _ => pure ()
+  let t'6 ← (Except.map (fun x => x.1) t'5).toOption
+  let t'9 := Gen.gpu.device.Session.time_dispatches (α := α) session block repeats
+  match t'9 with
+  | .ok (t'7, t'8) =>
+    session := t'8
+  | .error _ => pure ()
+  let t'10 ← (Except.map (fun x => x.1) t'9).toOption
+  let seconds := t'10
+  some (count, seconds / (Num.ofInt repeats : α))
 
 @[nospecialize] def Gen.proj.Proj.alternatives_force_over {α : Type} [Num α] (self : (Gen.proj.Proj α)) : (Array Gen.proj.ForceOver) :=
   match self.body with | Gen.proj.Body.Iso pipeline => Array.replicate (Int.toNat (Gen.proj_iso.IsoPipeline.alternative_count (α := α) pipeline)) self.over | Gen.proj.Body.Native _ | Gen.proj.Body.Single => #[]

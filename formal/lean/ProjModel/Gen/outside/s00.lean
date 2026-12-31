@@ -811,11 +811,46 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.outside.write {α : Type} [Num α] (path : String) (u_bytes : (Array Int)) : (Except Gen.outside.IoError Unit) :=
   (Gen.outside.if_writable (α := α)) path
 
+@[nospecialize] def Gen.outside.spawned {α : Type} [Num α] (program : String) (args : (Array String)) : Bool :=
+  Rs.World.spawned program args
+
 @[nospecialize] def Gen.outside.split_paths {α : Type} [Num α] (paths : String) : (Array String) :=
   (Rs.split paths (Rs.pChar ':')).map (fun (x__ : String) => x__)
 
 @[nospecialize] def Gen.outside.elapsed {α : Type} [Num α] (count : Int) : Int :=
   Rs.World.elapsed count
+
+structure Gen.outside.Stream where
+  peer : String
+  sent : Gen.outside.Sink
+  answer : Gen.outside.File
+deriving Inhabited, Repr, DecidableEq
+
+@[nospecialize] def Gen.outside.cut {α : Type} [Num α] (peer : String) (sent : (Array Int)) : (Option Int) :=
+  Rs.World.cut peer sent
+
+@[nospecialize] def Gen.outside.system_error {α : Type} [Num α] (code : Int) : Gen.outside.IoError :=
+  (let kind := match code with | 2 => Gen.outside.ErrorKind.NotFound | 11 => Gen.outside.ErrorKind.WouldBlock | 13 => Gen.outside.ErrorKind.PermissionDenied | 32 => Gen.outside.ErrorKind.BrokenPipe | 103 => Gen.outside.ErrorKind.ConnectionAborted | 104 => Gen.outside.ErrorKind.ConnectionReset | 110 => Gen.outside.ErrorKind.TimedOut | _ => Gen.outside.ErrorKind.Other; (Gen.outside.IoError.new (α := α)) kind ("os error " ++ (toString code)))
+
+@[nospecialize] def Gen.outside.Stream.end' {α : Type} [Num α] (self : Gen.outside.Stream) : (Except Gen.outside.IoError Unit) :=
+  match (Gen.outside.cut (α := α)) self.peer self.sent.bytes with | some code => .error ((Gen.outside.system_error (α := α)) code) | none => .ok ()
+
+@[nospecialize] def Gen.outside.Stream.read_line {α : Type} [Num α] (self : Gen.outside.Stream) (out : String) : (Except Gen.outside.IoError (Int × Gen.outside.Stream × String)) := do
+  let mut self := self
+  let mut out := out
+  let mut line : (Array Int) := #[]
+  let (t'1, t'2, t'3) ← Gen.outside.File.read_until (α := α) self.answer (10 : Int) line
+  self := ({ self with answer := t'2 } : Gen.outside.Stream)
+  line := t'3
+  let read := t'1
+  if (line.back?) ≠ (some (10 : Int)) then
+    let t'4 ← Gen.outside.Stream.end' (α := α) self
+  match Rs.fromUtf8 line with
+  | .ok text =>
+    out := out ++ text
+    return (read, self, out)
+  | .error _ =>
+    throw ((Gen.outside.IoError.new (α := α)) Gen.outside.ErrorKind.InvalidData "stream did not contain valid UTF-8")
 
 @[nospecialize] def Gen.outside.single_bytes {α : Type} [Num α] (value : α) : (Array Int) := Id.run do
   let bits := Num.toBits value
@@ -829,9 +864,6 @@ deriving Inhabited, Repr, DecidableEq
     left := Int.tdiv left (256 : Int)
   return bytes
 
-@[nospecialize] def Gen.outside.modified {α : Type} [Num α] (path : String) : (Option Int) :=
-  Rs.World.modified path
-
 @[nospecialize] def Gen.outside.entries {α : Type} [Num α] (path : String) : (Option (Array String)) :=
   Rs.World.entries path
 
@@ -844,8 +876,162 @@ deriving Inhabited, Repr, DecidableEq
   | some at' =>
     some (Rs.sliceStr name (at' + (1 : Int)) (Rs.slen name))
 
-@[nospecialize] def Gen.outside.spawned {α : Type} [Num α] (program : String) (args : (Array String)) : Bool :=
-  Rs.World.spawned program args
+@[nospecialize] def Gen.outside.modified {α : Type} [Num α] (path : String) : (Option Int) :=
+  Rs.World.modified path
+
+@[nospecialize] def Gen.outside.File.read_at_most {α : Type} [Num α] (self : Gen.outside.File) (len : Int) : ((Array Int) × Gen.outside.File) := Id.run do
+  let mut self := self
+  let from' := Rs.imin self.at' (Int.ofNat self.bytes.size)
+  let to := from' + (Rs.imin len ((Int.ofNat self.bytes.size) - from'))
+  self := ({ self with at' := to } : Gen.outside.File)
+  return (Rs.slice self.bytes from' to, self)
+
+@[nospecialize] def Gen.outside.Stream.read_exact_len {α : Type} [Num α] (self : Gen.outside.Stream) (len : Int) : (Except Gen.outside.IoError ((Array Int) × Gen.outside.Stream)) := do
+  let mut self := self
+  let (t'1, t'2) := Gen.outside.File.read_at_most (α := α) self.answer len
+  self := ({ self with answer := t'2 } : Gen.outside.Stream)
+  let got := t'1
+  if (Int.ofNat got.size) < len then
+    let t'3 ← Gen.outside.Stream.end' (α := α) self
+    throw ((Gen.outside.IoError.new (α := α)) Gen.outside.ErrorKind.UnexpectedEof "failed to fill whole buffer")
+  return (got, self)
+
+@[nospecialize] def Gen.outside.heard {α : Type} [Num α] (peer : String) (sent : (Array Int)) : (Array Int) :=
+  Rs.World.heard peer sent
+
+@[nospecialize] def Gen.outside.unsent {α : Type} [Num α] (peer : String) (sent : (Array Int)) : (Option Int) :=
+  Rs.World.unsent peer sent
+
+@[nospecialize] def Gen.outside.Stream.write_all {α : Type} [Num α] (self : Gen.outside.Stream) (bytes : (Array Int)) : (Except Gen.outside.IoError Gen.outside.Stream) := do
+  let mut self := self
+  let t'2 ← Gen.outside.Sink.write_all (α := α) self.sent bytes
+  self := ({ self with sent := t'2 } : Gen.outside.Stream)
+  match (Gen.outside.unsent (α := α)) self.peer self.sent.bytes with
+  | some code =>
+    throw ((Gen.outside.system_error (α := α)) code)
+  | _ =>
+    pure ()
+  self := ({ self with answer := ({ self.answer with bytes := self.answer.bytes ++ ((Gen.outside.heard (α := α)) self.peer self.sent.bytes) } : Gen.outside.File) } : Gen.outside.Stream)
+  return self
+
+@[nospecialize] def Gen.outside.empty_sink {α : Type} [Num α] : Gen.outside.Sink :=
+  ({ bytes := #[], open' := true } : Gen.outside.Sink)
+
+@[nospecialize] def Gen.outside.Stream.open' {α : Type} [Num α] (peer : String) : Gen.outside.Stream :=
+  (let bytes := (Gen.outside.heard (α := α)) peer #[]; ({ peer := peer, sent := Gen.outside.empty_sink (α := α), answer := ({ bytes := bytes, at' := (0 : Int) } : Gen.outside.File) } : Gen.outside.Stream))
+
+@[nospecialize] def Gen.outside.callers {α : Type} [Num α] (port : Int) : (Array String) :=
+  Rs.World.callers port
+
+@[nospecialize] def Gen.outside.unreached {α : Type} [Num α] (peer : String) : (Option Int) :=
+  Rs.World.unreached peer
+
+@[nospecialize] def Gen.outside.listen {α : Type} [Num α] (port : Int) : (Except Gen.outside.IoError (Array Gen.outside.Stream)) :=
+  match (Gen.outside.unreached (α := α)) ("127.0.0.1:" ++ (toString port)) with | some code => .error ((Gen.outside.system_error (α := α)) code) | none => .ok (((Gen.outside.callers (α := α)) port).map (Gen.outside.Stream.open' (α := α)))
+
+structure Gen.outside.Clock where
+  at' : Int
+  readings : Int
+deriving Inhabited, Repr, DecidableEq
+
+@[nospecialize] def Gen.outside.ticks {α : Type} [Num α] (reading : Int) : Int :=
+  (Int.ofNat (Rs.World.ticks reading))
+
+@[nospecialize] def Gen.outside.Clock.read {α : Type} [Num α] (self : Gen.outside.Clock) : (Int × Gen.outside.Clock) := Id.run do
+  let mut self := self
+  self := ({ self with at' := self.at' + ((Gen.outside.ticks (α := α)) self.readings) } : Gen.outside.Clock)
+  self := ({ self with readings := self.readings + (1 : Int) } : Gen.outside.Clock)
+  return (self.at', self)
+
+@[nospecialize] def Gen.outside.seconds_of {α : Type} [Num α] (nanoseconds : Int) : α :=
+  (Num.ofInt nanoseconds : α) / (1.0e9 : α)
+
+structure Gen.outside.Pipeline where
+  shader : String
+  entry : String
+deriving Inhabited, Repr, DecidableEq
+
+@[nospecialize] def Gen.outside.gpu_reports {α : Type} [Num α] (step : String) (work : Int) : (Int × String) :=
+  Rs.World.gpuReports step work
+
+@[nospecialize] def Gen.outside.gpu_waited {α : Type} [Num α] (submission : Int) : (Option String) :=
+  Rs.World.gpuWaited submission
+
+@[nospecialize] def Gen.outside.gpu_viewed {α : Type} [Num α] (bytes : (Array Int)) : (Option String) :=
+  Rs.World.gpuViewed bytes
+
+@[nospecialize] def Gen.outside.uploaded {α : Type} [Num α] (buffer : (Array Int)) (bytes : (Array Int)) : (Array Int) := Id.run do
+  if (Int.ofNat bytes.size) > (Int.ofNat buffer.size) then
+    return buffer
+  let mut out := bytes
+  out := out ++ (Rs.slice buffer (Int.ofNat bytes.size) (Int.ofNat buffer.size))
+  return out
+
+@[nospecialize] def Gen.outside.word_bytes {α : Type} [Num α] (words : (Array Int)) : (Array Int) := Id.run do
+  let mut bytes : (Array Int) := #[]
+  for word in words do
+    let mut rest := word
+    for _ in Rs.rangeI (0 : Int) (4 : Int) do
+      bytes := bytes.push (Rs.wrapU 8 (Int.tmod rest (256 : Int)))
+      rest := Int.tdiv rest (256 : Int)
+  return bytes
+
+@[nospecialize] def Gen.outside.gpu_mapped {α : Type} [Num α] (bytes : (Array Int)) (mode : String) : (Option String) :=
+  Rs.World.gpuMapped bytes mode
+
+@[nospecialize] def Gen.outside.gpu_computed {α : Type} [Num α] (shader : String) (entry : String) (params : (Array Int)) (program : (Array Int)) (input : (Array Int)) (header : (Array Int)) (repeats : Int) : ((Array Int) × (Array Int)) :=
+  Rs.World.gpuComputed shader entry params program input header repeats
+
+@[nospecialize] def Gen.outside.gpu_submitted {α : Type} [Num α] (input : (Array Int)) (header : (Array Int)) : (Option Int) :=
+  Rs.World.gpuSubmitted input header
+
+@[nospecialize] def Gen.outside.sized {α : Type} [Num α] (bytes : (Array Int)) (size : Int) : (Array Int) := Id.run do
+  let mut out := bytes
+  out := Rs.slice out 0 size ++ Array.replicate (size.toNat - out.size) (0 : Int)
+  return out
+
+@[nospecialize] def Gen.outside.gpu_polled {α : Type} [Num α] (bytes : (Array Int)) : (Option String) :=
+  Rs.World.gpuPolled bytes
+
+@[nospecialize] def Gen.outside.gpu_uploads {α : Type} [Num α] (size : Int) : Bool :=
+  Rs.World.gpuUploads size
+
+@[nospecialize] def Gen.outside.exponent_form {α : Type} [Num α] (value : α) : String := Id.run do
+  let text := Num.disp value
+  let (sign, text'1) := match Rs.stripPrefix text (Rs.pChar '-') with | some rest => ("-", rest) | none => ("", text)
+  let (whole, part) := match Rs.splitOnce text'1 (Rs.pChar '.') with | some (whole, part) => (whole, part) | none => (text'1, "")
+  let point := Rs.wrapI 64 (Rs.slen whole)
+  let digits := whole ++ part
+  let kept := Rs.trimStartMatches digits (Rs.pChar '0')
+  if kept.isEmpty = true then
+    return sign ++ "0e0"
+  let exponent := (point - (1 : Int)) - ((Rs.wrapI 64 (Rs.slen digits)) - (Rs.wrapI 64 (Rs.slen kept)))
+  let kept'2 := Rs.trimEndMatches kept (Rs.pChar '0')
+  if (Rs.slen kept'2) = (1 : Int) then
+    return sign ++ kept'2 ++ "e" ++ (toString exponent)
+  else
+    return sign ++ (Rs.sliceStr kept'2 0 (1 : Int)) ++ "." ++ (Rs.sliceStr kept'2 (1 : Int) (Rs.slen kept'2)) ++ "e" ++ (toString exponent)
+
+@[nospecialize] def Gen.outside.cores {α : Type} [Num α] : (Option Int) :=
+  Rs.World.cores.map fun others => Int.ofNat others + 1
+
+@[nospecialize] def Gen.outside.gpu_adapter {α : Type} [Num α] (high : Bool) : (Option (String × String × Bool × Bool × Bool)) :=
+  Rs.World.gpuAdapter high
+
+@[nospecialize] def Gen.outside.gpu_device {α : Type} [Num α] (doubles : Bool) (mappable : Bool) : (Option (Int × Int)) :=
+  Rs.World.gpuDevice doubles mappable
+
+@[nospecialize] def Gen.outside.gpu_reason {α : Type} [Num α] (what : String) : String :=
+  Rs.World.gpuReason what
+
+@[nospecialize] def Gen.outside.Stream.start {α : Type} [Num α] (program : String) : (Except Gen.outside.IoError Gen.outside.Stream) :=
+  if ((Gen.outside.spawned (α := α)) program #[]) = true then (.ok ((Gen.outside.Stream.open' (α := α)) program)) else (.error ((Gen.outside.system_error (α := α)) (2 : Int)))
+
+@[nospecialize] def Gen.outside.linked_libproj {α : Type} [Num α] : Bool :=
+  Rs.World.linkedLibproj
+
+@[nospecialize] def Gen.outside.Clock.started {α : Type} [Num α] : Gen.outside.Clock :=
+  ({ at' := (0 : Int), readings := (0 : Int) } : Gen.outside.Clock)
 
 @[nospecialize] def Gen.outside.built_with {α : Type} [Num α] (name : String) : (Option String) :=
   Rs.World.builtWith name
@@ -981,13 +1167,6 @@ structure Gen.outside.GeoCoord (α : Type) where
   y : α
 deriving Inhabited
 
-@[nospecialize] def Gen.outside.File.read_at_most {α : Type} [Num α] (self : Gen.outside.File) (len : Int) : ((Array Int) × Gen.outside.File) := Id.run do
-  let mut self := self
-  let from' := Rs.imin self.at' (Int.ofNat self.bytes.size)
-  let to := from' + (Rs.imin len ((Int.ofNat self.bytes.size) - from'))
-  self := ({ self with at' := to } : Gen.outside.File)
-  return (Rs.slice self.bytes from' to, self)
-
 @[nospecialize] def Gen.outside.Row.as_ref {α : Type} [Num α] (self : (Gen.outside.Row α)) : (Gen.outside.Row α) :=
   self
 
@@ -1027,24 +1206,40 @@ deriving Inhabited
 @[nospecialize] def Gen.outside.nanoseconds {α : Type} [Num α] : Int :=
   Rs.World.nanoseconds
 
+@[nospecialize] def Gen.outside.IoError.kind {α : Type} [Num α] (self : Gen.outside.IoError) : Gen.outside.ErrorKind :=
+  self.code
+
+@[nospecialize] def Gen.outside.Stream.read_byte {α : Type} [Num α] (self : Gen.outside.Stream) : (Except Gen.outside.IoError ((Option Int) × Gen.outside.Stream)) := do
+  let mut self := self
+  let (t'1, t'2) := Gen.outside.File.read_at_most (α := α) self.answer (1 : Int)
+  self := ({ self with answer := t'2 } : Gen.outside.Stream)
+  let got := t'1
+  match Rs.getO got 0 with
+  | some byte =>
+    return (some byte, self)
+  | none =>
+    let t'5 ← Gen.outside.Stream.end' (α := α) self
+    return (none, self)
+
+@[nospecialize] def Gen.outside.Stream.connect {α : Type} [Num α] (host : String) (port : Int) : (Except Gen.outside.IoError Gen.outside.Stream) :=
+  (let peer := host ++ ":" ++ (toString port); match (Gen.outside.unreached (α := α)) peer with | some code => .error ((Gen.outside.system_error (α := α)) code) | none => .ok ((Gen.outside.Stream.open' (α := α)) peer))
+
+@[nospecialize] def Gen.outside.unsecured {α : Type} [Num α] (host : String) (peer : String) : (Option String) :=
+  Rs.World.unsecured host peer
+
+@[nospecialize] def Gen.outside.Stream.secure {α : Type} [Num α] (self : Gen.outside.Stream) (host : String) : (Except String Gen.outside.Stream) :=
+  (let peer := host ++ " over " ++ self.peer ++ " after " ++ (Rs.fromUtf8Lossy self.sent.bytes); match (Gen.outside.unsecured (α := α)) host peer with | some why => .error why | none => .ok ((Gen.outside.Stream.open' (α := α)) peer))
+
 @[nospecialize] def Gen.outside.Connection.open' {α : Type} [Num α] (path : String) : (Except Gen.outside.SqlError (Gen.outside.Connection α)) := do
   if (¬ (((Gen.outside.is_file (α := α)) path) = true)) ∧ (¬ (((Gen.outside.writable (α := α)) path) = true)) then
     throw (Gen.outside.SqlError.Other "unable to open database file")
   return (Gen.outside.database (α := α)) path
-
-@[nospecialize] def Gen.outside.IoError.kind {α : Type} [Num α] (self : Gen.outside.IoError) : Gen.outside.ErrorKind :=
-  self.code
 
 @[nospecialize] def Gen.outside.since_epoch {α : Type} [Num α] : (Except Unit Int) := do
   let seconds := Rs.wrapI 64 (Gen.outside.unix_seconds (α := α))
   if seconds < (0 : Int) then
     throw ()
   return (Rs.wrapU 64 seconds) * (1000 : Int)
-
-structure Gen.outside.Stream where
-  sent : Gen.outside.Sink
-  answer : Gen.outside.File
-deriving Inhabited, Repr, DecidableEq
 
 structure Gen.outside.CString where
 deriving Inhabited, Repr, DecidableEq
@@ -1663,8 +1858,5 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.outside.u_MM_FROUND_TO_NEG_INF {α : Type} [Num α] : Int :=
   (1 : Int)
-
-@[nospecialize] def Gen.outside.empty_sink {α : Type} [Num α] : Gen.outside.Sink :=
-  ({ bytes := #[], open' := true } : Gen.outside.Sink)
 
 end ProjModel

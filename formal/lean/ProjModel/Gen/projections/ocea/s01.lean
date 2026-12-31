@@ -30,8 +30,4 @@ namespace ProjModel
   let lam := Num.atan2 (((t * self.sinphi) * s) - (y * self.cosphi)) (t * (Num.cos x))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.ocea.Ocea.toKernel {α : Type} [Num α] (self : (Gen.projections.ocea.Ocea α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ocea.Ocea.forward (α := α) self, inverse := Gen.projections.ocea.Ocea.inverse (α := α) self }
-  base
-
 end ProjModel

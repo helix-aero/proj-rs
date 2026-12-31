@@ -76,8 +76,4 @@ namespace ProjModel
   let lam := x * (i9 + (x2'3 * ((-i10) + (x2'3 * i11))))
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.labrd.Labrd.toKernel {α : Type} [Num α] (self : (Gen.projections.labrd.Labrd α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.labrd.Labrd.forward (α := α) self, inverse := Gen.projections.labrd.Labrd.inverse (α := α) self }
-  base
-
 end ProjModel

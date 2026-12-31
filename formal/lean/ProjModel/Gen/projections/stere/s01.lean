@@ -139,10 +139,6 @@ namespace ProjModel
   let (lam, phi) := t'1
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.stere.Stere.toKernel {α : Type} [Num α] (self : (Gen.projections.stere.Stere α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.stere.Stere.forward (α := α) self, inverse := Gen.projections.stere.Stere.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.stere.origin_stere {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.projections.stere.Origin α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_ts"
   let phits := Num.abs (t'1.getD (Rs.fracPi2 : α))

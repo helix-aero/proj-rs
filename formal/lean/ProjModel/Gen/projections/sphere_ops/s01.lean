@@ -70,10 +70,6 @@ namespace ProjModel
     pure ()
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.sphere_ops.EqEarth.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.EqEarth α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.EqEarth.forward (α := α) self, inverse := Gen.projections.sphere_ops.EqEarth.inverse (α := α) self }
-  base
-
 @[nospecialize] def Gen.projections.sphere_ops.Bertin1953.forward {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let fu := (1.4 : α)
   let k := (12.0 : α)
@@ -105,10 +101,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.sphere_ops.Bertin1953.inverse {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) (u_x : α) (u_y : α) : (Except Gen.engine.TransformError (α × α)) :=
   .error Gen.engine.TransformError.NoInverse
-
-@[nospecialize] def Gen.projections.sphere_ops.Bertin1953.toKernel {α : Type} [Num α] (self : (Gen.projections.sphere_ops.Bertin1953 α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.sphere_ops.Bertin1953.forward (α := α) self, inverse := Gen.projections.sphere_ops.Bertin1953.inverse (α := α) self }
-  base
 
 @[nospecialize] def Gen.projections.sphere_ops.eqearth_kernel {α : Type} [Num α] (frame : (Gen.engine.Frame α)) : (Gen.projections.sphere_ops.EqEarth α) := Id.run do
   let earth := frame.earth

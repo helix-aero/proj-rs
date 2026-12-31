@@ -31,22 +31,6 @@ fn has_try(b: &syn::Block) -> bool {
 const OPAQUE: &[(&str, &str)] = &[
 ];
 
-/// Code whose work is not a value: why the ledger gives it no translation when the extractor finds none.
-fn beyond(id: &Id) -> Option<&'static str> {
-    let at = |k: usize| id.module.get(k).map(String::as_str);
-    match (at(0), at(1)) {
-        (Some("gpu"), _) => Some("runs on the GPU"),
-        _ if id.name.ends_with("lower_gpu") || id.name.ends_with("gpu_kernel") || id.name.ends_with("gpu_program") => {
-            Some("a step of the GPU path, of a method that the record of the model has not")
-        }
-        (Some("bin"), Some("gpu_bench_main")) => Some("measures the GPU"),
-        (Some("bin"), Some("bench_main")) => Some("measures time"),
-        (Some("bin"), Some("serve")) if id.name == "handle" => Some("a socket"),
-        (Some("network_http"), _) if matches!(id.name.as_str(), "connect" | "open_tunnel") => Some("a socket"),
-        _ => None,
-    }
-}
-
 fn translate(w: &World, id: &Id) -> R<Done> {
     if let Some((_, why)) = OPAQUE.iter().find(|(n, _)| *n == show(id)) {
         return Err((*why).to_owned());
@@ -216,7 +200,14 @@ fn translate(w: &World, id: &Id) -> R<Done> {
                 } else {
                     let from = above.as_ref().filter(|a| w.method(a, &m).is_some()).unwrap_or(tr);
                     let mid = w.method(from, &m).ok_or(format!("{}::{m} not written", tr.name))?;
-                    rest.push(format!("{} := {} (α := α) base", ident(&m), w.name(&id.module, &mid)));
+                    let base = if from == tr {
+                        "base".to_owned()
+                    } else {
+                        let fields: Vec<String> =
+                            w.trait_methods(from).iter().map(|f| ident(&f.ident.to_string())).map(|f| format!("{f} := base.{f}")).collect();
+                        format!("({{ {} }} : {})", fields.join(", "), w.lean_ty(&id.module, &Ty::Named(from.clone()), &mut deps)?)
+                    };
+                    rest.push(format!("{} := {} (α := α) {base}", ident(&m), w.name(&id.module, &mid)));
                     deps.insert(mid);
                 }
             }
@@ -519,15 +510,9 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
                 done.insert(id.clone(), d);
             }
             Err(e) => {
-                let e = match beyond(id) {
-                    Some(why) => why.to_owned(),
-                    None => {
-                        if let Ok(d) = opaque(w, id, &e) {
-                            done.insert(id.clone(), d);
-                        }
-                        e
-                    }
-                };
+                if let Ok(d) = opaque(w, id, &e) {
+                    done.insert(id.clone(), d);
+                }
                 failed.insert(id.clone(), e);
             }
         }
@@ -551,7 +536,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
             .iter()
             .filter_map(|(id, d)| {
                 let bad = d.deps.iter().find(|x| !done.contains_key(*x))?;
-                Some((id.clone(), beyond(id).map_or_else(|| format!("uses {}", show(bad)), str::to_owned)))
+                Some((id.clone(), format!("uses {}", show(bad))))
             })
             .collect();
         if lost.is_empty() {
@@ -560,7 +545,7 @@ pub fn emit(w: &World) -> BTreeMap<PathBuf, String> {
         for (id, why) in lost {
             done.remove(&id);
             // The signature may still stand when the body does not.
-            if !failed.contains_key(&id) && beyond(&id).is_none() {
+            if !failed.contains_key(&id) {
                 if let Ok(d) = opaque(w, &id, &why) {
                     done.insert(id.clone(), d);
                 }
@@ -869,7 +854,7 @@ fn ledger(w: &World, done: &BTreeMap<Id, Done>, failed: &BTreeMap<Id, String>) -
         let here = listed.iter().any(|(file, lines, _)| *file == f.file && lines.1 == f.lines.1 && lines.0 >= f.lines.0);
         if !here {
             let (a, b) = f.lines;
-            let why = if f.file.ends_with("libproj_timer.rs") { "runs the C library" } else if f.file.starts_with("src/gpu/") { "runs on the GPU" } else if f.file.ends_with("bench.rs") || f.file.ends_with("bench_billion.rs") { "measures time" } else if f.name.contains("gpu") { "a step of the GPU path" } else { "not in the tables of the translation" };
+            let why = if f.file.starts_with("src/gpu/") { "runs on the GPU" } else if f.name.contains("gpu") { "a step of the GPU path" } else { "not in the tables of the translation" };
             out.push_str(&format!("{}\t{}\tfn\t{}\tno\t{why}\n", f.file, f.item, b + 1 - a));
         }
     }

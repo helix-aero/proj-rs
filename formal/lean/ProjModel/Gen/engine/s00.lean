@@ -819,77 +819,10 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.CartStep.unit_projection {α : Type} [Num α] (self : (Gen.engine.CartStep α)) : (Option (Gen.engine.UnitProjection α)) :=
   some ({ frame := self.frame, forward := Gen.engine.CartStep.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
-structure Gen.engine.Kernel (α : Type) where
-  forward : (α → α → (Except Gen.engine.TransformError (α × α)))
-  inverse : (α → α → (Except Gen.engine.TransformError (α × α)))
-deriving Inhabited
-
 structure Gen.engine.ProjectedBatch (α : Type) where
   forward : ((Array α) → (Array α) → (Array α) → (Array α) → ((Array α) × (Array α)))
   inverse : ((Array α) → (Array α) → (Array α) → (Array α) → ((Array α) × (Array α)))
 deriving Inhabited
-
-structure Gen.engine.Classic (α : Type) where
-  frame : (Gen.engine.Frame α)
-  kernel : (Gen.engine.Kernel α)
-  batch : (Option (Gen.engine.ProjectedBatch α))
-deriving Inhabited
-
-@[nospecialize] def Gen.engine.Classic.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (kernel : (Gen.engine.Kernel α)) : (Gen.engine.Classic α) :=
-  ({ frame := frame, kernel := kernel, batch := none } : (Gen.engine.Classic α))
-
-@[nospecialize] def Gen.engine.Classic.distance_ellipsoid {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (α × α) :=
-  (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
-
-@[nospecialize] def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
-  if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
-    return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
-  let (lam, phi) := t'1
-  let t'2 ← self.kernel.forward lam phi
-  let (x, y) := t'2
-  return ({ x := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * x) + self.frame.x0), y := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * y) + self.frame.y0), z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
-
-@[nospecialize] def Gen.engine.Classic.input_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
-  Gen.engine.IoKind.Angular
-
-@[nospecialize] def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
-  if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
-    return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let x := ((self.frame.to_meter * coord.x) - self.frame.x0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
-  let y := ((self.frame.to_meter * coord.y) - self.frame.y0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
-  let t'1 ← self.kernel.inverse x y
-  let (lam, phi) := t'1
-  let mut lam := lam
-  let mut phi := phi
-  lam := (lam + self.frame.from_greenwich) + self.frame.lam0
-  if ¬ (self.frame.over = true) then
-    lam := (Gen.angle.adjlon (α := α)) lam
-  if self.frame.geoc = true then
-    phi := (Gen.engine.geographic_to_geocentric (α := α)) phi self.frame.factor_one_es
-  return ({ x := lam, y := phi, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
-
-@[nospecialize] def Gen.engine.Classic.output_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
-  Gen.engine.IoKind.Projected
-
-@[nospecialize] def Gen.engine.Classic.output_to_metre {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
-  self.frame.to_meter
-
-@[nospecialize] def Gen.engine.Classic.lam0 {α : Type} [Num α] (self : (Gen.engine.Classic α)) : α :=
-  self.frame.lam0
-
-@[nospecialize] def Gen.engine.Classic.unit_forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
-  self.kernel.forward lam phi
-
-@[nospecialize] def Gen.engine.Classic.unit_inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  self.kernel.inverse x y
-
-@[nospecialize] def Gen.engine.Classic.toUnitForward {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Gen.engine.UnitForward α) :=
-  let base : (Gen.engine.UnitForward α) := { (default : (Gen.engine.UnitForward α)) with lam0 := Gen.engine.Classic.lam0 (α := α) self, unit_forward := Gen.engine.Classic.unit_forward (α := α) self, unit_inverse := Gen.engine.Classic.unit_inverse (α := α) self }
-  base
-
-@[nospecialize] def Gen.engine.Classic.unit_projection {α : Type} [Num α] (self : (Gen.engine.Classic α)) : (Option (Gen.engine.UnitProjection α)) :=
-  some ({ frame := self.frame, forward := Gen.engine.Classic.toUnitForward (α := α) self } : (Gen.engine.UnitProjection α))
 
 @[nospecialize] def Gen.engine.TransformError.from_ProjectionError {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
   match error with | Gen.error.ProjectionError.OutsideDomain | Gen.error.ProjectionError.InvalidLatitude | Gen.error.ProjectionError.InvalidParallel | Gen.error.ProjectionError.DegenerateCone => Gen.engine.TransformError.OutsideDomain | Gen.error.ProjectionError.NonFinite => Gen.engine.TransformError.NonFinite | Gen.error.ProjectionError.InvalidScale | Gen.error.ProjectionError.InvalidZone => Gen.engine.TransformError.InvalidCoord
@@ -1337,12 +1270,6 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.engine.BATCH_CHUNK {α : Type} [Num α] : Int :=
   (256 : Int)
-
-@[nospecialize] def Gen.engine.Classic.with_batch {α : Type} [Num α] (self : (Gen.engine.Classic α)) (batch : (Gen.engine.ProjectedBatch α)) : (Gen.engine.Classic α) := Id.run do
-  let mut self := self
-  if ¬ (self.frame.over = true) then
-    self := ({ self with batch := some batch } : (Gen.engine.Classic α))
-  return self
 
 @[nospecialize] def Gen.engine.Coord.beq {α : Type} [Num α] (a b : (Gen.engine.Coord α)) : Bool :=
   (decide (Num.eq a.x b.x)) && (decide (Num.eq a.y b.y)) && (decide (Num.eq a.z b.z)) && (decide (Num.eq a.t b.t))

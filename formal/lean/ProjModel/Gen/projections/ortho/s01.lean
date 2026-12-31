@@ -134,8 +134,4 @@ namespace ProjModel
         return guess
     throw Gen.engine.TransformError.OutsideDomain
 
-@[nospecialize] def Gen.projections.ortho.Ortho.toKernel {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) : (Gen.engine.Kernel α) :=
-  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ortho.Ortho.forward (α := α) self, inverse := Gen.projections.ortho.Ortho.inverse (α := α) self }
-  base
-
 end ProjModel

@@ -685,12 +685,175 @@ pub fn spawned(program: &str, args: &[String]) -> bool {}
 #[lean = "Rs.World.elapsed count"]
 pub fn elapsed(count: usize) -> u64 {}
 
-/// A connection: what is sent on it, and what the other end answers.
+/// A connection or a running program: its name, what is sent to it, and what it has answered so far.
 #[derive(Clone, Debug)]
 pub struct Stream {
+    pub peer: String,
     pub sent: Sink,
     pub answer: File,
 }
+
+/// What a peer answers once it has got all of `sent`, after what it had answered before the last write.
+#[lean = "Rs.World.heard peer sent"]
+pub fn heard(peer: &str, sent: &[u8]) -> Vec<u8> {}
+
+/// Why what a peer answers stops: the code of an error, `None` when the peer ends it.
+#[lean = "Rs.World.cut peer sent"]
+pub fn cut(peer: &str, sent: &[u8]) -> Option<i64> {}
+
+/// Why a write does not go through.
+#[lean = "Rs.World.unsent peer sent"]
+pub fn unsent(peer: &str, sent: &[u8]) -> Option<i64> {}
+
+/// Why a peer is not reached.
+#[lean = "Rs.World.unreached peer"]
+pub fn unreached(peer: &str) -> Option<i64> {}
+
+/// What the TLS handshake says when it fails.
+#[lean = "Rs.World.unsecured host peer"]
+pub fn unsecured(host: &str, peer: &str) -> Option<String> {}
+
+/// The names of the connections a port gets.
+#[lean = "Rs.World.callers port"]
+pub fn callers(port: u16) -> Vec<String> {}
+
+/// An error of the system for its number.
+pub fn system_error(code: i64) -> IoError {
+    let kind = match code {
+        2 => ErrorKind::NotFound,
+        11 => ErrorKind::WouldBlock,
+        13 => ErrorKind::PermissionDenied,
+        32 => ErrorKind::BrokenPipe,
+        103 => ErrorKind::ConnectionAborted,
+        104 => ErrorKind::ConnectionReset,
+        110 => ErrorKind::TimedOut,
+        _ => ErrorKind::Other,
+    };
+    IoError::new(kind, &format!("os error {code}"))
+}
+
+impl Stream {
+    /// The connection as it opens: a peer may speak first.
+    pub fn open(peer: String) -> Stream {
+        let bytes = heard(&peer, &[]);
+        Stream { peer, sent: empty_sink(), answer: File { bytes, at: 0 } }
+    }
+    /// `TcpStream::connect`.
+    pub fn connect(host: &str, port: u16) -> Result<Stream, IoError> {
+        let peer = format!("{host}:{port}");
+        match unreached(&peer) {
+            Some(code) => Err(system_error(code)),
+            None => Ok(Stream::open(peer)),
+        }
+    }
+    /// `Command::spawn` with its standard input and output on pipes.
+    pub fn start(program: &str) -> Result<Stream, IoError> {
+        if spawned(program, &[]) {
+            Ok(Stream::open(program.to_owned()))
+        } else {
+            Err(system_error(2))
+        }
+    }
+    /// The TLS connection over this one: another stream, whose name has what was sent before it.
+    pub fn secure(self, host: &str) -> Result<Stream, String> {
+        let peer = format!("{host} over {} after {}", self.peer, String::from_utf8_lossy(&self.sent.bytes));
+        match unsecured(host, &peer) {
+            Some(why) => Err(why),
+            None => Ok(Stream::open(peer)),
+        }
+    }
+    /// `Write::write_all`: the peer gets the bytes and may answer.
+    pub fn write_all(&mut self, bytes: &[u8]) -> Result<(), IoError> {
+        self.sent.write_all(bytes)?;
+        if let Some(code) = unsent(&self.peer, &self.sent.bytes) {
+            return Err(system_error(code));
+        }
+        self.answer.bytes.extend(heard(&self.peer, &self.sent.bytes));
+        Ok(())
+    }
+    /// The error at the end of what the peer answers.
+    fn end(&self) -> Result<(), IoError> {
+        match cut(&self.peer, &self.sent.bytes) {
+            Some(code) => Err(system_error(code)),
+            None => Ok(()),
+        }
+    }
+    /// `Read::read` of one byte: `None` at the end.
+    pub fn read_byte(&mut self) -> Result<Option<u8>, IoError> {
+        let got = self.answer.read_at_most(1);
+        match got.first() {
+            Some(byte) => Ok(Some(*byte)),
+            None => {
+                self.end()?;
+                Ok(None)
+            }
+        }
+    }
+    /// `BufRead::read_line`.
+    pub fn read_line(&mut self, out: &mut String) -> Result<usize, IoError> {
+        let mut line = Vec::new();
+        let read = self.answer.read_until(10, &mut line)?;
+        if line.last() != Some(&10) {
+            self.end()?;
+        }
+        match std::str::from_utf8(&line) {
+            Ok(text) => {
+                out.push_str(text);
+                Ok(read)
+            }
+            Err(_) => Err(IoError::new(ErrorKind::InvalidData, "stream did not contain valid UTF-8")),
+        }
+    }
+    /// `Read::read_exact` on a buffer of `len` bytes.
+    pub fn read_exact_len(&mut self, len: usize) -> Result<Vec<u8>, IoError> {
+        let got = self.answer.read_at_most(len as u64);
+        if got.len() < len {
+            self.end()?;
+            return Err(IoError::new(ErrorKind::UnexpectedEof, "failed to fill whole buffer"));
+        }
+        Ok(got)
+    }
+}
+
+/// `TcpListener::bind` on the loopback: the connections the port gets while the program runs.
+pub fn listen(port: u16) -> Result<Vec<Stream>, IoError> {
+    match unreached(&format!("127.0.0.1:{port}")) {
+        Some(code) => Err(system_error(code)),
+        None => Ok(callers(port).into_iter().map(Stream::open).collect()),
+    }
+}
+
+/// `Instant`: a clock that never goes back, and how many times it was read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Clock {
+    pub at: u64,
+    pub readings: u64,
+}
+
+/// The nanoseconds from one reading to the next.
+#[lean = "(Int.ofNat (Rs.World.ticks reading))"]
+pub fn ticks(reading: u64) -> u64 {}
+
+impl Clock {
+    pub fn started() -> Clock {
+        Clock { at: 0, readings: 0 }
+    }
+    /// The nanoseconds since the clock was started.
+    pub fn read(&mut self) -> u64 {
+        self.at += ticks(self.readings);
+        self.readings += 1;
+        self.at
+    }
+}
+
+/// `Duration::as_secs_f64` of nanoseconds.
+pub fn seconds_of(nanoseconds: u64) -> f64 {
+    nanoseconds as f64 / 1e9
+}
+
+/// Whether the program was built beside the C library.
+#[lean = "Rs.World.linkedLibproj"]
+pub fn linked_libproj() -> bool {}
 
 /// `env::args`.
 #[lean = "Rs.World.arguments"]
@@ -1774,6 +1937,118 @@ impl GeoTriangle {
     pub fn v3(self) -> GeoCoord {
         self.2
     }
+}
+
+/// A graphics adapter, `wgpu::AdapterInfo` and its features: name, interface, whether it shares the memory of the program, `SHADER_F64`,
+/// `MAPPABLE_PRIMARY_BUFFERS`. `None`: there is none.
+#[lean = "Rs.World.gpuAdapter high"]
+pub fn gpu_adapter(high: bool) -> Option<(String, String, bool, bool, bool)> {}
+
+/// The limits of the device opened on it: bytes of a storage buffer, workgroups of a dispatch. `None`: refused.
+#[lean = "Rs.World.gpuDevice doubles mappable"]
+pub fn gpu_device(doubles: bool, mappable: bool) -> Option<(u64, u64)> {}
+
+/// The text of an error of the driver.
+#[lean = "Rs.World.gpuReason what"]
+pub fn gpu_reason(what: &str) -> String {}
+
+/// The errors no scope caught, when the program reads their count at the step `step` for the work `work`: how many, and the last one.
+#[lean = "Rs.World.gpuReports step work"]
+pub fn gpu_reports(step: &str, work: u64) -> (u64, String) {}
+
+/// What a dispatch of the entry `entry` of the shader leaves in the output and in the status word.
+#[lean = "Rs.World.gpuComputed shader entry params program input header repeats"]
+pub fn gpu_computed(shader: &str, entry: &str, params: &[u8], program: &[u8], input: &[u8], header: &[u32], repeats: u32) -> (Vec<u8>, Vec<u8>) {}
+
+/// The number of a submission. `None`: the device refused it.
+#[lean = "Rs.World.gpuSubmitted input header"]
+pub fn gpu_submitted(input: &[u8], header: &[u32]) -> Option<u64> {}
+
+/// The error of the wait for a submission.
+#[lean = "Rs.World.gpuWaited submission"]
+pub fn gpu_waited(submission: u64) -> Option<String> {}
+
+/// The answer to the request to map a buffer: `Err` when the channel closed or when the device refused.
+#[lean = "Rs.World.gpuMapped bytes mode"]
+pub fn gpu_mapped(bytes: &[u8], mode: &str) -> Option<String> {}
+
+/// The error of the view of a mapped buffer.
+#[lean = "Rs.World.gpuViewed bytes"]
+pub fn gpu_viewed(bytes: &[u8]) -> Option<String> {}
+
+/// Whether the queue gives room for an upload.
+#[lean = "Rs.World.gpuUploads size"]
+pub fn gpu_uploads(size: u64) -> bool {}
+
+/// `std::thread::available_parallelism`.
+#[lean = "Rs.World.cores.map fun others => Int.ofNat others + 1"]
+pub fn cores() -> Option<usize> {}
+
+/// `wgpu::ComputePipeline`: the text of the shader and the entry it runs.
+#[derive(Clone, Debug)]
+pub struct Pipeline {
+    pub shader: String,
+    pub entry: String,
+}
+
+/// `{:e}` of a number: its digits, one of them before the point.
+pub fn exponent_form(value: f64) -> String {
+    let text = format!("{value}");
+    let (sign, text) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest.to_owned()),
+        None => ("", text),
+    };
+    let (whole, part) = match text.split_once('.') {
+        Some((whole, part)) => (whole.to_owned(), part.to_owned()),
+        None => (text.clone(), String::new()),
+    };
+    let point = whole.len() as i64;
+    let digits = format!("{whole}{part}");
+    let kept = digits.trim_start_matches('0').to_owned();
+    if kept.is_empty() {
+        return format!("{sign}0e0");
+    }
+    let exponent = point - 1 - (digits.len() as i64 - kept.len() as i64);
+    let kept = kept.trim_end_matches('0').to_owned();
+    if kept.len() == 1 {
+        format!("{sign}{kept}e{exponent}")
+    } else {
+        format!("{sign}{}.{}e{exponent}", &kept[..1], &kept[1..])
+    }
+}
+
+/// The bytes of 32-bit integers, lowest first.
+pub fn word_bytes(words: &[u32]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for word in words {
+        let mut rest = *word;
+        for _ in 0..4 {
+            bytes.push((rest % 256) as u8);
+            rest = rest / 256;
+        }
+    }
+    bytes
+}
+
+/// The error of a poll of the device that does not wait.
+#[lean = "Rs.World.gpuPolled bytes"]
+pub fn gpu_polled(bytes: &[u8]) -> Option<String> {}
+
+/// A buffer of the device after a write at its start. A write longer than the buffer is an error of the device, which leaves it.
+pub fn uploaded(buffer: &[u8], bytes: &[u8]) -> Vec<u8> {
+    if bytes.len() > buffer.len() {
+        return buffer.to_vec();
+    }
+    let mut out = bytes.to_vec();
+    out.extend_from_slice(&buffer[bytes.len()..]);
+    out
+}
+
+/// `bytes` cut or filled with zeros to the size of a buffer.
+pub fn sized(bytes: &[u8], size: usize) -> Vec<u8> {
+    let mut out = bytes.to_vec();
+    out.resize(size, 0);
+    out
 }
 
 mod replaced {

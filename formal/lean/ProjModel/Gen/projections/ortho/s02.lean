@@ -12,6 +12,10 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
+@[nospecialize] def Gen.projections.ortho.Ortho.toKernel {α : Type} [Num α] (self : (Gen.projections.ortho.Ortho α)) : (Gen.engine.Kernel α) :=
+  let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.ortho.Ortho.forward (α := α) self, inverse := Gen.projections.ortho.Ortho.inverse (α := α) self }
+  { base with gpu_kernel := Gen.engine.Kernel.gpu_kernel' (α := α) base }
+
 @[nospecialize] def Gen.projections.ortho.build {α : Type} [Num α] (params : Gen.engine.Params) (frame : (Gen.engine.Frame α)) : (Except Gen.engine.CreateError (Gen.engine.Step α)) := do
   let phi0 := frame.phi0
   let sinph0 := Num.sin phi0
