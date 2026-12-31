@@ -7039,13 +7039,7 @@ impl CoordinateOperationFactory {
                 && !context.has_guard(GUARD_DATUM_INTERMEDIATE)
                 && !same_datum;
             if crs_codes_needed {
-                let codes = crs_codes_intermediate_operations(
-                    source,
-                    target,
-                    context,
-                    PivotScope::Operations,
-                )?;
-                pivot.extend(filter_only(codes, source, target, context));
+                pivot.extend(registered_intermediates(source, target, context)?);
             }
             // `!inCreateOperationsWithDatumPivotAntiRecursion && !inCreateOperationsWithIntermediate`
             // (coordinateoperationfactory.cpp:4467-4468): the intermediate search is off inside a
@@ -8337,6 +8331,45 @@ fn promoted_registry_vertical(
         .collect())
 }
 
+/// Which registered operations `findsOpsInRegistryWithIntermediate` reads.
+#[derive(Clone, Copy)]
+enum IntermediateSearch {
+    /// Those between any two CRS of the datums (`useCreateBetweenGeodeticCRSWithDatumBasedIntermediates`).
+    Datums,
+    /// Those of the two CRS themselves.
+    CrsCodes,
+}
+
+/// `findsOpsInRegistryWithIntermediate(..., false)`: the registered operations through a third CRS.
+/// A CRS the registry does not know goes through the CRS of its datum, on either side.
+fn registered_intermediates(
+    source: &Crs,
+    target: &Crs,
+    context: &CoordinateOperationContext,
+) -> Result<Vec<CoordinateOperation>, FactoryError> {
+    if registry_identity(source, context).is_none() {
+        return intermediate_through_candidates(
+            source,
+            target,
+            context,
+            IntermediateSearch::CrsCodes,
+        );
+    }
+    if registry_identity(target, context).is_none() {
+        return Ok(intermediate_through_candidates(
+            target,
+            source,
+            context,
+            IntermediateSearch::CrsCodes,
+        )?
+        .iter()
+        .map(CoordinateOperation::inverse)
+        .collect());
+    }
+    let codes = crs_codes_intermediate_operations(source, target, context, PivotScope::Operations)?;
+    Ok(filter_only(codes, source, target, context))
+}
+
 /// `findsOpsInRegistryWithIntermediate` for a source CRS the registry does not know: each
 /// registered CRS of its datum, of the same kind and axis count (and of the authority a 3D
 /// promotion comes from), stands for it, and the operations from it to the target are
@@ -8345,6 +8378,7 @@ fn intermediate_through_candidates(
     source: &Crs,
     target: &Crs,
     context: &CoordinateOperationContext,
+    search: IntermediateSearch,
 ) -> Result<Vec<CoordinateOperation>, FactoryError> {
     let Some(frame) = geodetic_frame(source) else {
         return Ok(Vec::new());
@@ -8380,7 +8414,12 @@ fn intermediate_through_candidates(
         if same_geodetic_datum(&candidate, target) {
             continue;
         }
-        let with_intermediate = datum_based_intermediate_operations(&candidate, target, &inner)?;
+        let with_intermediate = match search {
+            IntermediateSearch::Datums => {
+                datum_based_intermediate_operations(&candidate, target, &inner)?
+            }
+            IntermediateSearch::CrsCodes => registered_intermediates(&candidate, target, context)?,
+        };
         if with_intermediate.is_empty() {
             continue;
         }
@@ -8416,7 +8455,12 @@ fn datum_based_intermediate_operations(
 ) -> Result<Vec<CoordinateOperation>, FactoryError> {
     if !context.has_guard(GUARD_DATUM_INTERMEDIATE) {
         if registry_identity(source, context).is_none() {
-            return intermediate_through_candidates(source, target, context);
+            return intermediate_through_candidates(
+                source,
+                target,
+                context,
+                IntermediateSearch::Datums,
+            );
         }
         if registry_identity(target, context).is_none() {
             return Ok(

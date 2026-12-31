@@ -2348,7 +2348,7 @@ src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory	struct	9	t
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::candidates_at_epochs	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	440	translated	
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	434	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation_proj_string	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operations	fn	14	translated	
@@ -2460,6 +2460,7 @@ src/iso19111/factory.rs	iso19111::factory::GridDescription	struct	8	translated
 src/iso19111/factory.rs	iso19111::factory::GridInfo	struct	16	translated	
 src/iso19111/factory.rs	iso19111::factory::GridLookup	struct	9	translated	
 src/iso19111/factory.rs	iso19111::factory::IntermediateCrsUse	enum	11	translated	
+src/iso19111/factory.rs	iso19111::factory::IntermediateSearch	enum	8	translated	
 src/iso19111/factory.rs	iso19111::factory::LAYOUT_MAJOR	const	2	translated	
 src/iso19111/factory.rs	iso19111::factory::LAYOUT_MINOR	const	1	translated	
 src/iso19111/factory.rs	iso19111::factory::Layout	struct	6	translated	
@@ -2519,7 +2520,7 @@ src/iso19111/factory.rs	iso19111::factory::crs_extent	fn	22	translated
 src/iso19111/factory.rs	iso19111::factory::crs_extents_of	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_qualifier	fn	13	translated	
 src/iso19111/factory.rs	iso19111::factory::crs_with_same_datum	fn	24	translated	
-src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	fn	276	translated	
+src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	fn	281	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_identity	fn	59	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_pivot_operations	fn	218	translated	
 src/iso19111/factory.rs	iso19111::factory::db_error	fn	3	translated	
@@ -2562,7 +2563,7 @@ src/iso19111/factory.rs	iso19111::factory::has_perfect_accuracy_result	fn	16	tra
 src/iso19111/factory.rs	iso19111::factory::has_too_small_areas	fn	56	translated	
 src/iso19111/factory.rs	iso19111::factory::helmert_parameter	fn	16	translated	
 src/iso19111/factory.rs	iso19111::factory::identity_of	fn	6	translated	
-src/iso19111/factory.rs	iso19111::factory::intermediate_through_candidates	fn	64	translated	
+src/iso19111/factory.rs	iso19111::factory::intermediate_through_candidates	fn	70	translated	
 src/iso19111/factory.rs	iso19111::factory::interpolation_of	fn	8	translated	
 src/iso19111/factory.rs	iso19111::factory::intersect_extents	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::is_geocentric_crs	fn	3	translated	
@@ -2606,6 +2607,7 @@ src/iso19111/factory.rs	iso19111::factory::promote_pivot_operation_to_3d	fn	20	t
 src/iso19111/factory.rs	iso19111::factory::promoted_registry_vertical	fn	42	translated	
 src/iso19111/factory.rs	iso19111::factory::pseudo_area	fn	18	translated	
 src/iso19111/factory.rs	iso19111::factory::quote_identifier	fn	4	translated	
+src/iso19111/factory.rs	iso19111::factory::registered_intermediates	fn	29	translated	
 src/iso19111/factory.rs	iso19111::factory::registered_operation	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::registry_identity	fn	49	translated	
 src/iso19111/factory.rs	iso19111::factory::remove_duplicate_ops	fn	25	translated	

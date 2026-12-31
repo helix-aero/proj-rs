@@ -71,16 +71,10 @@ lose its result to a failed selection.
 
 ## Open differences
 
-A geocentric IGNF source has no registered path to some IGNF targets. PROJ then goes through an unidentified geographic CRS of
-the same datum, and searches the three-dimensional CRS of that datum (`findsOpsInRegistryWithIntermediate`). From
-that unidentified CRS the port finds only a ballpark operation, so another candidate wins:
-
-| Pair | Difference |
-|---|---|
-| `IGNF:IGN72` → `IGNF:RGNCLAM` | same position, height 239 m lower: the target has no height, PROJ keeps the source value |
-| `IGNF:RGSPM06` → `IGNF:STPM50UTM21` | 0.7 m |
-
-`IGNF:WGS72UTM32.IGN78C` → `EPSG:10500` differs by 13 m when the IGN78C grid is absent. Not analysed.
+`IGNF:WGS72UTM32.IGN78C` → `EPSG:10500` differs by 13 m when the IGN78C grid is absent. For two compound CRS with projected
+horizontal parts and a ballpark vertical change, PROJ calls `createOperationsFromDatabase` on the horizontal parts, datum pivot
+included, and finds `WGS 72 to WGS 84 (2)`. The port reads the direct operations only (`registry_operations`) and is left with
+a ballpark offset.
 
 ## Preserved quirks
 

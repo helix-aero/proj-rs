@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6281 | 113636 |
-| Translated to Lean | 6190 | 111502 |
+| In `src/` | 6282 | 113670 |
+| Translated to Lean | 6191 | 111536 |
 | Opaque: signature only | 2 | 62 |
 | Not translated | 89 | 2072 |
-| Named by at least one theorem | 6189 | 111501 |
+| Named by at least one theorem | 6190 | 111535 |
 | … of these, only by a statement that restates the definition | 569 | 4325 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6038 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6039 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/engineering.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/iso19111/equiv.rs` | 124 | 124 | 0 | 0 | 124 | 179 |
 | `src/iso19111/esri_parammap.rs` | 25 | 25 | 0 | 0 | 25 | 21 |
-| `src/iso19111/factory.rs` | 366 | 366 | 0 | 0 | 366 | 331 |
+| `src/iso19111/factory.rs` | 367 | 367 | 0 | 0 | 367 | 332 |
 | `src/iso19111/geodetic_ops.rs` | 31 | 31 | 0 | 0 | 31 | 42 |
 | `src/iso19111/identify.rs` | 61 | 61 | 0 | 0 | 61 | 56 |
 | `src/iso19111/insert.rs` | 41 | 41 | 0 | 0 | 41 | 53 |

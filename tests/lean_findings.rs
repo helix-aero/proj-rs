@@ -1508,3 +1508,29 @@ fn a_longitude_rotation_between_two_datums_is_a_ballpark() {
         "{summary}"
     );
 }
+
+/// `cs2cs` 9.9.1. A geocentric CRS of the IGNF reaches a projected one through the CRS of its datum.
+#[test]
+fn a_geocentric_crs_goes_through_the_crs_of_its_datum() {
+    for (source, target, point, expected) in [
+        (
+            "IGNF:IGN72",
+            "IGNF:RGNCLAM",
+            "-5787972.659591 1316743.125233 -2326474.989049\n",
+            "522946.234671\t296059.959715 50.000000\n",
+        ),
+        (
+            "IGNF:RGSPM06",
+            "IGNF:STPM50UTM21",
+            "2422365.158782 -3632183.328259 4634212.438899\n",
+            "553076.484708\t5193798.200946 71.603669\n",
+        ),
+    ] {
+        let text = run(
+            env!("CARGO_BIN_EXE_cs2cs"),
+            &["-d", "6", source, target],
+            point,
+        );
+        assert_eq!(text, expected, "{source} {target}");
+    }
+}

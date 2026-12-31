@@ -655,6 +655,14 @@ inductive Gen.iso19111.factory.PivotScope where
   | Listed (f0 : (Array (String × String)))
 deriving Inhabited, Repr, DecidableEq
 
+inductive Gen.iso19111.factory.IntermediateSearch where
+  | Datums
+  | CrsCodes
+deriving Inhabited, Repr, DecidableEq
+def Gen.iso19111.factory.IntermediateSearch.toIdx : Gen.iso19111.factory.IntermediateSearch → Int
+  | .Datums => 0
+  | .CrsCodes => 1
+
 @[nospecialize] def Gen.iso19111.factory.GUARD_GEOG_ALTERNATIVE {α : Type} [Num α] : Int :=
   (32 : Int)
 

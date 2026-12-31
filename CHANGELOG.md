@@ -43,6 +43,8 @@ rest is outside semver.
 - `projinfo --authority` applies to the operations between two CRSs: it was read and not used.
 - The PROJ string of `IGNF:RGAF09UTM20`, of the compound CRSs built on it and of `ESRI:104015` has its null `+towgs84`, as in PROJ.
 - Two units with one name and two lengths are no longer equal: PROJ compares the names alone.
+- A geocentric CRS of the IGNF to another datum: the operation PROJ chooses was not found. `IGNF:RGSPM06` to
+  `IGNF:STPM50UTM21` was 0.7 m away, and `IGNF:IGN72` to `IGNF:RGNCLAM` changed the height by 239 m.
 - `ESRI:102066`: the prime meridian of Ferro was ignored, 1300 km away. A CRS read from a WKT or a PROJJSON that gives a known datum
   another prime meridian had the same error.
 - `ESRI:102096` and `ESRI:102237` (Palau, Pohnpei) use the registered transformation: their datum was not recognised, up to 390 m away.
