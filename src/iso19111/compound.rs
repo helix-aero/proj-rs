@@ -30,6 +30,7 @@ use super::model::{
     VerticalCRS, VerticalCS,
 };
 use super::pipeline::ProjLines;
+use super::select::step_count;
 use super::shared::Share;
 use super::FactoryError;
 
@@ -828,8 +829,8 @@ pub(super) fn compound_to_compound(
                             };
                             if let Some(operation) = compute_metadata(steps, context) {
                                 let accuracy = get_accuracy(&operation);
-                                if improves(accuracy, get_step_count(&operation), best) {
-                                    best = (accuracy, get_step_count(&operation));
+                                if improves(accuracy, step_count(&operation), best) {
+                                    best = (accuracy, step_count(&operation));
                                 }
                                 res.push(operation);
                             }
@@ -1045,7 +1046,7 @@ fn two_steps(
                 }
                 if let Some(operation) = compute_metadata(vec![op1.clone(), op2.clone()], context) {
                     let accuracy = get_accuracy(&operation);
-                    let steps = get_step_count(&operation);
+                    let steps = step_count(&operation);
                     if improves(accuracy, steps, best2) {
                         best2 = (accuracy, steps);
                     }
@@ -1309,13 +1310,6 @@ pub(crate) fn get_accuracy(operation: &CoordinateOperation) -> f64 {
                 _ => -1.0,
             },
         },
-    }
-}
-
-fn get_step_count(operation: &CoordinateOperation) -> usize {
-    match operation {
-        CoordinateOperation::Concatenated(concatenated) => concatenated.steps.len(),
-        _ => 1,
     }
 }
 

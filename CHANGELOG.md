@@ -45,6 +45,10 @@ rest is outside semver.
 - Two units with one name and two lengths are no longer equal: PROJ compares the names alone.
 - A geocentric CRS of the IGNF to another datum: the operation PROJ chooses was not found. `IGNF:RGSPM06` to
   `IGNF:STPM50UTM21` was 0.7 m away, and `IGNF:IGN72` to `IGNF:RGNCLAM` changed the height by 239 m.
+- Two compound CRS with projected parts and no known change of height go through the CRS of their datums: `EPSG:10499` to
+  `IGNF:ED50UTM31.NGF84` was 135 m away, and `IGNF:WGS72UTM32.IGN78C` to `EPSG:10500` 13 m without the IGN78C grid.
+- Two areas that only touch at the antimeridian no longer intersect.
+- `EPSG:7421` to `IGNF:ED50G.IGN69` works: the sort of its operations stopped the program.
 - `ESRI:102066`: the prime meridian of Ferro was ignored, 1300 km away. A CRS read from a WKT or a PROJJSON that gives a known datum
   another prime meridian had the same error.
 - `ESRI:102096` and `ESRI:102237` (Palau, Pohnpei) use the registered transformation: their datum was not recognised, up to 390 m away.
@@ -57,13 +61,15 @@ rest is outside semver.
   again.
 - `gie` ends with 255 when 255 tests or more fail: 256 failures gave the code of a success, as in PROJ.
 - A chunked HTTP reply without its last chunk is refused, and so is a chunk of an impossible size, which stopped the program. A redirect to
-  `//host/path` goes to that host, and the `Host` header of an IPv6 address has its brackets.
+  `//host/path` goes to that host, a redirect to a relative path (`grid.tif`, `../grid.tif`, `?v=2`) is followed (RFC 3986), and the `Host` header of an IPv6 address has its brackets.
+  Any 2xx answer of a proxy opens its tunnel: only 200 did.
 - `proj-rs serve`: `12 30'` or `48° 51 24` is refused, some of its numbers having no unit: it was read as 1230 minutes. The code of a CRS
-  comes first in a search in any case.
+  comes first in a search in any case. A request whose `Content-Length` is no number is refused: it was read as empty.
+- `proj-rs-bench` and `proj-rs-gpu-bench` see a result that is not a number: the check of the results let it pass.
 - `cct` refuses `+init=epsg:` and `+init=IGNF:`, as in PROJ: they name a CRS, not an operation.
 - A pipeline that swaps the axes before Krovak, and not after it, is no longer read as the south-west Krovak CRS.
 - PROJJSON: an axis without a direction and a `\u` without four hexadecimal digits are refused.
-- `cs2cs` applies a third axis that points down, `+axis=end`: the height was printed with the opposite sign.
+- `cs2cs`, `Proj::new_known_crs` and the C API apply a third axis that points down, `+axis=end`: the height had the opposite sign.
 - A WKT or PROJJSON number too large for a double, `inf` and `nan` are refused, as in PROJ: a CRS was read with an infinite longitude, and
   its PROJJSON was not JSON.
 - PROJJSON: control characters are escaped when written and refused when read, `\ud83d\ude00` is read as one character, and

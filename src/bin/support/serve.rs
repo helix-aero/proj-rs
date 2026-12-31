@@ -240,7 +240,7 @@ fn handle(state: &State, stream: &TcpStream) {
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse().unwrap_or(0);
+                length = value.trim().parse().unwrap_or(usize::MAX);
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }

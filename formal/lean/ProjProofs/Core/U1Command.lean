@@ -8,7 +8,7 @@ set_option linter.unusedSectionVars false
 
 namespace ProjModel.U1Command
 
-open Gen.bin.cs2cs LotC Lean Meta Elab Tactic
+open Gen.bin.cs2cs Gen.height_axis LotC Lean Meta Elab Tactic
 
 variable {α : Type} [Num α]
 

@@ -21,11 +21,16 @@ def w2_over (head : List Int) : Prop := [13, 10, 13, 10] <:+ head
 
 local instance (head : List Int) : Decidable (w2_over head) := by unfold w2_over; infer_instance
 
-/-- What the proxy says of the tunnel: the wire goes on only for the word 200; the five words of a server in trouble may pass. -/
+/-- The word has three bytes and starts with a 2: the answers of success (RFC 9110, 9.3.6). -/
+def w2_opens (word : String) : Prop := Rs.slen word = 3 ∧ Rs.startsWith word (Rs.pChar '2') = true
+
+instance (word : String) : Decidable (w2_opens word) := by unfold w2_opens; infer_instance
+
+/-- What the proxy says of the tunnel: the wire goes on only for a word of success; the five words of a server in trouble may pass. -/
 def w2_verdict (α : Type) [Num α] (head : List Int) (wire : Gen.outside.Stream) : Option Gen.outside.Stream × Bool :=
   match tunnel_status (α := α) head.toArray with
   | none => (none, false)
-  | some word => if word = "200" then (some wire, false) else (none, decide (word ∈ ["429", "500", "502", "503", "504"]))
+  | some word => if w2_opens word then (some wire, false) else (none, decide (word ∈ ["429", "500", "502", "503", "504"]))
 
 /-- The wire once `n` bytes more of its answer are read. -/
 def w2_read (s : Gen.outside.Stream) (n : Nat) : Gen.outside.Stream := { s with answer := { s.answer with at' := s.answer.at' + n } }
@@ -160,7 +165,7 @@ theorem w2_told (wire : Gen.outside.Stream) (h0 : 0 ≤ wire.answer.at') (h1 : w
       exact ⟨rfl, l⟩
 
 /-- The tunnel, when the proxy has got the request. The head of its answer ends at the first empty line, 16385 bytes at most, and the wire goes on right
-after it, for the word 200 only. When there is no such line there is no wire; the failure may pass when the answer stops before 16385 bytes, unless an error of
+after it, for a word of success only. When there is no such line there is no wire; the failure may pass when the answer stops before 16385 bytes, unless an error of
 another kind stops it. -/
 theorem w2_tunnel (s : Gen.outside.Stream) (t : HttpTarget) (h0 : 0 ≤ s.answer.at') (h1 : s.answer.at' ≤ s.answer.bytes.size)
     (go : w2_goes s (w2_asks α t)) :
@@ -191,9 +196,15 @@ theorem w2_tunnel (s : Gen.outside.Stream) (t : HttpTarget) (h0 : 0 ≤ s.answer
     | none => rfl
     | some word =>
       dsimp only
-      by_cases h : word = "200"
-      · subst h; rfl
-      · rw [ite_eq_right h, ite_eq_right h]
+      by_cases h : w2_opens word
+      · rw [ite_eq_left h, ite_eq_left (show (Rs.slen word = (3 : Int)) ∧ (Rs.startsWith word (Rs.pChar '2')) = true from h)]
+        refine Prod.ext rfl ?_
+        dsimp only
+        unfold note_transient
+        rw [Bool.and_true]
+        split
+        all_goals first | rfl | (revert h; decide)
+      · rw [ite_eq_right h, ite_eq_right (show ¬ ((Rs.slen word = (3 : Int)) ∧ (Rs.startsWith word (Rs.pChar '2')) = true) from h)]
         refine Prod.ext rfl ?_
         dsimp only
         unfold note_transient
@@ -236,11 +247,11 @@ theorem w2_tunnel_unsent (s : Gen.outside.Stream) (t : HttpTarget) (stay : ¬ w2
   · intro k; exact ⟨_, rfl, k⟩
 
 /-- A wire that comes out of the tunnel has told the proxy the host and the port, once and nothing else, and the second word of the first line of what the
-proxy said is 200. -/
+proxy said is one of success. -/
 theorem w2_tunnel_only (s after : Gen.outside.Stream) (t : HttpTarget) (h0 : 0 ≤ s.answer.at') (h1 : s.answer.at' ≤ s.answer.bytes.size)
     (h : (open_tunnel (α := α) s t).1 = some after) :
     after.peer = s.peer ∧ after.sent.bytes = s.sent.bytes ++ w2_asks α t ∧
-      ∃ n, n ≤ 16385 ∧ tunnel_status (α := α) ((w2_rest (w2_put s (w2_asks α t))).take n).toArray = some "200" ∧ after = w2_read (w2_put s (w2_asks α t)) n := by
+      ∃ n word, n ≤ 16385 ∧ tunnel_status (α := α) ((w2_rest (w2_put s (w2_asks α t))).take n).toArray = some word ∧ w2_opens word ∧ after = w2_read (w2_put s (w2_asks α t)) n := by
   by_cases go : w2_goes s (w2_asks α t)
   · obtain ⟨a, b⟩ := w2_tunnel (α := α) s t h0 h1 go
     by_cases some_end : ∃ n, n ≤ (w2_rest (w2_put s (w2_asks α t))).length ∧ n ≤ 16385 ∧ w2_over ((w2_rest (w2_put s (w2_asks α t))).take n)
@@ -255,10 +266,10 @@ theorem w2_tunnel_only (s after : Gen.outside.Stream) (t : HttpTarget) (h0 : 0 �
       | some word =>
         rw [q] at h
         dsimp only at h
-        by_cases w : word = "200"
+        by_cases w : w2_opens word
         · rw [ite_eq_left w] at h
           cases h
-          exact ⟨rfl, rfl, n, n2, by rw [q, w], rfl⟩
+          exact ⟨rfl, rfl, n, word, n2, q, w, rfl⟩
         · rw [ite_eq_right w] at h; cases h
     · have := (b fun m h1 h2 h3 => some_end ⟨m, h1, h2, h3⟩).1
       rw [this] at h; cases h
@@ -300,13 +311,13 @@ theorem w2_connect (t : HttpTarget) :
   · intro h
     rw [e, h]
 
-/-- Any wire `connect` gives goes to the proxy when there is one, and this proxy has said 200 to the request for this very host; without a proxy it goes to
+/-- Any wire `connect` gives goes to the proxy when there is one, and this proxy has said yes to the request for this very host; without a proxy it goes to
 the host, and nothing was said on it yet. -/
 theorem w2_connect_only (t : HttpTarget) (wire : Gen.outside.Stream) (h : (connect (α := α) t).1 = some wire) :
     wire.peer = w2_at (w2_dial α t) ∧
     (https_proxy (α := α) t = none → wire = w2_fresh (w2_at (t.host, t.port))) ∧
     (https_proxy (α := α) t ≠ none → wire.sent.bytes = w2_asks α t ∧
-      ∃ n, tunnel_status (α := α) ((w2_rest (w2_put (w2_fresh (w2_at (w2_dial α t))) (w2_asks α t))).take n).toArray = some "200") := by
+      ∃ n word, tunnel_status (α := α) ((w2_rest (w2_put (w2_fresh (w2_at (w2_dial α t))) (w2_asks α t))).take n).toArray = some word ∧ w2_opens word) := by
   obtain ⟨a, b⟩ := w2_connect (α := α) t
   cases q : Rs.World.unreached (w2_at (w2_dial α t)) with
   | some code => rw [(a code q).1] at h; cases h
@@ -320,8 +331,8 @@ theorem w2_connect_only (t : HttpTarget) (wire : Gen.outside.Stream) (h : (conne
       exact ⟨rfl, fun _ => by rw [this], fun k => absurd rfl k⟩
     | some proxy =>
       rw [p] at h
-      obtain ⟨c1, c2, n, -, c3, -⟩ := w2_tunnel_only (α := α) _ _ _ (by simp [w2_fresh]) (by simp [w2_fresh]) h
-      exact ⟨c1, ⟨fun k => absurd k (Option.some_ne_none proxy), fun _ => ⟨by rw [c2]; simp [w2_fresh], n, c3⟩⟩⟩
+      obtain ⟨c1, c2, n, word, -, c3, c4, -⟩ := w2_tunnel_only (α := α) _ _ _ (by simp [w2_fresh]) (by simp [w2_fresh]) h
+      exact ⟨c1, ⟨fun k => absurd k (Option.some_ne_none proxy), fun _ => ⟨by rw [c2]; simp [w2_fresh], n, word, c3, c4⟩⟩⟩
 
 /-- The name of the wire after a TLS handshake with a host over another wire. -/
 def w2_sealed (host : String) (s : Gen.outside.Stream) : String := host ++ " over " ++ s.peer ++ " after " ++ Rs.fromUtf8Lossy s.sent.bytes

@@ -5,6 +5,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
@@ -106,6 +107,115 @@ fn a_redirect_to_another_host_without_a_scheme_goes_to_that_host() {
         requests[0]
     );
     let _removed = std::fs::remove_dir_all(&dir);
+}
+
+/// RFC 3986, 5.2 and 5.4: a reference without a slash in front is read from the folder of the page.
+#[test]
+fn a_redirect_to_a_relative_path_is_followed() {
+    for (location, path) in [
+        ("other.tif", "/a/b/other.tif"),
+        ("./other.tif", "/a/b/other.tif"),
+        ("../other.tif", "/a/other.tif"),
+        ("../../../other.tif", "/other.tif"),
+        ("?v=2", "/a/b/grid.tif?v=2"),
+        ("c/other.tif?v=2#part", "/a/b/c/other.tif?v=2"),
+        ("/top/./other.tif", "/top/other.tif"),
+    ] {
+        let first = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1");
+        let port = first.local_addr().expect("local address").port();
+        let moved = format!("HTTP/1.1 302 Found\r\nLocation: {location}\r\n\r\n");
+        let found = b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc".to_vec();
+        let server = serve(first, vec![moved.into_bytes(), found]);
+        let dir = scratch("relative");
+        proj_rs::projsync::download(&dir, &format!("http://127.0.0.1:{port}/a/b/grid.tif?v=1"))
+            .expect("the redirect is followed");
+        let requests = server.join().expect("the server ends");
+        assert!(
+            requests[1].starts_with(&format!("GET {path} ")),
+            "{location}: {}",
+            requests[1]
+        );
+        let _removed = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// RFC 9110, 9.3.6: any 2xx answer to `CONNECT` opens the tunnel. The TLS handshake starts then, with
+/// a record of type 22.
+#[test]
+fn any_success_of_the_proxy_opens_the_tunnel() {
+    for (status, opens) in [
+        ("200 OK", true),
+        ("201 Created", true),
+        ("302 Found", false),
+        ("407 Proxy Authentication Required", false),
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1");
+        let port = listener.local_addr().expect("local address").port();
+        let proxy = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("a connection");
+            let request = request_of(&mut stream);
+            stream
+                .write_all(format!("HTTP/1.1 {status}\r\n\r\n").as_bytes())
+                .expect("the answer is sent");
+            let mut first = [0_u8; 1];
+            let read = stream.read(&mut first).unwrap_or(0);
+            (request, (read == 1).then_some(first[0]))
+        });
+        let dir = scratch("tunnel");
+        let output = Command::new(env!("CARGO_BIN_EXE_projsync"))
+            .args(["--endpoint", "https://grids.example", "--all"])
+            .arg("--target-dir")
+            .arg(&dir)
+            .env("https_proxy", format!("http://127.0.0.1:{port}"))
+            .env_remove("no_proxy")
+            .env_remove("NO_PROXY")
+            .output()
+            .expect("projsync runs");
+        assert!(!output.status.success());
+        let (request, record) = proxy.join().expect("the proxy ends");
+        assert!(
+            request.starts_with("CONNECT grids.example:443 "),
+            "{request}"
+        );
+        assert_eq!(record, opens.then_some(22), "{status}");
+        let _removed = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// RFC 9112, 6.3: a `Content-Length` that is no number is answered 400, not read as an empty body.
+#[test]
+fn a_body_of_an_unreadable_length_is_refused() {
+    let port = TcpListener::bind("127.0.0.1:0")
+        .and_then(|free| free.local_addr())
+        .expect("a free port")
+        .port();
+    let mut server = Command::new(env!("CARGO_BIN_EXE_proj-rs"))
+        .args(["serve", "--port", &port.to_string()])
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("the server starts");
+    let answer = |length: &str| {
+        let mut stream = (0..100)
+            .find_map(|_| {
+                TcpStream::connect(("127.0.0.1", port))
+                    .map_err(|_| thread::sleep(Duration::from_millis(100)))
+                    .ok()
+            })
+            .expect("the server listens");
+        write!(
+            stream,
+            "POST /api/transform/batch?src=EPSG:4326&dst=EPSG:3857 HTTP/1.1\r\nContent-Length: {length}\r\n\r\n"
+        )
+        .expect("the request is sent");
+        let mut text = String::new();
+        let _read = stream.read_to_string(&mut text);
+        text.lines().next().unwrap_or_default().to_owned()
+    };
+    let (empty, unreadable) = (answer("0"), answer("12x"));
+    server.kill().expect("the server stops");
+    let _stopped = server.wait();
+    assert_eq!(empty, "HTTP/1.1 200 OK");
+    assert_eq!(unreadable, "HTTP/1.1 400 Bad Request");
 }
 
 /// RFC 3986, 3.2.2: an IPv6 address stands in brackets, also in the `Host` header (RFC 9110, 7.2).

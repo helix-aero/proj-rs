@@ -234,7 +234,7 @@ deriving Inhabited, Repr, DecidableEq
         let t'20 := accuracy_rows
         accuracy_rows := accuracy_rows ++ ("| " ++ case.label ++ " | " ++ (match precision with | Gen.gpu.device.Precision.Float64 => "Float64" | Gen.gpu.device.Precision.DoubleFloat => "DoubleFloat") ++ " | not on the GPU | | |\n")
         continue
-      let worst := ((result.zip reference).map (fun ((got, want) : ((α × α) × (α × α))) => Num.max (Num.abs (got.1 - want.1)) (Num.abs (got.2 - want.2)))).foldl (fun (x__ : α) (y__ : α) => Num.max x__ y__) (0.0 : α)
+      let worst := ((result.zip reference).flatMap (fun ((got, want) : ((α × α) × (α × α))) => #[Num.abs (got.1 - want.1), Num.abs (got.2 - want.2)])).foldl (fun (worst : α) (gap : α) => if ((Num.isNan gap) = true) ∨ (gap > worst) then gap else worst) (0.0 : α)
       let unit := if case.way = Gen.proj.Direction.Forward then "m" else "deg"
       let t'21 := accuracy_rows
       accuracy_rows := accuracy_rows ++ ("| " ++ case.label ++ " | " ++ (match precision with | Gen.gpu.device.Precision.Float64 => "Float64" | Gen.gpu.device.Precision.DoubleFloat => "DoubleFloat") ++ " | " ++ (Num.expo 2 worst) ++ " " ++ unit ++ " | " ++ (if worst ≤ (if case.way = Gen.proj.Direction.Forward then (1.0e-6 : α) else (1.0e-11 : α)) then "within the parity rule" else "OVER the parity rule") ++ " | " ++ (toString (Int.ofNat base.size)) ++ " |\n")

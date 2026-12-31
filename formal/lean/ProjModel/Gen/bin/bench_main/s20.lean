@@ -24,7 +24,7 @@ namespace ProjModel
   | .ok (t'1, t'2) =>
     ours := t'2
   | .error _ => pure ()
-  let worst := ((ours.zip libproj_out).map (fun ((a, b) : ((α × α) × (α × α))) => Num.max (Num.abs (a.1 - b.1)) (Num.abs (a.2 - b.2)))).foldl (fun (x__ : α) (y__ : α) => Num.max x__ y__) (0.0 : α)
+  let worst := ((ours.zip libproj_out).flatMap (fun ((a, b) : ((α × α) × (α × α))) => #[Num.abs (a.1 - b.1), Num.abs (a.2 - b.2)])).foldl (fun (worst : α) (gap : α) => if ((Num.isNan gap) = true) ∨ (gap > worst) then gap else worst) (0.0 : α)
   let t'5 := Gen.outside.Sink.print (α := α) err_stream (name ++ ": largest coordinate difference with libproj " ++ (Num.expo 3 worst) ++ "\n")
   err_stream := t'5
   let degrees := (decide (to = "EPSG:4326")) || (decide (to = "EPSG:4267"))

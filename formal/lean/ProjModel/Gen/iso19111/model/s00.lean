@@ -373,14 +373,17 @@ deriving Inhabited
       north'4 := (Gen.compat.next_up (α := α)) north'4
   return (Gen.iso19111.model.BoundingBox.new (α := α)) west'1 south'3 east'2 north'4
 
+@[nospecialize] def Gen.iso19111.model.BoundingBox.crosses_antimeridian {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) : Bool :=
+  (decide (self.west > self.east)) && ((decide (self.west < (180.0 : α))) || (decide (self.east > (-180.0 : α))))
+
 @[nospecialize] def Gen.iso19111.model.BoundingBox.overlap.once {α : Type} [Num α] (rec' : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), (Option (Gen.iso19111.model.BoundingBox α))) (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : (Option (Gen.iso19111.model.BoundingBox α)) := Id.run do
   let (w, e, s, n) := (self.west, self.east, self.south, self.north)
   let (ow, oe, os, on) := (other.west, other.east, other.south, other.north)
   if (n < os) ∨ (s > on) then
     return none
-  if ((Num.eq w (-180.0 : α)) ∧ (Num.eq e (180.0 : α))) ∧ (ow > oe) then
+  if ((Num.eq w (-180.0 : α)) ∧ (Num.eq e (180.0 : α))) ∧ ((Gen.iso19111.model.BoundingBox.crosses_antimeridian (α := α) other) = true) then
     return some ((Gen.iso19111.model.BoundingBox.new (α := α)) ow (Num.max s os) oe (Num.min n on))
-  if ((Num.eq ow (-180.0 : α)) ∧ (Num.eq oe (180.0 : α))) ∧ (w > e) then
+  if ((Num.eq ow (-180.0 : α)) ∧ (Num.eq oe (180.0 : α))) ∧ ((Gen.iso19111.model.BoundingBox.crosses_antimeridian (α := α) self) = true) then
     return some ((Gen.iso19111.model.BoundingBox.new (α := α)) w (Num.max s os) e (Num.min n on))
   if w ≤ e then
     if ow ≤ oe then
@@ -400,7 +403,11 @@ deriving Inhabited
       return some (if (first.east - first.west) > (second.east - second.west) then first else second)
   if ow ≤ oe then
     return rec' other self
-  return some ((Gen.iso19111.model.BoundingBox.new (α := α)) (Num.max w ow) (Num.max s os) (Num.min e oe) (Num.min n on))
+  let (res_w, res_e) := (Num.max w ow, Num.min e oe)
+  if (res_w < (180.0 : α)) ∨ (res_e > (-180.0 : α)) then
+    return some ((Gen.iso19111.model.BoundingBox.new (α := α)) res_w (Num.max s os) res_e (Num.min n on))
+  let (res_w'3, res_e'4) := (Num.min w ow, Num.max e oe)
+  return if (decide (res_w'3 < res_e'4)) then some ((Gen.iso19111.model.BoundingBox.new (α := α)) res_w'3 (Num.max s os) res_e'4 (Num.min n on)) else none
 
 @[nospecialize] def Gen.iso19111.model.BoundingBox.overlap.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), (Option (Gen.iso19111.model.BoundingBox α)) :=
   match n with
@@ -445,9 +452,9 @@ deriving Inhabited
   let (ow, oe) := (other.west, other.east)
   if (self.north < other.south) ∨ (self.south > other.north) then
     return false
-  if ((Num.eq w (-180.0 : α)) ∧ (Num.eq e (180.0 : α))) ∧ (ow > oe) then
+  if ((Num.eq w (-180.0 : α)) ∧ (Num.eq e (180.0 : α))) ∧ ((Gen.iso19111.model.BoundingBox.crosses_antimeridian (α := α) other) = true) then
     return true
-  if ((Num.eq ow (-180.0 : α)) ∧ (Num.eq oe (180.0 : α))) ∧ (w > e) then
+  if ((Num.eq ow (-180.0 : α)) ∧ (Num.eq oe (180.0 : α))) ∧ ((Gen.iso19111.model.BoundingBox.crosses_antimeridian (α := α) self) = true) then
     return true
   if w ≤ e then
     if ow ≤ oe then
@@ -459,7 +466,7 @@ deriving Inhabited
     return (rec' self east_part) || (rec' self west_part)
   if ow ≤ oe then
     return rec' other self
-  return true
+  return ((decide ((Num.max w ow) < (180.0 : α))) || (decide ((Num.min e oe) > (-180.0 : α)))) || (decide ((Num.min w ow) < (Num.max e oe)))
 
 @[nospecialize] def Gen.iso19111.model.BoundingBox.intersects.deep {α : Type} [Num α] (n : Nat) : ∀ (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)), Bool :=
   match n with
@@ -469,14 +476,14 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.model.BoundingBox.intersects {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) (other : (Gen.iso19111.model.BoundingBox α)) : Bool :=
   Gen.iso19111.model.BoundingBox.intersects.once (α := α) (Gen.iso19111.model.BoundingBox.intersects.deep (α := α) Rs.loopFuel) self other
 
+@[nospecialize] def Gen.iso19111.model.ObjectDomain.description {α : Type} [Num α] (self : (Gen.iso19111.model.ObjectDomain α)) : (Option String) :=
+  Gen.iso19111.model.ObjectDomain.area' (α := α) self
+
 @[nospecialize] def Gen.iso19111.model.BoundingBox.pseudo_area {α : Type} [Num α] (self : (Gen.iso19111.model.BoundingBox α)) : α := Id.run do
   let mut east := self.east
   if self.west > east then
     east := east + (360.0 : α)
   return (east - self.west) * ((Num.sin (Rs.toRadians self.north)) - (Num.sin (Rs.toRadians self.south)))
-
-@[nospecialize] def Gen.iso19111.model.ObjectDomain.description {α : Type} [Num α] (self : (Gen.iso19111.model.ObjectDomain α)) : (Option String) :=
-  Gen.iso19111.model.ObjectDomain.area' (α := α) self
 
 @[nospecialize] def Gen.iso19111.model.BoundingBox.beq {α : Type} [Num α] (a b : (Gen.iso19111.model.BoundingBox α)) : Bool :=
   (decide (Num.eq a.west b.west)) && (decide (Num.eq a.south b.south)) && (decide (Num.eq a.east b.east)) && (decide (Num.eq a.north b.north))

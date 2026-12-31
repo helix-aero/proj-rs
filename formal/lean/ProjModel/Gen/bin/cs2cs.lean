@@ -3,6 +3,7 @@ import ProjModel.World
 import ProjModel.Gen.crs.s15
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s02
+import ProjModel.Gen.height_axis
 import ProjModel.Gen.iso19111.alternatives.s00
 import ProjModel.Gen.iso19111.alternatives.s01
 import ProjModel.Gen.iso19111.alternatives.s03
@@ -199,24 +200,6 @@ deriving Inhabited
 @[nospecialize] def Gen.bin.cs2cs.Engine.lat_first {α : Type} [Num α] (self : (Gen.bin.cs2cs.Engine α)) : Bool :=
   match self with | Gen.bin.cs2cs.Engine.Pipe pipe => pipe.lat_or_northing_first | Gen.bin.cs2cs.Engine.Logged logged => logged.pipe.lat_or_northing_first | Gen.bin.cs2cs.Engine.Alternatives alternatives => Gen.iso19111.alternatives.Alternatives.lat_or_northing_first (α := α) alternatives | Gen.bin.cs2cs.Engine.Facade facade => facade.swap_out | Gen.bin.cs2cs.Engine.Pair _ | Gen.bin.cs2cs.Engine.Failing _ | Gen.bin.cs2cs.Engine.LoggedFailing _ | Gen.bin.cs2cs.Engine.Unavailable => false
 
-inductive Gen.bin.cs2cs.HeightAxis where
-  | Up
-  | Down
-deriving Inhabited, Repr, DecidableEq
-def Gen.bin.cs2cs.HeightAxis.toIdx : Gen.bin.cs2cs.HeightAxis → Int
-  | .Up => 0
-  | .Down => 1
-
-@[nospecialize] def Gen.bin.cs2cs.HeightAxis.split {α : Type} [Num α] (definition : String) : (Gen.bin.cs2cs.HeightAxis × String) := Id.run do
-  let bare := fun (word : String) => Rs.trimStartMatches word (Rs.pChar '+')
-  let words := Rs.split definition (Rs.pChar ' ')
-  let is_a_step := fun (word : String) => match bare word with | "step" | "proj=axisswap" => true | _ => false
-  let is_down := fun (word : String) => (Option.map (fun (axis : String) => (decide ((Rs.slen axis) = (3 : Int))) && (Rs.endsWith axis (Rs.pChar 'd'))) (Rs.stripPrefix (bare word) (Rs.pStr "axis="))).getD false
-  if ((¬ ((words.any (fun (word : String) => Rs.startsWith (bare word) (Rs.pStr "proj="))) = true)) ∨ ((words.any (fun (word : String) => is_a_step word)) = true)) ∨ (¬ ((words.any (fun (word : String) => is_down word)) = true)) then
-    return (Gen.bin.cs2cs.HeightAxis.Up, definition)
-  let up := Rs.join (words.map (fun (word : String) => if (is_down word) = true then ((Rs.sliceStr word 0 ((Rs.slen word) - (1 : Int))) ++ "u") else word)) " "
-  return (Gen.bin.cs2cs.HeightAxis.Down, up)
-
 inductive Gen.bin.cs2cs.InitError where
   | Cause (f0 : String)
   | Grid (f0 : String)
@@ -262,7 +245,7 @@ structure Gen.bin.cs2cs.Job (α : Type) where
   lat_first : Bool
   dst_to_degrees : α
   epoch : (Option α)
-  heights : (Gen.bin.cs2cs.HeightAxis × Gen.bin.cs2cs.HeightAxis)
+  heights : (Gen.height_axis.HeightAxis × Gen.height_axis.HeightAxis)
 deriving Inhabited
 
 inductive Gen.bin.cs2cs.Layout (α : Type) where
@@ -1665,9 +1648,6 @@ deriving Inhabited
   | Gen.bin.cs2cs.Engine.Unavailable =>
     throw ((), used, err_stream)
 
-@[nospecialize] def Gen.bin.cs2cs.HeightAxis.apply {α : Type} [Num α] (self : Gen.bin.cs2cs.HeightAxis) (z : α) : α :=
-  match self with | Gen.bin.cs2cs.HeightAxis.Up => z | Gen.bin.cs2cs.HeightAxis.Down => (0.0 : α) - z
-
 structure Gen.bin.cs2cs.Parsed (α : Type) where
   x : α
   y : α
@@ -1963,7 +1943,7 @@ deriving Inhabited, Repr, DecidableEq
     t'8 := Gen.bin.cs2cs.Drawn.Failed parsed.z
   else
     let t := job.epoch.getD parsed.t
-    let z := Gen.bin.cs2cs.HeightAxis.apply (α := α) job.heights.1 parsed.z
+    let z := Gen.height_axis.HeightAxis.apply (α := α) job.heights.1 parsed.z
     let t'12 := Gen.bin.cs2cs.Engine.apply (α := α) job.engine parsed.x parsed.y z t used err_stream
     match t'12 with
     | .ok (t'9, t'10, t'11) =>
@@ -1974,7 +1954,7 @@ deriving Inhabited, Repr, DecidableEq
       err_stream := t'11
     match Except.map (fun x => x.1) (Except.mapError (fun e => e.1) t'12) with
     | .ok (x, y, z'13) =>
-      t'8 := Gen.bin.cs2cs.Drawn.Value (x * job.dst_to_degrees) (y * job.dst_to_degrees) (Gen.bin.cs2cs.HeightAxis.apply (α := α) job.heights.2 z'13)
+      t'8 := Gen.bin.cs2cs.Drawn.Value (x * job.dst_to_degrees) (y * job.dst_to_degrees) (Gen.height_axis.HeightAxis.apply (α := α) job.heights.2 z'13)
     | .error _ =>
       t'8 := Gen.bin.cs2cs.Drawn.Failed (Num.infinity : α)
   let drawn := t'8
@@ -2283,8 +2263,8 @@ def Gen.bin.cs2cs.Given.toIdx : Gen.bin.cs2cs.Given → Int
     return ((Gen.bin.cs2cs.exit_code (α := α)) error.code, out_stream, err_stream, in_stream)
   let (build_target'43, target_epoch) := t'37
   let build_target'44 := if opts.promote_3d = true then build_target'43 else ((Gen.bin.cs2cs.geoid_without_height (α := α)) build_source'36 build_target'43)
-  let (source_height, build_source'45) := (Gen.bin.cs2cs.HeightAxis.split (α := α)) build_source'36
-  let (target_height, build_target'46) := (Gen.bin.cs2cs.HeightAxis.split (α := α)) build_target'44
+  let (source_height, build_source'45) := (Gen.height_axis.HeightAxis.split (α := α)) build_source'36
+  let (target_height, build_target'46) := (Gen.height_axis.HeightAxis.split (α := α)) build_target'44
   let filter := ({ accuracy := opts.accuracy, ballpark := if opts.allow_ballpark = true then Gen.iso19111.select.Ballpark.Allowed else Gen.iso19111.select.Ballpark.Forbidden, area_of_interest := none } : (Gen.iso19111.select.CandidateFilter α))
   let promotion := if opts.promote_3d = true then Gen.bin.cs2cs.Promotion.To3d else Gen.bin.cs2cs.Promotion.Off
   let mut t'47 : (Gen.bin.cs2cs.BuiltEngine α) := default

@@ -28,7 +28,7 @@ src/api/transformer.rs	from_coord, to_coord	ProjModel.Gen.api.transformer.from_t
 src/api/transformer.rs	from_coord	ProjModel.Gen.api.transformer.from_coord_no_time	a point with no time (infinite t) comes out with none
 src/api/transformer.rs	Transformer::swaps	ProjModel.Gen.api.transformer.swaps_mirror	no swap in the authority order; the inverse swaps are the forward ones exchanged
 src/api/transformer.rs	Transformer::run	ProjModel.Gen.api.transformer.run_spec	an Ok answer comes from a finite point, through map, with the swaps of the direction
-src/proj_iso.rs	Side::in_pipeline_order	ProjModel.Gen.proj_iso.in_pipeline_order_involutive	applying it twice gives the coordinate back; z and t never move
+src/proj_iso.rs	Side::in_pipeline_order	ProjModel.Gen.proj_iso.in_pipeline_order_involutive	over the reals: applying it twice gives the coordinate back; z changes sign exactly when the third axis points down, t never moves
 src/proj_iso.rs	Times::new	ProjModel.Gen.proj_iso.times_new_spec	none exactly without epoch; points move to the epoch only when one side has one; no years for an unswapped pair
 src/proj_iso.rs	IsoPipeline::at_epoch	ProjModel.Gen.proj_iso.at_epoch_spec	only the time changes, to the epoch of the pair when it has one
 src/proj_iso.rs	IsoPipeline::map_undated	ProjModel.Gen.proj_iso.map_undated_spec	for an Ok answer: source order applied going in and target order going out, exchanged for the inverse
@@ -67,3 +67,4 @@ src/iso19111/alternatives.rs	log_failure	ProjModel.Gen.iso19111.alternatives.log
 src/iso19111/bound.rs	several_unrelated_domains	ProjModel.Gen.iso19111.bound.several_unrelated_domains_count	false for at most one domain, true for more than two
 src/iso19111/alternatives.rs	Alternatives::is_equivalent_to	ProjModel.Gen.iso19111.alternatives.is_equivalent_to_symm	symmetric
 src/proj_iso.rs	IsoPipeline::is_equivalent_to	ProjModel.Gen.proj_iso.pipeline_is_equivalent_to_spec	symmetric; true only between two pipelines with the same kind of route
+src/proj_iso.rs	proj_iso::with_height_axes	ProjModel.Gen.proj_iso.with_height_axes_spec	the definition is changed only when an axis points down: the height is turned before the first step for the source, after the last one for the target

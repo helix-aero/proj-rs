@@ -90,6 +90,8 @@ pub mod gpu;
 mod grid_file;
 mod grid_info;
 mod gridpath;
+#[doc(hidden)]
+pub mod height_axis;
 mod helmert;
 #[doc(hidden)]
 pub mod info;

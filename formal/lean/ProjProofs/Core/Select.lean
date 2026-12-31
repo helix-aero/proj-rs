@@ -23,26 +23,20 @@ theorem ballpark_similarity_swap (a b : String) :
   generalize (Rs.startsWith v1 (Rs.pStr v2) || Rs.startsWith v2 (Rs.pStr v1)) = q
   cases p <;> cases q <;> rfl
 
-/-- A name that does not hold the two names of one pair of `ntf_preference`: each name of an operation is so. -/
-def OneOfPair (n : String) : Prop :=
-  ¬ (Rs.contains n (Rs.pStr "NTF (Paris) to NTF (1)") = true ∧ Rs.contains n (Rs.pStr "NTF (Paris) to NTF (2)") = true) ∧
-  ¬ (Rs.contains n (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = true ∧
-    Rs.contains n (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = true)
-
-theorem ntf_preference_swap (a b : String) (ha : OneOfPair a) (hb : OneOfPair b) :
-    ntf_preference (α := ℝ) b a = (ntf_preference (α := ℝ) a b).map (!·) := by
+/-- The two answers of `ntf_preference` are opposite when the names are swapped, also for names that hold both sides of a pair. -/
+theorem ntf_preference_swap (a b : String) : ntf_preference (α := ℝ) b a = (ntf_preference (α := ℝ) a b).map (!·) := by
   have e (a b : String) : ntf_preference (α := ℝ) a b =
-      if Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") = true ∧ Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)") = true then some true
-      else if Rs.contains a (Rs.pStr "NTF (Paris) to NTF (2)") = true ∧ Rs.contains b (Rs.pStr "NTF (Paris) to NTF (1)") = true then some false
-      else if Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = true ∧
-        Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = true then some true
-      else if Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = true ∧
-        Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = true then some false else none := by
+      if (Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") && Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)")) ≠
+          (Rs.contains a (Rs.pStr "NTF (Paris) to NTF (2)") && Rs.contains b (Rs.pStr "NTF (Paris) to NTF (1)")) then
+        some (Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") && Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)"))
+      else if (Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") && Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)")) ≠
+          (Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") && Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)")) then
+        some (Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") && Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)"))
+      else none := by
     unfold ntf_preference
     simp only [id_run, id_pure, List.forIn_toArray, List.forIn_cons, List.forIn_nil]
     split_ifs <;> rfl
   rw [e, e]
-  unfold OneOfPair at ha hb
   generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") = a1 at *
   generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (2)") = a2 at *
   generalize Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = a3 at *
@@ -51,8 +45,7 @@ theorem ntf_preference_swap (a b : String) (ha : OneOfPair a) (hb : OneOfPair b)
   generalize Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)") = b2 at *
   generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = b3 at *
   generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = b4 at *
-  revert ha hb
-  cases a1 <;> cases a2 <;> cases a3 <;> cases a4 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> simp
+  cases a1 <;> cases a2 <;> cases a3 <;> cases a4 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> rfl
 
 theorem stage_yes {x y r s : Bool} (h : (if x ≠ y then x else r) = true) (k : r = true → s = false) : (if y ≠ x then y else s) = false := by
   cases x <;> cases y <;> simp_all
@@ -145,10 +138,10 @@ theorem byAccuracy_asymm (a b : Characteristics ℝ) (p q : Option Bool) (h : by
     exact byHub_asymm _ _ _ _ h
 
 /-- Two operations are never each before the other: what `sort_by` and the sort of PROJ need first. -/
-theorem precedes_asymm (a b : Characteristics ℝ) (ha : OneOfPair a.name) (hb : OneOfPair b.name) (h : precedes a b = true) :
+theorem precedes_asymm (a b : Characteristics ℝ) (h : precedes a b = true) :
     precedes b a = false := by
   have hp := ballpark_similarity_swap a.name b.name
-  have hn := ntf_preference_swap a.name b.name ha hb
+  have hn := ntf_preference_swap a.name b.name
   unfold precedes at h ⊢
   simp only [id_run, id_pure, num_gt, num_lt, num_ge, num_eq, zero_lit] at h ⊢
   rw [hp, hn]

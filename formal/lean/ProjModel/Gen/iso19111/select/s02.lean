@@ -54,6 +54,9 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.select.collect_file_parameters {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) :=
   Gen.iso19111.select.collect_file_parameters.once (α := α) (Gen.iso19111.select.collect_file_parameters.deep (α := α) Rs.loopFuel) operation names
 
+@[nospecialize] def Gen.iso19111.select.step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
+  (let t'1 := operation; match t'1 with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => (if (concatenated.proj_based.isNone = true) then (Int.ofNat (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).size) else (match t'1 with | _ => (1 : Int))) | _ => (match t'1 with | _ => (1 : Int)))
+
 @[nospecialize] def Gen.iso19111.select.collect_grids.once {α : Type} [Num α] (rec' : ∀ (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)), (Array String)) (operation : (Gen.iso19111.model.CoordinateOperation α)) (names : (Array String)) : (Array String) := Id.run do
   let mut names := names
   match operation with
@@ -115,9 +118,6 @@ namespace ProjModel
     return area_of met
   | (none, none) =>
     return Gen.iso19111.model.BoundingBox.pseudo_area (α := α) operation'1
-
-@[nospecialize] def Gen.iso19111.select.step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat (Gen.iso19111.model.ConcatenatedOperation.steps' (α := α) concatenated).size | _ => (1 : Int)
 
 @[nospecialize] def Gen.iso19111.select.sort {α : Type} [Num α] (candidates : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α)))) : (Array ((Gen.iso19111.model.CoordinateOperation α) × (Gen.iso19111.select.Characteristics α))) := Id.run do
   let order := (Gen.iso19111.introsort.sorted_indices (α := α)) (Int.ofNat candidates.size) (fun (left : Int) (right : Int) => (Gen.iso19111.select.precedes (α := α)) (Rs.idx candidates left).2 (Rs.idx candidates right).2)

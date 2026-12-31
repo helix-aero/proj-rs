@@ -88,7 +88,7 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   code. proj-rs les écrit entre guillemets.
 - `nicol` à plus de 90° du méridien central : la carte est un disque qui couvre un hémisphère, et PROJ rend des points au-delà qui
   retombent dedans (`120 70` et `82.025505 64.480023` ont la même image). proj-rs les refuse ; les pôles restent acceptés.
-- `cs2cs` avec un axe vers le bas (`+axis=end`, `+axis=ned`…) : PROJ n'en lit que les deux premières lettres pour un CRS et rend la
+- `cs2cs` et l'API (`proj_create_crs_to_crs`) avec un axe vers le bas (`+axis=end`, `+axis=ned`…) : PROJ n'en lit que les deux premières lettres pour un CRS et rend la
   hauteur (`2 49 100` vers `+proj=utm +zone=31 +axis=end` : 100). proj-rs rend −100, comme `cct` des deux programmes, et lit une telle
   valeur comme une profondeur.
 - `projsync --bbox` : PROJ compare les longitudes telles qu'elles sont écrites. La grille de l'Alaska (170 à 230) n'est pas trouvée pour
@@ -98,6 +98,11 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   message. proj-rs retrouve les paramètres par leur nom.
 - Deux unités de même nom et de longueurs différentes sont égales pour PROJ (`UnitOfMeasure::operator==` ne compare que le nom).
   proj-rs compare aussi la longueur, à 1e-10 près. Aucune coordonnée ne change.
+- Deux emprises qui se touchent sur l'antiméridien et s'écrivent `170..-180` et `180..-170` : PROJ dit qu'elles se croisent, avec une
+  partie commune sans largeur. Écrites `170..180` et `-180..-170`, il dit non. proj-rs dit non dans les deux cas.
+- `EPSG:7421` vers `IGNF:ED50G.IGN69` : des opérations ont dans leur nom à la fois `NTF (Paris) to NTF (1)` et `(2)`, et `SortFunction`
+  place alors chacune avant l'autre. `std::sort` n'admet pas une telle comparaison (comportement indéfini). proj-rs ne départage que si
+  un seul des deux noms l'emporte.
 - `gie` rend le nombre d'échecs comme code de sortie, dont le système garde huit bits : 256 échecs donnent 0, le code du succès.
   proj-rs rend 255 au plus.
 - Grille distante dont la première réponse est coupée : PROJ garde ce début comme premier bloc du fichier, en mémoire et dans
@@ -105,6 +110,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   bloc quand une lecture va plus loin que ce qu'il tient (test dans `tests/network_file_versions.rs`).
 - `cs2cs EPSG:4326 IGNF:TAHI79` : PROJ réunit une transformation nulle et une transformation à sept paramètres, et n'en garde que les
   trois translations. La rotation de 2,4″ et l'échelle de 11,5 ppm sont perdues : 75 m. proj-rs garde les sept.
+  `IGNF:RGAF09UTM20.GUAD2008LD` ou `.GUAD88MG` vers `IGNF:GUADANNUTM20.GUAD88` perd de même la rotation de `GUADELOUPE - STE ANNE vers WGS 84` : 3,4 m, et
+  13,6 m en hauteur.
 - Paramètres d'une conversion Esri lus dans la base : PROJ les coupe à 15 chiffres et écrit `+x_0=500000.000000001` là où proj-rs écrit
   `+x_0=500000` (`ESRI:102638` et une centaine d'autres). Un nanomètre.
 
@@ -132,6 +139,10 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `cs2cs EPSG:5789 EPSG:7979` (et 5614 vers 7979), profondeur vers hauteur du même niveau : PROJ refuse, proj-rs rend −100 pour 100.
 - `+proj=geocent +datum=carthage`, `2 45` : PROJ donne l'angle à Helmert comme si c'était un XYZ et rend `0 0 -331`. proj-rs laisse le
   décalage de côté et rend le XYZ local.
+- `IGNF:RGAF09GDD.GUAD88SB` vers `IGNF:GUADFMUTM20.GUAD88SB`, `IGNF:RGWF96GEO.WALLIS96` vers `IGNF:RGWF96UTM1S.WALLIS96`, et les CRS en
+  `GUAD88SM` et `BORA01` : PROJ s'arrête sur une erreur interne (`Missing required parameter values in transformation`), proj-rs rend le point.
+- `EPSG:5828` (DB_REF géocentrique) vers `EPSG:8403` (ETRF2014) : avec `PROJ_ONLY_BEST_DEFAULT` posé, même vide, PROJ garde la hauteur
+  au-dessus de l'ellipsoïde de Bessel, -1,63 m au lieu de 50 m. Sans cette variable il rend 50 m, comme proj-rs dans tous les cas.
 - `tmerczoned` sans `+width` : PROJ divise par zéro, proj-rs refuse.
 - Au dernier bit près, sur une frontière (`robin`, `wag4`, `wag5` au méridien 180, coutures de `peirce_q`), l'un peut accepter un
   point que l'autre refuse.

@@ -49,6 +49,7 @@ import ProjProofs.Core.U4ServeLists
 import ProjProofs.Core.U4ServeText
 import ProjProofs.Core.U5Builtin
 import ProjProofs.Core.U5Chunked
+import ProjProofs.Core.U5Dots
 import ProjProofs.Core.U5Fetch
 import ProjProofs.Core.U5Files
 import ProjProofs.Core.U5Http

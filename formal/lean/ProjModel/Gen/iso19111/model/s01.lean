@@ -1001,6 +1001,9 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.CoordinateOperation.target_shared {α : Type} [Num α] (self : (Gen.iso19111.model.CoordinateOperation α)) : (Option (Gen.iso19111.model.Crs α)) :=
   match self with | Gen.iso19111.model.CoordinateOperation.Conversion operation => operation.target | Gen.iso19111.model.CoordinateOperation.Transformation operation => operation.target | Gen.iso19111.model.CoordinateOperation.Concatenated operation => operation.target
 
+@[nospecialize] def Gen.iso19111.model.EllipsoidalCS.create_longitude_latitude {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.EllipsoidalCS α) :=
+  ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "east" unit, (Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "north" unit] } : (Gen.iso19111.model.EllipsoidalCS α))
+
 @[nospecialize] def Gen.iso19111.model.Crs.authority_code {α : Type} [Num α] (self : (Gen.iso19111.model.Crs α)) (authority : String) : (Option Gen.iso19111.model.Identifier) :=
   (Gen.iso19111.model.Crs.identifiers (α := α) self).find? (fun (identifier : Gen.iso19111.model.Identifier) => Rs.eqIgnoreCase identifier.code_space authority)
 
@@ -1036,9 +1039,6 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 
 @[nospecialize] def Gen.iso19111.model.VerticalCS.create_gravity_related_height {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.VerticalCS α) :=
   ({ identified := Gen.iso19111.model.Identified.default' (α := α), axis := (Gen.iso19111.model.Axis.new (α := α)) "Gravity-related height" "H" "up" unit } : (Gen.iso19111.model.VerticalCS α))
-
-@[nospecialize] def Gen.iso19111.model.EllipsoidalCS.create_longitude_latitude {α : Type} [Num α] (unit : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.EllipsoidalCS α) :=
-  ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "east" unit, (Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "north" unit] } : (Gen.iso19111.model.EllipsoidalCS α))
 
 @[nospecialize] def Gen.iso19111.model.GeodeticReferenceFrame.publication_date {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticReferenceFrame α)) : (Option String) :=
   self.identified.publication_date

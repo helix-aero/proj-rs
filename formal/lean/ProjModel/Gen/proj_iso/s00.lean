@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/proj_iso.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.height_axis
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -18,12 +19,16 @@ def Gen.proj_iso.Lead.toIdx : Gen.proj_iso.Lead → Int
 structure Gen.proj_iso.Side where
   lead : Gen.proj_iso.Lead
   geographic : Bool
+  height : Gen.height_axis.HeightAxis
 deriving Inhabited, Repr, DecidableEq
 
 structure Gen.proj_iso.Times (α : Type) where
   point : (Option α)
   normalized : ((Option α) × (Option α))
 deriving Inhabited
+
+@[nospecialize] def Gen.proj_iso.Side.with_height {α : Type} [Num α] (self : Gen.proj_iso.Side) (height : Gen.height_axis.HeightAxis) : Gen.proj_iso.Side :=
+  ({ self with height := height } : Gen.proj_iso.Side)
 
 @[nospecialize] def Gen.proj_iso.is_switched {α : Type} [Num α] (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : Bool :=
   #[source, target].any (fun (side : Gen.proj_iso.Side) => decide (side.lead = Gen.proj_iso.Lead.LatOrNorthing))
@@ -62,7 +67,7 @@ deriving Inhabited
   return Rs.join out " "
 
 @[nospecialize] def Gen.proj_iso.Side.VERTICAL {α : Type} [Num α] : Gen.proj_iso.Side :=
-  ({ lead := Gen.proj_iso.Lead.LonOrEasting, geographic := false } : Gen.proj_iso.Side)
+  ({ lead := Gen.proj_iso.Lead.LonOrEasting, geographic := false, height := Gen.height_axis.HeightAxis.Up } : Gen.proj_iso.Side)
 
 @[nospecialize] def Gen.proj_iso.bare_tokens {α : Type} [Num α] (definition : String) : (Array String) :=
   (Rs.words definition).map (fun (token : String) => (Rs.stripPrefix token (Rs.pChar '+')).getD token)
@@ -137,5 +142,12 @@ def Gen.proj_iso.AxisOrder.toIdx : Gen.proj_iso.AxisOrder → Int
   if target.lead = Gen.proj_iso.Lead.LatOrNorthing then
     out := out ++ (swap.map (fun (x__ : String) => x__))
   return Rs.join out " "
+
+@[nospecialize] def Gen.proj_iso.with_height_axes {α : Type} [Num α] (definition : String) (source : Gen.proj_iso.Side) (target : Gen.proj_iso.Side) : String := Id.run do
+  if (source.height, target.height) = (Gen.height_axis.HeightAxis.Up, Gen.height_axis.HeightAxis.Up) then
+    return definition
+  let turned := fun (side : Gen.proj_iso.Side) => match side.height with | Gen.height_axis.HeightAxis.Up => "" | Gen.height_axis.HeightAxis.Down => " step proj=axisswap order=1,2,-3"
+  let steps := match Rs.stripPrefix definition (Rs.pStr "proj=pipeline ") with | some steps => steps | none => "step " ++ definition
+  return "proj=pipeline" ++ (turned source) ++ " " ++ steps ++ (turned target)
 
 end ProjModel

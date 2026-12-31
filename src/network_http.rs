@@ -152,20 +152,57 @@ fn split_host_port(authority: &str, default_port: u16) -> Option<(String, u16)> 
 }
 
 fn resolve_location(current: &HttpTarget, location: &str) -> Option<String> {
+    let location = location.split_once('#').map_or(location, |(head, _)| head);
     if is_http(location) {
         return Some(location.to_owned());
     }
-    let path = location.strip_prefix('/')?;
     let scheme = if current.https { "https" } else { "http" };
-    if path.starts_with('/') {
+    if location.starts_with("//") {
         return Some(format!("{scheme}:{location}"));
     }
+    let base = current
+        .path
+        .split_once('?')
+        .map_or(current.path.as_str(), |(path, _)| path);
+    let (path, query) = match location.split_once('?') {
+        Some((path, query)) => (path, format!("?{query}")),
+        None => (location, String::new()),
+    };
+    let first_segment = path.split_once('/').map_or(path, |(first, _)| first);
+    if first_segment.contains(':') {
+        return None;
+    }
+    let path = if location.is_empty() {
+        current.path.clone()
+    } else if path.is_empty() {
+        base.to_owned()
+    } else if path.starts_with('/') {
+        without_dot_segments(path)
+    } else {
+        let folder = base.rsplit_once('/').map_or("", |(folder, _)| folder);
+        without_dot_segments(&format!("{folder}/{path}"))
+    };
     Some(format!(
-        "{scheme}://{}:{}/{}",
+        "{scheme}://{}:{}{path}{query}",
         current.uri_host(),
         current.port,
-        path
     ))
+}
+
+/// The path without its `.` and `..` segments (RFC 3986, 5.2.4). The path starts with `/`.
+fn without_dot_segments(path: &str) -> String {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut folder = false;
+    for segment in path.split('/').skip(1) {
+        folder = matches!(segment, "." | "..");
+        if segment == ".." {
+            kept.pop();
+        } else if segment != "." {
+            kept.push(segment);
+        }
+    }
+    let end = if folder && !kept.is_empty() { "/" } else { "" };
+    format!("/{}{end}", kept.join("/"))
 }
 
 pub(crate) struct HttpReply {
@@ -271,7 +308,7 @@ fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> 
     if matches!(status, "429" | "500" | "502" | "503" | "504") {
         note_transient();
     }
-    (status == "200").then_some(stream)
+    (status.len() == 3 && status.starts_with('2')).then_some(stream)
 }
 
 fn read_http(

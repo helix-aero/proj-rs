@@ -1020,6 +1020,34 @@ deriving Inhabited
       pure ()
   return #[""]
 
+@[nospecialize] def Gen.iso19111.factory.pivot_endpoints {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
+  let mut steps := steps
+  let t'2 := (0 : Int)
+  if 0 ≤ t'2 ∧ t'2 < Int.ofNat steps.size then
+    let t'5 := t'2
+    match (Gen.iso19111.bound_ops.operation_target (α := α)) (Rs.idx steps t'5) with
+    | some first_target =>
+      let t'7 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) (Rs.idx steps t'5) source first_target
+      steps := Rs.setIdx steps t'5 t'7
+    | _ =>
+      pure ()
+  let t'9 := Int.ofNat steps.size - 1
+  if 0 ≤ t'9 ∧ t'9 < Int.ofNat steps.size then
+    let t'12 := t'9
+    match (Gen.iso19111.bound_ops.operation_source (α := α)) (Rs.idx steps t'12) with
+    | some last_source =>
+      let t'14 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) (Rs.idx steps t'12) last_source target
+      steps := Rs.setIdx steps t'12 t'14
+    | _ =>
+      pure ()
+  return steps
+
+@[nospecialize] def Gen.iso19111.factory.SortExtents.new {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (Option (Gen.iso19111.model.ObjectDomain α))) (target : (Option (Gen.iso19111.model.ObjectDomain α))) : (Gen.iso19111.factory.SortExtents α) :=
+  (let area := match (context.area_of_interest, context.crs_extent_use) with | (some area, _) => some area | (none, Gen.iso19111.factory.CrsExtentUse.Intersection) => (match (source, target) with | (some left, some right) => (match (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) left, Gen.iso19111.model.ObjectDomain.bounding_box (α := α) right) with | (some a, some b) => Option.map (Gen.iso19111.model.ObjectDomain.from_bounding_box (α := α)) (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) a b) | _ => none) | _ => none) | (none, Gen.iso19111.factory.CrsExtentUse.Smallest) => (match (source, target) with | (some left, some right) => (if ((Gen.iso19111.factory.extent_pseudo_area (α := α)) left) < ((Gen.iso19111.factory.extent_pseudo_area (α := α)) right) then (some left) else (some right)) | (some extent, none) | (none, some extent) => some extent | (none, none) => none) | _ => none; ({ area := area, source := source, target := target } : (Gen.iso19111.factory.SortExtents α)))
+
+@[nospecialize] def Gen.iso19111.factory.sort_extents {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.factory.SortExtents α) :=
+  (let (source_extent, target_extent) := (Gen.iso19111.factory.crs_extents_of (α := α)) context source target; (Gen.iso19111.factory.SortExtents.new (α := α)) context source_extent target_extent)
+
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.uses_proj_grid_names {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) : Bool :=
   decide (self.grid_names = Gen.iso19111.factory.AlternativeGridNames.Proj)
 
@@ -1028,17 +1056,11 @@ deriving Inhabited
   let rows := t'1
   return Option.map (fun (row : (Array (Gen.iso19111.factory.Cell α))) => (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)), decide ((Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (2 : Int))) = "1"))) (Rs.getO rows 0)
 
-@[nospecialize] def Gen.iso19111.factory.SortExtents.new {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (Option (Gen.iso19111.model.ObjectDomain α))) (target : (Option (Gen.iso19111.model.ObjectDomain α))) : (Gen.iso19111.factory.SortExtents α) :=
-  (let area := match (context.area_of_interest, context.crs_extent_use) with | (some area, _) => some area | (none, Gen.iso19111.factory.CrsExtentUse.Intersection) => (match (source, target) with | (some left, some right) => (match (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) left, Gen.iso19111.model.ObjectDomain.bounding_box (α := α) right) with | (some a, some b) => Option.map (Gen.iso19111.model.ObjectDomain.from_bounding_box (α := α)) (Gen.iso19111.model.BoundingBox.extent_intersection (α := α) a b) | _ => none) | _ => none) | (none, Gen.iso19111.factory.CrsExtentUse.Smallest) => (match (source, target) with | (some left, some right) => (if ((Gen.iso19111.factory.extent_pseudo_area (α := α)) left) < ((Gen.iso19111.factory.extent_pseudo_area (α := α)) right) then (some left) else (some right)) | (some extent, none) | (none, some extent) => some extent | (none, none) => none) | _ => none; ({ area := area, source := source, target := target } : (Gen.iso19111.factory.SortExtents α)))
-
 @[nospecialize] def Gen.iso19111.factory.CoordinateOperationContext.with_inherited_extents {α : Type} [Num α] (self : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.factory.CoordinateOperationContext α) := Id.run do
   let mut context := self
   if context.inherited_extents.isNone = true then
     context := ({ context with inherited_extents := some ((Gen.iso19111.factory.crs_extent (α := α)) source, (Gen.iso19111.factory.crs_extent (α := α)) target) } : (Gen.iso19111.factory.CoordinateOperationContext α))
   return context
-
-@[nospecialize] def Gen.iso19111.factory.sort_extents {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.factory.SortExtents α) :=
-  (let (source_extent, target_extent) := (Gen.iso19111.factory.crs_extents_of (α := α)) context source target; (Gen.iso19111.factory.SortExtents.new (α := α)) context source_extent target_extent)
 
 @[nospecialize] def Gen.iso19111.factory.pivot_authorities {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source_authority : String) (target_authority : String) : (Except Gen.iso19111.model.FactoryError (Array String)) := do
   if ¬ (context.authority.isEmpty = true) then
@@ -1062,28 +1084,6 @@ deriving Inhabited
       let t'2 := !(superseded.contains (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (2 : Int))))
       superseded := Rs.setPut (some (fun (a b : (String × String × String)) => Ordering.then (Rs.cmpS a.1 b.1) (Ordering.then (Rs.cmpS a.2.1 b.2.1) (Rs.cmpS a.2.2 b.2.2)))) superseded (Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (0 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (1 : Int)), Gen.iso19111.factory.Cell.text (α := α) (Rs.idx row (2 : Int)))
   return superseded
-
-@[nospecialize] def Gen.iso19111.factory.pivot_endpoints {α : Type} [Num α] (steps : (Array (Gen.iso19111.model.CoordinateOperation α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
-  let mut steps := steps
-  let t'2 := (0 : Int)
-  if 0 ≤ t'2 ∧ t'2 < Int.ofNat steps.size then
-    let t'5 := t'2
-    match (Gen.iso19111.bound_ops.operation_target (α := α)) (Rs.idx steps t'5) with
-    | some first_target =>
-      let t'7 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) (Rs.idx steps t'5) source first_target
-      steps := Rs.setIdx steps t'5 t'7
-    | _ =>
-      pure ()
-  let t'9 := Int.ofNat steps.size - 1
-  if 0 ≤ t'9 ∧ t'9 < Int.ofNat steps.size then
-    let t'12 := t'9
-    match (Gen.iso19111.bound_ops.operation_source (α := α)) (Rs.idx steps t'12) with
-    | some last_source =>
-      let t'14 := Gen.iso19111.bound_ops.set_endpoints_update_inverse (α := α) (Rs.idx steps t'12) last_source target
-      steps := Rs.setIdx steps t'12 t'14
-    | _ =>
-      pure ()
-  return steps
 
 @[nospecialize] def Gen.iso19111.factory.has_too_small_areas {α : Type} [Num α] (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : Bool := Id.run do
   if (operations.isEmpty = true) ∨ ((Int.ofNat operations.size) ≥ (10 : Int)) then

@@ -3,6 +3,7 @@ import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s02
 import ProjModel.Gen.engine.s16
+import ProjModel.Gen.height_axis
 import ProjModel.Gen.iso19111.alternatives.s03
 import ProjModel.Gen.iso19111.alternatives.s16
 import ProjModel.Gen.iso19111.model.s00
@@ -11,6 +12,7 @@ import ProjModel.Gen.iso19111.select.s04
 import ProjModel.Gen.iso19111.select.s17
 import ProjModel.Gen.network.s00
 import ProjModel.Gen.proj.s00
+import ProjModel.Gen.proj_iso.s00
 import ProjModel.Gen.proj_iso.s02
 import ProjModel.Gen.proj_iso.s03
 import ProjModel.Gen.proj_iso.s04
@@ -24,7 +26,7 @@ set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
 
-@[nospecialize] def Gen.proj_iso.iso_pipeline_at {α : Type} [Num α] (from' : String) (to : String) (over : Gen.proj.ForceOver) (request : (Gen.iso19111.select.FacadeRequest α)) : (Option (Gen.proj_iso.IsoPipeline α)) := do
+@[nospecialize] def Gen.proj_iso.upward_pipeline_at {α : Type} [Num α] (from' : String) (to : String) (over : Gen.proj.ForceOver) (request : (Gen.iso19111.select.FacadeRequest α)) : (Option (Gen.proj_iso.IsoPipeline α)) := do
   let u_session := Gen.projdb.session (α := α)
   let moves := (Gen.proj_meta.changes_epoch (α := α)) from' to request.epochs
   if (((Rs.trim from') = (Rs.trim to)) ∧ (request.filter.accuracy.isNone = true)) ∧ (¬ (moves = true)) then
@@ -87,5 +89,12 @@ namespace ProjModel
     t'11 := Gen.proj_iso.Route.Alternatives ((Gen.iso19111.alternatives.Alternatives.new (α := α)) items none request.policy source_axes target_axes first_axis)
   let route := t'11
   some ({ route := route, source := source'4, target := target'5, chosen := first, reported := reported, times := (Gen.proj_iso.Times.new (α := α)) request.epochs source'4 target'5 } : (Gen.proj_iso.IsoPipeline α))
+
+@[nospecialize] def Gen.proj_iso.iso_pipeline_at {α : Type} [Num α] (from' : String) (to : String) (over : Gen.proj.ForceOver) (request : (Gen.iso19111.select.FacadeRequest α)) : (Option (Gen.proj_iso.IsoPipeline α)) := do
+  let (source_height, from''1) := (Gen.height_axis.HeightAxis.split (α := α)) from'
+  let (target_height, to'2) := (Gen.height_axis.HeightAxis.split (α := α)) to
+  let t'3 ← (Gen.proj_iso.upward_pipeline_at (α := α)) from''1 to'2 over request
+  let pipeline := t'3
+  some ({ pipeline with source := Gen.proj_iso.Side.with_height (α := α) pipeline.source source_height, target := Gen.proj_iso.Side.with_height (α := α) pipeline.target target_height } : (Gen.proj_iso.IsoPipeline α))
 
 end ProjModel

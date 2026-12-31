@@ -54,12 +54,12 @@ theorem u7_sort_written_order {α : Type} [Num α] (c : Array (model.CoordinateO
     simp)
   exact this
 
-/-- On less than a million candidates whose names are each of one side of the pairs of `ntf_preference`: the function gives the order of the rest of the model, with
+/-- On less than a million candidates: the function gives the order of the rest of the model, with
 the same candidates, each as many times. -/
-theorem u7_sort_written (c : Array (model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000)
-    (names : ∀ x ∈ c.toList, OneOfPair x.2.name) : sort_written c = sort c ∧ (sort_written c).toList.Perm c.toList := by
+theorem u7_sort_written (c : Array (model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000) :
+    sort_written c = sort c ∧ (sort_written c).toList.Perm c.toList := by
   have e := u7_sort_written_order c
-    (introsort.sorted_indices_perm _ _ (sort_less_asymm c names) (by simp) (by simpa using by exact_mod_cast small)).1
-  exact ⟨e, e ▸ (sort_keeps_all c small names).1⟩
+    (introsort.sorted_indices_perm _ _ (sort_less_asymm c) (by simp) (by simpa using by exact_mod_cast small)).1
+  exact ⟨e, e ▸ (sort_keeps_all c small).1⟩
 
 end ProjModel.Gen.iso19111.select

@@ -1534,3 +1534,60 @@ fn a_geocentric_crs_goes_through_the_crs_of_its_datum() {
         assert_eq!(text, expected, "{source} {target}");
     }
 }
+
+/// `cs2cs` 9.9.1 without the IGN78C grid. The horizontal parts of two compound CRS reach each other
+/// through the CRS of their datums, `WGS 72 to WGS 84 (2)` for the first, not by a ballpark offset.
+#[test]
+fn the_projected_parts_of_two_compound_crs_go_through_their_datums() {
+    for (source, target, point, expected) in [
+        (
+            "IGNF:WGS72UTM32.IGN78C",
+            "EPSG:10500",
+            "500000 4650000 100\n",
+            "1197652.0480\t6119084.3708 100.0000\n",
+        ),
+        (
+            "EPSG:10500",
+            "IGNF:WGS72UTM32.IGN78C",
+            "1200000 6100000 100\n",
+            "500889.9919\t4630842.0417 100.0000\n",
+        ),
+        (
+            "EPSG:10499",
+            "IGNF:ED50UTM31.NGF84",
+            "846893.5067 6739325.2980 50\n",
+            "647046.9198\t5289237.9909 50.0000\n",
+        ),
+        (
+            "EPSG:5698",
+            "IGNF:ED50UTM30.NGF84",
+            "291790.7398 6623468.3675 50\n",
+            "551013.1352\t5159707.9280 50.0000\n",
+        ),
+        (
+            "EPSG:5698",
+            "EPSG:7411",
+            "981157.2696 6356469.6689 50\n",
+            "934375.2974\t1925525.5421 50.0000\n",
+        ),
+    ] {
+        let text = run(
+            env!("CARGO_BIN_EXE_cs2cs"),
+            &["-d", "4", source, target],
+            point,
+        );
+        assert_eq!(text, expected, "{source} {target}");
+    }
+}
+
+/// `cs2cs` 9.9.1. The names of some operations hold both `NTF (Paris) to NTF (1)` and `(2)`: each went
+/// before the other, and the sort ran out of its range.
+#[test]
+fn operations_with_both_ntf_names_are_sorted() {
+    let text = run(
+        env!("CARGO_BIN_EXE_cs2cs"),
+        &["-d", "4", "EPSG:7421", "IGNF:ED50G.IGN69"],
+        "196368.5876 1850364.2625 50\n",
+    );
+    assert_eq!(text, "-2.6522\t43.5410 50.0000\n");
+}

@@ -96,10 +96,10 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.select.ntf_preference {α : Type} [Num α] (a : String) (b : String) : (Option Bool) := Id.run do
   let PAIRS : (Array (String × String)) := #[("NTF (Paris) to NTF (1)", "NTF (Paris) to NTF (2)"), ("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)", "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)")]
   for (first, second) in PAIRS do
-    if ((Rs.contains a (Rs.pStr first)) = true) ∧ ((Rs.contains b (Rs.pStr second)) = true) then
-      return some true
-    if ((Rs.contains a (Rs.pStr second)) = true) ∧ ((Rs.contains b (Rs.pStr first)) = true) then
-      return some false
+    let a_first := (Rs.contains a (Rs.pStr first)) && (Rs.contains b (Rs.pStr second))
+    let b_first := (Rs.contains a (Rs.pStr second)) && (Rs.contains b (Rs.pStr first))
+    if a_first ≠ b_first then
+      return some a_first
   return none
 
 @[nospecialize] def Gen.iso19111.select.precedes {α : Type} [Num α] (a : (Gen.iso19111.select.Characteristics α)) (b : (Gen.iso19111.select.Characteristics α)) : Bool := Id.run do

@@ -18,11 +18,11 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.geodetic_ops.axis_reversal_between {α : Type} [Num α] (left : (Gen.iso19111.model.GeographicCRS α)) (right : (Gen.iso19111.model.GeographicCRS α)) : Bool :=
   (!((Gen.iso19111.geodetic_ops.coordinate_systems_equivalent (α := α)) left right)) && (match ((Gen.iso19111.geodetic_ops.latitude_first (α := α)) left, (Gen.iso19111.geodetic_ops.latitude_first (α := α)) right) with | (some true, some false) | (some false, some true) => true | _ => false)
 
-@[nospecialize] def Gen.iso19111.geodetic_ops.vertical_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) : α :=
-  (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) axis)) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)) (2 : Int))).getD (1.0 : α)
-
 @[nospecialize] def Gen.iso19111.geodetic_ops.is_geocentric {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
   match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
+
+@[nospecialize] def Gen.iso19111.geodetic_ops.vertical_unit {α : Type} [Num α] (crs : (Gen.iso19111.model.GeographicCRS α)) : α :=
+  (Option.map (fun (axis : (Gen.iso19111.model.Axis α)) => Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) axis)) (Rs.getO (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) crs)) (2 : Int))).getD (1.0 : α)
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.is_spherical_planetocentric {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool := Id.run do
   let Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Spherical spherical) := crs

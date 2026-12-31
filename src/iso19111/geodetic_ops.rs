@@ -130,13 +130,16 @@ pub(super) fn inverse_operation_name(
 /// `Inverse of`, or the forward name when it already is one. A name that joins
 /// steps is quoted, as `createPropertiesForInverse` quotes it.
 fn prefixed_inverse_name(name: &str) -> String {
-    if name.contains(" + ") {
+    let quoted = name
+        .strip_prefix("Inverse of '")
+        .and_then(|rest| rest.strip_suffix('\''))
+        .filter(|inner| !inner.contains("' + "));
+    if let Some(forward) = quoted {
+        forward.to_owned()
+    } else if name.contains(" + ") {
         format!("Inverse of '{name}'")
-    } else if let Some(rest) = name.strip_prefix("Inverse of ") {
-        let quoted = rest
-            .strip_prefix('\'')
-            .and_then(|inner| inner.strip_suffix('\''));
-        quoted.unwrap_or(rest).to_owned()
+    } else if let Some(forward) = name.strip_prefix("Inverse of ") {
+        forward.to_owned()
     } else {
         format!("Inverse of {name}")
     }
@@ -723,4 +726,28 @@ fn geodetic_proj_based(source: &Crs, target: &Crs) -> Result<Transformation, Fac
     )?;
     operation.identified.domains = vec![world_extent()];
     Ok(operation)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prefixed_inverse_name;
+
+    /// Found by the proofs of `formal/lean`: the quotes piled up.
+    #[test]
+    fn a_name_inverted_twice_is_itself() {
+        for (name, inverse) in [
+            ("A", "Inverse of A"),
+            ("A + B", "Inverse of 'A + B'"),
+            ("A + d'Ivoire", "Inverse of 'A + d'Ivoire'"),
+            (
+                "Inverse of 'A + B' + Inverse of 'C + D'",
+                "Inverse of 'Inverse of 'A + B' + Inverse of 'C + D''",
+            ),
+        ] {
+            assert_eq!(prefixed_inverse_name(name), inverse);
+        }
+        for name in ["A", "A + B", "A + d'Ivoire", "Inverse of A + B"] {
+            assert_eq!(prefixed_inverse_name(&prefixed_inverse_name(name)), name);
+        }
+    }
 }

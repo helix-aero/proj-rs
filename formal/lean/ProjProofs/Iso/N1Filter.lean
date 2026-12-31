@@ -495,10 +495,9 @@ theorem synthetic_sub (l : Array (CoordinateOperation α)) (f : Filtered α) : �
   · exact ho
 
 /-- Whatever was found, the selection only orders it and takes away: each operation it gives back was found, its accuracy is within the one
-asked for, and it has no ballpark step when these are forbidden. Over the reals, for fewer than 500000 operations whose names are each of one
-side of the pairs of `ntf_preference`. -/
+asked for, and it has no ballpark step when these are forbidden. Over the reals, for fewer than 500000 operations. -/
 theorem n1_select_candidates (found : Array (CoordinateOperation ℝ)) (source target : Crs ℝ) (context : CoordinateOperationContext ℝ)
-    (small : found.size < 500000) (names : ∀ o ∈ found, select.OneOfPair o.name) :
+    (small : found.size < 500000) :
     ∀ o ∈ select_candidates found source target context, o ∈ found ∧ Accurate o context.desired_accuracy
       ∧ (context.ballpark = .Forbid → o.has_ballpark_transformation = false) := by
   intro o ho
@@ -535,11 +534,7 @@ theorem n1_select_candidates (found : Array (CoordinateOperation ℝ)) (source t
   replace hp := Array.mem_toList_iff.mp ((select.sort_keeps_all _ (by
     have := s
     simp only [Array.size_map]
-    exact lt_of_le_of_lt s (by omega)) (by
-      intro x hx
-      obtain ⟨y, hy, rfl⟩ := Array.mem_map.mp (Array.mem_toList_iff.mp hx)
-      obtain ⟨i, hi, rfl⟩ := Array.mem_map.mp hy
-      exact names _ (all i hi))).1.subset (Array.mem_toList_iff.mpr hp))
+    exact lt_of_le_of_lt s (by omega))).1.subset (Array.mem_toList_iff.mpr hp))
   obtain ⟨y, hy, rfl⟩ := Array.mem_map.mp hp
   obtain ⟨i, hi, rfl⟩ := Array.mem_map.mp hy
   obtain ⟨a, b, c, d⟩ := f i hi

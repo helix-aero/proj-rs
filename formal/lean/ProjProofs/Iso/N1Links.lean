@@ -62,26 +62,40 @@ theorem n1_pivot_chains (second : Array (CoordinateOperation α)) (first third :
       Pivoted (Gen.crs.ignf_definition.deep Rs.loopFuel) second first third changes prepare source target context o :=
   pivot_chains_once _ second first third changes prepare source target context
 
-/-- A chain through a CRS on the datum of the source and one on the datum of the target, with a leg on each side. -/
-def TwoDatums (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : Crs α) (context : CoordinateOperationContext α)
+/-- What the search inside a pivot is asked: the same, but no pivot in it. -/
+def inside (context : CoordinateOperationContext α) : CoordinateOperationContext α :=
+  { context with guards := Rs.bitOr context.guards (GUARD_DATUM_PIVOT (α := α)) }
+
+/-- What goes from one CRS to the other on one datum: for two geodetic ones the leg of a pivot, nothing when they are the same; else the first operation
+found between the two, by a search that takes no pivot. -/
+def Leg (r : Unit → Gen.crs.ignf_definition.Cycle α) (context : CoordinateOperationContext α) (a b : Crs α) (leg : Option (CoordinateOperation α)) : Prop :=
+  ((is_geodetic a = true ∧ is_geodetic b = true) ∧ (r ()).part1.iso19111_factory_pivot_leg a b = some leg) ∨
+    (¬ (is_geodetic a = true ∧ is_geodetic b = true) ∧ ∃ found operation,
+      (r ()).part1.iso19111_factory_CoordinateOperationFactory_create_candidates (CoordinateOperationFactory.create (α := α)) a b (inside context) = .ok found
+        ∧ Rs.getO found 0 = some operation ∧ leg = some operation)
+
+/-- A chain through a CRS on the datum of the source and one on the datum of the target, with a leg on each side. The datum of an end is that of its
+geodetic CRS; the chain starts and ends at the CRS itself. -/
+def TwoDatums (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : PivotEnd α) (context : CoordinateOperationContext α)
     (o : CoordinateOperation α) : Prop :=
   ∃ source_datum target_datum left right left_leg right_leg first third second changes prepare,
-    (r ()).part1.iso19111_factory_datum_identity source context.db = some source_datum
-    ∧ (r ()).part1.iso19111_factory_datum_identity target context.db = some target_datum
-    ∧ left ∈ (r ()).part1.iso19111_factory_candidate_geodetic_crs context.db context.authority source_datum source
-    ∧ right ∈ (r ()).part1.iso19111_factory_candidate_geodetic_crs context.db context.authority target_datum target
+    (r ()).part1.iso19111_factory_datum_identity source.geodetic context.db = some source_datum
+    ∧ (r ()).part1.iso19111_factory_datum_identity target.geodetic context.db = some target_datum
+    ∧ left ∈ (r ()).part1.iso19111_factory_candidate_geodetic_crs context.db context.authority source_datum source.geodetic
+    ∧ right ∈ (r ()).part1.iso19111_factory_candidate_geodetic_crs context.db context.authority target_datum target.geodetic
     ∧ (left_leg = left ∨ left_leg = (r ()).part1.iso19111_factory_promote_crs_to_3d left context.db)
     ∧ (right_leg = right ∨ right_leg = (r ()).part1.iso19111_factory_promote_crs_to_3d right context.db)
-    ∧ (r ()).part1.iso19111_factory_pivot_leg source left_leg = some first ∧ (r ()).part1.iso19111_factory_pivot_leg right_leg target = some third
-    ∧ o ∈ (r ()).part1.iso19111_factory_pivot_chains second first third changes prepare source target context
+    ∧ Leg r context source.crs left_leg first ∧ Leg r context right_leg target.crs third
+    ∧ o ∈ (r ()).part1.iso19111_factory_pivot_chains second first third changes prepare source.crs target.crs context
 
-theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : Crs α) (epochs : Epochs α)
+theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source target : PivotEnd α) (epochs : Epochs α)
     (context : CoordinateOperationContext α) :
     ∀ o ∈ datum_pivot_operations.once r source target epochs context, TwoDatums r source target context o := by
   unfold datum_pivot_operations.once
   let P := fun s : Array (CoordinateOperation α) => ∀ o ∈ s, TwoDatums r source target context o
   have p0 : P #[] := fun o ho => absurd ho (Array.not_mem_empty o)
   change P _
+  dsimp -zeta only
   split
   swap
   · exact p0
@@ -89,7 +103,21 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
   obtain ⟨e1, e2⟩ := Prod.mk.inj e
   split
   · exact p0
-  extract_lets both sources targets factory single pairs0 pairs res0 kind inner0 inner linked iterations
+  extract_lets both sources targets factory inner0 inner leg single pairs0 pairs res0 kind linked iterations
+  have legs : ∀ a b o, leg a b = some o → Leg r context a b o := by
+    intro a b o h
+    by_cases g : is_geodetic a = true ∧ is_geodetic b = true
+    · simp only [leg, if_pos g] at h
+      exact Or.inl ⟨g, h⟩
+    · simp only [leg, if_neg g] at h
+      obtain ⟨found, h1, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨op, h2, rfl⟩ := Option.map_eq_some_iff.mp h
+      refine Or.inr ⟨g, found, op, ?_, h2, rfl⟩
+      revert h1
+      show Except.toOption ((r ()).part1.iso19111_factory_CoordinateOperationFactory_create_candidates (CoordinateOperationFactory.create (α := α)) a b (inside context)) = _ → _
+      cases (r ()).part1.iso19111_factory_CoordinateOperationFactory_create_candidates (CoordinateOperationFactory.create (α := α)) a b (inside context) with
+      | error _ => intro h; cases h
+      | ok _ => intro h; cases h; rfl
   have pairs_mem : ∀ x ∈ pairs, x.1 ∈ sources ∧ x.2 ∈ targets := by
     intro x hx
     have hx : x ∈ pairs0 := by
@@ -108,7 +136,7 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
     · simp only [linked, b, ite_true] at ho
       split at ho
       · rename_i first third e
-        obtain ⟨l1, l2⟩ := Prod.mk.inj e
+        obtain ⟨l1, l2⟩ := (Prod.mk.inj e).imp (legs _ _ _) (legs _ _ _)
         split at ho
         · split at ho
           · exact ⟨_, _, left, right, _, _, first, third, _, _, _, e1, e2, hl, hr, Or.inr rfl, Or.inr rfl, l1, l2, ho⟩
@@ -118,14 +146,14 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
     · simp only [linked, b] at ho
       split at ho
       · rename_i first third e
-        obtain ⟨l1, l2⟩ := Prod.mk.inj e
+        obtain ⟨l1, l2⟩ := (Prod.mk.inj e).imp (legs _ _ _) (legs _ _ _)
         split at ho
         · split at ho
           · exact ⟨_, _, left, right, _, _, first, third, _, _, _, e1, e2, hl, hr, Or.inl rfl, Or.inl rfl, l1, l2, ho⟩
           · exact absurd ho (Array.not_mem_empty o)
         · exact absurd ho (Array.not_mem_empty o)
       · exact absurd ho (Array.not_mem_empty o)
-  clear_value linked pairs
+  clear_value linked pairs leg
   let S := fun s : Option (Array (CoordinateOperation α)) × Array (CoordinateOperation α) => P s.2 ∧ ∀ v, s.1 = some v → P v
   have app : ∀ a b, P a → P b → P (a ++ b) := by
     intro a b ha hb o ho
@@ -149,7 +177,7 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
     · simp only [b, ite_true]
       split
       · rename_i first third e
-        obtain ⟨l1, l2⟩ := Prod.mk.inj e
+        obtain ⟨l1, l2⟩ := (Prod.mk.inj e).imp (legs _ _ _) (legs _ _ _)
         split
         · exact fork _ _ (app _ _ hs.1 (fun o ho => ⟨_, _, left, right, _, _, first, third, _, _, _, e1, e2, hl, hr, Or.inr rfl, Or.inr rfl, l1, l2, ho⟩))
         · exact go _ hs.1
@@ -157,7 +185,7 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
     · simp only [b]
       split
       · rename_i first third e
-        obtain ⟨l1, l2⟩ := Prod.mk.inj e
+        obtain ⟨l1, l2⟩ := (Prod.mk.inj e).imp (legs _ _ _) (legs _ _ _)
         split
         · exact fork _ _ (app _ _ hs.1 (fun o ho => ⟨_, _, left, right, _, _, first, third, _, _, _, e1, e2, hl, hr, Or.inl rfl, Or.inl rfl, l1, l2, ho⟩))
         · exact go _ hs.1
@@ -224,9 +252,65 @@ theorem datum_pivot_once (r : Unit → Gen.crs.ignf_definition.Cycle α) (source
 
 /-- Every operation given back goes through a CRS on the datum of the source and one on the datum of the target, both candidates of the registry
 (or their 3D form), with a leg on each side; without a datum on one side there is none. -/
-theorem n1_datum_pivot_operations (source target : Crs α) (epochs : Epochs α) (context : CoordinateOperationContext α) :
+theorem n1_datum_pivot_operations (source target : PivotEnd α) (epochs : Epochs α) (context : CoordinateOperationContext α) :
     ∀ o ∈ datum_pivot_operations source target epochs context,
       TwoDatums (Gen.crs.ignf_definition.deep Rs.loopFuel) source target context o :=
   datum_pivot_once _ source target epochs context
+
+/-- The ends of a pivot: a geodetic CRS stands on its own datum, a projected one on that of the geographic CRS under it; no other kind has one under it. -/
+theorem n1_pivot_ends (crs geodetic : Crs α) (projected : ProjectedCRS α) :
+    PivotEnd.geodetic' crs = { crs := crs, geodetic := crs } ∧ PivotEnd.through crs geodetic = { crs := crs, geodetic := geodetic } ∧
+      geographic_base (.Projected projected) = some (Crs.from_GeodeticCRS (α := α) (projected.base_crs (α := α))) ∧
+      ((∀ p, crs ≠ .Projected p) → geographic_base crs = none) := by
+  refine ⟨rfl, rfl, rfl, fun h => ?_⟩
+  cases crs with
+  | Projected p => exact absurd rfl (h p)
+  | _ => rfl
+
+/-- What the registry gives for two CRSs that it names, once its rows are read: those left by the filter when there is one. When there is none and both are
+projected, the ways through the datums of the geographic CRSs under them, unless the search is already inside a pivot. -/
+theorem n1_registry_operations (r : Unit → Gen.crs.ignf_definition.Cycle α) (self : CoordinateOperationFactory) (source target : Crs α)
+    (context : CoordinateOperationContext α) (a b : String × String) (found : Array (CoordinateOperation α)) (use : context.registry = .Database)
+    (ha : (r ()).part1.iso19111_factory_registry_identity source context = some a) (hb : (r ()).part1.iso19111_factory_registry_identity target context = some b)
+    (hf : (r ()).part1.iso19111_factory_direct_registry_operations context a b
+      ((crs_extents_of context source target).1.bind (ObjectDomain.bounding_box (α := α)), (crs_extents_of context source target).2.bind (ObjectDomain.bounding_box (α := α))) = .ok found) :
+    let kept := ((r ()).part1.iso19111_factory_filter_and_sort found context (sort_extents context source target)).operations
+    let answer := CoordinateOperationFactory.registry_operations.once r self source target context
+    (kept.isEmpty = false → answer = .ok kept) ∧
+    (geographic_base source = none ∨ geographic_base target = none → answer = .ok kept) ∧
+    (context.has_guard (GUARD_DATUM_PIVOT (α := α)) = true → answer = .ok kept) ∧
+    (∀ x y, geographic_base source = some x → geographic_base target = some y → kept.isEmpty = true → context.has_guard (GUARD_DATUM_PIVOT (α := α)) = false →
+      answer = .ok ((r ()).part1.iso19111_factory_datum_pivot_operations (PivotEnd.through source x) (PivotEnd.through target y) default context)) := by
+  intro kept answer
+  have e : answer = match geographic_base source, geographic_base target with
+      | some x, some y => if kept.isEmpty = false ∨ context.has_guard (GUARD_DATUM_PIVOT (α := α)) = true then .ok kept else
+          .ok ((r ()).part1.iso19111_factory_datum_pivot_operations (PivotEnd.through source x) (PivotEnd.through target y) default context)
+      | _, _ => .ok kept := by
+    simp only [answer]
+    unfold CoordinateOperationFactory.registry_operations.once
+    rw [if_neg (by rw [use]; exact fun h => h rfl)]
+    simp only [ha, hb]
+    obtain ⟨a1, a2⟩ := a
+    obtain ⟨b1, b2⟩ := b
+    simp only [hf]
+    cases geographic_base source with
+    | none => rfl
+    | some x =>
+      cases geographic_base target with
+      | none => rfl
+      | some y =>
+        dsimp only
+        by_cases c : kept.isEmpty = false ∨ context.has_guard (GUARD_DATUM_PIVOT (α := α)) = true
+        · rw [if_pos c]
+          exact if_pos (c.imp (fun h k => Bool.false_ne_true (h.symm.trans k)) id)
+        · rw [if_neg c]
+          exact if_neg fun k => c (k.imp (fun h => by simpa using h) id)
+  clear_value answer
+  subst e
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h; cases geographic_base source <;> cases geographic_base target <;> simp [h]
+  · rintro (h | h) <;> rw [h] <;> cases geographic_base source <;> rfl
+  · intro h; cases geographic_base source <;> cases geographic_base target <;> simp [h]
+  · intro x y h1 h2 h3 h4; rw [h1, h2]; simp [h3, h4]
 
 end ProjModel.N1Links

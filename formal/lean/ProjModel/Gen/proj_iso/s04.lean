@@ -138,15 +138,16 @@ deriving Inhabited
   let authority := fun (_ : Unit) => (Gen.proj_iso.with_authority_swaps (α := α)) visualized self.source self.target
   let finish := fun (text : String) => Except.mapError (fun (_ : Gen.proj.ProjError) => Gen.proj.ProjError.Definition) ((Gen.proj_info.parameters_of_operation (α := α)) text)
   let dated := fun (text : String) (years'3 : (Option (String × String))) => match years'3 with | some (first, last) => (Gen.proj_iso.with_epoch_steps (α := α)) text (first, last) | none => text
+  let heights := fun (text : String) => (Gen.proj_iso.with_height_axes (α := α)) text self.source self.target
   if order = Gen.proj_iso.AxisOrder.Authority then
     let t'4 ← finish (authority ())
-    return dated t'4 years
+    return heights (dated t'4 years)
   if ((years.isSome = true) ∧ ((Gen.proj_iso.IsoPipeline.is_switched (α := α) self) = true)) ∧ (¬ (((Gen.proj_iso.is_step_list (α := α)) operation) = true)) then
     let t'5 ← finish (authority ())
     let inner := dated t'5 years
-    return dated ((Gen.proj_iso.with_authority_swaps (α := α)) inner self.source self.target) years
+    return heights (dated ((Gen.proj_iso.with_authority_swaps (α := α)) inner self.source self.target) years)
   let t'6 ← finish visualized
-  return dated t'6 (years.or (Gen.proj_iso.IsoPipeline.added_years (α := α) self))
+  return heights (dated t'6 (years.or (Gen.proj_iso.IsoPipeline.added_years (α := α) self)))
 
 @[nospecialize] def Gen.proj_iso.IsoPipeline.reported_definition {α : Type} [Num α] (self : (Gen.proj_iso.IsoPipeline α)) : (Except Gen.proj.ProjError String) :=
   Gen.proj_iso.IsoPipeline.definition_text (α := α) self Gen.proj_iso.AxisOrder.Normalized

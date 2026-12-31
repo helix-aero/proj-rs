@@ -71,10 +71,9 @@ lose its result to a failed selection.
 
 ## Open differences
 
-`IGNF:WGS72UTM32.IGN78C` → `EPSG:10500` differs by 13 m when the IGN78C grid is absent. For two compound CRS with projected
-horizontal parts and a ballpark vertical change, PROJ calls `createOperationsFromDatabase` on the horizontal parts, datum pivot
-included, and finds `WGS 72 to WGS 84 (2)`. The port reads the direct operations only (`registry_operations`) and is left with
-a ballpark offset.
+For two compound CRS with projected horizontal parts and a ballpark vertical change, PROJ calls `createOperationsFromDatabase`
+on the horizontal parts. The port reads the direct operations and the datum pivot (`registry_operations`), not the search
+through a third CRS nor the step of the datum ensembles. No pair is known where that changes a result.
 
 ## Preserved quirks
 

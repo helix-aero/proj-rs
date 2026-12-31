@@ -434,7 +434,8 @@ impl BoundingBox {
         }
     }
 
-    /// `GeographicBoundingBox::intersects`, with the antimeridian rules of PROJ.
+    /// `GeographicBoundingBox::intersects`, with the antimeridian rules of PROJ. Boxes that only
+    /// touch along a meridian do not intersect, the antimeridian included.
     #[must_use]
     pub fn intersects(&self, other: &Self) -> bool {
         let (w, e) = (self.west, self.east);
@@ -442,10 +443,10 @@ impl BoundingBox {
         if self.north < other.south || self.south > other.north {
             return false;
         }
-        if w == -180.0 && e == 180.0 && ow > oe {
+        if w == -180.0 && e == 180.0 && other.crosses_antimeridian() {
             return true;
         }
-        if ow == -180.0 && oe == 180.0 && w > e {
+        if ow == -180.0 && oe == 180.0 && self.crosses_antimeridian() {
             return true;
         }
         if w <= e {
@@ -470,7 +471,11 @@ impl BoundingBox {
         if ow <= oe {
             return other.intersects(self);
         }
-        true
+        w.max(ow) < 180.0 || e.min(oe) > -180.0 || w.min(ow) < e.max(oe)
+    }
+
+    fn crosses_antimeridian(&self) -> bool {
+        self.west > self.east && (self.west < 180.0 || self.east > -180.0)
     }
 
     /// `getPseudoArea`: the integral of cos(latitude) over the box, with longitudes in degrees.
@@ -504,12 +509,12 @@ impl BoundingBox {
         }
 
         // Check world coverage of this box, and the other box overlapping the antimeridian
-        if w == -180.0 && e == 180.0 && ow > oe {
+        if w == -180.0 && e == 180.0 && other.crosses_antimeridian() {
             return Some(Self::new(ow, s.max(os), oe, n.min(on)));
         }
 
         // Check world coverage of the other box, and this box overlapping the antimeridian
-        if ow == -180.0 && oe == 180.0 && w > e {
+        if ow == -180.0 && oe == 180.0 && self.crosses_antimeridian() {
             return Some(Self::new(w, s.max(os), e, n.min(on)));
         }
 
@@ -546,7 +551,12 @@ impl BoundingBox {
         if ow <= oe {
             return other.overlap(self);
         }
-        Some(Self::new(w.max(ow), s.max(os), e.min(oe), n.min(on)))
+        let (res_w, res_e) = (w.max(ow), e.min(oe));
+        if res_w < 180.0 || res_e > -180.0 {
+            return Some(Self::new(res_w, s.max(os), res_e, n.min(on)));
+        }
+        let (res_w, res_e) = (w.min(ow), e.max(oe));
+        (res_w < res_e).then(|| Self::new(res_w, s.max(os), res_e, n.min(on)))
     }
 
     /// `Extent::intersection` of two single boxes (metadata.cpp:889-910): a box that contains the

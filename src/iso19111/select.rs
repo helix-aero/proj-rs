@@ -962,9 +962,12 @@ fn grid_descriptions(
     Ok(found)
 }
 
-fn step_count(operation: &CoordinateOperation) -> usize {
+/// `getStepCount`: a `PROJBasedOperation` is one step, whatever steps the port keeps in it.
+pub(super) fn step_count(operation: &CoordinateOperation) -> usize {
     match operation {
-        CoordinateOperation::Concatenated(concatenated) => concatenated.steps().len(),
+        CoordinateOperation::Concatenated(concatenated) if concatenated.proj_based.is_none() => {
+            concatenated.steps().len()
+        }
         _ => 1,
     }
 }
@@ -1130,11 +1133,10 @@ fn ntf_preference(a: &str, b: &str) -> Option<bool> {
         ),
     ];
     for (first, second) in PAIRS {
-        if a.contains(first) && b.contains(second) {
-            return Some(true);
-        }
-        if a.contains(second) && b.contains(first) {
-            return Some(false);
+        let a_first = a.contains(first) && b.contains(second);
+        let b_first = a.contains(second) && b.contains(first);
+        if a_first != b_first {
+            return Some(a_first);
         }
     }
     None

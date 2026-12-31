@@ -19,9 +19,43 @@ def w2_ours (name frm dst : String) (points : Array (α × α)) : Array (α × �
   | .ok (_, images) => images
   | .error _ => points
 
+/-- The larger of the two, and the second when it is not a number. -/
+def w2_wider (x y : α) : α := if Num.isNan y = true ∨ y > x then y else x
+
+/-- The differences of the coordinates between two lists of points, slot by slot. -/
+def w2_gaps (ours theirs : Array (α × α)) : Array α :=
+  (ours.zip theirs).flatMap fun p => #[Num.abs (p.1.1 - p.2.1), Num.abs (p.1.2 - p.2.2)]
+
 /-- The largest difference of a coordinate between two lists of points, slot by slot. -/
-def w2_worst (ours theirs : Array (α × α)) : α :=
-  ((ours.zip theirs).map fun p => Num.max (Num.abs (p.1.1 - p.2.1)) (Num.abs (p.1.2 - p.2.2))).foldl (fun x y => Num.max x y) (0.0 : α)
+def w2_worst (ours theirs : Array (α × α)) : α := (w2_gaps ours theirs).foldl w2_wider (0.0 : α)
+
+/-- With numbers where nothing is greater than what is not a number, as in floating point: one difference that is not a number makes the largest one not a
+number either. No other difference hides it. -/
+theorem w2_worst_nan (ieee : ∀ x y : α, Num.isNan y = true → ¬ x > y) (ours theirs : Array (α × α)) (g : α) (hg : g ∈ w2_gaps ours theirs)
+    (h : Num.isNan g = true) : Num.isNan (w2_worst ours theirs) = true := by
+  have keep : ∀ (l : List α) (x : α), Num.isNan x = true → Num.isNan (l.foldl w2_wider x) = true := by
+    intro l
+    induction l with
+    | nil => intro x hx; exact hx
+    | cons a l ih =>
+      intro x hx
+      refine ih _ ?_
+      unfold w2_wider
+      split_ifs with c
+      · exact c.resolve_right (ieee a x hx)
+      · exact hx
+  have go : ∀ (l : List α) (x : α), g ∈ l → Num.isNan (l.foldl w2_wider x) = true := by
+    intro l
+    induction l with
+    | nil => intro x hx; cases hx
+    | cons a l ih =>
+      intro x hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact keep l _ (by unfold w2_wider; rw [if_pos (Or.inl h)]; exact h)
+      · exact ih _ hx
+  unfold w2_worst
+  rw [← Array.foldl_toList]
+  exact go _ _ (Array.mem_toList_iff.2 hg)
 
 /-- A millionth of a degree or a centimetre. -/
 def w2_near (α : Type) [Num α] (dst : String) : α := if dst = "EPSG:4326" ∨ dst = "EPSG:4267" then 1.0e-6 else 1.0e-2
@@ -51,32 +85,51 @@ theorem w2_check_real (name frm dst : String) (theirs points : Array (ℝ × ℝ
   rw [w2_check]
   generalize w2_ours (α := ℝ) name frm dst points = ours
   have pos : (0 : ℝ) ≤ w2_near ℝ dst := by unfold w2_near; split <;> norm_num
-  have fold : ∀ (l : List ℝ) (x : ℝ), l.foldl (fun x y => Num.max x y) x ≤ w2_near ℝ dst ↔ x ≤ w2_near ℝ dst ∧ ∀ y ∈ l, y ≤ w2_near ℝ dst := by
+  have fold : ∀ (l : List ℝ) (x : ℝ), l.foldl w2_wider x ≤ w2_near ℝ dst ↔ x ≤ w2_near ℝ dst ∧ ∀ y ∈ l, y ≤ w2_near ℝ dst := by
     intro l
     induction l with
     | nil => intro x; simp
     | cons a l ih =>
       intro x
-      rw [List.foldl_cons, ih, show Num.max x a = max x a from rfl, max_le_iff]
+      have e : w2_wider x a = max x a := by
+        unfold w2_wider
+        simp only [num_isNan, Bool.false_eq_true, false_or]
+        split_ifs with c
+        · exact (max_eq_right (le_of_lt c)).symm
+        · exact (max_eq_left (not_lt.1 c)).symm
+      rw [List.foldl_cons, ih, e, max_le_iff]
       simp only [List.mem_cons, forall_eq_or_imp, and_assoc]
   dsimp only
   rw [decide_eq_true_eq]
+  have pairs : (∀ y ∈ (w2_gaps ours theirs).toList, y ≤ w2_near ℝ dst) ↔
+      ∀ p ∈ ours.zip theirs, |p.1.1 - p.2.1| ≤ w2_near ℝ dst ∧ |p.1.2 - p.2.2| ≤ w2_near ℝ dst := by
+    unfold w2_gaps
+    simp only [Array.mem_toList_iff, Array.mem_flatMap]
+    constructor
+    · intro h p hp
+      exact ⟨h _ ⟨p, hp, by simp⟩, h _ ⟨p, hp, by simp⟩⟩
+    · rintro h y ⟨p, hp, hy⟩
+      have := h p hp
+      simp only [List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with rfl | rfl
+      · exact this.1
+      · exact this.2
   unfold w2_worst
-  rw [← Array.foldl_toList, fold]
-  simp only [zero_lit, pos, true_and, Array.toList_map, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, Array.mem_toList_iff]
+  rw [← Array.foldl_toList, fold, pairs]
+  simp only [zero_lit, pos, true_and]
   constructor
   · intro h k h1 h2
     have := h (ours[k], theirs[k]) (by
       have : (ours.zip theirs)[k]'(by simp; omega) = (ours[k], theirs[k]) := by simp
       rw [← this]; exact Array.getElem_mem _)
-    exact max_le_iff.1 this
+    exact this
   · intro h p hp
     obtain ⟨k, hk, rfl⟩ := Array.getElem_of_mem hp
     have hk' := hk
     simp only [Array.size_zip, lt_min_iff] at hk'
     have := h k hk'.1 hk'.2
     simp only [Array.getElem_zip]
-    exact max_le_iff.2 this
+    exact this
 
 /-- One second of work for the C library on each pair, one after the other: the pair, the two times and the images. -/
 def w2_asked (geographic lambert : Array (α × α)) : Timer → List (String × String × String) → List ((String × String × String) × α × α × Array (α × α))

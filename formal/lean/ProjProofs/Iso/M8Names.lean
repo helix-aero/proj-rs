@@ -1,4 +1,5 @@
 import ProjProofs.Reals
+import ProjProofs.Iso.ModelNormalize
 import ProjModel.Gen.iso19111.compound.s04
 import ProjModel.Gen.iso19111.geodetic_ops.s04
 import ProjModel.Gen.iso19111.select.s02
@@ -161,6 +162,29 @@ theorem m8_build_op_name_same (p : String) (s t : Crs α) (h : s.name = t.name)
   simp only [h, q, ite_true]
   simp [Id.run, pure]
 
+/-- `Inverse of '` in front, a quote at the end, and between them a text without `' + `. -/
+def m8_quoted (n : String) : Option String :=
+  ((Rs.stripPrefix n (Rs.pStr "Inverse of '")).bind fun rest => Rs.stripSuffix rest (Rs.pChar '\'')).filter fun inner => !Rs.contains inner (Rs.pStr "' + ")
+
+private theorem m8_prefixed (n : String) : geodetic_ops.prefixed_inverse_name (α := α) n = match m8_quoted n with
+    | some forward => forward
+    | _ => if " + ".toList <:+: n.toList then "Inverse of '" ++ n ++ "'" else match Rs.stripPrefix n (Rs.pStr "Inverse of ") with
+      | some forward => forward
+      | _ => "Inverse of " ++ n := by
+  unfold geodetic_ops.prefixed_inverse_name m8_quoted
+  simp only [contains_iff]
+  generalize Option.filter _ _ = o
+  cases o with
+  | some f => rfl
+  | none =>
+    dsimp only
+    split_ifs
+    · rfl
+    · cases Rs.stripPrefix n (Rs.pStr "Inverse of ") <;> rfl
+
+private theorem m8_not_quoted (n : String) (h : ¬ "Inverse of '".toList <+: n.toList) : m8_quoted n = none := by
+  unfold m8_quoted; rw [stripPrefix_none _ _ h]; rfl
+
 /-- `prefixed_inverse_name` of one operation puts `Inverse of ` in front, and the second time takes it off again:
 the name comes back. -/
 theorem m8_prefixed_inverse_twice (n : String) (h : ¬ " + ".toList <:+: n.toList) (g : ¬ "Inverse of ".toList <+: n.toList)
@@ -168,36 +192,42 @@ theorem m8_prefixed_inverse_twice (n : String) (h : ¬ " + ".toList <:+: n.toLis
     geodetic_ops.prefixed_inverse_name (α := α) n = "Inverse of " ++ n
       ∧ geodetic_ops.prefixed_inverse_name (α := α) (geodetic_ops.prefixed_inverse_name (α := α) n) = n := by
   have a : geodetic_ops.prefixed_inverse_name (α := α) n = "Inverse of " ++ n := by
-    unfold geodetic_ops.prefixed_inverse_name
-    rw [ite_eq_right (by rw [contains_iff]; exact h), stripPrefix_none _ _ g]
+    rw [m8_prefixed, m8_not_quoted _ (fun c => g (List.IsPrefix.trans (by decide) c))]
+    dsimp only
+    rw [if_neg h, stripPrefix_none _ _ g]
   refine ⟨a, ?_⟩
-  rw [a]
-  unfold geodetic_ops.prefixed_inverse_name
-  rw [ite_eq_right (by rw [contains_iff]; exact k), stripPrefix_append]
-  have : Rs.stripPrefix n (Rs.pChar '\'') = none := by
-    unfold Rs.stripPrefix Rs.pChar Rs.pFn
-    cases e : n.toList with
-    | nil => rfl
-    | cons c t =>
-      have : (c == '\'') = false := by
-        rw [beq_eq_false_iff_ne]; rintro rfl; exact q (by rw [e]; exact ⟨t, rfl⟩)
-      simp [this]
-  simp [this]
+  rw [a, m8_prefixed, m8_not_quoted]
+  · dsimp only
+    rw [if_neg k, stripPrefix_append]
+  · rw [String.toList_append, show "Inverse of '".toList = "Inverse of ".toList ++ ['\''] by decide]
+    exact fun c => q ((List.prefix_append_right_inj _).1 c)
 
-/-- A name made of several operations is quoted, so that `Inverse of` covers the whole of it. -/
-theorem m8_prefixed_inverse_joined (n : String) (h : " + ".toList <:+: n.toList) :
+/-- A name made of several operations is quoted, so that `Inverse of` covers the whole of it, unless it is itself the quoted name of an inverse. -/
+theorem m8_prefixed_inverse_joined (n : String) (h : " + ".toList <:+: n.toList) (g : m8_quoted n = none) :
     geodetic_ops.prefixed_inverse_name (α := α) n = "Inverse of '" ++ n ++ "'" := by
-  unfold geodetic_ops.prefixed_inverse_name
-  rw [ite_eq_left ((contains_iff _ _).2 h)]
+  rw [m8_prefixed, g]
+  dsimp only
+  rw [if_pos h]
 
-/-- Inverting the name of a joined operation twice does not give the name back: the quotes pile up. The branch that takes
-the quotes off is not reached, since the quoted name still contains `" + "`. -/
-theorem m8_prefixed_inverse_joined_twice (n : String) (h : " + ".toList <:+: n.toList) :
-    geodetic_ops.prefixed_inverse_name (α := α) (geodetic_ops.prefixed_inverse_name (α := α) n)
-      = "Inverse of '" ++ ("Inverse of '" ++ n ++ "'") ++ "'" := by
-  rw [m8_prefixed_inverse_joined n h, m8_prefixed_inverse_joined]
-  rw [String.toList_append, String.toList_append]
-  exact (h.trans (List.suffix_append _ _).isInfix).trans (List.prefix_append _ _).isInfix
+/-- Inverting the name of a joined operation twice gives the name back, whatever quotes it has, when none of them is followed by `" + "`. -/
+theorem m8_prefixed_inverse_joined_twice (n : String) (h : " + ".toList <:+: n.toList) (g : m8_quoted n = none) (q : ¬ "' + ".toList <:+: n.toList) :
+    geodetic_ops.prefixed_inverse_name (α := α) (geodetic_ops.prefixed_inverse_name (α := α) n) = n := by
+  have e : m8_quoted ("Inverse of '" ++ n ++ "'") = some n := by
+    unfold m8_quoted
+    rw [String.append_assoc, stripPrefix_append, Option.bind_some]
+    have s : Rs.stripSuffix (n ++ "'") (Rs.pChar '\'') = some n := by
+      have : Rs.pChar '\'' = Rs.pStr "'" := by
+        funext l; cases l with
+        | nil => rfl
+        | cons c l =>
+          by_cases e : c = '\''
+          · subst e; simp [Rs.pChar, Rs.pFn, Rs.pStr]; rfl
+          · simp [Rs.pChar, Rs.pFn, Rs.pStr, e, Ne.symm e]
+      rw [this]; exact Gen.iso19111.normalize.stripSuffix_append n "'"
+    rw [s]
+    have c : Rs.contains n (Rs.pStr "' + ") = false := by rw [Bool.eq_false_iff, ne_eq, contains_iff]; exact q
+    simp [Option.filter, c]
+  rw [m8_prefixed_inverse_joined n h g, m8_prefixed, e]
 
 /-! ## Order between two candidates by their names -/
 
@@ -218,12 +248,21 @@ theorem m8_ballpark_similarity (a b : String) :
   · rfl
   · exact pair_symm _ _
 
-/-- `ntf_preference` has something to say of two names exactly when it has of the two names swapped. -/
+/-- `ntf_preference` asked the other way round gives the opposite answer, and none when there was none: two names never each go before the other, though
+one name can hold both sides of a pair. -/
 theorem m8_ntf_preference (a b : String) :
-    select.ntf_preference (α := α) a b = none ↔ select.ntf_preference (α := α) b a = none := by
+    select.ntf_preference (α := α) b a = (select.ntf_preference (α := α) a b).map (!·) := by
   unfold select.ntf_preference
   simp only [List.forIn_toArray, List.forIn_cons, List.forIn_nil]
-  split_ifs <;> simp_all [Id.run]
+  generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (1)") = a1
+  generalize Rs.contains a (Rs.pStr "NTF (Paris) to NTF (2)") = a2
+  generalize Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = a3
+  generalize Rs.contains a (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = a4
+  generalize Rs.contains b (Rs.pStr "NTF (Paris) to NTF (1)") = b1
+  generalize Rs.contains b (Rs.pStr "NTF (Paris) to NTF (2)") = b2
+  generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") = b3
+  generalize Rs.contains b (Rs.pStr "NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") = b4
+  cases a1 <;> cases a2 <;> cases a3 <;> cases a4 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> rfl
 
 theorem m8_prefer (a b : Bool) :
     identify.prefer (α := α) b a = (identify.prefer (α := α) a b).swap ∧ identify.prefer (α := α) a a = .eq := by
@@ -263,11 +302,19 @@ theorem m8_proj_steps (t : String) (h : ¬ "+proj=pipeline".toList <:+: t.toList
   rw [← contains_iff] at h
   simp only [h]; rfl
 
-/-- `selection` and `compound` count the steps of an operation in the same way: those of a concatenation, else one. -/
+/-- The steps of a concatenation, and one for any other operation. PROJ holds an operation made of its strings as a single one: it counts for one, whatever
+steps the crate keeps in it. -/
 theorem m8_step_count (o : CoordinateOperation α) :
-    select.step_count o = compound.get_step_count o ∧ 0 ≤ select.step_count o := by
+    select.step_count o = (match o with
+        | .Concatenated c => if c.proj_based.isNone = true then (c.steps.size : ℤ) else 1
+        | _ => 1) ∧ 0 ≤ select.step_count o := by
   cases o with
-  | Concatenated c => exact ⟨rfl, Int.natCast_nonneg _⟩
+  | Concatenated c =>
+    unfold select.step_count
+    dsimp only
+    split_ifs
+    · exact ⟨rfl, Int.natCast_nonneg _⟩
+    · exact ⟨rfl, (by decide : (0 : ℤ) ≤ 1)⟩
   | Conversion c => exact ⟨rfl, (by decide : (0 : ℤ) ≤ 1)⟩
   | Transformation c => exact ⟨rfl, (by decide : (0 : ℤ) ≤ 1)⟩
 

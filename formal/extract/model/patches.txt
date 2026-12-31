@@ -9232,7 +9232,7 @@ fn open_tunnel(mut stream: crate::outside::Stream, target: &HttpTarget) -> (Opti
     if matches!(status, "429" | "500" | "502" | "503" | "504") {
         note_transient();
     }
-    (status == "200").then_some(stream)
+    (status.len() == 3 && status.starts_with('2')).then_some(stream)
 }
 ===
     let (sent, lost) = io_step(stream.write_all(request.as_bytes()));
@@ -9257,7 +9257,7 @@ fn open_tunnel(mut stream: crate::outside::Stream, target: &HttpTarget) -> (Opti
         return (None, false);
     };
     let lost = matches!(status.as_str(), "429" | "500" | "502" | "503" | "504") && note_transient();
-    if status == "200" {
+    if status.len() == 3 && status.starts_with('2') {
         (Some(stream), lost)
     } else {
         (None, lost)
@@ -9339,7 +9339,7 @@ fn handle(state: &State, stream: &TcpStream) {
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse().unwrap_or(0);
+                length = value.trim().parse().unwrap_or(usize::MAX);
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }
@@ -9405,7 +9405,7 @@ fn headers(stream: &mut proj_rs::outside::Stream) -> (usize, bool) {
         }
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse::<usize>().unwrap_or(0);
+                length = value.trim().parse::<usize>().unwrap_or(usize::MAX);
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }

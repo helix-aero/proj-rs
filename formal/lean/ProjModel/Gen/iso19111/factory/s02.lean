@@ -169,19 +169,13 @@ deriving Inhabited
 @[nospecialize] def Gen.iso19111.factory.geodetic_of_crs {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.GeodeticCRS α)) :=
   match crs with | Gen.iso19111.model.Crs.Geographic geographic => some (Gen.iso19111.model.GeodeticCRS.Geographic geographic) | Gen.iso19111.model.Crs.Geodetic geodetic => some geodetic | _ => none
 
-structure Gen.iso19111.factory.Filtered (α : Type) where
-  operations : (Array (Gen.iso19111.model.CoordinateOperation α))
-  contains_area_without_grid : Bool
+structure Gen.iso19111.factory.PivotEnd (α : Type) where
+  crs : (Gen.iso19111.model.Crs α)
+  geodetic : (Gen.iso19111.model.Crs α)
 deriving Inhabited
 
-@[nospecialize] def Gen.iso19111.factory.useless_pivot {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (String × String)) (target : (String × String)) : Bool := Id.run do
-  let Gen.iso19111.model.CoordinateOperation.Concatenated concatenated := operation
-    | return false
-  let steps := concatenated.steps
-  return (Rs.slice steps 0 (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((Int.ofNat steps.size) - (1 : Int))))).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Option.map (fun (crs : (Gen.iso19111.model.Crs α)) => (let ids := Gen.iso19111.model.Crs.identifiers (α := α) crs; (decide ((Int.ofNat ids.size) = (1 : Int))) && (((decide ((Gen.iso19111.model.Identifier.code_space' (α := α) (Rs.idx ids (0 : Int))) = source.1)) && (decide ((Gen.iso19111.model.Identifier.code' (α := α) (Rs.idx ids (0 : Int))) = source.2))) || ((decide ((Gen.iso19111.model.Identifier.code_space' (α := α) (Rs.idx ids (0 : Int))) = target.1)) && (decide ((Gen.iso19111.model.Identifier.code' (α := α) (Rs.idx ids (0 : Int))) = target.2)))))) (Gen.iso19111.model.CoordinateOperation.target_crs (α := α) step.operation)).getD false)
-
-@[nospecialize] def Gen.iso19111.factory.identity_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (String × String) :=
-  (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)) (Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) crs) 0)).getD ("", "")
+@[nospecialize] def Gen.iso19111.factory.PivotEnd.through {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (geodetic : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.factory.PivotEnd α) :=
+  ({ crs := crs, geodetic := geodetic } : (Gen.iso19111.factory.PivotEnd α))
 
 @[nospecialize] def Gen.iso19111.factory.axis_count {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Int :=
   match crs with | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => (3 : Int) | other => (Option.map (fun (geographic : (Gen.iso19111.model.GeographicCRS α)) => Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) ((Gen.iso19111.factory.geographic_of (α := α)) other)).getD (0 : Int)
@@ -211,6 +205,17 @@ deriving Inhabited
         operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
   return operation
 
+structure Gen.iso19111.factory.Filtered (α : Type) where
+  operations : (Array (Gen.iso19111.model.CoordinateOperation α))
+  contains_area_without_grid : Bool
+deriving Inhabited
+
+@[nospecialize] def Gen.iso19111.factory.identity_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (String × String) :=
+  (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)) (Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) crs) 0)).getD ("", "")
+
+@[nospecialize] def Gen.iso19111.factory.is_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
+  match crs with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic _) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
+
 @[nospecialize] def Gen.iso19111.factory.is_ignf {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
   (Option.map (fun (identifier : Gen.iso19111.model.Identifier) => decide ((Gen.iso19111.model.Identifier.code_space' (α := α) identifier) = "IGNF")) (Rs.getO (Gen.iso19111.model.Crs.identifiers (α := α) crs) 0)).getD false
 
@@ -219,6 +224,18 @@ deriving Inhabited
           let Gen.iso19111.model.CoordinateOperation.Concatenated concatenated := operation
             | return false
           return concatenated.steps.any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Option.map (fun (id' : Gen.iso19111.model.Identifier) => match Gen.iso19111.model.Identifier.code_space' (α := α) id' with | "PROJ" | "INVERSE(PROJ)" | "DERIVED_FROM(PROJ)" => true | _ => false) (Rs.getO (Gen.iso19111.model.CoordinateOperation.identifiers (α := α) step.operation) 0)).getD false))))
+
+@[nospecialize] def Gen.iso19111.factory.geographic_base {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.Crs α)) :=
+  match crs with | Gen.iso19111.model.Crs.Projected projected => some (Gen.iso19111.model.Crs.from_GeodeticCRS (α := α) (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) projected)) | _ => none
+
+@[nospecialize] def Gen.iso19111.factory.PivotEnd.geodetic' {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Gen.iso19111.factory.PivotEnd α) :=
+  ({ crs := crs, geodetic := crs } : (Gen.iso19111.factory.PivotEnd α))
+
+@[nospecialize] def Gen.iso19111.factory.useless_pivot {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) (source : (String × String)) (target : (String × String)) : Bool := Id.run do
+  let Gen.iso19111.model.CoordinateOperation.Concatenated concatenated := operation
+    | return false
+  let steps := concatenated.steps
+  return (Rs.slice steps 0 (Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((Int.ofNat steps.size) - (1 : Int))))).any (fun (step : (Gen.iso19111.model.ConcatenatedStep α)) => (Option.map (fun (crs : (Gen.iso19111.model.Crs α)) => (let ids := Gen.iso19111.model.Crs.identifiers (α := α) crs; (decide ((Int.ofNat ids.size) = (1 : Int))) && (((decide ((Gen.iso19111.model.Identifier.code_space' (α := α) (Rs.idx ids (0 : Int))) = source.1)) && (decide ((Gen.iso19111.model.Identifier.code' (α := α) (Rs.idx ids (0 : Int))) = source.2))) || ((decide ((Gen.iso19111.model.Identifier.code_space' (α := α) (Rs.idx ids (0 : Int))) = target.1)) && (decide ((Gen.iso19111.model.Identifier.code' (α := α) (Rs.idx ids (0 : Int))) = target.2)))))) (Gen.iso19111.model.CoordinateOperation.target_crs (α := α) step.operation)).getD false)
 
 @[nospecialize] def Gen.iso19111.factory.ensemble_of {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : (Option (Gen.iso19111.model.DatumEnsemble α)) :=
   match crs with | Gen.iso19111.model.Crs.Geographic geographic => Gen.iso19111.model.GeographicCRS.datum_ensemble (α := α) geographic | Gen.iso19111.model.Crs.Geodetic geodetic => Gen.iso19111.model.GeodeticCRS.datum_ensemble (α := α) geodetic | _ => none
@@ -252,9 +269,6 @@ deriving Inhabited
     concatenated := ({ concatenated with interpolation := crs'1 } : (Gen.iso19111.model.ConcatenatedOperation α))
     operation := Gen.iso19111.model.CoordinateOperation.Concatenated concatenated
   return operation
-
-@[nospecialize] def Gen.iso19111.factory.is_geodetic {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) : Bool :=
-  match crs with | Gen.iso19111.model.Crs.Geographic _ | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geographic _) | Gen.iso19111.model.Crs.Geodetic (Gen.iso19111.model.GeodeticCRS.Geocentric _) => true | _ => false
 
 @[nospecialize] def Gen.iso19111.factory.same_authority {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (base : (Gen.iso19111.model.GeodeticCRS α)) : Bool := Id.run do
   let base_ids := Gen.iso19111.model.GeodeticCRS.identifiers (α := α) base

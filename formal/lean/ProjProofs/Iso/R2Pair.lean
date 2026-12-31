@@ -132,8 +132,8 @@ private theorem r2_set (a : Array (Item α)) (i : Int) (v : Item α) (h : r2_unb
     · rfl
 
 private theorem r2_pair (a b : String) (force : Gen.proj.ForceOver) (request : select.FacadeRequest α) :
-    R2Some (iso_pipeline_at a b force request) (R2Answer a b force request) := by
-  delta iso_pipeline_at
+    R2Some (upward_pipeline_at a b force request) (R2Answer a b force request) := by
+  delta upward_pipeline_at
   r2_let u hu
   r2_let moves hmoves
   r2_jp
@@ -218,9 +218,21 @@ private theorem r2_pair (a b : String) (force : Gen.proj.ForceOver) (request : s
       · exact hj _
     · exact hj _
 
-/-- Every answer for a pair: the null operation, for twice the same text (no accuracy asked, no change of epoch) or when no operation
+/-- Every answer for a pair whose third axes point up: the null operation, for twice the same text (no accuracy asked, no change of epoch) or when no operation
 is registered, or the candidates found: their two sides, all of them in order, a lone one only when it can be built. -/
+theorem r2_upward_pipeline_at (a b : String) (force : Gen.proj.ForceOver) (request : select.FacadeRequest α) (p : IsoPipeline α)
+    (h : upward_pipeline_at a b force request = some p) : R2Answer a b force request p := r2_pair a b force request p h
+
+/-- Every answer for a pair: the answer for the two texts with their third axes up, and on each side the way its axis pointed. -/
 theorem r2_iso_pipeline_at (a b : String) (force : Gen.proj.ForceOver) (request : select.FacadeRequest α) (p : IsoPipeline α)
-    (h : iso_pipeline_at a b force request = some p) : R2Answer a b force request p := r2_pair a b force request p h
+    (h : iso_pipeline_at a b force request = some p) :
+    let up := fun text => Gen.height_axis.HeightAxis.split (α := α) text
+    ∃ q, R2Answer (up a).2 (up b).2 force request q ∧
+      p = { q with source := { q.source with height := (up a).1 }, target := { q.target with height := (up b).1 } } := by
+  intro up
+  unfold iso_pipeline_at at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.1 h
+  cases h
+  exact ⟨q, r2_upward_pipeline_at _ _ force request q hq, rfl⟩
 
 end ProjModel.R2Pair

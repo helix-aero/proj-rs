@@ -613,6 +613,9 @@ structure Gen.iso19111.factory.GridDescription where
   info : Gen.iso19111.factory.GridInfo
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.iso19111.factory.GUARD_DATUM_PIVOT {α : Type} [Num α] : Int :=
+  (8 : Int)
+
 inductive Gen.iso19111.factory.RegistrySearch where
   | Forward
   | ForwardWithoutSuperseded
@@ -646,9 +649,6 @@ def Gen.iso19111.factory.RegistrySearch.toIdx : Gen.iso19111.factory.RegistrySea
 
 @[nospecialize] def Gen.iso19111.factory.GUARD_DATUM_INTERMEDIATE {α : Type} [Num α] : Int :=
   (4 : Int)
-
-@[nospecialize] def Gen.iso19111.factory.GUARD_DATUM_PIVOT {α : Type} [Num α] : Int :=
-  (8 : Int)
 
 inductive Gen.iso19111.factory.PivotScope where
   | Operations

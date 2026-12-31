@@ -125,7 +125,7 @@ deriving Inhabited, Repr, DecidableEq
   let some status := (Gen.network_http.tunnel_status (α := α)) head
     | return (none, false)
   let lost'9 := (match status with | "429" | "500" | "502" | "503" | "504" => true | _ => false) && (Gen.network_http.note_transient (α := α))
-  if status = "200" then
+  if ((Rs.slen status) = (3 : Int)) ∧ ((Rs.startsWith status (Rs.pChar '2')) = true) then
     return (some stream, lost'9)
   else
     return (none, lost'9)
@@ -256,15 +256,34 @@ deriving Inhabited, Repr, DecidableEq
   let (host, port) := t'3
   some ({ https := https, host := host, port := port, path := path } : Gen.network_http.HttpTarget)
 
-@[nospecialize] def Gen.network_http.resolve_location {α : Type} [Num α] (current : Gen.network_http.HttpTarget) (location : String) : (Option String) := do
-  if ((Gen.network.is_http (α := α)) location) = true then
-    return (← some location)
-  let t'1 ← Rs.stripPrefix location (Rs.pChar '/')
-  let path := t'1
+@[nospecialize] def Gen.network_http.without_dot_segments {α : Type} [Num α] (path : String) : String := Id.run do
+  let mut kept : (Array String) := #[]
+  let mut folder := false
+  for segment in Rs.slice (Rs.split path (Rs.pChar '/')) (1 : Int) (Int.ofNat (Rs.split path (Rs.pChar '/')).size) do
+    folder := match segment with | "." | ".." => true | _ => false
+    if segment = ".." then
+      let t'1 := kept.back?
+      kept := kept.pop
+    else
+      if segment ≠ "." then
+        kept := kept.push segment
+  let end' := if (folder = true) ∧ (¬ (kept.isEmpty = true)) then "/" else ""
+  return "/" ++ (Rs.join kept "/") ++ end'
+
+@[nospecialize] def Gen.network_http.resolve_location {α : Type} [Num α] (current : Gen.network_http.HttpTarget) (location : String) : (Option String) := Id.run do
+  let location'1 := (Option.map (fun ((head, _) : (String × String)) => head) (Rs.splitOnce location (Rs.pChar '#'))).getD location
+  if ((Gen.network.is_http (α := α)) location'1) = true then
+    return some location'1
   let scheme := if current.https = true then "https" else "http"
-  if (Rs.startsWith path (Rs.pChar '/')) = true then
-    return (← some (scheme ++ ":" ++ location))
-  some (scheme ++ "://" ++ (Gen.network_http.HttpTarget.uri_host (α := α) current) ++ ":" ++ (toString current.port) ++ "/" ++ path)
+  if (Rs.startsWith location'1 (Rs.pStr "//")) = true then
+    return some (scheme ++ ":" ++ location'1)
+  let base := (Option.map (fun ((path, _) : (String × String)) => path) (Rs.splitOnce current.path (Rs.pChar '?'))).getD current.path
+  let (path, query) := match Rs.splitOnce location'1 (Rs.pChar '?') with | some (path, query) => (path, "?" ++ query) | none => (location'1, "")
+  let first_segment := (Option.map (fun ((first, _) : (String × String)) => first) (Rs.splitOnce path (Rs.pChar '/'))).getD path
+  if (Rs.contains first_segment (Rs.pChar ':')) = true then
+    return none
+  let path'2 := if location'1.isEmpty = true then current.path else (if path.isEmpty = true then base else (if (Rs.startsWith path (Rs.pChar '/')) = true then ((Gen.network_http.without_dot_segments (α := α)) path) else (let folder := (Option.map (fun ((folder, _) : (String × String)) => folder) (Rs.rsplitOnce base (Rs.pChar '/'))).getD ""; (Gen.network_http.without_dot_segments (α := α)) (folder ++ "/" ++ path))))
+  return some (scheme ++ "://" ++ (Gen.network_http.HttpTarget.uri_host (α := α) current) ++ ":" ++ (toString current.port) ++ path'2 ++ query)
 
 @[nospecialize] def Gen.network_http.http_fetch {α : Type} [Num α] (url : String) (range : (Option String)) : ((Option Gen.network_http.HttpReply) × Bool) := Id.run do
   let mut transient := false

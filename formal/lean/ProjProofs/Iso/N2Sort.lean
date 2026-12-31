@@ -13,17 +13,13 @@ namespace ProjModel.Gen.iso19111.select
 
 open LotC ProjModel.Gen.iso19111.model ProjModel.Gen.iso19111.factory
 
-/-- **`sort_candidates`**, on less than a million operations whose names are each of one side of the pairs of `ntf_preference`: the same
+/-- **`sort_candidates`**, on less than a million operations: the same
 operations come back, each as many times. The sort never loses one, repeats one or makes one up. -/
 theorem n2_sort_candidates (r : Unit → Gen.crs.ignf_definition.Cycle ℝ) (l : Array (CoordinateOperation ℝ)) (db : DatabaseContext ℝ)
-    (s t : Crs ℝ) (g : GridAvailabilityUse) (n : AlternativeGridNames) (x : SortExtents ℝ) (small : l.size < 1000000)
-    (names : ∀ o ∈ l, OneOfPair ((r ()).part2.iso19111_select_characteristics o db s t g n x).name) :
+    (s t : Crs ℝ) (g : GridAvailabilityUse) (n : AlternativeGridNames) (x : SortExtents ℝ) (small : l.size < 1000000) :
     (sort_candidates.once r l db s t g n x).toList.Perm l.toList := by
   unfold sort_candidates.once
-  have p := (sort_keeps_all (l.map fun o => (o, (r ()).part2.iso19111_select_characteristics o db s t g n x)) (by simpa using small) (by
-    intro q hq
-    obtain ⟨o, ho, rfl⟩ := Array.mem_map.mp (Array.mem_toList_iff.mp hq)
-    exact names o ho)).1
+  have p := (sort_keeps_all (l.map fun o => (o, (r ()).part2.iso19111_select_characteristics o db s t g n x)) (by simpa using small)).1
   have q := p.map Prod.fst
   simpa [Function.comp_def] using q
 

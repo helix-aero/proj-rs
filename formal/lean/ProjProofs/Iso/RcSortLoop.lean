@@ -409,23 +409,15 @@ end ProjModel.Gen.iso19111.introsort
 
 namespace ProjModel.Gen.iso19111.select
 
-/-- The comparison that `sort` gives to `sorted_indices` is asymmetric. An index out of the list reads an operation without a name. -/
-theorem sort_less_asymm (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (names : ∀ x ∈ c.toList, OneOfPair x.2.name) :
+/-- The comparison that `sort` gives to `sorted_indices` is asymmetric. -/
+theorem sort_less_asymm (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) :
     Gen.iso19111.introsort.Asymm (fun l r => precedes (α := ℝ) (Rs.idx c l).2 (Rs.idx c r).2) := by
-  have h (i : ℤ) : OneOfPair (Rs.idx c i).2.name := by
-    have e : OneOfPair (default : Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ).2.name :=
-      show OneOfPair "" by constructor <;> decide
-    unfold Rs.idx Array.getD
-    split_ifs with b
-    · exact names _ (by simp)
-    · exact e
-  exact fun x y => precedes_asymm _ _ (h x) (h y)
+  exact fun _ _ => precedes_asymm _ _
 
-/-- `sort`, on less than a million candidates whose names are each of one side of the pairs of `ntf_preference`: the same candidates come back, each as
-many times. None is lost, repeated or made up, though `precedes` is not transitive. -/
-theorem sort_keeps_all (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000)
-    (names : ∀ x ∈ c.toList, OneOfPair x.2.name) : (sort c).toList.Perm c.toList ∧ (sort c).size = c.size := by
-  have p := sort_perm c (Gen.iso19111.introsort.sorted_indices_perm _ _ (sort_less_asymm c names) (by simp) (by simpa using by exact_mod_cast small)).1
+/-- `sort`, on less than a million candidates: the same candidates come back, each as many times. None is lost, repeated or made up, though `precedes` is not transitive. -/
+theorem sort_keeps_all (c : Array (Gen.iso19111.model.CoordinateOperation ℝ × Characteristics ℝ)) (small : c.size < 1000000) :
+    (sort c).toList.Perm c.toList ∧ (sort c).size = c.size := by
+  have p := sort_perm c (Gen.iso19111.introsort.sorted_indices_perm _ _ (sort_less_asymm c) (by simp) (by simpa using by exact_mod_cast small)).1
   exact ⟨p, by simpa using p.length_eq⟩
 
 end ProjModel.Gen.iso19111.select

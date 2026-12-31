@@ -320,8 +320,14 @@ fn main() {
             let worst = result
                 .iter()
                 .zip(&reference)
-                .map(|(got, want)| (got.0 - want.0).abs().max((got.1 - want.1).abs()))
-                .fold(0.0_f64, f64::max);
+                .flat_map(|(got, want)| [(got.0 - want.0).abs(), (got.1 - want.1).abs()])
+                .fold(0.0_f64, |worst, gap| {
+                    if gap.is_nan() || gap > worst {
+                        gap
+                    } else {
+                        worst
+                    }
+                });
             let unit = if case.way == Direction::Forward {
                 "m"
             } else {

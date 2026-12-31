@@ -57,6 +57,20 @@ namespace ProjModel
   let t'1 ← (Gen.iso19111.model.Conversion.create_geographic_geocentric (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ((Gen.iso19111.geodetic_ops.build_op_name (α := α)) "Conversion" source target))
   return Gen.iso19111.model.Conversion.with_endpoints (α := α) t'1 source target
 
+@[nospecialize] def Gen.iso19111.geodetic_ops.axis_order_change {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (left : (Gen.iso19111.model.GeographicCRS α)) (right : (Gen.iso19111.model.GeographicCRS α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)) := do
+  let kind := if ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) left)).size) = (3 : Int)) ∨ ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) right)).size) = (3 : Int)) then Gen.iso19111.buildop.AxisOrderReversal.Geographic3d else Gen.iso19111.buildop.AxisOrderReversal.TwoD
+  let t'1 ← (Gen.iso19111.model.Conversion.create_axis_order_reversal (α := α)) kind
+  return Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.with_endpoints (α := α) t'1 source target)
+
+@[nospecialize] def Gen.iso19111.geodetic_ops.geocentric_translation {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (rule : Gen.iso19111.geodetic_ops.BallparkRule) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
+  let null := Gen.iso19111.geodetic_ops.BallparkRule.same_datum (α := α) rule
+  let prefix' := if null = true then (Gen.iso19111.geodetic_ops.NULL_GEOCENTRIC_TRANSLATION (α := α) : String) else (Gen.iso19111.geodetic_ops.BALLPARK_GEOCENTRIC_TRANSLATION (α := α) : String)
+  let t'1 ← (Gen.iso19111.model.Transformation.create_from_code (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) (prefix' ++ " from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target))) source target (Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS (α := α) : Int) (Array.replicate (Int.toNat (3 : Int)) ((Gen.iso19111.model.ParameterValue.length (α := α)) (0.0 : α))) (Gen.iso19111.factory.world_extent (α := α))
+  let mut operation := t'1
+  if null = true then
+    operation := ({ operation with accuracy := some (0.0 : α) } : (Gen.iso19111.model.Transformation α))
+  return operation
+
 @[nospecialize] def Gen.iso19111.geodetic_ops.geocentric_intermediate {α : Type} [Num α] (geocentric : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let Gen.iso19111.model.Crs.Geodetic geodetic := geocentric
     | throw (Gen.iso19111.model.FactoryError.Format "geocentric CRS expected for its geographic intermediate")
@@ -71,11 +85,6 @@ namespace ProjModel
   let (some frame, some other_frame) := ((Gen.iso19111.equiv.geodetic_frame (α := α)) crs, (Gen.iso19111.equiv.geodetic_frame (α := α)) other)
     | throw (Gen.iso19111.model.FactoryError.Invalid "no geodetic datum")
   (Gen.iso19111.model.GeographicCRS.create (α := α)) ((Gen.iso19111.model.Crs.name (α := α) crs) ++ " altered to use prime meridian of " ++ (Gen.iso19111.model.Crs.name (α := α) other)) (some ((Gen.iso19111.model.GeodeticReferenceFrame.create (α := α)) "" (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) frame) (Gen.iso19111.model.GeodeticReferenceFrame.prime_meridian' (α := α) other_frame))) none (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) shape)
-
-@[nospecialize] def Gen.iso19111.geodetic_ops.axis_order_change {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (left : (Gen.iso19111.model.GeographicCRS α)) (right : (Gen.iso19111.model.GeographicCRS α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)) := do
-  let kind := if ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) left)).size) = (3 : Int)) ∨ ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) right)).size) = (3 : Int)) then Gen.iso19111.buildop.AxisOrderReversal.Geographic3d else Gen.iso19111.buildop.AxisOrderReversal.TwoD
-  let t'1 ← (Gen.iso19111.model.Conversion.create_axis_order_reversal (α := α)) kind
-  return Gen.iso19111.model.CoordinateOperation.Conversion (Gen.iso19111.model.Conversion.with_endpoints (α := α) t'1 source target)
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.geodetic_proj_based {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
   let t'1 ← (Gen.iso19111.model.Transformation.create_shared (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) ((Gen.iso19111.geodetic_ops.transformation_name (α := α)) (Gen.iso19111.model.Crs.name (α := α) source) (Gen.iso19111.model.Crs.name (α := α) target))) (Gen.iso19111.model.Crs.share (α := α) source) (Gen.iso19111.model.Crs.share (α := α) target) none (Gen.iso19111.transform_export.PROJ_BASED_METHOD (α := α) : String) #[] #[] none
@@ -106,15 +115,6 @@ namespace ProjModel
   let (some left, some right) := ((Gen.iso19111.equiv.geodetic_frame (α := α)) source, (Gen.iso19111.equiv.geodetic_frame (α := α)) target)
     | return false
   return Gen.iso19111.model.Ellipsoid.is_equivalent_to_with (α := α) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) left) (Gen.iso19111.model.GeodeticReferenceFrame.ellipsoid' (α := α) right) Gen.iso19111.equiv.Equivalence.Equivalent
-
-@[nospecialize] def Gen.iso19111.geodetic_ops.geocentric_translation {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (rule : Gen.iso19111.geodetic_ops.BallparkRule) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Transformation α)) := do
-  let null := Gen.iso19111.geodetic_ops.BallparkRule.same_datum (α := α) rule
-  let prefix' := if null = true then (Gen.iso19111.geodetic_ops.NULL_GEOCENTRIC_TRANSLATION (α := α) : String) else (Gen.iso19111.geodetic_ops.BALLPARK_GEOCENTRIC_TRANSLATION (α := α) : String)
-  let t'1 ← (Gen.iso19111.model.Transformation.create_from_code (α := α)) (Gen.iso19111.buildop.OpProps.name' (α := α) (Gen.iso19111.buildop.OpProps.new (α := α)) (prefix' ++ " from " ++ (Gen.iso19111.model.Crs.name (α := α) source) ++ " to " ++ (Gen.iso19111.model.Crs.name (α := α) target))) source target (Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS (α := α) : Int) (Array.replicate (Int.toNat (3 : Int)) ((Gen.iso19111.model.ParameterValue.length (α := α)) (0.0 : α))) (Gen.iso19111.factory.world_extent (α := α))
-  let mut operation := t'1
-  if null = true then
-    operation := ({ operation with accuracy := some (0.0 : α) } : (Gen.iso19111.model.Transformation α))
-  return operation
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.forced_geographic_geocentric {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.CoordinateOperation α)) := do
   let t'1 ← (Gen.iso19111.geodetic_ops.geodetic_proj_based (α := α)) source target

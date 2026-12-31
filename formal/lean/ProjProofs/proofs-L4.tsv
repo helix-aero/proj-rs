@@ -5,7 +5,7 @@ src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.a
 src/iso19111/introsort.rs	Sorter::make_heap	ProjModel.Gen.iso19111.introsort.make_heap_root	two elements or more, asymmetric less: the root is not less than some other element of the heap
 src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_perm	asymmetric less, under 1e6 elements, no hypothesis left on the loop: every index once
 src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_sorts	strict weak order, under 1e6 elements: every index once, and none is less than one before it
-src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_keeps_all	under 1e6 candidates, no name holding both sides of a pair of ntf_preference: the same candidates come back, each as many times
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_keeps_all	under 1e6 candidates: the same candidates come back, each as many times
 src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_deep	the recursion is never more than three calls deep, for any two boxes
 src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_deep	the recursion is never more than three calls deep, for any two boxes
 src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_comm	symmetric, for any two boxes
@@ -13,10 +13,10 @@ src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.Bound
 src/iso19111/model.rs	BoundingBox::intersection	ProjModel.Gen.iso19111.model.BoundingBox.intersection_comm	symmetric, for any two boxes
 src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_iff_overlap	yes exactly when overlap gives a box, for any two boxes
 src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_sound	valid boxes: the common box is valid and all its points are in both, antimeridian included (it may leave out a second common part)
-src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_of_contains	valid boxes, one containing the other: the common box is the smaller one, unchanged
-src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_of_contains	valid boxes: one that contains the other intersects it
-src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_iff_points	valid boxes, no west bound of 180: yes exactly when they share a latitude, edges in, and a longitude, edges out
-src/iso19111/model.rs	BoundingBox::intersects,BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.intersects_seam	w..-180 and 180..e are said to intersect, with a common box of no width; written w..180 and -180..e they do not
+src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_of_contains	valid boxes, one containing the other, which has some width: the common box is the smaller one, unchanged
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_of_contains	valid boxes: one that contains another of some width intersects it
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_iff_points	valid boxes: yes exactly when they share a latitude, edges in, and a longitude, edges out
+src/iso19111/model.rs	BoundingBox::intersects,BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.intersects_seam	w..-180 and 180..e only touch at the antimeridian: they do not intersect, no more than w..180 and -180..e
 src/iso19111/equiv.rs	conversion_equivalent,conversion_equivalent_for	ProjModel.Gen.iso19111.equiv.conversion_strict_all	under Strict the four functions that call each other all give one comparison: names, method codes, parameters in order; the recursion ends for any two conversions
 src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.conversion_strict_comm	symmetric, for any two conversions
 src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.conversion_strict_refl	a conversion is equivalent to itself, no hypothesis
@@ -79,3 +79,4 @@ src/iso19111/equiv.rs	geodetic_equivalent,geodetic_anchor_equivalent	ProjModel.G
 src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_refl	a projected system whose base has a datum or an ensemble is equivalent to itself
 src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_strict_refl	a vertical system with a datum or an ensemble is equivalent to itself
 src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.engineering_strict_refl	equivalent to itself, no hypothesis
+src/iso19111/model.rs	BoundingBox::crosses_antimeridian	ProjModel.Gen.iso19111.model.BoundingBox.crosses_iff	its west bound is east of its east bound, and it has some width on one side of the antimeridian

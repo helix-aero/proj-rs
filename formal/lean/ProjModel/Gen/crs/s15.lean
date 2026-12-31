@@ -361,7 +361,7 @@ structure Gen.crs.ignf_definition.Cycle1 (α : Type) [Num α] where
   iso19111_factory_crs_with_same_datum : ∀ (db : (Gen.iso19111.factory.DatabaseContext α)) (crs : (Gen.iso19111.model.Crs α)), (Except Gen.iso19111.model.FactoryError (Array (String × String)))
   iso19111_factory_datum_based_intermediate_operations : ∀ (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α)))
   iso19111_factory_datum_identity : ∀ (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)), (Option (String × String))
-  iso19111_factory_datum_pivot_operations : ∀ (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)), (Array (Gen.iso19111.model.CoordinateOperation α))
+  iso19111_factory_datum_pivot_operations : ∀ (from' : (Gen.iso19111.factory.PivotEnd α)) (to : (Gen.iso19111.factory.PivotEnd α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)), (Array (Gen.iso19111.model.CoordinateOperation α))
   iso19111_factory_direct_registry_operations : ∀ (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (String × String)) (target : (String × String)) (crs_boxes : ((Option (Gen.iso19111.model.BoundingBox α)) × (Option (Gen.iso19111.model.BoundingBox α)))), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α)))
   iso19111_factory_ends_with_perfect_registry_result : ∀ (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)), Bool
   iso19111_factory_ensemble_to_other_geodetic : ∀ (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α)))
@@ -1727,8 +1727,8 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
               match ((rec' ()).part0.iso19111_compound_compute_metadata) steps context with
               | some operation =>
                 let accuracy := ((rec' ()).part0.iso19111_compound_get_accuracy) operation
-                if ((Gen.iso19111.compound.improves (α := α)) accuracy ((Gen.iso19111.compound.get_step_count (α := α)) operation) best) = true then
-                  best := (accuracy, (Gen.iso19111.compound.get_step_count (α := α)) operation)
+                if ((Gen.iso19111.compound.improves (α := α)) accuracy ((Gen.iso19111.select.step_count (α := α)) operation) best) = true then
+                  best := (accuracy, (Gen.iso19111.select.step_count (α := α)) operation)
                 res := res.push operation
               | _ =>
                 pure ()
@@ -2334,7 +2334,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
         match ((rec' ()).part0.iso19111_compound_compute_metadata) #[op1, op2] context with
         | some operation =>
           let accuracy := ((rec' ()).part0.iso19111_compound_get_accuracy) operation
-          let steps := (Gen.iso19111.compound.get_step_count (α := α)) operation
+          let steps := (Gen.iso19111.select.step_count (α := α)) operation
           if ((Gen.iso19111.compound.improves (α := α)) accuracy steps best2) = true then
             best2 := (accuracy, steps)
           res2 := res2.push operation
@@ -3337,7 +3337,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let mut tried_through_intermediate := false
   if ((((registry = true) ∧ (¬ (pivot_barred = true))) ∧ (context.intermediates.isEmpty = true)) ∧ (((Gen.iso19111.factory.is_geodetic (α := α)) source) = true)) ∧ (((Gen.iso19111.factory.is_geodetic (α := α)) target) = true) then
     let same_datum := (Gen.iso19111.equiv.same_geodetic_datum_with_database (α := α)) source target context.db
-    let mut pivot := if (direct_empty = true) ∧ (¬ ((Gen.iso19111.factory.CoordinateOperationContext.has_guard (α := α) context (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int)) = true)) then (((rec' ()).part1.iso19111_factory_datum_pivot_operations) source target epochs context) else #[]
+    let mut pivot := if (direct_empty = true) ∧ (¬ ((Gen.iso19111.factory.CoordinateOperationContext.has_guard (α := α) context (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int)) = true)) then (((rec' ()).part1.iso19111_factory_datum_pivot_operations) ((Gen.iso19111.factory.PivotEnd.geodetic' (α := α)) source) ((Gen.iso19111.factory.PivotEnd.geodetic' (α := α)) target) epochs context) else #[]
     let crs_codes_needed := ((((decide (context.intermediate_use ≠ Gen.iso19111.factory.IntermediateCrsUse.Never)) && ((decide (context.intermediate_use = Gen.iso19111.factory.IntermediateCrsUse.Always)) || (direct_unfiltered_empty && pivot.isEmpty))) && context.intermediates.isEmpty) && (!(Gen.iso19111.factory.CoordinateOperationContext.has_guard (α := α) context (Gen.iso19111.factory.GUARD_DATUM_INTERMEDIATE (α := α) : Int)))) && (!same_datum)
     if crs_codes_needed = true then
       let t'18 ← ((rec' ()).part1.iso19111_factory_registered_intermediates) source target context
@@ -3596,7 +3596,14 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     | return #[]
   let (source_extent, target_extent) := (Gen.iso19111.factory.crs_extents_of (α := α)) context source target
   let boxes := (source_extent.bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α)), target_extent.bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α)))
-  ((rec' ()).part1.iso19111_factory_direct_registry_operations) context (source_id.1, source_id.2) (target_id.1, target_id.2) boxes
+  let t'1 ← ((rec' ()).part1.iso19111_factory_direct_registry_operations) context (source_id.1, source_id.2) (target_id.1, target_id.2) boxes
+  let direct := t'1
+  let direct'2 := (((rec' ()).part1.iso19111_factory_filter_and_sort) direct context ((Gen.iso19111.factory.sort_extents (α := α)) context source target)).operations
+  let (some source_base, some target_base) := ((Gen.iso19111.factory.geographic_base (α := α)) source, (Gen.iso19111.factory.geographic_base (α := α)) target)
+    | return direct'2
+  if (¬ (direct'2.isEmpty = true)) ∨ ((Gen.iso19111.factory.CoordinateOperationContext.has_guard (α := α) context (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int)) = true) then
+    return direct'2
+  return ((rec' ()).part1.iso19111_factory_datum_pivot_operations) ((Gen.iso19111.factory.PivotEnd.through (α := α)) source source_base) ((Gen.iso19111.factory.PivotEnd.through (α := α)) target target_base) (default : (Gen.iso19111.factory.Epochs α)) context
 
 @[nospecialize] def Gen.iso19111.factory.accuracy_allowed.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (operation : (Gen.iso19111.model.CoordinateOperation α)) (desired : α) : Bool := Id.run do
   if Num.eq desired (0.0 : α) then
@@ -3911,48 +3918,55 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let identifier := t'12
   some (Gen.iso19111.model.Identifier.code_space' (α := α) identifier, Gen.iso19111.model.Identifier.code' (α := α) identifier)
 
-@[nospecialize] def Gen.iso19111.factory.datum_pivot_operations.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
-  let (some source_datum, some target_datum) := (((rec' ()).part1.iso19111_factory_datum_identity) source context.db, ((rec' ()).part1.iso19111_factory_datum_identity) target context.db)
+@[nospecialize] def Gen.iso19111.factory.datum_pivot_operations.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (from' : (Gen.iso19111.factory.PivotEnd α)) (to : (Gen.iso19111.factory.PivotEnd α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) := Id.run do
+  let (source, target) := (from'.crs, to.crs)
+  let (some source_datum, some target_datum) := (((rec' ()).part1.iso19111_factory_datum_identity) from'.geodetic context.db, ((rec' ()).part1.iso19111_factory_datum_identity) to.geodetic context.db)
     | return #[]
-  if ((Gen.iso19111.equiv.same_geodetic_datum_with_database (α := α)) source target context.db) = true then
+  if ((Gen.iso19111.equiv.same_geodetic_datum_with_database (α := α)) from'.geodetic to.geodetic context.db) = true then
     return #[]
-  let both_3d := (decide (((Gen.iso19111.factory.axis_count (α := α)) source) = (3 : Int))) && (decide (((Gen.iso19111.factory.axis_count (α := α)) target) = (3 : Int)))
-  let candidates_source := ((rec' ()).part1.iso19111_factory_candidate_geodetic_crs) context.db context.authority source_datum source
-  let candidates_target := ((rec' ()).part1.iso19111_factory_candidate_geodetic_crs) context.db context.authority target_datum target
+  let both_3d := (decide (((Gen.iso19111.factory.axis_count (α := α)) from'.geodetic) = (3 : Int))) && (decide (((Gen.iso19111.factory.axis_count (α := α)) to.geodetic) = (3 : Int)))
+  let candidates_source := ((rec' ()).part1.iso19111_factory_candidate_geodetic_crs) context.db context.authority source_datum from'.geodetic
+  let candidates_target := ((rec' ()).part1.iso19111_factory_candidate_geodetic_crs) context.db context.authority target_datum to.geodetic
   let factory := Gen.iso19111.factory.CoordinateOperationFactory.create (α := α)
+  let mut inner := context
+  inner := ({ inner with guards := Rs.bitOr inner.guards (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int) } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  let leg := (fun (from''1 : (Gen.iso19111.model.Crs α)) (to'2 : (Gen.iso19111.model.Crs α)) => (do
+          if (((Gen.iso19111.factory.is_geodetic (α := α)) from''1) = true) ∧ (((Gen.iso19111.factory.is_geodetic (α := α)) to'2) = true) then
+            return (← ((rec' ()).part1.iso19111_factory_pivot_leg) from''1 to'2)
+          let t'3 ← ((rec' ()).part1.iso19111_factory_CoordinateOperationFactory_create_candidates factory from''1 to'2 inner).toOption
+          let first := t'3
+          Option.map some (Rs.getO first 0)))
   let single_pass := ((Gen.iso19111.factory.is_ignf (α := α)) source) && ((Gen.iso19111.factory.is_ignf (α := α)) target)
   let mut pairs := if single_pass = true then #[] else (candidates_source.flatMap (fun (left : (Gen.iso19111.model.Crs α)) => candidates_target.map (fun (right : (Gen.iso19111.model.Crs α)) => (left, right))))
   pairs := Rs.sortBy (fun x y => Rs.cmpI ((fun ((left, right) : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α))) => if (!((decide ((Gen.iso19111.model.Crs.name (α := α) left) = (Gen.iso19111.model.Crs.name (α := α) source))) && (decide ((Gen.iso19111.model.Crs.name (α := α) right) = (Gen.iso19111.model.Crs.name (α := α) target))))) then (1 : Int) else 0) x) ((fun ((left, right) : ((Gen.iso19111.model.Crs α) × (Gen.iso19111.model.Crs α))) => if (!((decide ((Gen.iso19111.model.Crs.name (α := α) left) = (Gen.iso19111.model.Crs.name (α := α) source))) && (decide ((Gen.iso19111.model.Crs.name (α := α) right) = (Gen.iso19111.model.Crs.name (α := α) target))))) then (1 : Int) else 0) y)) pairs
   let mut res : (Array (Gen.iso19111.model.CoordinateOperation α)) := #[]
   for (left, right) in pairs do
     let (left_leg, right_leg) := if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_crs_to_3d) left context.db, ((rec' ()).part1.iso19111_factory_promote_crs_to_3d) right context.db) else (left, right)
-    let (some first, some third) := (((rec' ()).part1.iso19111_factory_pivot_leg) source left_leg, ((rec' ()).part1.iso19111_factory_pivot_leg) right_leg target)
+    let (some first, some third) := (leg source left_leg, leg right_leg target)
       | continue
     let boxes := (((Gen.iso19111.factory.crs_extent (α := α)) left).bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α)), ((Gen.iso19111.factory.crs_extent (α := α)) right).bind (Gen.iso19111.model.ObjectDomain.bounding_box (α := α)))
     let .ok (changes_src, changes_dst) := ((rec' ()).part1.iso19111_factory_pivot_epoch_changes) factory left right epochs context
       | continue
     let second : (Array (Gen.iso19111.model.CoordinateOperation α)) := (Except.map (fun (operations : (Array (Gen.iso19111.model.CoordinateOperation α))) => (((rec' ()).part1.iso19111_factory_filter_and_sort) operations context ((Gen.iso19111.factory.sort_extents (α := α)) context source target)).operations) (((rec' ()).part1.iso19111_factory_direct_registry_operations) context ((Gen.iso19111.factory.identity_of (α := α)) left) ((Gen.iso19111.factory.identity_of (α := α)) right) boxes)).toOption.getD default
-    let second'1 := second.filter (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => match operation with | Gen.iso19111.model.CoordinateOperation.Transformation _ | Gen.iso19111.model.CoordinateOperation.Concatenated _ => true | _ => false)
+    let second'4 := second.filter (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => match operation with | Gen.iso19111.model.CoordinateOperation.Transformation _ | Gen.iso19111.model.CoordinateOperation.Concatenated _ => true | _ => false)
     let is_null_leg := first.isNone || third.isNone
-    let linked := ((rec' ()).part1.iso19111_factory_pivot_chains) second'1 first third (changes_src, changes_dst) (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => (let operation'2 := if is_null_leg = true then ((Gen.iso19111.factory.derived_from_identifier (α := α)) operation) else operation; if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_pivot_operation_to_3d) operation'2 context.db) else operation'2)) source target context
+    let linked := ((rec' ()).part1.iso19111_factory_pivot_chains) second'4 first third (changes_src, changes_dst) (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => (let operation'5 := if is_null_leg = true then ((Gen.iso19111.factory.derived_from_identifier (α := α)) operation) else operation; if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_pivot_operation_to_3d) operation'5 context.db) else operation'5)) source target context
     res := res ++ linked
     if (¬ (res.isEmpty = true)) ∧ (¬ (((Gen.iso19111.factory.only_results_with_proj_step (α := α)) res) = true)) then
       return res
   if (Gen.iso19111.factory.CoordinateOperationContext.has_guard (α := α) context (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int)) = true then
     return res
-  let kind : ((Gen.iso19111.model.Crs α) → Int) := fun (crs : (Gen.iso19111.model.Crs α)) => (let t'3 := (Gen.iso19111.factory.geographic_of (α := α)) crs; match t'3 with | some geographic => (if ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (3 : Int)) then (1 : Int) else (match t'3 with | some _ => (0 : Int) | none => (2 : Int) | _ => default)) | _ => (match t'3 with | some _ => (0 : Int) | none => (2 : Int) | _ => default))
-  let mut inner := context
-  inner := ({ inner with guards := Rs.bitOr inner.guards (Gen.iso19111.factory.GUARD_DATUM_PIVOT (α := α) : Int) } : (Gen.iso19111.factory.CoordinateOperationContext α))
+  let kind : ((Gen.iso19111.model.Crs α) → Int) := fun (crs : (Gen.iso19111.model.Crs α)) => (let t'6 := (Gen.iso19111.factory.geographic_of (α := α)) crs; match t'6 with | some geographic => (if ((Int.ofNat (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) geographic)).size) = (3 : Int)) then (1 : Int) else (match t'6 with | some _ => (0 : Int) | none => (2 : Int) | _ => default)) | _ => (match t'6 with | some _ => (0 : Int) | none => (2 : Int) | _ => default))
   let linked_pair := (fun (left : (Gen.iso19111.model.Crs α)) (right : (Gen.iso19111.model.Crs α)) => (Id.run do
           let (left_leg, right_leg) := if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_crs_to_3d) left context.db, ((rec' ()).part1.iso19111_factory_promote_crs_to_3d) right context.db) else (left, right)
-          let (some first, some third) := (((rec' ()).part1.iso19111_factory_pivot_leg) source left_leg, ((rec' ()).part1.iso19111_factory_pivot_leg) right_leg target)
+          let (some first, some third) := (leg source left_leg, leg right_leg target)
             | return #[]
           let .ok (changes_src, changes_dst) := ((rec' ()).part1.iso19111_factory_pivot_epoch_changes) factory left right epochs inner
             | return #[]
           let .ok second := (rec' ()).part1.iso19111_factory_CoordinateOperationFactory_create_candidates factory left right inner
             | return #[]
-          let second'4 := second.filter (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => !(Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation (α := α) operation))
-          return ((rec' ()).part1.iso19111_factory_pivot_chains) second'4 first third (changes_src, changes_dst) (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_pivot_operation_to_3d) operation context.db) else operation) source target context))
+          let second'7 := second.filter (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => !(Gen.iso19111.model.CoordinateOperation.has_ballpark_transformation (α := α) operation))
+          return ((rec' ()).part1.iso19111_factory_pivot_chains) second'7 first third (changes_src, changes_dst) (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => if both_3d = true then (((rec' ()).part1.iso19111_factory_promote_pivot_operation_to_3d) operation context.db) else operation) source target context))
   let iterations := if single_pass = true then (Rs.rangeI (0 : Int) ((0 : Int) + 1)) else (Rs.rangeI (1 : Int) ((2 : Int) + 1))
   for iteration in iterations do
     for left in candidates_source do
@@ -8945,7 +8959,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       part1.iso19111_factory_crs_with_same_datum := fun db crs => default
       part1.iso19111_factory_datum_based_intermediate_operations := fun source target context => default
       part1.iso19111_factory_datum_identity := fun crs db => default
-      part1.iso19111_factory_datum_pivot_operations := fun source target epochs context => default
+      part1.iso19111_factory_datum_pivot_operations := fun from' to epochs context => default
       part1.iso19111_factory_direct_registry_operations := fun context source target crs_boxes => default
       part1.iso19111_factory_ends_with_perfect_registry_result := fun operations source target context => default
       part1.iso19111_factory_ensemble_to_other_geodetic := fun source target context => default
@@ -9236,7 +9250,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       part1.iso19111_factory_crs_with_same_datum := fun db crs => Gen.iso19111.factory.crs_with_same_datum.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) db crs
       part1.iso19111_factory_datum_based_intermediate_operations := fun source target context => Gen.iso19111.factory.datum_based_intermediate_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) source target context
       part1.iso19111_factory_datum_identity := fun crs db => Gen.iso19111.factory.datum_identity.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) crs db
-      part1.iso19111_factory_datum_pivot_operations := fun source target epochs context => Gen.iso19111.factory.datum_pivot_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) source target epochs context
+      part1.iso19111_factory_datum_pivot_operations := fun from' to epochs context => Gen.iso19111.factory.datum_pivot_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) from' to epochs context
       part1.iso19111_factory_direct_registry_operations := fun context source target crs_boxes => Gen.iso19111.factory.direct_registry_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) context source target crs_boxes
       part1.iso19111_factory_ends_with_perfect_registry_result := fun operations source target context => Gen.iso19111.factory.ends_with_perfect_registry_result.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) operations source target context
       part1.iso19111_factory_ensemble_to_other_geodetic := fun source target context => Gen.iso19111.factory.ensemble_to_other_geodetic.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) source target context
@@ -9807,8 +9821,8 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
 @[nospecialize] def Gen.iso19111.factory.datum_identity {α : Type} [Num α] (crs : (Gen.iso19111.model.Crs α)) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Option (String × String)) :=
   Gen.iso19111.factory.datum_identity.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) crs db
 
-@[nospecialize] def Gen.iso19111.factory.datum_pivot_operations {α : Type} [Num α] (source : (Gen.iso19111.model.Crs α)) (target : (Gen.iso19111.model.Crs α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
-  Gen.iso19111.factory.datum_pivot_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) source target epochs context
+@[nospecialize] def Gen.iso19111.factory.datum_pivot_operations {α : Type} [Num α] (from' : (Gen.iso19111.factory.PivotEnd α)) (to : (Gen.iso19111.factory.PivotEnd α)) (epochs : (Gen.iso19111.factory.Epochs α)) (context : (Gen.iso19111.factory.CoordinateOperationContext α)) : (Array (Gen.iso19111.model.CoordinateOperation α)) :=
+  Gen.iso19111.factory.datum_pivot_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) from' to epochs context
 
 @[nospecialize] def Gen.iso19111.factory.direct_registry_operations {α : Type} [Num α] (context : (Gen.iso19111.factory.CoordinateOperationContext α)) (source : (String × String)) (target : (String × String)) (crs_boxes : ((Option (Gen.iso19111.model.BoundingBox α)) × (Option (Gen.iso19111.model.BoundingBox α)))) : (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.CoordinateOperation α))) :=
   Gen.iso19111.factory.direct_registry_operations.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) context source target crs_boxes

@@ -984,3 +984,56 @@ fn a_gie_run_with_256_failures_is_not_a_success() {
     let _removed = std::fs::remove_file(&file);
     assert_eq!(status.code(), Some(255));
 }
+
+/// Two boxes that only touch along a meridian do not intersect. PROJ says they do when the meridian
+/// is the antimeridian and the boxes are written `170..-180` and `180..-170`.
+#[test]
+fn boxes_that_touch_at_the_antimeridian_do_not_intersect() {
+    let area = |west, east| proj_rs::BoundingBox::new(west, -10.0, east, 10.0);
+    for (west_side, east_side) in [
+        (area(170.0, -180.0), area(180.0, -170.0)),
+        (area(170.0, 180.0), area(-180.0, -170.0)),
+        (area(170.0, 175.0), area(175.0, 180.0)),
+    ] {
+        assert!(!west_side.intersects(&east_side));
+        assert!(!east_side.intersects(&west_side));
+        assert_eq!(west_side.intersection(&east_side), None);
+    }
+    let across = area(170.0, -170.0);
+    for other in [
+        area(170.0, -180.0),
+        area(180.0, -170.0),
+        area(-180.0, 180.0),
+        area(175.0, -175.0),
+    ] {
+        assert!(across.intersects(&other));
+        assert!(other.intersects(&across));
+    }
+    let (west_of_50, east_of_0) = (area(180.0, 50.0), area(0.0, -180.0));
+    assert!(west_of_50.intersects(&east_of_0));
+    assert_eq!(west_of_50.intersection(&east_of_0), Some(area(0.0, 50.0)));
+    assert_eq!(east_of_0.intersection(&west_of_50), Some(area(0.0, 50.0)));
+}
+
+/// The library reads the third letter of `+axis=` as `cs2cs` does, and says so in the definition it
+/// gives back.
+#[test]
+fn a_crs_with_a_downward_axis_takes_depths_in_the_library() {
+    let up = "+proj=utm +zone=31 +datum=WGS84";
+    let down = "+proj=utm +zone=31 +datum=WGS84 +axis=end";
+    let geographic = "+proj=longlat +datum=WGS84";
+    let height = |from: &str, to: &str, x: f64, y: f64| {
+        let pair = proj_rs::Proj::new_known_crs(from, to, None).expect("a transform");
+        let direct = pair.convert_xyz(x, y, 100.0).expect("a point");
+        let written = proj_rs::Proj::new(&pair.def().expect("a definition")).expect("a pipeline");
+        let read = written.convert_xyz(x, y, 100.0).expect("a point");
+        assert!((read.0 - direct.0).abs() < 1e-6 && (read.1 - direct.1).abs() < 1e-6);
+        assert_eq!(read.2, direct.2);
+        direct.2
+    };
+    assert_eq!(height(geographic, up, 2.0, 49.0), 100.0);
+    assert_eq!(height(geographic, down, 2.0, 49.0), -100.0);
+    assert_eq!(height(down, geographic, 5e5, 5.4e6), -100.0);
+    assert_eq!(height(up, down, 5e5, 5.4e6), -100.0);
+    assert_eq!(height(down, down, 5e5, 5.4e6), 100.0);
+}

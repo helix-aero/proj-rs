@@ -13,9 +13,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.compound.cgvd_transition {α : Type} [Num α] (vertical : (Gen.iso19111.model.VerticalCRS α)) (other : (Gen.iso19111.model.VerticalCRS α)) : Bool :=
   (let grid := Option.map (Gen.iso19111.model.GeoidModel.name' (α := α)) (Rs.getO (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) vertical) 0); let to_2013a := fun (year : String) => (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) other) = ("CGVD2013a(" ++ year ++ ") height"))) && (Gen.iso19111.model.VerticalCRS.geoid_models' (α := α) other).isEmpty; (decide ((Gen.iso19111.model.VerticalCRS.name (α := α) vertical) = "CGVD28 height")) && (match grid with | some "HT2_1997" => to_2013a "1997" | some "HT2_2002" => to_2013a "2002" | some "HT2_2010" => to_2013a "2010" | _ => false))
 
-@[nospecialize] def Gen.iso19111.compound.get_step_count {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Int :=
-  match operation with | Gen.iso19111.model.CoordinateOperation.Concatenated concatenated => Int.ofNat concatenated.steps.size | _ => (1 : Int)
-
 @[nospecialize] def Gen.iso19111.compound.is_null_offset {α : Type} [Num α] (operation : (Gen.iso19111.model.CoordinateOperation α)) : Bool :=
   (Rs.startsWith (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr (Gen.iso19111.compound.NULL_GEOGRAPHIC_OFFSET (α := α) : String))) && (!(Rs.contains (Gen.iso19111.model.CoordinateOperation.name (α := α) operation) (Rs.pStr " + ")))
 

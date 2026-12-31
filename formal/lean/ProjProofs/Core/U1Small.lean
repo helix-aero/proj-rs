@@ -8,7 +8,7 @@ set_option linter.unusedSectionVars false
 
 namespace ProjModel.U1Small
 
-open Gen.bin.cs2cs LotC
+open Gen.bin.cs2cs Gen.height_axis LotC
 
 variable {α : Type} [Num α]
 

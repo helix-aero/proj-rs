@@ -19,6 +19,7 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
+use proj_rs::height_axis::HeightAxis;
 use proj_rs::iso19111::{
     add_type_crs_if_needed, best_pipeline_logged_with_authority,
     create_from_user_input_with_init_rules, create_object_from_user_input_with_init_rules,
@@ -128,8 +129,8 @@ fn command(argv: Vec<String>) -> ExitCode {
     } else {
         geoid_without_height(&build_source, &build_target)
     };
-    let (source_height, build_source) = HeightAxis::split(build_source);
-    let (target_height, build_target) = HeightAxis::split(build_target);
+    let (source_height, build_source) = HeightAxis::split(&build_source);
+    let (target_height, build_target) = HeightAxis::split(&build_target);
     let filter = CandidateFilter {
         accuracy: opts.accuracy,
         ballpark: if opts.allow_ballpark {
@@ -590,53 +591,6 @@ struct BuiltEngine {
     engine: Engine,
     path: BuildPath,
     iso: IsoStatus,
-}
-
-/// The direction of the third axis of a side.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum HeightAxis {
-    Up,
-    Down,
-}
-
-impl HeightAxis {
-    /// `definition` with a third axis up, and the axis that the third letter of its `+axis=` names. The
-    /// CRS read from a PROJ string keeps the first two letters only.
-    fn split(definition: String) -> (Self, String) {
-        let bare = |word: &str| word.trim_start_matches('+').to_owned();
-        let words: Vec<&str> = definition.split(' ').collect();
-        let is_a_step = |word: &str| matches!(bare(word).as_str(), "step" | "proj=axisswap");
-        let is_down = |word: &str| {
-            bare(word)
-                .strip_prefix("axis=")
-                .is_some_and(|axis| axis.len() == 3 && axis.ends_with('d'))
-        };
-        if !words.iter().any(|word| bare(word).starts_with("proj="))
-            || words.iter().any(|word| is_a_step(word))
-            || !words.iter().any(|word| is_down(word))
-        {
-            return (Self::Up, definition);
-        }
-        let up = words
-            .iter()
-            .map(|word| {
-                if is_down(word) {
-                    format!("{}u", &word[..word.len() - 1])
-                } else {
-                    (*word).to_owned()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        (Self::Down, up)
-    }
-
-    fn apply(self, z: f64) -> f64 {
-        match self {
-            Self::Up => z,
-            Self::Down => 0.0 - z,
-        }
-    }
 }
 
 /// Writes the path line to stderr when `PROJ_RS_TRACE_PATH` is set. Off by default.

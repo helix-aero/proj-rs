@@ -534,8 +534,14 @@ fn check_same_output(
     let worst = ours
         .iter()
         .zip(libproj_out)
-        .map(|(a, b)| (a.0 - b.0).abs().max((a.1 - b.1).abs()))
-        .fold(0.0_f64, f64::max);
+        .flat_map(|(a, b)| [(a.0 - b.0).abs(), (a.1 - b.1).abs()])
+        .fold(0.0_f64, |worst, gap| {
+            if gap.is_nan() || gap > worst {
+                gap
+            } else {
+                worst
+            }
+        });
     eprintln!("{name}: largest coordinate difference with libproj {worst:.3e}");
     let degrees = to == "EPSG:4326" || to == "EPSG:4267";
     let tolerance = if degrees { 1e-6 } else { 1e-2 };

@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6286 | 113479 |
-| Translated to Lean | 6286 | 113479 |
+| In `src/` | 6293 | 113620 |
+| Translated to Lean | 6293 | 113620 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6286 | 113479 |
+| Named by at least one theorem | 6293 | 113620 |
 | … of these, only by a statement that restates the definition | 596 | 4508 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6137 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6143 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -25,9 +25,9 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/api/metadata.rs` | 3 | 3 | 0 | 0 | 3 | 2 |
 | `src/api/point.rs` | 5 | 5 | 0 | 0 | 5 | 2 |
 | `src/api/transformer.rs` | 27 | 27 | 0 | 0 | 27 | 28 |
-| `src/bin/bench.rs` | 17 | 17 | 0 | 0 | 17 | 22 |
+| `src/bin/bench.rs` | 17 | 17 | 0 | 0 | 17 | 23 |
 | `src/bin/cct.rs` | 17 | 17 | 0 | 0 | 17 | 20 |
-| `src/bin/cs2cs.rs` | 121 | 121 | 0 | 0 | 121 | 126 |
+| `src/bin/cs2cs.rs` | 119 | 119 | 0 | 0 | 119 | 124 |
 | `src/bin/geod.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/bin/gie.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
 | `src/bin/gpu_bench.rs` | 11 | 11 | 0 | 0 | 11 | 13 |
@@ -70,6 +70,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/grid_file.rs` | 10 | 10 | 0 | 0 | 10 | 8 |
 | `src/grid_info.rs` | 12 | 12 | 0 | 0 | 12 | 9 |
 | `src/gridpath.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
+| `src/height_axis.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/helmert.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
 | `src/info.rs` | 11 | 11 | 0 | 0 | 11 | 12 |
 | `src/iso19111/alternatives.rs` | 36 | 36 | 0 | 0 | 36 | 42 |
@@ -81,7 +82,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/buildop.rs` | 162 | 162 | 0 | 0 | 162 | 125 |
 | `src/iso19111/buildop/projections.rs` | 20 | 20 | 0 | 0 | 20 | 7 |
 | `src/iso19111/buildop/transformations.rs` | 34 | 34 | 0 | 0 | 34 | 31 |
-| `src/iso19111/compound.rs` | 82 | 82 | 0 | 0 | 82 | 75 |
+| `src/iso19111/compound.rs` | 81 | 81 | 0 | 0 | 81 | 74 |
 | `src/iso19111/conversion_export.rs` | 9 | 9 | 0 | 0 | 9 | 11 |
 | `src/iso19111/convmethod.rs` | 22 | 22 | 0 | 0 | 22 | 22 |
 | `src/iso19111/coordinate_metadata.rs` | 10 | 10 | 0 | 0 | 10 | 10 |
@@ -91,7 +92,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/engineering.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/iso19111/equiv.rs` | 124 | 124 | 0 | 0 | 124 | 179 |
 | `src/iso19111/esri_parammap.rs` | 25 | 25 | 0 | 0 | 25 | 21 |
-| `src/iso19111/factory.rs` | 367 | 367 | 0 | 0 | 367 | 332 |
+| `src/iso19111/factory.rs` | 370 | 370 | 0 | 0 | 370 | 334 |
 | `src/iso19111/geodetic_ops.rs` | 31 | 31 | 0 | 0 | 31 | 42 |
 | `src/iso19111/identify.rs` | 61 | 61 | 0 | 0 | 61 | 56 |
 | `src/iso19111/insert.rs` | 41 | 41 | 0 | 0 | 41 | 53 |
@@ -99,7 +100,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/iso19111/json.rs` | 160 | 160 | 0 | 0 | 160 | 159 |
 | `src/iso19111/json_read.rs` | 61 | 61 | 0 | 0 | 61 | 68 |
 | `src/iso19111/metadata.rs` | 12 | 12 | 0 | 0 | 12 | 6 |
-| `src/iso19111/model.rs` | 389 | 389 | 0 | 0 | 389 | 159 |
+| `src/iso19111/model.rs` | 390 | 390 | 0 | 0 | 390 | 160 |
 | `src/iso19111/niche.rs` | 44 | 44 | 0 | 0 | 44 | 20 |
 | `src/iso19111/normalize.rs` | 21 | 21 | 0 | 0 | 21 | 23 |
 | `src/iso19111/param_codes.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
@@ -136,7 +137,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/network_cache.rs` | 26 | 26 | 0 | 0 | 26 | 30 |
 | `src/network_chunks.rs` | 37 | 37 | 0 | 0 | 37 | 38 |
 | `src/network_download.rs` | 12 | 12 | 0 | 0 | 12 | 21 |
-| `src/network_http.rs` | 19 | 19 | 0 | 0 | 19 | 26 |
+| `src/network_http.rs` | 20 | 20 | 0 | 0 | 20 | 27 |
 | `src/ported.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/proj.rs` | 117 | 117 | 0 | 0 | 117 | 87 |
 | `src/proj/bounds.rs` | 16 | 16 | 0 | 0 | 16 | 23 |
@@ -144,7 +145,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/proj/raw.rs` | 11 | 11 | 0 | 0 | 11 | 9 |
 | `src/proj_export.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
 | `src/proj_info.rs` | 16 | 16 | 0 | 0 | 16 | 17 |
-| `src/proj_iso.rs` | 51 | 51 | 0 | 0 | 51 | 38 |
+| `src/proj_iso.rs` | 54 | 54 | 0 | 0 | 54 | 40 |
 | `src/proj_meta.rs` | 4 | 4 | 0 | 0 | 4 | 3 |
 | `src/proj_words.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
 | `src/projdb.rs` | 26 | 26 | 0 | 0 | 26 | 24 |

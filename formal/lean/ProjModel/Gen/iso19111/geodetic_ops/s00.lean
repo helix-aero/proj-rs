@@ -77,7 +77,7 @@ def Gen.iso19111.geodetic_ops.NamedOperationKind.toIdx : Gen.iso19111.geodetic_o
   return result
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.prefixed_inverse_name {α : Type} [Num α] (name : String) : String :=
-  if (Rs.contains name (Rs.pStr " + ")) = true then ("Inverse of '" ++ name ++ "'") else (match Rs.stripPrefix name (Rs.pStr "Inverse of ") with | some rest => (let quoted := (Rs.stripPrefix rest (Rs.pChar '\'')).bind (fun (inner : String) => Rs.stripSuffix inner (Rs.pChar '\'')); quoted.getD rest) | _ => "Inverse of " ++ name)
+  (let quoted := ((Rs.stripPrefix name (Rs.pStr "Inverse of '")).bind (fun (rest : String) => Rs.stripSuffix rest (Rs.pChar '\''))).filter (fun (inner : String) => !(Rs.contains inner (Rs.pStr "' + "))); match quoted with | some forward => forward | _ => (if (Rs.contains name (Rs.pStr " + ")) = true then ("Inverse of '" ++ name ++ "'") else (match Rs.stripPrefix name (Rs.pStr "Inverse of ") with | some forward => forward | _ => "Inverse of " ++ name)))
 
 inductive Gen.iso19111.geodetic_ops.BallparkRule where
   | ByDatum (same_datum : Bool)
@@ -86,6 +86,9 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.BallparkRule.same_datum {α : Type} [Num α] (self : Gen.iso19111.geodetic_ops.BallparkRule) : Bool :=
   match self with | Gen.iso19111.geodetic_ops.BallparkRule.ByDatum true => true | _ => false
+
+@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS {α : Type} [Num α] : Int :=
+  (1031 : Int)
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.transformation_name {α : Type} [Num α] (source : String) (target : String) : String :=
   "Transformation from " ++ source ++ " to " ++ target
@@ -98,8 +101,5 @@ deriving Inhabited, Repr, DecidableEq
 
 @[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_LONGITUDE_ROTATION {α : Type} [Num α] : Int :=
   (9601 : Int)
-
-@[nospecialize] def Gen.iso19111.geodetic_ops.METHOD_GEOCENTRIC_TRANSLATIONS {α : Type} [Num α] : Int :=
-  (1031 : Int)
 
 end ProjModel

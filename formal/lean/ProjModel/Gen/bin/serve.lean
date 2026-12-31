@@ -351,7 +351,7 @@ deriving Inhabited, Repr, DecidableEq
     match Rs.splitOnce line (Rs.pChar ':') with
     | some (name, value) =>
       if (Rs.eqIgnoreCase name "content-length") = true then
-        length := (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (0 : Int)
+        length := (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD ((2 ^ 64 - 1) : Int)
       else
         if (Rs.eqIgnoreCase name "expect") = true then
           expects_continue := Rs.eqIgnoreCase (Rs.trim value) "100-continue"

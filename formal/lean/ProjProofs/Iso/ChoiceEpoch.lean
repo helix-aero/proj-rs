@@ -13,11 +13,27 @@ open LotC
 
 variable {α : Type} [Num α]
 
-/-- Putting a coordinate in pipeline order twice gives it back; `z` and `t` never move. -/
-theorem in_pipeline_order_involutive (s : Side) (c : Gen.engine.Coord α) :
-    s.in_pipeline_order (s.in_pipeline_order c) = c ∧ (s.in_pipeline_order c).z = c.z ∧ (s.in_pipeline_order c).t = c.t := by
-  unfold Side.in_pipeline_order
-  cases s.lead <;> exact ⟨rfl, rfl, rfl⟩
+/-- Over the reals, putting a coordinate in pipeline order twice gives it back. Its height changes sign exactly for a side whose third axis points down,
+and its time never moves. -/
+theorem in_pipeline_order_involutive (s : Side) (c : Gen.engine.Coord ℝ) :
+    s.in_pipeline_order (s.in_pipeline_order c) = c ∧
+      (s.in_pipeline_order c).z = (match s.height with | .Up => c.z | .Down => -c.z) ∧ (s.in_pipeline_order c).t = c.t := by
+  unfold Side.in_pipeline_order Gen.height_axis.HeightAxis.apply
+  cases s.lead <;> cases s.height <;> simp [zero_lit]
+
+/-- A definition is changed only when an axis points down: the height is turned before the first step for the source, after the last one for the target. -/
+theorem with_height_axes_spec (d : String) (s t : Side) :
+    (s.height = .Up → t.height = .Up → with_height_axes (α := α) d s t = d) ∧
+    (¬ (s.height = .Up ∧ t.height = .Up) → with_height_axes (α := α) d s t =
+      "proj=pipeline" ++ (match s.height with | .Up => "" | .Down => " step proj=axisswap order=1,2,-3") ++ " " ++
+        ((Rs.stripPrefix d (Rs.pStr "proj=pipeline ")).getD ("step " ++ d)) ++
+        (match t.height with | .Up => "" | .Down => " step proj=axisswap order=1,2,-3")) := by
+  unfold with_height_axes
+  constructor
+  · intro h1 h2; rw [h1, h2]; rfl
+  · intro h
+    rw [ite_eq_right (by rw [Prod.mk.injEq]; exact h)]
+    cases Rs.stripPrefix d (Rs.pStr "proj=pipeline ") <;> rfl
 
 /-- A pair has times exactly when one side has an epoch. Points are moved to that epoch only when just one side has
 one; with two epochs they keep their own time. Years are written at the normalised ends only for a swapped pair. -/

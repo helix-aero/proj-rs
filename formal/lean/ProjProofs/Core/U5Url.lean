@@ -1,4 +1,4 @@
-import ProjProofs.Core.U5Http
+import ProjProofs.Core.U5Dots
 
 /-! # `network_http`: addresses and redirections -/
 
@@ -265,87 +265,177 @@ theorem u5_uri_host_back (t : HttpTarget) (hh : u5_plain t.host) (nb : ']' ∉ t
     simp [u5_str]
   · exact k1 hh.2.1
 
-/-- Where a redirection leads, for every text. To itself when it is a whole address; to the server it names, with the scheme of now, when it starts with
-`//`; to the same server, same port written, when it starts with one `/`. Any other is refused, a relative path without `/` in front included. -/
-theorem u5_resolve_location (cur : HttpTarget) (loc u : String) :
-    resolve_location (α := α) cur loc = some u ↔ (Gen.network.is_http (α := α) loc = true ∧ u = loc) ∨
-      (Gen.network.is_http (α := α) loc = false ∧ (∃ rest, loc = "//" ++ rest) ∧ u = (if cur.https = true then "https" else "http") ++ ":" ++ loc) ∨
-      (Gen.network.is_http (α := α) loc = false ∧ loc.toList.head? = some '/' ∧ (¬ ∃ rest, loc = "//" ++ rest) ∧
-        u = u5_scheme cur.https ++ HttpTarget.uri_host (α := α) cur ++ ":" ++ toString cur.port ++ loc) := by
-  unfold resolve_location
-  by_cases h : Gen.network.is_http (α := α) loc = true
-  · rw [ite_eq_left h]
-    constructor
-    · intro k; cases k; exact .inl ⟨h, rfl⟩
-    · rintro (⟨_, rfl⟩ | ⟨k, _⟩ | ⟨k, _⟩)
-      · rfl
-      · rw [h] at k; cases k
-      · rw [h] at k; cases k
-  · rw [ite_eq_right h]
-    have h' : Gen.network.is_http (α := α) loc = false := by simpa using h
-    have slash : Rs.pChar '/' = Rs.pStr "/" := by
-      funext l; cases l with
-      | nil => rfl
-      | cons c l =>
-        by_cases e : c = '/'
-        · subst e; simp [Rs.pChar, Rs.pFn, Rs.pStr]; rfl
-        · simp [Rs.pChar, Rs.pFn, Rs.pStr, e, Ne.symm e]
-    rw [slash]
-    have two : ∀ q, loc = "/" ++ q → (Rs.startsWith q (Rs.pStr "/") = true ↔ ∃ rest, loc = "//" ++ rest) := by
-      intro q hq
-      rw [u5_starts]
-      constructor
-      · rintro ⟨t, rfl⟩; exact ⟨t, by rw [hq, u5_str]; simp⟩
-      · rintro ⟨t, k⟩
-        refine ⟨t, ?_⟩
-        rw [hq, u5_str] at k
-        rw [u5_str]
-        simpa using k
-    refine Option.bind_eq_some_iff.trans ?_
-    constructor
-    · rintro ⟨q, h1, h2⟩
-      have h1 := (u5_strip _ _ _).1 h1
-      dsimp only at h2
-      by_cases g : Rs.startsWith q (Rs.pStr "/") = true
-      · rw [ite_eq_left g] at h2
-        cases h2
-        exact .inr (.inl ⟨h', (two q h1).1 g, rfl⟩)
-      · rw [ite_eq_right g] at h2
-        refine .inr (.inr ⟨h', by rw [h1, String.toList_append]; rfl, fun k => g ((two q h1).2 k), ?_⟩)
-        cases h2
-        rw [h1]
-        unfold u5_scheme
-        cases cur.https <;> simp [u5_str]
-    · have front : loc.toList.head? = some '/' → loc = "/" ++ String.ofList loc.toList.tail := by
-        intro h1
-        rw [u5_str, String.toList_append, String.toList_ofList]
-        cases q : loc.toList with
-        | nil => rw [q] at h1; cases h1
-        | cons c l => rw [q] at h1; cases h1; simp
-      rintro (⟨k, _⟩ | ⟨_, h1, h2⟩ | ⟨_, h1, h3, h2⟩)
-      · exact absurd k h
-      · have h4 := front (by obtain ⟨rest, k⟩ := h1; rw [k, String.toList_append]; rfl)
-        refine ⟨_, (u5_strip _ _ _).2 h4, ?_⟩
-        dsimp only
-        rw [ite_eq_left ((two _ h4).2 h1), h2]
-      · have h4 := front h1
-        refine ⟨_, (u5_strip _ _ _).2 h4, ?_⟩
-        dsimp only
-        rw [ite_eq_right (fun k => h3 ((two _ h4).1 k)), h2]
-        conv_rhs => rw [h4]
-        unfold u5_scheme
-        cases cur.https <;> simp [u5_str]
+/-- What stands before the first `c`, all of the text when it has none. -/
+def u5_before (c : Char) (s : String) : String := ((Rs.splitOnce s (Rs.pChar c)).map Prod.fst).getD s
 
-/-- A redirection to a path stays on the server: what is asked next is the same scheme, host and port, with this path. -/
-theorem u5_same_server (cur : HttpTarget) (loc : String) (hh : u5_plain cur.host) (nb : ']' ∉ cur.host.toList) (p0 : 0 ≤ cur.port) (p1 : cur.port ≤ 65535)
-    (hl : loc.toList.head? = some '/') (h2 : ¬ ∃ rest, loc = "//" ++ rest) (hc : u5_clean loc) :
-    (resolve_location (α := α) cur loc).bind (parse_http_url (α := α)) = some { cur with path := loc } := by
-  have no : Gen.network.is_http (α := α) loc = false := by
-    rw [Bool.eq_false_iff]
-    unfold Gen.network.is_http
-    rw [ne_eq, Bool.or_eq_true, u5_starts, u5_starts]
-    rintro (⟨t, k⟩ | ⟨t, k⟩) <;> (rw [k, String.toList_append] at hl; cases hl)
-  rw [(u5_resolve_location cur loc _).2 (.inr (.inr ⟨no, hl, h2, rfl⟩)), Option.bind_some]
+/-- What stands from the first `c` on, nothing when the text has none. -/
+def u5_from (c : Char) (s : String) : String := ((Rs.splitOnce s (Rs.pChar c)).map fun p => String.singleton c ++ p.2).getD ""
+
+theorem u5_cut (c : Char) (s : String) : s = u5_before c s ++ u5_from c s ∧ c ∉ (u5_before c s).toList ∧
+    ((u5_from c s = "" ∧ c ∉ s.toList) ∨ (u5_from c s).toList.head? = some c) := by
+  unfold u5_before u5_from
+  cases h : Rs.splitOnce s (Rs.pChar c) with
+  | none =>
+    have k := (u5_split_once_none s c).1 h
+    exact ⟨by simp, k, Or.inl ⟨rfl, k⟩⟩
+  | some p =>
+    obtain ⟨h1, h2⟩ := (u5_split_once s p.1 p.2 c).1 h
+    refine ⟨?_, h2, Or.inr ?_⟩
+    · rw [u5_str, h1]; simp
+    · simp
+
+/-- The folder of a path: what stands before its last `/`. -/
+def u5_folder (s : String) : String := ((Rs.rsplitOnce s (Rs.pChar '/')).map Prod.fst).getD ""
+
+/-- The path a relative reference leads to, from the path of now (RFC 3986, 5.2.2). `base` is the path of now with its query. -/
+def u5_reference (α : Type) [Num α] (base loc : String) : String :=
+  (if loc = "" then base else if u5_before '?' loc = "" then u5_before '?' base else
+    if Rs.startsWith (u5_before '?' loc) (Rs.pChar '/') = true then without_dot_segments (α := α) (u5_before '?' loc)
+    else without_dot_segments (α := α) (u5_folder (u5_before '?' base) ++ "/" ++ u5_before '?' loc)) ++ u5_from '?' loc
+
+/-- Where a redirection leads, for every text, `loc` without its fragment. To itself when it is a whole address; to the server it names, with the scheme of
+now, when it starts with `//`; to the same server, same port written, for any other, at the path of `u5_reference`. What has a `:` in its first segment is
+refused: it is the address of another scheme. -/
+theorem u5_resolve_location (cur : HttpTarget) (location u : String) :
+    let loc := u5_before '#' location
+    resolve_location (α := α) cur location = some u ↔ (Gen.network.is_http (α := α) loc = true ∧ u = loc) ∨
+      (Gen.network.is_http (α := α) loc = false ∧ (∃ rest, loc = "//" ++ rest) ∧ u = (if cur.https = true then "https" else "http") ++ ":" ++ loc) ∨
+      (Gen.network.is_http (α := α) loc = false ∧ (¬ ∃ rest, loc = "//" ++ rest) ∧ ':' ∉ (u5_before '/' (u5_before '?' loc)).toList ∧
+        u = u5_scheme cur.https ++ HttpTarget.uri_host (α := α) cur ++ ":" ++ toString cur.port ++ u5_reference α cur.path loc) := by
+  intro loc
+  have before : ∀ (c : Char) (s : String), (Option.map (fun x : String × String => match x with | (head, _) => head) (Rs.splitOnce s (Rs.pChar c))).getD s = u5_before c s := by
+    intro c s; unfold u5_before; cases Rs.splitOnce s (Rs.pChar c) <;> rfl
+  have folder : ∀ s : String, (Option.map (fun x : String × String => match x with | (head, _) => head) (Rs.rsplitOnce s (Rs.pChar '/'))).getD "" = u5_folder s := by
+    intro s; unfold u5_folder; cases Rs.rsplitOnce s (Rs.pChar '/') <;> rfl
+  have colon : ∀ s : String, Rs.contains s (Rs.pChar ':') = true ↔ ':' ∈ s.toList := by
+    intro s; unfold Rs.pChar; rw [u5_contains]; simp
+  unfold resolve_location
+  simp only [id_run, id_pure, before, folder]
+  show (if Gen.network.is_http (α := α) loc = true then _ else _) = _ ↔ _
+  by_cases h : Gen.network.is_http (α := α) loc = true
+  · rw [if_pos h]
+    simp only [h, Bool.true_eq_false, false_and, or_false, true_and, Option.some.injEq]
+    exact eq_comm
+  rw [if_neg h]
+  have h' : Gen.network.is_http (α := α) loc = false := by simpa using h
+  by_cases g : Rs.startsWith loc (Rs.pStr "//") = true
+  · rw [if_pos g]
+    have g' := (u5_starts _ _).1 g
+    simp only [h', g', Bool.false_eq_true, false_and, false_or, true_and, not_true, or_false, Option.some.injEq]
+    exact eq_comm
+  rw [if_neg g]
+  have g' : ¬ ∃ rest, loc = "//" ++ rest := fun k => g ((u5_starts _ _).2 k)
+  have e : (if cur.https = true then "https" else "http") ++ "://" = u5_scheme cur.https := by unfold u5_scheme; cases cur.https <;> rfl
+  have fin : ∀ path query : String, path = u5_before '?' loc → query = u5_from '?' loc →
+      ((if Rs.contains (u5_before '/' path) (Rs.pChar ':') = true then none else
+        some ((if cur.https = true then "https" else "http") ++ "://" ++ HttpTarget.uri_host (α := α) cur ++ ":" ++ toString cur.port ++
+          (if loc.isEmpty = true then cur.path else if path.isEmpty = true then u5_before '?' cur.path else
+            if Rs.startsWith path (Rs.pChar '/') = true then without_dot_segments (α := α) path
+            else without_dot_segments (α := α) (u5_folder (u5_before '?' cur.path) ++ "/" ++ path)) ++ query)) = some u ↔
+        ':' ∉ (u5_before '/' (u5_before '?' loc)).toList ∧
+          u = u5_scheme cur.https ++ HttpTarget.uri_host (α := α) cur ++ ":" ++ toString cur.port ++ u5_reference α cur.path loc) := by
+    rintro _ _ rfl rfl
+    by_cases k : ':' ∈ (u5_before '/' (u5_before '?' loc)).toList
+    · rw [if_pos ((colon _).2 k)]
+      simp [k]
+    rw [if_neg fun q => k ((colon _).1 q), e]
+    unfold u5_reference
+    simp only [k, not_false_eq_true, true_and, Option.some.injEq, u5_empty, String.append_assoc]
+    exact eq_comm
+  simp only [h', g', Bool.false_eq_true, false_and, false_or, true_and, not_false_eq_true]
+  cases hq : Rs.splitOnce loc (Rs.pChar '?') with
+  | none =>
+    refine Iff.trans (Eq.to_iff (congrArg (fun x => x = some u) ?_)) (fin loc "" (by unfold u5_before; rw [hq]; rfl) (by unfold u5_from; rw [hq]; rfl))
+    rfl
+  | some p =>
+    refine Iff.trans (Eq.to_iff (congrArg (fun x => x = some u) ?_)) (fin p.1 ("?" ++ p.2) (by unfold u5_before; rw [hq]; rfl) (by unfold u5_from; rw [hq]; rfl))
+    rfl
+
+private theorem u5_mem_before (c d : Char) (s : String) (h : d ∈ (u5_before c s).toList) : d ∈ s.toList := by
+  rw [(u5_cut c s).1, String.toList_append]; exact List.mem_append_left _ h
+
+private theorem u5_mem_from (c d : Char) (s : String) (h : d ∈ (u5_from c s).toList) : d ∈ s.toList := by
+  rw [(u5_cut c s).1, String.toList_append]; exact List.mem_append_right _ h
+
+private theorem u5_mem_folder (d : Char) (s : String) (h : d ∈ (u5_folder s).toList) : d ∈ s.toList := by
+  unfold u5_folder at h
+  cases e : Rs.rsplitOnce s (Rs.pChar '/') with
+  | none => rw [e] at h; simp at h
+  | some p =>
+    rw [e] at h
+    rw [((u5_rsplit_once s p.1 p.2 '/').1 e).1]
+    exact List.mem_append_left _ h
+
+/-- The path a relative reference leads to starts with `/` when the one of now does, and has no character that neither of the two has. -/
+theorem u5_reference_path (base loc : String) (hb : base.toList.head? = some '/') :
+    (u5_reference α base loc).toList.head? = some '/' ∧ ∀ d ∈ (u5_reference α base loc).toList, d ∈ base.toList ∨ d ∈ loc.toList := by
+  have hb' : (u5_before '?' base).toList.head? = some '/' := by
+    obtain ⟨h1, _, h3⟩ := u5_cut '?' base
+    have h4 := congrArg (fun s => s.toList.head?) h1
+    simp only [String.toList_append, hb] at h4
+    cases q : (u5_before '?' base).toList with
+    | cons c l => rw [q] at h4; simpa using h4.symm
+    | nil =>
+      rw [q] at h4
+      rcases h3 with ⟨h3, _⟩ | h3
+      · rw [h3] at h4; cases h4
+      · rw [List.nil_append, h3] at h4; cases h4
+  have root : '/' ∈ base.toList := List.mem_of_mem_head? hb
+  have main : ∀ p : String, p.toList.head? = some '/' → (∀ d ∈ p.toList, d ∈ base.toList ∨ d ∈ loc.toList) →
+      (p ++ u5_from '?' loc).toList.head? = some '/' ∧ ∀ d ∈ (p ++ u5_from '?' loc).toList, d ∈ base.toList ∨ d ∈ loc.toList := by
+    intro p h1 h2
+    rw [String.toList_append]
+    refine ⟨by rw [List.head?_append, h1]; rfl, fun d hd => ?_⟩
+    rcases List.mem_append.1 hd with hd | hd
+    · exact h2 d hd
+    · exact Or.inr (u5_mem_from _ _ _ hd)
+  unfold u5_reference
+  split_ifs with h1 h2 h3
+  · exact main _ hb fun d hd => Or.inl hd
+  · exact main _ hb' fun d hd => Or.inl (u5_mem_before _ _ _ hd)
+  · have : (u5_before '?' loc).toList.head? = some '/' := by
+      unfold Rs.startsWith Rs.pChar Rs.pFn at h3
+      cases q : (u5_before '?' loc).toList with
+      | nil => rw [q] at h3; cases h3
+      | cons c l => rw [q] at h3; by_cases e : c = '/' <;> simp_all
+    obtain ⟨g1, _, g3⟩ := U5Dots.u5_no_dots (α := α) _ this
+    exact main _ g1 fun d hd => Or.inr (u5_mem_before _ _ _ (g3 d hd))
+  · have : (u5_folder (u5_before '?' base) ++ "/" ++ u5_before '?' loc).toList.head? = some '/' := by
+      obtain ⟨l, hl⟩ : ∃ l, (u5_before '?' base).toList = '/' :: l := by
+        cases q : (u5_before '?' base).toList with
+        | nil => rw [q] at hb'; cases hb'
+        | cons c l => rw [q] at hb'; cases hb'; exact ⟨l, rfl⟩
+      unfold u5_folder
+      cases e : Rs.rsplitOnce (u5_before '?' base) (Rs.pChar '/') with
+      | none => simp
+      | some p =>
+        have h5 := ((u5_rsplit_once _ p.1 p.2 '/').1 e).1
+        rw [hl] at h5
+        simp only [Option.map_some, Option.getD_some, String.toList_append]
+        cases q : p.1.toList with
+        | nil => simp
+        | cons c m => rw [q] at h5; simp only [List.cons_append, List.cons.injEq] at h5; simp [← h5.1]
+    obtain ⟨g1, _, g3⟩ := U5Dots.u5_no_dots (α := α) _ this
+    refine main _ g1 fun d hd => ?_
+    have := g3 d hd
+    simp only [String.toList_append, List.mem_append] at this
+    rcases this with (h5 | h5) | h5
+    · exact Or.inl (u5_mem_before _ _ _ (u5_mem_folder _ _ h5))
+    · have : d = '/' := by simpa using h5
+      subst this; exact Or.inl root
+    · exact Or.inr (u5_mem_before _ _ _ h5)
+
+/-- A redirection without a scheme or a server stays on the server, whatever its text: what is asked next is the same scheme, host and port, with the path
+that the reference leads to. -/
+theorem u5_same_server (cur : HttpTarget) (location : String) (hh : u5_plain cur.host) (nb : ']' ∉ cur.host.toList) (p0 : 0 ≤ cur.port) (p1 : cur.port ≤ 65535)
+    (hp : cur.path.toList.head? = some '/') (hc : u5_clean cur.path) (hl : u5_clean location) (no : Gen.network.is_http (α := α) (u5_before '#' location) = false)
+    (h2 : ¬ ∃ rest, u5_before '#' location = "//" ++ rest) (h3 : ':' ∉ (u5_before '/' (u5_before '?' (u5_before '#' location))).toList) :
+    (resolve_location (α := α) cur location).bind (parse_http_url (α := α)) = some { cur with path := u5_reference α cur.path (u5_before '#' location) } := by
+  rw [(u5_resolve_location cur location _).2 (.inr (.inr ⟨no, h2, h3, rfl⟩)), Option.bind_some]
+  obtain ⟨r1, r2⟩ := u5_reference_path (α := α) cur.path (u5_before '#' location) hp
+  have clean : u5_clean (u5_reference α cur.path (u5_before '#' location)) :=
+    ⟨fun k => (r2 _ k).elim hc.1 fun k => hl.1 (u5_mem_before _ _ _ k), fun k => (r2 _ k).elim hc.2.1 fun k => hl.2.1 (u5_mem_before _ _ _ k),
+      fun k => (r2 _ k).elim hc.2.2 fun k => hl.2.2 (u5_mem_before _ _ _ k)⟩
   have cut := u5_uri_host_back (α := α) cur hh nb p0 p1
   obtain ⟨g1, _, g3, g4, g5, g6, g7⟩ := hh
   have keep : ∀ c : Char, c ∉ cur.host.toList → c ≠ '[' → c ≠ ']' → c ∉ (HttpTarget.uri_host (α := α) cur).toList := by
@@ -354,22 +444,25 @@ theorem u5_same_server (cur : HttpTarget) (loc : String) (hh : u5_plain cur.host
     split
     · simp [a, b, d]
     · exact a
-  refine u5_url_back cur.https _ cur.host loc cur.port ?_ (keep _ g3 (by decide) (by decide)) (keep _ g4 (by decide) (by decide))
-    ⟨keep _ g5 (by decide) (by decide), keep _ g6 (by decide) (by decide), keep _ g7 (by decide) (by decide)⟩ cut p0 hl hc
+  refine u5_url_back cur.https _ cur.host _ cur.port ?_ (keep _ g3 (by decide) (by decide)) (keep _ g4 (by decide) (by decide))
+    ⟨keep _ g5 (by decide) (by decide), keep _ g6 (by decide) (by decide), keep _ g7 (by decide) (by decide)⟩ cut p0 r1 clean
   rw [u5_uri_host]
   split
   · intro k; have := (u5_str _ _).1 k; simp at this
   · exact g1
 
 /-- A redirection to `//server/path` leads to that server, with the scheme of now: it is read as the whole address `scheme://server/path`. -/
-theorem u5_other_server (cur : HttpTarget) (rest : String) :
+theorem u5_other_server (cur : HttpTarget) (rest : String) (hr : '#' ∉ rest.toList) :
     resolve_location (α := α) cur ("//" ++ rest) = some (u5_scheme cur.https ++ rest) := by
+  have whole : u5_before '#' ("//" ++ rest) = "//" ++ rest := by
+    unfold u5_before; rw [(u5_split_once_none _ _).2 (by simpa using hr)]; rfl
   have no : Gen.network.is_http (α := α) ("//" ++ rest) = false := by
     rw [Bool.eq_false_iff]
     unfold Gen.network.is_http
     rw [ne_eq, Bool.or_eq_true, u5_starts, u5_starts]
     rintro (⟨t, k⟩ | ⟨t, k⟩) <;> (have := congrArg (fun s => s.toList.head?) k; simp at this)
-  refine (u5_resolve_location cur _ _).2 (.inr (.inl ⟨no, ⟨rest, rfl⟩, ?_⟩))
+  refine (u5_resolve_location cur _ _).2 (.inr (.inl ⟨by rw [whole]; exact no, ⟨rest, whole⟩, ?_⟩))
+  rw [whole]
   unfold u5_scheme
   cases cur.https <;> simp [u5_str]
 

@@ -122,7 +122,7 @@ src/bin/bench.rs	bin::bench_main::N	const	1	translated
 src/bin/bench.rs	bin::bench_main::REPEATS	const	1	translated	
 src/bin/bench.rs	bin::bench_main::TRIALS	const	1	translated	
 src/bin/bench.rs	bin::bench_main::catalogue_cases	fn	24	translated	panic
-src/bin/bench.rs	bin::bench_main::check_same_output	fn	26	translated	panic
+src/bin/bench.rs	bin::bench_main::check_same_output	fn	32	translated	panic
 src/bin/bench.rs	bin::bench_main::facade_cases	fn	24	translated	panic
 src/bin/bench.rs	bin::bench_main::facade_inputs	fn	13	translated	panic
 src/bin/bench.rs	bin::bench_main::gpu_cases	fn	52	translated	panic
@@ -201,9 +201,6 @@ src/bin/cs2cs.rs	bin::cs2cs::Engine::apply	fn	70	translated	between two points t
 src/bin/cs2cs.rs	bin::cs2cs::Engine::lat_first	fn	9	translated	
 src/bin/cs2cs.rs	bin::cs2cs::FacadeAxes	struct	10	translated	
 src/bin/cs2cs.rs	bin::cs2cs::Given	enum	8	translated	
-src/bin/cs2cs.rs	bin::cs2cs::HeightAxis	enum	6	translated	
-src/bin/cs2cs.rs	bin::cs2cs::HeightAxis::apply	fn	6	translated	
-src/bin/cs2cs.rs	bin::cs2cs::HeightAxis::split	fn	30	translated	
 src/bin/cs2cs.rs	bin::cs2cs::InitError	enum	7	translated	
 src/bin/cs2cs.rs	bin::cs2cs::IsoStatus	enum	7	translated	
 src/bin/cs2cs.rs	bin::cs2cs::Job	struct	24	translated	
@@ -402,7 +399,7 @@ src/bin/gpu_bench.rs	bin::gpu_bench_main::cycle	fn	3	translated
 src/bin/gpu_bench.rs	bin::gpu_bench_main::describe	fn	11	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::inputs	fn	11	translated	panic
 src/bin/gpu_bench.rs	bin::gpu_bench_main::lcg	fn	6	translated	panic
-src/bin/gpu_bench.rs	bin::gpu_bench_main::main	fn	197	translated	ascii case,panic
+src/bin/gpu_bench.rs	bin::gpu_bench_main::main	fn	203	translated	ascii case,panic
 src/bin/gpu_bench.rs	bin::gpu_bench_main::median	fn	4	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::ns_per_point	fn	8	translated	
 src/bin/gpu_bench.rs	bin::gpu_bench_main::parse_args	fn	26	translated	fuel,panic
@@ -1620,6 +1617,9 @@ src/gridpath.rs	gridpath::locate	fn	10	translated
 src/gridpath.rs	gridpath::read	fn	7	translated	
 src/gridpath.rs	gridpath::resolve	fn	27	translated	
 src/gridpath.rs	gridpath::strip_cdn	fn	9	translated	
+src/height_axis.rs	height_axis::HeightAxis	enum	8	translated	
+src/height_axis.rs	height_axis::HeightAxis::apply	fn	8	translated	
+src/height_axis.rs	height_axis::HeightAxis::split	fn	31	translated	
 src/helmert.rs	helmert::Helmert	struct	11	translated	
 src/helmert.rs	helmert::Helmert::apply	fn	12	translated	
 src/helmert.rs	helmert::Helmert::apply_inverse	fn	12	translated	
@@ -1890,7 +1890,6 @@ src/iso19111/compound.rs	iso19111::compound::geoid_vertical_non_metre_geographic
 src/iso19111/compound.rs	iso19111::compound::get_accuracy	fn	22	translated	
 src/iso19111/compound.rs	iso19111::compound::get_accuracy_of_steps	fn	34	translated	fuel
 src/iso19111/compound.rs	iso19111::compound::get_remarks	fn	37	translated	
-src/iso19111/compound.rs	iso19111::compound::get_step_count	fn	6	translated	
 src/iso19111/compound.rs	iso19111::compound::has_identifiers	fn	13	translated	
 src/iso19111/compound.rs	iso19111::compound::has_known_grid	fn	7	translated	
 src/iso19111/compound.rs	iso19111::compound::has_nontrivial_transformation	fn	6	translated	
@@ -2367,7 +2366,7 @@ src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory	struct	9	t
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::candidates_at_epochs	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates	fn	11	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	434	translated	
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_candidates_at	fn	439	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operation_proj_string	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_operations	fn	14	translated	
@@ -2379,7 +2378,7 @@ src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::create_op
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::forced_geodetic_operations	fn	48	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::geographic_geocentric_pivot	fn	41	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::point_motion_from_database	fn	70	translated	
-src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::registry_operations	fn	30	translated	
+src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::registry_operations	fn	46	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::suggested_operation	fn	19	translated	
 src/iso19111/factory.rs	iso19111::factory::CoordinateOperationFactory::suggested_operation_xyz	fn	15	translated	
 src/iso19111/factory.rs	iso19111::factory::CrsExtentUse	enum	13	translated	
@@ -2491,6 +2490,9 @@ src/iso19111/factory.rs	iso19111::factory::ObjectType	enum	52	translated
 src/iso19111/factory.rs	iso19111::factory::ObjectType::sql	fn	49	translated	
 src/iso19111/factory.rs	iso19111::factory::OfficialName	struct	12	translated	
 src/iso19111/factory.rs	iso19111::factory::OperationRow	struct	13	translated	
+src/iso19111/factory.rs	iso19111::factory::PivotEnd	struct	7	translated	
+src/iso19111/factory.rs	iso19111::factory::PivotEnd::geodetic	fn	3	translated	
+src/iso19111/factory.rs	iso19111::factory::PivotEnd::through	fn	3	translated	
 src/iso19111/factory.rs	iso19111::factory::PivotScope	enum	10	translated	
 src/iso19111/factory.rs	iso19111::factory::PointMotion	enum	5	translated	
 src/iso19111/factory.rs	iso19111::factory::RegistrySearch	enum	21	translated	
@@ -2541,7 +2543,7 @@ src/iso19111/factory.rs	iso19111::factory::crs_qualifier	fn	13	translated
 src/iso19111/factory.rs	iso19111::factory::crs_with_same_datum	fn	24	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	fn	281	translated	
 src/iso19111/factory.rs	iso19111::factory::datum_identity	fn	59	translated	
-src/iso19111/factory.rs	iso19111::factory::datum_pivot_operations	fn	218	translated	
+src/iso19111/factory.rs	iso19111::factory::datum_pivot_operations	fn	226	translated	
 src/iso19111/factory.rs	iso19111::factory::db_error	fn	3	translated	
 src/iso19111/factory.rs	iso19111::factory::depth_crs_from_height	fn	17	translated	
 src/iso19111/factory.rs	iso19111::factory::derived_from_identifier	fn	44	translated	
@@ -2572,6 +2574,7 @@ src/iso19111/factory.rs	iso19111::factory::genuine_table	fn	7	translated
 src/iso19111/factory.rs	iso19111::factory::geodetic_class	fn	8	translated	
 src/iso19111/factory.rs	iso19111::factory::geodetic_nature	fn	10	translated	
 src/iso19111/factory.rs	iso19111::factory::geodetic_of_crs	fn	9	translated	
+src/iso19111/factory.rs	iso19111::factory::geographic_base	fn	7	translated	
 src/iso19111/factory.rs	iso19111::factory::geographic_geocentric	fn	8	translated	
 src/iso19111/factory.rs	iso19111::factory::geographic_geocentric_link	fn	14	translated	
 src/iso19111/factory.rs	iso19111::factory::geographic_of	fn	7	translated	
@@ -2690,7 +2693,7 @@ src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::is_geocentric	fn	3	translat
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::is_spherical_planetocentric	fn	15	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::latitude_first	fn	16	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::longitude_rotation	fn	17	translated	
-src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prefixed_inverse_name	fn	14	translated	
+src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prefixed_inverse_name	fn	17	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prime_meridian_offset	fn	22	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::prime_meridian_si	fn	3	translated	
 src/iso19111/geodetic_ops.rs	iso19111::geodetic_ops::qualifier	fn	11	translated	
@@ -3081,13 +3084,14 @@ src/iso19111/model.rs	iso19111::model::BoundCRS::transformation	fn	5	translated
 src/iso19111/model.rs	iso19111::model::BoundingBox	struct	8	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::contains	fn	22	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::create	fn	40	translated	
+src/iso19111/model.rs	iso19111::model::BoundingBox::crosses_antimeridian	fn	3	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::east_bound_longitude	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::extent_intersection	fn	12	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::intersection	fn	10	translated	
-src/iso19111/model.rs	iso19111::model::BoundingBox::intersects	fn	38	translated	
+src/iso19111/model.rs	iso19111::model::BoundingBox::intersects	fn	39	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::new	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::north_bound_latitude	fn	5	translated	
-src/iso19111/model.rs	iso19111::model::BoundingBox::overlap	fn	54	translated	
+src/iso19111/model.rs	iso19111::model::BoundingBox::overlap	fn	59	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::pseudo_area	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::south_bound_latitude	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::BoundingBox::west_bound_longitude	fn	5	translated	
@@ -4341,7 +4345,7 @@ src/iso19111/select.rs	iso19111::select::is_null_transformation	fn	13	translated
 src/iso19111/select.rs	iso19111::select::lat_or_northing_first	fn	11	translated	
 src/iso19111/select.rs	iso19111::select::lon_lat_base	fn	42	translated	
 src/iso19111/select.rs	iso19111::select::missing_grid_message	fn	11	translated	
-src/iso19111/select.rs	iso19111::select::ntf_preference	fn	18	translated	
+src/iso19111/select.rs	iso19111::select::ntf_preference	fn	17	translated	
 src/iso19111/select.rs	iso19111::select::only_best_default	fn	13	translated	
 src/iso19111/select.rs	iso19111::select::precedes	fn	71	translated	
 src/iso19111/select.rs	iso19111::select::proj_based_grid_names	fn	20	translated	
@@ -4363,7 +4367,7 @@ src/iso19111/select.rs	iso19111::select::sort	stand-in	18	translated	stand-in
 src/iso19111/select.rs	iso19111::select::sort_candidates	fn	23	translated	
 src/iso19111/select.rs	iso19111::select::sort_grids	fn	20	translated	
 src/iso19111/select.rs	iso19111::select::sort_written	fn	18	translated	
-src/iso19111/select.rs	iso19111::select::step_count	fn	6	translated	
+src/iso19111/select.rs	iso19111::select::step_count	fn	9	translated	
 src/iso19111/shared.rs	iso19111::shared::ArcCrs_share	fn	3	translated	
 src/iso19111/shared.rs	iso19111::shared::REGISTERED	const	1	translated	
 src/iso19111/shared.rs	iso19111::shared::Scope	struct	5	translated	
@@ -5324,10 +5328,11 @@ src/network_http.rs	network_http::note_transient	fn	4	translated
 src/network_http.rs	network_http::open_tunnel	fn	37	translated	fuel
 src/network_http.rs	network_http::parse_http_url	fn	24	translated	
 src/network_http.rs	network_http::read_http	fn	29	translated	
-src/network_http.rs	network_http::resolve_location	fn	16	translated	
+src/network_http.rs	network_http::resolve_location	fn	37	translated	
 src/network_http.rs	network_http::split_host_port	fn	28	translated	
 src/network_http.rs	network_http::split_http	fn	30	translated	
 src/network_http.rs	network_http::tunnel_status	fn	6	translated	
+src/network_http.rs	network_http::without_dot_segments	fn	15	translated	
 formal/extract/model/outside.rs	outside::CString	struct	1	translated	
 formal/extract/model/outside.rs	outside::CString::new	fn	6	translated	
 formal/extract/model/outside.rs	outside::Clock	struct	6	translated	
@@ -5995,7 +6000,7 @@ src/proj_iso.rs	proj_iso::IsoPipeline::authority_definition	fn	6	translated
 src/proj_iso.rs	proj_iso::IsoPipeline::axis_swaps	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::chosen	fn	4	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::current_item	fn	7	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::definition_text	fn	36	translated	
+src/proj_iso.rs	proj_iso::IsoPipeline::definition_text	fn	37	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::degree_output	fn	8	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::description	fn	14	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::has_inverse	fn	16	translated	what iso19111.alternatives.Alternatives.restore_state leaves is not kept
@@ -6019,10 +6024,11 @@ src/proj_iso.rs	proj_iso::IsoPipeline::target_crs	fn	4	translated
 src/proj_iso.rs	proj_iso::Lead	enum	8	translated	
 src/proj_iso.rs	proj_iso::Reported	struct	6	translated	
 src/proj_iso.rs	proj_iso::Route	enum	9	translated	
-src/proj_iso.rs	proj_iso::Side	struct	6	translated	
-src/proj_iso.rs	proj_iso::Side::VERTICAL	const	5	translated	
-src/proj_iso.rs	proj_iso::Side::in_pipeline_order	fn	14	translated	
-src/proj_iso.rs	proj_iso::Side::of	fn	11	translated	
+src/proj_iso.rs	proj_iso::Side	struct	7	translated	
+src/proj_iso.rs	proj_iso::Side::VERTICAL	const	6	translated	
+src/proj_iso.rs	proj_iso::Side::in_pipeline_order	fn	15	translated	
+src/proj_iso.rs	proj_iso::Side::of	fn	12	translated	
+src/proj_iso.rs	proj_iso::Side::with_height	fn	3	translated	
 src/proj_iso.rs	proj_iso::Times	struct	9	translated	
 src/proj_iso.rs	proj_iso::Times::new	fn	12	translated	
 src/proj_iso.rs	proj_iso::bare_tokens	fn	6	translated	
@@ -6035,15 +6041,17 @@ src/proj_iso.rs	proj_iso::is_geographic	fn	6	translated
 src/proj_iso.rs	proj_iso::is_horizontal	fn	12	translated	
 src/proj_iso.rs	proj_iso::is_step_list	fn	5	translated	
 src/proj_iso.rs	proj_iso::is_switched	fn	6	translated	
-src/proj_iso.rs	proj_iso::iso_pipeline_at	fn	101	translated	panic,what iso19111.alternatives.Item.pipeline leaves is not kept,what projdb.session leaves is not kept
+src/proj_iso.rs	proj_iso::iso_pipeline_at	fn	34	translated	
 src/proj_iso.rs	proj_iso::null_offset_pipeline	fn	45	translated	
 src/proj_iso.rs	proj_iso::reported_candidate	fn	19	translated	
 src/proj_iso.rs	proj_iso::sides	fn	14	translated	
 src/proj_iso.rs	proj_iso::step_error	fn	7	translated	
 src/proj_iso.rs	proj_iso::swaps_for_visualization	fn	8	translated	
+src/proj_iso.rs	proj_iso::upward_pipeline_at	fn	86	translated	panic,what iso19111.alternatives.Item.pipeline leaves is not kept,what projdb.session leaves is not kept
 src/proj_iso.rs	proj_iso::visualization_definition	fn	16	translated	
 src/proj_iso.rs	proj_iso::with_authority_swaps	fn	19	translated	
 src/proj_iso.rs	proj_iso::with_epoch_steps	fn	57	translated	
+src/proj_iso.rs	proj_iso::with_height_axes	fn	15	translated	
 src/proj_iso.rs	proj_iso::without_epoch_steps	fn	19	translated	
 src/proj_meta.rs	proj_meta::changes_epoch	fn	9	translated	
 src/proj_meta.rs	proj_meta::epoch_of	fn	4	translated	

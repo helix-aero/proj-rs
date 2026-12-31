@@ -36,7 +36,7 @@ src/geodesic.rs	norm2	ProjModel.Gen.geodesic.norm2_spec	a unit vector along the 
 src/geodesic.rs	sin_series	ProjModel.Gen.geodesic.sin_series_eq	the Clenshaw sum is sum c_i sin(2 i t), i = 1..n
 src/geodesic.rs	cos_series	ProjModel.Gen.geodesic.cos_series_eq	the Clenshaw sum is sum c_i cos((2i + 1) t), i = 0..n-1
 src/geodesic.rs	astroid	ProjModel.Gen.geodesic.astroid_spec	solves k^4 + 2k^3 - (x^2 + y^2 - 1)k^2 - 2y^2 k - y^2 = 0, and gives the positive root
-src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_asymm	two candidate operations are never each before the other
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_asymm	two candidate operations are never each before the other, whatever their names: no scan of the sort leaves its range
 src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_circle	NOT an order: three operations are each before the next one in a circle
 src/iso19111/pipeline.rs	unitconvert_rewrite, unitconvert_merge	ProjModel.Gen.iso19111.pipeline.unitconvert_rewrite_sound	cancelling or merging two unitconvert steps does not change what the pipeline does to a point
 src/iso19111/pipeline.rs	Pipeline::inverse	ProjModel.Gen.iso19111.pipeline.Pipeline.inverse_inverse	inverse(inverse(p)) = p when no push or pop step is written with +inv

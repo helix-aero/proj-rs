@@ -136,7 +136,7 @@ def w2_told (now : Int × Bool) (line : String) : Int × Bool :=
   match Rs.splitOnce line (Rs.pChar ':') with
   | none => now
   | some (name, value) =>
-    if Rs.eqIgnoreCase name "content-length" = true then ((Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD 0, now.2)
+    if Rs.eqIgnoreCase name "content-length" = true then ((Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim value)).toOption.getD (2 ^ 64 - 1), now.2)
     else if Rs.eqIgnoreCase name "expect" = true then (now.1, Rs.eqIgnoreCase (Rs.trim value) "100-continue")
     else now
 
@@ -169,8 +169,8 @@ theorem w2_lines (f : Nat → Gen.outside.Stream × Int × Bool → Id (ForInSte
       rw [List.forIn_cons, h3 _ _ _ _ _ _ h long]
       exact ih _ l (by simpa using few)
 
-/-- The head is read line by line up to its empty line, and no further. The length is the one of the last `Content-Length`, in any case, and 0 when there is
-none or when it is no number; the caller waits when the last `Expect` is `100-continue`. -/
+/-- The head is read line by line up to its empty line, and no further. The length is the one of the last `Content-Length`, in any case, 0 when there is
+none, and when it is no number the largest there is, which `handle` refuses; the caller waits when the last `Expect` is `100-continue`. -/
 theorem w2_headers (s after : Gen.outside.Stream) (lines : List String) (h : W2Lines α s lines after) (few : lines.length < Rs.loopFuel) :
     headers (α := α) s = (lines.foldl w2_told (0, false), after) := by
   unfold headers

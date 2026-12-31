@@ -252,14 +252,14 @@ structure Gen.iso19111.factory.SortExtents (α : Type) where
   target : (Option (Gen.iso19111.model.ObjectDomain α))
 deriving Inhabited
 
-@[nospecialize] def Gen.iso19111.factory.extent_pseudo_area {α : Type} [Num α] (extent : (Gen.iso19111.model.ObjectDomain α)) : α :=
-  (Option.map (fun (bbox : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox) (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) extent)).getD (0.0 : α)
-
 @[nospecialize] def Gen.iso19111.factory.extent_contains {α : Type} [Num α] (extent : (Gen.iso19111.model.ObjectDomain α)) (other : (Gen.iso19111.model.ObjectDomain α)) : Bool :=
   match (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) extent, Gen.iso19111.model.ObjectDomain.bounding_box (α := α) other) with | (some left, some right) => Gen.iso19111.model.BoundingBox.contains (α := α) left right | _ => true
 
 @[nospecialize] def Gen.iso19111.factory.extent_intersects {α : Type} [Num α] (extent : (Gen.iso19111.model.ObjectDomain α)) (other : (Gen.iso19111.model.ObjectDomain α)) : Bool :=
   match (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) extent, Gen.iso19111.model.ObjectDomain.bounding_box (α := α) other) with | (some left, some right) => Gen.iso19111.model.BoundingBox.intersects (α := α) left right | _ => true
+
+@[nospecialize] def Gen.iso19111.factory.extent_pseudo_area {α : Type} [Num α] (extent : (Gen.iso19111.model.ObjectDomain α)) : α :=
+  (Option.map (fun (bbox : (Gen.iso19111.model.BoundingBox α)) => Gen.iso19111.model.BoundingBox.pseudo_area (α := α) bbox) (Gen.iso19111.model.ObjectDomain.bounding_box (α := α) extent)).getD (0.0 : α)
 
 structure Gen.iso19111.factory.DatumTrfm (α : Type) where
   situation : String

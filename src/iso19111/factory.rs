@@ -6797,12 +6797,28 @@ impl CoordinateOperationFactory {
             source_extent.as_ref().and_then(ObjectDomain::bounding_box),
             target_extent.as_ref().and_then(ObjectDomain::bounding_box),
         );
-        direct_registry_operations(
+        let direct = direct_registry_operations(
             context,
             (source_id.0.as_str(), source_id.1.as_str()),
             (target_id.0.as_str(), target_id.1.as_str()),
             boxes,
-        )
+        )?;
+        let direct =
+            filter_and_sort(direct, context, &sort_extents(context, source, target)).operations;
+        let (Some(source_base), Some(target_base)) =
+            (geographic_base(source), geographic_base(target))
+        else {
+            return Ok(direct);
+        };
+        if !direct.is_empty() || context.has_guard(GUARD_DATUM_PIVOT) {
+            return Ok(direct);
+        }
+        Ok(datum_pivot_operations(
+            PivotEnd::through(source, &source_base),
+            PivotEnd::through(target, &target_base),
+            Epochs::default(),
+            context,
+        ))
     }
 
     /// PROJ's private `createOperations`: the candidates before the area, spatial, and
@@ -7024,7 +7040,12 @@ impl CoordinateOperationFactory {
             // 4402), which compares the datums with the database.
             let same_datum = same_geodetic_datum_with_database(source, target, &context.db);
             let mut pivot = if direct_empty && !context.has_guard(GUARD_DATUM_PIVOT) {
-                datum_pivot_operations(source, target, epochs, context)
+                datum_pivot_operations(
+                    PivotEnd::geodetic(source),
+                    PivotEnd::geodetic(target),
+                    epochs,
+                    context,
+                )
             } else {
                 Vec::new()
             };
@@ -8051,6 +8072,32 @@ fn pivot_chains(
     res
 }
 
+/// One end of the datum pivot: the CRS the operations start from or end at, and the geodetic CRS
+/// whose datum gives the candidates. They differ for a projected CRS.
+#[derive(Clone, Copy)]
+struct PivotEnd<'a> {
+    crs: &'a Crs,
+    geodetic: &'a Crs,
+}
+
+impl<'a> PivotEnd<'a> {
+    fn geodetic(crs: &'a Crs) -> Self {
+        Self { crs, geodetic: crs }
+    }
+
+    fn through(crs: &'a Crs, geodetic: &'a Crs) -> Self {
+        Self { crs, geodetic }
+    }
+}
+
+/// The geographic CRS under a projected CRS.
+fn geographic_base(crs: &Crs) -> Option<Crs> {
+    match crs {
+        Crs::Projected(projected) => Some(Crs::from(projected.base_crs().clone())),
+        _ => None,
+    }
+}
+
 /// The registered pass of `createOperationsWithDatumPivot`. Two geodetic CRS of different
 /// datums with no registered operation between them are linked through a geodetic CRS of
 /// each datum that has one. The first pair with a registered operation wins, the pair whose
@@ -8060,26 +8107,40 @@ fn pivot_chains(
 /// Not ported: the passes that recurse through a third CRS, and the preferred-authority order of
 /// the candidates.
 fn datum_pivot_operations(
-    source: &Crs,
-    target: &Crs,
+    from: PivotEnd<'_>,
+    to: PivotEnd<'_>,
     epochs: Epochs,
     context: &CoordinateOperationContext,
 ) -> Vec<CoordinateOperation> {
+    let (source, target) = (from.crs, to.crs);
     let (Some(source_datum), Some(target_datum)) = (
-        datum_identity(source, &context.db),
-        datum_identity(target, &context.db),
+        datum_identity(from.geodetic, &context.db),
+        datum_identity(to.geodetic, &context.db),
     ) else {
         return Vec::new();
     };
-    if same_geodetic_datum_with_database(source, target, &context.db) {
+    if same_geodetic_datum_with_database(from.geodetic, to.geodetic, &context.db) {
         return Vec::new();
     }
-    let both_3d = axis_count(source) == 3 && axis_count(target) == 3;
-    let candidates_source =
-        candidate_geodetic_crs(&context.db, &context.authority, &source_datum, source);
+    let both_3d = axis_count(from.geodetic) == 3 && axis_count(to.geodetic) == 3;
+    let candidates_source = candidate_geodetic_crs(
+        &context.db,
+        &context.authority,
+        &source_datum,
+        from.geodetic,
+    );
     let candidates_target =
-        candidate_geodetic_crs(&context.db, &context.authority, &target_datum, target);
+        candidate_geodetic_crs(&context.db, &context.authority, &target_datum, to.geodetic);
     let factory = CoordinateOperationFactory::create();
+    let mut inner = context.clone();
+    inner.guards |= GUARD_DATUM_PIVOT;
+    let leg = |from: &Crs, to: &Crs| {
+        if is_geodetic(from) && is_geodetic(to) {
+            return pivot_leg(from, to);
+        }
+        let first = factory.create_candidates(from, to, &inner).ok()?;
+        first.into_iter().next().map(Some)
+    };
     // `nIters = (isIGNF(sourceCRS) && isIGNF(targetCRS)) ? 1 : 3`
     // (coordinateoperationfactory.cpp:3425-3440): between two IGNF CRS PROJ does one single pass
     // that allows the full search at once, with no direct-only pass and no kind filter.
@@ -8108,9 +8169,7 @@ fn datum_pivot_operations(
         } else {
             (left.clone(), right.clone())
         };
-        let (Some(first), Some(third)) =
-            (pivot_leg(source, &left_leg), pivot_leg(&right_leg, target))
-        else {
+        let (Some(first), Some(third)) = (leg(source, &left_leg), leg(&right_leg, target)) else {
             continue;
         };
         let boxes = (
@@ -8184,8 +8243,6 @@ fn datum_pivot_operations(
         Some(_) => 0,
         None => 2,
     };
-    let mut inner = context.clone();
-    inner.guards |= GUARD_DATUM_PIVOT;
     // `createTransformations` of one pair: the operations between the two candidates, each one
     // linked to the two legs of the pivot.
     let linked_pair = |left: &Crs, right: &Crs| -> Vec<CoordinateOperation> {
@@ -8197,9 +8254,7 @@ fn datum_pivot_operations(
         } else {
             (left.clone(), right.clone())
         };
-        let (Some(first), Some(third)) =
-            (pivot_leg(source, &left_leg), pivot_leg(&right_leg, target))
-        else {
+        let (Some(first), Some(third)) = (leg(source, &left_leg), leg(&right_leg, target)) else {
             return Vec::new();
         };
         let Ok((changes_src, changes_dst)) =
