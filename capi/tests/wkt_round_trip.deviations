@@ -1,6 +1,65 @@
 CONVERSION["Belge Lambert 72",METHOD["Lambert Conic Conforma -> (none)
 CONVERSION["EPSG vertical perspective example",METHOD["Verti -> +proj=nsper +ellipsoidal +lat_0=55 +lon_0=5 +h_0=200 +h=5900000 +x_0=0 +y_0=0
+CONVERSION["Faroe Lambert fk89",METHOD["Lambert Conic Confor -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-700000 +y_0=700000
+CONVERSION["Faroe Lambert",METHOD["Lambert Conic Conformal ( -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-500000 +y_0=500000
+CONVERSION["Greenland zone 1",METHOD["Lambert Conic Conforma -> +proj=lcc +axis=wnu +lat_1=82.5 +lat_0=82.5 +lon_0=-40 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 2 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=79.5 +lat_0=79.5 +lon_0=-24 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 2 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=79.5 +lat_0=79.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 3 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=76.5 +lat_0=76.5 +lon_0=-20 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 3 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=76.5 +lat_0=76.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 4 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=73.5 +lat_0=73.5 +lon_0=-24 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 4 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=73.5 +lat_0=73.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 5 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-24 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 5 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 6 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-32 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 6 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 7 east",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-40 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 7 west",METHOD["Lambert Conic Con -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Greenland zone 8",METHOD["Lambert Conic Conforma -> +proj=lcc +axis=wnu +lat_1=61.5 +lat_0=61.5 +lon_0=-48 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Iceland Lambert 1900",METHOD["Lambert Conic Conf -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-19.022125 +k_0=1 +x_0=0 +y_0=0
+CONVERSION["Iceland Lambert 1955",METHOD["Lambert Conic Conf -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-18 +k_0=1 +x_0=-500000 +y_0=500000
+CONVERSION["Levant Zone",METHOD["Lambert Conic Near-Conforma -> +proj=lcca +lat_0=34.65 +lon_0=37.35 +k_0=0.9996256 +x_0=300000 +y_0=300000
+CONVERSION["Portugal Bonne New",METHOD["Bonne (South Orienta -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=-8.13190611111111 +x_0=0 +y_0=0
+CONVERSION["Portugal Bonne",METHOD["Bonne (South Orientated) -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=1 +x_0=0 +y_0=0
+PROJCRS["Ammassalik 1958 / Greenland zone 7 east",BASEGEOGCR -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-40 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
 PROJCRS["BD72 / Belge Lambert 72",BASEGEOGCRS["BD72",DATUM[" -> +proj=lcc +lat_0=90 +lon_0=4.36748667308152 +lat_1=49.8333333333333 +lat_2=51.1666666666667 +x_0=150000.01256 +y_0=5400088.4378 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Deir ez Zor / Levant Zone",BASEGEOGCRS["Deir ez Zor -> +proj=lcca +lat_0=34.65 +lon_0=37.35 +k_0=0.9996256 +x_0=300000 +y_0=300000 +ellps=clrk80ign +units=m +no_defs +type=crs
+PROJCRS["ETRS89-FRO [2008] / Faroe Lambert",BASEGEOGCRS["ETR -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=GRS80 +units=m +no_defs +type=crs
+PROJCRS["FD54 / Faroe Lambert",BASEGEOGCRS["FD54",DATUM["Far -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=intl +units=m +no_defs +type=crs
 PROJCRS["Gusterberg Grid (Ferro)",BASEGEOGCRS["Gusterberg (F -> +proj=cass +axis=swu +lat_0=48.0384638888889 +lon_0=31.8041805555556 +x_0=0 +y_0=0 +a=6376045 +rf=310 +pm=ferro +units=m +no_defs +type=crs
+PROJCRS["Hjorsey 1955 / Lambert 1955",BASEGEOGCRS["Hjorsey 1 -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-18 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Lisbon 1890 (Lisbon) / Portugal Bonne",BASEGEOGCRS[ -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=1 +x_0=0 +y_0=0 +ellps=bessel +pm=lisbon +units=m +no_defs +type=crs
+PROJCRS["Lisbon 1890 / Portugal Bonne New",BASEGEOGCRS["Lisb -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=-8.13190611111111 +x_0=0 +y_0=0 +ellps=bessel +units=m +no_defs +type=crs
+PROJCRS["Perroud 1950 / Terre Adelie Polar Stereographic",BA -> +proj=stere +lat_0=-90 +lat_ts=-67 +lon_0=140 +x_0=300000 +y_0=-2299363.48783059 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Petrels 1972 / Terre Adelie Polar Stereographic",BA -> +proj=stere +lat_0=-90 +lat_ts=-67 +lon_0=140 +x_0=300000 +y_0=-2299363.48783059 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 2 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=79.5 +lat_0=79.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 3 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=76.5 +lat_0=76.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 4 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=73.5 +lat_0=73.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 5 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 6 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 7 west",BASEGEOGCRS[" -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Qoornoq 1927 / Greenland zone 8",BASEGEOGCRS["Qoorn -> +proj=lcc +axis=wnu +lat_1=61.5 +lat_0=61.5 +lon_0=-48 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Reykjavik 1900 / Lambert 1900",BASEGEOGCRS["Reykjav -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-19.022125 +k_0=1 +x_0=0 +y_0=0 +a=6377019.27 +rf=300 +units=m +no_defs +type=crs
+PROJCRS["Scoresbysund 1952 / Greenland zone 5 east",BASEGEOG -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-24 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCRS["Scoresbysund 1952 / Greenland zone 6 east",BASEGEOG -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-32 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
 PROJCRS["St. Stephen Grid (Ferro)",BASEGEOGCRS["St. Stephen  -> +proj=cass +axis=swu +lat_0=48.2087611111111 +lon_0=34.0409222222222 +x_0=0 +y_0=0 +a=6376045 +rf=310 +pm=ferro +units=m +no_defs +type=crs
+PROJCRS["fk89 / Faroe Lambert FK89",BASEGEOGCRS["fk89",DATUM -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-700000 +y_0=700000 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Ammassalik 1958 / Greenland zone 7 east",GEOGCS["Amm -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-40 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
 PROJCS["BD72 / Belge Lambert 72",GEOGCS["BD72",DATUM["Reseau -> +proj=lcc +lat_0=90 +lon_0=4.36748667308152 +lat_1=49.8333333333333 +lat_2=51.1666666666667 +x_0=150000.01256 +y_0=5400088.4378 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Deir ez Zor / Levant Zone",GEOGCS["Deir ez Zor",DATU -> +proj=lcca +lat_0=34.65 +lon_0=37.35 +k_0=0.9996256 +x_0=300000 +y_0=300000 +ellps=clrk80ign +units=m +no_defs +type=crs
+PROJCS["ETRS89-FRO [2008] / Faroe Lambert",GEOGCS["ETRS89-FR -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=GRS80 +units=m +no_defs +type=crs
+PROJCS["FD54 / Faroe Lambert",GEOGCS["FD54",DATUM["Faroe_Dat -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Hjorsey 1955 / Lambert 1955",GEOGCS["Hjorsey 1955",D -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-18 +k_0=1 +x_0=-500000 +y_0=500000 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Lisbon 1890 (Lisbon) / Portugal Bonne",GEOGCS["Lisbo -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=1 +x_0=0 +y_0=0 +ellps=bessel +pm=lisbon +units=m +no_defs +type=crs
+PROJCS["Lisbon 1890 / Portugal Bonne New",GEOGCS["Lisbon 189 -> +proj=bonne +axis=wsu +lat_1=39.6666666666667 +lon_0=-8.13190611111111 +x_0=0 +y_0=0 +ellps=bessel +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 2 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=79.5 +lat_0=79.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 3 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=76.5 +lat_0=76.5 +lon_0=-64 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 4 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=73.5 +lat_0=73.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 5 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 6 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 7 west",GEOGCS["Qoorno -> +proj=lcc +axis=wnu +lat_1=64.5 +lat_0=64.5 +lon_0=-52 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Qoornoq 1927 / Greenland zone 8",GEOGCS["Qoornoq 192 -> +proj=lcc +axis=wnu +lat_1=61.5 +lat_0=61.5 +lon_0=-48 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Reykjavik 1900 / Lambert 1900",GEOGCS["Reykjavik 190 -> +proj=lcc +axis=wnu +lat_1=65 +lat_0=65 +lon_0=-19.022125 +k_0=1 +x_0=0 +y_0=0 +a=6377019.27 +rf=300 +units=m +no_defs +type=crs
+PROJCS["Scoresbysund 1952 / Greenland zone 5 east",GEOGCS["S -> +proj=lcc +axis=wnu +lat_1=70.5 +lat_0=70.5 +lon_0=-24 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["Scoresbysund 1952 / Greenland zone 6 east",GEOGCS["S -> +proj=lcc +axis=wnu +lat_1=67.5 +lat_0=67.5 +lon_0=-32 +k_0=1 +x_0=0 +y_0=0 +ellps=intl +units=m +no_defs +type=crs
+PROJCS["fk89 / Faroe Lambert FK89",GEOGCS["fk89",DATUM["fk89 -> +proj=lcc +axis=wnu +lat_1=62 +lat_0=62 +lon_0=-9 +k_0=1 +x_0=-700000 +y_0=700000 +ellps=intl +units=m +no_defs +type=crs

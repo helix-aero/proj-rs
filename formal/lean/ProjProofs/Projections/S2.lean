@@ -1,4 +1,5 @@
 import ProjProofs.Core.Ellipsoid
+import ProjProofs.Core.Frame
 import ProjModel.Gen.projections.s2.s01
 
 /-! # `s2`: the cube faces of the S2 grid -/
@@ -154,9 +155,10 @@ theorem S2.round_trip (self : S2 ℝ) (hv : self.frame.earth.Valid) (huv : self.
     (c' : Gen.engine.Coord ℝ) (ok : S2.forward self c = .ok c') : S2.inverse self c' = .ok c := by
   have hprep : S2.prepare self c.x c.y = .ok (c.x, c.y) := by
     unfold S2.prepare
+    dsimp only
+    rw [Gen.engine.latitude_gate_ok c.y hp.le]
     num_goal
-    simp only [ite_eq_right (not_lt.mpr hp.le), hg, Bool.false_eq_true, ite_false,
-      adjlon_id (abs_le.mpr ⟨h1.le, h2⟩), ite_self]
+    simp only [hg, Bool.false_eq_true, ite_false, adjlon_id (abs_le.mpr ⟨h1.le, h2⟩), ite_self, bind, Except.bind]
   have hlat : |S2.sphere_latitude self c.y| < π / 2 := by
     unfold S2.sphere_latitude
     num_goal

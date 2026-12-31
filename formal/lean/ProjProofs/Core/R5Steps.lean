@@ -229,13 +229,8 @@ private theorem r5_gate_line (c : Coord ℝ) (hx : c.x ≠ Num.infinity) (hy : c
   simp only [Id.run, pure, num_abs, fracPi2_real, num_eq, num_pi, num_ofScientific, EPS_LAT, gt_iff_lt, num_lt, num_sub, num_neg, hx, hy, hz, or_self, ite_false, ten, z]
   refine ⟨fun h => ?_, fun h g => ?_, fun h g => ?_, fun g => ?_⟩
   · rw [ite_eq_left (by linarith)]
-    by_cases b : 0 < c.y
-    · rw [abs_of_pos b] at h
-      simp only [b, ite_true, decide_eq_true_eq]
-      rw [ite_eq_left (by linarith)]
-    · rw [abs_of_nonpos (not_lt.1 b)] at h
-      simp only [b, ite_false, decide_eq_true_eq]
-      rw [ite_eq_left (by linarith)]
+    rw [(r5_gate c.y).2 h]
+    rfl
   · rw [ite_eq_right (not_lt.2 h), ite_eq_left ⟨by linarith, g⟩]
   · rw [ite_eq_right (not_lt.2 h), ite_eq_right (fun k => absurd k.2 (not_lt.2 g))]
   · by_cases a : Real.pi / 2 < |c.y|

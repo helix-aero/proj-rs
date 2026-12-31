@@ -8,8 +8,8 @@ set_option linter.unusedSimpArgs false
 namespace ProjProofs.BuildIso
 open ProjModel ProjModel.Gen.iso19111.model ProjModel.Gen.iso19111.parammap
 
-/-- The two method tables in look-up order. -/
-noncomputable def table : List MethodMap := (PROJECTION_METHODS (α := ℝ) ++ OTHER_METHODS (α := ℝ)).toList
+/-- The three method tables in look-up order: the projections of PROJ, its other methods, and the EPSG methods PROJ has no projection for. -/
+noncomputable def table : List MethodMap := (PROJECTION_METHODS (α := ℝ) ++ OTHER_METHODS (α := ℝ) ++ UNKNOWN_TO_PROJ_METHODS (α := ℝ)).toList
 
 /-- A name as the index stores it: no case, no separators. -/
 noncomputable def canon (s : String) : String := canonical_name (α := ℝ) s
@@ -21,7 +21,7 @@ private noncomputable def step (f : MethodMap → Option String) (idx : Array (S
 
 private theorem index_eq (f : MethodMap → Option String) : index_by (α := ℝ) f = table.foldl (step f) #[] := by
   unfold index_by table
-  generalize (PROJECTION_METHODS (α := ℝ) ++ OTHER_METHODS (α := ℝ)) = A
+  generalize (PROJECTION_METHODS (α := ℝ) ++ OTHER_METHODS (α := ℝ) ++ UNKNOWN_TO_PROJ_METHODS (α := ℝ)) = A
   simp only [Id.run]
   rw [← Array.forIn_toList]
   have h : ∀ (l : List MethodMap) (init : Array (String × MethodMap)),
@@ -116,7 +116,7 @@ theorem method_by_wkt1_name_first (name : String) :
   delta method_by_wkt1_name
   exact wrapped (fun m => m.wkt1_name) name
 
-/-- Code 0 finds nothing; any other code finds the first method of the two tables that carries it. -/
+/-- Code 0 finds nothing; any other code finds the first method of the three tables that carries it. -/
 theorem method_by_code_first (code : ℤ) :
     method_by_code (α := ℝ) code = if code = 0 then none else table.find? fun m => decide (m.epsg_code = code) := by
   have gen : ∀ A : Array MethodMap, (Id.run do
