@@ -43,24 +43,18 @@ theorem meridian_strict_longitude (a b : PrimeMeridian ℝ) (h : meridian_equiva
   simp only [if_true, Bool.and_eq_true, decide_eq_true_eq, num_abs, num_sub, num_le, num_ofScientific, l] at h
   exact h.2
 
-/-- The ellipsoid numbers of one ellipsoid match themselves, whatever its name, unless a "Clarke 1880 mod." has a null
-axis or no flattening. -/
-theorem ellipsoid_parameters_refl (e : Ellipsoid ℝ)
-    (h : e.name = "Clarke 1880 mod." → e.semi_major_axis.si_value ≠ 0 ∧ e.inverse_flattening' ≠ 0) :
+/-- The ellipsoid numbers of one ellipsoid match themselves, whatever its name. -/
+theorem ellipsoid_parameters_refl (e : Ellipsoid ℝ) :
     ellipsoid_parameters_match e e = true := by
   have z : (0 : ℝ) ≤ 1.0e-10 := by norm_num
   unfold ellipsoid_parameters_match
-  simp only [id_run, id_pure, or_self, num_sub, num_abs, num_mul, num_lt, num_le, num_gt, sub_self, abs_zero]
-  split_ifs with n a
-  · obtain ⟨x, y⟩ := h n
-    have p : (0:ℝ) < 1.0e-8 := by norm_num
-    have q : (0:ℝ) < 1.0e-5 := by norm_num
-    simp only [num_ofScientific, Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨mul_pos (by simpa using p) (abs_pos.mpr x), mul_pos (by simpa using q) (abs_pos.mpr y)⟩
-  · exact absurd a (not_lt.mpr (mul_nonneg (by simpa [num_ofScientific] using z) (abs_nonneg _)))
+  simp only [close_si_refl _ (1.0e-10) z, close_si_refl _ (1.0e-8) (by norm_num), close_si_refl _ (1.0e-5) (by norm_num),
+    Bool.and_self, id_run, id_pure, or_self, num_sub, num_abs, num_mul, num_max, num_le, sub_self, abs_zero, not_true, if_false]
+  split_ifs
+  · rfl
   · rw [decide_eq_true_eq]
     refine mul_nonneg (by simpa [num_ofScientific] using z) ?_
-    exact le_trans (abs_nonneg _) (le_max_left _ _)
+    exact le_trans (by norm_num) (le_max_right _ (1.0 : ℝ))
 
 theorem axis_direction_unit_comm (a b : Axis ℝ) : axis_direction_unit a b = axis_direction_unit b a := by
   unfold axis_direction_unit
@@ -73,12 +67,11 @@ theorem axis_direction_unit_refl (a : Axis ℝ) : axis_direction_unit a a = true
 /-- Axes in metres and in feet are never the same in direction and unit. -/
 theorem metre_is_not_foot (a b : Axis ℝ) (ha : a.unit' = UnitOfMeasure.metre) (hb : b.unit' = UnitOfMeasure.foot) :
     direction_and_unit a b = false ∧ axis_direction_unit a b = false := by
-  have n : ¬ |(1.0:ℝ) - 0.3048| ≤ 1.0e-10 * |(1.0:ℝ)| := by
-    rw [not_le, abs_of_nonneg (by norm_num), abs_of_nonneg (by norm_num)]; norm_num
+  have n : ¬ |(1.0:ℝ) - 0.3048| ≤ 1.0e-10 * max |(1.0:ℝ)| |0.3048| := by
+    rw [not_le, abs_of_nonneg (by norm_num), abs_of_nonneg (by norm_num), abs_of_nonneg (by norm_num)]; norm_num
   constructor
   · unfold direction_and_unit
-    simp only [ha, hb, UnitOfMeasure.conversion_to_si, UnitOfMeasure.metre, UnitOfMeasure.foot, num_abs, num_sub, num_mul,
-      num_le, num_ofScientific]
+    simp only [ha, hb, UnitOfMeasure.conversion_to_si, UnitOfMeasure.metre, UnitOfMeasure.foot, close_si_eq, num_ofScientific]
     rw [Bool.and_eq_false_iff]; right
     exact decide_eq_false (by simpa only [num_ofScientific] using n)
   · simp [axis_direction_unit, ha, hb, UnitOfMeasure.metre, UnitOfMeasure.foot, UnitOfMeasure.name']

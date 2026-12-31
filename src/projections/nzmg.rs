@@ -295,3 +295,7 @@ const TPHI: [f64; 9] = [
     0.003_94,
     -0.001_3,
 ];
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_nzmg.rs"]
+mod kani_proofs;

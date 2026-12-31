@@ -1,0 +1,4 @@
+file	item	harness	bounds	says
+src/angle.rs	adjlon	adjlon_of_finite_is_a_number	every finite f64	never NaN nor infinite
+src/angle.rs	adjlon	adjlon_keeps_the_bits_in_range	|lon| <= pi	the longitude comes back bit for bit
+src/angle.rs	adjlon	adjlon_lands_in_range	|lon| <= 100 rad	rounding included, the answer is within pi + 1e-12

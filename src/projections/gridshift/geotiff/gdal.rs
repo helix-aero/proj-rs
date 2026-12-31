@@ -13,6 +13,7 @@ pub(super) struct GdalFields {
     pub(super) offset: Vec<f64>,
 }
 
+// verus-mirror:start gdal_parse
 pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
     let mut meta = BTreeMap::new();
     let mut scale = Vec::new();
@@ -60,6 +61,7 @@ pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
         offset,
     }
 }
+// verus-mirror:end gdal_parse
 
 fn attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("{key}=\"");

@@ -99,8 +99,9 @@ src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.aacos_s
 src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.lc_law	the law of cosines
 src/projections/chamb.rs	aacos, lc, vect	ProjModel.Gen.projections.chamb.vect_distance	vect gives the great circle distance
 src/projections/chamb.rs	Chamb::forward	ProjModel.Gen.projections.chamb.Chamb.station_exact	the first control point is drawn at its own place
-src/projections/tmerczoned.rs	trunc_i32	ProjModel.Gen.projections.tmerczoned.zone_found	the zone is found when the easting is under half the spacing
-src/projections/tmerczoned.rs	trunc_i32	ProjModel.Gen.projections.tmerczoned.zone_missed	past half the spacing the zone found first is the next one: Zoned.inverse then looks at the neighbour
+src/projections/tmerczoned.rs	whole_zone	ProjModel.Gen.projections.tmerczoned.zone_found	the zone is found when the easting is under half the spacing
+src/projections/tmerczoned.rs	whole_zone	ProjModel.Gen.projections.tmerczoned.zone_missed	past half the spacing the zone found first is the next one: Zoned.inverse then looks at the neighbour
+src/projections/tmerczoned.rs	whole_zone	ProjModel.Gen.projections.tmerczoned.whole_refused	a zone number that 32 bits do not hold is refused, both ways
 src/projections/tmerczoned.rs	Zoned::inverse, Zoned::holds	ProjModel.Gen.projections.tmerczoned.Zoned.inverse_next	overlapping zones: a first answer outside its own zone gives way to that of the neighbour (PROJ 9.9.1 gives another point)
 src/projections/tmerczoned.rs	Zoned::inverse, Zoned::holds	ProjModel.Gen.projections.tmerczoned.Zoned.inverse_twice	overlapping zones: a point two zones claim is refused
 src/projections/generic_inverse.rs	generic_inverse_2d	ProjModel.Gen.projections.generic_inverse.generic_inverse_sound	the forward of an answer is the point asked, to the tolerance

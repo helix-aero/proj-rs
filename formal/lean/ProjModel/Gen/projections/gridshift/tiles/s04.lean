@@ -76,7 +76,8 @@ deriving Inhabited
   return file
 
 @[nospecialize] def Gen.projections.gridshift.tiles.LazyIfd.new {α : Type} [Num α] (file : (Gen.grid_file.GridFile α)) (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit (Gen.projections.gridshift.tiles.LazyIfd α)) := do
-  let t'1 ← (Gen.projections.gridshift.tiles.chop_single_strip (α := α)) image
+  let file_size : (Option Int) := Gen.grid_file.GridFile.size (α := α) ((.ok file : Except Unit _).toOption.getD default)
+  let t'1 ← (Gen.projections.gridshift.tiles.chop_single_strip (α := α)) image file_size
   let image'2 := t'1
   let t'3 ← (Gen.projections.gridshift.tiles.Geometry.new (α := α)) image'2.size image'2.tile image'2.layout image'2.spp image'2.storage
   let geo := t'3

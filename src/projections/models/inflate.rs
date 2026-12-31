@@ -4,6 +4,7 @@
 
 #![allow(clippy::pedantic, reason = "the bit loops follow RFC 1951")]
 
+// verus-mirror:start inflate
 const MAX_BITS: usize = 15;
 const MAX_OUT: usize = 32 * 1024 * 1024;
 
@@ -268,7 +269,10 @@ fn adler32(data: &[u8]) -> u32 {
     high * 65536 + low
 }
 
+// verus-mirror:end inflate
+
 /// Inflate a zlib stream (RFC 1950), as stored by GeoTIFF compression 8.
+// verus-mirror:start zlib_decode
 pub(super) fn zlib_decode(data: &[u8]) -> Option<Vec<u8>> {
     if data.len() < 6 {
         return None;
@@ -284,6 +288,11 @@ pub(super) fn zlib_decode(data: &[u8]) -> Option<Vec<u8>> {
     let sum = u32::from_be_bytes([stored[0], stored[1], stored[2], stored[3]]);
     (sum == adler32(&out)).then_some(out)
 }
+// verus-mirror:end zlib_decode
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/inflate.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

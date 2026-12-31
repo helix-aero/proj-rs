@@ -27,7 +27,7 @@ namespace ProjModel
   if (¬ (strict = true)) ∧ (((Gen.iso19111.model.Ellipsoid.name (α := α) left) = (Gen.iso19111.equiv.CLARKE_1880_MOD (α := α) : String)) ∨ ((Gen.iso19111.model.Ellipsoid.name (α := α) right) = (Gen.iso19111.equiv.CLARKE_1880_MOD (α := α) : String))) then
     let major := Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) left)
     let flattening := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) left
-    return (decide ((Num.abs (major - (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) right)))) < ((1.0e-8 : α) * (Num.abs major)))) && (decide ((Num.abs (flattening - (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) right))) < ((1.0e-5 : α) * (Num.abs flattening))))
+    return ((Gen.iso19111.equiv.close_si (α := α)) major (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) right)) (1.0e-8 : α)) && ((Gen.iso19111.equiv.close_si (α := α)) flattening (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) right) (1.0e-5 : α))
   if ¬ (((Gen.iso19111.equiv.measure_equivalent (α := α)) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) left) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) right) criterion) = true) then
     return false
   match (Gen.iso19111.model.Ellipsoid.semi_minor_axis (α := α) left, Gen.iso19111.model.Ellipsoid.semi_minor_axis (α := α) right) with
@@ -138,7 +138,7 @@ namespace ProjModel
   ((((Gen.iso19111.equiv.same_name (α := α)) (Gen.iso19111.model.Transformation.name (α := α) left) (Gen.iso19111.model.Transformation.name (α := α) right)) && (decide ((Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) left)) = (Gen.iso19111.model.OperationMethod.code' (α := α) (Gen.iso19111.model.Transformation.method' (α := α) right))))) && (decide ((Int.ofNat (Gen.iso19111.model.Transformation.parameters' (α := α) left).size) = (Int.ofNat (Gen.iso19111.model.Transformation.parameters' (α := α) right).size)))) && (((Gen.iso19111.model.Transformation.parameters' (α := α) left).zip (Gen.iso19111.model.Transformation.parameters' (α := α) right)).all (fun ((left'1, right'2) : ((Gen.iso19111.model.Parameter α) × (Gen.iso19111.model.Parameter α))) => (Gen.iso19111.equiv.parameter_equivalent (α := α)) left'1 right'2))
 
 @[nospecialize] def Gen.iso19111.equiv.axes_direction_and_unit {α : Type} [Num α] (left : (Gen.iso19111.model.CoordinateSystem α)) (right : (Gen.iso19111.model.CoordinateSystem α)) : Bool :=
-  (let left_axes := Gen.iso19111.model.CoordinateSystem.axes (α := α) left; let right_axes := Gen.iso19111.model.CoordinateSystem.axes (α := α) right; ((decide ((Int.ofNat (Gen.iso19111.model.CoordinateSystem.ctorIdx left)) = (Int.ofNat (Gen.iso19111.model.CoordinateSystem.ctorIdx right)))) && (decide ((Int.ofNat left_axes.size) = (Int.ofNat right_axes.size)))) && ((left_axes.zip right_axes).all (fun ((left'1, right'2) : ((Gen.iso19111.model.Axis α) × (Gen.iso19111.model.Axis α))) => (let (left_si, right_si) := (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) left'1), Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) right'2)); (decide ((Gen.iso19111.model.Axis.direction' (α := α) left'1) = (Gen.iso19111.model.Axis.direction' (α := α) right'2))) && (decide ((Num.abs (left_si - right_si)) ≤ ((1.0e-10 : α) * (Num.abs left_si))))))))
+  (let left_axes := Gen.iso19111.model.CoordinateSystem.axes (α := α) left; let right_axes := Gen.iso19111.model.CoordinateSystem.axes (α := α) right; ((decide ((Int.ofNat (Gen.iso19111.model.CoordinateSystem.ctorIdx left)) = (Int.ofNat (Gen.iso19111.model.CoordinateSystem.ctorIdx right)))) && (decide ((Int.ofNat left_axes.size) = (Int.ofNat right_axes.size)))) && ((left_axes.zip right_axes).all (fun ((left'1, right'2) : ((Gen.iso19111.model.Axis α) × (Gen.iso19111.model.Axis α))) => (decide ((Gen.iso19111.model.Axis.direction' (α := α) left'1) = (Gen.iso19111.model.Axis.direction' (α := α) right'2))) && ((Gen.iso19111.equiv.close_si (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) left'1)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) (Gen.iso19111.model.Axis.unit' (α := α) right'2)) (1.0e-10 : α)))))
 
 @[nospecialize] def Gen.iso19111.equiv.cartesian_xy_versus_en {α : Type} [Num α] (left : (Gen.iso19111.model.CoordinateSystem α)) (right : (Gen.iso19111.model.CoordinateSystem α)) : Bool := Id.run do
   let (Gen.iso19111.model.CoordinateSystem.Cartesian left'1, Gen.iso19111.model.CoordinateSystem.Cartesian right'2) := (left, right)
@@ -213,10 +213,10 @@ namespace ProjModel
   let flattening := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) left
   let other := Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) right
   if ((Gen.iso19111.model.Ellipsoid.name (α := α) left) = "Clarke 1880 mod.") ∨ ((Gen.iso19111.model.Ellipsoid.name (α := α) right) = "Clarke 1880 mod.") then
-    return (decide ((Num.abs (major - other_major)) < ((1.0e-8 : α) * (Num.abs major)))) && (decide ((Num.abs (flattening - other)) < ((1.0e-5 : α) * (Num.abs flattening))))
-  if (Num.abs (major - other_major)) > ((1.0e-10 : α) * (Num.abs major)) then
+    return ((Gen.iso19111.equiv.close_si (α := α)) major other_major (1.0e-8 : α)) && ((Gen.iso19111.equiv.close_si (α := α)) flattening other (1.0e-5 : α))
+  if ¬ (((Gen.iso19111.equiv.close_si (α := α)) major other_major (1.0e-10 : α)) = true) then
     return false
-  let scale := Num.max (Num.abs flattening) (1.0 : α)
+  let scale := Num.max (Num.max (Num.abs flattening) (Num.abs other)) (1.0 : α)
   return decide ((Num.abs (flattening - other)) ≤ ((1.0e-10 : α) * scale))
 
 @[nospecialize] def Gen.iso19111.equiv.vertical_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.VerticalReferenceFrame α)) (right : (Gen.iso19111.model.VerticalReferenceFrame α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=

@@ -15,6 +15,10 @@ pub(crate) fn adjlon(mut lon: f64) -> f64 {
     lon
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/angle.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

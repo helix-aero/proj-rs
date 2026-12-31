@@ -128,3 +128,7 @@ pub(crate) fn build(
         },
     ))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_bonne.rs"]
+mod kani_proofs;

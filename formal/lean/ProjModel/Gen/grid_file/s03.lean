@@ -76,6 +76,9 @@ deriving Inhabited
     | .error _ => pure ()
     return ((Except.map (fun x => x.1) t'8).toOption.filter (fun (bytes : (Array Int)) => decide ((Int.ofNat bytes.size) = size)), self)
 
+@[nospecialize] def Gen.grid_file.GridFile.size {α : Type} [Num α] (self : (Gen.grid_file.GridFile α)) : (Option Int) :=
+  match self with | Gen.grid_file.GridFile.Remote file => Gen.network_chunks.RemoteFile.size (α := α) file | Gen.grid_file.GridFile.Local file => some file.size
+
 @[nospecialize] def Gen.grid_file.GridFile.chunk_read {α : Type} [Num α] (self : (Gen.grid_file.GridFile α)) : (Gen.grid_file.GridFile α) := Id.run do
   let mut self := self
   match self with
@@ -89,8 +92,5 @@ deriving Inhabited
 
 @[nospecialize] def Gen.grid_file.GridFile.has_changed {α : Type} [Num α] (self : (Gen.grid_file.GridFile α)) : Bool :=
   match self with | Gen.grid_file.GridFile.Remote file => Gen.network_chunks.RemoteFile.has_changed (α := α) file | Gen.grid_file.GridFile.Local _ => false
-
-@[nospecialize] def Gen.grid_file.GridFile.size {α : Type} [Num α] (self : (Gen.grid_file.GridFile α)) : (Option Int) :=
-  match self with | Gen.grid_file.GridFile.Remote file => Gen.network_chunks.RemoteFile.size (α := α) file | Gen.grid_file.GridFile.Local file => some file.size
 
 end ProjModel

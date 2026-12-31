@@ -188,3 +188,7 @@ impl ApproxTmerc {
         (lam, phi)
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/tmerc_approx.rs"]
+mod kani_proofs;

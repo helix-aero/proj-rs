@@ -1271,6 +1271,7 @@ pub(crate) trait Step: Send + Sync {
     /// # Panics
     ///
     /// Panics when the two slices differ in length.
+    // verus-mirror:start step_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -1282,12 +1283,14 @@ pub(crate) trait Step: Send + Sync {
             }
         }
     }
+    // verus-mirror:end step_forward_batch
 
     /// Inverse on a slice, in place. Same contract as [`Self::forward_batch`].
     ///
     /// # Panics
     ///
     /// Panics when the two slices differ in length.
+    // verus-mirror:start step_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -1299,6 +1302,7 @@ pub(crate) trait Step: Send + Sync {
             }
         }
     }
+    // verus-mirror:end step_inverse_batch
 }
 
 /// A built operation.
@@ -2698,6 +2702,14 @@ where
     I: Fn(Projected) -> Result<Geographic, ProjectionError> + Send + Sync,
 {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        if coord.x.is_nan() || coord.y.is_nan() {
+            return Ok(Coord {
+                x: f64::NAN,
+                y: f64::NAN,
+                z: coord.z,
+                t: coord.t,
+            });
+        }
         // `pm=` is subtracted before the kernel, as in `fwd_prepare`.
         // The latitude gate of `fwd_prepare` applies to every forward projection.
         let lat = latitude_gate(coord.y)?;
@@ -3089,6 +3101,7 @@ impl Step for Pipeline {
     /// once. A `push` or `pop` runs over the slice too (`plan::BatchStack`). A pipeline whose
     /// stack is read by another kind of step, or whose pushes and pops do not pair up (the stack
     /// then carries values from one point to the next), sends the points through one at a time.
+    // verus-mirror:start pipeline_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         if self.uses_stack && !self.batch_stack_forward {
             for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -3103,7 +3116,9 @@ impl Step for Pipeline {
         }
         plan::run_batch(&self.forward_plan, coords, failed);
     }
+    // verus-mirror:end pipeline_forward_batch
 
+    // verus-mirror:start pipeline_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         if self.uses_stack && !self.batch_stack_inverse {
             for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -3118,6 +3133,7 @@ impl Step for Pipeline {
         }
         plan::run_batch(&self.inverse_plan, coords, failed);
     }
+    // verus-mirror:end pipeline_inverse_batch
 
     fn input_kind(&self) -> IoKind {
         self.reads
@@ -3400,6 +3416,7 @@ pub fn xyz_dist(left: Coord, right: Coord) -> f64 {
 
 /// Read a PROJ number. Underscores between digits are ignored.
 #[must_use]
+// verus-mirror:start engine_proj_number
 pub(crate) fn proj_number(text: &str) -> Option<f64> {
     let text = text.trim();
     if text.is_empty() {
@@ -3456,6 +3473,7 @@ pub(crate) fn proj_number(text: &str) -> Option<f64> {
     }
     filtered[..end].parse().ok()
 }
+// verus-mirror:end engine_proj_number
 
 /// Decimal degrees, including a DMS suffix. The sign of a trailing hemisphere wins.
 #[must_use]
@@ -3516,6 +3534,7 @@ fn hemisphere(text: &str) -> Option<f64> {
     }
 }
 
+// verus-mirror:start engine_take_number
 fn take_number(text: &str) -> Option<(f64, &str)> {
     let trimmed = text.trim_start();
     let offset = text.len() - trimmed.len();
@@ -3561,6 +3580,7 @@ fn take_number(text: &str) -> Option<(f64, &str)> {
     let value = proj_number(&trimmed[..end])?;
     Some((value, &text[offset + end..]))
 }
+// verus-mirror:end engine_take_number
 
 /// Parse one gie coordinate token list into up to four values.
 ///
@@ -3632,6 +3652,10 @@ pub(crate) fn classic_step_batch<K: Kernel + 'static>(
 pub(crate) use crate::projmath::{
     authalic_inverse as authalic_lat_inverse, authalic_q, msfn as proj_msfn,
 };
+
+#[cfg(kani)]
+#[path = "../formal/kani/engine.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

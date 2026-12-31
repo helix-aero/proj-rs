@@ -271,10 +271,15 @@ theorem r3_starts_unknown_based (s : String) : identify.starts_unknown_based (α
     ∃ a b, s.toList = a ++ b ∧ a.map Rs.lowerC = "unknown based on ".toList := by
   have low : Rs.lower "Unknown based on " = "unknown based on " := by decide
   have len : Rs.slen "Unknown based on " = 17 := by decide
-  unfold identify.starts_unknown_based identify.UNKNOWN_BASED_ON Rs.eqIgnoreCase
-  rw [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, low, len]
+  have whole : identify.starts_unknown_based (α := α) s = (Rs.lower (Rs.sliceStr s 0 17) == "unknown based on ") := by
+    unfold identify.starts_unknown_based identify.UNKNOWN_BASED_ON Rs.eqIgnoreCase Rs.sliceStr
+    rw [low, len]
+    cases Rs.getStr s 0 17 with
+    | none => exact (by decide : false = (Rs.lower "" == "unknown based on "))
+    | some head => rfl
+  rw [whole, beq_iff_eq]
   constructor
-  · rintro ⟨-, h⟩
+  · intro h
     unfold Rs.sliceStr Rs.getStr at h
     rw [ite_eq_right (by decide)] at h
     cases e : Rs.takeBytes s.toList (17 : Int).toNat with
@@ -297,15 +302,11 @@ theorem r3_starts_unknown_based (s : String) : identify.starts_unknown_based (α
         exact List.map_congr_left fun c _ => r3_lower_size c
       rw [← this, k]; decide
     have e : s = String.ofList ([] ++ a ++ b) := by rw [List.nil_append, ← h, String.ofList_toList]
-    constructor
-    · rw [e, TextE2.slen_ofList]
-      unfold Rs.bytesOf at sz ⊢
-      rw [List.nil_append, List.map_append, List.sum_append]; omega
-    · have := TextE2.sliceStr_mid [] a b
-      rw [sz, ← e] at this
-      rw [show Rs.sliceStr s 0 17 = String.ofList a from this]
-      unfold Rs.lower
-      rw [String.toList_ofList, k]; rfl
+    have := TextE2.sliceStr_mid [] a b
+    rw [sz, ← e] at this
+    rw [show Rs.sliceStr s 0 17 = String.ofList a from this]
+    unfold Rs.lower
+    rw [String.toList_ofList, k]; rfl
 
 /-- `proj_linear_name`: the id is that of a linear unit of the PROJ table whose size is the factor asked for, within 1e-10 of
 it; no unit has the factor 0. -/

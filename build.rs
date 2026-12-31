@@ -13,6 +13,7 @@ fn main() {
     // The targets with a batch path (`src/simd/`): AVX2 (4 lanes) or AVX-512 (8 lanes, feature
     // `avx512`) on x86-64, NEON (4 lanes) on aarch64.
     println!("cargo:rustc-check-cfg=cfg(simd_lanes)");
+    println!("cargo:rustc-check-cfg=cfg(kani)");
     if matches!(
         std::env::var("CARGO_CFG_TARGET_ARCH").as_deref(),
         Ok("x86_64" | "aarch64")

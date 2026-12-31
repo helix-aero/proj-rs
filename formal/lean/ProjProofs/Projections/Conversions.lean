@@ -249,14 +249,14 @@ theorem UnitConvert.round_trip (self : UnitConvert ℝ) (c q : Gen.engine.Coord 
   have e2 (a : ℝ) : a * self.z_factor * (1 / self.z_factor) = a := by field_simp
   have hf : self.forward ⟨x, y, z, t⟩ = .ok ⟨x * self.xy_factor, y * self.xy_factor, z * self.z_factor, t⟩ := by
     unfold forward convert convert_time
-    simp only [ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
+    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
     split_ifs with h
     · simp only [(hr h).1, (hr h).2.1, (hr h).2.2, engine.wrap_longitude, add_zero, one_mul, id_run, id_pure]
     · rfl
   rw [hf] at hq
   cases hq
   unfold inverse convert convert_time_inverse
-  simp only [ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2]
+  simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2]
   by_cases h : self.left = .Radians
   · obtain ⟨g, l0, h3⟩ := hl h
     simp only [h, g, l0, add_zero, if_true, Bool.false_eq_true, if_false]
@@ -278,7 +278,7 @@ theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ
     simp only [not_or, Option.isSome_iff_ne_none, ne_eq, not_not] at h1
     subst h2
     unfold inverse convert convert_time_inverse
-    simp only [h1.1, h1.2, h3, if_true, if_false, num_mul, num_div, num_ofScientific]
+    simp only [num_isFinite, not_true_eq_false, if_false, h1.1, h1.2, h3, if_true, if_false, num_mul, num_div, num_ofScientific]
     simp [Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit]
     rfl
   · cases h
@@ -286,7 +286,7 @@ theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ
     have h2' : inv = false := by simpa using h2
     subst h2'
     unfold forward convert convert_time
-    simp only [h1.1, h1.2, num_mul, num_add]
+    simp only [num_isFinite, not_true_eq_false, if_false, h1.1, h1.2, num_mul, num_add]
     by_cases h5 : self.right = Horizontal.Radians
     · simp only [h5, true_and, not_or, not_not, Option.isSome_iff_ne_none, ne_eq] at h4
       have this : self.vfr_meter * (c.z * self.z_factor + self.z0) = c.z * self.z_factor := by

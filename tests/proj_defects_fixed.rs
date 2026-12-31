@@ -2,6 +2,7 @@
 //! here is an output of PROJ: each one is a property of the map (the point comes back, the centre
 //! is the origin, an equal-area map keeps areas), a published example, or a formula computed apart.
 
+use proj_rs::{Operation, StepError, Xyzt};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -1106,6 +1107,91 @@ fn both_poles_take_the_same_rounding() {
             };
             assert_eq!(at(3e-11), at(0.0), "{map} {side}");
             assert!(at(1e-9).contains("Invalid"), "{map} {side}: {}", at(1e-9));
+        }
+    }
+}
+
+/// Wagner V: `2t + sin 2t = 3.00896 sin(0.8855 phi)`, `x = 0.90977 lambda cos t`, `y = 1.65014 sin t` (Snyder
+/// and Voxland, An Album of Map Projections). The pole is half as long as the equator, the map twice as wide as high, and
+/// the scale of the areas, 1 on the equator, is 1.2 at 60 degrees.
+#[test]
+fn wagner_v_shortens_the_latitude() {
+    let place = |lon: f64, lat: f64| forward("+proj=wag5 +R=1", lon, lat).expect("a point");
+    let near = |got: f64, want: f64, by: f64| assert!((got - want).abs() < by, "{got} {want}");
+    let away = |x: f64, y: f64| cct(&["-I"], "+proj=wag5 +R=1", &[[x, y, 0.0]])[0];
+    let [x, y, _] = place(10.0, 40.0);
+    near(x, 0.141_650_329, 1e-8);
+    near(y, 0.745_628_978, 1e-8);
+    let (equator, pole) = (place(180.0, 0.0), place(180.0, 90.0));
+    near(pole[0] / equator[0], 0.5, 1e-5);
+    near(equator[0] / pole[1], 2.0, 1e-4);
+    let area = |lat: f64| {
+        let step = 1e-4_f64;
+        let high = place(0.0, lat + step)[1] - place(0.0, lat - step)[1];
+        high / (2.0 * step.to_radians()) * place(1.0, lat)[0]
+            / (1.0_f64.to_radians() * lat.to_radians().cos())
+    };
+    near(area(0.0), 1.0, 2e-5);
+    near(area(60.0), 1.2, 2e-5);
+    for (lon, lat) in [(10.0, 40.0), (-170.0, -85.0), (180.0, 90.0), (0.0, -90.0)] {
+        let [x, y, _] = place(lon, lat);
+        let back = away(x, y).expect("a place");
+        near(back[0], lon, 1e-6);
+        near(back[1], lat, 1e-6);
+    }
+    assert!(away(0.0, pole[1] + 1e-4).is_none());
+}
+
+/// The slope of a vertical offset counts the longitude from `+lon_0`, the short way round: a second of arc over three
+/// degrees of the parallel 17 is `nu cos(17) * 3 deg * 1"`, 1.549 m, in both directions and in any turn.
+#[test]
+fn a_vertical_offset_takes_the_short_way_round() {
+    let sine = 17.0_f64.to_radians().sin();
+    let nu = 6_378_137.0 / (1.0 - 0.006_694_380_022_9 * sine * sine).sqrt();
+    let second = (1.0_f64 / 3600.0).to_radians();
+    let height = nu * 17.0_f64.to_radians().cos() * 3.0_f64.to_radians() * second;
+    let offset = "+proj=vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1 +ellps=GRS80";
+    for wrap in ["", " +lon_wrap=0", " +lon_wrap=180", " +lon_wrap=-180"] {
+        let definition = format!("{offset}{wrap}");
+        let [lon, lat, up] = forward(&definition, -179.0, -17.0).expect("a point");
+        assert!((up - height).abs() < 1e-6, "{up} {height}");
+        for turn in [0.0, 360.0, -360.0] {
+            let [back, _, z] =
+                cct(&["-I"], &definition, &[[lon + turn, lat, up]])[0].expect("a place");
+            assert!((back + 179.0).abs() < 1e-9, "{definition}: {back}");
+            assert!(z.abs() < 1e-6, "{definition}: {z}");
+        }
+    }
+}
+
+#[test]
+fn an_affine_determinant_that_overflows_has_no_inverse() {
+    let scale = Operation::create("+proj=affine +s11=1e200 +s22=1e200").expect("a step");
+    assert_eq!(
+        scale.inverse(Xyzt::xy(1e200, 1e200)),
+        Err(StepError::NoInverse)
+    );
+}
+
+#[test]
+fn a_missing_time_stays_missing() {
+    for units in [
+        "+t_in=decimalyear +t_out=mjd",
+        "+t_in=mjd +t_out=decimalyear",
+        "+t_in=yyyymmdd +t_out=mjd",
+        "+t_in=mjd +t_out=yyyymmdd",
+    ] {
+        let step = Operation::create(&format!("+proj=unitconvert {units}")).expect("a step");
+        for time in [f64::INFINITY, f64::NAN] {
+            let point = Xyzt {
+                x: 1.0,
+                y: 2.0,
+                z: 3.0,
+                t: time,
+            };
+            for answer in [step.forward(point), step.inverse(point)] {
+                assert!(!answer.expect("a point").t.is_finite(), "{units} {time}");
+            }
         }
     }
 }

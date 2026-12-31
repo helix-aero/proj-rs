@@ -27,16 +27,16 @@ src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operati
 src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_directions	two concatenations it takes for one another have as many steps, each in the same direction
 src/iso19111/buildop.rs	ConcatenatedOperation::is_equivalent_to	ProjModel.Gen.iso19111.equiv.concatenated_needs_reverse	two equivalent concatenations have as many steps, in the same directions
 src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.is_equivalent_kind	every criterion: two equivalent operations are of one kind (conversion, transformation, concatenation)
-src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_comm	symmetric when the geodetic datum of one side has no reference epoch
-src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_crs_strict_comm	symmetric when the datum of one side has no reference epoch
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_comm	symmetric, for any two projected CRS
+src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_crs_strict_comm	symmetric, for any two vertical CRS
 src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.engineering_strict_comm	symmetric, no hypothesis
-src/iso19111/equiv.rs	Crs::is_equivalent_to,CompoundCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.crs_is_equivalent_to_comm	symmetric, compound, bound and derived CRS included at any depth, when no datum of one side has a reference epoch
+src/iso19111/equiv.rs	Crs::is_equivalent_to,CompoundCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.crs_is_equivalent_to_comm	symmetric, for any two CRS, compound, bound and derived ones included at any depth, static or dynamic
 src/iso19111/buildop.rs	OperationMethod::is_equivalent_to_with	ProjModel.Gen.iso19111.model.method_strict_comm	Strict: symmetric, for any two methods
 src/iso19111/buildop.rs	OperationMethod::is_equivalent_to_with	ProjModel.Gen.iso19111.model.method_strict_refl	Strict: a method is equivalent to itself
 src/iso19111/buildop.rs	parameter_equivalent	ProjModel.Gen.iso19111.model.parameter_strict_comm	Strict: symmetric, for any two parameters
 src/iso19111/buildop.rs	parameter_equivalent	ProjModel.Gen.iso19111.model.parameter_strict_refl	Strict: a parameter is equivalent to itself (over the reals, no NaN)
-src/iso19111/buildop.rs	Transformation::is_equivalent_to	ProjModel.Gen.iso19111.model.transformation_is_equivalent_comm	symmetric when the interpolation CRS of one side, if any, has only static datums
-src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to	ProjModel.Gen.iso19111.model.operation_is_equivalent_to_comm	symmetric, at any depth, when the interpolation CRS of one side, if any, have only static datums
+src/iso19111/buildop.rs	Transformation::is_equivalent_to	ProjModel.Gen.iso19111.model.transformation_is_equivalent_comm	symmetric, for any two transformations
+src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to	ProjModel.Gen.iso19111.model.operation_is_equivalent_to_comm	symmetric, for any two operations, at any depth
 src/iso19111/buildop/transformations.rs	Transformation::negate_values	ProjModel.Gen.iso19111.model.negate_values_spec	changes the sign of every measure and nothing else
 src/iso19111/buildop.rs	Transformation::invert_unit_factor	ProjModel.Gen.iso19111.model.invert_unit_factor_spec	any number of parameters: each measure becomes the reciprocal of its SI value (0 for 0), nothing else moves
 src/iso19111/buildop.rs	Transformation::inverse	ProjModel.Gen.iso19111.model.transformation_inverse_eq	every field of the result in closed form, for a method that is not a PROJ string

@@ -135,16 +135,16 @@ theorem t4_entry (p : Pages) (index : Int) :
   · unfold Pages.entry
     cases h1 : p.half_entry (α := α) index <;> cases h2 : p.half_entry (α := α) (index + 1) <;> simp
 
-/-- What `parse` accepts, and what it answers: the magic word `PRJ2`, pages of 4096 bytes, a length that is that of all the
-pages, and a table that is whole. -/
-theorem t4_parse (bytes : Array Int) (p : Pages) :
-    Pages.parse (α := α) bytes = some p ↔
+/-- What `in_place` accepts, and what it answers: the magic word `PRJ2`, pages of 4096 bytes, a length that is that of all the
+pages, and a table that is whole. The file of the executable is not looked for. -/
+theorem t4_in_place (bytes : Array Int) (p : Pages) :
+    Pages.in_place (α := α) bytes = some p ↔
       ∃ count groups len triggers, number (α := α) bytes 8 = some count ∧ number (α := α) bytes 12 = some groups
         ∧ long (α := α) bytes 16 = some len ∧ long (α := α) bytes 24 = some triggers
-        ∧ p = ⟨bytes, locate (α := α) bytes, count, groups, len, triggers, #[]⟩
+        ∧ p = ⟨bytes, none, count, groups, len, triggers, #[]⟩
         ∧ Rs.slice bytes 0 4 = #[80, 82, 74, 50] ∧ number (α := α) bytes 4 = some 4096
         ∧ count * 4096 = len ∧ 0 ≤ len ∧ len < 2 ^ 64 ∧ 32 + 4 * (count + 2 * groups + 2) ≤ bytes.size := by
-  unfold Pages.parse
+  unfold Pages.in_place
   cases h1 : number (α := α) bytes 8 with
   | none => simp
   | some c =>
@@ -203,6 +203,28 @@ theorem t4_parse (bytes : Array Int) (p : Pages) :
         simp [m, hv, hv']
   · have m' : ¬ Rs.slice bytes 0 4 = #[80, 82, 74, 50] := m
     simp [m, m']
+
+/-- What `parse` accepts, and what it answers: what `in_place` does, with the place of the bytes in the file of the executable. -/
+theorem t4_parse (bytes : Array Int) (p : Pages) :
+    Pages.parse (α := α) bytes = some p ↔
+      ∃ count groups len triggers, number (α := α) bytes 8 = some count ∧ number (α := α) bytes 12 = some groups
+        ∧ long (α := α) bytes 16 = some len ∧ long (α := α) bytes 24 = some triggers
+        ∧ p = ⟨bytes, locate (α := α) bytes, count, groups, len, triggers, #[]⟩
+        ∧ Rs.slice bytes 0 4 = #[80, 82, 74, 50] ∧ number (α := α) bytes 4 = some 4096
+        ∧ count * 4096 = len ∧ 0 ≤ len ∧ len < 2 ^ 64 ∧ 32 + 4 * (count + 2 * groups + 2) ≤ bytes.size := by
+  have e : Pages.parse (α := α) bytes = some p ↔
+      ∃ q, Pages.in_place (α := α) bytes = some q ∧ p = { q with file := locate (α := α) bytes } := by
+    unfold Pages.parse
+    cases Pages.in_place (α := α) bytes with
+    | none => simp
+    | some q => simp [eq_comm]
+  rw [e]
+  constructor
+  · rintro ⟨q, h, rfl⟩
+    obtain ⟨c, g, l, t, h1, h2, h3, h4, rfl, r⟩ := (t4_in_place bytes q).1 h
+    exact ⟨c, g, l, t, h1, h2, h3, h4, rfl, r⟩
+  · rintro ⟨c, g, l, t, h1, h2, h3, h4, rfl, r⟩
+    exact ⟨_, (t4_in_place bytes _).2 ⟨c, g, l, t, h1, h2, h3, h4, rfl, r⟩, rfl⟩
 
 /-- `len` is the length of the header, that of all the pages. -/
 theorem t4_len (bytes : Array Int) (p : Pages) (h : Pages.parse (α := α) bytes = some p) :

@@ -207,3 +207,7 @@ pub(crate) fn build(
         },
     ))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_aea.rs"]
+mod kani_proofs;

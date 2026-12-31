@@ -943,6 +943,8 @@ deriving Inhabited
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
 @[nospecialize] def Gen.engine.NativeProjected.forward {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
+    return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
   let t'1 ← (Gen.engine.latitude_gate (α := α)) coord.y
   let lat := t'1
   let t'2 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.forward_xy (coord.x - self.frame.from_greenwich) lat)

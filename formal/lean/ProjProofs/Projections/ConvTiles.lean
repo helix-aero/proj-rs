@@ -181,17 +181,15 @@ theorem ConvK2.sample_in_buffer (size tile : ℤ × ℤ) (layout : Layout) (spp 
 
 /-! ## The lazy image -/
 
-private theorem chop_keeps_spp (image out : ImageTiles) (h : chop_single_strip (α := ℝ) image = .ok out) :
+private theorem chop_keeps_spp (image out : ImageTiles) (file_size : Option ℤ)
+    (h : chop_single_strip (α := ℝ) image file_size = .ok out) :
     out.spp = image.spp := by
   unfold chop_single_strip at h
   simp only [pure_bind] at h
   split_ifs at h
   all_goals first
     | (cases h; rfl)
-    | skip
-  all_goals
-    obtain ⟨a, -, h⟩ := bind_eq_ok h
-    cases h; rfl
+    | (obtain ⟨a, h', -⟩ := bind_eq_ok h; cases h')
 
 /-- A chunk accepted by `decode_coded` has exactly the length asked for. -/
 theorem ConvK2.decode_coded_length (bytes : Array ℤ) (coded : Coded) (chunk : Chunk) (v : Array ℝ)
@@ -238,7 +236,7 @@ theorem ConvK2.lazy_sample_found (file : Gen.grid_file.GridFile ℝ) (image : Im
   split_ifs at hnew with c
   cases hnew
   simp only at hxw hyh hr ⊢
-  have spp0 : 0 ≤ img.spp := chop_keeps_spp image img h1 ▸ hspp
+  have spp0 : 0 ≤ img.spp := chop_keeps_spp image img _ h1 ▸ hspp
   obtain ⟨n1, n2, -⟩ := Geometry.new_spec img.size img.tile img.layout img.spp img.storage geo spp0 h2
   rw [n1] at hxw
   rw [n2] at hyh

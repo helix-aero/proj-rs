@@ -64,7 +64,8 @@ pub(crate) fn rtodms(value: f64, format: Dms, pos: u8, neg: u8) -> String {
 /// `limited_fprintf_for_number` of PROJ: one number in a C-style format
 /// `%[+][width][.precision](e|E|f|F|g|G)`, as the `-f` and `-F` options take.
 ///
-/// Returns `None` for a format PROJ rejects, which prints nothing.
+/// Returns `None` for a format PROJ rejects, which prints nothing: among them, a width or a
+/// precision above 1000.
 pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
     let bytes = spec.as_bytes();
     if bytes.first() != Some(&b'%') {
@@ -81,7 +82,7 @@ pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
     }
     let zero_pad = bytes.get(width_start) == Some(&b'0');
     let width = if i > width_start {
-        spec.get(width_start..i)?.parse::<usize>().ok()?
+        field_size(spec.get(width_start..i)?)?
     } else {
         0
     };
@@ -93,7 +94,7 @@ pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
             i += 1;
         }
         precision = if i > precision_start {
-            spec.get(precision_start..i)?.parse::<usize>().ok()?
+            field_size(spec.get(precision_start..i)?)?
         } else {
             0
         };
@@ -133,6 +134,11 @@ pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
     } else {
         Some(format!("{}{body}", " ".repeat(fill)))
     }
+}
+
+/// `parseInt` of `src/apps/utils.cpp`.
+fn field_size(digits: &str) -> Option<usize> {
+    digits.parse().ok().filter(|&size| size <= 1000)
 }
 
 /// `%.Nf`, with the non-finite spellings of C.

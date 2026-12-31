@@ -3,8 +3,9 @@
 
 /// Decodes `input` into `expected` bytes, as libtiff does: a run that would pass `expected` is cut
 /// there, and bytes after the last one needed are ignored. A stream that ends first is refused.
+// verus-mirror:start packbits_decode
 pub(crate) fn decode(input: &[u8], expected: usize) -> Result<Vec<u8>, ()> {
-    let mut out = Vec::with_capacity(expected);
+    let mut out = Vec::with_capacity(expected.min(input.len().saturating_mul(64)));
     let mut index = 0;
     while out.len() < expected {
         let header = *input.get(index).ok_or(())?;
@@ -28,6 +29,7 @@ pub(crate) fn decode(input: &[u8], expected: usize) -> Result<Vec<u8>, ()> {
     }
     Ok(out)
 }
+// verus-mirror:end packbits_decode
 
 #[cfg(test)]
 mod tests {

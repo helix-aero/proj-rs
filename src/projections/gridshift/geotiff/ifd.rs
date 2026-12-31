@@ -172,3 +172,7 @@ fn supported_sample(format: u32, bits: u32) -> bool {
         (1, 16) | (1, 32) | (2, 16) | (2, 32) | (3, 32) | (3, 64)
     )
 }
+
+#[cfg(kani)]
+#[path = "../../../../formal/kani/tiff_types.rs"]
+mod kani_proofs;

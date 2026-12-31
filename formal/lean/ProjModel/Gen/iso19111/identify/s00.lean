@@ -14,7 +14,7 @@ namespace ProjModel
   "Unknown based on "
 
 @[nospecialize] def Gen.iso19111.identify.starts_unknown_based {α : Type} [Num α] (name : String) : Bool :=
-  (decide ((Rs.slen name) ≥ (Rs.slen (Gen.iso19111.identify.UNKNOWN_BASED_ON (α := α) : String)))) && (Rs.eqIgnoreCase (Rs.sliceStr name 0 (Rs.slen (Gen.iso19111.identify.UNKNOWN_BASED_ON (α := α) : String))) (Gen.iso19111.identify.UNKNOWN_BASED_ON (α := α) : String))
+  (Option.map (fun (head : String) => Rs.eqIgnoreCase head (Gen.iso19111.identify.UNKNOWN_BASED_ON (α := α) : String)) (Rs.getStr name 0 (Rs.slen (Gen.iso19111.identify.UNKNOWN_BASED_ON (α := α) : String)))).getD false
 
 @[nospecialize] def Gen.iso19111.identify.insignificant {α : Type} [Num α] (name : String) : Bool :=
   (name.isEmpty || (Rs.eqIgnoreCase name "unknown")) || (Rs.eqIgnoreCase name "unnamed")

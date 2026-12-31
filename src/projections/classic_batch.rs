@@ -19,6 +19,7 @@ pub(super) struct Vectorized<'a> {
 }
 
 /// The forward of `step` over `coords`.
+// verus-mirror:start classic_forward
 pub(super) fn forward(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -32,7 +33,9 @@ pub(super) fn forward(
         forward_chunk(step, coords, failed);
     }
 }
+// verus-mirror:end classic_forward
 
+// verus-mirror:start classic_forward_chunk
 fn forward_chunk(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -82,8 +85,10 @@ fn forward_chunk(
         };
     }
 }
+// verus-mirror:end classic_forward_chunk
 
 /// The inverse of `step` over `coords`.
+// verus-mirror:start classic_inverse
 pub(super) fn inverse(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -134,8 +139,10 @@ pub(super) fn inverse(
         }
     }
 }
+// verus-mirror:end classic_inverse
 
 /// `step` on each point of `coords`, for a kernel without a vector path.
+// verus-mirror:start classic_one_by_one
 pub(super) fn one_by_one(
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
@@ -151,3 +158,8 @@ pub(super) fn one_by_one(
         }
     }
 }
+// verus-mirror:end classic_one_by_one
+
+#[cfg(kani)]
+#[path = "../../formal/kani/classic_batch.rs"]
+mod kani_proofs;

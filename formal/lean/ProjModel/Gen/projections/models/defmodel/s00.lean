@@ -705,7 +705,7 @@ deriving Inhabited
   let mut y := y
   let model_bounds := Gen.projections.models.defmodel.SpatialExtent.normalized (α := α) self.model.extent self.geographic
   if self.geographic = true then
-    if ¬ ((Num.abs x) ≤ (Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE (α := α) : α)) then
+    if ((¬ ((Num.abs x) ≤ (Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE (α := α) : α))) ∨ (model_bounds.minx > (Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE (α := α) : α))) ∨ (model_bounds.maxx < (-(Gen.projections.models.defmodel.MAX_WRAPPED_LONGITUDE (α := α) : α))) then
       return (← none)
     for _ in [0:Rs.loopFuel] do
       if ¬ (x < (model_bounds.minx - eps)) then break

@@ -174,3 +174,7 @@ pub(crate) fn build(
 fn gauss_failure() -> CreateError {
     CreateError::rejected(crate::errno::PROJ_ERR_OTHER, "")
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sterea.rs"]
+mod kani_proofs;

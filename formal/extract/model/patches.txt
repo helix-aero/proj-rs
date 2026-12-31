@@ -1661,6 +1661,12 @@ impl Cell {
             }
 >>>
 
+@ src/projections/models/grid_tiff.rs
+<<<
+            decoded.shrink_to_fit();
+===
+>>>
+
 @ src/merc.rs
 <<<
         crate::simd::run(&batch::Forward(self), lon_deg, lat_deg, east, north);
@@ -2684,14 +2690,14 @@ fn size_of_rows(rows: &[Vec<Cell>]) -> usize {
         self.callbacks.chunks = self.load_from_disk(0, 0);
 >>>
 <<<
-        let cached_at = (1..self.blocks).find(|&step| {
+        let cached_at = (1..self.blocks.min(MAX_CHUNKS)).find(|&step| {
             let index = low.saturating_add(step);
             self.load_from_disk(index, index);
             self.cache().get(&self.url, index).is_some()
         });
 ===
         let mut cached_at: Option<u64> = None;
-        for step in 1..self.blocks {
+        for step in 1..self.blocks.min(MAX_CHUNKS) {
             let index = low.saturating_add(step);
             self.callbacks.chunks = self.load_from_disk(index, index);
             if self.cache().get(&self.url, index).is_some() {
@@ -3552,86 +3558,24 @@ fn write_download(
     }
 >>>
 <<<
-fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
     let &[(offset, count)] = image.places.as_slice() else {
         return Ok(image);
     };
-    let single = image.layout == Layout::Strips
-        && image.storage == Storage::Chunky
-        && matches!(image.reading, Reading::Raw);
-    if !single {
-        return Ok(image);
-    }
-    let row_bits = u64::from(image.size.0)
-        .checked_mul(u64::try_from(image.spp).map_err(|_| ())?)
-        .and_then(|samples| samples.checked_mul(u64::from(image.bits)))
-        .ok_or(())?;
-    let row_bytes = row_bits.div_ceil(8);
-    if row_bytes == 0 {
-        return Ok(image);
-    }
-    let rows = (STRIP_SIZE_DEFAULT / row_bytes).max(1);
-    let strip_bytes = rows * row_bytes;
-    let rows = u32::try_from(rows).map_err(|_| ())?;
-    if rows >= image.tile.1 {
-        return Ok(image);
-    }
-    let strips = image.size.1.div_ceil(rows);
-    let mut left = count;
-    let mut at = offset;
-    image.places = (0..strips)
-        .map(|_| {
-            let bytes = strip_bytes.min(left);
-            let place = (if bytes == 0 { 0 } else { at }, bytes);
-            at += bytes;
-            left -= bytes;
-            place
-        })
-        .collect();
-    image.tile.1 = rows;
-    Ok(image)
-}
 ===
-fn chop_single_strip(image: ImageTiles) -> Result<ImageTiles, ()> {
     if image.places.len() != 1 {
         return Ok(image);
     }
     let (offset, count) = image.places[0];
-    let single = image.layout == Layout::Strips
-        && image.storage == Storage::Chunky
-        && matches!(image.reading, Reading::Raw);
-    if !single {
-        return Ok(image);
-    }
-    let row_bits = u64::from(image.size.0)
-        .checked_mul(u64::try_from(image.spp).map_err(|_| ())?)
-        .and_then(|samples| samples.checked_mul(u64::from(image.bits)))
-        .ok_or(())?;
-    let row_bytes = row_bits.div_ceil(8);
-    if row_bytes == 0 {
-        return Ok(image);
-    }
-    let rows = (STRIP_SIZE_DEFAULT / row_bytes).max(1);
-    let strip_bytes = rows * row_bytes;
-    let rows = u32::try_from(rows).map_err(|_| ())?;
-    if rows >= image.tile.1 {
-        return Ok(image);
-    }
-    let strips = image.size.1.div_ceil(rows);
-    let mut left = count;
-    let mut at = offset;
-    let mut places: Vec<(u64, u64)> = Vec::new();
-    for _ in 0..strips {
-        let bytes = strip_bytes.min(left);
-        places.push((if bytes == 0 { 0 } else { at }, bytes));
-        at += bytes;
-        left -= bytes;
-    }
+>>>
+<<<
+    image.places = strip_places(offset, count, strip_bytes, strips);
+    image.tile.1 = rows;
+    Ok(image)
+===
     let mut out = image;
-    out.places = places;
+    out.places = strip_places(offset, count, strip_bytes, strips);
     out.tile = (out.tile.0, rows);
     Ok(out)
-}
 >>>
 <<<
 fn take_missing() -> Vec<(Arc<LazyIfd>, usize)> {
@@ -6816,7 +6760,9 @@ TRANSFORMATION ERROR: {bare}\n ({why})");
                         let text = value()?;
                         decimals = Some(
                             text.parse()
-                                .map_err(|_| format!("-d {text} is not a decimal count"))?,
+                                .ok()
+                                .filter(|count| *count <= MAX_DECIMALS)
+                                .ok_or_else(|| format!("-d {text} is not a decimal count"))?,
                         );
                     }
                     'z' => z = Some(number_option('z', &value()?)?),
@@ -6835,7 +6781,9 @@ TRANSFORMATION ERROR: {bare}\n ({why})");
                         let text = option_value(args, &mut index, key, attached)?;
                         decimals = Some(
                             text.parse::<usize>()
-                                .map_err(|_| format!("-d {text} is not a decimal count"))?,
+                                .ok()
+                                .filter(|count| *count <= MAX_DECIMALS)
+                                .ok_or_else(|| format!("-d {text} is not a decimal count"))?,
                         );
                     }
                     'z' => z = Some(number_option('z', &option_value(args, &mut index, key, attached)?)?),

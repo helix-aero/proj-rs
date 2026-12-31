@@ -79,6 +79,9 @@ def Gen.bin.dms.Direction.toIdx : Gen.bin.dms.Direction → Int
     let fixed := (if 0 ≤ ((p'1 - (1 : Int)) - exponent) ∧ ((p'1 - (1 : Int)) - exponent) ≤ (2 ^ 64 - 1) then Except.ok ((p'1 - (1 : Int)) - exponent) else Except.error ()).toOption.getD (0 : Int)
     return (Gen.bin.dms.trim_fraction (α := α)) (Num.fixed (Int.toNat fixed) value)
 
+@[nospecialize] def Gen.bin.dms.field_size {α : Type} [Num α] (digits : String) : (Option Int) :=
+  (Rs.parseInt 0 (2 ^ 64 - 1) digits).toOption.filter (fun (size : Int) => decide (size ≤ (1000 : Int)))
+
 @[nospecialize] def Gen.bin.dms.format_number {α : Type} [Num α] (spec : String) (value : α) : (Option String) := do
   let bytes := Rs.bytes spec
   if (Rs.getO bytes 0) ≠ (some (37 : Int)) then
@@ -95,7 +98,7 @@ def Gen.bin.dms.Direction.toIdx : Gen.bin.dms.Direction → Int
   let mut t'1 : Int := default
   if i > width_start then
     let t'2 ← Rs.getStr spec width_start i
-    let t'3 ← (Rs.parseInt 0 (2 ^ 64 - 1) t'2).toOption
+    let t'3 ← (Gen.bin.dms.field_size (α := α)) t'2
     t'1 := t'3
   else
     t'1 := (0 : Int)
@@ -110,7 +113,7 @@ def Gen.bin.dms.Direction.toIdx : Gen.bin.dms.Direction → Int
     let mut t'4 : Int := default
     if i > precision_start then
       let t'5 ← Rs.getStr spec precision_start i
-      let t'6 ← (Rs.parseInt 0 (2 ^ 64 - 1) t'5).toOption
+      let t'6 ← (Gen.bin.dms.field_size (α := α)) t'5
       t'4 := t'6
     else
       t'4 := (0 : Int)

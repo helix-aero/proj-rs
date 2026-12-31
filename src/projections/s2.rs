@@ -286,3 +286,7 @@ pub(crate) fn build(
         uv,
     })))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_s2.rs"]
+mod kani_proofs;

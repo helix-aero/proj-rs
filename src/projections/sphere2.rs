@@ -121,6 +121,28 @@ impl Kernel for Moll {
     }
 }
 
+struct WagnerV {
+    moll: Moll,
+}
+
+const WAGNER_V_LATITUDE: f64 = 0.885_5;
+
+impl Kernel for WagnerV {
+    fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
+        self.moll.forward(lam, WAGNER_V_LATITUDE * phi)
+    }
+
+    fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        const EDGE: f64 = 1e-9;
+        let (lam, reduced) = self.moll.inverse(x, y)?;
+        let phi = reduced / WAGNER_V_LATITUDE;
+        if phi.abs() > FRAC_PI_2 + EDGE {
+            return Err(TransformError::OutsideDomain);
+        }
+        Ok((lam, phi.clamp(-FRAC_PI_2, FRAC_PI_2)))
+    }
+}
+
 pub(crate) fn mollweide_forward(lam: f64, phi: f64) -> (f64, f64) {
     let p = FRAC_PI_2;
     let p2 = p + p;
@@ -892,10 +914,12 @@ pub(crate) fn build(
         "wag4" => moll_from_p(frame, PI / 3.0),
         "wag5" => step(
             frame,
-            Moll {
-                c_x: 0.909_77,
-                c_y: 1.650_14,
-                c_p: 3.008_96,
+            WagnerV {
+                moll: Moll {
+                    c_x: 0.909_77,
+                    c_y: 1.650_14,
+                    c_p: 3.008_96,
+                },
             },
         ),
         "tobmerc" => step(frame, Tobmerc { k0: frame.k0 }),
@@ -1114,3 +1138,7 @@ pub(crate) fn build(
     };
     Ok(Some(built))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sphere2.rs"]
+mod kani_proofs;

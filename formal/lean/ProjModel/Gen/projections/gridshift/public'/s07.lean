@@ -51,6 +51,8 @@ namespace ProjModel
     | out := Rs.blit out 0 (Array.replicate (Rs.slice out (0 : Int) needed).size (0.0 : α))
       return (some Gen.projections.gridshift.public'.Nodata.Absent, out)
   let mut nodata := Gen.projections.gridshift.public'.Nodata.Absent
+  if needed = (0 : Int) then
+    return (some nodata, out)
   let mut index := (0 : Int)
   for dy in Rs.rangeI (0 : Int) y_count do
     for dx in Rs.rangeI (0 : Int) x_count do

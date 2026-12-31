@@ -453,7 +453,7 @@ impl BoundingBox {
             if ow <= oe {
                 return w.max(ow) < e.min(oe);
             }
-            if ow > 180.0 || oe < -180.0 {
+            if ow.is_nan() || oe.is_nan() || ow > 180.0 || oe < -180.0 {
                 return false;
             }
             let east_part = Self {
@@ -527,7 +527,7 @@ impl BoundingBox {
             }
 
             // Bail out on longitudes not in [-180,180]
-            if ow > 180.0 || oe < -180.0 {
+            if ow.is_nan() || oe.is_nan() || ow > 180.0 || oe < -180.0 {
                 return None;
             }
 
@@ -4730,6 +4730,10 @@ pub(crate) fn ensemble_name_as_datum(name: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/bounding_box.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod next_after_tests {

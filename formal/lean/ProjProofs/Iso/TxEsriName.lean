@@ -1,4 +1,5 @@
 import ProjProofs.Reals
+import ProjProofs.Core.TextWords
 import ProjModel.Gen.iso19111.wkt.s00
 
 /-! # The names of ESRI WKT -/
@@ -22,12 +23,31 @@ def plain (name : String) : Prop := ∀ s ∈ ["(m)", "(ftUS)", "(E-N)", "(N-E)"
 
 theorem morph_eq (name : String) (h : plain name) :
     morph_name_to_esri (α := α) name = (name.toList.foldl turn ("", false)).1 := by
-  unfold morph_name_to_esri morph_name_to_esri.once
+  unfold morph_name_to_esri
   have h1 := h "(m)" (by simp)
   have h2 := h "(ftUS)" (by simp)
   have h3 := h "(E-N)" (by simp)
   have h4 := h "(N-E)" (by simp)
-  simp only [List.forIn_toArray, List.forIn_cons, List.forIn_nil, h1, h2, h3, h4, pure_bind]
+  have none_left : (#["(m)", "(ftUS)", "(E-N)", "(N-E)"] : Array String).findSome?
+      (fun (suffix : String) => Rs.stripSuffix name (Rs.pStr suffix)) = none := by
+    simp [h1, h2, h3, h4]
+  have stops : ∀ (f : ℕ → String → Id (ForInStep String)), (∀ i, f i name = pure (ForInStep.done name)) →
+      (forIn [0:Rs.loopFuel] name f : Id String) = pure name := by
+    intro f hf
+    obtain ⟨n, hn⟩ : ∃ n, Rs.loopFuel = n + 1 := ⟨_, (Nat.succ_pred_eq_of_pos (by unfold Rs.loopFuel; omega)).symm⟩
+    rw [hn, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
+      List.range'_succ, List.forIn_cons, hf]
+    rfl
+  have rest : Rs.sliceStr name (Rs.slen name) (Rs.slen name) = "" := by
+    have whole : Rs.slen name = (Rs.bytesOf name.toList : Int) := by
+      have := TextE2.slen_ofList name.toList
+      rwa [String.ofList_toList] at this
+    have := TextE2.sliceStr_mid name.toList [] []
+    rw [whole]
+    simpa [Rs.bytesOf] using this
+  dsimp only
+  rw [stops _ (fun i => by rw [none_left])]
+  simp only [pure_bind, rest]
   have key : ∀ (l : List Char) (s : String × Bool),
       (forIn l s fun ch s => pure (ForInStep.yield (turn s ch)) : Id (String × Bool)) = l.foldl turn s := by
     intro l
@@ -51,7 +71,7 @@ theorem morph_eq (name : String) (h : plain name) :
       unfold Kept at h
       rw [ite_eq_right h]
   rw [step, Rs.chars, ← Array.forIn_toList, List.toList_toArray, key]
-  rfl
+  exact String.append_empty
 
 /-- What is written so far is a fixed point, and holds only what a name keeps and `_`. -/
 def Inv (s : String × Bool) : Prop :=

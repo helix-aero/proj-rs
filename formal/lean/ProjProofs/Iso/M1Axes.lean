@@ -31,20 +31,20 @@ theorem m1_parameter_value_comm (p q : Parameter ℝ) : parameter_value_equivale
 /-- An axis has its own direction and unit. -/
 theorem m1_direction_and_unit_refl (a : Axis ℝ) : direction_and_unit a a = true := by
   unfold direction_and_unit
-  simp only [decide_true, Bool.true_and, num_sub, sub_self, num_abs, abs_zero, num_mul, num_le, decide_eq_true_eq]
-  positivity
+  simp only [decide_true, Bool.true_and]
+  exact close_si_refl _ _ (by norm_num)
 
 /-- Lists of axes that agree have one length, and axis by axis the same direction and kind of unit. -/
 theorem m1_directions_and_units (l r : Array (Axis ℝ)) (h : directions_and_units l r = true) :
     l.size = r.size ∧ ∀ (i : ℕ) (h1 : i < l.size) (h2 : i < r.size),
       l[i].direction = r[i].direction ∧ l[i].unit.kind = r[i].unit.kind ∧
-        |l[i].unit.factor - r[i].unit.factor| ≤ 1.0e-10 * |l[i].unit.factor| := by
+        |l[i].unit.factor - r[i].unit.factor| ≤ 1.0e-10 * max |l[i].unit.factor| |r[i].unit.factor| := by
   unfold directions_and_units at h
   rw [Bool.and_eq_true, decide_eq_true_eq, Array.all_eq_true] at h
   obtain ⟨h1, h2⟩ := h
   refine ⟨Int.ofNat.inj h1, fun i a b => ?_⟩
   have := h2 i (by simp; omega)
-  simp only [Array.getElem_zip, direction_and_unit, Bool.and_eq_true, decide_eq_true_eq] at this
+  simp only [Array.getElem_zip, direction_and_unit, close_si_eq, Bool.and_eq_true, decide_eq_true_eq] at this
   exact ⟨this.1.1, this.1.2, this.2⟩
 
 theorem m1_directions_and_units_refl (l : Array (Axis ℝ)) : directions_and_units l l = true := by

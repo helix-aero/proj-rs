@@ -436,6 +436,9 @@ enum Direction {
 }
 
 fn convert_time(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) -> f64 {
+    if !time.is_finite() {
+        return time;
+    }
     if let Some(unit) = t_in {
         time = unit.to_mjd(time);
     }
@@ -449,6 +452,9 @@ fn convert_time(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) 
 }
 
 fn convert_time_inverse(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) -> f64 {
+    if !time.is_finite() {
+        return time;
+    }
     if let Some(unit) = t_out {
         time = unit.to_mjd(time);
     }
@@ -856,6 +862,10 @@ fn mjd_to_yyyymmdd(mjd: f64) -> f64 {
     let (year, month, day) = mjd_to_civil(floor_i32(mjd));
     f64::from(year) * 10000.0 + f64::from(month) * 100.0 + f64::from(day)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_conversions.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

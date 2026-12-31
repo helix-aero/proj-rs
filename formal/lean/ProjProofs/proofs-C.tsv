@@ -54,7 +54,7 @@ src/projections/topocentric.rs	Topo::forward, Topo::inverse	ProjModel.Gen.projec
 src/projections/topocentric.rs	Topo::forward	ProjModel.Gen.projections.topocentric.Topo.isometry	distances are kept
 src/projections/affine.rs	inverse_coeffs	ProjModel.Gen.projections.affine.inverse_coeffs_spec	the inverse matrix, or none when the determinant is null
 src/projections/affine.rs	Affine::forward, Affine::inverse	ProjModel.Gen.projections.affine.Affine.round_trip	inverse(forward(p)) = p when the step has an inverse
-src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p, no +geoc, no +lon_wrap
+src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p, no +geoc; with +lon_wrap (then without +over), for a point more than 1e-12 rad away from the meridian opposite to +lon_0. PROJ 9.9.1 loses the height there
 src/projections/axisswap.rs	AxisSwap::permute	ProjModel.Gen.projections.axisswap.AxisSwap.round_trip	the inverse puts every axis and sign back
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_exact	exact on A + Bx + Cy + Dxy
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_between	between the smallest and the greatest of the four nodes
@@ -107,16 +107,19 @@ src/iso19111/alternatives_index.rs	scale	ProjModel.Gen.iso19111.alternatives_ind
 src/iso19111/alternatives_index.rs	BoxIndex::candidates	ProjModel.Gen.iso19111.alternatives_index.candidates_slot	reads one of the 48 x 24 cells, that of the point
 src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_refl	reflexive, for a name under 400000 characters
 src/iso19111/equiv.rs	equivalent_name	ProjModel.Gen.iso19111.equiv.equivalent_name_year	North_American_Datum_27 is North American Datum 1927, both ways, and not 1983
-src/iso19111/equiv.rs	equivalent_name_bigger_differences	ProjModel.Gen.iso19111.equiv.equivalent_name_not_symmetric	the order of the names can decide: "x _IntlFeet" matches "x_Feet", not the other way round
+src/iso19111/equiv.rs	equivalent_name_bigger_differences	ProjModel.Gen.iso19111.equiv.equivalent_name_feet	"x _IntlFeet" and "x_Feet" match in both orders; PROJ 9.9.1 says no when "x_Feet" comes first
+src/iso19111/equiv.rs	equivalent_name_bigger_differences	ProjModel.Gen.iso19111.equiv.equivalent_name_bigger_differences_comm	symmetric, for any two names
 src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_refl	reflexive
-src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_not_symmetric	NOT symmetric: the error is relative to the left side, as in PROJ 9.9.1
-src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_swap	the other way round with e / (1 - e)
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_comm	symmetric, for any two values and any error; PROJ 9.9.1 takes the error relative to the left one, and is not
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_of_left	what is within e of the left value is accepted: nothing that the comparison relative to the left one takes is lost
+src/iso19111/equiv.rs	close_si	ProjModel.Gen.iso19111.equiv.close_si_left	what is accepted is within e / (1 - e) of the left value, for 0 <= e < 1
 src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.measure_equivalent_refl	reflexive, for every criterion
-src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_equivalent_refl	reflexive, but for a sphere named Clarke 1880 mod.
+src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.ellipsoid_equivalent_refl	reflexive, for any name and any axes
 src/iso19111/property.rs	PropertyMap::set, PropertyMap::get	ProjModel.Gen.iso19111.property.PropertyMap.get_set	the new value under its key, the old ones under the others
 src/iso19111/search_cache.rs	SearchCache::rows, SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.inactive	out of a search the cache gives nothing
 src/iso19111/search_cache.rs	SearchCache::crs	ProjModel.Gen.iso19111.search_cache.SearchCache.crs_key	a CRS that comes out was stored under the key asked for
 src/iso19111/equiv.rs	equivalent_name_with	ProjModel.Gen.iso19111.equiv.equivalent_name_with_refl	reflexive, NUL or not, for a name under 400000 characters
+src/iso19111/equiv.rs	read_in_step	ProjModel.Gen.iso19111.equiv.read_in_step_refl	a name shorter than 400,000 letters and without a NUL reads the same as itself, in the three criteria
 src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_spec	never out of the heap, no element lost, with any comparison
 src/iso19111/introsort.rs	Sorter::partial_sort, Sorter::make_heap	ProjModel.Gen.iso19111.introsort.partial_sort_kept	the heap sort of the deep ranges is a permutation in its range, with any comparison
 src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_of_loop	IF introsort_loop keeps the elements and leaves its guards: every index once, sorted with a strict weak order

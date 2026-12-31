@@ -199,6 +199,8 @@ deriving Inhabited
 
 @[nospecialize] def Gen.projections.conversions.convert_time {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : α := Id.run do
   let mut time := time
+  if ¬ ((Num.isFinite time) = true) then
+    return time
   match t_in with
   | some unit =>
     time := Gen.projections.conversions.TimeUnit.to_mjd (α := α) unit time
@@ -215,6 +217,8 @@ deriving Inhabited
 
 @[nospecialize] def Gen.projections.conversions.convert_time_inverse {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : α := Id.run do
   let mut time := time
+  if ¬ ((Num.isFinite time) = true) then
+    return time
   match t_out with
   | some unit =>
     time := Gen.projections.conversions.TimeUnit.to_mjd (α := α) unit time

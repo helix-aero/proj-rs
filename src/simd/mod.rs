@@ -105,6 +105,7 @@ pub(crate) fn run3<K: Lanes3>(kernel: &K, input: [&[f64]; 3], output: [&mut [f64
 }
 
 /// Le chemin sans vecteur : un point après l'autre.
+// verus-mirror:start simd_scalar3
 fn scalar3<K: Lanes3>(kernel: &K, input: [&[f64]; 3], output: [&mut [f64]; 3]) {
     let [oa, ob, oc] = output;
     for (slot, ((oa, ob), oc)) in oa
@@ -116,6 +117,7 @@ fn scalar3<K: Lanes3>(kernel: &K, input: [&[f64]; 3], output: [&mut [f64]; 3]) {
         (*oa, *ob, *oc) = kernel.point(input[0][slot], input[1][slot], input[2][slot]);
     }
 }
+// verus-mirror:end simd_scalar3
 
 /// Applique `kernel` aux quatre tranches, qui ont la même longueur.
 ///
@@ -162,11 +164,13 @@ pub(crate) fn run<K: Lanes>(
 }
 
 /// Le chemin sans vecteur : un point après l'autre.
+// verus-mirror:start simd_scalar
 fn scalar<K: Lanes>(kernel: &K, in_a: &[f64], in_b: &[f64], out_a: &mut [f64], out_b: &mut [f64]) {
     for (((a, b), oa), ob) in in_a.iter().zip(in_b).zip(out_a).zip(out_b) {
         (*oa, *ob) = kernel.point(*a, *b);
     }
 }
+// verus-mirror:end simd_scalar
 
 /// Chemin pris par les calculs par lots sur cette machine : `avx512` (feature `avx512`, CPU
 /// x86-64-v4), `avx2`, `neon`, ou `scalar`.

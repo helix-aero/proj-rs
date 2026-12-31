@@ -223,3 +223,7 @@ fn standard_parallel(es: f64, phi: f64, lam1: f64) -> (f64, f64, f64, f64) {
     let x = radius * angle.sin();
     (x, y, sine, radius)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_imw_p.rs"]
+mod kani_proofs;

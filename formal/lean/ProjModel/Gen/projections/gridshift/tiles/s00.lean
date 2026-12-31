@@ -132,7 +132,18 @@ structure Gen.projections.gridshift.tiles.ImageTiles where
   places : (Array (Int × Int))
 deriving Inhabited, Repr, DecidableEq
 
-@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
+@[nospecialize] def Gen.projections.gridshift.tiles.strip_places {α : Type} [Num α] (offset : Int) (count : Int) (strip_bytes : Int) (strips : Int) : (Array (Int × Int)) := Id.run do
+  let mut left := count
+  let mut at' := offset
+  let mut places : (Array (Int × Int)) := #[]
+  for _ in Rs.rangeI (0 : Int) strips do
+    let bytes := Rs.imin strip_bytes left
+    places := places.push (if bytes = (0 : Int) then (0 : Int) else at', bytes)
+    at' := at' + bytes
+    left := left - bytes
+  return places
+
+@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) (file_size : (Option Int)) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
   if (Int.ofNat image.places.size) ≠ (1 : Int) then
     return image
   let (offset, count) := Rs.idx image.places (0 : Int)
@@ -147,17 +158,14 @@ deriving Inhabited, Repr, DecidableEq
   let strip_bytes := rows * row_bytes
   if rows ≥ image.tile.2 then
     return image
+  if (offset + count) ≥ (Rs.shl (1 : Int) (64 : Int)) then
+    throw ()
   let strips := Int.tdiv (image.size.2 + rows - 1) rows
-  let mut places : (Array (Int × Int)) := #[]
-  let mut left := count
-  let mut at' := offset
-  for _ in Rs.rangeI (0 : Int) strips do
-    let bytes := Rs.imin strip_bytes left
-    places := places.push (if bytes = (0 : Int) then (0 : Int) else at', bytes)
-    at' := at' + bytes
-    left := left - bytes
+  let held := match file_size with | some size => (decide (offset < size)) && (decide ((Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((strips - (1 : Int)) * strip_bytes))) ≤ (size - offset))) | none => false
+  if (strips > (1000000 : Int)) ∧ (¬ (held = true)) then
+    return image
   let mut out := image
-  out := ({ out with places := places } : Gen.projections.gridshift.tiles.ImageTiles)
+  out := ({ out with places := (Gen.projections.gridshift.tiles.strip_places (α := α)) offset count strip_bytes (Rs.wrapU 32 strips) } : Gen.projections.gridshift.tiles.ImageTiles)
   out := ({ out with tile := (out.tile.1, Rs.wrapU 32 rows) } : Gen.projections.gridshift.tiles.ImageTiles)
   return out
 
@@ -185,7 +193,11 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projections.gridshift.tiles.STRIP_SIZE_DEFAULT {α : Type} [Num α] : Int :=
   (8192 : Int)
 
-@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip_written {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
+@[nospecialize] def Gen.projections.gridshift.tiles.UNCHECKED_STRIPS {α : Type} [Num α] : Int :=
+  (1000000 : Int)
+
+@[nospecialize] def Gen.projections.gridshift.tiles.chop_single_strip_written {α : Type} [Num α] (image : Gen.projections.gridshift.tiles.ImageTiles) (file_size : (Option Int)) : (Except Unit Gen.projections.gridshift.tiles.ImageTiles) := do
+  let mut image := image
   if (Int.ofNat image.places.size) ≠ (1 : Int) then
     return image
   let (offset, count) := Rs.idx image.places (0 : Int)
@@ -204,17 +216,13 @@ deriving Inhabited, Repr, DecidableEq
   let rows'4 := t'3
   if rows'4 ≥ image.tile.2 then
     return image
+  let t'5 ← Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (offset + count)) ()
   let strips := Int.tdiv (image.size.2 + rows'4 - 1) rows'4
-  let mut left := count
-  let mut at' := offset
-  let mut places : (Array (Int × Int)) := #[]
-  for _ in Rs.rangeI (0 : Int) strips do
-    let bytes := Rs.imin strip_bytes left
-    places := places.push (if bytes = (0 : Int) then (0 : Int) else at', bytes)
-    at' := at' + bytes
-    left := left - bytes
+  let held := (Option.map (fun (size : Int) => (decide (offset < size)) && (decide ((Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((strips - (1 : Int)) * strip_bytes))) ≤ (size - offset)))) file_size).getD false
+  if (strips > (Gen.projections.gridshift.tiles.UNCHECKED_STRIPS (α := α) : Int)) ∧ (¬ (held = true)) then
+    return image
   let mut out := image
-  out := ({ out with places := places } : Gen.projections.gridshift.tiles.ImageTiles)
+  out := ({ out with places := (Gen.projections.gridshift.tiles.strip_places (α := α)) offset count strip_bytes strips } : Gen.projections.gridshift.tiles.ImageTiles)
   out := ({ out with tile := (out.tile.1, rows'4) } : Gen.projections.gridshift.tiles.ImageTiles)
   return out
 

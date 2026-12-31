@@ -11,6 +11,7 @@ const END_PRINTED_QUOTE: &[u8] = "\u{201D}".as_bytes();
 
 /// The next token: a keyword, an unsigned integer (`1`, `2` and `3` alone are their own
 /// character), `"…"` with `""` escapes, `“…”`, or one character.
+// verus-mirror:start wkt2_lex
 pub(super) fn lex(context: &mut Context<'_>) -> i32 {
     let mut start = context.next;
     while matches!(context.at(start), b' ' | b'\t' | 10 | 13) {
@@ -70,3 +71,4 @@ pub(super) fn lex(context: &mut Context<'_>) -> i32 {
     }
     context.single_char(start)
 }
+// verus-mirror:end wkt2_lex

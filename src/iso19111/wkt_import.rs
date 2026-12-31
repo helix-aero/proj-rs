@@ -229,6 +229,7 @@ fn escape_quoted(value: &str) -> String {
     }
 }
 
+// verus-mirror:start wkt_import_skip_space
 fn skip_space(text: &str, mut index: usize) -> usize {
     while text[index..]
         .chars()
@@ -239,7 +240,9 @@ fn skip_space(text: &str, mut index: usize) -> usize {
     }
     index
 }
+// verus-mirror:end wkt_import_skip_space
 
+// verus-mirror:start wkt_import_parse_node
 fn parse_node(
     text: &str,
     index_start: usize,
@@ -342,6 +345,7 @@ fn parse_node(
     }
     Ok((node, index + 1))
 }
+// verus-mirror:end wkt_import_parse_node
 
 fn strip_quotes(node: &WktNode) -> String {
     let value = node.value.as_str();
@@ -5349,3 +5353,7 @@ impl AuthorityFactory {
         self.projected_crs_from_definition(code)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/wkt_import.rs"]
+mod kani_proofs;

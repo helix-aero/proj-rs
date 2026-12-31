@@ -9614,7 +9614,7 @@ fn same_coordinate_system(left: &Crs, right: &Crs) -> bool {
         && left_axes
             .iter()
             .zip(&right_axes)
-            .all(|(a, b)| a.0 == b.0 && a.2 == b.2 && (a.1 - b.1).abs() <= 1e-10 * a.1.abs())
+            .all(|(a, b)| a.0 == b.0 && a.2 == b.2 && super::equiv::close_si(a.1, b.1, 1e-10))
 }
 
 /// `isDatumInEnsemble`: the datum of `member` is a member of the ensemble of `ensemble`.

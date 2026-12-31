@@ -464,10 +464,9 @@ fn helmert_parameters_match(left: &Transformation, right: &Transformation) -> bo
     let (Ok(Some(left)), Ok(Some(right))) = (left.towgs84_strict(), right.towgs84_strict()) else {
         return false;
     };
-    left.iter().zip(right).all(|(left, right)| {
-        let difference = (left - right).abs();
-        difference <= 1e-10 * left.abs()
-    })
+    left.iter()
+        .zip(right)
+        .all(|(left, right)| super::equiv::close_si(*left, right, 1e-10))
 }
 
 /// The code space of an inverse operation's identifier: `EPSG` becomes `INVERSE(EPSG)`,
@@ -1169,7 +1168,8 @@ fn measures_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) 
         return left_si.is_sign_positive() == right_si.is_sign_positive();
     }
     let difference = left_si - right_si;
-    if difference.abs() <= 2e-10 * left_si.abs() {
+    let tolerance = 2e-10 * left_si.abs().max(right_si.abs());
+    if difference.abs() <= tolerance {
         return true;
     }
     // Under `Equivalent`, an angle equals the same angle a whole turn away:
@@ -1178,7 +1178,7 @@ fn measures_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) 
     if left.unit().kind() == UnitKind::Angular {
         let turns = (difference / std::f64::consts::TAU).round();
         let residual = difference - turns * std::f64::consts::TAU;
-        return residual.abs() <= 2e-10 * left_si.abs().max(right_si.abs());
+        return residual.abs() <= tolerance;
     }
     false
 }

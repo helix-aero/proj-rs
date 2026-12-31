@@ -57,6 +57,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 | `molodensky` au pôle | `10 90` | longitude −31337545992134 | refus |
 | `krovak +R=…`, facteurs | `15 50` | h = 0.993236 | h = 0.999909 |
 | `healpix`, `rhealpix`, facteurs sur un ellipsoïde | échelle des surfaces | 1.18074 | 3π/8 = 1.17810 |
+| `wag5 +R=1` | `10 40` | 0.136953, 0.835046 | 0.141650, 0.745629 |
+| `vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1`, retour | `-179 -17 1.548774` | hauteur 185.853 | hauteur 0 |
 
 - `hammer` avec `+M` ou `+W`, `poly`, `mbt_fps`, `hatano`, `robin` : l'inverse rend le point, ou refuse.
 - `moll`, `hammer`, `robin` acceptent le méridien 180° ; `imw_p` avec un parallèle à l'équateur rend les points du sud.
@@ -64,6 +66,11 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   10053096 au lieu de 10150055, soit 97 km. Près du pôle, l'équation se résout en colatitude.
 - `igh`, `igh_o`, `imoll`, `imoll_o` : l'inverse refusait l'image du pôle Sud, la tolérance de la borne étant du mauvais côté.
 - `peirce_q` : l'inverse refusait 16 % des points de l'hémisphère sud ; il les rend.
+- `wag5` : la formule de Wagner V est `2t + sin 2t = 3,00896 sin(0,8855 φ)` (Snyder et Voxland). PROJ oublie 0,8855 : la carte n'est
+  plus deux fois plus large que haute, et l'échelle des surfaces à l'équateur est 1,13 au lieu de 1.
+- `vertoffset` avec une pente en longitude, dans le sens inverse : PROJ prend `lon - lon_0` sans le ramener à un tour. De l'autre côté de
+  l'antiméridien, ou avec `+lon_wrap`, la hauteur est fausse d'un tour de pente. Aller-retour de `-5 47 100` avec une pente de −0,032″ et
+  `+lon_wrap=180` : 104,248 m.
 - Une latitude à 1e-11° au-delà d'un pôle est ramenée au pôle, au sud comme au nord.
 
 ## Grilles, dates, chaînes
@@ -78,9 +85,14 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   compte n'a pas de donnée.
 - `deformation`, dans le sens inverse : chaque tour ajoute l'écart au lieu de le retrancher, et la hauteur géocentrique n'est pas
   itérée. Avec la grille NKG et `+dt=100`, l'aller-retour manque le point de 0,13 mm ; il le rend maintenant.
+- GeoTIFF de vitesses (`deformation`, `defmodel`) coupé au milieu de ses métadonnées, de sa valeur « sans donnée » ou de ses clés
+  géographiques : proj-rs lisait le fichier sans l'échelle, sans un mot. Le fichier est refusé (test dans `tests/lean_findings.rs`). Pas
+  comparé à PROJ : la référence est compilée sans TIFF.
 - `tinshift` : un point sur le bord d'un triangle est accepté quel que soit l'ordre des sommets.
 - `unitconvert` : les dates avant 1859 étaient fausses, et `mjd` 60000.6 donnait le lendemain. Une année décimale à moins d'une
   demi-unité de sa quatrième décimale avant minuit reste arrondie au jour qui commence (`2022.0027` est le 2 janvier).
+- `unitconvert` d'un point sans heure : PROJ rend l'heure 0, une vraie date. L'heure reste absente.
+- `affine` dont le déterminant dépasse le plus grand nombre (`+s11=1e200 +s22=1e200`) : l'inverse de PROJ rend `0 0 nan`. Il est refusé.
 - `molobadekas` avec une échelle de −1000000 est refusé : l'inverse divisait par zéro.
 - `+f`, `+rf` avec `+ellps` : appliqués aussi quand la chaîne est lue comme un système (`cs2cs`), comme par `cct`.
 - `+proj=tmerc +axis=swu` puis `+inv +proj=tmerc` n'est plus réduit à un échange d'axes.
@@ -102,6 +114,10 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   message. proj-rs retrouve les paramètres par leur nom.
 - Deux unités de même nom et de longueurs différentes sont égales pour PROJ (`UnitOfMeasure::operator==` ne compare que le nom).
   proj-rs compare aussi la longueur, à 1e-10 près. Aucune coordonnée ne change.
+- L'égalité de deux objets dépend de leur ordre dans PROJ : une valeur est comparée à 1e-10 près de la première des deux, et
+  `x _IntlFeet` est le nom `x_Feet` mais pas l'inverse. `A` peut donc valoir `B` sans que `B` vaille `A`. proj-rs compare à la plus grande
+  des deux valeurs et lit les noms dans les deux ordres. Le reste de l'égalité n'est pas touché : `Clarke 1880 mod.` garde sa tolérance
+  plus large.
 - Deux emprises qui se touchent sur l'antiméridien et s'écrivent `170..-180` et `180..-170` : PROJ dit qu'elles se croisent, avec une
   partie commune sans largeur. Écrites `170..180` et `-180..-170`, il dit non. proj-rs dit non dans les deux cas.
 - `EPSG:7421` vers `IGNF:ED50G.IGN69` : des opérations ont dans leur nom à la fois `NTF (Paris) to NTF (1)` et `(2)`, et `SortFunction`
@@ -132,6 +148,9 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   points de la Terre ont la même image. L'inverse en rend un. Ce n'est pas un défaut du calcul.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
   du domaine de la projection.
+- L'inverse de `wag2`, `kav5`, `qua_aut`, `mbt_s`, `mill` et `eck1` accepte un point au-dessus du bord de la carte et rend une latitude de plus de
+  90° (`wag2 +R=1`, `0 1.48` : 95,07°), comme PROJ.
+- `unitconvert` d'une date hors de portée (jour julien modifié au-delà de 1e8, année au-delà de 10000) rend l'heure 0 au lieu d'un refus.
 
 ## Autres différences avec PROJ
 

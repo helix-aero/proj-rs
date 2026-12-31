@@ -29,6 +29,24 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.projdb_pages.Pages.data {α : Type} [Num α] (self : Gen.projdb_pages.Pages) : Int :=
   (Gen.projdb_pages.HEADER (α := α) : Int) + ((4 : Int) * ((self.count + ((2 : Int) * self.groups)) + (2 : Int)))
 
+@[nospecialize] def Gen.projdb_pages.Pages.in_place {α : Type} [Num α] (bytes : (Array Int)) : (Option Gen.projdb_pages.Pages) := do
+  let t'1 ← (Gen.projdb_pages.number (α := α)) bytes (8 : Int)
+  let t'2 ← (Gen.projdb_pages.number (α := α)) bytes (12 : Int)
+  let t'3 ← (Gen.projdb_pages.long (α := α)) bytes (16 : Int)
+  let t'4 ← (Gen.projdb_pages.long (α := α)) bytes (24 : Int)
+  let pages := ({ bytes := bytes, file := none, count := t'1, groups := t'2, len := t'3, triggers := t'4, ready := #[] } : Gen.projdb_pages.Pages)
+  let t'5 ← if 0 ≤ (4 : Int) ∧ (4 : Int) ≤ Int.ofNat bytes.size then some (Rs.slice bytes 0 (4 : Int)) else none
+  let mut t'6 : Bool := decide (t'5 = (Gen.projdb_pages.MAGIC (α := α) : (Array Int)))
+  if t'6 then
+    let t'7 ← (Gen.projdb_pages.number (α := α)) bytes (4 : Int)
+    t'6 := decide (t'7 = (Gen.projdb_pages.PAGE (α := α) : Int))
+  let mut t'8 : Bool := t'6
+  if t'8 then
+    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (pages.count * (Gen.projdb_pages.PAGE (α := α) : Int))
+    t'8 := decide (t'9 = pages.len)
+  let valid := t'8 && (decide ((Int.ofNat bytes.size) ≥ (Gen.projdb_pages.Pages.data (α := α) pages)))
+  if valid then some pages else none
+
 @[nospecialize] def Gen.projdb_pages.locate {α : Type} [Num α] (bytes : (Array Int)) : (Option (Gen.outside.File × Int)) := do
   let start := (Gen.outside.address_of (α := α)) bytes
   let t'1 ← Rs.checkedI 0 (2 ^ 64 - 1) (start + (Int.ofNat bytes.size))
@@ -50,22 +68,10 @@ deriving Inhabited, Repr, DecidableEq
   if (first && last) then some (file, offset) else none
 
 @[nospecialize] def Gen.projdb_pages.Pages.parse {α : Type} [Num α] (bytes : (Array Int)) : (Option Gen.projdb_pages.Pages) := do
-  let t'1 ← (Gen.projdb_pages.number (α := α)) bytes (8 : Int)
-  let t'2 ← (Gen.projdb_pages.number (α := α)) bytes (12 : Int)
-  let t'3 ← (Gen.projdb_pages.long (α := α)) bytes (16 : Int)
-  let t'4 ← (Gen.projdb_pages.long (α := α)) bytes (24 : Int)
-  let pages := ({ bytes := bytes, file := (Gen.projdb_pages.locate (α := α)) bytes, count := t'1, groups := t'2, len := t'3, triggers := t'4, ready := #[] } : Gen.projdb_pages.Pages)
-  let t'5 ← if 0 ≤ (4 : Int) ∧ (4 : Int) ≤ Int.ofNat bytes.size then some (Rs.slice bytes 0 (4 : Int)) else none
-  let mut t'6 : Bool := decide (t'5 = (Gen.projdb_pages.MAGIC (α := α) : (Array Int)))
-  if t'6 then
-    let t'7 ← (Gen.projdb_pages.number (α := α)) bytes (4 : Int)
-    t'6 := decide (t'7 = (Gen.projdb_pages.PAGE (α := α) : Int))
-  let mut t'8 : Bool := t'6
-  if t'8 then
-    let t'9 ← Rs.checkedI 0 (2 ^ 64 - 1) (pages.count * (Gen.projdb_pages.PAGE (α := α) : Int))
-    t'8 := decide (t'9 = pages.len)
-  let valid := t'8 && (decide ((Int.ofNat bytes.size) ≥ (Gen.projdb_pages.Pages.data (α := α) pages)))
-  if valid then some pages else none
+  let t'1 ← (Gen.projdb_pages.Pages.in_place (α := α)) bytes
+  let pages := t'1
+  let pages'2 := ({ pages with file := (Gen.projdb_pages.locate (α := α)) bytes } : Gen.projdb_pages.Pages)
+  some pages'2
 
 @[nospecialize] def Gen.projdb_pages.inflate {α : Type} [Num α] (decoder : Gen.outside.DecompressorOxide) (stream : (Array Int)) (out : (Array Int)) (from' : Int) : ((Option Int) × Gen.outside.DecompressorOxide × (Array Int)) := Id.run do
   let mut decoder := decoder

@@ -19,7 +19,9 @@ use crate::grid_file::GridFile;
 use crate::network::{content_range_total, Callbacks, NetworkError, NetworkHandle};
 
 /// Bytes of one chunk, `DOWNLOAD_CHUNK_SIZE` in PROJ 9.9.0.
+// verus-mirror:start chunk_size
 pub(crate) const CHUNK_SIZE: usize = 16384;
+// verus-mirror:end chunk_size
 
 /// The chunks kept for one context, `gridChunkCache.max_size` in PROJ 9.9.0 (300 MB). Past it
 /// the cache is emptied before the next read. PROJ evicts by age, which is not reproduced.
@@ -131,7 +133,9 @@ impl From<crate::network_cache::FileProperties> for Validators {
 const MAX_WHOLE_READS: usize = 3;
 
 /// The most chunks one request asks for (`MAX_CHUNKS` of PROJ).
+// verus-mirror:start max_chunks
 const MAX_CHUNKS: u64 = 64;
+// verus-mirror:end max_chunks
 
 impl RemoteFile {
     pub(crate) fn new(url: &str, callbacks: Callbacks) -> Self {
@@ -287,11 +291,14 @@ impl RemoteFile {
     /// Up to `len` bytes from `offset`, fewer at the end of the file, as PROJ's
     /// `NetworkFile::read`: chunk after chunk, each from memory, then `cache.db`, else downloaded
     /// with the chunks after it ([`Self::fetch`]); the next chunks then come from the cache.
+    // verus-mirror:start remote_read_at
     pub(crate) fn read_at(&mut self, offset: u64, len: usize) -> Result<Vec<u8>, NetworkError> {
         if len == 0 {
             return Ok(Vec::new());
         }
-        let mut left = u64::try_from(len).unwrap_or(u64::MAX);
+        let mut left = u64::try_from(len)
+            .unwrap_or(u64::MAX)
+            .min(u64::MAX - offset);
         if let Some(total) = self.total {
             if offset >= total {
                 return Ok(Vec::new());
@@ -332,6 +339,7 @@ impl RemoteFile {
         }
         Ok(out)
     }
+    // verus-mirror:end remote_read_at
 
     /// The first chunk, as the open of PROJ takes it: whatever the first reply holds of it.
     pub(crate) fn first_chunk(&mut self) -> Result<Vec<u8>, NetworkError> {
@@ -348,6 +356,7 @@ impl RemoteFile {
     /// Whether `piece`, the bytes of the chunk `index`, ends before the byte `until` of the chunk
     /// where the file goes on. The first reply can be such a piece: a grid is opened with what it
     /// holds, and PROJ then never asks for the rest.
+    // verus-mirror:start remote_is_cut
     fn is_cut(&self, index: u64, piece: &[u8], until: u64) -> bool {
         let chunk = chunk_bytes();
         self.total.is_some_and(|total| {
@@ -355,11 +364,13 @@ impl RemoteFile {
             len_u64(piece) < held.min(until)
         })
     }
+    // verus-mirror:end remote_is_cut
 
     /// Asks the callbacks for the chunks `low..=high`, stores them, and returns the bytes read.
     /// The request is whole chunks, past the end of the file too, as PROJ's `NetworkFile::read`
     /// asks it: the callbacks answer with what the file holds. A chunk that starts past the end
     /// is not asked.
+    // verus-mirror:start remote_fetch
     fn fetch(&mut self, low: u64, high: u64) -> Result<Vec<u8>, NetworkError> {
         let chunk = chunk_bytes();
         let start = low.saturating_mul(chunk);
@@ -377,7 +388,7 @@ impl RemoteFile {
         let needed = high.saturating_sub(low).saturating_add(1);
         self.blocks = self.blocks.max(needed);
         // `gNetworkChunkCache.get` looks in memory, then in `cache.db`.
-        let cached_at = (1..self.blocks).find(|&step| {
+        let cached_at = (1..self.blocks.min(MAX_CHUNKS)).find(|&step| {
             let index = low.saturating_add(step);
             self.load_from_disk(index, index);
             self.cache().get(&self.url, index).is_some()
@@ -438,6 +449,7 @@ impl RemoteFile {
         self.keep(low, &data);
         Ok(data)
     }
+    // verus-mirror:end remote_fetch
 
     /// Counts a short reply. PROJ asks nothing more, and a grid replaced by a shorter file
     /// never works again: its old places are past the end of the new one. Here the second one
@@ -584,17 +596,21 @@ impl Drop for RemoteFile {
 }
 
 /// [`CHUNK_SIZE`] as a file offset.
+// verus-mirror:start chunk_bytes
 fn chunk_bytes() -> u64 {
     u64::try_from(CHUNK_SIZE).unwrap_or(u64::MAX)
 }
+// verus-mirror:end chunk_bytes
 
 fn short_reply(url: &str, offset: u64) -> NetworkError {
     NetworkError::ReadRange(format!("{url}: short range reply at offset {offset}"))
 }
 
+// verus-mirror:start len_u64
 fn len_u64(bytes: &[u8]) -> u64 {
     u64::try_from(bytes.len()).unwrap_or(u64::MAX)
 }
+// verus-mirror:end len_u64
 
 /// `Read` and `Seek` over a [`GridFile`] shared with the grid that reads it, so that the TIFF
 /// decoder reads only the ranges it asks for.
@@ -630,6 +646,7 @@ impl RemoteReader {
     }
 
     /// The bytes of the window at the position, up to `len`; `None` when there is no window.
+    // verus-mirror:start window_read
     fn window_read(&mut self, len: usize) -> Option<Vec<u8>> {
         let (start, bytes) = self.window.as_ref()?;
         let from = self
@@ -643,9 +660,11 @@ impl RemoteReader {
             .unwrap_or_default();
         Some(served)
     }
+    // verus-mirror:end window_read
 }
 
 impl Read for RemoteReader {
+    // verus-mirror:start reader_read
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if buf.is_empty() {
             return Ok(0);
@@ -662,6 +681,7 @@ impl Read for RemoteReader {
         self.position = self.position.saturating_add(len_u64(&bytes[..count]));
         Ok(count)
     }
+    // verus-mirror:end reader_read
 }
 
 impl Seek for RemoteReader {

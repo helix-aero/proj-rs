@@ -332,3 +332,7 @@ fn shift_lon(longitude: f64, offset: f64) -> f64 {
     }
     shifted
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_qsc.rs"]
+mod kani_proofs;

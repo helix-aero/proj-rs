@@ -567,6 +567,7 @@ impl Step for EpochShift {
         Ok(self.apply(coord, Sense::Inverse))
     }
 
+    // verus-mirror:start epoch_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         match self.fixed {
@@ -583,7 +584,9 @@ impl Step for EpochShift {
             }
         }
     }
+    // verus-mirror:end epoch_forward_batch
 
+    // verus-mirror:start epoch_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         match self.fixed {
@@ -600,6 +603,7 @@ impl Step for EpochShift {
             }
         }
     }
+    // verus-mirror:end epoch_inverse_batch
 
     fn input_kind(&self) -> IoKind {
         match self.law {
@@ -910,6 +914,10 @@ impl Kernel for WebMerc {
         Ok((x, phi))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_datum_ops.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

@@ -249,6 +249,7 @@ impl Legacy {
 }
 
 /// The default of `Step::forward_batch`, for a step that holds the pipeline stack.
+// verus-mirror:start legacy_one_by_one
 fn one_by_one(
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
@@ -263,6 +264,7 @@ fn one_by_one(
         }
     }
 }
+// verus-mirror:end legacy_one_by_one
 
 impl Legacy {
     /// `datum_forward` and the vertical grid over a slice, step by step.

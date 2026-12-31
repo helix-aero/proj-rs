@@ -104,8 +104,8 @@ theorem x4_read (F : Array ℤ) (Good : RemoteFile α → Prop) (honest : X4Hone
   by_cases past : offset ≥ F.size
   · rw [if_pos past, none' (offset + len) (.inr past)]; exact ⟨s, rfl, hs⟩
   rw [if_neg past, if_pos (by omega)]
-  have lf : Rs.imin ((Except.ok len : Except Unit ℤ).toOption.getD (2 ^ 64 - 1)) (F.size - offset) = min len (F.size - offset) := by
-    unfold Rs.imin Except.toOption; simp only [Option.getD_some]
+  have lf : Rs.imin (Rs.imin ((Except.ok len : Except Unit ℤ).toOption.getD (2 ^ 64 - 1)) (2 ^ 64 - 1 - offset)) (F.size - offset) = min len (F.size - offset) := by
+    unfold Rs.imin Except.toOption; simp only [Option.getD_some]; omega
   rw [lf, Std.Legacy.Range.forIn_eq_forIn_range']
   generalize hf : (fun (x : ℕ) (s : RemoteFile α × ℤ × Array ℤ × ℤ) => _) = f
   have run := x4_until f

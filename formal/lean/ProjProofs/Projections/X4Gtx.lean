@@ -175,6 +175,16 @@ theorem x4_from_gtx_reads (b : Array Int) (set : GridSet ℝ) (h : GridSet.from_
       unfold Rs.checkedI Rs.okOr at hcount
       rw [if_pos ⟨hmul, by omega⟩] at hcount
       injection hcount with e; exact e.symm
+    obtain ⟨fin, hfin, h⟩ := bind_eq_ok h
+    obtain rfl : fin = 40 + count * 4 := by
+      have small : x4_beI b 36 * x4_beI b 32 ≤ (2 ^ 31 - 1) * (2 ^ 31 - 1) :=
+        mul_le_mul (by omega) (by omega) (le_of_lt hrp) (by norm_num)
+      unfold Rs.checkedI Rs.okOr at hfin
+      rw [if_pos ⟨by omega, by omega⟩] at hfin
+      simp only [Option.bind_some] at hfin
+      rw [if_pos ⟨by omega, by omega⟩] at hfin
+      injection hfin with e
+      omega
     obtain ⟨data, hdata, h⟩ := bind_eq_ok h
     have hd : 40 + count * 4 ≤ (b.size : Int) ∧ data = Rs.slice b 40 (40 + count * 4) := by
       unfold Rs.okOr at hdata
@@ -579,8 +589,13 @@ theorem x4_located (set : GridSet ℝ) (r : ℤ) (x y : ℝ) (hn : set.null = fa
       have : (decide (e.west ≤ x) && decide (x ≤ e.east)) = true := by rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq]; exact h
       split_ifs <;> exact this
   have deep : GridSet.deepest set r x y .Strict = r := by
-    unfold GridSet.deepest GridSet.deepest.once
-    rw [hc]; rfl
+    have leaf : GridSet.child_at set r x y .Strict = none := by
+      unfold GridSet.child_at
+      rw [hc]; rfl
+    unfold GridSet.deepest
+    refine LotC.while_inv Rs.loopFuel r _ (· = r) (· = r) (fun _ => 0) rfl (by simp [Rs.loopFuel]) ?_
+    rintro _ s rfl
+    exact .inl ⟨s, by simp only [leaf]; rfl, rfl⟩
   have loc : GridSet.locate set x y .Strict = some (.Grid r) := by
     unfold GridSet.locate
     simp only [hn, hr, ← Array.forIn_toList, List.forIn_cons, inside, deep, Bool.false_eq_true, if_false, if_true]

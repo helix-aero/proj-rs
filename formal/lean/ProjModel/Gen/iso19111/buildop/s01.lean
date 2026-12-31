@@ -44,12 +44,13 @@ namespace ProjModel
   if ((Num.isInfinite left_si) = true) ∧ ((Num.isInfinite right_si) = true) then
     return decide ((!(Num.isSignNegative left_si)) = (!(Num.isSignNegative right_si)))
   let difference := left_si - right_si
-  if (Num.abs difference) ≤ ((2.0e-10 : α) * (Num.abs left_si)) then
+  let tolerance := (2.0e-10 : α) * (Num.max (Num.abs left_si) (Num.abs right_si))
+  if (Num.abs difference) ≤ tolerance then
     return true
   if (Gen.iso19111.model.UnitOfMeasure.kind' (α := α) (Gen.iso19111.model.Measure.unit' (α := α) left)) = Gen.iso19111.model.UnitKind.Angular then
     let turns := Num.round (difference / (Rs.tau : α))
     let residual := difference - (turns * (Rs.tau : α))
-    return decide ((Num.abs residual) ≤ ((2.0e-10 : α) * (Num.max (Num.abs left_si) (Num.abs right_si))))
+    return decide ((Num.abs residual) ≤ tolerance)
   return false
 
 @[nospecialize] def Gen.iso19111.buildop.point_motion_name {α : Type} [Num α] (name : String) (source : (Option α)) (target : (Option α)) : String := Id.run do

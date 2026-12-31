@@ -115,12 +115,12 @@ theorem n5_crs_infos (db : Db) (authority : String) (h : authority.isEmpty = tru
     exact ⟨names, hn, hr i hi⟩
 
 /-- The four numbers of `--bbox` are the west, south, east and north bounds, in this order; a text without exactly four of
-them is refused. -/
+them, or with one that is not finite, is refused. -/
 theorem n5_parse_bbox (text : String) :
     Ens (parse_bbox (α := α) text) fun b => ∃ w s e n, Rs.split text (Rs.pChar ',') = #[w, s, e, n] ∧
       ∃ x y z t : α, Rs.parseF (Rs.trim w) = (.ok x : Except Unit α) ∧ Rs.parseF (Rs.trim s) = (.ok y : Except Unit α) ∧
         Rs.parseF (Rs.trim e) = (.ok z : Except Unit α) ∧ Rs.parseF (Rs.trim n) = (.ok t : Except Unit α) ∧
-        b = model.BoundingBox.new x y z t := by
+        b = model.BoundingBox.new x y z t ∧ Num.isFinite x = true ∧ Num.isFinite y = true ∧ Num.isFinite z = true ∧ Num.isFinite t = true := by
   unfold parse_bbox
   split
   · exact Ens.throw
@@ -140,7 +140,17 @@ theorem n5_parse_bbox (text : String) :
   rcases (Rs.parseF (Rs.trim w) : Except Unit α) with - | x <;> rcases (Rs.parseF (Rs.trim s) : Except Unit α) with - | y <;>
     rcases (Rs.parseF (Rs.trim e) : Except Unit α) with - | z <;> rcases (Rs.parseF (Rs.trim n) : Except Unit α) with - | t <;>
     intro hb <;> try cases hb
-  exact ⟨x, y, z, t, rfl, rfl, rfl, rfl, rfl⟩
+  change (Rs.okOr (Option.filter (fun values : Array α => values.all fun value => Num.isFinite value) (some #[x, y, z, t]))
+    ("Invalid value for option --bbox: " ++ text) >>= _) = _ at hb
+  by_cases f : (#[x, y, z, t].all fun value => Num.isFinite value) = true
+  · rw [show Rs.okOr (Option.filter (fun values : Array α => values.all fun value => Num.isFinite value) (some #[x, y, z, t]))
+        ("Invalid value for option --bbox: " ++ text) = .ok #[x, y, z, t] by rw [Option.filter_some, ite_eq_left f]; rfl] at hb
+    cases hb
+    simp only [List.all_toArray, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at f
+    exact ⟨x, y, z, t, rfl, rfl, rfl, rfl, rfl, f.1, f.2.1, f.2.2.1, f.2.2.2⟩
+  · rw [show Rs.okOr (Option.filter (fun values : Array α => values.all fun value => Num.isFinite value) (some #[x, y, z, t]))
+        ("Invalid value for option --bbox: " ++ text) = .error ("Invalid value for option --bbox: " ++ text) by rw [Option.filter_some, ite_eq_right f]; rfl] at hb
+    cases hb
 
 /-- A CRS has a box exactly when the database gives its four bounds. -/
 theorem n5_crs_box (i : factory.CrsInfo α) :

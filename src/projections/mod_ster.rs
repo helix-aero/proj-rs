@@ -267,3 +267,7 @@ const GS50_S: [Complex; 10] = [
     c(-0.021_647_3, 0.077_664_5),
     c(-0.022_516_1, 0.085_367_3),
 ];
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_mod_ster.rs"]
+mod kani_proofs;

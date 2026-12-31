@@ -1,0 +1,38 @@
+use super::*;
+use crate::kani_support::kernels_never_panic;
+
+impl kani::Arbitrary for Som {
+    fn any() -> Self {
+        Self {
+            a2: kani::any(),
+            a4: kani::any(),
+            b: kani::any(),
+            c1: kani::any(),
+            c3: kani::any(),
+            q: kani::any(),
+            t: kani::any(),
+            u: kani::any(),
+            w: kani::any(),
+            p22: kani::any(),
+            sa: kani::any(),
+            ca: kani::any(),
+            xj: kani::any(),
+            rlm: kani::any(),
+            rlm2: kani::any(),
+            one_es: kani::any(),
+            es: kani::any(),
+            rone_es: kani::any(),
+        }
+    }
+}
+
+kernels_never_panic! {
+    som_place_never_panics_every_f64 => {
+        let som: Som = kani::any();
+        let _ = som.place(kani::any(), kani::any(), kani::any());
+    };
+    #[kani::unwind(6)]
+    som_new_never_panics_every_f64 => {
+        let _ = Som::new(kani::any(), kani::any(), kani::any(), &kani::any());
+    };
+}

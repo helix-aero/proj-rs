@@ -15,6 +15,7 @@ pub(crate) enum Predictor {
 /// Undoes `predictor` in place, row by row: each row is `row_bytes` long, and its samples are
 /// `stride` samples apart (the samples of a pixel when chunky, one when planar). `bits` is the
 /// sample size, and `order` the byte order of the file.
+// verus-mirror:start undo_predictor
 pub(crate) fn undo_predictor(
     out: &mut [u8],
     row_bytes: usize,
@@ -46,7 +47,9 @@ pub(crate) fn undo_predictor(
         }
     }
 }
+// verus-mirror:end undo_predictor
 
+// verus-mirror:start undo_rows
 fn undo_horizontal(row: &mut [u8], stride: usize, size: usize, order: ByteOrder) -> Result<(), ()> {
     if !matches!(size, 2 | 4) || !row.len().is_multiple_of(size) {
         return Err(());
@@ -65,10 +68,12 @@ fn undo_horizontal(row: &mut [u8], stride: usize, size: usize, order: ByteOrder)
     }
     Ok(())
 }
+// verus-mirror:end undo_rows
 
 /// libtiff's `fpAcc` in reverse: a running sum of the bytes `stride` apart over the whole row, then
 /// the byte planes, most significant first, gathered into samples of the file's byte order. The
 /// planes are the same bytes in either order; only the gather differs.
+// verus-mirror:start undo_float
 fn undo_float(row: &mut [u8], stride: usize, size: usize, order: ByteOrder) -> Result<(), ()> {
     if size == 0 || !row.len().is_multiple_of(size) {
         return Err(());
@@ -112,6 +117,11 @@ fn put(bytes: &mut [u8], value: u32, order: ByteOrder) {
         bytes[index] = u8::try_from((value >> shift) & 0xFF).unwrap_or_default();
     }
 }
+// verus-mirror:end undo_float
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/tiff_predictor.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

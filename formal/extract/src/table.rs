@@ -86,10 +86,14 @@ fn thread_locals(m: &syn::ItemMacro) -> Vec<Item> {
     syn::parse2::<Statics>(m.mac.tokens.clone()).map(|s| s.0).unwrap_or_default()
 }
 
-/// Code of a test, which the ledger does not list.
+/// Code of a test or of a Kani harness, which the ledger does not list.
 fn is_test(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|a| {
-        a.path().is_ident("test") || (a.path().is_ident("cfg") && quote::quote!(#a).to_string().contains("test"))
+        a.path().is_ident("test")
+            || (a.path().is_ident("cfg") && {
+                let text = quote::quote!(#a).to_string();
+                text.contains("test") || text.contains("kani")
+            })
     })
 }
 
@@ -104,7 +108,7 @@ pub fn left_out(attrs: &[syn::Attribute]) -> bool {
         a.path().is_ident("test")
             || (a.path().is_ident("cfg") && {
                 let text = quote::quote!(#a).to_string();
-                ["not (simd_lanes)", "not (unix)", "test"]
+                ["not (simd_lanes)", "not (unix)", "test", "kani"]
                     .iter()
                     .any(|t| text.contains(t))
             })

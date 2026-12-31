@@ -37,23 +37,10 @@ theorem q5_push_kid (Q : Node α → Prop) (free : q5_free Q) (S : GridSet α) (
     exact free _ _ _ (h _ hp)
   · exact h k hk
 
-theorem q5_nest (Q : Node α → Prop) (free : q5_free Q) (n : ℕ) : ∀ (S : GridSet α) (p i : Int), q5_each Q S →
-    q5_each Q (GridSet.nest.deep n S p i) := by
-  induction n with
-  | zero => intro S p i _ k hk; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro S p i h
-    show q5_each Q (GridSet.nest.once (GridSet.nest.deep n) S p i)
-    unfold GridSet.nest.once
-    dsimp only
-    split
-    · exact ih _ _ _ h
-    · exact q5_push_kid Q free S p i h
-
 theorem q5_nest_all (Q : Node α → Prop) (free : q5_free Q) (S : GridSet α) (p i : Int) (h : q5_each Q S) :
     q5_each Q (GridSet.nest S p i) := by
-  show q5_each Q (GridSet.nest.deep (Rs.loopFuel + 1) S p i)
-  exact q5_nest Q free _ S p i h
+  unfold GridSet.nest
+  exact q5_push_kid Q free S _ i h
 
 theorem q5_note_root (S : GridSet α) (i : Int) : (GridSet.note_root S i).nodes = S.nodes := by
   unfold GridSet.note_root

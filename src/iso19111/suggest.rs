@@ -278,3 +278,7 @@ fn normalize_longitude(mut x: f64) -> f64 {
     }
     x
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/suggest.rs"]
+mod kani_proofs;

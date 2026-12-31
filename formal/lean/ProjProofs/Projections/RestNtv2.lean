@@ -162,7 +162,7 @@ theorem load_grids [Inhabited α] (bytes : Array Int) (gs : Array (NtvGrid α))
   intro i st t hi0 hi1 hP hf
   obtain ⟨hsize, hall⟩ := hP
   repeat' (split at hf <;> try (cases hf; done))
-  rename_i hdim _ cu hcu _ ru hru _ _ gsn hgs _ len hlen _ _ cw hcw _ rw' hrw _ grid hloop
+  rename_i hdim _ cu hcu _ ru hru _ _ gsn hgs _ len hlen _ fin hfin _ _ cw hcw _ rw' hrw _ grid hloop
   have e1 := castE7 hcw
   have e2 := castE7 hrw
   subst cw rw'
@@ -173,7 +173,7 @@ theorem load_grids [Inhabited α] (bytes : Array Int) (gs : Array (NtvGrid α))
   rcases Array.mem_push.mp hg with hg | hg
   · exact hall g hg
   subst hg
-  have f := fill_nodesE7 (α := α) (data := Rs.slice bytes (st.1 + HEADER (α := α)) (st.1 + HEADER (α := α) + ‹Int›)) (o := order)
+  have f := fill_nodesE7 (α := α) (data := Rs.slice bytes (st.1 + HEADER (α := α)) fin) (o := order)
     (w := _) (h := _) (run := hloop) (hw := Int.le_of_lt hdim.1) (hh := Int.le_of_lt hdim.2)
     (g := ?g) (fg := ?fg) (gs := ?gs)
   case fg =>

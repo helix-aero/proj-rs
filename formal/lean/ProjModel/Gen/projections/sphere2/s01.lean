@@ -428,6 +428,18 @@ namespace ProjModel
   let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) ((Num.sin y'1) / self.n)
   return (x / ((Gen.projections.sphere2.URMFPS_CX (α := α) : α) * (Num.cos y'1)), t'2)
 
+@[nospecialize] def Gen.projections.sphere2.WagnerV.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.WagnerV α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
+  Gen.projections.sphere2.Moll.forward (α := α) self.moll lam ((Gen.projections.sphere2.WAGNER_V_LATITUDE (α := α) : α) * phi)
+
+@[nospecialize] def Gen.projections.sphere2.WagnerV.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.WagnerV α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let EDGE : α := (1.0e-9 : α)
+  let t'1 ← Gen.projections.sphere2.Moll.inverse (α := α) self.moll x y
+  let (lam, reduced) := t'1
+  let phi := reduced / (Gen.projections.sphere2.WAGNER_V_LATITUDE (α := α) : α)
+  if (Num.abs phi) > ((Rs.fracPi2 : α) + EDGE) then
+    throw Gen.engine.TransformError.OutsideDomain
+  return (lam, Rs.clampF phi (-(Rs.fracPi2 : α)) (Rs.fracPi2 : α))
+
 @[nospecialize] def Gen.projections.sphere2.Wink2.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Wink2 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok ((Gen.projections.sphere2.wink2_xy (α := α)) self.cosphi1 lam phi)
 

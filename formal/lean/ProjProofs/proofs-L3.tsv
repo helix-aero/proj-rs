@@ -1,5 +1,6 @@
 file	item	theorem	says
 src/projections/gridshift/mod.rs	GridSet::deepest	ProjModel.Gen.projections.gridshift.GrTree.deepest_spec	from a grid that holds the point, the grid found is reached through children that hold it and no child of it holds it; children listed after parents, at most a million grids
+src/projections/gridshift/mod.rs	GridSet::child_at	ProjModel.Gen.projections.gridshift.GrTree.child_at_eq	the answer is the first child, in the order of the grid, that holds the point with the tolerance of the search; none when no child does
 src/projections/gridshift/mod.rs	GridSet::nest	ProjModel.Gen.projections.gridshift.GrTree.nest_spec	the new grid becomes the child of one grid only, which holds its envelope if the start did, and no child of which holds it; the rest is unchanged
 src/projections/gridshift/mod.rs	GridSet::insert,GridSet::nest,GridSet::note_root	ProjModel.Gen.projections.gridshift.GrTree.insert_tree	insert keeps the tree: every grid is a root or a child exactly once, children after parents, envelopes kept, a child inside its parent when attached by extent
 src/projections/gridshift/mod.rs	GridSet::from_tiff_generic	ProjModel.Gen.projections.gridshift.GrTree.from_tiff_generic_kept	any number of images (at most a million): when the file is accepted, its grids form a sound nested tree

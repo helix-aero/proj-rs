@@ -25,6 +25,8 @@ const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 const DEFAULT_ANGLE_DECIMALS: usize = 10;
 const DEFAULT_DISTANCE_DECIMALS: usize = 4;
+/// `format!` panics past `u16::MAX` decimals.
+const MAX_DECIMALS: usize = 60_000;
 
 pub(crate) fn main() -> ExitCode {
     run_with(std::env::args().collect())
@@ -163,7 +165,9 @@ impl Options {
                         let text = value()?;
                         decimals = Some(
                             text.parse()
-                                .map_err(|_| format!("-d {text} is not a decimal count"))?,
+                                .ok()
+                                .filter(|count| *count <= MAX_DECIMALS)
+                                .ok_or_else(|| format!("-d {text} is not a decimal count"))?,
                         );
                     }
                     'z' => z = Some(number_option('z', &value()?)?),
@@ -214,7 +218,13 @@ impl Options {
                 for (slot, column) in columns.iter_mut().zip(given) {
                     *slot = column;
                 }
-                (columns, columns.iter().max().map_or(1, |last| last + 1))
+                (
+                    columns,
+                    columns
+                        .iter()
+                        .max()
+                        .map_or(1, |last| last.saturating_add(1)),
+                )
             }
         };
         Ok(Self {
@@ -403,6 +413,9 @@ fn emit(output: &mut impl Write, line: &str) -> io::Result<()> {
 fn column(line: &str, number: usize) -> &str {
     let mut rest = line;
     for passed in 0..number {
+        if rest.is_empty() {
+            break;
+        }
         rest = rest.trim_start();
         if passed + 1 < number {
             rest = rest.trim_start_matches(|letter: char| !letter.is_whitespace());
@@ -556,3 +569,7 @@ fn usage() -> &'static str {
      Angular axes are degrees. One x y [z] [t] point per line.\n\
      -o writes the coordinate lines to a file instead of stdout."
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/bin_cct.rs"]
+mod kani_proofs;

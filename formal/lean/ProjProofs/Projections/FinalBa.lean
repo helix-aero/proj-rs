@@ -163,7 +163,7 @@ private theorem moll_step (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
       ∃ phi', (Gen.engine.classic_step f m.toKernel).inverse d = .ok { c with y := phi' } ∧ |phi' - c.y| ≤ 3e-7 ∧
         (|sin c.y| ≤ 0.865 → |phi' - c.y| ≤ 2.0e-14) := by
   obtain ⟨x, y, hF, hX, hI, hb⟩ := step_split params f hf hg _ c d hx hy ok
-  rcases sphere2.Moll.round_trip m _ _ x y cx cy cp hy hl.le h1 hF with ⟨x0, -⟩ | ⟨q, hK, b1, b2⟩
+  rcases sphere2.Moll.round_trip m _ _ x y cx cy cp hy hl.le h1 hF with ⟨x0, -⟩ | ⟨q, hK, b1, b2, -⟩
   · exact .inl (hX ▸ x0)
   · refine .inr ⟨q, ?_, b1, b2⟩
     have hK' : m.toKernel.inverse x y = .ok (lamIn f c.x, q) := hK
@@ -224,25 +224,28 @@ theorem wag4_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
   norm_num at hpi ⊢
   linarith
 
-/-- `+proj=wag5` from the parameters: no condition on the latitude. -/
+/-- `+proj=wag5` from the parameters: no condition on the latitude, which comes back within `1.6e-13` up to the poles. -/
 theorem wag5_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : sphere2.build "wag5" params f = .ok (some st))
     (hg : f.geoc = false) (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2)
     (hl : |lamIn f c.x| < π) (ok : st.forward c = .ok d) :
     (f.to_meter * d.x - f.x0) * f.earth.ra = 0 ∨
-      ∃ phi', st.inverse d = .ok { c with y := phi' } ∧ |phi' - c.y| ≤ 3e-7 ∧
-        (|sin c.y| ≤ 0.865 → |phi' - c.y| ≤ 2.0e-14) := by
+      ∃ phi', st.inverse d = .ok { c with y := phi' } ∧ |phi' - c.y| ≤ 1.6e-13 := by
   have es : st = Gen.engine.classic_step f
-      (sphere2.Moll.toKernel { c_x := 0.90977, c_y := 1.65014, c_p := 3.00896 }) := by
+      (sphere2.WagnerV.toKernel { moll := { c_x := 0.90977, c_y := 1.65014, c_p := 3.00896 } }) := by
     unfold sphere2.build at hb
     simp only [sphere2.step, bind, Except.bind, pure, Except.pure, Except.ok.injEq, Option.some.injEq] at hb
     rw [← hb]
   subst es
   have hpi := pi_gt_d2
-  refine moll_step params f hf hg _ (by norm_num) (by norm_num) (by norm_num) c d hx hy hl ?_ ok
-  refine (mul_le_of_le_one_right (by norm_num) (abs_sin_le_one c.y)).trans ?_
-  norm_num at hpi ⊢
-  linarith
+  obtain ⟨x, y, hF, hX, hI, hb⟩ := step_split params f hf hg _ c d hx hy ok
+  rcases sphere2.WagnerV.round_trip ⟨⟨0.90977, 1.65014, 3.00896⟩⟩ _ _ x y (by norm_num) (by norm_num) (by norm_num) hy hl.le
+    (by norm_num at hpi ⊢; linarith) hF with ⟨x0, -⟩ | ⟨q, hK, b1⟩
+  · exact .inl (hX ▸ x0)
+  · refine .inr ⟨q, ?_, b1⟩
+    have hK' : (sphere2.WagnerV.toKernel ⟨⟨0.90977, 1.65014, 3.00896⟩⟩).inverse x y = .ok (lamIn f c.x, q) := hK
+    rw [hI, hK']
+    simp only [Except.map, hb]
 
 private theorem mono_of_slope {g g' : ℝ → ℝ} {m : ℝ} (m0 : 0 ≤ m) (d : ∀ t, HasDerivAt g (g' t) t)
     (slope : ∀ t, |t| ≤ 1.5709 → m ≤ g' t) (odd : ∀ t, g (-t) = -g t) {t u : ℝ} (ht : |t| ≤ u)

@@ -27,52 +27,41 @@ private theorem ensemble_comm (a b : DatumEnsemble ℝ) : ensemble_equivalent a 
   unfold ensemble_equivalent
   exact same_name_comm _ _
 
-/-- The deformation models of the two datums, when both sides carry one, compare alike in either order. -/
-def DatumsAgree (a b : Option (GeodeticReferenceFrame ℝ)) : Prop :=
-  ∀ f g, a = some f → b = some g → ModelsAgree (geodetic_motion f) (geodetic_motion g)
-
-private theorem anchor_strict_comm (l r : GeographicCRS ℝ) (hm : DatumsAgree l.datum' r.datum') : geographic_anchor l r .Strict = geographic_anchor r l .Strict := by
+private theorem anchor_strict_comm (l r : GeographicCRS ℝ) : geographic_anchor l r .Strict = geographic_anchor r l .Strict := by
   unfold geographic_anchor frame_equivalent
   simp only [id_run, id_pure, id_bind, ne_eq, not_true, if_false]
-  revert hm
-  cases l.datum' <;> cases r.datum' <;> cases l.datum_ensemble <;> cases r.datum_ensemble <;> intro hm <;>
+  cases l.datum' <;> cases r.datum' <;> cases l.datum_ensemble <;> cases r.datum_ensemble <;>
     first
       | (simp only [ensemble_comm]; done)
-      | exact frame_strict_comm _ _ (hm _ _ rfl rfl)
+      | exact frame_strict_comm _ _
 
-/-- Strict equivalence of two geographic CRS does not depend on their order, when their deformation models compare alike. -/
-theorem geographic_strict_comm (l r : GeographicCRS ℝ) (hm : DatumsAgree l.datum' r.datum') : l.is_equivalent_to r = r.is_equivalent_to l := by
+/-- Strict equivalence of two geographic CRS does not depend on their order. -/
+theorem geographic_strict_comm (l r : GeographicCRS ℝ) : l.is_equivalent_to r = r.is_equivalent_to l := by
   unfold Gen.iso19111.model.GeographicCRS.is_equivalent_to Gen.iso19111.model.GeographicCRS.is_equivalent_to_with
     geographic_equivalent
   simp only [id_run, id_pure, id_bind, true_and, ne_eq, reduceCtorEq, not_false_eq_true, true_or, if_true]
-  rw [same_name_comm r.name, extensions_comm r.identified, ← anchor_strict_comm l r hm, cs_axes_match_for, cs_axes_match_for]
+  rw [same_name_comm r.name, extensions_comm r.identified, ← anchor_strict_comm l r, cs_axes_match_for, cs_axes_match_for]
   simp only [id_run, id_pure, if_true]
   rw [cs_axes_comm r.coordinate_system'.axes']
 
-private theorem geodetic_anchor_strict_comm (a b : Option (GeodeticReferenceFrame ℝ) × Option (DatumEnsemble ℝ))
-    (hm : DatumsAgree a.1 b.1) : geodetic_anchor_equivalent a b .Strict = geodetic_anchor_equivalent b a .Strict := by
+private theorem geodetic_anchor_strict_comm (a b : Option (GeodeticReferenceFrame ℝ) × Option (DatumEnsemble ℝ)) :
+    geodetic_anchor_equivalent a b .Strict = geodetic_anchor_equivalent b a .Strict := by
   obtain ⟨a1, a2⟩ := a
   obtain ⟨b1, b2⟩ := b
   unfold geodetic_anchor_equivalent
   cases a1 <;> cases b1 <;> cases a2 <;> cases b2 <;>
     simp only [id_run, id_pure, id_bind, ne_eq, not_true, if_false, ensemble_comm] <;>
-    exact frame_strict_comm _ _ (hm _ _ rfl rfl)
-
-/-- The datum of a geodetic CRS, `none` for an ensemble. -/
-noncomputable def datumOf : GeodeticCRS ℝ → Option (GeodeticReferenceFrame ℝ)
-  | .Geographic c => c.datum'
-  | .Geocentric c => c.datum'
-  | .Spherical c => c.datum
+    exact frame_strict_comm _ _
 
 /-- Nor does it for any pair of geodetic CRS (geographic, geocentric or spherical). -/
-theorem geodetic_strict_comm (l r : GeodeticCRS ℝ) (hm : DatumsAgree (datumOf l) (datumOf r)) :
+theorem geodetic_strict_comm (l r : GeodeticCRS ℝ) :
     geodetic_equivalent l r .Strict = geodetic_equivalent r l .Strict := by
   cases l <;> cases r <;> unfold geodetic_equivalent <;> simp only
-  · exact geographic_strict_comm _ _ hm
-  · rw [same_name_comm, extensions_comm, geodetic_anchor_strict_comm _ _ hm, cs_axes_match_for, cs_axes_match_for]
+  · exact geographic_strict_comm _ _
+  · rw [same_name_comm, extensions_comm, geodetic_anchor_strict_comm _ _, cs_axes_match_for, cs_axes_match_for]
     simp only [id_run, id_pure, if_true]
     rw [cs_axes_comm]
-  · rw [same_name_comm, extensions_comm, geodetic_anchor_strict_comm _ _ hm, cs_axes_match_for, cs_axes_match_for]
+  · rw [same_name_comm, extensions_comm, geodetic_anchor_strict_comm _ _, cs_axes_match_for, cs_axes_match_for]
     simp only [id_run, id_pure, if_true]
     rw [cs_axes_comm]
 
@@ -115,9 +104,9 @@ theorem except_axis_order_not_symmetric (g : GeographicCRS ℝ) (a b : Axis ℝ)
       ∀ x' y' : Axis ℝ, x'.direction' = y'.direction' → x'.unit' = y'.unit' →
       cs_axes_match_for #[x, x'] #[y, y'] .ExceptAxisOrder = true := by
     intro x y hd hu x' y' hd' hu'
-    have p : ∀ v : ℝ, 0 ≤ 1.0e-10 * |v| := fun v => mul_nonneg (by norm_num) (abs_nonneg v)
     unfold cs_axes_match_for
-    simp [hd, hu, hd', hu', p, num_ofScientific]
+    have z : (0 : ℝ) ≤ 1.0e-10 := by norm_num
+    simp [hd, hu, hd', hu', close_si_refl _ (1.0e-10) z]
   have la : l.coordinate_system'.axes' = #[a, b] := haxes
   have ra : r.coordinate_system'.axes' = #[b, a] := rfl
   have le : l.identified.extension_proj4 = some text := rfl

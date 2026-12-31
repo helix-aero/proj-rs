@@ -251,3 +251,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_krovak.rs"]
+mod kani_proofs;

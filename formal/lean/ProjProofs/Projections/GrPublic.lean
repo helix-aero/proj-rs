@@ -277,6 +277,24 @@ theorem values_at_spec (g : Grid α) (n : Node α) (hn : g.node' = some n) (x0 y
   · rw [if_pos c3]
     exact ⟨fun nd h => (by cases h), fun _ => Or.inl c3⟩
   rw [if_neg c3]
+  have start : Filled g n x0 y0 xc yc samples out 0 out Nodata.Absent := by
+    have none_yet : ∀ dy dx s, InWindow xc yc samples.size dy dx s → ¬ slot xc samples.size dy dx s < 0 := by
+      intro dy dx s ⟨a, _, b, _, c, _⟩ h
+      unfold slot at h
+      have := mul_nonneg a hx
+      have := mul_nonneg (show 0 ≤ dy * xc + dx by omega) (show (0 : Int) ≤ samples.size by omega)
+      omega
+    refine ⟨rfl, fun dy dx s w h => absurd h (none_yet _ _ _ w), fun i _ _ => rfl, ?_⟩
+    constructor
+    · intro h; cases h
+    · rintro ⟨dy, dx, s, w, h, _⟩; exact absurd h (none_yet _ _ _ w)
+  by_cases c4 : yc * xc * samples.size = 0
+  · rw [if_pos c4]
+    refine ⟨fun nd h => ?_, fun h => (by cases h)⟩
+    cases h
+    rw [c4]
+    exact ⟨by omega, start⟩
+  rw [if_neg c4]
   simp only [← Array.forIn_toList]
   refine finish g n x0 y0 xc yc samples out (by omega) _ _ (fun _ _ => rfl) (fun _ _ _ => rfl) ?_
   refine id_walk (Rs.rangeI 0 yc).toList _
@@ -336,18 +354,9 @@ theorem values_at_spec (g : Grid α) (n : Node α) (hn : g.node' = some n) (x0 y
           · rw [if_neg nd] at F
             refine ⟨_, if_neg nd, rfl, by rw [next, ← q], ?_⟩
             rw [next, ← q]; exact F
-  · have none_yet : ∀ dy dx s, InWindow xc yc samples.size dy dx s →
-        ¬ slot xc samples.size dy dx s < slot xc samples.size ((0 : Nat) : Int) 0 0 := by
-      intro dy dx s ⟨a, _, b, _, c, _⟩ h
-      unfold slot at h
-      have := mul_nonneg a hx
-      have := mul_nonneg (show 0 ≤ dy * xc + dx by omega) (show (0 : Int) ≤ samples.size by omega)
-      simp at h
-      omega
-    refine ⟨rfl, by simp [slot], rfl, fun dy dx s w h => absurd h (none_yet _ _ _ w), fun i _ _ => rfl, ?_⟩
-    constructor
-    · intro h; cases h
-    · rintro ⟨dy, dx, s, w, h, _⟩; exact absurd h (none_yet _ _ _ w)
+  · refine ⟨rfl, by simp [slot], ?_⟩
+    rw [show slot xc samples.size ((0 : Nat) : Int) 0 0 = 0 by simp [slot]]
+    exact start
 
 /-- The null grid fills the whole window with zeros and says no no-data. -/
 theorem values_at_null (g : Grid α) (hn : g.node' = none) (x0 y0 xc yc : Int) (samples : Array Int)

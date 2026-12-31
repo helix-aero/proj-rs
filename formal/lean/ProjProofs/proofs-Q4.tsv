@@ -1,5 +1,5 @@
 file	item	theorem	says
-src/version.rs	version::compute	ProjModel.Q4Numbers.q4_version_order	The number of a version orders versions as (major, minor, patch) do, when minor and patch are between 0 and 99
+src/version.rs	version::compute	ProjModel.Q4Numbers.q4_version_order	The number of a version orders versions as (major, minor, patch) do, when minor and patch are between 0 and 99 and the number fits 32 bits
 src/version.rs	version::at_least	ProjModel.Q4Numbers.q4_at_least	Yes exactly for the versions that are not after 9.9.1 (minor and patch between 0 and 99)
 src/api/metadata.rs	api::metadata::proj_version,api::metadata::ProjVersion::fmt	ProjModel.Q4Numbers.q4_version_text	The version the API writes is the text of proj_info
 src/proj.rs	proj::port_info	ProjModel.Q4Numbers.q4_version_text	The version the API writes is the text of proj_info

@@ -86,3 +86,7 @@ fn nu(es: f64, sinphi: f64) -> f64 {
 fn rho(es: f64, sinphi: f64) -> f64 {
     (1.0 - es) / (1.0 - es * sinphi * sinphi).powf(1.5)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_col_urban.rs"]
+mod kani_proofs;

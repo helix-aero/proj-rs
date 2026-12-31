@@ -67,3 +67,7 @@ impl Kernel for Ccon {
         Ok((lam, phi))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_ccon.rs"]
+mod kani_proofs;

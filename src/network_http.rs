@@ -374,6 +374,7 @@ fn split_http(raw: &[u8]) -> Option<HttpReply> {
     })
 }
 
+// verus-mirror:start http_decode_chunks
 fn decode_chunks(mut bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     loop {
@@ -399,6 +400,7 @@ fn decode_chunks(mut bytes: &[u8]) -> Option<Vec<u8>> {
         bytes = &bytes[2..];
     }
 }
+// verus-mirror:end http_decode_chunks
 
 pub(crate) fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
     headers

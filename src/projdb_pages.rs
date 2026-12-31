@@ -24,9 +24,11 @@ use miniz_oxide::inflate::core::{decompress, DecompressorOxide};
 use miniz_oxide::inflate::TINFLStatus;
 
 const MAGIC: &[u8; 4] = b"PRJ2";
+// verus-mirror:start pages_sizes
 const HEADER: usize = 32;
 /// Page size, the only one the packer writes.
 const PAGE: usize = 4096;
+// verus-mirror:end pages_sizes
 /// The longest dictionary, `DICTIONARY` of the packer.
 const DICTIONARY: usize = 8192;
 /// The longest stream of a page or a group, `STREAM` of the packer.
@@ -62,6 +64,16 @@ struct Group {
 
 impl Pages {
     pub(crate) fn parse(bytes: &'static [u8]) -> Option<Self> {
+        let pages = Self::in_place(bytes)?;
+        #[cfg(target_os = "linux")]
+        let pages = Self {
+            file: locate(bytes),
+            ..pages
+        };
+        Some(pages)
+    }
+
+    fn in_place(bytes: &'static [u8]) -> Option<Self> {
         let number = |at: usize| usize::try_from(read_u32(bytes, at)?).ok();
         let long = |at: usize| {
             let raw = bytes.get(at..at + 8)?;
@@ -70,7 +82,7 @@ impl Pages {
         let pages = Self {
             bytes,
             #[cfg(target_os = "linux")]
-            file: locate(bytes),
+            file: None,
             count: number(8)?,
             groups: number(12)?,
             len: long(16)?,
@@ -90,6 +102,7 @@ impl Pages {
     }
 
     /// Fill `out` with the bytes of the database from `offset` on.
+    // verus-mirror:start pages_read
     pub(crate) fn read(&self, mut offset: usize, mut out: &mut [u8]) -> Option<()> {
         while !out.is_empty() {
             let (index, inside) = (offset / PAGE, offset % PAGE);
@@ -107,6 +120,7 @@ impl Pages {
         }
         Some(())
     }
+    // verus-mirror:end pages_read
 
     /// The whole database.
     pub(crate) fn whole(&self) -> Option<Vec<u8>> {
@@ -187,6 +201,7 @@ impl Pages {
     }
 
     /// Entry `index` of the table: a group, and the range of the stream in `bytes`.
+    // verus-mirror:start pages_entry
     fn entry(&self, index: usize) -> Option<(usize, usize, usize)> {
         let entry = |index: usize| {
             let raw = usize::try_from(read_u32(self.bytes, HEADER + 4 * index)?).ok()?;
@@ -195,11 +210,14 @@ impl Pages {
         let ((group, from), (_, to)) = (entry(index)?, entry(index + 1)?);
         Some((group, from, to))
     }
+    // verus-mirror:end pages_entry
 
     /// The first stream, after the table.
+    // verus-mirror:start pages_data
     fn data(&self) -> usize {
         HEADER + 4 * (self.count + 2 * self.groups + 2)
     }
+    // verus-mirror:end pages_data
 
     /// `bytes[from..to]`, read from the executable file when there is one.
     fn stream<'a>(&self, from: usize, to: usize, scratch: &'a mut [u8]) -> Option<&'a [u8]> {
@@ -231,6 +249,7 @@ impl Group {
 
 /// The cell pointers of a b-tree page, stored as the sizes they imply: `btree::filter` of the
 /// packer is the inverse. `out` is a copy of `page`.
+// verus-mirror:start unfilter
 fn unfilter(index: usize, page: &[u8], out: &mut [u8]) -> Option<()> {
     let start = if index == 0 { 100 } else { 0 };
     let array = match page[start] {
@@ -249,6 +268,7 @@ fn unfilter(index: usize, page: &[u8], out: &mut [u8]) -> Option<()> {
     }
     Some(())
 }
+// verus-mirror:end unfilter
 
 /// Decompress the end of a stream into `out[from..]`; the bytes before are its dictionary.
 fn inflate(
@@ -267,10 +287,12 @@ fn inflate_whole(stream: &[u8], out: &mut [u8]) -> Option<()> {
     (written == out.len()).then_some(())
 }
 
+// verus-mirror:start pages_read_u32
 fn read_u32(bytes: &[u8], at: usize) -> Option<u32> {
     let raw = bytes.get(at..at + 4)?;
     Some(u32::from_le_bytes(raw.try_into().ok()?))
 }
+// verus-mirror:end pages_read_u32
 
 #[cfg(target_os = "linux")]
 /// The file mapped under `bytes`, and the offset of `bytes[0]` in it. The first and last page
@@ -325,6 +347,10 @@ fn locate(bytes: &'static [u8]) -> Option<(File, u64)> {
         && buffer == bytes[bytes.len() - page..];
     (first && last).then_some((file, offset))
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/projdb_pages.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

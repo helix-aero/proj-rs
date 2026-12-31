@@ -1923,7 +1923,7 @@ fn read_user_object(
     if let Some(db) = db {
         // An OGC CRS URL contains colons, so it must be tried before `AUTH:CODE`.
         if is_ogc_crs_url(text) {
-            return import_ogc_crs_url(text, db).map(UserObject::Crs);
+            return import_ogc_crs_url(text, db, MAX_COMPOUND_URL_LEVELS).map(UserObject::Crs);
         }
         if let Some(crs) = crs_from_authority_code(text, db)? {
             return Ok(UserObject::Crs(crs));
@@ -2688,9 +2688,15 @@ fn is_ogc_crs_url(text: &str) -> bool {
         .any(|prefix| text.starts_with(prefix))
 }
 
+const MAX_COMPOUND_URL_LEVELS: usize = 16;
+
 /// OGC Best Practice 11-135: `http://www.opengis.net/def/crs/AUTH/version/code`
 /// and a `crs-compound` query of those URLs.
-fn import_ogc_crs_url(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryError> {
+fn import_ogc_crs_url(
+    text: &str,
+    db: &DatabaseContext,
+    levels: usize,
+) -> Result<Crs, FactoryError> {
     let Some(prefix) = OGC_CRS_URL_PREFIXES
         .iter()
         .find(|prefix| text.starts_with(*prefix))
@@ -2703,6 +2709,9 @@ fn import_ogc_crs_url(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryEr
         .first()
         .is_some_and(|part| part.starts_with("-compound?"))
     {
+        let levels = levels
+            .checked_sub(1)
+            .ok_or_else(|| FactoryError::Invalid("too many nesting levels".to_owned()))?;
         let query = text.split_once('?').map(|(_, query)| query).unwrap_or("");
         let mut keyed = std::collections::BTreeMap::new();
         for part in query.split('&') {
@@ -2720,7 +2729,7 @@ fn import_ogc_crs_url(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryEr
             let Some(url) = keyed.get(&index) else {
                 return Err(FactoryError::Invalid("invalid OGC CRS URL".to_owned()));
             };
-            let component = import_ogc_crs_url(url, db)?;
+            let component = import_ogc_crs_url(url, db, levels)?;
             if !name.is_empty() {
                 name.push_str(" + ");
             }
@@ -3607,3 +3616,7 @@ fn auto_unit(code: i32) -> Result<UnitOfMeasure, FactoryError> {
         _ => Err(wms_invalid()),
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/json_tokens.rs"]
+mod kani_proofs;

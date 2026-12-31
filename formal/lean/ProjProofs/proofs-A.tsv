@@ -32,7 +32,9 @@ src/projections/simple.rs	Wink1::forward, Wink1::inverse	ProjModel.Gen.projectio
 src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.sinusoidal_round_trip	sinu on the sphere: inverse(forward(p)) = p for |phi| < pi/2
 src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.round_trip	m > 0, n >= 1: longitude exact, latitude within 3e-7, 2e-14 where |sin phi| <= 0.865
 src/projections/sphere2.rs	GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.area	equal area, exactly, for every m > 0 and n > 0
-src/projections/sphere2.rs	Moll::forward, Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.round_trip	the pole, or longitude exact and latitude within 3e-7, 2e-14 where |sin phi| <= 0.865
+src/projections/sphere2.rs	Moll::forward, Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.round_trip	the pole, or longitude exact and latitude within 3e-7, 2e-14 where |sin phi| <= 0.865, and its sine within 1e-14
+src/projections/sphere2.rs	WagnerV::forward, WagnerV::inverse	ProjModel.Gen.projections.sphere2.WagnerV.round_trip	the tip of the map, or longitude exact and latitude within 1.6e-13 up to the poles, which the inverse accepts
+src/projections/sphere2.rs	WagnerV::forward	ProjModel.Gen.projections.sphere2.WagnerV.area_scale	the scale of the areas of the equation of Wagner V is cos(0.8855 phi)/cos(phi), and 1 on the equator within 1e-5
 src/projections/sphere2.rs	Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.inverse_in_map	|lam| <= pi for every answer; the edge of the map is answered (PROJ 9.9.1 refuses it)
 src/projections/sphere2.rs	Moll::inverse	ProjModel.Gen.projections.sphere2.Moll.area	equal area, scale 4 / (c_x c_y c_p)
 src/projections/sphere2.rs	Goode::forward, Goode::inverse	ProjModel.Gen.projections.sphere2.Goode.round_trip_low	inverse(forward(p)) = p on the sinusoidal part

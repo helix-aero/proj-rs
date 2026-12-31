@@ -967,8 +967,8 @@ fn has_d_prefix(name: &str) -> bool {
 }
 
 fn starts_unknown_based(name: &str) -> bool {
-    name.len() >= UNKNOWN_BASED_ON.len()
-        && name[..UNKNOWN_BASED_ON.len()].eq_ignore_ascii_case(UNKNOWN_BASED_ON)
+    name.get(..UNKNOWN_BASED_ON.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(UNKNOWN_BASED_ON))
 }
 
 fn owning_frame(crs: &GeodeticCRS) -> Option<GeodeticReferenceFrame> {
@@ -1674,3 +1674,7 @@ fn promoted_properties(source: &Identified) -> Identified {
     };
     identified
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/identify.rs"]
+mod kani_proofs;

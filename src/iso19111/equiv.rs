@@ -1083,8 +1083,8 @@ pub(crate) fn ellipsoid_equivalent_criterion(
     if !strict && (left.name() == CLARKE_1880_MOD || right.name() == CLARKE_1880_MOD) {
         let major = left.semi_major_axis().si_value();
         let flattening = left.inverse_flattening();
-        return (major - right.semi_major_axis().si_value()).abs() < 1e-8 * major.abs()
-            && (flattening - right.inverse_flattening()).abs() < 1e-5 * flattening.abs();
+        return close_si(major, right.semi_major_axis().si_value(), 1e-8)
+            && close_si(flattening, right.inverse_flattening(), 1e-5);
     }
     if !measure_equivalent(left.semi_major_axis(), right.semi_major_axis(), criterion) {
         return false;
@@ -1130,13 +1130,14 @@ fn measure_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) -
     }
 }
 
-/// Two SI values equal to `max_relative_error` of the first one. Infinite values are equal when
-/// they have the same sign, as `Measure::_isEquivalentTo` does.
-fn close_si(left: f64, right: f64, max_relative_error: f64) -> bool {
+/// Two SI values equal to `max_relative_error` of the larger one, so that the order of the two does not
+/// count (`Measure::_isEquivalentTo` takes the first one). Infinite values are equal when they have the
+/// same sign.
+pub(super) fn close_si(left: f64, right: f64, max_relative_error: f64) -> bool {
     if left.is_infinite() && right.is_infinite() {
         return left * right > 0.0;
     }
-    (left - right).abs() <= max_relative_error * left.abs()
+    (left - right).abs() <= max_relative_error * left.abs().max(right.abs())
 }
 
 /// Two datum ensembles are equivalent when their names are. PROJ's `DatumEnsemble` has no
@@ -1223,12 +1224,12 @@ fn axes_direction_and_unit(left: &CoordinateSystem, right: &CoordinateSystem) ->
     std::mem::discriminant(left) == std::mem::discriminant(right)
         && left_axes.len() == right_axes.len()
         && left_axes.iter().zip(right_axes).all(|(left, right)| {
-            let (left_si, right_si) = (
-                left.unit().conversion_to_si(),
-                right.unit().conversion_to_si(),
-            );
             left.direction() == right.direction()
-                && (left_si - right_si).abs() <= 1e-10 * left_si.abs()
+                && close_si(
+                    left.unit().conversion_to_si(),
+                    right.unit().conversion_to_si(),
+                    1e-10,
+                )
         })
 }
 
@@ -1279,12 +1280,12 @@ fn cs_axes_match_for(left: &[Axis], right: &[Axis], criterion: Equivalence) -> b
     }
     left.len() == right.len()
         && left.iter().zip(right).all(|(left, right)| {
-            let (left_si, right_si) = (
-                left.unit().conversion_to_si(),
-                right.unit().conversion_to_si(),
-            );
             left.direction() == right.direction()
-                && (left_si - right_si).abs() <= 1e-10 * left_si.abs()
+                && close_si(
+                    left.unit().conversion_to_si(),
+                    right.unit().conversion_to_si(),
+                    1e-10,
+                )
         })
 }
 
@@ -1503,37 +1504,42 @@ pub fn equivalent_name_bigger_differences(left: &str, right: &str) -> bool {
 
 /// `Identifier::isEquivalentName(left, right, biggerDifferencesAllowed)` (`metadata.cpp`). The
 /// reading of `19dd` as `dd` is in both comparisons; `zone`, `height` and `north`/`south` are
-/// read only in the bigger one.
+/// read only in the bigger one. The reading in step of PROJ depends on which name comes first, here the
+/// names are read in both orders: `A` is `B` when `B` is `A`.
 pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComparison) -> bool {
-    let bigger = comparison == NameComparison::BiggerDifferences;
     // C reads the names of PROJ: they end at the first NUL.
-    let a: Vec<char> = left.chars().take_while(|ch| *ch != '\0').collect();
-    let b: Vec<char> = right.chars().take_while(|ch| *ch != '\0').collect();
+    let left: Vec<char> = left.chars().take_while(|ch| *ch != '\0').collect();
+    let right: Vec<char> = right.chars().take_while(|ch| *ch != '\0').collect();
+    read_in_step(&left, &right, comparison) || read_in_step(&right, &left, comparison)
+}
+
+fn read_in_step(a: &[char], b: &[char], comparison: NameComparison) -> bool {
+    let bigger = comparison == NameComparison::BiggerDifferences;
     let at = |text: &[char], idx: usize| text.get(idx).copied().unwrap_or('\0');
     let (mut i, mut j) = (0usize, 0usize);
     let (mut last_a, mut last_b) = ('\0', '\0');
     while i < a.len() || j < b.len() {
-        let mut ca = lower_ascii(at(&a, i));
-        let mut cb = lower_ascii(at(&b, j));
-        if ca == ' ' && at(&a, i + 1) == '+' && at(&a, i + 2) == ' ' && at(&a, i + 3) != '\0' {
+        let mut ca = lower_ascii(at(a, i));
+        let mut cb = lower_ascii(at(b, j));
+        if ca == ' ' && at(a, i + 1) == '+' && at(a, i + 2) == ' ' && at(a, i + 3) != '\0' {
             i += 3;
             continue;
         }
-        if cb == ' ' && at(&b, j + 1) == '+' && at(&b, j + 2) == ' ' && at(&b, j + 3) != '\0' {
+        if cb == ' ' && at(b, j + 1) == '+' && at(b, j + 2) == ' ' && at(b, j + 3) != '\0' {
             j += 3;
             continue;
         }
-        if matches_at(&a, i, "_IntlFeet")
-            && at(&a, i + 9) == '\0'
-            && matches_at(&b, j, "_Feet")
-            && at(&b, j + 5) == '\0'
+        if matches_at(a, i, "_IntlFeet")
+            && at(a, i + 9) == '\0'
+            && matches_at(b, j, "_Feet")
+            && at(b, j + 5) == '\0'
         {
             return true;
         }
-        if matches_at(&a, i, "_Feet")
-            && at(&a, i + 5) == '\0'
-            && matches_at(&b, j, "_IntlFeet")
-            && at(&b, j + 9) == '\0'
+        if matches_at(a, i, "_Feet")
+            && at(a, i + 5) == '\0'
+            && matches_at(b, j, "_IntlFeet")
+            && at(b, j + 9) == '\0'
         {
             return true;
         }
@@ -1547,9 +1553,9 @@ pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComp
         }
         if ca == '1'
             && !last_a.is_ascii_digit()
-            && at(&a, i + 1) == '9'
-            && is_digit_at(&a, i + 2)
-            && is_digit_at(&a, i + 3)
+            && at(a, i + 1) == '9'
+            && is_digit_at(a, i + 2)
+            && is_digit_at(a, i + 3)
         {
             i += 2;
             last_a = '9';
@@ -1557,30 +1563,30 @@ pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComp
         }
         if cb == '1'
             && !last_b.is_ascii_digit()
-            && at(&b, j + 1) == '9'
-            && is_digit_at(&b, j + 2)
-            && is_digit_at(&b, j + 3)
+            && at(b, j + 1) == '9'
+            && is_digit_at(b, j + 2)
+            && is_digit_at(b, j + 3)
         {
             j += 2;
             last_b = '9';
             continue;
         }
         if bigger {
-            let zone_a = skip_word(ca, &a, &mut i, "zone");
-            let zone_b = skip_word(cb, &b, &mut j, "zone");
+            let zone_a = skip_word(ca, a, &mut i, "zone");
+            let zone_b = skip_word(cb, b, &mut j, "zone");
             if zone_a || zone_b {
                 continue;
             }
-            let height_a = skip_word(ca, &a, &mut i, "height");
-            let height_b = skip_word(cb, &b, &mut j, "height");
+            let height_a = skip_word(ca, a, &mut i, "height");
+            let height_b = skip_word(cb, b, &mut j, "height");
             if height_a || height_b {
                 continue;
             }
-            if !shorten_word(ca, &a, &mut i, "north") {
-                shorten_word(ca, &a, &mut i, "south");
+            if !shorten_word(ca, a, &mut i, "north") {
+                shorten_word(ca, a, &mut i, "south");
             }
-            if !shorten_word(cb, &b, &mut j, "north") {
-                shorten_word(cb, &b, &mut j, "south");
+            if !shorten_word(cb, b, &mut j, "north") {
+                shorten_word(cb, b, &mut j, "south");
             }
         }
         if let Some(replacement) = accent_ascii(ca) {
@@ -1814,13 +1820,12 @@ pub(crate) fn ellipsoid_parameters_match(left: &Ellipsoid, right: &Ellipsoid) ->
     let other = right.inverse_flattening();
     // `Ellipsoid::_isEquivalentTo` (datum.cpp:1112): "Clarke 1880 mod." is compared laxly.
     if left.name() == "Clarke 1880 mod." || right.name() == "Clarke 1880 mod." {
-        return (major - other_major).abs() < 1e-8 * major.abs()
-            && (flattening - other).abs() < 1e-5 * flattening.abs();
+        return close_si(major, other_major, 1e-8) && close_si(flattening, other, 1e-5);
     }
-    if (major - other_major).abs() > 1e-10 * major.abs() {
+    if !close_si(major, other_major, 1e-10) {
         return false;
     }
-    let scale = flattening.abs().max(1.0);
+    let scale = flattening.abs().max(other.abs()).max(1.0);
     (flattening - other).abs() <= 1e-10 * scale
 }
 
@@ -1850,10 +1855,13 @@ pub(crate) fn directions_and_units(left: &[Axis], right: &[Axis]) -> bool {
 }
 
 fn direction_and_unit(left: &Axis, right: &Axis) -> bool {
-    let scale = left.unit().conversion_to_si().abs();
     left.direction() == right.direction()
         && left.unit().kind() == right.unit().kind()
-        && (left.unit().conversion_to_si() - right.unit().conversion_to_si()).abs() <= 1e-10 * scale
+        && close_si(
+            left.unit().conversion_to_si(),
+            right.unit().conversion_to_si(),
+            1e-10,
+        )
 }
 
 pub(crate) fn same_epoch(left: Option<f64>, right: Option<f64>) -> bool {
@@ -1878,9 +1886,25 @@ fn proj_extensions_equivalent(left: &str, right: &str) -> bool {
     options(left) == options(right)
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/equiv_words.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod bigger_differences_tests {
-    use super::equivalent_name_bigger_differences;
+    use super::{close_si, equivalent_name_bigger_differences};
+
+    #[test]
+    fn the_order_of_two_names_or_values_does_not_count() {
+        for (left, right) in [("x _IntlFeet", "x_Feet"), ("x_Feet", "x _IntlFeet")] {
+            assert!(equivalent_name_bigger_differences(left, right), "{left}");
+        }
+        let (near, far) = (1.0 - 2f64.powi(-10), 1.0);
+        assert!(close_si(far, near, 2f64.powi(-10)));
+        assert!(close_si(near, far, 2f64.powi(-10)));
+        assert!(!close_si(near, far, 2f64.powi(-11)));
+        assert!(!close_si(far, near, 2f64.powi(-11)));
+    }
 
     #[test]
     fn height_and_zone_words_are_ignored() {

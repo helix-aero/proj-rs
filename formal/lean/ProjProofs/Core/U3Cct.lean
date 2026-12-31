@@ -441,10 +441,15 @@ def u3_from : Nat → List Char → List Char
   | 1, l => l.dropWhile Rs.isWs
   | n + 2, l => u3_from (n + 1) ((l.dropWhile Rs.isWs).dropWhile fun c => !Rs.isWs c)
 
+theorem u3_from_nil : ∀ n, u3_from n [] = []
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 => u3_from_nil (n + 1)
+
 /-- `column` gives the line from its field `number` on, whole to its end; from 0 or less, the whole line. -/
 theorem u3_column (line : String) (number : Int) : Gen.bin.cct.column (α := α) line number = String.ofList (u3_from number.toNat line.toList) := by
   have g : ∀ (n k : Nat) (s : String), Id.run (forIn (Rs.rangeI k (k + n : Nat)) s fun passed (r : String) =>
-      (if passed + 1 < ((k + n : Nat) : Int) then ForInStep.yield (Rs.trimStartMatches (Rs.trimStart r) (Rs.pFn fun letter => !Rs.isWs letter))
+      (if r.isEmpty = true then ForInStep.done r else if passed + 1 < ((k + n : Nat) : Int) then ForInStep.yield (Rs.trimStartMatches (Rs.trimStart r) (Rs.pFn fun letter => !Rs.isWs letter))
         else ForInStep.yield (Rs.trimStart r) : Id (ForInStep String))) = String.ofList (u3_from n s.toList) := by
     intro n
     induction n with
@@ -452,6 +457,12 @@ theorem u3_column (line : String) (number : Int) : Gen.bin.cct.column (α := α)
     | succ n ih =>
       intro k s
       rw [rangeI_cons _ _ (by omega), ← Array.forIn_toList, Array.toList_append, List.cons_append, List.nil_append, List.forIn_cons]
+      by_cases empty : s.isEmpty = true
+      · rw [ite_eq_left empty]
+        obtain rfl := String.isEmpty_iff.1 empty
+        rw [show "".toList = [] from rfl, u3_from_nil]
+        rfl
+      rw [ite_eq_right empty]
       cases n with
       | zero =>
         rw [ite_eq_right (by omega)]

@@ -1,4 +1,4 @@
-import ProjProofs.Reals
+import ProjProofs.LemmasC
 import ProjModel.Gen.projections.gridshift.s06
 
 /-! # The tree of grids of a set: where a point is looked for, where a new grid goes -/
@@ -29,12 +29,10 @@ inductive Descent (S : GridSet α) (m : Eps) (x y : α) : Int → Int → Prop
   | here (i : Int) : Descent S m x y i i
   | down (i c j : Int) : c ∈ kids S i → holds S m x y c = true → Descent S m x y c j → Descent S m x y i j
 
-theorem deepest_once (rec' : GridSet α → Int → α → α → Eps → Int) (S : GridSet α) (i : Int) (x y : α) (m : Eps) :
-    GridSet.deepest.once rec' S i x y m
-      = match (kids S i).toList.find? (holds S m x y) with
-        | some c => rec' S c x y m
-        | none => i := by
-  unfold GridSet.deepest.once kids
+/-- The step down: the first child, in the order of the grid, that holds the point. -/
+theorem child_at_eq (S : GridSet α) (i : Int) (x y : α) (m : Eps) :
+    GridSet.child_at S i x y m = (kids S i).toList.find? (holds S m x y) := by
+  unfold GridSet.child_at kids
   rw [← Array.forIn_toList]
   cases m <;>
   induction (Rs.idx S.nodes i).children.toList with
@@ -53,6 +51,12 @@ theorem deepest_once (rec' : GridSet α → Int → α → α → Eps → Int) (
       simp only [h', Bool.false_eq_true, if_false]
       exact ih
 
+theorem Descent.last {S : GridSet α} {m : Eps} {x y : α} {i j c : Int} (d : Descent S m x y i j) (hc : c ∈ kids S j)
+    (h : holds S m x y c = true) : Descent S m x y i c := by
+  induction d with
+  | here i => exact .down i c c hc h (.here c)
+  | down i k j hk hh _ ih => exact .down i k c hk hh (ih hc)
+
 /-- What a search from grid `i` ends on: a grid of the set, reached from `i` through children that hold the point,
 none of whose own children holds it. -/
 structure Found (S : GridSet α) (m : Eps) (x y : α) (i r : Int) : Prop where
@@ -61,33 +65,26 @@ structure Found (S : GridSet α) (m : Eps) (x y : α) (i r : Int) : Prop where
   inside : r < S.nodes.size
   finest : ∀ c ∈ kids S r, holds S m x y c = false
 
-theorem deepest_deep (S : GridSet α) (ord : Ordered S) (m : Eps) (x y : α) (n : ℕ) :
-    ∀ i : Int, 0 ≤ i → i < S.nodes.size → S.nodes.size - i ≤ n →
-      Found S m x y i (GridSet.deepest.deep n S i x y m) := by
-  induction n with
-  | zero => intro i _ h1 h2; omega
-  | succ n ih =>
-    intro i h0 h1 h2
-    show Found S m x y i (GridSet.deepest.once (GridSet.deepest.deep n) S i x y m)
-    rw [deepest_once]
-    cases h : (kids S i).toList.find? (holds S m x y) with
-    | none =>
-      refine ⟨.here i, le_refl _, h1, fun c hc => ?_⟩
-      have := List.find?_eq_none.mp h c (by simpa using hc)
-      simpa using this
-    | some c =>
-      have hc : c ∈ kids S i := by simpa using List.mem_of_find?_eq_some h
-      have hh : holds S m x y c = true := List.find?_some h
-      obtain ⟨o1, o2⟩ := ord i h0 h1 c hc
-      obtain ⟨a, b, d, e⟩ := ih c (by omega) o2 (by omega)
-      exact ⟨.down i c _ hc hh a, by show i ≤ GridSet.deepest.deep n S c x y m; omega, d, e⟩
-
 /-- **The grid found under a grid is the finest on its way down**: it is reached from it through children that hold the
 point, it is a grid of the set, and none of its own children holds the point. -/
 theorem deepest_spec (S : GridSet α) (ord : Ordered S) (size : S.nodes.size ≤ Rs.loopFuel) (m : Eps) (x y : α) (i : Int)
     (h0 : 0 ≤ i) (h1 : i < S.nodes.size) :
-    Found S m x y i (GridSet.deepest S i x y m) :=
-  deepest_deep S ord m x y (Rs.loopFuel + 1) i h0 h1 (by omega)
+    Found S m x y i (GridSet.deepest S i x y m) := by
+  unfold GridSet.deepest
+  refine LotC.while_inv Rs.loopFuel i _ (fun s => Descent S m x y i s ∧ i ≤ s ∧ s < S.nodes.size) (Found S m x y i)
+    (fun s => (S.nodes.size - 1 - s).toNat) ⟨.here i, le_refl _, h1⟩ (by omega) ?_
+  rintro _ s ⟨d, a, b⟩
+  dsimp only
+  rw [child_at_eq]
+  cases h : (kids S s).toList.find? (holds S m x y) with
+  | none =>
+    refine .inl ⟨s, rfl, d, a, b, fun c hc => ?_⟩
+    have := List.find?_eq_none.mp h c (by simpa using hc)
+    simpa using this
+  | some c =>
+    have hc : c ∈ kids S s := by simpa using List.mem_of_find?_eq_some h
+    obtain ⟨o1, o2⟩ := ord s (by omega) b c hc
+    exact .inr ⟨c, rfl, ⟨d.last hc (List.find?_some h), by omega, o2⟩, by omega⟩
 
 theorem Descent.holds_last {S : GridSet α} {m : Eps} {x y : α} {i j : Int} (d : Descent S m x y i j)
     (h : holds S m x y i = true) : holds S m x y j = true := by
@@ -104,37 +101,32 @@ def pushKid (S : GridSet α) (p id' : Int) : GridSet α :=
 /-- The envelope of `c` holds that of `i`. -/
 def around (S : GridSet α) (i c : Int) : Bool := Extent.contains (Rs.idx S.nodes c).extent (Rs.idx S.nodes i).extent
 
-theorem nest_once (rec' : GridSet α → Int → Int → GridSet α) (S : GridSet α) (p i : Int) :
-    GridSet.nest.once rec' S p i
-      = match (kids S p).find? (around S i) with
-        | some c => rec' S c i
-        | none => pushKid S p i := by
-  unfold GridSet.nest.once
-  have e : (Rs.idx S.nodes p).children.find?
-      (fun child => (Rs.idx S.nodes child).extent.contains (Rs.idx S.nodes i).extent) = (kids S p).find? (around S i) := rfl
-  simp only [e]
-  cases (kids S p).find? (around S i) <;> rfl
+/-- One step down towards the grid that takes the new one, or the end of the way. -/
+def nestStep (S : GridSet α) (i s : Int) : Id (ForInStep Int) :=
+  match (kids S s).find? (around S i) with
+  | some c => pure (.yield c)
+  | _ => pure (.done s)
 
-theorem nest_deep (S : GridSet α) (i : Int)
-    (ord : ∀ p : Int, 0 ≤ p → p < i → ∀ c ∈ kids S p, p < c ∧ c < i) (n : ℕ) :
-    ∀ p : Int, 0 ≤ p → p < i → i - p ≤ n →
-      ∃ q : Int, p ≤ q ∧ q < i ∧ GridSet.nest.deep n S p i = pushKid S q i ∧
-        (around S i p = true → around S i q = true) ∧ ∀ c ∈ kids S q, around S i c = false := by
-  induction n with
-  | zero => intro p _ h1 h2; omega
-  | succ n ih =>
-    intro p h0 h1 h2
-    show ∃ q : Int, p ≤ q ∧ q < i ∧ GridSet.nest.once (GridSet.nest.deep n) S p i = pushKid S q i ∧ _
-    rw [nest_once]
-    cases h : (kids S p).find? (around S i) with
-    | none =>
-      exact ⟨p, le_refl _, h1, rfl, id, fun c hc => by simpa using Array.find?_eq_none.mp h c hc⟩
-    | some c =>
-      have hc : c ∈ kids S p := Array.mem_of_find?_eq_some h
-      have hh : around S i c = true := Array.find?_some h
-      obtain ⟨o1, o2⟩ := ord p h0 h1 c hc
-      obtain ⟨q, a, b, e, f, g⟩ := ih c (by omega) o2 (by omega)
-      exact ⟨q, by omega, b, e, fun _ => f hh, g⟩
+theorem nest_eq (S : GridSet α) (p i : Int) (n : ℕ) (fuel : n = Rs.loopFuel) :
+    GridSet.nest S p i = pushKid S (Id.run (forIn [0:n] p fun _ s => nestStep S i s)) i := by
+  unfold GridSet.nest
+  rw [← fuel]
+  rfl
+
+theorem nest_loop (S : GridSet α) (p i : Int) (ord : ∀ p : Int, 0 ≤ p → p < i → ∀ c ∈ kids S p, p < c ∧ c < i)
+    (h0 : 0 ≤ p) (h1 : p < i) (n : ℕ) (size : i ≤ n) :
+    let q := Id.run (forIn [0:n] p fun _ s => nestStep S i s)
+    p ≤ q ∧ q < i ∧ (around S i p = true → around S i q = true) ∧ ∀ c ∈ kids S q, around S i c = false := by
+  refine LotC.while_inv n p _ (fun s => p ≤ s ∧ s < i ∧ (around S i p = true → around S i s = true))
+    (fun s => p ≤ s ∧ s < i ∧ (around S i p = true → around S i s = true) ∧ ∀ c ∈ kids S s, around S i c = false)
+    (fun s => (i - 1 - s).toNat) ⟨le_refl _, h1, id⟩ (by omega) ?_
+  rintro _ s ⟨a, b, f⟩
+  unfold nestStep
+  cases h : (kids S s).find? (around S i) with
+  | none => exact .inl ⟨s, rfl, a, b, f, fun c hc => by simpa using Array.find?_eq_none.mp h c hc⟩
+  | some c =>
+    obtain ⟨o1, o2⟩ := ord s (by omega) b c (Array.mem_of_find?_eq_some h)
+    exact .inr ⟨c, rfl, ⟨by omega, o2, fun _ => Array.find?_some h⟩, by omega⟩
 
 /-- **A grid is entered once, as deep as it fits**: `nest` changes nothing but the children of one grid `q`, to which
 it adds the new one; `q` holds the envelope of the new grid when the grid it started from does, and no child of `q`
@@ -142,8 +134,9 @@ holds it. -/
 theorem nest_spec (S : GridSet α) (p i : Int) (ord : ∀ p : Int, 0 ≤ p → p < i → ∀ c ∈ kids S p, p < c ∧ c < i)
     (h0 : 0 ≤ p) (h1 : p < i) (size : i ≤ Rs.loopFuel) :
     ∃ q : Int, p ≤ q ∧ q < i ∧ GridSet.nest S p i = pushKid S q i ∧
-      (around S i p = true → around S i q = true) ∧ ∀ c ∈ kids S q, around S i c = false :=
-  nest_deep S i ord (Rs.loopFuel + 1) p h0 h1 (by push_cast; omega)
+      (around S i p = true → around S i q = true) ∧ ∀ c ∈ kids S q, around S i c = false := by
+  obtain ⟨a, b, c, d⟩ := nest_loop S p i ord h0 h1 Rs.loopFuel size
+  exact ⟨_, a, b, nest_eq S p i _ rfl, c, d⟩
 
 /-! ## The set after a grid is entered -/
 

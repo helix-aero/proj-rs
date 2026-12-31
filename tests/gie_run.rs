@@ -58,6 +58,8 @@ const CORRECTED: &[(&str, &str, usize)] = &[
     ),
     // Next to the poles the expected easting is that of a parallel of no width: 7 km.
     ("builtins.gie", "+proj=wink2   +a=6400000    +lat_1=0.5", 4),
+    // The latitude of Wagner V is multiplied by 0.8855: the pole was not half as long as the equator.
+    ("builtins.gie", "+proj=wag5   +a=6400000", 8),
 ];
 
 /// Moves the cases of [`CORRECTED`] from the failures to the handled cases.

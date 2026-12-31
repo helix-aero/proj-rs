@@ -7,6 +7,7 @@ use super::Context;
 const EOF: i32 = -1;
 
 /// The next token: a keyword, `"…"`, a number, an identifier, or one character.
+// verus-mirror:start wkt1_lex
 pub(super) fn lex(context: &mut Context<'_>) -> i32 {
     let mut start = context.next;
     while matches!(context.at(start), b' ' | b'\t' | 10 | 13) {
@@ -71,3 +72,4 @@ pub(super) fn lex(context: &mut Context<'_>) -> i32 {
     }
     context.single_char(start)
 }
+// verus-mirror:end wkt1_lex

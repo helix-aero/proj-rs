@@ -378,7 +378,6 @@ impl Options {
         let mut wkt1_esri = false;
         let mut json = false;
         let mut saw_format = false;
-        let mut code = None;
         let mut source = None;
         let mut target = None;
         let mut single_line = false;
@@ -605,18 +604,27 @@ impl Options {
                 return Err(format!("unrecognized option {arg}"));
             } else {
                 positionals.push(arg.to_owned());
-                if source.is_none() {
-                    source = Some(arg.to_owned());
-                } else if target.is_none() {
-                    target = Some(arg.to_owned());
-                } else {
-                    return Err(format!("Too many parameters: {}", positionals[1]));
-                }
-                if code.is_none() {
-                    code = Some(arg.to_owned());
-                }
             }
             index += 1;
+        }
+        let code = positionals.first().cloned();
+        match positionals.as_slice() {
+            [] => {}
+            [first, second] if source.is_none() && target.is_none() => {
+                source = Some(first.clone());
+                target = Some(second.clone());
+            }
+            [_, second, ..] => return Err(format!("Too many parameters: {second}")),
+            [only] => match (&source, &target) {
+                (None, None) => source = Some(only.clone()),
+                (Some(_), None) => {
+                    return Err("Source CRS specified, but missing target CRS".to_owned())
+                }
+                (None, Some(_)) => {
+                    return Err("Target CRS specified, but missing source CRS".to_owned())
+                }
+                (Some(_), Some(_)) => return Err("Unused extra value".to_owned()),
+            },
         }
         let mut dialects = Vec::new();
         if !saw_format {
@@ -1148,11 +1156,13 @@ fn parse_bbox(text: &str) -> Result<crate::BoundingBox, String> {
             "Incorrect number of values for option --bbox: {text}"
         ));
     }
-    let values: Vec<f64> = text
+    let values = text
         .split(',')
         .map(|value| value.trim().parse::<f64>())
         .collect::<Result<_, _>>()
-        .map_err(|_| format!("Invalid value for option --bbox: {text}"))?;
+        .ok()
+        .filter(|values: &Vec<f64>| values.iter().all(|value| value.is_finite()))
+        .ok_or_else(|| format!("Invalid value for option --bbox: {text}"))?;
     let [west, south, east, north] = values.as_slice() else {
         return Err(format!("Invalid value for option --bbox: {text}"));
     };

@@ -17,7 +17,8 @@ pub trait Transform<T> {
     ///
     /// # Errors
     ///
-    /// [`ProjError`] when a coordinate has no image.
+    /// [`ProjError`] when a coordinate has no image. The geometry is then partly transformed: do
+    /// not use it. [`Self::transformed`] leaves `self` as it was.
     fn transform(&mut self, proj: &Proj) -> Result<(), ProjError>;
 
     /// Return a transformed copy.

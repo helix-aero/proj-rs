@@ -141,18 +141,15 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
   | .Show => 0
   | .Hide => 1
 
-@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri.once {α : Type} [Num α] (rec' : ∀ (name : String), String) (name : String) : String := Id.run do
-  for suffix in #["(m)", "(ftUS)", "(E-N)", "(N-E)"] do
-    match Rs.stripSuffix name (Rs.pStr suffix) with
-    | some prefix' =>
-      let mut morphed := (rec') prefix'
-      morphed := morphed ++ suffix
-      return morphed
-    | _ =>
-      pure ()
+@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String := Id.run do
+  let mut body := name
+  for _ in [0:Rs.loopFuel] do
+    let some prefix' := #["(m)", "(ftUS)", "(E-N)", "(N-E)"].findSome? (fun (suffix : String) => Rs.stripSuffix body (Rs.pStr suffix))
+      | break
+    body := prefix'
   let mut out : String := ""
   let mut underscore := false
-  for ch in Rs.chars name do
+  for ch in Rs.chars body do
     if ((ch = '+') ∨ (ch = '-')) ∨ ((Rs.isAlnum (Rs.cp ch)) = true) then
       if (underscore = true) ∧ (¬ (out.isEmpty = true)) then
         out := out.push '_'
@@ -160,15 +157,8 @@ def Gen.iso19111.wkt.AxisAbbrev.toIdx : Gen.iso19111.wkt.AxisAbbrev → Int
       underscore := false
     else
       underscore := true
+  out := out ++ (Rs.sliceStr name (Rs.slen body) (Rs.slen name))
   return out
-
-@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri.deep {α : Type} [Num α] (n : Nat) : ∀ (name : String), String :=
-  match n with
-  | 0 => fun name => default
-  | n + 1 => fun name => Gen.iso19111.wkt.morph_name_to_esri.once (α := α) (Gen.iso19111.wkt.morph_name_to_esri.deep (α := α) n) name
-
-@[nospecialize] def Gen.iso19111.wkt.morph_name_to_esri {α : Type} [Num α] (name : String) : String :=
-  Gen.iso19111.wkt.morph_name_to_esri.once (α := α) (Gen.iso19111.wkt.morph_name_to_esri.deep (α := α) Rs.loopFuel) name
 
 inductive Gen.iso19111.wkt.WktLines where
   | Multi

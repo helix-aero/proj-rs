@@ -144,3 +144,7 @@ impl Step for Sch {
         true
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sch.rs"]
+mod kani_proofs;

@@ -120,7 +120,7 @@ theorem x4_gtx (p t : Array ℤ) (g : GridSet α) (h : GridSet.from_gtx p = .ok 
   refine x4_same_check (fun h => h) fun _ => ?_
   refine x4_same_if (fun _ => ?_) fun _ => ?_
   all_goals
-    iterate 3 refine x4_same_bind (x4_same _) fun _ _ => ?_
+    iterate 4 refine x4_same_bind (x4_same _) fun _ _ => ?_
     refine x4_same_bind (x4_part p t _ _ _) fun _ _ => ?_
     exact x4_same _
 
@@ -206,14 +206,14 @@ theorem x4_ntv2 (p t : Array ℤ) (g : Array (ntv2.NtvGrid α)) (h : ntv2.load p
   refine x4_same_check (fun h => h) fun _ => ?_
   iterate 2 refine x4_same_bind (x4_same _) fun _ _ => ?_
   refine x4_same_check (fun h => h) fun _ => ?_
-  refine x4_same_bind (x4_same _) fun _ _ => ?_
+  iterate 2 refine x4_same_bind (x4_same _) fun _ _ => ?_
   refine x4_same_bind (x4_same _) fun e _ => ?_
   refine x4_same_check (fun h => ?_) fun h => ?_
-  · have h : ¬ (p.size : ℤ) < s.1 + 176 + e := h
-    show ¬ ((p ++ t).size : ℤ) < s.1 + 176 + e
+  · have h : ¬ (p.size : ℤ) < e := h
+    show ¬ ((p ++ t).size : ℤ) < e
     omega
-  have h : ¬ (p.size : ℤ) < s.1 + 176 + e := h
-  rw [x4_slice p t _ (s.1 + (ntv2.HEADER (α := α) : Int) + e) (by show s.1 + 176 + e ≤ _; omega)]
+  have h : ¬ (p.size : ℤ) < e := h
+  rw [x4_slice p t _ e (by omega)]
   exact x4_same _
 
 /-- So for any place `n` where such a file is cut, the part that is left is refused or read as the whole. -/

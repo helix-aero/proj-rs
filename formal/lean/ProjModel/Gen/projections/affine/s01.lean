@@ -95,8 +95,15 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.affine.VertOffset.input_kind {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
-@[nospecialize] def Gen.projections.affine.VertOffset.inverse {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
-  (let z := (self.frame.vto_meter * coord.z) - self.frame.z0; let lam := coord.x - self.frame.lam0; let phi := coord.y; let z'1 := z - (Gen.projections.affine.VertOffset.offset (α := α) self phi lam); let (lam'2, phi'3) := (Gen.projections.affine.finish_angular (α := α)) self.frame lam phi; .ok ({ x := lam'2, y := phi'3, z := z'1, t := coord.t } : (Gen.engine.Coord α)))
+@[nospecialize] def Gen.projections.affine.VertOffset.inverse {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  let z := (self.frame.vto_meter * coord.z) - self.frame.z0
+  let mut lam := coord.x - self.frame.lam0
+  if ¬ (self.frame.over = true) then
+    lam := (Gen.angle.adjlon (α := α)) lam
+  let phi := coord.y
+  let z'1 := z - (Gen.projections.affine.VertOffset.offset (α := α) self phi lam)
+  let (lam'2, phi'3) := (Gen.projections.affine.finish_angular (α := α)) self.frame lam phi
+  return ({ x := lam'2, y := phi'3, z := z'1, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.affine.VertOffset.output_kind {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular

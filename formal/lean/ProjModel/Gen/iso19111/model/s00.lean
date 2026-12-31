@@ -390,7 +390,7 @@ deriving Inhabited
       let res_w := Num.max w ow
       let res_e := Num.min e oe
       return if (decide (res_w < res_e)) then some ((Gen.iso19111.model.BoundingBox.new (α := α)) res_w (Num.max s os) res_e (Num.min n on)) else none
-    if (ow > (180.0 : α)) ∨ (oe < (-180.0 : α)) then
+    if ((((Num.isNan ow) = true) ∨ ((Num.isNan oe) = true)) ∨ (ow > (180.0 : α))) ∨ (oe < (-180.0 : α)) then
       return none
     let inter1 := rec' self ((Gen.iso19111.model.BoundingBox.new (α := α)) ow os (180.0 : α) on)
     let inter2 := rec' self ((Gen.iso19111.model.BoundingBox.new (α := α)) (-180.0 : α) os oe on)
@@ -459,7 +459,7 @@ deriving Inhabited
   if w ≤ e then
     if ow ≤ oe then
       return decide ((Num.max w ow) < (Num.min e oe))
-    if (ow > (180.0 : α)) ∨ (oe < (-180.0 : α)) then
+    if ((((Num.isNan ow) = true) ∨ ((Num.isNan oe) = true)) ∨ (ow > (180.0 : α))) ∨ (oe < (-180.0 : α)) then
       return false
     let east_part := ({ other with west := ow, east := (180.0 : α) } : (Gen.iso19111.model.BoundingBox α))
     let west_part := ({ other with west := (-180.0 : α), east := oe } : (Gen.iso19111.model.BoundingBox α))

@@ -372,3 +372,7 @@ pub(crate) fn build(
     }
     Ok(Some(classic_step(frame, kernel)))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_laea.rs"]
+mod kani_proofs;

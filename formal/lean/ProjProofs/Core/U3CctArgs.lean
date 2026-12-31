@@ -482,9 +482,9 @@ def u3_flags (said : U3Said α) (key : Char) (letters : List Char) : U3Said α :
 
 /-- What the option `key` says with its value; the refusals name the value. -/
 def u3_set (said : U3Said α) (key : Char) (value : String) : Except String (U3Said α) :=
-  if key = 'd' then match Rs.parseInt 0 (2 ^ 64 - 1) value with
-    | .ok n => .ok { said with decimals := some n }
-    | .error _ => .error ("-d " ++ value ++ " is not a decimal count")
+  if key = 'd' then match (Rs.parseInt 0 (2 ^ 64 - 1) value).toOption.filter (fun count => decide (count ≤ 60000)) with
+    | some n => .ok { said with decimals := some n }
+    | none => .error ("-d " ++ value ++ " is not a decimal count")
   else if key = 'z' then match Gen.bin.cct.number_option 'z' value with
     | .ok x => .ok { said with z := some x }
     | .error message => .error message
@@ -665,7 +665,7 @@ theorem u3_args_flags_keep (said : U3Said α) (key : Char) (letters : List Char)
 theorem u3_args_bind {ε σ τ : Type} {x : Except ε σ} {k : σ → Except ε τ} {r : Except ε τ} {w : Int → Except ε σ} (h : ∃ j, x = w j) (hk : ∀ j, (w j >>= k) = r) : (x >>= k) = r := by
   obtain ⟨j, rfl⟩ := h; exact hk j
 
-/-- The columns of the four coordinates and of the rest of the line: 1, 2, 3, 4 and the one after those that are read; or the counts before the first item that is none, which must be as many as the coordinates that are read, the others being 0, and the one after the greatest. -/
+/-- The columns of the four coordinates and of the rest of the line: 1, 2, 3, 4 and the one after those that are read; or the counts before the first item that is none, which must be as many as the coordinates that are read, the others being 0, and the one after the greatest, 2^31 - 1 at most. -/
 def u3_columns (said : U3Said α) : Except String (Array Int × Int) :=
   let wanted : Int := 4 - (if said.z.isSome then 1 else 0) - (if said.t.isSome then 1 else 0)
   match said.columns with
@@ -674,7 +674,7 @@ def u3_columns (said : U3Said α) : Except String (Array Int × Int) :=
     let given := (((Rs.split text (Rs.pChar ',')).map fun column => (Rs.parseInt 0 (2 ^ 64 - 1) (Rs.trim column)).toOption).toList.takeWhile (·.isSome)).filterMap id
     if (given.length : Int) = wanted then
       let columns := (given ++ [0, 0, 0, 0]).take 4
-      .ok (columns.toArray, columns.foldl max 0 + 1)
+      .ok (columns.toArray, min (columns.foldl max 0 + 1) (2 ^ 31 - 1))
     else .error ("Too few input columns given: '" ++ text ++ "'")
 
 theorem u3_args_max (g : Option Int → Int → Option Int) (hg : ∀ y x, g (some y) x = some (max y x)) (l : List Int) (a : Int) : l.foldl g (some a) = some (l.foldl max a) := by
@@ -682,14 +682,23 @@ theorem u3_args_max (g : Option Int → Int → Option Int) (hg : ∀ y x, g (so
   | nil => rfl
   | cons b l ih => rw [List.foldl_cons, List.foldl_cons, hg, ih]
 
-theorem u3_args_greatest (l : List Int) (h : ∀ x ∈ l, 0 ≤ x) (n : l ≠ []) : (Option.map (fun last => last + 1) (Rs.maxBy Rs.cmpI l.toArray)).getD 1 = l.foldl max 0 + 1 := by
+theorem u3_args_greatest (l : List Int) (h : ∀ x ∈ l, 0 ≤ x) (n : l ≠ []) :
+    (Option.map (fun last => Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) (last + 1))) (Rs.maxBy Rs.cmpI l.toArray)).getD 1 = min (l.foldl max 0 + 1) (2 ^ 31 - 1) := by
   unfold Rs.maxBy
   rw [List.foldl_toArray]
   cases l with
   | nil => exact absurd rfl n
   | cons a l =>
     rw [List.foldl_cons, u3_args_max _ _ l a, List.foldl_cons, max_eq_right (h a (by simp))]
-    · rfl
+    · have low : a ≤ l.foldl max a := by
+        clear h n
+        induction l generalizing a with
+        | nil => exact le_rfl
+        | cons b l ih => rw [List.foldl_cons]; exact le_trans (le_max_left a b) (ih _)
+      have := h a (by simp)
+      show Rs.imax (-(2 ^ 31)) (Rs.imin (2 ^ 31 - 1) (l.foldl max a + 1)) = _
+      unfold Rs.imax Rs.imin
+      omega
     · intro y x
       dsimp only
       unfold Rs.cmpI
@@ -775,11 +784,11 @@ theorem u3_options_parse (args : Array String) (few : args.size < Rs.loopFuel) :
         · subst k1
           rw [ite_eq_left (by decide)]
           cases attached with
-          | some value => dsimp only [Except.mapError, u3_set]; rw [ite_eq_left rfl]; cases Rs.parseInt 0 (2 ^ 64 - 1) value <;> rfl
+          | some value => dsimp only [Except.mapError, u3_set]; rw [ite_eq_left rfl, show Gen.bin.cct.MAX_DECIMALS (α := α) = 60000 from rfl]; cases (Rs.parseInt 0 (2 ^ 64 - 1) value).toOption.filter (fun count => decide (count ≤ 60000)) <;> rfl
           | none =>
             cases rest.head? with
             | none => rfl
-            | some value => dsimp only [Except.mapError, u3_set]; rw [ite_eq_left rfl]; cases Rs.parseInt 0 (2 ^ 64 - 1) value <;> rfl
+            | some value => dsimp only [Except.mapError, u3_set]; rw [ite_eq_left rfl, show Gen.bin.cct.MAX_DECIMALS (α := α) = 60000 from rfl]; cases (Rs.parseInt 0 (2 ^ 64 - 1) value).toOption.filter (fun count => decide (count ≤ 60000)) <;> rfl
         by_cases k2 : key = 'z'
         · subst k2
           rw [ite_eq_left (by decide)]

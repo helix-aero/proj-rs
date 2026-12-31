@@ -437,6 +437,10 @@ fn i32_width(value: usize) -> i32 {
     value as i32
 }
 
+#[cfg(kani)]
+#[path = "../../../formal/kani/deformation.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::super::grid::Missing;

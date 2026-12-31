@@ -2126,7 +2126,7 @@ mod replaced {
         Ok(out)
     }
     #[replaces = "projections::gridshift::tiles::chop_single_strip"]
-    fn chop_single_strip(image: ImageTiles) -> Result<ImageTiles, ()> {
+    fn chop_single_strip(image: ImageTiles, file_size: Option<u64>) -> Result<ImageTiles, ()> {
         if image.places.len() != 1 {
             return Ok(image);
         }
@@ -2145,18 +2145,19 @@ mod replaced {
         if rows >= image.tile.1 as u64 {
             return Ok(image);
         }
+        if offset + count >= 1 << 64 {
+            return Err(());
+        }
         let strips = (image.size.1 as u64).div_ceil(rows);
-        let mut places: Vec<(u64, u64)> = Vec::new();
-        let mut left = count;
-        let mut at = offset;
-        for _ in 0..strips {
-            let bytes = strip_bytes.min(left);
-            places.push((if bytes == 0 { 0 } else { at }, bytes));
-            at += bytes;
-            left -= bytes;
+        let held = match file_size {
+            Some(size) => offset < size && (strips - 1).saturating_mul(strip_bytes) <= size - offset,
+            None => false,
+        };
+        if strips > 1_000_000 && !held {
+            return Ok(image);
         }
         let mut out = image;
-        out.places = places;
+        out.places = strip_places(offset, count, strip_bytes, strips as u32);
         out.tile = (out.tile.0, rows as u32);
         Ok(out)
     }

@@ -261,6 +261,7 @@ fn proj_factors_match_reference_output() {
 /// Points are `lon lat` joined by `;`; the expected lines are joined by the two characters `\n`.
 /// Outputs of `proj -S` of PROJ. `gs48` and `lee_os` are its answers with `+R=`: with an ellipsoid it
 /// keeps the eccentricity it should drop. `bipc` is the answer of proj-rs, conformal as it must be.
+/// `wag5` is computed from the formulas of Snyder and Voxland: PROJ leaves out the 0.8855 of the latitude.
 const SPHERE_CASES: &str = include_str!("cli_proj_factors/sphere.tsv");
 
 /// The x and y columns are compared in metres, the factor column by the factor rule.

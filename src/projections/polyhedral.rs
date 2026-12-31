@@ -912,3 +912,7 @@ fn mesh<const NV: usize, const NF: usize, const NFV: usize>(
         faces: faces.iter().map(|face| face.to_vec()).collect(),
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_polyhedral.rs"]
+mod kani_proofs;

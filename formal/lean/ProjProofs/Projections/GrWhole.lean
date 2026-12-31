@@ -40,6 +40,13 @@ theorem Post.ite {β : Type} {Q : β → Prop} {c : Prop} [Decidable c] {x y : O
   · exact hx ‹_›
   · exact hy ‹_›
 
+theorem Post.checked {γ : Type} {Q : γ → Prop} {lo hi x : Int} {k : Int → Option γ} (h : Post Q (k x)) :
+    Post Q (Rs.checkedI lo hi x >>= k) := by
+  unfold Rs.checkedI
+  split
+  · exact h
+  · exact Post.no_bind
+
 theorem Post.loop {ι σ : Type} {I : σ → Prop} (r : Array ι) (f : ι → σ → Option (ForInStep σ))
     (step : ∀ a s, I s → Post (fun r => ∃ s', r = .yield s' ∧ I s') (f a s)) (init : σ) (h : I init) :
     Post I (forIn r init f) := by
@@ -269,6 +276,7 @@ theorem open_tiff_full (bytes : Array Int) (g : grid.Grid α) (h : open_tiff byt
     | exact Post.no_bind
     | refine Post.ite (fun _ => ?_) (fun _ => ?_)
     | refine Post.side fun _ _ => ?_
+    | refine Post.checked ?_
     | (refine Post.fill_bind ?_ ?_
        · intro y s hs
          refine Post.bind fun v hv => Post.pure ⟨v, rfl, Post.loop (I := fun v => v.size = _) _ _ ?_ _ hs v hv⟩
@@ -406,33 +414,95 @@ theorem conv_ok {x v : Int} (h : (if 0 ≤ x ∧ x ≤ 2 ^ 64 - 1 then Except.ok
   · cases h; rfl
   · cases h
 
-theorem blocks_bind {γ : Type} {Q : γ → Prop} {l : Array (Int × Int)} {bytes : Array Int} {comp : Int}
-    {k : Array (Array Int) → Option γ}
-    (hk : ∀ bs, (comp = 1 → bs = l.map (blockOf bytes)) → Post Q (k bs)) :
-    Post Q ((forIn l (#[] : Array (Array Int)) fun x s =>
-      (if 0 ≤ x.1 ∧ x.1 ≤ 2 ^ 64 - 1 then Except.ok x.1 else Except.error ()).toOption >>= fun a =>
-      (if 0 ≤ x.2 ∧ x.2 ≤ 2 ^ 64 - 1 then Except.ok x.2 else Except.error ()).toOption >>= fun n =>
-      if a ≤ a + n ∧ a + n ≤ Int.ofNat bytes.size then
-        some (Rs.slice bytes a (a + n)) >>= fun raw =>
-          if comp = 8 then inflate.zlib_decode (α := α) raw >>= fun d => pure (ForInStep.yield (s.push d))
-          else pure (ForInStep.yield (s.push raw))
-      else (none : Option (Array Int)) >>= fun raw =>
-          if comp = 8 then inflate.zlib_decode (α := α) raw >>= fun d => pure (ForInStep.yield (s.push d))
-          else pure (ForInStep.yield (s.push raw))) >>= k) := by
-  refine Post.bind fun bs hbs => hk bs fun c => ?_
+/-- What a number read in the first part of some bytes is in the whole. -/
+theorem f32_grow (p t : Array Int) (o : Int) (v : α) (h : grid.f32_at (α := α) p o true = some v) :
+    grid.f32_at (α := α) (p ++ t) o true = some v := by
+  unfold grid.f32_at at h ⊢
+  by_cases c : o ≤ o + 4 ∧ o + 4 ≤ Int.ofNat p.size
+  · have c1 : o + 4 ≤ (p.size : Int) := c.2
+    have c' : o ≤ o + 4 ∧ o + 4 ≤ Int.ofNat (p ++ t).size := ⟨c.1, by
+      show o + 4 ≤ ((p ++ t).size : Int)
+      rw [Array.size_append]; push_cast; omega⟩
+    have e : Rs.slice (p ++ t) o (o + 4) = Rs.slice p o (o + 4) := by
+      unfold Rs.slice
+      apply Array.ext'
+      simp only [Array.toList_extract, Array.toList_append, List.extract_eq_take_drop, List.drop_append, List.take_append]
+      have l : p.toList.length = p.size := Array.length_toList
+      rw [show ((o + 4).toNat - o.toNat) - (List.drop o.toNat p.toList).length = 0 by rw [List.length_drop]; omega,
+        List.take_zero, List.append_nil]
+    rw [if_pos c] at h
+    rw [if_pos c', e]
+    exact h
+  · rw [if_neg c] at h
+    cases h
+
+/-- Every number read in the blocks `bs` is read at the same place in the blocks `cs`. -/
+def Within (α : Type) [Num α] (bs cs : Array (Array Int)) : Prop :=
+  ∀ (i o : Int) (b : Array Int) (v : α), Rs.getO bs i = some b → grid.f32_at (α := α) b o true = some v →
+    ∃ c, Rs.getO cs i = some c ∧ grid.f32_at (α := α) c o true = some v
+
+theorem within_self (bs : Array (Array Int)) : Within α bs bs := fun _ _ b _ h k => ⟨b, h, k⟩
+
+theorem within_map {ι : Type} (l : Array ι) (f g : ι → Array Int) (h : ∀ a, ∃ t, g a = f a ++ t) :
+    Within α (l.map f) (l.map g) := by
+  intro i o b v hb hv
+  unfold Rs.getO at hb ⊢
+  rw [Array.getElem?_map] at hb ⊢
+  cases e : l[i.toNat]? with
+  | none => rw [e] at hb; cases hb
+  | some a =>
+    rw [e] at hb
+    cases hb
+    obtain ⟨t, ht⟩ := h a
+    exact ⟨g a, rfl, by rw [ht]; exact f32_grow _ _ _ _ hv⟩
+
+theorem Within.node {bs cs : Array (Array Int)} (h : Within α bs cs) {i o : Int} {T : α → α} {y : α}
+    (e : ∃ b, Rs.getO bs i = some b ∧ (grid.f32_at (α := α) b o true).map T = some y) :
+    ∃ c, Rs.getO cs i = some c ∧ (grid.f32_at (α := α) c o true).map T = some y := by
+  obtain ⟨b, hb, hy⟩ := e
+  cases hv : grid.f32_at (α := α) b o true with
+  | none => rw [hv] at hy; cases hy
+  | some v =>
+    obtain ⟨c, hc, hv'⟩ := h i o b v hb hv
+    exact ⟨c, hc, by rw [hv', ← hv]; exact hy⟩
+
+/-- The bytes kept of a block: no more than those of a block that is full. -/
+def kept (bytes : Array Int) (full : Int) (e : Int × Int) : Array Int :=
+  Rs.slice (Rs.slice bytes e.1 (e.1 + e.2)) 0 (Rs.imin e.2 full)
+
+theorem kept_part (bytes : Array Int) (full : Int) (e : Int × Int) : ∃ t, blockOf bytes e = kept bytes full e ++ t := by
+  refine ⟨(blockOf bytes e).extract (Rs.imin e.2 full).toNat (blockOf bytes e).size, ?_⟩
+  unfold kept
+  change blockOf bytes e = Rs.slice (blockOf bytes e) 0 _ ++ _
+  apply Array.ext'
+  simp [Rs.slice, List.extract_eq_take_drop]
+
+/-- A block taken in, when what it holds is not more than what may still be unpacked. -/
+abbrev blockPush (d : Array Int) (s : Array (Array Int) × Int) : Option (ForInStep (Array (Array Int) × Int)) :=
+  Rs.checkedI 0 (2 ^ 64 - 1) (s.2 - Int.ofNat d.size) >>= fun left => pure (ForInStep.yield (s.1.push d, left))
+
+/-- One block read: unpacked when it is packed, then cut to the size of a full one. -/
+abbrev blockStep (α : Type) [Num α] (bytes : Array Int) (comp full : Int) (x : Int × Int) (s : Array (Array Int) × Int) :
+    Option (ForInStep (Array (Array Int) × Int)) :=
+  (if 0 ≤ x.1 ∧ x.1 ≤ 2 ^ 64 - 1 then Except.ok x.1 else Except.error ()).toOption >>= fun a =>
+  (if 0 ≤ x.2 ∧ x.2 ≤ 2 ^ 64 - 1 then Except.ok x.2 else Except.error ()).toOption >>= fun n =>
+  if a ≤ a + n ∧ a + n ≤ Int.ofNat bytes.size then
+    some (Rs.slice bytes a (a + n)) >>= fun raw =>
+      if comp = 8 then inflate.zlib_decode (α := α) raw >>= fun d => blockPush (Rs.slice d 0 full) s
+      else blockPush (Rs.slice raw 0 (Rs.imin n full)) s
+  else (none : Option (Array Int)) >>= fun raw =>
+      if comp = 8 then inflate.zlib_decode (α := α) raw >>= fun d => blockPush (Rs.slice d 0 full) s
+      else blockPush (Rs.slice raw 0 (Rs.imin n full)) s
+
+theorem blocks_bind {γ : Type} {Q : γ → Prop} {l : Array (Int × Int)} {bytes : Array Int} {comp full most : Int}
+    {k : Array (Array Int) × Int → Option γ}
+    (hk : ∀ bs left, (comp = 1 → Within α bs (l.map (blockOf bytes))) → Post Q (k (bs, left))) :
+    Post Q (forIn l ((#[], most) : Array (Array Int) × Int) (blockStep α bytes comp full) >>= k) := by
+  refine Post.bind fun bs hbs => hk bs.1 bs.2 fun c => ?_
   subst c
   rw [← Array.forIn_toList] at hbs
-  have gen : ∀ (m : List (Int × Int)) (o : Array (Array Int)), Post (fun bs => bs.toList = o.toList ++ m.map (blockOf bytes))
-      (forIn m o fun x s =>
-      (if 0 ≤ x.1 ∧ x.1 ≤ 2 ^ 64 - 1 then Except.ok x.1 else Except.error ()).toOption >>= fun a =>
-      (if 0 ≤ x.2 ∧ x.2 ≤ 2 ^ 64 - 1 then Except.ok x.2 else Except.error ()).toOption >>= fun n =>
-      if a ≤ a + n ∧ a + n ≤ Int.ofNat bytes.size then
-        some (Rs.slice bytes a (a + n)) >>= fun raw =>
-          if (1 : Int) = 8 then inflate.zlib_decode (α := α) raw >>= fun d => pure (ForInStep.yield (s.push d))
-          else pure (ForInStep.yield (s.push raw))
-      else (none : Option (Array Int)) >>= fun raw =>
-          if (1 : Int) = 8 then inflate.zlib_decode (α := α) raw >>= fun d => pure (ForInStep.yield (s.push d))
-          else pure (ForInStep.yield (s.push raw))) := by
+  have gen : ∀ (m : List (Int × Int)) (o : Array (Array Int) × Int),
+      Post (fun bs => bs.1.toList = o.1.toList ++ m.map (kept bytes full)) (forIn m o (blockStep α bytes 1 full)) := by
     intro m
     induction m with
     | nil => intro o; exact Post.pure (by simp)
@@ -440,22 +510,25 @@ theorem blocks_bind {γ : Type} {Q : γ → Prop} {l : Array (Int × Int)} {byte
       intro o
       rw [List.forIn_cons]
       refine Post.bind fun r hr => ?_
-      have : r = ForInStep.yield (o.push (blockOf bytes e)) := by
-        refine (?_ : Post (fun r => r = ForInStep.yield (o.push (blockOf bytes e))) _) r hr
+      have : ∃ left, r = ForInStep.yield (o.1.push (kept bytes full e), left) := by
+        refine (?_ : Post (fun r => ∃ left, r = ForInStep.yield (o.1.push (kept bytes full e), left)) _) r hr
         refine Post.bind fun a ha => Post.bind fun n hn => ?_
         rw [conv_ok ha, conv_ok hn]
         refine Post.ite (fun _ => ?_) (fun _ => Post.no_bind)
         refine Post.bind fun raw hraw => ?_
         cases hraw
         rw [if_neg (by decide)]
-        exact Post.pure rfl
-      subst this
+        exact Post.bind fun left _ => Post.pure ⟨left, rfl⟩
+      obtain ⟨left, rfl⟩ := this
       intro bs hbs
       have := ih _ bs hbs
       rw [this]; simp
   have := gen _ _ bs hbs
-  apply Array.ext'
-  rw [this]; simp
+  have e : bs.1 = l.map (kept bytes full) := by
+    apply Array.ext'
+    rw [this]; simp
+  rw [e]
+  exact within_map l _ _ (kept_part bytes full)
 
 theorem tile_yes {a b : Option Int} {x y : Int} (h : (a, b) = (some x, some y)) : a = some x ∧ b = some y :=
   ⟨(Prod.mk.inj h).1, (Prod.mk.inj h).2⟩
@@ -473,6 +546,17 @@ after the scale and the offset of its band. -/
 abbrev stored (entries : Array Entry) (bytes : Array Int) (samples b : Int) (value : α) : α :=
   if (grid.Missing.beq (α := α) (.Tiff (gdal_nodata (α := α) entries bytes)) (.Tiff (some value))) = true then value
   else scaled value (Rs.idx (gdal_bands (α := α) entries bytes samples).scale b) (Rs.idx (gdal_bands (α := α) entries bytes samples).offset b)
+
+/-- The blocks a node is told from: those of the file as they stand when nothing changed them. -/
+theorem laid_pick (entries : Array Entry) (bytes : Array Int) (bs : Array (Array Int)) (offsets counts : Array Int)
+    (hb : (entry_u16 (α := α) entries 259).getD 1 = 1 → (entry_u16 (α := α) entries 317).getD 1 = 1 →
+      Within α bs ((offsets.zip counts).map (blockOf bytes)))
+    (list : (entry_u32s (α := α) entries bytes 324 = some offsets ∧ entry_u32s (α := α) entries bytes 325 = some counts) ∨
+        (entry_u32s (α := α) entries bytes 273 = some offsets ∧ entry_u32s (α := α) entries bytes 279 = some counts)) :
+    ∃ cs, Laid (α := α) entries bytes cs ∧ Within α bs cs := by
+  by_cases c : (entry_u16 (α := α) entries 259).getD 1 = 1 ∧ (entry_u16 (α := α) entries 317).getD 1 = 1
+  · exact ⟨_, fun _ _ => ⟨offsets, counts, rfl, list⟩, hb c.1 c.2⟩
+  · exact ⟨bs, fun a b => absurd ⟨a, b⟩ c, within_self bs⟩
 
 /-- **The value of a node is the sample the file holds for it**, through `stored`: the one at the column and band asked
 for, on the row of the file which is the row asked for counted from the side where the file starts, in the block that
@@ -500,15 +584,22 @@ theorem open_tiff_node (bytes : Array Int) (g : grid.Grid α) (h : open_tiff byt
     | exact Post.no_bind
     | refine Post.ite (fun _ => ?_) (fun _ => ?_)
     | refine Post.side fun _ _ => ?_
+    | refine Post.checked ?_
     | (refine nodes_bind (S := fun r x b => slot _ _ _ _ r x b) (T := fun b v => stored _ _ _ b v) (by assumption) (by assumption) (entry_usize_getD _ _ _)
          (fun r x b a1 a2 a3 a4 a5 a6 => slot_fit _ _ _ _ r x b a1 a2 a3 a4 a5 a6)
          (fun r x b r' x' b' _ _ a3 a4 a5 a6 _ _ b3 b4 b5 b6 e => slot_inj _ _ _ _ r x b r' x' b' a3 a4 a5 a6 b3 b4 b5 b6 e) ?_
        intro v hv
-       refine Post.some ⟨_, _, _, _, _, _, _, _, ?_,
-         by first | exact Or.inl rfl | exact Or.inr (tile_yes (by assumption)), rfl, rfl, rfl, by assumption, rfl, rfl, rfl, rfl,
-         fun r x b a1 a2 a3 a4 a5 a6 => hv.2 r x b a1 a2 a3 a4 a5 a6 (Or.inl a2)⟩
-       exact fun c p => by first | exact ⟨_, _, hb c, by first | exact Or.inl ⟨by assumption, by assumption⟩ | exact Or.inr ⟨by assumption, by assumption⟩⟩ | (exfalso; omega))
-    | (refine blocks_bind (α := α) ?_; intro bs hb)
+       first
+         | (obtain ⟨cs, laid, same⟩ := laid_pick _ bytes bs _ _ (fun c _ => hb c)
+              (by first | exact Or.inl ⟨by assumption, by assumption⟩ | exact Or.inr ⟨by assumption, by assumption⟩)
+            exact Post.some ⟨_, _, cs, _, _, _, _, _, laid,
+              by first | exact Or.inl rfl | exact Or.inr (tile_yes (by assumption)), rfl, rfl, rfl, by assumption, rfl, rfl, rfl, rfl,
+              fun r x b a1 a2 a3 a4 a5 a6 => same.node (hv.2 r x b a1 a2 a3 a4 a5 a6 (Or.inl a2))⟩)
+         | (refine Post.some ⟨_, _, _, _, _, _, _, _, ?_,
+              by first | exact Or.inl rfl | exact Or.inr (tile_yes (by assumption)), rfl, rfl, rfl, by assumption, rfl, rfl, rfl, rfl,
+              fun r x b a1 a2 a3 a4 a5 a6 => hv.2 r x b a1 a2 a3 a4 a5 a6 (Or.inl a2)⟩
+            exact fun _ p => by exfalso; omega))
+    | (refine blocks_bind (α := α) ?_; intro bs left hb; dsimp only)
     | refine Post.bind fun _ _ => ?_
     | split
 

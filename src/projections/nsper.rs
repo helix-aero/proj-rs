@@ -336,3 +336,7 @@ pub(crate) fn build(
         _ => Ok(None),
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_nsper.rs"]
+mod kani_proofs;

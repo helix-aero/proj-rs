@@ -1,5 +1,5 @@
 file	item	theorem	says
-src/projinfo.rs	projinfo::Options::parse	ProjModel.Q3Args.q3_options_parse	a command line that is read: each dialect once in the fixed order, PROJ and WKT2:2019 without -o, all seven with -o all, at most two positionals, two give both source and target
+src/projinfo.rs	projinfo::Options::parse	ProjModel.Q3Args.q3_options_parse	a command line that is read: each dialect once in the fixed order, PROJ and WKT2:2019 without -o, all seven with -o all, at most two positionals, the first is the code and the source, the second the target
 src/projinfo.rs	projinfo::classify_dialect	ProjModel.Q3Projinfo.q3_classify_dialect	dialect names are read without case or surrounding space; a simplified WKT is refused
 src/projinfo.rs	projinfo::classify_kind	ProjModel.Q3Projinfo.q3_classify_kind	the kinds of -k, case aside, and no other
 src/projinfo.rs	projinfo::dialect_header, projinfo::export_label	ProjModel.Q3Projinfo.q3_dialect_names	two dialects never share a header nor a label

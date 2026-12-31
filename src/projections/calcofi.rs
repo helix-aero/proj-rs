@@ -174,3 +174,7 @@ pub(crate) fn build(
         Ok(None)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_calcofi.rs"]
+mod kani_proofs;

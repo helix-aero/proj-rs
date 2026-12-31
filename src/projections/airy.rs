@@ -135,3 +135,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_airy.rs"]
+mod kani_proofs;

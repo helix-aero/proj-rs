@@ -152,6 +152,16 @@ theorem from_gtx_reads (b : Array Int) (set : GridSet ℝ) (h : GridSet.from_gtx
       unfold Rs.checkedI Rs.okOr at hcount
       rw [if_pos ⟨hmul, by omega⟩] at hcount
       injection hcount with e; exact e.symm
+    obtain ⟨fin, hfin, h⟩ := bind_eq_ok h
+    obtain rfl : fin = 40 + count * 4 := by
+      have small : beI b 36 * beI b 32 ≤ (2 ^ 31 - 1) * (2 ^ 31 - 1) :=
+        mul_le_mul (by omega) (by omega) (le_of_lt hrp) (by norm_num)
+      unfold Rs.checkedI Rs.okOr at hfin
+      rw [if_pos ⟨by omega, by omega⟩] at hfin
+      simp only [Option.bind_some] at hfin
+      rw [if_pos ⟨by omega, by omega⟩] at hfin
+      injection hfin with e
+      omega
     obtain ⟨data, hdata, h⟩ := bind_eq_ok h
     have hd : 40 + count * 4 ≤ (b.size : Int) ∧ data = Rs.slice b 40 (40 + count * 4) := by
       unfold Rs.okOr at hdata

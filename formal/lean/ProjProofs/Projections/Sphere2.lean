@@ -310,6 +310,16 @@ theorem Hammer.round_trip (self : Hammer ℝ) (lam phi x y : ℝ) (hw : 0 < self
 
 /-! ## `moll`, `wag4`, `wag5` -/
 
+/-- Outside `[-1, 1]` the arcsine stops at the pole, which is nearer to a sine. -/
+theorem sin_arcsin_near {a s d : ℝ} (hs : |s| ≤ 1) (h : |a - s| ≤ d) : |sin (arcsin a) - s| ≤ d := by
+  have hs := abs_le.mp hs
+  have h' := abs_le.mp h
+  rcases le_total 1 a with h1 | h1
+  · rw [arcsin_of_one_le h1, sin_pi_div_two, abs_le]; constructor <;> linarith
+  · rcases le_total a (-1) with h2 | h2
+    · rw [arcsin_of_le_neg_one h2, sin_neg, sin_pi_div_two, abs_le]; constructor <;> linarith
+    · rwa [sin_arcsin h2 h1]
+
 /-- What `Moll.forward` leaves, once its iteration is unfolded: the point of the pole, or the auxiliary angle `2 t`
 that solves `2 t + sin 2 t = c_p sin phi` within `1e-14`. -/
 theorem moll_forward (self : Moll ℝ) (lam phi x y : ℝ) (ok : Moll.forward self lam phi = .ok (x, y)) :
@@ -356,12 +366,12 @@ theorem moll_forward (self : Moll ℝ) (lam phi x y : ℝ) (ok : Moll.forward se
 
 /-- Where the forward does not answer the pole, the inverse gives the longitude back exactly and the latitude
 within `3e-7`, `2e-14` below 60 degrees. The hypothesis on `c_p` leaves out the last arc second or so for `moll`,
-where `c_p = π`; it always holds for `wag4` and `wag5`. -/
+where `c_p = π`; it always holds for `wag4` and `wag5`. The sine of the latitude comes back within `1e-14` everywhere. -/
 theorem Moll.round_trip (self : Moll ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠ 0) (hy : self.c_y ≠ 0) (hp : 1 ≤ self.c_p)
     (h : |phi| ≤ π / 2) (hl : |lam| ≤ π) (h1 : self.c_p * |sin phi| ≤ π - 1.0e-14)
     (ok : Moll.forward self lam phi = .ok (x, y)) :
     (x = 0 ∧ |y| = |self.c_y|) ∨ ∃ phi', Moll.inverse self x y = .ok (lam, phi') ∧ |phi' - phi| ≤ 3e-7 ∧
-      (|sin phi| ≤ 0.865 → |phi' - phi| ≤ 2.0e-14) := by
+      (|sin phi| ≤ 0.865 → |phi' - phi| ≤ 2.0e-14) ∧ |sin phi' - sin phi| ≤ 1.0e-14 := by
   rcases moll_forward self lam phi x y ok with h0 | ⟨t, rfl, rfl, ht⟩
   · exact .inl h0
   have hp0 : 0 < self.c_p := by linarith
@@ -385,12 +395,90 @@ theorem Moll.round_trip (self : Moll ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠
     rw [sub_add_cancel] at this
     have := abs_sin_le_one phi
     norm_num at hd ⊢; linarith
-  refine ⟨_, ?_, lat_of_sin h hd⟩
+  refine ⟨_, ?_, (lat_of_sin h hd).1, (lat_of_sin h hd).2, sin_arcsin_near (abs_sin_le_one phi) hd⟩
   unfold Moll.inverse
   simp only [num_sin, num_cos, num_abs, num_pi]
   rw [mul_div_cancel_left₀ _ hy, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs ht2]
   have e : self.c_x * lam * cos t / (self.c_x * cos t) = lam := by field_simp
   simp only [ok_bind, e, Gen.projmath.half_turn_ok hl, Except.mapError, asin_or_ok hv]; rfl
+
+/-- Away from the poles by `0.179` radian, a latitude is known as well as its sine. -/
+theorem lat_of_near_sin {q r : ℝ} (hr : |r| ≤ 1.391) (h : |q - r| ≤ 3e-7) (hs : |sin q - sin r| ≤ 1.0e-14) : |q - r| ≤ 1.4e-13 := by
+  have p1 := pi_gt_d2
+  have p2 := pi_lt_d2
+  have pp := pi_pos
+  have hm : |(q + r) / 2| ≤ 1.3911 := by
+    rw [show (q + r) / 2 = r + (q - r) / 2 by ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_div, abs_two]; norm_num at hr h ⊢; linarith
+  have hc : 0.1135 ≤ cos ((q + r) / 2) := by
+    rw [← cos_abs, ← sin_pi_div_two_sub]
+    have := mul_le_sin (x := π / 2 - |(q + r) / 2|) (by linarith) (by linarith [abs_nonneg ((q + r) / 2)])
+    refine le_trans ?_ this
+    rw [div_mul_eq_mul_div, le_div_iff₀ pp]
+    norm_num at hm p1 p2 ⊢; linarith
+  have hd : 0.63 * |(q - r) / 2| ≤ |sin ((q - r) / 2)| := by
+    have e : |sin ((q - r) / 2)| = sin |(q - r) / 2| := by
+      have b : |(q - r) / 2| ≤ π := by rw [abs_div, abs_two]; linarith
+      rcases abs_cases ((q - r) / 2) with ⟨m, s⟩ | ⟨m, s⟩ <;> rw [m] at b ⊢
+      · exact abs_of_nonneg (sin_nonneg_of_nonneg_of_le_pi s b)
+      · rw [sin_neg, abs_of_nonpos (sin_nonpos_of_nonpos_of_neg_pi_le s.le (by linarith))]
+    rw [e]
+    refine le_trans ?_ (mul_le_sin (abs_nonneg _) (by rw [abs_div, abs_two]; linarith))
+    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    rw [le_div_iff₀ pp]; norm_num at p2 ⊢; linarith
+  rw [sin_sub_sin, abs_mul, abs_mul, abs_two, abs_of_nonneg (le_trans (by norm_num) hc)] at hs
+  have k := mul_le_mul hd hc (by norm_num) (abs_nonneg _)
+  rw [abs_div, abs_two] at k
+  norm_num at k hs ⊢
+  linarith
+
+/-- Wagner V is the map of Mollweide's equation on the latitude times `0.8855`: the pole is drawn away from the tip, so the longitude
+comes back exactly and the latitude within `1.6e-13` up to the poles, which the inverse accepts. -/
+theorem WagnerV.round_trip (self : WagnerV ℝ) (lam phi x y : ℝ) (hx : self.moll.c_x ≠ 0) (hy : self.moll.c_y ≠ 0) (hp : 1 ≤ self.moll.c_p)
+    (h : |phi| ≤ π / 2) (hl : |lam| ≤ π) (h1 : self.moll.c_p ≤ π - 1.0e-14) (ok : WagnerV.forward self lam phi = .ok (x, y)) :
+    (x = 0 ∧ |y| = |self.moll.c_y|) ∨ ∃ phi', WagnerV.inverse self x y = .ok (lam, phi') ∧ |phi' - phi| ≤ 1.6e-13 := by
+  have p2 := pi_lt_d4
+  have C : (WAGNER_V_LATITUDE : ℝ) = 0.8855 := rfl
+  have hr : |WAGNER_V_LATITUDE * phi| ≤ 1.391 := by
+    rw [C, abs_mul, abs_of_pos (by norm_num)]; norm_num at h p2 ⊢; linarith
+  rcases Moll.round_trip self.moll lam (WAGNER_V_LATITUDE * phi) x y hx hy hp (hr.trans (by linarith [pi_gt_d2])) hl
+    ((mul_le_of_le_one_right (by linarith) (abs_sin_le_one _)).trans h1) ok with h0 | ⟨q, hK, b1, -, b3⟩
+  · exact .inl h0
+  refine .inr ⟨Rs.clampF (q / WAGNER_V_LATITUDE) (-(π / 2)) (π / 2), ?_, ?_⟩
+  all_goals
+    have b := lat_of_near_sin hr b1 b3
+    have e : |q / WAGNER_V_LATITUDE - phi| ≤ 1.6e-13 := by
+      rw [show q / (WAGNER_V_LATITUDE : ℝ) - phi = (q - WAGNER_V_LATITUDE * phi) / WAGNER_V_LATITUDE by rw [C]; field_simp, abs_div, C,
+        abs_of_pos (by norm_num : (0 : ℝ) < 0.8855), div_le_iff₀ (by norm_num)]
+      rw [C] at b; norm_num at b ⊢; linarith
+  · have n : ¬ |q / WAGNER_V_LATITUDE| > π / 2 + 1.0e-9 := by
+      have := abs_sub_abs_le_abs_sub (q / WAGNER_V_LATITUDE) phi
+      norm_num at e this ⊢; linarith
+    unfold WagnerV.inverse
+    rw [hK]
+    simp only [ok_bind, num_abs, LotC.num_div, fracPi2_real, LotC.num_add, LotC.num_neg]
+    rw [if_neg n]; rfl
+  · have g := abs_le.mp h
+    have e' := abs_le.mp e
+    simp only [Rs.clampF, LotC.num_lt, LotC.num_gt]
+    rw [abs_le]
+    split_ifs <;> constructor <;> linarith
+
+/-- The scale of the areas of Wagner V, `x_lam y_phi / cos phi` along the parametric angle `t` of its equation: 1 on the equator to
+`1e-5`, and it grows as `cos (0.8855 phi) / cos phi`. PROJ 9.9.1 draws a map whose scale is 1.13 everywhere. -/
+theorem WagnerV.area_scale (phi t : ℝ) (hc : cos phi ≠ 0) (ht : 1 + cos (2 * t) ≠ 0) :
+    let t' := 3.00896 * (WAGNER_V_LATITUDE * cos (WAGNER_V_LATITUDE * phi)) / (2 * (1 + cos (2 * t)))
+    0.90977 * cos t * (1.65014 * (cos t * t')) / cos phi =
+      0.90977 * 1.65014 * 3.00896 * 0.8855 / 4 * (cos (WAGNER_V_LATITUDE * phi) / cos phi) ∧
+      |0.90977 * 1.65014 * 3.00896 * 0.8855 / 4 - (1 : ℝ)| ≤ 1e-5 := by
+  intro t'
+  refine ⟨?_, by norm_num [abs_le]⟩
+  have k : 1 + cos (2 * t) = 2 * cos t ^ 2 := by rw [cos_two_mul]; ring
+  have c0 : cos t ≠ 0 := by rintro c0; rw [k, c0] at ht; simp at ht
+  simp only [t', k, show (WAGNER_V_LATITUDE : ℝ) = 0.8855 from rfl]
+  field_simp
+  ring
 
 /-- Every answer is a longitude of the map. PROJ 9.9.1 refuses its edge, that the forward draws. -/
 theorem Moll.inverse_in_map (self : Moll ℝ) (x y lam phi : ℝ) (ok : Moll.inverse self x y = .ok (lam, phi)) :

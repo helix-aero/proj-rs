@@ -413,7 +413,7 @@ structure Gen.crs.ignf_definition.Cycle1 (α : Type) [Num α] where
   iso19111_json_ensemble_members_by_name : ∀ (db : (Gen.iso19111.factory.DatabaseContext α)) (name : String), (Except Gen.iso19111.model.FactoryError (Array (Gen.iso19111.model.Datum α)))
   iso19111_json_implicit_compound : ∀ (db : (Gen.iso19111.factory.DatabaseContext α)) (first_factory : (Gen.iso19111.factory.AuthorityFactory α)) (first_code : String) (second_factory : (Gen.iso19111.factory.AuthorityFactory α)) (second_code : String), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
   iso19111_json_import_json_object : ∀ (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α))
-  iso19111_json_import_ogc_crs_url : ∀ (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
+  iso19111_json_import_ogc_crs_url : ∀ (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) (levels : Int), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α))
   iso19111_json_object_from_name : ∀ (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)), (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.json.UserObject α)))
   iso19111_json_object_from_urn : ∀ (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)), (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.json.UserObject α)))
   iso19111_json_read_user_object : ∀ (text : String) (db : (Option (Gen.iso19111.factory.DatabaseContext α))) (rules : Gen.iso19111.json.InitRules), (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α))
@@ -5258,34 +5258,36 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let t'1 ← ((rec' ()).part2.iso19111_json_read_create_object_from_json) text (some db)
   Except.mapError (fun (_ : (Gen.iso19111.model.Axis α)) => (Gen.iso19111.json.invalid (α := α)) "Unsupported value of \"type\"") ((Gen.iso19111.json.user_object (α := α)) t'1)
 
-@[nospecialize] def Gen.iso19111.json.import_ogc_crs_url.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
+@[nospecialize] def Gen.iso19111.json.import_ogc_crs_url.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) (levels : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) := do
   let some prefix' := (Gen.iso19111.json.OGC_CRS_URL_PREFIXES (α := α) : (Array String)).find? (fun (prefix' : String) => Rs.startsWith text (Rs.pStr prefix'))
     | throw (Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL")
   let rest := Rs.sliceStr text (Rs.slen prefix') (Rs.slen text)
   let parts := Rs.split rest (Rs.pChar '/')
   if ((Option.map (fun (part : String) => Rs.startsWith part (Rs.pStr "-compound?")) (Rs.getO parts 0)).getD false) = true then
+    let t'1 ← Rs.okOr (Rs.checkedI 0 (2 ^ 64 - 1) (levels - (1 : Int))) (Gen.iso19111.model.FactoryError.Invalid "too many nesting levels")
+    let levels'2 := t'1
     let query := (Option.map (fun ((_, query) : (String × String)) => query) (Rs.splitOnce text (Rs.pChar '?'))).getD ""
     let mut keyed : (Array (Int × String)) := #[]
     for part in Rs.split query (Rs.pChar '&') do
       let some (index, url) := Rs.splitOnce part (Rs.pChar '=')
         | throw (Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL")
-      let t'1 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL") (Rs.parseInt 0 (2 ^ 64 - 1) index)
-      let index'2 := t'1
-      let t'3 := Rs.mapGet keyed index'2
-      keyed := Rs.mapPut (some Rs.cmpI) keyed index'2 url
+      let t'3 ← Except.mapError (fun (_ : Unit) => Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL") (Rs.parseInt 0 (2 ^ 64 - 1) index)
+      let index'4 := t'3
+      let t'5 := Rs.mapGet keyed index'4
+      keyed := Rs.mapPut (some Rs.cmpI) keyed index'4 url
     let mut components : (Array (Gen.iso19111.model.Crs α)) := #[]
     let mut name : String := ""
     for index in Rs.rangeI (1 : Int) ((Int.ofNat keyed.size) + 1) do
       let some url := Rs.mapGet keyed index
         | throw (Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL")
-      let t'4 ← ((rec' ()).part1.iso19111_json_import_ogc_crs_url) url db
-      let component := t'4
+      let t'6 ← ((rec' ()).part1.iso19111_json_import_ogc_crs_url) url db levels'2
+      let component := t'6
       if ¬ (name.isEmpty = true) then
         name := name ++ " + "
       name := name ++ (Gen.iso19111.model.Crs.name (α := α) component)
       components := components.push component
-    let t'5 ← (Gen.iso19111.model.CompoundCRS.of_text (α := α)) name components
-    return Gen.iso19111.model.Crs.Compound t'5
+    let t'7 ← (Gen.iso19111.model.CompoundCRS.of_text (α := α)) name components
+    return Gen.iso19111.model.Crs.Compound t'7
   if (Int.ofNat parts.size) < (4 : Int) then
     throw (Gen.iso19111.model.FactoryError.Invalid "invalid OGC CRS URL")
   ((rec' ()).part1.iso19111_json_authority_crs) db (Rs.idx parts (1 : Int)) (Rs.idx parts (2 : Int)) (Rs.idx parts (3 : Int))
@@ -5346,7 +5348,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   match db with
   | some db'5 =>
     if ((Gen.iso19111.json.is_ogc_crs_url (α := α)) text'1) = true then
-      return (← Except.map Gen.iso19111.json.UserObject.Crs (((rec' ()).part1.iso19111_json_import_ogc_crs_url) text'1 db'5))
+      return (← Except.map Gen.iso19111.json.UserObject.Crs (((rec' ()).part1.iso19111_json_import_ogc_crs_url) text'1 db'5 (Gen.iso19111.json.MAX_COMPOUND_URL_LEVELS (α := α) : Int)))
     let t'7 ← ((rec' ()).part1.iso19111_json_crs_from_authority_code) text'1 db'5
     match t'7 with
     | some crs =>
@@ -9011,7 +9013,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       part1.iso19111_json_ensemble_members_by_name := fun db name => default
       part1.iso19111_json_implicit_compound := fun db first_factory first_code second_factory second_code => default
       part1.iso19111_json_import_json_object := fun text db => default
-      part1.iso19111_json_import_ogc_crs_url := fun text db => default
+      part1.iso19111_json_import_ogc_crs_url := fun text db levels => default
       part1.iso19111_json_object_from_name := fun text db => default
       part1.iso19111_json_object_from_urn := fun text db => default
       part1.iso19111_json_read_user_object := fun text db rules => default
@@ -9302,7 +9304,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
       part1.iso19111_json_ensemble_members_by_name := fun db name => Gen.iso19111.json.ensemble_members_by_name.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) db name
       part1.iso19111_json_implicit_compound := fun db first_factory first_code second_factory second_code => Gen.iso19111.json.implicit_compound.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) db first_factory first_code second_factory second_code
       part1.iso19111_json_import_json_object := fun text db => Gen.iso19111.json.import_json_object.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db
-      part1.iso19111_json_import_ogc_crs_url := fun text db => Gen.iso19111.json.import_ogc_crs_url.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db
+      part1.iso19111_json_import_ogc_crs_url := fun text db levels => Gen.iso19111.json.import_ogc_crs_url.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db levels
       part1.iso19111_json_object_from_name := fun text db => Gen.iso19111.json.object_from_name.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db
       part1.iso19111_json_object_from_urn := fun text db => Gen.iso19111.json.object_from_urn.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db
       part1.iso19111_json_read_user_object := fun text db rules => Gen.iso19111.json.read_user_object.once (α := α) (Gen.crs.ignf_definition.deep (α := α) n) text db rules
@@ -9977,8 +9979,8 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
 @[nospecialize] def Gen.iso19111.json.import_json_object {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.json.UserObject α)) :=
   Gen.iso19111.json.import_json_object.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) text db
 
-@[nospecialize] def Gen.iso19111.json.import_ogc_crs_url {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
-  Gen.iso19111.json.import_ogc_crs_url.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) text db
+@[nospecialize] def Gen.iso19111.json.import_ogc_crs_url {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) (levels : Int) : (Except Gen.iso19111.model.FactoryError (Gen.iso19111.model.Crs α)) :=
+  Gen.iso19111.json.import_ogc_crs_url.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) text db levels
 
 @[nospecialize] def Gen.iso19111.json.object_from_name {α : Type} [Num α] (text : String) (db : (Gen.iso19111.factory.DatabaseContext α)) : (Except Gen.iso19111.model.FactoryError (Option (Gen.iso19111.json.UserObject α))) :=
   Gen.iso19111.json.object_from_name.once (α := α) (Gen.crs.ignf_definition.deep (α := α) Rs.loopFuel) text db

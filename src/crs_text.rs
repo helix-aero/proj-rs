@@ -560,6 +560,7 @@ fn numbers_of(node: &Node) -> Vec<f64> {
 
 const MAX_WKT_LEVELS: usize = 16;
 
+// verus-mirror:start crs_parse_wkt
 fn parse_wkt(text: &str) -> Result<Node, String> {
     let mut parser = WktParser { text, index: 0 };
     let node = parser.node(0)?;
@@ -569,12 +570,14 @@ fn parse_wkt(text: &str) -> Result<Node, String> {
     }
     Ok(node)
 }
+// verus-mirror:end crs_parse_wkt
 
 struct WktParser<'a> {
     text: &'a str,
     index: usize,
 }
 
+// verus-mirror:start crs_wkt_parser
 impl<'a> WktParser<'a> {
     fn skip(&mut self) {
         while self.text[self.index..]
@@ -740,6 +743,7 @@ impl<'a> WktParser<'a> {
             .ok_or_else(|| "WKT number is not finite".to_owned())
     }
 }
+// verus-mirror:end crs_wkt_parser
 
 #[derive(Clone)]
 pub(crate) enum Value {
@@ -798,8 +802,10 @@ impl Value {
     }
 }
 
+// verus-mirror:start crs_parse_json
 pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     let mut parser = JsonParser {
+        text,
         bytes: text.as_bytes(),
         index: 0,
     };
@@ -810,12 +816,15 @@ pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     }
     Ok(value)
 }
+// verus-mirror:end crs_parse_json
 
 struct JsonParser<'a> {
+    text: &'a str,
     bytes: &'a [u8],
     index: usize,
 }
 
+// verus-mirror:start crs_json_parser
 impl<'a> JsonParser<'a> {
     fn skip(&mut self) {
         while self
@@ -948,16 +957,11 @@ impl<'a> JsonParser<'a> {
                 0x20..=0x7e => out.push(char::from(byte)),
                 _ => {
                     self.index -= 1;
-                    let rest = std::str::from_utf8(
-                        self.bytes
-                            .get(self.index..)
-                            .ok_or_else(|| "PROJJSON string is not closed".to_owned())?,
-                    )
-                    .map_err(|_| "PROJJSON string is not UTF-8".to_owned())?;
-                    let ch = rest
-                        .chars()
-                        .next()
-                        .ok_or_else(|| "PROJJSON string is not closed".to_owned())?;
+                    let ch = self
+                        .text
+                        .get(self.index..)
+                        .and_then(|rest| rest.chars().next())
+                        .ok_or_else(|| "PROJJSON string is not UTF-8".to_owned())?;
                     out.push(ch);
                     self.index += ch.len_utf8();
                 }
@@ -1043,3 +1047,8 @@ impl<'a> JsonParser<'a> {
         Ok(Value::Number(value))
     }
 }
+// verus-mirror:end crs_json_parser
+
+#[cfg(kani)]
+#[path = "../formal/kani/crs_text.rs"]
+mod kani_proofs;

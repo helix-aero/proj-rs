@@ -81,9 +81,11 @@ impl<'a> Context<'a> {
     }
 
     /// The byte at `index`, or the terminating NUL past the end.
+    // verus-mirror:start wkt_context_at
     fn at(&self, index: usize) -> u8 {
         self.input.get(index).copied().unwrap_or(0)
     }
+    // verus-mirror:end wkt_context_at
 
     /// `ci_starts_with(pszInput, token)` at `start`.
     fn starts_with_ignore_case(&self, start: usize, token: &str) -> bool {
@@ -107,13 +109,16 @@ impl<'a> Context<'a> {
     }
 
     /// `*pszInput` returned as a token: a C `char`, so a byte from 0x80 is negative.
+    // verus-mirror:start wkt_context_single_char
     fn single_char(&mut self, start: usize) -> i32 {
         self.next = start + 1;
         i32::from(i8::from_ne_bytes([self.at(start)]))
     }
+    // verus-mirror:end wkt_context_single_char
 
     /// `pj_wkt_error`: the message, then the text up to 40 bytes around the last token
     /// read, on its line, and a caret under that token.
+    // verus-mirror:start wkt_context_error
     fn error(&self, message: &str) -> Vec<u8> {
         let mut text = format!("Parsing error : {message}. Error occurred around:\n").into_bytes();
         let n = self.last_success;
@@ -139,10 +144,12 @@ impl<'a> Context<'a> {
         text.push(b'^');
         text
     }
+    // verus-mirror:end wkt_context_error
 }
 
 impl Tables {
     /// `YYTRANSLATE`.
+    // verus-mirror:start wkt_tables_translate
     fn translate(&self, token: i32) -> i32 {
         if (0..=self.yymaxutok).contains(&token) {
             cell(self.yytranslate, token)
@@ -150,6 +157,7 @@ impl Tables {
             self.yyundeftok
         }
     }
+    // verus-mirror:end wkt_tables_translate
 
     /// `yytnamerr` of `yytname[symbol]`.
     fn name(&self, symbol: i32) -> String {
@@ -160,6 +168,7 @@ impl Tables {
     }
 
     /// The action-table entry of `state` for `symbol`, when `yycheck` holds one.
+    // verus-mirror:start wkt_tables_action
     fn action(&self, state: i32, symbol: i32) -> Option<i32> {
         let base = cell(self.yypact, state);
         if base == self.yypact_ninf {
@@ -169,6 +178,7 @@ impl Tables {
         ((0..=self.yylast).contains(&index) && cell(self.yycheck, index) == symbol)
             .then(|| cell(self.yytable, index))
     }
+    // verus-mirror:end wkt_tables_action
 
     /// `yysyntax_error`: the unexpected token, then up to four tokens `state` expects.
     fn syntax_error(&self, state: i32, yytoken: i32) -> String {
@@ -208,12 +218,14 @@ impl Tables {
 
 /// The entry of `table` at `index`. Every index `yyparse` forms is in range; one that is not
 /// reads 0 here instead of out of bounds.
+// verus-mirror:start wkt_cell
 fn cell(table: &[i16], index: i32) -> i32 {
     usize::try_from(index)
         .ok()
         .and_then(|index| table.get(index))
         .map_or(0, |&value| i32::from(value))
 }
+// verus-mirror:end wkt_cell
 
 /// `yytnamerr`: a name in double quotes loses them, unless it holds an apostrophe, a comma,
 /// or a backslash that does not escape a backslash.
@@ -248,6 +260,7 @@ enum Step {
 
 /// The `yyparse` loop of `yacc.c`, with no semantic actions. `None` is `YYACCEPT`; otherwise
 /// the last message `yyerror` wrote, as `pj_wkt*_parse` returns it on a non-zero result.
+// verus-mirror:start wkt_yyparse
 fn yyparse(
     t: &Tables,
     context: &mut Context<'_>,
@@ -346,3 +359,8 @@ fn yyparse(
         stack.push(yystate);
     }
 }
+// verus-mirror:end wkt_yyparse
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/wkt_grammar.rs"]
+mod kani_proofs;

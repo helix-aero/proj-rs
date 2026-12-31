@@ -116,6 +116,8 @@ namespace ProjModel
     let raw := t'9
     entries := entries.push ({ tag := tag, kind := kind, n := n, raw := raw } : Gen.projections.models.grid_tiff.Entry)
     ifd := ifd + (12 : Int)
+  if (entries.any (fun (entry : Gen.projections.models.grid_tiff.Entry) => (Gen.projections.models.grid_tiff.cut_off (α := α)) entry bytes)) = true then
+    return (← none)
   let t'10 ← (Gen.projections.models.grid_tiff.entry_usize (α := α)) entries bytes (256 : Int)
   let width := t'10
   let t'11 ← (Gen.projections.models.grid_tiff.entry_usize (α := α)) entries bytes (257 : Int)
@@ -172,41 +174,53 @@ namespace ProjModel
   let planes := if planar = (2 : Int) then samples else (1 : Int)
   if ((Int.ofNat offsets.size) ≠ (per_plane * planes)) ∨ ((Int.ofNat counts.size) ≠ (Int.ofNat offsets.size)) then
     return (← none)
+  let stride := if planar = (2 : Int) then (1 : Int) else samples
+  let t'18 ← Rs.checkedI 0 (2 ^ 64 - 1) (block_w * (4 : Int))
+  let t'19 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'18 * stride)
+  let row_bytes := t'19
+  let t'20 ← Rs.checkedI 0 (2 ^ 64 - 1) (row_bytes * (Rs.imin block_h height))
+  let block_bytes := t'20
   let mut blocks : (Array (Array Int)) := #[]
-  for (offset, count'18) in offsets.zip counts do
-    let t'19 ← (if 0 ≤ offset ∧ offset ≤ (2 ^ 64 - 1) then Except.ok offset else Except.error ()).toOption
-    let start := t'19
-    let t'20 ← (if 0 ≤ count'18 ∧ count'18 ≤ (2 ^ 64 - 1) then Except.ok count'18 else Except.error ()).toOption
-    let size := t'20
-    let t'21 ← if start ≤ (start + size) ∧ (start + size) ≤ Int.ofNat bytes.size then some (Rs.slice bytes start (start + size)) else none
-    let raw := t'21
-    let mut t'22 : (Array Int) := default
+  let mut left := Rs.imax 0 (Rs.imin (2 ^ 64 - 1) ((Int.ofNat bytes.size) * (Gen.projections.models.grid_tiff.DEFLATE_MOST (α := α) : Int)))
+  for (offset, count'21) in offsets.zip counts do
+    let t'22 ← (if 0 ≤ offset ∧ offset ≤ (2 ^ 64 - 1) then Except.ok offset else Except.error ()).toOption
+    let start := t'22
+    let t'23 ← (if 0 ≤ count'21 ∧ count'21 ≤ (2 ^ 64 - 1) then Except.ok count'21 else Except.error ()).toOption
+    let size := t'23
+    let t'24 ← if start ≤ (start + size) ∧ (start + size) ≤ Int.ofNat bytes.size then some (Rs.slice bytes start (start + size)) else none
+    let raw := t'24
+    let mut t'25 : (Array Int) := default
     if compression = (8 : Int) then
-      let t'23 ← (Gen.projections.models.inflate.zlib_decode (α := α)) raw
-      t'22 := t'23
+      let t'26 ← (Gen.projections.models.inflate.zlib_decode (α := α)) raw
+      let mut decoded := t'26
+      decoded := Rs.slice decoded 0 block_bytes
+      t'25 := decoded
     else
-      t'22 := raw
-    let decoded := t'22
+      t'25 := Rs.slice raw (0 : Int) (Rs.imin size block_bytes)
+    let decoded := t'25
+    let t'27 ← Rs.checkedI 0 (2 ^ 64 - 1) (left - (Int.ofNat decoded.size))
+    left := t'27
     blocks := blocks.push decoded
   if predictor = (3 : Int) then
-    let stride := if planar = (2 : Int) then (1 : Int) else samples
-    let t'24 ← Rs.checkedI 0 (2 ^ 64 - 1) (block_w * (4 : Int))
-    let t'25 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'24 * stride)
-    let row_bytes := t'25
-    for t'27 in Rs.rangeI 0 (Int.ofNat blocks.size) do
-      let t'30 := t'27
-      let t'33 := Gen.projections.tiff_codec.predictor.undo_predictor (α := α) (Rs.idx blocks t'30) row_bytes stride (32 : Int) Gen.projections.tiff_codec.predictor.Predictor.Float Gen.projections.tiff_codec.ByteOrder.Little
-      match t'33 with
-      | .ok t'32 =>
-        blocks := Rs.setIdx blocks t'30 t'32
+    for t'29 in Rs.rangeI 0 (Int.ofNat blocks.size) do
+      let t'32 := t'29
+      let t'35 := Gen.projections.tiff_codec.predictor.undo_predictor (α := α) (Rs.idx blocks t'32) row_bytes stride (32 : Int) Gen.projections.tiff_codec.predictor.Predictor.Float Gen.projections.tiff_codec.ByteOrder.Little
+      match t'35 with
+      | .ok t'34 =>
+        blocks := Rs.setIdx blocks t'32 t'34
       | .error _ => pure ()
-      let t'34 ← (Except.map (fun _ => ()) t'33).toOption
-  let t'35 ← (Gen.projections.models.grid_tiff.tiff_extent (α := α)) entries bytes width height
-  let placed := t'35
+      let t'36 ← (Except.map (fun _ => ()) t'35).toOption
+  let t'37 ← (Gen.projections.models.grid_tiff.tiff_extent (α := α)) entries bytes width height
+  let placed := t'37
   let { west := west, south := south, east := east, north := north, res_x := res_x, res_y := res_y, geographic := geographic, bottom_up := bottom_up } := placed
   let { desc := desc, unit := unit, scale := scale, offset := offset } := (Gen.projections.models.grid_tiff.gdal_bands (α := α)) entries bytes samples
   let missing := Gen.projections.models.grid.Missing.Tiff ((Gen.projections.models.grid_tiff.gdal_nodata (α := α)) entries bytes)
-  let mut values := Array.replicate (Int.toNat ((width * height) * samples)) (0.0 : α)
+  let t'38 ← Rs.checkedI 0 (2 ^ 64 - 1) (width * height)
+  let t'39 ← Rs.checkedI 0 (2 ^ 64 - 1) (t'38 * samples)
+  let count'40 := t'39
+  if (Int.tdiv (Rs.sumI (blocks.map (fun (x__ : (Array Int)) => Int.ofNat x__.size))) (4 : Int)) < count'40 then
+    return (← none)
+  let mut values := Array.replicate (Int.toNat count'40) (0.0 : α)
   for tiff_row in Rs.rangeI (0 : Int) height do
     let y_south := if bottom_up = true then tiff_row else ((height - (1 : Int)) - tiff_row)
     let block_row := Int.tdiv tiff_row block_h
@@ -216,11 +230,11 @@ namespace ProjModel
       let col_in_block := Int.tmod x block_w
       for sample in Rs.rangeI (0 : Int) samples do
         let block_index := if planar = (2 : Int) then ((sample * per_plane) + index_in_plane) else index_in_plane
-        let t'36 ← Rs.getO blocks block_index
-        let block := t'36
+        let t'41 ← Rs.getO blocks block_index
+        let block := t'41
         let pixel := if planar = (2 : Int) then (((row_in_block * block_w) + col_in_block) * (4 : Int)) else (((((row_in_block * block_w) + col_in_block) * samples) * (4 : Int)) + (sample * (4 : Int)))
-        let t'37 ← (Gen.projections.models.grid.f32_at (α := α)) block pixel true
-        let value := t'37
+        let t'42 ← (Gen.projections.models.grid.f32_at (α := α)) block pixel true
+        let value := t'42
         let slot := (((y_south * width) + x) * samples) + sample
         values := Rs.setIdx values slot (if (Gen.projections.models.grid.Missing.beq (α := α) missing (Gen.projections.models.grid.Missing.Tiff (some value))) = true then value else ((Gen.projections.models.grid_tiff.scaled (α := α)) value (Rs.idx scale sample) (Rs.idx offset sample)))
   some ({ width := width, height := height, samples := samples, values := values, west := west, south := south, east := east, north := north, res_x := res_x, res_y := res_y, geographic := geographic, desc := desc, unit := unit, missing := missing } : (Gen.projections.models.grid.Grid α))

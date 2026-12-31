@@ -655,10 +655,10 @@ def u3_digits (l : List Char) : List Char := l.takeWhile fun c => Rs.isDigit (Rs
 /-- What follows the digits at the front. -/
 def u3_after (l : List Char) : List Char := l.dropWhile fun c => Rs.isDigit (Rs.cp c)
 
-/-- The number a run of digits writes, 0 for no digit; nothing from 2^64 on. -/
+/-- The number a run of digits writes, 0 for no digit; nothing over 1000. -/
 def u3_count (w : List Char) : Option Int :=
   let n : Nat := w.foldl (fun n c => 10 * n + (c.toNat - 48)) 0
-  if n < 2 ^ 64 then some (n : Int) else none
+  if n ≤ 1000 then some (n : Int) else none
 
 /-- The number for a letter, in either case; nothing for any other letter. -/
 def u3_converted (value : α) (letter : Char) (precision : Int) : Option String :=
@@ -727,14 +727,14 @@ theorem u3_dms_digit_loop (s : String) (l : List ℕ) (a r : List Char) (e : s.t
         exact this
 
 theorem u3_dms_count (w : List Char) (h : ∀ c ∈ w, Rs.isDigit (Rs.cp c) = true) (h0 : w ≠ []) :
-    (Rs.parseInt 0 (2 ^ 64 - 1) (String.ofList w)).toOption = u3_count w := by
+    Gen.bin.dms.field_size (α := α) (String.ofList w) = u3_count w := by
   have d : Rs.digits w = some (w.foldl (fun n c => 10 * n + (c.toNat - 48)) 0) := by
     unfold Rs.digits
     rw [List.all_eq_true.mpr h, ite_eq_right]
     cases w with
     | nil => exact absurd rfl h0
     | cons a b => simp
-  unfold Rs.parseInt u3_count
+  unfold Gen.bin.dms.field_size Rs.parseInt u3_count
   rw [String.toList_ofList]
   cases w with
   | nil => exact absurd rfl h0
@@ -748,9 +748,17 @@ theorem u3_dms_count (w : List Char) (h : ∀ c ∈ w, Rs.isDigit (Rs.cp c) = tr
     · rw [d]
       generalize (c :: r).foldl (fun n c => 10 * n + (c.toNat - 48)) 0 = n
       dsimp only [Option.map_some]
-      by_cases q : n < 2 ^ 64
-      · rw [ite_eq_left q, ite_eq_left ⟨Int.natCast_nonneg n, by show (n : Int) ≤ _; omega⟩]; rfl
-      · rw [ite_eq_right q, ite_eq_right (by rintro ⟨-, g⟩; replace g : (n : Int) ≤ 2 ^ 64 - 1 := g; omega)]; rfl
+      simp only [Int.ofNat_eq_natCast]
+      by_cases q : n ≤ 1000
+      · rw [ite_eq_left q, ite_eq_left ⟨Int.natCast_nonneg n, by show (n : Int) ≤ _; omega⟩]
+        show Option.filter _ (some (n : Int)) = _
+        rw [Option.filter_some, ite_eq_left (by simpa using q)]
+      · rw [ite_eq_right q]
+        by_cases g : 0 ≤ (n : Int) ∧ (n : Int) ≤ 2 ^ 64 - 1
+        · rw [ite_eq_left g]
+          show Option.filter _ (some (n : Int)) = _
+          rw [Option.filter_some, ite_eq_right (by simpa using q)]
+        · rw [ite_eq_right g]; rfl
 
 /-- The end of `format_number`, from the letter on. -/
 def u3_model_end (spec : String) (value : α) (plus zero_pad : Bool) (width precision i : Int) : Option String :=
@@ -790,7 +798,7 @@ def u3_model_precision (spec : String) (value : α) (plus zero_pad : Bool) (i wi
   if (Rs.getO (Rs.bytes spec) i) = (some (46 : Int)) then
     (forIn [0:Rs.loopFuel] (i + 1) fun (_ : ℕ) (s : Int) =>
       if ¬ (((Option.map (fun (x__ : Int) => Rs.isDigit x__) (Rs.getO (Rs.bytes spec) s)).getD false) = true) then some (ForInStep.done s) else some (ForInStep.yield (s + 1))).bind fun j =>
-    if j > i + 1 then (Rs.getStr spec (i + 1) j).bind fun t => (Rs.parseInt 0 (2 ^ 64 - 1) t).toOption.bind fun p => u3_model_end spec value plus zero_pad width p j
+    if j > i + 1 then (Rs.getStr spec (i + 1) j).bind fun t => (Gen.bin.dms.field_size (α := α) t).bind fun p => u3_model_end spec value plus zero_pad width p j
     else u3_model_end spec value plus zero_pad width 0 j
   else u3_model_end spec value plus zero_pad width 6 i
 
@@ -798,7 +806,7 @@ def u3_model_precision (spec : String) (value : α) (plus zero_pad : Bool) (i wi
 def u3_model_width (spec : String) (value : α) (plus : Bool) (i : Int) : Option String :=
   (forIn [0:Rs.loopFuel] i fun (_ : ℕ) (s : Int) =>
       if ¬ (((Option.map (fun (x__ : Int) => Rs.isDigit x__) (Rs.getO (Rs.bytes spec) s)).getD false) = true) then some (ForInStep.done s) else some (ForInStep.yield (s + 1))).bind fun j =>
-    if j > i then (Rs.getStr spec i j).bind fun t => (Rs.parseInt 0 (2 ^ 64 - 1) t).toOption.bind fun w => u3_model_precision spec value plus (decide (Rs.getO (Rs.bytes spec) i = some 48)) j w
+    if j > i then (Rs.getStr spec i j).bind fun t => (Gen.bin.dms.field_size (α := α) t).bind fun w => u3_model_precision spec value plus (decide (Rs.getO (Rs.bytes spec) i = some 48)) j w
     else u3_model_precision spec value plus (decide (Rs.getO (Rs.bytes spec) i = some 48)) j 0
 
 theorem u3_dms_shape (spec : String) (value : α) :
@@ -988,7 +996,7 @@ theorem u3_dms_number {β : Type} (spec : String) (a r : List Char) (e : spec.to
     (K : Int → Int → Option β) :
     ((forIn [0:Rs.loopFuel] i fun (_ : ℕ) (s : Int) =>
       if ¬ (((Option.map (fun (x__ : Int) => Rs.isDigit x__) (Rs.getO (Rs.bytes spec) s)).getD false) = true) then some (ForInStep.done s) else some (ForInStep.yield (s + 1))).bind fun j =>
-      if j > i then (Rs.getStr spec i j).bind fun t => (Rs.parseInt 0 (2 ^ 64 - 1) t).toOption.bind fun w => K j w else K j 0) =
+      if j > i then (Rs.getStr spec i j).bind fun t => (Gen.bin.dms.field_size (α := α) t).bind fun w => K j w else K j 0) =
     (u3_count (u3_digits r)).bind fun w => K ((a ++ u3_digits r).length : Int) w := by
   subst hi
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
@@ -1055,7 +1063,7 @@ theorem u3_dms_width_eq (spec : String) (value : α) (plus : Bool) (a r : List C
     · have := (u3_dms_digit c).1 (u3_dms_run r c k); omega
   · have := congrArg List.length (u3_dms_parts r); rw [List.length_append] at this; omega
 
-/-- `format_number` reads the format as C does: `%`, `+` or nothing, the digits of a width under 2^64, `.` and the digits of a precision under 2^64, one of the letters e, f, g in either case, and nothing after it. Any other format gives nothing. The number is then written, in capitals for a capital letter, with the sign asked, and brought to the width. -/
+/-- `format_number` reads the format as C does: `%`, `+` or nothing, the digits of a width of at most 1000, `.` and the digits of a precision of at most 1000, one of the letters e, f, g in either case, and nothing after it. Any other format gives nothing. The number is then written, in capitals for a capital letter, with the sign asked, and brought to the width. -/
 theorem u3_format_number (spec : String) (value : α) (few : spec.toList.length < Rs.loopFuel) :
     Gen.bin.dms.format_number spec value = u3_printf value spec.toList := by
   rw [u3_dms_shape]

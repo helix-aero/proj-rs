@@ -51,7 +51,7 @@ src/iso19111/insert.rs	iso19111::insert::Writer::usages	ProjModel.N5InsertSql.n5
 src/iso19111/insert.rs	iso19111::insert::Writer::celestial_body	ProjModel.N5InsertSql.n5_celestial_body_runs	when it answers, statements are only added at the end, each one run by the database, and each one a single INSERT: whatever the names hold, quotes are closed and nothing follows the one semicolon (the text of a number is taken without quote or semicolon)
 src/projinfo.rs	projinfo::settle	ProjModel.N5Projinfo.n5_settle	the object chosen is one of those found, and none is chosen exactly when none was found: with objects found, one of them or an error
 src/projinfo.rs	projinfo::crs_infos	ProjModel.N5Projinfo.n5_crs_infos	without an authority: every CRS listed is in the list of an authority of the database
-src/projinfo.rs	projinfo::parse_bbox	ProjModel.N5Projinfo.n5_parse_bbox	for every answer: exactly four texts between commas, read as west, south, east, north in this order
+src/projinfo.rs	projinfo::parse_bbox	ProjModel.N5Projinfo.n5_parse_bbox	for every answer: exactly four texts between commas, read as west, south, east, north in this order, all four finite
 src/projinfo.rs	projinfo::crs_box	ProjModel.N5Projinfo.n5_crs_box	a box exactly when the four bounds are known
 src/projinfo.rs	projinfo::command	ProjModel.N5Projinfo.n5_command	success exactly when execute answers and exactly when there is no error text; a failure writes no answer; the warnings are those of execute, whether it answers or fails
 src/projinfo.rs	projinfo::deprecation_notice	ProjModel.N5Projinfo.n5_deprecation_notice	weak: the text always starts with the warning that the object is deprecated

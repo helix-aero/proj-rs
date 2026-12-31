@@ -37,6 +37,7 @@ struct WebMercStep {
 }
 
 impl WebMercStep {
+    // verus-mirror:start webmerc_forward_chunk
     fn forward_chunk(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         let count = coords.len();
         let frame = &self.frame;
@@ -81,7 +82,9 @@ impl WebMercStep {
             };
         }
     }
+    // verus-mirror:end webmerc_forward_chunk
 
+    // verus-mirror:start webmerc_inverse_chunk
     fn inverse_chunk(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         let count = coords.len();
         let frame = &self.frame;
@@ -121,6 +124,7 @@ impl WebMercStep {
             };
         }
     }
+    // verus-mirror:end webmerc_inverse_chunk
 }
 
 impl Step for WebMercStep {
@@ -198,19 +202,23 @@ impl Step for WebMercStep {
         self.scalar.lower_gpu(way, program)
     }
 
+    // verus-mirror:start webmerc_forward
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coords, failed) in coords.chunks_mut(CHUNK).zip(failed.chunks_mut(CHUNK)) {
             self.forward_chunk(coords, failed);
         }
     }
+    // verus-mirror:end webmerc_forward
 
+    // verus-mirror:start webmerc_inverse
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coords, failed) in coords.chunks_mut(CHUNK).zip(failed.chunks_mut(CHUNK)) {
             self.inverse_chunk(coords, failed);
         }
     }
+    // verus-mirror:end webmerc_inverse
 }
 
 #[cfg(test)]

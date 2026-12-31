@@ -209,3 +209,7 @@ fn ellipsoid_inverse(
         Err(TransformError::OutsideDomain)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_gnom.rs"]
+mod kani_proofs;

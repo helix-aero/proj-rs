@@ -145,3 +145,7 @@ impl BoxIndex {
         Some(&self.entries[self.offsets[slot]..self.offsets[slot + 1]])
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/alternatives_index.rs"]
+mod kani_proofs;

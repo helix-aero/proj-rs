@@ -562,3 +562,7 @@ pub(crate) fn build(
     };
     Ok(Some(step))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_simple.rs"]
+mod kani_proofs;

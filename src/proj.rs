@@ -1190,6 +1190,7 @@ impl Proj {
         }
     }
 
+    // verus-mirror:start proj_fill_array
     pub(crate) fn fill_array<'a, C, F>(
         &self,
         points: &'a mut [C],
@@ -1254,11 +1255,13 @@ impl Proj {
             None => Ok(points),
         }
     }
+    // verus-mirror:end proj_fill_array
 
     /// A slice under [`SMALL_BATCH`] points, one point at a time and no allocation. The contract
     /// is the one of the single block of [`Self::fill_array`]: the first failing point gives the
     /// error and nothing is written, a value that does not fit the slice type leaves its point
     /// as it was and is reported at the end.
+    // verus-mirror:start proj_fill_small
     fn fill_small<'a, C, F>(
         &self,
         points: &'a mut [C],
@@ -1295,6 +1298,7 @@ impl Proj {
             None => Ok(points),
         }
     }
+    // verus-mirror:end proj_fill_small
 
     /// The program the GPU runs for this transform in `way`, or `None` when a step has no GPU
     /// kernel or the transform picks its operation per point.
@@ -2196,3 +2200,7 @@ impl Proj {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/proj.rs"]
+mod kani_proofs;

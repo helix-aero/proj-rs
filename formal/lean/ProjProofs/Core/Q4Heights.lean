@@ -45,7 +45,7 @@ theorem q4_height_apart (l : LongLat α) (c : Classic α) (n : NativeProjected �
     · exact q4_bind_plane _ _ _ fun _ => by split <;> split <;> rfl
   · show Q4Plane (n.forward _) = Q4Plane (n.forward _) ∧ Q4Plane (n.inverse _) = Q4Plane (n.inverse _)
     unfold NativeProjected.forward NativeProjected.inverse
-    exact ⟨q4_bind_plane _ _ _ fun _ => q4_bind_plane _ _ _ fun _ => rfl, q4_bind_plane _ _ _ fun _ => rfl⟩
+    exact ⟨by dsimp only; split <;> [rfl; exact q4_bind_plane _ _ _ fun _ => q4_bind_plane _ _ _ fun _ => rfl], q4_bind_plane _ _ _ fun _ => rfl⟩
   · show Q4Plane (g.forward _) = Q4Plane (g.forward _) ∧ Q4Plane (g.inverse _) = Q4Plane (g.inverse _)
     unfold GeocentIdentity.forward GeocentIdentity.inverse
     exact ⟨q4_bind_plane _ _ _ fun _ => rfl, by dsimp only; split <;> split <;> rfl⟩

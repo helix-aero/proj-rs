@@ -52,6 +52,7 @@ pub(super) struct Whole {
 }
 
 /// The samples of an image decoded by `coded`, every chunk read from the file and placed.
+// verus-mirror:start decode_coded_samples
 pub(super) fn decode_coded_samples<R: Read + Seek>(
     decoder: &mut Decoder<R>,
     coded: Coded,
@@ -115,6 +116,7 @@ pub(super) fn decode_coded_samples<R: Read + Seek>(
     }
     Ok(dest)
 }
+// verus-mirror:end decode_coded_samples
 
 /// `size` bytes at `offset` of the file: one read, as a chunk is read by the lazy reader.
 fn chunk_bytes<R: Read + Seek>(reader: &mut R, offset: u64, size: usize) -> Result<Vec<u8>, ()> {

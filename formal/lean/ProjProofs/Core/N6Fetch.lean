@@ -178,7 +178,7 @@ theorem n6_fetch (f g : RemoteFile α) (low high : Int) (d : Array Int) (h0 : 0 
       show 1 ≤ Rs.imax s.blocks needed
       simp only [needed, Rs.imax, Rs.imin]; omega
     have inv : (r.1.blocks = v.blocks ∧ r.1.total = f.total) ∧ ∀ k, r.2 = some k → 1 ≤ k := by
-      refine range_inv_e 1 v.blocks hv (v, c0) r _ (fun _ s => (s.1.blocks = v.blocks ∧ s.1.total = f.total) ∧ ∀ k, s.2 = some k → 1 ≤ k)
+      refine range_inv_e 1 (Rs.imin v.blocks (MAX_CHUNKS (α := α))) (le_min hv (by show (1 : ℤ) ≤ 64; norm_num)) (v, c0) r _ (fun _ s => (s.1.blocks = v.blocks ∧ s.1.total = f.total) ∧ ∀ k, s.2 = some k → 1 ≤ k)
         (fun s => (s.1.blocks = v.blocks ∧ s.1.total = f.total) ∧ ∀ k, s.2 = some k → 1 ≤ k) ⟨⟨rfl, ht⟩, fun k hk => by cases hk⟩ (fun _ h => h) ?_ hr
       intro i s' t' i1 i2 hp h
       dsimp only at h
