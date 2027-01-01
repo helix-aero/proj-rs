@@ -13,7 +13,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6810 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6841 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -53,7 +53,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/datadir.rs` | 22 | 22 | 0 | 0 | 22 | 29 |
 | `src/dms.rs` | 16 | 16 | 0 | 0 | 16 | 19 |
 | `src/ellipsoid.rs` | 14 | 14 | 0 | 0 | 14 | 7 |
-| `src/engine.rs` | 232 | 232 | 0 | 0 | 232 | 332 |
+| `src/engine.rs` | 232 | 232 | 0 | 0 | 232 | 343 |
 | `src/errno.rs` | 4 | 4 | 0 | 0 | 4 | 4 |
 | `src/error.rs` | 2 | 2 | 0 | 0 | 2 | 1 |
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 7 | 9 |
@@ -153,7 +153,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projdb_pages.rs` | 23 | 23 | 0 | 0 | 23 | 26 |
 | `src/projections/adams.rs` | 12 | 12 | 0 | 0 | 12 | 26 |
 | `src/projections/aea.rs` | 3 | 3 | 0 | 0 | 3 | 12 |
-| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 18 |
+| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 23 |
 | `src/projections/affine.rs` | 28 | 28 | 0 | 0 | 28 | 47 |
 | `src/projections/airocean.rs` | 12 | 12 | 0 | 0 | 12 | 14 |
 | `src/projections/airy.rs` | 4 | 4 | 0 | 0 | 4 | 9 |
@@ -199,7 +199,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/imw_p.rs` | 6 | 6 | 0 | 0 | 6 | 11 |
 | `src/projections/interrupt.rs` | 25 | 25 | 0 | 0 | 25 | 26 |
 | `src/projections/interrupted.rs` | 23 | 23 | 0 | 0 | 23 | 18 |
-| `src/projections/krovak.rs` | 6 | 6 | 0 | 0 | 6 | 12 |
+| `src/projections/krovak.rs` | 6 | 6 | 0 | 0 | 6 | 13 |
 | `src/projections/labrd.rs` | 4 | 4 | 0 | 0 | 4 | 14 |
 | `src/projections/laea.rs` | 9 | 9 | 0 | 0 | 9 | 34 |
 | `src/projections/laea_batch.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
@@ -222,13 +222,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/models/tinshift.rs` | 33 | 33 | 0 | 0 | 33 | 41 |
 | `src/projections/more.rs` | 21 | 21 | 0 | 0 | 21 | 36 |
 | `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 46 | 44 |
-| `src/projections/nsper.rs` | 17 | 17 | 0 | 0 | 17 | 25 |
+| `src/projections/nsper.rs` | 17 | 17 | 0 | 0 | 17 | 27 |
 | `src/projections/nzmg.rs` | 15 | 15 | 0 | 0 | 15 | 15 |
 | `src/projections/ob_tran.rs` | 18 | 18 | 0 | 0 | 18 | 20 |
 | `src/projections/ocea.rs` | 4 | 4 | 0 | 0 | 4 | 7 |
 | `src/projections/oea.rs` | 6 | 6 | 0 | 0 | 6 | 9 |
 | `src/projections/omerc.rs` | 5 | 5 | 0 | 0 | 5 | 11 |
-| `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 9 | 23 |
+| `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 9 | 30 |
 | `src/projections/patterson.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
 | `src/projections/peirce.rs` | 17 | 17 | 0 | 0 | 17 | 27 |
 | `src/projections/plan.rs` | 16 | 16 | 0 | 0 | 16 | 20 |
@@ -258,7 +258,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/unit_batch.rs` | 6 | 6 | 0 | 0 | 6 | 6 |
 | `src/projections/webmerc_batch.rs` | 21 | 21 | 0 | 0 | 21 | 9 |
 | `src/projinfo.rs` | 72 | 72 | 0 | 0 | 72 | 68 |
-| `src/projmath.rs` | 23 | 23 | 0 | 0 | 23 | 37 |
+| `src/projmath.rs` | 23 | 23 | 0 | 0 | 23 | 38 |
 | `src/projsync.rs` | 32 | 32 | 0 | 0 | 32 | 42 |
 | `src/simd/drive.rs` | 6 | 6 | 0 | 0 | 6 | 8 |
 | `src/simd/kernels.rs` | 7 | 7 | 0 | 0 | 7 | 11 |
@@ -267,7 +267,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/simd/neon.rs` | 44 | 44 | 0 | 0 | 44 | 17 |
 | `src/simd/v4.rs` | 44 | 44 | 0 | 0 | 44 | 22 |
 | `src/simd/v8.rs` | 44 | 44 | 0 | 0 | 44 | 22 |
-| `src/tmerc.rs` | 17 | 17 | 0 | 0 | 17 | 29 |
+| `src/tmerc.rs` | 17 | 17 | 0 | 0 | 17 | 33 |
 | `src/tmerc/batch.rs` | 11 | 11 | 0 | 0 | 11 | 16 |
 | `src/tmerc/portable.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/tmerc_approx.rs` | 6 | 6 | 0 | 0 | 6 | 7 |
