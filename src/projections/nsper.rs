@@ -116,12 +116,17 @@ impl Kernel for NsPer {
 /// EPSG 9838, `Vertical Perspective` (guidance note 7-2): the point, with its height, is seen from
 /// `h` metres above the topocentric origin, and drawn on the plane tangent at that origin. The
 /// earth is the ellipsoid. PROJ has no such projection: it writes 9838 as the spherical `nsper`.
+///
+/// Two points at the same height can be on one line of sight, one on each side of the horizon.
+/// They have the same image, and the inverse gives the nearer one.
 struct Perspective {
     frame: Frame,
     origin: [f64; 3],
     sin_phi0: f64,
     cos_phi0: f64,
     h: f64,
+    /// Height of the viewpoint above the ellipsoid.
+    eye_height: f64,
 }
 
 impl Perspective {
@@ -136,6 +141,7 @@ impl Perspective {
             sin_phi0: frame.phi0.sin(),
             cos_phi0: frame.phi0.cos(),
             h,
+            eye_height: origin_height + h,
         })
     }
 
@@ -151,6 +157,38 @@ impl Perspective {
 
     fn viewpoint(&self) -> [f64; 3] {
         self.geocentric([0.0, 0.0, self.h])
+    }
+
+    /// Height of a place above the plane tangent at the origin.
+    fn up(&self, place: [f64; 3]) -> f64 {
+        (place[0] - self.origin[0]) * self.cos_phi0 + (place[2] - self.origin[2]) * self.sin_phi0
+    }
+
+    /// Whether the viewpoint sees a place, whose vertical is `normal`: it is above the horizontal
+    /// plane of the place, or nothing of the ellipsoid is between them.
+    fn sees(&self, place: [f64; 3], normal: [f64; 3]) -> bool {
+        let eye = self.viewpoint();
+        if dot(
+            normal,
+            [eye[0] - place[0], eye[1] - place[1], eye[2] - place[2]],
+        ) > 0.0
+        {
+            return true;
+        }
+        let (a, b) = (self.frame.earth.a(), self.frame.earth.b());
+        let from = [eye[0] / a, eye[1] / a, eye[2] / b];
+        let ray = [
+            place[0] / a - from[0],
+            place[1] / a - from[1],
+            place[2] / b - from[2],
+        ];
+        let nearest = (-dot(from, ray) / dot(ray, ray)).clamp(0.0, 1.0);
+        let near = [
+            from[0] + nearest * ray[0],
+            from[1] + nearest * ray[1],
+            from[2] + nearest * ray[2],
+        ];
+        self.up(place) < self.h && dot(near, near) >= 1.0
     }
 }
 
@@ -168,16 +206,13 @@ impl Step for Perspective {
         let frame = &self.frame;
         let (lam, phi) = prepare_forward(frame, coord.x, coord.y)?;
         let (x, y, z) = geodetic_to_cartesian(frame.earth, lam, phi, coord.z);
-        let eye = self.viewpoint();
-        // Behind the horizon, the line of sight comes from below the point.
-        if dot(vertical(lam, phi), [eye[0] - x, eye[1] - y, eye[2] - z]) <= 0.0 {
+        if !self.sees([x, y, z], vertical(lam, phi)) {
             return Err(TransformError::OutsideDomain);
         }
         let [ox, oy, oz] = self.origin;
         let (dx, dy, dz) = (x - ox, y - oy, z - oz);
         let north = dz * self.cos_phi0 - dx * self.sin_phi0;
-        let up = dx * self.cos_phi0 + dz * self.sin_phi0;
-        let scale = self.h / (self.h - up);
+        let scale = self.h / (self.h - self.up([x, y, z]));
         Ok(Coord {
             x: frame.fr_meter * (scale * dy + frame.x0),
             y: frame.fr_meter * (scale * north + frame.y0),
@@ -197,7 +232,6 @@ impl Step for Perspective {
         ]);
         let eye = self.viewpoint();
         let ray = [plane[0] - eye[0], plane[1] - eye[1], plane[2] - eye[2]];
-        // First meeting of the ray with the ellipsoid raised by `height`, then the exact height.
         let (a, b) = (frame.earth.a() + height, frame.earth.b() + height);
         let shape = [1.0 / a, 1.0 / a, 1.0 / b];
         let scaled = |v: [f64; 3]| [v[0] * shape[0], v[1] * shape[1], v[2] * shape[2]];
@@ -207,7 +241,12 @@ impl Step for Perspective {
         if !(root >= 0.0) {
             return Err(TransformError::OutsideDomain);
         }
-        let mut along = (-qb - root.sqrt()) / qa;
+        let half = if height < self.eye_height {
+            -root.sqrt()
+        } else {
+            root.sqrt()
+        };
+        let mut along = (-qb + half) / qa;
         for _ in 0..10 {
             let at = [
                 eye[0] + along * ray[0],
@@ -216,6 +255,9 @@ impl Step for Perspective {
             ];
             let (lam, phi, found) = cartesian_to_geodetic(frame.earth, at[0], at[1], at[2]);
             if (found - height).abs() < CLOSE {
+                if !self.sees(at, vertical(lam, phi)) {
+                    return Err(TransformError::OutsideDomain);
+                }
                 let (lam, phi) = finish_angular(frame, lam, phi);
                 return Ok(Coord {
                     x: lam,

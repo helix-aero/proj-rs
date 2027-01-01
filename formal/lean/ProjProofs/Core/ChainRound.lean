@@ -129,7 +129,8 @@ private theorem chain_step (s : PipeStep ℝ) (h : UnitsOrAxes s) (c : Coord ℝ
   · have f (p : Coord ℝ) : s.inner.forward p = u.forward p := by rw [e]; rfl
     have g (p : Coord ℝ) : s.inner.inverse p = u.inverse p := by rw [e]; rfl
     obtain ⟨d, hd⟩ : ∃ d, u.forward c = .ok d := by
-      unfold UnitConvert.forward
+      unfold UnitConvert.forward UnitConvert.convert convert_time
+      simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, bind, Except.bind, pure, Except.pure]
       split_ifs <;> exact ⟨_, rfl⟩
     refine ⟨d, ?_, ?_⟩
     · simp [stepPoint, hi, f, hd]

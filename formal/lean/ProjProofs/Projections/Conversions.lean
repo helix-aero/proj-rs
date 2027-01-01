@@ -93,19 +93,19 @@ theorem in_year (y m d : ℤ) (h1 : 1 ≤ m) (h2 : m ≤ 12) (h3 : 1 ≤ d) (h4 
 
 /-- `decimalyear_to_mjd` in the years -10000 to 10000: the start of the year, and the fraction of its days. -/
 theorem decimalyear_to_mjd_eq (d : ℝ) (h1 : -10000 ≤ d) (h2 : d ≤ 10000) :
-    decimalyear_to_mjd d = yearStart ⌊d⌋ + (d - ⌊d⌋) * diy ⌊d⌋ := by
+    decimalyear_to_mjd d = some (yearStart ⌊d⌋ + (d - ⌊d⌋) * diy ⌊d⌋) := by
   have hy : (-10000 : ℤ) ≤ ⌊d⌋ := Int.le_floor.mpr (by exact_mod_cast h1)
   have hy2 : ⌊d⌋ ≤ 10000 := by have := Int.floor_mono h2; simpa using this
   have hfl : floor_i32 d = ⌊d⌋ := floor_i32_int d _ (Int.floor_le d) (Int.lt_floor_add_one d) (by omega) (by omega)
   unfold decimalyear_to_mjd
   simp only [num_ge, num_le, num_ofScientific, lits.2.2.1, lits.2.2.2, hfl]
-  rw [ite_eq_right (by push Not; constructor <;> linarith)]
+  rw [ite_eq_right (by simp; constructor <;> linarith)]
   simp only [num_ofInt, num_add, num_mul, num_sub, id_run, id_pure, civil_first _ (show -1000000 ≤ ⌊d⌋ by omega) (by omega)]
 
 /-- `mjd_to_decimalyear` up to a hundred million days on either side: the year the day is in, and its fraction. -/
 theorem mjd_to_decimalyear_spec (mjd : ℝ) (h1 : -100000000 ≤ mjd) (h2 : mjd ≤ 100000000) :
     ∃ y : ℤ, (yearStart y : ℝ) ≤ mjd ∧ mjd < yearStart (y + 1) ∧
-      mjd_to_decimalyear mjd = y + (mjd - yearStart y) / diy y := by
+      mjd_to_decimalyear mjd = some (y + (mjd - yearStart y) / diy y) := by
   have n1 : (-100000000 : ℤ) ≤ ⌊mjd⌋ := Int.le_floor.mpr (by exact_mod_cast h1)
   have n2 : ⌊mjd⌋ ≤ 100000000 := by have := Int.floor_mono h2; simpa using this
   obtain ⟨y, m, d, hc, y1, y2, m1, m2, d1, d2, hn⟩ := day_of_civil ⌊mjd⌋ (by omega) (by omega)
@@ -121,10 +121,10 @@ theorem mjd_to_decimalyear_spec (mjd : ℝ) (h1 : -100000000 ≤ mjd) (h2 : mjd 
 
 /-- Decimal year to MJD and back, for every year the code takes. -/
 theorem decimalyear_round_trip (d : ℝ) (h1 : -10000 ≤ d) (h2 : d ≤ 10000) :
-    mjd_to_decimalyear (decimalyear_to_mjd d) = d := by
+    (decimalyear_to_mjd d).bind mjd_to_decimalyear = some d := by
   have hy : (-10000 : ℤ) ≤ ⌊d⌋ := Int.le_floor.mpr (by exact_mod_cast h1)
   have hy2 : ⌊d⌋ ≤ 10000 := by have := Int.floor_mono h2; simpa using this
-  rw [decimalyear_to_mjd_eq d h1 h2]
+  rw [decimalyear_to_mjd_eq d h1 h2, Option.bind_some]
   have f0 := Int.floor_le d
   have f1 := Int.lt_floor_add_one d
   set y := ⌊d⌋
@@ -139,12 +139,13 @@ theorem decimalyear_round_trip (d : ℝ) (h1 : -10000 ≤ d) (h2 : d ≤ 10000) 
   have : z = y := yearStart_inj z1 z2 (by linarith) (by rw [yearStart_succ y]; push_cast; linarith)
   subst this
   rw [z3]
+  congr 1
   field_simp
   ring
 
 /-- MJD to decimal year and back, in the years -10000 to 10000. -/
 theorem mjd_round_trip_decimalyear (mjd : ℝ) (h1 : yearStart (-10000) ≤ mjd) (h2 : mjd < yearStart 10000) :
-    decimalyear_to_mjd (mjd_to_decimalyear mjd) = mjd := by
+    (mjd_to_decimalyear mjd).bind decimalyear_to_mjd = some mjd := by
   have b1 := (yearStart_bound (-10000) (by norm_num) (by norm_num)).1
   have b2 : yearStart 10000 ≤ 100000000 := by simp only [yearStart, dayOf]; norm_num
   have b1 : -100000000 ≤ yearStart (-10000) := by simp only [yearStart, dayOf]; norm_num
@@ -168,32 +169,36 @@ theorem mjd_round_trip_decimalyear (mjd : ℝ) (h1 : yearStart (-10000) ≤ mjd)
   have hyR2 : (y : ℝ) + 1 ≤ 10000 := by exact_mod_cast hylt
   have hf : ⌊(y : ℝ) + (mjd - yearStart y) / diy y⌋ = y := by
     rw [Int.floor_eq_iff]; constructor <;> linarith
-  rw [z3, decimalyear_to_mjd_eq _ (by linarith) (by linarith), hf]
+  rw [z3, Option.bind_some, decimalyear_to_mjd_eq _ (by linarith) (by linarith), hf]
+  congr 1
   field_simp
   ring
 
 /-- The day of a date `yyyymmdd` of the calendar. -/
 theorem yyyymmdd_to_mjd_eq (y m d : ℤ) (hy : -10000 ≤ y) (hy2 : y ≤ 200000) (h1 : 1 ≤ m) (h2 : m ≤ 12) (h3 : 1 ≤ d)
-    (h4 : d ≤ dim y m) : yyyymmdd_to_mjd ((y : ℝ) * 10000 + m * 100 + d) = (dayOf y m d : ℝ) := by
+    (h4 : d ≤ dim y m) : yyyymmdd_to_mjd ((y : ℝ) * 10000 + m * 100 + d) = some (dayOf y m d : ℝ) := by
   have hd := (dim_range y m).2
   have m1 : (1 : ℝ) ≤ m := by exact_mod_cast h1
   have m2 : (m : ℝ) ≤ 12 := by exact_mod_cast h2
   have d1 : (1 : ℝ) ≤ d := by exact_mod_cast h3
   have d2 : (d : ℝ) ≤ 31 := by exact_mod_cast (by omega : d ≤ 31)
+  have y1 : (-10000 : ℝ) ≤ y := by exact_mod_cast hy
+  have y2 : (y : ℝ) ≤ 200000 := by exact_mod_cast hy2
   unfold yyyymmdd_to_mjd
-  simp only [num_isFinite, not_true, ite_false, num_ofScientific, num_div, num_mul, num_sub, num_ofInt, num_add,
+  rw [ite_eq_right (by simp only [num_ofScientific, num_le, num_lt]; norm_num; constructor <;> linarith)]
+  simp only [num_ofScientific, num_div, num_mul, num_sub, num_ofInt, num_add,
     lits.2.2.2, show (100.0 : ℝ) = 100 by norm_num, id_run, id_pure]
   rw [floor_i32_int (((y : ℝ) * 10000 + m * 100 + d) / 10000) y (by rw [le_div_iff₀ (by norm_num)]; linarith)
     (by rw [div_lt_iff₀ (by norm_num)]; linarith) (by omega) (by omega)]
   rw [floor_i32_int (((y : ℝ) * 10000 + m * 100 + d - y * 10000) / 100) m (by rw [le_div_iff₀ (by norm_num)]; linarith)
     (by rw [div_lt_iff₀ (by norm_num)]; linarith) (by omega) (by omega)]
   rw [floor_i32_int ((y : ℝ) * 10000 + m * 100 + d - y * 10000 - m * 100) d (by linarith) (by linarith) (by omega) (by omega)]
-  rw [ite_eq_right (by simp; omega), civil_eq y m d h1 h2 h3 h4 (by omega) (by omega)]
+  rw [civil_eq y m d h1 h2 h3 h4 (by omega) (by omega)]
 
 /-- The date of a moment is the date of the day it is in: a moment never takes the date of the day after. -/
 theorem mjd_to_yyyymmdd_spec (mjd : ℝ) (h1 : -100000000 ≤ mjd) (h2 : mjd ≤ 100000000) :
     ∃ y m d : ℤ, 1 ≤ m ∧ m ≤ 12 ∧ 1 ≤ d ∧ d ≤ dim y m ∧
-      mjd_to_yyyymmdd mjd = (y : ℝ) * 10000 + m * 100 + d ∧ ⌊mjd⌋ = dayOf y m d := by
+      mjd_to_yyyymmdd mjd = some ((y : ℝ) * 10000 + m * 100 + d) ∧ ⌊mjd⌋ = dayOf y m d := by
   have n1 : (-100000000 : ℤ) ≤ ⌊mjd⌋ := Int.le_floor.mpr (by exact_mod_cast h1)
   have n2 : ⌊mjd⌋ ≤ 100000000 := by have := Int.floor_mono h2; simpa using this
   obtain ⟨y, m, d, hc, y1, y2, m1, m2, d1, d2, hn⟩ := day_of_civil ⌊mjd⌋ (by omega) (by omega)
@@ -207,8 +212,9 @@ theorem mjd_to_yyyymmdd_spec (mjd : ℝ) (h1 : -100000000 ≤ mjd) (h2 : mjd ≤
 /-- A date comes back from its day, whatever the hour. -/
 theorem yyyymmdd_round_trip (y m d : ℤ) (hour : ℝ) (hy : -10000 ≤ y) (hy2 : y ≤ 200000) (h1 : 1 ≤ m) (h2 : m ≤ 12)
     (h3 : 1 ≤ d) (h4 : d ≤ days_in_month (α := ℝ) y m) (t0 : 0 ≤ hour) (t1 : hour < 1) :
-    mjd_to_yyyymmdd (yyyymmdd_to_mjd ((y : ℝ) * 10000 + m * 100 + d) + hour) = (y : ℝ) * 10000 + m * 100 + d := by
-  rw [yyyymmdd_to_mjd_eq y m d hy hy2 h1 h2 h3 h4]
+    (yyyymmdd_to_mjd ((y : ℝ) * 10000 + m * 100 + d)).bind (fun day => mjd_to_yyyymmdd (day + hour)) =
+      some ((y : ℝ) * 10000 + m * 100 + d) := by
+  rw [yyyymmdd_to_mjd_eq y m d hy hy2 h1 h2 h3 h4, Option.bind_some]
   have b := in_year y m d h1 h2 h3 h4
   have b1 := yearStart_bound y (by omega) (by omega)
   have b2 : yearStart y ≤ 80000000 := by simp only [yearStart, dayOf]; norm_num; omega
@@ -227,7 +233,7 @@ theorem yyyymmdd_round_trip (y m d : ℤ) (hour : ℝ) (hy : -10000 ≤ y) (hy2 
   simp only [num_ofInt, num_add, num_mul, lits.2.2.2, show (100.0 : ℝ) = 100 by norm_num, id_run, id_pure]
 
 /-- The origin of the count: MJD 0 is 1858-11-17. PROJ 9.9.1 answers 365, and is wrong for every date before 1859. -/
-theorem yyyymmdd_to_mjd_origin : yyyymmdd_to_mjd (18581117 : ℝ) = 0 := by
+theorem yyyymmdd_to_mjd_origin : yyyymmdd_to_mjd (18581117 : ℝ) = some 0 := by
   have h := yyyymmdd_to_mjd_eq 1858 11 17 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by simp [dim, days_in_month, clamped_month])
   rw [show dayOf 1858 11 17 = 0 by simp [dayOf]] at h
@@ -249,23 +255,23 @@ theorem UnitConvert.round_trip (self : UnitConvert ℝ) (c q : Gen.engine.Coord 
   have e2 (a : ℝ) : a * self.z_factor * (1 / self.z_factor) = a := by field_simp
   have hf : self.forward ⟨x, y, z, t⟩ = .ok ⟨x * self.xy_factor, y * self.xy_factor, z * self.z_factor, t⟩ := by
     unfold forward convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure]
     split_ifs with h
     · simp only [(hr h).1, (hr h).2.1, (hr h).2.2, engine.wrap_longitude, add_zero, one_mul, id_run, id_pure]
     · rfl
   rw [hf] at hq
   cases hq
-  unfold inverse convert convert_time_inverse
-  simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2]
+  unfold inverse convert convert_time_inverse convert_time
+  simp only [num_isFinite, bind, Except.bind, pure, Except.pure, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2]
   by_cases h : self.left = .Radians
   · obtain ⟨g, l0, h3⟩ := hl h
     simp only [h, g, l0, add_zero, if_true, Bool.false_eq_true, if_false]
     by_cases h2 : self.over = true
-    · simp only [h2, not_true, if_false]; rfl
+    · simp only [h2, not_true, if_false]
     · simp only [h2, not_false_eq_true, if_true]
       show Except.ok _ = _
       simp only [angle.adjlon_of_lt x (h3.resolve_left h2)]
-  · simp only [h, if_false]; rfl
+  · simp only [h, if_false]
 
 /-- The affine form the planner merges is the step itself, both ways. -/
 theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ) (a : Gen.engine.plan.Affine ℝ) (inv : Bool)
@@ -277,16 +283,15 @@ theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ
   · cases h
     simp only [not_or, Option.isSome_iff_ne_none, ne_eq, not_not] at h1
     subst h2
-    unfold inverse convert convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, h1.1, h1.2, h3, if_true, if_false, num_mul, num_div, num_ofScientific]
+    unfold inverse convert convert_time_inverse convert_time
+    simp only [num_isFinite, bind, Except.bind, pure, Except.pure, not_true_eq_false, if_false, h1.1, h1.2, h3, if_true, if_false, num_mul, num_div, num_ofScientific]
     simp [Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit]
-    rfl
   · cases h
     simp only [not_or, Option.isSome_iff_ne_none, ne_eq, not_not] at h1
     have h2' : inv = false := by simpa using h2
     subst h2'
     unfold forward convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, h1.1, h1.2, num_mul, num_add]
+    simp only [num_isFinite, bind, Except.bind, pure, Except.pure, not_true_eq_false, if_false, h1.1, h1.2, num_mul, num_add]
     by_cases h5 : self.right = Horizontal.Radians
     · simp only [h5, true_and, not_or, not_not, Option.isSome_iff_ne_none, ne_eq] at h4
       have this : self.vfr_meter * (c.z * self.z_factor + self.z0) = c.z * self.z_factor := by
@@ -294,9 +299,7 @@ theorem UnitConvert.affine_eq (self : UnitConvert ℝ) (c : Gen.engine.Coord ℝ
       have w : ∀ l : ℝ, engine.wrap_longitude self.lon_wrap l = l := by
         intro l; rw [h4.2]; rfl
       simp [w, Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit, h5, this]
-      rfl
     · simp [Gen.engine.plan.Affine.scale, Gen.engine.plan.Affine.new, Gen.engine.plan.Affine.apply, one_lit, h5]
-      rfl
 
 /-- So a plan may merge `unitconvert`: see `plan_correct`. -/
 theorem UnitConvert.affine_faithful (self : UnitConvert ℝ) : Gen.engine.plan.Faithful self.toStep := by

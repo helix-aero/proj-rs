@@ -22,6 +22,10 @@ rest is outside semver.
 - An operation refuses an infinite easting, northing, longitude, latitude or height, of either sign, in both directions: `echo "1000 abc" | cct -I
   +proj=merc` gave 90 degrees north, and `+proj=cart` gave `90 nan nan`. PROJ refuses plus infinity and gives the south pole for minus infinity.
   A missing height, which PROJ writes as an infinity, still passes through `unitconvert` and `axisswap`.
+- `unitconvert` refuses a date out of its calendar: a decimal year beyond 10000, a modified Julian date beyond 1e8 days, a `yyyymmdd` whose year is
+  not between -10000 and 1000000. It gave the time 0, which is a real date, as PROJ does. A missing time still passes.
+- `nsper +ellipsoidal` draws a point in the air as long as the Earth does not hide it. It refused a point just beyond its own horizon, though the
+  viewpoint saw it. Its inverse gives the nearer of two places of one height on the same line of sight, and finds a place higher than the viewpoint.
 - The inverse of a projection gives a latitude between the poles, or refuses the point. 42 projections went on past the edge of their map: `echo
   "0 12000000" | cct -I +proj=gall +R=6371000` gave 95.6 degrees, and `eqc +R=1` gives 1718 degrees for `0 30` in PROJ. A latitude found within
   1e-9 rad (6 mm) beyond a pole is the pole.

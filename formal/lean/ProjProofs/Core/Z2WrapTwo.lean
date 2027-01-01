@@ -214,20 +214,27 @@ theorem z2_wrap_two_unitconvert (u : Gen.projections.conversions.UnitConvert ℝ
       Gen.projections.conversions.UnitConvert.inverse { u with lon_wrap := v } c =
         Gen.projections.conversions.UnitConvert.inverse { u with lon_wrap := w } c := by
   refine ⟨?_, rfl⟩
+  cases time : Gen.projections.conversions.convert_time c.t u.t_in u.t_out with
+  | error e =>
+    left
+    unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
+    simp only [time, bind, Except.bind]
+    first | exact ⟨_, rfl, rfl⟩ | trivial
+  | ok t =>
   right
   by_cases h : u.right = .Radians
   · obtain ⟨k, hk⟩ := z2_wrap_two_turns v w (c.x * u.xy_factor)
     refine ⟨⟨wrap_longitude v (c.x * u.xy_factor), c.y * u.xy_factor, u.vfr_meter * (c.z * u.z_factor + u.z0),
-      Gen.projections.conversions.convert_time c.t u.t_in u.t_out⟩, k, ?_, ?_⟩
+      t⟩, k, ?_, ?_⟩
     · unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
-      simp only [num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true]
+      simp only [time, bind, Except.bind, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true]
     · unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
-      simp only [num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true, hk]
-  · refine ⟨⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z * u.z_factor, Gen.projections.conversions.convert_time c.t u.t_in u.t_out⟩, 0, ?_, ?_⟩
+      simp only [time, bind, Except.bind, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true, hk]
+  · refine ⟨⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z * u.z_factor, t⟩, 0, ?_, ?_⟩
     · unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
-      simp only [num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false]
+      simp only [time, bind, Except.bind, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false]
     · unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
-      simp only [num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false, Int.cast_zero, mul_zero, add_zero]
+      simp only [time, bind, Except.bind, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false, Int.cast_zero, mul_zero, add_zero]
 
 /-- A grid or a deformation in its frame. -/
 theorem z2_wrap_two_framed (s : Step ℝ) (f : Frame ℝ) (hout : s.output_kind = .Angular) (v w : Option ℝ) (c : Coord ℝ) :

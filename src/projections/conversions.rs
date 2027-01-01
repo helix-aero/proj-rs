@@ -305,11 +305,12 @@ impl TimeUnit {
         }
     }
 
-    fn to_mjd(self, value: f64) -> f64 {
+    /// The Modified Julian Date of a time, `None` for a date out of the calendar.
+    fn to_mjd(self, value: f64) -> Option<f64> {
         match self {
-            Self::Mjd => value,
+            Self::Mjd => Some(value),
             Self::DecimalYear => decimalyear_to_mjd(value),
-            Self::GpsWeek => 44244.0 + value * 7.0,
+            Self::GpsWeek => Some(44244.0 + value * 7.0),
             Self::Yyyymmdd => yyyymmdd_to_mjd(value),
         }
     }
@@ -325,11 +326,12 @@ impl TimeUnit {
         }
     }
 
-    fn leave_mjd(self, value: f64) -> f64 {
+    /// The time of a Modified Julian Date, `None` for a day out of the calendar.
+    fn leave_mjd(self, value: f64) -> Option<f64> {
         match self {
-            Self::Mjd => value,
+            Self::Mjd => Some(value),
             Self::DecimalYear => mjd_to_decimalyear(value),
-            Self::GpsWeek => (value - 44244.0) / 7.0,
+            Self::GpsWeek => Some((value - 44244.0) / 7.0),
             Self::Yyyymmdd => mjd_to_yyyymmdd(value),
         }
     }
@@ -413,7 +415,7 @@ impl UnitConvert {
         })
     }
 
-    fn convert(&self, mut coord: Coord, inverse: Direction) -> Coord {
+    fn convert(&self, mut coord: Coord, inverse: Direction) -> Result<Coord, TransformError> {
         let (xy_factor, z_factor) = match inverse {
             Direction::Forward => (self.xy_factor, self.z_factor),
             Direction::Inverse => (1.0 / self.xy_factor, 1.0 / self.z_factor),
@@ -424,8 +426,8 @@ impl UnitConvert {
         coord.t = match inverse {
             Direction::Forward => convert_time(coord.t, self.t_in, self.t_out),
             Direction::Inverse => convert_time_inverse(coord.t, self.t_in, self.t_out),
-        };
-        coord
+        }?;
+        Ok(coord)
     }
 }
 
@@ -435,41 +437,38 @@ enum Direction {
     Inverse,
 }
 
-fn convert_time(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) -> f64 {
+/// A time of another unit, or the error of a date out of the calendar. A missing time stays missing.
+fn convert_time(
+    mut time: f64,
+    t_in: Option<TimeUnit>,
+    t_out: Option<TimeUnit>,
+) -> Result<f64, TransformError> {
     if !time.is_finite() {
-        return time;
+        return Ok(time);
     }
     if let Some(unit) = t_in {
-        time = unit.to_mjd(time);
+        time = unit.to_mjd(time).ok_or(TransformError::OutsideDomain)?;
     }
     if let Some(unit) = t_out {
         if unit == TimeUnit::Yyyymmdd {
             time += t_in.map_or(0.0, TimeUnit::day_rounding);
         }
-        time = unit.leave_mjd(time);
+        time = unit.leave_mjd(time).ok_or(TransformError::OutsideDomain)?;
     }
-    time
+    Ok(time)
 }
 
-fn convert_time_inverse(mut time: f64, t_in: Option<TimeUnit>, t_out: Option<TimeUnit>) -> f64 {
-    if !time.is_finite() {
-        return time;
-    }
-    if let Some(unit) = t_out {
-        time = unit.to_mjd(time);
-    }
-    if let Some(unit) = t_in {
-        if unit == TimeUnit::Yyyymmdd {
-            time += t_out.map_or(0.0, TimeUnit::day_rounding);
-        }
-        time = unit.leave_mjd(time);
-    }
-    time
+fn convert_time_inverse(
+    time: f64,
+    t_in: Option<TimeUnit>,
+    t_out: Option<TimeUnit>,
+) -> Result<f64, TransformError> {
+    convert_time(time, t_out, t_in)
 }
 
 impl Step for UnitConvert {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
-        let mut coord = self.convert(coord, Direction::Forward);
+        let mut coord = self.convert(coord, Direction::Forward)?;
         // `skip_fwd_prepare` is set, but radian output still runs `fwd_finalize`.
         if self.right == Horizontal::Radians {
             coord.x = wrap_longitude(self.lon_wrap, coord.x);
@@ -479,7 +478,7 @@ impl Step for UnitConvert {
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
-        let mut coord = self.convert(coord, Direction::Inverse);
+        let mut coord = self.convert(coord, Direction::Inverse)?;
         // Prepare is skipped, so forward never subtracted `lam0`. Inverse
         // finalize still adds it when the inverse output is radians.
         if self.left == Horizontal::Radians {
@@ -824,43 +823,39 @@ fn floor_i32(value: f64) -> i32 {
     }
 }
 
-fn decimalyear_to_mjd(decimalyear: f64) -> f64 {
-    // NaN fails the comparison and returns 0.
-    if !(decimalyear >= -10000.0 && decimalyear <= 10000.0) {
-        return 0.0;
+fn decimalyear_to_mjd(decimalyear: f64) -> Option<f64> {
+    if !(-10_000.0..=10_000.0).contains(&decimalyear) {
+        return None;
     }
     let year = floor_i32(decimalyear);
     let fractional = decimalyear - f64::from(year);
-    civil_to_mjd(year, 1, 1) + fractional * f64::from(days_in_year(year))
+    Some(civil_to_mjd(year, 1, 1) + fractional * f64::from(days_in_year(year)))
 }
 
-fn mjd_to_decimalyear(mjd: f64) -> f64 {
-    if !mjd.is_finite() || !(-1.0e8..=1.0e8).contains(&mjd) {
-        return 0.0;
+fn mjd_to_decimalyear(mjd: f64) -> Option<f64> {
+    if !(-1.0e8..=1.0e8).contains(&mjd) {
+        return None;
     }
     let (year, _, _) = mjd_to_civil(floor_i32(mjd));
-    f64::from(year) + (mjd - civil_to_mjd(year, 1, 1)) / f64::from(days_in_year(year))
+    Some(f64::from(year) + (mjd - civil_to_mjd(year, 1, 1)) / f64::from(days_in_year(year)))
 }
 
-fn yyyymmdd_to_mjd(yyyymmdd: f64) -> f64 {
-    if !yyyymmdd.is_finite() {
-        return 0.0;
+fn yyyymmdd_to_mjd(yyyymmdd: f64) -> Option<f64> {
+    if !(-1.0e8..1.000_001e10).contains(&yyyymmdd) {
+        return None;
     }
     let year = floor_i32(yyyymmdd / 10000.0);
     let month = floor_i32((yyyymmdd - f64::from(year) * 10000.0) / 100.0);
     let day = floor_i32(yyyymmdd - f64::from(year) * 10000.0 - f64::from(month) * 100.0);
-    if !(-10_000..=1_000_000).contains(&year) {
-        return 0.0;
-    }
-    civil_to_mjd(year, month, day)
+    Some(civil_to_mjd(year, month, day))
 }
 
-fn mjd_to_yyyymmdd(mjd: f64) -> f64 {
-    if !mjd.is_finite() || !(-1.0e8..=1.0e8).contains(&mjd) {
-        return 0.0;
+fn mjd_to_yyyymmdd(mjd: f64) -> Option<f64> {
+    if !(-1.0e8..=1.0e8).contains(&mjd) {
+        return None;
     }
     let (year, month, day) = mjd_to_civil(floor_i32(mjd));
-    f64::from(year) * 10000.0 + f64::from(month) * 100.0 + f64::from(day)
+    Some(f64::from(year) * 10000.0 + f64::from(month) * 100.0 + f64::from(day))
 }
 
 #[cfg(kani)]

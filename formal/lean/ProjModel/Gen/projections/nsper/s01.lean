@@ -16,16 +16,20 @@ structure Gen.projections.nsper.Perspective (α : Type) where
   sin_phi0 : α
   cos_phi0 : α
   h : α
+  eye_height : α
 deriving Inhabited
 
 @[nospecialize] def Gen.projections.nsper.Perspective.new {α : Type} [Num α] (frame : (Gen.engine.Frame α)) (h : α) (origin_height : α) : (Except Gen.engine.CreateError (Gen.projections.nsper.Perspective α)) := do
   if ¬ ((h > (0.0 : α)) ∧ ((Num.isFinite h) = true)) then
     throw ((Gen.engine.CreateError.illegal (α := α)) "Invalid value for h")
   let (x, y, z) := (Gen.engine.geodetic_to_cartesian (α := α)) frame.earth (0.0 : α) frame.phi0 origin_height
-  return ({ frame := frame, origin := #[x, y, z], sin_phi0 := Num.sin frame.phi0, cos_phi0 := Num.cos frame.phi0, h := h } : (Gen.projections.nsper.Perspective α))
+  return ({ frame := frame, origin := #[x, y, z], sin_phi0 := Num.sin frame.phi0, cos_phi0 := Num.cos frame.phi0, h := h, eye_height := origin_height + h } : (Gen.projections.nsper.Perspective α))
 
 @[nospecialize] def Gen.projections.nsper.Perspective.distance_ellipsoid {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) : (α × α) :=
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
+
+@[nospecialize] def Gen.projections.nsper.Perspective.up {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) (place : (Array α)) : α :=
+  (((Rs.idx place (0 : Int)) - (Rs.idx self.origin (0 : Int))) * self.cos_phi0) + (((Rs.idx place (2 : Int)) - (Rs.idx self.origin (2 : Int))) * self.sin_phi0)
 
 @[nospecialize] def Gen.projections.nsper.Perspective.geocentric {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) (p'1 : (Array α)) : (Array α) := Id.run do
   let east := Rs.idx p'1 0
@@ -40,13 +44,23 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.nsper.Perspective.viewpoint {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) : (Array α) :=
   Gen.projections.nsper.Perspective.geocentric (α := α) self #[(0.0 : α), (0.0 : α), self.h]
 
+@[nospecialize] def Gen.projections.nsper.Perspective.sees {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) (place : (Array α)) (normal : (Array α)) : Bool := Id.run do
+  let eye := Gen.projections.nsper.Perspective.viewpoint (α := α) self
+  if ((Gen.projections.nsper.dot (α := α)) normal #[(Rs.idx eye (0 : Int)) - (Rs.idx place (0 : Int)), (Rs.idx eye (1 : Int)) - (Rs.idx place (1 : Int)), (Rs.idx eye (2 : Int)) - (Rs.idx place (2 : Int))]) > (0.0 : α) then
+    return true
+  let (a, b) := (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.b (α := α) self.frame.earth)
+  let from' := #[(Rs.idx eye (0 : Int)) / a, (Rs.idx eye (1 : Int)) / a, (Rs.idx eye (2 : Int)) / b]
+  let ray := #[((Rs.idx place (0 : Int)) / a) - (Rs.idx from' (0 : Int)), ((Rs.idx place (1 : Int)) / a) - (Rs.idx from' (1 : Int)), ((Rs.idx place (2 : Int)) / b) - (Rs.idx from' (2 : Int))]
+  let nearest := Rs.clampF ((-((Gen.projections.nsper.dot (α := α)) from' ray)) / ((Gen.projections.nsper.dot (α := α)) ray ray)) (0.0 : α) (1.0 : α)
+  let near := #[(Rs.idx from' (0 : Int)) + (nearest * (Rs.idx ray (0 : Int))), (Rs.idx from' (1 : Int)) + (nearest * (Rs.idx ray (1 : Int))), (Rs.idx from' (2 : Int)) + (nearest * (Rs.idx ray (2 : Int)))]
+  return (decide ((Gen.projections.nsper.Perspective.up (α := α) self place) < self.h)) && (decide (((Gen.projections.nsper.dot (α := α)) near near) ≥ (1.0 : α)))
+
 @[nospecialize] def Gen.projections.nsper.Perspective.forward {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let frame := self.frame
   let t'1 ← (Gen.engine.prepare_forward (α := α)) frame coord.x coord.y
   let (lam, phi) := t'1
   let (x, y, z) := (Gen.engine.geodetic_to_cartesian (α := α)) frame.earth lam phi coord.z
-  let eye := Gen.projections.nsper.Perspective.viewpoint (α := α) self
-  if ((Gen.projections.nsper.dot (α := α)) ((Gen.projections.nsper.vertical (α := α)) lam phi) #[(Rs.idx eye (0 : Int)) - x, (Rs.idx eye (1 : Int)) - y, (Rs.idx eye (2 : Int)) - z]) ≤ (0.0 : α) then
+  if ¬ ((Gen.projections.nsper.Perspective.sees (α := α) self #[x, y, z] ((Gen.projections.nsper.vertical (α := α)) lam phi)) = true) then
     throw Gen.engine.TransformError.OutsideDomain
   let t'2 := self.origin
   let ox := Rs.idx t'2 0
@@ -54,8 +68,7 @@ deriving Inhabited
   let oz := Rs.idx t'2 2
   let (dx, dy, dz) := (x - ox, y - oy, z - oz)
   let north := (dz * self.cos_phi0) - (dx * self.sin_phi0)
-  let up := (dx * self.cos_phi0) + (dz * self.sin_phi0)
-  let scale := self.h / (self.h - up)
+  let scale := self.h / (self.h - (Gen.projections.nsper.Perspective.up (α := α) self #[x, y, z]))
   return ({ x := frame.fr_meter * ((scale * dy) + frame.x0), y := frame.fr_meter * ((scale * north) + frame.y0), z := frame.vfr_meter * (coord.z + frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.nsper.Perspective.input_kind {α : Type} [Num α] (self : (Gen.projections.nsper.Perspective α)) : Gen.engine.IoKind :=
@@ -76,11 +89,14 @@ deriving Inhabited
   let root := (qb * qb) - (qa * qc)
   if ¬ (root ≥ (0.0 : α)) then
     throw Gen.engine.TransformError.OutsideDomain
-  let mut along := ((-qb) - (Num.sqrt root)) / qa
+  let half := if height < self.eye_height then (-(Num.sqrt root)) else (Num.sqrt root)
+  let mut along := ((-qb) + half) / qa
   for _ in Rs.rangeI (0 : Int) (10 : Int) do
     let at' := #[(Rs.idx eye (0 : Int)) + (along * (Rs.idx ray (0 : Int))), (Rs.idx eye (1 : Int)) + (along * (Rs.idx ray (1 : Int))), (Rs.idx eye (2 : Int)) + (along * (Rs.idx ray (2 : Int)))]
     let (lam, phi, found) := (Gen.engine.cartesian_to_geodetic (α := α)) frame.earth (Rs.idx at' (0 : Int)) (Rs.idx at' (1 : Int)) (Rs.idx at' (2 : Int))
     if (Num.abs (found - height)) < CLOSE then
+      if ¬ ((Gen.projections.nsper.Perspective.sees (α := α) self at' ((Gen.projections.nsper.vertical (α := α)) lam phi)) = true) then
+        throw Gen.engine.TransformError.OutsideDomain
       let (lam'1, phi'2) := (Gen.engine.finish_angular (α := α)) frame lam phi
       return ({ x := lam'1, y := phi'2, z := height, t := coord.t } : (Gen.engine.Coord α))
     along := along - ((found - height) / ((Gen.projections.nsper.dot (α := α)) ((Gen.projections.nsper.vertical (α := α)) lam phi) ray))

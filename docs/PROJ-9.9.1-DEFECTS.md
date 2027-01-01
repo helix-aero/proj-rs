@@ -22,7 +22,7 @@ suites reprises de PROJ gardent ses valeurs ; un cas où elles sont fausses est 
 
 - **Perspective verticale sur l'ellipsoïde** : proj-rs ajoute `+proj=nsper +ellipsoidal +h=<hauteur du point de vue> [+h_0=<hauteur de
   l'origine>]`. PROJ ignore `+ellipsoidal` et calcule la version sphérique : la chaîne n'est pas portable. Sans `+ellipsoidal`,
-  `nsper` ne change pas.
+  `nsper` ne change pas. Un point en hauteur est dessiné tant que l'ellipsoïde ne le cache pas, donc aussi au-delà de son propre horizon.
 - **Belge 9803** : la conversion s'écrit en `+proj=lcc` avec `lon_0` décalé. Le décalage dépend de l'ellipsoïde : une conversion seule,
   sans CRS, est refusée en chaîne PROJ.
 - **`EPSG:9311`** : le `WKT1_GDAL` porte la définition dans `EXTENSION["PROJ4"]` ; le `WKT1_ESRI`, qui n'a pas de place pour elle, est
@@ -61,6 +61,7 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 | toute projection, coordonnée à moins l'infini (`proj_trans`, pas `cct`) | `merc` ou `lcc`, ordonnée −∞ au retour | le pôle Sud, sans erreur | refus, comme pour plus l'infini |
 | toute autre opération, coordonnée à moins l'infini (`proj_trans`) | `cart`, X à −∞ au retour | `180 nan nan`, sans erreur | refus, comme pour plus l'infini |
 | `unitconvert`, latitude ou ordonnée à plus l'infini (longitude à plus l'infini : refusée par PROJ) | `+xy_in=m +xy_out=km`, `1000 inf` | `1 inf`, sans erreur | refus. Une hauteur infinie, donc absente, passe, comme dans PROJ |
+| `unitconvert`, date hors du calendrier : année décimale au-delà de ±10000, jour julien modifié au-delà de ±1e8, `yyyymmdd` d'une année hors de −10000 à 1000000 | `+t_in=decimalyear +t_out=mjd`, heure `20000` | heure 0, le 17 novembre 1858, sans erreur ; PROJ ne répond jamais pour un jour de 1e300 | refus. Une heure infinie, donc absente, passe |
 | `vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1`, retour | `-179 -17 1.548774` | hauteur 185.853 | hauteur 0 |
 | `vertoffset +slope_lon=1 +lon_wrap=180`, sur le méridien opposé à `+lon_0` | `-180 0 0` aller puis retour | hauteur −194,289 m | 0 : ce méridien a une seule hauteur, qu'il s'écrive −180 ou 180 |
 | `eqc +R=1`, retour, et 41 autres projections (`sinu`, `eqdc`, `cass`, `gall`, `mill`, `eck1`, `eck3`, `eck5`, `fouc`, `kav5`, `kav7`, `wag2`, `wag3`, `wag6`, `natearth`, les coniques `euler`, `murd1`, `murd3`, `vitk1`…) | `0 30` | latitude 1718,87°, sans erreur | refus : le point est au-delà du bord de la carte. À 1e-9 rad du pôle ou moins (6 mm), la latitude est le pôle |
@@ -153,7 +154,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   c'est un lot à part.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
   du domaine de la projection.
-- `unitconvert` d'une date hors de portée (jour julien modifié au-delà de 1e8, année au-delà de 10000) rend l'heure 0 au lieu d'un refus.
+- `nsper +ellipsoidal` d'un point en hauteur : deux points de même hauteur, l'un avant l'horizon, l'autre après, peuvent être sur la même
+  ligne de vue. Ils ont la même image, et l'inverse rend le plus proche.
 
 ## Autres différences avec PROJ
 

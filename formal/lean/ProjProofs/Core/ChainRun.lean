@@ -301,11 +301,11 @@ theorem push_unitconvert_pop (p : Pipeline ℝ) (hfp : p.forward_plan = plan p.s
     p.inverse ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z, c.t⟩ = .ok c := by
   obtain ⟨z', hd⟩ : ∃ z', u.forward c = .ok ⟨c.x * u.xy_factor, c.y * u.xy_factor, z', c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hw, wrap_longitude, num_mul, num_add, id_run, id_pure, pure, Except.pure]
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, hw, wrap_longitude, num_mul, num_add, id_run, id_pure, pure, Except.pure]
     split_ifs <;> exact ⟨_, rfl⟩
   have hb (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / u.xy_factor), q.y * (1 / u.xy_factor), q.z * (1 / u.z_factor), q.t⟩ := by
-    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false]
+    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false]
     norm_num
   have e1 (x : ℝ) : x * u.xy_factor * (1 / u.xy_factor) = x := by field_simp
   have faith : FaithfulStack u.toStep := by

@@ -118,12 +118,11 @@ theorem z1_unitconvert_round_trip (self : Gen.projections.conversions.UnitConver
     have hf : self.forward ⟨x, y, z, t⟩ = .ok ⟨wrap_longitude self.lon_wrap (x * self.xy_factor), y * self.xy_factor, z * self.z_factor, t⟩ := by
       unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
         Gen.projections.conversions.convert_time
-      simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true, (hr h).1, (hr h).2, add_zero, one_mul]
+      simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_true, (hr h).1, (hr h).2, add_zero, one_mul]
     have inv (l : ℝ) : self.inverse ⟨l, y * self.xy_factor, z * self.z_factor, t⟩ = .ok ⟨l * (1 / self.xy_factor), y, z, t⟩ := by
       unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-        Gen.projections.conversions.convert_time_inverse
-      simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2, hl, if_false]
-      rfl
+        Gen.projections.conversions.convert_time_inverse Gen.projections.conversions.convert_time
+      simp only [num_isFinite, bind, Except.bind, pure, Except.pure, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2, hl, if_false]
     rw [hf] at hq
     cases hq
     refine ⟨k, ?_, fun inside => ?_⟩
@@ -134,14 +133,13 @@ theorem z1_unitconvert_round_trip (self : Gen.projections.conversions.UnitConver
   · have hf : self.forward ⟨x, y, z, t⟩ = .ok ⟨x * self.xy_factor, y * self.xy_factor, z * self.z_factor, t⟩ := by
       unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
         Gen.projections.conversions.convert_time
-      simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false]
+      simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, h, if_false]
     rw [hf] at hq
     cases hq
     have back : self.inverse ⟨x * self.xy_factor, y * self.xy_factor, z * self.z_factor, t⟩ = .ok ⟨x, y, z, t⟩ := by
       unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-        Gen.projections.conversions.convert_time_inverse
-      simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2, hl, if_false]
-      rfl
+        Gen.projections.conversions.convert_time_inverse Gen.projections.conversions.convert_time
+      simp only [num_isFinite, bind, Except.bind, pure, Except.pure, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, e1, e2, hl, if_false]
     exact ⟨0, by simpa using back, fun _ => back⟩
 
 end ProjModel

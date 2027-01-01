@@ -115,17 +115,15 @@ theorem Perspective.pa_geocentric_rigid (p : Perspective ℝ) (hu : p.sin_phi0 ^
     linear_combination ((n - n') ^ 2 + (u - u') ^ 2) * hu
   · simp
 
-/-- A place whose coordinates `prepare_forward` accepts is refused exactly when the eye is not above its horizon plane. -/
+/-- A place whose coordinates `prepare_forward` accepts is refused exactly when the eye does not see it. -/
 theorem Perspective.pa_forward_refused (p : Perspective ℝ) (coord : engine.Coord ℝ) (lam phi X Y Z : ℝ)
     (hp : engine.prepare_forward p.frame coord.x coord.y = .ok (lam, phi))
     (hP : engine.geodetic_to_cartesian p.frame.earth lam phi coord.z = (X, Y, Z)) :
-    Perspective.forward p coord = .error .OutsideDomain ↔
-      cos phi * cos lam * (Rs.idx p.viewpoint 0 - X) + cos phi * sin lam * (Rs.idx p.viewpoint 1 - Y) +
-        sin phi * (Rs.idx p.viewpoint 2 - Z) ≤ 0 := by
-  unfold Perspective.forward dot vertical
+    Perspective.forward p coord = .error .OutsideDomain ↔ Perspective.sees p #[X, Y, Z] (vertical lam phi) = false := by
+  unfold Perspective.forward
   simp only [hp]
   pa_per
-  simp only [hP, idx0, idx1, idx2]
+  simp only [hP]
   split
   · rename_i h; simpa using h
   · rename_i h; simpa using h
@@ -147,10 +145,10 @@ theorem Perspective.pa_forward_central (p : Perspective ℝ) (hu : p.sin_phi0 ^ 
       Rs.idx drawn 0 = Rs.idx eye 0 + k * (X - Rs.idx eye 0) ∧ Rs.idx drawn 1 = Rs.idx eye 1 + k * (Y - Rs.idx eye 1) ∧
         Rs.idx drawn 2 = Rs.idx eye 2 + k * (Z - Rs.idx eye 2) := by
   intro up eye drawn k hne
-  unfold Perspective.forward at ok
+  unfold Perspective.forward Perspective.up at ok
   simp only [hp] at ok
   pa_per at ok
-  simp only [hP] at ok
+  simp only [hP, idx0, idx1, idx2] at ok
   split at ok
   · cases ok
   simp only [Except.ok.injEq] at ok
@@ -176,7 +174,7 @@ theorem Perspective.pa_forward_central (p : Perspective ℝ) (hu : p.sin_phi0 ^ 
   · linear_combination p.sin_phi0 * hk + k * (Z - Rs.idx p.origin 2) * hu
 
 /-- What the inverse answers is a place whose ellipsoidal height is the one asked to `CLOSE` = 1e-7 m, met on the line from
-the eye through the point of the plane that is asked. -/
+the eye through the point of the plane that is asked, and that the eye sees. -/
 theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (coord out : engine.Coord ℝ)
     (ok : Perspective.inverse p coord = .ok out) :
     let height := p.frame.vto_meter * coord.z - p.frame.z0
@@ -186,6 +184,8 @@ theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (coord out : engine.
         (Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0)) (Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1))
         (Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)) = (lam, phi, found) ∧
       |found - height| < 1e-7 ∧ (out.x, out.y) = engine.finish_angular p.frame lam phi ∧ out.z = height ∧
+        Perspective.sees p #[Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0), Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1),
+          Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)] (vertical lam phi) = true ∧
         out.t = coord.t := by
   intro height eye plane
   have h7 : (1e-7 : ℝ) = 1.0e-7 := by norm_num
@@ -202,6 +202,8 @@ theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (coord out : engine.
         (Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0)) (Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1))
         (Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)) = (lam, phi, found) ∧
       |found - height| < 1e-7 ∧ (v.x, v.y) = engine.finish_angular p.frame lam phi ∧ v.z = height ∧
+        Perspective.sees p #[Rs.idx eye 0 + along * (Rs.idx plane 0 - Rs.idx eye 0), Rs.idx eye 1 + along * (Rs.idx plane 1 - Rs.idx eye 1),
+          Rs.idx eye 2 + along * (Rs.idx plane 2 - Rs.idx eye 2)] (vertical lam phi) = true ∧
         v.t = coord.t) ?_ ?_ _ _ rfl hr
   · clear hr
     obtain ⟨r1, r2⟩ := r
@@ -216,15 +218,17 @@ theorem Perspective.pa_inverse_on_ray (p : Perspective ℝ) (coord out : engine.
   · clear hr
     intro _ s s' hs hf
     rcases ite_or hf with ⟨-, hf⟩ | ⟨-, hf⟩
-    · cases hf
+    · rcases ite_or hf with ⟨-, hf⟩ | ⟨-, hf⟩ <;> cases hf
     · simp only [Except.ok.injEq, ForInStep.yield.injEq] at hf
       exact hf ▸ rfl
   · clear hr
     intro _ s s' hs hf
     rcases ite_or hf with ⟨hc, hf⟩ | ⟨-, hf⟩
-    · simp only [Except.ok.injEq, ForInStep.done.injEq] at hf
+    · rcases ite_or hf with ⟨-, hf⟩ | ⟨seen, hf⟩
+      · cases hf
+      simp only [Except.ok.injEq, ForInStep.done.injEq] at hf
       subst hf
-      exact ⟨_, rfl, s.2, _, _, _, rfl, by rw [h7]; exact hc, rfl, rfl, rfl⟩
+      exact ⟨_, rfl, s.2, _, _, _, rfl, by rw [h7]; exact hc, rfl, rfl, not_not.mp seen, rfl⟩
     · cases hf
 
 end ProjModel.Gen.projections.nsper

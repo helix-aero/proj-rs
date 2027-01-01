@@ -88,11 +88,20 @@ theorem z1_wrap_then_projection (p q : Pipeline ℝ) (hp : p.forward_plan = plan
       false).toList = [⟨n1, false, false, false, v.toStep⟩, ⟨n2, false, false, false, (Classic.new f K).toStep⟩] := by
     intro v; simp [ordered]
   rw [fp, fq, hp, hq, plan_correct p.steps false (by rw [hP]; exact faith _), plan_correct q.steps false (by rw [hQ]; exact faith _), hP, hQ, op, op]
-  obtain ⟨a, b, d, e1⟩ : ∃ a b d, ∀ o : Option ℝ, { u with lon_wrap := o }.toStep.forward c = .ok ⟨wrap_longitude o (c.x * u.xy_factor), a, b, d⟩ := by
-    refine ⟨c.y * u.xy_factor, u.vfr_meter * (c.z * u.z_factor + u.z0), convert_time c.t u.t_in u.t_out, fun o => ?_⟩
+  cases time : convert_time c.t u.t_in u.t_out with
+  | error e =>
+    have no : ∀ o : Option ℝ, { u with lon_wrap := o }.toStep.forward c = .error e := by
+      intro o
+      show UnitConvert.forward _ c = _
+      unfold UnitConvert.forward UnitConvert.convert
+      simp only [time, bind, Except.bind]
+    simp only [stepPoint, List.foldlM_cons, no, bind, Except.bind, ne_eq, not_true_eq_false, if_false]
+  | ok d =>
+  obtain ⟨a, b, e1⟩ : ∃ a b, ∀ o : Option ℝ, { u with lon_wrap := o }.toStep.forward c = .ok ⟨wrap_longitude o (c.x * u.xy_factor), a, b, d⟩ := by
+    refine ⟨c.y * u.xy_factor, u.vfr_meter * (c.z * u.z_factor + u.z0), fun o => ?_⟩
     show UnitConvert.forward _ c = _
     unfold UnitConvert.forward UnitConvert.convert
-    simp only [num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true]
+    simp only [time, bind, Except.bind, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true]
   have wrapped : |wrap_longitude (some w) (c.x * u.xy_factor)| ≤ 10 := by
     have s := (wrap_longitude_spec w (c.x * u.xy_factor)).2
     have t := abs_add_le (wrap_longitude (some w) (c.x * u.xy_factor) - w) w

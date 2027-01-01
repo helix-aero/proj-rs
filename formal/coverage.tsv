@@ -6464,9 +6464,9 @@ src/projections/conversions.rs	projections::conversions::Set::output_kind	fn	3	t
 src/projections/conversions.rs	projections::conversions::StackAct	enum	4	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit	enum	7	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::day_rounding	fn	10	translated	
-src/projections/conversions.rs	projections::conversions::TimeUnit::leave_mjd	fn	8	translated	
+src/projections/conversions.rs	projections::conversions::TimeUnit::leave_mjd	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::TimeUnit::parse	fn	9	translated	
-src/projections/conversions.rs	projections::conversions::TimeUnit::to_mjd	fn	8	translated	
+src/projections/conversions.rs	projections::conversions::TimeUnit::to_mjd	fn	9	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert	struct	17	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::affine	fn	19	translated	
 src/projections/conversions.rs	projections::conversions::UnitConvert::convert	fn	14	translated	
@@ -6481,11 +6481,11 @@ src/projections/conversions.rs	projections::conversions::apply_stack	fn	22	trans
 src/projections/conversions.rs	projections::conversions::build	fn	14	translated	
 src/projections/conversions.rs	projections::conversions::civil_to_mjd	fn	20	translated	
 src/projections/conversions.rs	projections::conversions::clamped_month	fn	9	translated	
-src/projections/conversions.rs	projections::conversions::convert_time	fn	15	translated	
-src/projections/conversions.rs	projections::conversions::convert_time_inverse	fn	15	translated	
+src/projections/conversions.rs	projections::conversions::convert_time	fn	20	translated	
+src/projections/conversions.rs	projections::conversions::convert_time_inverse	fn	7	translated	
 src/projections/conversions.rs	projections::conversions::days_in_month	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::days_in_year	fn	7	translated	
-src/projections/conversions.rs	projections::conversions::decimalyear_to_mjd	fn	9	translated	
+src/projections/conversions.rs	projections::conversions::decimalyear_to_mjd	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::extra_keys	fn	8	translated	
 src/projections/conversions.rs	projections::conversions::f64_from_day	fn	3	translated	panic
 src/projections/conversions.rs	projections::conversions::floor_i32	fn	14	translated	panic
@@ -6500,7 +6500,7 @@ src/projections/conversions.rs	projections::conversions::parse_time	fn	10	transl
 src/projections/conversions.rs	projections::conversions::resolve_unit	fn	22	translated	
 src/projections/conversions.rs	projections::conversions::same_family	fn	15	translated	
 src/projections/conversions.rs	projections::conversions::take_scale	fn	8	translated	
-src/projections/conversions.rs	projections::conversions::yyyymmdd_to_mjd	fn	12	translated	
+src/projections/conversions.rs	projections::conversions::yyyymmdd_to_mjd	fn	9	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc	struct	7	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc::forward	fn	10	translated	
 src/projections/ellip.rs	projections::ellip::Gstmerc::inverse	fn	10	translated	
@@ -7509,14 +7509,16 @@ src/projections/nsper.rs	projections::nsper::Mode	enum	7	translated
 src/projections/nsper.rs	projections::nsper::NsPer	struct	16	translated	
 src/projections/nsper.rs	projections::nsper::NsPer::forward	fn	32	translated	
 src/projections/nsper.rs	projections::nsper::NsPer::inverse	fn	39	translated	
-src/projections/nsper.rs	projections::nsper::Perspective	struct	10	translated	
+src/projections/nsper.rs	projections::nsper::Perspective	struct	15	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::distance_ellipsoid	fn	3	translated	
-src/projections/nsper.rs	projections::nsper::Perspective::forward	fn	21	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::forward	fn	18	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::geocentric	fn	9	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::input_kind	fn	3	translated	
-src/projections/nsper.rs	projections::nsper::Perspective::inverse	fn	42	translated	
-src/projections/nsper.rs	projections::nsper::Perspective::new	fn	13	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::inverse	fn	49	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::new	fn	14	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::output_kind	fn	3	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::sees	fn	26	translated	
+src/projections/nsper.rs	projections::nsper::Perspective::up	fn	4	translated	
 src/projections/nsper.rs	projections::nsper::Perspective::viewpoint	fn	3	translated	
 src/projections/nsper.rs	projections::nsper::build	fn	35	translated	
 src/projections/nsper.rs	projections::nsper::dot	fn	3	translated	

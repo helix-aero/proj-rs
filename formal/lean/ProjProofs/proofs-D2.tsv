@@ -6,10 +6,10 @@ src/projections/conversions.rs	civil_to_mjd	ProjModel.Gen.projections.conversion
 src/projections/conversions.rs	floor_i32	ProjModel.Gen.projections.conversions.floor_i32_spec	the floor when it fits an i32, else 0 (over the reals)
 src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.civil_of_day	the date of the day of a real date is that date
 src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.day_of_civil	every day within 3e8 of the origin has a real date, and that date is that day
-src/projections/conversions.rs	TimeUnit::to_mjd,TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.gps_week_to_mjd	GPS week w is MJD 44244+7w, and the two conversions undo each other
+src/projections/conversions.rs	TimeUnit::to_mjd,TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.gps_week_to_mjd	GPS week w is MJD 44244+7w, never refused, and the two conversions undo each other
 src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_inverse_swaps	converting back is converting with the two units swapped
-src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_round_trip	the time comes back, when each unit is absent, mjd or gps_week
-src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_kept	a time that is not finite is kept, both ways, whatever the units
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_round_trip	when each unit is absent, mjd or gps_week: both conversions succeed and the time comes back
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_kept	a time that is not finite is kept, both ways, whatever the units, and never refused
 src/projections/conversions.rs	TimeUnit::parse	ProjModel.Gen.projections.conversions.parse_iff	each time unit has one spelling and nothing else is accepted
 src/projections/conversions.rs	parse_time	ProjModel.Gen.projections.conversions.parse_time_ok_iff	succeeds exactly when the key is absent (not flagged) or names a time unit
 src/projections/conversions.rs	same_family	ProjModel.Gen.projections.conversions.same_family_ok_iff	refused exactly when both units are named and one is linear, the other angular
@@ -23,8 +23,13 @@ src/projections/conversions.rs	angular_proj_unit,named_units	ProjModel.Gen.proje
 src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conversions.linear_proj_unit_sound	an id is answered only for a factor within 1e-10, relative, of a linear unit of that id
 src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conversions.linear_proj_unit_none_iff	no id exactly when no linear unit is within the tolerance
 src/projections/conversions.rs	angular_proj_unit	ProjModel.Gen.projections.conversions.angular_proj_unit_none_iff	no id exactly when no angular unit is within the tolerance
-src/projections/conversions.rs	decimalyear_to_mjd,mjd_to_decimalyear	ProjModel.Gen.projections.conversions.decimalyear_guards	beyond ±10000 years or ±1e8 days the answer is 0
-src/projections/conversions.rs	mjd_to_yyyymmdd	ProjModel.Gen.projections.conversions.mjd_to_yyyymmdd_far	beyond 1e8 days on either side the answer is 0
+src/projections/conversions.rs	decimalyear_to_mjd,mjd_to_decimalyear	ProjModel.Gen.projections.conversions.decimalyear_guards	no answer exactly beyond ±10000 years for the first, beyond ±1e8 days for the second
+src/projections/conversions.rs	mjd_to_yyyymmdd	ProjModel.Gen.projections.conversions.mjd_to_yyyymmdd_far	no answer exactly beyond 1e8 days on either side
+src/projections/conversions.rs	yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_to_mjd_far	no answer exactly when the year, the floor of the number over 10000, is outside -10000 to 1000000
+src/projections/conversions.rs	TimeUnit::to_mjd	ProjModel.Gen.projections.conversions.TimeUnit.to_mjd_none_iff	any unit: no day exactly for a time out of the calendar of the unit (never for mjd and gps_week)
+src/projections/conversions.rs	TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.TimeUnit.leave_mjd_none_iff	any unit: no time exactly for a day out of the calendar of the unit (never for mjd and gps_week)
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_ok_iff	any two units, over the reals: a time is converted exactly when the first unit gives it a day and the second can write that day, rounded first for a date; every other time is refused
+src/projections/conversions.rs	UnitConvert::forward,UnitConvert::inverse,UnitConvert::convert	ProjModel.Gen.projections.conversions.UnitConvert.refused_iff	both ways, any factors and frame: a point is refused exactly when its time is
 src/projections/conversions.rs	PushPop::stack_op	ProjModel.Gen.projections.conversions.stack_op_matches	the stack operation told to the planner has the step's components and direction
 src/projections/conversions.rs	PushPop::forward_in_pipeline	ProjModel.Gen.projections.conversions.push_then_pop	push then pop restores the selected components and leaves the others and the stacks
 src/projections/conversions.rs	PushPop::inverse_in_pipeline	ProjModel.Gen.projections.conversions.push_inverse_is_pop	push run backward is pop run forward, and conversely

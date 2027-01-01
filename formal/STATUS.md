@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6314 | 113897 |
-| Translated to Lean | 6314 | 113897 |
+| In `src/` | 6316 | 113927 |
+| Translated to Lean | 6316 | 113927 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6314 | 113897 |
+| Named by at least one theorem | 6316 | 113927 |
 | … of these, only by a statement that restates the definition | 595 | 4457 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6793 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6800 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -168,7 +168,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/chamb.rs` | 8 | 8 | 0 | 0 | 8 | 11 |
 | `src/projections/classic_batch.rs` | 4 | 4 | 0 | 0 | 4 | 5 |
 | `src/projections/col_urban.rs` | 6 | 6 | 0 | 0 | 6 | 8 |
-| `src/projections/conversions.rs` | 61 | 61 | 0 | 0 | 61 | 70 |
+| `src/projections/conversions.rs` | 61 | 61 | 0 | 0 | 61 | 75 |
 | `src/projections/datum_ops.rs` | 38 | 38 | 0 | 0 | 38 | 62 |
 | `src/projections/ellip.rs` | 8 | 8 | 0 | 0 | 8 | 14 |
 | `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 9 |
@@ -222,7 +222,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/models/tinshift.rs` | 33 | 33 | 0 | 0 | 33 | 41 |
 | `src/projections/more.rs` | 21 | 21 | 0 | 0 | 21 | 36 |
 | `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 46 | 44 |
-| `src/projections/nsper.rs` | 15 | 15 | 0 | 0 | 15 | 23 |
+| `src/projections/nsper.rs` | 17 | 17 | 0 | 0 | 17 | 25 |
 | `src/projections/nzmg.rs` | 15 | 15 | 0 | 0 | 15 | 15 |
 | `src/projections/ob_tran.rs` | 18 | 18 | 0 | 0 | 18 | 20 |
 | `src/projections/ocea.rs` | 4 | 4 | 0 | 0 | 4 | 7 |

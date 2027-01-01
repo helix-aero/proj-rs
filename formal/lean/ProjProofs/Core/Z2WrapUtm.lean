@@ -113,11 +113,11 @@ theorem z2_wrap_deg_utm_pipeline (p : Pipeline ℝ) (hfp : p.forward_plan = plan
   obtain ⟨X, hX⟩ : ∃ X, X = wrap_longitude u.lon_wrap (c.x * (π / 180)) := ⟨_, rfl⟩
   have uf : u.forward c = .ok ⟨X, c.y * (π / 180), c.z, c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true, hxy, hzf, hvf, hz0,
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hright, if_true, hxy, hzf, hvf, hz0,
       mul_one, one_mul, add_zero, hX]
   have ub (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / (π / 180)), q.y * (1 / (π / 180)), q.z, q.t⟩ := by
-    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hleft, hrad, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false,
+    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, hleft, hrad, num_mul, num_div, num_ofScientific, id_run, id_pure, pure, Except.pure, if_false,
       hxy, hzf]
     norm_num
   have d : ∀ x b : ℝ, |x| ≤ b → |x * (π / 180)| ≤ b * (π / 180) := by
