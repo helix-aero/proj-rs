@@ -78,14 +78,14 @@ theorem m7_f64_from_day (d : Int) (h : -(2 ^ 31) ≤ d ∧ d ≤ 2 ^ 31 - 1) :
 /-- Without a unit of time, the scale of the plane and of the height go away on the way back. -/
 theorem m7_convert_round (s : UnitConvert ℝ) (hx : s.xy_factor ≠ 0) (hz : s.z_factor ≠ 0)
     (hi : s.t_in = none) (ho : s.t_out = none) (c : engine.Coord ℝ) :
-    UnitConvert.convert s (UnitConvert.convert s c .Forward) .Inverse = c := by
+    (UnitConvert.convert s c .Forward).bind (fun d => UnitConvert.convert s d .Inverse) = .ok c := by
   obtain ⟨x, y, z, t⟩ := c
   have h1 : ∀ v f : ℝ, f ≠ 0 → v * f * (1.0 / f) = v := by
     intro v f hf; rw [lit1]; field_simp
   unfold UnitConvert.convert
   rw [hi, ho]
-  change (⟨x * s.xy_factor * (1.0 / s.xy_factor), y * s.xy_factor * (1.0 / s.xy_factor),
-    z * s.z_factor * (1.0 / s.z_factor), t⟩ : engine.Coord ℝ) = _
+  change (.ok ⟨x * s.xy_factor * (1.0 / s.xy_factor), y * s.xy_factor * (1.0 / s.xy_factor),
+    z * s.z_factor * (1.0 / s.z_factor), t⟩ : Except engine.TransformError (engine.Coord ℝ)) = _
   rw [h1 x _ hx, h1 y _ hx, h1 z _ hz]
 
 /-- The keys of this file go to its five names only. -/

@@ -574,15 +574,15 @@ private theorem x5_convert_back (fr : Gen.engine.Frame ℝ) (f1 : fr.lon_wrap = 
       · refine ⟨0, fun h => absurd h nm, ?_⟩
         show Gen.projections.conversions.UnitConvert.inverse (α := ℝ) q c = _
         unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-        simp [hl, ho, q1, q2, l1, l2, l3, g1, g2, g3, inv, x5_one, y1, Gen.projections.conversions.convert_time_inverse, Id.run, pure, Except.pure, bind, Except.bind]
+        simp [hl, ho, q1, q2, l1, l2, l3, g1, g2, g3, inv, x5_one, y1, Gen.projections.conversions.convert_time_inverse, Gen.projections.conversions.convert_time, Id.run, pure, Except.pure, bind, Except.bind]
       · refine ⟨n, fun h => absurd h nm, ?_⟩
         show Gen.projections.conversions.UnitConvert.inverse (α := ℝ) q c = _
         unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-        simp [hl, ho, q1, q2, l1, l2, l3, g1, g2, g3, inv, x5_one, y1, hn, Gen.projections.conversions.convert_time_inverse, Id.run, pure, Except.pure, bind, Except.bind]
+        simp [hl, ho, q1, q2, l1, l2, l3, g1, g2, g3, inv, x5_one, y1, hn, Gen.projections.conversions.convert_time_inverse, Gen.projections.conversions.convert_time, Id.run, pure, Except.pure, bind, Except.bind]
     · refine ⟨0, fun _ => rfl, ?_⟩
       show Gen.projections.conversions.UnitConvert.inverse (α := ℝ) q c = _
       unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-      simp [hl, q1, q2, inv, x5_one, y1, Gen.projections.conversions.convert_time_inverse, Id.run, pure, Except.pure, bind, Except.bind]
+      simp [hl, q1, q2, inv, x5_one, y1, Gen.projections.conversions.convert_time_inverse, Gen.projections.conversions.convert_time, Id.run, pure, Except.pure, bind, Except.bind]
 
 /-- The text of `+order` for two directions, none for east then north. -/
 private def x5_order (d d' : String) : Option String :=

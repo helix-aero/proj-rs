@@ -196,21 +196,46 @@ namespace ProjModel
     return none
   return some ((Gen.engine.plan.Affine.scale (α := α)) self.xy_factor self.z_factor)
 
-@[nospecialize] def Gen.projections.conversions.UnitConvert.convert {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (coord : (Gen.engine.Coord α)) (inverse : Gen.projections.conversions.Direction) : (Gen.engine.Coord α) := Id.run do
+@[nospecialize] def Gen.projections.conversions.convert_time {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : (Except Gen.engine.TransformError α) := do
+  let mut time := time
+  if ¬ ((Num.isFinite time) = true) then
+    return time
+  match t_in with
+  | some unit =>
+    let t'2 ← Rs.okOr (Gen.projections.conversions.TimeUnit.to_mjd (α := α) unit time) Gen.engine.TransformError.OutsideDomain
+    time := t'2
+  | _ =>
+    pure ()
+  match t_out with
+  | some unit =>
+    if unit = Gen.projections.conversions.TimeUnit.Yyyymmdd then
+      time := time + ((Option.map (Gen.projections.conversions.TimeUnit.day_rounding (α := α)) t_in).getD (0.0 : α))
+    let t'5 ← Rs.okOr (Gen.projections.conversions.TimeUnit.leave_mjd (α := α) unit time) Gen.engine.TransformError.OutsideDomain
+    time := t'5
+  | _ =>
+    pure ()
+  return time
+
+@[nospecialize] def Gen.projections.conversions.convert_time_inverse {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : (Except Gen.engine.TransformError α) :=
+  (Gen.projections.conversions.convert_time (α := α)) time t_out t_in
+
+@[nospecialize] def Gen.projections.conversions.UnitConvert.convert {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (coord : (Gen.engine.Coord α)) (inverse : Gen.projections.conversions.Direction) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let mut coord := coord
   let (xy_factor, z_factor) := match inverse with | Gen.projections.conversions.Direction.Forward => (self.xy_factor, self.z_factor) | Gen.projections.conversions.Direction.Inverse => ((1.0 : α) / self.xy_factor, (1.0 : α) / self.z_factor)
   coord := ({ coord with x := coord.x * xy_factor } : (Gen.engine.Coord α))
   coord := ({ coord with y := coord.y * xy_factor } : (Gen.engine.Coord α))
   coord := ({ coord with z := coord.z * z_factor } : (Gen.engine.Coord α))
-  coord := ({ coord with t := match inverse with | Gen.projections.conversions.Direction.Forward => (Gen.projections.conversions.convert_time (α := α)) coord.t self.t_in self.t_out | Gen.projections.conversions.Direction.Inverse => (Gen.projections.conversions.convert_time_inverse (α := α)) coord.t self.t_in self.t_out } : (Gen.engine.Coord α))
+  let t'1 ← match inverse with | Gen.projections.conversions.Direction.Forward => (Gen.projections.conversions.convert_time (α := α)) coord.t self.t_in self.t_out | Gen.projections.conversions.Direction.Inverse => (Gen.projections.conversions.convert_time_inverse (α := α)) coord.t self.t_in self.t_out
+  coord := ({ coord with t := t'1 } : (Gen.engine.Coord α))
   return coord
 
 @[nospecialize] def Gen.projections.conversions.UnitConvert.forward {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
-  let mut coord'1 := Gen.projections.conversions.UnitConvert.convert (α := α) self coord Gen.projections.conversions.Direction.Forward
+  let t'1 ← Gen.projections.conversions.UnitConvert.convert (α := α) self coord Gen.projections.conversions.Direction.Forward
+  let mut coord'2 := t'1
   if self.right = Gen.projections.conversions.Horizontal.Radians then
-    coord'1 := ({ coord'1 with x := (Gen.engine.wrap_longitude (α := α)) self.lon_wrap coord'1.x } : (Gen.engine.Coord α))
-    coord'1 := ({ coord'1 with z := self.vfr_meter * (coord'1.z + self.z0) } : (Gen.engine.Coord α))
-  return coord'1
+    coord'2 := ({ coord'2 with x := (Gen.engine.wrap_longitude (α := α)) self.lon_wrap coord'2.x } : (Gen.engine.Coord α))
+    coord'2 := ({ coord'2 with z := self.vfr_meter * (coord'2.z + self.z0) } : (Gen.engine.Coord α))
+  return coord'2
 
 @[nospecialize] def Gen.projections.conversions.Horizontal.kind {α : Type} [Num α] (self : Gen.projections.conversions.Horizontal) : Gen.engine.IoKind :=
   match self with | Gen.projections.conversions.Horizontal.Whatever => Gen.engine.IoKind.Any | Gen.projections.conversions.Horizontal.Radians => Gen.engine.IoKind.Angular | Gen.projections.conversions.Horizontal.Degrees => Gen.engine.IoKind.Degrees
@@ -219,14 +244,15 @@ namespace ProjModel
   Gen.projections.conversions.Horizontal.kind (α := α) self.left
 
 @[nospecialize] def Gen.projections.conversions.UnitConvert.inverse {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
-  let mut coord'1 := Gen.projections.conversions.UnitConvert.convert (α := α) self coord Gen.projections.conversions.Direction.Inverse
+  let t'1 ← Gen.projections.conversions.UnitConvert.convert (α := α) self coord Gen.projections.conversions.Direction.Inverse
+  let mut coord'2 := t'1
   if self.left = Gen.projections.conversions.Horizontal.Radians then
-    coord'1 := ({ coord'1 with x := coord'1.x + (self.from_greenwich + self.lam0) } : (Gen.engine.Coord α))
+    coord'2 := ({ coord'2 with x := coord'2.x + (self.from_greenwich + self.lam0) } : (Gen.engine.Coord α))
     if ¬ (self.over = true) then
-      coord'1 := ({ coord'1 with x := (Gen.angle.adjlon (α := α)) coord'1.x } : (Gen.engine.Coord α))
+      coord'2 := ({ coord'2 with x := (Gen.angle.adjlon (α := α)) coord'2.x } : (Gen.engine.Coord α))
     if self.geoc = true then
-      coord'1 := ({ coord'1 with y := (Gen.engine.geographic_to_geocentric (α := α)) coord'1.y ((1.0 : α) - self.es) } : (Gen.engine.Coord α))
-  return coord'1
+      coord'2 := ({ coord'2 with y := (Gen.engine.geographic_to_geocentric (α := α)) coord'2.y ((1.0 : α) - self.es) } : (Gen.engine.Coord α))
+  return coord'2
 
 @[nospecialize] def Gen.projections.conversions.UnitConvert.output_kind {α : Type} [Num α] (self : (Gen.projections.conversions.UnitConvert α)) : Gen.engine.IoKind :=
   Gen.projections.conversions.Horizontal.kind (α := α) self.right

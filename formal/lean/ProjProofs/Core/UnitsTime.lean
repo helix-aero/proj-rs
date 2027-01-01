@@ -14,43 +14,63 @@ open LotC
 def TimeUnit.Linear (u : Option TimeUnit) : Prop := u = none ∨ u = some .Mjd ∨ u = some .GpsWeek
 
 theorem gps_week_to_mjd (w : ℝ) :
-    TimeUnit.to_mjd .GpsWeek w = 44244 + 7 * w ∧ TimeUnit.leave_mjd .GpsWeek (TimeUnit.to_mjd .GpsWeek w) = w ∧
-      ∀ m : ℝ, TimeUnit.to_mjd .GpsWeek (TimeUnit.leave_mjd .GpsWeek m) = m := by
+    TimeUnit.to_mjd .GpsWeek w = some (44244 + 7 * w) ∧ TimeUnit.leave_mjd .GpsWeek (44244 + 7 * w) = some w ∧
+      ∀ m : ℝ, ∃ v, TimeUnit.leave_mjd .GpsWeek m = some v ∧ TimeUnit.to_mjd .GpsWeek v = some m := by
   have e1 : (44244.0 : ℝ) = 44244 := by norm_num
   have e2 : (7.0 : ℝ) = 7 := by norm_num
   simp only [TimeUnit.to_mjd, TimeUnit.leave_mjd, num_add, num_mul, num_div, num_sub, num_ofScientific, e1, e2]
-  refine ⟨by ring, by ring, fun m => by ring⟩
+  refine ⟨by congr 1; ring, by congr 1; ring, fun m => ⟨_, rfl, by congr 1; ring⟩⟩
 
 theorem convert_time_inverse_swaps (α : Type) [Num α] (t : α) (a b : Option TimeUnit) :
-    convert_time_inverse t a b = convert_time t b a := by
-  cases a <;> cases b <;> rfl
+    convert_time_inverse t a b = convert_time t b a := rfl
 
 /-- A time that is not finite is kept as it is, both ways. -/
 theorem convert_time_kept (α : Type) [Num α] (t : α) (a b : Option TimeUnit) (h : Num.isFinite t = false) :
-    convert_time t a b = t ∧ convert_time_inverse t a b = t := by
-  unfold convert_time convert_time_inverse
+    convert_time t a b = .ok t ∧ convert_time_inverse t a b = .ok t := by
+  unfold convert_time_inverse convert_time
   rw [ite_eq_left (by rw [h]; decide), ite_eq_left (by rw [h]; decide)]
   exact ⟨rfl, rfl⟩
+
+private theorem okOr_some {β ε : Type} (v : β) (e : ε) : Rs.okOr (some v) e = .ok v := rfl
+
+private theorem okOr_none {β ε : Type} (e : ε) : Rs.okOr (none : Option β) e = .error e := rfl
 
 /-- Through the modified Julian date; a date without its hour first rounds to the day of the unit it comes from. -/
 theorem convert_time_eq (α : Type) [Num α] (t : α) (a b : Option TimeUnit) (h : Num.isFinite t = true) :
     convert_time t a b =
-      b.elim (a.elim t (fun u => TimeUnit.to_mjd u t)) (fun u => TimeUnit.leave_mjd u
-        (if u = .Yyyymmdd then a.elim t (fun v => TimeUnit.to_mjd v t) + (a.map TimeUnit.day_rounding).getD 0.0
-          else a.elim t (fun v => TimeUnit.to_mjd v t))) := by
+      Rs.okOr ((a.elim (some t) (fun u => TimeUnit.to_mjd u t)).bind fun m => b.elim (some m) fun u => TimeUnit.leave_mjd u
+        (if u = .Yyyymmdd then m + (a.map TimeUnit.day_rounding).getD 0.0 else m)) .OutsideDomain := by
   unfold convert_time
   rw [ite_eq_right (not_not.2 h)]
-  cases a <;> rcases b with _ | u <;> first | rfl | (cases u <;> rfl)
+  rcases a with _ | v
+  · rcases b with _ | u
+    · rfl
+    · cases u <;> simp only [Option.elim_none, Option.elim_some, Option.bind_some, Option.map_none, Option.getD_none, reduceCtorEq,
+        if_true, if_false, bind, Except.bind, pure, Except.pure] <;> generalize Rs.okOr _ _ = r <;> cases r <;> rfl
+  · cases hv : TimeUnit.to_mjd v t with
+    | none => simp only [hv, Option.elim_some, Option.bind_none, okOr_some, okOr_none, bind, Except.bind]
+    | some m =>
+      rcases b with _ | u
+      · simp only [hv, Option.elim_some, Option.elim_none, Option.bind_some, okOr_some, okOr_none, bind, Except.bind, pure, Except.pure]
+      · cases u <;> simp only [hv, Option.elim_some, Option.bind_some, Option.map_some, Option.getD_some, reduceCtorEq, if_true,
+          if_false, okOr_some, okOr_none, bind, Except.bind, pure, Except.pure] <;> generalize Rs.okOr _ _ = r <;> cases r <;> rfl
 
 theorem convert_time_round_trip (t : ℝ) (a b : Option TimeUnit) (ha : TimeUnit.Linear a) (hb : TimeUnit.Linear b) :
-    convert_time_inverse (convert_time t a b) a b = t := by
-  have m1 (x : ℝ) : TimeUnit.to_mjd .Mjd x = x := rfl
-  have m2 (x : ℝ) : TimeUnit.leave_mjd .Mjd x = x := rfl
-  have g1 (x : ℝ) := (gps_week_to_mjd x).2.1
-  have g2 (x : ℝ) := (gps_week_to_mjd 0).2.2 x
-  rw [convert_time_inverse_swaps, convert_time_eq _ _ _ _ rfl, convert_time_eq _ _ _ _ rfl]
+    ∃ m, convert_time t a b = .ok m ∧ convert_time_inverse m a b = .ok t := by
+  have m1 (x : ℝ) : TimeUnit.to_mjd .Mjd x = some x := rfl
+  have m2 (x : ℝ) : TimeUnit.leave_mjd .Mjd x = some x := rfl
+  have g1 (x : ℝ) := (gps_week_to_mjd x).1
+  have g2 (x : ℝ) : TimeUnit.leave_mjd .GpsWeek x = some ((x - 44244) / 7) := by
+    have := (gps_week_to_mjd ((x - 44244) / 7)).2.1
+    rwa [show 44244 + 7 * ((x - 44244) / 7) = x by ring] at this
+  simp only [convert_time_inverse_swaps]
   rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
-    simp only [Option.elim_none, Option.elim_some, reduceCtorEq, ite_false, m1, m2, g1, g2]
+    (rw [convert_time_eq _ _ _ _ rfl]
+     simp only [Option.elim_none, Option.elim_some, reduceCtorEq, ite_false, m1, m2, g1, g2, Option.bind_some, Rs.okOr]
+     refine ⟨_, rfl, ?_⟩
+     rw [convert_time_eq _ _ _ _ rfl]
+     simp only [Option.elim_none, Option.elim_some, reduceCtorEq, ite_false, m1, m2, g1, g2, Option.bind_some, Rs.okOr, Except.ok.injEq]
+     try ring)
 
 /-- Four spellings, nothing else. -/
 theorem parse_iff (α : Type) [Num α] (s : String) (u : TimeUnit) :

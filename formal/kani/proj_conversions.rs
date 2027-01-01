@@ -100,8 +100,8 @@ never_panics! {
     a_missing_time_stays_missing_every_f64 => {
         let (from, to) = (kani::any(), kani::any());
         for time in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert!(same(convert_time(time, from, to), time));
-            assert!(same(convert_time_inverse(time, from, to), time));
+            assert!(convert_time(time, from, to).is_ok_and(|kept| same(kept, time)));
+            assert!(convert_time_inverse(time, from, to).is_ok_and(|kept| same(kept, time)));
         }
         kani::cover!(from == Some(TimeUnit::DecimalYear));
     };

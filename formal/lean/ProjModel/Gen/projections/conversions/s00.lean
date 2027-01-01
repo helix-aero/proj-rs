@@ -162,76 +162,38 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.conversions.mjd_to_civil {α : Type} [Num α] (mjd : Int) : (Int × Int × Int) :=
   (let days := mjd + (678881 : Int); let era := Int.ediv days (146097 : Int); let day_of_era := Int.emod days (146097 : Int); let year_of_era := Int.tdiv (((day_of_era - (Int.tdiv day_of_era (1460 : Int))) + (Int.tdiv day_of_era (36524 : Int))) - (Int.tdiv day_of_era (146096 : Int))) (365 : Int); let day_of_year := day_of_era - ((((365 : Int) * year_of_era) + (Int.tdiv year_of_era (4 : Int))) - (Int.tdiv year_of_era (100 : Int))); let shifted := Int.tdiv (((5 : Int) * day_of_year) + (2 : Int)) (153 : Int); let day := (day_of_year - (Int.tdiv (((153 : Int) * shifted) + (2 : Int)) (5 : Int))) + (1 : Int); let (month, carry) := if shifted < (10 : Int) then (shifted + (3 : Int), (0 : Int)) else (shifted - (9 : Int), (1 : Int)); let small := fun (value : Int) => (if (-(2 ^ 31)) ≤ value ∧ value ≤ (2 ^ 31 - 1) then Except.ok value else Except.error ()).toOption.getD default; (small ((year_of_era + ((400 : Int) * era)) + carry), small month, small day))
 
-@[nospecialize] def Gen.projections.conversions.mjd_to_decimalyear {α : Type} [Num α] (mjd : α) : α := Id.run do
-  if (¬ ((Num.isFinite mjd) = true)) ∨ (¬ ((decide ((-1.0e8 : α) ≤ mjd) && decide (mjd ≤ (1.0e8 : α))) = true)) then
-    return (0.0 : α)
+@[nospecialize] def Gen.projections.conversions.mjd_to_decimalyear {α : Type} [Num α] (mjd : α) : (Option α) := Id.run do
+  if ¬ ((decide ((-1.0e8 : α) ≤ mjd) && decide (mjd ≤ (1.0e8 : α))) = true) then
+    return none
   let (year, _, _) := (Gen.projections.conversions.mjd_to_civil (α := α)) ((Gen.projections.conversions.floor_i32 (α := α)) mjd)
-  return (Num.ofInt year : α) + ((mjd - ((Gen.projections.conversions.civil_to_mjd (α := α)) year (1 : Int) (1 : Int))) / (Num.ofInt ((Gen.projections.conversions.days_in_year (α := α)) year) : α))
+  return some ((Num.ofInt year : α) + ((mjd - ((Gen.projections.conversions.civil_to_mjd (α := α)) year (1 : Int) (1 : Int))) / (Num.ofInt ((Gen.projections.conversions.days_in_year (α := α)) year) : α)))
 
-@[nospecialize] def Gen.projections.conversions.mjd_to_yyyymmdd {α : Type} [Num α] (mjd : α) : α := Id.run do
-  if (¬ ((Num.isFinite mjd) = true)) ∨ (¬ ((decide ((-1.0e8 : α) ≤ mjd) && decide (mjd ≤ (1.0e8 : α))) = true)) then
-    return (0.0 : α)
+@[nospecialize] def Gen.projections.conversions.mjd_to_yyyymmdd {α : Type} [Num α] (mjd : α) : (Option α) := Id.run do
+  if ¬ ((decide ((-1.0e8 : α) ≤ mjd) && decide (mjd ≤ (1.0e8 : α))) = true) then
+    return none
   let (year, month, day) := (Gen.projections.conversions.mjd_to_civil (α := α)) ((Gen.projections.conversions.floor_i32 (α := α)) mjd)
-  return (((Num.ofInt year : α) * (10000.0 : α)) + ((Num.ofInt month : α) * (100.0 : α))) + (Num.ofInt day : α)
+  return some ((((Num.ofInt year : α) * (10000.0 : α)) + ((Num.ofInt month : α) * (100.0 : α))) + (Num.ofInt day : α))
 
-@[nospecialize] def Gen.projections.conversions.TimeUnit.leave_mjd {α : Type} [Num α] (self : Gen.projections.conversions.TimeUnit) (value : α) : α :=
-  match self with | Gen.projections.conversions.TimeUnit.Mjd => value | Gen.projections.conversions.TimeUnit.DecimalYear => (Gen.projections.conversions.mjd_to_decimalyear (α := α)) value | Gen.projections.conversions.TimeUnit.GpsWeek => (value - (44244.0 : α)) / (7.0 : α) | Gen.projections.conversions.TimeUnit.Yyyymmdd => (Gen.projections.conversions.mjd_to_yyyymmdd (α := α)) value
+@[nospecialize] def Gen.projections.conversions.TimeUnit.leave_mjd {α : Type} [Num α] (self : Gen.projections.conversions.TimeUnit) (value : α) : (Option α) :=
+  match self with | Gen.projections.conversions.TimeUnit.Mjd => some value | Gen.projections.conversions.TimeUnit.DecimalYear => (Gen.projections.conversions.mjd_to_decimalyear (α := α)) value | Gen.projections.conversions.TimeUnit.GpsWeek => some ((value - (44244.0 : α)) / (7.0 : α)) | Gen.projections.conversions.TimeUnit.Yyyymmdd => (Gen.projections.conversions.mjd_to_yyyymmdd (α := α)) value
 
-@[nospecialize] def Gen.projections.conversions.decimalyear_to_mjd {α : Type} [Num α] (decimalyear : α) : α := Id.run do
-  if ¬ ((decimalyear ≥ (-10000.0 : α)) ∧ (decimalyear ≤ (10000.0 : α))) then
-    return (0.0 : α)
+@[nospecialize] def Gen.projections.conversions.decimalyear_to_mjd {α : Type} [Num α] (decimalyear : α) : (Option α) := Id.run do
+  if ¬ ((decide ((-10000.0 : α) ≤ decimalyear) && decide (decimalyear ≤ (10000.0 : α))) = true) then
+    return none
   let year := (Gen.projections.conversions.floor_i32 (α := α)) decimalyear
   let fractional := decimalyear - (Num.ofInt year : α)
-  return ((Gen.projections.conversions.civil_to_mjd (α := α)) year (1 : Int) (1 : Int)) + (fractional * (Num.ofInt ((Gen.projections.conversions.days_in_year (α := α)) year) : α))
+  return some (((Gen.projections.conversions.civil_to_mjd (α := α)) year (1 : Int) (1 : Int)) + (fractional * (Num.ofInt ((Gen.projections.conversions.days_in_year (α := α)) year) : α)))
 
-@[nospecialize] def Gen.projections.conversions.yyyymmdd_to_mjd {α : Type} [Num α] (yyyymmdd : α) : α := Id.run do
-  if ¬ ((Num.isFinite yyyymmdd) = true) then
-    return (0.0 : α)
+@[nospecialize] def Gen.projections.conversions.yyyymmdd_to_mjd {α : Type} [Num α] (yyyymmdd : α) : (Option α) := Id.run do
+  if ¬ ((decide ((-1.0e8 : α) ≤ yyyymmdd) && decide (yyyymmdd < (1.000001e10 : α))) = true) then
+    return none
   let year := (Gen.projections.conversions.floor_i32 (α := α)) (yyyymmdd / (10000.0 : α))
   let month := (Gen.projections.conversions.floor_i32 (α := α)) ((yyyymmdd - ((Num.ofInt year : α) * (10000.0 : α))) / (100.0 : α))
   let day := (Gen.projections.conversions.floor_i32 (α := α)) ((yyyymmdd - ((Num.ofInt year : α) * (10000.0 : α))) - ((Num.ofInt month : α) * (100.0 : α)))
-  if ¬ ((decide ((-10000 : Int) ≤ year) && decide (year ≤ (1000000 : Int))) = true) then
-    return (0.0 : α)
-  return (Gen.projections.conversions.civil_to_mjd (α := α)) year month day
+  return some ((Gen.projections.conversions.civil_to_mjd (α := α)) year month day)
 
-@[nospecialize] def Gen.projections.conversions.TimeUnit.to_mjd {α : Type} [Num α] (self : Gen.projections.conversions.TimeUnit) (value : α) : α :=
-  match self with | Gen.projections.conversions.TimeUnit.Mjd => value | Gen.projections.conversions.TimeUnit.DecimalYear => (Gen.projections.conversions.decimalyear_to_mjd (α := α)) value | Gen.projections.conversions.TimeUnit.GpsWeek => (44244.0 : α) + (value * (7.0 : α)) | Gen.projections.conversions.TimeUnit.Yyyymmdd => (Gen.projections.conversions.yyyymmdd_to_mjd (α := α)) value
-
-@[nospecialize] def Gen.projections.conversions.convert_time {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : α := Id.run do
-  let mut time := time
-  if ¬ ((Num.isFinite time) = true) then
-    return time
-  match t_in with
-  | some unit =>
-    time := Gen.projections.conversions.TimeUnit.to_mjd (α := α) unit time
-  | _ =>
-    pure ()
-  match t_out with
-  | some unit =>
-    if unit = Gen.projections.conversions.TimeUnit.Yyyymmdd then
-      time := time + ((Option.map (Gen.projections.conversions.TimeUnit.day_rounding (α := α)) t_in).getD (0.0 : α))
-    time := Gen.projections.conversions.TimeUnit.leave_mjd (α := α) unit time
-  | _ =>
-    pure ()
-  return time
-
-@[nospecialize] def Gen.projections.conversions.convert_time_inverse {α : Type} [Num α] (time : α) (t_in : (Option Gen.projections.conversions.TimeUnit)) (t_out : (Option Gen.projections.conversions.TimeUnit)) : α := Id.run do
-  let mut time := time
-  if ¬ ((Num.isFinite time) = true) then
-    return time
-  match t_out with
-  | some unit =>
-    time := Gen.projections.conversions.TimeUnit.to_mjd (α := α) unit time
-  | _ =>
-    pure ()
-  match t_in with
-  | some unit =>
-    if unit = Gen.projections.conversions.TimeUnit.Yyyymmdd then
-      time := time + ((Option.map (Gen.projections.conversions.TimeUnit.day_rounding (α := α)) t_out).getD (0.0 : α))
-    time := Gen.projections.conversions.TimeUnit.leave_mjd (α := α) unit time
-  | _ =>
-    pure ()
-  return time
+@[nospecialize] def Gen.projections.conversions.TimeUnit.to_mjd {α : Type} [Num α] (self : Gen.projections.conversions.TimeUnit) (value : α) : (Option α) :=
+  match self with | Gen.projections.conversions.TimeUnit.Mjd => some value | Gen.projections.conversions.TimeUnit.DecimalYear => (Gen.projections.conversions.decimalyear_to_mjd (α := α)) value | Gen.projections.conversions.TimeUnit.GpsWeek => some ((44244.0 : α) + (value * (7.0 : α))) | Gen.projections.conversions.TimeUnit.Yyyymmdd => (Gen.projections.conversions.yyyymmdd_to_mjd (α := α)) value
 
 @[nospecialize] def Gen.projections.conversions.extra_keys {α : Type} [Num α] (name : String) : (Option (Array String)) :=
   match name with | "unitconvert" => some #["xy_in", "xy_out", "z_in", "z_out", "t_in", "t_out"] | "noop" => some #[] | "push" | "pop" | "set" => some #["v_1", "v_2", "v_3", "v_4"] | _ => none

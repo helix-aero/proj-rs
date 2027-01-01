@@ -211,7 +211,7 @@ theorem z2_wrap_undoes_to_radians_near (u : UnitConvert ℝ) (h : Z2WrapToRadian
   obtain ⟨n, hn⟩ := z1_wrap_turns u.lon_wrap (c.x * u.xy_factor)
   have uf : u.forward c = .ok ⟨c.x * u.xy_factor + 2 * π * n, c.y * u.xy_factor, c.z * u.z_factor, c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, h.t_in, h.t_out, num_mul, num_add, id_run, id_pure, pure, Except.pure, h.right, if_true,
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, h.t_in, h.t_out, num_mul, num_add, id_run, id_pure, pure, Except.pure, h.right, if_true,
       h.vertical, h.origin, one_mul, add_zero, hn]
   rw [uf] at hd
   cases hd
@@ -221,8 +221,8 @@ theorem z2_wrap_undoes_to_radians_near (u : UnitConvert ℝ) (h : Z2WrapToRadian
     exact div_le_div_of_nonneg_right hab a0.le
   refine ⟨⟨d'.x * (1 / u.xy_factor), d'.y * (1 / u.xy_factor), d'.z * (1 / u.z_factor), d'.t⟩, ?_, ⟨n + k, scale _ _ kx ?_⟩, scale _ _ ky ?_,
     ?_, kt, trivial⟩
-  · unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, h.t_in, h.t_out, h.left, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure,
+  · unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, h.t_in, h.t_out, h.left, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure,
       pure, Except.pure, if_false]
   · simp only; field_simp; push_cast; ring
   · simp only; field_simp

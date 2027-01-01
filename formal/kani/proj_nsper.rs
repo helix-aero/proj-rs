@@ -54,6 +54,7 @@ kernels_never_panic! {
             sin_phi0: kani::any(),
             cos_phi0: kani::any(),
             h: kani::any(),
+            eye_height: kani::any(),
         };
         let _ = step.forward(kani::any());
         let _ = step.inverse(kani::any());

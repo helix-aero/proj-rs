@@ -99,14 +99,14 @@ theorem z3_unitconvert_to_radians (u : Gen.projections.conversions.UnitConvert �
   have hf : u.forward c = .ok ⟨c.x * u.xy_factor + 2 * π * m, c.y * u.xy_factor, c.z * u.z_factor, c.t⟩ := by
     unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
       Gen.projections.conversions.convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_true, v, z0,
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_true, v, z0,
       add_zero, one_mul, hm]
   rw [hf] at ok
   cases ok
   refine ⟨m, ?_, m0, fun w hw => ?_⟩
   · unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-      Gen.projections.conversions.convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl, pure,
+      Gen.projections.conversions.convert_time_inverse Gen.projections.conversions.convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl, pure,
       Except.pure, if_false, Except.ok.injEq]
     obtain ⟨x, y, z, t⟩ := c
     simp only [Coord.mk.injEq, and_true]
@@ -125,14 +125,14 @@ theorem z3_unitconvert_from_radians (u : Gen.projections.conversions.UnitConvert
   have hf : u.forward c = .ok ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z * u.z_factor, c.t⟩ := by
     unfold Gen.projections.conversions.UnitConvert.forward Gen.projections.conversions.UnitConvert.convert
       Gen.projections.conversions.convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_false]
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_false]
   rw [hf] at ok
   cases ok
   have inv : u.inverse ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z * u.z_factor, c.t⟩ =
       .ok { c with x := if u.over = true then c.x else angle.adjlon c.x } := by
     unfold Gen.projections.conversions.UnitConvert.inverse Gen.projections.conversions.UnitConvert.convert
-      Gen.projections.conversions.convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl,
+      Gen.projections.conversions.convert_time_inverse Gen.projections.conversions.convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl,
       if_true, g0, add_zero, hg, Bool.false_eq_true, pure, Except.pure]
     rw [show c.x * u.xy_factor * (1 / u.xy_factor) = c.x by field_simp,
       show c.y * u.xy_factor * (1 / u.xy_factor) = c.y by field_simp, show c.z * u.z_factor * (1 / u.z_factor) = c.z by field_simp]

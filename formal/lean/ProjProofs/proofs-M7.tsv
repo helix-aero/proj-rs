@@ -79,7 +79,7 @@ src/projections/conversions.rs	Set::apply	ProjModel.Gen.projections.conversions.
 src/projections/conversions.rs	Horizontal::kind	ProjModel.Gen.projections.conversions.m7_kind_injective	Two units of the plane have the same kind only when they are the same.
 src/projections/conversions.rs	TimeUnit::day_rounding	ProjModel.Gen.projections.conversions.m7_day_rounding	Before a date is read off, the time is nudged forward, by less than half an hour whatever its unit.
 src/projections/conversions.rs	conversions::f64_from_day	ProjModel.Gen.projections.conversions.m7_f64_from_day	A day of an `i32` becomes the number it is.
-src/projections/conversions.rs	UnitConvert::convert	ProjModel.Gen.projections.conversions.m7_convert_round	Without a unit of time, the scale of the plane and of the height go away on the way back.
+src/projections/conversions.rs	UnitConvert::convert	ProjModel.Gen.projections.conversions.m7_convert_round	Without a unit of time both ways succeed, and the scale of the plane and of the height go away on the way back.
 src/projections/conversions.rs	conversions::extra_keys	ProjModel.Gen.projections.conversions.m7_extra_keys_iff	The keys of this file go to its five names only.
 src/projections/models/defmodel.rs	defmodel::member	ProjModel.Gen.projections.models.defmodel.m7_member	A required value exists exactly when the object has the key; otherwise the error names the key.
 src/projections/models/defmodel.rs	defmodel::req_string	ProjModel.Gen.projections.models.defmodel.m7_req_string	`req_string` answers exactly the text stored under the key, never a number or a boolean made text.

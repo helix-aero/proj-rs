@@ -1287,6 +1287,118 @@ fn an_infinite_coordinate_is_no_place_for_any_operation() {
     }
 }
 
+/// A place in the air is seen beyond its own horizon, as long as the earth does not come between: on a sphere, up to the sum of
+/// the angles at which each of the two sees the ground end.
+#[test]
+fn a_place_in_the_air_is_drawn_when_it_is_seen() {
+    let (r, eye) = (6_371_000.0_f64, 1_000_000.0_f64);
+    let step = Operation::create("+proj=nsper +ellipsoidal +R=6371000 +h=1000000").expect("nsper");
+    let drawn = |degrees: f64, z: f64| {
+        let angle = degrees.to_radians();
+        let point = step
+            .forward(Xyzt {
+                x: angle,
+                y: 0.0,
+                z,
+                t: 0.0,
+            })
+            .ok()?;
+        let expected = eye * (r + z) * angle.sin() / (r + eye - (r + z) * angle.cos());
+        assert!(
+            (point.x - expected).abs() < 1e-6,
+            "{degrees} {z}: {} {expected}",
+            point.x
+        );
+        Some(point)
+    };
+    let end = |z: f64| ((r / (r + eye)).acos() + (r / (r + z)).acos()).to_degrees();
+    for z in [0.0, 1000.0, 200_000.0, 999_999.0, 2_000_000.0] {
+        assert!(drawn(end(z) - 0.01, z).is_some(), "{z}: seen");
+        assert!(drawn(end(z) + 0.01, z).is_none(), "{z}: hidden");
+    }
+    assert!(drawn(20.0, 2_000_000.0).is_none(), "above the eye");
+
+    let satellite = drawn(60.0, 2_000_000.0).expect("higher than the eye, and seen");
+    let back = step
+        .inverse(satellite)
+        .expect("the only place of that height");
+    assert!((back.x - 60_f64.to_radians()).abs() < 1e-12, "{back:?}");
+    assert!(
+        step.inverse(Xyzt {
+            x: 1000.0,
+            ..satellite
+        })
+        .is_err(),
+        "behind the earth"
+    );
+
+    let far = drawn(40.0, 200_000.0).expect("beyond its own horizon");
+    let near = step.inverse(far).expect("the nearer of the two places");
+    assert!(near.x < 20_f64.to_radians());
+    let again = step.forward(near).expect("seen");
+    assert!((again.x - far.x).abs() < 1e-6);
+}
+
+/// PROJ gives the year 0, or a year of another date, for a time out of its calendar: `20000` in `decimalyear` is the day 0. It never
+/// answers for a day of 1e300.
+#[test]
+fn a_date_out_of_the_calendar_is_refused() {
+    let at = |t: f64| Xyzt {
+        x: 1.0,
+        y: 2.0,
+        z: 3.0,
+        t,
+    };
+    for (units, refused, kept) in [
+        (
+            "+t_in=decimalyear +t_out=mjd",
+            vec![10_000.5, 20_000.0, -10_001.0, 1e300],
+            vec![10_000.0, -10_000.0, 2020.5],
+        ),
+        (
+            "+t_in=mjd +t_out=decimalyear",
+            vec![1.1e8, -1.1e8, 1e300],
+            vec![1e8, -1e8, 0.0],
+        ),
+        (
+            "+t_in=mjd +t_out=yyyymmdd",
+            vec![1e8, 1.1e8, -1.1e8, -1e300],
+            vec![9.9e7, 51_544.0],
+        ),
+        (
+            "+t_in=yyyymmdd +t_out=mjd",
+            vec![-2e8, 1.1e10, 1e300],
+            vec![20_000_101.0, 18_581_117.0, 1e10],
+        ),
+        (
+            "+t_in=gps_week +t_out=decimalyear",
+            vec![2e7, -2e7],
+            vec![2000.0],
+        ),
+    ] {
+        let step = Operation::create(&format!("+proj=unitconvert {units}")).expect("a step");
+        let back = units
+            .replace("t_in", "t")
+            .replace("t_out", "t_in")
+            .replace("+t=", "+t_out=");
+        let back = Operation::create(&format!("+proj=unitconvert {back}")).expect("a step");
+        for t in refused {
+            assert!(step.forward(at(t)).is_err(), "{units} {t}");
+            assert!(back.inverse(at(t)).is_err(), "inverse {units} {t}");
+        }
+        for t in kept {
+            let there = step.forward(at(t)).expect("a date");
+            assert!((there.x, there.y, there.z) == (1.0, 2.0, 3.0));
+            let same = back.inverse(at(t)).expect("a date");
+            assert!(same.t.to_bits() == there.t.to_bits(), "{units} {t}");
+        }
+        for missing in [f64::INFINITY, f64::NAN] {
+            let there = step.forward(at(missing)).expect("no date is no error");
+            assert!(!there.t.is_finite());
+        }
+    }
+}
+
 /// PROJ gives a latitude of 1718 degrees for `0 30` in `eqc` on the unit sphere, without an error, and its own forward refuses it.
 /// 42 of its projections have such answers.
 #[test]

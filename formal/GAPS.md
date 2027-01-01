@@ -7,7 +7,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 
 | | All | Checked by Kani or Verus |
 |---|---|---|
-| Functions of `src/` | 6316 | 1214 (768 Kani, 533 Verus) |
+| Functions of `src/` | 6318 | 1216 (770 Kani, 533 Verus) |
 | Indices that a test of the length, or a search in the text, keeps inside (`sites.tsv`) | 977 | 977 |
 | Columns read from an SQL answer: the query gives them (`columns.tsv`) | 479 | 479 |
 | Functions with another index that can leave its array | 239 | 239 |
@@ -160,7 +160,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/models/json.rs` | 18 | 11 | 0 | 0 | 7 | 7 | 5 | 5 |
 | `src/projections/models/tinshift.rs` | 33 | 10 | 1 | 1 | 4 | 4 | 0 | 0 |
 | `src/projections/more.rs` | 21 | 16 | 0 | 0 | 3 | 3 | 3 | 3 |
-| `src/projections/nsper.rs` | 15 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/projections/nsper.rs` | 17 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/nzmg.rs` | 15 | 8 | 3 | 3 | 3 | 3 | 1 | 1 |
 | `src/projections/ob_tran.rs` | 18 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/ocea.rs` | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |

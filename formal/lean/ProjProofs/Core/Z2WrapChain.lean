@@ -288,8 +288,8 @@ theorem z2_wrap_undoes_to_radians (u : UnitConvert ℝ) (hxy : u.xy_factor ≠ 0
     · obtain ⟨k, h, -⟩ := z1_unitconvert_round_trip u c d hxy hz ti tu (fun _ => ⟨v, z0⟩) hl hd
       exact ⟨k, h⟩
     · have inv (q : Coord ℝ) : u.inverse q = .ok ⟨q.x * (1 / u.xy_factor), q.y * (1 / u.xy_factor), q.z * (1 / u.z_factor), q.t⟩ := by
-        unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-        simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure, pure,
+        unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time
+        simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure, pure,
           Except.pure, if_false]
       rw [inv] at hb ⊢
       cases hb
@@ -299,8 +299,8 @@ theorem z2_wrap_undoes_to_radians (u : UnitConvert ℝ) (hxy : u.xy_factor ≠ 0
   obtain ⟨c', e, t, -⟩ := free d hd d' ⟨hd'.1, trivial⟩
   refine ⟨c', e, t, ?_⟩
   have x : c'.x = d'.x * (1 / u.xy_factor) := by
-    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse at e
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure, pure,
+    unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time at e
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, hl, num_mul, num_div, num_ofScientific, one_lit, id_run, id_pure, pure,
       Except.pure, if_false] at e
     cases e; rfl
   show P (c'.x * u.xy_factor)
@@ -314,14 +314,14 @@ theorem z2_wrap_undoes_from_radians (u : UnitConvert ℝ) (hxy : u.xy_factor ≠
   rintro d hd d' ⟨⟨k, rfl⟩, -⟩
   have hf : u.forward c = .ok ⟨c.x * u.xy_factor, c.y * u.xy_factor, c.z * u.z_factor, c.t⟩ := by
     unfold UnitConvert.forward UnitConvert.convert convert_time
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_false]
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, id_run, id_pure, pure, Except.pure, hr, if_false]
   rw [hf] at hd
   cases hd
   obtain ⟨i, hi⟩ := angle.adjlon_congr (c.x + 2 * π * k)
   have r := angle.adjlon_range (c.x + 2 * π * k)
   refine ⟨⟨angle.adjlon (c.x + 2 * π * k), c.y, c.z, c.t⟩, ?_, ⟨k - i, ?_⟩, r⟩
-  · unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse
-    simp only [num_isFinite, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl,
+  · unfold UnitConvert.inverse UnitConvert.convert convert_time_inverse convert_time
+    simp only [num_isFinite, bind, Except.bind, not_true_eq_false, if_false, ti, tu, num_mul, num_add, num_div, id_run, id_pure, num_ofScientific, one_lit, hl,
       if_true, g0, add_zero, ho, hg, Bool.false_eq_true, not_false_eq_true, pure, Except.pure]
     rw [show (c.x * u.xy_factor + 2 * π * u.xy_factor * k) * (1 / u.xy_factor) = c.x + 2 * π * k by field_simp,
       show c.y * u.xy_factor * (1 / u.xy_factor) = c.y by field_simp, show c.z * u.z_factor * (1 / u.z_factor) = c.z by field_simp]
