@@ -10,6 +10,7 @@ import ProjModel.Gen.projections.som.s01
 import ProjModel.Gen.projections.sphere_ops.s00
 import ProjModel.Gen.projections.sphere2.s00
 import ProjModel.Gen.projections.col_urban.s01
+import ProjModel.Gen.projections.col_urban.s02
 
 /-! # Small pieces of the kernels, in the words of mathematics -/
 

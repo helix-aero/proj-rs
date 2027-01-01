@@ -10,7 +10,9 @@ import ProjModel.Gen.projections.misc.s01
 import ProjModel.Gen.projections.oea.s01
 import ProjModel.Gen.projections.omerc.s01
 import ProjModel.Gen.projections.simple.s01
+import ProjModel.Gen.projections.simple.s02
 import ProjModel.Gen.projections.sphere3.s01
+import ProjModel.Gen.projections.sphere3.s02
 import ProjModel.Gen.projections.tpeqd.s01
 
 /-!

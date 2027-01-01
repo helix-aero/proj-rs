@@ -1,5 +1,6 @@
 import ProjProofs.Core.Projmath
 import ProjModel.Gen.projections.labrd.s01
+import ProjModel.Gen.projections.labrd.s02
 import ProjModel.Gen.tmerc_approx.s00
 
 /-! # `labrd` and the approximate `tmerc`: two cut series, conformal up to the first term they drop -/

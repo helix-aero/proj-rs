@@ -9,6 +9,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use std::f64::consts::FRAC_PI_4;
 
 const EPS: f64 = 1e-10;
@@ -157,7 +158,7 @@ impl Kernel for Labrd {
         let x2 = x * x;
         let phi = pe + x2 * (-i7 + i8 * x2);
         let lam = x * (i9 + x2 * (-i10 + x2 * i11));
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 

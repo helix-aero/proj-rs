@@ -1,6 +1,7 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.labrd.s00
 import ProjModel.Gen.projections.labrd.s01
+import ProjModel.Gen.projections.labrd.s02
 
 /-! # `labrd`: Laborde's oblique projection -/
 

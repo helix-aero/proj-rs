@@ -6,6 +6,7 @@ import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.cass.s00
 import ProjModel.Gen.projections.cass.s01
 import ProjModel.Gen.projections.generic_inverse.s01
+import ProjModel.Gen.projections.globe.s01
 import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
@@ -31,7 +32,9 @@ namespace ProjModel
   let d2 := d * d
   let phi := phi1 - ((((nu1 * tanphi1) / rho1) * d2) * ((0.5 : α) - ((((1.0 : α) + ((3.0 : α) * t1)) * d2) * (Gen.projections.cass.C3 (α := α) : α))))
   let lam := (d * ((1.0 : α) + ((t1 * d2) * ((-(Gen.projections.cass.C4 (α := α) : α)) + ((((1.0 : α) + ((3.0 : α) * t1)) * d2) * (Gen.projections.cass.C5 (α := α) : α)))))) / (Num.cos phi1)
-  (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y lam phi (1.0e-12 : α) (fun (lam'2 : α) (phi'3 : α) => .ok (Gen.projections.cass.Cass.forward_ellipsoid (α := α) self lam'2 phi'3))
+  let t'4 ← (Gen.projections.generic_inverse.generic_inverse_2d (α := α)) x y lam phi (1.0e-12 : α) (fun (lam'2 : α) (phi'3 : α) => .ok (Gen.projections.cass.Cass.forward_ellipsoid (α := α) self lam'2 phi'3))
+  let (lam'5, phi'6) := t'4
+  (Gen.projections.globe.on_globe (α := α)) lam'5 phi'6
 
 @[nospecialize] def Gen.projections.cass.Cass.toKernel {α : Type} [Num α] (self : (Gen.projections.cass.Cass α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.cass.Cass.forward (α := α) self, inverse := Gen.projections.cass.Cass.inverse (α := α) self }

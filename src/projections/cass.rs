@@ -7,6 +7,7 @@
 
 use super::generic_inverse::generic_inverse_2d;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 
 const C1: f64 = 0.166_666_666_666_666_666_66;
@@ -75,9 +76,10 @@ impl Kernel for Cass {
         let phi = phi1 - (nu1 * tanphi1 / rho1) * d2 * (0.5 - (1.0 + 3.0 * t1) * d2 * C3);
         let lam = d * (1.0 + t1 * d2 * (-C4 + (1.0 + 3.0 * t1) * d2 * C5)) / phi1.cos();
         // `pj_generic_inverse_2d` from the series start, tolerance 1e-12 (cass.cpp:75-81).
-        generic_inverse_2d(x, y, lam, phi, 1e-12, |lam, phi| {
+        let (lam, phi) = generic_inverse_2d(x, y, lam, phi, 1e-12, |lam, phi| {
             Ok(self.forward_ellipsoid(lam, phi))
-        })
+        })?;
+        on_globe(lam, phi)
     }
 }
 

@@ -506,6 +506,11 @@ mod imw_p {
 
     const TOL: f64 = 1e-10;
 
+    #[verifier::external_body]
+    fn on_globe(lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
+        unimplemented!()
+    }
+
     struct Imw {
         phi1: f64,
         phi2: f64,
@@ -557,7 +562,7 @@ mod imw_p {
             if i == 1000 {
                 Err(TransformError::OutsideDomain)
             } else {
-                Ok((lam, phi))
+                on_globe(lam, phi)
             }
         }
         // verus-mirror:end imw_p_inverse

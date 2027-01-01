@@ -1,5 +1,7 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.lcca.s01
+import ProjModel.Gen.projections.lcca.s02
 
 /-! # `lcca`: the alternative Lambert conformal conic projection -/
 
@@ -12,12 +14,12 @@ noncomputable def Lcca.radius (o : Lcca ℝ) (phi : ℝ) : ℝ :=
   let d := Gen.projmath.Meridian.forward o.meridian phi - o.m0
   o.r0 - d * (1 + d * d * o.c_coeff)
 
-/-- With the origin in the north or in the south, when the inverse answers: the longitude is exact, and the latitude is the inverse of
-the meridian series at a distance `d'` within `1e-12 (2 + 3 c d²)`, `d` near `d'`, of the one of the forward. PROJ 9.9.1 gives a wrong longitude in the south. -/
+/-- With the origin in the north or in the south, when the inverse answers: the longitude is exact, and the latitude is, no farther than
+the pole, the inverse of the meridian series at a distance `d'` within `1e-12 (2 + 3 c d²)`, `d` near `d'`, of the one of the forward. PROJ 9.9.1 gives a wrong longitude in the south. -/
 theorem Lcca.round_trip (self : Lcca ℝ) (h0 : self.cone ≠ 0) (hk : self.k0 ≠ 0) (hc : 0 ≤ self.c_coeff)
     (lam phi x y lam' phi' : ℝ) (h1 : -π < lam * self.cone) (h2 : lam * self.cone < π) (side : 0 < self.r0 * self.radius phi)
     (ok : Lcca.forward self lam phi = .ok (x, y)) (inv : Lcca.inverse self x y = .ok (lam', phi')) :
-    lam' = lam ∧ ∃ d d' : ℝ, phi' = Gen.projmath.Meridian.inverse self.meridian (d' + self.m0) ∧ |d' - d| < 1e-12 ∧
+    lam' = lam ∧ ∃ d d' : ℝ, phi' = globe.cap (Gen.projmath.Meridian.inverse self.meridian (d' + self.m0)) ∧ |d' - d| < 1e-12 ∧
       |d' - (Gen.projmath.Meridian.forward self.meridian phi - self.m0)| ≤ 1e-12 * (2 + 3 * self.c_coeff * d ^ 2) := by
   unfold Lcca.forward at ok
   num_at ok
@@ -61,8 +63,8 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : self.cone ≠ 0) (hk : self.k0 �
   split at inv
   · cases inv
   rename_i hcv
-  simp only [Except.ok.injEq, Prod.mk.injEq] at inv
-  refine ⟨by rw [← inv.1, mul_div_cancel_right₀ _ h0], ?_⟩
+  obtain ⟨i1, i2, -⟩ := globe.on_globe_sound inv
+  refine ⟨by rw [← i1, mul_div_cancel_right₀ _ h0], ?_⟩
   obtain ⟨d, h3, h4⟩ : ∃ d, s.1 = d - (d * (1 + d * d * self.c_coeff) - D * (1 + D * D * self.c_coeff)) /
       (1 + 3.0 * d * d * self.c_coeff) ∧ |(d * (1 + d * d * self.c_coeff) - D * (1 + D * D * self.c_coeff)) /
       (1 + 3.0 * d * d * self.c_coeff)| < DEL_TOL := by
@@ -100,7 +102,7 @@ theorem Lcca.round_trip (self : Lcca ℝ) (h0 : self.cone ≠ 0) (hk : self.k0 �
   have hdD : |d - D| ≤ |δ| * (1 + 3 * d * d * self.c_coeff) := by
     rw [← abs_of_pos hs1, ← abs_mul, ← hp, abs_mul, abs_of_nonneg (zero_le_one.trans hge)]
     exact le_mul_of_one_le_right (abs_nonneg _) hge
-  refine ⟨d, s.1, inv.2.symm, ?_, ?_⟩
+  refine ⟨d, s.1, i2.symm, ?_, ?_⟩
   · rwa [h3, sub_sub_cancel_left, abs_neg]
   · have a := abs_add_le (s.1 - d) (d - D)
     rw [sub_add_sub_cancel, h3, sub_sub_cancel_left, abs_neg] at a

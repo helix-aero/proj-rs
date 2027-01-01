@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6315 | 113871 |
-| Translated to Lean | 6315 | 113871 |
+| In `src/` | 6316 | 113885 |
+| Translated to Lean | 6316 | 113885 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6315 | 113871 |
+| Named by at least one theorem | 6316 | 113885 |
 | … of these, only by a statement that restates the definition | 596 | 4462 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6769 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6803 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -162,21 +162,22 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/bonne.rs` | 3 | 3 | 0 | 0 | 3 | 7 |
 | `src/projections/calcofi.rs` | 12 | 12 | 0 | 0 | 12 | 11 |
 | `src/projections/cart_batch.rs` | 8 | 8 | 0 | 0 | 8 | 8 |
-| `src/projections/cass.rs` | 5 | 5 | 0 | 0 | 5 | 13 |
+| `src/projections/cass.rs` | 5 | 5 | 0 | 0 | 5 | 14 |
 | `src/projections/ccon.rs` | 4 | 4 | 0 | 0 | 4 | 7 |
 | `src/projections/cea.rs` | 4 | 4 | 0 | 0 | 4 | 14 |
 | `src/projections/chamb.rs` | 8 | 8 | 0 | 0 | 8 | 11 |
 | `src/projections/classic_batch.rs` | 4 | 4 | 0 | 0 | 4 | 5 |
-| `src/projections/col_urban.rs` | 6 | 6 | 0 | 0 | 6 | 7 |
+| `src/projections/col_urban.rs` | 6 | 6 | 0 | 0 | 6 | 8 |
 | `src/projections/conversions.rs` | 61 | 61 | 0 | 0 | 61 | 70 |
 | `src/projections/datum_ops.rs` | 38 | 38 | 0 | 0 | 38 | 62 |
 | `src/projections/ellip.rs` | 8 | 8 | 0 | 0 | 8 | 14 |
-| `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 8 |
-| `src/projections/eqdc.rs` | 3 | 3 | 0 | 0 | 3 | 8 |
+| `src/projections/eqc.rs` | 3 | 3 | 0 | 0 | 3 | 9 |
+| `src/projections/eqdc.rs` | 3 | 3 | 0 | 0 | 3 | 9 |
 | `src/projections/failure_log.rs` | 5 | 5 | 0 | 0 | 5 | 5 |
 | `src/projections/framed.rs` | 12 | 12 | 0 | 0 | 12 | 8 |
 | `src/projections/generic_inverse.rs` | 1 | 1 | 0 | 0 | 1 | 1 |
 | `src/projections/geos.rs` | 4 | 4 | 0 | 0 | 4 | 10 |
+| `src/projections/globe.rs` | 1 | 1 | 0 | 0 | 1 | 5 |
 | `src/projections/gnom.rs` | 6 | 6 | 0 | 0 | 6 | 14 |
 | `src/projections/gridshift/geotiff/coded.rs` | 6 | 6 | 0 | 0 | 6 | 7 |
 | `src/projections/gridshift/geotiff/gdal.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
@@ -195,15 +196,15 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/healpix.rs` | 16 | 16 | 0 | 0 | 16 | 24 |
 | `src/projections/helmert_batch.rs` | 8 | 8 | 0 | 0 | 8 | 7 |
 | `src/projections/hourglass.rs` | 5 | 5 | 0 | 0 | 5 | 9 |
-| `src/projections/imw_p.rs` | 6 | 6 | 0 | 0 | 6 | 10 |
+| `src/projections/imw_p.rs` | 6 | 6 | 0 | 0 | 6 | 11 |
 | `src/projections/interrupt.rs` | 25 | 25 | 0 | 0 | 25 | 26 |
 | `src/projections/interrupted.rs` | 23 | 23 | 0 | 0 | 23 | 18 |
 | `src/projections/krovak.rs` | 6 | 6 | 0 | 0 | 6 | 12 |
-| `src/projections/labrd.rs` | 4 | 4 | 0 | 0 | 4 | 13 |
+| `src/projections/labrd.rs` | 4 | 4 | 0 | 0 | 4 | 14 |
 | `src/projections/laea.rs` | 9 | 9 | 0 | 0 | 9 | 34 |
 | `src/projections/laea_batch.rs` | 2 | 2 | 0 | 0 | 2 | 2 |
 | `src/projections/lagrng.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
-| `src/projections/lcca.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
+| `src/projections/lcca.rs` | 4 | 4 | 0 | 0 | 4 | 7 |
 | `src/projections/legacy.rs` | 30 | 30 | 0 | 0 | 30 | 31 |
 | `src/projections/misc.rs` | 20 | 20 | 0 | 0 | 20 | 25 |
 | `src/projections/mod.rs` | 3 | 3 | 0 | 0 | 3 | 3 |
@@ -219,7 +220,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/models/json.rs` | 18 | 18 | 0 | 0 | 18 | 20 |
 | `src/projections/models/mod.rs` | 5 | 5 | 0 | 0 | 5 | 6 |
 | `src/projections/models/tinshift.rs` | 33 | 33 | 0 | 0 | 33 | 41 |
-| `src/projections/more.rs` | 21 | 21 | 0 | 0 | 21 | 35 |
+| `src/projections/more.rs` | 21 | 21 | 0 | 0 | 21 | 36 |
 | `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 46 | 44 |
 | `src/projections/nsper.rs` | 15 | 15 | 0 | 0 | 15 | 23 |
 | `src/projections/nzmg.rs` | 15 | 15 | 0 | 0 | 15 | 15 |
@@ -234,14 +235,14 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/polyhedral.rs` | 48 | 48 | 0 | 0 | 48 | 64 |
 | `src/projections/qsc.rs` | 8 | 8 | 0 | 0 | 8 | 13 |
 | `src/projections/robin.rs` | 6 | 6 | 0 | 0 | 6 | 11 |
-| `src/projections/rouss.rs` | 7 | 7 | 0 | 0 | 7 | 11 |
+| `src/projections/rouss.rs` | 7 | 7 | 0 | 0 | 7 | 12 |
 | `src/projections/s2.rs` | 20 | 20 | 0 | 0 | 20 | 25 |
 | `src/projections/sch.rs` | 8 | 8 | 0 | 0 | 8 | 6 |
-| `src/projections/simple.rs` | 40 | 40 | 0 | 0 | 40 | 74 |
+| `src/projections/simple.rs` | 40 | 40 | 0 | 0 | 40 | 85 |
 | `src/projections/som.rs` | 8 | 8 | 0 | 0 | 8 | 12 |
 | `src/projections/somerc_batch.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
-| `src/projections/sphere2.rs` | 56 | 56 | 0 | 0 | 56 | 114 |
-| `src/projections/sphere3.rs` | 12 | 12 | 0 | 0 | 12 | 25 |
+| `src/projections/sphere2.rs` | 56 | 56 | 0 | 0 | 56 | 121 |
+| `src/projections/sphere3.rs` | 12 | 12 | 0 | 0 | 12 | 27 |
 | `src/projections/sphere_ops.rs` | 10 | 10 | 0 | 0 | 10 | 13 |
 | `src/projections/spheroid.rs` | 8 | 8 | 0 | 0 | 8 | 17 |
 | `src/projections/spilhaus.rs` | 10 | 10 | 0 | 0 | 10 | 14 |

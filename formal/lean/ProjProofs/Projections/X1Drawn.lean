@@ -1,5 +1,6 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 import ProjModel.Gen.projections.patterson.s01
 
 /-! # Maps drawn from a formula of the literature: natural earth, Patterson -/

@@ -9,6 +9,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 
 struct Mdist {
     es: f64,
@@ -164,7 +165,7 @@ impl Kernel for Rouss {
         let phi = self.meridian.inverse(s)?;
         let sin_phi = phi.sin();
         let lam = al * (1.0 - self.es * sin_phi * sin_phi).sqrt() / phi.cos();
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 

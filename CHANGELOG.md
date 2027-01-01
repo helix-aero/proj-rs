@@ -21,8 +21,10 @@ rest is outside semver.
   not 0.1370 0.8350. The inverse refuses a point beyond its poles.
 - An operation refuses an infinite easting, northing, longitude, latitude or height, of either sign, in both directions: `echo "1000 abc" | cct -I
   +proj=merc` gave 90 degrees north, and `+proj=cart` gave `90 nan nan`. PROJ refuses plus infinity and gives the south pole for minus infinity.
-  A missing height, which PROJ writes as an infinity, still passes through `unitconvert` and `axisswap`. `kav7` and `wag6` refuse a northing
-  above their last parallel.
+  A missing height, which PROJ writes as an infinity, still passes through `unitconvert` and `axisswap`.
+- The inverse of a projection gives a latitude between the poles, or refuses the point. 42 projections went on past the edge of their map: `echo
+  "0 12000000" | cct -I +proj=gall +R=6371000` gave 95.6 degrees, and `eqc +R=1` gives 1718 degrees for `0 30` in PROJ. A latitude found within
+  1e-9 rad (6 mm) beyond a pole is the pole.
 - With the network on, `cs2cs` and the C API no longer search again without the grids that are not on disk: with `--only-best`, or by default, the height
   came out unchanged for 20 official pairs (`EPSG:8251` to `EPSG:6663`: 2549.470 m instead of 2570.404 m).
 - The ballpark change of height is a candidate again between a height and a system reached through another version of it

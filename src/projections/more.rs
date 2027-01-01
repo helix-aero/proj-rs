@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::{msfn, Meridian};
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -194,7 +195,7 @@ impl Kernel for NatEarth {
         // verus-mirror:end natearth_inverse_loop
         let y2 = yc * yc;
         let lam = x / (A0 + y2 * (A1 + y2 * (A2 + y2 * y2 * y2 * (A3 + y2 * A4))));
-        Ok((lam, yc))
+        on_globe(lam, yc)
     }
 }
 

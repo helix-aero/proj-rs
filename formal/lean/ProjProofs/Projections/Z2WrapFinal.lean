@@ -47,9 +47,14 @@ theorem z2_wrap_to_radians_built (params : Params) (f : Frame ℝ) (u : Gen.proj
   exact ⟨a, b, by injection c7 with h; exact h.symm, by injection c8 with h; exact h.symm, hr, hl, by rw [c4, hv], by rw [c3, hz]⟩
 
 /-- A projection that the pipelines can end with: `eqc` on a sphere undoes itself at every point between the poles. -/
-theorem z2_wrap_kernel_eqc (f : Frame ℝ) (k : Gen.projections.eqc.Eqc ℝ) (hr : k.rc ≠ 0) (hm : k.meridian = none) (q : Coord ℝ)
+theorem z2_wrap_kernel_eqc (f : Frame ℝ) (hp : f.prepare = .Run) (hg : f.geoc = false) (k : Gen.projections.eqc.Eqc ℝ) (hr : k.rc ≠ 0) (hm : k.meridian = none) (q : Coord ℝ)
     (hy : |q.y| ≤ π / 2) : Z2WrapKernelAt f k.toKernel q :=
-  ⟨hy, fun lam phi X Y _ h => Gen.projections.eqc.Eqc.round_trip_sphere k lam phi X Y hr hm h⟩
+  ⟨hy, fun lam phi X Y enter h => by
+    obtain ⟨-, -, -, t, ht, e⟩ := z2_wrap_enter f q.x q.y lam phi hp enter
+    rw [latitude_gate_ok q.y hy] at ht
+    cases ht
+    have same : phi = q.y := by rw [e]; unfold z2_wrap_lat_in; simp [hg]
+    exact Gen.projections.eqc.Eqc.round_trip_sphere k lam phi X Y hr hm (by rw [same]; exact hy) h⟩
 
 /-- Which longitude and latitude a built step that writes longitudes accepts: 10 rad, and the poles by `1e-12` rad. -/
 theorem z2_wrap_accepts (f : Frame ℝ) (hr : f.prepare = .Run) (x y : ℝ) :

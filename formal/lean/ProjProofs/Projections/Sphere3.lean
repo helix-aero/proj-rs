@@ -1,6 +1,8 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasC
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.sphere3.s01
+import ProjModel.Gen.projections.sphere3.s02
 
 /-! # `sphere3`: `aitoff` and the simple conics -/
 
@@ -97,6 +99,7 @@ theorem sconic_polar (self : Sconic ℝ) (lam rho : ℝ) (hn : self.n ≠ 0) (hr
 opens to. -/
 theorem Sconic.round_trip_equidistant (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0)
     (hk : self.kind ≠ .Murd2 ∧ self.kind ≠ .Pconic ∧ self.kind ≠ .Tissot) (hr : 0 < (self.rho_c - phi) * self.n) (hl : |lam * self.n| < π)
+    (hg : |phi| ≤ π / 2)
     (ok : Sconic.forward self lam phi = .ok (x, y)) : Sconic.inverse self x y = .ok (lam, phi) := by
   have hf : Sconic.forward self lam phi = .ok ((self.rho_c - phi) * sin (lam * self.n), self.rho_0 - (self.rho_c - phi) * cos (lam * self.n)) := by
     unfold Sconic.forward
@@ -108,9 +111,11 @@ theorem Sconic.round_trip_equidistant (self : Sconic ℝ) (lam phi x y : ℝ) (h
   by_cases h : self.n < 0
   · simp only [h, ite_true] at hr1 h2 ⊢
     rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg (mul_div_cancel_right₀ lam hn) (sub_sub_cancel self.rho_c phi))
     rcases hkk : self.kind <;> simp_all
   · simp only [h, ite_false] at hr1 h2 ⊢
     rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg (mul_div_cancel_right₀ lam hn) (sub_sub_cancel self.rho_c phi))
     rcases hkk : self.kind <;> simp_all
 
 /-- The radius `tissot` gives a parallel, on the side of the apex the cone opens to: `n ρ² = ρc - 2 sin φ`. -/
@@ -151,15 +156,15 @@ theorem Sconic.round_trip_tissot (self : Sconic ℝ) (lam phi x y : ℝ) (hn : s
   · simp only [h, ite_true] at hr1 h2 ⊢
     rw [h2, hr1]
     simp only [neg_neg, back, hs, Except.mapError, ok_bind, pure_ok]
-    rw [mul_div_cancel_right₀ _ hn]
+    exact globe.on_globe_ok hp (mul_div_cancel_right₀ _ hn) rfl
   · simp only [h, ite_false] at hr1 h2 ⊢
     rw [h2, hr1]
     simp only [back, hs, Except.mapError, ok_bind, pure_ok]
-    rw [mul_div_cancel_right₀ _ hn]
+    exact globe.on_globe_ok hp (mul_div_cancel_right₀ _ hn) rfl
 
 theorem Sconic.round_trip_murd2 (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0)
     (hk : self.kind = .Murd2) (hp : |self.sig - phi| < π / 2) (hr : 0 < (self.rho_c + tan (self.sig - phi)) * self.n)
-    (hl : |lam * self.n| < π)
+    (hl : |lam * self.n| < π) (hg : |phi| ≤ π / 2)
     (ok : Sconic.forward self lam phi = .ok (x, y)) : Sconic.inverse self x y = .ok (lam, phi) := by
   have hf : Sconic.forward self lam phi = .ok ((self.rho_c + tan (self.sig - phi)) * sin (lam * self.n),
       self.rho_0 - (self.rho_c + tan (self.sig - phi)) * cos (lam * self.n)) := by
@@ -171,13 +176,17 @@ theorem Sconic.round_trip_murd2 (self : Sconic ℝ) (lam phi x y : ℝ) (hn : se
   simp only [h1, lit0, num_atan2, hk, num_atan]
   by_cases h : self.n < 0
   · simp only [h, ite_true] at hr1 h2 ⊢
-    rw [h2, hr1]; simp [hn, hat]
+    rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg rfl rfl)
+    simp [hn, hat]
   · simp only [h, ite_false] at hr1 h2 ⊢
-    rw [h2, hr1]; simp [hn, hat]
+    rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg rfl rfl)
+    simp [hn, hat]
 
 theorem Sconic.round_trip_pconic (self : Sconic ℝ) (lam phi x y : ℝ) (hn : self.n ≠ 0) (hc : self.c2 ≠ 0)
     (hk : self.kind = .Pconic) (hp : |phi - self.sig| < π / 2) (hr : 0 < self.c2 * (self.c1 - tan (phi - self.sig)) * self.n)
-    (hl : |lam * self.n| < π)
+    (hl : |lam * self.n| < π) (hg : |phi| ≤ π / 2)
     (ok : Sconic.forward self lam phi = .ok (x, y)) : Sconic.inverse self x y = .ok (lam, phi) := by
   have hf : Sconic.forward self lam phi = .ok ((self.c2 * (self.c1 - tan (phi - self.sig))) * sin (lam * self.n),
       self.rho_0 - (self.c2 * (self.c1 - tan (phi - self.sig))) * cos (lam * self.n)) := by
@@ -189,9 +198,13 @@ theorem Sconic.round_trip_pconic (self : Sconic ℝ) (lam phi x y : ℝ) (hn : s
   simp only [h1, lit0, num_atan2, hk, num_atan]
   by_cases h : self.n < 0
   · simp only [h, ite_true] at hr1 h2 ⊢
-    rw [h2, hr1]; simp [hn, hat, hc]
+    rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg rfl rfl)
+    simp [hn, hat, hc]
   · simp only [h, ite_false] at hr1 h2 ⊢
-    rw [h2, hr1]; simp [hn, hat, hc]
+    rw [h2, hr1]
+    refine Eq.trans ?_ (globe.on_globe_ok hg rfl rfl)
+    simp [hn, hat, hc]
 
 /-- Where the origin of the plane goes: `(0, 0)` as soon as `rho_0` is the radius of the parallel `phi0`. -/
 theorem Sconic.origin (self : Sconic ℝ) (phi0 : ℝ)

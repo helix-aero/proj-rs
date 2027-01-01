@@ -13,10 +13,4 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.eqc.Eqc.forward {α : Type} [Num α] (self : (Gen.projections.eqc.Eqc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let y := match self.meridian with | some meridian => (Gen.projmath.Meridian.forward (α := α) meridian phi) - self.origin | _ => phi - self.phi0; .ok (self.rc * lam, y))
 
-@[nospecialize] def Gen.projections.eqc.Eqc.inverse {α : Type} [Num α] (self : (Gen.projections.eqc.Eqc α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  if Num.eq self.rc (0.0 : α) then
-    throw Gen.engine.TransformError.OutsideDomain
-  let phi := match self.meridian with | some meridian => Gen.projmath.Meridian.inverse (α := α) meridian (y + self.origin) | _ => y + self.phi0
-  return (x / self.rc, phi)
-
 end ProjModel

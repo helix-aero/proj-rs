@@ -1,5 +1,7 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 
 /-! # `more`: `natearth`, `natearth2`, `poly`, `vandg`, `urm5`, `rpoly`, `nicol` -/
 
@@ -87,11 +89,10 @@ theorem natA_lipschitz {a b : ℝ} (ha : |a| ≤ 1.5709) (hb : |b| ≤ 1.5709) :
     norm_num at h1 h3 h9 h11 ⊢
     rw [abs_le]; constructor <;> linarith
 
-/-- An answer of the inverse that is on the sphere is the right one: latitude within `1e-18`, longitude within
-`1e-16` of its value. -/
+/-- An answer of the inverse is the right one: latitude within `1e-18`, longitude within `1e-16` of its value. -/
 theorem NatEarth.round_trip (self : NatEarth) (lam phi x y lam' phi' : ℝ) (h : |phi| ≤ π / 2)
     (ok : NatEarth.forward self lam phi = .ok (x, y)) (hy : |y| ≤ 0.8707 * 0.52 * π)
-    (inv : NatEarth.inverse self x y = .ok (lam', phi')) (h' : |phi'| ≤ π / 2) :
+    (inv : NatEarth.inverse self x y = .ok (lam', phi')) :
     |phi' - phi| ≤ 1e-18 ∧ |lam' - lam| ≤ 1e-16 * |lam| := by
   have hpi := pi_lt_d4
   have hf : NatEarth.forward self lam phi = .ok (lam * natA phi, natF phi) := rfl
@@ -108,13 +109,14 @@ theorem NatEarth.round_trip (self : NatEarth) (lam phi x y lam' phi' : ℝ) (h :
   · cases inv
   · next h0 =>
     obtain ⟨z, -, e, hz⟩ := hz h0
-    cases inv
-    have hb : |r.1| ≤ 1.5709 := by norm_num at hpi ⊢; linarith
+    obtain ⟨i1, i2, i3⟩ := globe.on_globe_sound inv
+    rw [← i1, ← i2]
+    have hb : |r.1| ≤ 1.5709 := by norm_num at hpi i3 ⊢; linarith
     have hb' : |phi| ≤ 1.5709 := by norm_num at hpi ⊢; linarith
     have h1 := newton_answer hasDerivAt_natF hasDerivAt_natF' (B := 1.5709) (by norm_num) (fun z => natF_slope) (fun z => natF_curvature)
       (by norm_num at hpi ⊢; linarith) hb' e hz
     have h2 : |r.1 - phi| ≤ 1e-18 := h1.trans (by norm_num)
-    refine ⟨h2, ?_⟩
+    refine ⟨(globe.cap_near _ h).trans h2, ?_⟩
     have h3 : |natA phi - natA r.1| ≤ 7e-18 := by
       refine (natA_lipschitz hb' hb).trans ?_
       rw [abs_sub_comm]; norm_num at h2 ⊢; linarith

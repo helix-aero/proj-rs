@@ -1,3 +1,4 @@
+import ProjProofs.Projections.GlobeMeridian
 import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -78,12 +79,12 @@ private theorem frame_facts (params : Gen.engine.Params) (f : Gen.engine.Frame �
   exact ⟨hk, hp, v.e0, v.e1, by rw [v.es, sq]⟩
 
 /-- `+proj=eqc`, sphere and ellipsoid: exact on the sphere; on the ellipsoid the longitude and height are exact and the
-latitude is the meridian arc series inverted on itself. -/
+latitude is the meridian arc series inverted on itself, no farther than the pole. -/
 theorem eqc_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqc.build params f = .ok st) (hg : f.geoc = false)
     (c d : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2) (ok : st.forward c = .ok d) :
     (f.earth.es = 0 → st.inverse d = .ok c) ∧
-    (f.earth.es ≠ 0 → st.inverse d = .ok { c with y := ((Gen.projmath.Meridian.new f.earth.n').inverse
+    (f.earth.es ≠ 0 → |f.earth.n'| ≤ 1 / 100 → st.inverse d = .ok { c with y := globe.cap ((Gen.projmath.Meridian.new f.earth.n').inverse
       ((Gen.projmath.Meridian.new f.earth.n').forward c.y)) }) := by
   have v := (Gen.engine.Frame.from_params_sound params f hf).1
   unfold eqc.build at hb
@@ -105,15 +106,15 @@ theorem eqc_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : 
     erw [if_pos z] at hb
     cases hb
     refine classic_full params f hf hg _ c d c.y hx hy ok fun x y hF _ _ => ?_
-    exact eqc.Eqc.round_trip_sphere _ _ _ x y (ne_of_gt hcos) rfl hF
-  · intro hes
+    exact eqc.Eqc.round_trip_sphere _ _ _ x y (ne_of_gt hcos) rfl hy hF
+  · intro hes hn
     have z : ¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := ℝ) f.earth) (0.0 : ℝ) := by
       rw [num_eq]; show ¬ f.earth.es = 0.0
       rw [show (0.0 : ℝ) = 0 by norm_num]; exact hes
     erw [if_neg z] at hb
     cases hb
     refine classic_full params f hf hg _ c d _ hx hy ok fun x y hF _ _ => ?_
-    refine eqc.Eqc.round_trip_ellipsoid _ _ _ _ x y ?_ rfl hF
+    refine eqc.Eqc.round_trip_ellipsoid _ _ _ _ x y ?_ rfl (globe.meridian_near hn hy) hF
     refine ne_of_gt (mul_pos (div_pos (by norm_num) (sqrt_pos.mpr ?_)) hcos)
     have hs := sin_sq_le_one (ts.getD (0.0 : ℝ))
     have e2 : f.earth.es < 1 := by rw [v.es]; nlinarith [v.e0, v.e1]

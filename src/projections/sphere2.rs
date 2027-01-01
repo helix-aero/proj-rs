@@ -11,6 +11,7 @@
 
 use super::generic_inverse::generic_inverse_2d;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::{aasin, half_turn, Meridian};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
@@ -69,7 +70,7 @@ impl Kernel for Sts {
         } else {
             lam *= c;
         }
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -336,7 +337,7 @@ impl Kernel for Loxim {
                 x * (t.tan() / self.tanphi1).ln() / y
             }
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -353,7 +354,7 @@ impl Kernel for Putp3 {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / PUTP3_C;
-        Ok((x / (PUTP3_C * (1.0 - self.a * phi * phi)), phi))
+        on_globe(x / (PUTP3_C * (1.0 - self.a * phi * phi)), phi)
     }
 }
 
@@ -401,10 +402,10 @@ impl Kernel for Putp5 {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / PUTP5_C;
-        Ok((
+        on_globe(
             x / (PUTP5_C * (self.a - self.b * (1.0 + PUTP5_D * phi * phi).sqrt())),
             phi,
-        ))
+        )
     }
 }
 
@@ -508,7 +509,7 @@ impl Kernel for GnSinu {
                 } else {
                     y
                 };
-                Ok((x / (c_x * (m + y.cos())), phi))
+                on_globe(x / (c_x * (m + y.cos())), phi)
             }
             GnKind::Ellipsoid { es, meridian } => {
                 let phi = meridian.inverse(y);
@@ -521,7 +522,7 @@ impl Kernel for GnSinu {
                 } else {
                     return Err(TransformError::OutsideDomain);
                 };
-                Ok((lam, phi))
+                on_globe(lam, phi)
             }
         }
     }
@@ -670,7 +671,7 @@ impl Kernel for NellH {
         } else {
             2.0 * x / (1.0 + phi.cos())
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -809,7 +810,7 @@ impl Kernel for Times {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let t = y / 1.707_11;
         let s2 = (FRAC_PI_4 * t).sin().powi(2);
-        Ok((x / (0.744_82 - 0.345_88 * s2), 2.0 * t.atan()))
+        on_globe(x / (0.744_82 - 0.345_88 * s2), 2.0 * t.atan())
     }
 }
 

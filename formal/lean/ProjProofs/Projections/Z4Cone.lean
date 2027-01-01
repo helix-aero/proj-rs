@@ -96,17 +96,18 @@ open ProjModel.Gen.projections.eqdc
 
 /-- `+proj=eqdc`, sphere or ellipsoid: latitude through the meridian series alone. -/
 theorem z4_eqdc (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
-    (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqdc.build params f = .ok st) (hg : f.geoc = false) :
+    (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqdc.build params f = .ok st) (hg : f.geoc = false)
+    (hn : |f.earth.n'| ≤ 1 / 100) :
     ∃ o : Eqdc ℝ, st = Gen.engine.classic_step f (Eqdc.toKernel o) ∧ ∀ c d : Gen.engine.Coord ℝ,
       |c.y| ≤ π / 2 → -π < z3_lam f c.x * o.n → z3_lam f c.x * o.n ≤ π →
       0 < (o.c - o.along c.y) * o.n → st.forward c = .ok d →
-      Z3Comes st f c d ((o.back (o.along c.y))) := by
+      Z3Comes st f c d (globe.cap (o.back (o.along c.y))) := by
   obtain ⟨v, -, -, -, hu, hv, -, -, hr⟩ := Gen.engine.Frame.from_params_sound params f hf
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
-  obtain ⟨o, rfl⟩ := FullT.eqdc_is_built params f st hb
+  obtain ⟨o, rfl, hm⟩ := FullT.eqdc_is_built params f st hb
   refine ⟨o, rfl, fun c d hy h1 h2 side ok => ?_⟩
   refine z3_classic_frame f ha hu hv hr hg _ c d _ hy ok fun x y hF _ _ => ?_
-  exact Eqdc.round_trip o _ _ x y h1 h2 side hF
+  exact Eqdc.round_trip o _ _ x y h1 h2 side (FullT.eqdc_near f o hn hm hy) hF
 
 end
 

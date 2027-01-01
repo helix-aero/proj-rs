@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.Projections.GenericInverse
 import ProjModel.Gen.projections.cass.s02
 
@@ -47,15 +48,23 @@ theorem Cass.sphere_round_trip (self : Cass ℝ) (hs : self.meridian = none) (la
     arg_of (r := cos phi / cos x) (θ := lam) (by positivity) (by ring) (by rw [hmm]; ring) (by linarith [pi_pos])
       (by linarith [pi_pos])]
 
-/-- On the ellipsoid, whatever the inverse answers is a point whose own forward, hyperbolic or not, is the one asked
-for, to `1e-12`. -/
+private theorem bind_ok {ε α β : Type} {m : Except ε α} {f : α → Except ε β} {b : β} (h : (m >>= f) = .ok b) :
+    ∃ a, m = .ok a ∧ f a = .ok b := by
+  cases m with
+  | error e => cases h
+  | ok a => exact ⟨a, rfl, h⟩
+
+/-- On the ellipsoid, whatever the inverse answers is the nearest latitude to a point whose own forward, hyperbolic or not, is
+the one asked for, to `1e-12`. -/
 theorem Cass.ellipsoid_inverse_sound (self : Cass ℝ) (m : Gen.projmath.Meridian ℝ) (hs : self.meridian = some m)
     (x y lam phi : ℝ) (ok : Cass.inverse self x y = .ok (lam, phi)) :
-    ∃ x' y', Cass.forward self lam phi = .ok (x', y') ∧ |x' - x| < 1e-12 ∧ |y' - y| < 1e-12 := by
+    ∃ p x' y', phi = globe.cap p ∧ |p| ≤ π / 2 + 1e-9 ∧ Cass.forward self lam p = .ok (x', y') ∧ |x' - x| < 1e-12 ∧ |y' - y| < 1e-12 := by
   unfold Cass.inverse at ok
   simp only [hs] at ok
-  obtain ⟨x', y', h, a, b⟩ := generic_inverse.generic_inverse_sound _ _ _ _ _ _ _ _ ok
-  refine ⟨x', y', ?_, by norm_num at a ⊢; exact a, by norm_num at b ⊢; exact b⟩
+  obtain ⟨⟨l, p⟩, found, ok⟩ := bind_ok ok
+  obtain ⟨rfl, h2, h3⟩ := globe.on_globe_sound ok
+  obtain ⟨x', y', h, a, b⟩ := generic_inverse.generic_inverse_sound _ _ _ _ _ _ _ _ found
+  refine ⟨p, x', y', h2.symm, h3, ?_, by norm_num at a ⊢; exact a, by norm_num at b ⊢; exact b⟩
   unfold Cass.forward
   simp only [hs, Option.isNone_some, Bool.false_eq_true, ite_false]
   exact h

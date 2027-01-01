@@ -2,7 +2,6 @@
 import ProjModel.World
 import ProjModel.Gen.engine.s00
 import ProjModel.Gen.projections.sphere3.s00
-import ProjModel.Gen.projmath
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -56,35 +55,6 @@ namespace ProjModel
       break
   return (lam, phi)
 
-@[nospecialize] def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  if ¬ (self.wintri = true) then
-    let half_x := (0.5 : α) * x
-    let alpha := Num.hypot half_x y
-    let sin_alpha := Num.sin alpha
-    if (alpha > (Num.pi : α)) ∨ (sin_alpha < (0.0 : α)) then
-      throw Gen.engine.TransformError.OutsideDomain
-    let phi := if Num.eq alpha (0.0 : α) then y else (Num.asin ((y / alpha) * sin_alpha))
-    let lam := (2.0 : α) * (Num.atan2 (half_x * sin_alpha) (alpha * (Num.cos alpha)))
-    return (lam, phi)
-  if ((Num.abs x) < (Gen.projections.sphere3.EPSILON (α := α) : α)) ∧ ((Num.abs y) < (Gen.projections.sphere3.EPSILON (α := α) : α)) then
-    return ((0.0 : α), (0.0 : α))
-  let cosphi1 := self.cosphi1
-  let mut phi := y
-  let mut lam := x
-  for u_round in Rs.rangeI (0 : Int) (21 : Int) do
-    let t'1 ← (Gen.projections.sphere3.wintri_newton (α := α)) cosphi1 x y lam phi
-    (lam, phi) := t'1
-    if phi > (Rs.fracPi2 : α) then
-      phi := phi - ((2.0 : α) * (phi - (Rs.fracPi2 : α)))
-    if phi < (-(Rs.fracPi2 : α)) then
-      phi := phi - ((2.0 : α) * (phi + (Rs.fracPi2 : α)))
-    let (px, py) := (Gen.projections.sphere3.aitoff_forward (α := α)) lam phi
-    let px'2 := (px + (lam * cosphi1)) * (0.5 : α)
-    let py'3 := (py + phi) * (0.5 : α)
-    if ((Num.abs (x - px'2)) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) ∧ ((Num.abs (y - py'3)) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) then
-      break
-  return (lam, phi)
-
 @[nospecialize] def Gen.projections.sphere3.tissot_radius {α : Type} [Num α] (n : α) (rho_c : α) (phi : α) : (Except Gen.engine.TransformError α) :=
   (let square := (rho_c - ((2.0 : α) * (Num.sin phi))) / n; if square ≥ (0.0 : α) then (.ok (Num.copysign (Num.sqrt square) n)) else (.error Gen.engine.TransformError.OutsideDomain))
 
@@ -104,31 +74,6 @@ namespace ProjModel
   let rho := t'1
   lam := lam * self.n
   return (rho * (Num.sin lam), self.rho_0 - (rho * (Num.cos lam)))
-
-@[nospecialize] def Gen.projections.sphere3.Sconic.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Sconic α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut x := x
-  let mut y := y
-  y := self.rho_0 - y
-  let mut rho := Num.hypot x y
-  if self.n < (0.0 : α) then
-    rho := -rho
-    x := -x
-    y := -y
-  let lam := (Num.atan2 x y) / self.n
-  let mut t'1 : α := default
-  match self.kind with
-  | Gen.projections.sphere3.ConicKind.Pconic =>
-    t'1 := (Num.atan (self.c1 - (rho / self.c2))) + self.sig
-  | Gen.projections.sphere3.ConicKind.Murd2 =>
-    t'1 := self.sig - (Num.atan (rho - self.rho_c))
-  | Gen.projections.sphere3.ConicKind.Tissot =>
-    let sine := (0.5 : α) * (self.rho_c - ((self.n * rho) * rho))
-    let t'5 ← Except.mapError (fun (() : Unit) => Gen.engine.TransformError.OutsideDomain) ((Gen.projmath.aasin (α := α)) sine)
-    t'1 := t'5
-  | _ =>
-    t'1 := self.rho_c - rho
-  let phi := t'1
-  return (lam, phi)
 
 @[nospecialize] def Gen.projections.sphere3.standard_parallels {α : Type} [Num α] (params : Gen.engine.Params) : (Except Gen.engine.CreateError (α × α)) := do
   let t'1 ← Gen.engine.Params.radians (α := α) params "lat_1"

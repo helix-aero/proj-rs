@@ -1,5 +1,6 @@
 import ProjProofs.Reals
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 
 /-!
 # `vandg4`: the drawn point is where the meridian arc meets the parallel arc

@@ -1,5 +1,6 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 
 /-! # `hatano`, `mbtfpq` forward: straight parallels, evenly spaced meridians, the equator -/
 

@@ -1,5 +1,6 @@
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.rouss.s01
+import ProjModel.Gen.projections.rouss.s02
 
 /-! # `rouss`: the Roussilhe stereographic projection -/
 

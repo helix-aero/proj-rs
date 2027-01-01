@@ -78,7 +78,7 @@ src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_to_projectio
 src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_swapped_to_projection_pipeline	the same behind an axisswap (+order=2,1 or any other valid one), up to whole turns of the longitude wherever the swap puts it
 src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_between_projections_pipeline	+inv of a projection, any number of Z2WrapAngular steps, another projection, where both kernels undo themselves: the plane point comes back itself, whatever the wraps
 src/projections/conversions.rs	UnitConvert::create	ProjModel.z2_wrap_to_radians_built	+proj=unitconvert from its parameters, to radians and not from them, no time units, default vertical frame: what these pipelines ask for, whatever +lon_wrap
-src/projections/eqc.rs	Eqc::forward,Eqc::inverse	ProjModel.z2_wrap_kernel_eqc	eqc on a sphere is such a projection at every point between the poles
+src/projections/eqc.rs	Eqc::forward,Eqc::inverse	ProjModel.z2_wrap_kernel_eqc	eqc on a sphere, without +geoc, is such a projection at every point between the poles
 src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_adds_angular	Z2WrapAdds, longlat and geogoffset, +inv or not, are Z2WrapAngular steps
 src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_adds	they answer every longitude up to 10 rad (any with +inv) and latitude up to the poles, add the same constants to all of them and move the longitude by whole turns
 src/engine.rs	Pipeline::forward,Pipeline::inverse	ProjModel.z2_wrap_adds_accepts	without +inv, an answer means |lon| <= 10 rad

@@ -1,5 +1,7 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.eqdc.s01
+import ProjModel.Gen.projections.eqdc.s02
 
 /-! # `eqdc`: the equidistant conic projection -/
 
@@ -19,10 +21,12 @@ noncomputable def Eqdc.back (o : Eqdc ℝ) (d : ℝ) : ℝ :=
   | none => d
 
 /-- On the side of the apex the longitude comes back exactly, in both hemispheres, and the latitude is the inverse of
-the meridian series at its forward: nothing else is lost. -/
+the meridian series at its forward, no farther than the pole: nothing else is lost. -/
 theorem Eqdc.round_trip (self : Eqdc ℝ) (lam phi x y : ℝ) (h1 : -π < lam * self.n) (h2 : lam * self.n ≤ π)
-    (side : 0 < (self.c - self.along phi) * self.n) (ok : Eqdc.forward self lam phi = .ok (x, y)) :
-    Eqdc.inverse self x y = .ok (lam, self.back (self.along phi)) := by
+    (side : 0 < (self.c - self.along phi) * self.n)
+    (near : |self.back (self.along phi)| ≤ π / 2 + 1e-9) (ok : Eqdc.forward self lam phi = .ok (x, y)) :
+    Eqdc.inverse self x y = .ok (lam, globe.cap (self.back (self.along phi))) := by
+  rw [← globe.on_globe_cap near]
   have hn : self.n ≠ 0 := by rintro h; rw [h, mul_zero] at side; exact lt_irrefl _ side
   have ok' : (self.c - self.along phi) * sin (lam * self.n) = x ∧
       self.rho0 - (self.c - self.along phi) * cos (lam * self.n) = y := by
@@ -50,11 +54,11 @@ theorem Eqdc.round_trip (self : Eqdc ℝ) (lam phi x y : ℝ) (h1 : -π < lam * 
 
 /-- On the sphere the round trip is exact. -/
 theorem Eqdc.sphere_round_trip (self : Eqdc ℝ) (hs : self.meridian = none) (lam phi x y : ℝ) (h1 : -π < lam * self.n)
-    (h2 : lam * self.n ≤ π) (side : 0 < (self.c - phi) * self.n) (ok : Eqdc.forward self lam phi = .ok (x, y)) :
+    (h2 : lam * self.n ≤ π) (side : 0 < (self.c - phi) * self.n) (hp : |phi| ≤ π / 2) (ok : Eqdc.forward self lam phi = .ok (x, y)) :
     Eqdc.inverse self x y = .ok (lam, phi) := by
   have a : self.along phi = phi := by unfold Eqdc.along; rw [hs]
   have b : self.back phi = phi := by unfold Eqdc.back; rw [hs]
-  rw [Eqdc.round_trip self lam phi x y h1 h2 (by rwa [a]) ok, a, b]
+  rw [Eqdc.round_trip self lam phi x y h1 h2 (by rwa [a]) (by rw [a, b]; linarith [(by norm_num : (0 : ℝ) < 1e-9)]) ok, a, b, globe.cap_eq hp]
 
 /-- Two points of a meridian are on the map as far apart as on the ellipsoid, in the length `along`. -/
 theorem Eqdc.equidistant (self : Eqdc ℝ) (lam phi phi' : ℝ) :

@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -105,21 +106,19 @@ theorem sinu_ellipsoid_final (params : Gen.engine.Params) (f : Gen.engine.Frame 
     obtain ⟨l, q⟩ := p
     simp only [Except.map, Except.ok.injEq] at inv
     subst inv
-    have hq : q = Gen.projmath.Meridian.inverse (Gen.projmath.Meridian.new f.earth.n') y := by
+    have hq : q = globe.cap (Gen.projmath.Meridian.inverse (Gen.projmath.Meridian.new f.earth.n') y) := by
       have h : sphere2.GnSinu.inverse { kind := .Ellipsoid f.earth.es' (Gen.projmath.Meridian.new f.earth.n') }
           x y = .ok (l, q) := hK
       unfold sphere2.GnSinu.inverse at h
       simp only [bind, Except.bind, pure, Except.pure] at h
       split at h
-      · simp only [Except.ok.injEq, Prod.mk.injEq] at h
-        exact h.2.symm
+      · exact (globe.on_globe_sound h).2.1.symm
       · split at h
-        · simp only [Except.ok.injEq, Prod.mk.injEq] at h
-          exact h.2.symm
+        · exact (globe.on_globe_sound h).2.1.symm
         · cases h
     refine ⟨?_, rfl, rfl⟩
     rw [hq, hY]
-    exact Gen.projmath.Meridian.round_trip hn c.y
+    exact (globe.cap_near _ hy).trans (Gen.projmath.Meridian.round_trip hn c.y)
 
 /-- `+proj=s2 +UVtoST=linear` or `=none`, sphere or ellipsoid. -/
 theorem s2_linear_final (name : String) (hname : name = "linear" ∨ name = "none")

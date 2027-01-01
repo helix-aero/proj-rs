@@ -174,7 +174,7 @@ theorem times_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Times.round_trip sphere2.Times.mk _ _ x y (lt_of_le_of_lt hy (by linarith [pi_pos])) hF
+  exact sphere2.Times.round_trip sphere2.Times.mk _ _ x y hy hF
 
 /-- `+proj=putp3` from the parameters. -/
 theorem putp3_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -189,7 +189,7 @@ theorem putp3_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Putp3.round_trip { a := 4.0 * 0.1013211836 } _ _ x y hr hF
+  exact sphere2.Putp3.round_trip { a := 4.0 * 0.1013211836 } _ _ x y hr hy hF
 
 /-- `+proj=putp3p` from the parameters. -/
 theorem putp3p_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -204,7 +204,7 @@ theorem putp3p_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Putp3.round_trip { a := 2.0 * 0.1013211836 } _ _ x y hr hF
+  exact sphere2.Putp3.round_trip { a := 2.0 * 0.1013211836 } _ _ x y hr hy hF
 
 /-- `+proj=putp5` from the parameters. -/
 theorem putp5_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -219,7 +219,7 @@ theorem putp5_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Putp5.round_trip { a := 2.0, b := 1.0 } _ _ x y hr hF
+  exact sphere2.Putp5.round_trip { a := 2.0, b := 1.0 } _ _ x y hr hy hF
 
 /-- `+proj=putp5p` from the parameters. -/
 theorem putp5p_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -234,7 +234,7 @@ theorem putp5p_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact sphere2.Putp5.round_trip { a := 1.5, b := 0.5 } _ _ x y hr hF
+  exact sphere2.Putp5.round_trip { a := 1.5, b := 0.5 } _ _ x y hr hy hF
 
 /-- `+proj=wag1` from the parameters. -/
 theorem wag1_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)

@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjModel.Gen.projections.sphere2.s02
 import ProjProofs.Core.RoundTripBounds
 import ProjProofs.Projections.Z4Kernel
@@ -81,17 +82,18 @@ theorem z4_sinu_ellipsoid (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
       rw [hK] at h
       simp only [bind, Except.bind, pure, Except.pure] at h
       split at h
-      · simp only [Except.ok.injEq, Prod.mk.injEq] at h
-        obtain ⟨h1, h2⟩ := h
+      · obtain ⟨h1, h2, -⟩ := globe.on_globe_sound h
+        rw [globe.cap_inside (by rw [h2]; exact hq)] at h2
         refine ⟨h2.symm, ?_⟩
         rw [← h1, ← h2]
         simp only [num_sin, num_cos, num_sqrt, num_mul, num_sub, num_div, lit1]
         rfl
       · rename_i big
         split at h
-        · simp only [Except.ok.injEq, Prod.mk.injEq] at h
+        · obtain ⟨-, h2, -⟩ := globe.on_globe_sound h
+          rw [globe.cap_inside (by rw [h2]; exact hq)] at h2
           refine absurd ?_ big
-          rw [h.2, num_abs, fracPi2_real]; exact hq
+          rw [h2, num_abs, fracPi2_real]; exact hq
         · cases h
     refine ⟨?_, ez, et, k, ?_⟩
     · rw [both.1, fwd.2]; exact Gen.projmath.Meridian.round_trip hn c.y

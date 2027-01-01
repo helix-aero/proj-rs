@@ -3,9 +3,13 @@ import ProjModel.Gen.projections.aeqd.s01
 import ProjModel.Gen.projections.bonne.s01
 import ProjModel.Gen.projections.cass.s01
 import ProjModel.Gen.projections.eqc.s01
+import ProjModel.Gen.projections.eqc.s02
 import ProjModel.Gen.projections.eqdc.s01
+import ProjModel.Gen.projections.eqdc.s02
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 
 /-! # Meridians drawn as straight lines at their true length -/
 

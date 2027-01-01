@@ -5,6 +5,7 @@
 #![allow(clippy::pedantic, reason = "formulae follow PROJ eqc.cpp")]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 
 pub(crate) const KEYS: &[&str] = &["lat_ts"];
@@ -35,7 +36,7 @@ impl Kernel for Eqc {
         } else {
             y + self.phi0
         };
-        Ok((x / self.rc, phi))
+        on_globe(x / self.rc, phi)
     }
 }
 

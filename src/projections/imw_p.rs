@@ -10,6 +10,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 
 const TOL: f64 = 1e-10;
@@ -162,7 +163,7 @@ impl Kernel for Imw {
         if i == 1000 {
             Err(TransformError::OutsideDomain)
         } else {
-            Ok((lam, phi))
+            on_globe(lam, phi)
         }
     }
     // verus-mirror:end imw_p_inverse

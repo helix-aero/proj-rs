@@ -2,7 +2,9 @@ import ProjProofs.LemmasB
 import ProjModel.Gen.projections.eqdc.s02
 import ProjModel.Gen.projections.bonne.s01
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 
 /-! # `eqdc`, `bonne`, `poly`, `sinu`: parallels drawn at their true length -/
 

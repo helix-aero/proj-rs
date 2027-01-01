@@ -13,7 +13,7 @@ src/projections/simple.rs	Eck4::forward	ProjModel.Gen.projections.simple.Eck4.fo
 src/projections/simple.rs	Eck4::inverse	ProjModel.Gen.projections.simple.Eck4.inverse_range	without +over, |lam| <= pi
 src/projections/simple.rs	Eck4::inverse	ProjModel.Gen.projections.simple.Eck4.area	equal area, scale 1 to 1e-19
 src/projections/simple.rs	Eck5::forward, Eck5::inverse	ProjModel.Gen.projections.simple.Eck5.round_trip	longitude within 1e-18 of its value, latitude within 1e-19
-src/projections/simple.rs	EckFamily::forward, EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.round_trip	inverse(forward(p)) = p where the parallel has a length
+src/projections/simple.rs	EckFamily::forward, EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.round_trip	inverse(forward(p)) = p where the parallel has a length, |phi|<=pi/2
 src/projections/simple.rs	EckFamily::forward, EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.eck3	that holds everywhere for eck3
 src/projections/simple.rs	EckFamily::forward, EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.kav7_wag6	that holds for |phi| <= pi/2 for kav7 and wag6
 src/projections/simple.rs	EckFamily::forward, EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.putp1	that holds for |phi| < pi/2 for putp1
@@ -28,7 +28,7 @@ src/projections/simple.rs	Tcc::forward	ProjModel.Gen.projections.simple.Tcc.on_c
 src/projections/simple.rs	Tcea::forward, Tcea::inverse	ProjModel.Gen.projections.simple.Tcea.round_trip	inverse(forward(p)) = p for |phi| < pi/2, -pi < lam <= pi
 src/projections/simple.rs	Wag2::forward, Wag2::inverse	ProjModel.Gen.projections.simple.Wag2.round_trip	inverse(forward(p)) = p for |phi| <= pi/2
 src/projections/simple.rs	Wag3::forward, Wag3::inverse	ProjModel.Gen.projections.simple.Wag3.round_trip	inverse(forward(p)) = p for |phi| <= pi/2
-src/projections/simple.rs	Wink1::forward, Wink1::inverse	ProjModel.Gen.projections.simple.Wink1.round_trip	inverse(forward(p)) = p where cos phi1 + cos phi is not 0
+src/projections/simple.rs	Wink1::forward, Wink1::inverse	ProjModel.Gen.projections.simple.Wink1.round_trip	inverse(forward(p)) = p where cos phi1 + cos phi is not 0, |phi|<=pi/2
 src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.sinusoidal_round_trip	sinu on the sphere: inverse(forward(p)) = p for |phi| < pi/2
 src/projections/sphere2.rs	GnSinu::forward, GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.round_trip	m > 0, n >= 1: longitude exact, latitude within 3e-7, 2e-14 where |sin phi| <= 0.865
 src/projections/sphere2.rs	GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.area	equal area, exactly, for every m > 0 and n > 0
@@ -45,28 +45,28 @@ src/projections/sphere2.rs	MbtFps::inverse	ProjModel.Gen.projections.sphere2.Mbt
 src/projections/sphere2.rs	Mbtfpq::inverse	ProjModel.Gen.projections.sphere2.Mbtfpq.area	equal area, scale 1 to 1e-18
 src/projections/sphere2.rs	Hatano::inverse	ProjModel.Gen.projections.sphere2.Hatano.area_north	equal area north of the equator, scale 1 to 4e-6
 src/projections/sphere2.rs	NellH::forward	ProjModel.Gen.projections.sphere2.NellH.area	equal area, exactly
-src/projections/sphere2.rs	Putp3::forward, Putp3::inverse	ProjModel.Gen.projections.sphere2.Putp3.round_trip	inverse(forward(p)) = p where the parallel has a length
+src/projections/sphere2.rs	Putp3::forward, Putp3::inverse	ProjModel.Gen.projections.sphere2.Putp3.round_trip	inverse(forward(p)) = p where the parallel has a length, |phi|<=pi/2
 src/projections/sphere2.rs	Putp4::forward, Putp4::inverse	ProjModel.Gen.projections.sphere2.Putp4.round_trip	inverse(forward(p)) = p, exactly
-src/projections/sphere2.rs	Putp5::forward, Putp5::inverse	ProjModel.Gen.projections.sphere2.Putp5.round_trip	inverse(forward(p)) = p where the parallel has a length
+src/projections/sphere2.rs	Putp5::forward, Putp5::inverse	ProjModel.Gen.projections.sphere2.Putp5.round_trip	inverse(forward(p)) = p where the parallel has a length, |phi|<=pi/2
 src/projections/sphere2.rs	Putp6::forward, Putp6::inverse	ProjModel.Gen.projections.sphere2.Putp6.round_trip	the pole line, a zero slope or width, or longitude exact and latitude within 3e-7
 src/projections/sphere2.rs	Sts::forward, Sts::inverse	ProjModel.Gen.projections.sphere2.Sts.round_trip	kav5, qua_aut, mbt_s, fouc: inverse(forward(p)) = p for |phi| < pi/2
 src/projections/sphere2.rs	Sts::forward	ProjModel.Gen.projections.sphere2.Sts.area	equal area, scale c_x c_y c_p
-src/projections/sphere2.rs	Times::forward, Times::inverse	ProjModel.Gen.projections.sphere2.Times.round_trip	inverse(forward(p)) = p for |phi| < pi
+src/projections/sphere2.rs	Times::forward, Times::inverse	ProjModel.Gen.projections.sphere2.Times.round_trip	inverse(forward(p)) = p for |phi|<=pi/2
 src/projections/sphere2.rs	Tobmerc::forward, Tobmerc::inverse	ProjModel.Gen.projections.sphere2.Tobmerc.round_trip	inverse(forward(p)) = p wherever the forward answers
 src/projections/sphere2.rs	Tobmerc::forward	ProjModel.Gen.projections.sphere2.Tobmerc.forward_error_iff	refused exactly for |phi| >= pi/2
 src/projections/sphere2.rs	Urmfps::forward, Urmfps::inverse	ProjModel.Gen.projections.sphere2.Urmfps.round_trip	inverse(forward(p)) = p for |phi| < pi/2
 src/projections/sphere2.rs	Bacon::forward	ProjModel.Gen.projections.sphere2.Bacon.meridian_circle	a meridian is an arc of circle centred on the equator
 src/projections/sphere2.rs	Gins8::forward	ProjModel.Gen.projections.sphere2.Gins8.odd	forward(-p) = -forward(p)
 src/projections/sphere3.rs	Aitoff::forward, Aitoff::inverse	ProjModel.Gen.projections.sphere3.Aitoff.round_trip	aitoff: inverse(forward(p)) = p for |phi| < pi/2, |lam| < pi
-src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_equidistant	euler, murd1, murd3, vitk1: exact on the side of the apex the cone opens to
+src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_equidistant	euler, murd1, murd3, vitk1: exact on the side of the apex the cone opens to, |phi|<=pi/2
 src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_tissot	tissot: exact on every parallel but the apex, poles included (PROJ 9.9.1 takes another cone's radius)
-src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_murd2	murd2: exact, within 90 degrees of the mean parallel
-src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_pconic	pconic: exact, within 90 degrees of the mean parallel
+src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_murd2	murd2: exact, within 90 degrees of the mean parallel, |phi|<=pi/2
+src/projections/sphere3.rs	Sconic::forward, Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.round_trip_pconic	pconic: exact, within 90 degrees of the mean parallel, |phi|<=pi/2
 src/projections/sphere3.rs	Sconic::forward	ProjModel.Gen.projections.sphere3.Sconic.origin	y at the origin is rho_0 - (rho_c - phi0), for the equidistant cones
 src/projections/sphere3.rs	Sconic::forward	ProjModel.Gen.projections.sphere3.Sconic.origin_tissot	tissot puts its origin at (0, 0) (PROJ 9.9.1 does not)
 src/projections/sphere_ops.rs	EqEarth::forward	ProjModel.Gen.projections.sphere_ops.EqEarth.area	sphere: equal area, exactly, up to rqda^2
 src/projections/sphere_ops.rs	EqEarth::forward, EqEarth::inverse	ProjModel.Gen.projections.sphere_ops.EqEarth.round_trip	sphere: an answer inside the map is within 1e-10 in latitude, 2e-21 where |sin phi| <= 0.865
-src/projections/more.rs	NatEarth::forward, NatEarth::inverse	ProjModel.Gen.projections.more.NatEarth.round_trip	an answer on the sphere is within 1e-18 in latitude and 1e-16 of its value in longitude
+src/projections/more.rs	NatEarth::forward, NatEarth::inverse	ProjModel.Gen.projections.more.NatEarth.round_trip	an answer is within 1e-18 in latitude and 1e-16 of its value in longitude
 src/projections/more.rs	NatEarth2::forward, NatEarth2::inverse	ProjModel.Gen.projections.more.NatEarth2.round_trip	an answer on the sphere is within 1e-17 in latitude
 src/projections/more.rs	Poly::forward	ProjModel.Gen.projections.more.Poly.parallel_circle	sphere: a parallel is an arc of the circle of radius cot phi
 src/projections/more.rs	Rpoly::forward	ProjModel.Gen.projections.more.Rpoly.parallel_circle	a parallel is an arc of the circle of radius cot phi
@@ -84,9 +84,9 @@ src/projections/misc.rs	Wag7::forward	ProjModel.Gen.projections.misc.Wag7.on_ell
 src/projections/misc.rs	Nell::forward, Nell::inverse	ProjModel.Gen.projections.misc.Nell.round_trip_lon	longitude exact, 2 sin phi' = y + sin y
 src/projections/misc.rs	Nell::inverse	ProjModel.Gen.projections.misc.Nell.area	equal area, exactly
 src/projections/misc.rs	Putp2::inverse	ProjModel.Gen.projections.misc.Putp2.area	equal area, scale 1 to 3e-7
-src/projections/eqc.rs	Eqc::forward, Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.round_trip_sphere	sphere: inverse(forward(p)) = p
-src/projections/eqc.rs	Eqc::forward, Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.round_trip_ellipsoid	ellipsoid: longitude exact, latitude as the meridian arc gives it back
-src/projections/eqc.rs	Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.inverse_error_iff	refused exactly for rc = 0
+src/projections/eqc.rs	Eqc::forward, Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.round_trip_sphere	sphere: inverse(forward(p)) = p, |phi|<=pi/2
+src/projections/eqc.rs	Eqc::forward, Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.round_trip_ellipsoid	ellipsoid: longitude exact, latitude as the meridian arc gives it back, no farther than the pole, when that is within 1e-9 of a latitude
+src/projections/eqc.rs	Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.inverse_error_iff	refused exactly for rc = 0, or a latitude found more than 1e-9 rad beyond a pole
 src/projections/cea.rs	Cea::forward, Cea::inverse	ProjModel.Gen.projections.cea.Cea.round_trip	sphere: inverse(forward(p)) = p for |phi| <= pi/2
 src/projections/cea.rs	Cea::forward	ProjModel.Gen.projections.cea.Cea.area	sphere: equal area, exactly
 src/projections/cea.rs	Cea::inverse	ProjModel.Gen.projections.cea.Cea.inverse_error_iff	sphere: refused exactly where |y k0| > 1 + 1e-10
@@ -100,9 +100,9 @@ src/projections/robin.rs	poly	ProjModel.Gen.projections.robin.Y_continuous	the p
 src/projections/robin.rs	Robin::inverse	ProjModel.Gen.projections.robin.Robin.inverse_error_past_pole	past the pole line by over 1e-6, refused
 src/projections/robin.rs	Robin::inverse	ProjModel.Gen.projections.robin.Robin.inverse_in_map	|lam| <= pi for every answer, on the pole line too (PROJ 9.9.1 does not look there)
 src/projections/hourglass.rs	Hourglass::forward, Hourglass::inverse	ProjModel.Gen.projections.hourglass.Hourglass.round_trip	sphere: inverse(forward(p)) = p where |y| > 1e-8
-src/projections/col_urban.rs	Urban::forward, Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.origin	the origin goes to (0, 0) and back
+src/projections/col_urban.rs	Urban::forward, Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.origin	the origin goes to (0, 0) and back, lat_0 between the poles
 src/projections/col_urban.rs	Urban::forward	ProjModel.Gen.projections.col_urban.Urban.even_lon	forward(-lam, phi) = (-x, y)
-src/projections/col_urban.rs	Urban::forward, Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.lon_ratio	the factor between the longitude asked for and the one that comes back
+src/projections/col_urban.rs	Urban::forward, Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.lon_ratio	the factor between the longitude asked for and the one that comes back; the latitude is the one nearest to the one found
 src/projections/ellip.rs	Somerc::forward, Somerc::inverse	ProjModel.Gen.projections.ellip.Somerc.round_trip	longitude exact, latitude one Newton step under 1e-10 past a point of the right isometric latitude
 src/projections/lagrng.rs	Lagrange::forward, Lagrange::inverse	ProjModel.Gen.projections.lagrng.Lagrange.round_trip	inverse(forward(p)) = p where the inverse does not refuse
 src/projections/airy.rs	Airy::forward	ProjModel.Gen.projections.airy.Airy.polar_azimuthal	polar: the radius depends on the latitude only

@@ -5,12 +5,16 @@ import ProjModel.Gen.engine.s00
 import ProjModel.Gen.engine.s01
 import ProjModel.Gen.projections.col_urban.s00
 import ProjModel.Gen.projections.col_urban.s01
+import ProjModel.Gen.projections.globe.s01
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.projections.col_urban.Urban.inverse {α : Type} [Num α] (self : (Gen.projections.col_urban.Urban α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
+  (let ratio := x / self.c_coeff; let phi := (self.phi0 + (y / self.d_coeff)) - ((self.b_coeff * ratio) * ratio); let sinphi := Num.sin phi; let lam := x / ((self.c_coeff * ((Gen.projections.col_urban.nu (α := α)) self.es sinphi)) * (Num.cos phi)); (Gen.projections.globe.on_globe (α := α)) lam phi)
 
 @[nospecialize] def Gen.projections.col_urban.Urban.toKernel {α : Type} [Num α] (self : (Gen.projections.col_urban.Urban α)) : (Gen.engine.Kernel α) :=
   let base : (Gen.engine.Kernel α) := { (default : (Gen.engine.Kernel α)) with forward := Gen.projections.col_urban.Urban.forward (α := α) self, inverse := Gen.projections.col_urban.Urban.inverse (α := α) self }

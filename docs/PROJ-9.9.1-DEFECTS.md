@@ -63,6 +63,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 | `unitconvert`, latitude ou ordonnée à plus l'infini (longitude à plus l'infini : refusée par PROJ) | `+xy_in=m +xy_out=km`, `1000 inf` | `1 inf`, sans erreur | refus. Une hauteur infinie, donc absente, passe, comme dans PROJ |
 | `vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1`, retour | `-179 -17 1.548774` | hauteur 185.853 | hauteur 0 |
 | `vertoffset +slope_lon=1 +lon_wrap=180`, sur le méridien opposé à `+lon_0` | `-180 0 0` aller puis retour | hauteur −194,289 m | 0 : ce méridien a une seule hauteur, qu'il s'écrive −180 ou 180 |
+| `eqc +R=1`, retour, et 41 autres projections (`sinu`, `eqdc`, `cass`, `gall`, `mill`, `eck1`, `eck3`, `eck5`, `fouc`, `kav5`, `kav7`, `wag2`, `wag3`, `wag6`, `natearth`, les coniques `euler`, `murd1`, `murd3`, `vitk1`…) | `0 30` | latitude 1718,87°, sans erreur | refus : le point est au-delà du bord de la carte. À 1e-9 rad du pôle ou moins (6 mm), la latitude est le pôle |
+| `wintri +R=1`, retour | `0.25 5.703` | latitude 147,4°, sans erreur | refus |
 
 - `hammer` avec `+M` ou `+W`, `poly`, `mbt_fps`, `hatano`, `robin` : l'inverse rend le point, ou refuse.
 - `moll`, `hammer`, `robin` acceptent le méridien 180° ; `imw_p` avec un parallèle à l'équateur rend les points du sud.
@@ -155,8 +157,6 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   points de la Terre ont la même image. L'inverse en rend un. Ce n'est pas un défaut du calcul.
 - `gstmerc` au-delà de 90° du méridien central, `sterea` à moins de 0,3° de l'antiméridien du centre, `s2` sur la face opposée : hors
   du domaine de la projection.
-- L'inverse de `wag2`, `kav5`, `qua_aut`, `mbt_s`, `mill` et `eck1` accepte un point au-dessus du bord de la carte et rend une latitude de plus de
-  90° (`wag2 +R=1`, `0 1.48` : 95,07°), comme PROJ.
 - `unitconvert` d'une date hors de portée (jour julien modifié au-delà de 1e8, année au-delà de 10000) rend l'heure 0 au lieu d'un refus.
 
 ## Autres différences avec PROJ
