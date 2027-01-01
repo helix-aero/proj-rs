@@ -72,6 +72,7 @@ fn factorial(n: u32) -> f64 {
 }
 
 /// Horner: `q = c[m]; q = q * var + c[j]` for `j` from `m - 1` down to 0, as WGSL lines.
+// verus-mirror:start shader_horner
 fn horner(precision: Precision, name: &str, coefficients: &[f64], var: &str) -> String {
     let last = coefficients.len() - 1;
     let mut out = format!(
@@ -86,6 +87,7 @@ fn horner(precision: Precision, name: &str, coefficients: &[f64], var: &str) -> 
     }
     out
 }
+// verus-mirror:end shader_horner
 
 fn generated(precision: Precision) -> String {
     use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -149,6 +151,7 @@ fn generated(precision: Precision) -> String {
     }
     // sin r = r + r r2 (-1/3! + r2 (1/5! - ...)), cos r = 1 + r2 (-1/2! + r2 (1/4! - ...)).
     // Cut at r^17 and r^16 on |r| <= pi/4: less than 5e-17.
+    // verus-mirror:start gpu_alternating
     let alternating = |first: u32| -> Vec<f64> {
         (0..8)
             .map(|j| {
@@ -157,6 +160,7 @@ fn generated(precision: Precision) -> String {
             })
             .collect()
     };
+    // verus-mirror:end gpu_alternating
     s += "fn poly_sc(r: R) -> SC {\n    let r2 = ml(r, r);\n";
     s += &horner(precision, "qs", &alternating(3), "r2");
     s += &horner(precision, "qc", &alternating(2), "r2");

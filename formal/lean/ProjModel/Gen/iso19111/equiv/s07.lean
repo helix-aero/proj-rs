@@ -15,6 +15,6 @@ namespace ProjModel
   let (own, other) := (Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) left, Gen.iso19111.model.ProjectedCRS.deriving_conversion (α := α) right)
   if criterion = Gen.iso19111.equiv.Equivalence.Strict then
     return (Gen.iso19111.equiv.conversion_equivalent_for (α := α)) own other criterion
-  return ((Gen.iso19111.equiv.conversion_equivalent_for (α := α)) own other Gen.iso19111.equiv.Equivalence.Equivalent) || (Gen.iso19111.model.Conversion.is_equivalent_to_with_source (α := α) own other (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) left) Gen.iso19111.equiv.Equivalence.Equivalent)
+  return (((Gen.iso19111.equiv.conversion_equivalent_for (α := α)) own other Gen.iso19111.equiv.Equivalence.Equivalent) || (Gen.iso19111.model.Conversion.is_equivalent_to_with_source (α := α) own other (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) left) Gen.iso19111.equiv.Equivalence.Equivalent)) || (Gen.iso19111.model.Conversion.is_equivalent_to_with_source (α := α) own other (Gen.iso19111.model.ProjectedCRS.base_crs (α := α) right) Gen.iso19111.equiv.Equivalence.Equivalent)
 
 end ProjModel

@@ -497,6 +497,7 @@ fn version_pair(text: &str) -> Option<(i64, i64)> {
 }
 
 /// The leading integer of `text`, as C `atoi`: optional sign, then digits, else 0.
+// verus-mirror:start projsync_atoi
 fn atoi(text: &str) -> i64 {
     let trimmed = text.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {
@@ -506,6 +507,7 @@ fn atoi(text: &str) -> i64 {
     let number: String = digits.chars().take_while(char::is_ascii_digit).collect();
     number.parse::<i64>().map_or(0, |value| sign * value)
 }
+// verus-mirror:end projsync_atoi
 
 fn member<'a>(members: &'a [(String, Json)], key: &str) -> Option<&'a Json> {
     members

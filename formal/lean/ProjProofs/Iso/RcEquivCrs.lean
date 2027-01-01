@@ -9,7 +9,7 @@ namespace ProjModel.Gen.iso19111.model
 
 open LotC Gen.iso19111.equiv
 
-private theorem conversion_comm (l r : Conversion ℝ) : conversion_equivalent l r = conversion_equivalent r l ∧
+theorem conversion_comm (l r : Conversion ℝ) : conversion_equivalent l r = conversion_equivalent r l ∧
     conversion_equivalent_for l r .Strict = conversion_equivalent_for r l .Strict ∧ l.is_equivalent_to r = r.is_equivalent_to l := by
   have a (m : Unit → conversion_equivalent.Cycle ℝ) (l r : Conversion ℝ) : conversion_equivalent_for.once m l r .Strict = conversion_equivalent_for.once m r l .Strict := by
     unfold conversion_equivalent_for.once

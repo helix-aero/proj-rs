@@ -66,10 +66,11 @@ fn the_database_path_compares_the_extension() {
 const WGS84_WRAP: &str = "+proj=longlat +datum=WGS84 +lon_wrap=180 +type=crs";
 
 /// Under `EQUIVALENT_EXCEPT_AXIS_ORDER_GEOGCRS`, PROJ retries with the first CRS rebuilt on
-/// swapped axes, without its extension (crs.cpp:3264-3290). A longitude-first CRS with an
-/// extension then matches a latitude-first CRS without one, in that order only.
+/// swapped axes, without its extension (crs.cpp:3264-3290): a longitude-first CRS with an
+/// extension then matches a latitude-first CRS without one, in that order only. PROJ-RS says no
+/// in both orders, as under the two other criteria.
 #[test]
-fn the_axis_swap_retry_drops_the_extension_of_the_first_crs() {
+fn the_axis_swap_retry_keeps_the_extension_of_both_crs() {
     let e4326 = create_crs_from_proj_string("+proj=latlong +datum=WGS84 +axis=neu +type=crs")
         .expect("lat first");
     let wrap = crs(WGS84_WRAP);
@@ -78,11 +79,14 @@ fn the_axis_swap_retry_drops_the_extension_of_the_first_crs() {
     let except = |left: &Crs, right: &Crs| {
         CRITERIA.map(|criterion| left.is_equivalent_to_with(right, criterion))
     };
-    assert_eq!(except(&wrap, &e4326), [false, false, true]);
+    assert_eq!(except(&wrap, &e4326), [false; 3]);
     assert_eq!(except(&e4326, &wrap), [false; 3]);
     assert_eq!(except(&wrap, &plain), [false; 3]);
-    assert_eq!(except(&wrap_lat_first, &plain), [false, false, true]);
+    assert_eq!(except(&wrap_lat_first, &plain), [false; 3]);
     assert_eq!(except(&plain, &wrap_lat_first), [false; 3]);
+    assert_eq!(except(&plain, &e4326), [false, false, true]);
+    assert_eq!(except(&e4326, &plain), [false, false, true]);
+    assert_eq!(except(&wrap, &wrap_lat_first), [false; 3]);
 }
 
 /// `proj_identify` on a longitude-first CRS with `+lon_wrap`: only the latitude-first EPSG:4326

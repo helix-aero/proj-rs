@@ -346,3 +346,7 @@ fn atan2_small(y: f64, x: f64) -> f64 {
         y.atan2(x)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_ob_tran.rs"]
+mod kani_proofs;

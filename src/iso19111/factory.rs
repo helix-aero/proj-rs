@@ -890,11 +890,13 @@ impl DatabaseContext {
                 &[datum_code],
             )
             .ok()?;
+        // verus-mirror:start factory_esri_vertical
         if rows.len() == 1 {
             Some(rows[0][0].text())
         } else {
             None
         }
+        // verus-mirror:end factory_esri_vertical
     }
 
     pub(crate) fn aliases(
@@ -1060,9 +1062,11 @@ impl DatabaseContext {
         ) else {
             return false;
         };
+        // verus-mirror:start factory_one_datum
         if !rows.is_empty() {
             return rows.len() == 1 && rows[0][0].text() == "EPSG";
         }
+        // verus-mirror:end factory_one_datum
         // `createObjectsFromName` also reads the aliases other than EPSG_OLD. An ensemble found
         // that way is named as its datum (`ensembleNameToNonEnsembleName`), which must match.
         let Ok(rows) = self.query(
@@ -1074,6 +1078,7 @@ impl DatabaseContext {
         ) else {
             return false;
         };
+        // verus-mirror:start factory_one_alias
         match rows.as_slice() {
             [row] if row[0].text() == "EPSG" => {
                 let found = row[1].text();
@@ -1082,6 +1087,7 @@ impl DatabaseContext {
             }
             _ => false,
         }
+        // verus-mirror:end factory_one_alias
     }
 
     /// The code of the one ESRI projected CRS that `name` designates, by its name or an alias
@@ -2347,6 +2353,7 @@ fn equivalent_object_name(left: &str, right: &str) -> bool {
 /// `Identifier::canonicalizeName` as the approximate name match compares it:
 /// lower case, separators dropped, ` + ` dropped, and `19dd` read as `dd`, so
 /// `ITRF1993` matches `ITRF93`.
+// verus-mirror:start factory_canonical_search_name
 fn canonical_search_name(name: &str) -> String {
     let chars: Vec<char> = name.chars().collect();
     let at = |index: usize| chars.get(index).copied().unwrap_or('\0');
@@ -2401,11 +2408,14 @@ fn canonical_search_name(name: &str) -> String {
     }
     out
 }
+// verus-mirror:end factory_canonical_search_name
 
 /// `isIgnoredChar` of `Identifier::canonicalizeName`.
+// verus-mirror:start factory_is_ignored_search_char
 fn is_ignored_search_char(ch: char) -> bool {
     matches!(ch, ' ' | '_' | '-' | '/' | '(' | ')' | '.' | '&' | ',')
 }
+// verus-mirror:end factory_is_ignored_search_char
 
 fn approximate_name(candidate: &str, searched: &str, canonical_searched: &str) -> bool {
     candidate
@@ -2534,6 +2544,7 @@ impl AuthorityFactory {
             "SELECT table_name, type FROM object_view WHERE auth_name = ? AND code = ?",
             &[self.authority.clone(), code.to_owned()],
         )?;
+        // verus-mirror:start factory_object_row
         if rows.is_empty() {
             return Err(FactoryError::missing("object", &self.authority, code));
         }
@@ -2547,6 +2558,7 @@ impl AuthorityFactory {
         }
         let table = rows[0][0].text();
         let kind = rows[0][1].text();
+        // verus-mirror:end factory_object_row
         let object = match table.as_str() {
             "extent" => AuthorityObject::Extent(self.create_extent(code)?),
             "unit_of_measure" => AuthorityObject::Unit(self.create_unit_of_measure(code)?),
@@ -2692,6 +2704,7 @@ impl AuthorityFactory {
              FROM celestial_body WHERE rel_error <= ? ORDER BY rel_error, name",
             &[semi_major_axis.to_string(), tolerance.to_string()],
         )?;
+        // verus-mirror:start factory_body_of_axis
         if rows.is_empty() {
             return Err(FactoryError::Invalid(
                 "no celestial body matches".to_owned(),
@@ -2709,6 +2722,7 @@ impl AuthorityFactory {
             }
         }
         Ok(rows[0][0].text())
+        // verus-mirror:end factory_body_of_axis
     }
 
     /// Ellipsoid.
@@ -2971,6 +2985,7 @@ impl AuthorityFactory {
              ORDER BY coordinate_system_order",
             &[self.authority.clone(), code.to_owned()],
         )?;
+        // verus-mirror:start factory_axes
         if rows.is_empty() {
             return Err(FactoryError::missing(
                 "coordinate system",
@@ -3015,6 +3030,7 @@ impl AuthorityFactory {
             }
             axes.push(axis);
         }
+        // verus-mirror:end factory_axes
         let identified = Identified::default().with_id(&self.authority, code);
         match cs_type.as_str() {
             "ellipsoidal" if axes.len() == 2 || axes.len() == 3 => {
@@ -3289,7 +3305,9 @@ impl AuthorityFactory {
                 candidates.extend(Crs::Geographic(other).identify_with(Some(self)));
             }
         }
+        // verus-mirror:start factory_base_axis_unit
         let base_axis_unit = base.coordinate_system().axes()[0].unit().clone();
+        // verus-mirror:end factory_base_axis_unit
         let Some(base_ellipsoid) = base.ellipsoid() else {
             return Vec::new();
         };
@@ -3457,6 +3475,7 @@ impl AuthorityFactory {
             let false_easting = conversion
                 .measure_of_code(EPSG_PARAMETER_FALSE_EASTING)
                 .or_else(|| conversion.measure_of_code(EPSG_PARAMETER_EASTING_FALSE_ORIGIN));
+            // verus-mirror:start factory_false_easting
             if let Some(false_easting) = false_easting {
                 pattern.push_str(&format!(
                     "PARAMETER[\"False\\_Easting\",{}%",
@@ -3466,6 +3485,7 @@ impl AuthorityFactory {
                     )
                 ));
             }
+            // verus-mirror:end factory_false_easting
             let latitude = conversion_measure_by_name(conversion, "Latitude of natural origin")
                 .or_else(|| conversion_measure_by_name(conversion, "Latitude of false origin"));
             if let Some(latitude) = latitude {
@@ -3675,11 +3695,13 @@ impl AuthorityFactory {
         let mut built: Vec<BuiltObject<T>> = Vec::new();
         let mut first = true;
         let mut first_deprecated = false;
+        // verus-mirror:start factory_exact_counts
         let mut exact_official = 0usize;
         let mut exact_alias = 0usize;
         let mut first_class: Option<u16> = None;
         let mut one_class = true;
         for row in rows {
+            // verus-mirror:end factory_exact_counts
             if mode == NameMatch::Approximate
                 && !approximate_name(&row.matched_name, name, &canonical)
             {
@@ -3699,11 +3721,13 @@ impl AuthorityFactory {
             let Ok(object) = load(&self.child(&row.authority), &row) else {
                 continue;
             };
+            // verus-mirror:start factory_exact_count
             if equivalent_object_name(object.name(), name) {
                 exact_official += 1;
             } else if equivalent_object_name(&row.matched_name, name) {
                 exact_alias += 1;
             }
+            // verus-mirror:end factory_exact_count
             let class = object.class();
             if *first_class.get_or_insert(class) != class {
                 one_class = false;
@@ -3716,8 +3740,10 @@ impl AuthorityFactory {
                 break;
             }
         }
+        // verus-mirror:start factory_exact_test
         if mode == NameMatch::Exact && exact_official + exact_alias >= 1 && one_class {
             let alias_only = exact_official == 0;
+            // verus-mirror:end factory_exact_test
             built.retain(|item| {
                 equivalent_object_name(item.object.name(), name)
                     || (alias_only && equivalent_object_name(&item.matched_name, name))
@@ -3944,6 +3970,7 @@ impl AuthorityFactory {
             }
             return Err(FactoryError::missing("conversion", &self.authority, code));
         };
+        // verus-mirror:start factory_conversion_row
         let parameters = self.parameter_block(&row, 5, 7)?;
         let deprecated = &row[5 + 7 * 6];
         let mut identified = self.properties(
@@ -3953,6 +3980,7 @@ impl AuthorityFactory {
             &row[1].text(),
             "conversion",
         )?;
+        // verus-mirror:end factory_conversion_row
         if identified.name.is_empty() {
             identified.name = "unnamed".to_owned();
         }
@@ -5270,6 +5298,7 @@ impl AuthorityFactory {
         Ok(identified)
     }
 
+    // verus-mirror:start factory_usages
     fn usages(&self, table: &str, code: &str) -> Result<Vec<ObjectDomain>, FactoryError> {
         let rows = if table == "geodetic_crs" && code == "4326" && self.authority == "EPSG" {
             self.db.query(
@@ -5317,7 +5346,9 @@ impl AuthorityFactory {
         }
         Ok(domains)
     }
+    // verus-mirror:end factory_usages
 
+    // verus-mirror:start factory_parameter_block
     fn parameter_block(
         &self,
         row: &[Cell],
@@ -5344,6 +5375,7 @@ impl AuthorityFactory {
         }
         Ok(parameters)
     }
+    // verus-mirror:end factory_parameter_block
 
     /// `createCoordinateOperation` with `usePROJAlternativeGridNames`: a transformation built
     /// with the official grid names is replaced by `substitutePROJAlternativeGridNames` when
@@ -5801,12 +5833,14 @@ impl AuthorityFactory {
             &[self.authority.clone(), code.to_owned()],
         )?;
         let mut steps = Vec::new();
+        // verus-mirror:start factory_explicit_directions
         let mut explicit_direction = 0_usize;
         for step in steps_rows {
             let direction = step[2].text();
             if direction == "forward" || direction == "reverse" {
                 explicit_direction += 1;
             }
+            // verus-mirror:end factory_explicit_directions
             let operation = self
                 .child(&step[0].text())
                 .create_coordinate_operation(&step[1].text(), grids)?;
@@ -7717,6 +7751,7 @@ struct Filtered {
     contains_area_without_grid: bool,
 }
 
+// verus-mirror:start factory_filter_and_sort
 fn filter_and_sort(
     operations: Vec<CoordinateOperation>,
     context: &CoordinateOperationContext,
@@ -7745,6 +7780,7 @@ fn filter_and_sort(
         contains_area_without_grid,
     }
 }
+// verus-mirror:end factory_filter_and_sort
 
 /// The indices into `operations` that [`filter_and_sort`] keeps, in its order (an index
 /// repeats when the fallback keeps an operation the first pass kept), and its
@@ -7853,6 +7889,7 @@ fn filtered_indices(
 
 /// `hasPerfectAccuracyResult`: an operation of `operations` that the strict containment
 /// filter keeps, with an accuracy of exactly 0.
+// verus-mirror:start factory_perfect_accuracy
 fn has_perfect_accuracy_result(
     operations: &[CoordinateOperation],
     context: &CoordinateOperationContext,
@@ -7867,6 +7904,7 @@ fn has_perfect_accuracy_result(
         .into_iter()
         .any(|index| get_accuracy(&operations[index]) == 0.0)
 }
+// verus-mirror:end factory_perfect_accuracy
 
 /// Adds the ballpark change of vertical unit to the operations `found` between a vertical and a
 /// geographic CRS.
@@ -8830,6 +8868,7 @@ fn pivot_authorities(
 fn pivot_allowed(source: &Crs, target: &Crs, pivot: &Crs) -> bool {
     let (source, target, pivot) = (source.name(), target.name(), pivot.name());
     if source.starts_with("ETRF") && target.starts_with("ETRF") && pivot.starts_with("ITRF") {
+        // verus-mirror:start factory_frame_year
         let year = |text: &str| {
             let value: i64 = text
                 .chars()
@@ -8843,6 +8882,7 @@ fn pivot_allowed(source: &Crs, target: &Crs, pivot: &Crs) -> bool {
                 value
             }
         };
+        // verus-mirror:end factory_frame_year
         let (source_year, target_year, pivot_year) =
             (year(&source[4..]), year(&target[4..]), year(&pivot[4..]));
         if source_year > 0
@@ -10788,6 +10828,7 @@ fn helmert_parameter(
 /// `ConcatenatedOperation::fixSteps` when no step stores `forward` or `reverse`:
 /// a step that arrives at the concatenated source, or leaves from the concatenated
 /// target, runs backwards.
+// verus-mirror:start steps_fix_unspecified
 fn fix_unspecified_step_directions(steps: &mut Vec<ConcatenatedStep>, source: &Crs, target: &Crs) {
     if steps.len() < 2 {
         return;
@@ -10812,11 +10853,13 @@ fn fix_unspecified_step_directions(steps: &mut Vec<ConcatenatedStep>, source: &C
     link_geographic_geocentric(steps, source);
     assign_missing_conversion_crs(steps, source, target);
 }
+// verus-mirror:end steps_fix_unspecified
 
 /// Intermediate transformations whose CRS name matches the previous target, but
 /// one side is geographic and the other geocentric, gain an explicit
 /// geographic/geocentric conversion (`EPSG:9103`). A transformation that
 /// arrives from the previous target runs backwards.
+// verus-mirror:start steps_link_geocentric
 fn link_geographic_geocentric(steps: &mut Vec<ConcatenatedStep>, source: &Crs) {
     let mut index = 0;
     while index < steps.len() {
@@ -10861,6 +10904,7 @@ fn link_geographic_geocentric(steps: &mut Vec<ConcatenatedStep>, source: &Crs) {
         index += 1;
     }
 }
+// verus-mirror:end steps_link_geocentric
 
 fn owned_endpoints(step: &ConcatenatedStep) -> Option<(Crs, Crs)> {
     let (source, target) = step_endpoints(step);
@@ -10894,6 +10938,7 @@ fn is_geocentric_crs(crs: &Crs) -> bool {
 /// direction fixes on `fixDirectionAllowed`, not the CRS assignment. A
 /// height-to-depth reversal whose next step has no source gets a depth CRS
 /// derived from the previous height (`EPSG:7987`).
+// verus-mirror:start steps_missing_conversion_crs
 fn assign_missing_conversion_crs(
     steps: &mut [ConcatenatedStep],
     concatenated_source: &Crs,
@@ -10950,6 +10995,7 @@ fn assign_missing_conversion_crs(
         }
     }
 }
+// verus-mirror:end steps_missing_conversion_crs
 
 /// Whether a step that starts from `source` can only be the projection of `source` run backwards.
 fn undoes_projection(step: &CoordinateOperation, source: &Crs) -> bool {
@@ -11310,8 +11356,7 @@ fn point_motion_with_epochs(
 /// The same unit: the same kind and the same size in SI.
 pub(crate) fn same_unit(left: &UnitOfMeasure, right: &UnitOfMeasure) -> bool {
     left.kind() == right.kind()
-        && (left.conversion_to_si() - right.conversion_to_si()).abs()
-            <= 1e-15 * right.conversion_to_si().abs()
+        && super::equiv::close_si(left.conversion_to_si(), right.conversion_to_si(), 1e-15)
 }
 
 /// EPSG code of the identifier of `identifiers` in the EPSG code space, `0` when none.

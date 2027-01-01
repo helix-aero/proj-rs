@@ -1162,6 +1162,13 @@ fn a_vertical_offset_takes_the_short_way_round() {
             assert!(z.abs() < 1e-6, "{definition}: {z}");
         }
     }
+    let over = format!("{offset} +over +lon_wrap=180");
+    let [lon, lat, up] = forward(&over, -179.0, -17.0).expect("a point");
+    assert!((lon - 181.0).abs() < 1e-9, "{lon}");
+    assert!((up - height).abs() < 1e-6, "{up} {height}");
+    let [back, _, z] = cct(&["-I"], &over, &[[lon, lat, up]])[0].expect("a place");
+    assert!((back - 181.0).abs() < 1e-9, "{back}");
+    assert!(z.abs() < 1e-6, "{z}");
 }
 
 #[test]

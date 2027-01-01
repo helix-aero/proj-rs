@@ -37,3 +37,13 @@ kernels_never_panic! {
         });
     };
 }
+
+kernels_never_panic! {
+    mercator_refuses_what_is_not_finite_every_f64 => {
+        let mercator: Mercator = kani::any();
+        let (x, y): (f64, f64) = (kani::any(), kani::any());
+        kani::assume(!x.is_finite() || !y.is_finite());
+        assert!(mercator.forward_rad(x, y).is_err());
+        assert!(mercator.inverse(Projected { east: x, north: y }).is_err());
+    };
+}

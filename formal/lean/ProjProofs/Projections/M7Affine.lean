@@ -1,4 +1,5 @@
 import ProjProofs.LemmasA
+import ProjProofs.Core.Angle
 import ProjModel.Gen.projections.affine.s01
 
 /-! # `affine`, `geogoffset` and `vertoffset`: the parts not read yet -/
@@ -38,7 +39,9 @@ theorem m7_kinds {α : Type} [Num α] (s : Affine α) :
 
 /-- The slopes do nothing at the origin: the offset there is `dh`. -/
 theorem m7_offset_origin (s : VertOffset ℝ) : VertOffset.offset s s.frame.phi0 0 = s.zoff := by
+  have z : angle.adjlon (0 : ℝ) = 0 := angle.adjlon_of_lt 0 (by rw [abs_zero]; exact Real.pi_pos)
   unfold VertOffset.offset
+  simp only [z, ite_self]
   change s.zoff + s.slope_lat * s.rho0 * (s.frame.phi0 - s.frame.phi0) + s.slope_lon * s.nu0 * 0 * _ = _
   ring
 
@@ -46,15 +49,36 @@ theorem m7_offset_origin (s : VertOffset ℝ) : VertOffset.offset s s.frame.phi0
 theorem m7_offset_flat (s : VertOffset ℝ) (h1 : s.slope_lat = 0) (h2 : s.slope_lon = 0) (phi lam : ℝ) :
     VertOffset.offset s phi lam = s.zoff := by
   unfold VertOffset.offset
-  change s.zoff + s.slope_lat * s.rho0 * (phi - s.frame.phi0) + s.slope_lon * s.nu0 * lam * Real.cos phi = _
+  simp only []
+  generalize (if s.frame.lon_wrap.isSome = true then angle.adjlon lam else lam) = l
+  change s.zoff + s.slope_lat * s.rho0 * (phi - s.frame.phi0) + s.slope_lon * s.nu0 * l * Real.cos phi = _
   rw [h1, h2]; ring
 
-/-- On the parallel of the origin, two longitudes at the same distance from it have a mean offset of `dh`. -/
-theorem m7_offset_odd (s : VertOffset ℝ) (lam : ℝ) :
+/-- On the parallel of the origin, two longitudes at the same distance from it have a mean offset of `dh`. With `+lon_wrap`, when they are in
+the turn of the origin or name a place more than `1e-12` rad away from the opposite meridian. -/
+theorem m7_offset_odd (s : VertOffset ℝ) (lam : ℝ)
+    (h : s.frame.lon_wrap = none ∨ |lam| < Real.pi + 1.0e-12 ∨ |angle.adjlon lam| < Real.pi - 1.0e-12) :
     VertOffset.offset s s.frame.phi0 lam + VertOffset.offset s s.frame.phi0 (-lam) = 2 * s.zoff := by
+  obtain ⟨l, e1, e2⟩ : ∃ l, (if s.frame.lon_wrap.isSome = true then angle.adjlon lam else lam) = l ∧
+      (if s.frame.lon_wrap.isSome = true then angle.adjlon (-lam) else -lam) = -l := by
+    rcases h with h | h | h
+    · exact ⟨lam, by simp [h], by simp [h]⟩
+    · refine ⟨lam, ?_, ?_⟩
+      · have e : angle.adjlon lam = lam := by rw [angle.adjlon_eq]; exact if_pos h
+        rw [e, ite_self]
+      · have e : angle.adjlon (-lam) = -lam := by rw [angle.adjlon_eq]; exact if_pos (by rwa [abs_neg])
+        rw [e, ite_self]
+    · by_cases w : s.frame.lon_wrap.isSome = true
+      · refine ⟨angle.adjlon lam, by rw [if_pos w], ?_⟩
+        obtain ⟨k, hk⟩ := angle.adjlon_congr lam
+        rw [if_pos w, ← angle.adjlon_add_turns (-angle.adjlon lam) (-k) (by rwa [abs_neg])]
+        congr 1
+        rw [hk]; push_cast; ring
+      · exact ⟨lam, by rw [if_neg w], by rw [if_neg w]⟩
   unfold VertOffset.offset
-  change s.zoff + s.slope_lat * s.rho0 * (s.frame.phi0 - s.frame.phi0) + s.slope_lon * s.nu0 * lam * Real.cos _ +
-    (s.zoff + s.slope_lat * s.rho0 * (s.frame.phi0 - s.frame.phi0) + s.slope_lon * s.nu0 * (-lam) * Real.cos _) = _
+  simp only [e1, e2]
+  change s.zoff + s.slope_lat * s.rho0 * (s.frame.phi0 - s.frame.phi0) + s.slope_lon * s.nu0 * l * Real.cos _ +
+    (s.zoff + s.slope_lat * s.rho0 * (s.frame.phi0 - s.frame.phi0) + s.slope_lon * s.nu0 * (-l) * Real.cos _) = _
   ring
 
 /-- `diagonal`: an absent coefficient keeps its default, a present one is read. -/

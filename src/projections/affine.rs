@@ -322,6 +322,11 @@ impl Step for Affine {
 impl VertOffset {
     /// `get_forward_offset`. `lam` is already relative to `lon_0`.
     fn offset(&self, phi: f64, lam: f64) -> f64 {
+        let lam = if self.frame.lon_wrap.is_some() {
+            adjlon(lam)
+        } else {
+            lam
+        };
         self.zoff
             + self.slope_lat * self.rho0 * (phi - self.frame.phi0)
             + self.slope_lon * self.nu0 * lam * phi.cos()

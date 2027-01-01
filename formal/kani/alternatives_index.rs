@@ -21,3 +21,10 @@ fn a_cell_never_goes_back_when_the_value_grows() {
     assert!(first <= last);
     kani::cover!(first < last);
 }
+
+#[kani::proof]
+fn a_cell_is_in_the_grid_whatever_the_box_every_f64() {
+    let column = cell(kani::any(), kani::any(), kani::any(), COLUMNS_F);
+    let row = cell(kani::any(), kani::any(), kani::any(), ROWS_F);
+    assert!(column < COLUMNS && row < ROWS);
+}

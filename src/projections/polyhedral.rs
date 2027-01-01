@@ -19,6 +19,7 @@ const ONE_TOL: f64 = 1.000_000_000_000_01;
 const ATOL: f64 = 1e-50;
 const BARY_EPS: f64 = 1e-10;
 
+// verus-mirror:start polyhedral_nets
 const TSEA: [i32; 4] = [2, 3, 0, 3];
 const TSEA_TRIANGLE: [i32; 4] = [3, 3, 0, 3];
 const DSEA: [i32; 12] = [4, 7, 8, 0, 9, 10, 3, 4, 4, 5, 6, 9];
@@ -28,6 +29,7 @@ const DSEA_FLOWER: [i32; 12] = [4, 1, 1, 0, 1, 1, 12, 12, 4, 12, 12, 9];
 const ISEA: [i32; 20] = [
     6, 7, 8, 9, 10, 11, 12, 0, 13, 14, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15,
 ];
+// verus-mirror:end polyhedral_nets
 
 struct Mesh {
     verts: Vec<[f64; 3]>,
@@ -492,6 +494,7 @@ fn bary_to_face(bary: [f64; 3], tri: [[f64; 2]; 3]) -> [f64; 2] {
     ]
 }
 
+// verus-mirror:start polyhedral_unfold
 fn unfold(poly: &Mesh, parents: &[i32], up: [f64; 3]) -> Result<Mesh, CreateError> {
     let face_count = poly.faces.len();
     let nfv = poly.faces.first().map_or(0, Vec::len);
@@ -585,6 +588,7 @@ fn unfold(poly: &Mesh, parents: &[i32], up: [f64; 3]) -> Result<Mesh, CreateErro
     }
     Ok(Mesh { verts, faces })
 }
+// verus-mirror:end polyhedral_unfold
 
 fn conway(
     verts: &[[f64; 3]],
@@ -793,6 +797,7 @@ fn as_f64(value: usize) -> f64 {
     u16::try_from(value).map_or(0.0, f64::from)
 }
 
+// verus-mirror:start polyhedral_tetrahedron
 fn tetrahedron() -> Mesh {
     const A: f64 = 0.942_809_041_582_063_5;
     const B: f64 = 0.816_496_580_927_726_0;
@@ -806,7 +811,9 @@ fn tetrahedron() -> Mesh {
         &[[0, 3, 2], [0, 2, 1], [1, 2, 3], [0, 1, 3]],
     )
 }
+// verus-mirror:end polyhedral_tetrahedron
 
+// verus-mirror:start polyhedral_icosahedron
 fn icosahedron() -> Mesh {
     const A: f64 = 0.894_427_190_999_915_878_564;
     const B: f64 = 0.447_213_595_499_957_939_282;
@@ -853,12 +860,14 @@ fn icosahedron() -> Mesh {
         ],
     )
 }
+// verus-mirror:end polyhedral_icosahedron
 
 fn dodeca_orient_lat() -> f64 {
     const A: f64 = 0.809_016_994_374_947_424_102_293_417_183;
     ((1.0 + 2.0 * A) / 2.0).atan().to_degrees()
 }
 
+// verus-mirror:start polyhedral_dodecahedron
 fn dodecahedron() -> Mesh {
     const A: f64 = 0.809_016_994_374_947_424_102_293_417_183;
     const B: f64 = 0.577_350_269_189_625_764_509_148_780_502;
@@ -902,6 +911,7 @@ fn dodecahedron() -> Mesh {
         ],
     )
 }
+// verus-mirror:end polyhedral_dodecahedron
 
 fn mesh<const NV: usize, const NF: usize, const NFV: usize>(
     verts: [[f64; 3]; NV],

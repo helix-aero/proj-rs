@@ -1,5 +1,6 @@
 -- Written by formal/extract from src/iso19111/factory.rs. Do not edit.
 import ProjModel.World
+import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.factory.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.outside.s00
@@ -279,7 +280,7 @@ deriving Inhabited
   if (Gen.iso19111.model.Parameter.code_space' (α := α) parameter) = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) (Gen.iso19111.model.Parameter.code' (α := α) parameter)).toOption.getD (0 : Int)) else (0 : Int)
 
 @[nospecialize] def Gen.iso19111.factory.same_unit {α : Type} [Num α] (left : (Gen.iso19111.model.UnitOfMeasure α)) (right : (Gen.iso19111.model.UnitOfMeasure α)) : Bool :=
-  (decide ((Gen.iso19111.model.UnitOfMeasure.kind' (α := α) left) = (Gen.iso19111.model.UnitOfMeasure.kind' (α := α) right))) && (decide ((Num.abs ((Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) left) - (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right))) ≤ ((1.0e-15 : α) * (Num.abs (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right)))))
+  (decide ((Gen.iso19111.model.UnitOfMeasure.kind' (α := α) left) = (Gen.iso19111.model.UnitOfMeasure.kind' (α := α) right))) && ((Gen.iso19111.equiv.close_si (α := α)) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) left) (Gen.iso19111.model.UnitOfMeasure.conversion_to_si (α := α) right) (1.0e-15 : α))
 
 inductive Gen.iso19111.factory.Access (α : Type) where
   | Shared (f0 : (Gen.outside.Connection α))

@@ -318,6 +318,7 @@ impl Crate {
     fn load_file(&mut self, file: &Path, path: Vec<String>, dir: &Path, base: &Path) {
         self.files.insert(file.to_path_buf(), path.clone());
         let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        let text: String = text.split_inclusive('\n').filter(|l| !l.trim_start().starts_with("// verus-mirror:")).collect();
         let name = file.strip_prefix(base).unwrap_or(file).display().to_string();
         let source = syn::parse_file(&text).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let text = patched(&name, text, base);

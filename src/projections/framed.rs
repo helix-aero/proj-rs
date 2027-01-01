@@ -139,3 +139,7 @@ impl Step for Framed {
         self.frame.to_meter
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_framed.rs"]
+mod kani_proofs;

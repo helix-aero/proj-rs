@@ -72,3 +72,23 @@ fn the_area_of_a_face_reads_its_corners_every_f64() {
     let count: usize = kani::any_where(|count| *count <= 3);
     let _ = polygon_area(&corners, &face[..count]);
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn the_middle_of_a_face_is_read_from_its_triangles_every_f64() {
+    let triangles = [any_tri(), any_tri(), any_tri(), any_tri()];
+    let length = kani::any_where(|length: &usize| *length <= 4);
+    let face = kani::any_where(|face: &usize| *face <= 4);
+    let corners = kani::any_where(|corners: &usize| *corners <= 4);
+    kani::assume(2 * corners * face <= length);
+    let _ = face_reference(&triangles[..length], face, corners, kani::any());
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn the_middle_of_a_face_is_read_from_its_corners_every_f64() {
+    let corners: [[f64; 3]; 4] = kani::any();
+    let face: [usize; 4] = kani::any_where(|face: &[usize; 4]| face.iter().all(|at| *at < 4));
+    let length = kani::any_where(|length: &usize| *length <= 4);
+    let _ = centroid(&corners, &face[..length]);
+}

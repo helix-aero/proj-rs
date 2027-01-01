@@ -20,7 +20,9 @@ use proj_rs::{
 const PAGE: &str = include_str!("serve.html");
 const DEFAULT_PORT: u16 = 8765;
 /// A batch body: 1,000,000 lines of `x y z` fit in it.
+// verus-mirror:start serve_max_body
 const MAX_BODY: usize = 64 << 20;
+// verus-mirror:end serve_max_body
 const GRID_EXTENSIONS: &[&str] = &[
     "tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb",
 ];
@@ -93,11 +95,13 @@ impl State {
     #[cfg(feature = "network")]
     fn grids_changed(&self) {
         let mut built = self.built();
+        // verus-mirror:start serve_grids_changed
         let downloads = built.downloads + 1;
         *built = Built {
             downloads,
             ..Built::new(&self.offline)
         };
+        // verus-mirror:end serve_grids_changed
     }
 
     fn transformer(
@@ -134,6 +138,7 @@ impl State {
 }
 
 pub(crate) fn run(args: &[String]) -> ExitCode {
+    // verus-mirror:start serve_run_arguments
     let mut port = DEFAULT_PORT;
     let mut open = false;
     let mut it = args.iter();
@@ -159,6 +164,7 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
             }
         }
     }
+    // verus-mirror:end serve_run_arguments
     let listener = match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => l,
         Err(e) => {
@@ -633,16 +639,20 @@ fn angle(text: &str) -> Option<f64> {
             c => c,
         })
         .collect();
+    // verus-mirror:start serve_hemisphere_first
     if let Some(first) = s.chars().next().filter(|c| HEMISPHERES.contains(*c)) {
         s = format!("{}{first}", s[1..].trim());
     }
+    // verus-mirror:end serve_hemisphere_first
     if !s.contains(['d', 'D', '\'', '"']) {
+        // verus-mirror:start serve_hemisphere_last
         let (groups, hemisphere) = match s.chars().last() {
             Some(c) if HEMISPHERES.contains(c) => {
                 (s[..s.len() - 1].trim().to_owned(), c.to_string())
             }
             _ => (s.clone(), String::new()),
         };
+        // verus-mirror:end serve_hemisphere_last
         let parts: Vec<&str> = groups.split_whitespace().collect();
         if parts.is_empty() || parts.len() > 3 {
             return None;
@@ -765,6 +775,7 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
             errors.clear();
             points = parse_batch(body, epoch, &mut errors).0;
         }
+        // verus-mirror:start serve_batch_lines
         let lines = valid
             .iter()
             .enumerate()
@@ -785,10 +796,13 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
                 }
             }
         }
+        // verus-mirror:end serve_batch_lines
     }
     let transformed = started.elapsed();
 
+    // verus-mirror:start serve_batch_room
     let mut out = Vec::with_capacity(valid.len() * 24);
+    // verus-mirror:end serve_batch_room
     let mut dense = points.iter();
     for ok in &valid {
         let q = if *ok { dense.next().copied() } else { None };
@@ -945,8 +959,10 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
         clippy::as_conversions,
         reason = "180 / step is between 90 and 1800"
     )]
+    // verus-mirror:start serve_geoid_size
     let h = (180.0 / step).round() as usize;
     let (w, rows) = (2 * h, h + 1);
+    // verus-mirror:end serve_geoid_size
     let step = 180.0 / num_f64(h);
     let mut builder = ProjBuilder::new();
     let _ = builder.enable_network(false);
@@ -960,6 +976,7 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
         Err(e) => return error(&format!("{name} is not a vertical grid: {e}")),
     };
     // `vgridshift` forward on a height 0 gives the shift of the grid, `N` in metres.
+    // verus-mirror:start serve_geoid_values
     let values: Vec<f32> = (0..rows * w)
         .map(|i| {
             let lon = (-180.0 + step * num_f64(i % w)).to_radians();
@@ -968,6 +985,7 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
                 .map_or(f32::NAN, |(_, _, z)| undulation(z))
         })
         .collect();
+    // verus-mirror:end serve_geoid_values
     let finite = || values.iter().copied().filter(|v| v.is_finite());
     let min = finite().fold(f32::INFINITY, f32::min);
     let max = finite().fold(f32::NEG_INFINITY, f32::max);
@@ -1128,6 +1146,7 @@ fn parse_query(query: &str) -> HashMap<String, String> {
         .collect()
 }
 
+// verus-mirror:start serve_percent_decode
 fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -1150,6 +1169,7 @@ fn percent_decode(text: &str) -> String {
     }
     String::from_utf8_lossy(&out).into_owned()
 }
+// verus-mirror:end serve_percent_decode
 
 fn js(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);

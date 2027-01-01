@@ -330,8 +330,10 @@ fn emit_line(line: &str, slot: LineSlot, job: &Job<'_>, stdout: &mut impl Write)
             Err(_) => Drawn::Failed(f64::INFINITY),
         }
     };
+    // verus-mirror:start cs2cs_emit_line_cut
     let cut = parsed.tail;
     let text = render_point(job, drawn, &logical[..cut], &logical[cut..]);
+    // verus-mirror:end cs2cs_emit_line_cut
     let _ = writeln!(stdout, "{text}");
 }
 
@@ -1305,6 +1307,7 @@ enum AxisOrder {
     Reversed,
 }
 
+// verus-mirror:start cs2cs_parse_point
 fn parse_point(line: &str, text: AxisText, order: AxisOrder) -> Parsed {
     let (x, i1) = read_axis(line, 0, text);
     let (y, i2) = read_axis(line, i1, text);
@@ -1334,6 +1337,7 @@ fn parse_point(line: &str, text: AxisText, order: AxisOrder) -> Parsed {
         bad,
     }
 }
+// verus-mirror:end cs2cs_parse_point
 
 fn program_name(argv: &[String]) -> String {
     let exe = argv.first().map_or("cs2cs", String::as_str);
@@ -1435,6 +1439,7 @@ struct Options {
     files: Vec<String>,
 }
 
+// verus-mirror:start cs2cs_parse
 fn parse(prog: &str, args: &[String]) -> Result<Options, AppError> {
     let mut opts = Options {
         inverse: prog.starts_with("inv"),
@@ -1560,12 +1565,14 @@ fn parse(prog: &str, args: &[String]) -> Result<Options, AppError> {
     }
     Ok(opts)
 }
+// verus-mirror:end cs2cs_parse
 
 enum Cluster {
     Stay,
     List,
 }
 
+// verus-mirror:start cs2cs_cluster
 fn cluster(
     arg: &str,
     i: &mut usize,
@@ -1656,6 +1663,7 @@ fn cluster(
     }
     Ok(Cluster::Stay)
 }
+// verus-mirror:end cs2cs_cluster
 
 fn atoi(text: &str) -> i32 {
     let bytes = text.as_bytes();
@@ -2065,9 +2073,11 @@ impl Catalog {
         kind: &str,
         depth: u8,
     ) -> Side {
+        // verus-mirror:start cs2cs_layout_depth
         if depth > 4 {
             return Side::other();
         }
+        // verus-mirror:end cs2cs_layout_depth
         let dynamic = datum_is_dynamic(db, auth, code);
         let lat_first = first_axis_north_or_south(db, auth, code);
         if kind.starts_with("geographic") {
@@ -2099,8 +2109,10 @@ impl Catalog {
             // Its horizontal part still decides which axis comes first, for the facade boundary.
             if let Some((horiz_auth, horiz_code)) = compound_horizontal(db, auth, code) {
                 if let Ok(horiz_kind) = query_type(db, &horiz_auth, &horiz_code) {
+                    // verus-mirror:start cs2cs_layout_below
                     let horizontal =
                         self.layout_of_type(db, &horiz_auth, &horiz_code, &horiz_kind, depth + 1);
+                    // verus-mirror:end cs2cs_layout_below
                     return Side {
                         layout: Layout::Other,
                         dynamic: horizontal.dynamic,
@@ -2810,6 +2822,7 @@ fn format_number(fmt: &NumFmt, value: f64) -> String {
     pad_number(&body, fmt)
 }
 
+// verus-mirror:start cs2cs_pad_number
 fn pad_number(body: &str, fmt: &NumFmt) -> String {
     let Some(width) = fmt.width.filter(|width| *width > 0) else {
         return body.to_owned();
@@ -2828,9 +2841,12 @@ fn pad_number(body: &str, fmt: &NumFmt) -> String {
         format!("{body:0>width$}")
     }
 }
+// verus-mirror:end cs2cs_pad_number
 
 fn rtodms(degrees: f64, pos: char, neg: char, fract: i32, form: SecondForm) -> String {
+    // verus-mirror:start cs2cs_second_decimals
     let fract = fract.clamp(0, 8);
+    // verus-mirror:end cs2cs_second_decimals
     let res = 10f64.powi(fract);
     let res60 = res * 60.0;
     let mut radians = degrees.to_radians();
@@ -2860,7 +2876,9 @@ fn rtodms(degrees: f64, pos: char, neg: char, fract: i32, form: SecondForm) -> S
     };
     let fract_usize = usize::try_from(fract).unwrap_or(0);
     if matches!(form, SecondForm::Fixed) {
+        // verus-mirror:start cs2cs_second_width
         let sec_width = fract_usize + 2 + usize::from(fract > 0);
+        // verus-mirror:end cs2cs_second_width
         let sec_text = zero_pad(&format!("{sec:.fract_usize$}"), sec_width);
         prefixed.push_str(&format!("{deg}d{min:02}'{sec_text}\"{sign_text}"));
     } else if sec != 0.0 {
@@ -2882,6 +2900,7 @@ fn zero_pad(text: &str, width: usize) -> String {
     }
 }
 
+// verus-mirror:start cs2cs_strip_fraction_zeros
 fn strip_fraction_zeros(text: &str) -> String {
     let Some(dot) = text.find('.') else {
         return text.to_owned();
@@ -2896,6 +2915,7 @@ fn strip_fraction_zeros(text: &str) -> String {
     }
     text[..end].to_owned()
 }
+// verus-mirror:end cs2cs_strip_fraction_zeros
 
 fn float_to_i32(value: f64) -> i32 {
     if !value.is_finite() {
@@ -2920,6 +2940,7 @@ fn float_to_i32(value: f64) -> i32 {
 
 const DEGREE_SCALE: [f64; 3] = [1.0, 1.0 / 60.0, 1.0 / 3600.0];
 
+// verus-mirror:start cs2cs_read_axis
 fn read_axis(text: &str, start: usize, kind: AxisText) -> (f64, usize) {
     match kind {
         AxisText::Dms => dmstor_degrees(text, start),
@@ -2939,7 +2960,9 @@ fn read_number_consumed(text: &str, start: usize) -> bool {
     let (_, _, consumed) = strtod_full(text, start);
     consumed
 }
+// verus-mirror:end cs2cs_read_axis
 
+// verus-mirror:start cs2cs_dmstor_degrees
 fn dmstor_degrees(text: &str, start: usize) -> (f64, usize) {
     let bytes = text.as_bytes();
     let mut i = start;
@@ -2965,7 +2988,9 @@ fn dmstor_degrees(text: &str, start: usize) -> (f64, usize) {
     let (value, used) = parse_dms_token(token);
     (value, token_start + used.min(token.len()))
 }
+// verus-mirror:end cs2cs_dmstor_degrees
 
+// verus-mirror:start cs2cs_parse_dms_token
 fn parse_dms_token(token: &str) -> (f64, usize) {
     let bytes = token.as_bytes();
     let mut s = 0;
@@ -3025,6 +3050,7 @@ fn parse_dms_token(token: &str) -> (f64, usize) {
     }
     (value * sign, s)
 }
+// verus-mirror:end cs2cs_parse_dms_token
 
 enum DmsMark {
     Unit { which: i32, adv: usize },
@@ -3032,6 +3058,7 @@ enum DmsMark {
     Plain,
 }
 
+// verus-mirror:start cs2cs_dms_marker
 fn dms_marker(bytes: &[u8], s: usize) -> DmsMark {
     if s >= bytes.len() {
         return DmsMark::Plain;
@@ -3053,11 +3080,15 @@ fn dms_marker(bytes: &[u8], s: usize) -> DmsMark {
     }
     DmsMark::Plain
 }
+// verus-mirror:end cs2cs_dms_marker
 
+// verus-mirror:start cs2cs_is_hemisphere
 fn is_hemisphere(byte: u8) -> bool {
     matches!(byte, b'N' | b'n' | b'E' | b'e' | b'S' | b's' | b'W' | b'w')
 }
+// verus-mirror:end cs2cs_is_hemisphere
 
+// verus-mirror:start cs2cs_strtod_full
 fn strtod_full(text: &str, start: usize) -> (f64, usize, bool) {
     let bytes = text.as_bytes();
     let mut i = start;
@@ -3076,7 +3107,9 @@ fn strtod_full(text: &str, start: usize) -> (f64, usize, bool) {
     }
     (value, i + width, true)
 }
+// verus-mirror:end cs2cs_strtod_full
 
+// verus-mirror:start cs2cs_strtod_strict
 fn strtod_strict(text: &str) -> (f64, usize) {
     let bytes = text.as_bytes();
     let mut i = 0;
@@ -3119,7 +3152,9 @@ fn strtod_strict(text: &str) -> (f64, usize) {
     let value = text[..i].parse::<f64>().unwrap_or(f64::INFINITY);
     (value, i)
 }
+// verus-mirror:end cs2cs_strtod_strict
 
+// verus-mirror:start cs2cs_parse_inf_nan
 fn parse_inf_nan(text: &str) -> Option<(f64, usize)> {
     let lower = text.to_ascii_lowercase();
     let (sign, rest, sign_len) = if let Some(rest) = lower.strip_prefix('-') {
@@ -3141,6 +3176,7 @@ fn parse_inf_nan(text: &str) -> Option<(f64, usize)> {
     }
     None
 }
+// verus-mirror:end cs2cs_parse_inf_nan
 
 #[cfg(kani)]
 #[path = "../../formal/kani/bin_cs2cs.rs"]

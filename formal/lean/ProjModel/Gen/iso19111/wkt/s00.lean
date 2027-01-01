@@ -60,6 +60,9 @@ namespace ProjModel
   else
     return body
 
+@[nospecialize] def Gen.iso19111.wkt.MAX_INDENTATION {α : Type} [Num α] : Int :=
+  (255 : Int)
+
 inductive Gen.iso19111.wkt.WktStrictness where
   | Strict
   | Lenient

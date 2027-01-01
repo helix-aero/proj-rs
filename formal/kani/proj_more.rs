@@ -74,3 +74,10 @@ kernels_never_panic! {
         any_inverse(&kani::any::<Rpoly>());
     };
 }
+
+kernels_never_panic! {
+    #[kani::unwind(101)]
+    natearth_inverse_never_panics_every_f64 => any_inverse(&NatEarth);
+    #[kani::unwind(101)]
+    natearth2_inverse_never_panics_every_f64 => any_inverse(&NatEarth2);
+}

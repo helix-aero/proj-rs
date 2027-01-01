@@ -49,6 +49,8 @@ use super::model::{
     Transformation, UnitKind, UnitOfMeasure, VerticalCRS, VerticalCS, VerticalReferenceFrame,
 };
 
+pub(super) const MAX_INDENTATION: usize = 255;
+
 /// WKT dialect.
 ///
 /// `Wkt2_2015` is `GEODCRS`. `Wkt2_2019` is `GEOGCRS` for a geographic CRS.
@@ -260,9 +262,9 @@ impl WktFormatter {
         self
     }
 
-    /// Spaces per indentation level. PROJ's default is 4.
+    /// Spaces per indentation level, 255 at most. PROJ's default is 4.
     pub fn set_indentation_width(&mut self, width: usize) -> &mut Self {
-        self.indent_width = width;
+        self.indent_width = width.min(MAX_INDENTATION);
         self
     }
 
@@ -342,9 +344,11 @@ impl WktFormatter {
             self.result.push_str(keyword);
             self.result.push('[');
         }
+        // verus-mirror:start wkt_open_node
         self.indent_level += 1;
         self.stack_has_child.push(false);
         self.stack_empty.push(keyword.is_empty());
+        // verus-mirror:end wkt_open_node
         let parent_has_id = *self.stack_has_id.last().unwrap_or(&false);
         let top_id = self.output_id.first().copied().unwrap_or(true);
         let next_id = if !self.id_on_top_only
@@ -379,6 +383,7 @@ impl WktFormatter {
         self.end_node();
     }
 
+    // verus-mirror:start wkt_end_node
     fn end_node(&mut self) {
         self.stack_has_id.pop();
         self.output_id.pop();
@@ -389,6 +394,7 @@ impl WktFormatter {
             self.result.push(']');
         }
     }
+    // verus-mirror:end wkt_end_node
 
     fn write_indent(&mut self) {
         let width = self
@@ -2833,10 +2839,12 @@ fn export_concatenated(
         formatter.add_quoted(version);
         formatter.end_node();
     }
+    // verus-mirror:start wkt_concatenated_usage
     let disabled = usize::from(!concatenated.identified.domains.is_empty());
     formatter.usage_disabled += disabled;
     let exported = export_concatenated_body(concatenated, source, target, formatter);
     formatter.usage_disabled -= disabled;
+    // verus-mirror:end wkt_concatenated_usage
     exported?;
     if let Some(text) = concatenated.accuracy_text() {
         formatter.start_node("OPERATIONACCURACY", NodeId::Absent);
@@ -2886,6 +2894,7 @@ fn export_source_and_target(
     let can_export_id = formatter.wkt2
         && formatter.keywords_2019
         && !(formatter.id_on_top_only && top_has_id(formatter));
+    // verus-mirror:start wkt_source_and_target_usage
     formatter.usage_disabled += usage_disabled;
     let mut result = Ok(());
     for (keyword, crs) in [("SOURCECRS", source), ("TARGETCRS", target)] {
@@ -2908,6 +2917,7 @@ fn export_source_and_target(
     }
     formatter.usage_disabled -= usage_disabled;
     result
+    // verus-mirror:end wkt_source_and_target_usage
 }
 
 fn export_transformation(
@@ -3432,6 +3442,7 @@ fn write_wkt1_parameter(
     Ok(())
 }
 
+// verus-mirror:start wkt_morph_name_to_esri
 fn morph_name_to_esri(name: &str) -> String {
     let mut body = name;
     while let Some(prefix) = ["(m)", "(ftUS)", "(E-N)", "(N-E)"]
@@ -3456,6 +3467,7 @@ fn morph_name_to_esri(name: &str) -> String {
     out.push_str(&name[body.len()..]);
     out
 }
+// verus-mirror:end wkt_morph_name_to_esri
 
 fn is_integer_code(code: &str) -> bool {
     !code.is_empty() && code.chars().all(|ch| ch.is_ascii_digit())
@@ -3490,6 +3502,7 @@ fn format_number(value: f64, formatter: &WktFormatter) -> String {
 
 /// `printf("%.Pg")`: `precision` significant digits, trailing zeros removed.
 pub(crate) fn format_g(value: f64, precision: usize) -> String {
+    // verus-mirror:start wkt_format_g_digits
     let precision = precision.max(1);
     let negative = value.is_sign_negative();
     let abs = value.abs();
@@ -3507,6 +3520,7 @@ pub(crate) fn format_g(value: f64, precision: usize) -> String {
         let fraction = usize::try_from(fraction).unwrap_or(0);
         format!("{abs:.fraction$}")
     };
+    // verus-mirror:end wkt_format_g_digits
     strip_trailing_zeros(&mut body);
     if negative {
         let mut signed = String::from("-");
@@ -3541,6 +3555,7 @@ fn strip_trailing_zeros(text: &mut String) {
     }
 }
 
+// verus-mirror:start wkt_strip_fixed
 fn strip_fixed(text: &mut String) {
     if text.contains('.') {
         while text.ends_with('0') {
@@ -3551,3 +3566,4 @@ fn strip_fixed(text: &mut String) {
         }
     }
 }
+// verus-mirror:end wkt_strip_fixed

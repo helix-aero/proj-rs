@@ -169,6 +169,7 @@ impl Kernel for Som {
         }
         let mut lampp = if phi >= 0.0 { FRAC_PI_2 } else { PI_HALFPI };
         let tanphi = phi.tan();
+        // verus-mirror:start som_forward_loops
         let mut lamt;
         let mut lamdp;
         let mut converged;
@@ -210,6 +211,7 @@ impl Kernel for Som {
                 lampp = FRAC_PI_2;
             }
         }
+        // verus-mirror:end som_forward_loops
         if !converged {
             return Err(TransformError::OutsideDomain);
         }
@@ -217,6 +219,7 @@ impl Kernel for Som {
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        // verus-mirror:start som_inverse_loop
         let mut lamdp = x / self.b;
         let mut s;
         let mut nn = 50;
@@ -238,6 +241,7 @@ impl Kernel for Som {
                 break;
             }
         }
+        // verus-mirror:end som_inverse_loop
         let sl = lamdp.sin();
         let fac = ((1.0 + s * s / self.xj / self.xj).sqrt()
             * (y - self.c1 * sl - self.c3 * (lamdp * 3.0).sin()))

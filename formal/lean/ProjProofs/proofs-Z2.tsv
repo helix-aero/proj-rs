@@ -1,0 +1,36 @@
+file	item	theorem	says
+src/iso19111/buildop.rs	parameter_equivalent,parameter_names_match	ProjModel.Gen.iso19111.equiv.z2_parameter_comm	two parameters by name or EPSG code and by value, three criteria: same answer in both orders
+src/iso19111/buildop.rs	values_equivalent,one_way_parameters	ProjModel.Gen.iso19111.equiv.z2_values_comm	two lists of parameters, three criteria, missing neutral ones included: same answer in both orders
+src/iso19111/buildop.rs	OperationMethod::is_equivalent_to_with,each_parameter_is_in	ProjModel.Gen.iso19111.equiv.z2_method_comm	two methods with their parameters, three criteria: same answer in both orders
+src/iso19111/buildop.rs	lcc2sp_parallels_swapped	ProjModel.Gen.iso19111.equiv.z2_lcc_swapped_comm	two cones with their parallels exchanged, at the edge of the tolerance included: same answer in both orders
+src/iso19111/buildop.rs	Conversion::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z2_conversion_comm	two conversions, three criteria: same answer in both orders
+src/iso19111/equiv.rs	conversion_equivalent_for	ProjModel.Gen.iso19111.equiv.z2_conversion_for_comm	two conversions, three criteria, the two pairs of spherical methods included: same answer in both orders
+src/iso19111/convmethod.rs	Conversion::is_equivalent_to_with_source	ProjModel.Gen.iso19111.equiv.z2_conversion_source_comm	two conversions on one base CRS, Mercator A and B or Lambert with one or two parallels, three criteria: same answer in both orders
+src/iso19111/equiv.rs	projected_conversion_equivalent	ProjModel.Gen.iso19111.equiv.z2_projected_conversion_comm	the conversions of two projected CRS, whose bases may differ within the tolerance, three criteria: same answer in both orders
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to_with,proj_extensions_equivalent	ProjModel.Gen.iso19111.equiv.z2_projected_comm	two projected CRS, three criteria: same answer in both orders
+src/iso19111/buildop.rs	Transformation::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z2_transformation_comm	two transformations, three criteria: same answer in both orders
+src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z2_operation_comm	two operations of any kind, concatenations at any depth, three criteria: same answer in both orders
+src/iso19111/equiv.rs	Crs::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z2_crs_comm	any two CRS, compound, bound and derived ones at any depth, three criteria: same answer in both orders
+src/iso19111/equiv.rs	CompoundCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z2_compound_comm	two compound CRS, three criteria: same answer in both orders
+src/iso19111/equiv.rs	frame_names_equivalent_by_db	ProjModel.Gen.iso19111.equiv.z2_frame_names_comm	the names of two datums through any database: same answer in both orders
+src/iso19111/equiv.rs	same_geodetic_datum_with_database,frames_equivalent_with_database	ProjModel.Gen.iso19111.equiv.z2_same_datum_db_comm	the datums of two CRS with any database: same answer in both orders
+src/iso19111/equiv.rs	GeographicCRS::is_equivalent_to_with_database	ProjModel.Gen.iso19111.equiv.z2_geographic_db_comm	two geographic CRS with any database, three criteria: same answer in both orders
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to_with_database	ProjModel.Gen.iso19111.equiv.z2_projected_db_comm	two projected CRS with any database, three criteria: same answer in both orders
+src/iso19111/equiv.rs	identify_axes_match,geographic_axes_for_identify,directions_and_units,direction_and_unit	ProjModel.Gen.iso19111.equiv.z2_identify_axes_comm	the axes of two geodetic CRS, with or without a swap of latitude and longitude: same answer in both orders
+src/iso19111/identify.rs	frames_match,datum_names_match,names_alias	ProjModel.Gen.iso19111.equiv.z2_frames_match_comm	two datums with any database: same answer in both orders
+src/iso19111/identify.rs	db_equivalent	ProjModel.Gen.iso19111.equiv.z2_geodetic_db_comm	two geodetic CRS with any database, axes in order: same answer in both orders
+src/iso19111/identify.rs	Crs::is_equivalent_to_db	ProjModel.Gen.iso19111.equiv.z2_crs_db_comm	any two CRS at any depth, with any database: same answer in both orders
+src/iso19111/transform_export.rs	units_equivalent	ProjModel.Gen.iso19111.equiv.z2_units_comm	two units, at the edge of the tolerance included: same answer in both orders
+src/iso19111/transform_export.rs	ellipsoids_equivalent	ProjModel.Gen.iso19111.equiv.z2_ellipsoids_comm	two ellipsoids, at the edge of the tolerance included: same answer in both orders
+src/iso19111/factory.rs	same_unit	ProjModel.Gen.iso19111.equiv.z2_same_unit_comm	two units by kind and size: same answer in both orders
+src/iso19111/factory.rs	same_registered_crs	ProjModel.Gen.iso19111.equiv.z2_registered_comm	two CRS by identifier or by what they hold: same answer in both orders
+src/iso19111/factory.rs	same_coordinate_system	ProjModel.Gen.iso19111.equiv.z2_same_system_comm	the axes of two CRS in the search of operations: same answer in both orders
+src/iso19111/bound_ops.rs	crs_equivalent	ProjModel.Gen.iso19111.equiv.z2_bound_crs_comm	two CRS at the ends of a bound operation: same answer in both orders
+src/iso19111/bound_ops.rs	datums_equivalent	ProjModel.Gen.iso19111.equiv.z2_bound_datums_comm	the datums of two CRS: same answer in both orders
+src/iso19111/identify.rs	datum_equivalent_loose	ProjModel.Gen.iso19111.equiv.z2_loose_datum_comm	the datums of the bases of two projected CRS: same answer in both orders
+src/iso19111/geodetic_ops.rs	same_ellipsoid,same_prime_meridian	ProjModel.Gen.iso19111.equiv.z2_shape_comm	the ellipsoids and the prime meridians of two CRS: same answer in both orders
+src/iso19111/equiv.rs	same_geographic_base	ProjModel.Gen.iso19111.equiv.z2_base_comm	two geographic CRS as bases: same answer in both orders
+src/iso19111/equiv.rs	VerticalCRS::same_datum	ProjModel.Gen.iso19111.equiv.z2_vertical_datum_comm	the datums of two vertical CRS with any database: same answer in both orders
+src/iso19111/identify.rs	geodetic_equivalent_with_database	ProjModel.Gen.iso19111.equiv.z2_geodetic_with_db_comm	two geodetic CRS with any database, three criteria: same answer in both orders
+src/iso19111/wkt_import.rs	are_more_or_less_equivalent	ProjModel.Gen.iso19111.equiv.z2_chained_comm	the ends of two steps, a compound CRS standing for its height at any depth: same answer in both orders
+src/iso19111/equiv.rs	GeographicCRS::with_datum_name	ProjModel.Gen.iso19111.equiv.z2_with_datum_name	the name of the datum is replaced, or that of the ensemble when there is no datum; axes, ellipsoid and prime meridian stay, and a CRS with neither is unchanged

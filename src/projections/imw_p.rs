@@ -130,6 +130,7 @@ impl Kernel for Imw {
         Ok((x, y))
     }
 
+    // verus-mirror:start imw_p_inverse
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut phi = self.phi2;
         let mut lam = x / phi.cos();
@@ -163,6 +164,7 @@ impl Kernel for Imw {
             Ok((lam, phi))
         }
     }
+    // verus-mirror:end imw_p_inverse
 }
 
 impl Imw {

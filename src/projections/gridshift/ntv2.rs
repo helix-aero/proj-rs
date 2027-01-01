@@ -145,6 +145,7 @@ fn latin8(bytes: &[u8]) -> String {
     bytes.iter().copied().map(char::from).collect()
 }
 
+// verus-mirror:start ntv2_read_u32
 fn read_u32(bytes: &[u8], order: Order) -> u32 {
     let mut buf = [0_u8; 4];
     buf.copy_from_slice(&bytes[..4]);
@@ -153,7 +154,9 @@ fn read_u32(bytes: &[u8], order: Order) -> u32 {
         Order::Big => u32::from_be_bytes(buf),
     }
 }
+// verus-mirror:end ntv2_read_u32
 
+// verus-mirror:start ntv2_read_f64
 fn read_f64(bytes: &[u8], order: Order) -> f64 {
     let mut buf = [0_u8; 8];
     buf.copy_from_slice(&bytes[..8]);
@@ -162,6 +165,7 @@ fn read_f64(bytes: &[u8], order: Order) -> f64 {
         Order::Big => f64::from_be_bytes(buf),
     }
 }
+// verus-mirror:end ntv2_read_f64
 
 // verus-mirror:start ntv2_read_f32_at
 fn read_f32_at(bytes: &[u8], index: usize, order: Order) -> Result<f32, ()> {

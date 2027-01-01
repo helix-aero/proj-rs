@@ -96,7 +96,7 @@ src/iso19111/json.rs	iso19111::json::Place::top	ProjModel.M3JsonSmall.m3_place_t
 src/iso19111/json.rs	iso19111::json::write_id_if	ProjModel.M3JsonSmall.m3_write_id_if_silent	nothing is written where the id is not allowed
 src/iso19111/json.rs	iso19111::json::is_integer_token	ProjModel.M3JsonSmall.m3_is_integer_token	true exactly for a non-empty text of ASCII digits, without a leading zero unless it is 0
 src/iso19111/json.rs	iso19111::json::is_number_token	ProjModel.M3JsonSmall.m3_is_number_token	without a decimal point, only an integer token, its sign aside, is accepted
-src/iso19111/json.rs	iso19111::json::JsonFormat::with_indent_width	ProjModel.M3JsonSmall.m3_with_indent_width	sets the width and keeps the rest
+src/iso19111/json.rs	iso19111::json::JsonFormat::with_indent_width	ProjModel.M3JsonSmall.m3_with_indent_width	sets the width, 255 at most, and keeps the rest
 src/iso19111/json.rs	iso19111::json::JsonFormat::with_schema	ProjModel.M3JsonSmall.m3_with_schema	sets the schema and keeps the rest
 src/iso19111/json.rs	iso19111::json::require_database	ProjModel.M3JsonSmall.m3_require_database	succeeds exactly when there is a database
 src/iso19111/json.rs	iso19111::json::auto_unit	ProjModel.M3JsonSmall.m3_auto_unit	the units of AUTO codes are 9001, 9002 and 9003, no other

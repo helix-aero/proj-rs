@@ -138,6 +138,7 @@ impl DiskChunkCache {
         // The lock is retried below on PROJ's schedule, so SQLite must not wait by itself.
         conn.busy_timeout(Duration::ZERO).ok()?;
         let max_attempts = lock_max_iterations();
+        // verus-mirror:start network_cache_lock
         let mut attempt = 0_u32;
         loop {
             match conn.execute_batch("BEGIN EXCLUSIVE") {
@@ -152,6 +153,7 @@ impl DiskChunkCache {
                 Err(_) => return None,
             }
         }
+        // verus-mirror:end network_cache_lock
         let cache = Self { conn };
         let has_structure = cache
             .conn

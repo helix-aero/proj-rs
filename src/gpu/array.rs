@@ -145,6 +145,7 @@ impl Proj {
                 return all_on_cpu(self, points, direction, report, Fallback::Device(why));
             }
         };
+        // verus-mirror:start gpu_array_blocks
         let chunk = session.capacity();
         // Blocks on the device, oldest first, with where each starts. The next one is written
         // while the device computes these.
@@ -204,6 +205,7 @@ impl Proj {
             report.cpu_points += total - settled;
             report.fallback.get_or_insert(Fallback::Device(why));
         }
+        // verus-mirror:end gpu_array_blocks
         match narrowing {
             Some(error) => Err(error),
             None => Ok((points, report)),
@@ -242,7 +244,9 @@ where
     std::thread::scope(|scope| {
         let parts: Vec<_> = window
             .chunks_mut(share)
+            // verus-mirror:start gpu_land_parts
             .zip(bytes.chunks(share * POINT))
+            // verus-mirror:end gpu_land_parts
             .map(|(points, bytes)| scope.spawn(move || read(points, bytes)))
             .collect();
         parts
@@ -263,6 +267,7 @@ where
     C: Coord<F>,
     F: CoordinateType,
 {
+    // verus-mirror:start gpu_all_on_cpu
     let count = points.len();
     let points = proj.fill_array(points, direction)?;
     Ok((
@@ -273,6 +278,7 @@ where
             ..report
         },
     ))
+    // verus-mirror:end gpu_all_on_cpu
 }
 
 /// A block on the CPU path. A value that does not fit the slice type is the same deferred error

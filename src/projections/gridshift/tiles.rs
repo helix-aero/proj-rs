@@ -455,7 +455,9 @@ impl LazyIfd {
             Reading::Decoded => self.read_decoded(chunk)?,
             Reading::Coded(coded) => self.read_coded(chunk, coded)?,
         };
+        // verus-mirror:start tiles_loaded_bytes
         let bytes = values.len() * std::mem::size_of::<f32>();
+        // verus-mirror:end tiles_loaded_bytes
         let values: Values = values.into();
         {
             let mut file = self.lock();
@@ -507,7 +509,9 @@ impl LazyIfd {
         let bytes = self.chunk_bytes(index)?;
         let chunk = Chunk {
             len: self.geo.expected_len(self.geo.plane_tile(index)),
+            // verus-mirror:start tiles_row_samples
             row_samples: self.geo.tile_w * self.geo.chunk_spp,
+            // verus-mirror:end tiles_row_samples
             chunk_spp: self.geo.chunk_spp,
             bits: self.bits,
             format: self.format,
@@ -541,9 +545,11 @@ impl LazyIfd {
         // the image's: `tiff` 0.10.3 takes the bottom padding of a tile of a planar image from the
         // chunk index, not from its row within the plane, so a partial tile of a plane after the
         // first comes back with its padding rows. The rows of the image come first.
+        // verus-mirror:start tiles_whole_rows
         if row_len == 0 || values.len() < rows_len || values.len() % row_len != 0 {
             return Err(());
         }
+        // verus-mirror:end tiles_whole_rows
         let stride = self.geo.tile_w.checked_mul(self.geo.chunk_spp).ok_or(())?;
         let mut out = vec![0.0_f32; stride.checked_mul(data_h).ok_or(())?];
         for (row, source) in values.chunks_exact(row_len).take(data_h).enumerate() {

@@ -4,8 +4,8 @@ import ProjModel.Gen.iso19111.equiv.s02
 
 /-! # Equality of two objects does not depend on which one comes first, in the three criteria
 
-PROJ 9.9.1 answers yes one way and no the other for some names and for some values at the edge of the tolerance. One case is kept as in PROJ:
-under `ExceptAxisOrder`, two geographic CRS with swapped axes of which one has a PROJ.4 extension (`except_axis_order_not_symmetric`). -/
+PROJ 9.9.1 answers yes one way and no the other for some names, for some values at the edge of the tolerance, and under `ExceptAxisOrder`
+for two geographic CRS with swapped axes of which one has a PROJ.4 extension. -/
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -151,9 +151,8 @@ theorem z1_swap_other_side (l r : Array (Axis ℝ)) (c : Equivalence) (hc : c �
 private theorem swapped_size (r : Array (Axis ℝ)) (a b : Axis ℝ) : (Rs.setIdx (Rs.setIdx r 0 a) 1 b).size = r.size := by
   simp [Rs.setIdx]
 
-/-- Two geographic CRS. Under `ExceptAxisOrder` both have a PROJ.4 extension or neither has one. -/
-theorem z1_geographic_comm (l r : GeographicCRS ℝ) (c : Equivalence)
-    (h : c = .ExceptAxisOrder → l.identified.extension_proj4.isSome = r.identified.extension_proj4.isSome) :
+/-- Two geographic CRS, with or without a PROJ.4 extension. -/
+theorem z1_geographic_comm (l r : GeographicCRS ℝ) (c : Equivalence) :
     geographic_equivalent l r c = geographic_equivalent r l c := by
   unfold geographic_equivalent
   simp only [id_run, id_pure, id_bind]
@@ -163,7 +162,8 @@ theorem z1_geographic_comm (l r : GeographicCRS ℝ) (c : Equivalence)
   by_cases he : c = .ExceptAxisOrder
   swap
   · simp only [ne_eq, he, not_false_eq_true, true_or, if_true]
-  rw [h he]
+  simp only [show ((c ≠ .ExceptAxisOrder ∨ l.identified.extension_proj4.isSome = true) ∨ r.identified.extension_proj4.isSome = true) =
+    ((c ≠ .ExceptAxisOrder ∨ r.identified.extension_proj4.isSome = true) ∨ l.identified.extension_proj4.isSome = true) from propext or_right_comm]
   generalize l.coordinate_system'.axes' = la
   generalize r.coordinate_system'.axes' = ra
   have cast2 : ∀ a : Array (Axis ℝ), (Int.ofNat a.size = 2) = (a.size = 2) := fun a => propext ⟨fun h => by have h : (a.size : ℤ) = 2 := h; omega, fun h => by show (a.size : ℤ) = 2; omega⟩
@@ -203,10 +203,10 @@ theorem z1_geographic_comm (l r : GeographicCRS ℝ) (c : Equivalence)
       · rfl
 
 /-- Two geodetic CRS of any of the three kinds. -/
-theorem z1_geodetic_comm (l r : GeodeticCRS ℝ) (c : Equivalence) (h : c ≠ .ExceptAxisOrder) : geodetic_equivalent l r c = geodetic_equivalent r l c := by
+theorem z1_geodetic_comm (l r : GeodeticCRS ℝ) (c : Equivalence) : geodetic_equivalent l r c = geodetic_equivalent r l c := by
   unfold geodetic_equivalent
   cases l <;> cases r <;> dsimp only
-  · exact z1_geographic_comm _ _ c fun k => absurd k h
+  · exact z1_geographic_comm _ _ c
   · rw [same_name_comm, extension_comm, z1_geodetic_anchor_comm, z1_axes_comm]
   · rw [same_name_comm, extension_comm, z1_geodetic_anchor_comm, z1_axes_comm]
 

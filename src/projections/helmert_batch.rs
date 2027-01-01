@@ -188,6 +188,10 @@ pub(super) fn run(
 }
 // verus-mirror:end helmert_run
 
+#[cfg(kani)]
+#[path = "../../formal/kani/helmert_batch.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 #[path = "helmert_batch_tests.rs"]
 mod tests;

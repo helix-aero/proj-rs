@@ -80,6 +80,7 @@ fn velocity_bands(grid: &Grid<'_>) -> Result<(usize, usize, usize), TransformErr
 }
 
 /// `pj_bilinear_interpolation_three_samples`.
+// verus-mirror:start deformation_bilinear3
 fn bilinear3(
     grid: &Grid<'_>,
     lam: f64,
@@ -131,3 +132,4 @@ fn bilinear3(
     let mix = |band: usize| m00 * c00[band] + m10 * c10[band] + m01 * c01[band] + m11 * c11[band];
     Ok((mix(0), mix(1), mix(2)))
 }
+// verus-mirror:end deformation_bilinear3

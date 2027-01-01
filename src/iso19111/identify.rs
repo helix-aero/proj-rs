@@ -297,6 +297,7 @@ impl CompoundCRS {
         let db = factory.database_context();
         let this_name = self.name();
         let components = self.components();
+        // verus-mirror:start identify_compound_criterion
         let criterion = if has_implicit_cs(&components[0])
             || matches!(&components[0], Crs::Projected(projected)
                 if has_implicit_cs(&Crs::Geodetic(projected.base_crs().clone())))
@@ -305,6 +306,7 @@ impl CompoundCRS {
         } else {
             Equivalence::Equivalent
         };
+        // verus-mirror:end identify_compound_criterion
         let insignificant_name = insignificant(this_name);
         let mut found_equivalent_name = false;
         let mut res: Vec<(CompoundCRS, i32)> = Vec::new();
@@ -886,6 +888,7 @@ fn frames_match(
         && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
 }
 
+// verus-mirror:start identify_datum_names_match
 fn datum_names_match(
     left: &GeodeticReferenceFrame,
     right: &GeodeticReferenceFrame,
@@ -905,6 +908,7 @@ fn datum_names_match(
     }
     names_alias(left, left.name(), right, right.name(), db)
 }
+// verus-mirror:end identify_datum_names_match
 
 fn names_alias(
     left: &GeodeticReferenceFrame,
@@ -960,11 +964,13 @@ fn alias_from_name(this_name: &str, other_name: &str, db: &DatabaseContext) -> b
         .any(|alias| equivalent_name_bigger_differences(other_name, alias))
 }
 
+// verus-mirror:start identify_has_d_prefix
 fn has_d_prefix(name: &str) -> bool {
     name.as_bytes()
         .get(..2)
         .is_some_and(|head| head.eq_ignore_ascii_case(b"D_"))
 }
+// verus-mirror:end identify_has_d_prefix
 
 fn starts_unknown_based(name: &str) -> bool {
     name.get(..UNKNOWN_BASED_ON.len())
@@ -1001,11 +1007,13 @@ impl GeographicCRS {
             return self.clone();
         }
         if let Some(db) = db {
+            // verus-mirror:start identify_id_to_promote
             if self.identifiers().len() == 1 {
                 let identifier = &self.identifiers()[0];
                 if let Ok(Some(found)) = AuthorityFactory::create(db, identifier.code_space())
                     .create_geographic_3d_crs_from_name(self.name())
                 {
+                    // verus-mirror:end identify_id_to_promote
                     let height_matches =
                         found.coordinate_system().axes().get(2).is_some_and(|axis| {
                             axis.direction() == "up"
@@ -1042,11 +1050,13 @@ impl GeographicCRS {
             return self.clone();
         }
         if let Some(db) = db {
+            // verus-mirror:start identify_id_to_promote_as
             if self.identifiers().len() == 1 {
                 let identifier = &self.identifiers()[0];
                 if let Ok(Some(found)) = AuthorityFactory::create(db, identifier.code_space())
                     .create_geographic_3d_crs_from_name(self.name())
                 {
+                    // verus-mirror:end identify_id_to_promote_as
                     let height_matches =
                         found
                             .coordinate_system()
@@ -1084,10 +1094,12 @@ impl GeographicCRS {
             return self.clone();
         }
         if let Some(db) = db {
+            // verus-mirror:start identify_id_to_demote
             if self.identifiers().len() == 1 {
                 let identifier = &self.identifiers()[0];
                 if let Ok(Some(found)) = AuthorityFactory::create(db, identifier.code_space())
                     .create_geographic_2d_crs_from_name(self.name())
+                // verus-mirror:end identify_id_to_demote
                 {
                     if found.is_2d_part_of_3d(self) {
                         return found;
@@ -1179,6 +1191,7 @@ impl ProjectedCRS {
     /// The new axis is ellipsoidal height, upwards, in the horizontal unit.
     /// The base geographic CRS is promoted with `db`. Identifiers are not kept.
     #[must_use]
+    // verus-mirror:start identify_promote_projected
     pub fn promote_to_3d(&self, db: Option<&DatabaseContext>) -> Self {
         let base = match &self.base {
             GeodeticCRS::Geographic(crs) => GeodeticCRS::Geographic(crs.promote_to_3d_with_db(db)),
@@ -1186,6 +1199,7 @@ impl ProjectedCRS {
         };
         self.promote_with_base(base)
     }
+    // verus-mirror:end identify_promote_projected
 
     /// `ProjectedCRS::promoteTo3D` with an explicit geographic 3D base CRS.
     #[must_use]
@@ -1193,6 +1207,7 @@ impl ProjectedCRS {
         self.promote_with_base(GeodeticCRS::Geographic(base.clone()))
     }
 
+    // verus-mirror:start identify_promote_with_base
     fn promote_with_base(&self, base: GeodeticCRS) -> Self {
         if self.coordinate_system.axes.len() != 2 {
             return self.clone();
@@ -1210,6 +1225,7 @@ impl ProjectedCRS {
             implicit_cs: self.implicit_cs,
         }
     }
+    // verus-mirror:end identify_promote_with_base
 
     /// `ProjectedCRS::demoteTo2D`.
     ///
@@ -1295,6 +1311,7 @@ fn identify_utm_zone(
     let equivalent = |other: GeographicCRS| {
         base_crs.is_equivalent_to_with(&GeodeticCRS::Geographic(other), Equivalence::Equivalent)
     };
+    // verus-mirror:start identify_utm_zone_codes
     let (prefix, base_epsg, code) = if equivalent(GeographicCRS::epsg_4326()) {
         let base_code = if north { 32_600 } else { 32_700 };
         let code = base_code + zone;
@@ -1322,6 +1339,7 @@ fn identify_utm_zone(
     } else {
         return None;
     };
+    // verus-mirror:end identify_utm_zone_codes
     let name = format!("{prefix}{zone}{}", if north { "N" } else { "S" });
     let crs = ProjectedCRS::create(
         name.clone(),
@@ -1482,8 +1500,10 @@ fn add_projected_candidate(
         non_matching_id: has_non_matching_id,
     } = flags;
     let this_name = source.name();
+    // verus-mirror:start identify_first_units
     let source_unit = source.coordinate_system.axes()[0].unit();
     let candidate_unit = candidate.coordinate_system.axes()[0].unit();
+    // verus-mirror:end identify_first_units
     let implicit = source.implicit_cs;
     let unit_match = implicit && same_unit(source_unit, candidate_unit);
     let source_datum = frame_name(source.base_crs());

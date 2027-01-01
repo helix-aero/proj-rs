@@ -104,16 +104,19 @@ fn ns_per_point(seconds: f64, points: usize) -> f64 {
     seconds * 1e9 / points as f64
 }
 
+// verus-mirror:start gpu_bench_median
 fn median(values: &mut [f64]) -> f64 {
     values.sort_by(f64::total_cmp);
     values[values.len() / 2]
 }
+// verus-mirror:end gpu_bench_median
 
 struct Options {
     sizes: Vec<usize>,
     cpu_points: usize,
 }
 
+// verus-mirror:start gpu_bench_parse_args
 fn parse_args() -> Options {
     let mut options = Options {
         sizes: vec![100_000, 1_000_000, 4_000_000],
@@ -140,6 +143,7 @@ fn parse_args() -> Options {
     }
     options
 }
+// verus-mirror:end gpu_bench_parse_args
 
 /// The conversion of a case in its direction on the CPU path, in place.
 fn cpu(proj: &Proj, points: &mut [(f64, f64)], way: Direction) {
@@ -238,7 +242,9 @@ fn describe(gpu: &GpuContext) -> String {
 )]
 fn main() {
     let options = parse_args();
+    // verus-mirror:start gpu_bench_largest
     let max_n = options.sizes.iter().copied().max().unwrap_or(0);
+    // verus-mirror:end gpu_bench_largest
     let mut out = String::new();
     writeln!(out, "# proj-rs GPU benchmark\n").expect("write");
     let contexts: Vec<GpuContext> = [Precision::DoubleFloat, Precision::Float64]
@@ -300,7 +306,9 @@ fn main() {
         .expect("write");
         let mut reference = base.clone();
         cpu(&proj, &mut reference, case.way);
+        // verus-mirror:start gpu_bench_cycle
         let bench = cycle(&base, max_n);
+        // verus-mirror:end gpu_bench_cycle
         for gpu in &contexts {
             let precision = gpu.precision();
             // Accuracy against the CPU path, in metres forward and degrees back.
@@ -351,8 +359,10 @@ fn main() {
                 base.len()
             )
             .expect("write");
+            // verus-mirror:start gpu_bench_on_device
             for &size in &options.sizes {
                 let on_device = &bench[..size.min(gpu.chunk_points())];
+                // verus-mirror:end gpu_bench_on_device
                 let first = proj
                     .gpu_dispatch_seconds(on_device, case.way, gpu, 1)
                     .map_or(0.0, |(_, seconds)| seconds);
@@ -381,7 +391,9 @@ fn main() {
                 let mut whole = Vec::new();
                 let mut on_gpu = true;
                 for _ in 0..3 {
+                    // verus-mirror:start gpu_bench_buffer
                     let mut buffer = bench[..size].to_vec();
+                    // verus-mirror:end gpu_bench_buffer
                     let start = Instant::now();
                     let report = proj
                         .convert_array_gpu_in(&mut buffer, case.way, gpu)

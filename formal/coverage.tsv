@@ -106,8 +106,8 @@ src/api/transformer.rs	api::transformer::TransformerBuilder::normalize_axis_orde
 src/api/transformer.rs	api::transformer::TransformerBuilder::only_best	fn	16	translated	
 src/api/transformer.rs	api::transformer::TransformerBuilder::select	fn	67	translated	
 src/api/transformer.rs	api::transformer::domain_of	fn	5	translated	
-src/api/transformer.rs	api::transformer::from_coord	fn	20	translated	
-src/api/transformer.rs	api::transformer::to_coord	fn	20	translated	
+src/api/transformer.rs	api::transformer::from_coord	fn	19	translated	
+src/api/transformer.rs	api::transformer::to_coord	fn	19	translated	
 src/bin/proj-rs.rs	bin::RELEASE	const	1	translated	
 src/bin/proj-rs.rs	bin::TOOLS	const	13	translated	
 src/bin/proj-rs.rs	bin::invoked_name	fn	17	translated	
@@ -751,11 +751,11 @@ src/dms.rs	dms::c_int	fn	14	translated
 src/dms.rs	dms::cut	fn	6	translated	
 src/dms.rs	dms::degrees_text	fn	43	translated	
 src/dms.rs	dms::dmstor	fn	7	translated	
-src/dms.rs	dms::dmstor_with_end	fn	81	translated	fuel
+src/dms.rs	dms::dmstor_with_end	fn	80	translated	fuel
 src/dms.rs	dms::letter_of	fn	4	translated	
 src/dms.rs	dms::rtodms	fn	37	translated	lossy text cut at the first bad byte
-src/dms.rs	dms::strtod	fn	49	translated	fuel
-src/dms.rs	dms::strtod_before_d	fn	9	translated	
+src/dms.rs	dms::strtod	fn	48	translated	fuel
+src/dms.rs	dms::strtod_before_d	fn	8	translated	
 src/dms.rs	dms::trim_seconds	fn	24	translated	fuel
 src/ellipsoid.rs	ellipsoid::Ellipsoid	struct	11	translated	
 src/ellipsoid.rs	ellipsoid::Ellipsoid::a	fn	5	translated	
@@ -919,7 +919,7 @@ src/engine.rs	engine::PipeStep	struct	8	translated
 src/engine.rs	engine::Pipeline	struct	17	translated	
 src/engine.rs	engine::Pipeline::distance_ellipsoid	fn	3	translated	
 src/engine.rs	engine::Pipeline::forward	fn	6	translated	state behind a lock not kept
-src/engine.rs	engine::Pipeline::forward_batch	fn	19	translated	
+src/engine.rs	engine::Pipeline::forward_batch	fn	18	translated	
 src/engine.rs	engine::Pipeline::input_kind	fn	3	translated	
 src/engine.rs	engine::Pipeline::inverse	fn	6	translated	state behind a lock not kept
 src/engine.rs	engine::Pipeline::inverse_batch	fn	14	translated	
@@ -934,16 +934,16 @@ src/engine.rs	engine::PipelineStack::push_axis	fn	4	translated
 src/engine.rs	engine::Prepare	enum	7	translated	
 src/engine.rs	engine::ProjectedBatch	trait	10	translated	
 src/engine.rs	engine::SphereTmerc	struct	9	translated	
-src/engine.rs	engine::Step	trait	171	translated	
+src/engine.rs	engine::Step	trait	167	translated	
 src/engine.rs	engine::Step::affine	fn	7	translated	
 src/engine.rs	engine::Step::angular_input_forward	fn	4	translated	
 src/engine.rs	engine::Step::angular_output_forward	fn	4	translated	
 src/engine.rs	engine::Step::computes_height	fn	5	translated	
 src/engine.rs	engine::Step::degree_input_forward	fn	4	translated	
 src/engine.rs	engine::Step::degree_output_forward	fn	4	translated	
-src/engine.rs	engine::Step::forward_batch	fn	22	translated	assert
+src/engine.rs	engine::Step::forward_batch	fn	21	translated	assert
 src/engine.rs	engine::Step::forward_in_pipeline	fn	13	translated	
-src/engine.rs	engine::Step::inverse_batch	fn	17	translated	assert
+src/engine.rs	engine::Step::inverse_batch	fn	16	translated	assert
 src/engine.rs	engine::Step::inverse_in_pipeline	fn	13	translated	
 src/engine.rs	engine::Step::lower_gpu	fn	8	translated	
 src/engine.rs	engine::Step::needs_pipeline_stack	fn	4	translated	
@@ -1019,7 +1019,7 @@ src/engine.rs	engine::parse_gie_coord	fn	51	translated
 src/engine.rs	engine::prepare_forward	fn	30	translated	
 src/engine.rs	engine::prepare_params	fn	5	translated	
 src/engine.rs	engine::prime_meridian	fn	27	translated	
-src/engine.rs	engine::proj_number	fn	59	translated	fuel
+src/engine.rs	engine::proj_number	fn	58	translated	fuel
 src/engine.rs	engine::shape_es	fn	40	translated	
 src/engine.rs	engine::shape_in_range	fn	9	translated	
 src/engine.rs	engine::sphere_tmerc_forward	fn	29	translated	
@@ -1045,10 +1045,10 @@ src/projections/cart_batch.rs	engine::cart_batch::inverse	fn	54	translated	asser
 src/projections/cart_batch.rs	engine::cart_batch::vector::forward	fn	29	translated	
 src/projections/cart_batch.rs	engine::cart_batch::vector::inverse	fn	41	translated	
 src/projections/classic_batch.rs	engine::classic_batch::Vectorized	struct	6	translated	
-src/projections/classic_batch.rs	engine::classic_batch::forward	fn	15	translated	assert
+src/projections/classic_batch.rs	engine::classic_batch::forward	fn	14	translated	assert
 src/projections/classic_batch.rs	engine::classic_batch::forward_chunk	fn	49	translated	
-src/projections/classic_batch.rs	engine::classic_batch::inverse	fn	52	translated	assert
-src/projections/classic_batch.rs	engine::classic_batch::one_by_one	fn	17	translated	assert
+src/projections/classic_batch.rs	engine::classic_batch::inverse	fn	51	translated	assert
+src/projections/classic_batch.rs	engine::classic_batch::one_by_one	fn	16	translated	assert
 src/projections/datum_ops.rs	engine::datum_ops::ARCSEC_TO_RAD	const	2	translated	
 src/projections/datum_ops.rs	engine::datum_ops::AngleLaw	enum	5	translated	
 src/projections/datum_ops.rs	engine::datum_ops::Convention	enum	5	translated	
@@ -1113,7 +1113,7 @@ src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Forward::poin
 src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Inverse	struct	1	translated	
 src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Inverse::lanes	fn	20	translated	
 src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::Inverse::point	fn	3	translated	
-src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::run	fn	49	translated	
+src/projections/helmert_batch.rs	engine::datum_ops::helmert_batch::run	fn	48	translated	
 src/projections/failure_log.rs	engine::failure_log::Gate	enum	9	translated	
 src/projections/failure_log.rs	engine::failure_log::gate	fn	18	translated	
 src/projections/failure_log.rs	engine::failure_log::operation_failure	fn	10	translated	
@@ -1160,7 +1160,7 @@ src/projections/legacy.rs	engine::legacy::Legacy::unit_projection	fn	4	translate
 src/projections/legacy.rs	engine::legacy::applies	fn	9	translated	
 src/projections/legacy.rs	engine::legacy::changes_datum	fn	8	translated	
 src/projections/legacy.rs	engine::legacy::datum_cart	fn	24	translated	
-src/projections/legacy.rs	engine::legacy::one_by_one	fn	16	translated	
+src/projections/legacy.rs	engine::legacy::one_by_one	fn	15	translated	
 src/projections/legacy.rs	engine::legacy::open	fn	3	translated	
 src/projections/legacy.rs	engine::legacy::quoted	fn	8	translated	
 src/projections/legacy.rs	engine::legacy::swapped	fn	3	translated	
@@ -1239,10 +1239,10 @@ src/projections/plan.rs	engine::plan::flush	fn	5	translated
 src/projections/plan.rs	engine::plan::lower_gpu	fn	16	translated	
 src/projections/plan.rs	engine::plan::plan	fn	27	translated	
 src/projections/plan.rs	engine::plan::run	fn	12	translated	
-src/projections/plan.rs	engine::plan::run_batch	fn	32	translated	
+src/projections/plan.rs	engine::plan::run_batch	fn	31	translated	
 src/projections/plan.rs	engine::plan::run_in_pipeline	fn	16	translated	
 src/projections/plan.rs	engine::plan::set_axis	fn	8	translated	
-src/projections/plan.rs	engine::plan::stack_balanced	fn	30	translated	
+src/projections/plan.rs	engine::plan::stack_balanced	fn	29	translated	
 src/errno.rs	errno::PROJ_ERR_COORD_TRANSFM	const	2	translated	
 src/errno.rs	errno::PROJ_ERR_COORD_TRANSFM_GRID_AT_NODATA	const	2	translated	
 src/errno.rs	errno::PROJ_ERR_COORD_TRANSFM_INVALID_COORD	const	2	translated	
@@ -1814,6 +1814,7 @@ src/iso19111/buildop.rs	iso19111::buildop::canonical	fn	6	translated
 src/iso19111/buildop.rs	iso19111::buildop::concatenation_interpolation	fn	37	translated	
 src/iso19111/buildop.rs	iso19111::buildop::concatenation_interpolation_of_steps	fn	6	translated	
 src/iso19111/buildop.rs	iso19111::buildop::crs_option	fn	7	translated	
+src/iso19111/buildop.rs	iso19111::buildop::each_parameter_is_in	fn	17	translated	
 src/iso19111/buildop.rs	iso19111::buildop::epsg_code_of_parameter_name	fn	18	translated	
 src/iso19111/buildop.rs	iso19111::buildop::export_proj_based_definition	fn	20	translated	
 src/iso19111/buildop.rs	iso19111::buildop::find_for_validate	fn	24	translated	
@@ -1832,7 +1833,7 @@ src/iso19111/buildop.rs	iso19111::buildop::measure_ref	fn	6	translated
 src/iso19111/buildop.rs	iso19111::buildop::measures_equivalent	fn	25	translated	
 src/iso19111/buildop.rs	iso19111::buildop::names_match	fn	3	translated	
 src/iso19111/buildop.rs	iso19111::buildop::neutral_parameter	fn	11	translated	
-src/iso19111/buildop.rs	iso19111::buildop::one_way_parameters	fn	40	translated	
+src/iso19111/buildop.rs	iso19111::buildop::one_way_parameters	fn	32	translated	
 src/iso19111/buildop.rs	iso19111::buildop::parameter_equivalent	fn	4	translated	
 src/iso19111/buildop.rs	iso19111::buildop::parameter_names_match	fn	12	translated	
 src/iso19111/buildop.rs	iso19111::buildop::pipeline_requires_input_time	fn	22	translated	
@@ -1842,7 +1843,7 @@ src/iso19111/buildop.rs	iso19111::buildop::push_number	fn	3	translated
 src/iso19111/buildop.rs	iso19111::buildop::reject_nested_pipeline	fn	20	translated	
 src/iso19111/buildop.rs	iso19111::buildop::step_operation	fn	9	translated	
 src/iso19111/buildop.rs	iso19111::buildop::validate_method_parameters	fn	87	translated	
-src/iso19111/buildop.rs	iso19111::buildop::values_equivalent	fn	14	translated	
+src/iso19111/buildop.rs	iso19111::buildop::values_equivalent	fn	10	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain	enum	7	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain::of	fn	18	translated	
 src/iso19111/buildop/transformations.rs	iso19111::buildop::transformations::HelmertDomain::pick	fn	7	translated	
@@ -2079,7 +2080,7 @@ src/iso19111/equiv.rs	iso19111::equiv::geodetic_frame	fn	8	translated
 src/iso19111/equiv.rs	iso19111::equiv::geodetic_motion	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geographic_anchor	fn	20	translated	
 src/iso19111/equiv.rs	iso19111::equiv::geographic_axes_for_identify	fn	16	translated	
-src/iso19111/equiv.rs	iso19111::equiv::geographic_equivalent	fn	34	translated	
+src/iso19111/equiv.rs	iso19111::equiv::geographic_equivalent	fn	37	translated	
 src/iso19111/equiv.rs	iso19111::equiv::has_prefix_ci	fn	4	translated	
 src/iso19111/equiv.rs	iso19111::equiv::identify_anchors	fn	14	translated	
 src/iso19111/equiv.rs	iso19111::equiv::identify_axes_match	fn	20	translated	
@@ -2103,7 +2104,7 @@ src/iso19111/equiv.rs	iso19111::equiv::parameter_equivalent	fn	14	translated
 src/iso19111/equiv.rs	iso19111::equiv::parameter_value_equivalent	fn	8	translated	
 src/iso19111/equiv.rs	iso19111::equiv::preceded_by	fn	3	translated	
 src/iso19111/equiv.rs	iso19111::equiv::proj_extensions_equivalent	fn	13	translated	
-src/iso19111/equiv.rs	iso19111::equiv::projected_conversion_equivalent	fn	15	translated	
+src/iso19111/equiv.rs	iso19111::equiv::projected_conversion_equivalent	fn	16	translated	
 src/iso19111/equiv.rs	iso19111::equiv::read_in_step	fn	96	translated	fuel
 src/iso19111/equiv.rs	iso19111::equiv::same_epoch	fn	7	translated	
 src/iso19111/equiv.rs	iso19111::equiv::same_geodetic_datum	fn	11	translated	
@@ -2645,7 +2646,7 @@ src/iso19111/factory.rs	iso19111::factory::row_box	fn	9	translated
 src/iso19111/factory.rs	iso19111::factory::same_authority	fn	9	translated	
 src/iso19111/factory.rs	iso19111::factory::same_coordinate_system	fn	26	translated	
 src/iso19111/factory.rs	iso19111::factory::same_registered_crs	fn	13	translated	
-src/iso19111/factory.rs	iso19111::factory::same_unit	fn	6	translated	
+src/iso19111/factory.rs	iso19111::factory::same_unit	fn	5	translated	
 src/iso19111/factory.rs	iso19111::factory::select_candidates	fn	22	translated	
 src/iso19111/factory.rs	iso19111::factory::semi_minor_si	fn	12	translated	
 src/iso19111/factory.rs	iso19111::factory::set_conversion_endpoints	fn	6	translated	
@@ -2812,7 +2813,7 @@ src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_linear_insert	f
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_partition	fn	16	translated	fuel,panic
 src/iso19111/introsort.rs	iso19111::introsort::Sorter::unguarded_partition_pivot	fn	5	translated	
 src/iso19111/introsort.rs	iso19111::introsort::THRESHOLD	const	1	translated	
-src/iso19111/introsort.rs	iso19111::introsort::sorted_indices	fn	16	translated	fuel
+src/iso19111/introsort.rs	iso19111::introsort::sorted_indices	fn	15	translated	fuel
 src/iso19111/json.rs	iso19111::json::Allow	enum	6	translated	
 src/iso19111/json.rs	iso19111::json::Chain	enum	6	translated	
 src/iso19111/json.rs	iso19111::json::Frame	struct	4	translated	
@@ -3249,7 +3250,7 @@ src/iso19111/buildop.rs	iso19111::model::Conversion::inverse	fn	25	translated
 src/iso19111/buildop.rs	iso19111::model::Conversion::inverse_by_method	fn	67	translated	
 src/iso19111/equiv.rs	iso19111::model::Conversion::is_equivalent_to	fn	5	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::is_equivalent_to_with	fn	21	translated	
-src/iso19111/convmethod.rs	iso19111::model::Conversion::is_equivalent_to_with_source	fn	41	translated	
+src/iso19111/convmethod.rs	iso19111::model::Conversion::is_equivalent_to_with_source	fn	43	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::is_popular_visualisation_mercator	fn	6	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::is_utm	fn	11	translated	
 src/iso19111/buildop.rs	iso19111::model::Conversion::measure_of	fn	26	translated	
@@ -3536,13 +3537,14 @@ src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_2d_part_of_3d	fn	18	tra
 src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_equivalent_to	fn	5	translated	
 src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_equivalent_to_geographic	fn	9	translated	
 src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_equivalent_to_with	fn	5	translated	
-src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_equivalent_to_with_database	fn	39	translated	
+src/iso19111/equiv.rs	iso19111::model::GeographicCRS::is_equivalent_to_with_database	fn	34	translated	
 src/iso19111/model.rs	iso19111::model::GeographicCRS::name	fn	5	translated	
 src/iso19111/normalize.rs	iso19111::model::GeographicCRS::normalize_for_visualization	fn	10	translated	
 src/iso19111/model.rs	iso19111::model::GeographicCRS::ogc_crs84	fn	11	translated	
 src/iso19111/model.rs	iso19111::model::GeographicCRS::promote_to_3d	fn	18	translated	
 src/iso19111/identify.rs	iso19111::model::GeographicCRS::promote_to_3d_with_axis	fn	50	translated	
 src/iso19111/identify.rs	iso19111::model::GeographicCRS::promote_to_3d_with_db	fn	32	translated	
+src/iso19111/equiv.rs	iso19111::model::GeographicCRS::with_datum_name	fn	9	translated	
 src/iso19111/model.rs	iso19111::model::GeographicCRS::with_domains	fn	6	translated	
 src/iso19111/model.rs	iso19111::model::GeographicCRS::with_identifier	fn	8	translated	
 src/iso19111/model.rs	iso19111::model::GeoidModel	struct	11	translated	
@@ -3609,7 +3611,7 @@ src/iso19111/model.rs	iso19111::model::OperationMethod::identifiers	fn	9	transla
 src/iso19111/buildop.rs	iso19111::model::OperationMethod::inverse	fn	14	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::inverse_of	fn	10	translated	
 src/iso19111/buildop.rs	iso19111::model::OperationMethod::is_equivalent_to	fn	5	translated	
-src/iso19111/buildop.rs	iso19111::model::OperationMethod::is_equivalent_to_with	fn	34	translated	
+src/iso19111/buildop.rs	iso19111::model::OperationMethod::is_equivalent_to_with	fn	21	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::name	fn	5	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::named_code	fn	8	translated	
 src/iso19111/model.rs	iso19111::model::OperationMethod::parameters	fn	5	translated	
@@ -3965,7 +3967,7 @@ src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::pop_omit_z_unit_
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::push_omit_horizontal_in_vertical	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::push_omit_z_unit_conversion	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::push_param	fn	11	translated	
-src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::render	fn	74	translated	
+src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::render	fn	78	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::rewrite_patterns	fn	5	translated	fuel
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::set_optimize_units	fn	3	translated	
 src/iso19111/pipeline.rs	iso19111::pipeline::PipelineFormatter::start_inversion	fn	4	translated	
@@ -4496,7 +4498,7 @@ src/iso19111/transform_export.rs	iso19111::transform_export::deformation_grid_sh
 src/iso19111/transform_export.rs	iso19111::transform_export::derived_axes	fn	6	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::derived_geographic	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoid_steps	fn	7	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoids_equivalent	fn	10	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::ellipsoids_equivalent	fn	9	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::epoch_years	fn	10	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::epsg_method_code	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::export_forward	fn	112	translated	panic
@@ -4573,7 +4575,7 @@ src/iso19111/transform_export.rs	iso19111::transform_export::target_epoch_years	
 src/iso19111/transform_export.rs	iso19111::transform_export::tin_shift	fn	99	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::unimplemented	fn	3	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::unit_text	fn	4	translated	
-src/iso19111/transform_export.rs	iso19111::transform_export::units_equivalent	fn	5	translated	
+src/iso19111/transform_export.rs	iso19111::transform_export::units_equivalent	fn	4	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::velocity_grid_file	fn	7	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_axis	fn	11	translated	
 src/iso19111/transform_export.rs	iso19111::transform_export::vertical_grid_shift	fn	33	translated	
@@ -4587,6 +4589,7 @@ src/iso19111/wkt.rs	iso19111::wkt::AxisAbbrev	enum	5	translated
 src/iso19111/wkt.rs	iso19111::wkt::BaseShape	enum	8	translated	
 src/iso19111/wkt.rs	iso19111::wkt::EllipsoidalHeightPolicy	enum	8	translated	
 src/iso19111/wkt.rs	iso19111::wkt::LinunitPolicy	enum	8	translated	
+src/iso19111/wkt.rs	iso19111::wkt::MAX_INDENTATION	const	1	translated	
 src/iso19111/wkt.rs	iso19111::wkt::NodeId	enum	6	translated	
 src/iso19111/wkt.rs	iso19111::wkt::OutputAxisRule	enum	10	translated	
 src/iso19111/wkt.rs	iso19111::wkt::OwnerCrs	struct	7	translated	
@@ -4732,30 +4735,30 @@ src/iso19111/wkt/niche.rs	iso19111::wkt::niche::require_wkt2	fn	9	translated
 src/iso19111/wkt/niche.rs	iso19111::wkt::niche::simple_vertical_derivation	fn	15	translated	fuel,panic
 src/iso19111/wkt/niche.rs	iso19111::wkt::niche::vertical_view	fn	27	translated	fuel
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context	struct	6	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::at	fn	5	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::error	fn	28	translated	fuel
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::at	fn	4	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::error	fn	27	translated	fuel
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::keyword	fn	13	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::new	fn	13	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::single_char	fn	11	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::single_char	fn	10	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Context::starts_with_ignore_case	fn	6	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Step	enum	6	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables	struct	19	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::action	fn	11	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::action	fn	10	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::name	fn	7	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::syntax_error	fn	34	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::translate	fn	9	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::Tables::translate	fn	8	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYEMPTY	const	2	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYEOF	const	2	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYERROR_VERBOSE_ARGS_MAXIMUM	const	2	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYMAXDEPTH	const	2	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::YYTERROR	const	2	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::cell	fn	9	translated	
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::cell	fn	8	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::tnamerr	fn	23	translated	fuel
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt1_parse	fn	7	translated	
 src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::wkt2_parse	fn	6	translated	
-src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::yyparse	fn	105	translated	fuel,panic
+src/iso19111/wkt_grammar/mod.rs	iso19111::wkt_grammar::yyparse	fn	104	translated	fuel,panic
 src/iso19111/wkt_grammar/wkt1.rs	iso19111::wkt_grammar::wkt1::EOF	const	2	translated	
-src/iso19111/wkt_grammar/wkt1.rs	iso19111::wkt_grammar::wkt1::lex	fn	66	translated	fuel
+src/iso19111/wkt_grammar/wkt1.rs	iso19111::wkt_grammar::wkt1::lex	fn	65	translated	fuel
 src/iso19111/wkt_grammar/wkt1_tables.rs	iso19111::wkt_grammar::wkt1_tables::KEYWORDS	const	29	translated	
 src/iso19111/wkt_grammar/wkt1_tables.rs	iso19111::wkt_grammar::wkt1_tables::TABLES	const	19	translated	
 src/iso19111/wkt_grammar/wkt1_tables.rs	iso19111::wkt_grammar::wkt1_tables::T_IDENTIFIER	const	2	translated	
@@ -4774,7 +4777,7 @@ src/iso19111/wkt_grammar/wkt1_tables.rs	iso19111::wkt_grammar::wkt1_tables::YYTR
 src/iso19111/wkt_grammar/wkt2.rs	iso19111::wkt_grammar::wkt2::END_PRINTED_QUOTE	const	1	translated	
 src/iso19111/wkt_grammar/wkt2.rs	iso19111::wkt_grammar::wkt2::EOF	const	2	translated	
 src/iso19111/wkt_grammar/wkt2.rs	iso19111::wkt_grammar::wkt2::START_PRINTED_QUOTE	const	2	translated	
-src/iso19111/wkt_grammar/wkt2.rs	iso19111::wkt_grammar::wkt2::lex	fn	62	translated	fuel
+src/iso19111/wkt_grammar/wkt2.rs	iso19111::wkt_grammar::wkt2::lex	fn	61	translated	fuel
 src/iso19111/wkt_grammar/wkt2_tables.rs	iso19111::wkt_grammar::wkt2_tables::KEYWORDS	const	154	translated	
 src/iso19111/wkt_grammar/wkt2_tables.rs	iso19111::wkt_grammar::wkt2_tables::TABLES	const	19	translated	
 src/iso19111/wkt_grammar/wkt2_tables.rs	iso19111::wkt_grammar::wkt2_tables::T_STRING	const	2	translated	
@@ -5262,30 +5265,30 @@ src/network_cache.rs	network_cache::to_usize	fn	3	translated
 src/network_cache.rs	network_cache::unix_now	stand-in	6	translated	stand-in
 src/network_cache.rs	network_cache::unix_now_written	fn	6	translated	
 src/network_chunks.rs	network_chunks::CACHE_MAX_BYTES	const	3	translated	
-src/network_chunks.rs	network_chunks::CHUNK_SIZE	const	3	translated	
+src/network_chunks.rs	network_chunks::CHUNK_SIZE	const	2	translated	
 src/network_chunks.rs	network_chunks::ChunkCache	struct	10	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::forget_chunks	fn	8	translated	hash order
 src/network_chunks.rs	network_chunks::ChunkCache::get	fn	3	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::set_properties	fn	8	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::store	fn	13	translated	
 src/network_chunks.rs	network_chunks::ChunkCache::trim	fn	8	translated	
-src/network_chunks.rs	network_chunks::MAX_CHUNKS	const	3	translated	
+src/network_chunks.rs	network_chunks::MAX_CHUNKS	const	2	translated	
 src/network_chunks.rs	network_chunks::MAX_WHOLE_READS	const	3	translated	
 src/network_chunks.rs	network_chunks::RemoteFile	struct	23	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::cache	fn	6	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::cached	fn	17	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::drop	fn	3	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::fetch	fn	88	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::fetch	fn	87	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::first_chunk	fn	13	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::has_changed	fn	3	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::is_cut	fn	11	translated	
+src/network_chunks.rs	network_chunks::RemoteFile::is_cut	fn	10	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::keep	fn	14	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::load_from_disk	fn	38	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::new	fn	27	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::observe	fn	41	translated	what network_chunks.RemoteFile.properties_to_disk leaves is not kept
 src/network_chunks.rs	network_chunks::RemoteFile::properties_from_disk	fn	28	translated	state behind a lock not kept,the version read from the disk does not join the memory the files share
 src/network_chunks.rs	network_chunks::RemoteFile::properties_to_disk	fn	16	translated	
-src/network_chunks.rs	network_chunks::RemoteFile::read_at	fn	53	translated	fuel
+src/network_chunks.rs	network_chunks::RemoteFile::read_at	fn	52	translated	fuel
 src/network_chunks.rs	network_chunks::RemoteFile::read_whole	fn	14	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::read_whole_once	fn	9	translated	
 src/network_chunks.rs	network_chunks::RemoteFile::release	fn	9	translated	
@@ -5299,11 +5302,11 @@ src/network_chunks.rs	network_chunks::RemoteReader::new	fn	7	translated
 src/network_chunks.rs	network_chunks::RemoteReader::read	fn	16	translated	state behind a lock not kept
 src/network_chunks.rs	network_chunks::RemoteReader::seek	fn	16	translated	
 src/network_chunks.rs	network_chunks::RemoteReader::set_window	fn	4	translated	
-src/network_chunks.rs	network_chunks::RemoteReader::window_read	fn	15	translated	
+src/network_chunks.rs	network_chunks::RemoteReader::window_read	fn	14	translated	
 src/network_chunks.rs	network_chunks::Validators	struct	8	translated	
 src/network_chunks.rs	network_chunks::Validators::from_FileProperties	fn	7	translated	
 src/network_chunks.rs	network_chunks::callback_file	fn	8	translated	
-src/network_chunks.rs	network_chunks::chunk_bytes	fn	5	translated	
+src/network_chunks.rs	network_chunks::chunk_bytes	fn	4	translated	
 src/network_chunks.rs	network_chunks::len_u64	fn	3	translated	
 src/network_chunks.rs	network_chunks::short_reply	fn	3	translated	
 src/network_download.rs	network_download::FULL_FILE_CHUNK_SIZE	const	2	translated	
@@ -5830,7 +5833,7 @@ src/proj.rs	proj::Proj::degree_output	fn	12	translated
 src/proj.rs	proj::Proj::facade_error	fn	17	translated	
 src/proj.rs	proj::Proj::factors	fn	25	translated	
 src/proj.rs	proj::Proj::fill_array	fn	64	translated	after an error the points converted before it are not given back
-src/proj.rs	proj::Proj::fill_small	fn	41	translated	
+src/proj.rs	proj::Proj::fill_small	fn	40	translated	
 src/proj_info.rs	proj::Proj::fmt	fn	11	translated	
 src/proj.rs	proj::Proj::force_over	fn	7	translated	
 src/proj.rs	proj::Proj::from_str	fn	3	translated	
@@ -5958,11 +5961,11 @@ src/proj/bounds.rs	proj::bounds::INVERSE_LAT_LON	const	2	translated
 src/proj/bounds.rs	proj::bounds::INVERSE_LON_LAT	const	1	translated	
 src/proj/bounds.rs	proj::bounds::Order	enum	6	translated	
 src/proj/bounds.rs	proj::bounds::Sides	struct	9	translated	
-src/proj/bounds.rs	proj::bounds::antimeridian_max	fn	45	translated	
-src/proj/bounds.rs	proj::bounds::antimeridian_min	fn	44	translated	
+src/proj/bounds.rs	proj::bounds::antimeridian_max	fn	44	translated	
+src/proj/bounds.rs	proj::bounds::antimeridian_min	fn	43	translated	
 src/proj/bounds.rs	proj::bounds::cmax	fn	8	translated	
 src/proj/bounds.rs	proj::bounds::cmin	fn	8	translated	
-src/proj/bounds.rs	proj::bounds::find_previous_index	fn	10	translated	fuel
+src/proj/bounds.rs	proj::bounds::find_previous_index	fn	9	translated	fuel
 src/proj/bounds.rs	proj::bounds::index_f64	fn	8	translated	
 src/proj/bounds.rs	proj::bounds::latitude_error	fn	3	translated	
 src/proj/bounds.rs	proj::bounds::map_all	fn	5	translated	
@@ -6019,7 +6022,7 @@ src/proj_iso.rs	proj_iso::IsoPipeline::is_equivalent_to	fn	12	translated
 src/proj_iso.rs	proj_iso::IsoPipeline::is_switched	fn	3	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::lower_gpu	fn	27	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map	fn	9	translated	
-src/proj_iso.rs	proj_iso::IsoPipeline::map_batch	fn	51	translated	
+src/proj_iso.rs	proj_iso::IsoPipeline::map_batch	fn	50	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_dated	fn	12	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_logged	fn	10	translated	
 src/proj_iso.rs	proj_iso::IsoPipeline::map_undated	fn	14	translated	
@@ -6038,7 +6041,7 @@ src/proj_iso.rs	proj_iso::Reported	struct	6	translated
 src/proj_iso.rs	proj_iso::Route	enum	9	translated	
 src/proj_iso.rs	proj_iso::Side	struct	7	translated	
 src/proj_iso.rs	proj_iso::Side::VERTICAL	const	6	translated	
-src/proj_iso.rs	proj_iso::Side::in_pipeline_order	fn	16	translated	
+src/proj_iso.rs	proj_iso::Side::in_pipeline_order	fn	15	translated	
 src/proj_iso.rs	proj_iso::Side::of	fn	12	translated	
 src/proj_iso.rs	proj_iso::Side::with_height	fn	3	translated	
 src/proj_iso.rs	proj_iso::Times	struct	9	translated	
@@ -6170,16 +6173,16 @@ src/projdb_pages.rs	projdb_pages::HEADER	const	1	translated
 src/projdb_pages.rs	projdb_pages::MAGIC	const	1	translated	
 src/projdb_pages.rs	projdb_pages::PAGE	const	2	translated	
 src/projdb_pages.rs	projdb_pages::Pages	struct	14	translated	
-src/projdb_pages.rs	projdb_pages::Pages::data	fn	5	translated	
+src/projdb_pages.rs	projdb_pages::Pages::data	fn	4	translated	
 src/projdb_pages.rs	projdb_pages::Pages::decode	fn	15	translated	what projdb_pages.Pages.give_back leaves is not kept
-src/projdb_pages.rs	projdb_pages::Pages::entry	fn	7	translated	
+src/projdb_pages.rs	projdb_pages::Pages::entry	fn	6	translated	
 src/projdb_pages.rs	projdb_pages::Pages::give_back	fn	11	translated	
 src/projdb_pages.rs	projdb_pages::Pages::group	fn	28	translated	
 src/projdb_pages.rs	projdb_pages::Pages::half_entry	fn	4	translated	
 src/projdb_pages.rs	projdb_pages::Pages::in_place	fn	17	translated	
 src/projdb_pages.rs	projdb_pages::Pages::len	fn	4	translated	
 src/projdb_pages.rs	projdb_pages::Pages::parse	fn	9	translated	
-src/projdb_pages.rs	projdb_pages::Pages::read	fn	17	translated	fuel
+src/projdb_pages.rs	projdb_pages::Pages::read	fn	16	translated	fuel
 src/projdb_pages.rs	projdb_pages::Pages::stream	fn	11	translated	
 src/projdb_pages.rs	projdb_pages::Pages::take	fn	5	translated	
 src/projdb_pages.rs	projdb_pages::Pages::triggers	fn	7	translated	
@@ -6193,7 +6196,7 @@ src/projdb_pages.rs	projdb_pages::long	fn	4	translated
 src/projdb_pages.rs	projdb_pages::mapping	fn	18	translated	
 src/projdb_pages.rs	projdb_pages::number	fn	4	translated	
 src/projdb_pages.rs	projdb_pages::read_u32	fn	4	translated	
-src/projdb_pages.rs	projdb_pages::unfilter	fn	21	translated	
+src/projdb_pages.rs	projdb_pages::unfilter	fn	20	translated	
 src/projections/mod.rs	projections::build	fn	77	translated	
 src/projections/mod.rs	projections::extra_keys	fn	72	translated	
 src/projections/mod.rs	projections::forces_sphere_factors	fn	112	translated	
@@ -6266,7 +6269,7 @@ src/projections/affine.rs	projections::affine::VertOffset::distance_ellipsoid	fn
 src/projections/affine.rs	projections::affine::VertOffset::forward	fn	12	translated	
 src/projections/affine.rs	projections::affine::VertOffset::input_kind	fn	3	translated	
 src/projections/affine.rs	projections::affine::VertOffset::inverse	fn	16	translated	
-src/projections/affine.rs	projections::affine::VertOffset::offset	fn	6	translated	
+src/projections/affine.rs	projections::affine::VertOffset::offset	fn	11	translated	
 src/projections/affine.rs	projections::affine::VertOffset::output_kind	fn	3	translated	
 src/projections/affine.rs	projections::affine::affine_from	fn	27	translated	
 src/projections/affine.rs	projections::affine::apply_forward	fn	8	translated	
@@ -6657,7 +6660,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::find_vertical	fn	11	tra
 src/projections/gridshift/mod.rs	projections::gridshift::finish_shift	fn	7	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::floor_i32	fn	20	translated	panic
 src/projections/gridshift/mod.rs	projections::gridshift::g_interpolate	fn	47	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::g_shift	fn	24	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::g_shift	fn	23	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::generic	fn	40	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::geographic_in	fn	21	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::grid_delta	fn	21	translated	
@@ -6695,7 +6698,7 @@ src/projections/gridshift/mod.rs	projections::gridshift::point_in	fn	17	translat
 src/projections/gridshift/mod.rs	projections::gridshift::quadratic	fn	6	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::read_grid	fn	33	translated	what network.not_opened leaves is not kept
 src/projections/gridshift/mod.rs	projections::gridshift::read_local	fn	16	translated	
-src/projections/gridshift/mod.rs	projections::gridshift::remaining_corners	fn	25	translated	
+src/projections/gridshift/mod.rs	projections::gridshift::remaining_corners	fn	24	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::required_grids	fn	5	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::round_factor	fn	3	translated	
 src/projections/gridshift/mod.rs	projections::gridshift::sample_raw	fn	7	translated	
@@ -6723,7 +6726,7 @@ src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::code
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::chunk_bytes_written	fn	9	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::codec_tags	fn	6	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::coded_of	fn	10	translated	
-src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::decode_coded_samples	fn	65	translated	
+src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::decode_coded_samples	fn	64	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::is_undecoded	fn	5	translated	
 src/projections/gridshift/geotiff/coded.rs	projections::gridshift::geotiff::coded::lzw_predictor	fn	10	translated	
 src/projections/gridshift/geotiff/gdal.rs	projections::gridshift::geotiff::gdal::GDAL_METADATA	const	1	translated	
@@ -6773,8 +6776,8 @@ src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::DEG_TO_RAD	const
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::HEADER	const	1	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::RECORD	const	1	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::f32_from_f64	fn	10	translated	
-src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::is_ntv1	fn	8	translated	
-src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::load	fn	49	translated	
+src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::is_ntv1	fn	7	translated	
+src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::load	fn	48	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::read_f64	fn	5	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::read_i32	fn	5	translated	
 src/projections/gridshift/ntv1.rs	projections::gridshift::ntv1::trunc_positive	fn	11	translated	
@@ -6820,8 +6823,8 @@ src/projections/gridshift/public.rs	projections::gridshift::public::Grid::node	f
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::samples_per_pixel	fn	5	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::sub_grids	fn	15	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::unit	fn	7	translated	
-src/projections/gridshift/public.rs	projections::gridshift::public::Grid::value_at	fn	13	translated	
-src/projections/gridshift/public.rs	projections::gridshift::public::Grid::values_at	fn	44	translated	
+src/projections/gridshift/public.rs	projections::gridshift::public::Grid::value_at	fn	12	translated	
+src/projections/gridshift/public.rs	projections::gridshift::public::Grid::values_at	fn	43	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::Grid::width	fn	6	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::GridError	enum	15	translated	
 src/projections/gridshift/public.rs	projections::gridshift::public::GridError::fmt	fn	6	translated	
@@ -6854,12 +6857,12 @@ src/projections/gridshift/tiles.rs	projections::gridshift::tiles::CHUNK_BUDGET	c
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Chunk	struct	11	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Coded	enum	7	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry	struct	22	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::chunk_count	fn	9	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::data_dims	fn	16	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::expected_len	fn	12	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::locate	fn	30	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::new	fn	50	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::plane_tile	fn	5	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::chunk_count	fn	8	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::data_dims	fn	15	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::expected_len	fn	11	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::locate	fn	29	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::new	fn	49	translated	
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Geometry::plane_tile	fn	4	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::ImageTiles	struct	21	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::KEPT	const	1	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Layout	enum	8	translated	
@@ -6884,11 +6887,11 @@ src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Outer::drop	fn
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Outer::enter	fn	6	translated	flag of the thread at its first value
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Reading	enum	8	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Resident	struct	6	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Resident::admit	fn	16	translated	fuel
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Resident::admit	fn	15	translated	fuel
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::STRIP_SIZE_DEFAULT	const	2	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples	enum	7	translated	
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get	stand-in	44	translated	stand-in
-src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get_written	fn	44	translated	what projections.gridshift.tiles.note_missing leaves is not kept
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get	stand-in	43	translated	stand-in
+src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Samples::get_written	fn	43	translated	what projections.gridshift.tiles.note_missing leaves is not kept
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::Storage	enum	7	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::UNCHECKED_STRIPS	const	2	translated	
 src/projections/gridshift/tiles.rs	projections::gridshift::tiles::chop_single_strip	stand-in	41	translated	stand-in
@@ -7361,22 +7364,22 @@ src/projections/models/horner.rs	projections::models::horner::Horner::input_kind
 src/projections/models/horner.rs	projections::models::horner::Horner::inverse	fn	18	translated	
 src/projections/models/horner.rs	projections::models::horner::Horner::output_kind	fn	3	translated	
 src/projections/models/horner.rs	projections::models::horner::Polynomials	struct	14	translated	
-src/projections/models/horner.rs	projections::models::horner::Polynomials::direct	fn	32	translated	
+src/projections/models/horner.rs	projections::models::horner::Polynomials::direct	fn	31	translated	
 src/projections/models/horner.rs	projections::models::horner::Polynomials::in_range	fn	7	translated	
-src/projections/models/horner.rs	projections::models::horner::Polynomials::iterative_complex	fn	32	translated	fuel
-src/projections/models/horner.rs	projections::models::horner::Polynomials::iterative_real	fn	29	translated	fuel
+src/projections/models/horner.rs	projections::models::horner::Polynomials::iterative_complex	fn	31	translated	fuel
+src/projections/models/horner.rs	projections::models::horner::Polynomials::iterative_real	fn	28	translated	fuel
 src/projections/models/horner.rs	projections::models::horner::RealCoefficients	struct	7	translated	
 src/projections/models/horner.rs	projections::models::horner::build	fn	77	translated	
-src/projections/models/horner.rs	projections::models::horner::cdiv	fn	6	translated	
+src/projections/models/horner.rs	projections::models::horner::cdiv	fn	5	translated	
 src/projections/models/horner.rs	projections::models::horner::coefficients	fn	19	translated	
-src/projections/models/horner.rs	projections::models::horner::complex_count	fn	5	translated	
-src/projections/models/horner.rs	projections::models::horner::complex_eval	fn	19	translated	fuel
-src/projections/models/horner.rs	projections::models::horner::double_real_eval	fn	36	translated	fuel
-src/projections/models/horner.rs	projections::models::horner::index	fn	5	translated	
+src/projections/models/horner.rs	projections::models::horner::complex_count	fn	4	translated	
+src/projections/models/horner.rs	projections::models::horner::complex_eval	fn	18	translated	fuel
+src/projections/models/horner.rs	projections::models::horner::double_real_eval	fn	35	translated	fuel
+src/projections/models/horner.rs	projections::models::horner::index	fn	4	translated	
 src/projections/models/horner.rs	projections::models::horner::keys	fn	20	translated	
 src/projections/models/horner.rs	projections::models::horner::pair	fn	3	translated	
-src/projections/models/horner.rs	projections::models::horner::real_count	fn	6	translated	
-src/projections/models/horner.rs	projections::models::horner::single_real_eval	fn	15	translated	fuel
+src/projections/models/horner.rs	projections::models::horner::real_count	fn	5	translated	
+src/projections/models/horner.rs	projections::models::horner::single_real_eval	fn	14	translated	fuel
 src/projections/models/inflate.rs	projections::models::inflate::Bits	struct	6	translated	
 src/projections/models/inflate.rs	projections::models::inflate::Bits::decode	fn	17	translated	
 src/projections/models/inflate.rs	projections::models::inflate::Bits::new	fn	8	translated	
@@ -7395,7 +7398,7 @@ src/projections/models/inflate.rs	projections::models::inflate::dynamic_pair	fn	
 src/projections/models/inflate.rs	projections::models::inflate::fixed_pair	fn	13	translated	
 src/projections/models/inflate.rs	projections::models::inflate::inflate_blocks	fn	39	translated	fuel,panic
 src/projections/models/inflate.rs	projections::models::inflate::inflate_codes	fn	34	translated	fuel,panic
-src/projections/models/inflate.rs	projections::models::inflate::zlib_decode	fn	17	translated	
+src/projections/models/inflate.rs	projections::models::inflate::zlib_decode	fn	16	translated	
 src/projections/models/json.rs	projections::models::json::MAX_DEPTH	const	1	translated	
 src/projections/models/json.rs	projections::models::json::Parser	struct	4	translated	
 src/projections/models/json.rs	projections::models::json::Parser::array	fn	19	translated	fuel,panic
@@ -7416,7 +7419,7 @@ src/projections/models/json.rs	projections::models::json::arr	fn	3	translated
 src/projections/models/json.rs	projections::models::json::opt_str	fn	3	translated	
 src/projections/models/json.rs	projections::models::json::parse	fn	15	translated	
 src/projections/models/json.rs	projections::models::json::req_str	fn	3	translated	
-src/projections/models/json.rs	projections::models::json::sequence_len	fn	10	translated	
+src/projections/models/json.rs	projections::models::json::sequence_len	fn	9	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::EPS	const	1	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::Fallback	enum	6	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::FallbackStrategy	enum	11	translated	
@@ -7453,7 +7456,7 @@ src/projections/models/tinshift.rs	projections::models::tinshift::gpkg_xy	fn	19	
 src/projections/models/tinshift.rs	projections::models::tinshift::has_suffix	fn	7	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::index_of	fn	13	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::keys	fn	3	translated	
-src/projections/models/tinshift.rs	projections::models::tinshift::load_gpkg	fn	137	translated	
+src/projections/models/tinshift.rs	projections::models::tinshift::load_gpkg	fn	136	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::lookup_fid	fn	6	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::parse_json	fn	137	translated	
 src/projections/models/tinshift.rs	projections::models::tinshift::squared	fn	5	translated	
@@ -8057,22 +8060,22 @@ src/projections/sterea.rs	projections::sterea::srat	fn	3	translated
 src/projections/sterea_batch.rs	projections::sterea::sterea_batch::vector::srat	fn	6	translated	
 src/projections/tiff_codec/mod.rs	projections::tiff_codec::ByteOrder	enum	6	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::CLEAR	const	1	translated	
-src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Codes	struct	6	translated	
+src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Codes	struct	5	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Codes::read	fn	14	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::END	const	1	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::FIRST	const	1	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::TABLE	const	1	translated	
-src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Table	struct	10	translated	
+src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Table	struct	9	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Table::add	fn	9	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Table::emit	fn	10	translated	
 src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::Table::new	fn	13	translated	
-src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::decode	fn	51	translated	fuel
-src/projections/tiff_codec/packbits.rs	projections::tiff_codec::packbits::decode	fn	28	translated	fuel
+src/projections/tiff_codec/lzw.rs	projections::tiff_codec::lzw::decode	fn	50	translated	fuel
+src/projections/tiff_codec/packbits.rs	projections::tiff_codec::packbits::decode	fn	27	translated	fuel
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::Predictor	enum	8	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::put	fn	10	translated	
-src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_float	fn	24	translated	
+src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_float	fn	23	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_horizontal	fn	18	translated	
-src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_predictor	fn	41	translated	
+src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::undo_predictor	fn	40	translated	
 src/projections/tiff_codec/predictor.rs	projections::tiff_codec::predictor::word	fn	11	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::KEYS	const	1	translated	
 src/projections/tmerczoned.rs	projections::tmerczoned::Zoned	struct	9	translated	
@@ -8271,7 +8274,7 @@ src/projsync.rs	projsync::Index::parse	fn	22	translated
 src/projsync.rs	projsync::IndexError	struct	3	translated	
 src/projsync.rs	projsync::IndexError::fmt	fn	3	translated	
 src/projsync.rs	projsync::Json	enum	10	translated	
-src/projsync.rs	projsync::Json::parse	fn	15	translated	
+src/projsync.rs	projsync::Json::parse	fn	14	translated	
 src/projsync.rs	projsync::MAX_DEPTH	const	2	translated	
 src/projsync.rs	projsync::Query	struct	20	translated	
 src/projsync.rs	projsync::Reader	struct	5	translated	
@@ -8298,10 +8301,10 @@ src/projsync.rs	projsync::download	fn	42	translated	counter not set,what network
 src/projsync.rs	projsync::entry_of	fn	31	translated	
 src/projsync.rs	projsync::file_name_of	fn	7	translated	
 src/projsync.rs	projsync::geometry_of	fn	31	translated	
-src/projsync.rs	projsync::get_bbox	fn	30	translated	
+src/projsync.rs	projsync::get_bbox	fn	29	translated	
 src/projsync.rs	projsync::is_download_needed	fn	19	translated	
 src/projsync.rs	projsync::member	fn	7	translated	
-src/projsync.rs	projsync::multipolygon_bounds	fn	38	translated	
+src/projsync.rs	projsync::multipolygon_bounds	fn	37	translated	
 src/projsync.rs	projsync::select	fn	73	translated	
 src/projsync.rs	projsync::version_pair	fn	8	translated	
 src/simd/mod.rs	simd::Lanes	trait	10	translated	
@@ -8310,14 +8313,14 @@ src/simd/mod.rs	simd::batch_path	fn	26	translated
 src/simd/mod.rs	simd::has_lanes	fn	5	translated	
 src/simd/mod.rs	simd::run	fn	43	translated	assert
 src/simd/mod.rs	simd::run3	fn	33	translated	assert
-src/simd/mod.rs	simd::scalar	fn	9	translated	
-src/simd/mod.rs	simd::scalar3	fn	11	translated	
+src/simd/mod.rs	simd::scalar	fn	8	translated	
+src/simd/mod.rs	simd::scalar3	fn	10	translated	
 src/simd/drive.rs	simd::drive::Groups	struct	14	translated	
 src/simd/drive.rs	simd::drive::Groups3	struct	8	translated	
 src/simd/drive.rs	simd::drive::Groups3::call	fn	6	translated	
 src/simd/drive.rs	simd::drive::Groups::call	fn	6	translated	
-src/simd/drive.rs	simd::drive::groups	fn	35	translated	
-src/simd/drive.rs	simd::drive::groups3	fn	38	translated	
+src/simd/drive.rs	simd::drive::groups	fn	34	translated	
+src/simd/drive.rs	simd::drive::groups3	fn	37	translated	
 src/simd/drive.rs	simd::drive::run3_simd	fn	9	translated	
 src/simd/drive.rs	simd::drive::run_simd	fn	17	translated	
 src/simd/kernels.rs	simd::kernels::ASIN_LIMIT	const	4	translated	

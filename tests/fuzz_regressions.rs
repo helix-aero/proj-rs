@@ -169,3 +169,26 @@ fn projection_alone_ignores_the_axis_order() {
     let c = piped.forward(coord).expect("c");
     assert_eq!((c.x, c.y), (-a.x, a.y));
 }
+
+/// Found by proof: an indentation of `usize::MAX` overflowed the capacity of the text.
+#[test]
+fn an_endless_indentation_is_cut_at_255_columns() {
+    let crs = proj_rs::Proj::new("EPSG:4326").expect("crs");
+    let text = crs
+        .to_projjson(Some(true), Some(usize::MAX), None)
+        .expect("json");
+    let widest = crs.to_projjson(Some(true), Some(255), None).expect("json");
+    assert_eq!(text, widest);
+    assert!(text.lines().any(|line| line.starts_with(&" ".repeat(255))));
+
+    let pipeline = proj_rs::Proj::new("+proj=pipeline +step +proj=utm +zone=31 +step +proj=noop")
+        .expect("pipeline");
+    let layout = |indentation_width| proj_rs::iso19111::ProjStringLayout::Multi {
+        indentation_width,
+        max_line_length: 80,
+    };
+    assert_eq!(
+        pipeline.as_proj_string(layout(usize::MAX)).expect("text"),
+        pipeline.as_proj_string(layout(255)).expect("text")
+    );
+}

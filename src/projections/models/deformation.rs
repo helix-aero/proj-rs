@@ -185,6 +185,7 @@ impl Deformation {
     }
 }
 
+// verus-mirror:start deformation_reverse
 fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64), TransformError> {
     let delta = step.shift(input)?;
     let mut x = input.x - dt * delta.0;
@@ -212,6 +213,7 @@ fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64),
     }
     Ok((x, y, z))
 }
+// verus-mirror:end deformation_reverse
 
 fn sample_horizontal(grids: &[Grid], lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
     let grid = pick(grids, lam, phi)?;

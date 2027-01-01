@@ -200,6 +200,7 @@ struct Entry {
 /// The tags read below whose absence has a meaning: a value past the end of the file is not an absence.
 const OPTIONAL_TAGS: [u16; 8] = [277, 278, 322, 323, 34264, 34735, 42112, 42113];
 
+// verus-mirror:start grid_tiff_cut_off
 fn cut_off(entry: &Entry, bytes: &[u8]) -> bool {
     let item: u64 = match entry.kind {
         2 => 1,
@@ -213,6 +214,7 @@ fn cut_off(entry: &Entry, bytes: &[u8]) -> bool {
         && OPTIONAL_TAGS.contains(&entry.tag)
         && !usize::try_from(u64::from(entry.raw) + size).is_ok_and(|end| end <= bytes.len())
 }
+// verus-mirror:end grid_tiff_cut_off
 
 // verus-mirror:start tiff_find
 fn find(entries: &[Entry], tag: u16) -> Option<&Entry> {
@@ -463,6 +465,7 @@ struct Bands {
     offset: Vec<f64>,
 }
 
+// verus-mirror:start grid_tiff_gdal_bands
 fn gdal_bands(entries: &[Entry], bytes: &[u8], samples: usize) -> Bands {
     let mut bands = Bands {
         desc: vec![String::new(); samples],
@@ -503,13 +506,16 @@ fn gdal_bands(entries: &[Entry], bytes: &[u8], samples: usize) -> Bands {
     }
     bands
 }
+// verus-mirror:end grid_tiff_gdal_bands
 
+// verus-mirror:start grid_tiff_attr
 fn attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("{key}=\"");
     let start = tag.find(&needle)? + needle.len();
     let end = tag[start..].find('"')? + start;
     Some(&tag[start..end])
 }
+// verus-mirror:end grid_tiff_attr
 
 // verus-mirror:start tiff_u16_at
 fn u16_at(bytes: &[u8], offset: usize) -> Option<u16> {

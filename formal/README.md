@@ -71,10 +71,10 @@ Every function of `src/` is translated and named by a theorem.
 - Kani knows little of `sin`, `cos`, `exp` and the like: a harness that crosses one takes any answer the documentation of the
   function allows.
 - Verus proves a copy of the function, with its loop invariants. `verus/mirror.py` checks that the copy, without its proof lines, is
-  the Rust of `src/`. It has no floating point here: the numbers of a table are left abstract.
-- `guards` is a small reader of the Rust, not a prover: it forgets a length at the first thing that could change it, and its tests hold
-  the cases it must refuse. `columns.py` asks SQLite how many columns a query gives; the queries built in pieces are read by hand, and
-  `columns.tsv` names them.
+  the Rust of `src/`. It has no floating point here: the numbers of a table are left abstract. A `usize` has 64 bits.
+- `guards` is a small reader of the Rust, not a prover: it knows a length from a test, a type, a search or what an iterator counts,
+  forgets it at the first thing that could change it, and its tests hold the cases it must refuse.
+- `columns.py` asks SQLite how many columns a query gives; the queries built in pieces are read by hand, and `columns.tsv` names them.
 
 ## Running
 

@@ -135,6 +135,7 @@ struct Options {
 }
 
 impl Options {
+    // verus-mirror:start cct_parse
     fn parse(args: &[String]) -> Result<Self, String> {
         let mut help = false;
         let mut version = false;
@@ -242,6 +243,7 @@ impl Options {
             files,
         })
     }
+    // verus-mirror:end cct_parse
 }
 
 /// The key of an option and the value stuck to it (`-z0`, `--height=0`). `f` stands for a run of flags
@@ -271,6 +273,7 @@ fn option_of(arg: &str) -> Result<Option<(char, Option<&str>)>, String> {
     let Some(short) = arg.strip_prefix('-').filter(|short| !short.is_empty()) else {
         return Ok(None);
     };
+    // verus-mirror:start cct_short_option
     if short.chars().all(|flag| matches!(flag, 'h' | 'v' | 'I')) {
         return Ok(Some(('f', None)));
     }
@@ -280,6 +283,7 @@ fn option_of(arg: &str) -> Result<Option<(char, Option<&str>)>, String> {
     }
     let value = &short[1..];
     Ok(Some((key, (!value.is_empty()).then_some(value))))
+    // verus-mirror:end cct_short_option
 }
 
 fn number_option(key: char, text: &str) -> Result<f64, String> {
@@ -309,6 +313,7 @@ fn transcribe(
             Columns::Distance
         };
     let mut buffer = Vec::new();
+    // verus-mirror:start cct_transcribe_loop
     let mut record = 0_usize;
     loop {
         buffer.clear();
@@ -398,6 +403,7 @@ fn transcribe(
             return ExitCode::from(1);
         }
     }
+    // verus-mirror:end cct_transcribe_loop
     if output.flush().is_err() {
         eprintln!("cct: write error");
         return ExitCode::from(1);
@@ -459,6 +465,7 @@ fn leading_number(text: &str) -> Option<f64> {
 /// A field that is missing or not a number is `HUGE_VAL`. `None` when x is one, or when a number is
 /// too large to be read.
 fn parse_coord(line: &str, options: &Options) -> Option<Xyzt> {
+    // verus-mirror:start cct_columns_read
     let read = |index: usize| -> Option<f64> {
         match leading_number(column(line, options.columns[index])) {
             Some(value) if value.is_infinite() => None,
@@ -472,6 +479,7 @@ fn parse_coord(line: &str, options: &Options) -> Option<Xyzt> {
         z: options.z.map_or_else(|| read(2), Some)?,
         t: options.t.map_or_else(|| read(3), Some)?,
     };
+    // verus-mirror:end cct_columns_read
     (coord.x != f64::INFINITY).then_some(coord)
 }
 

@@ -291,6 +291,7 @@ fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> 
         port = target.port
     );
     io_step(stream.write_all(request.as_bytes()))?;
+    // verus-mirror:start network_open_tunnel_loop
     let mut head = Vec::new();
     let mut byte = [0_u8; 1];
     while !head.ends_with(b"\r\n\r\n") {
@@ -303,6 +304,7 @@ fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> 
         }
         head.push(byte[0]);
     }
+    // verus-mirror:end network_open_tunnel_loop
     let status_line = std::str::from_utf8(&head).ok()?.lines().next()?;
     let status = status_line.split_whitespace().nth(1)?;
     if matches!(status, "429" | "500" | "502" | "503" | "504") {
@@ -343,6 +345,7 @@ fn read_http(
     Some(reply)
 }
 
+// verus-mirror:start http_split_reply
 fn split_http(raw: &[u8]) -> Option<HttpReply> {
     let end = raw.windows(4).position(|mark| mark == b"\r\n\r\n")?;
     let header_text = std::str::from_utf8(&raw[..end]).ok()?;
@@ -373,6 +376,7 @@ fn split_http(raw: &[u8]) -> Option<HttpReply> {
         body,
     })
 }
+// verus-mirror:end http_split_reply
 
 // verus-mirror:start http_decode_chunks
 fn decode_chunks(mut bytes: &[u8]) -> Option<Vec<u8>> {

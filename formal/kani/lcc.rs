@@ -31,3 +31,13 @@ kernels_never_panic! {
         });
     };
 }
+
+kernels_never_panic! {
+    lcc_refuses_what_is_not_finite_every_f64 => {
+        let lcc: Lcc = kani::any();
+        let (x, y): (f64, f64) = (kani::any(), kani::any());
+        kani::assume(!x.is_finite() || !y.is_finite());
+        assert!(lcc.forward_rad(x, y).is_err());
+        assert!(lcc.inverse(Projected { east: x, north: y }).is_err());
+    };
+}

@@ -49,3 +49,19 @@ fn two_steps_in_one_read_the_four_axes_every_f64() {
         assert!(both.src[axis] == first.src[next.src[axis]]);
     }
 }
+
+#[kani::proof]
+fn a_folded_step_reads_the_four_axes_whatever_its_order_every_f64() {
+    let step = Affine {
+        src: kani::any(),
+        mul: kani::any(),
+        shape: Shape::Any,
+    };
+    let out = step.apply(Coord {
+        x: 1.0,
+        y: 2.0,
+        z: 3.0,
+        t: 4.0,
+    });
+    kani::cover!(step.src[0] > 3 && out.x == 2.0);
+}

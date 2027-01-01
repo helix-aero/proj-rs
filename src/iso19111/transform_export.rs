@@ -1620,8 +1620,10 @@ pub(super) fn axis_order_reversal(
     ) else {
         return Ok(());
     };
+    // verus-mirror:start transform_first_units
     let source_unit = source.coordinate_system().axes()[0].unit();
     let target_unit = target.coordinate_system().axes()[0].unit();
+    // verus-mirror:end transform_first_units
     if !units_equivalent(source_unit, target_unit) {
         formatter.add_step("unitconvert");
         formatter.add_param("xy_in", &unit_text(source_unit));
@@ -1632,8 +1634,7 @@ pub(super) fn axis_order_reversal(
 
 /// `UnitOfMeasure::_isEquivalentTo` with the equivalent criterion.
 fn units_equivalent(left: &UnitOfMeasure, right: &UnitOfMeasure) -> bool {
-    let left_si = left.conversion_to_si();
-    (left_si - right.conversion_to_si()).abs() <= 1e-10 * left_si.abs()
+    super::equiv::close_si(left.conversion_to_si(), right.conversion_to_si(), 1e-10)
 }
 
 /// The PROJ name of a unit, or its factor when PROJ has no name for it.
@@ -2747,12 +2748,11 @@ fn longitude_rotation(
 /// `Ellipsoid::_isEquivalentTo` with the equivalent criterion: the same
 /// semi-major axis and inverse flattening, names aside.
 fn ellipsoids_equivalent(left: &Ellipsoid, right: &Ellipsoid) -> bool {
-    let (a, b) = (
+    super::equiv::close_si(
         left.semi_major_axis().si_value(),
         right.semi_major_axis().si_value(),
-    );
-    let (f, g) = (left.inverse_flattening(), right.inverse_flattening());
-    (a - b).abs() <= 1e-10 * a.abs() && (f - g).abs() <= 1e-10 * f.abs()
+        1e-10,
+    ) && super::equiv::close_si(left.inverse_flattening(), right.inverse_flattening(), 1e-10)
 }
 
 /// `GeodeticCRS::addAxisSwap`: `order` when the first two axes are not east, north.

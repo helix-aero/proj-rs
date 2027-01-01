@@ -137,6 +137,51 @@ namespace ProjModel
     cur := t'1
   return self
 
+@[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.render {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
+  let (multi, indentation, max_line_length) := match layout with | Gen.iso19111.pipeline.ProjStringLayout.Single => (false, (0 : Int), ((2 ^ 64 - 1) : Int)) | Gen.iso19111.pipeline.ProjStringLayout.Multi indentation_width max_line_length => (true, Rs.imin indentation_width (Gen.iso19111.wkt.MAX_INDENTATION (α := α) : Int), max_line_length)
+  let mut result : String := ""
+  let mut indent := (0 : Int)
+  if (((Int.ofNat self.steps.size) > (1 : Int)) ∨ (((Option.map (Gen.iso19111.pipeline.needs_pipeline (α := α)) (Rs.getO self.steps 0)).getD false) = true)) ∨ (¬ (self.globals.isEmpty = true)) then
+    result := result ++ "+proj=pipeline"
+    for param in self.globals do
+      result := result ++ " +"
+      result := result ++ param.key
+      if ¬ (param.value.isEmpty = true) then
+        result := result.push '='
+        result := result ++ param.value
+    if multi = true then
+      indent := indentation
+  for step in self.steps do
+    let mut line := if result.isEmpty = true then "" else (if multi = true then ((Rs.repeatS " " indent) ++ "+step") else " +step")
+    if step.inverted = true then
+      line := line ++ " +inv"
+    if ¬ (step.name.isEmpty = true) then
+      if ¬ (line.isEmpty = true) then
+        line := line.push ' '
+      line := line ++ "+proj="
+      line := line ++ step.name
+    for param in step.params do
+      let mut kv := "+" ++ param.key
+      if ¬ (param.value.isEmpty = true) then
+        kv := kv.push '='
+        kv := kv ++ param.value
+      if (multi = true) ∧ (((Rs.slen line) + (Rs.slen kv)) > max_line_length) then
+        if ¬ (result.isEmpty = true) then
+          result := result.push '\n'
+        result := result ++ line
+        line := Rs.repeatS " " (indent + (Rs.slen "+step "))
+      else
+        if ¬ (line.isEmpty = true) then
+          line := line.push ' '
+      line := line ++ kv
+    if (multi = true) ∧ (¬ (result.isEmpty = true)) then
+      result := result.push '\n'
+    result := result ++ line
+  if result.isEmpty = true then
+    return "+proj=noop"
+  else
+    return result
+
 @[nospecialize] def Gen.iso19111.pipeline.PipelineFormatter.finish_layout {α : Type} [Num α] (self : Gen.iso19111.pipeline.PipelineFormatter) (layout : Gen.iso19111.pipeline.ProjStringLayout) : String := Id.run do
   let mut self := self
   let t'2 := Gen.iso19111.pipeline.PipelineFormatter.drop_noops (α := α) self

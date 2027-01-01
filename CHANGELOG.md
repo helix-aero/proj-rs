@@ -20,12 +20,14 @@ rest is outside semver.
 - `wag5` has the factor 0.8855 of Wagner V on the latitude, which PROJ leaves out: on the unit sphere `10 40` is at 0.1417 0.7456,
   not 0.1370 0.8350. The inverse refuses a point beyond its poles.
 - The inverse of `vertoffset` with a slope along the longitude gives the height back on the other side of the antimeridian and with
-  `+lon_wrap`. It was wrong by the slope over a whole turn, as in PROJ.
-- `A.is_equivalent_to(B)` and `B.is_equivalent_to(A)` agree on names and values: a tolerance is relative to the larger of the two values,
-  and names are read in both orders.
+  `+lon_wrap`, with or without `+over`. It was wrong by the slope over a whole turn, as in PROJ.
+- `A.is_equivalent_to(B)` and `B.is_equivalent_to(A)` always agree, for any two CRSs or operations, in the three criteria, with the database
+  or without it. A tolerance is relative to the larger of the two values, names are read in both orders, and with
+  `ExceptAxisOrder` a CRS with `+lon_wrap` or `+over` is not equivalent to one without, whichever comes first.
 - A velocity GeoTIFF cut in the middle of its metadata, of its nodata value or of its keys is refused: it was read without the scale.
 - A text no longer stops the program: an accent in the name of a datum, `cct -d 70000`, 2,000 nested OGC URLs or suffixes of a name, `proj -d`
   with a count too large. They are refused, or read.
+- The indentation of a WKT, PROJJSON or PROJ text is 255 spaces per level at most: a width without bound stopped the program.
 - A damaged grid file is refused before its sizes are trusted: GTX, NTv1, NTv2, GeoTIFF. A size could overflow, or ask for more memory than
   the file can fill. Grids nested 100,000 deep no longer overflow the stack. Nor does the cell number of a velocity
   grid whose step is close to 0.

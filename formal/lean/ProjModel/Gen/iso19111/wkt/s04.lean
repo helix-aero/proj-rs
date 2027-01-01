@@ -1045,7 +1045,7 @@ deriving Inhabited
 
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_indentation_width {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (width : Int) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do
   let mut self := self
-  self := ({ self with indent_width := width } : (Gen.iso19111.wkt.WktFormatter α))
+  self := ({ self with indent_width := Rs.imin width (Gen.iso19111.wkt.MAX_INDENTATION (α := α) : Int) } : (Gen.iso19111.wkt.WktFormatter α))
   return (self, self)
 
 @[nospecialize] def Gen.iso19111.wkt.WktFormatter.set_linunit {α : Type} [Num α] (self : (Gen.iso19111.wkt.WktFormatter α)) (policy : Gen.iso19111.wkt.LinunitPolicy) : ((Gen.iso19111.wkt.WktFormatter α) × (Gen.iso19111.wkt.WktFormatter α)) := Id.run do

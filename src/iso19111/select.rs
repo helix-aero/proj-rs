@@ -1158,6 +1158,7 @@ pub(crate) fn sort_candidates(
 
 /// `std::sort(res.begin(), res.end(), SortFunction(map))`: the permutation of libstdc++ on
 /// `precedes`, whose ties come out in that algorithm's order, not in the registry order.
+// verus-mirror:start select_sort
 fn sort(
     candidates: Vec<(CoordinateOperation, Characteristics)>,
 ) -> Vec<(CoordinateOperation, Characteristics)> {
@@ -1171,6 +1172,7 @@ fn sort(
         .filter_map(|index| slots[index].take())
         .collect()
 }
+// verus-mirror:end select_sort
 
 /// What `proj_create_crs_to_crs` makes of a pair under a [`BestPolicy`].
 #[derive(Debug)]
@@ -2198,7 +2200,9 @@ pub(super) fn reproject_box(
     const STEPS: u32 = 20;
     let step_lon = (east - west) / f64::from(STEPS);
     let step_lat = (north - south) / f64::from(STEPS);
+    // verus-mirror:start select_sample_room
     let mut samples = Vec::with_capacity(4 * (usize::try_from(STEPS).unwrap_or(0) + 1));
+    // verus-mirror:end select_sample_room
     for j in 0..=STEPS {
         let lon = west + f64::from(j) * step_lon;
         let lat = south + f64::from(j) * step_lat;

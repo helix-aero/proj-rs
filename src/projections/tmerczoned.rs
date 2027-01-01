@@ -42,6 +42,7 @@ struct Zoned {
 }
 
 impl Kernel for Zoned {
+    // verus-mirror:start tmerczoned_forward
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         let mut lam = lam;
         if lam < 0.0 {
@@ -60,7 +61,9 @@ impl Kernel for Zoned {
             xy.north * self.ra,
         ))
     }
+    // verus-mirror:end tmerczoned_forward
 
+    // verus-mirror:start tmerczoned_inverse
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let zone = whole_zone(x / self.offset + 0.5)?;
         let (offset, lat) = self.inverse_in(zone, x, y)?;
@@ -82,6 +85,7 @@ impl Kernel for Zoned {
         }
         Ok((self.longitude(zone, offset), lat))
     }
+    // verus-mirror:end tmerczoned_inverse
 }
 
 impl Zoned {

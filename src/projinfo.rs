@@ -368,6 +368,7 @@ enum SpatialTest {
 
 impl Options {
     fn parse(args: &[String]) -> Result<Self, String> {
+        // verus-mirror:start projinfo_parse_arguments
         let mut help = false;
         let mut version = false;
         let mut quiet = false;
@@ -607,6 +608,7 @@ impl Options {
             }
             index += 1;
         }
+        // verus-mirror:end projinfo_parse_arguments
         let code = positionals.first().cloned();
         match positionals.as_slice() {
             [] => {}
@@ -875,6 +877,7 @@ fn complete_shell(
                 continue;
             }
             let mut name = info.name;
+            // verus-mirror:start projinfo_name_after_sign
             if last == "+" || last == "/" {
                 if let Some(pos) = name.find(last.as_str()) {
                     if name.as_bytes().get(pos + 1) == Some(&b' ') {
@@ -882,6 +885,7 @@ fn complete_shell(
                     }
                 }
             }
+            // verus-mirror:end projinfo_name_after_sign
             words.push(escape_space(&name));
         }
         if !words.is_empty() {
@@ -1227,7 +1231,9 @@ fn candidates(
     }
     let grid_check = summary_grid_check(options);
     let mut out = format!("Candidate operations found: {}\n{note}", operations.len());
+    // verus-mirror:start projinfo_operation_loop
     for (index, operation) in operations.into_iter().enumerate() {
+        // verus-mirror:end projinfo_operation_loop
         let heading = operation_heading(&db, &operation, grid_check);
         if options.summary {
             out.push_str(&format!("{heading}\n"));
@@ -1237,9 +1243,11 @@ fn candidates(
             out.push('\n');
         }
         let object = crate::AuthorityObject::Operation(operation);
+        // verus-mirror:start projinfo_operation_number
         out.push_str(&format!(
             "-------------------------------------\nOperation No. {}:\n\n{heading}\n\n{}\n",
             index + 1,
+            // verus-mirror:end projinfo_operation_number
             render(&object, &db, options, warnings)?
         ));
     }

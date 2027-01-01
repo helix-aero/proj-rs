@@ -67,13 +67,18 @@ impl GeographicCRS {
         if !(same_official || frame_names_equivalent_by_db(&left, &right, db)) {
             return false;
         }
-        let mut renamed = other.clone();
+        self.is_equivalent_to_with(&other.with_datum_name(left.name()), criterion)
+            || other.is_equivalent_to_with(&self.with_datum_name(right.name()), criterion)
+    }
+
+    fn with_datum_name(&self, name: &str) -> Self {
+        let mut renamed = self.clone();
         if let Some(datum) = renamed.datum.as_mut() {
-            datum.identified.name = left.name().to_owned();
+            datum.identified.name = name.to_owned();
         } else if let Some(ensemble) = renamed.ensemble.as_mut() {
-            ensemble.identified.name = left.name().to_owned();
+            ensemble.identified.name = name.to_owned();
         }
-        self.is_equivalent_to_with(&renamed, criterion)
+        renamed
     }
 
     /// `other` is `None` when the value is not a geographic CRS.
@@ -399,6 +404,7 @@ fn frame_names_equivalent_by_db(
             || alias_names_equivalent(this_name, other_name, db)
             || alias_names_equivalent(other_name, this_name, db)
     };
+    // verus-mirror:start equiv_frame_names
     let this_prefixed = starts_with_ci(this.name(), "D_");
     let other_prefixed = starts_with_ci(other.name(), "D_");
     if this_prefixed && !other_prefixed {
@@ -411,6 +417,7 @@ fn frame_names_equivalent_by_db(
     } else {
         compare(this.name(), other.name())
     }
+    // verus-mirror:end equiv_frame_names
 }
 
 /// `compareFromThisName` (datum.cpp:1673): `other_name` is an alias of the datum `this_name`.
@@ -425,11 +432,13 @@ fn alias_names_equivalent(
 }
 
 /// ASCII case-insensitive `starts_with`, as `ci_starts_with`.
+// verus-mirror:start equiv_starts_with_ci
 fn starts_with_ci(text: &str, prefix: &str) -> bool {
     text.as_bytes()
         .get(..prefix.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
 }
+// verus-mirror:end equiv_starts_with_ci
 
 impl GeodeticCRS {
     /// `isEquivalentTo` with `criterion`.
@@ -749,9 +758,12 @@ fn geographic_equivalent(
     {
         return true;
     }
-    // `GeographicCRS::_isEquivalentTo` (crs.cpp:3264-3290) retries with `left` rebuilt on swapped
-    // axes, which drops its PROJ4 extension: only an extension of `right` still counts.
-    if criterion != Equivalence::ExceptAxisOrder || right.identified.extension_proj4.is_some() {
+    // `GeographicCRS::_isEquivalentTo` (crs.cpp:3264-3290) retries on swapped axes when `right` has no
+    // PROJ4 extension, without a look at the one of `left`: its answer depends on the order.
+    if criterion != Equivalence::ExceptAxisOrder
+        || left.identified.extension_proj4.is_some()
+        || right.identified.extension_proj4.is_some()
+    {
         return false;
     }
     let mut swapped: Vec<Axis> = right.coordinate_system().axes().to_vec();
@@ -950,6 +962,7 @@ fn never_alias(_: &str, _: &str) -> bool {
 
 /// `GeodeticReferenceFrame::hasEquivalentNameToUsingAlias` without a database: an `unknown` name
 /// matches any name, and an Esri `D_` prefix on one side is ignored (cf. PROJ issue 4514).
+// verus-mirror:start equiv_datum_alias
 fn datum_alias_equivalent(this: &str, other: &str) -> bool {
     let same_or_unknown = |a: &str, b: &str| a == b || a == "unknown" || b == "unknown";
     match (has_prefix_ci(this, "D_"), has_prefix_ci(other, "D_")) {
@@ -964,11 +977,14 @@ fn datum_alias_equivalent(this: &str, other: &str) -> bool {
         _ => same_or_unknown(this, other),
     }
 }
+// verus-mirror:end equiv_datum_alias
 
+// verus-mirror:start equiv_has_prefix_ci
 fn has_prefix_ci(text: &str, prefix: &str) -> bool {
     text.get(..prefix.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
 }
+// verus-mirror:end equiv_has_prefix_ci
 
 /// The frame epochs of two frames for `criterion`. Only two dynamic frames compare their epochs,
 /// so one epoch alone is ignored, except under the strict criterion, where the frame types must
@@ -1323,6 +1339,7 @@ fn projected_conversion_equivalent(
     }
     conversion_equivalent_for(own, other, Equivalence::Equivalent)
         || own.is_equivalent_to_with_source(other, left.base_crs(), Equivalence::Equivalent)
+        || own.is_equivalent_to_with_source(other, right.base_crs(), Equivalence::Equivalent)
 }
 
 fn conversion_equivalent(left: &Conversion, right: &Conversion) -> bool {
@@ -1889,6 +1906,10 @@ fn proj_extensions_equivalent(left: &str, right: &str) -> bool {
 #[cfg(kani)]
 #[path = "../../formal/kani/equiv_words.rs"]
 mod kani_proofs;
+
+#[cfg(kani)]
+#[path = "../../formal/kani/equiv_order.rs"]
+mod kani_order;
 
 #[cfg(test)]
 mod bigger_differences_tests {

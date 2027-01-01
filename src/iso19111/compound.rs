@@ -691,6 +691,7 @@ pub(super) fn compound_to_compound(
         return Ok(Vec::new());
     };
     let (src_components, dst_components) = (src.components(), dst.components());
+    // verus-mirror:start compound_first_parts
     if src_components.is_empty() || src_components.len() != dst_components.len() {
         return Ok(Vec::new());
     }
@@ -700,6 +701,7 @@ pub(super) fn compound_to_compound(
     ) else {
         return Ok(Vec::new());
     };
+    // verus-mirror:end compound_first_parts
     let db = context.database();
     let same_geog = src_geog.is_equivalent_to_with(&dst_geog, Equivalence::Equivalent);
     let inter_src = Crs::Geographic(src_geog.clone()).promote_to_3d(Some(db));
@@ -740,6 +742,7 @@ pub(super) fn compound_to_compound(
     let mut vertical_transforms = Vec::new();
     let mut tried_vertical = false;
     let mut through_intermediate = false;
+    // verus-mirror:start compound_vertical_parts
     if src_components.len() >= 2 {
         if let (Some(vert_src), Some(vert_dst)) = (
             src_components[1].extract_vertical_crs(),
@@ -773,8 +776,10 @@ pub(super) fn compound_to_compound(
             }
         }
     }
+    // verus-mirror:end compound_vertical_parts
 
     if through_intermediate {
+        // verus-mirror:start compound_through_hub
         if let Crs::Bound(bound) = &src_components[0] {
             if !matches!(dst_components[0], Crs::Bound(_))
                 && bound
@@ -799,6 +804,7 @@ pub(super) fn compound_to_compound(
                 }
             }
         }
+        // verus-mirror:end compound_through_hub
 
         let ops_src_to_geog = factory.create_candidates(source, &inter_src, context)?;
         let ops_geog_to_target = factory.create_candidates(&inter_dst, target, context)?;
@@ -881,10 +887,12 @@ pub(super) fn compound_to_compound(
             return Ok(res);
         }
 
+        // verus-mirror:start compound_vertical_not_tried
         if !tried_vertical {
             vertical_transforms =
                 factory.create_candidates(&src_components[1], &dst_components[1], context)?;
         }
+        // verus-mirror:end compound_vertical_not_tried
     }
 
     let mut interpolation_names: Vec<String> = Vec::new();
@@ -923,8 +931,10 @@ pub(super) fn compound_to_compound(
             }
         }
 
+        // verus-mirror:start compound_horizontal_parts
         let ops_src = factory.create_candidates(&src_components[0], &interpolation, context)?;
         let ops_dst = factory.create_candidates(&interpolation, &dst_components[0], context)?;
+        // verus-mirror:end compound_horizontal_parts
         for op_src in &ops_src {
             for op_dst in &ops_dst {
                 if let Some(operation) = horiz_vertical_horiz_checked(
@@ -945,6 +955,7 @@ pub(super) fn compound_to_compound(
         // ballpark vertical change between two projected horizontal parts (`EPSG:3912+EPSG:5779 to
         // EPSG:3794+EPSG:8690`). The registry operations of the horizontal pair are kept, each with
         // the vertical change, which writes nothing.
+        // verus-mirror:start compound_ballpark_vertical
         if vertical_transforms.len() == 1
             && vertical_transform.has_ballpark_transformation()
             && matches!(src_components[0], Crs::Projected(_))
@@ -959,6 +970,7 @@ pub(super) fn compound_to_compound(
             for horizontal in
                 factory.registry_operations(&src_components[0], &dst_components[0], context)?
             {
+                // verus-mirror:end compound_ballpark_vertical
                 res.extend(horizontal_null_vertical(
                     source,
                     target,
@@ -991,10 +1003,12 @@ pub(super) fn compound_to_compound(
         }
     }
 
+    // verus-mirror:start compound_last_resort
     if vertical_transforms.is_empty() {
         for operation in
             factory.create_candidates(&src_components[0], &dst_components[0], context)?
         {
+            // verus-mirror:end compound_last_resort
             res.push(with_endpoints(operation, source, target));
         }
     }
@@ -1207,6 +1221,7 @@ pub(crate) fn flatten_steps(operations: Vec<CoordinateOperation>) -> Vec<Coordin
 /// of the accuracies of the steps, or -1 when one of them is unknown. Two neighbouring steps that
 /// both have an accuracy, and that the ETRS89 ensemble case covers, count as their larger
 /// accuracy, once (`oputils.cpp:600-636`, see [`is_etrs89_ensemble_pair`]).
+// verus-mirror:start compound_accuracy_of_steps
 pub(crate) fn get_accuracy_of_steps(operations: &[CoordinateOperation]) -> f64 {
     let mut accuracy = -1.0_f64;
     let mut index = 0;
@@ -1237,6 +1252,7 @@ pub(crate) fn get_accuracy_of_steps(operations: &[CoordinateOperation]) -> f64 {
     }
     accuracy
 }
+// verus-mirror:end compound_accuracy_of_steps
 
 /// The ETRS89 case of `getAccuracy` (`oputils.cpp:600-636`): `first` goes from an `ETRS89-XXX`
 /// CRS to the ETRS89 or ETRF CRS that `second` goes on from, and `second` ends on an `ETRS89-YYY`

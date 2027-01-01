@@ -1,4 +1,5 @@
 import ProjProofs.LemmasC
+import ProjProofs.Iso.Equiv
 import ProjModel.Gen.iso19111.factory.s01
 import ProjModel.Gen.iso19111.factory.s02
 import ProjModel.Gen.iso19111.factory.s03
@@ -181,8 +182,7 @@ end any
 theorem same_unit_real (a b : model.UnitOfMeasure ℝ) :
     same_unit a a = true ∧ (same_unit a b = true → a.kind' = b.kind') := by
   constructor
-  · simp only [same_unit, sub_self, num_abs, abs_zero, decide_true, Bool.true_and, decide_eq_true_eq]
-    positivity
+  · simp only [same_unit, equiv.close_si_refl _ _ (show (0 : ℝ) ≤ 1.0e-15 by norm_num), decide_true, Bool.and_self]
   · intro h
     simp only [same_unit, Bool.and_eq_true, decide_eq_true_eq] at h
     exact h.1

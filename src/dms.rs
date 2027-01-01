@@ -255,6 +255,7 @@ pub fn strtod(text: &[u8]) -> (f64, usize) {
 /// PROJ's removal of trailing zeros then works on what remains. A `max_len` of
 /// zero gives an empty text.
 #[must_use]
+// verus-mirror:start dms_rtodms
 pub fn rtodms(angle: f64, sign: DmsSign, format: DmsFormat, max_len: usize) -> String {
     if max_len == 0 {
         return String::new();
@@ -284,6 +285,7 @@ pub fn rtodms(angle: f64, sign: DmsSign, format: DmsFormat, max_len: usize) -> S
     prefix.push_str(&String::from_utf8_lossy(&body));
     prefix
 }
+// verus-mirror:end dms_rtodms
 
 /// The letter a sign writes; a NUL letter writes none, as PROJ's zero does.
 fn letter_of(letter: char) -> Option<char> {
@@ -310,7 +312,9 @@ fn degrees_text(value: f64, letter: Option<char>, format: DmsFormat, room: usize
     let deg = c_int((r / 60.0).floor());
     let suffix = letter.map(String::from).unwrap_or_default();
     if format.width == DmsWidth::Fixed {
+        // verus-mirror:start dms_degrees_text_width
         let width = fract + 2 + usize::from(fract > 0);
+        // verus-mirror:end dms_degrees_text_width
         let seconds = if sec.is_finite() {
             format!("{sec:0width$.fract$}")
         } else {

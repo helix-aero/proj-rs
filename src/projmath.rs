@@ -133,6 +133,7 @@ pub(crate) fn phi2(ts: f64, e: f64) -> Result<f64, ()> {
 }
 
 /// `tan φ` from `sinh ψ`, GeographicLib's `tauf` as ported in `phi2.cpp`.
+// verus-mirror:start projmath_sinhpsi2tanphi
 pub(crate) fn sinhpsi2tanphi(taup: f64, e: f64) -> Result<f64, ()> {
     let rooteps = f64::EPSILON.sqrt();
     let tol = rooteps / 10.0;
@@ -165,6 +166,7 @@ pub(crate) fn sinhpsi2tanphi(taup: f64, e: f64) -> Result<f64, ()> {
     }
     Ok(tau)
 }
+// verus-mirror:end projmath_sinhpsi2tanphi
 
 /// Snyder `m`, `cos φ / sqrt(1 − e² sin² φ)`.
 #[must_use]

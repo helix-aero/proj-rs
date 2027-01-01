@@ -373,9 +373,11 @@ impl Reader<'_> {
                         .chars()
                         .take_while(char::is_ascii_digit)
                         .collect();
+                    // verus-mirror:start json_utm_south_code
                     if let Ok(zone @ 1..=60) = digits.parse::<i32>() {
                         code = (16100 + zone).to_string();
                     }
+                    // verus-mirror:end json_utm_south_code
                 }
             }
         }

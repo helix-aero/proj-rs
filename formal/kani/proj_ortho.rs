@@ -1,5 +1,5 @@
 use super::*;
-use crate::kani_support::{any_forward, kernels_never_panic};
+use crate::kani_support::{any_forward, any_inverse, kernels_never_panic};
 
 impl kani::Arbitrary for Ortho {
     fn any() -> Self {
@@ -35,4 +35,20 @@ impl kani::Arbitrary for Mode {
 kernels_never_panic! {
     #[kani::unwind(21)]
     ortho_forward_never_panics_every_f64 => any_forward(&kani::any::<Ortho>());
+}
+
+kernels_never_panic! {
+    #[kani::stub(adjlon, crate::kani_support::any_of_one)]
+    #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
+    #[kani::unwind(21)]
+    ortho_oblique_inverse_never_panics_every_f64 => any_inverse(&Ortho {
+        mode: Mode::Oblique,
+        ..kani::any()
+    });
+    #[kani::unwind(4)]
+    ortho_upright_inverse_never_panics_every_f64 => {
+        let map: Ortho = kani::any();
+        kani::assume(!matches!(map.mode, Mode::Oblique));
+        any_inverse(&map);
+    };
 }

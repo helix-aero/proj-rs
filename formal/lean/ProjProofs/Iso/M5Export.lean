@@ -1,4 +1,5 @@
 import ProjProofs.LemmasC
+import ProjProofs.Iso.Equiv
 import ProjModel.Gen.iso19111.transform_export.s02
 import ProjModel.Gen.iso19111.transform_export.s03
 import ProjModel.Gen.iso19111.transform_export.s09
@@ -86,15 +87,7 @@ theorem m5_axis_swap_none (axes : Array (Axis α)) (f : PipelineFormatter)
 theorem m5_units_equivalent (u v : UnitOfMeasure ℝ) :
     units_equivalent u u = true ∧ (u.conversion_to_si = 0 → (units_equivalent u v = true ↔ v.conversion_to_si = 0)) := by
   unfold units_equivalent
-  constructor
-  · refine decide_eq_true ?_
-    show |u.conversion_to_si - u.conversion_to_si| ≤ (1.0e-10 : ℝ) * |u.conversion_to_si|
-    rw [sub_self, abs_zero]; positivity
-  · intro h
-    rw [decide_eq_true_iff]
-    show |u.conversion_to_si - v.conversion_to_si| ≤ (1.0e-10 : ℝ) * |u.conversion_to_si| ↔ _
-    rw [h, abs_zero, mul_zero, zero_sub, abs_neg]
-    exact ⟨fun k => abs_eq_zero.mp (le_antisymm k (abs_nonneg _)), fun k => by rw [k, abs_zero]⟩
+  exact ⟨equiv.close_si_refl _ _ (by norm_num), fun h => by rw [h]; exact (equiv.close_si_zero _ _ (by norm_num)).1⟩
 
 /-- What a value of the code asked is read from: a parameter of the list with that EPSG code that holds a measure. -/
 theorem m5_measure_in (ps : Array (Parameter α)) (c : Int) (m : Measure α) (h : measure_in ps c = some m) :
@@ -305,10 +298,6 @@ theorem m5_between_epochs (years : Option α × Option α) (f : PipelineFormatte
 /-- Two ellipsoids are compared by axis and inverse flattening to 1e-10; an ellipsoid is equivalent to itself. -/
 theorem m5_ellipsoids (e : Ellipsoid ℝ) : ellipsoids_equivalent e e = true := by
   unfold ellipsoids_equivalent
-  have n : ∀ x : ℝ, Num.abs (x - x) ≤ (1.0e-10 : ℝ) * Num.abs x := by
-    intro x
-    show |x - x| ≤ (1.0e-10 : ℝ) * |x|
-    rw [sub_self, abs_zero]; positivity
-  simp only [decide_eq_true (n _), Bool.and_self]
+  rw [equiv.close_si_refl _ _ (by norm_num), equiv.close_si_refl _ _ (by norm_num)]; rfl
 
 end ProjModel.Gen.iso19111.transform_export

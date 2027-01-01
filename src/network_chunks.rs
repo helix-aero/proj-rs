@@ -456,10 +456,12 @@ impl RemoteFile {
     /// in a row marks the file changed and forgets its version, so that the next open asks the
     /// server for it. A server that does not answer is no sign of a change: the grid stays.
     fn short_reply(&mut self) {
+        // verus-mirror:start network_short_replies
         self.short_replies += 1;
         if self.short_replies < 2 || self.version.is_none() {
             return;
         }
+        // verus-mirror:end network_short_replies
         self.changed = true;
         {
             let mut cache = self.cache();

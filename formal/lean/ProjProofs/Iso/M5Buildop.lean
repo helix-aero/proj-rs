@@ -7,6 +7,7 @@ import ProjModel.Gen.iso19111.buildop.s09
 import ProjModel.Gen.iso19111.buildop.s11
 import ProjModel.Gen.iso19111.buildop.transformations.s01
 import ProjModel.Gen.iso19111.buildop.transformations.s02
+import ProjProofs.Iso.Equiv
 import ProjModel.Gen.iso19111.buildop.transformations.s03
 import ProjModel.Gen.iso19111.buildop.s05
 
@@ -211,7 +212,7 @@ theorem m5_values_equivalent (l r : Array (Parameter α)) (h : values_equivalent
     simp only [id_run, id_pure, ite_true, Bool.and_eq_true, decide_eq_true_eq] at h
     exact Int.ofNat_inj.mp h.1
   · intro c
-    have o : ∀ d, one_way_parameters (#[] : Array (Parameter α)) #[] d = some false := by
+    have o : ∀ d, one_way_parameters (#[] : Array (Parameter α)) #[] d = true := by
       intro d
       simp [one_way_parameters, Id.run, pure, bind]
     cases c <;> simp [values_equivalent, Id.run, pure, bind, o]
@@ -220,19 +221,14 @@ theorem m5_values_equivalent (l r : Array (Parameter α)) (h : values_equivalent
 theorem m5_lcc_swapped (a b : Conversion ℝ) (h1 : a.numeric_degrees 8823 = b.numeric_degrees 8824)
     (h2 : a.numeric_degrees 8824 = b.numeric_degrees 8823)
     (h : ∀ c ∈ [8821, 8822, 8826, 8827], a.numeric_si c = b.numeric_si c) : lcc2sp_parallels_swapped a b = true := by
-  have n : ∀ x : ℝ, Num.abs (x - x) ≤ (2.0e-10 : ℝ) * Num.abs x := by
-    intro x
-    show |x - x| ≤ (2.0e-10 : ℝ) * |x|
-    rw [sub_self, abs_zero]
-    positivity
+  have n : ∀ x : ℝ, equiv.close_si x x (2.0e-10 : ℝ) = true := fun x => equiv.close_si_refl x _ (by norm_num)
   have k1 := h 8821 (by simp)
   have k2 := h 8822 (by simp)
   have k3 := h 8826 (by simp)
   have k4 := h 8827 (by simp)
   unfold lcc2sp_parallels_swapped
-  simp only [h1, h2, decide_eq_true (n _), Bool.and_self, Bool.true_and]
-  simp [k1, k2, k3, k4]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> positivity
+  simp only [h1, h2, n, Bool.and_self, Bool.true_and]
+  simp [k1, k2, k3, k4, n]
 
 /-- The interpolation CRS of an empty chain is absent, and that of one step is the step's own. -/
 theorem m5_concatenation_interpolation (op : CoordinateOperation α) :

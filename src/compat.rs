@@ -23,6 +23,10 @@ pub(crate) fn next_down(x: f64) -> f64 {
     -next_up(-x)
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/compat.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

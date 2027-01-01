@@ -108,6 +108,7 @@ pub fn decimal_year_from_iso8601(text: &str) -> Result<f64, DefmodelError> {
     })
 }
 
+// verus-mirror:start defmodel_date
 fn iso8601_to_decimal_year(text: &str) -> Option<f64> {
     let bytes = text.as_bytes();
     if bytes.len() != 20
@@ -160,6 +161,7 @@ fn iso8601_to_decimal_year(text: &str) -> Option<f64> {
     };
     Some(f64::from(year) + seconds / length)
 }
+// verus-mirror:end defmodel_date
 
 /// The bounding box of a spatial extent, in the units of the file (degrees
 /// for a geographic CRS).

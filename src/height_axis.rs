@@ -17,11 +17,13 @@ impl HeightAxis {
         let bare = |word: &str| word.trim_start_matches('+').to_owned();
         let words: Vec<&str> = definition.split(' ').collect();
         let is_a_step = |word: &str| matches!(bare(word).as_str(), "step" | "proj=axisswap");
+        // verus-mirror:start height_axis_is_down
         let is_down = |word: &str| {
             bare(word)
                 .strip_prefix("axis=")
                 .is_some_and(|axis| axis.len() == 3 && axis.ends_with('d'))
         };
+        // verus-mirror:end height_axis_is_down
         if !words.iter().any(|word| bare(word).starts_with("proj="))
             || words.iter().any(|word| is_a_step(word))
             || !words.iter().any(|word| is_down(word))
@@ -31,11 +33,13 @@ impl HeightAxis {
         let up = words
             .iter()
             .map(|word| {
+                // verus-mirror:start height_axis_turned_up
                 if is_down(word) {
                     format!("{}u", &word[..word.len() - 1])
                 } else {
                     (*word).to_owned()
                 }
+                // verus-mirror:end height_axis_turned_up
             })
             .collect::<Vec<_>>()
             .join(" ");

@@ -65,3 +65,15 @@ fn a_whole_number_of_the_database_is_read_exactly() {
         kani::cover!(whole < 0);
     }
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn the_words_of_a_definition_are_cut_inside_it() {
+    let bytes: [u8; 4] = kani::any();
+    let Ok(text) = std::str::from_utf8(&bytes) else {
+        return;
+    };
+    let words = raw_words(text);
+    assert!(words.len() <= 2);
+    kani::cover!(words.len() == 2);
+}

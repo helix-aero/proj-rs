@@ -1394,6 +1394,7 @@ fn point_in(extent: Extent, x: f64, y: f64, eps: f64) -> bool {
 }
 
 fn classify(sets: &[GridSet]) -> Result<Model, CreateError> {
+    // verus-mirror:start gridshift_classify_kinds
     let mut has_h = false;
     let mut has_3d = false;
     let mut has_ellip = false;
@@ -1440,6 +1441,7 @@ fn classify(sets: &[GridSet]) -> Result<Model, CreateError> {
     if verticals > 1 {
         return Err(CreateError::file("Unsupported mix of grid types."));
     }
+    // verus-mirror:end gridshift_classify_kinds
     let (main, _main_is_geog3d) = if has_3d {
         ("GEOGRAPHIC_3D_OFFSET", true)
     } else if !has_h {
@@ -1497,6 +1499,7 @@ fn parse_offset(text: &str) -> Result<f64, CreateError> {
         .map_err(|_| CreateError::file("Invalid offset value"))
 }
 
+// verus-mirror:start grid_find_horizontal
 fn find_horizontal(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     for set in sets {
         if let Some(hit) = set.locate(x, y, Eps::Horizontal) {
@@ -1508,7 +1511,9 @@ fn find_horizontal(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     }
     None
 }
+// verus-mirror:end grid_find_horizontal
 
+// verus-mirror:start grid_find_vertical
 fn find_vertical(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     for set in sets {
         if let Some(hit) = set.locate(x, y, Eps::Strict) {
@@ -1520,7 +1525,9 @@ fn find_vertical(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     }
     None
 }
+// verus-mirror:end grid_find_vertical
 
+// verus-mirror:start grid_find_typed
 fn find_typed<'a>(sets: &'a [GridSet], kind: &str, x: f64, y: f64) -> Option<Located<'a>> {
     for set in sets {
         if let Some(hit) = set.locate_type(kind, x, y) {
@@ -1532,6 +1539,7 @@ fn find_typed<'a>(sets: &'a [GridSet], kind: &str, x: f64, y: f64) -> Option<Loc
     }
     None
 }
+// verus-mirror:end grid_find_typed
 
 fn in_window(t_final: f64, t_epoch: f64, t: f64) -> bool {
     t_final == 0.0 || t_epoch == 0.0 || (t < t_epoch && t_final > t_epoch)
@@ -1722,6 +1730,7 @@ struct Plan {
     bilinear: bool,
 }
 
+// verus-mirror:start gridshift_plan_for
 fn plan_for(set: &GridSet, id: usize, kind: &str, interp: &Interp, height: Height) -> Option<Plan> {
     let node = &set.nodes[id];
     let projected = !node.extent.geographic;
@@ -1819,6 +1828,7 @@ fn plan_for(set: &GridSet, id: usize, kind: &str, interp: &Interp, height: Heigh
         bilinear,
     })
 }
+// verus-mirror:end gridshift_plan_for
 
 // verus-mirror:start sample_raw
 fn sample_raw(node: &Node, sample: usize, x: i32, y: i32) -> Option<f64> {
@@ -1960,9 +1970,11 @@ fn wrap_mod(value: f64, width: f64) -> f64 {
     (once + width) % width
 }
 
+// verus-mirror:start grid_v_sample
 fn v_sample(node: &Node, lon: f64, lat: f64) -> Result<f64, TransformError> {
     bilinear_sample(node, node.vertical.unwrap_or(0), lon, lat)
 }
+// verus-mirror:end grid_v_sample
 
 // verus-mirror:start bilinear_sample
 fn bilinear_sample(node: &Node, sample: usize, lon: f64, lat: f64) -> Result<f64, TransformError> {
@@ -2072,6 +2084,7 @@ impl Step for Horizontal {
 }
 
 impl Horizontal {
+    // verus-mirror:start horizontal_apply
     fn apply(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         if !sets.is_empty() && sets.iter().all(|set| set.null) {
@@ -2144,6 +2157,7 @@ impl Horizontal {
             t: coord.t,
         })
     }
+    // verus-mirror:end horizontal_apply
 }
 
 impl Step for Vertical {
@@ -2179,6 +2193,7 @@ impl Vertical {
         with_reloads(&self.sets, |sets| self.shift(sets, coord, way))
     }
 
+    // verus-mirror:start vertical_shift
     fn shift(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         if !in_window(self.t_final, self.t_epoch, coord.t) {
@@ -2207,6 +2222,7 @@ impl Vertical {
             t: coord.t,
         })
     }
+    // verus-mirror:end vertical_shift
 }
 
 impl Step for Generic {
@@ -2241,6 +2257,7 @@ impl Step for Generic {
 }
 
 impl Generic {
+    // verus-mirror:start generic_apply
     fn apply(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let coord = if self.model.space == Domain::Projected {
             if !coord.x.is_finite() || !coord.y.is_finite() || !coord.z.is_finite() {
@@ -2282,7 +2299,9 @@ impl Generic {
         }
         Ok(out)
     }
+    // verus-mirror:end generic_apply
 
+    // verus-mirror:start generic_one
     fn one(
         &self,
         sets: &[GridSet],
@@ -2387,6 +2406,7 @@ impl Generic {
             t: coord.t,
         })
     }
+    // verus-mirror:end generic_one
 }
 
 // verus-mirror:start gs_le_f64
@@ -2514,6 +2534,7 @@ fn translation_bands(node: &Node) -> (usize, usize, usize) {
     (x_band, y_band, z_band)
 }
 
+// verus-mirror:start grid_delta
 fn grid_delta(
     shift: &XyzShift,
     sets: &[GridSet],
@@ -2535,6 +2556,7 @@ fn grid_delta(
         bilinear_sample(node, z_band, lam, phi)? * scale,
     ))
 }
+// verus-mirror:end grid_delta
 
 fn direct_xyz(
     shift: &XyzShift,

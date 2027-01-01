@@ -46,3 +46,11 @@ kernels_never_panic! {
     #[kani::unwind(22)]
     aitoff_forward_never_panics_every_f64 => any_forward(&kani::any::<Aitoff>());
 }
+
+kernels_never_panic! {
+    #[kani::unwind(2)]
+    aitoff_inverse_never_panics_every_f64 => any_inverse(&Aitoff {
+        wintri: false,
+        cosphi1: kani::any(),
+    });
+}
