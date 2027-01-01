@@ -1245,6 +1245,120 @@ fn an_infinite_coordinate_is_no_place() {
     }
 }
 
+/// The same rule for what is not a projection (`fwd.cpp`, `inv.cpp`). PROJ gives `1.57 nan nan` or `inf` for minus infinity.
+#[test]
+fn an_infinite_coordinate_is_no_place_for_any_operation() {
+    for definition in [
+        "+proj=longlat +ellps=WGS84",
+        "+proj=longlat +geoc +ellps=WGS84",
+        "+proj=cart +ellps=WGS84",
+        "+proj=geocent +ellps=WGS84",
+        "+proj=geoc +ellps=WGS84",
+        "+proj=affine +xoff=1",
+        "+proj=geogoffset +dlon=1",
+        "+proj=vertoffset +lat_0=46 +lon_0=8 +dh=-0.2 +slope_lon=-0.03 +ellps=GRS80",
+        "+proj=helmert +x=1",
+        "+proj=helmert +x=1 +rx=1 +s=2 +convention=position_vector",
+        "+proj=molodensky +a=6378160 +rf=298.25 +da=-23 +df=-8.120449e-8 +dx=-134 +dy=-48 +dz=149",
+        "+proj=topocentric +ellps=WGS84 +lat_0=40 +lon_0=3",
+        "+proj=noop",
+        "+proj=set +v_1=3",
+        "+proj=sch +plat_0=30 +plon_0=45 +phdg_0=-12 +ellps=WGS84",
+        "+proj=s2 +ellps=WGS84",
+        "+proj=pipeline +step +proj=unitconvert +xy_in=km +xy_out=m +step +inv +proj=cart +ellps=WGS84",
+        "+proj=pipeline +step +proj=push +v_3 +step +proj=cart +ellps=WGS84 +step +inv +proj=cart +ellps=WGS84 +step +proj=pop +v_3",
+    ] {
+        let step = Operation::create(definition).expect("an operation");
+        let point = Xyzt {
+            z: 5.0,
+            ..Xyzt::xy(0.1, 0.2)
+        };
+        for infinity in [f64::INFINITY, f64::NEG_INFINITY] {
+            for axis in 0..3 {
+                let mut point = point;
+                *[&mut point.x, &mut point.y, &mut point.z][axis] = infinity;
+                let there = step.forward(point);
+                assert!(there.is_err(), "{definition} {axis} {infinity}: {there:?}");
+                let back = step.inverse(point);
+                assert!(back.is_err(), "{definition} {axis} {infinity}: {back:?}");
+            }
+        }
+    }
+}
+
+/// `HUGE_VAL` is a missing height: units and axes pass it on, as `skip_fwd_prepare` lets them.
+#[test]
+fn a_missing_height_passes_through_units_and_axes() {
+    for definition in [
+        "+proj=unitconvert +xy_in=deg +xy_out=rad",
+        "+proj=axisswap +order=2,1",
+        "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=axisswap +order=2,1",
+    ] {
+        let step = Operation::create(definition).expect("an operation");
+        let missing = Xyzt {
+            z: f64::INFINITY,
+            ..Xyzt::xy(2.0, 49.0)
+        };
+        for got in [step.forward(missing), step.inverse(missing)] {
+            assert_eq!(got.expect("a point").z, f64::INFINITY, "{definition}");
+        }
+        assert!(step.forward(Xyzt::xy(f64::INFINITY, 1.0)).is_err());
+        assert!(step.forward(Xyzt::xy(1.0, f64::INFINITY)).is_err());
+    }
+}
+
+/// The meridian opposite `+lon_0` is -180 or 180 degrees away. PROJ takes the slope of one name on the way out and of the other on the
+/// way back: 194 m lost for a slope of one arc second.
+#[test]
+fn vertoffset_keeps_the_height_opposite_its_origin() {
+    for (definition, longitudes) in [
+        (
+            "+proj=vertoffset +ellps=GRS80 +slope_lon=1 +lon_wrap=180",
+            [-180.0_f64, 180.0],
+        ),
+        (
+            "+proj=vertoffset +ellps=GRS80 +slope_lon=1 +lon_wrap=0",
+            [-180.0, 180.0],
+        ),
+        (
+            "+proj=vertoffset +ellps=GRS80 +lon_0=8 +slope_lon=1 +lon_wrap=180",
+            [-172.0, 188.0],
+        ),
+        (
+            "+proj=vertoffset +ellps=GRS80 +lon_0=8 +slope_lon=1 +lon_wrap=-90",
+            [-172.0, 188.0],
+        ),
+        (
+            "+proj=vertoffset +ellps=GRS80 +lon_0=8 +slope_lon=1 +over +lon_wrap=180",
+            [-172.0, 188.0],
+        ),
+    ] {
+        let step = Operation::create(definition).expect("vertoffset");
+        let mut heights = Vec::new();
+        for longitude in longitudes {
+            for off in [0.0, 1e-9, -1e-9] {
+                let point = Xyzt {
+                    z: 100.0,
+                    ..Xyzt::xy((longitude + off).to_radians(), 0.3)
+                };
+                let there = step.forward(point).expect("there");
+                let back = step.inverse(there).expect("back");
+                assert!(
+                    (back.z - 100.0).abs() < 1e-6,
+                    "{definition} {longitude} {off}: {back:?}"
+                );
+                if off == 0.0 {
+                    heights.push(there.z);
+                }
+            }
+        }
+        assert!(
+            (heights[0] - heights[1]).abs() < 1e-6,
+            "{definition}: {heights:?}"
+        );
+    }
+}
+
 /// `kav7` and `wag6` above their last parallel: there is no longitude to give.
 #[test]
 fn a_northing_above_the_map_of_kavrayskiy_is_refused() {

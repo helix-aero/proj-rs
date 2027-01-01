@@ -137,30 +137,30 @@ theorem z2_wrap_two_geogoffset (a : Gen.projections.affine.Affine ℝ) (ha : a.a
         (Gen.projections.affine.apply_forward a.forward a.off ⟨p.1, p.2, c.z, c.t⟩).t⟩, fun o => rfl⟩)
   exact h
 
+private theorem one_name_turns (l : ℝ) : ∃ i : ℤ, Gen.projections.affine.one_name (angle.adjlon l) = l + 2 * π * i := by
+  obtain ⟨k, hk⟩ := angle.adjlon_congr l
+  unfold Gen.projections.affine.one_name
+  split_ifs
+  · refine ⟨1 - k, ?_⟩
+    have e : (Rs.tau : ℝ) = 2 * π := by show (2.0 : ℝ) * π = 2 * π; norm_num
+    rw [hk, e]; push_cast; simp only [num_add]; ring
+  · exact ⟨-k, by rw [hk]; push_cast; ring⟩
+
 private theorem offset_wrap (a : Gen.projections.affine.VertOffset ℝ) (v w : Option ℝ) (phi lam : ℝ) :
     ∃ j : ℤ, Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := w } } phi lam =
       Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := v } } phi lam +
-        a.slope_lon * a.nu0 * (2 * π * j) * cos phi ∧ (v.isSome = w.isSome ∨ |lam| < π + 1.0e-12 → j = 0) := by
-  obtain ⟨i, hi⟩ := angle.adjlon_congr lam
-  have near (h : |lam| < π + 1.0e-12) : i = 0 := by
-    rw [angle.adjlon_eq, if_pos h] at hi
-    have hp := pi_pos
-    have z : 2 * π * (i : ℝ) = 0 := by linarith
-    rcases mul_eq_zero.mp z with h | h
-    · linarith
-    · exact_mod_cast h
+        a.slope_lon * a.nu0 * (2 * π * j) * cos phi ∧ (v.isSome = w.isSome ∨ a.frame.over = false → j = 0) := by
+  obtain ⟨i, hi⟩ := one_name_turns lam
   unfold Gen.projections.affine.VertOffset.offset
-  cases v <;> cases w <;> simp only [Option.isSome_none, Option.isSome_some, Bool.false_eq_true, if_true, if_false, num_mul, num_add, num_sub,
-    num_cos]
+  cases ho : a.frame.over <;> cases v <;> cases w <;> simp only [Option.isSome_none, Option.isSome_some, Bool.false_eq_true, if_true, if_false,
+    num_mul, num_add, num_sub, num_cos, ho, not_false_eq_true, not_true_eq_false, or_true, or_false, or_self, true_or]
   · exact ⟨0, by simp, fun _ => rfl⟩
-  · refine ⟨-i, by rw [hi]; push_cast; ring, ?_⟩
-    rintro (h | h)
-    · cases h
-    · rw [near h]; rfl
-  · refine ⟨i, by rw [hi]; push_cast; ring, ?_⟩
-    rintro (h | h)
-    · cases h
-    · exact near h
+  · exact ⟨0, by simp, fun _ => rfl⟩
+  · exact ⟨0, by simp, fun _ => rfl⟩
+  · exact ⟨0, by simp, fun _ => rfl⟩
+  · exact ⟨0, by simp, fun _ => rfl⟩
+  · exact ⟨i, by rw [hi]; ring, by simp⟩
+  · exact ⟨-i, by rw [hi]; push_cast; ring, by simp⟩
   · exact ⟨0, by simp, fun _ => rfl⟩
 
 /-- `vertoffset`: the height written is the same too, for two wraps, with or without `+over`, and for a wrap and none without `+over`. With
@@ -185,20 +185,17 @@ theorem z2_wrap_two_vertoffset (a : Gen.projections.affine.VertOffset ℝ) (hr :
     refine Or.inr ⟨_, k, j, rfl, ?_, ?_⟩
     · simp only [num_mul, num_add, hk, hj, bind, Except.bind, pure, Except.pure, Except.ok.injEq, Coord.mk.injEq, true_and, and_true]
       ring
-    · rintro (h | h)
-      · exact j0 (Or.inl h)
-      · exact j0 (Or.inr (r h))
+    · exact j0
 
 /-- The inverse of `vertoffset` with two wraps is one function, and so it is with a wrap and none without `+over`. -/
 theorem z2_wrap_two_vertoffset_inverse (a : Gen.projections.affine.VertOffset ℝ) (v w : Option ℝ) (c : Coord ℝ)
     (h : v.isSome = w.isSome ∨ a.frame.over = false) :
     Gen.projections.affine.VertOffset.inverse { a with frame := { a.frame with lon_wrap := v } } c =
       Gen.projections.affine.VertOffset.inverse { a with frame := { a.frame with lon_wrap := w } } c := by
-  have same (l : ℝ) (hl : v.isSome = w.isSome ∨ |l| < π + 1.0e-12) :
-      Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := v } } c.y l =
-        Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := w } } c.y l := by
+  have same (l : ℝ) : Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := v } } c.y l =
+      Gen.projections.affine.VertOffset.offset { a with frame := { a.frame with lon_wrap := w } } c.y l := by
     obtain ⟨j, hj, j0⟩ := offset_wrap a v w c.y l
-    rw [hj, j0 hl]; simp
+    rw [hj, j0 h]; simp
   obtain ⟨L, hL⟩ : ∃ L, L = (if ¬ a.frame.over = true then angle.adjlon (c.x - a.frame.lam0) else c.x - a.frame.lam0) := ⟨_, rfl⟩
   have out (o : Option ℝ) : Gen.projections.affine.VertOffset.inverse { a with frame := { a.frame with lon_wrap := o } } c =
       .ok ⟨(Gen.projections.affine.finish_angular a.frame L c.y).1, (Gen.projections.affine.finish_angular a.frame L c.y).2,
@@ -209,11 +206,6 @@ theorem z2_wrap_two_vertoffset_inverse (a : Gen.projections.affine.VertOffset �
     simp only [num_sub, num_mul]
     split_ifs <;> rfl
   rw [out v, out w, same L]
-  rcases h with h | h
-  · exact Or.inl h
-  · right
-    rw [hL, h, if_pos (by simp)]
-    exact angle.adjlon_range _
 
 /-- `unitconvert`. -/
 theorem z2_wrap_two_unitconvert (u : Gen.projections.conversions.UnitConvert ℝ) (v w : Option ℝ) (c : Coord ℝ) :

@@ -213,32 +213,48 @@ theorem z2_wrap_adjlon_names (l : ℝ) (n : ℤ) : ∃ k : ℤ, angle.adjlon (l 
     · linarith
     · exact_mod_cast h
 
-/-- The offset at two names of a longitude: the slope over `k` turns apart, `k` being 0 or 1 either way when there is a wrap. -/
-theorem z2_wrap_vertoffset_names (self : Gen.projections.affine.VertOffset ℝ) (phi lam : ℝ) (n : ℤ)
-    (h0 : self.frame.lon_wrap = none → n = 0) : ∃ k : ℤ,
-      self.offset phi (lam + 2 * π * n) = self.offset phi lam + self.slope_lon * self.nu0 * (2 * π * k) * cos phi ∧ |k| ≤ 1 ∧
-      (|angle.adjlon lam| < π - 1.0e-12 → k = 0) ∧ (n = 0 → k = 0) := by
-  by_cases hs : self.frame.lon_wrap.isSome = true
-  · obtain ⟨k, hk, k1, k2, k3⟩ := z2_wrap_adjlon_names lam n
-    refine ⟨k, ?_, k1, k2, k3⟩
-    unfold Gen.projections.affine.VertOffset.offset
-    simp only [hs, if_true, num_mul, num_add, num_sub, num_cos, hk]
-    ring
-  · have z := h0 (by simpa using hs)
-    subst z
-    exact ⟨0, by simp, by simp, fun _ => rfl, fun _ => rfl⟩
+/-- Two names of a longitude have one reduced name: the interval from `1e-12 - π` to `1e-12 + π` is one turn. -/
+theorem z2_wrap_one_name (l : ℝ) (n : ℤ) :
+    Gen.projections.affine.one_name (angle.adjlon (l + 2 * π * n)) = Gen.projections.affine.one_name (angle.adjlon l) := by
+  obtain ⟨k, hk, -, -, -⟩ := z2_wrap_adjlon_names l n
+  have r := abs_lt.mp (angle.adjlon_range l)
+  have s := abs_lt.mp (angle.adjlon_range (l + 2 * π * n))
+  have hp := pi_gt_three
+  have one (x : ℝ) (h1 : -(π + 1.0e-12) < x) (h2 : x < π + 1.0e-12) : ∃ j : ℤ, Gen.projections.affine.one_name x = x + 2 * π * j ∧
+      1.0e-12 - π ≤ Gen.projections.affine.one_name x ∧ Gen.projections.affine.one_name x < 1.0e-12 + π := by
+    unfold Gen.projections.affine.one_name
+    by_cases h : x < 1.0e-12 - π
+    · refine ⟨1, ?_, ?_, ?_⟩ <;> simp only [num_pi, num_sub, num_add, num_mul, Rs.tau, if_pos h] <;> norm_num at h h1 h2 ⊢ <;> linarith
+    · refine ⟨0, ?_, ?_, ?_⟩ <;> simp only [num_pi, num_sub, num_add, num_mul, Rs.tau, if_neg h] <;> norm_num at h h1 h2 ⊢ <;> linarith
+  obtain ⟨i, hi, i1, i2⟩ := one _ r.1 r.2
+  obtain ⟨j, hj, j1, j2⟩ := one _ s.1 s.2
+  have e : Gen.projections.affine.one_name (angle.adjlon (l + 2 * π * n)) = Gen.projections.affine.one_name (angle.adjlon l) +
+      2 * π * ((k + j - i : ℤ) : ℝ) := by rw [hj, hi, hk]; push_cast; ring
+  have z : k + j - i = 0 := by
+    rw [e] at j1 j2
+    have up : ((k + j - i : ℤ) : ℝ) < 1 := by nlinarith
+    have lo : (-1 : ℝ) < ((k + j - i : ℤ) : ℝ) := by nlinarith
+    have a1 : k + j - i < 1 := by exact_mod_cast up
+    have a2 : -1 < k + j - i := by exact_mod_cast lo
+    omega
+  rw [e, z]; simp
 
-/-- `vertoffset`, without any condition, `+over` or not: the point comes back with its longitude whole turns away, and its height off by the
-slope in longitude over `k` turns. `k` is -1, 0 or 1, and not 0 only when there is a wrap and the longitude from `+lon_0` is within `1e-12`
-rad of the opposite meridian; with `+over`, not even there when the longitude was in the turn of the wrap. -/
+/-- The offset is the same at two names of a longitude. Only with `+over` and no wrap are they two longitudes. -/
+theorem z2_wrap_vertoffset_names (self : Gen.projections.affine.VertOffset ℝ) (phi lam : ℝ) (n : ℤ)
+    (h0 : self.frame.lon_wrap = none → self.frame.over = true → n = 0) : self.offset phi (lam + 2 * π * n) = self.offset phi lam := by
+  by_cases hs : self.frame.lon_wrap.isSome = true ∨ ¬ self.frame.over = true
+  · unfold Gen.projections.affine.VertOffset.offset
+    simp only [hs, if_true, z2_wrap_one_name lam n]
+  · rw [not_or, not_not] at hs
+    have z := h0 (by simpa using hs.1) hs.2
+    subst z
+    simp
+
+/-- `vertoffset`, without any condition, `+over` or not: the point comes back, height included, with its longitude as `Z2WrapBack` says. -/
 theorem z2_wrap_vertoffset (self : Gen.projections.affine.VertOffset ℝ) (c q : Coord ℝ) (hr : self.frame.prepare = .Run)
     (hv : self.frame.vto_meter * self.frame.vfr_meter = 1) (ok : self.forward c = .ok q) :
-    ∃ lam phi d, ∃ k : ℤ, prepare_forward self.frame c.x c.y = .ok (lam, phi) ∧ self.inverse q = .ok d ∧
-      Z2WrapBack self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c { d with z := c.z } ∧
-      d.z = c.z - self.slope_lon * self.nu0 * (2 * π * k) * cos phi ∧ |k| ≤ 1 ∧
-      (|angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)| < π - 1.0e-12 → k = 0) ∧
-      (self.frame.over = true → Z2WrapInTurn self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c.x → k = 0) ∧
-      (self.frame.lon_wrap = none → k = 0) := by
+    ∃ lam phi d, prepare_forward self.frame c.x c.y = .ok (lam, phi) ∧ self.inverse q = .ok d ∧
+      Z2WrapBack self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c d := by
   unfold Gen.projections.affine.VertOffset.forward at ok
   obtain ⟨lam, phi, hp, ok⟩ := entered ok
   cases ok
@@ -255,50 +271,21 @@ theorem z2_wrap_vertoffset (self : Gen.projections.affine.VertOffset ℝ) (c q :
   have still := z2_wrap_still self.frame c self.frame.lam0 lam phi m hr hp (by simpa only [add_comm] using m0)
   have b := z2_wrap_frame_back self.frame c (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) lam phi n hr hp
     (fun ho h => by rw [n0 ho]; exact still ho h)
-  obtain ⟨k, hk, k1, k2, k3⟩ := z2_wrap_vertoffset_names self phi lam n (fun h => n1 (free h))
-  refine ⟨lam, phi, ⟨(finish_angular self.frame (lam + 2 * π * n) phi).1, (finish_angular self.frame (lam + 2 * π * n) phi).2,
-    c.z - self.slope_lon * self.nu0 * (2 * π * k) * cos phi, c.t⟩, k, hp, ?_, b, rfl, k1, fun h => ?_, fun ho h => ?_, fun h => k3 (n1 (free h))⟩
+  have hk := z2_wrap_vertoffset_names self phi lam n (fun h _ => n1 (free h))
+  refine ⟨lam, phi, ⟨(finish_angular self.frame (lam + 2 * π * n) phi).1, (finish_angular self.frame (lam + 2 * π * n) phi).2, c.z, c.t⟩,
+    hp, ?_, b⟩
   · unfold Gen.projections.affine.VertOffset.inverse
     simp only [num_mul, num_add, num_sub, hm]
     rw [show lam + self.frame.lam0 + 2 * π * m - self.frame.lam0 = lam + 2 * π * m by ring]
     have fin : ∀ l p, Gen.projections.affine.finish_angular self.frame l p = finish_angular self.frame l p := fun _ _ => rfl
     have z (o : ℝ) : self.frame.vto_meter * (self.frame.vfr_meter * (c.z + o + self.frame.z0)) - self.frame.z0 = c.z + o := by
       rw [← mul_assoc, hv, one_mul, add_sub_cancel_right]
-    have off : c.z + self.offset phi lam - self.offset phi (lam + 2 * π * n) = c.z - self.slope_lon * self.nu0 * (2 * π * k) * cos phi := by
-      rw [hk]; ring
+    have off : c.z + self.offset phi lam - self.offset phi (lam + 2 * π * n) = c.z := by rw [hk]; ring
     by_cases ho : self.frame.over = true
     · simp only [ho, not_true_eq_false, if_false] at hn ⊢
       simp only [hn, z, off, fin]; rfl
     · have ho' : self.frame.over = false := by simpa using ho
       simp only [ho', Bool.false_eq_true, not_false_eq_true, if_true] at hn ⊢
       simp only [hn, z, off, fin]; rfl
-  · apply k2
-    have e := angle.adjlon_add_turns _ u h
-    obtain ⟨i, hi⟩ := angle.adjlon_congr (c.x - self.frame.from_greenwich - self.frame.lam0)
-    have same : angle.adjlon lam = angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0) := by
-      rw [← angle.adjlon_add_turns _ (i + u) h, hu]
-      congr 1
-      rw [hi]; push_cast; ring
-    rw [same]; exact h
-  · exact k3 (by rw [n0 ho]; exact still ho h)
-
-/-- Hence the whole point of `vertoffset`, height included, with or without `+over`, when there is no slope in longitude, no wrap, or a
-longitude farther than `1e-12` rad from the meridian opposite to `+lon_0`. -/
-theorem z2_wrap_vertoffset_back (self : Gen.projections.affine.VertOffset ℝ) (c q : Coord ℝ) (hr : self.frame.prepare = .Run)
-    (hv : self.frame.vto_meter * self.frame.vfr_meter = 1)
-    (hs : self.slope_lon = 0 ∨ self.frame.lon_wrap = none ∨
-      |angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)| < π - 1.0e-12 ∨
-      (self.frame.over = true ∧ Z2WrapInTurn self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c.x))
-    (ok : self.forward c = .ok q) :
-    ∃ d, self.inverse q = .ok d ∧
-      Z2WrapBack self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c d := by
-  obtain ⟨lam, phi, d, k, hp, hi, b, hz, -, k1, k2, k3⟩ := z2_wrap_vertoffset self c q hr hv ok
-  refine ⟨d, hi, b.turns, b.range, b.exact, b.lat, ?_, b.time⟩
-  rw [hz]
-  rcases hs with h | h | h | ⟨ho, h⟩
-  · rw [h]; ring
-  · rw [k3 h]; simp
-  · rw [k1 h]; simp
-  · rw [k2 ho h]; simp
 
 end ProjModel

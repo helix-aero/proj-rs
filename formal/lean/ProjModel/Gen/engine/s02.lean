@@ -21,12 +21,18 @@ structure Gen.engine.Operation (α : Type) where
   name : String
   context : Gen.context.Context
   parameters : (Array Gen.engine.ParamUse)
+  reads_height : Bool
 deriving Inhabited
 
-@[nospecialize] def Gen.engine.Operation.forward {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.engine.Operation.refuse_no_place {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError Unit) :=
+  (Gen.engine.refuse_infinite (α := α)) ({ coord with z := if self.reads_height = true then coord.z else (0.0 : α) } : (Gen.engine.Coord α))
+
+@[nospecialize] def Gen.engine.Operation.forward {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  let t'1 ← Gen.engine.Operation.refuse_no_place (α := α) self coord
   self.step.forward coord
 
-@[nospecialize] def Gen.engine.Operation.inverse {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) :=
+@[nospecialize] def Gen.engine.Operation.inverse {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
+  let t'1 ← Gen.engine.Operation.refuse_no_place (α := α) self coord
   self.step.inverse coord
 
 @[nospecialize] def Gen.engine.Operation.parameters' {α : Type} [Num α] (self : (Gen.engine.Operation α)) : (Array Gen.engine.ParamUse) :=
@@ -35,20 +41,33 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Operation.unit_projection {α : Type} [Num α] (self : (Gen.engine.Operation α)) : (Option (Gen.engine.UnitProjection α)) :=
   self.step.unit_projection
 
+@[nospecialize] def Gen.engine.Operation.refuse_no_places {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : (Array (Option Gen.engine.TransformError)) := Id.run do
+  let mut failed := failed
+  for t'2 in Rs.rangeI 0 (Rs.imin (Int.ofNat coords.size) (Int.ofNat failed.size)) do
+    let coord := Rs.idx coords t'2
+    let t'5 := t'2
+    if (Rs.idx failed t'5).isNone = true then
+      failed := Rs.setIdx failed t'5 (Rs.errOf (Gen.engine.Operation.refuse_no_place (α := α) self coord))
+  return failed
+
 @[nospecialize] def Gen.engine.Operation.forward_batch {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
-  let (t'2, t'3) := self.step.forward_batch coords failed
-  coords := t'2
-  failed := t'3
+  let t'2 := Gen.engine.Operation.refuse_no_places (α := α) self coords failed
+  failed := t'2
+  let (t'4, t'5) := self.step.forward_batch coords failed
+  coords := t'4
+  failed := t'5
   return (coords, failed)
 
 @[nospecialize] def Gen.engine.Operation.inverse_batch {α : Type} [Num α] (self : (Gen.engine.Operation α)) (coords : (Array (Gen.engine.Coord α))) (failed : (Array (Option Gen.engine.TransformError))) : ((Array (Gen.engine.Coord α)) × (Array (Option Gen.engine.TransformError))) := Id.run do
   let mut coords := coords
   let mut failed := failed
-  let (t'2, t'3) := self.step.inverse_batch coords failed
-  coords := t'2
-  failed := t'3
+  let t'2 := Gen.engine.Operation.refuse_no_places (α := α) self coords failed
+  failed := t'2
+  let (t'4, t'5) := self.step.inverse_batch coords failed
+  coords := t'4
+  failed := t'5
   return (coords, failed)
 
 @[nospecialize] def Gen.engine.Operation.angular_input {α : Type} [Num α] (self : (Gen.engine.Operation α)) (inverse : Bool) : Bool :=

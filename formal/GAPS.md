@@ -7,7 +7,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 
 | | All | Checked by Kani or Verus |
 |---|---|---|
-| Functions of `src/` | 6311 | 1207 (761 Kani, 533 Verus) |
+| Functions of `src/` | 6315 | 1213 (767 Kani, 533 Verus) |
 | Indices that a test of the length, or a search in the text, keeps inside (`sites.tsv`) | 977 | 977 |
 | Columns read from an SQL answer: the query gives them (`columns.tsv`) | 479 | 479 |
 | Functions with another index that can leave its array | 239 | 239 |
@@ -19,7 +19,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | Functions with a loop without a fixed count | 156 | 151 |
 | … the others, read one by one: what ends each is in `loops.tsv` | 5 | 0 |
 
-385 lines of Kani harnesses, 301 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
+387 lines of Kani harnesses, 301 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
 
 | File | Functions | Checked | With an index | Checked | With integers | Checked | With a loop | Checked |
 |---|---|---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/crs_text.rs` | 56 | 21 | 7 | 7 | 14 | 14 | 10 | 10 |
 | `src/dms.rs` | 16 | 7 | 3 | 3 | 4 | 4 | 3 | 3 |
 | `src/ellipsoid.rs` | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/engine.rs` | 229 | 43 | 9 | 9 | 4 | 4 | 2 | 2 |
+| `src/engine.rs` | 232 | 49 | 9 | 9 | 4 | 4 | 2 | 2 |
 | `src/fmath.rs` | 7 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/geodesic.rs` | 89 | 26 | 9 | 9 | 19 | 19 | 2 | 2 |
 | `src/gie.rs` | 20 | 5 | 2 | 2 | 2 | 2 | 2 | 2 |
@@ -98,7 +98,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/adams.rs` | 12 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/aea.rs` | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/aeqd.rs` | 9 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/projections/affine.rs` | 27 | 13 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/projections/affine.rs` | 28 | 13 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/airocean.rs` | 12 | 10 | 1 | 1 | 0 | 0 | 0 | 0 |
 | `src/projections/airy.rs` | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/axisswap.rs` | 9 | 3 | 3 | 3 | 1 | 1 | 0 | 0 |

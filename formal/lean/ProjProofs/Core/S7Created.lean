@@ -34,7 +34,7 @@ theorem s7_created_deep (n : ℕ) : ∀ (definition : String) (datum : DatumMode
       obtain ⟨-, h⟩ := refused h
       have last : ∀ (params : Params) (step : Except CreateError (Step α)),
           (step >>= fun step => pure (Operation.mk step ((params.text (α := α) "proj").getD "") (Gen.context.Context.new (α := α))
-            (params.listing (α := α)))) = .ok op → Lists op := by
+            (params.listing (α := α)) (reads_height (α := α) ((params.text (α := α) "proj").getD "")))) = .ok op → Lists op := by
         intro params step h
         obtain ⟨_, -, h⟩ := bind_ok h
         cases h

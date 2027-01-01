@@ -863,7 +863,7 @@ src/engine.rs	engine::NativeProjected::inverse	fn	13	translated
 src/engine.rs	engine::NativeProjected::new	fn	7	translated	
 src/engine.rs	engine::NativeProjected::output_kind	fn	3	translated	
 src/engine.rs	engine::NativeProjected::output_to_metre	fn	3	translated	
-src/engine.rs	engine::Operation	struct	11	translated	
+src/engine.rs	engine::Operation	struct	12	translated	
 src/engine.rs	engine::Operation::angular_input	fn	9	translated	
 src/engine.rs	engine::Operation::angular_output	fn	9	translated	
 src/engine.rs	engine::Operation::computes_height	fn	6	translated	
@@ -873,21 +873,23 @@ src/engine.rs	engine::Operation::create_keeping_unknown	fn	10	translated
 src/engine.rs	engine::Operation::create_over	fn	7	translated	
 src/engine.rs	engine::Operation::create_projection	fn	18	translated	
 src/engine.rs	engine::Operation::create_projection_keeping_unknown	fn	14	translated	
-src/engine.rs	engine::Operation::create_with	fn	73	translated	what engine.Params.flag leaves is not kept
+src/engine.rs	engine::Operation::create_with	fn	78	translated	what engine.Params.flag leaves is not kept
 src/engine.rs	engine::Operation::degree_output	fn	9	translated	
 src/engine.rs	engine::Operation::distance_ellipsoid	fn	5	translated	
 src/gie_api.rs	engine::Operation::factors	fn	18	translated	
 src/gie_api.rs	engine::Operation::factors_in_metres	fn	22	translated	
 src/engine.rs	engine::Operation::failure_message	fn	16	translated	
 src/engine.rs	engine::Operation::fmt	fn	3	translated	
-src/engine.rs	engine::Operation::forward	fn	8	translated	
-src/engine.rs	engine::Operation::forward_batch	fn	8	translated	
+src/engine.rs	engine::Operation::forward	fn	9	translated	
+src/engine.rs	engine::Operation::forward_batch	fn	9	translated	
 src/engine.rs	engine::Operation::has_inverse	fn	6	translated	
-src/engine.rs	engine::Operation::inverse	fn	8	translated	
-src/engine.rs	engine::Operation::inverse_batch	fn	8	translated	
+src/engine.rs	engine::Operation::inverse	fn	9	translated	
+src/engine.rs	engine::Operation::inverse_batch	fn	9	translated	
 src/engine.rs	engine::Operation::lower_gpu	fn	9	translated	
 src/engine.rs	engine::Operation::output_to_metre	fn	4	translated	
 src/engine.rs	engine::Operation::parameters	fn	6	translated	
+src/engine.rs	engine::Operation::refuse_no_place	fn	8	translated	
+src/engine.rs	engine::Operation::refuse_no_places	fn	7	translated	
 src/gie_api.rs	engine::Operation::roundtrip	fn	48	translated	
 src/engine.rs	engine::Operation::set_context	fn	6	translated	
 src/gie_api.rs	engine::Operation::transform_array	fn	42	translated	panic
@@ -1020,6 +1022,7 @@ src/engine.rs	engine::prepare_forward	fn	30	translated
 src/engine.rs	engine::prepare_params	fn	5	translated	
 src/engine.rs	engine::prime_meridian	fn	27	translated	
 src/engine.rs	engine::proj_number	fn	58	translated	fuel
+src/engine.rs	engine::reads_height	fn	4	translated	
 src/engine.rs	engine::refuse_infinite	fn	7	translated	
 src/engine.rs	engine::shape_es	fn	40	translated	
 src/engine.rs	engine::shape_in_range	fn	9	translated	
@@ -6281,6 +6284,7 @@ src/projections/affine.rs	projections::affine::extra_keys	fn	8	translated
 src/projections/affine.rs	projections::affine::finish_angular	fn	11	translated	
 src/projections/affine.rs	projections::affine::geogoffset_from	fn	15	translated	
 src/projections/affine.rs	projections::affine::inverse_coeffs	fn	37	translated	
+src/projections/affine.rs	projections::affine::one_name	fn	8	translated	
 src/projections/affine.rs	projections::affine::term	fn	3	translated	
 src/projections/affine.rs	projections::affine::vertoffset_from	fn	13	translated	
 src/projections/airocean.rs	projections::airocean::AIR_FACES	const	393	translated	

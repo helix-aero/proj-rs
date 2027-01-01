@@ -27,6 +27,9 @@ structure Gen.projections.affine.Offsets (α : Type) where
   t : α
 deriving Inhabited
 
+@[nospecialize] def Gen.projections.affine.one_name {α : Type} [Num α] (lam : α) : α :=
+  if lam < ((1.0e-12 : α) - (Num.pi : α)) then (lam + (Rs.tau : α)) else lam
+
 @[nospecialize] def Gen.projections.affine.Coeffs.identity {α : Type} [Num α] : (Gen.projections.affine.Coeffs α) :=
   ({ s11 := (1.0 : α), s12 := (0.0 : α), s13 := (0.0 : α), s21 := (0.0 : α), s22 := (1.0 : α), s23 := (0.0 : α), s31 := (0.0 : α), s32 := (0.0 : α), s33 := (1.0 : α), tscale := (1.0 : α) } : (Gen.projections.affine.Coeffs α))
 

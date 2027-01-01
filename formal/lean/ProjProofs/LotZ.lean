@@ -20,9 +20,13 @@ import ProjProofs.Projections.Z2WrapSteps
 import ProjProofs.Core.Z3Frame
 import ProjProofs.Core.Z3Latitude
 import ProjProofs.Core.Z3Pipelines
+import ProjProofs.Projections.Z4Azimuthal
+import ProjProofs.Projections.Z4Cone
+import ProjProofs.Projections.Z4Kernel
+import ProjProofs.Projections.Z4Sinu
+import ProjProofs.Projections.Z4Tmerc
 import ProjProofs.Projections.Z3Azimuthal
 import ProjProofs.Projections.Z3Built
-import ProjProofs.Projections.Z3Edge
 import ProjProofs.Projections.Z3FinalAitoff
 import ProjProofs.Projections.Z3FinalCone
 import ProjProofs.Projections.Z3FinalMerc

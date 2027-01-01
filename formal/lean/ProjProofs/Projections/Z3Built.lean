@@ -50,17 +50,11 @@ theorem z3_geoc_built_forth (params p : Params) (f : Frame ℝ) (st : Step ℝ) 
   obtain ⟨c, r, a1, a2, a3, -, a5⟩ := z3_geoc_forth ⟨f⟩ q h1 (by rw [mul_comm]; exact h2) g0 g1 h3 h4 hy hx
   exact ⟨c, r, a1, a2, a3, a5⟩
 
-/-- `+proj=vertoffset`, without any condition: the height itself, or off by one turn of the slope in longitude, only with a wrap and within
-`1e-12` rad of the meridian opposite to `+lon_0`. -/
+/-- `+proj=vertoffset`, without any condition, height included. -/
 theorem z3_vertoffset_built (params p : Params) (f : Frame ℝ) (v : Gen.projections.affine.VertOffset ℝ)
     (hf : Frame.from_params params = .ok f) (hb : Gen.projections.affine.vertoffset_from p f = .ok v) (c q : Coord ℝ)
     (ok : v.toStep.forward c = .ok q) :
-    ∃ lam phi d, prepare_forward f c.x c.y = .ok (lam, phi) ∧ v.toStep.inverse q = .ok d ∧
-      Z3Back f (f.lam0 - f.from_greenwich - f.lam0) c { d with z := c.z } ∧
-      (d.z = c.z ∨
-        (|d.z - c.z| = 2 * π * |v.slope_lon * v.nu0 * cos phi| ∧ f.lon_wrap ≠ none ∧
-          π - 1.0e-12 ≤ |angle.adjlon (c.x - f.from_greenwich - f.lam0)| ∧
-          |angle.adjlon (c.x - f.from_greenwich - f.lam0)| < π + 1.0e-12)) := by
+    ∃ d, v.toStep.inverse q = .ok d ∧ Z3Back f (f.lam0 - f.from_greenwich - f.lam0) c d := by
   obtain ⟨h1, h2, -⟩ := z2_wrap_frame_built params f hf
   obtain ⟨rfl, -⟩ := Gen.projections.affine.vertoffset_from_spec p f v hb
   exact z3_vertoffset v c q h1 h2 ok
