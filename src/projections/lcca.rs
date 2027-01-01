@@ -7,6 +7,7 @@
 #![allow(clippy::pedantic, reason = "the radius iteration follows lcca.cpp")]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 
 const DEL_TOL: f64 = 1e-12;
@@ -92,7 +93,7 @@ impl Kernel for Lcca {
         if !converged {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((lam, self.meridian.inverse(distance + self.m0)))
+        on_globe(lam, self.meridian.inverse(distance + self.m0))
     }
 }
 

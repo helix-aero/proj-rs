@@ -76,14 +76,8 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.simple.Crast.forward {α : Type} [Num α] (self : Gen.projections.simple.Crast) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XM : α := (0.97720502380583984317 : α); let YM : α := (3.06998012383946546542 : α); let THIRD : α := (0.333333333333333333 : α); let reduced := phi * THIRD; .ok ((XM * lam) * (((2.0 : α) * (Num.cos (reduced + reduced))) - (1.0 : α)), YM * (Num.sin reduced)))
 
-@[nospecialize] def Gen.projections.simple.Crast.inverse {α : Type} [Num α] (self : Gen.projections.simple.Crast) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let RXM : α := (1.02332670794648848847 : α); let RYM : α := (0.32573500793527994772 : α); let THIRD : α := (0.333333333333333333 : α); let phi := (3.0 : α) * (Num.asin (y * RYM)); .ok ((x * RXM) / (((2.0 : α) * (Num.cos ((phi + phi) * THIRD))) - (1.0 : α)), phi))
-
 @[nospecialize] def Gen.projections.simple.Eck1.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let FC : α := (0.92131773192356127802 : α); let RP : α := (0.31830988618379067154 : α); .ok ((FC * lam) * ((1.0 : α) - (RP * (Num.abs phi))), FC * phi))
-
-@[nospecialize] def Gen.projections.simple.Eck1.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck1) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let FC : α := (0.92131773192356127802 : α); let RP : α := (0.31830988618379067154 : α); let phi := y / FC; .ok (x / (FC * ((1.0 : α) - (RP * (Num.abs phi)))), phi))
 
 @[nospecialize] def Gen.projections.simple.Eck2.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck2) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let FXC : α := (0.46065886596178063902 : α)
@@ -163,67 +157,20 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.simple.Eck5.forward {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XF : α := (0.44101277172455148219 : α); let YF : α := (0.88202554344910296438 : α); .ok ((XF * ((1.0 : α) + (Num.cos phi))) * lam, YF * phi))
 
-@[nospecialize] def Gen.projections.simple.Eck5.inverse {α : Type} [Num α] (self : Gen.projections.simple.Eck5) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let RXF : α := (2.26750802723822639137 : α); let RYF : α := (1.13375401361911319568 : α); let phi := RYF * y; .ok ((RXF * x) / ((1.0 : α) + (Num.cos phi)), phi))
-
 @[nospecialize] def Gen.projections.simple.EckFamily.forward {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok ((self.cx * lam) * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi)))), self.cy * phi)
-
-@[nospecialize] def Gen.projections.simple.EckFamily.inverse {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let phi := y / self.cy
-  let denom := self.cx * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi))))
-  if Num.eq denom (0.0 : α) then
-    throw Gen.engine.TransformError.OutsideDomain
-  return (x / denom, phi)
 
 @[nospecialize] def Gen.projections.simple.Fahey.forward {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.tan ((0.5 : α) * phi); .ok (((0.819152 : α) * lam) * ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - (t * t))), (1.819152 : α) * t))
 
-@[nospecialize] def Gen.projections.simple.Fahey.inverse {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let TOL : α := (1.0e-6 : α); let t := y / (1.819152 : α); let phi := (2.0 : α) * (Num.atan t); let remain := (1.0 : α) - (t * t); let lam := if (Num.abs remain) < TOL then (0.0 : α) else (x / ((0.819152 : α) * (Num.sqrt remain))); .ok (lam, phi))
-
 @[nospecialize] def Gen.projections.simple.FoucS.forward {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.cos phi; .ok ((lam * t) / (self.n + (self.n1 * t)), (self.n * phi) + (self.n1 * (Num.sin phi))))
-
-@[nospecialize] def Gen.projections.simple.FoucS.inverse {α : Type} [Num α] (self : (Gen.projections.simple.FoucS α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut t'1 : α := default
-  if Num.eq self.n (0.0 : α) then
-    let t'2 ← (Gen.projections.simple.asin_proj (α := α)) y
-    t'1 := t'2
-  else
-    let mut phi := y
-    let mut left := (10 : Int)
-    let mut converged := false
-    for _ in [0:Rs.loopFuel] do
-      if ¬ (left > (0 : Int)) then break
-      left := left - (1 : Int)
-      let step := (((self.n * phi) + (self.n1 * (Num.sin phi))) - y) / (self.n + (self.n1 * (Num.cos phi)))
-      phi := phi - step
-      if (Num.abs step) < (1.0e-7 : α) then
-        converged := true
-        break
-    if ¬ (converged = true) then
-      if y < (0.0 : α) then
-        t'1 := -(Rs.fracPi2 : α)
-      else
-        t'1 := (Rs.fracPi2 : α)
-    else
-      t'1 := phi
-  let phi := t'1
-  let v := Num.cos phi
-  return ((x * (self.n + (self.n1 * v))) / v, phi)
 
 @[nospecialize] def Gen.projections.simple.Gall.forward {α : Type} [Num α] (self : Gen.projections.simple.Gall) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let XF : α := (0.70710678118654752440 : α); let YF : α := (1.70710678118654752440 : α); .ok (XF * lam, YF * (Num.tan ((0.5 : α) * phi))))
 
-@[nospecialize] def Gen.projections.simple.Gall.inverse {α : Type} [Num α] (self : Gen.projections.simple.Gall) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let RXF : α := (1.41421356237309504880 : α); let RYF : α := (0.58578643762690495119 : α); .ok (RXF * x, (2.0 : α) * (Num.atan (y * RYF))))
-
 @[nospecialize] def Gen.projections.simple.Mill.forward {α : Type} [Num α] (self : Gen.projections.simple.Mill) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (lam, (Num.ln (Num.tan ((Rs.fracPi4 : α) + (phi * (0.4 : α))))) * (1.25 : α))
-
-@[nospecialize] def Gen.projections.simple.Mill.inverse {α : Type} [Num α] (self : Gen.projections.simple.Mill) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  .ok (x, (2.5 : α) * ((Num.atan (Num.exp ((0.8 : α) * y))) - (Rs.fracPi4 : α)))
 
 @[nospecialize] def Gen.projections.simple.Tcc.forward {α : Type} [Num α] (self : Gen.projections.simple.Tcc) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let b := (Num.cos phi) * (Num.sin lam)
@@ -255,26 +202,10 @@ namespace ProjModel
   let phi'2 := t'1
   return ((C_X * lam) * (Num.cos phi'2), C_Y * phi'2)
 
-@[nospecialize] def Gen.projections.simple.Wag2.inverse {α : Type} [Num α] (self : Gen.projections.simple.Wag2) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let C_X : α := (0.92483 : α)
-  let C_Y : α := (1.38725 : α)
-  let C_P1 : α := (0.88022 : α)
-  let C_P2 : α := (0.88550 : α)
-  let phi := y / C_Y
-  let lam := x / (C_X * (Num.cos phi))
-  let t'1 ← (Gen.projections.simple.asin_proj (α := α)) ((Num.sin phi) / C_P1)
-  return (lam, t'1 / C_P2)
-
 @[nospecialize] def Gen.projections.simple.Wag3.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let TWOTHIRD : α := (0.6666666666666666666667 : α); .ok ((self.cx * lam) * (Num.cos (TWOTHIRD * phi)), phi))
 
-@[nospecialize] def Gen.projections.simple.Wag3.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wag3 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let TWOTHIRD : α := (0.6666666666666666666667 : α); .ok (x / (self.cx * (Num.cos (TWOTHIRD * y))), y))
-
 @[nospecialize] def Gen.projections.simple.Wink1.forward {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((0.5 : α) * lam) * (self.cosphi1 + (Num.cos phi)), phi)
-
-@[nospecialize] def Gen.projections.simple.Wink1.inverse {α : Type} [Num α] (self : (Gen.projections.simple.Wink1 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  .ok (((2.0 : α) * x) / (self.cosphi1 + (Num.cos y)), y)
 
 end ProjModel

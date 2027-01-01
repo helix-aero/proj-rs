@@ -1,5 +1,6 @@
 import ProjProofs.Core.Projmath
 import ProjModel.Gen.projections.lcca.s01
+import ProjModel.Gen.projections.lcca.s02
 
 /-! # `lcca`: a cone whose two scales part with the cube of the distance to the standard parallel -/
 

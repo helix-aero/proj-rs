@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasB
 import ProjProofs.LemmasC
 import ProjModel.Gen.projections.labrd.s02
@@ -78,7 +79,7 @@ theorem Labrd.forward_originE7 (o : Labrd ℝ) (hp : |o.p0s| < π / 2) (hs : o.c
   simp only [hps, sub_self, mul_zero, zero_mul, add_zero, zero_add, sub_zero]
 
 /-- The inverse gives `(0, 0)` back as `(0, lat_0)` exactly. -/
-theorem Labrd.inverse_originE7 (o : Labrd ℝ) (hp : |o.p0s| < π / 2) (hs : o.c_shift = shiftE7 o) :
+theorem Labrd.inverse_originE7 (o : Labrd ℝ) (hp : |o.p0s| < π / 2) (hg : |o.phi0| ≤ π / 2) (hs : o.c_shift = shiftE7 o) :
     Labrd.inverse o 0 0 = .ok (0, o.phi0) := by
   obtain ⟨l, u⟩ := abs_lt.mp hp
   have ht : 0 < tan (π / 4 + 1 / 2 * o.p0s) :=
@@ -99,6 +100,7 @@ theorem Labrd.inverse_originE7 (o : Labrd ℝ) (hp : |o.p0s| < π / 2) (hs : o.c
   simp only [mul_zero, zero_mul, add_zero, zero_add, sub_zero, zero_div, neg_zero,
     show o.p0s + o.phi0 - o.p0s = o.phi0 by ring, hr, ← Array.forIn_toList, Array.toList_append,
     List.cons_append, List.nil_append, List.forIn_cons, hps, if_pos he, bind, pure, Id.run, Except.bind, Except.pure]
+  exact globe.on_globe_ok hg rfl rfl
 
 /-- The first stage of the inverse is the complex polynomial `w + c w³ + 3c² w⁵`, `c = ca - i cb`; the rest of the
 inverse is that of the projection without azimuth terms. -/

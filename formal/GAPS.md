@@ -7,7 +7,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 
 | | All | Checked by Kani or Verus |
 |---|---|---|
-| Functions of `src/` | 6313 | 1214 (767 Kani, 534 Verus) |
+| Functions of `src/` | 6314 | 1215 (768 Kani, 534 Verus) |
 | Indices that a test of the length, or a search in the text, keeps inside (`sites.tsv`) | 979 | 979 |
 | Columns read from an SQL answer: the query gives them (`columns.tsv`) | 479 | 479 |
 | Functions with another index that can leave its array | 240 | 240 |
@@ -19,7 +19,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | Functions with a loop without a fixed count | 156 | 151 |
 | … the others, read one by one: what ends each is in `loops.tsv` | 5 | 0 |
 
-387 lines of Kani harnesses, 302 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
+388 lines of Kani harnesses, 302 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
 
 | File | Functions | Checked | With an index | Checked | With integers | Checked | With a loop | Checked |
 |---|---|---|---|---|---|---|---|---|
@@ -121,6 +121,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/framed.rs` | 12 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/generic_inverse.rs` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/geos.rs` | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/projections/globe.rs` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/gnom.rs` | 6 | 3 | 0 | 0 | 0 | 0 | 1 | 1 |
 | `src/projections/gridshift/geotiff/coded.rs` | 6 | 4 | 0 | 0 | 1 | 1 | 0 | 0 |
 | `src/projections/gridshift/geotiff/gdal.rs` | 3 | 2 | 1 | 1 | 1 | 1 | 1 | 1 |

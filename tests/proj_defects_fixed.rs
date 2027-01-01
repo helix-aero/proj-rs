@@ -3,6 +3,7 @@
 //! is the origin, an equal-area map keeps areas), a published example, or a formula computed apart.
 
 use proj_rs::{Operation, StepError, Xyzt};
+use std::f64::consts::FRAC_PI_2;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -1284,6 +1285,132 @@ fn an_infinite_coordinate_is_no_place_for_any_operation() {
             }
         }
     }
+}
+
+/// PROJ gives a latitude of 1718 degrees for `0 30` in `eqc` on the unit sphere, without an error, and its own forward refuses it.
+/// 42 of its projections have such answers.
+#[test]
+fn an_inverse_gives_a_latitude_or_refuses() {
+    let two = "+lat_1=40 +lat_2=50";
+    let with = [
+        ("aitoff", ""),
+        ("bonne", "+lat_1=45"),
+        ("cass", "+lat_0=10"),
+        ("ccon", "+lat_1=45"),
+        ("cea", ""),
+        ("collg", ""),
+        ("col_urban", ""),
+        ("comill", ""),
+        ("crast", ""),
+        ("eck1", ""),
+        ("eck2", ""),
+        ("eck3", ""),
+        ("eck4", ""),
+        ("eck5", ""),
+        ("eck6", ""),
+        ("eqc", ""),
+        ("eqc", "+lat_ts=30"),
+        ("eqdc", two),
+        ("eqearth", ""),
+        ("euler", two),
+        ("fahey", ""),
+        ("fouc", ""),
+        ("fouc_s", "+n=0.5"),
+        ("gall", ""),
+        ("gn_sinu", "+m=2 +n=3"),
+        ("goode", ""),
+        ("hatano", ""),
+        ("igh", ""),
+        ("imw_p", two),
+        ("kav5", ""),
+        ("kav7", ""),
+        ("labrd", "+lat_0=-18 +azi=18"),
+        ("laea", ""),
+        ("lcca", "+lat_0=45"),
+        ("loxim", "+lat_1=40"),
+        ("mbt_fps", ""),
+        ("mbt_s", ""),
+        ("mbtfpp", ""),
+        ("mbtfpq", ""),
+        ("mbtfps", ""),
+        ("mill", ""),
+        ("moll", ""),
+        ("murd1", two),
+        ("murd2", two),
+        ("murd3", two),
+        ("natearth", ""),
+        ("natearth2", ""),
+        ("nell", ""),
+        ("nell_h", ""),
+        ("ob_tran", "+o_proj=mill +o_lat_p=40 +o_lon_p=10"),
+        ("patterson", ""),
+        ("pconic", two),
+        ("poly", ""),
+        ("putp1", ""),
+        ("putp2", ""),
+        ("putp3", ""),
+        ("putp3p", ""),
+        ("putp4p", ""),
+        ("putp5", ""),
+        ("putp5p", ""),
+        ("putp6", ""),
+        ("putp6p", ""),
+        ("qua_aut", ""),
+        ("robin", ""),
+        ("rouss", ""),
+        ("sinu", ""),
+        ("sterea", "+lat_0=45"),
+        ("times", ""),
+        ("tissot", two),
+        ("tmerc", ""),
+        ("tobmerc", ""),
+        ("urmfps", "+n=0.5"),
+        ("vandg", ""),
+        ("vitk1", two),
+        ("wag1", ""),
+        ("wag2", ""),
+        ("wag3", ""),
+        ("wag4", ""),
+        ("wag5", ""),
+        ("wag6", ""),
+        ("weren", ""),
+        ("wink1", "+lat_ts=30"),
+        ("wink2", "+lat_1=30"),
+        ("wintri", ""),
+    ];
+    for (name, keys) in with {
+        for figure in ["+R=1", "+a=1 +rf=298.25"] {
+            let Ok(step) = Operation::create(&format!("+proj={name} {keys} {figure}")) else {
+                continue;
+            };
+            let mut answers = 0;
+            for column in -12..=12 {
+                for row in -60..=60 {
+                    let point = Xyzt::xy(0.25 * f64::from(column), 0.1 * f64::from(row) + 0.003);
+                    if let Ok(back) = step.inverse(point) {
+                        answers += 1;
+                        assert!(
+                            back.y.is_nan() || back.y.abs() <= FRAC_PI_2,
+                            "{name} {figure} {point:?}: {back:?}"
+                        );
+                    }
+                }
+            }
+            assert!(answers > 0, "{name} {figure}");
+        }
+    }
+}
+
+/// Six millimetres beyond the pole is the pole: a height of a map rounded to the centimetre.
+#[test]
+fn the_edge_of_the_map_is_the_pole() {
+    let step = Operation::create("+proj=eqc +ellps=sphere +a=6378137 +b=6378137").expect("eqc");
+    let pole = step.inverse(Xyzt::xy(0.0, 10_018_754.18)).err();
+    assert!(pole.is_some(), "8.6 mm beyond");
+    let pole = step
+        .inverse(Xyzt::xy(0.0, 10_018_754.175))
+        .expect("3.6 mm beyond");
+    assert_eq!(pole.y, FRAC_PI_2);
 }
 
 /// `HUGE_VAL` is a missing height: units and axes pass it on, as `skip_fwd_prepare` lets them.

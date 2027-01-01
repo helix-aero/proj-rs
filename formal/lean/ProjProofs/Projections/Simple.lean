@@ -1,5 +1,7 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.simple.s01
+import ProjModel.Gen.projections.simple.s02
 
 /-! # `simple`: the pseudocylindrical and cylindrical projections in closed form -/
 
@@ -131,7 +133,7 @@ theorem Eck1.round_trip (self : Eck1) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
   unfold Eck1.inverse
   simp only [num_abs]
   rw [mul_div_cancel_left₀ _ (by norm_num)]
-  congr 2; field_simp
+  refine globe.on_globe_ok h ?_ rfl; field_simp
 
 theorem Mill.round_trip (self : Mill) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
     (ok : Mill.forward self lam phi = .ok (x, y)) : Mill.inverse self x y = .ok (lam, phi) := by
@@ -143,7 +145,7 @@ theorem Mill.round_trip (self : Mill) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
   have e : (0.8 : ℝ) * (log (tan (π / 4.0 + phi * 0.4)) * 1.25) = log (tan (π / 4.0 + phi * 0.4)) := by
     norm_num; ring
   rw [e, exp_log, arctan_tan]
-  · congr 2; norm_num; ring
+  · refine globe.on_globe_ok h rfl ?_; norm_num; ring
   · norm_num; linarith
   · norm_num; linarith
   · apply tan_pos_of_pos_of_lt_pi_div_two <;> norm_num <;> linarith
@@ -166,7 +168,7 @@ theorem Wag2.round_trip (self : Wag2) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
     aasin_of_le_one (abs_sin_le_one _)]
   simp only [mapError_ok, ok_bind, pure_ok]
   rw [arcsin_sin_abs, mul_div_cancel_left₀ _ (by norm_num)]
-  · congr 2; field_simp
+  · refine globe.on_globe_ok h ?_ rfl; field_simp
   · rw [abs_mul]; norm_num [abs_of_pos]; linarith [abs_nonneg phi]
 
 theorem Wag3.round_trip (self : Wag3 ℝ) (lam phi x y : ℝ) (hc : self.cx ≠ 0) (h : |phi| ≤ π / 2)
@@ -176,14 +178,14 @@ theorem Wag3.round_trip (self : Wag3 ℝ) (lam phi x y : ℝ) (hc : self.cx ≠ 
     apply cos_pos_of_abs; rw [abs_mul]; norm_num [abs_of_pos]; linarith [abs_nonneg phi, pi_pos]
   unfold Wag3.inverse
   simp only [num_cos]
-  congr 2; field_simp
+  refine globe.on_globe_ok h ?_ rfl; field_simp
 
-theorem Wink1.round_trip (self : Wink1 ℝ) (lam phi x y : ℝ) (h : self.cosphi1 + cos phi ≠ 0)
+theorem Wink1.round_trip (self : Wink1 ℝ) (lam phi x y : ℝ) (h : self.cosphi1 + cos phi ≠ 0) (hp : |phi| ≤ π / 2)
     (ok : Wink1.forward self lam phi = .ok (x, y)) : Wink1.inverse self x y = .ok (lam, phi) := by
   cases ok
   unfold Wink1.inverse
   simp only [num_cos]
-  congr 2; norm_num; field_simp
+  refine globe.on_globe_ok hp ?_ rfl; norm_num; field_simp
 
 theorem eck2_fwd (self : Eck2) (lam phi : ℝ) : Eck2.forward self lam phi =
     .ok (0.46065886596178063902 * lam * √(4 - 3 * sin |phi|),
@@ -260,6 +262,14 @@ theorem Gall.round_trip (self : Gall) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
     (ok : Gall.forward self lam phi = .ok (x, y)) :
     ∃ lam' phi', Gall.inverse self x y = .ok (lam', phi') ∧ |lam' - lam| ≤ 1e-19 * |lam| ∧ |phi' - phi| ≤ 1e-19 := by
   cases ok
+  suffices s : ∃ l p, Gall.inverse self _ _ = globe.on_globe l p ∧ |l - lam| ≤ 1e-19 * |lam| ∧ |p - phi| ≤ 1e-19 by
+    obtain ⟨l, p, e, a, b⟩ := s
+    have near : |p| ≤ π / 2 + 1e-9 := by
+      have c := abs_add_le (p - phi) phi
+      rw [sub_add_cancel] at c
+      have g := pi_gt_three
+      norm_num at b h g ⊢; linarith
+    exact ⟨l, globe.cap p, e.trans (globe.on_globe_cap near), a, (globe.cap_near p (h.trans le_rfl)).trans b⟩
   refine ⟨_, _, rfl, ?_, ?_⟩
   · rw [← mul_assoc]; exact abs_scale_sub_le (by norm_num [abs_le])
   · simp only [num_tan, num_atan]
@@ -286,6 +296,14 @@ theorem Eck5.round_trip (self : Eck5) (lam phi x y : ℝ) (h : |phi| ≤ π / 2)
     (ok : Eck5.forward self lam phi = .ok (x, y)) :
     ∃ lam' phi', Eck5.inverse self x y = .ok (lam', phi') ∧ |lam' - lam| ≤ 1e-18 * |lam| ∧ |phi' - phi| ≤ 1e-19 := by
   cases ok
+  suffices s : ∃ l p, Eck5.inverse self _ _ = globe.on_globe l p ∧ |l - lam| ≤ 1e-18 * |lam| ∧ |p - phi| ≤ 1e-19 by
+    obtain ⟨l, p, e, a, b⟩ := s
+    have near : |p| ≤ π / 2 + 1e-9 := by
+      have c := abs_add_le (p - phi) phi
+      rw [sub_add_cancel] at c
+      have g := pi_gt_three
+      norm_num at b h g ⊢; linarith
+    exact ⟨l, globe.cap p, e.trans (globe.on_globe_cap near), a, (globe.cap_near p (h.trans le_rfl)).trans b⟩
   have h2 : |1.13375401361911319568 * 0.88202554344910296438 * phi - phi| ≤ 1e-20 * |phi| :=
       abs_scale_sub_le (by norm_num [abs_le])
   have hpi := pi_lt_d2
@@ -344,7 +362,7 @@ theorem Tcc.on_cylinder (self : Tcc) (lam phi x y : ℝ) (h : |phi| < π / 2) (h
     · rw [Complex.sin_arg]; simp only; ring
 
 theorem EckFamily.round_trip (self : EckFamily ℝ) (lam phi x y : ℝ) (hx : self.cx ≠ 0) (hy : self.cy ≠ 0)
-    (h : self.a + √(1 - self.b * phi ^ 2) ≠ 0)
+    (h : self.a + √(1 - self.b * phi ^ 2) ≠ 0) (hp : |phi| ≤ π / 2)
     (ok : EckFamily.forward self lam phi = .ok (x, y)) : EckFamily.inverse self x y = .ok (lam, phi) := by
   cases ok
   unfold EckFamily.inverse
@@ -352,7 +370,7 @@ theorem EckFamily.round_trip (self : EckFamily ℝ) (lam phi x y : ℝ) (hx : se
   rw [mul_div_cancel_left₀ _ hy]
   have h : self.a + √(1 - self.b * phi * phi) ≠ 0 := by rw [mul_assoc, ← sq]; exact h
   rw [ite_eq_right (mul_ne_zero hx h)]
-  congr 2; field_simp
+  refine globe.on_globe_ok hp ?_ rfl; field_simp
 
 /-- The four projections of the family, with the constants of `build`: the hypothesis of `round_trip` holds up to
 the pole, excluded for `putp1`. -/
@@ -389,7 +407,7 @@ theorem Fahey.round_trip (self : Fahey) (lam phi x y : ℝ) (h : |phi| < π / 2)
   rw [mul_div_cancel_left₀ _ (by norm_num), ← sq, arctan_tan (by linarith) (by linarith),
     abs_of_nonneg ((by norm_num : (0 : ℝ) ≤ 1e-6).trans h3), ite_eq_right (not_lt.mpr (le_trans (by norm_num) h3))]
   have : 0 < √(1 - tan (phi / 2) ^ 2) := sqrt_pos.mpr (lt_of_lt_of_le (by norm_num) h3)
-  congr 2
+  refine globe.on_globe_ok h.le ?_ ?_
   · field_simp
   · ring
 
@@ -413,6 +431,14 @@ theorem Crast.round_trip (self : Crast) (lam phi x y : ℝ) (h : |phi| ≤ 1.49)
     (ok : Crast.forward self lam phi = .ok (x, y)) :
     ∃ lam' phi', Crast.inverse self x y = .ok (lam', phi') ∧ |lam' - lam| ≤ 1e-15 * |lam| ∧ |phi' - phi| ≤ 1e-17 := by
   cases ok
+  suffices s : ∃ l p, Crast.inverse self _ _ = globe.on_globe l p ∧ |l - lam| ≤ 1e-15 * |lam| ∧ |p - phi| ≤ 1e-17 by
+    obtain ⟨l, p, e, a, b⟩ := s
+    have near : |p| ≤ π / 2 + 1e-9 := by
+      have c := abs_add_le (p - phi) phi
+      rw [sub_add_cancel] at c
+      have g := pi_gt_three
+      norm_num at b h g ⊢; linarith
+    exact ⟨l, globe.cap p, e.trans (globe.on_globe_cap near), a, (globe.cap_near p (h.trans (by have g := pi_gt_three; norm_num at g ⊢; linarith))).trans b⟩
   refine ⟨_, _, rfl, ?_⟩
   simp only [num_cos, num_sin, num_asin, lit1, lit2, lit3]
   set r := phi * 0.333333333333333333 with hr
@@ -478,7 +504,7 @@ theorem FoucS.round_trip_zero (self : FoucS ℝ) (lam phi x y : ℝ) (hn : self.
   simp only [num_eq, hn, hn1, lit0, num_cos, num_sin, ite_true, zero_mul, zero_add, one_mul]
   rw [aasin_of_le_one (abs_sin_le_one _)]
   simp only [mapError_ok, ok_bind, pure_ok, arcsin_sin_abs h.le]
-  congr 2; field_simp
+  refine globe.on_globe_ok h.le ?_ rfl; field_simp
 
 /-- Away from `n = 0` the latitude comes from Newton's method, ten rounds at most: the answer is a pole when it
 does not settle, else a point the forward sends back to `x` exactly and to `y` within `1e-14`. -/
@@ -495,8 +521,13 @@ theorem FoucS.inverse_exit (self : FoucS ℝ) (x y lam phi : ℝ) (h0 : 0 < self
       ∃ z, s.1 = z - (self.n * z + self.n1 * sin z - y) / (self.n + self.n1 * cos z) ∧
         |(self.n * z + self.n1 * sin z - y) / (self.n + self.n1 * cos z)| < 1.0e-7) ?_ ?_ _ s rfl hm
   · by_cases hs : s.2.2 = true
-    · simp only [ok_bind, hs, not_true_eq_false, ite_false, Except.ok.injEq, Prod.mk.injEq] at h
-      obtain ⟨hl, hp⟩ := h
+    · simp only [ok_bind, hs, not_true_eq_false, ite_false] at h
+      obtain ⟨hl, hc, -⟩ := globe.on_globe_sound h
+      rcases globe.cap_cases s.1 with ⟨-, e⟩ | e | e
+      rotate_left
+      · exact .inl (hc.symm.trans e)
+      · exact .inr (.inl (hc.symm.trans e))
+      have hp := e.symm.trans hc
       obtain ⟨z, e, hz⟩ : ∃ z, s.1 = z - (self.n * z + self.n1 * sin z - y) / (self.n + self.n1 * cos z) ∧
         |(self.n * z + self.n1 * sin z - y) / (self.n + self.n1 * cos z)| < 1.0e-7 := by
         rcases inv with h | h | h
@@ -522,8 +553,12 @@ theorem FoucS.inverse_exit (self : FoucS ℝ) (x y lam phi : ℝ) (h0 : 0 < self
             rw [hn1, abs_le]; constructor <;> linarith
     · rw [ok_bind, ite_eq_left hs] at h
       split at h
-      · cases h; exact .inl rfl
-      · cases h; exact .inr (.inl rfl)
+      · rw [← (globe.on_globe_sound h).2.1]
+        rcases globe.cap_cases (-(π / 2)) with ⟨-, e⟩ | e | e <;> rw [e]
+        exacts [.inl rfl, .inl rfl, .inr (.inl rfl)]
+      · rw [← (globe.on_globe_sound h).2.1]
+        rcases globe.cap_cases (π / 2) with ⟨-, e⟩ | e | e <;> rw [e]
+        exacts [.inr (.inl rfl), .inl rfl, .inr (.inl rfl)]
   · intro a s s' hs e
     beta_reduce at e
     split at e

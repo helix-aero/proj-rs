@@ -110,7 +110,7 @@ theorem natearth_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (
     (hg : f.geoc = false) (c d e : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2)
     (ok : st.forward c = .ok d)
     (hY : ∀ x y, more.NatEarth.forward ⟨⟩ (lamIn f c.x) c.y = .ok (x, y) → |y| ≤ 0.8707 * 0.52 * π)
-    (inv : st.inverse d = .ok e) (he : |e.y| ≤ π / 2) :
+    (inv : st.inverse d = .ok e) :
     |e.y - c.y| ≤ 1e-18 ∧ (∃ l, e.x = lamOut f l ∧ |l - lamIn f c.x| ≤ 1e-16 * |lamIn f c.x|) ∧
       lamOut f (lamIn f c.x) = c.x ∧ e.z = c.z ∧ e.t = c.t := by
   have es : st = Gen.engine.classic_step f (more.NatEarth.toKernel more.NatEarth.mk) := by
@@ -127,7 +127,7 @@ theorem natearth_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (
     obtain ⟨l, q⟩ := p
     simp only [Except.map, Except.ok.injEq] at inv
     subst inv
-    obtain ⟨h1, h2⟩ := more.NatEarth.round_trip ⟨⟩ _ _ x y l q hy hF (hY x y hF) hK he
+    obtain ⟨h1, h2⟩ := more.NatEarth.round_trip ⟨⟩ _ _ x y l q hy hF (hY x y hF) hK
     exact ⟨h1, ⟨l, rfl, h2⟩, hl, rfl, rfl⟩
 
 /-- `+proj=natearth2`: any answer on the sphere has latitude within `1e-17`. -/
@@ -272,10 +272,10 @@ private theorem mono_of_slope {g g' : ℝ → ℝ} {m : ℝ} (m0 : 0 ≤ m) (d :
 theorem natearth_all_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : more.build "natearth" params f = .ok (some st))
     (hg : f.geoc = false) (c d e : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12) (hy : |c.y| ≤ π / 2)
-    (ok : st.forward c = .ok d) (inv : st.inverse d = .ok e) (he : |e.y| ≤ π / 2) :
+    (ok : st.forward c = .ok d) (inv : st.inverse d = .ok e) :
     |e.y - c.y| ≤ 1e-18 ∧ (∃ l, e.x = lamOut f l ∧ |l - lamIn f c.x| ≤ 1e-16 * |lamIn f c.x|) ∧
       lamOut f (lamIn f c.x) = c.x ∧ e.z = c.z ∧ e.t = c.t := by
-  refine natearth_final params f st hf hb hg c d e hx hy ok (fun x y hF => ?_) inv he
+  refine natearth_final params f st hf hb hg c d e hx hy ok (fun x y hF => ?_) inv
   have hF' : more.NatEarth.forward ⟨⟩ (lamIn f c.x) c.y = .ok (lamIn f c.x * more.natA c.y, more.natF c.y) := rfl
   rw [hF'] at hF
   simp only [Except.ok.injEq, Prod.mk.injEq] at hF

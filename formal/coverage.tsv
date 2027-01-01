@@ -6390,7 +6390,7 @@ src/projections/cass.rs	projections::cass::C5	const	1	translated
 src/projections/cass.rs	projections::cass::Cass	struct	7	translated	
 src/projections/cass.rs	projections::cass::Cass::forward	fn	8	translated	
 src/projections/cass.rs	projections::cass::Cass::forward_ellipsoid	fn	20	translated	panic
-src/projections/cass.rs	projections::cass::Cass::inverse	fn	23	translated	
+src/projections/cass.rs	projections::cass::Cass::inverse	fn	24	translated	
 src/projections/cass.rs	projections::cass::KEYS	const	1	translated	
 src/projections/cass.rs	projections::cass::build	fn	26	translated	
 src/projections/cass.rs	projections::cass::extra_keys	fn	7	translated	
@@ -6533,6 +6533,8 @@ src/projections/geos.rs	projections::geos::Geos::inverse	fn	32	translated
 src/projections/geos.rs	projections::geos::KEYS	const	1	translated	
 src/projections/geos.rs	projections::geos::build	fn	38	translated	
 src/projections/geos.rs	projections::geos::extra_keys	fn	7	translated	
+src/projections/globe.rs	projections::globe::ROUNDING	const	1	translated	
+src/projections/globe.rs	projections::globe::on_globe	fn	13	translated	
 src/projections/gnom.rs	projections::gnom::EPS10	const	1	translated	
 src/projections/gnom.rs	projections::gnom::Gnom	struct	7	translated	
 src/projections/gnom.rs	projections::gnom::Gnom::forward	fn	26	translated	

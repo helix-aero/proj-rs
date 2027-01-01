@@ -1,6 +1,7 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.simple.s01
+import ProjModel.Gen.projections.simple.s02
 import ProjModel.Gen.projections.misc.s01
 import ProjModel.Gen.projections.laea.s01
 import ProjModel.Gen.projections.ocea.s02

@@ -66,10 +66,10 @@ src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.e
 src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.sphere_round_trip	sphere: exact
 src/projections/eqdc.rs	Eqdc::forward, Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.equidistant	distances along a meridian are true
 src/projections/cass.rs	Cass::forward, Cass::inverse	ProjModel.Gen.projections.cass.Cass.sphere_round_trip	sphere: exact on the hemisphere of the origin meridian
-src/projections/cass.rs	Cass::forward, Cass::inverse	ProjModel.Gen.projections.cass.Cass.ellipsoid_inverse_sound	ellipsoid: the forward of an answer is the point asked, to 1e-12
+src/projections/cass.rs	Cass::forward, Cass::inverse	ProjModel.Gen.projections.cass.Cass.ellipsoid_inverse_sound	ellipsoid: an answer is the latitude nearest to a point, within 1e-9 rad of it, whose forward is the point asked, to 1e-12
 src/projections/omerc.rs	Omerc::forward, Omerc::inverse	ProjModel.Gen.projections.omerc.Omerc.back	longitude exact, latitude phi2(tsfn(phi))
 src/projections/krovak.rs	Krovak::forward, Krovak::inverse	ProjModel.Gen.projections.krovak.Krovak.round_trip	Bessel, wherever the forward is off the pole of the cone and its antipode: longitude exact, latitude the fixed-point loop at the exact conformal latitude (PROJ 9.9.1 only in the half of the sphere around the pole)
-src/projections/lcca.rs	Lcca::forward, Lcca::inverse	ProjModel.Gen.projections.lcca.Lcca.round_trip	origin in the north or in the south: longitude exact, latitude with an explicit bound (PROJ 9.9.1 gives a wrong longitude in the south)
+src/projections/lcca.rs	Lcca::forward, Lcca::inverse	ProjModel.Gen.projections.lcca.Lcca.round_trip	origin in the north or in the south: longitude exact, latitude with an explicit bound and no farther than the pole (PROJ 9.9.1 gives a wrong longitude in the south)
 src/projections/bonne.rs	Bonne::forward, Bonne::inverse	ProjModel.Gen.projections.bonne.Bonne.back	both hemispheres: the round trip but for the meridian series
 src/projections/bonne.rs	Bonne::forward, Bonne::inverse	ProjModel.Gen.projections.bonne.Bonne.sphere_round_trip	sphere: exact
 src/projections/ccon.rs	Ccon::forward, Ccon::inverse	ProjModel.Gen.projections.ccon.Ccon.round_trip_north	lat_1 in the north: each point on the side of the apex comes back
@@ -113,7 +113,7 @@ src/projections/polyhedral.rs	slerp	ProjModel.Gen.projections.polyhedral.slerp_e
 src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.normalize_unit	a unit vector
 src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.cross_orthogonal	orthogonal to both vectors
 src/projections/polyhedral.rs	normalize, cross, triple	ProjModel.Gen.projections.polyhedral.triple_turn	alternating
-src/projections/imw_p.rs	Imw::inverse	ProjModel.Gen.projections.imw_p.Imw.inverse_sound	an answer is within one correction of a point whose forward is the one asked, to 1e-10
+src/projections/imw_p.rs	Imw::inverse	ProjModel.Gen.projections.imw_p.Imw.inverse_sound	an answer is the latitude nearest to a point, within 1e-9 rad of it, itself within one correction of a point whose forward is the one asked, to 1e-10
 src/projections/healpix.rs	Healpix::forward, Healpix::inverse, Healpix::auth_forward, Healpix::auth_inverse	ProjModel.Gen.projections.healpix.Healpix.back	ellipsoid: longitude exact, latitude through the authalic series alone
 src/projections/healpix.rs	get_cap, combine_caps	ProjModel.Gen.projections.healpix.caps_round_trip	the polar triangles go into the square and come back, for the 16 places of the squares
 src/projections/healpix.rs	Healpix::forward, Healpix::inverse	ProjModel.Gen.projections.healpix.Rhealpix.back	rhealpix, sphere or ellipsoid: longitude exact, latitude through the authalic series alone, off the edges of the triangles

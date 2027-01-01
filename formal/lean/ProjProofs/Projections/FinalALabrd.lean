@@ -38,7 +38,7 @@ theorem labrd_origin_final (params : Gen.engine.Params) (f : Gen.engine.Frame �
     exact Labrd.forward_originE7 o built.p0s built.shift
   have hI : (Labrd.toKernel o).inverse 0 0 = .ok (0, c.y) := by
     rw [hphi, ← built.phi0]
-    exact Labrd.inverse_originE7 o built.p0s built.shift
+    exact Labrd.inverse_originE7 o built.p0s (by rw [built.phi0, ← hphi]; exact hy) built.shift
   constructor
   · show Gen.engine.Classic.forward ⟨f, Labrd.toKernel o, none⟩ c = _
     unfold Gen.engine.Classic.forward

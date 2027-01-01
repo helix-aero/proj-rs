@@ -1,5 +1,6 @@
 import ProjProofs.Reals
 import ProjModel.Gen.projections.simple.s01
+import ProjModel.Gen.projections.simple.s02
 
 /-! # `cc`: the central cylindrical projection -/
 

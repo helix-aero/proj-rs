@@ -96,37 +96,6 @@ namespace ProjModel
     let s := Num.sin phi
     return ((lam * (Num.cos phi)) / (Num.sqrt ((1.0 : α) - ((es * s) * s))), Gen.projmath.Meridian.forward (α := α) meridian phi)
 
-@[nospecialize] def Gen.projections.sphere2.GnSinu.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.GnSinu α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  match self.kind with
-  | Gen.projections.sphere2.GnKind.Sphere m n c_x c_y =>
-    let y'2 := y / c_y
-    let mut t'3 : α := default
-    if ¬ Num.eq m (0.0 : α) then
-      let t'4 ← (Gen.projections.sphere2.asin_or (α := α)) (((m * y'2) + (Num.sin y'2)) / n)
-      t'3 := t'4
-    else
-      if ¬ Num.eq n (1.0 : α) then
-        let t'5 ← (Gen.projections.sphere2.asin_or (α := α)) ((Num.sin y'2) / n)
-        t'3 := t'5
-      else
-        t'3 := y'2
-    let phi := t'3
-    return (x / (c_x * (m + (Num.cos y'2))), phi)
-  | Gen.projections.sphere2.GnKind.Ellipsoid es meridian =>
-    let phi := Gen.projmath.Meridian.inverse (α := α) meridian y
-    let magnitude := Num.abs phi
-    let mut t'7 : α := default
-    if magnitude < (Rs.fracPi2 : α) then
-      let s := Num.sin phi
-      t'7 := (x * (Num.sqrt ((1.0 : α) - ((es * s) * s)))) / (Num.cos phi)
-    else
-      if (magnitude - (1.0e-10 : α)) < (Rs.fracPi2 : α) then
-        t'7 := (0.0 : α)
-      else
-        throw Gen.engine.TransformError.OutsideDomain
-    let lam := t'7
-    return (lam, phi)
-
 @[nospecialize] def Gen.projections.sphere2.Goode.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Goode α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if (Num.abs phi) ≤ (Gen.projections.sphere2.GOODE_LIM (α := α) : α) then
     Gen.projections.sphere2.GnSinu.forward (α := α) self.sinu lam phi
@@ -136,9 +105,6 @@ namespace ProjModel
     let mut y := y
     y := y - (if phi ≥ (0.0 : α) then (Gen.projections.sphere2.GOODE_Y (α := α) : α) else (-(Gen.projections.sphere2.GOODE_Y (α := α) : α)))
     return (x, y)
-
-@[nospecialize] def Gen.projections.sphere2.Goode.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Goode α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  if (Num.abs y) ≤ (Gen.projections.sphere2.GOODE_LIM (α := α) : α) then (Gen.projections.sphere2.GnSinu.inverse (α := α) self.sinu x y) else (let y'1 := y + (if y ≥ (0.0 : α) then (Gen.projections.sphere2.GOODE_Y (α := α) : α) else (-(Gen.projections.sphere2.GOODE_Y (α := α) : α))); Gen.projections.sphere2.Moll.inverse (α := α) self.moll x y'1)
 
 @[nospecialize] def Gen.projections.sphere2.Hammer.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Hammer α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let mut lam := lam
@@ -213,9 +179,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.sphere2.Loxim.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Loxim α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let y := phi - self.phi1; let x := if (Num.abs y) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α) then (lam * self.cosphi1) else (let t := (Rs.fracPi4 : α) + ((0.5 : α) * phi); if ((Num.abs t) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α)) ∨ ((Num.abs ((Num.abs t) - (Rs.fracPi2 : α))) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α)) then (0.0 : α) else ((lam * y) / (Num.ln ((Num.tan t) / self.tanphi1)))); .ok (x, y))
-
-@[nospecialize] def Gen.projections.sphere2.Loxim.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Loxim α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi := y + self.phi1; let lam := if (Num.abs y) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α) then (x / self.cosphi1) else (let t := (Rs.fracPi4 : α) + ((0.5 : α) * phi); if ((Num.abs t) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α)) ∨ ((Num.abs ((Num.abs t) - (Rs.fracPi2 : α))) < (Gen.projections.sphere2.LOXIM_EPS (α := α) : α)) then (0.0 : α) else ((x * (Num.ln ((Num.tan t) / self.tanphi1))) / y)); .ok (lam, phi))
 
 @[nospecialize] def Gen.projections.sphere2.MbtFps.forward {α : Type} [Num α] (self : Gen.projections.sphere2.MbtFps) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let C1 : α := (0.45503 : α)
@@ -325,32 +288,8 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.sphere2.NellH.forward {α : Type} [Num α] (self : Gen.projections.sphere2.NellH) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((0.5 : α) * lam) * ((1.0 : α) + (Num.cos phi)), (2.0 : α) * (phi - (Num.tan ((0.5 : α) * phi))))
 
-@[nospecialize] def Gen.projections.sphere2.NellH.inverse {α : Type} [Num α] (self : Gen.projections.sphere2.NellH) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let p := (0.5 : α) * y
-  let mut phi := (0.0 : α)
-  let mut guard := (9 : Int)
-  for _ in [0:Rs.loopFuel] do
-    if ¬ (guard ≠ (0 : Int)) then break
-    let c := Num.cos ((0.5 : α) * phi)
-    let v := ((phi - (Num.tan (phi / (2.0 : α)))) - p) / ((1.0 : α) - ((0.5 : α) / (c * c)))
-    phi := phi - v
-    if (Num.abs v) < (1.0e-7 : α) then
-      break
-    guard := guard - (1 : Int)
-  let mut t'1 : α := default
-  if guard = (0 : Int) then
-    phi := if p < (0.0 : α) then (-(Rs.fracPi2 : α)) else (Rs.fracPi2 : α)
-    t'1 := (2.0 : α) * x
-  else
-    t'1 := ((2.0 : α) * x) / ((1.0 : α) + (Num.cos phi))
-  let lam := t'1
-  return (lam, phi)
-
 @[nospecialize] def Gen.projections.sphere2.Putp3.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp3 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((Gen.projections.sphere2.PUTP3_C (α := α) : α) * lam) * ((1.0 : α) - ((self.a * phi) * phi)), (Gen.projections.sphere2.PUTP3_C (α := α) : α) * phi)
-
-@[nospecialize] def Gen.projections.sphere2.Putp3.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp3 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi := y / (Gen.projections.sphere2.PUTP3_C (α := α) : α); .ok (x / ((Gen.projections.sphere2.PUTP3_C (α := α) : α) * ((1.0 : α) - ((self.a * phi) * phi))), phi))
 
 @[nospecialize] def Gen.projections.sphere2.Putp4.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp4 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let t'1 ← (Gen.projections.sphere2.asin_or (α := α)) ((Gen.projections.sphere2.PUTP4_SINE (α := α) : α) * (Num.sin phi))
@@ -371,9 +310,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.sphere2.Putp5.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp5 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok (((Gen.projections.sphere2.PUTP5_C (α := α) : α) * lam) * (self.a - (self.b * (Num.sqrt ((1.0 : α) + (((Gen.projections.sphere2.PUTP5_D (α := α) : α) * phi) * phi))))), (Gen.projections.sphere2.PUTP5_C (α := α) : α) * phi)
-
-@[nospecialize] def Gen.projections.sphere2.Putp5.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp5 α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi := y / (Gen.projections.sphere2.PUTP5_C (α := α) : α); .ok (x / ((Gen.projections.sphere2.PUTP5_C (α := α) : α) * (self.a - (self.b * (Num.sqrt ((1.0 : α) + (((Gen.projections.sphere2.PUTP5_D (α := α) : α) * phi) * phi)))))), phi))
 
 @[nospecialize] def Gen.projections.sphere2.Putp6.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Putp6 α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let p := self.b * (Num.sin phi)
@@ -405,9 +341,6 @@ namespace ProjModel
 
 @[nospecialize] def Gen.projections.sphere2.Times.forward {α : Type} [Num α] (self : Gen.projections.sphere2.Times) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.tan (phi / (2.0 : α)); let s2 := Num.powi (Num.sin ((Rs.fracPi4 : α) * t)) (2 : Int); .ok (lam * ((0.74482 : α) - ((0.34588 : α) * s2)), (1.70711 : α) * t))
-
-@[nospecialize] def Gen.projections.sphere2.Times.inverse {α : Type} [Num α] (self : Gen.projections.sphere2.Times) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let t := y / (1.70711 : α); let s2 := Num.powi (Num.sin ((Rs.fracPi4 : α) * t)) (2 : Int); .ok (x / ((0.74482 : α) - ((0.34588 : α) * s2)), (2.0 : α) * (Num.atan t)))
 
 @[nospecialize] def Gen.projections.sphere2.Tobmerc.forward {α : Type} [Num α] (self : (Gen.projections.sphere2.Tobmerc α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   if (Num.abs phi) ≥ (Rs.fracPi2 : α) then
@@ -456,24 +389,5 @@ namespace ProjModel
     x := x / c
     y := y * (Num.sin phi)
   return (x, y)
-
-@[nospecialize] def Gen.projections.sphere2.Sts.inverse {α : Type} [Num α] (self : (Gen.projections.sphere2.Sts α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut y := y
-  y := y / self.c_y
-  let mut t'1 : α := default
-  if self.tan_mode = true then
-    t'1 := Num.atan y
-  else
-    let t'2 ← (Gen.projections.sphere2.asin_or (α := α)) y
-    t'1 := t'2
-  let mut phi := t'1
-  let c := Num.cos phi
-  phi := phi / self.c_p
-  let mut lam := x / (self.c_x * (Num.cos phi))
-  if self.tan_mode = true then
-    lam := lam / (c * c)
-  else
-    lam := lam * c
-  return (lam, phi)
 
 end ProjModel

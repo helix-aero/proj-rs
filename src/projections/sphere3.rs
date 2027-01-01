@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::aasin;
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -66,7 +67,7 @@ impl Kernel for Sconic {
             }
             _ => self.rho_c - rho,
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -269,7 +270,7 @@ impl Kernel for Aitoff {
                 break;
             }
         }
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 

@@ -167,7 +167,7 @@ theorem eck3_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact simple.EckFamily.round_trip { cx := 0.42223820031577120149, cy := 0.84447640063154240298, a := 1.0, b := 0.4052847345693510857755 } _ _ x y (by norm_num) (by norm_num) hr hF
+  exact simple.EckFamily.round_trip { cx := 0.42223820031577120149, cy := 0.84447640063154240298, a := 1.0, b := 0.4052847345693510857755 } _ _ x y (by norm_num) (by norm_num) hr hy hF
 
 /-- `+proj=kav7` from the parameters. -/
 theorem kav7_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -181,7 +181,7 @@ theorem kav7_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact simple.EckFamily.round_trip { cx := 0.8660254037844, cy := 1.0, a := 0.0, b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hF
+  exact simple.EckFamily.round_trip { cx := 0.8660254037844, cy := 1.0, a := 0.0, b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hy hF
 
 /-- `+proj=wag6` from the parameters. -/
 theorem wag6_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -195,7 +195,7 @@ theorem wag6_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact simple.EckFamily.round_trip { cx := 1.0, cy := 1.0, a := 0.0, b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hF
+  exact simple.EckFamily.round_trip { cx := 1.0, cy := 1.0, a := 0.0, b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hy hF
 
 /-- `+proj=putp1` from the parameters. -/
 theorem putp1_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -209,7 +209,7 @@ theorem putp1_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
     rw [← hb]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact simple.EckFamily.round_trip { cx := 1.89490, cy := 0.94745, a := (-0.5), b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hF
+  exact simple.EckFamily.round_trip { cx := 1.89490, cy := 0.94745, a := (-0.5), b := 0.30396355092701331433 } _ _ x y (by norm_num) (by norm_num) hr hy hF
 
 /-- `+proj=wag3` from the parameters; `ts` is `lat_ts`, 0 when absent. -/
 theorem wag3_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (ts : Option ℝ)
@@ -249,7 +249,7 @@ theorem wink1_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st 
     try simp only [o0, o2, o3]
   subst e
   refine from_frame params f hf hg _ c d c.y hx hy ok fun x y hF => ?_
-  exact simple.Wink1.round_trip { cosphi1 := cos (ts.getD 0) } _ _ x y hc hF
+  exact simple.Wink1.round_trip { cosphi1 := cos (ts.getD 0) } _ _ x y hc hy hF
 
 /-- `+proj=eck2` from the parameters: longitude and height exactly, latitude within the bound. -/
 theorem eck2_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)

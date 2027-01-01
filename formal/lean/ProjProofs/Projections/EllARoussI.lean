@@ -1,5 +1,7 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.rouss.s01
+import ProjModel.Gen.projections.rouss.s02
 
 /-! # `rouss`: the symmetry of the inverse -/
 
@@ -20,6 +22,6 @@ theorem Rouss.inverse_neg (self : Rouss ℝ) (x y : ℝ) :
   generalize Mdist.inverse (α := ℝ) _ _ = m
   cases m with
   | error e => rfl
-  | ok phi => simp only [Except.map, neg_mul, neg_div]
+  | ok phi => simp only [neg_mul, neg_div]; exact globe.on_globe_neg _ _
 
 end ProjModel.Gen.projections.rouss

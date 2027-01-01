@@ -1,6 +1,8 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasC
 import ProjProofs.Core.HalfTurn
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 
 /-! # `sphere2`: more projections of the sphere -/
 
@@ -32,7 +34,7 @@ theorem GnSinu.sinusoidal_round_trip (cx cy lam phi x y : ℝ) (hx : cx ≠ 0) (
   unfold GnSinu.inverse
   simp only [num_eq, lit0, lit1, not_true_eq_false, ite_false, num_cos, pure_ok, zero_add, ok_bind]
   rw [mul_div_cancel_left₀ _ hy]
-  congr 2; field_simp
+  refine globe.on_globe_ok h.le ?_ rfl; field_simp
 
 /-- `m > 0`: the forward iterates eight rounds at most and refuses when it does not settle. When it answers, the
 inverse gives the longitude back exactly, and the sine of the latitude within `1e-14`. -/
@@ -82,7 +84,7 @@ theorem GnSinu.round_trip (m n cx cy lam phi x y : ℝ) (hm : 0 < m) (hn : 1 ≤
     simp only [num_eq, lit0, hm.ne', num_cos, num_sin, pure_ok, not_false_eq_true, ite_true]
     rw [mul_div_cancel_left₀ _ hy, asin_or_ok hv]
     simp only [ok_bind]
-    congr 2; field_simp
+    refine globe.on_globe_ok (abs_le.mpr ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩) ?_ rfl; field_simp
 
 theorem GnSinu.area (m n x y : ℝ) (hm : 0 < m) (hn : 0 < n)
     (h : |(m * (y / √((m + 1) / n)) + sin (y / √((m + 1) / n))) / n| < 1)
@@ -100,7 +102,7 @@ theorem GnSinu.area (m n x y : ℝ) (hm : 0 < m) (hn : 0 < n)
     simp only [num_eq, num_sqrt, num_sin, num_cos, lit0, lit1, hm.ne', not_false_eq_true, ite_true, ← hd]
     rw [asin_or_ok (hv.le.trans (by norm_num))]
     simp only [ok_bind, pure_ok]
-    congr 2; ring
+    refine globe.on_globe_ok (abs_le.mpr ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩) ?_ rfl; ring
   · positivity
   · field_simp
     rw [sq, hcy2]; field_simp
@@ -125,35 +127,36 @@ theorem Urmfps.round_trip (self : Urmfps ℝ) (lam phi x y : ℝ) (hn : 0 < self
   simp only [ok_bind, pure_ok]
   congr 2; field_simp
 
-theorem Putp3.round_trip (self : Putp3 ℝ) (lam phi x y : ℝ) (h : 1 - self.a * phi ^ 2 ≠ 0)
+theorem Putp3.round_trip (self : Putp3 ℝ) (lam phi x y : ℝ) (h : 1 - self.a * phi ^ 2 ≠ 0) (hp : |phi| ≤ π / 2)
     (ok : Putp3.forward self lam phi = .ok (x, y)) : Putp3.inverse self x y = .ok (lam, phi) := by
   cases ok
   unfold Putp3.inverse PUTP3_C
   simp only [lit1]
   rw [mul_div_cancel_left₀ _ (by norm_num)]
   have h : 1 - self.a * phi * phi ≠ 0 := by rw [mul_assoc, ← sq]; exact h
-  congr 2; field_simp
+  refine globe.on_globe_ok hp ?_ rfl; field_simp
 
-theorem Putp5.round_trip (self : Putp5 ℝ) (lam phi x y : ℝ) (h : self.a - self.b * √(1 + 1.2158542 * phi ^ 2) ≠ 0)
+theorem Putp5.round_trip (self : Putp5 ℝ) (lam phi x y : ℝ) (h : self.a - self.b * √(1 + 1.2158542 * phi ^ 2) ≠ 0) (hp : |phi| ≤ π / 2)
     (ok : Putp5.forward self lam phi = .ok (x, y)) : Putp5.inverse self x y = .ok (lam, phi) := by
   cases ok
   unfold Putp5.inverse PUTP5_C PUTP5_D
   simp only [lit1, num_sqrt]
   rw [mul_div_cancel_left₀ _ (by norm_num)]
   have h : self.a - self.b * √(1 + 1.2158542 * phi * phi) ≠ 0 := by rw [mul_assoc, ← sq]; exact h
-  congr 2; field_simp
+  refine globe.on_globe_ok hp ?_ rfl; field_simp
 
-theorem Times.round_trip (self : Times) (lam phi x y : ℝ) (h : |phi| < π)
+theorem Times.round_trip (self : Times) (lam phi x y : ℝ) (hp : |phi| ≤ π / 2)
     (ok : Times.forward self lam phi = .ok (x, y)) : Times.inverse self x y = .ok (lam, phi) := by
   cases ok
-  have hp := abs_lt.mp h
+  have h := abs_le.mp hp
+  have h0 := pi_pos
   unfold Times.inverse
   simp only [num_powi, num_sin, num_atan, num_tan, lit2, fracPi4_real]
   rw [mul_div_cancel_left₀ _ (by norm_num), arctan_tan (by linarith) (by linarith)]
   have : 0 < 0.74482 - 0.34588 * sin (π / 4 * tan (phi / 2)) ^ (2 : ℤ) := by
     have := sin_sq_le_one (π / 4 * tan (phi / 2))
     rw [zpow_ofNat]; norm_num; linarith
-  congr 2
+  refine globe.on_globe_ok hp ?_ ?_
   · rw [mul_div_assoc, div_self this.ne', mul_one]
   · ring
 
@@ -194,13 +197,13 @@ theorem Sts.round_trip (self : Sts ℝ) (lam phi x y : ℝ) (hx : self.c_x ≠ 0
     cases ok
     simp only [num_atan, ok_bind]
     rw [mul_div_cancel_left₀ _ hy, arctan_tan (abs_lt.mp h2).1 (abs_lt.mp h2).2, mul_div_cancel_right₀ _ hp.ne']
-    congr 2; field_simp
+    refine globe.on_globe_ok h.le ?_ rfl; field_simp
   · simp only [ht, Bool.false_eq_true, ite_false, num_cos, num_sin, pure_ok] at ok ⊢
     cases ok
     rw [mul_div_cancel_left₀ _ hy, asin_or_ok ((abs_sin_le_one _).trans (by norm_num)), arcsin_sin_abs h2.le]
     simp only [ok_bind]
     rw [mul_div_cancel_right₀ _ hp.ne']
-    congr 2; field_simp
+    refine globe.on_globe_ok h.le ?_ rfl; field_simp
 
 /-- `kav5`, `qua_aut`, `mbt_s`, `fouc`: the area is exactly that of the sphere, since `sts` sets `c_x c_y c_p = 1`. -/
 theorem Sts.area (self : Sts ℝ) (lam phi : ℝ) (h : cos (phi * self.c_p) ≠ 0) :
@@ -233,12 +236,13 @@ theorem Loxim.round_trip (self : Loxim ℝ) (lam phi x y : ℝ) (h1 : |self.phi1
     (h2 : self.tanphi1 = tan (π / 4 + 1 / 2 * self.phi1)) (h3 : self.cosphi1 ≠ 0) (h : |phi| < π / 2 - 2e-8)
     (ok : Loxim.forward self lam phi = .ok (x, y)) : Loxim.inverse self x y = .ok (lam, phi) := by
   cases ok
+  have hg : |phi| ≤ π / 2 := h.le.trans (by norm_num)
   have hp := abs_lt.mp h
   have hp1 := abs_lt.mp h1
   unfold Loxim.inverse LOXIM_EPS
   simp only [num_abs, num_ln, num_tan, fracPi2_real, fracPi4_real, lit0, litHalf, sub_add_cancel]
   by_cases h4 : |phi - self.phi1| < 1.0e-8
-  · rw [ite_eq_left h4, ite_eq_left h4]; congr 2; field_simp
+  · rw [ite_eq_left h4, ite_eq_left h4]; refine globe.on_globe_ok hg ?_ rfl; field_simp
   · rw [ite_eq_right h4, ite_eq_right h4]
     have h5 : ¬ (|π / 4 + 1 / 2 * phi| < 1.0e-8 ∨ |(|π / 4 + 1 / 2 * phi| - π / 2)| < 1.0e-8) := by
       norm_num at hp
@@ -259,7 +263,7 @@ theorem Loxim.round_trip (self : Loxim ℝ) (lam phi x y : ℝ) (h1 : |self.phi1
       have := injOn_tan ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ he
       exact hy (by linarith)
     generalize log (tan (π / 4 + 1 / 2 * phi) / self.tanphi1) = L at hl
-    congr 2; field_simp
+    refine globe.on_globe_ok hg ?_ rfl; field_simp
 
 /-- `hammer`, whatever `W` and `M`: the inverse is exact off the poles, the edge of the map included. PROJ 9.9.1 refuses the
 edge, and its inverse is wrong for another `M` than 1. -/

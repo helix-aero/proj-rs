@@ -1,6 +1,8 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasB
 import ProjProofs.Core.ProjmathSeries
 import ProjModel.Gen.projections.imw_p.s01
+import ProjModel.Gen.projections.imw_p.s02
 
 /-! # `imw_p`: the international map of the world -/
 
@@ -45,10 +47,10 @@ theorem standard_circle (es phi lam : ℝ) :
 
 set_option maxHeartbeats 1600000 in
 /-- Whatever the inverse answers comes from a point `(lam, phi')` whose own forward is the point asked, to `TOL`, and the
-answer is that point after one more round of the correction of the latitude. -/
+answer is the nearest latitude to that point after one more round of the correction of the latitude. -/
 theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse self x y = .ok (lam, phi)) :
-    ∃ phi' tx ty yc', Imw.locate self lam phi' = (tx, ty, yc') ∧ |tx - x| ≤ TOL ∧ |ty - y| ≤ TOL ∧
-      (phi = phi' ∨ phi = (phi' - self.phi1) * (y - yc') / (ty - yc') + self.phi1) := by
+    ∃ p phi' tx ty yc', phi = globe.cap p ∧ |p| ≤ π / 2 + 1e-9 ∧ Imw.locate self lam phi' = (tx, ty, yc') ∧ |tx - x| ≤ TOL ∧
+      |ty - y| ≤ TOL ∧ (p = phi' ∨ p = (phi' - self.phi1) * (y - yc') / (ty - yc') + self.phi1) := by
   unfold Imw.inverse at ok
   num_at ok
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size] at ok
@@ -58,14 +60,16 @@ theorem Imw.inverse_sound (self : Imw ℝ) (x y lam phi : ℝ) (ok : Imw.inverse
   split at ok
   · cases ok
   rename_i hi
-  simp only [Except.ok.injEq, Prod.mk.injEq] at ok
+  obtain ⟨o1, o2, o3⟩ := globe.on_globe_sound ok
   have key := forIn_rule _ (fun n (b : ℝ × ℝ × ℝ × ℝ × ℝ × ℤ) => b.2.2.2.2.2 < 1000 ∧ 1000000 ≤ b.2.2.2.2.2 + n)
     (fun b => b.2.2.2.2.2 = 1000 ∨ ∃ phi' tx ty yc', Imw.locate self b.2.1 phi' = (tx, ty, yc') ∧
       |tx - x| ≤ TOL ∧ |ty - y| ≤ TOL ∧ (b.1 = phi' ∨ b.1 = (phi' - self.phi1) * (y - yc') / (ty - yc') + self.phi1))
     ?_ ?_ ?_ _ _ _ ⟨by norm_num, by simp [Rs.loopFuel]⟩ hs
   · rcases key with h | h
     · exact absurd h hi
-    · rw [ok.1, ok.2] at h; exact h
+    · rw [o1] at h
+      obtain ⟨phi', tx, ty, yc', h⟩ := h
+      exact ⟨_, phi', tx, ty, yc', o2.symm, o3, h⟩
   · rintro n a ⟨phi, lam, yc, tx, ty, i⟩ b' ⟨h1, h2⟩ h
     simp only at h1 h2 h
     generalize Imw.locate self lam phi = p at h

@@ -1,6 +1,7 @@
 import ProjProofs.Reals
 import ProjModel.Gen.projections.sphere_ops.s01
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 
 /-!
 # Bertin 1953: always answered, inside a box; the fixed Mollweide of `sphere2`

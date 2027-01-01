@@ -1,6 +1,7 @@
 import ProjProofs.LemmasC
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.sphere3.s01
+import ProjModel.Gen.projections.sphere3.s02
 
 /-! # `sphere3`: where the iteration of Winkel Tripel rests -/
 

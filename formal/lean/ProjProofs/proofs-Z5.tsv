@@ -1,0 +1,35 @@
+file	item	theorem	says
+src/projections/globe.rs	on_globe	ProjModel.Gen.projections.globe.on_globe_eq	every longitude and latitude found: refused when the latitude is more than 1e-9 rad beyond a pole, else the same longitude and the nearest latitude
+src/projections/globe.rs	on_globe	ProjModel.Gen.projections.globe.on_globe_refuses	refused exactly when the latitude found is more than 1e-9 rad beyond a pole
+src/projections/globe.rs	on_globe	ProjModel.Gen.projections.globe.on_globe_latitude	no latitude beyond a pole is ever given
+src/projections/globe.rs	on_globe	ProjModel.Gen.projections.globe.cap_near	the latitude given is as near to any latitude of the globe as the one found, or nearer: no round trip is made worse
+src/projections/globe.rs	on_globe	ProjModel.Gen.projections.globe.meridian_near	a meridian arc and back, |n|<=1/100, is never refused
+src/projections/simple.rs	Crast::inverse	ProjModel.Gen.projections.simple.Crast.inverse_latitude	crast: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Eck1::inverse	ProjModel.Gen.projections.simple.Eck1.inverse_latitude	eck1: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Eck5::inverse	ProjModel.Gen.projections.simple.Eck5.inverse_latitude	eck5: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	EckFamily::inverse	ProjModel.Gen.projections.simple.EckFamily.inverse_latitude	eck3, kav7, wag6, putp1: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Fahey::inverse	ProjModel.Gen.projections.simple.Fahey.inverse_latitude	fahey: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	FoucS::inverse	ProjModel.Gen.projections.simple.FoucS.inverse_latitude	foucs: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Gall::inverse	ProjModel.Gen.projections.simple.Gall.inverse_latitude	gall: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Mill::inverse	ProjModel.Gen.projections.simple.Mill.inverse_latitude	mill: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Wag2::inverse	ProjModel.Gen.projections.simple.Wag2.inverse_latitude	wag2: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Wag3::inverse	ProjModel.Gen.projections.simple.Wag3.inverse_latitude	wag3: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/simple.rs	Wink1::inverse	ProjModel.Gen.projections.simple.Wink1.inverse_latitude	wink1: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	GnSinu::inverse	ProjModel.Gen.projections.sphere2.GnSinu.inverse_latitude	sinu, eck6, mbtfps, gn_sinu: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	Loxim::inverse	ProjModel.Gen.projections.sphere2.Loxim.inverse_latitude	loxim: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	NellH::inverse	ProjModel.Gen.projections.sphere2.NellH.inverse_latitude	nellh: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	Putp3::inverse	ProjModel.Gen.projections.sphere2.Putp3.inverse_latitude	putp3, putp3p: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	Putp5::inverse	ProjModel.Gen.projections.sphere2.Putp5.inverse_latitude	putp5, putp5p: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	Times::inverse	ProjModel.Gen.projections.sphere2.Times.inverse_latitude	times: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere2.rs	Sts::inverse	ProjModel.Gen.projections.sphere2.Sts.inverse_latitude	kav5, qua_aut, mbt_s, fouc: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere3.rs	Sconic::inverse	ProjModel.Gen.projections.sphere3.Sconic.inverse_latitude	euler, murd1, murd2, murd3, pconic, tissot, vitk1: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/sphere3.rs	Aitoff::inverse	ProjModel.Gen.projections.sphere3.Aitoff.inverse_latitude	aitoff, wintri: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/more.rs	NatEarth::inverse	ProjModel.Gen.projections.more.NatEarth.inverse_latitude	natearth: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/col_urban.rs	Urban::inverse	ProjModel.Gen.projections.col_urban.Urban.inverse_latitude	col_urban: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/eqc.rs	Eqc::inverse	ProjModel.Gen.projections.eqc.Eqc.inverse_latitude	eqc: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/eqdc.rs	Eqdc::inverse	ProjModel.Gen.projections.eqdc.Eqdc.inverse_latitude	eqdc: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/cass.rs	Cass::inverse	ProjModel.Gen.projections.cass.Cass.inverse_latitude	cass: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/imw_p.rs	Imw::inverse	ProjModel.Gen.projections.imw_p.Imw.inverse_latitude	imw_p: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/labrd.rs	Labrd::inverse	ProjModel.Gen.projections.labrd.Labrd.inverse_latitude	labrd: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/lcca.rs	Lcca::inverse	ProjModel.Gen.projections.lcca.Lcca.inverse_latitude	lcca: whatever the point, an answer of the inverse has a latitude between the poles
+src/projections/rouss.rs	Rouss::inverse	ProjModel.Gen.projections.rouss.Rouss.inverse_latitude	rouss: whatever the point, an answer of the inverse has a latitude between the poles

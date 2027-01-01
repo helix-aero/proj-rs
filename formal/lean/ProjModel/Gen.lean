@@ -554,6 +554,8 @@ import ProjModel.Gen.projections.generic_inverse.s01
 import ProjModel.Gen.projections.geos.s00
 import ProjModel.Gen.projections.geos.s01
 import ProjModel.Gen.projections.geos.s02
+import ProjModel.Gen.projections.globe.s00
+import ProjModel.Gen.projections.globe.s01
 import ProjModel.Gen.projections.gnom.s00
 import ProjModel.Gen.projections.gnom.s01
 import ProjModel.Gen.projections.gnom.s02

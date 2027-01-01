@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 
 struct Urban {
     phi0: f64,
@@ -75,7 +76,7 @@ impl Kernel for Urban {
         let phi = self.phi0 + y / self.d_coeff - self.b_coeff * ratio * ratio;
         let sinphi = phi.sin();
         let lam = x / (self.c_coeff * nu(self.es, sinphi) * phi.cos());
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 

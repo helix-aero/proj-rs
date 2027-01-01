@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasA
 import ProjProofs.LemmasC
 import ProjModel.Gen.projections.more.s02
@@ -67,11 +68,11 @@ noncomputable def nellStep (p phi : ℝ) : ℝ :=
   (phi - tan (phi / 2) - p) / (1 - 1 / 2 / (cos (1 / 2 * phi) * cos (1 / 2 * phi)))
 
 /-- A point returned by `nell_h`'s inverse is either a converged Newton iterate (last step below `1e-7`, with the
-longitude of that latitude) or, after 9 steps, the pole of the sign of `y` with `lam = 2x`. -/
+longitude of that latitude), at the pole when it is `1e-9` beyond or less, or, after 9 steps, the pole of the sign of `y` with `lam = 2x`. -/
 theorem NellH.inverse_stop (self : NellH) (x y lam phi : ℝ) (ok : NellH.inverse self x y = .ok (lam, phi)) :
-    (lam = 2 * x / (1 + cos phi) ∧
-      ∃ prev, |nellStep (y / 2) prev| < 1e-7 ∧ phi = prev - nellStep (y / 2) prev) ∨
-    (lam = 2 * x ∧ phi = if y < 0 then -(π / 2) else π / 2) := by
+    ∃ p, phi = globe.cap p ∧ |p| ≤ π / 2 + 1e-9 ∧ ((lam = 2 * x / (1 + cos p) ∧
+      ∃ prev, |nellStep (y / 2) prev| < 1e-7 ∧ p = prev - nellStep (y / 2) prev) ∨
+    (lam = 2 * x ∧ p = if y < 0 then -(π / 2) else π / 2)) := by
   unfold NellH.inverse at ok
   simp only [lit0, lit1, lit2, litHalf, num_cos, num_tan, num_abs, pure_ok, fracPi2_real] at ok
   obtain ⟨s, hloop, ok⟩ := ProjModel.LotC.bind_eq_ok ok
@@ -81,17 +82,14 @@ theorem NellH.inverse_stop (self : NellH) (x y lam phi : ℝ) (ok : NellH.invers
     (fun s => s.2.toNat) ⟨by norm_num, le_refl _⟩ (by simp [Rs.loopFuel]) ?_ hloop
   · have ep : 1 / 2 * y = y / 2 := by ring
     split at ok
-    · injection ok with ok
-      injection ok with e1 e2
-      refine Or.inr ⟨e1.symm, e2.symm.trans ?_⟩
+    · obtain ⟨e1, e2, e3⟩ := globe.on_globe_sound ok
+      refine ⟨_, e2.symm, e3, Or.inr ⟨e1.symm, ?_⟩⟩
       have : (1 / 2 * y < 0) = (y < 0) := propext ⟨fun h => by linarith, fun h => by linarith⟩
       simp only [this]
     · rename_i g
       obtain ⟨prev, h1, h2⟩ := key g
-      injection ok with ok
-      injection ok with e1 e2
-      rw [e2] at e1 h2
-      exact Or.inl ⟨e1.symm, prev, h1, h2⟩
+      obtain ⟨e1, e2, e3⟩ := globe.on_globe_sound ok
+      exact ⟨_, e2.symm, e3, Or.inl ⟨e1.symm, prev, h1, h2⟩⟩
   · intro i s t hP ht
     have ep : 1 / 2 * y = y / 2 := by ring
     split at ht

@@ -192,7 +192,7 @@ theorem sconic_equidistant_final (name : String) (kind : sphere3.ConicKind)
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
   refine ⟨s, rfl, fun c d hx hy hr hl ok => ?_⟩
   refine classic_frame f ha hu hv hrun hg _ c d c.y hx hy ok fun x y hF _ _ => ?_
-  exact sphere3.Sconic.round_trip_equidistant s _ _ x y hn (by rw [hkd]; exact hk) hr hl hF
+  exact sphere3.Sconic.round_trip_equidistant s _ _ x y hn (by rw [hkd]; exact hk) hr hl hy hF
 
 /-- `+proj=tissot` with parallels in range: every parallel but the apex, the poles included. -/
 theorem sconic_tissot_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ) (l1 l2 : ℝ)
@@ -226,7 +226,7 @@ theorem sconic_murd2_final (params : Gen.engine.Params)
   obtain ⟨v, -, -, -, hu, hv, -, -, hrun⟩ := Gen.engine.Frame.from_params_sound params f hf
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
   refine classic_frame f ha hu hv hrun hg _ c d c.y hx hy ok fun x y hF _ _ => ?_
-  exact sphere3.Sconic.round_trip_murd2 s _ _ x y hn hkd hp hr hl hF
+  exact sphere3.Sconic.round_trip_murd2 s _ _ x y hn hkd hp hr hl hy hF
 
 /-- `+proj=sch` from the parameters, away from the axis and the centre of the approximating sphere: the inverse of
 the forward is the geodetic round trip of the ECEF point, `z` included. `o` is the step built. -/

@@ -1,3 +1,4 @@
+import ProjProofs.Projections.GlobeMeridian
 import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -66,30 +67,42 @@ private theorem classic_frame (f : Gen.engine.Frame ℝ) (ha : f.earth.a * f.ear
     cases ho : f.over <;> simp only [ho, Bool.false_eq_true, not_false_eq_true, not_true_eq_false, ite_true,
       ite_false] at b1 ⊢ <;> simp only [b1, hz]
 
-/-- A successful `+proj=eqdc` is the classic step around some cone. -/
+/-- A successful `+proj=eqdc` is the classic step around some cone, with the meridian series of the ellipsoid or none. -/
 theorem eqdc_is_built (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hb : eqdc.build params f = .ok st) :
-    ∃ o : Eqdc ℝ, st = Gen.engine.classic_step f (Eqdc.toKernel o) := by
+    ∃ o : Eqdc ℝ, st = Gen.engine.classic_step f (Eqdc.toKernel o) ∧
+      (o.meridian = none ∨ o.meridian = some (Gen.projmath.Meridian.new f.earth.n')) := by
   unfold eqdc.build at hb
   simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at hb
   repeat' split at hb
   all_goals first
     | (cases hb; done)
-    | (cases hb; exact ⟨_, rfl⟩)
+    | (cases hb; exact ⟨_, rfl, .inl rfl⟩)
+    | (cases hb; exact ⟨_, rfl, .inr rfl⟩)
+
+/-- The latitude found is never refused, for a third flattening up to `1/100`. -/
+theorem eqdc_near (f : Gen.engine.Frame ℝ) (o : Eqdc ℝ) (hn : |f.earth.n'| ≤ 1 / 100)
+    (hm : o.meridian = none ∨ o.meridian = some (Gen.projmath.Meridian.new f.earth.n')) {phi : ℝ} (h : |phi| ≤ π / 2) :
+    |o.back (o.along phi)| ≤ π / 2 + 1e-9 := by
+  unfold Eqdc.back Eqdc.along
+  rcases hm with e | e <;> simp only [e]
+  · linarith [(by norm_num : (0 : ℝ) < 1e-9)]
+  · exact globe.meridian_near hn h
 
 /-- `+proj=eqdc` from the parameters, on the side of the apex: longitude and height exactly, latitude `o.back` of the
 meridian length `o.along` of the forward (the identity on the sphere). -/
 theorem eqdc_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
-    (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqdc.build params f = .ok st) (hg : f.geoc = false) :
+    (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqdc.build params f = .ok st) (hg : f.geoc = false)
+    (hn : |f.earth.n'| ≤ 1 / 100) :
     ∃ o : Eqdc ℝ, st = Gen.engine.classic_step f (Eqdc.toKernel o) ∧ ∀ c d : Gen.engine.Coord ℝ,
       |c.x| < π - 1.0e-12 → |c.y| ≤ π / 2 → -π < lamOf f c.x * o.n → lamOf f c.x * o.n ≤ π →
       0 < (o.c - o.along c.y) * o.n → st.forward c = .ok d →
-      st.inverse d = .ok { c with y := (o.back (o.along c.y)) } := by
+      st.inverse d = .ok { c with y := globe.cap (o.back (o.along c.y)) } := by
   obtain ⟨v, -, -, -, hu, hv, -, -, hr⟩ := Gen.engine.Frame.from_params_sound params f hf
   have ha : f.earth.a * f.earth.ra = 1 := by rw [mul_comm]; exact v.ra
-  obtain ⟨o, rfl⟩ := eqdc_is_built params f st hb
+  obtain ⟨o, rfl, hm⟩ := eqdc_is_built params f st hb
   refine ⟨o, rfl, fun c d hx hy h1 h2 side ok => ?_⟩
   refine classic_frame f ha hu hv hr hg _ c d _ hx hy ok fun x y hF _ _ => ?_
-  exact Eqdc.round_trip o _ _ x y h1 h2 side hF
+  exact Eqdc.round_trip o _ _ x y h1 h2 side (eqdc_near f o hn hm hy) hF
 
 end ProjModel.Gen.projections.FullT

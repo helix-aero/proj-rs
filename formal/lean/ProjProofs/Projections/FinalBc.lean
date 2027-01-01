@@ -1,3 +1,4 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -86,14 +87,15 @@ noncomputable def lccaOf (f : Gen.engine.Frame ℝ) : lcca.Lcca ℝ :=
       (f.earth.one_es * √(1 / (1 - f.earth.es' * (sin f.phi0 * sin f.phi0))))) *
       √(1 / (1 - f.earth.es' * (sin f.phi0 * sin f.phi0)))), k0 := f.k0 }
 
-/-- `+proj=lcca`, its origin in the north or in the south: longitude exact, latitude with the bound of the kernel. -/
+/-- `+proj=lcca`, its origin in the north or in the south: longitude exact, latitude with the bound of the kernel and
+no farther than the pole. -/
 theorem lcca_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : lcca.build "lcca" params f = .ok (some st))
     (hn : sin f.phi0 ≠ 0) (hg : f.geoc = false) (c d e : Gen.engine.Coord ℝ) (hx : |c.x| < π - 1.0e-12)
     (hy : |c.y| ≤ π / 2) (hl : |lamIn f c.x| < π) (side : 0 < (lccaOf f).r0 * (lccaOf f).radius c.y)
     (ok : st.forward c = .ok d) (inv : st.inverse d = .ok e) :
     e.x = c.x ∧ e.z = c.z ∧ e.t = c.t ∧ ∃ s s' : ℝ,
-      e.y = Gen.projmath.Meridian.inverse (lccaOf f).meridian (s' + (lccaOf f).m0) ∧ |s' - s| < 1e-12 ∧
+      e.y = globe.cap (Gen.projmath.Meridian.inverse (lccaOf f).meridian (s' + (lccaOf f).m0)) ∧ |s' - s| < 1e-12 ∧
       |s' - (Gen.projmath.Meridian.forward (lccaOf f).meridian c.y - (lccaOf f).m0)| ≤
         1e-12 * (2 + 3 * (lccaOf f).c_coeff * s ^ 2) := by
   have z0 : (0.0 : ℝ) = 0 := by norm_num

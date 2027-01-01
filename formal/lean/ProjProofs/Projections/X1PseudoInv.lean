@@ -1,6 +1,8 @@
+import ProjProofs.Projections.Globe
 import ProjProofs.LemmasA
 import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.simple.s01
+import ProjModel.Gen.projections.simple.s02
 import ProjModel.Gen.projections.misc.s01
 
 /-! # Pseudocylindrical maps whose forward iterates: their inverse draws the globe without changing an area
@@ -230,6 +232,7 @@ theorem x1_gn_sinu (m n σ : ℝ) (hm : 0 < m) (hn : 0 < n) (hσ : σ ≤ 1) (hs
     simp only [num_eq, num_sqrt, num_sin, num_cos, lit0, lit1, hm.ne', not_false_eq_true, ite_true, ← hd]
     rw [x1b_asin_or (h2.le.trans hσ)]
     simp only [ok_bind, pure_ok]
+    exact globe.on_globe_ok (abs_le.mpr ⟨neg_pi_div_two_le_arcsin _, arcsin_le_pi_div_two _⟩) rfl rfl
   · field_simp
     rw [sq, hcy2]; field_simp
   · rw [mul_div_cancel_left₀ _ hcy.ne', sin_pi_div_two, le_div_iff₀ hn]; exact hs
@@ -272,6 +275,7 @@ theorem x1_goode (params : Gen.engine.Params) (frame : Gen.engine.Frame ℝ) :
     rw [ite_eq_left h, eK]
     unfold GnSinu.inverse gn_sphere
     simp only [num_eq, num_sqrt, num_cos, lit0, lit1, not_true_eq_false, ite_false, zero_add, div_one, sqrt_one, one_mul, pure_ok]
+    exact globe.on_globe_ok (h.trans (by norm_num; linarith)) rfl rfl
   have dsh : ∀ d y : ℝ, |(y + d) * (1 / √2)| < 1 → HasDerivAt (fun y => arcsin ((y + d) * (1 / √2)))
       (1 / √2 / cos (arcsin ((y + d) * (1 / √2)))) y := fun d y h => by
     refine HasDerivAt.congr_deriv (f := fun y => arcsin ((y + d) * (1 / √2)))

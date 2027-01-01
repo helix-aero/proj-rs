@@ -5,6 +5,7 @@
 #![allow(clippy::pedantic, reason = "formulae follow PROJ eqdc.cpp")]
 
 use crate::engine::{classic_step, proj_msfn, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 use std::f64::consts::FRAC_PI_2;
 
@@ -47,7 +48,7 @@ impl Kernel for Eqdc {
         if let Some(meridian) = self.meridian {
             phi = meridian.inverse(phi);
         }
-        Ok((x.atan2(y) / self.n, phi))
+        on_globe(x.atan2(y) / self.n, phi)
     }
 }
 

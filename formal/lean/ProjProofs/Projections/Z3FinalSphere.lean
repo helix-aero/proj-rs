@@ -1,3 +1,4 @@
+import ProjProofs.Projections.GlobeMeridian
 import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -123,7 +124,7 @@ theorem z3_times (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : G
     rw [← hb]
   subst e
   refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-  exact sphere2.Times.round_trip sphere2.Times.mk _ _ x y (lt_of_le_of_lt hy (by linarith [pi_pos])) hF
+  exact sphere2.Times.round_trip sphere2.Times.mk _ _ x y hy hF
 
 /-- `+proj=putp3` from the parameters. -/
 theorem z3_putp3 (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -138,7 +139,7 @@ theorem z3_putp3 (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : G
     rw [← hb]
   subst e
   refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-  exact sphere2.Putp3.round_trip { a := 4.0 * 0.1013211836 } _ _ x y hr hF
+  exact sphere2.Putp3.round_trip { a := 4.0 * 0.1013211836 } _ _ x y hr hy hF
 
 /-- `+proj=putp3p` from the parameters. -/
 theorem z3_putp3p (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -153,7 +154,7 @@ theorem z3_putp3p (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : 
     rw [← hb]
   subst e
   refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-  exact sphere2.Putp3.round_trip { a := 2.0 * 0.1013211836 } _ _ x y hr hF
+  exact sphere2.Putp3.round_trip { a := 2.0 * 0.1013211836 } _ _ x y hr hy hF
 
 /-- `+proj=putp5` from the parameters. -/
 theorem z3_putp5 (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -168,7 +169,7 @@ theorem z3_putp5 (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : G
     rw [← hb]
   subst e
   refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-  exact sphere2.Putp5.round_trip { a := 2.0, b := 1.0 } _ _ x y hr hF
+  exact sphere2.Putp5.round_trip { a := 2.0, b := 1.0 } _ _ x y hr hy hF
 
 /-- `+proj=putp5p` from the parameters. -/
 theorem z3_putp5p (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -183,7 +184,7 @@ theorem z3_putp5p (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : 
     rw [← hb]
   subst e
   refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-  exact sphere2.Putp5.round_trip { a := 1.5, b := 0.5 } _ _ x y hr hF
+  exact sphere2.Putp5.round_trip { a := 1.5, b := 0.5 } _ _ x y hr hy hF
 
 /-- `+proj=wag1` from the parameters. -/
 theorem z3_wag1 (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
@@ -415,12 +416,12 @@ section
 open Real LemmasB LotC
 
 /-- `+proj=eqc`, sphere and ellipsoid: exact on the sphere; on the ellipsoid the longitude and height are exact and the
-latitude is the meridian arc series inverted on itself. -/
+latitude is the meridian arc series inverted on itself, no farther than the pole. -/
 theorem z3_eqc (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen.engine.Step ℝ)
     (hf : Gen.engine.Frame.from_params params = .ok f) (hb : eqc.build params f = .ok st) (hg : f.geoc = false)
     (c d : Gen.engine.Coord ℝ) (hy : |c.y| ≤ π / 2) (ok : st.forward c = .ok d) :
     (f.earth.es = 0 → Z3Comes st f c d c.y) ∧
-    (f.earth.es ≠ 0 → Z3Comes st f c d (((Gen.projmath.Meridian.new f.earth.n').inverse
+    (f.earth.es ≠ 0 → |f.earth.n'| ≤ 1 / 100 → Z3Comes st f c d (globe.cap ((Gen.projmath.Meridian.new f.earth.n').inverse
       ((Gen.projmath.Meridian.new f.earth.n').forward c.y)))) := by
   have v := (Gen.engine.Frame.from_params_sound params f hf).1
   unfold eqc.build at hb
@@ -442,15 +443,15 @@ theorem z3_eqc (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st : Gen
     erw [if_pos z] at hb
     cases hb
     refine z3_full params f hf hg _ c d c.y hy ok fun x y hF _ _ => ?_
-    exact eqc.Eqc.round_trip_sphere _ _ _ x y (ne_of_gt hcos) rfl hF
-  · intro hes
+    exact eqc.Eqc.round_trip_sphere _ _ _ x y (ne_of_gt hcos) rfl hy hF
+  · intro hes hn
     have z : ¬ Num.eq (Gen.ellipsoid.Ellipsoid.es' (α := ℝ) f.earth) (0.0 : ℝ) := by
       rw [num_eq]; show ¬ f.earth.es = 0.0
       rw [show (0.0 : ℝ) = 0 by norm_num]; exact hes
     erw [if_neg z] at hb
     cases hb
     refine z3_full params f hf hg _ c d _ hy ok fun x y hF _ _ => ?_
-    refine eqc.Eqc.round_trip_ellipsoid _ _ _ _ x y ?_ rfl hF
+    refine eqc.Eqc.round_trip_ellipsoid _ _ _ _ x y ?_ rfl (globe.meridian_near hn hy) hF
     refine ne_of_gt (mul_pos (div_pos (by norm_num) (sqrt_pos.mpr ?_)) hcos)
     have hs := sin_sq_le_one (ts.getD (0.0 : ℝ))
     have e2 : f.earth.es < 1 := by rw [v.es]; nlinarith [v.e0, v.e1]

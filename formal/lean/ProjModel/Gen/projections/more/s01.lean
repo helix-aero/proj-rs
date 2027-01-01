@@ -54,43 +54,6 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.more.NatEarth.forward {α : Type} [Num α] (self : Gen.projections.more.NatEarth) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let A0 : α := (0.8707 : α); let A1 : α := (-0.131979 : α); let A2 : α := (-0.013791 : α); let A3 : α := (0.003971 : α); let A4 : α := (-0.001529 : α); let B0 : α := (1.007226 : α); let B1 : α := (0.015085 : α); let B2 : α := (-0.044475 : α); let B3 : α := (0.028874 : α); let B4 : α := (-0.005916 : α); let phi2 := phi * phi; let phi4 := phi2 * phi2; .ok (lam * (A0 + (phi2 * (A1 + (phi2 * (A2 + ((phi4 * phi2) * (A3 + (phi2 * A4)))))))), phi * (B0 + (phi2 * (B1 + (phi4 * ((B2 + (B3 * phi2)) + (B4 * phi4))))))))
 
-@[nospecialize] def Gen.projections.more.NatEarth.inverse {α : Type} [Num α] (self : Gen.projections.more.NatEarth) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
-  let mut y := y
-  let A0 : α := (0.8707 : α)
-  let A1 : α := (-0.131979 : α)
-  let A2 : α := (-0.013791 : α)
-  let A3 : α := (0.003971 : α)
-  let A4 : α := (-0.001529 : α)
-  let B0 : α := (1.007226 : α)
-  let B1 : α := (0.015085 : α)
-  let B2 : α := (-0.044475 : α)
-  let B3 : α := (0.028874 : α)
-  let B4 : α := (-0.005916 : α)
-  let C1 : α := (3.0 : α) * B1
-  let C2 : α := (7.0 : α) * B2
-  let C3 : α := (9.0 : α) * B3
-  let C4 : α := (11.0 : α) * B4
-  let max_y := ((0.8707 : α) * (0.52 : α)) * (Num.pi : α)
-  y := Rs.clampF y (-max_y) max_y
-  let mut yc := y
-  let mut guard := (100 : Int)
-  for _ in [0:Rs.loopFuel] do
-    if ¬ (guard ≠ (0 : Int)) then break
-    let y2 := yc * yc
-    let y4 := y2 * y2
-    let f := (yc * (B0 + (y2 * (B1 + (y4 * ((B2 + (B3 * y2)) + (B4 * y4))))))) - y
-    let slope := B0 + (y2 * (C1 + (y4 * ((C2 + (C3 * y2)) + (C4 * y4)))))
-    let tol := f / slope
-    yc := yc - tol
-    if (Num.abs tol) < (1.0e-11 : α) then
-      break
-    guard := guard - (1 : Int)
-  if guard = (0 : Int) then
-    throw Gen.engine.TransformError.OutsideDomain
-  let y2 := yc * yc
-  let lam := x / (A0 + (y2 * (A1 + (y2 * (A2 + (((y2 * y2) * y2) * (A3 + (y2 * A4))))))))
-  return (lam, yc)
-
 @[nospecialize] def Gen.projections.more.Nicol.forward {α : Type} [Num α] (self : Gen.projections.more.Nicol) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
   let EPS : α := (1.0e-10 : α)
   let pole := decide ((Num.abs ((Num.abs phi) - (Rs.fracPi2 : α))) < EPS)

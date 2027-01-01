@@ -23,6 +23,7 @@ mod eqc;
 mod eqdc;
 mod generic_inverse;
 mod geos;
+mod globe;
 mod gnom;
 mod gridshift;
 pub use gridshift::public::{

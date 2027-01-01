@@ -1,5 +1,6 @@
 import ProjProofs.Reals
 import ProjModel.Gen.projections.more.s01
+import ProjModel.Gen.projections.more.s02
 
 /-!
 # The globular projections `nicol` and `vandg4`

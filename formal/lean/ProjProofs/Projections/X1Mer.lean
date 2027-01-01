@@ -1,5 +1,6 @@
 import ProjProofs.LemmasB
 import ProjModel.Gen.projections.sphere2.s01
+import ProjModel.Gen.projections.sphere2.s02
 import ProjModel.Gen.projections.bonne.s01
 
 /-! # `sinu` and `bonne` on the ellipsoid: every region keeps the area it has on the ellipsoid
