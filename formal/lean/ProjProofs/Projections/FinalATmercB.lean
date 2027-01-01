@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
 import ProjProofs.Core.Tmerc
@@ -114,7 +115,7 @@ theorem utm_south_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) 
   have hy' : |-c.y| ≤ π / 2 := by rw [abs_neg]; exact hy.le
   rw [fw] at ok ⊢
   unfold Gen.engine.Classic.forward at ok ⊢
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, P c.y hy.le, P (-c.y) hy', bind, Except.bind, pure,
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, P c.y hy.le, P (-c.y) hy', bind, Except.bind, pure,
     Except.pure] at ok ⊢
   have K : ∀ l p, (Tmerc.toKernel T).forward l p = Tmerc.Kernel_forward T l p := fun _ _ => rfl
   simp only [K, Tmerc.Kernel_forward] at ok ⊢

@@ -73,16 +73,17 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.ob_tran.ObTran.forward {α : Type} [Num α] (self : (Gen.projections.ob_tran.ObTran α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
-  let (lam, phi) := t'1
-  let t'2 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self lam phi false
-  let (lam'3, phi'4) := t'2
-  let t'5 ← Gen.projections.ob_tran.ObTran.unit (α := α) self
-  let some unit := t'5
-    | return ({ coord with x := lam'3, y := phi'4 } : (Gen.engine.Coord α))
+  let t'1 ← (Gen.engine.refuse_infinite (α := α)) coord
+  let t'2 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
+  let (lam, phi) := t'2
+  let t'3 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self lam phi false
+  let (lam'4, phi'5) := t'3
+  let t'6 ← Gen.projections.ob_tran.ObTran.unit (α := α) self
+  let some unit := t'6
+    | return ({ coord with x := lam'4, y := phi'5 } : (Gen.engine.Coord α))
   let frame := self.frame
-  let t'6 ← unit.unit_forward lam'3 phi'4
-  let (x, y) := t'6
+  let t'7 ← unit.unit_forward lam'4 phi'5
+  let (x, y) := t'7
   return ({ x := frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) * x) + frame.x0), y := frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) frame.earth) * y) + frame.y0), z := frame.vfr_meter * (coord.z + frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.ob_tran.ObTran.input_kind {α : Type} [Num α] (self : (Gen.projections.ob_tran.ObTran α)) : Gen.engine.IoKind :=
@@ -93,21 +94,22 @@ deriving Inhabited
   let unit := t'1
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+  let t'2 ← (Gen.engine.refuse_infinite (α := α)) coord
   let frame := self.frame
-  let mut t'2 : (α × α × α) := default
+  let mut t'3 : (α × α × α) := default
   match unit with
   | none =>
-    t'2 := (coord.x, coord.y, coord.z)
-  | some unit'4 =>
+    t'3 := (coord.x, coord.y, coord.z)
+  | some unit'5 =>
     let x := ((frame.to_meter * coord.x) - frame.x0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth)
     let y := ((frame.to_meter * coord.y) - frame.y0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) frame.earth)
-    let t'6 ← unit'4.unit_inverse x y
-    let (lam, phi) := t'6
-    t'2 := (lam, phi, (frame.vto_meter * coord.z) - frame.z0)
-  let (lam, phi, z) := t'2
-  let t'7 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self lam phi true
-  let (lam'8, phi'9) := t'7
-  let (x, y) := (Gen.engine.finish_angular (α := α)) frame lam'8 phi'9
+    let t'7 ← unit'5.unit_inverse x y
+    let (lam, phi) := t'7
+    t'3 := (lam, phi, (frame.vto_meter * coord.z) - frame.z0)
+  let (lam, phi, z) := t'3
+  let t'8 ← Gen.projections.ob_tran.ObTran.rotate (α := α) self lam phi true
+  let (lam'9, phi'10) := t'8
+  let (x, y) := (Gen.engine.finish_angular (α := α)) frame lam'9 phi'10
   return ({ x := x, y := y, z := z, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.projections.ob_tran.ObTran.output_kind {α : Type} [Num α] (self : (Gen.projections.ob_tran.ObTran α)) : Gen.engine.IoKind :=

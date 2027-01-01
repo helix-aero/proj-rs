@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasB
 import ProjProofs.LemmasC
 import ProjProofs.Core.TxCreate
@@ -110,21 +111,21 @@ theorem q4_native_auto (frame : Frame ℝ) (e : Gen.tmerc.Tmerc ℝ) (a : Gen.tm
   refine ⟨⟨fun h => ?_, fun h => ?_⟩, ⟨fun h => ?_, fun h => ?_⟩⟩
   · show NativeProjected.forward _ c = NativeProjected.forward _ c
     unfold NativeProjected.forward NativeProjected.new
-    simp only [r3, num_gt, num_abs, num_sub]
+    simp only [num_refuse_infinite_then, r3, num_gt, num_abs, num_sub]
     simp only [not_lt.2 h, ite_false]
   · show NativeProjected.forward _ c = NativeProjected.forward _ c
     unfold NativeProjected.forward NativeProjected.new
-    simp only [r3, num_gt, num_abs, num_sub]
+    simp only [num_refuse_infinite_then, r3, num_gt, num_abs, num_sub]
     simp only [h, ite_true]
   · show NativeProjected.inverse _ c = NativeProjected.inverse _ c
     rw [sq2] at h
     unfold NativeProjected.inverse NativeProjected.new
-    simp only [num_gt, num_abs, num_sub, num_mul, num_ofScientific]
+    simp only [num_refuse_infinite_then, num_gt, num_abs, num_sub, num_mul, num_ofScientific]
     simp only [not_lt.2 h, ite_false]
   · show NativeProjected.inverse _ c = NativeProjected.inverse _ c
     rw [sq2] at h
     unfold NativeProjected.inverse NativeProjected.new
-    simp only [num_gt, num_abs, num_sub, num_mul, num_ofScientific]
+    simp only [num_refuse_infinite_then, num_gt, num_abs, num_sub, num_mul, num_ofScientific]
     simp only [h, ite_true]
 
 /-- The exact transverse Mercator of a frame is refused only for a zero scale, the approximate one for a scale that is not positive. The detour by

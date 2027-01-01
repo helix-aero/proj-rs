@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Projections.RestLabrd
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
@@ -41,7 +42,7 @@ theorem labrd_origin_final (params : Gen.engine.Params) (f : Gen.engine.Frame �
   constructor
   · show Gen.engine.Classic.forward ⟨f, Labrd.toKernel o, none⟩ c = _
     unfold Gen.engine.Classic.forward
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure, hF,
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure, hF,
       num_mul, num_add, mul_zero, zero_add]
   · show Gen.engine.Classic.inverse ⟨f, Labrd.toKernel o, none⟩ _ = _
     have cancel : ∀ off : ℝ, (f.to_meter * (f.fr_meter * off) - off) * f.earth.ra = 0 := by
@@ -50,7 +51,7 @@ theorem labrd_origin_final (params : Gen.engine.Params) (f : Gen.engine.Frame �
     have hz : f.vto_meter * (f.vfr_meter * (c.z + f.z0)) - f.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
     unfold Gen.engine.Classic.inverse
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.ra', cancel,
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.ra', cancel,
       hI, hg, num_add, bind, Except.bind, pure, Except.pure]
     obtain ⟨X, Y, z, t⟩ := c
     simp only at b1 hz ⊢

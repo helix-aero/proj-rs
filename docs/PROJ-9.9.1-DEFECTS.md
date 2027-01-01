@@ -58,6 +58,7 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 | `krovak +R=…`, facteurs | `15 50` | h = 0.993236 | h = 0.999909 |
 | `healpix`, `rhealpix`, facteurs sur un ellipsoïde | échelle des surfaces | 1.18074 | 3π/8 = 1.17810 |
 | `wag5 +R=1` | `10 40` | 0.136953, 0.835046 | 0.141650, 0.745629 |
+| toute projection, coordonnée à moins l'infini (`proj_trans`, pas `cct`) | `merc` ou `lcc`, ordonnée −∞ au retour | le pôle Sud, sans erreur | refus, comme pour plus l'infini |
 | `vertoffset +lat_0=-17 +lon_0=178 +slope_lon=1`, retour | `-179 -17 1.548774` | hauteur 185.853 | hauteur 0 |
 
 - `hammer` avec `+M` ou `+W`, `poly`, `mbt_fps`, `hatano`, `robin` : l'inverse rend le point, ou refuse.
@@ -149,6 +150,9 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   du domaine de la projection.
 - L'inverse de `wag2`, `kav5`, `qua_aut`, `mbt_s`, `mill` et `eck1` accepte un point au-dessus du bord de la carte et rend une latitude de plus de
   90° (`wag2 +R=1`, `0 1.48` : 95,07°), comme PROJ.
+- `vertoffset` avec une pente en longitude et `+lon_wrap`, sur le méridien opposé à `+lon_0` même (à 1e-12 radian près) : -180° ressort écrit 180°, et
+  la hauteur revient fausse d'un tour de pente (194 m pour une seconde d'arc). Le nom du méridien est perdu à l'aller. PROJ fait de même, et aussi
+  loin de ce méridien, où proj-rs est juste.
 - `unitconvert` d'une date hors de portée (jour julien modifié au-delà de 1e8, année au-delà de 10000) rend l'heure 0 au lieu d'un refus.
 
 ## Autres différences avec PROJ

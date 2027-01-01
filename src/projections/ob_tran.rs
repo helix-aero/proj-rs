@@ -11,8 +11,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    finish_angular, prepare_forward, Coord, CreateError, Frame, IoKind, Operation, Params, Step,
-    TransformError, UnitForward,
+    finish_angular, prepare_forward, refuse_infinite, Coord, CreateError, Frame, IoKind, Operation,
+    Params, Step, TransformError, UnitForward,
 };
 use std::f64::consts::FRAC_PI_2;
 
@@ -195,6 +195,7 @@ impl Step for ObTran {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let (lam, phi) = prepare_forward(&self.frame, coord.x, coord.y)?;
         let (lam, phi) = self.rotate(lam, phi, false)?;
         let Some(unit) = self.unit()? else {
@@ -224,6 +225,7 @@ impl Step for ObTran {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let frame = &self.frame;
         let (lam, phi, z) = match unit {
             None => (coord.x, coord.y, coord.z),

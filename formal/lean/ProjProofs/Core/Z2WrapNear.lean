@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.Z2WrapPipelines
 import ProjProofs.Core.Z2WrapUtm
 
@@ -179,7 +180,7 @@ theorem z2_wrap_undoes_utm (f : Frame ℝ) (h : Z2WrapMetres f) (hn : |f.earth.n
   have ok := hd
   change (Classic.new f _).forward c = .ok d at ok
   unfold Classic.forward Classic.new at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false] at ok
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false] at ok
   cases hp : prepare_forward f c.x c.y with
   | error e => simp only [hp, bind, Except.bind] at ok; cases ok
   | ok p =>

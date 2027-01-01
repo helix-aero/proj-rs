@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.Z2WrapFrame
 import ProjProofs.Core.ChainUtm
 
@@ -32,10 +33,10 @@ theorem z2_wrap_projection_near (f : Frame ℝ) (K : Kernel ℝ) (ha : f.earth.a
   refine ⟨⟨f.fr_meter * (f.earth.a' * X + f.x0), f.fr_meter * (f.earth.a' * Y + f.y0), f.vfr_meter * (c.z + f.z0), c.t⟩, j, ?_, ?_,
     fun ho => by rw [j1 ho, k0 ho], j2⟩
   · unfold Classic.forward Classic.new
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, hp, kf, num_mul, num_add, bind, Except.bind, pure, Except.pure]
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, hp, kf, num_mul, num_add, bind, Except.bind, pure, Except.pure]
   · unfold finish_angular z2_wrap_lat_out at hj
     unfold Classic.inverse Classic.new
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add, cancel, ki, hz, hg, bind, Except.bind, pure,
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add, cancel, ki, hz, hg, bind, Except.bind, pure,
       Except.pure, id_run, id_pure, Prod.mk.injEq] at hj ⊢
     by_cases ho : f.over = true
     · simp only [ho, not_true_eq_false, if_false] at hj ⊢

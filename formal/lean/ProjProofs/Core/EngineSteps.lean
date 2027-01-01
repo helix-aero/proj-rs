@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.Frame
 
 /-! # The steps of `engine.rs` written there: the classic frame, `geocent`, `longlat`, the native frame -/
@@ -47,7 +48,7 @@ theorem Classic.round_trip (self : Classic ℝ) (c d : Coord ℝ) (ha : self.fra
   have hu' : self.frame.to_meter * self.frame.fr_meter = 1 := by rw [mul_comm]; exact hu
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold Classic.forward at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false] at ok
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false] at ok
   obtain ⟨⟨lam, phi⟩, hp, ok⟩ := steps_bind_ok ok
   obtain ⟨⟨x, y⟩, hf, ok⟩ := steps_bind_ok ok
   cases ok
@@ -57,7 +58,7 @@ theorem Classic.round_trip (self : Classic ℝ) (c d : Coord ℝ) (ha : self.fra
     intro v off
     rw [← mul_assoc, hu', one_mul, add_sub_cancel_right, mul_right_comm, ha, one_mul]
   unfold Classic.inverse
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, ellipsoid.Ellipsoid.a', ellipsoid.Ellipsoid.ra', cancel,
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, ellipsoid.Ellipsoid.a', ellipsoid.Ellipsoid.ra', cancel,
     hk lam phi x y hp hf, steps_ok_bind', hg, num_add]
   have hz : self.frame.vto_meter * (self.frame.vfr_meter * (c.z + self.frame.z0)) - self.frame.z0 = c.z := by
     rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
@@ -127,7 +128,7 @@ theorem NativeProjected.round_trip (self : NativeProjected ℝ) (c d : Coord ℝ
   have hv' : self.frame.vto_meter * self.frame.vfr_meter = 1 := by rw [mul_comm]; exact hv
   unfold NativeProjected.forward at ok
   rw [ite_eq_right (by simp)] at ok
-  rw [latitude_gate_ok c.y hy] at ok
+  rw [num_refuse_infinite_then, latitude_gate_ok c.y hy] at ok
   simp only [steps_ok_bind', num_sub] at ok
   cases hf : self.forward_xy (c.x - self.frame.from_greenwich) c.y with
   | error e => rw [hf] at ok; cases ok
@@ -135,7 +136,7 @@ theorem NativeProjected.round_trip (self : NativeProjected ℝ) (c d : Coord ℝ
     rw [hf] at ok
     cases ok
     unfold NativeProjected.inverse
-    simp only [num_mul, ← mul_assoc self.frame.to_meter self.frame.fr_meter, hu', one_mul]
+    simp only [num_refuse_infinite_then, num_mul, ← mul_assoc self.frame.to_meter self.frame.fr_meter, hu', one_mul]
     rw [hk p hf]
     have hz : self.frame.vto_meter * (self.frame.vfr_meter * (c.z + self.frame.z0)) - self.frame.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]

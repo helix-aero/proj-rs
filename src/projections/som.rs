@@ -223,6 +223,8 @@ impl Kernel for Som {
         let mut lamdp = x / self.b;
         let mut s;
         let mut nn = 50;
+        #[cfg_attr(kani, kani::loop_invariant(0 < nn && nn <= 50))]
+        #[cfg_attr(kani, kani::loop_decreases(nn))]
         loop {
             let sav = lamdp;
             let sd = lamdp.sin();

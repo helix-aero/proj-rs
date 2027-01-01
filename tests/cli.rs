@@ -216,7 +216,7 @@ fn cct_proj_string_matches_utm() {
     let text = run(
         env!("CARGO_BIN_EXE_cct"),
         &["+proj=utm", "+zone=31", "+ellps=WGS84"],
-        "3 46.5\n",
+        "3 46.5 0 0\n",
     );
     let mut numbers = text.split_whitespace();
     let got_east: f64 = numbers.next().expect("east").parse().expect("east number");

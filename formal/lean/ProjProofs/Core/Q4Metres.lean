@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasB
 import ProjProofs.LemmasC
 import ProjModel.Gen.gie_api.s17
@@ -96,7 +97,7 @@ theorem q4_factors_two_ways (c : Classic ℝ) (op : Operation ℝ) (hop : op.ste
       · simp only [not_true_eq_false, ite_false]; rfl
     rw [fw]
     unfold Classic.forward
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, pr]
+    simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, pr]
     rw [show l - (c.frame.from_greenwich + c.frame.lam0) = l - c.frame.from_greenwich - c.frame.lam0 by ring]
     show ((c.kernel.forward (l - c.frame.from_greenwich - c.frame.lam0) p).bind _).bind _ = _
     cases c.kernel.forward (l - c.frame.from_greenwich - c.frame.lam0) p with
@@ -159,7 +160,7 @@ theorem q4_factors_without_units (n m : NativeProjected ℝ) (a b : Operation �
     congr 1
     funext l q
     unfold NativeProjected.forward
-    rw [ite_eq_right (by simp)]
+    rw [ite_eq_right (by simp), num_refuse_infinite_then]
     cases latitude_gate q with
     | error e => rfl
     | ok q' =>

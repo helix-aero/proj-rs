@@ -140,7 +140,7 @@ theorem n2_facade_candidates (source target : String) (r : FacadeRequest ℝ) (c
   unfold facade_candidates
   dsimp -zeta only
   refine post_bind (fun db hdb => ?_)
-  extract_lets db' rules ctx0 grids pol discards availability plain
+  extract_lets db' rules ctx0 grids pol network discards availability plain
   refine post_bind (fun s hs => ?_)
   extract_lets s' geo source_part
   refine post_bind (fun t ht => ?_)

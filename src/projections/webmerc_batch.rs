@@ -7,8 +7,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame, IoKind, PipelineStack,
-    Step, TransformError, UnitProjection,
+    geographic_to_geocentric, prepare_forward, refuse_infinite, Coord, CreateError, Frame, IoKind,
+    PipelineStack, Step, TransformError, UnitProjection,
 };
 use crate::merc::Mercator;
 
@@ -48,7 +48,7 @@ impl WebMercStep {
             if failed.is_some() {
                 continue;
             }
-            if coord.x.is_nan() || coord.y.is_nan() {
+            if coord.x.is_nan() || coord.y.is_nan() || refuse_infinite(*coord).is_err() {
                 use_scalar[slot] = true;
                 continue;
             }
@@ -105,7 +105,8 @@ impl WebMercStep {
             if failed.is_some() {
                 continue;
             }
-            if !lam[slot].is_finite() || !phi[slot].is_finite() {
+            let placed = refuse_infinite(*coord).is_ok();
+            if !placed || !lam[slot].is_finite() || !phi[slot].is_finite() {
                 match self.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),

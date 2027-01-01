@@ -386,3 +386,15 @@ sont au registre (24 jeu de candidats, 72 `--only-best`). Après le lot Q2f (lis
 `docs/PORTING-projinfo-candidates.md`) : 9368 identiques, 0 hors seuil, 0 statut ; les 24 lignes
 du jeu de candidats sont retirées et `tests/parity/network/known.tsv` est vide. Fiche :
 `docs/PORTING-cs2cs-network-only-best.md`, section « Lot Q5 ».
+
+Le corpus a été enregistré avec PROJ 9.9.0. Le passage à la base 9.9.1 (#420) a fait sortir 207 invocations des attendus, pour trois
+causes, mesurées le 2027-01-01 contre un PROJ 9.9.1 compilé avec TIFF et curl sur les 76 invocations des 23 paires touchées :
+
+- la relance sans les grilles absentes du disque, que PROJ ne fait jamais quand le réseau est actif : la hauteur restait telle quelle.
+  Corrigé (`src/iso19111/select.rs`) ;
+- le changement de hauteur approché, oublié quand la hauteur passe par une autre version du système avec une précision de 0 m, ce que la
+  base 9.9.1 a généralisé : un point hors de la zone n'avait plus d'opération. Corrigé (`src/iso19111/factory.rs`) ;
+- sept paires où PROJ 9.9.1 lui-même ne rend plus la valeur de 9.9.0 (point hors de la zone refusé, ou autre grille) : 21 invocations
+  réenregistrées avec PROJ 9.9.1.
+
+Après quoi les 76 invocations sont identiques à celles de PROJ 9.9.1.

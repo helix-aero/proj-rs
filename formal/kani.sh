@@ -5,6 +5,8 @@
 # A harness whose name ends in `_every_f64` also takes infinities: it runs without the check that no operation on numbers
 # makes a NaN, and without looking for a point that reaches each assertion. Every panic of Rust stays checked, integer
 # overflow included.
+# A harness whose name ends in `_by_contract_every_f64` takes the loop of the function by its `kani::loop_invariant`: any
+# state that the invariant allows, then one round.
 set -euo pipefail
 
 version=0.69.0
@@ -20,6 +22,7 @@ if [[ ${#names[@]} == 0 ]]; then
 fi
 library=()
 every_f64=()
+by_contract=()
 programs=()
 programs_every_f64=()
 for name in "${names[@]}"; do
@@ -29,6 +32,8 @@ for name in "${names[@]}"; do
     else
       programs+=(--harness "$name")
     fi
+  elif [[ "$name" == *_by_contract_every_f64 ]]; then
+    by_contract+=(--harness "$name")
   elif [[ "$name" == *_every_f64 ]]; then
     every_f64+=(--harness "$name")
   else
@@ -43,6 +48,7 @@ prove() {
 }
 [[ ${#library[@]} == 0 ]] || prove --lib "${library[@]}"
 [[ ${#every_f64[@]} == 0 ]] || prove --lib --no-overflow-checks --no-assertion-reach-checks "${every_f64[@]}"
+[[ ${#by_contract[@]} == 0 ]] || prove --lib --no-overflow-checks --no-assertion-reach-checks -Z loop-contracts "${by_contract[@]}"
 [[ ${#programs[@]} == 0 ]] || prove --bin proj-rs "${programs[@]}"
 [[ ${#programs_every_f64[@]} == 0 ]] || prove --bin proj-rs --no-overflow-checks --no-assertion-reach-checks "${programs_every_f64[@]}"
 exit "$status"

@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.DatumOneByOne
 import ProjModel.Gen.engine.classic_batch.s02
 import ProjModel.Gen.engine.s03
@@ -276,12 +277,12 @@ theorem classic_chunk (self : Classic ℝ) (b : ProjectedBatch ℝ) (coords : Ar
     show Classic.forward self _ = _
     dsimp only at hp
     unfold Classic.forward
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure, hp,
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure, hp,
       hk j j0 j1 l p hp, ellipsoid.Ellipsoid.a', num_mul, num_add]
   · intro j j0 j1 e hp
     show Classic.forward self _ = _
     dsimp only at hp
     unfold Classic.forward
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure, hp]
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure, hp]
 
 end ProjModel.Gen.engine.ParamG5

@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Projections.Inflate
 import ProjProofs.Projections.PaSphere
 import ProjProofs.Core.Ellipsoid
@@ -54,7 +55,7 @@ number gives no error. -/
 theorem s2_sphere2_step (frame : Frame α) (kernel : Kernel α) (p q : Coord α) (h : (sphere2.step frame kernel).forward p = .ok q) :
     (sphere2.step frame kernel).distance_ellipsoid = (frame.earth.a, frame.earth.es) ∧
     ((Num.isNan p.x = true ∨ Num.isNan p.y = true) ∧ q = ⟨Num.nan, Num.nan, p.z, p.t⟩ ∨
-      (¬ (Num.isNan p.x = true ∨ Num.isNan p.y = true) ∧ ∃ lam phi x y, prepare_forward frame p.x p.y = .ok (lam, phi) ∧
+      (¬ (Num.isNan p.x = true ∨ Num.isNan p.y = true) ∧ refuse_infinite p = .ok () ∧ ∃ lam phi x y, prepare_forward frame p.x p.y = .ok (lam, phi) ∧
         kernel.forward lam phi = .ok (x, y) ∧
         q = ⟨frame.fr_meter * (frame.earth.a * x + frame.x0), frame.fr_meter * (frame.earth.a * y + frame.y0),
           frame.vfr_meter * (p.z + frame.z0), p.t⟩)) := by
@@ -64,10 +65,11 @@ theorem s2_sphere2_step (frame : Frame α) (kernel : Kernel α) (p q : Coord α)
   split at h
   · rename_i c; cases h; exact .inl ⟨c, rfl⟩
   · rename_i c
+    obtain ⟨⟨⟩, h0, h⟩ := s2bind h
     obtain ⟨⟨lam, phi⟩, h1, h⟩ := s2bind h
     obtain ⟨⟨x, y⟩, h2, h⟩ := s2bind h
     cases h
-    exact .inr ⟨c, lam, phi, x, y, h1, h2, rfl⟩
+    exact .inr ⟨c, h0, lam, phi, x, y, h1, h2, rfl⟩
 
 end Any
 

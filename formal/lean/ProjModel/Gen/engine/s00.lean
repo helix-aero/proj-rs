@@ -824,6 +824,11 @@ structure Gen.engine.ProjectedBatch (α : Type) where
   inverse : ((Array α) → (Array α) → (Array α) → (Array α) → ((Array α) × (Array α)))
 deriving Inhabited
 
+@[nospecialize] def Gen.engine.refuse_infinite {α : Type} [Num α] (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError Unit) := do
+  if (((Num.isInfinite coord.x) = true) ∨ ((Num.isInfinite coord.y) = true)) ∨ ((Num.isInfinite coord.z) = true) then
+    throw Gen.engine.TransformError.OutsideDomain
+  return ()
+
 @[nospecialize] def Gen.engine.TransformError.from_ProjectionError {α : Type} [Num α] (error : Gen.error.ProjectionError) : Gen.engine.TransformError :=
   match error with | Gen.error.ProjectionError.OutsideDomain | Gen.error.ProjectionError.InvalidLatitude | Gen.error.ProjectionError.InvalidParallel | Gen.error.ProjectionError.DegenerateCone => Gen.engine.TransformError.OutsideDomain | Gen.error.ProjectionError.NonFinite => Gen.engine.TransformError.NonFinite | Gen.error.ProjectionError.InvalidScale | Gen.error.ProjectionError.InvalidZone => Gen.engine.TransformError.InvalidCoord
 
@@ -945,18 +950,20 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.NativeProjected.forward {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let t'1 ← (Gen.engine.latitude_gate (α := α)) coord.y
-  let lat := t'1
-  let t'2 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.forward_xy (coord.x - self.frame.from_greenwich) lat)
-  let projected := t'2
+  let t'1 ← (Gen.engine.refuse_infinite (α := α)) coord
+  let t'2 ← (Gen.engine.latitude_gate (α := α)) coord.y
+  let lat := t'2
+  let t'3 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.forward_xy (coord.x - self.frame.from_greenwich) lat)
+  let projected := t'3
   return ({ x := self.frame.fr_meter * projected.east, y := self.frame.fr_meter * projected.north, z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.engine.NativeProjected.input_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=
   Gen.engine.IoKind.Angular
 
 @[nospecialize] def Gen.engine.NativeProjected.inverse {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
-  let t'1 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.inverse_xy ({ east := self.frame.to_meter * coord.x, north := self.frame.to_meter * coord.y } : (Gen.coord.Projected α)))
-  let geographic := t'1
+  let t'1 ← (Gen.engine.refuse_infinite (α := α)) coord
+  let t'2 ← Except.mapError (Gen.engine.TransformError.from_ProjectionError (α := α)) (self.inverse_xy ({ east := self.frame.to_meter * coord.x, north := self.frame.to_meter * coord.y } : (Gen.coord.Projected α)))
+  let geographic := t'2
   return ({ x := (Rs.toRadians geographic.lon_deg) + self.frame.from_greenwich, y := Rs.toRadians geographic.lat_deg, z := (self.frame.vto_meter * coord.z) - self.frame.z0, t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.engine.NativeProjected.output_kind {α : Type} [Num α] (self : (Gen.engine.NativeProjected α)) : Gen.engine.IoKind :=

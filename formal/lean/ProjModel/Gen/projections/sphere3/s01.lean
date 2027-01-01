@@ -19,6 +19,43 @@ namespace ProjModel
     y := (y + phi) * (0.5 : α)
   return (x, y)
 
+@[nospecialize] def Gen.projections.sphere3.wintri_newton {α : Type} [Num α] (cosphi1 : α) (x : α) (y : α) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let mut lam := lam
+  let mut phi := phi
+  for u_iter in Rs.rangeI (0 : Int) (11 : Int) do
+    let sl := Num.sin (lam * (0.5 : α))
+    let cl := Num.cos (lam * (0.5 : α))
+    let sp := Num.sin phi
+    let cp := Num.cos phi
+    let mut d := cp * cl
+    let c := (1.0 : α) - (d * d)
+    let denom := Num.powf c (1.5 : α)
+    if Num.eq denom (0.0 : α) then
+      throw Gen.engine.TransformError.OutsideDomain
+    d := (Num.acos d) / denom
+    let mut f1 := ((((2.0 : α) * d) * c) * cp) * sl
+    let mut f2 := (d * c) * sp
+    let mut f1p := (2.0 : α) * (((((sl * cl) * sp) * cp) / c) - ((d * sp) * sl))
+    let mut f1l := ((((cp * cp) * sl) * sl) / c) + ((((d * cp) * cl) * sp) * sp)
+    let mut f2p := (((sp * sp) * cl) / c) + (((d * sl) * sl) * cp)
+    let mut f2l := (0.5 : α) * ((((sp * cp) * sl) / c) - (((((d * sp) * cp) * cp) * sl) * cl))
+    f1 := (0.5 : α) * (f1 + (lam * cosphi1))
+    f2 := (0.5 : α) * (f2 + phi)
+    f1p := f1p * (0.5 : α)
+    f1l := (0.5 : α) * (f1l + cosphi1)
+    f2p := (0.5 : α) * (f2p + (1.0 : α))
+    f2l := f2l * (0.5 : α)
+    f1 := f1 - x
+    f2 := f2 - y
+    let det := (f1p * f2l) - (f2p * f1l)
+    let dl := Num.rem (((f2 * f1p) - (f1 * f2p)) / det) (Num.pi : α)
+    let dp := ((f1 * f2l) - (f2 * f1l)) / det
+    phi := phi - dp
+    lam := lam - dl
+    if ((Num.abs dp) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) ∧ ((Num.abs dl) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) then
+      break
+  return (lam, phi)
+
 @[nospecialize] def Gen.projections.sphere3.Aitoff.inverse {α : Type} [Num α] (self : (Gen.projections.sphere3.Aitoff α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
   if ¬ (self.wintri = true) then
     let half_x := (0.5 : α) * x
@@ -29,53 +66,22 @@ namespace ProjModel
     let phi := if Num.eq alpha (0.0 : α) then y else (Num.asin ((y / alpha) * sin_alpha))
     let lam := (2.0 : α) * (Num.atan2 (half_x * sin_alpha) (alpha * (Num.cos alpha)))
     return (lam, phi)
-  let EPSILON : α := (1.0e-12 : α)
-  if ((Num.abs x) < EPSILON) ∧ ((Num.abs y) < EPSILON) then
+  if ((Num.abs x) < (Gen.projections.sphere3.EPSILON (α := α) : α)) ∧ ((Num.abs y) < (Gen.projections.sphere3.EPSILON (α := α) : α)) then
     return ((0.0 : α), (0.0 : α))
   let cosphi1 := self.cosphi1
   let mut phi := y
   let mut lam := x
   for u_round in Rs.rangeI (0 : Int) (21 : Int) do
-    for u_iter in Rs.rangeI (0 : Int) (11 : Int) do
-      let sl := Num.sin (lam * (0.5 : α))
-      let cl := Num.cos (lam * (0.5 : α))
-      let sp := Num.sin phi
-      let cp := Num.cos phi
-      let mut d := cp * cl
-      let c := (1.0 : α) - (d * d)
-      let denom := Num.powf c (1.5 : α)
-      if Num.eq denom (0.0 : α) then
-        throw Gen.engine.TransformError.OutsideDomain
-      d := (Num.acos d) / denom
-      let mut f1 := ((((2.0 : α) * d) * c) * cp) * sl
-      let mut f2 := (d * c) * sp
-      let mut f1p := (2.0 : α) * (((((sl * cl) * sp) * cp) / c) - ((d * sp) * sl))
-      let mut f1l := ((((cp * cp) * sl) * sl) / c) + ((((d * cp) * cl) * sp) * sp)
-      let mut f2p := (((sp * sp) * cl) / c) + (((d * sl) * sl) * cp)
-      let mut f2l := (0.5 : α) * ((((sp * cp) * sl) / c) - (((((d * sp) * cp) * cp) * sl) * cl))
-      f1 := (0.5 : α) * (f1 + (lam * cosphi1))
-      f2 := (0.5 : α) * (f2 + phi)
-      f1p := f1p * (0.5 : α)
-      f1l := (0.5 : α) * (f1l + cosphi1)
-      f2p := (0.5 : α) * (f2p + (1.0 : α))
-      f2l := f2l * (0.5 : α)
-      f1 := f1 - x
-      f2 := f2 - y
-      let det := (f1p * f2l) - (f2p * f1l)
-      let dl := Num.rem (((f2 * f1p) - (f1 * f2p)) / det) (Num.pi : α)
-      let dp := ((f1 * f2l) - (f2 * f1l)) / det
-      phi := phi - dp
-      lam := lam - dl
-      if ((Num.abs dp) ≤ EPSILON) ∧ ((Num.abs dl) ≤ EPSILON) then
-        break
+    let t'1 ← (Gen.projections.sphere3.wintri_newton (α := α)) cosphi1 x y lam phi
+    (lam, phi) := t'1
     if phi > (Rs.fracPi2 : α) then
       phi := phi - ((2.0 : α) * (phi - (Rs.fracPi2 : α)))
     if phi < (-(Rs.fracPi2 : α)) then
       phi := phi - ((2.0 : α) * (phi + (Rs.fracPi2 : α)))
     let (px, py) := (Gen.projections.sphere3.aitoff_forward (α := α)) lam phi
-    let px'1 := (px + (lam * cosphi1)) * (0.5 : α)
-    let py'2 := (py + phi) * (0.5 : α)
-    if ((Num.abs (x - px'1)) ≤ EPSILON) ∧ ((Num.abs (y - py'2)) ≤ EPSILON) then
+    let px'2 := (px + (lam * cosphi1)) * (0.5 : α)
+    let py'3 := (py + phi) * (0.5 : α)
+    if ((Num.abs (x - px'2)) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) ∧ ((Num.abs (y - py'3)) ≤ (Gen.projections.sphere3.EPSILON (α := α) : α)) then
       break
   return (lam, phi)
 

@@ -2415,6 +2415,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let (lam, phi) = prepare_forward(&self.frame, coord.x, coord.y)?;
         let (x, y) = self.kernel.forward(lam, phi)?;
         Ok(Coord {
@@ -2434,6 +2435,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let x = (self.frame.to_meter * coord.x - self.frame.x0) * self.frame.earth.ra();
         let y = (self.frame.to_meter * coord.y - self.frame.y0) * self.frame.earth.ra();
         let (mut lam, mut phi) = self.kernel.inverse(x, y)?;
@@ -2567,6 +2569,14 @@ pub(crate) fn prepare_forward(
         lon = adjlon(lon);
     }
     Ok((lon, lat))
+}
+
+/// `fwd_prepare` and `inv_prepare` refuse `HUGE_VAL`; `-HUGE_VAL` is refused here too.
+pub(crate) fn refuse_infinite(coord: Coord) -> Result<(), TransformError> {
+    if coord.x.is_infinite() || coord.y.is_infinite() || coord.z.is_infinite() {
+        return Err(TransformError::OutsideDomain);
+    }
+    Ok(())
 }
 
 /// `fwd_finalize` for radian output: `center + adjlon(lam - center)`.
@@ -2720,6 +2730,7 @@ where
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         // `pm=` is subtracted before the kernel, as in `fwd_prepare`.
         // The latitude gate of `fwd_prepare` applies to every forward projection.
         let lat = latitude_gate(coord.y)?;
@@ -2733,6 +2744,7 @@ where
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        refuse_infinite(coord)?;
         let geographic = (self.inverse_xy)(Projected {
             east: self.frame.to_meter * coord.x,
             north: self.frame.to_meter * coord.y,

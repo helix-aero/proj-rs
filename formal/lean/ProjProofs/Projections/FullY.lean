@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
 import ProjProofs.Projections.Sphere2
@@ -43,7 +44,7 @@ private theorem classic_frame (f : Gen.engine.Frame ℝ) (ha : f.earth.a * f.ear
   change Gen.engine.Classic.forward ⟨f, K, none⟩ c = .ok d at ok
   show Gen.engine.Classic.inverse ⟨f, K, none⟩ d = _
   unfold Gen.engine.Classic.forward at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
   cases hF : K.forward (lamOf f c.x) c.y with
   | error err => rw [hF] at ok; cases ok
   | ok p =>
@@ -55,7 +56,7 @@ private theorem classic_frame (f : Gen.engine.Frame ℝ) (ha : f.earth.a * f.ear
       rw [← mul_assoc, hu', one_mul, add_sub_cancel_right, mul_right_comm, ha, one_mul]
     have hI := hk x y hF (cancel x f.x0).symm (cancel y f.y0).symm
     unfold Gen.engine.Classic.inverse
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.a',
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.a',
       Gen.ellipsoid.Ellipsoid.ra', cancel, hI, hg, num_add, bind, Except.bind, pure, Except.pure]
     have hz : f.vto_meter * (f.vfr_meter * (c.z + f.z0)) - f.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
@@ -130,7 +131,7 @@ theorem eck6_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st :
   change Gen.engine.Classic.forward ⟨f, sphere2.GnSinu.toKernel ⟨.Sphere 1.0 2.570796326794896619231321691 (cy / (1.0 + 1.0)) cy⟩, none⟩ c
     = .ok d at ok2
   unfold Gen.engine.Classic.forward at ok2
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hpf, bind, Except.bind, pure, Except.pure] at ok2
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hpf, bind, Except.bind, pure, Except.pure] at ok2
   cases hF : (sphere2.GnSinu.toKernel ⟨.Sphere 1.0 2.570796326794896619231321691 (cy / (1.0 + 1.0)) cy⟩).forward (lamOf f c.x) c.y with
   | error err => rw [hF] at ok2; cases ok2
   | ok p =>
@@ -180,7 +181,7 @@ theorem mbtfps_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ) (st
   change Gen.engine.Classic.forward ⟨f, sphere2.GnSinu.toKernel ⟨.Sphere 0.5 1.785398163397448309615660845 (cy / (0.5 + 1.0)) cy⟩, none⟩ c
     = .ok d at ok2
   unfold Gen.engine.Classic.forward at ok2
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hpf, bind, Except.bind, pure, Except.pure] at ok2
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hpf, bind, Except.bind, pure, Except.pure] at ok2
   cases hF : (sphere2.GnSinu.toKernel ⟨.Sphere 0.5 1.785398163397448309615660845 (cy / (0.5 + 1.0)) cy⟩).forward (lamOf f c.x) c.y with
   | error err => rw [hF] at ok2; cases ok2
   | ok p =>

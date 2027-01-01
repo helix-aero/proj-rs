@@ -41,7 +41,8 @@ namespace ProjModel
   let t'8 ← Gen.iso19111.factory.CoordinateOperationFactory.create_operations_at_epochs (α := α) (Gen.iso19111.factory.CoordinateOperationFactory.create (α := α)) source_crs source_epoch target_crs target_epoch context
   let operations := t'8.filter (fun (operation : (Gen.iso19111.model.CoordinateOperation α)) => Gen.iso19111.select.CandidateFilter.keeps (α := α) filter operation)
   let extents := (Gen.iso19111.factory.sort_extents (α := α)) context source_crs target_crs
-  let discards := (decide (policy = Gen.iso19111.alternatives.BestPolicy.Discard)) && (!grids.enabled)
+  let network := grids.enabled
+  let discards := (decide (policy = Gen.iso19111.alternatives.BestPolicy.Discard)) && (!network)
   let availability := if discards = true then Gen.iso19111.factory.GridAvailabilityUse.UseForSorting else Gen.iso19111.factory.GridAvailabilityUse.KnownAvailable
   let ranked := (Gen.iso19111.select.rank (α := α)) operations db source_crs target_crs availability extents
   let ranked'9 := if discards = true then ((Gen.iso19111.select.discard_missing (α := α)) ranked) else ranked
@@ -55,7 +56,7 @@ namespace ProjModel
     let characteristics := (Rs.idx part__12 0).2
     let grids'13 := ((Gen.iso19111.select.proj_grids (α := α)) operation db).toOption.getD ((Gen.iso19111.select.grid_names (α := α)) operation)
     let instantiable := characteristics.exportable && (grids'13.all (fun (grid : String) => (Gen.iso19111.select.grid_serves (α := α)) grid))
-    if ((policy ≠ Gen.iso19111.alternatives.BestPolicy.Warn) ∨ (instantiable = true)) ∨ (engineering_end = true) then
+    if (((policy ≠ Gen.iso19111.alternatives.BestPolicy.Warn) ∨ (network = true)) ∨ (instantiable = true)) ∨ (engineering_end = true) then
       let t'14 ← (Gen.iso19111.select.single_operation (α := α)) operation characteristics db source_crs target_crs
       let best := t'14
       return Gen.iso19111.select.Selection.Single best
@@ -82,7 +83,7 @@ namespace ProjModel
   let (target_lon_lat, target_lat_lon) := (Gen.iso19111.select.degree_order (α := α)) target_crs
   let preparer := ({ db := db, source := source_crs, target := target_crs, source_to_crs := source_to_crs, target_to_crs := target_to_crs, geocentric := geocentric, source_order := ({ lon_lat := source_lon_lat, lat_lon := source_lat_lon } : Gen.iso19111.alternatives.DegreeOrder), target_order := ({ lon_lat := target_lon_lat, lat_lon := target_lat_lon } : Gen.iso19111.alternatives.DegreeOrder), optional_grids_serve := true } : (Gen.iso19111.select.Preparer α))
   let mut prepared := Gen.iso19111.select.Preparer.prepare (α := α) preparer ranked'10
-  if (policy ≠ Gen.iso19111.alternatives.BestPolicy.Discard) ∧ (¬ ((prepared.any (fun (item : (Gen.iso19111.alternatives.Item α)) => (!item.approximate) && item.instantiable)) = true)) then
+  if ((policy ≠ Gen.iso19111.alternatives.BestPolicy.Discard) ∧ (¬ (network = true))) ∧ (¬ ((prepared.any (fun (item : (Gen.iso19111.alternatives.Item α)) => (!item.approximate) && item.instantiable)) = true)) then
     let mut discard_context := context
     let (t'20, t'21) := Gen.iso19111.factory.CoordinateOperationContext.set_grid_availability_use (α := α) discard_context Gen.iso19111.factory.GridAvailabilityUse.DiscardIfMissing
     discard_context := t'21
@@ -145,7 +146,8 @@ namespace ProjModel
   if (operations.isEmpty = true) ∧ (registered_count > (0 : Int)) then
     throw (Gen.iso19111.model.FactoryError.Format ("every operation from " ++ source ++ " to " ++ target ++ " is filtered out"))
   let extents := (Gen.iso19111.factory.sort_extents (α := α)) context source_crs target_crs
-  let discards := (decide (policy = Gen.iso19111.alternatives.BestPolicy.Discard)) && (!grids.enabled)
+  let network := grids.enabled
+  let discards := (decide (policy = Gen.iso19111.alternatives.BestPolicy.Discard)) && (!network)
   let availability := if discards = true then Gen.iso19111.factory.GridAvailabilityUse.UseForSorting else Gen.iso19111.factory.GridAvailabilityUse.KnownAvailable
   let ranked := (Gen.iso19111.select.rank (α := α)) operations db source_crs target_crs availability extents
   let ranked'15 := if discards = true then ((Gen.iso19111.select.discard_missing (α := α)) ranked) else ranked
@@ -162,7 +164,7 @@ namespace ProjModel
     let operation := (Rs.idx part__18 0).1
     let characteristics := (Rs.idx part__18 0).2
     let grids'19 := ((Gen.iso19111.select.proj_grids (α := α)) operation db).toOption.getD ((Gen.iso19111.select.grid_names (α := α)) operation)
-    if (characteristics.exportable = true) ∧ (((policy ≠ Gen.iso19111.alternatives.BestPolicy.Warn) ∨ (engineering_end = true)) ∨ ((grids'19.all (fun (grid : String) => (Gen.gridpath.known_available (α := α)) grid)) = true)) then
+    if (characteristics.exportable = true) ∧ ((((policy ≠ Gen.iso19111.alternatives.BestPolicy.Warn) ∨ (network = true)) ∨ (engineering_end = true)) ∨ ((grids'19.all (fun (grid : String) => (Gen.gridpath.known_available (α := α)) grid)) = true)) then
       let preparer := ({ db := db, source := source_crs, target := target_crs, source_to_crs := none, target_to_crs := none, geocentric := geocentric, source_order := ({ lon_lat := false, lat_lon := false } : Gen.iso19111.alternatives.DegreeOrder), target_order := ({ lon_lat := false, lat_lon := false } : Gen.iso19111.alternatives.DegreeOrder), optional_grids_serve := true } : (Gen.iso19111.select.Preparer α))
       let mut items := Gen.iso19111.select.Preparer.prepare (α := α) preparer ranked'16
       items := Rs.slice items 0 (1 : Int)
@@ -179,7 +181,7 @@ namespace ProjModel
   let (target_lon_lat, target_lat_lon) := (Gen.iso19111.select.degree_order (α := α)) target_part
   let preparer := ({ db := db, source := source_crs, target := target_crs, source_to_crs := source_to_crs, target_to_crs := target_to_crs, geocentric := geocentric, source_order := ({ lon_lat := source_lon_lat, lat_lon := source_lat_lon } : Gen.iso19111.alternatives.DegreeOrder), target_order := ({ lon_lat := target_lon_lat, lat_lon := target_lat_lon } : Gen.iso19111.alternatives.DegreeOrder), optional_grids_serve := true } : (Gen.iso19111.select.Preparer α))
   let mut prepared := Gen.iso19111.select.Preparer.prepare (α := α) preparer ranked'16
-  if (policy ≠ Gen.iso19111.alternatives.BestPolicy.Discard) ∧ (¬ ((prepared.any (fun (item : (Gen.iso19111.alternatives.Item α)) => (!item.approximate) && item.instantiable)) = true)) then
+  if ((policy ≠ Gen.iso19111.alternatives.BestPolicy.Discard) ∧ (¬ (network = true))) ∧ (¬ ((prepared.any (fun (item : (Gen.iso19111.alternatives.Item α)) => (!item.approximate) && item.instantiable)) = true)) then
     let mut discard_context := context
     let (t'23, t'24) := Gen.iso19111.factory.CoordinateOperationContext.set_grid_availability_use (α := α) discard_context Gen.iso19111.factory.GridAvailabilityUse.DiscardIfMissing
     discard_context := t'24

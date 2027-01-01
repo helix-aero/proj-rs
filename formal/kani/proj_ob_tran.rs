@@ -32,4 +32,17 @@ kernels_never_panic! {
             assert!(step.forward(Coord { y: infinity, ..other }).is_err());
         }
     };
+    #[kani::unwind(3)]
+    ob_tran_inverse_gives_no_number_for_nan_or_infinity_every_f64 => {
+        let (step, other): (ObTran, Coord) = (any_turned(), kani::any());
+        assert!(is_nan(step.inverse(Coord { x: f64::NAN, ..other })));
+        assert!(is_nan(step.inverse(Coord { y: f64::NAN, ..other })));
+        kani::assume(!other.x.is_nan() && !other.y.is_nan());
+        for infinity in [f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(step.inverse(Coord { x: infinity, ..other }).is_err());
+            assert!(step.inverse(Coord { y: infinity, ..other }).is_err());
+            assert!(step.inverse(Coord { z: infinity, ..other }).is_err());
+            assert!(step.forward(Coord { z: infinity, ..other }).is_err());
+        }
+    };
 }

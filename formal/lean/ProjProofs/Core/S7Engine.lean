@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasC
 import ProjModel.Gen.engine.s03
 import ProjModel.Gen.projections.nzmg.s02
@@ -58,15 +59,16 @@ theorem s7_nzmg_kinds (n : Gen.projections.nzmg.Nzmg α) :
       (n.toStep (α := α)).degree_input_forward = false ∧ (n.toStep (α := α)).degree_output_forward = false := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A step made around a formula refuses a point forward exactly when the frame refuses it or the formula refuses the angles the frame gives it, with the same error; a coordinate
-that is not a number is never refused. Backward the formula alone refuses. -/
+that is not a number is never refused. Backward the formula alone refuses. Both ways an infinite coordinate is refused first. -/
 theorem s7_step_refuses (step : Frame α → Kernel α → Step α)
     (hs : step = Gen.projections.more.step (α := α) ∨ step = Gen.projections.sphere3.step (α := α))
     (f : Frame α) (k : Kernel α) (c : Coord α) (e : TransformError) :
     ((step f k).forward c = .error e ↔ (Num.isNan c.x = false ∧ Num.isNan c.y = false) ∧
-      (prepare_forward (α := α) f c.x c.y = .error e ∨
-        ∃ p, prepare_forward (α := α) f c.x c.y = .ok p ∧ k.forward p.1 p.2 = .error e)) ∧
+      (refuse_infinite c = .error e ∨ refuse_infinite c = .ok () ∧ (prepare_forward (α := α) f c.x c.y = .error e ∨
+        ∃ p, prepare_forward (α := α) f c.x c.y = .ok p ∧ k.forward p.1 p.2 = .error e))) ∧
     ((step f k).inverse c = .error e ↔ (Num.isNan c.x = false ∧ Num.isNan c.y = false) ∧
-      k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) = .error e) := by
+      (refuse_infinite c = .error e ∨ refuse_infinite c = .ok () ∧
+        k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) = .error e)) := by
   have hstep : step f k = Classic.toStep (α := α) ⟨f, k, none⟩ := by rcases hs with rfl | rfl <;> rfl
   rw [hstep]
   constructor
@@ -74,29 +76,36 @@ theorem s7_step_refuses (step : Frame α → Kernel α → Step α)
     unfold Classic.forward
     cases hx : Num.isNan c.x <;> cases hy : Num.isNan c.y <;>
       simp only [Bool.false_eq_true, or_false, or_true, or_self, ite_true, ite_false, and_self, true_and, false_and, and_false, reduceCtorEq, iff_false]
-    · cases hp : prepare_forward (α := α) f c.x c.y with
+    · cases hi : refuse_infinite c with
       | error e' => simp [Bind.bind, Except.bind]
-      | ok p =>
-        cases hk : k.forward p.1 p.2 with
-        | error e' => simp [Bind.bind, Except.bind, hk]
-        | ok q => simp [Bind.bind, Except.bind, hk, Pure.pure, Except.pure]
+      | ok _ =>
+        cases hp : prepare_forward (α := α) f c.x c.y with
+        | error e' => simp [Bind.bind, Except.bind]
+        | ok p =>
+          cases hk : k.forward p.1 p.2 with
+          | error e' => simp [Bind.bind, Except.bind, hk]
+          | ok q => simp [Bind.bind, Except.bind, hk, Pure.pure, Except.pure]
     all_goals exact fun h => nomatch h
   · change Classic.inverse (α := α) ⟨f, k, none⟩ c = .error e ↔ _
     unfold Classic.inverse
     cases hx : Num.isNan c.x <;> cases hy : Num.isNan c.y <;>
       simp only [Bool.false_eq_true, or_false, or_true, or_self, ite_true, ite_false, and_self, true_and, false_and, and_false, reduceCtorEq, iff_false]
-    · change (k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) >>= _) = _ ↔ _
-      cases hk : k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) with
+    · cases hi : refuse_infinite c with
       | error e' => simp [Bind.bind, Except.bind]
-      | ok q =>
-        simp only [Bind.bind, Except.bind, Pure.pure, Except.pure]
-        split <;> split <;> simp
+      | ok _ =>
+        change (k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) >>= _) = _ ↔ _
+        cases hk : k.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra) ((f.to_meter * c.y - f.y0) * f.earth.ra) with
+        | error e' => simp [Bind.bind, Except.bind]
+        | ok q =>
+          simp only [Bind.bind, Except.bind, Pure.pure, Except.pure]
+          split <;> split <;> simp
     all_goals exact fun h => nomatch h
 
-/-- The Nicolosi globular has no way back: every point given to its inverse is refused with this reason, a coordinate that is not a number apart. -/
-theorem s7_nicol_no_inverse (f : Frame α) (c : Coord α) (hx : Num.isNan c.x = false) (hy : Num.isNan c.y = false) :
+/-- The Nicolosi globular has no way back: every point given to its inverse is refused with this reason, a coordinate that is not a number or is infinite apart. -/
+theorem s7_nicol_no_inverse (f : Frame α) (c : Coord α) (hx : Num.isNan c.x = false) (hy : Num.isNan c.y = false)
+    (hi : refuse_infinite c = .ok ()) :
     (Gen.projections.more.step (α := α) f (Gen.projections.more.Nicol.toKernel (α := α) Gen.projections.more.Nicol.mk)).inverse c = .error .NoInverse :=
-  ((s7_step_refuses (α := α) _ (.inl rfl) f _ c .NoInverse).2).2 ⟨⟨hx, hy⟩, rfl⟩
+  ((s7_step_refuses (α := α) _ (.inl rfl) f _ c .NoInverse).2).2 ⟨⟨hx, hy⟩, .inr ⟨hi, rfl⟩⟩
 
 /-! ## Items, errors, operations -/
 

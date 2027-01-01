@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.Z2WrapForth
 import ProjProofs.Core.ChainRound
 import ProjModel.Gen.engine.s03
@@ -344,7 +345,7 @@ theorem z2_wrap_undoes_projection (f : Frame ℝ) (K : Kernel ℝ) (h : Z2WrapPl
     Z2WrapUndoes (Classic.new f K).forward (Classic.new f K).inverse Z2WrapRadTurn Eq c := by
   rintro d hd d' rfl
   unfold Classic.forward Classic.new at hd
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false] at hd
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false] at hd
   obtain ⟨lam, phi, hp, hd⟩ := entered' hd
   cases hf : K.forward lam phi with
   | error e => simp only [hf, bind, Except.bind] at hd; cases hd
@@ -361,7 +362,7 @@ theorem z2_wrap_undoes_projection (f : Frame ℝ) (K : Kernel ℝ) (h : Z2WrapPl
       rw [← mul_assoc, h.vertical', one_mul, add_sub_cancel_right]
     refine ⟨_, ?_, b⟩
     unfold Classic.inverse Classic.new finish_angular
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add, cancel, hk lam phi X Y hp hf, h.no_over, h.geoc,
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add, cancel, hk lam phi X Y hp hf, h.no_over, h.geoc,
       hz, bind, Except.bind, pure, Except.pure, not_false_eq_true, if_true, id_run, id_pure,
       Int.cast_zero, mul_zero, add_zero]
 
@@ -375,7 +376,7 @@ theorem z2_wrap_undoes_projection_inv (f : Frame ℝ) (K : Kernel ℝ) (h : Z2Wr
     Z2WrapUndoes (Classic.new f K).inverse (Classic.new f K).forward Eq Z2WrapRad c := by
   rintro d hd d' ⟨⟨k, rfl⟩, hb⟩
   unfold Classic.inverse Classic.new at hd
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false, num_mul, num_sub] at hd
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false, num_mul, num_sub] at hd
   cases hi : K.inverse ((f.to_meter * c.x - f.x0) * f.earth.ra') ((f.to_meter * c.y - f.y0) * f.earth.ra') with
   | error e => simp only [hi, bind, Except.bind] at hd; cases hd
   | ok P =>
@@ -397,7 +398,7 @@ theorem z2_wrap_undoes_projection_inv (f : Frame ℝ) (K : Kernel ℝ) (h : Z2Wr
         sub_add_cancel, ← mul_assoc, hu, one_mul]
     have hz : f.vfr_meter * (f.vto_meter * c.z - f.z0 + f.z0) = c.z := by rw [sub_add_cancel, ← mul_assoc, h.vertical, one_mul]
     unfold Classic.forward Classic.new
-    simp only [num_isNan, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add] at hj ⊢
+    simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false, num_mul, num_sub, num_add] at hj ⊢
     simp only [hj, hf, undo, hz, bind, Except.bind, pure, Except.pure]
 
 /-- `cart`, where the conversion to geocentric coordinates is undone. -/

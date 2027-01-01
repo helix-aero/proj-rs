@@ -138,6 +138,7 @@ impl Kernel for Imw {
         let mut tx;
         let mut ty;
         let mut i = 0;
+        #[cfg_attr(kani, kani::loop_invariant(0 <= i && i < 1000))]
         loop {
             let located = self.locate(lam, phi);
             tx = located.0;

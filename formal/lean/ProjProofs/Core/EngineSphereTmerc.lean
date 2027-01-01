@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasA
 import ProjProofs.LemmasB
 import ProjProofs.Core.Frame
@@ -156,7 +157,7 @@ theorem sphere_tmerc_step_round_trip (f : Frame ℝ) (c d : Coord ℝ) (ha : 0 <
   rw [ei]
   unfold NativeProjected.forward at ok
   rw [ite_eq_right (by simp)] at ok
-  rw [latitude_gate_ok c.y hlat.le] at ok
+  rw [num_refuse_infinite_then, latitude_gate_ok c.y hlat.le] at ok
   change (Except.mapError TransformError.from_ProjectionError (sphere_tmerc_forward s (c.x - f.from_greenwich) c.y) >>= _) = _ at ok
   cases hf : sphere_tmerc_forward s (c.x - f.from_greenwich) c.y with
   | error e => rw [hf] at ok; cases ok
@@ -172,7 +173,7 @@ theorem sphere_tmerc_step_round_trip (f : Frame ℝ) (c d : Coord ℝ) (ha : 0 <
       have := Real.pi_ne_zero
       field_simp
     unfold NativeProjected.inverse
-    simp only [num_mul, ← mul_assoc f.to_meter f.fr_meter, hu', one_mul]
+    simp only [num_refuse_infinite_then, num_mul, ← mul_assoc f.to_meter f.fr_meter, hu', one_mul]
     rw [back]
     have hz : f.vto_meter * (f.vfr_meter * (c.z + f.z0)) - f.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]

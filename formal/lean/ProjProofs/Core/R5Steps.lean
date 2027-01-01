@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasC
 import ProjModel.Gen.engine.s03
 import ProjModel.Gen.engine.s04
@@ -110,7 +111,7 @@ theorem r5_inverse_longitude (f : Frame ℝ) (ho : f.over = false) (k : Kernel �
   have cl : Classic.inverse (α := ℝ) ⟨f, k, none⟩ c = .ok o → |o.x| < Real.pi + 1.0e-12 ∧ o.t = c.t := by
     intro h
     unfold Classic.inverse at h
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, ho, not_false_eq_true, ite_true] at h
+    simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, ho, not_false_eq_true, ite_true] at h
     obtain ⟨p, _, h⟩ := bind_eq_ok h
     split at h <;> cases h <;> exact ⟨r5_wrap _, rfl⟩
   rcases h with h | h | h | h
@@ -142,7 +143,7 @@ theorem r5_classic_inverse (f : Frame ℝ) (hg : f.geoc = false) (k : Kernel ℝ
       o.y = q.2 ∧ ∃ n : ℤ, o.x = q.1 + f.from_greenwich + u.forward.lam0 - 2 * Real.pi * n := by
   change Classic.inverse ⟨f, k, none⟩ c = .ok o at h
   unfold Classic.inverse at h
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hg] at h
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, hg] at h
   obtain ⟨q, hq, h⟩ := bind_eq_ok h
   refine ⟨_, q, rfl, hq, ?_⟩
   split at h <;> cases h

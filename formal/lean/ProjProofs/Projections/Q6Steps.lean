@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasC
 import ProjModel.Gen.engine.framed.s02
 import ProjModel.Gen.engine.legacy.s02

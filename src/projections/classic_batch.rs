@@ -7,8 +7,8 @@
 //! which it inlines.
 
 use super::{
-    adjlon, geographic_to_geocentric, prepare_forward, Coord, Frame, ProjectedBatch, Step,
-    TransformError, BATCH_CHUNK,
+    adjlon, geographic_to_geocentric, prepare_forward, refuse_infinite, Coord, Frame,
+    ProjectedBatch, Step, TransformError, BATCH_CHUNK,
 };
 
 /// A step with a vector path: its frame, its scalar form and the vector kernel.
@@ -50,8 +50,7 @@ fn forward_chunk(
         if failed.is_some() {
             continue;
         }
-        // A NaN input has its own answer in the scalar step.
-        if coord.x.is_nan() || coord.y.is_nan() {
+        if coord.x.is_nan() || coord.y.is_nan() || refuse_infinite(*coord).is_err() {
             scalar[slot] = true;
             continue;
         }
@@ -117,7 +116,8 @@ pub(super) fn inverse(
             if failed.is_some() {
                 continue;
             }
-            if !lon[slot].is_finite() || !lat[slot].is_finite() {
+            let placed = refuse_infinite(*coord).is_ok();
+            if !placed || !lon[slot].is_finite() || !lat[slot].is_finite() {
                 match step.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),

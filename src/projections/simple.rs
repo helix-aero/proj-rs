@@ -302,12 +302,10 @@ impl Kernel for EckFamily {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / self.cy;
         let denom = self.cx * (self.a + asqrt(1.0 - self.b * phi * phi));
-        let lam = if denom == 0.0 {
-            f64::INFINITY
-        } else {
-            x / denom
-        };
-        Ok((lam, phi))
+        if denom == 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
+        Ok((x / denom, phi))
     }
 }
 

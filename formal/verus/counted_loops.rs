@@ -320,6 +320,8 @@ mod som {
             let mut lamdp = x / self.b;
             let mut s;
             let mut nn = 50;
+            // prod: #[cfg_attr(kani, kani::loop_invariant(0 < nn && nn <= 50))]
+            // prod: #[cfg_attr(kani, kani::loop_decreases(nn))]
             loop
                 // verus-begin
                 invariant_except_break
@@ -523,6 +525,7 @@ mod imw_p {
             let mut tx;
             let mut ty;
             let mut i = 0;
+            // prod: #[cfg_attr(kani, kani::loop_invariant(0 <= i && i < 1000))]
             loop
                 // verus-begin
                 invariant_except_break

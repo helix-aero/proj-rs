@@ -15,6 +15,9 @@ deriving Inhabited
 @[nospecialize] def Gen.projections.sphere3.aitoff_forward {α : Type} [Num α] (lam : α) (phi : α) : (α × α) :=
   (let sin_half_lam := Num.sin ((0.5 : α) * lam); let sin_phi := Num.sin phi; let cos_phi := Num.cos phi; let sin_alpha := Num.hypot (cos_phi * sin_half_lam) sin_phi; let scale := if Num.eq sin_alpha (0.0 : α) then (1.0 : α) else ((Num.atan2 sin_alpha (cos_phi * (Num.cos ((0.5 : α) * lam)))) / sin_alpha); ((((2.0 : α) * cos_phi) * sin_half_lam) * scale, sin_phi * scale))
 
+@[nospecialize] def Gen.projections.sphere3.EPSILON {α : Type} [Num α] : α :=
+  (1.0e-12 : α)
+
 inductive Gen.projections.sphere3.ConicKind where
   | Euler
   | Murd1

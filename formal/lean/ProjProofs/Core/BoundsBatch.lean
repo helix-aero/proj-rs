@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.DatumOneByOne
 import ProjModel.Gen.engine.classic_batch.s01
 import ProjModel.Gen.engine.s03
