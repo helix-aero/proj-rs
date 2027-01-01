@@ -69,10 +69,18 @@ def on_lanes(lines, function):
     return re.search(r"\bVector<", header + around) is not None
 
 
+def only_declared(lines, start):
+    """A function of a trait without a body."""
+    header, whole = " ".join(lines[start : start + 40]), ""
+    while header != whole:
+        whole, header = header, re.sub(r"\[[^\[\]]*\]", "", header)
+    return re.search(r"[{;]", header)[0] == ";"
+
+
 def functions(path):
     lines = (ROOT / path).read_text(encoding="utf-8").split("\n")
     for start, line in enumerate(lines):
-        if found := FUNCTION.match(line):
+        if (found := FUNCTION.match(line)) and not only_declared(lines, start):
             end = next((i for i in range(start, len(lines)) if lines[i].startswith(found[1] + "}") or (i == start and line.endswith("}"))), start)
             yield start + 1, end + 1, found[2]
 
@@ -94,13 +102,16 @@ def named():
             if row["kind"] == "fn":
                 items[row["file"], row["item"].split("::")[-1].removesuffix("_written")].append(row["item"])
     for path in sorted({path for path, _ in items}):
-        for start, end, name in functions(path):
-            left = items[path, name]
+        found = list(functions(path))
+        mine = {}
+        for start, _, name in found:
             owner = f"::{owner_of(path, start)}::"
-            mine = next((item for item in left if owner in f"::{item}"), left[0] if left else name)
-            if left:
-                left.remove(mine)
-            yield path, start, end, mine
+            if item := next((item for item in items[path, name] if owner in f"::{item}"), None):
+                mine[start] = item
+                items[path, name].remove(item)
+        for start, end, name in found:
+            left = items[path, name]
+            yield path, start, end, mine.get(start) or (left.pop(0) if left else name)
 
 
 def main():

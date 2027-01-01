@@ -1104,9 +1104,11 @@ fn ballpark_similarity(a: &str, b: &str) -> Option<bool> {
     let from_of = |name: &str| {
         let start = name.find(BALLPARK_GEOGRAPHIC_OFFSET)? + BALLPARK_GEOGRAPHIC_OFFSET.len();
         let rest = name[start..].strip_prefix(" from ")?;
+        // verus-mirror:start select_ballpark_names
         let split = rest.find(" to ")?;
         let (from, after) = rest.split_at(split);
         let after = &after[" to ".len()..];
+        // verus-mirror:end select_ballpark_names
         let to = match after.find(" + ") {
             Some(end) => &after[..end],
             None => after,
