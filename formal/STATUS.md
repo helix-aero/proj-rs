@@ -13,7 +13,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6841 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6850 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 7 | 9 |
 | `src/geo_impl.rs` | 32 | 32 | 0 | 0 | 32 | 11 |
 | `src/geod.rs` | 6 | 6 | 0 | 0 | 6 | 5 |
-| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 89 | 105 |
+| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 89 | 113 |
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 6 | 1 |
 | `src/gie.rs` | 20 | 20 | 0 | 0 | 20 | 22 |
 | `src/gie_api.rs` | 15 | 15 | 0 | 0 | 15 | 20 |
@@ -153,7 +153,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projdb_pages.rs` | 23 | 23 | 0 | 0 | 23 | 26 |
 | `src/projections/adams.rs` | 12 | 12 | 0 | 0 | 12 | 26 |
 | `src/projections/aea.rs` | 3 | 3 | 0 | 0 | 3 | 12 |
-| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 23 |
+| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 24 |
 | `src/projections/affine.rs` | 28 | 28 | 0 | 0 | 28 | 47 |
 | `src/projections/airocean.rs` | 12 | 12 | 0 | 0 | 12 | 14 |
 | `src/projections/airy.rs` | 4 | 4 | 0 | 0 | 4 | 9 |
