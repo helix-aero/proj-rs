@@ -22,6 +22,7 @@ pub(super) fn read_extent<R: Read + Seek>(
     let mut geographic = true;
     let mut pixel_is_area = false;
     if let Some(keys) = optional_u16s(decoder, Tag::from_u16_exhaustive(GEO_KEYS))? {
+        // verus-mirror:start georef_read_extent_keys
         if keys.len() < 4 || keys.len() % 4 != 0 || keys[0] != 1 {
             return Err(());
         }
@@ -40,6 +41,7 @@ pub(super) fn read_extent<R: Read + Seek>(
             }
             index += 4;
         }
+        // verus-mirror:end georef_read_extent_keys
     }
     let matrix = optional_f64s(decoder, Tag::from_u16_exhaustive(GEO_MATRIX))?;
     let (mut west, mut north, h_res, v_res) = if let Some(matrix) = matrix.filter(|m| m.len() == 16)

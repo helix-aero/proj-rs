@@ -22,20 +22,6 @@ namespace ProjModel
 @[nospecialize] def Gen.iso19111.model.OperationParameter.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.OperationParameter α)) (other : (Gen.iso19111.model.OperationParameter α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool :=
   (Gen.iso19111.buildop.identified_names_match (α := α)) (Gen.iso19111.model.OperationParameter.name (α := α) self) (Gen.iso19111.model.OperationParameter.name (α := α) other) criterion
 
-@[nospecialize] def Gen.iso19111.model.OperationMethod.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) (other : (Gen.iso19111.model.OperationMethod α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
-  if ¬ (((Gen.iso19111.buildop.identified_names_match (α := α)) self.name other.name criterion) = true) then
-    return false
-  if (Int.ofNat self.parameters.size) ≠ (Int.ofNat other.parameters.size) then
-    return false
-  if criterion = Gen.iso19111.equiv.Equivalence.Strict then
-    return (self.parameters.zip other.parameters).all (fun ((left, right) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.OperationParameter α))) => Gen.iso19111.model.OperationParameter.is_equivalent_to_with (α := α) left right criterion)
-  let mut used := Array.replicate (Int.toNat (Int.ofNat other.parameters.size)) false
-  for parameter in self.parameters do
-    let some index := ((other.parameters.mapIdx fun k x => ((k : Int), x)).findIdx? (fun ((index, other'1) : (Int × (Gen.iso19111.model.OperationParameter α))) => (!(Rs.idx used index)) && (Gen.iso19111.model.OperationParameter.is_equivalent_to_with (α := α) parameter other'1 criterion))).map Int.ofNat
-      | return false
-    used := Rs.setIdx used index true
-  return true
-
 @[nospecialize] def Gen.iso19111.model.OperationMethod.epsg_number {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) : Int := Id.run do
   let identified := if self.code_space = "EPSG" then ((Rs.parseInt (-(2 ^ 31)) (2 ^ 31 - 1) self.code).toOption.getD (0 : Int)) else (0 : Int)
   if identified ≠ (0 : Int) then
@@ -67,9 +53,6 @@ namespace ProjModel
   conversion := ({ conversion with parameters := parameters } : (Gen.iso19111.model.Conversion α))
   conversion := ({ conversion with identified := (Gen.iso19111.model.Identified.named (α := α)) "unknown" } : (Gen.iso19111.model.Conversion α))
   return conversion
-
-@[nospecialize] def Gen.iso19111.model.OperationMethod.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) (other : (Gen.iso19111.model.OperationMethod α)) : Bool :=
-  Gen.iso19111.model.OperationMethod.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
 @[nospecialize] def Gen.iso19111.model.OperationParameter.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.OperationParameter α)) (other : (Gen.iso19111.model.OperationParameter α)) : Bool :=
   Gen.iso19111.model.OperationParameter.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict

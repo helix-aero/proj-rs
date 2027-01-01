@@ -105,6 +105,7 @@ pub(super) fn geoid_file_parameter(transformation: &Transformation) -> Option<&s
 }
 
 /// The index, in the seven `+towgs84` values, of a Helmert parameter.
+// verus-mirror:start bound_towgs84_slot
 fn towgs84_slot(parameter: &Parameter) -> Option<usize> {
     match parameter.epsg_code() {
         8605 => Some(0),
@@ -117,6 +118,7 @@ fn towgs84_slot(parameter: &Parameter) -> Option<usize> {
         _ => None,
     }
 }
+// verus-mirror:end bound_towgs84_slot
 
 impl Transformation {
     /// `getTOWGS84Parameters(false)`: the seven `+towgs84` values, or `None`.
@@ -150,6 +152,7 @@ impl Transformation {
         } else {
             1.0
         };
+        // verus-mirror:start bound_towgs84_table
         let mut params = [0.0_f64; 7];
         let mut found = [false; 7];
         for parameter in self.parameters() {
@@ -171,6 +174,7 @@ impl Transformation {
         }
         let translations = found[..3].iter().all(|value| *value);
         let complete = translations && (!seven || found[3..].iter().all(|value| *value));
+        // verus-mirror:end bound_towgs84_table
         if complete {
             Ok(Some(params))
         } else {
@@ -412,6 +416,7 @@ fn horizontal_bound(
 /// The one candidate with `+towgs84` parameters, as `createBoundCRSToWGS84IfPossible` takes it
 /// (crs.cpp:690-779): the first one counts, and a second one with parameters gives none.
 /// Ballpark geographic offsets and transformations without `+towgs84` do not count.
+// verus-mirror:start bound_single_towgs84_candidate
 fn single_towgs84_candidate(
     crs: &Crs,
     operations: Vec<CoordinateOperation>,
@@ -439,6 +444,7 @@ fn single_towgs84_candidate(
         _ => None,
     }
 }
+// verus-mirror:end bound_single_towgs84_candidate
 
 /// A CRS whose datum is known: `datumNonNull()->nameStr() != "unknown"` of crs.cpp:662.
 fn has_known_datum(crs: &Crs) -> bool {

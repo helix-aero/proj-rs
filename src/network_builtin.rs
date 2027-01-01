@@ -30,6 +30,7 @@ impl BuiltinHttp {
     ///
     /// Unlike PROJ, a reply that is not of the range asked for fails past the start of the file: its
     /// bytes would be taken for others. `416` is a range past the end: no bytes.
+    // verus-mirror:start network_builtin_get
     fn get(url: &str, offset: u64, size_to_read: usize) -> Option<(Vec<u8>, Headers)> {
         let last = offset.saturating_add(u64::try_from(size_to_read).ok()?.saturating_sub(1));
         let range = format!("bytes={offset}-{last}");
@@ -52,6 +53,7 @@ impl BuiltinHttp {
         reply.body.truncate(size_to_read);
         Some((reply.body, reply.headers))
     }
+    // verus-mirror:end network_builtin_get
 
     fn table(&self) -> std::sync::MutexGuard<'_, OpenFiles> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)

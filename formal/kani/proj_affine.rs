@@ -90,3 +90,15 @@ fn the_inverse_of_the_identity_is_the_identity() {
     assert!(reverse.s23 == 0.0 && reverse.s31 == 0.0 && reverse.s32 == 0.0);
     assert!(reverse.tscale.is_finite() && reverse.tscale != 0.0);
 }
+
+never_panics! {
+    #[kani::unwind(3)]
+    affine_makes_no_number_of_infinity_every_f64 => {
+        let point: Coord = kani::any();
+        kani::assume(point.x.is_infinite() || point.y.is_infinite() || point.z.is_infinite());
+        let (coeffs, off) = (any_coeffs(), any_offsets());
+        for answer in [apply_forward(&coeffs, off, point), apply_reverse(&coeffs, off, point)] {
+            assert!(!answer.x.is_finite() && !answer.y.is_finite() && !answer.z.is_finite());
+        }
+    };
+}

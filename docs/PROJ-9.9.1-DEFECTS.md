@@ -69,7 +69,7 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `wag5` : la formule de Wagner V est `2t + sin 2t = 3,00896 sin(0,8855 φ)` (Snyder et Voxland). PROJ oublie 0,8855 : la carte n'est
   plus deux fois plus large que haute, et l'échelle des surfaces à l'équateur est 1,13 au lieu de 1.
 - `vertoffset` avec une pente en longitude, dans le sens inverse : PROJ prend `lon - lon_0` sans le ramener à un tour. De l'autre côté de
-  l'antiméridien, ou avec `+lon_wrap`, la hauteur est fausse d'un tour de pente. Aller-retour de `-5 47 100` avec une pente de −0,032″ et
+  l'antiméridien, ou avec `+lon_wrap` (avec `+over` ou non), la hauteur est fausse d'un tour de pente. Aller-retour de `-5 47 100` avec une pente de −0,032″ et
   `+lon_wrap=180` : 104,248 m.
 - Une latitude à 1e-11° au-delà d'un pôle est ramenée au pôle, au sud comme au nord.
 
@@ -116,8 +116,11 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
   proj-rs compare aussi la longueur, à 1e-10 près. Aucune coordonnée ne change.
 - L'égalité de deux objets dépend de leur ordre dans PROJ : une valeur est comparée à 1e-10 près de la première des deux, et
   `x _IntlFeet` est le nom `x_Feet` mais pas l'inverse. `A` peut donc valoir `B` sans que `B` vaille `A`. proj-rs compare à la plus grande
-  des deux valeurs et lit les noms dans les deux ordres. Le reste de l'égalité n'est pas touché : `Clarke 1880 mod.` garde sa tolérance
-  plus large.
+  des deux valeurs et lit les noms dans les deux ordres. `Clarke 1880 mod.` garde sa tolérance plus large.
+  Deux autres cas de PROJ dépendent de l'ordre, et n'en dépendent plus ici : sous `EQUIVALENT_EXCEPT_AXIS_ORDER_GEOGCRS`, un CRS
+  longitude-latitude avec `+lon_wrap` ou `+over` vaut un CRS latitude-longitude sans option, mais pas l'inverse (proj-rs dit non dans les
+  deux ordres, comme pour les deux autres critères) ; et les variantes A et B de Mercator ne sont comparées qu'après conversion de la
+  première. Théorèmes `z2_crs_comm`, `z2_crs_db_comm` et `z2_operation_comm`, test `tests/equivalence_symmetric.rs`.
 - Deux emprises qui se touchent sur l'antiméridien et s'écrivent `170..-180` et `180..-170` : PROJ dit qu'elles se croisent, avec une
   partie commune sans largeur. Écrites `170..180` et `-180..-170`, il dit non. proj-rs dit non dans les deux cas.
 - `EPSG:7421` vers `IGNF:ED50G.IGN69` : des opérations ont dans leur nom à la fois `NTF (Paris) to NTF (1)` et `(2)`, et `SortFunction`

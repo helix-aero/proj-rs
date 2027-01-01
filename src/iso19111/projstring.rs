@@ -3749,6 +3749,7 @@ pub(crate) fn pipeline_reads_as_operation(definition: &str) -> bool {
 /// A recognized shape is a geographic, projected, or geocentric CRS. Anything
 /// else is a PROJ-based operation, which this function refuses: the caller
 /// asked for a CRS.
+// verus-mirror:start projstring_pipeline_crs
 fn pipeline_crs(definition: &str) -> Result<Crs, FactoryError> {
     let parsed = parse_pipeline(definition)
         .ok_or_else(|| FactoryError::Invalid(UNSUPPORTED_PIPELINE_CRS.to_owned()))?;
@@ -3834,6 +3835,7 @@ fn pipeline_crs(definition: &str) -> Result<Crs, FactoryError> {
     }
     Err(FactoryError::Invalid(UNSUPPORTED_PIPELINE_CRS.to_owned()))
 }
+// verus-mirror:end projstring_pipeline_crs
 
 struct PipelineProj {
     proj: usize,
@@ -3904,6 +3906,7 @@ fn geographic_from_pipeline(
     }))
 }
 
+// verus-mirror:start projstring_projected
 fn projected_from_pipeline(steps: &[PipeStep], hits: PipelineProj) -> Result<Crs, FactoryError> {
     let step = &steps[hits.proj];
     // A prime meridian on only the projection step is that step's `+pm`.
@@ -3952,8 +3955,10 @@ fn projected_from_pipeline(steps: &[PipeStep], hits: PipelineProj) -> Result<Crs
     }
     Ok(crs)
 }
+// verus-mirror:end projstring_projected
 
 /// The unitconvert or axisswap that belongs to the projected CRS, not its base.
+// verus-mirror:start projstring_projected_index
 fn projected_index(first: Option<usize>, second: Option<usize>, anchor: usize) -> Option<usize> {
     if first.is_some_and(|index| index < anchor) {
         second
@@ -3961,6 +3966,7 @@ fn projected_index(first: Option<usize>, second: Option<usize>, anchor: usize) -
         first
     }
 }
+// verus-mirror:end projstring_projected_index
 
 fn apply_projected_unit(crs: &mut Crs, step: &PipeStep) -> Result<(), FactoryError> {
     let xy_in = step_value(step, "xy_in");
@@ -3999,6 +4005,7 @@ fn apply_projected_swap(crs: &mut Crs, step: &PipeStep) -> Result<(), FactoryErr
     Ok(())
 }
 
+// verus-mirror:start projstring_angular_unit
 fn angular_unit(
     steps: &[PipeStep],
     i_step: usize,
@@ -4027,7 +4034,9 @@ fn angular_unit(
         _ => UnitOfMeasure::degree(),
     })
 }
+// verus-mirror:end projstring_angular_unit
 
+// verus-mirror:start projstring_swap_order
 fn swap_order(steps: &[PipeStep], index: Option<usize>) -> Result<Option<String>, FactoryError> {
     let Some(index) = index else {
         return Ok(None);
@@ -4044,6 +4053,7 @@ fn swap_order(steps: &[PipeStep], index: Option<usize>) -> Result<Option<String>
     }
     Ok(Some(order.to_owned()))
 }
+// verus-mirror:end projstring_swap_order
 
 /// Geographic axes are longitude and latitude. Projected axes are easting and northing.
 #[derive(Clone, Copy, PartialEq, Eq)]

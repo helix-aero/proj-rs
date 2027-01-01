@@ -161,3 +161,35 @@ fn set_replaces_the_given_axes_only() {
     assert!(same(set.z, expected(step.values[2], point.z)));
     assert!(same(set.t, expected(step.values[3], point.t)));
 }
+
+never_panics! {
+    a_step_that_computes_nothing_keeps_nan_and_infinity_every_f64 => {
+        let point: Coord = kani::any();
+        let same_point = |answer: Result<Coord, TransformError>| {
+            let answer = answer.unwrap();
+            assert!(same(answer.x, point.x) && same(answer.y, point.y));
+            assert!(same(answer.z, point.z) && same(answer.t, point.t));
+        };
+        same_point(Noop.forward(point));
+        same_point(Noop.inverse(point));
+        let unset = Set { values: [None; 4] };
+        same_point(unset.forward(point));
+        same_point(unset.inverse(point));
+    };
+}
+
+never_panics! {
+    unitconvert_makes_no_number_of_infinity_every_f64 => {
+        let step = UnitConvert {
+            t_in: None,
+            t_out: None,
+            ..any_unit_convert()
+        };
+        let point: Coord = kani::any();
+        kani::assume(point.x.is_infinite() && point.z.is_infinite());
+        let there = step.forward(point).unwrap();
+        assert!(!there.x.is_finite() && !there.z.is_finite());
+        let back = step.inverse(point).unwrap();
+        assert!(!back.x.is_finite() && !back.z.is_finite());
+    };
+}

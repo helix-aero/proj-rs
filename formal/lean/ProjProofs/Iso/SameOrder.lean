@@ -90,40 +90,19 @@ theorem frame_strict_refl (f : GeodeticReferenceFrame ℝ) (hs : (f.deformation_
   unfold frame_equivalent_by datum_name_equivalent
   simp only [d, names_strict, same_name_refl, Bool.true_or, epoch_equivalent_refl, if_true, e, m, Bool.and_self]
 
-/-- Under `ExceptAxisOrder` the order of the two CRS can decide: give one a `+proj4` extension and the other swapped
-axes; the answer is yes one way and no the other (as PROJ 9.9.1's retry on swapped axes does). -/
-theorem except_axis_order_not_symmetric (g : GeographicCRS ℝ) (a b : Axis ℝ) (text : String)
-    (haxes : g.coordinate_system'.axes' = #[a, b]) (hdir : a.direction' ≠ b.direction')
-    (hext : g.identified.extension_proj4 = none) (hanchor : geographic_anchor g g .ExceptAxisOrder = true) :
-    let l := { g with identified := { g.identified with extension_proj4 := some text } }
-    let r := { g with coordinate_system := { g.coordinate_system with axes := #[b, a] } }
-    l.is_equivalent_to_with r .ExceptAxisOrder = true ∧ r.is_equivalent_to_with l .ExceptAxisOrder = false := by
-  intro l r
-  have al : geographic_anchor l r .ExceptAxisOrder = true := hanchor
-  have lax : ∀ x : Axis ℝ, ∀ y : Axis ℝ, x.direction' = y.direction' → x.unit' = y.unit' →
-      ∀ x' y' : Axis ℝ, x'.direction' = y'.direction' → x'.unit' = y'.unit' →
-      cs_axes_match_for #[x, x'] #[y, y'] .ExceptAxisOrder = true := by
-    intro x y hd hu x' y' hd' hu'
-    unfold cs_axes_match_for
-    have z : (0 : ℝ) ≤ 1.0e-10 := by norm_num
-    simp [hd, hu, hd', hu', close_si_refl _ (1.0e-10) z]
-  have la : l.coordinate_system'.axes' = #[a, b] := haxes
-  have ra : r.coordinate_system'.axes' = #[b, a] := rfl
-  have le : l.identified.extension_proj4 = some text := rfl
-  have re : r.identified.extension_proj4 = none := hext
-  have c1 : extensions_compatible l.identified r.identified = false := by
-    simp [extensions_compatible, le, re]
-  have c2 : extensions_compatible r.identified l.identified = false := by
-    simp [extensions_compatible, le, re]
-  have rev : (#[b, a] : Array (Axis ℝ)).reverse = #[a, b] := by simp
-  have two : Int.ofNat (#[b, a] : Array (Axis ℝ)).size = 2 := by rfl
-  constructor
-  · unfold Gen.iso19111.model.GeographicCRS.is_equivalent_to_with geographic_equivalent
-    simp only [id_run, id_pure, id_bind, reduceCtorEq, false_and, if_false, c1, Bool.false_eq_true, ne_eq,
-      not_true, re, Option.isSome_none, or_self, ra, la, al, rev, two, if_true, Bool.true_and]
-    exact lax a a rfl rfl b b rfl rfl
-  · unfold Gen.iso19111.model.GeographicCRS.is_equivalent_to_with geographic_equivalent
-    simp only [id_run, id_pure, id_bind, reduceCtorEq, false_and, if_false, c2, Bool.false_eq_true, ne_eq,
-      not_true, le, Option.isSome_some, or_true, if_true]
+/-- Two geographic CRS of which only one has a PROJ.4 extension are not equivalent, in the three criteria and in both orders. PROJ 9.9.1
+answers yes under `ExceptAxisOrder` when the axes are swapped and the extension is on the left. -/
+theorem one_extension_never_equivalent (l r : GeographicCRS ℝ) (c : Equivalence)
+    (h : l.identified.extension_proj4.isSome ≠ r.identified.extension_proj4.isSome) :
+    l.is_equivalent_to_with r c = false ∧ r.is_equivalent_to_with l c = false := by
+  have one : ∀ a b : GeographicCRS ℝ, a.identified.extension_proj4.isSome ≠ b.identified.extension_proj4.isSome →
+      a.is_equivalent_to_with b c = false := by
+    intro a b h
+    have e : extensions_compatible a.identified b.identified = false := by simp [extensions_compatible, h]
+    have some : a.identified.extension_proj4.isSome = true ∨ b.identified.extension_proj4.isSome = true := by
+      revert h; cases a.identified.extension_proj4.isSome <;> cases b.identified.extension_proj4.isSome <;> simp
+    unfold Gen.iso19111.model.GeographicCRS.is_equivalent_to_with geographic_equivalent
+    simp only [id_run, id_pure, id_bind, e, Bool.false_and, Bool.false_eq_true, false_and, if_false, or_assoc, some, or_true, if_true, ite_self]
+  exact ⟨one l r h, one r l h.symm⟩
 
 end ProjModel.Gen.iso19111.equiv.Same

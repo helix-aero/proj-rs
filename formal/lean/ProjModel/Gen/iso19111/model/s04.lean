@@ -3,6 +3,8 @@ import ProjModel.World
 import ProjModel.Gen.iso19111.bound.s00
 import ProjModel.Gen.iso19111.bound.s02
 import ProjModel.Gen.iso19111.bound.s03
+import ProjModel.Gen.iso19111.buildop.s01
+import ProjModel.Gen.iso19111.buildop.s03
 import ProjModel.Gen.iso19111.crs_ops.s00
 import ProjModel.Gen.iso19111.crs_ops.s03
 import ProjModel.Gen.iso19111.equiv.s00
@@ -10,6 +12,7 @@ import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.factory.s03
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
+import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
 import ProjModel.Gen.iso19111.transform_export.s00
 import ProjModel.Gen.iso19111.transform_export.s01
@@ -21,6 +24,15 @@ set_option maxRecDepth 100000
 set_option match.ignoreUnusedAlts true
 
 namespace ProjModel
+
+@[nospecialize] def Gen.iso19111.model.OperationMethod.is_equivalent_to_with {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) (other : (Gen.iso19111.model.OperationMethod α)) (criterion : Gen.iso19111.equiv.Equivalence) : Bool := Id.run do
+  if ¬ (((Gen.iso19111.buildop.identified_names_match (α := α)) self.name other.name criterion) = true) then
+    return false
+  if (Int.ofNat self.parameters.size) ≠ (Int.ofNat other.parameters.size) then
+    return false
+  if criterion = Gen.iso19111.equiv.Equivalence.Strict then
+    return (self.parameters.zip other.parameters).all (fun ((left, right) : ((Gen.iso19111.model.OperationParameter α) × (Gen.iso19111.model.OperationParameter α))) => Gen.iso19111.model.OperationParameter.is_equivalent_to_with (α := α) left right criterion)
+  return ((Gen.iso19111.buildop.each_parameter_is_in (α := α)) self.parameters other.parameters criterion) && ((Gen.iso19111.buildop.each_parameter_is_in (α := α)) other.parameters self.parameters criterion)
 
 @[nospecialize] def Gen.iso19111.model.Transformation.approximate_inverse {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Option (Gen.iso19111.model.Transformation α)) := do
   if ¬ (self.inverted = true) then
@@ -139,6 +151,9 @@ namespace ProjModel
     | _ =>
       pure ()
   return self
+
+@[nospecialize] def Gen.iso19111.model.OperationMethod.is_equivalent_to {α : Type} [Num α] (self : (Gen.iso19111.model.OperationMethod α)) (other : (Gen.iso19111.model.OperationMethod α)) : Bool :=
+  Gen.iso19111.model.OperationMethod.is_equivalent_to_with (α := α) self other Gen.iso19111.equiv.Equivalence.Strict
 
 @[nospecialize] def Gen.iso19111.model.Transformation.towgs84_parameters {α : Type} [Num α] (self : (Gen.iso19111.model.Transformation α)) : (Except Gen.iso19111.model.FactoryError (Option (Array α))) :=
   Gen.iso19111.model.Transformation.towgs84_strict (α := α) self

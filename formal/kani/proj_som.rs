@@ -1,5 +1,5 @@
 use super::*;
-use crate::kani_support::kernels_never_panic;
+use crate::kani_support::{any_forward, kernels_never_panic};
 
 impl kani::Arbitrary for Som {
     fn any() -> Self {
@@ -35,4 +35,18 @@ kernels_never_panic! {
     som_new_never_panics_every_f64 => {
         let _ = Som::new(kani::any(), kani::any(), kani::any(), &kani::any());
     };
+}
+
+fn any_placed(_: &Som, _: f64, _: f64, _: f64) -> Result<(f64, f64), TransformError> {
+    if kani::any() {
+        Ok(kani::any())
+    } else {
+        Err(TransformError::OutsideDomain)
+    }
+}
+
+kernels_never_panic! {
+    #[kani::stub(Som::place, any_placed)]
+    #[kani::unwind(52)]
+    som_forward_never_panics_every_f64 => any_forward(&kani::any::<Som>());
 }

@@ -636,6 +636,10 @@ fn log_dd<V: Vector<N>, const N: usize>(x: V) -> (V, V) {
     (hi, lo)
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/simd_math.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

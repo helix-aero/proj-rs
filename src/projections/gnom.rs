@@ -181,6 +181,7 @@ fn ellipsoid_inverse(
         rho = 1.0 / rho;
     }
     let line = GeodesicLine::from_azimuth(earth, degrees(phi0), 0.0, azimuth);
+    // verus-mirror:start gnom_ellipsoid_inverse_loop
     let mut count = 10;
     let mut trip = false;
     let mut lat = 0.0;
@@ -203,6 +204,7 @@ fn ellipsoid_inverse(
             trip = true;
         }
     }
+    // verus-mirror:end gnom_ellipsoid_inverse_loop
     if trip {
         Ok((radians(lon), radians(lat)))
     } else {

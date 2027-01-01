@@ -333,11 +333,13 @@ impl Crs {
             Self::Geographic(crs) | Self::Geodetic(GeodeticCRS::Geographic(crs)) => {
                 Self::Geographic(crs.promote_to_3d_with_axis(db, Some(axis)))
             }
+            // verus-mirror:start crs_projected_with_height
             Self::Projected(crs) if crs.coordinate_system().axes().len() == 2 => {
                 let mut projected = crs.promote_to_3d(db);
                 projected.coordinate_system.axes[2] = axis.clone();
                 Self::Projected(projected)
             }
+            // verus-mirror:end crs_projected_with_height
             Self::Engineering(crs) if crs.coordinate_system().axes().len() == 2 => {
                 Self::Engineering(crs.promote_to_3d_with_axis(axis))
             }
@@ -597,3 +599,7 @@ fn demote_operation(
     }
     CoordinateOperation::Transformation(transformation)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/crs_ops_order.rs"]
+mod kani_order;

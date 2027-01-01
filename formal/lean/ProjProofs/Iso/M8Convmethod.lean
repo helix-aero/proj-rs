@@ -132,8 +132,6 @@ theorem m8_equivalent_with_source (a b : Conversion α) (g : GeodeticCRS α) (c 
       ∧ a.is_equivalent_to_with_source b g .Strict = a.is_equivalent_to_with b .Strict
       ∧ (convmethod.method_code a = none → a.is_equivalent_to_with_source b g c = a.is_equivalent_to_with b c) := by
   unfold Conversion.is_equivalent_to_with_source
-  generalize Conversion.is_equivalent_to_with_source.deep (α := α) Rs.loopFuel = r
-  unfold Conversion.is_equivalent_to_with_source.once
   refine ⟨?_, ?_, ?_⟩
   · intro h; rw [ite_eq_left h]; rfl
   · cases h : a.is_equivalent_to_with b .Strict <;> rfl

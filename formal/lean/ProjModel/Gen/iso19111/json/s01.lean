@@ -409,6 +409,11 @@ structure Gen.iso19111.json.PlainDatum where
   identifiers : (Array Gen.iso19111.model.Identifier)
 deriving Inhabited, Repr, DecidableEq
 
+@[nospecialize] def Gen.iso19111.json.JsonFormat.with_indent_width {α : Type} [Num α] (self : Gen.iso19111.json.JsonFormat) (width : Int) : Gen.iso19111.json.JsonFormat := Id.run do
+  let mut self := self
+  self := ({ self with indent_width := Rs.imin width (Gen.iso19111.wkt.MAX_INDENTATION (α := α) : Int) } : Gen.iso19111.json.JsonFormat)
+  return self
+
 @[nospecialize] def Gen.iso19111.json.export_wrapped {α : Type} [Num α] (format : Gen.iso19111.json.JsonFormat) (write : (Gen.iso19111.json.Writer → (Except Gen.iso19111.model.FactoryError Gen.iso19111.json.Writer))) : (Except Gen.iso19111.model.FactoryError String) := do
   let mut writer := (Gen.iso19111.json.Writer.new (α := α)) format
   let t'2 := Gen.iso19111.json.Writer.start_object (α := α) writer

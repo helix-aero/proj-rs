@@ -130,12 +130,14 @@ impl Pages {
     }
 
     /// The `CREATE TRIGGER` statements left out of the database.
+    // verus-mirror:start pages_triggers
     pub(crate) fn triggers(&self) -> Option<String> {
         let (_, from, to) = self.entry(self.count + 2 * self.groups)?;
         let mut text = vec![0; self.triggers];
         inflate_whole(self.bytes.get(from..to)?, &mut text)?;
         String::from_utf8(text).ok()
     }
+    // verus-mirror:end pages_triggers
 
     /// Decompress page `index` into `out`, one page long.
     fn decode(&self, index: usize, out: &mut [u8]) -> Option<()> {
@@ -171,6 +173,7 @@ impl Pages {
     }
 
     fn group(&self, id: usize) -> Option<Group> {
+        // verus-mirror:start pages_group
         if id >= self.groups {
             return None;
         }
@@ -188,6 +191,7 @@ impl Pages {
         let (_, from, to) = self.entry(self.count + 2 * id)?;
         let mut decoder = Box::<DecompressorOxide>::default();
         let header = self.stream(from, to, &mut scratch)?;
+        // verus-mirror:end pages_group
         let flags = TINFL_FLAG_HAS_MORE_INPUT | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
         let (status, read, written) =
             decompress(&mut decoder, header, &mut window, dictionary, flags);
@@ -338,6 +342,7 @@ fn locate(bytes: &'static [u8]) -> Option<(File, u64)> {
     if file.metadata().ok()?.ino() != inode {
         return None;
     }
+    // verus-mirror:start pages_whole_file
     let len = u64::try_from(bytes.len()).ok()?;
     let page = bytes.len().min(4096);
     let mut buffer = vec![0u8; page];
@@ -346,6 +351,7 @@ fn locate(bytes: &'static [u8]) -> Option<(File, u64)> {
     let last = file.read_exact_at(&mut buffer, offset + tail).is_ok()
         && buffer == bytes[bytes.len() - page..];
     (first && last).then_some((file, offset))
+    // verus-mirror:end pages_whole_file
 }
 
 #[cfg(kani)]

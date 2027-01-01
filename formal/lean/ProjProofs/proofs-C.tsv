@@ -55,7 +55,7 @@ src/projections/topocentric.rs	Topo::forward, Topo::inverse	ProjModel.Gen.projec
 src/projections/topocentric.rs	Topo::forward	ProjModel.Gen.projections.topocentric.Topo.isometry	distances are kept
 src/projections/affine.rs	inverse_coeffs	ProjModel.Gen.projections.affine.inverse_coeffs_spec	the inverse matrix, or none when the determinant is null
 src/projections/affine.rs	Affine::forward, Affine::inverse	ProjModel.Gen.projections.affine.Affine.round_trip	inverse(forward(p)) = p when the step has an inverse
-src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	inverse(forward(p)) = p, no +geoc; with +lon_wrap (then without +over), for a point more than 1e-12 rad away from the meridian opposite to +lon_0. PROJ 9.9.1 loses the height there
+src/projections/affine.rs	VertOffset::forward, VertOffset::inverse	ProjModel.Gen.projections.affine.VertOffset.round_trip	no +geoc, +over or not, |lon| < pi - 1e-12, |lat| <= pi/2; with +lon_wrap, for a point more than 1e-12 rad away from the meridian opposite to +lon_0: inverse(forward(p)) is p, its longitude up to whole turns, and p itself without +over, without a wrap, or when the longitude less +pm is in the turn of the wrap. PROJ 9.9.1 loses the height as soon as the wrap moves the longitude
 src/projections/axisswap.rs	AxisSwap::permute	ProjModel.Gen.projections.axisswap.AxisSwap.round_trip	the inverse puts every axis and sign back
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_exact	exact on A + Bx + Cy + Dxy
 src/projections/gridshift/mod.rs	bilinear	ProjModel.Gen.projections.gridshift.bilinear_between	between the smallest and the greatest of the four nodes

@@ -8,6 +8,7 @@ import ProjModel.Gen.iso19111.equiv.s02
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.model.s02
+import ProjModel.Gen.iso19111.model.s04
 
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000

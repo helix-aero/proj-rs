@@ -1,6 +1,9 @@
 use crate::engine::{Kernel, TransformError};
 use crate::projmath::Meridian;
 
+#[path = "lanes.rs"]
+pub(crate) mod lanes;
+
 pub(crate) fn any_of_one(_: f64) -> f64 {
     kani::any()
 }

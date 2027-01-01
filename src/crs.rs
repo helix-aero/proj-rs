@@ -503,6 +503,7 @@ fn conversion_row(
         params![code],
         |row| {
             let method = column_i64(row, 0)?;
+            // verus-mirror:start crs_conversion_slots
             let mut slots = Vec::new();
             for slot in 0..7 {
                 let base = 1 + slot * 4;
@@ -519,6 +520,7 @@ fn conversion_row(
                     column_text_opt(row, base + 3)?,
                 ));
             }
+            // verus-mirror:end crs_conversion_slots
             Ok((method, slots))
         },
     )?;
@@ -727,6 +729,7 @@ fn ellipsoid_clause(earth: &Earth) -> String {
     }
 }
 
+// verus-mirror:start crs_format_f64
 fn format_f64(value: f64) -> String {
     let mut text = format!("{value:.15}");
     if let Some(dot) = text.find('.') {
@@ -736,6 +739,7 @@ fn format_f64(value: f64) -> String {
     }
     text
 }
+// verus-mirror:end crs_format_f64
 
 fn column_text(row: &Row<'_>, index: usize) -> Result<String, rusqlite::Error> {
     column_text_opt(row, index)?.ok_or_else(|| {
@@ -837,6 +841,7 @@ pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>,
     if !words.iter().any(|word| dictionary_spec(word).is_some()) {
         return Ok(None);
     }
+    // verus-mirror:start crs_first_group
     let groups = split_steps(&words);
     let in_pipeline = groups[0].iter().any(|word| bare(word) == "proj=pipeline");
     let header: Vec<&str> = groups[0]
@@ -844,6 +849,7 @@ pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>,
         .copied()
         .filter(|word| !matches!(bare(word), "proj=pipeline" | "inv"))
         .collect();
+    // verus-mirror:end crs_first_group
     let mut out: Vec<String> = Vec::new();
     for (index, group) in groups.iter().enumerate() {
         let Some(spec) = group.iter().find_map(|word| dictionary_spec(word)) else {
@@ -880,6 +886,7 @@ pub(crate) fn expand_dictionary_init(definition: &str) -> Result<Option<String>,
 }
 
 /// The words before the first `+step`, then those of each step.
+// verus-mirror:start crs_split_steps
 fn split_steps<'a>(words: &[&'a str]) -> Vec<Vec<&'a str>> {
     let mut groups: Vec<Vec<&str>> = Vec::new();
     let mut group: Vec<&str> = Vec::new();
@@ -894,6 +901,7 @@ fn split_steps<'a>(words: &[&'a str]) -> Vec<Vec<&'a str>> {
     groups.push(group);
     groups
 }
+// verus-mirror:end crs_split_steps
 
 fn bare(word: &str) -> &str {
     word.strip_prefix('+').unwrap_or(word)
@@ -909,6 +917,7 @@ fn dictionary_spec(word: &str) -> Option<&str> {
 /// words of that step and of both headers go to every step, and `+inv` runs them backwards.
 fn inlined_steps(section: &[String], own: &[&str], header: &[&str]) -> Vec<String> {
     let words: Vec<&str> = section.iter().map(String::as_str).collect();
+    // verus-mirror:start crs_shared_words
     let groups = split_steps(&words);
     let backwards = is_inverted(own) != is_inverted(&groups[0]);
     let shared: Vec<&str> = own
@@ -918,6 +927,7 @@ fn inlined_steps(section: &[String], own: &[&str], header: &[&str]) -> Vec<Strin
         .copied()
         .filter(|word| !matches!(bare(word), "inv" | "proj=pipeline"))
         .collect();
+    // verus-mirror:end crs_shared_words
     let mut steps: Vec<&Vec<&str>> = groups.iter().skip(1).collect();
     if backwards {
         steps.reverse();

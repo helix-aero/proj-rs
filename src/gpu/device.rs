@@ -265,7 +265,9 @@ impl GpuContext {
         let sink = Arc::clone(&failures);
         device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
             let mut failures = sink.lock().unwrap_or_else(PoisonError::into_inner);
+            // verus-mirror:start gpu_count_failure
             failures.count += 1;
+            // verus-mirror:end gpu_count_failure
             failures.last = error.to_string();
         }));
         let limits = device.limits();
@@ -388,6 +390,7 @@ impl GpuContext {
         let capacity = capacity.clamp(1, self.chunk_points);
         let need = Room::of(program, capacity);
         let before = self.link.failures();
+        // verus-mirror:start gpu_session_loop
         let mut kept = std::mem::take(&mut *self.pool());
         let mut taken = Vec::with_capacity(slots);
         while taken.len() < slots {
@@ -399,6 +402,7 @@ impl GpuContext {
             slot.load(&self.link, program);
             taken.push(slot);
         }
+        // verus-mirror:end gpu_session_loop
         Ok(Session {
             context: self,
             before,
@@ -411,6 +415,7 @@ impl GpuContext {
 
 /// The points of a block: `asked`, one workgroup at least, within the bytes a buffer binds and the
 /// workgroups of a dispatch. Zero when a buffer does not hold a point.
+// verus-mirror:start gpu_fitting_points
 fn fitting_points(asked: usize, binding_size: u64, workgroups: u32) -> usize {
     let bytes = usize::try_from(binding_size).unwrap_or(usize::MAX);
     let groups = usize::try_from(workgroups).unwrap_or(usize::MAX);
@@ -419,6 +424,7 @@ fn fitting_points(asked: usize, binding_size: u64, workgroups: u32) -> usize {
         .min(bytes / POINT)
         .min(groups.saturating_mul(GROUP))
 }
+// verus-mirror:end gpu_fitting_points
 
 /// The device and what every transfer needs to know about it.
 struct Link {
@@ -556,6 +562,7 @@ struct Room {
 }
 
 impl Room {
+    // verus-mirror:start gpu_room_of
     fn of(program: &Encoded, points: usize) -> Self {
         // A constant is 8 bytes in either precision: an `f64`, or two `f32`.
         Self {
@@ -564,6 +571,7 @@ impl Room {
             program: (program.instructions.len() * 16).max(PROGRAM_BYTES),
         }
     }
+    // verus-mirror:end gpu_room_of
 
     fn holds(self, need: Self) -> bool {
         self.points >= need.points && self.params >= need.params && self.program >= need.program
@@ -668,6 +676,7 @@ fn encode(precision: Precision, [a, b]: [f64; 2]) -> [u8; POINT] {
 
 /// The point of 16 bytes of the device.
 #[inline]
+// verus-mirror:start gpu_decode
 pub(crate) fn decode(precision: Precision, bytes: &[u8; POINT]) -> [f64; 2] {
     let (words, _) = bytes.as_chunks::<4>();
     match precision {
@@ -684,6 +693,7 @@ pub(crate) fn decode(precision: Precision, bytes: &[u8; POINT]) -> [f64; 2] {
         }
     }
 }
+// verus-mirror:end gpu_decode
 
 /// Points under which a block is written and read on the calling thread: starting a thread costs
 /// more than it saves.
@@ -700,6 +710,7 @@ pub(crate) fn share(threads: usize, count: usize) -> usize {
 /// `link`. The threads write plain memory: a view of device memory does not cross threads.
 fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sync), count: usize) {
     let precision = link.precision;
+    // verus-mirror:start gpu_fill
     let write = |part: &mut [u8], from: usize| {
         for (i, slot) in part.as_chunks_mut::<POINT>().0.iter_mut().enumerate() {
             slot.copy_from_slice(&encode(precision, source(from + i)));
@@ -715,6 +726,7 @@ fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sy
             scope.spawn(move || write(bytes, part * share));
         }
     });
+    // verus-mirror:end gpu_fill
 }
 
 impl Slot {
@@ -722,7 +734,9 @@ impl Slot {
         use wgpu::BufferUsages as U;
         let before = link.failures();
         let device = &link.device;
+        // verus-mirror:start gpu_slot_size
         let bytes = room.points * POINT;
+        // verus-mirror:end gpu_slot_size
         let direct = link.transfer == Transfer::Mapped;
         let params = buffer(device, room.params, U::STORAGE | U::COPY_DST);
         let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST);
@@ -774,6 +788,7 @@ impl Slot {
     }
 
     /// Memory of the slot: the buffers of the device, and the block in the device format.
+    // verus-mirror:start gpu_slot_bytes
     fn bytes(&self) -> usize {
         let copies = if self.read.is_some() { 3 } else { 2 };
         self.room.points * POINT * copies
@@ -781,6 +796,7 @@ impl Slot {
             + self.room.program
             + self.scratch.capacity()
     }
+    // verus-mirror:end gpu_slot_bytes
 
     /// The constants and the instructions of `program`.
     fn load(&mut self, link: &Link, program: &Encoded) {
@@ -819,9 +835,11 @@ impl Slot {
         source: &(impl Fn(usize) -> [f64; 2] + Sync),
         count: usize,
     ) -> Result<(), String> {
+        // verus-mirror:start gpu_slot_write
         let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
         self.scratch.resize(count * POINT, 0);
         fill(link, &mut self.scratch, source, count);
+        // verus-mirror:end gpu_slot_write
         if link.transfer == Transfer::Mapped {
             if let Some(answer) = self.remap.take() {
                 // The request went out with the last dispatch of this slot, which is over.
@@ -878,8 +896,10 @@ impl Slot {
             }
         }
         if let Some(read) = &self.read {
+            // verus-mirror:start gpu_copy_back_size
             let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
             encoder.copy_buffer_to_buffer(&self.output, 0, read, 0, size);
+            // verus-mirror:end gpu_copy_back_size
         }
         encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_read, 0, 16);
         let submission = link
@@ -888,7 +908,9 @@ impl Slot {
             .ok_or("the device refused the dispatch")?;
         if link.transfer == Transfer::Mapped {
             // Answered when this dispatch is over: the input is then ready for the next block.
+            // verus-mirror:start gpu_remap_size
             let whole = u64::try_from(self.room.points * POINT).map_err(|e| e.to_string())?;
+            // verus-mirror:end gpu_remap_size
             self.remap = Some(map(&self.input, wgpu::MapMode::Write, whole));
         }
         Ok(submission)
@@ -904,8 +926,10 @@ impl Slot {
     ) -> Result<Flight, String> {
         self.write(link, source, count)?;
         let submission = self.dispatch(link, instructions, count, 1)?;
+        // verus-mirror:start gpu_sent_size
         let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
         let data = map(
+            // verus-mirror:end gpu_sent_size
             self.read.as_ref().unwrap_or(&self.output),
             wgpu::MapMode::Read,
             size,
@@ -951,7 +975,9 @@ impl Flight {
                 .slice(..)
                 .get_mapped_range()
                 .map_err(|error| error.to_string())?;
+            // verus-mirror:start gpu_flag_read
             view[..4] != [0; 4]
+            // verus-mirror:end gpu_flag_read
         };
         slot.status_read.unmap();
         let source = slot.read.as_ref().unwrap_or(&slot.output);
@@ -1040,12 +1066,14 @@ impl Session<'_> {
         points: &[[f64; 2]],
         repeats: u32,
     ) -> Result<f64, String> {
+        // verus-mirror:start gpu_time_dispatches
         if points.len() > self.capacity {
             return Err("block larger than the session".to_owned());
         }
         let link = &self.context.link;
         let mut slot = self.free.pop().ok_or("no free slot")?;
         slot.write(link, &|i| points[i], points.len())?;
+        // verus-mirror:end gpu_time_dispatches
         let start = std::time::Instant::now();
         let submission = slot.dispatch(link, self.instructions, points.len(), repeats)?;
         link.wait(Some(submission))?;

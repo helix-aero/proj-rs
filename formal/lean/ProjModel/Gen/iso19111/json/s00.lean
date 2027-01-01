@@ -383,11 +383,6 @@ def Gen.iso19111.json.Allow.toIdx : Gen.iso19111.json.Allow → Int
     pure ()
   return writer
 
-@[nospecialize] def Gen.iso19111.json.JsonFormat.with_indent_width {α : Type} [Num α] (self : Gen.iso19111.json.JsonFormat) (width : Int) : Gen.iso19111.json.JsonFormat := Id.run do
-  let mut self := self
-  self := ({ self with indent_width := width } : Gen.iso19111.json.JsonFormat)
-  return self
-
 @[nospecialize] def Gen.iso19111.json.JsonFormat.with_schema {α : Type} [Num α] (self : Gen.iso19111.json.JsonFormat) (schema : String) : Gen.iso19111.json.JsonFormat := Id.run do
   let mut self := self
   self := ({ self with schema := schema } : Gen.iso19111.json.JsonFormat)

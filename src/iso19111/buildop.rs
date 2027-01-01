@@ -129,23 +129,30 @@ impl OperationMethod {
                 .zip(&other.parameters)
                 .all(|(left, right)| left.is_equivalent_to_with(right, criterion));
         }
-        let mut used = vec![false; other.parameters.len()];
-        for parameter in &self.parameters {
-            let Some(index) = other
-                .parameters
-                .iter()
-                .enumerate()
-                .position(|(index, other)| {
-                    !used[index] && parameter.is_equivalent_to_with(other, criterion)
-                })
-            else {
-                return false;
-            };
-            used[index] = true;
-        }
-        true
+        each_parameter_is_in(&self.parameters, &other.parameters, criterion)
+            && each_parameter_is_in(&other.parameters, &self.parameters, criterion)
     }
 }
+
+/// Each parameter of `left` has an equivalent one of its own in `right`.
+// verus-mirror:start method_equivalent
+fn each_parameter_is_in(
+    left: &[OperationParameter],
+    right: &[OperationParameter],
+    criterion: Equivalence,
+) -> bool {
+    let mut used = vec![false; right.len()];
+    for parameter in left {
+        let Some(index) = right.iter().enumerate().position(|(index, other)| {
+            !used[index] && parameter.is_equivalent_to_with(other, criterion)
+        }) else {
+            return false;
+        };
+        used[index] = true;
+    }
+    true
+}
+// verus-mirror:end method_equivalent
 
 impl ParameterValue {
     /// `isEquivalentTo` with the strict criterion.
@@ -1079,26 +1086,15 @@ fn values_equivalent(left: &[Parameter], right: &[Parameter], criterion: Equival
                 .zip(right)
                 .all(|(left, right)| parameter_equivalent(left, right, criterion));
     }
-    match one_way_parameters(left, right, criterion) {
-        None => false,
-        Some(false) => true,
-        Some(true) => one_way_parameters(right, left, criterion).is_some(),
-    }
+    one_way_parameters(left, right, criterion) && one_way_parameters(right, left, criterion)
 }
 
 /// `SingleOperation::_isEquivalentTo` for parameter lists, one direction.
 ///
-/// Returns `None` on a mismatch, and `Some(found_missing)` otherwise. Under
-/// `Equivalent`, a parameter missing on the other side is accepted when it is the
-/// neutral value (1 for a scale, 0 otherwise). A missing parameter makes the caller
-/// run the reverse pass.
-fn one_way_parameters(
-    left: &[Parameter],
-    right: &[Parameter],
-    criterion: Equivalence,
-) -> Option<bool> {
+/// Under `Equivalent`, a parameter missing on the other side is accepted when it is the
+/// neutral value (1 for a scale, 0 otherwise).
+fn one_way_parameters(left: &[Parameter], right: &[Parameter], criterion: Equivalence) -> bool {
     let mut used = vec![false; right.len()];
-    let mut found_missing = left.len() != right.len();
     for parameter in left {
         let mut equivalent = false;
         let mut same_name_different_value = false;
@@ -1120,11 +1116,10 @@ fn one_way_parameters(
             continue;
         }
         if same_name_different_value || !neutral_parameter(parameter) {
-            return None;
+            return false;
         }
-        found_missing = true;
     }
-    Some(found_missing)
+    true
 }
 
 fn parameter_equivalent(left: &Parameter, right: &Parameter, criterion: Equivalence) -> bool {
@@ -1297,6 +1292,7 @@ fn validate_method_parameters(method: &OperationMethod, parameters: &[Parameter]
             mapped.epsg_code
         ));
     }
+    // verus-mirror:start method_matched_parameters
     let mut matched = vec![false; parameters.len()];
     for param in mapped.params {
         let found = parameters.iter().position(|have| {
@@ -1342,6 +1338,7 @@ fn validate_method_parameters(method: &OperationMethod, parameters: &[Parameter]
         if matched[index] {
             continue;
         }
+        // verus-mirror:end method_matched_parameters
         let have_code = have.code.parse::<i32>().unwrap_or(0);
         let known = mapped.params.iter().any(|param| {
             (param.epsg_code != 0 && have_code == param.epsg_code)
@@ -2139,6 +2136,7 @@ impl super::model::Conversion {
         zone: i32,
         hemisphere: UtmHemisphere,
     ) -> Result<Self, FactoryError> {
+        // verus-mirror:start buildop_create_utm_hemisphere
         if !(1..=60).contains(&zone) {
             return Err(FactoryError::Invalid("Invalid zone number".to_owned()));
         }
@@ -2156,6 +2154,7 @@ impl super::model::Conversion {
             props.code_space = Some("EPSG".to_owned());
             props.code = Some((base + zone).to_string());
         }
+        // verus-mirror:end buildop_create_utm_hemisphere
         let longitude = f64::from(zone) * 6.0 - 183.0;
         let northing = match hemisphere {
             UtmHemisphere::North => 0.0,
@@ -3315,6 +3314,7 @@ fn long_lengths(longitude: f64, false_easting: f64, false_northing: f64) -> Vec<
 
 /// A pipeline step whose `+proj` is itself `pipeline` is rejected by PROJ.
 fn reject_nested_pipeline(text: &str) -> Result<(), FactoryError> {
+    // verus-mirror:start buildop_reject_nested
     let mut pipelines = 0;
     let mut saw_step = false;
     for token in text.split_whitespace() {
@@ -3332,6 +3332,7 @@ fn reject_nested_pipeline(text: &str) -> Result<(), FactoryError> {
         }
     }
     Ok(())
+    // verus-mirror:end buildop_reject_nested
 }
 
 /// Direction of a PROJ-based conversion's stored string.
@@ -3379,7 +3380,7 @@ fn lcc2sp_parallels_swapped(
     left: &super::model::Conversion,
     right: &super::model::Conversion,
 ) -> bool {
-    let near = |a: f64, b: f64| (a - b).abs() <= 2e-10 * a.abs();
+    let near = |a: f64, b: f64| super::equiv::close_si(a, b, 2e-10);
     near(left.numeric_degrees(8823), right.numeric_degrees(8824))
         && near(left.numeric_degrees(8824), right.numeric_degrees(8823))
         && [8821, 8822, 8826, 8827]
@@ -3544,3 +3545,7 @@ fn point_motion_name(name: &str, source: Option<f64>, target: Option<f64>) -> St
         super::json::rounded_epoch_in_decimal_year(target)
     )
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/buildop_order.rs"]
+mod kani_order;

@@ -301,6 +301,7 @@ impl Kernel for Robin {
         Ok((x, y))
     }
 
+    // verus-mirror:start robin_inverse
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut lam = x / FXC;
         let mut phi = (y / FYC).abs();
@@ -352,6 +353,7 @@ impl Kernel for Robin {
         let lam = half_turn(lam).map_err(|()| TransformError::OutsideDomain)?;
         Ok((lam, phi))
     }
+    // verus-mirror:end robin_inverse
 }
 
 pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {

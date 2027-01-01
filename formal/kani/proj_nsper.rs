@@ -43,3 +43,19 @@ kernels_never_panic! {
         any_inverse(&kani::any::<NsPer>());
     };
 }
+
+kernels_never_panic! {
+    #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
+    #[kani::unwind(11)]
+    perspective_never_panics_every_f64 => {
+        let step = Perspective {
+            frame: kani::any(),
+            origin: kani::any(),
+            sin_phi0: kani::any(),
+            cos_phi0: kani::any(),
+            h: kani::any(),
+        };
+        let _ = step.forward(kani::any());
+        let _ = step.inverse(kani::any());
+    };
+}

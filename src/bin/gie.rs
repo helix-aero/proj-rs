@@ -103,6 +103,7 @@ struct Options {
 
 /// `opt_parse` of PROJ's `getopt`-like parser: short flags `-hlvq` with `-o`
 /// taking a value, the long names of `gie.cpp`, and `--` ending the options.
+// verus-mirror:start gie_parse
 fn parse(args: &[String]) -> Result<Options, String> {
     let mut options = Options::default();
     let mut iter = args.iter();
@@ -162,6 +163,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
     }
     Ok(options)
 }
+// verus-mirror:end gie_parse
 
 pub(crate) fn main() -> ExitCode {
     run_with(std::env::args().collect())
@@ -176,6 +178,7 @@ pub(crate) fn run_with(args: Vec<String>) -> ExitCode {
             || "gie".to_owned(),
             |name| name.to_string_lossy().into_owned(),
         );
+    // verus-mirror:start gie_arguments
     if args.len() == 1 {
         print!("{}", usage(&program));
         return ExitCode::SUCCESS;
@@ -187,6 +190,7 @@ pub(crate) fn run_with(args: Vec<String>) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    // verus-mirror:end gie_arguments
     if options.help {
         print!("{}", usage(&program));
         return ExitCode::SUCCESS;
@@ -261,9 +265,11 @@ Cannot open specified input file '{file}' - bye!",
             }
         }
         let counts = report.counts;
+        // verus-mirror:start gie_grand_total
         grand.passed += counts.passed;
         grand.failed += counts.failed;
         grand.skipped += counts.skipped;
+        // verus-mirror:end gie_grand_total
         if verbosity > 0 {
             let _ = writeln!(
                 out,
@@ -282,6 +288,7 @@ Cannot open specified input file '{file}' - bye!",
     }
     if verbosity > 0 {
         if options.files.len() > 1 {
+            // verus-mirror:start gie_show_total
             let _ = writeln!(
                 out,
                 "{}Grand total: {}. Success: {}, Skipped: {}, Failure: {}",
@@ -291,6 +298,7 @@ Cannot open specified input file '{file}' - bye!",
                 grand.skipped,
                 grand.failed
             );
+            // verus-mirror:end gie_show_total
         }
         let _ = writeln!(out, "{}", delim().trim_end());
     } else if grand.failed > 0 && verbosity >= 0 {

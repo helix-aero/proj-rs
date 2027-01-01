@@ -113,7 +113,7 @@ namespace ProjModel
     return false
   if ((((Gen.iso19111.equiv.extensions_compatible (α := α)) left.identified right.identified) = true) ∧ (((Gen.iso19111.equiv.geographic_anchor (α := α)) left right criterion) = true)) ∧ (((Gen.iso19111.equiv.cs_axes_match_for (α := α)) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) left)) (Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) right)) criterion) = true) then
     return true
-  if (criterion ≠ Gen.iso19111.equiv.Equivalence.ExceptAxisOrder) ∨ (right.identified.extension_proj4.isSome = true) then
+  if ((criterion ≠ Gen.iso19111.equiv.Equivalence.ExceptAxisOrder) ∨ (left.identified.extension_proj4.isSome = true)) ∨ (right.identified.extension_proj4.isSome = true) then
     return false
   let mut swapped := Gen.iso19111.model.EllipsoidalCS.axes' (α := α) (Gen.iso19111.model.GeographicCRS.coordinate_system' (α := α) right)
   if (Int.ofNat swapped.size) = (2 : Int) then

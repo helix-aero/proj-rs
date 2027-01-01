@@ -67,9 +67,9 @@ impl Conversion {
     ///
     /// Under `Strict` this is [`Conversion::is_equivalent_to_with`]. Under `Equivalent`, the
     /// parameters are compared first. If they differ, PROJ's cross-method rules apply:
-    /// Mercator variant A and B convert `self` to the other's method, and LCC 2SP converts
-    /// `self` to 1SP. A 1SP `self` against a 2SP `other` defers to the reverse call. Two LCC
-    /// 2SP conversions that still differ compare their 1SP forms.
+    /// Mercator variant A and B are compared in either method, and LCC 2SP converts to 1SP. Two
+    /// LCC 2SP conversions that still differ compare their 1SP forms. The answer is the same when
+    /// `self` and `other` are exchanged.
     #[must_use]
     pub fn is_equivalent_to_with_source(
         &self,
@@ -86,19 +86,21 @@ impl Conversion {
         let (Some(own_code), Some(other_code)) = (method_code(self), method_code(other)) else {
             return false;
         };
+        let one_sp = |conversion| convert_to_other_method(source, conversion, LCC_1SP);
+        let same = |converted: Option<Self>, unchanged: &Self| {
+            converted.is_some_and(|converted| converted.is_equivalent_to_with(unchanged, criterion))
+        };
         match (own_code, other_code) {
+            // Two LCC 2SP that differ only by their origin describe one cone when their
+            // 1SP forms agree.
             (LCC_2SP, LCC_2SP) => {
-                // Two LCC 2SP that differ only by their origin describe one cone when their
-                // 1SP forms agree.
-                convert_to_other_method(source, self, LCC_1SP).is_some_and(|left| {
-                    convert_to_other_method(source, other, LCC_1SP)
-                        .is_some_and(|right| left.is_equivalent_to_with(&right, criterion))
-                })
+                one_sp(other).is_some_and(|unchanged| same(one_sp(self), &unchanged))
             }
-            (LCC_1SP, LCC_2SP) => other.is_equivalent_to_with_source(self, source, criterion),
-            (MERCATOR_A, MERCATOR_B) | (MERCATOR_B, MERCATOR_A) | (LCC_2SP, LCC_1SP) => {
-                convert_to_other_method(source, self, other_code)
-                    .is_some_and(|converted| converted.is_equivalent_to_with(other, criterion))
+            (LCC_1SP, LCC_2SP) => same(one_sp(other), self),
+            (LCC_2SP, LCC_1SP) => same(one_sp(self), other),
+            (MERCATOR_A, MERCATOR_B) | (MERCATOR_B, MERCATOR_A) => {
+                same(convert_to_other_method(source, self, other_code), other)
+                    || same(convert_to_other_method(source, other, own_code), self)
             }
             _ => false,
         }

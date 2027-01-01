@@ -79,10 +79,12 @@ impl GridInfoCache {
             return;
         }
         entries.push((key, lookup));
+        // verus-mirror:start grid_info_insert_bound
         if entries.len() > MAX_SIZE + ELASTICITY {
             let excess = entries.len() - MAX_SIZE;
             entries.drain(..excess);
         }
+        // verus-mirror:end grid_info_insert_bound
     }
 
     /// `invalidateGridInfo`: the four records of `name` are dropped.
@@ -121,7 +123,9 @@ pub(crate) fn with_network_off<T>(body: impl FnOnce() -> T) -> T {
             SUSPENDED.with(|depth| depth.set(depth.get().saturating_sub(1)));
         }
     }
+    // verus-mirror:start grid_info_suspended
     SUSPENDED.with(|depth| depth.set(depth.get() + 1));
+    // verus-mirror:end grid_info_suspended
     let _restore = Restore;
     body()
 }
@@ -141,7 +145,9 @@ pub(crate) fn with_records_untouched<T>(body: impl FnOnce() -> T) -> T {
             UNTOUCHED.with(|depth| depth.set(depth.get().saturating_sub(1)));
         }
     }
+    // verus-mirror:start grid_info_untouched
     UNTOUCHED.with(|depth| depth.set(depth.get() + 1));
+    // verus-mirror:end grid_info_untouched
     let _restore = Restore;
     body()
 }

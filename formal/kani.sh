@@ -21,9 +21,14 @@ fi
 library=()
 every_f64=()
 programs=()
+programs_every_f64=()
 for name in "${names[@]}"; do
   if grep -qE "fn .*${name##*::}\b" formal/kani/bin_*.rs; then
-    programs+=(--harness "$name")
+    if [[ "$name" == *_every_f64 ]]; then
+      programs_every_f64+=(--harness "$name")
+    else
+      programs+=(--harness "$name")
+    fi
   elif [[ "$name" == *_every_f64 ]]; then
     every_f64+=(--harness "$name")
   else
@@ -39,4 +44,5 @@ prove() {
 [[ ${#library[@]} == 0 ]] || prove --lib "${library[@]}"
 [[ ${#every_f64[@]} == 0 ]] || prove --lib --no-overflow-checks --no-assertion-reach-checks "${every_f64[@]}"
 [[ ${#programs[@]} == 0 ]] || prove --bin proj-rs "${programs[@]}"
+[[ ${#programs_every_f64[@]} == 0 ]] || prove --bin proj-rs --no-overflow-checks --no-assertion-reach-checks "${programs_every_f64[@]}"
 exit "$status"

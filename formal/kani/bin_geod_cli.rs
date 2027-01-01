@@ -29,3 +29,15 @@ fn an_azimuth_is_brought_within_a_half_turn() {
     assert!(near.abs() < PI + 1e-12);
     kani::cover!(azimuth > 99.0);
 }
+
+#[kani::proof]
+#[kani::unwind(7)]
+fn the_whole_number_of_a_geod_option_is_cut_inside_it() {
+    let bytes: [u8; 4] = kani::any();
+    let Ok(text) = std::str::from_utf8(&bytes) else {
+        return;
+    };
+    let value = integer(Some(text));
+    assert!((-999..=9999).contains(&value));
+    kani::cover!(value == 9999);
+}

@@ -205,21 +205,7 @@ structure Gen.iso19111.model.ConcatenatedOperation.inverse.Cycle (α : Type) [Nu
   let same_official := match (official (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left), official (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) right)) with | (some left_official, some right_official) => decide (left_official = right_official) | _ => false
   if ¬ ((same_official = true) ∨ (((Gen.iso19111.equiv.frame_names_equivalent_by_db (α := α)) left right db) = true)) then
     return false
-  let mut renamed := other
-  match renamed.datum with
-  | some datum =>
-    let mut datum := datum
-    datum := ({ datum with identified := ({ datum.identified with name := Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.GeodeticReferenceFrame α))
-    renamed := ({ renamed with datum := some datum } : (Gen.iso19111.model.GeographicCRS α))
-  | _ =>
-    match renamed.ensemble with
-    | some ensemble =>
-      let mut ensemble := ensemble
-      ensemble := ({ ensemble with identified := ({ ensemble.identified with name := Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DatumEnsemble α))
-      renamed := ({ renamed with ensemble := some ensemble } : (Gen.iso19111.model.GeographicCRS α))
-    | _ =>
-      pure ()
-  return Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) self renamed criterion
+  return (Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) self (Gen.iso19111.model.GeographicCRS.with_datum_name (α := α) other (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) left)) criterion) || (Gen.iso19111.model.GeographicCRS.is_equivalent_to_with (α := α) other (Gen.iso19111.model.GeographicCRS.with_datum_name (α := α) self (Gen.iso19111.model.GeodeticReferenceFrame.name (α := α) right)) criterion)
 
 @[nospecialize] def Gen.iso19111.model.ConcatenatedStep.oriented_operation {α : Type} [Num α] (self : (Gen.iso19111.model.ConcatenatedStep α)) : (Gen.iso19111.model.CoordinateOperation α) :=
   if self.reverse = true then (Gen.iso19111.model.CoordinateOperation.inverse (α := α) self.operation) else self.operation

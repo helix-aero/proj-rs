@@ -214,3 +214,12 @@ kernels_never_panic! {
     #[kani::unwind(101)]
     gins8_inverse_never_panics_every_f64 => any_inverse(&Gins8);
 }
+
+kernels_never_panic! {
+    #[kani::unwind(101)]
+    wagner_v_never_panics_every_f64 => {
+        let map = WagnerV { moll: kani::any() };
+        any_forward(&map);
+        any_inverse(&map);
+    };
+}

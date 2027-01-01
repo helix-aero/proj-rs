@@ -377,6 +377,7 @@ impl Params {
 
     /// Append a token to the list, at the end, as PROJ's expansions do. A hidden token is
     /// listed but not read. Returns its position.
+    // verus-mirror:start engine_params_append
     fn append(&mut self, text: &str, visible: bool) -> usize {
         let (key, value) = match text.split_once('=') {
             Some((key, value)) => (key, Some(value.to_owned())),
@@ -385,6 +386,7 @@ impl Params {
         self.items.push(Item::new(key, value, text, visible));
         self.items.len() - 1
     }
+    // verus-mirror:end engine_params_append
 
     /// Drop every token of `key`: the `init` that an expansion replaces.
     fn remove(&mut self, key: &str) {
@@ -978,6 +980,7 @@ const DEFAULTS_INHIBITED: &[&str] = &["no_defs", "datum", "ellps", "a", "b", "rf
 /// `append_default_ellipsoid_to_paralist`: without `no_defs`, a datum, an ellipsoid or a shape,
 /// `ellps=GRS80` is appended, listed but not visible. `pj_ellipsoid` reads it, unless `R` is
 /// there to overrule it.
+// verus-mirror:start engine_default_ellipsoid
 fn append_default_ellipsoid(params: &mut Params) {
     if DEFAULTS_INHIBITED.iter().any(|key| params.flag(key)) {
         return;
@@ -987,6 +990,7 @@ fn append_default_ellipsoid(params: &mut Params) {
         params.items[index].mark_used();
     }
 }
+// verus-mirror:end engine_default_ellipsoid
 
 fn named_ellipsoid(name: &str) -> Result<Ellipsoid, CreateError> {
     let Some((_, _, first, second, rf)) = PJ_ELLPS.iter().find(|(id, ..)| *id == name) else {
@@ -2094,12 +2098,14 @@ fn build_utm(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateErro
             .map_err(|_| invalid_zone())?
             .ok_or_else(invalid_zone)?,
         None => {
+            // verus-mirror:start engine_build_utm_zone
             let index = ((adjlon(frame.lam0) + PI) * 30.0 / PI).floor();
             (0..60_i32)
                 .rev()
                 .find(|&zone| f64::from(zone) <= index)
                 .unwrap_or(0)
                 + 1
+            // verus-mirror:end engine_build_utm_zone
         }
     };
     let zone = u32::try_from(zone).map_err(|_| invalid_zone())?;
@@ -3154,6 +3160,7 @@ fn build_pipeline(
     unknown: UnknownKeys,
 ) -> Result<Pipeline, CreateError> {
     let parts = split_pipeline(definition);
+    // verus-mirror:start engine_pipeline_header
     if !parts[0].contains("proj=pipeline") || step_precedes_pipeline(definition) {
         return Err(CreateError::Syntax(
             "+step found outside pipeline".to_owned(),
@@ -3167,6 +3174,7 @@ fn build_pipeline(
     }
     // `pipeline.cpp:439-452`: the header may not name an operation.
     let header = proj_words::words(&parts[0]);
+    // verus-mirror:end engine_pipeline_header
     let header_words: Vec<&str> = header
         .iter()
         .map(|word| word.trim_start_matches('+'))
@@ -3481,6 +3489,7 @@ pub(crate) fn parse_dms_degrees(text: &str) -> Option<f64> {
     assemble_dms(text.trim())
 }
 
+// verus-mirror:start engine_assemble_dms
 fn assemble_dms(text: &str) -> Option<f64> {
     let (signed, rest) = take_number(text.trim())?;
     let sign = if signed.is_sign_negative() { -1.0 } else { 1.0 };
@@ -3520,6 +3529,7 @@ fn assemble_dms(text: &str) -> Option<f64> {
     }
     Some(degrees * sign)
 }
+// verus-mirror:end engine_assemble_dms
 
 fn hemisphere_only(signed: f64, rest: &str) -> Option<f64> {
     hemisphere(rest).map(|hemi| signed.abs() * hemi)
@@ -3588,6 +3598,7 @@ fn take_number(text: &str) -> Option<(f64, &str)> {
 ///
 /// Returns nothing when fewer than two numbers are present. Callers treat that
 /// as a malformed expectation.
+// verus-mirror:start engine_parse_gie_coord
 pub fn parse_gie_coord(text: &str) -> Option<(Coord, usize)> {
     let mut coord = Coord {
         x: 0.0,
@@ -3633,6 +3644,7 @@ pub fn parse_gie_coord(text: &str) -> Option<(Coord, usize)> {
         Some((coord, count))
     }
 }
+// verus-mirror:end engine_parse_gie_coord
 
 /// Build a classic step from a kernel. Projection modules use this.
 pub(crate) fn classic_step<K: Kernel + 'static>(frame: &Frame, kernel: K) -> Box<dyn Step> {

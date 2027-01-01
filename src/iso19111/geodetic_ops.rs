@@ -146,6 +146,7 @@ fn prefixed_inverse_name(name: &str) -> String {
 }
 
 /// The inverse of a conversion name that is itself a join of steps.
+// verus-mirror:start geodetic_inverse_joined_name
 fn inverse_joined_name(name: &str) -> String {
     const INVERSE_OF: &str = "Inverse of ";
     const AXIS_2D: &str = "axis order change (2D)";
@@ -195,6 +196,7 @@ fn inverse_joined_name(name: &str) -> String {
     }
     result
 }
+// verus-mirror:end geodetic_inverse_joined_name
 
 /// `buildOpName`: the CRS names, qualified by their kind when they are equal.
 pub(super) fn build_op_name(op_type: &str, source: &Crs, target: &Crs) -> String {

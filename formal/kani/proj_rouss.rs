@@ -1,5 +1,5 @@
 use super::*;
-use crate::kani_support::{any_forward, kernels_never_panic};
+use crate::kani_support::{any_forward, any_inverse, kernels_never_panic};
 
 impl kani::Arbitrary for Rouss {
     fn any() -> Self {
@@ -66,4 +66,14 @@ kernels_never_panic! {
         let meridian = Mdist::new(kani::any());
         let _ = meridian.forward(kani::any());
     };
+}
+
+fn any_distance(_: &Mdist, _: f64) -> f64 {
+    kani::any()
+}
+
+kernels_never_panic! {
+    #[kani::stub(Mdist::forward, any_distance)]
+    #[kani::unwind(21)]
+    rouss_inverse_never_panics_every_f64 => any_inverse(&kani::any::<Rouss>());
 }

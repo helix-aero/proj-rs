@@ -1848,7 +1848,9 @@ impl ProjBuilder {
                 .filter(|value| !value.is_empty())
                 .and_then(|value| value.trim().parse::<u64>().ok())
                 .filter(|bytes| *bytes > 0),
+            // verus-mirror:start proj_grid_cache_size
             Some(mb) => Some(u64::from(mb) * 1024 * 1024),
+            // verus-mirror:end proj_grid_cache_size
         };
         Ok(())
     }

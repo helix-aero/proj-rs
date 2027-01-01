@@ -63,3 +63,14 @@ kernels_never_panic! {
         tmerc.forward_batch_portable(&lon[..count], &lat[..count], &mut east[..count], &mut north[..count]);
     };
 }
+
+kernels_never_panic! {
+    #[kani::unwind(7)]
+    tmerc_refuses_what_is_not_finite_every_f64 => {
+        let tmerc: Tmerc = kani::any();
+        let (x, y): (f64, f64) = (kani::any(), kani::any());
+        kani::assume(!x.is_finite() || !y.is_finite());
+        assert!(tmerc.forward_rad(x, y).is_err());
+        assert!(tmerc.inverse(Projected { east: x, north: y }).is_err());
+    };
+}

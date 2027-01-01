@@ -3,6 +3,7 @@
 
 /// PROJ's `pj_shrink` (`internal.cpp`): a `+` starting a word is dropped, blanks and `;`
 /// collapse to one space, and the blanks around `=` and `,` vanish. Quoted values stay whole.
+// verus-mirror:start words_shrink
 pub(crate) fn shrink(text: &str) -> String {
     let mut collapsed = String::with_capacity(text.len());
     let mut blank = false;
@@ -51,10 +52,12 @@ pub(crate) fn shrink(text: &str) -> String {
     }
     out.trim_end().to_owned()
 }
+// verus-mirror:end words_shrink
 
 /// The words of a PROJ string, as `pj_trim_argc` and `pj_trim_argv` split them (internal.cpp):
 /// blanks separate words, except inside a value opened by `="`, where `""` is a quote. Any other
 /// `"` is an ordinary character, such as the seconds of `45d30'30"N`. The words keep their quotes.
+// verus-mirror:start words_split
 pub(crate) fn split(text: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();
@@ -89,9 +92,11 @@ pub(crate) fn split(text: &str) -> Vec<String> {
     }
     words
 }
+// verus-mirror:end words_split
 
 /// `unquote_string` (internal.cpp): `key="a ""b"""` is `key=a "b"`; a value whose quote is not
 /// closed at the end of the word keeps its text.
+// verus-mirror:start words_unquote
 pub(crate) fn unquote(word: String) -> String {
     let Some(equal) = word.find("=\"") else {
         return word;
@@ -114,6 +119,7 @@ pub(crate) fn unquote(word: String) -> String {
     }
     out
 }
+// verus-mirror:end words_unquote
 
 /// The words of `text`, shrunk and without their quotes.
 pub(crate) fn words(text: &str) -> Vec<String> {

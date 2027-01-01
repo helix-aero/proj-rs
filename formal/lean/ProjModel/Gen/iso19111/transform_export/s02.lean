@@ -1,6 +1,7 @@
 -- Written by formal/extract from src/iso19111/transform_export.rs. Do not edit.
 import ProjModel.World
 import ProjModel.Gen.iso19111.buildop.s00
+import ProjModel.Gen.iso19111.equiv.s00
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
 import ProjModel.Gen.iso19111.parammap.s01
@@ -506,7 +507,7 @@ deriving Inhabited
   return formatter
 
 @[nospecialize] def Gen.iso19111.transform_export.ellipsoids_equivalent {α : Type} [Num α] (left : (Gen.iso19111.model.Ellipsoid α)) (right : (Gen.iso19111.model.Ellipsoid α)) : Bool :=
-  (let (a, b) := (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) left), Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) right)); let (f, g) := (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) left, Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) right); (decide ((Num.abs (a - b)) ≤ ((1.0e-10 : α) * (Num.abs a)))) && (decide ((Num.abs (f - g)) ≤ ((1.0e-10 : α) * (Num.abs f)))))
+  ((Gen.iso19111.equiv.close_si (α := α)) (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) left)) (Gen.iso19111.model.Measure.si_value (α := α) (Gen.iso19111.model.Ellipsoid.semi_major_axis (α := α) right)) (1.0e-10 : α)) && ((Gen.iso19111.equiv.close_si (α := α)) (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) left) (Gen.iso19111.model.Ellipsoid.inverse_flattening' (α := α) right) (1.0e-10 : α))
 
 @[nospecialize] def Gen.iso19111.transform_export.seismic_bin_grid {α : Type} [Num α] (operation : (Gen.iso19111.model.Transformation α)) (code : Int) (source : (Option (Gen.iso19111.model.Crs α))) (formatter : Gen.iso19111.pipeline.PipelineFormatter) : (Except Gen.iso19111.model.FactoryError Gen.iso19111.pipeline.PipelineFormatter) := do
   let mut formatter := formatter

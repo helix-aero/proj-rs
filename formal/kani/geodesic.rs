@@ -44,3 +44,31 @@ fn the_series_of_a_line_are_read_inside_their_tables_every_f64() {
     let _ = sin_series(kani::any(), kani::any(), &c, n);
     let _ = cos_series(kani::any(), kani::any(), &c4, N_SERIES);
 }
+
+fn any_sum(_: f64, _: f64, _: &[f64], _: usize) -> f64 {
+    kani::any()
+}
+
+fn any_sigma() -> Sig {
+    Sig {
+        s: kani::any(),
+        c: kani::any(),
+        dn: kani::any(),
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(9)]
+#[kani::stub(sin_series, any_sum)]
+fn the_lengths_are_read_inside_their_tables_every_f64() {
+    let mut series = [0.0; NC];
+    let _ = any_geodesic().lengths(
+        kani::any(),
+        kani::any(),
+        any_sigma(),
+        any_sigma(),
+        kani::any(),
+        kani::any(),
+        &mut series,
+    );
+}

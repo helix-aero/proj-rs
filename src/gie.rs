@@ -82,6 +82,7 @@ struct OpState {
     config: Config,
 }
 
+// verus-mirror:start gie_run_gie
 fn run_gie(text: &str, config: &Config) -> (Counts, Vec<String>) {
     let mut counts = Counts::default();
     let mut notes = Vec::new();
@@ -163,6 +164,7 @@ fn run_gie(text: &str, config: &Config) -> (Counts, Vec<String>) {
     flush(&mut pending, &mut state, &mut counts, &mut notes);
     (counts, notes)
 }
+// verus-mirror:end gie_run_gie
 
 fn dispatch(
     tag: &str,
@@ -382,6 +384,7 @@ fn deviation(
     xyz_dist(expected, got)
 }
 
+// verus-mirror:start gie_score_expect
 fn score_expect(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Vec<String>) {
     if state.skip_rest || matches!(state.readiness, Readiness::Unsupported) {
         counts.skipped += 1;
@@ -462,7 +465,9 @@ fn score_expect(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Ve
         ));
     }
 }
+// verus-mirror:end gie_score_expect
 
+// verus-mirror:start gie_score_roundtrip
 fn score_roundtrip(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Vec<String>) {
     if state.skip_rest || !matches!(state.readiness, Readiness::Ready) {
         counts.skipped += 1;
@@ -537,6 +542,7 @@ fn score_roundtrip(args: &str, state: &OpState, counts: &mut Counts, notes: &mut
         notes.push(format!("roundtrip deviation {distance} m > {tolerance} m"));
     }
 }
+// verus-mirror:end gie_score_roundtrip
 
 #[expect(
     clippy::fn_params_excessive_bools,
@@ -601,6 +607,7 @@ fn scaled_tolerance(args: &str) -> Option<f64> {
     Some(number * scale)
 }
 
+// verus-mirror:start gie_take_tolerance_number
 fn take_tolerance_number(text: &str) -> Option<(f64, &str)> {
     let mut end = 0;
     let bytes = text.as_bytes();
@@ -644,6 +651,7 @@ fn take_tolerance_number(text: &str) -> Option<(f64, &str)> {
     let value = text[..end].replace('_', "").parse().ok()?;
     Some((value, &text[end..]))
 }
+// verus-mirror:end gie_take_tolerance_number
 
 fn strip_comment(line: &str) -> &str {
     line.split('#').next().unwrap_or(line)
@@ -680,6 +688,7 @@ fn split_tag(line: &str) -> (String, String) {
         "crs_dst",
         "use_proj4_init_rules",
     ];
+    // verus-mirror:start gie_split_tag
     for tag in TAGS {
         if line == *tag
             || line.starts_with(&format!("{tag} "))
@@ -689,6 +698,7 @@ fn split_tag(line: &str) -> (String, String) {
         }
     }
     (String::new(), line.to_owned())
+    // verus-mirror:end gie_split_tag
 }
 
 /// Whether a `require_grid` name is present. Network on passes any name. Otherwise

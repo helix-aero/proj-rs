@@ -28,6 +28,7 @@ pub(crate) fn extra_keys(name: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+// verus-mirror:start axisswap_build
 pub(crate) fn build(
     name: &str,
     params: &Params,
@@ -137,6 +138,7 @@ pub(crate) fn build(
         plain_swap,
     })))
 }
+// verus-mirror:end axisswap_build
 
 impl Step for AxisSwap {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {

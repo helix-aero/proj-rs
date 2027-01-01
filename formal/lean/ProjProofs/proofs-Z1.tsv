@@ -24,8 +24,8 @@ src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.z1_vertic
 src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.z1_axes_comm	two lists of axes, three criteria: same answer in both orders
 src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.z1_reverse_other_side	two axes, outside Strict: exchanging those of one list or those of the other gives the same answer
 src/iso19111/equiv.rs	geodetic_anchor_equivalent	ProjModel.Gen.iso19111.equiv.z1_geodetic_anchor_comm	the datums or ensembles of two geocentric or spherical CRS, three criteria: same answer in both orders
-src/iso19111/equiv.rs	geographic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geographic_comm	two geographic CRS, three criteria: same answer in both orders; under ExceptAxisOrder both have a PROJ.4 extension or neither has one
-src/iso19111/equiv.rs	geodetic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geodetic_comm	two geodetic CRS of any of the three kinds, under Strict and Equivalent: same answer in both orders
+src/iso19111/equiv.rs	geographic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geographic_comm	two geographic CRS, three criteria, with or without a PROJ.4 extension: same answer in both orders
+src/iso19111/equiv.rs	geodetic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geodetic_comm	two geodetic CRS of any of the three kinds, three criteria: same answer in both orders
 src/engine.rs	engine::prepare_forward	ProjModel.z1_prepare_turns	without +over, a longitude and the same one whole turns away, both within 10 rad, enter a frame as the same point, away from the meridian opposite to the central one
 src/engine.rs	Classic::forward	ProjModel.z1_classic_turns	hence any projection gives them the same point, or the same error
 src/engine.rs	CartStep::forward	ProjModel.z1_cart_turns	hence cart gives them the same geocentric point

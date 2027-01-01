@@ -89,6 +89,7 @@ fn complex_count(order: u32) -> usize {
 
 /// `parse_coefs` of `horner.cpp`: `None` when the key is absent. Each value is a
 /// number, comma separated, and the list must hold `count` values.
+// verus-mirror:start horner_coefficients
 fn coefficients(params: &Params, key: &str, count: usize) -> Result<Option<Vec<f64>>, CreateError> {
     let Some(text) = params.text(key) else {
         return Ok(None);
@@ -106,10 +107,13 @@ fn coefficients(params: &Params, key: &str, count: usize) -> Result<Option<Vec<f
     }
     Ok(Some(values))
 }
+// verus-mirror:end horner_coefficients
 
+// verus-mirror:start horner_pair
 fn pair(params: &Params, key: &str) -> Result<Option<(f64, f64)>, CreateError> {
     Ok(coefficients(params, key, 2)?.map(|v| (v[0], v[1])))
 }
+// verus-mirror:end horner_pair
 
 pub(super) fn build(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateError> {
     let Some(degree) = params.integer("deg")? else {

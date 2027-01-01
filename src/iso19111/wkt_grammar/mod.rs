@@ -182,6 +182,7 @@ impl Tables {
 
     /// `yysyntax_error`: the unexpected token, then up to four tokens `state` expects.
     fn syntax_error(&self, state: i32, yytoken: i32) -> String {
+        // verus-mirror:start wkt_syntax_arguments
         let mut args: Vec<String> = Vec::new();
         if yytoken != YYEMPTY {
             let yyn = cell(self.yypact, state);
@@ -200,6 +201,7 @@ impl Tables {
                 }
             }
         }
+        // verus-mirror:end wkt_syntax_arguments
         let Some((unexpected, expected)) = args.split_first() else {
             return "syntax error".to_owned();
         };
@@ -229,6 +231,7 @@ fn cell(table: &[i16], index: i32) -> i32 {
 
 /// `yytnamerr`: a name in double quotes loses them, unless it holds an apostrophe, a comma,
 /// or a backslash that does not escape a backslash.
+// verus-mirror:start grammar_tnamerr
 fn tnamerr(name: &str) -> String {
     let Some(rest) = name.strip_prefix('"') else {
         return name.to_owned();
@@ -250,6 +253,7 @@ fn tnamerr(name: &str) -> String {
     }
     name.to_owned()
 }
+// verus-mirror:end grammar_tnamerr
 
 /// What `yybackup` decides for the current state.
 enum Step {

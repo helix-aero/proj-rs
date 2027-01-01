@@ -16,8 +16,8 @@ import ProjModel.Gen.iso19111.json.s03
 import ProjModel.Gen.iso19111.json.s09
 import ProjModel.Gen.iso19111.model.s00
 import ProjModel.Gen.iso19111.model.s01
-import ProjModel.Gen.iso19111.model.s02
 import ProjModel.Gen.iso19111.model.s03
+import ProjModel.Gen.iso19111.model.s04
 import ProjModel.Gen.iso19111.model.s08
 
 set_option linter.unusedVariables false

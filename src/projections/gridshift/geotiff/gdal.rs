@@ -63,12 +63,14 @@ pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
 }
 // verus-mirror:end gdal_parse
 
+// verus-mirror:start gdal_attr
 fn attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("{key}=\"");
     let start = tag.find(&needle)? + needle.len();
     let end = tag[start..].find('"')? + start;
     Some(&tag[start..end])
 }
+// verus-mirror:end gdal_attr
 
 pub(super) fn parse_nodata(text: &str) -> Option<f32> {
     let text = text.trim_matches(|ch: char| ch == '\0' || ch.is_whitespace());

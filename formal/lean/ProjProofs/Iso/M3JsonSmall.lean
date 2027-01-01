@@ -74,7 +74,7 @@ theorem m3_is_number_token (t : String) (h : is_number_token (α := α) t = true
 /-! ### Layout settings -/
 
 theorem m3_with_indent_width (f : JsonFormat) (n : ℤ) :
-    (JsonFormat.with_indent_width (α := α) f n).indent_width = n ∧
+    (JsonFormat.with_indent_width (α := α) f n).indent_width = Rs.imin n 255 ∧
     (JsonFormat.with_indent_width (α := α) f n).lines = f.lines ∧
     (JsonFormat.with_indent_width (α := α) f n).schema = f.schema := ⟨rfl, rfl, rfl⟩
 

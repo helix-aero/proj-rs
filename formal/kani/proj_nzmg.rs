@@ -27,3 +27,21 @@ kernels_never_panic! {
         let _ = horner(kani::any(), &TPHI);
     };
 }
+
+fn any_polynomial(_: Complex, _: &[Complex]) -> (Complex, Complex) {
+    let any_complex = || Complex {
+        re: kani::any(),
+        im: kani::any(),
+    };
+    (any_complex(), any_complex())
+}
+
+kernels_never_panic! {
+    #[kani::stub(zpolyd1, any_polynomial)]
+    #[kani::stub(horner, crate::kani_support::any_of_series)]
+    #[kani::unwind(21)]
+    nzmg_inverse_never_panics_every_f64 => {
+        let step: Nzmg = kani::any();
+        let _ = step.inverse(kani::any());
+    };
+}

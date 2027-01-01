@@ -66,6 +66,7 @@ pub(crate) fn rtodms(value: f64, format: Dms, pos: u8, neg: u8) -> String {
 ///
 /// Returns `None` for a format PROJ rejects, which prints nothing: among them, a width or a
 /// precision above 1000.
+// verus-mirror:start dms_format_number
 pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
     let bytes = spec.as_bytes();
     if bytes.first() != Some(&b'%') {
@@ -135,6 +136,7 @@ pub(crate) fn format_number(spec: &str, value: f64) -> Option<String> {
         Some(format!("{}{body}", " ".repeat(fill)))
     }
 }
+// verus-mirror:end dms_format_number
 
 /// `parseInt` of `src/apps/utils.cpp`.
 fn field_size(digits: &str) -> Option<usize> {
@@ -162,6 +164,7 @@ fn c_exponent(value: f64, precision: usize) -> String {
 }
 
 /// `%.Ng` with the trailing zeros removed, as `%g` without the `#` flag.
+// verus-mirror:start dms_c_general
 fn c_general(value: f64, precision: usize) -> String {
     if let Some(text) = non_finite(value) {
         return text;
@@ -184,6 +187,7 @@ fn c_general(value: f64, precision: usize) -> String {
         trim_fraction(&format!("{value:.fixed$}"))
     }
 }
+// verus-mirror:end dms_c_general
 
 /// Removes the trailing zeros of a fraction, and the point when none is left.
 fn trim_fraction(text: &str) -> String {

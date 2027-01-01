@@ -174,6 +174,7 @@ impl Kernel for NatEarth {
         let max_y = 0.8707 * 0.52 * PI;
         y = y.clamp(-max_y, max_y);
         let mut yc = y;
+        // verus-mirror:start natearth_inverse_loop
         let mut guard = 100;
         while guard != 0 {
             let y2 = yc * yc;
@@ -190,6 +191,7 @@ impl Kernel for NatEarth {
         if guard == 0 {
             return Err(TransformError::OutsideDomain);
         }
+        // verus-mirror:end natearth_inverse_loop
         let y2 = yc * yc;
         let lam = x / (A0 + y2 * (A1 + y2 * (A2 + y2 * y2 * y2 * (A3 + y2 * A4))));
         Ok((lam, yc))
@@ -236,6 +238,7 @@ impl Kernel for NatEarth2 {
         let max_y = 0.847_19 * 0.535_117_535_153_096 * PI;
         y = y.clamp(-max_y, max_y);
         let mut yc = y;
+        // verus-mirror:start natearth2_inverse_loop
         let mut guard = 100;
         while guard != 0 {
             let y2 = yc * yc;
@@ -252,6 +255,7 @@ impl Kernel for NatEarth2 {
         if guard == 0 {
             return Err(TransformError::OutsideDomain);
         }
+        // verus-mirror:end natearth2_inverse_loop
         let y2 = yc * yc;
         let y4 = y2 * y2;
         let y6 = y2 * y4;

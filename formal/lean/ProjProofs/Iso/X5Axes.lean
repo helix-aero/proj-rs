@@ -1,4 +1,5 @@
 import ProjProofs.Reals
+import ProjProofs.Iso.Equiv
 import ProjModel.Gen.iso19111.transform_export.s05
 import ProjModel.Gen.projections.axisswap.s02
 import ProjModel.Gen.projections.conversions.s02
@@ -157,13 +158,11 @@ private theorem x5_order_3 (fr : Gen.engine.Frame ℝ) : X5Swaps fr "2,1" "north
     simp [Gen.projections.axisswap.AxisSwap.toStep, Gen.projections.axisswap.AxisSwap.forward,
       Gen.projections.axisswap.AxisSwap.permute, Id.run, X5Along, Rs.setIdx, Rs.rangeI, Rs.idx, x5_one,
       ← Array.forIn_toList, Array.toList_range, x5_two, x5_neg]
-    rfl
   case b =>
     intro c
     simp [Gen.projections.axisswap.AxisSwap.toStep, Gen.projections.axisswap.AxisSwap.inverse,
       Gen.projections.axisswap.AxisSwap.permute, Id.run, X5Point, Rs.setIdx, Rs.rangeI, Rs.idx, x5_one,
       ← Array.forIn_toList, Array.toList_range, x5_two, x5_neg]
-    rfl
 
 private theorem x5_order_4 (fr : Gen.engine.Frame ℝ) : X5Swaps fr "2,-1" "north" "west" := by
   obtain ⟨p1, p2, p3, p4, q1, q2⟩ := x5_strips
@@ -759,13 +758,25 @@ private theorem x5_axes_order (a b : Axis ℝ) (h : Option (Axis ℝ)) (hd : (a.
   rcases hd with ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ | ⟨p, q⟩ <;>
     simp [p, q, x5_order, Gen.iso19111.projstring.axis_slot]
 
+private theorem x5_close (u : UnitOfMeasure ℝ) (hu : 0 < u.factor)
+    (h : Gen.iso19111.transform_export.units_equivalent (α := ℝ) u UnitOfMeasure.metre = true) : |u.factor - 1| ≤ 1.5e-10 * u.factor := by
+  have e : (UnitOfMeasure.metre (α := ℝ)).conversion_to_si = 1 := by show (1.0 : ℝ) = 1; norm_num
+  have e' : u.conversion_to_si = u.factor := rfl
+  unfold Gen.iso19111.transform_export.units_equivalent at h
+  rw [Gen.iso19111.equiv.close_si_eq, decide_eq_true_eq, e, e', abs_of_pos hu, abs_one] at h
+  rcases le_total u.factor 1 with k | k
+  · rw [max_eq_right k] at h
+    have := abs_le.1 h
+    norm_num at h this ⊢
+    linarith
+  · rw [max_eq_left k] at h
+    norm_num at h ⊢
+    linarith
+
 private theorem x5_metre (u : UnitOfMeasure ℝ) (hu : 0 < u.factor)
     (h : Gen.iso19111.transform_export.units_equivalent (α := ℝ) u UnitOfMeasure.metre = true) (X : ℝ) :
     |u.factor * X - X| ≤ 2e-10 * |X| := by
-  unfold Gen.iso19111.transform_export.units_equivalent at h
-  have h := of_decide_eq_true h
-  change |u.factor - (1.0 : ℝ)| ≤ _ * |u.factor| at h
-  rw [abs_of_pos hu, x5_one] at h
+  have h := x5_close u hu h
   norm_num at h
   have h' := abs_le.1 h
   have : u.factor * X - X = (u.factor - 1) * X := by ring
@@ -777,10 +788,7 @@ private theorem x5_metre (u : UnitOfMeasure ℝ) (hu : 0 < u.factor)
 private theorem x5_metre_back (ε : ℝ) (u : UnitOfMeasure ℝ) (hu : 0 < u.factor) (h0 : 0 ≤ ε)
     (h : Gen.iso19111.transform_export.units_equivalent (α := ℝ) u UnitOfMeasure.metre = true) (X : ℝ) :
     |X - u.factor * X| ≤ (3 * ε + 3e-10) * |u.factor * X| := by
-  unfold Gen.iso19111.transform_export.units_equivalent at h
-  have h := of_decide_eq_true h
-  change |u.factor - (1.0 : ℝ)| ≤ _ * |u.factor| at h
-  rw [abs_of_pos hu, x5_one] at h
+  have h := x5_close u hu h
   norm_num at h
   have := x5_error_back u.factor 1 X (3 * ε + 3e-10) hu (by
     rw [abs_sub_comm]

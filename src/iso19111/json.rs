@@ -27,6 +27,7 @@ use super::niche::{
     DerivedCRS, ParametricCRS, ParametricDatum, TemporalCRS, TemporalCsKind, TemporalDatum,
 };
 use super::projstring::{create_crs_from_proj_string, create_crs_from_proj_string_with_database};
+use super::wkt::MAX_INDENTATION;
 use super::wkt_import::{are_more_or_less_equivalent, WktObject, WktParser};
 use std::sync::Arc;
 
@@ -71,10 +72,10 @@ impl JsonFormat {
         }
     }
 
-    /// Spaces per indentation level.
+    /// Spaces per indentation level, 255 at most.
     #[must_use]
     pub fn with_indent_width(mut self, width: usize) -> Self {
-        self.indent_width = width;
+        self.indent_width = width.min(MAX_INDENTATION);
         self
     }
 
@@ -110,6 +111,7 @@ impl Writer {
         }
     }
 
+    // verus-mirror:start json_start_object
     fn start_object(&mut self) {
         self.before_value();
         self.out.push('{');
@@ -119,12 +121,14 @@ impl Writer {
             expect_value: false,
         });
     }
+    // verus-mirror:end json_start_object
 
     fn end_object(&mut self) {
         self.end_container();
         self.out.push('}');
     }
 
+    // verus-mirror:start json_start_array
     fn start_array(&mut self) {
         self.before_value();
         self.out.push('[');
@@ -134,6 +138,7 @@ impl Writer {
             expect_value: false,
         });
     }
+    // verus-mirror:end json_start_array
 
     fn end_array(&mut self) {
         self.end_container();
@@ -200,6 +205,7 @@ impl Writer {
         }
     }
 
+    // verus-mirror:start json_newline
     fn newline(&mut self) {
         if !self.pretty {
             return;
@@ -208,6 +214,7 @@ impl Writer {
         self.out
             .extend(std::iter::repeat_n(' ', self.indent * self.indent_width));
     }
+    // verus-mirror:end json_newline
 
     fn string_raw(&mut self, text: &str) {
         self.out.push('"');
@@ -1948,6 +1955,7 @@ fn read_user_object(
 /// Whether `text` opens with a WKT keyword and `[` (spaces allowed between them), as
 /// `createFromUserInput` tests it before anything else but JSON (io.cpp:7780-7797).
 #[must_use]
+// verus-mirror:start json_opens_as_wkt
 pub fn opens_as_wkt(text: &str) -> bool {
     let keyword = text
         .bytes()
@@ -1955,6 +1963,7 @@ pub fn opens_as_wkt(text: &str) -> bool {
         .count();
     keyword > 0 && text[keyword..].trim_start().starts_with('[')
 }
+// verus-mirror:end json_opens_as_wkt
 
 /// `createFromUserInput` reads a WKT with `setStrict(false)` (io.cpp:7789-7792): a grammar error
 /// or a recoverable issue is a warning, not a failure.
@@ -2006,6 +2015,7 @@ fn has_proj_step(text: &str) -> bool {
 }
 
 /// The `title=` of a PROJ string, unquoted, and the string without it.
+// verus-mirror:start json_split_title
 fn split_title(text: &str) -> (Option<String>, String) {
     let Some(start) = text.find("title=") else {
         return (None, text.to_owned());
@@ -2026,6 +2036,7 @@ fn split_title(text: &str) -> (Option<String>, String) {
     let remaining = format!("{} {}", &text[..word_start], &rest[length..]);
     (Some(title), remaining)
 }
+// verus-mirror:end json_split_title
 
 /// `+init=AUTH:CODE` with other parameters (`io.cpp`, PROJ4 rules): the parameters as written, then
 /// the PROJ string of the CRS, read again. A key given twice takes its first value, so the
@@ -2509,6 +2520,7 @@ fn crs_from_urn_part(
 /// `urn:ogc:def:crs,crs:AUTH:CODE,...` (`io.cpp` 7915-8090): a compound CRS of its components, or
 /// the derived CRS of `urn:ogc:def:crs,crs:...,cs:...,coordinateOperation:...`.
 fn crs_from_urn_combination(text: &str, db: &DatabaseContext) -> Result<Crs, FactoryError> {
+    // verus-mirror:start json_urn_parts
     let parts: Vec<&str> = text.split(',').collect();
     if parts.len() == 4
         && parts[1].starts_with("crs:")
@@ -2540,6 +2552,7 @@ fn crs_from_urn_combination(text: &str, db: &DatabaseContext) -> Result<Crs, Fac
         name.push_str(crs.name());
         components.push(crs);
     }
+    // verus-mirror:end json_urn_parts
     Ok(Crs::Compound(CompoundCRS::of_text(&name, components)?))
 }
 
@@ -2697,6 +2710,7 @@ fn import_ogc_crs_url(
     db: &DatabaseContext,
     levels: usize,
 ) -> Result<Crs, FactoryError> {
+    // verus-mirror:start json_ogc_prefix
     let Some(prefix) = OGC_CRS_URL_PREFIXES
         .iter()
         .find(|prefix| text.starts_with(*prefix))
@@ -2704,6 +2718,7 @@ fn import_ogc_crs_url(
         return Err(FactoryError::Invalid("invalid OGC CRS URL".to_owned()));
     };
     let rest = &text[prefix.len()..];
+    // verus-mirror:end json_ogc_prefix
     let parts: Vec<&str> = rest.split('/').collect();
     if parts
         .first()
@@ -3576,12 +3591,14 @@ fn auto_conversion(method: i32, longitude: f64, latitude: f64) -> Result<Convers
     let props = OpProps::new();
     match method {
         42001 => {
+            // verus-mirror:start json_auto_zone
             if !(longitude >= -180.0 && longitude < 180.0) {
                 return Err(wms_invalid());
             }
             let zone_index = finite_integer::<i32>(((longitude + 180.0) / 6.0).floor())
                 .ok_or_else(wms_invalid)?;
             let zone = zone_index + 1;
+            // verus-mirror:end json_auto_zone
             if latitude >= 0.0 {
                 Conversion::create_utm_north(&props, zone)
             } else {

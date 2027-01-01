@@ -893,6 +893,23 @@ instance Gen.iso19111.model.EngineeringCRS.instInhabited {α : Type} [Inhabited 
 @[nospecialize] def Gen.iso19111.model.GeodeticCRS.coordinate_system {α : Type} [Num α] (self : (Gen.iso19111.model.GeodeticCRS α)) : (Gen.iso19111.model.CoordinateSystem α) :=
   match self with | Gen.iso19111.model.GeodeticCRS.Geographic crs => Gen.iso19111.model.CoordinateSystem.Ellipsoidal crs.coordinate_system | Gen.iso19111.model.GeodeticCRS.Geocentric crs => Gen.iso19111.model.CoordinateSystem.Cartesian crs.coordinate_system | Gen.iso19111.model.GeodeticCRS.Spherical crs => Gen.iso19111.model.CoordinateSystem.Spherical crs.coordinate_system
 
+@[nospecialize] def Gen.iso19111.model.GeographicCRS.with_datum_name {α : Type} [Num α] (self : (Gen.iso19111.model.GeographicCRS α)) (name : String) : (Gen.iso19111.model.GeographicCRS α) := Id.run do
+  let mut renamed := self
+  match renamed.datum with
+  | some datum =>
+    let mut datum := datum
+    datum := ({ datum with identified := ({ datum.identified with name := name } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.GeodeticReferenceFrame α))
+    renamed := ({ renamed with datum := some datum } : (Gen.iso19111.model.GeographicCRS α))
+  | _ =>
+    match renamed.ensemble with
+    | some ensemble =>
+      let mut ensemble := ensemble
+      ensemble := ({ ensemble with identified := ({ ensemble.identified with name := name } : (Gen.iso19111.model.Identified α)) } : (Gen.iso19111.model.DatumEnsemble α))
+      renamed := ({ renamed with ensemble := some ensemble } : (Gen.iso19111.model.GeographicCRS α))
+    | _ =>
+      pure ()
+  return renamed
+
 @[nospecialize] def Gen.iso19111.model.EllipsoidalCS.create_latitude_longitude_height {α : Type} [Num α] (angular : (Gen.iso19111.model.UnitOfMeasure α)) (linear : (Gen.iso19111.model.UnitOfMeasure α)) : (Gen.iso19111.model.EllipsoidalCS α) :=
   ({ identified := Gen.iso19111.model.Identified.default' (α := α), axes := #[(Gen.iso19111.model.Axis.new (α := α)) "Latitude" "lat" "north" angular, (Gen.iso19111.model.Axis.new (α := α)) "Longitude" "lon" "east" angular, (Gen.iso19111.model.Axis.new (α := α)) "Ellipsoidal height" "h" "up" linear] } : (Gen.iso19111.model.EllipsoidalCS α))
 

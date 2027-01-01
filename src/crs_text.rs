@@ -483,6 +483,7 @@ fn scale_quantity(value: f64, quantity: Quantity, factor: f64) -> Result<f64, St
     }
 }
 
+// verus-mirror:start crs_text_format_number
 fn format_number(value: f64) -> String {
     let mut text = format!("{value:.15}");
     if let Some(dot) = text.find('.') {
@@ -492,6 +493,7 @@ fn format_number(value: f64) -> String {
     }
     text
 }
+// verus-mirror:end crs_text_format_number
 
 struct Node {
     keyword: String,

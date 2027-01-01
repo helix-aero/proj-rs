@@ -51,7 +51,7 @@ def guards():
     manifest = FORMAL / "extract/Cargo.toml"
     command = ["cargo", "run", "--quiet", "--release", "--manifest-path", str(manifest), "--bin", "guards", "--", str(ROOT)]
     lines = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=True).stdout.split()
-    return {(path, tuple(map(int, place))) for path, *place in (line.split(":") for line in lines)}
+    return {(path, kind, tuple(map(int, place))) for path, kind, *place in (line.split(":") for line in lines)}
 
 
 def adds_one(lines, place):
@@ -77,6 +77,15 @@ def functions(path):
             yield start + 1, end + 1, found[2]
 
 
+def owner_of(path, start):
+    """The type of the `impl` block that holds the function of that line."""
+    lines = (ROOT / path).read_text(encoding="utf-8").split("\n")
+    indent = len(lines[start - 1]) - len(lines[start - 1].lstrip())
+    around = next((line for line in reversed(lines[: start - 1]) if line.strip() and len(line) - len(line.lstrip()) < indent), "")
+    found = re.match(r"\s*(?:pub )?impl(?:<.*?>)? (?:.* for )?(?:\w+::)*(\w+)", around)
+    return found[1] if found else "-"
+
+
 def named():
     """(file, first line, last line, item) of each function of src/ that coverage.tsv names, in the order of the file."""
     items = collections.defaultdict(list)
@@ -87,7 +96,11 @@ def named():
     for path in sorted({path for path, _ in items}):
         for start, end, name in functions(path):
             left = items[path, name]
-            yield path, start, end, left.pop(0) if left else name
+            owner = f"::{owner_of(path, start)}::"
+            mine = next((item for item in left if owner in f"::{item}"), left[0] if left else name)
+            if left:
+                left.remove(mine)
+            yield path, start, end, mine
 
 
 def main():
@@ -103,8 +116,8 @@ def main():
             continue
         inner = count[path, max(around)[2] if around else "-"]
         inner[kind] += 1
-        inner["guarded"] += kind == "index" and (path, place[:2]) in guarded
-        fits = kind == "arithmetic" and (path, place) in guarded
+        inner["guarded"] += kind == "index" and (path, "index", place) in guarded
+        fits = kind == "arithmetic" and (path, "sum", place) in guarded
         inner["fitting"] += fits
         inner["counting"] += kind == "arithmetic" and not fits and adds_one(source.get(path, []), place)
     text = "\t".join(["file", "item", *KINDS]) + "\n" + "".join(

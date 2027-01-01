@@ -204,6 +204,13 @@ fn wrap_longitude_lands_around_its_center() {
 }
 
 #[kani::proof]
+#[kani::solver(cadical)]
+fn lon_wrap_180_twice_is_lon_wrap_180_once() {
+    let once = PI + number_within(PI + 1.0e-13);
+    assert!(wrap_longitude(Some(PI), once) == once);
+}
+
+#[kani::proof]
 fn finish_angular_lands_within_a_turn() {
     let mut frame = placed_frame();
     frame.over = false;
@@ -305,4 +312,57 @@ fn pipeline_stack_gives_back_the_last_value() {
     assert!(stack.pop_axis(2).unwrap().to_bits() == second.to_bits());
     assert!(stack.pop_axis(2).unwrap().to_bits() == first.to_bits());
     assert!(stack.pop_axis(2).is_none());
+}
+
+crate::kani_support::kernels_never_panic! {
+    #[kani::stub(adjlon, crate::kani_support::any_of_one)]
+    sphere_tmerc_never_panics_every_f64 => {
+        let sphere = SphereTmerc {
+            a: kani::any(),
+            k0: kani::any(),
+            lam0: kani::any(),
+            phi0: kani::any(),
+            x0: kani::any(),
+            y0: kani::any(),
+        };
+        let _ = sphere_tmerc_forward(&sphere, kani::any(), kani::any());
+        let _ = sphere_tmerc_inverse(
+            &sphere,
+            Projected {
+                east: kani::any(),
+                north: kani::any(),
+            },
+        );
+    };
+}
+
+fn not_a_place(x: f64, y: f64) -> bool {
+    !x.is_finite() || !y.is_finite()
+}
+
+#[kani::proof]
+#[kani::stub(f64::tan, crate::kani_support::tangent)]
+#[kani::stub(f64::atan, crate::kani_support::arc_tangent)]
+fn angles_make_no_number_of_infinity_every_f64() {
+    let point: Coord = kani::any();
+    kani::assume(not_a_place(point.x, point.y));
+    let back = LongLat { frame: kani::any() }.inverse(point).unwrap();
+    assert!(not_a_place(back.x, back.y));
+    let back = GeocentIdentity { frame: kani::any() }
+        .inverse(point)
+        .unwrap();
+    assert!(not_a_place(back.x, back.y));
+}
+
+#[kani::proof]
+#[kani::solver(cadical)]
+#[kani::stub(f64::asin, crate::kani_support::arc_sine)]
+#[kani::stub(f64::tan, crate::kani_support::tangent)]
+#[kani::stub(f64::atan, crate::kani_support::arc_tangent)]
+#[kani::stub(f64::atan2, crate::kani_support::arc_tangent_of_two)]
+fn cart_inverse_makes_no_place_of_infinity_every_f64() {
+    let (x, y, z): (f64, f64, f64) = (kani::any(), kani::any(), kani::any());
+    kani::assume(not_a_place(x, y) || !z.is_finite());
+    let (lam, phi, height) = cartesian_to_geodetic(Ellipsoid::grs80(), x, y, z);
+    assert!(not_a_place(lam, phi) || !height.is_finite());
 }

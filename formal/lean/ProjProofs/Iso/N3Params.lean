@@ -34,59 +34,54 @@ theorem scan (p : Parameter α) (r : Array (Parameter α)) (c : equiv.Equivalenc
       · exact .inl ⟨_, rfl, fun k => by dsimp only at k; rw [hs] at k; cases k⟩
       · exact .inr ⟨_, rfl, hs⟩
 
-/-- **`one_way_parameters`**: whenever it answers, every parameter of the left list has an equivalent in the right one or is neutral (0,
-or 1 for a scale). When it answers that nothing is missing, the lists have the same length and every one has its equivalent. -/
-theorem n3_one_way_parameters (l r : Array (Parameter α)) (c : equiv.Equivalence) (m : Bool) (h : one_way_parameters l r c = some m) :
-    (∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) ∧
-      (m = false → l.size = r.size ∧ ∀ p ∈ l, ∃ q ∈ r, parameter_equivalent p q c = true) := by
+/-- **`one_way_parameters`**: when it says yes, every parameter of the left list has an equivalent in the right one or is neutral (0, or 1
+for a scale). -/
+theorem n3_one_way_parameters (l r : Array (Parameter α)) (c : equiv.Equivalence) (h : one_way_parameters l r c = true) :
+    ∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true := by
   revert h
   unfold one_way_parameters
   simp only [id_run, id_pure, id_bind]
-  generalize hf : (forIn l ((none, _, _) : Option (Option Bool) × Array Bool × Bool) _ : Id (Option (Option Bool) × Array Bool × Bool)) = s
-  suffices k : (fun (s : Option (Option Bool) × Array Bool × Bool) => (match s.1 with | some r => r | none => some s.2.2) = some m →
-      (∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) ∧
-      (m = false → l.size = r.size ∧ ∀ p ∈ l, ∃ q ∈ r, parameter_equivalent p q c = true)) s by
+  generalize hf : (forIn l ((none, _) : Option Bool × Array Bool) _ : Id (Option Bool × Array Bool)) = s
+  suffices k : (fun (s : Option Bool × Array Bool) => (match s.1 with | some r => r | none => true) = true →
+      ∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) s by
     intro h; exact k (by rw [← h]; cases s.1 <;> rfl)
   rw [← hf]
-  refine array_inv l _ _ (fun i (s : Option (Option Bool) × Array Bool × Bool) => s.1 = none ∧
-      (∀ j (h : j < l.size), j < i → (∃ q ∈ r, parameter_equivalent l[j] q c = true) ∨ neutral_parameter l[j] = true) ∧
-      (s.2.2 = false → l.size = r.size ∧ ∀ j (h : j < l.size), j < i → ∃ q ∈ r, parameter_equivalent l[j] q c = true))
-    (fun (s : Option (Option Bool) × Array Bool × Bool) => (match s.1 with | some r => r | none => some s.2.2) = some m →
-      (∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) ∧
-      (m = false → l.size = r.size ∧ ∀ p ∈ l, ∃ q ∈ r, parameter_equivalent p q c = true)) ?_ ?_ ?_
-  · refine ⟨rfl, fun j _ h => absurd h (Nat.not_lt_zero j), fun h => ⟨?_, fun j _ h => absurd h (Nat.not_lt_zero j)⟩⟩
-    simpa using h
-  · rintro ⟨x, u, b⟩ ⟨h1, h2, h3⟩ h
-    dsimp only at h1 h3 h
-    subst h1
-    cases h
-    refine ⟨fun p hp => ?_, fun k => ⟨(h3 k).1, fun p hp => ?_⟩⟩
-    · obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp hp
-      exact h2 j hj hj
-    · obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp hp
-      exact (h3 k).2 j hj hj
-  · rintro i hi ⟨x, u, b⟩ ⟨h1, h2, h3⟩
-    dsimp only at h1 h3
+  refine array_inv l _ _ (fun i (s : Option Bool × Array Bool) => s.1 = none ∧
+      (∀ j (h : j < l.size), j < i → (∃ q ∈ r, parameter_equivalent l[j] q c = true) ∨ neutral_parameter l[j] = true))
+    (fun (s : Option Bool × Array Bool) => (match s.1 with | some r => r | none => true) = true →
+      ∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) ?_ ?_ ?_
+  · exact ⟨rfl, fun j _ h => absurd h (Nat.not_lt_zero j)⟩
+  · rintro ⟨x, u⟩ ⟨h1, h2⟩ _ p hp
+    obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp hp
+    exact h2 j hj hj
+  · rintro i hi ⟨x, u⟩ ⟨h1, h2⟩
+    dsimp only at h1
     subst h1
     have k := scan l[i] r c u
     dsimp only
     split
     · rename_i e
       have g := k e
-      refine .inr ⟨_, rfl, rfl, fun j hj h => ?_, fun q => ⟨(h3 q).1, fun j hj h => ?_⟩⟩
-      · rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
-        · exact h2 j hj h
-        · exact .inl g
-      · rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
-        · exact (h3 q).2 j hj h
-        · exact g
+      refine .inr ⟨_, rfl, rfl, fun j hj h => ?_⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
+      · exact h2 j hj h
+      · exact .inl g
     · split
       · exact .inl ⟨_, rfl, fun h => by cases h⟩
       · rename_i e
         push Not at e
-        refine .inr ⟨_, rfl, rfl, fun j hj h => ?_, fun q => by cases q⟩
+        refine .inr ⟨_, rfl, rfl, fun j hj h => ?_⟩
         rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
         · exact h2 j hj h
         · exact .inr e.2
+
+/-- **`values_equivalent`** outside the strict criterion: when it says yes, every parameter of either list has an equivalent in the other or is
+neutral. -/
+theorem n3_values_equivalent (l r : Array (Parameter α)) (c : equiv.Equivalence) (hc : c ≠ .Strict) (h : values_equivalent l r c = true) :
+    (∀ p ∈ l, (∃ q ∈ r, parameter_equivalent p q c = true) ∨ neutral_parameter p = true) ∧
+      ∀ p ∈ r, (∃ q ∈ l, parameter_equivalent p q c = true) ∨ neutral_parameter p = true := by
+  unfold values_equivalent at h
+  simp only [id_run, id_pure, hc, if_false, Bool.and_eq_true] at h
+  exact ⟨n3_one_way_parameters l r c h.1, n3_one_way_parameters r l c h.2⟩
 
 end ProjModel.N3Params

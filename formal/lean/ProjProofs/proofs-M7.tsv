@@ -59,7 +59,7 @@ src/projections/affine.rs	Affine::inverse_raw	ProjModel.Gen.projections.affine.m
 src/projections/affine.rs	Affine::input_kind, Affine::output_kind	ProjModel.Gen.projections.affine.m7_kinds	An affine step reads and gives the same kind: radians, or anything.
 src/projections/affine.rs	VertOffset::offset	ProjModel.Gen.projections.affine.m7_offset_origin	The slopes do nothing at the origin: the offset there is `dh`.
 src/projections/affine.rs	VertOffset::offset	ProjModel.Gen.projections.affine.m7_offset_flat	Without a slope the offset is `dh` everywhere.
-src/projections/affine.rs	VertOffset::offset	ProjModel.Gen.projections.affine.m7_offset_odd	On the parallel of the origin, two longitudes at the same distance from it have a mean offset of `dh`.
+src/projections/affine.rs	VertOffset::offset	ProjModel.Gen.projections.affine.m7_offset_odd	On the parallel of the origin, two longitudes at the same distance from it have a mean offset of `dh`; with +lon_wrap, when they are less than pi + 1e-12 rad from +lon_0 or name a place more than 1e-12 rad away from the opposite meridian.
 src/projections/affine.rs	affine::diagonal	ProjModel.Gen.projections.affine.m7_diagonal	`diagonal`: an absent coefficient keeps its default, a present one is read.
 src/projections/affine.rs	affine::term	ProjModel.Gen.projections.affine.m7_term_absent	A term that is not written is zero.
 src/projections/affine.rs	affine::extra_keys	ProjModel.Gen.projections.affine.m7_extra_keys_iff	The keys go to the three names of the file only.

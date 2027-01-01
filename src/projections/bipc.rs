@@ -161,6 +161,7 @@ impl Cone {
         let mut r = rp;
         let mut previous = rp;
         let mut z = 0.0;
+        // verus-mirror:start bipc_unroll_loop
         let mut guard = 50;
         while guard != 0 {
             z = 2.0 * (r / F).powf(1.0 / N).atan();
@@ -179,6 +180,7 @@ impl Cone {
         if guard == 0 {
             return Err(TransformError::OutsideDomain);
         }
+        // verus-mirror:end bipc_unroll_loop
         az = av - az / N;
         let phi = (s * z.cos() + c * z.sin() * az.cos()).asin();
         let mut lam = az.sin().atan2(c / z.tan() - s * az.cos());
