@@ -169,6 +169,54 @@ fn aitoff_forward(lam: f64, phi: f64) -> (f64, f64) {
     (2.0 * cos_phi * sin_half_lam * scale, sin_phi * scale)
 }
 
+const EPSILON: f64 = 1e-12;
+
+/// Up to 11 steps of Newton's method towards the point that Winkel Tripel draws at `(x, y)`.
+fn wintri_newton(
+    cosphi1: f64,
+    x: f64,
+    y: f64,
+    mut lam: f64,
+    mut phi: f64,
+) -> Result<(f64, f64), TransformError> {
+    for _iter in 0..11 {
+        let sl = (lam * 0.5).sin();
+        let cl = (lam * 0.5).cos();
+        let sp = phi.sin();
+        let cp = phi.cos();
+        let mut d = cp * cl;
+        let c = 1.0 - d * d;
+        let denom = c.powf(1.5);
+        if denom == 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
+        d = d.acos() / denom;
+        let mut f1 = 2.0 * d * c * cp * sl;
+        let mut f2 = d * c * sp;
+        let mut f1p = 2.0 * (sl * cl * sp * cp / c - d * sp * sl);
+        let mut f1l = cp * cp * sl * sl / c + d * cp * cl * sp * sp;
+        let mut f2p = sp * sp * cl / c + d * sl * sl * cp;
+        let mut f2l = 0.5 * (sp * cp * sl / c - d * sp * cp * cp * sl * cl);
+        f1 = 0.5 * (f1 + lam * cosphi1);
+        f2 = 0.5 * (f2 + phi);
+        f1p *= 0.5;
+        f1l = 0.5 * (f1l + cosphi1);
+        f2p = 0.5 * (f2p + 1.0);
+        f2l *= 0.5;
+        f1 -= x;
+        f2 -= y;
+        let det = f1p * f2l - f2p * f1l;
+        let dl = ((f2 * f1p - f1 * f2p) / det) % PI;
+        let dp = (f1 * f2l - f2 * f1l) / det;
+        phi -= dp;
+        lam -= dl;
+        if dp.abs() <= EPSILON && dl.abs() <= EPSILON {
+            break;
+        }
+    }
+    Ok((lam, phi))
+}
+
 struct Aitoff {
     wintri: bool,
     cosphi1: f64,
@@ -200,7 +248,6 @@ impl Kernel for Aitoff {
             let lam = 2.0 * (half_x * sin_alpha).atan2(alpha * alpha.cos());
             return Ok((lam, phi));
         }
-        const EPSILON: f64 = 1e-12;
         if x.abs() < EPSILON && y.abs() < EPSILON {
             return Ok((0.0, 0.0));
         }
@@ -208,41 +255,7 @@ impl Kernel for Aitoff {
         let mut phi = y;
         let mut lam = x;
         for _round in 0..21 {
-            for _iter in 0..11 {
-                let sl = (lam * 0.5).sin();
-                let cl = (lam * 0.5).cos();
-                let sp = phi.sin();
-                let cp = phi.cos();
-                let mut d = cp * cl;
-                let c = 1.0 - d * d;
-                let denom = c.powf(1.5);
-                if denom == 0.0 {
-                    return Err(TransformError::OutsideDomain);
-                }
-                d = d.acos() / denom;
-                let mut f1 = 2.0 * d * c * cp * sl;
-                let mut f2 = d * c * sp;
-                let mut f1p = 2.0 * (sl * cl * sp * cp / c - d * sp * sl);
-                let mut f1l = cp * cp * sl * sl / c + d * cp * cl * sp * sp;
-                let mut f2p = sp * sp * cl / c + d * sl * sl * cp;
-                let mut f2l = 0.5 * (sp * cp * sl / c - d * sp * cp * cp * sl * cl);
-                f1 = 0.5 * (f1 + lam * cosphi1);
-                f2 = 0.5 * (f2 + phi);
-                f1p *= 0.5;
-                f1l = 0.5 * (f1l + cosphi1);
-                f2p = 0.5 * (f2p + 1.0);
-                f2l *= 0.5;
-                f1 -= x;
-                f2 -= y;
-                let det = f1p * f2l - f2p * f1l;
-                let dl = ((f2 * f1p - f1 * f2p) / det) % PI;
-                let dp = (f1 * f2l - f2 * f1l) / det;
-                phi -= dp;
-                lam -= dl;
-                if dp.abs() <= EPSILON && dl.abs() <= EPSILON {
-                    break;
-                }
-            }
+            (lam, phi) = wintri_newton(cosphi1, x, y, lam, phi)?;
             if phi > FRAC_PI_2 {
                 phi -= 2.0 * (phi - FRAC_PI_2);
             }

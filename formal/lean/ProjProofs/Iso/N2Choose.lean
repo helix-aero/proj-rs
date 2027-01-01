@@ -135,7 +135,7 @@ theorem n2_select_alternatives_for_crs (db : Gen.iso19111.factory.DatabaseContex
   refine (?_ : Post (Selects K db s t) _) c h
   unfold select_alternatives_for_crs
   dsimp -zeta only
-  extract_lets c0 c1 c2 grids pol ctx extents discards availability eng warn0 geo nothing answer axis d0 d1 found2 discarded none0
+  extract_lets c0 c1 c2 grids pol ctx extents network discards availability eng warn0 geo nothing answer axis d0 d1 found2 discarded none0
   refine post_bind (fun reg hreg => ?_)
   have kept : ∀ o ∈ reg.filter (fun operation => filter.keeps operation), K o := fun o ho => by
     obtain ⟨m, k⟩ := Array.mem_filter.mp ho

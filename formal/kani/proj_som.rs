@@ -50,3 +50,26 @@ kernels_never_panic! {
     #[kani::unwind(52)]
     som_forward_never_panics_every_f64 => any_forward(&kani::any::<Som>());
 }
+
+fn any_seen(_: &Som, _: f64, _: f64) -> Result<(f64, f64), TransformError> {
+    if kani::any() {
+        Ok(kani::any())
+    } else {
+        Err(TransformError::OutsideDomain)
+    }
+}
+
+kernels_never_panic! {
+    #[kani::stub(Som::place, any_placed)]
+    #[kani::stub(<Som as Kernel>::forward, any_seen)]
+    #[kani::stub(f64::sin, crate::kani_support::any_of_one)]
+    #[kani::stub(f64::cos, crate::kani_support::any_of_one)]
+    #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
+    #[kani::stub(f64::abs, crate::kani_support::any_of_one)]
+    #[kani::stub(f64::exp, crate::kani_support::any_of_one)]
+    som_inverse_never_panics_by_contract_every_f64 => {
+        let found = kani::any::<Som>().inverse(kani::any(), kani::any());
+        kani::cover!(found.is_ok());
+        kani::cover!(found.is_err());
+    };
+}

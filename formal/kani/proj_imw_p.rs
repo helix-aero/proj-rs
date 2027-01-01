@@ -42,3 +42,16 @@ kernels_never_panic! {
         let _ = map.locate(kani::any(), kani::any());
     };
 }
+
+fn any_located(_: &Imw, _: f64, _: f64) -> (f64, f64, f64) {
+    kani::any()
+}
+
+kernels_never_panic! {
+    #[kani::stub(Imw::locate, any_located)]
+    imw_p_inverse_never_panics_by_contract_every_f64 => {
+        let found = kani::any::<Imw>().inverse(kani::any(), kani::any());
+        kani::cover!(found.is_ok());
+        kani::cover!(found.is_err());
+    };
+}

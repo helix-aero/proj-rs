@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Projections.ImwP
 import ProjProofs.Projections.RestImw
 import ProjProofs.Core.EngineFrame
@@ -38,7 +39,7 @@ theorem imw_p_lines_final (params : Gen.engine.Params) (f : Gen.engine.Frame ℝ
     rfl
   rw [fw] at ok
   unfold Gen.engine.Classic.forward at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
   cases hF : (Imw.toKernel o).forward lam c.y with
   | error e => rw [hF] at ok; cases ok
   | ok p =>

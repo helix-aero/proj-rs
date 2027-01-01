@@ -13,6 +13,7 @@
     reason = "PROJ sources are transcribed with their coefficients and branches"
 )]
 #![cfg_attr(kani, recursion_limit = "1024")]
+#![cfg_attr(kani, feature(proc_macro_hygiene, stmt_expr_attributes))]
 #![allow(
     rustdoc::private_intra_doc_links,
     rustdoc::bare_urls,

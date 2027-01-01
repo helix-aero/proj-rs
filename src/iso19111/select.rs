@@ -1352,7 +1352,8 @@ pub fn select_alternatives_for_crs(
     let extents = sort_extents(&context, &source_crs, &target_crs);
     // `proj_create_crs_to_crs` asks KNOWN_AVAILABLE unless ONLY_BEST=NO with the network off
     // (DISCARD), and the sort then does not look at the disk (`crs_to_crs.cpp:566-573`).
-    let discards = policy == BestPolicy::Discard && !grids.enabled;
+    let network = grids.enabled;
+    let discards = policy == BestPolicy::Discard && !network;
     let availability = if discards {
         GridAvailabilityUse::UseForSorting
     } else {
@@ -1384,7 +1385,7 @@ pub fn select_alternatives_for_crs(
     if let [(operation, characteristics)] = ranked.as_slice() {
         let grids = proj_grids(operation, db).unwrap_or_else(|_| grid_names(operation));
         let instantiable = characteristics.exportable && grids.iter().all(|grid| grid_serves(grid));
-        if policy != BestPolicy::Warn || instantiable || engineering_end {
+        if policy != BestPolicy::Warn || network || instantiable || engineering_end {
             let best = single_operation(operation, characteristics, db, &source_crs, &target_crs)?;
             return Ok(Selection::Single(best));
         }
@@ -1432,6 +1433,7 @@ pub fn select_alternatives_for_crs(
     };
     let mut prepared = preparer.prepare(&ranked);
     if policy != BestPolicy::Discard
+        && !network
         && !prepared
             .iter()
             .any(|item| !item.approximate && item.instantiable)
@@ -1661,7 +1663,8 @@ pub(crate) fn facade_candidates(
     // KNOWN_AVAILABLE does not look at the disk; ONLY_BEST=NO with the network off sorts on it
     // and drops what misses. With the network on PROJ asks KNOWN_AVAILABLE whatever ONLY_BEST is
     // (`crs_to_crs.cpp:566-573`).
-    let discards = policy == BestPolicy::Discard && !grids.enabled;
+    let network = grids.enabled;
+    let discards = policy == BestPolicy::Discard && !network;
     let availability = if discards {
         GridAvailabilityUse::UseForSorting
     } else {
@@ -1703,6 +1706,7 @@ pub(crate) fn facade_candidates(
         // Only the default policy may rerun the search, so only it needs the grids here.
         if characteristics.exportable
             && (policy != BestPolicy::Warn
+                || network
                 || engineering_end
                 || grids.iter().all(|grid| gridpath::known_available(grid)))
         {
@@ -1764,6 +1768,7 @@ pub(crate) fn facade_candidates(
     // list that are not ballpark steps come first, then the rerun's. A rerun that finds nothing
     // leaves the first list as it is. ONLY_BEST=NO has discarded them already.
     if policy != BestPolicy::Discard
+        && !network
         && !prepared
             .iter()
             .any(|item| !item.approximate && item.instantiable)

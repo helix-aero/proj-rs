@@ -169,8 +169,12 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.simple.EckFamily.forward {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   .ok ((self.cx * lam) * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi)))), self.cy * phi)
 
-@[nospecialize] def Gen.projections.simple.EckFamily.inverse {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) :=
-  (let phi := y / self.cy; let denom := self.cx * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi)))); let lam := if Num.eq denom (0.0 : α) then (Num.infinity : α) else (x / denom); .ok (lam, phi))
+@[nospecialize] def Gen.projections.simple.EckFamily.inverse {α : Type} [Num α] (self : (Gen.projections.simple.EckFamily α)) (x : α) (y : α) : (Except Gen.engine.TransformError (α × α)) := do
+  let phi := y / self.cy
+  let denom := self.cx * (self.a + ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - ((self.b * phi) * phi))))
+  if Num.eq denom (0.0 : α) then
+    throw Gen.engine.TransformError.OutsideDomain
+  return (x / denom, phi)
 
 @[nospecialize] def Gen.projections.simple.Fahey.forward {α : Type} [Num α] (self : Gen.projections.simple.Fahey) (lam : α) (phi : α) : (Except Gen.engine.TransformError (α × α)) :=
   (let t := Num.tan ((0.5 : α) * phi); .ok (((0.819152 : α) * lam) * ((Gen.projmath.asqrt (α := α)) ((1.0 : α) - (t * t))), (1.819152 : α) * t))

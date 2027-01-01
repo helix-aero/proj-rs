@@ -7180,6 +7180,11 @@ impl CoordinateOperationFactory {
             found.extend(super::compound::vertical_geog_fallback(
                 self, source, target, context,
             )?);
+            // `createOperationsFromDatabase` (coordinateoperationfactory.cpp:4396-4401, 4595-4602) does
+            // not ask whether this result is perfect: `createOperationsVertToGeog` always follows.
+            if matches!(source, Crs::Vertical(_)) && !found.is_empty() {
+                found.extend(super::compound::vertical_geog_synthesized(source, target));
+            }
         }
         if registry && found.is_empty() {
             found.extend(super::compound::vertical_pivot(

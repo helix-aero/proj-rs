@@ -7,7 +7,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 
 | | All | Checked by Kani or Verus |
 |---|---|---|
-| Functions of `src/` | 6309 | 1204 (756 Kani, 533 Verus) |
+| Functions of `src/` | 6311 | 1207 (761 Kani, 533 Verus) |
 | Indices that a test of the length, or a search in the text, keeps inside (`sites.tsv`) | 977 | 977 |
 | Columns read from an SQL answer: the query gives them (`columns.tsv`) | 479 | 479 |
 | Functions with another index that can leave its array | 239 | 239 |
@@ -19,7 +19,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | Functions with a loop without a fixed count | 156 | 151 |
 | … the others, read one by one: what ends each is in `loops.tsv` | 5 | 0 |
 
-380 lines of Kani harnesses, 301 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
+385 lines of Kani harnesses, 301 lines of Verus proofs. What a `&mut` holds after a failure: `lost.tsv`.
 
 | File | Functions | Checked | With an index | Checked | With integers | Checked | With a loop | Checked |
 |---|---|---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/crs_text.rs` | 56 | 21 | 7 | 7 | 14 | 14 | 10 | 10 |
 | `src/dms.rs` | 16 | 7 | 3 | 3 | 4 | 4 | 3 | 3 |
 | `src/ellipsoid.rs` | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/engine.rs` | 228 | 42 | 9 | 9 | 4 | 4 | 2 | 2 |
+| `src/engine.rs` | 229 | 43 | 9 | 9 | 4 | 4 | 2 | 2 |
 | `src/fmath.rs` | 7 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/geodesic.rs` | 89 | 26 | 9 | 9 | 19 | 19 | 2 | 2 |
 | `src/gie.rs` | 20 | 5 | 2 | 2 | 2 | 2 | 2 | 2 |
@@ -161,7 +161,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/more.rs` | 21 | 16 | 0 | 0 | 3 | 3 | 3 | 3 |
 | `src/projections/nsper.rs` | 15 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/nzmg.rs` | 15 | 8 | 3 | 3 | 3 | 3 | 1 | 1 |
-| `src/projections/ob_tran.rs` | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/projections/ob_tran.rs` | 18 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/ocea.rs` | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/oea.rs` | 6 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/omerc.rs` | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -178,7 +178,7 @@ size. Both refuse an index out of an array and an integer overflow. The bounds o
 | `src/projections/simple.rs` | 40 | 37 | 0 | 0 | 0 | 0 | 1 | 1 |
 | `src/projections/som.rs` | 8 | 5 | 0 | 0 | 2 | 2 | 3 | 3 |
 | `src/projections/sphere2.rs` | 56 | 48 | 0 | 0 | 8 | 8 | 8 | 8 |
-| `src/projections/sphere3.rs` | 11 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/projections/sphere3.rs` | 12 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/sphere_ops.rs` | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/spheroid.rs` | 8 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/projections/spilhaus.rs` | 10 | 8 | 0 | 0 | 0 | 0 | 1 | 1 |

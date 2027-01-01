@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.CartWhole
 import ProjProofs.Core.ParamChunk
 
@@ -147,7 +148,7 @@ theorem classic_inverse_whole (self : Classic ℝ) (b : ProjectedBatch ℝ) (cs 
     rw [back deg.1 (by omega), back deg.2 (by omega), g.1, g.2]
     unfold Classic.inverse
     have nan : ∀ v : ℝ, Num.isNan v = false := fun _ => rfl
-    simp only [nan, Bool.false_eq_true, or_self, if_false, hk, hover, not_false_eq_true, if_true, bind, Except.bind]
+    simp only [nan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, hk, hover, not_false_eq_true, if_true, bind, Except.bind]
     cases self.frame.geoc <;> simp [pure, Except.pure]
   generalize Rs.blit (Array.replicate c.toNat (0.0 : ℝ)) 0 deg.1 = lon at run ⊢
   generalize Rs.blit (Array.replicate c.toNat (0.0 : ℝ)) 0 deg.2 = lat at run ⊢

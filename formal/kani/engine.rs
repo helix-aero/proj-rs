@@ -120,7 +120,8 @@ fn assert_nan_is_kept(point: Coord, answer: Result<Coord, TransformError>) {
 }
 
 fn assert_infinity_is_refused(point: Coord, answer: Result<Coord, TransformError>) {
-    if point.x.is_infinite() && !point.y.is_nan() || point.y.is_infinite() && !point.x.is_nan() {
+    let infinite = point.x.is_infinite() || point.y.is_infinite() || point.z.is_infinite();
+    if infinite && !point.x.is_nan() && !point.y.is_nan() {
         assert!(answer.is_err());
     }
 }
@@ -249,10 +250,11 @@ never_panics! {
         assert_nan_is_kept(point, step.forward(point));
         assert_nan_is_kept(point, step.inverse(point));
         assert_infinity_is_refused(point, step.forward(point));
+        assert_infinity_is_refused(point, step.inverse(point));
         kani::cover!(point.x.is_nan());
         kani::cover!(step.forward(point).is_ok_and(|answer| answer.x == 1.0));
     };
-    native_projection_keeps_nan_every_f64 => {
+    native_projection_keeps_nan_and_refuses_infinity_every_f64 => {
         let step = NativeProjected::new(
             &kani::any(),
             |_, _| any_projected(),
@@ -260,9 +262,9 @@ never_panics! {
         );
         let point = kani::any();
         assert_nan_is_kept(point, step.forward(point));
-        let _ = step.inverse(point);
-        if !point.x.is_nan() && point.y.is_infinite() {
-            assert!(step.forward(point).is_err());
+        assert_infinity_is_refused(point, step.forward(point));
+        if point.x.is_infinite() || point.y.is_infinite() || point.z.is_infinite() {
+            assert!(step.inverse(point).is_err());
         }
         kani::cover!(point.y.is_nan());
     };

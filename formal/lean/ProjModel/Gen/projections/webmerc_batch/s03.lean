@@ -31,7 +31,7 @@ namespace ProjModel
     let t'5 := t'2
     if (Rs.idx failed t'5).isSome = true then
       continue
-    if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
+    if (((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true)) ∨ (((Gen.engine.refuse_infinite (α := α)) coord).toOption.isNone = true) then
       use_scalar := Rs.setIdx use_scalar slot true
       continue
     match (Gen.engine.prepare_forward (α := α)) frame coord.x coord.y with
@@ -97,7 +97,8 @@ namespace ProjModel
     let t'11 := t'5
     if (Rs.idx failed t'11).isSome = true then
       continue
-    if (¬ ((Num.isFinite (Rs.idx lam slot)) = true)) ∨ (¬ ((Num.isFinite (Rs.idx phi slot)) = true)) then
+    let placed := ((Gen.engine.refuse_infinite (α := α)) (Rs.idx coords t'8)).toOption.isSome
+    if ((¬ (placed = true)) ∨ (¬ ((Num.isFinite (Rs.idx lam slot)) = true))) ∨ (¬ ((Num.isFinite (Rs.idx phi slot)) = true)) then
       match self.scalar.inverse (Rs.idx coords t'8) with
       | .ok out =>
         coords := Rs.setIdx coords t'8 out

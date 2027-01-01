@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasB
 import ProjProofs.Core.Frame
 import ProjProofs.Core.Plan
@@ -49,7 +50,7 @@ theorem classic_tmerc_step_round_trip (f : Frame ℝ) (ha : f.earth.ra' * f.eart
     f.vfr_meter * (c.z + f.z0), c.t⟩ := ⟨_, rfl⟩
   have fw : (Classic.new f K.toKernel).forward c = .ok d := by
     unfold Classic.forward Classic.new
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, ok_bind, kf]
+    simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, hp, ok_bind, kf]
     rw [hd]; rfl
   obtain ⟨c', hc⟩ : ∃ c' : Coord ℝ, c' = ⟨angle.adjlon (lam' + f.from_greenwich + f.lam0), phi', c.z, c.t⟩ := ⟨_, rfl⟩
   have bw : (Classic.new f K.toKernel).inverse d = .ok c' := by
@@ -62,7 +63,7 @@ theorem classic_tmerc_step_round_trip (f : Frame ℝ) (ha : f.earth.ra' * f.eart
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
     rw [hd, hc]
     unfold Classic.inverse Classic.new
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, cancel, ki, ok_bind, hg, ho, hz,
+    simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, cancel, ki, ok_bind, hg, ho, hz,
       num_add, not_false_eq_true, ite_true]
     rfl
   have es : lam' + f.from_greenwich + f.lam0 =

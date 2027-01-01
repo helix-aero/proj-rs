@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.Plan
 import ProjProofs.Projections.Conversions
 import ProjModel.Gen.engine.s02
@@ -51,7 +52,7 @@ theorem z1_classic_turns (f : Frame ℝ) (K : Kernel ℝ) (c : Coord ℝ) (k : �
     (h2 : |c.x + 2 * π * k| ≤ 10) (h : |angle.adjlon (c.x - f.from_greenwich - f.lam0)| < π - 1.0e-12) :
     (Classic.new f K).forward { c with x := c.x + 2 * π * k } = (Classic.new f K).forward c := by
   unfold Classic.forward Classic.new
-  simp only [num_isNan, z1_prepare_turns f c.x c.y k hr ho h1 h2 h]
+  simp only [num_isNan, num_refuse_infinite_then, z1_prepare_turns f c.x c.y k hr ho h1 h2 h]
 
 /-- And so does the conversion to geocentric coordinates. -/
 theorem z1_cart_turns (s : CartStep ℝ) (c : Coord ℝ) (k : ℤ) (hr : s.frame.prepare = .Run) (ho : s.frame.over = false) (h1 : |c.x| ≤ 10)

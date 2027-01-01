@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
 import ProjProofs.Projections.Lcca
@@ -52,7 +53,7 @@ private theorem step_split (params : Gen.engine.Params) (f : Gen.engine.Frame �
   have b1 := back.1
   change Gen.engine.Classic.forward ⟨f, K, none⟩ c = .ok d at ok
   unfold Gen.engine.Classic.forward at ok
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hp, bind, Except.bind, pure, Except.pure] at ok
   cases hF : K.forward (lamIn f c.x) c.y with
   | error err => rw [hF] at ok; cases ok
   | ok p =>
@@ -65,7 +66,7 @@ private theorem step_split (params : Gen.engine.Params) (f : Gen.engine.Frame �
     refine ⟨x, y, rfl, (cancel x f.x0).symm, ?_, b1⟩
     show Gen.engine.Classic.inverse ⟨f, K, none⟩ _ = _
     unfold Gen.engine.Classic.inverse
-    simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.a',
+    simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, num_mul, num_sub, Gen.ellipsoid.Ellipsoid.a',
       Gen.ellipsoid.Ellipsoid.ra', cancel, hg, num_add, bind, Except.bind, pure, Except.pure]
     have hz : f.vto_meter * (f.vfr_meter * (c.z + f.z0)) - f.z0 = c.z := by
       rw [← mul_assoc, hv', one_mul, add_sub_cancel_right]
@@ -187,7 +188,7 @@ theorem robin_accepts_final (params : Gen.engine.Params) (f : Gen.engine.Frame �
   change ∃ d, Gen.engine.Classic.forward ⟨f, robin.Robin.toKernel robin.Robin.mk, none⟩ c = .ok d
   have hK : (robin.Robin.toKernel robin.Robin.mk).forward (lamIn f c.x) c.y = robin.Robin.forward ⟨⟩ (lamIn f c.x) c.y := rfl
   unfold Gen.engine.Classic.forward
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, hp, hK, hF, bind, Except.bind, pure, Except.pure]
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, hp, hK, hF, bind, Except.bind, pure, Except.pure]
   exact ⟨_, rfl⟩
 
 end ProjModel.Gen.projections.FinalBc

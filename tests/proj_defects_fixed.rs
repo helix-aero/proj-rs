@@ -1202,3 +1202,56 @@ fn a_missing_time_stays_missing() {
         }
     }
 }
+
+/// A plane coordinate without a finite value is no place. PROJ refuses `HUGE_VAL` (`inv.cpp`, `fwd.cpp`) and lets `-HUGE_VAL` through:
+/// its `merc` and `lcc` give the south pole for a northing of minus infinity, without an error.
+#[test]
+fn an_infinite_coordinate_is_no_place() {
+    for definition in [
+        "+proj=merc +ellps=WGS84",
+        "+proj=webmerc +datum=WGS84",
+        "+proj=lcc +lat_1=40 +lat_2=50 +ellps=WGS84",
+        "+proj=utm +zone=31 +ellps=WGS84",
+        "+proj=tmerc +approx +ellps=WGS84",
+        "+proj=laea +lat_0=52 +ellps=GRS80",
+        "+proj=stere +lat_0=90 +ellps=WGS84",
+        "+proj=eqc +ellps=WGS84",
+        "+proj=kav7 +ellps=WGS84",
+        "+proj=ob_tran +o_proj=merc +o_lat_p=40 +o_lon_p=10 +ellps=WGS84",
+    ] {
+        let step = Operation::create(definition).expect("a projection");
+        let drawn = Xyzt {
+            z: 5.0,
+            ..Xyzt::xy(1_000.0, 2_000.0)
+        };
+        let place = Xyzt {
+            z: 5.0,
+            ..Xyzt::xy(0.05, 0.9)
+        };
+        assert!(step.inverse(drawn).is_ok(), "{definition}");
+        assert!(step.forward(place).is_ok(), "{definition}");
+        for infinity in [f64::INFINITY, f64::NEG_INFINITY] {
+            for axis in 0..3 {
+                let put = |mut point: Xyzt| {
+                    *[&mut point.x, &mut point.y, &mut point.z][axis] = infinity;
+                    point
+                };
+                let back = step.inverse(put(drawn));
+                assert!(back.is_err(), "{definition} {axis} {infinity}: {back:?}");
+                let there = step.forward(put(place));
+                assert!(there.is_err(), "{definition} {axis} {infinity}: {there:?}");
+            }
+        }
+    }
+}
+
+/// `kav7` and `wag6` above their last parallel: there is no longitude to give.
+#[test]
+fn a_northing_above_the_map_of_kavrayskiy_is_refused() {
+    for name in ["kav7", "wag6"] {
+        let step = Operation::create(&format!("+proj={name} +R=1")).expect("a projection");
+        for y in [3.0, -3.0] {
+            assert!(step.inverse(Xyzt::xy(0.5, y)).is_err(), "{name} {y}");
+        }
+    }
+}

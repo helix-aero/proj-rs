@@ -19,6 +19,13 @@ rest is outside semver.
   `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
 - `wag5` has the factor 0.8855 of Wagner V on the latitude, which PROJ leaves out: on the unit sphere `10 40` is at 0.1417 0.7456,
   not 0.1370 0.8350. The inverse refuses a point beyond its poles.
+- A projection refuses an infinite easting, northing, longitude, latitude or height, of either sign, in both directions: `echo "1000 abc" | cct -I
+  +proj=merc` gave 90 degrees north. PROJ refuses plus infinity and gives the south pole for minus infinity. `kav7` and `wag6` refuse a northing
+  above their last parallel.
+- With the network on, `cs2cs` and the C API no longer search again without the grids that are not on disk: with `--only-best`, or by default, the height
+  came out unchanged for 20 official pairs (`EPSG:8251` to `EPSG:6663`: 2549.470 m instead of 2570.404 m).
+- The ballpark change of height is a candidate again between a height and a system reached through another version of it
+  (`EPSG:8251` to `EPSG:6663`): a point outside the area had no operation.
 - The inverse of `vertoffset` with a slope along the longitude gives the height back on the other side of the antimeridian and with
   `+lon_wrap`, with or without `+over`. It was wrong by the slope over a whole turn, as in PROJ.
 - `A.is_equivalent_to(B)` and `B.is_equivalent_to(A)` always agree, for any two CRSs or operations, in the three criteria, with the database

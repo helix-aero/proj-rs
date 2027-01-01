@@ -34,7 +34,7 @@ deriving Inhabited
     let t'5 := t'2
     if (Rs.idx failed t'5).isSome = true then
       continue
-    if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
+    if (((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true)) ∨ (((Gen.engine.refuse_infinite (α := α)) coord).toOption.isNone = true) then
       scalar := Rs.setIdx scalar slot true
       continue
     match (Gen.engine.prepare_forward (α := α)) frame coord.x coord.y with
@@ -104,7 +104,8 @@ deriving Inhabited
       let t'21 := t'17
       if (Rs.idx (Rs.slice failed t'9 t'11) t'21).isSome = true then
         continue
-      if (¬ ((Num.isFinite (Rs.idx lon slot)) = true)) ∨ (¬ ((Num.isFinite (Rs.idx lat slot)) = true)) then
+      let placed := ((Gen.engine.refuse_infinite (α := α)) (Rs.idx (Rs.slice coords t'4 t'6) t'19)).toOption.isSome
+      if ((¬ (placed = true)) ∨ (¬ ((Num.isFinite (Rs.idx lon slot)) = true))) ∨ (¬ ((Num.isFinite (Rs.idx lat slot)) = true)) then
         match step.scalar.inverse (Rs.idx (Rs.slice coords t'4 t'6) t'19) with
         | .ok out =>
           coords := Rs.blit coords t'4 (Rs.setIdx (Rs.slice coords t'4 t'6) t'19 out)

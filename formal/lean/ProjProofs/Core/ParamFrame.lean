@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 
 /-! # What the written offsets, scale and units become in a `Frame`, and in a classic step -/
@@ -165,7 +166,7 @@ theorem classic_offsets (p : Params) (self : Classic ℝ) (h : Frame.from_params
   obtain ⟨⟨x0, hx, ex⟩, ⟨y0, hy, ey⟩, -, -, efr, -⟩ := frame_keeps p _ h
   have htm : self.frame.to_meter ≠ 0 := (Frame.from_params_sound p _ h).2.2.2.1.ne'
   unfold Classic.forward at ho
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure] at ho
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, if_false, bind, Except.bind, pure, Except.pure] at ho
   cases hp : prepare_forward self.frame c.x c.y with
   | error e => rw [hp] at ho; cases ho
   | ok q =>

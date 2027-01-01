@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.LemmasC
 import ProjProofs.Core.Angle
 import ProjProofs.Core.Cart
@@ -137,13 +138,13 @@ theorem ObTran.round_trip (a : ObTran ℝ) (c q : Gen.engine.Coord ℝ) (hp : a.
   have rt := a.rotate_round_trip l c.y hp (el ▸ hl) hy h1 h2
   obtain ⟨p, p1, p2⟩ := bind_eq_ok rt
   unfold ObTran.forward at h
-  simp only [num_isNan, Bool.false_eq_true, or_self, if_false, g, except_bind_ok, p1, except_pure] at h
+  simp only [num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false, g, except_bind_ok, p1, except_pure] at h
   obtain ⟨u, u1, h⟩ := bind_eq_ok h
   unfold ObTran.inverse
   cases u with
   | none =>
     cases h
-    simp only [u1, num_isNan, Bool.false_eq_true, or_self, if_false, except_bind_ok, except_pure, p2, back]
+    simp only [u1, num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false, except_bind_ok, except_pure, p2, back]
   | some u =>
     simp only at h
     obtain ⟨r, r1, h⟩ := bind_eq_ok h
@@ -152,7 +153,7 @@ theorem ObTran.round_trip (a : ObTran ℝ) (c q : Gen.engine.Coord ℝ) (hp : a.
         Gen.ellipsoid.Ellipsoid.ra' a.frame.earth = v := by
       rw [← mul_assoc, fm, one_mul, add_sub_cancel_right, mul_right_comm, fa, one_mul]
     have e' (v w : ℝ) : a.frame.vto_meter * (a.frame.vfr_meter * (v + w)) - w = v := by rw [← mul_assoc, fv, one_mul, add_sub_cancel_right]
-    simp only [u1, num_isNan, Bool.false_eq_true, or_self, if_false, except_bind_ok, except_pure, num_mul, num_add, num_sub, e, e',
+    simp only [u1, num_isNan, num_refuse_infinite_then, Bool.false_eq_true, or_self, if_false, except_bind_ok, except_pure, num_mul, num_add, num_sub, e, e',
       child u u1 _ _ _ r1, p2, back]
 
 end ProjModel.Gen.projections.ob_tran

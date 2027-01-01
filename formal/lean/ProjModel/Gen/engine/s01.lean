@@ -219,10 +219,11 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Classic.forward {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
-  let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
-  let (lam, phi) := t'1
-  let t'2 ← self.kernel.forward lam phi
-  let (x, y) := t'2
+  let t'1 ← (Gen.engine.refuse_infinite (α := α)) coord
+  let t'2 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
+  let (lam, phi) := t'2
+  let t'3 ← self.kernel.forward lam phi
+  let (x, y) := t'3
   return ({ x := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * x) + self.frame.x0), y := self.frame.fr_meter * (((Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth) * y) + self.frame.y0), z := self.frame.vfr_meter * (coord.z + self.frame.z0), t := coord.t } : (Gen.engine.Coord α))
 
 @[nospecialize] def Gen.engine.Classic.input_kind {α : Type} [Num α] (self : (Gen.engine.Classic α)) : Gen.engine.IoKind :=
@@ -231,10 +232,11 @@ deriving Inhabited
 @[nospecialize] def Gen.engine.Classic.inverse {α : Type} [Num α] (self : (Gen.engine.Classic α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   if ((Num.isNan coord.x) = true) ∨ ((Num.isNan coord.y) = true) then
     return ({ x := (Num.nan : α), y := (Num.nan : α), z := coord.z, t := coord.t } : (Gen.engine.Coord α))
+  let t'1 ← (Gen.engine.refuse_infinite (α := α)) coord
   let x := ((self.frame.to_meter * coord.x) - self.frame.x0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
   let y := ((self.frame.to_meter * coord.y) - self.frame.y0) * (Gen.ellipsoid.Ellipsoid.ra' (α := α) self.frame.earth)
-  let t'1 ← self.kernel.inverse x y
-  let (lam, phi) := t'1
+  let t'2 ← self.kernel.inverse x y
+  let (lam, phi) := t'2
   let mut lam := lam
   let mut phi := phi
   lam := (lam + self.frame.from_greenwich) + self.frame.lam0

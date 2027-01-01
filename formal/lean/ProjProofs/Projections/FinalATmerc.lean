@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Core.EngineFrame
 import ProjProofs.Core.Frame
 import ProjProofs.Core.Tmerc
@@ -95,7 +96,7 @@ theorem classic_tmerc_mirror (f : Gen.engine.Frame ℝ) (hr : f.prepare = .Run) 
     fun lon h => Gen.engine.prepare_forward_ok f lon c.y hr hg h hy
   rw [fw] at ok ⊢
   unfold Gen.engine.Classic.forward at ok ⊢
-  simp only [num_isNan, Bool.false_eq_true, or_self, ite_false, P c.x hx, P x' hx', bind, Except.bind, pure,
+  simp only [num_isNan, num_refuse_infinite, Bool.false_eq_true, or_self, ite_false, P c.x hx, P x' hx', bind, Except.bind, pure,
     Except.pure] at ok ⊢
   have K : ∀ l, (Tmerc.toKernel T).forward l c.y = Tmerc.Kernel_forward T l c.y := fun _ => rfl
   simp only [K, Tmerc.Kernel_forward] at ok ⊢

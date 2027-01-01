@@ -3385,6 +3385,8 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   if (registry = true) ∧ (found.isEmpty = true) then
     let t'25 ← ((rec' ()).part0.iso19111_compound_vertical_geog_fallback) self source target context
     found := found ++ t'25
+    if ((match source with | Gen.iso19111.model.Crs.Vertical _ => true | _ => false) = true) ∧ (¬ (found.isEmpty = true)) then
+      found := found ++ ((Gen.iso19111.compound.vertical_geog_synthesized (α := α)) source target).toArray
   if (registry = true) ∧ (found.isEmpty = true) then
     let t'26 ← ((rec' ()).part0.iso19111_compound_vertical_pivot) self source target context
     found := found ++ t'26

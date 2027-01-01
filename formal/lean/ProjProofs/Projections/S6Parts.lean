@@ -1,3 +1,4 @@
+import ProjProofs.Core.Infinite
 import ProjProofs.Reals
 import ProjModel.Gen.projections.gridshift.geotiff.samples.s00
 import ProjModel.Gen.projections.gridshift.geotiff.samples.s01
@@ -96,10 +97,12 @@ theorem s6_sch_step (s : sch.Sch α) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- A simple projection is never refused here. Its step refuses a place exactly when the frame or the formula does, and otherwise scales
-what the formula draws by the ellipsoid and the units; the height is only shifted and scaled, and the time kept. -/
+what the formula draws by the ellipsoid and the units; the height is only shifted and scaled, and the time kept. An infinite coordinate is
+refused first. -/
 theorem s6_simple_unit (f : Gen.engine.Frame α) (k : Gen.engine.Kernel α) :
     ∃ s, simple.unit f k = .ok s ∧ ∀ c : Gen.engine.Coord α, Num.isNan c.x = false → Num.isNan c.y = false →
       s.forward c = (do
+        let _ ← Gen.engine.refuse_infinite c
         let p ← Gen.engine.prepare_forward f c.x c.y
         let q ← k.forward p.1 p.2
         .ok { x := f.fr_meter * (f.earth.a' * q.1 + f.x0), y := f.fr_meter * (f.earth.a' * q.2 + f.y0),

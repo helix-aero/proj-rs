@@ -15,6 +15,11 @@ pub assume_specification[ <f64>::is_finite ](value: f64) -> (result: bool)
         result == value.is_finite_spec(),
 ;
 
+pub assume_specification[ <f64>::is_infinite ](value: f64) -> (result: bool)
+    ensures
+        result == value.is_infinite_spec(),
+;
+
 pub assume_specification[ <f64>::to_radians ](value: f64) -> f64
 ;
 
@@ -44,6 +49,7 @@ struct Coord {
 }
 
 enum TransformError {
+    OutsideDomain,
     NonFinite,
     OutsideGrid,
 }
@@ -177,6 +183,21 @@ spec fn stepped<F: Fn(Coord) -> Result<Coord, TransformError>>(
     }
 }
 
+spec fn has_infinity(point: Coord) -> bool {
+    point.x.is_infinite_spec() || point.y.is_infinite_spec() || point.z.is_infinite_spec()
+}
+
+fn refuse_infinite(coord: Coord) -> (out: Result<(), TransformError>)
+    ensures
+        out is Err <==> has_infinity(coord),
+        out is Err ==> out == Err::<(), TransformError>(TransformError::OutsideDomain),
+{
+    if coord.x.is_infinite() || coord.y.is_infinite() || coord.z.is_infinite() {
+        return Err(TransformError::OutsideDomain);
+    }
+    Ok(())
+}
+
 spec fn entered(
     frame: Frame,
     point: Coord,
@@ -188,7 +209,7 @@ spec fn entered(
 ) -> bool {
     if held is Some {
         failed == held
-    } else if point.x.is_nan_spec() || point.y.is_nan_spec() {
+    } else if point.x.is_nan_spec() || point.y.is_nan_spec() || has_infinity(point) {
         failed is None && scalar
     } else {
         exists|out: Result<(f64, f64), TransformError>| #[trigger] prepared(frame, point.x, point.y, out) && match out {
@@ -215,7 +236,7 @@ spec fn projected(
 ) -> bool {
     if held is Some {
         after == before && failed == held
-    } else if before.x.is_nan_spec() || before.y.is_nan_spec() {
+    } else if before.x.is_nan_spec() || before.y.is_nan_spec() || has_infinity(before) {
         by_scalar_forward(step, before, after, failed)
     } else {
         exists|out: Result<(f64, f64), TransformError>|
@@ -249,7 +270,7 @@ spec fn unprojected(
             {
                 &&& #[trigger] step.batch.comes(e, n, lon, lat)
                 &&& metres(*step.frame, before, e, n)
-                &&& if lon.is_finite_spec() && lat.is_finite_spec() {
+                &&& if !has_infinity(before) && lon.is_finite_spec() && lat.is_finite_spec() {
                     &&& failed is None
                     &&& scaled(step.frame.vto_meter, before.z, step.frame.z0, after.z)
                     &&& after.t == before.t
@@ -314,8 +335,7 @@ fn forward_chunk(
         if failed.is_some() {
             continue;
         }
-        // A NaN input has its own answer in the scalar step.
-        if coord.x.is_nan() || coord.y.is_nan() {
+        if coord.x.is_nan() || coord.y.is_nan() || refuse_infinite(*coord).is_err() {
             scalar[slot] = true;
             continue;
         }
@@ -668,7 +688,8 @@ fn inverse( // verus
             if failed.is_some() {
                 continue;
             }
-            if !lon[slot].is_finite() || !lat[slot].is_finite() {
+            let placed = refuse_infinite(*coord).is_ok();
+            if !placed || !lon[slot].is_finite() || !lat[slot].is_finite() {
                 match step.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),
