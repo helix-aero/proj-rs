@@ -258,7 +258,7 @@ theorem created_deep (n : ℕ) : ∀ (definition : String) (datum : DatumMode) (
       obtain ⟨-, h⟩ := refused h
       have last : ∀ (name : String) (frame : Frame α) (step : Except CreateError (Step α)) (list : Array ParamUse),
           ¬ (name.isEmpty = true) →
-          (step >>= fun step => pure (Operation.mk step name (Gen.context.Context.new (α := α)) list)) = .ok op →
+          (step >>= fun step => pure (Operation.mk step name (Gen.context.Context.new (α := α)) list (reads_height (α := α) name))) = .ok op →
             op.name ≠ "" := by
         intro name _ step list hn h
         obtain ⟨_, -, h⟩ := bind_ok h

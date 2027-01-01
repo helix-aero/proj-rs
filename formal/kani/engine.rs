@@ -85,6 +85,50 @@ impl Kernel for AnyKernel {
     }
 }
 
+struct AnyStep;
+
+impl Step for AnyStep {
+    fn forward(&self, _: Coord) -> Result<Coord, TransformError> {
+        if kani::any() {
+            Ok(kani::any())
+        } else {
+            Err(TransformError::NoInverse)
+        }
+    }
+
+    fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        self.forward(coord)
+    }
+
+    fn input_kind(&self) -> IoKind {
+        IoKind::Any
+    }
+
+    fn output_kind(&self) -> IoKind {
+        IoKind::Any
+    }
+
+    fn distance_ellipsoid(&self) -> (f64, f64) {
+        (1.0, 0.0)
+    }
+}
+
+fn any_operation() -> Operation {
+    Operation {
+        step: std::sync::Arc::new(AnyStep),
+        name: std::sync::Arc::from("any"),
+        context: std::sync::Arc::new(Context::for_proof()),
+        parameters: std::sync::Arc::from([]),
+        reads_height: kani::any(),
+    }
+}
+
+fn is_no_place(operation: &Operation, point: Coord) -> bool {
+    point.x.is_infinite()
+        || point.y.is_infinite()
+        || (operation.reads_height && point.z.is_infinite())
+}
+
 fn any_projected() -> Result<Projected, ProjectionError> {
     if kani::any() {
         Ok(Projected {
@@ -295,6 +339,36 @@ never_panics! {
         }
         let _ = step.forward(point);
         let _ = step.inverse(point);
+    };
+    any_operation_refuses_infinity_every_f64 => {
+        let operation = any_operation();
+        let point = kani::any();
+        if is_no_place(&operation, point) {
+            assert!(operation.forward(point) == Err(TransformError::OutsideDomain));
+            assert!(operation.inverse(point) == Err(TransformError::OutsideDomain));
+        }
+        kani::cover!(point.z.is_infinite() && operation.forward(point).is_ok());
+    };
+    any_operation_refuses_infinity_in_a_batch_every_f64 => {
+        let operation = any_operation();
+        let points: [Coord; 2] = [kani::any(), kani::any()];
+        for inverse in [false, true] {
+            let mut coords = points;
+            let mut failed = [None, kani::any::<bool>().then_some(TransformError::NonFinite)];
+            let before = failed.clone();
+            if inverse {
+                operation.inverse_batch(&mut coords, &mut failed);
+            } else {
+                operation.forward_batch(&mut coords, &mut failed);
+            }
+            for index in 0..2 {
+                if before[index].is_some() {
+                    assert!(failed[index] == before[index]);
+                } else if is_no_place(&operation, points[index]) {
+                    assert!(failed[index] == Some(TransformError::OutsideDomain));
+                }
+            }
+        }
     };
     distances_never_panic_every_f64 => {
         let (left, right): (Coord, Coord) = (kani::any(), kani::any());

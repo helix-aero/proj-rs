@@ -1171,6 +1171,9 @@ deriving Inhabited, Repr, DecidableEq
 @[nospecialize] def Gen.engine.step_precedes_pipeline {α : Type} [Num α] (definition : String) : Bool :=
   (let words := (Gen.proj_words.words (α := α)) definition; let tokens := words.map (fun (token : String) => Rs.trimStartMatches token (Rs.pChar '+')); let step := (tokens.findIdx? (fun (token : String) => decide (token = "step"))).map Int.ofNat; let pipeline := (tokens.findIdx? (fun (token : String) => Rs.startsWith token (Rs.pStr "proj=pipeline"))).map Int.ofNat; match (step, pipeline) with | (some step_at, some pipeline_at) => decide (step_at < pipeline_at) | (some _, none) => true | _ => false)
 
+@[nospecialize] def Gen.engine.reads_height {α : Type} [Num α] (name : String) : Bool :=
+  !(match name with | "unitconvert" | "axisswap" => true | _ => false)
+
 @[nospecialize] def Gen.engine.CreateError.fmt {α : Type} [Num α] (self : Gen.engine.CreateError) (f : String) : (Except Unit String) := do
   let mut f := f
   match self with

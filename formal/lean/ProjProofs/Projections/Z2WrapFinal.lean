@@ -96,18 +96,15 @@ theorem z2_wrap_geoc_final (params p : Params) (f : Frame ℝ) (st : Step ℝ) (
   cases hb
   exact z2_wrap_geoc ⟨f⟩ c q h1 h2 h3 h4 ok
 
-/-- `+proj=vertoffset`, with or without `+over`: farther than `1e-12` rad from the meridian opposite to `+lon_0` when there are a wrap and a
-slope in longitude. -/
+/-- `+proj=vertoffset`, with or without `+over`, any slope and any wrap. -/
 theorem z2_wrap_vertoffset_final (params p : Params) (f : Frame ℝ) (v : Gen.projections.affine.VertOffset ℝ)
     (hf : Frame.from_params params = .ok f) (hb : Gen.projections.affine.vertoffset_from p f = .ok v) (c q : Coord ℝ)
-    (hs : v.slope_lon = 0 ∨ f.lon_wrap = none ∨
-      |angle.adjlon (c.x - f.from_greenwich - f.lam0)| < π - 1.0e-12 ∨
-      (f.over = true ∧ Z2WrapInTurn f (f.lam0 - f.from_greenwich - f.lam0) c.x))
     (ok : v.toStep.forward c = .ok q) :
     ∃ d, v.toStep.inverse q = .ok d ∧ Z2WrapBack f (f.lam0 - f.from_greenwich - f.lam0) c d := by
   obtain ⟨h1, h2, -⟩ := z2_wrap_frame_built params f hf
   obtain ⟨rfl, -⟩ := Gen.projections.affine.vertoffset_from_spec p f v hb
-  exact z2_wrap_vertoffset_back v c q h1 h2 hs ok
+  obtain ⟨-, -, d, -, hi, b⟩ := z2_wrap_vertoffset v c q h1 h2 ok
+  exact ⟨d, hi, b⟩
 
 /-- `+proj=molodensky` with a null shift, standard or abridged, where both ways answer. -/
 theorem z2_wrap_molodensky_final (params p : Params) (f : Frame ℝ) (st : Step ℝ) (hf : Frame.from_params params = .ok f)

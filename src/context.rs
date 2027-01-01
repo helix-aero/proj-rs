@@ -262,3 +262,7 @@ impl ContextBuilder {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/context.rs"]
+mod kani_proofs;

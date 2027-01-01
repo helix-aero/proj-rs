@@ -10,6 +10,8 @@
     reason = "cofactors and the arcsecond constant follow affine.cpp and vertoffset.cpp"
 )]
 
+use std::f64::consts::{PI, TAU};
+
 use crate::angle::adjlon;
 use crate::engine::{
     geographic_to_geocentric, prepare_forward, wrap_longitude, Coord, CreateError, Frame, IoKind,
@@ -319,11 +321,20 @@ impl Step for Affine {
     }
 }
 
+/// The meridian opposite `+lon_0` is -180 or 180 degrees away: one of the two for both directions.
+fn one_name(lam: f64) -> f64 {
+    if lam < 1e-12 - PI {
+        lam + TAU
+    } else {
+        lam
+    }
+}
+
 impl VertOffset {
     /// `get_forward_offset`. `lam` is already relative to `lon_0`.
     fn offset(&self, phi: f64, lam: f64) -> f64 {
-        let lam = if self.frame.lon_wrap.is_some() {
-            adjlon(lam)
+        let lam = if self.frame.lon_wrap.is_some() || !self.frame.over {
+            one_name(adjlon(lam))
         } else {
             lam
         };

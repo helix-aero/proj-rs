@@ -240,18 +240,12 @@ theorem z3_cart (s : CartStep ℝ) (hE : X3Bowring.Earthlike s.frame.earth) (hr 
 
 /-! ## `vertoffset` -/
 
-/-- `vertoffset` with no condition: the longitude as `Z3Name` says, and the height itself, or, only within `1e-12` rad of the meridian opposite
-to `+lon_0` and with a wrap, off by exactly one turn of the slope in longitude, up or down. -/
+/-- `vertoffset` with no condition: the whole point, height included, and its longitude as `Z3Name` says. -/
 theorem z3_vertoffset (self : Gen.projections.affine.VertOffset ℝ) (c q : Coord ℝ) (hr : self.frame.prepare = .Run)
     (hv : self.frame.vto_meter * self.frame.vfr_meter = 1) (ok : self.forward c = .ok q) :
-    ∃ lam phi d, prepare_forward self.frame c.x c.y = .ok (lam, phi) ∧ self.inverse q = .ok d ∧
-      Z3Back self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c { d with z := c.z } ∧
-      (d.z = c.z ∨
-        (|d.z - c.z| = 2 * π * |self.slope_lon * self.nu0 * cos phi| ∧ self.frame.lon_wrap ≠ none ∧
-          π - 1.0e-12 ≤ |angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)| ∧
-          |angle.adjlon (c.x - self.frame.from_greenwich - self.frame.lam0)| < π + 1.0e-12)) := by
-  obtain ⟨lam, phi, d, k, hp, hi, b, hz, k1, k2, -, k4⟩ := z2_wrap_vertoffset self c q hr hv ok
-  refine ⟨lam, phi, d, hp, hi, ⟨?_, b.lat, rfl, b.time⟩, ?_⟩
+    ∃ d, self.inverse q = .ok d ∧ Z3Back self.frame (self.frame.lam0 - self.frame.from_greenwich - self.frame.lam0) c d := by
+  obtain ⟨lam, phi, d, hp, hi, b⟩ := z2_wrap_vertoffset self c q hr hv ok
+  refine ⟨d, hi, ⟨?_, b.lat, b.height, b.time⟩⟩
   · obtain ⟨m, hm, m0, mw⟩ := z3_wrap_moves self.frame.lon_wrap (self.frame.lam0 + lam)
     have b' := z3_frame_back self.frame c self.frame.lam0 lam phi m hr hp m0 mw
     show Z3Name _ _ _ d.x
@@ -269,15 +263,5 @@ theorem z3_vertoffset (self : Gen.projections.affine.VertOffset ℝ) (c q : Coor
     · have ho' : self.frame.over = false := by simpa using ho
       obtain ⟨n, hn⟩ := b.turns
       exact z3_name_of_turn self.frame _ c.x d.x n ho' (z2_wrap_enter self.frame c.x c.y lam phi hr hp).1 hn (b.range ho')
-  · by_cases k0 : k = 0
-    · left; rw [hz, k0]; simp
-    · right
-      have ka : |k| = 1 := le_antisymm k1 (Int.one_le_abs k0)
-      have kr : |(k : ℝ)| = 1 := by exact_mod_cast ka
-      refine ⟨?_, fun h => k0 (k4 h), ?_, angle.adjlon_range _⟩
-      · rw [hz, sub_sub_cancel_left, abs_neg, show self.slope_lon * self.nu0 * (2 * π * k) * cos phi =
-          2 * π * (self.slope_lon * self.nu0 * cos phi) * k by ring, abs_mul, kr, mul_one, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
-      · by_contra h
-        exact k0 (k2 (not_le.mp h))
 
 end ProjModel

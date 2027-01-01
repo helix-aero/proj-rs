@@ -1319,6 +1319,7 @@ pub struct Operation {
     context: std::sync::Arc<Context>,
     /// What `proj -v` lists; shared, like the context.
     parameters: std::sync::Arc<[ParamUse]>,
+    reads_height: bool,
 }
 
 /// Whether creation refuses a key that no projection reads. PROJ accepts such a key.
@@ -1428,6 +1429,7 @@ impl Operation {
                 name: std::sync::Arc::from("pipeline"),
                 context: std::sync::Arc::new(Context::new()),
                 parameters: std::sync::Arc::from(Vec::new()),
+                reads_height: true,
             });
         }
         let mut params = Params::parse(definition)?;
@@ -1444,11 +1446,14 @@ impl Operation {
             });
         }
         if name == "pipeline" {
+            let pipeline = build_pipeline(definition, over, unknown)?;
+            let reads_height = pipeline.steps.iter().any(|step| reads_height(&step.name));
             return Ok(Self {
-                step: std::sync::Arc::from(build_pipeline(definition, over, unknown)?),
+                step: std::sync::Arc::from(pipeline),
                 name: std::sync::Arc::from("pipeline"),
                 context: std::sync::Arc::new(Context::new()),
                 parameters: std::sync::Arc::from(Vec::new()),
+                reads_height,
             });
         }
         if datum == DatumMode::Shift && has_word(definition, &["inv", "omit_fwd", "omit_inv"]) {
@@ -1484,7 +1489,25 @@ impl Operation {
             name: std::sync::Arc::from(name.as_str()),
             context: std::sync::Arc::new(Context::new()),
             parameters: std::sync::Arc::from(params.listing()),
+            reads_height: reads_height(&name),
         })
+    }
+
+    /// An infinite longitude, latitude, easting or northing is no place. A missing height is
+    /// `HUGE_VAL` in PROJ, and passes through an operation that only changes units and axes.
+    fn refuse_no_place(&self, coord: Coord) -> Result<(), TransformError> {
+        refuse_infinite(Coord {
+            z: if self.reads_height { coord.z } else { 0.0 },
+            ..coord
+        })
+    }
+
+    fn refuse_no_places(&self, coords: &[Coord], failed: &mut [Option<TransformError>]) {
+        for (coord, failed) in coords.iter().zip(failed.iter_mut()) {
+            if failed.is_none() {
+                *failed = self.refuse_no_place(*coord).err();
+            }
+        }
     }
 
     /// The context of this operation, PROJ's `P->ctx`. A new operation holds the process
@@ -1511,6 +1534,7 @@ impl Operation {
     ///
     /// [`TransformError`] from the underlying step.
     pub fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        self.refuse_no_place(coord)?;
         self.step.forward(coord)
     }
 
@@ -1520,6 +1544,7 @@ impl Operation {
     ///
     /// [`TransformError`] from the underlying step.
     pub fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        self.refuse_no_place(coord)?;
         self.step.inverse(coord)
     }
 
@@ -1556,6 +1581,7 @@ impl Operation {
         coords: &mut [Coord],
         failed: &mut [Option<TransformError>],
     ) {
+        self.refuse_no_places(coords, failed);
         self.step.forward_batch(coords, failed);
     }
 
@@ -1565,6 +1591,7 @@ impl Operation {
         coords: &mut [Coord],
         failed: &mut [Option<TransformError>],
     ) {
+        self.refuse_no_places(coords, failed);
         self.step.inverse_batch(coords, failed);
     }
 
@@ -2569,6 +2596,11 @@ pub(crate) fn prepare_forward(
         lon = adjlon(lon);
     }
     Ok((lon, lat))
+}
+
+/// `skip_fwd_prepare` and `skip_inv_prepare` are set on `unitconvert` and `axisswap` alone.
+fn reads_height(name: &str) -> bool {
+    !matches!(name, "unitconvert" | "axisswap")
 }
 
 /// `fwd_prepare` and `inv_prepare` refuse `HUGE_VAL`; `-HUGE_VAL` is refused here too.

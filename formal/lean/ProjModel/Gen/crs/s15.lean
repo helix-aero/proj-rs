@@ -587,7 +587,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
   let t'3 ← ((rec' ()).part0.engine_nkg_from_definition) definition'2
   match t'3 with
   | some step =>
-    return ({ step := step, name := "pipeline", context := Gen.context.Context.new (α := α), parameters := #[] } : (Gen.engine.Operation α))
+    return ({ step := step, name := "pipeline", context := Gen.context.Context.new (α := α), parameters := #[], reads_height := true } : (Gen.engine.Operation α))
   | _ =>
     pure ()
   let t'4 ← (Gen.engine.Params.parse (α := α)) definition'2
@@ -599,7 +599,9 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     throw (if (Rs.contains definition'2 (Rs.pStr "proj=")) = true then (Gen.engine.CreateError.MissingArgument "proj") else (Gen.engine.CreateError.IllegalValue "proj"))
   if name = "pipeline" then
     let t'7 ← ((rec' ()).part0.engine_build_pipeline) definition'2 over unknown
-    return ({ step := Gen.engine.Pipeline.toStep (α := α) t'7, name := "pipeline", context := Gen.context.Context.new (α := α), parameters := #[] } : (Gen.engine.Operation α))
+    let pipeline := t'7
+    let reads_height := pipeline.steps.any (fun (step : (Gen.engine.PipeStep α)) => (Gen.engine.reads_height (α := α)) step.name)
+    return ({ step := Gen.engine.Pipeline.toStep (α := α) pipeline, name := "pipeline", context := Gen.context.Context.new (α := α), parameters := #[], reads_height := reads_height } : (Gen.engine.Operation α))
   if (datum = Gen.engine.DatumMode.Shift) ∧ (((Gen.engine.has_word (α := α)) definition'2 #["inv", "omit_fwd", "omit_inv"]) = true) then
     let definition'8 := "+proj=pipeline +step " ++ definition'2
     return (← ((rec' ()).part0.engine_Operation_create_with) definition'8 datum over unknown)
@@ -625,7 +627,7 @@ structure Gen.crs.ignf_definition.Cycle (α : Type) [Num α] where
     frame := ({ frame with prepare := Gen.engine.Prepare.Skip } : (Gen.engine.Frame α))
   let t'21 ← ((rec' ()).part0.engine_finish_step) name'19 params frame unknown
   let step := t'21
-  return ({ step := step, name := name'19, context := Gen.context.Context.new (α := α), parameters := Gen.engine.Params.listing (α := α) params } : (Gen.engine.Operation α))
+  return ({ step := step, name := name'19, context := Gen.context.Context.new (α := α), parameters := Gen.engine.Params.listing (α := α) params, reads_height := (Gen.engine.reads_height (α := α)) name'19 } : (Gen.engine.Operation α))
 
 @[nospecialize] def Gen.engine.build_pipeline.once {α : Type} [Num α] (rec' : Unit → Gen.crs.ignf_definition.Cycle α) (definition : String) (over : Gen.proj.ForceOver) (unknown : Gen.engine.UnknownKeys) : (Except Gen.engine.CreateError (Gen.engine.Pipeline α)) := do
   let parts := (Gen.engine.split_pipeline (α := α)) definition

@@ -503,34 +503,13 @@ theorem t6_rows_of (f : Coord α → Except TransformError (Coord α)) (cs : Arr
 /-- The batch does what the transform does on a point alone for an operation without vectors of its own: an ordinary projection, the automatic transverse Mercator, longitude and latitude, a geocentric identity. -/
 theorem t6_plain_batch (self : Proj α) (op : Operation α) (hb : self.body = .Native op) (hp : Q4Batches.Q4Plain op.step) (way : Direction) : T6BatchSame self way := by
   intro cs
-  have mn : Rs.imin (Int.ofNat cs.size) (Int.ofNat (Array.replicate cs.size (none : Option TransformError)).size) = Int.ofNat cs.size := by unfold Rs.imin; simp
-  have fw : ∀ s : Step α, T6Rows s.forward cs (s.forward_batch' cs (Array.replicate cs.size none)) := by
-    intro s
-    apply t6_rows_of
-    unfold Step.forward_batch'
-    dsimp only
-    rw [mn]
-    refine Q4Batches.q4_loop s.forward cs _ (by simp) _ ?_
-    intro i t
-    split <;> [skip; rfl]
-    cases s.forward (Rs.idx t.1 i) <;> rfl
-  have iv : ∀ s : Step α, T6Rows s.inverse cs (s.inverse_batch' cs (Array.replicate cs.size none)) := by
-    intro s
-    apply t6_rows_of
-    unfold Step.inverse_batch'
-    dsimp only
-    rw [mn]
-    refine Q4Batches.q4_loop s.inverse cs _ (by simp) _ ?_
-    intro i t
-    split <;> [skip; rfl]
-    cases s.inverse (Rs.idx t.1 i) <;> rfl
+  obtain ⟨fw, iv⟩ := Q4Batches.q4_operation_batches op hp cs (Array.replicate cs.size none) (by simp)
   obtain ⟨body, a2, a3, a4, a5, a6, a7, a8, a9⟩ := self
   dsimp only at hb
   subst hb
-  obtain ⟨step, name, ctx, ps⟩ := op
   cases way
-  · cases hp <;> exact fw _
-  · cases hp <;> exact iv _
+  · exact t6_rows_of _ _ _ fw
+  · exact t6_rows_of _ _ _ iv
 
 /-- For such an operation, whatever the number of points, `convert_array` gives slot by slot what `convert` gives, or the error of the first point refused. -/
 theorem t6_convert_array_plain (self : Proj α) (op : Operation α) (hb : self.body = .Native op) (hp : Q4Batches.Q4Plain op.step) (points : Array (α × α)) :

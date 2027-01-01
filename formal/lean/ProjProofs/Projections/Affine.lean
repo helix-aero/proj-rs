@@ -134,7 +134,7 @@ theorem VertOffset.round_trip (self : VertOffset ℝ) (c q : Gen.engine.Coord �
             angle.adjlon_add_turns r _ hw]
         unfold offset
         by_cases hs : self.frame.lon_wrap.isSome = true
-        · simp only [hs, if_true, e0, e1]
+        · simp only [hs, true_or, if_true, e0, e1]
         · have hn : self.frame.lon_wrap = none := by simpa using hs
           rw [m0 (by simp [hn])]; simp
   have hz : self.frame.vto_meter * (self.frame.vfr_meter * (z + self.offset y lam + self.frame.z0)) - self.frame.z0 = z + self.offset y lam := by
@@ -163,9 +163,14 @@ theorem VertOffset.round_trip (self : VertOffset ℝ) (c q : Gen.engine.Coord �
         have := h w hw
         rwa [hl, sub_add_cancel]
 
+private theorem one_name_far (l : ℝ) (h : 1.0e-12 - Real.pi ≤ l) : one_name l = l := by
+  unfold one_name; exact if_neg (not_lt.mpr h)
+
+private theorem one_name_zero : one_name (0 : ℝ) = 0 := one_name_far 0 (by have := Real.pi_gt_three; norm_num; linarith)
+
 /-- The surface of `vertoffset` is the plane offset at the origin, and turns around it. -/
 theorem VertOffset.offset_origin (self : VertOffset ℝ) : self.offset self.frame.phi0 0 = self.zoff := by
   have z : angle.adjlon (0 : ℝ) = 0 := angle.adjlon_of_lt 0 (by rw [abs_zero]; exact Real.pi_pos)
-  simp [offset, z]
+  simp [offset, z, one_name_zero]
 
 end ProjModel.Gen.projections.affine

@@ -1,4 +1,5 @@
 import ProjProofs.LemmasC
+import ProjProofs.Core.Q4Batches
 import ProjModel.Gen.proj.s18
 import ProjModel.Gen.proj.proj_export.s16
 import ProjModel.Gen.crs.s01
@@ -167,6 +168,23 @@ private theorem r5_each (run : Gen.engine.Coord α → Except Gen.engine.Transfo
           rw [hc]
         · rw [ite_eq_right (Ne.symm jn)]; exact other j j0 j1 jn
 
+/-- The refusal of an operation before its step, then the step, is the operation on the point. -/
+private theorem r5_then (op : Gen.engine.Operation α) (run : Gen.engine.Coord α → Except Gen.engine.TransformError (Gen.engine.Coord α))
+    (coords : Array (Gen.engine.Coord α)) (failed : Array (Option Gen.engine.TransformError)) (hs : coords.size = failed.size)
+    (r : Array (Gen.engine.Coord α) × Array (Option Gen.engine.TransformError))
+    (h : r.1.size = coords.size ∧ r.2.size = (op.refuse_no_places coords failed).size ∧ ∀ i : Int, 0 ≤ i → i < coords.size →
+      (Rs.idx r.1 i, Rs.idx r.2 i) = r5_after run (Rs.idx coords i) (Rs.idx (op.refuse_no_places coords failed) i)) :
+    r.1.size = coords.size ∧ r.2.size = failed.size ∧ ∀ i : Int, 0 ≤ i → i < coords.size →
+      (Rs.idx r.1 i, Rs.idx r.2 i) = r5_after (fun c => op.refuse_no_place c >>= fun _ => run c) (Rs.idx coords i) (Rs.idx failed i) := by
+  obtain ⟨z, e⟩ := Q4Batches.q4_no_places op coords failed hs
+  refine ⟨h.1, h.2.1.trans z, fun i h0 hi => ?_⟩
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
+  rw [h.2.2 _ h0 hi, e n (by omega)]
+  unfold r5_after
+  cases Rs.idx failed (n : Int) with
+  | some e => rfl
+  | none => cases hp : op.refuse_no_place (Rs.idx coords (n : Int)) <;> simp [hp, Rs.errOf, bind, Except.bind]
+
 /-- Many points at once are the same points one by one, for an object made from a PROJ text whose step has no way of its own to take many points (such as `longlat`): a place that had failed is not touched, a point refused keeps its value and its error is noted, and the lists keep their length. -/
 theorem r5_trans_batch (p : Gen.proj.Proj α) (op : Gen.engine.Operation α) (hp : p.body = .Native op)
     (hf : op.step.forward_batch = op.step.forward_batch' (α := α)) (hi : op.step.inverse_batch = op.step.inverse_batch' (α := α))
@@ -182,20 +200,20 @@ theorem r5_trans_batch (p : Gen.proj.Proj α) (op : Gen.engine.Operation α) (hp
   rw [hp] at hr ⊢
   cases way with
   | Forward =>
-    change op.step.forward_batch coords failed = r at hr
+    change op.step.forward_batch coords (op.refuse_no_places coords failed) = r at hr
     rw [hf] at hr
     unfold Gen.engine.Step.forward_batch' at hr
-    refine r5_each op.step.forward coords failed hs _ ?_ r hr
+    refine r5_then op op.step.forward coords failed hs r (r5_each op.step.forward coords _ (by rw [(Q4Batches.q4_no_places op coords failed hs).1]; exact hs) _ ?_ r hr)
     intro i s
     dsimp only
     split
     · split <;> rename_i h <;> rw [h] <;> rfl
     · rfl
   | Inverse =>
-    change op.step.inverse_batch coords failed = r at hr
+    change op.step.inverse_batch coords (op.refuse_no_places coords failed) = r at hr
     rw [hi] at hr
     unfold Gen.engine.Step.inverse_batch' at hr
-    refine r5_each op.step.inverse coords failed hs _ ?_ r hr
+    refine r5_then op op.step.inverse coords failed hs r (r5_each op.step.inverse coords _ (by rw [(Q4Batches.q4_no_places op coords failed hs).1]; exact hs) _ ?_ r hr)
     intro i s
     dsimp only
     split

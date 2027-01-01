@@ -75,7 +75,7 @@ theorem q4_factors_two_ways (c : Classic ℝ) (op : Operation ℝ) (hop : op.ste
   have u : op.unit_projection = c.unit_projection := by unfold Operation.unit_projection; rw [hop]; rfl
   have d : op.distance_ellipsoid = c.distance_ellipsoid := by unfold Operation.distance_ellipsoid; rw [hop]; rfl
   have m : op.output_to_metre = c.frame.to_meter := by unfold Operation.output_to_metre; rw [hop]; rfl
-  have fw : ∀ x, op.forward x = c.forward x := by intro x; unfold Operation.forward; rw [hop]; rfl
+  have fw : ∀ x, op.forward x = c.forward x := by intro x; unfold Operation.forward Operation.refuse_no_place; rw [num_refuse_infinite_then, hop]; rfl
   have key : ∀ l p, |l - lon| ≤ 1e-5 → |p| ≤ Real.pi / 2 →
       (do
         let t ← op.forward { x := l, y := p, z := (0.0 : ℝ), t := (0.0 : ℝ) }
@@ -147,7 +147,7 @@ theorem q4_factors_without_units (n m : NativeProjected ℝ) (a b : Operation �
     have p : op.unit_projection = none := by unfold Operation.unit_projection; rw [h]; rfl
     have d : op.distance_ellipsoid = k.distance_ellipsoid := by unfold Operation.distance_ellipsoid; rw [h]; rfl
     have t : op.output_to_metre = k.output_to_metre := by unfold Operation.output_to_metre; rw [h]; rfl
-    have fw : ∀ x, op.forward x = k.forward x := by intro x; unfold Operation.forward; rw [h]; rfl
+    have fw : ∀ x, op.forward x = k.forward x := by intro x; unfold Operation.forward Operation.refuse_no_place; rw [num_refuse_infinite_then, h]; rfl
     unfold Operation.factors
     rw [p]
     show op.factors_in_metres lon lat op.output_to_metre = _

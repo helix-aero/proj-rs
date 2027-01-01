@@ -156,14 +156,11 @@ theorem z2_wrap_geoc_forth (self : Gen.projections.spheroid.Geoc ℝ) (q : Coord
     simp only [num_isNan, Bool.false_eq_true, or_self, if_false, hk, hn, num_mul, num_add, num_sub, sub_add_cancel, ← mul_assoc, hv, one_mul,
       bind, Except.bind, pure, Except.pure]
 
-/-- `vertoffset`: the same; the height too, but for the slope in longitude over `k` turns. `k` is -1, 0 or 1, and not 0 only without `+over`
-and within `1e-12` rad of the meridian opposite to `+lon_0`. -/
+/-- `vertoffset`: the same, height included. -/
 theorem z2_wrap_vertoffset_forth (self : Gen.projections.affine.VertOffset ℝ) (q : Coord ℝ) (hr : self.frame.prepare = .Run)
     (hv : self.frame.vfr_meter * self.frame.vto_meter = 1) (e0 : 0 < self.frame.factor_one_es) (e1 : self.frame.factor_one_es ≤ 1)
     (hy : |q.y| ≤ π / 2) (hx : self.frame.over = true → |q.x + self.frame.from_greenwich| ≤ 10) :
-    ∃ c r, self.inverse q = .ok c ∧ self.forward c = .ok r ∧ Z2WrapForth self.frame self.frame.lam0 q { r with z := q.z } ∧
-      ∃ k : ℤ, r.z = q.z + self.frame.vfr_meter * (self.slope_lon * self.nu0 * (2 * π * k) * cos q.y) ∧ |k| ≤ 1 ∧
-        (self.frame.over = true ∨ |angle.adjlon (q.x - self.frame.lam0)| < π - 1.0e-12 → k = 0) := by
+    ∃ c r, self.inverse q = .ok c ∧ self.forward c = .ok r ∧ Z2WrapForth self.frame self.frame.lam0 q r := by
   obtain ⟨l, hl⟩ : ∃ l, l = (if ¬ self.frame.over = true then angle.adjlon (q.x - self.frame.lam0) else q.x - self.frame.lam0) := ⟨_, rfl⟩
   obtain ⟨i, hi, i0⟩ : ∃ i : ℤ, l = q.x - self.frame.lam0 + 2 * π * i ∧ (self.frame.over = true → i = 0) := by
     by_cases ho : self.frame.over = true
@@ -180,8 +177,7 @@ theorem z2_wrap_vertoffset_forth (self : Gen.projections.affine.VertOffset ℝ) 
   have fin : ∀ l p, Gen.projections.affine.finish_angular self.frame l p = finish_angular self.frame l p := fun _ _ => rfl
   refine ⟨⟨(finish_angular self.frame l q.y).1, (finish_angular self.frame l q.y).2,
       self.frame.vto_meter * q.z - self.frame.z0 - self.offset q.y l, q.t⟩,
-    ⟨q.x + 2 * π * n, q.y, self.frame.vfr_meter * (self.frame.vto_meter * q.z - self.frame.z0 - self.offset q.y l +
-      self.offset q.y (l + 2 * π * k) + self.frame.z0), q.t⟩, ?_, ?_, forth_mk self.frame self.frame.lam0 q n n0 n1, ?_⟩
+    ⟨q.x + 2 * π * n, q.y, q.z, q.t⟩, ?_, ?_, forth_mk self.frame self.frame.lam0 q n n0 n1⟩
   · unfold Gen.projections.affine.VertOffset.inverse
     simp only [num_mul, num_add, num_sub, fin]
     by_cases ho : self.frame.over = true
@@ -192,35 +188,8 @@ theorem z2_wrap_vertoffset_forth (self : Gen.projections.affine.VertOffset ℝ) 
       simp only [← hl]; rfl
   · unfold Gen.projections.affine.VertOffset.forward
     simp only [hk, num_mul, num_add, num_sub, bind, Except.bind, pure, Except.pure]
-    rw [show l + 2 * π * k + self.frame.lam0 = self.frame.lam0 + (l + 2 * π * k) by ring, hn]
-  · by_cases ho : self.frame.over = true
-    · refine ⟨0, ?_, by simp, fun _ => rfl⟩
-      simp only [k0 ho, Int.cast_zero, mul_zero, add_zero, zero_mul, sub_add_cancel, ← mul_assoc, hv, one_mul]
-    · have ho' : self.frame.over = false := by simpa using ho
-      have la : l = angle.adjlon (q.x - self.frame.lam0) := by rw [hl, if_pos ho]
-      have ll : angle.adjlon l = l := by rw [la, angle.adjlon_idem]
-      have lk : angle.adjlon (l + 2 * π * k) = l + 2 * π * k := by rw [angle.adjlon_eq, if_pos (k1 ho')]
-      have diff : self.offset q.y (l + 2 * π * k) = self.offset q.y l + self.slope_lon * self.nu0 * (2 * π * k) * cos q.y := by
-        unfold Gen.projections.affine.VertOffset.offset
-        simp only [ll, lk, ite_self, num_mul, num_add, num_sub, num_cos]
-        ring
-      obtain ⟨k', hk', b1, b2, -⟩ := z2_wrap_adjlon_names l k
-      have same : k' = k := by
-        rw [lk, ll] at hk'
-        have hp := pi_pos
-        have : (k' : ℝ) = k := by
-          have : 2 * π * (k : ℝ) = 2 * π * k' := by linarith
-          exact (mul_left_cancel₀ (by positivity) this).symm
-        exact_mod_cast this
-      subst same
-      refine ⟨k', ?_, b1, ?_⟩
-      · simp only [diff]
-        rw [show self.frame.vto_meter * q.z - self.frame.z0 - self.offset q.y l + (self.offset q.y l +
-          self.slope_lon * self.nu0 * (2 * π * k') * cos q.y) + self.frame.z0 =
-          self.frame.vto_meter * q.z + self.slope_lon * self.nu0 * (2 * π * k') * cos q.y by ring, mul_add, ← mul_assoc, hv, one_mul]
-      · rintro (h | h)
-        · exact absurd h ho
-        · rw [← la] at h
-          exact b2 (by rw [ll]; exact h)
+    rw [show l + 2 * π * k + self.frame.lam0 = self.frame.lam0 + (l + 2 * π * k) by ring, hn,
+      z2_wrap_vertoffset_names self q.y l k (fun _ ho => k0 ho)]
+    simp only [sub_add_cancel, ← mul_assoc, hv, one_mul]
 
 end ProjModel

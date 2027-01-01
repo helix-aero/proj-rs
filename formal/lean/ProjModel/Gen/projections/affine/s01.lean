@@ -84,7 +84,7 @@ deriving Inhabited
   (Gen.ellipsoid.Ellipsoid.a' (α := α) self.frame.earth, Gen.ellipsoid.Ellipsoid.es' (α := α) self.frame.earth)
 
 @[nospecialize] def Gen.projections.affine.VertOffset.offset {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) (phi : α) (lam : α) : α :=
-  (let lam'1 := if self.frame.lon_wrap.isSome = true then ((Gen.angle.adjlon (α := α)) lam) else lam; (self.zoff + ((self.slope_lat * self.rho0) * (phi - self.frame.phi0))) + (((self.slope_lon * self.nu0) * lam'1) * (Num.cos phi)))
+  (let lam'1 := if (self.frame.lon_wrap.isSome = true) ∨ (¬ (self.frame.over = true)) then ((Gen.projections.affine.one_name (α := α)) ((Gen.angle.adjlon (α := α)) lam)) else lam; (self.zoff + ((self.slope_lat * self.rho0) * (phi - self.frame.phi0))) + (((self.slope_lon * self.nu0) * lam'1) * (Num.cos phi)))
 
 @[nospecialize] def Gen.projections.affine.VertOffset.forward {α : Type} [Num α] (self : (Gen.projections.affine.VertOffset α)) (coord : (Gen.engine.Coord α)) : (Except Gen.engine.TransformError (Gen.engine.Coord α)) := do
   let t'1 ← (Gen.engine.prepare_forward (α := α)) self.frame coord.x coord.y
