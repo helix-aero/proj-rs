@@ -2651,12 +2651,14 @@ struct LccBatch(Lcc);
 
 impl ProjectedBatch for LccBatch {
     fn forward(&self, lon_rad: &[f64], lat_rad: &[f64], east: &mut [f64], north: &mut [f64]) {
+        // verus-mirror:start lcc_batch_forward
         let (mut lon_deg, mut lat_deg) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
         to_degrees_chunk(lon_rad, &mut lon_deg);
         to_degrees_chunk(lat_rad, &mut lat_deg);
         let count = lon_rad.len();
         self.0
             .forward_batch(&lon_deg[..count], &lat_deg[..count], east, north);
+        // verus-mirror:end lcc_batch_forward
     }
 
     fn inverse(&self, east: &[f64], north: &[f64], lon_deg: &mut [f64], lat_deg: &mut [f64]) {
@@ -2669,12 +2671,14 @@ struct MercBatch(Mercator);
 
 impl ProjectedBatch for MercBatch {
     fn forward(&self, lon_rad: &[f64], lat_rad: &[f64], east: &mut [f64], north: &mut [f64]) {
+        // verus-mirror:start merc_batch_forward
         let (mut lon_deg, mut lat_deg) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
         to_degrees_chunk(lon_rad, &mut lon_deg);
         to_degrees_chunk(lat_rad, &mut lat_deg);
         let count = lon_rad.len();
         self.0
             .forward_batch(&lon_deg[..count], &lat_deg[..count], east, north);
+        // verus-mirror:end merc_batch_forward
     }
 
     fn inverse(&self, east: &[f64], north: &[f64], lon_deg: &mut [f64], lat_deg: &mut [f64]) {
