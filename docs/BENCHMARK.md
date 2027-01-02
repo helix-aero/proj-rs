@@ -97,6 +97,19 @@ The script appends a line to `bench/history.jsonl`, rewrites the "How fast" bloc
 README and draws the speed cards of `bench/cards/` (`tools/bench/how_fast.py`,
 `tools/bench/cards.py`). Compare only lines with the same `machine`.
 
+## Regressions, at each merge
+
+`.github/workflows/bench.yml` builds the new commit of `main` and the one before, and times both in turn on one runner
+([`tools/bench/regression.py`](../tools/bench/regression.py)). The run is red when a case takes over 4 % more time, plus the noise of that
+case, twice in a row. It is no required check: it blocks nothing. It compares two neighbours, so several losses under 4 %
+each pass: the lines of `bench/history.jsonl` show those.
+
+```bash
+python3 tools/bench/regression.py ../before .   # two checkouts, `proj-rs-bench` built in release in both
+```
+
+The same workflow, started by hand, records the numbers of the README on the three CI machines, as artifacts.
+
 ## Size and memory
 
 `bench/billion.sh` runs `proj-rs-bench --billion`: the wall-clock time to convert
