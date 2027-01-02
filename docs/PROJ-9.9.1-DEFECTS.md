@@ -150,7 +150,8 @@ L'aller-retour est `echo "<point> 0 0" | cct <proj> | cct -I <proj>`.
 - `cs2cs EPSG:4326 IGNF:TAHI79` : PROJ réunit une transformation nulle et une transformation à sept paramètres, et n'en garde que les
   trois translations. La rotation de 2,4″ et l'échelle de 11,5 ppm sont perdues : 75 m. proj-rs garde les sept.
   `IGNF:RGAF09UTM20.GUAD2008LD` ou `.GUAD88MG` vers `IGNF:GUADANNUTM20.GUAD88` perd de même la rotation de `GUADELOUPE - STE ANNE vers WGS 84` : 3,4 m, et
-  13,6 m en hauteur.
+  13,6 m en hauteur. PROJ l'a corrigé après la 9.9.1 : son `master` du 2027-01-01 (`3fe83f7`) garde les sept paramètres et rend les mêmes
+  points que proj-rs.
 - Paramètres d'une conversion Esri lus dans la base : PROJ les coupe à 15 chiffres et écrit `+x_0=500000.000000001` là où proj-rs écrit
   `+x_0=500000` (`ESRI:102638` et une centaine d'autres). Un nanomètre.
 
