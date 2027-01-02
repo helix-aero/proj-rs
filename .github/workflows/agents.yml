@@ -313,22 +313,26 @@ jobs:
           REF: ${{ steps.head.outputs.ref }}
           SHA: ${{ steps.head.outputs.sha }}
         run: |
-          gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref "$REF"
-          run=""
-          for _ in $(seq 1 30); do
-            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --event workflow_dispatch --commit "$SHA" \
-              --json databaseId --jq '.[0].databaseId // empty')
-            [ -n "$run" ] && break
-            sleep 10
-          done
-          [ -n "$run" ] || { echo "CI run not found" >&2; exit 1; }
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          while :; do
-            state=$(gh run view "$run" -R "$GITHUB_REPOSITORY" --json status,conclusion,jobs \
-              --jq 'if ([.jobs[] | select(.conclusion == "failure")] | length) > 0 then "failure"
-                    elif .status == "completed" then .conclusion else "" end')
-            [ -n "$state" ] && break
-            sleep 60
+          # formal.yml : la preuve du code modifié. Les deux partent ensemble, le premier rouge arrête l'attente.
+          for workflow in ci.yml formal.yml; do gh workflow run "$workflow" -R "$GITHUB_REPOSITORY" --ref "$REF"; done
+          for workflow in ci.yml formal.yml; do
+            run=""
+            for _ in $(seq 1 30); do
+              run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow" --event workflow_dispatch --commit "$SHA" \
+                --json databaseId --jq '.[0].databaseId // empty')
+              [ -n "$run" ] && break
+              sleep 10
+            done
+            [ -n "$run" ] || { echo "$workflow run not found" >&2; exit 1; }
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+            while :; do
+              state=$(gh run view "$run" -R "$GITHUB_REPOSITORY" --json status,conclusion,jobs \
+                --jq 'if ([.jobs[] | select(.conclusion == "failure")] | length) > 0 then "failure"
+                      elif .status == "completed" then .conclusion else "" end')
+              [ -n "$state" ] && break
+              sleep 60
+            done
+            [ "$state" = success ] || break
           done
           echo "result=$state" >> "$GITHUB_OUTPUT"
       - id: verdict
