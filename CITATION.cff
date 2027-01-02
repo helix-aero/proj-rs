@@ -11,8 +11,8 @@ authors:
   - given-names: Maxime
     family-names: Randazzo
   - name: Helix Aero
-version: 1.4.0
-date-released: 2026-12-15
+version: 1.5.0
+date-released: 2027-01-02
 license: AGPL-3.0-only
 repository-code: "https://github.com/helix-aero/proj-rs"
 url: "https://crates.io/crates/proj-rs"

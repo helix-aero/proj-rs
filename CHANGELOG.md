@@ -6,6 +6,8 @@ rest is outside semver.
 
 ## Unreleased
 
+## 1.5.0
+
 - **PROJ-RS now goes its own way.** Where PROJ 9.9.1 is wrong, PROJ-RS gives the right answer. The list, with both values, is
   [docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md). Results that change on official systems:
   - `EPSG:31300` (Belge Lambert 72) and the EPSG method 9803: 745 m. `EPSG:31370` was right.
