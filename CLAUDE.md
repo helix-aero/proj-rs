@@ -58,6 +58,10 @@ Décision du 2026-12-29.
   trompe) ou `docs/PORTING-<module>.md` (choix de conception).
 - Ne jamais renommer un cas de benchmark existant : `bench/history.jsonl` est
   indexé par nom.
+- **Code modifié, preuve mise à jour dans la même PR.** Tout `src/` a sa preuve dans `formal/` (Lean, et selon la fonction
+  Kani, Verus ou TLA+). Après un changement : `formal/check.sh --write`, réparer ce qui ne tient plus, puis
+  `formal/check.sh --stale`. La CI (`formal.yml`) rejoue les preuves. Ne pas affaiblir ni retirer un théorème pour passer
+  sans le dire dans la PR. Détail : [formal/README.md](formal/README.md).
 - Flux d'agents automatiques (étiquettes `agent:*`, GitHub Actions) : [docs/AGENTS.md](docs/AGENTS.md). Leurs
   consignes sont dans `.github/agents/`.
 

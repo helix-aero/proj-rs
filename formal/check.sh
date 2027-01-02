@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Checks that the Lean model is the one of the source, that the proofs hold on the usual axioms, that the model
 # compiled computes what the Rust computes, then the Kani harnesses, the Verus proofs and the TLA+ models.
-#   check.sh [--write]   --write: writes the model and STATUS.md again first
+#   check.sh [--write | --stale | --lean]
+#     --write   writes the model and STATUS.md again first
+#     --stale   only that what the proofs are about is the Rust of today: one minute, no prover
+#     --lean    stops before Kani, Verus and TLA+
 set -euo pipefail
+
+case "${1:-}" in '' | --write | --stale | --lean) ;; *) sed -n 4,7p "$0" >&2; exit 2 ;; esac
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(dirname "$here")
@@ -20,6 +25,9 @@ python3 formal/lost.py --check
 python3 formal/sites.py $mode
 python3 formal/columns.py $mode
 python3 formal/gaps.py $mode
+python3 formal/verus/mirror.py
+python3 formal/tla/sources.py --check
+[ "${1:-}" = --stale ] && exit
 
 echo "== proofs"
 if grep -rnwE 'sorry|native_decide|unsafe|^axiom' formal/lean/ProjProofs --include='*.lean'; then
@@ -55,6 +63,7 @@ while :; do
 done
 grep '^opaque' "$out/oracle.err" | sort | uniq -c || true
 tail -2 "$out/oracle.txt"
+[ "${1:-}" = --lean ] && exit $same
 
 echo "== Kani"
 formal/kani.sh

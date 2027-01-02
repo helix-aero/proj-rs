@@ -1,6 +1,17 @@
 # Formal checks of proj-rs
 
-Independent checks, all run locally (`formal/check.sh`); none is part of the CI.
+Independent checks, run by `formal/check.sh` and by the CI (`.github/workflows/formal.yml`).
+
+**A change of the Rust updates its proof in the same pull request.** The CI refuses it otherwise:
+
+| You change | What turns red | What to do |
+|---|---|---|
+| any function of `src/` | the Lean model is not the one of the source | `formal/check.sh --write`, then repair the theorems that no longer hold |
+| a function with a Kani harness | the harness, run again on the new code | repair the code, or the harness and its line in `kani/proofs-*.tsv` |
+| a block between `verus-mirror` marks | `verus/mirror.py` | the same change in `verus/`, then `formal/verus.sh` |
+| a function of a TLA+ model | `tla/sources.py` | read the model again, see `tla/README.md` |
+
+A theorem is not weakened or removed to make the CI pass without saying so in the pull request: nothing but a reader sees it.
 
 | Check | What it says | Where |
 |---|---|---|
@@ -81,6 +92,8 @@ Every function of `src/` is translated and named by a theorem.
 ```bash
 formal/check.sh          # everything; needs elan, java, tla2tools, python3, Kani and Verus
 formal/check.sh --write  # writes the model again after a change of the Rust
+formal/check.sh --stale  # one minute, no prover: is what the proofs are about still the Rust of today?
+formal/check.sh --lean   # the same, then the theorems and the oracle
 formal/kani.sh [HARNESS]  # the harnesses alone, or one
 formal/verus.sh [FILE]    # the Verus proofs alone, or one file
 ```
