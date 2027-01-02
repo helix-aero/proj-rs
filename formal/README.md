@@ -93,13 +93,15 @@ Every function of `src/` is translated and named by a theorem.
 formal/check.sh          # everything; needs elan, java, tla2tools, python3, Kani and Verus
 formal/check.sh --write  # writes the model again after a change of the Rust
 formal/check.sh --stale  # one minute, no prover: is what the proofs are about still the Rust of today?
-formal/check.sh --lean   # the same, then the theorems and the oracle
+formal/check.sh --proofs # the same, then the theorems and their axioms
+formal/check.sh --oracle # once they are built: does the model compute what the Rust computes?
 formal/kani.sh [HARNESS]  # the harnesses alone, or one
 formal/verus.sh [FILE]    # the Verus proofs alone, or one file
 ```
 
-The first run downloads Mathlib. The model and the proofs take about thirty minutes on four cores, and 5 GB of memory for the
-largest file.
+The first run downloads Mathlib. The model and the proofs take about an hour on the four cores of a GitHub runner, and 5 GB of
+memory for the largest file; after that, only what a change touches. `oracle/run.py` cuts the cases of the oracle into parts, one
+process per core, and runs again only the parts that still wait for an answer of the database.
 
 `check.sh` does not build `ProjProofs/` file by file. `bundle.py` joins its files, unchanged, into the modules of
 `lean/ProjBundle/` (not in git): loading Mathlib once for each of the 1,100 files takes longer than checking them. The

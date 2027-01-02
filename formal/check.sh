@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Checks that the Lean model is the one of the source, that the proofs hold on the usual axioms, that the model
 # compiled computes what the Rust computes, then the Kani harnesses, the Verus proofs and the TLA+ models.
-#   check.sh [--write | --stale | --lean]
+#   check.sh [--write | --stale | --proofs | --oracle]
 #     --write   writes the model and STATUS.md again first
 #     --stale   only that what the proofs are about is the Rust of today: one minute, no prover
-#     --lean    stops before Kani, Verus and TLA+
+#     --proofs  the same, then the theorems and their axioms
+#     --oracle  only that the model compiled computes what the Rust computes, once --proofs has built it
 set -euo pipefail
 
-case "${1:-}" in '' | --write | --stale | --lean) ;; *) sed -n 4,7p "$0" >&2; exit 2 ;; esac
+case "${1:-}" in '' | --write | --stale | --proofs | --oracle) ;; *) sed -n 4,8p "$0" >&2; exit 2 ;; esac
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(dirname "$here")
@@ -15,6 +16,7 @@ out="$root/target/formal"
 mkdir -p "$out"
 cd "$root"
 
+if [ "${1:-}" != --oracle ]; then
 mode=--check
 [ "${1:-}" = --write ] && mode=
 cargo build --release --manifest-path formal/extract/Cargo.toml
@@ -46,24 +48,17 @@ if grep -oE '\[[^]]*\]' "$out/audit.txt" | tr -d '[]' | tr ',' '\n' | sed 's/^ *
   echo "a theorem rests on another axiom" >&2
   exit 1
 fi
+[ "${1:-}" = --proofs ] && exit
+fi
 
 echo "== oracle"
 export PROJ_DATA=data:data/tests PROJ_NETWORK=OFF PROJ_SKIP_READ_USER_WRITABLE_DIRECTORY=YES
 PROJ_FORMAL_CASES="$out/cases.tsv" PROJ_FORMAL_PROJINFO="$out/projinfo.tsv" \
   cargo test --lib --all-features formal_cases -- --ignored
 cat "$out/projinfo.tsv" >>"$out/cases.tsv"
-: >"$out/record.txt"
-export PROJ_FORMAL_RECORD="$out/record.txt"
-same=1
-while :; do
-  same=0
-  formal/lean/.lake/build/bin/oracle "$out/cases.tsv" 60 >"$out/oracle.txt" 2>"$out/oracle.err" || same=1
-  answered=$(python3 formal/oracle/answer.py data/proj.db "$out/oracle.err" "$out/record.txt")
-  [ "$answered" = 0 ] && break
-done
-grep '^opaque' "$out/oracle.err" | sort | uniq -c || true
-tail -2 "$out/oracle.txt"
-[ "${1:-}" = --lean ] && exit $same
+same=0
+python3 formal/oracle/run.py formal/lean/.lake/build/bin/oracle data/proj.db "$out/cases.tsv" "$out/oracle" || same=1
+[ "${1:-}" = --oracle ] && exit $same
 
 echo "== Kani"
 formal/kani.sh

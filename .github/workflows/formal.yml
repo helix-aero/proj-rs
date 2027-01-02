@@ -70,14 +70,22 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       # Lake checks again only the modules whose content or imports have changed.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: built
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: formal/lean/.lake/build
           key: lean-${{ hashFiles('formal/lean/lake-manifest.json', 'formal/lean/lean-toolchain') }}-${{ github.sha }}
           restore-keys: lean-${{ hashFiles('formal/lean/lake-manifest.json', 'formal/lean/lean-toolchain') }}-
       - run: lake exe cache get
         working-directory: formal/lean
-      - run: formal/check.sh --lean
+      - run: formal/check.sh --proofs
+      # Saved before the oracle: what is proved stays proved when a later step is red or cancelled.
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formal/lean/.lake/build
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - run: formal/check.sh --oracle
 
   kani:
     needs: stale
