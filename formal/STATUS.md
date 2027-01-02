@@ -4,16 +4,16 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 
 | | Functions | Lines |
 |---|---|---|
-| In `src/` | 6316 | 113927 |
-| Translated to Lean | 6316 | 113927 |
+| In `src/` | 6318 | 113924 |
+| Translated to Lean | 6318 | 113924 |
 | Opaque: signature only | 0 | 0 |
 | Not translated | 0 | 0 |
-| Named by at least one theorem | 6316 | 113927 |
+| Named by at least one theorem | 6318 | 113924 |
 | … of these, only by a statement that restates the definition | 595 | 4457 |
 
 52 functions have a stand-in in `extract/model/outside.rs` that the others call.
 
-6840 statements listed in `lean/ProjProofs/proofs-*.tsv`.
+6852 statements listed in `lean/ProjProofs/proofs-*.tsv`.
 
 | File | Functions | Translated | Opaque | Not translated | With a theorem | Statements |
 |---|---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/fmath.rs` | 7 | 7 | 0 | 0 | 7 | 9 |
 | `src/geo_impl.rs` | 32 | 32 | 0 | 0 | 32 | 11 |
 | `src/geod.rs` | 6 | 6 | 0 | 0 | 6 | 5 |
-| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 89 | 113 |
+| `src/geodesic.rs` | 89 | 89 | 0 | 0 | 89 | 118 |
 | `src/geodesic_c.rs` | 6 | 6 | 0 | 0 | 6 | 1 |
 | `src/gie.rs` | 20 | 20 | 0 | 0 | 20 | 22 |
 | `src/gie_api.rs` | 15 | 15 | 0 | 0 | 15 | 20 |
@@ -153,7 +153,7 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projdb_pages.rs` | 23 | 23 | 0 | 0 | 23 | 26 |
 | `src/projections/adams.rs` | 12 | 12 | 0 | 0 | 12 | 26 |
 | `src/projections/aea.rs` | 3 | 3 | 0 | 0 | 3 | 12 |
-| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 24 |
+| `src/projections/aeqd.rs` | 9 | 9 | 0 | 0 | 9 | 27 |
 | `src/projections/affine.rs` | 28 | 28 | 0 | 0 | 28 | 47 |
 | `src/projections/airocean.rs` | 12 | 12 | 0 | 0 | 12 | 14 |
 | `src/projections/airy.rs` | 4 | 4 | 0 | 0 | 4 | 9 |
@@ -222,13 +222,13 @@ Written by `formal/status.py`; do not edit. See `README.md` for what each column
 | `src/projections/models/tinshift.rs` | 33 | 33 | 0 | 0 | 33 | 41 |
 | `src/projections/more.rs` | 21 | 21 | 0 | 0 | 21 | 36 |
 | `src/projections/nkg.rs` | 46 | 46 | 0 | 0 | 46 | 44 |
-| `src/projections/nsper.rs` | 17 | 17 | 0 | 0 | 17 | 27 |
+| `src/projections/nsper.rs` | 19 | 19 | 0 | 0 | 19 | 32 |
 | `src/projections/nzmg.rs` | 15 | 15 | 0 | 0 | 15 | 15 |
 | `src/projections/ob_tran.rs` | 18 | 18 | 0 | 0 | 18 | 20 |
 | `src/projections/ocea.rs` | 4 | 4 | 0 | 0 | 4 | 7 |
 | `src/projections/oea.rs` | 6 | 6 | 0 | 0 | 6 | 9 |
 | `src/projections/omerc.rs` | 5 | 5 | 0 | 0 | 5 | 11 |
-| `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 9 | 30 |
+| `src/projections/ortho.rs` | 9 | 9 | 0 | 0 | 9 | 29 |
 | `src/projections/patterson.rs` | 4 | 4 | 0 | 0 | 4 | 6 |
 | `src/projections/peirce.rs` | 17 | 17 | 0 | 0 | 17 | 27 |
 | `src/projections/plan.rs` | 16 | 16 | 0 | 0 | 16 | 20 |

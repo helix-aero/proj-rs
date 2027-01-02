@@ -25,6 +25,6 @@ namespace ProjModel
   let nu0 := if ellips = true then ((1.0 : α) / (Num.sqrt ((1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * sinph0) * sinph0)))) else (1.0 : α)
   let t'1 ← Gen.engine.Params.radians (α := α) params "alpha"
   let alpha := t'1.getD (0.0 : α)
-  return (Gen.engine.classic_step (α := α)) frame (Gen.projections.ortho.Ortho.toKernel (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, phi0 := phi0, k0 := frame.k0, sinalpha := Num.sin alpha, cosalpha := Num.cos alpha, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth, one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth, nu0 := nu0, y_shift := (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * nu0) * sinph0) * cosph0, y_scale := (1.0 : α) / (Num.sqrt ((1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * cosph0) * cosph0))), ellips := ellips } : (Gen.projections.ortho.Ortho α)))
+  return (Gen.engine.classic_step (α := α)) frame (Gen.projections.ortho.Ortho.toKernel (α := α) ({ mode := mode, sinph0 := sinph0, cosph0 := cosph0, phi0 := phi0, k0 := frame.k0, sinalpha := Num.sin alpha, cosalpha := Num.cos alpha, es := Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth, one_es := Gen.ellipsoid.Ellipsoid.one_es (α := α) frame.earth, nu0 := nu0, y_shift := (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * nu0) * sinph0) * cosph0, y_scale := Num.sqrt ((1.0 : α) - (((Gen.ellipsoid.Ellipsoid.es' (α := α) frame.earth) * cosph0) * cosph0)), ellips := ellips } : (Gen.projections.ortho.Ortho α)))
 
 end ProjModel

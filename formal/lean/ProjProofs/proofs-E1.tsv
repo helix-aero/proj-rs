@@ -13,7 +13,7 @@ src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.compute_short	under two 
 src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.compute_perimeter	from two points, on a zero low word, the perimeter is the accumulated length plus the closing geodesic (polygon) or alone (polyline)
 src/geodesic.rs	Geodesic::polygon_area	ProjModel.Gen.geodesic.polygon_area_perimeter	for two points or more the perimeter is the sum of the gen_inverse edge lengths of the closed polygon
 src/geodesic.rs	degrees,radians	ProjModel.Gen.geodesic.degrees_radians	over the reals degrees and radians undo each other
-src/geodesic.rs	radians	ProjModel.Gen.geodesic.radians_near_pi	over the reals radians d is d*pi/180 to within |d|*3e-19 (the source literal is not pi/180)
+src/geodesic.rs	radians	ProjModel.Gen.geodesic.radians_near_pi	over the reals radians d is exactly d*pi/180
 src/geodesic.rs	lat_fix	ProjModel.Gen.geodesic.lat_fix_spec	|lat| <= 90 is kept, anything else becomes NaN
 src/geodesic.rs	transit	ProjModel.Gen.geodesic.transit_spec	for longitudes in (-180,180) less than 180 apart: 1 if lon1<0<=lon2, -1 if lon2<0<=lon1, else 0
 src/geodesic.rs	transit_direct	ProjModel.Gen.geodesic.transit_direct_spec	for any reals: parity of floor(lon2/360) minus parity of floor(lon1/360)

@@ -13,6 +13,9 @@ namespace ProjModel
 @[nospecialize] def Gen.projections.nsper.vertical {α : Type} [Num α] (lam : α) (phi : α) : (Array α) :=
   #[(Num.cos phi) * (Num.cos lam), (Num.cos phi) * (Num.sin lam), Num.sin phi]
 
+@[nospecialize] def Gen.projections.nsper.point {α : Type} [Num α] (start : (Array α)) (ray : (Array α)) (along : α) : (Array α) :=
+  #[(Rs.idx start (0 : Int)) + (along * (Rs.idx ray (0 : Int))), (Rs.idx start (1 : Int)) + (along * (Rs.idx ray (1 : Int))), (Rs.idx start (2 : Int)) + (along * (Rs.idx ray (2 : Int)))]
+
 @[nospecialize] def Gen.projections.nsper.EPS10 {α : Type} [Num α] : α :=
   (1.0e-10 : α)
 

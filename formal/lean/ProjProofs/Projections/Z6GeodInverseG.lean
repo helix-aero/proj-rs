@@ -12,14 +12,14 @@ open Real LotC Gen.geodesic X3Geodesic
 set_option maxHeartbeats 4000000 in
 /-- What `inverse_start` answers when it solves the line by itself. -/
 theorem z6_start_short (g : Geodesic ℝ) (s1 c1 d1 s2 c2 d2 lam sl cl D ω : ℝ) (c : Array ℝ)
-    (hD : D = √(1 + g.ep2 * ((s1 + s2) ^ 2 / ((s1 + s2) ^ 2 + (c1 + c2) ^ 2)))) (hω : ω = lam / (g.f1 * D)) (east : 0 < c2 * sin ω) :
+    (hD : D = √(1 + g.ep2 * ((s1 + s2) ^ 2 / ((s1 + s2) ^ 2 + (c1 + c2) ^ 2)))) (hω : ω = lam / (g.f1 * D)) :
     let r := (g.inverse_start s1 c1 d1 s2 c2 d2 lam sl cl c).1
     let N := c1 * s2 - s1 * c2 * cos ω
     let M := c1 * s2 * cos ω - s1 * c2
     0 ≤ r.sig12 → (0 ≤ c2 * c1 + s2 * s1 ∧ s2 * c1 - c2 * s1 < 1 / 2 ∧ c2 * lam < 1 / 2) ∧ √((c2 * sin ω) ^ 2 + N ^ 2) < g.etol2 ∧
-      r.sig12 = Complex.arg ⟨s1 * s2 + c1 * c2 * cos ω, √((c2 * sin ω) ^ 2 + N ^ 2)⟩ ∧ r.dnm = D ∧
+      r.sig12 = Complex.arg ⟨s1 * s2 + c1 * c2 * cos ω, √((c2 * sin ω) ^ 2 + N ^ 2)⟩ ∧ r.dnm = D ∧ (0 < c2 * sin ω →
       r.salp1 = c2 * sin ω / √((c2 * sin ω) ^ 2 + N ^ 2) ∧ r.calp1 = N / √((c2 * sin ω) ^ 2 + N ^ 2) ∧
-      r.salp2 = c1 * sin ω / √((c1 * sin ω) ^ 2 + M ^ 2) ∧ r.calp2 = M / √((c1 * sin ω) ^ 2 + M ^ 2) := by
+      r.salp2 = c1 * sin ω / √((c1 * sin ω) ^ 2 + M ^ 2) ∧ r.calp2 = M / √((c1 * sin ω) ^ 2 + M ^ 2)) := by
   intro r N M
   have uo := sin_sq_add_cos_sq ω
   have calp : (if 0 ≤ cos ω then s2 * c1 - c2 * s1 + c2 * s1 * (sin ω * sin ω) / (1 + cos ω)
@@ -48,8 +48,8 @@ theorem z6_start_short (g : Geodesic ℝ) (s1 c1 d1 s2 c2 d2 lam sl cl D ω : �
   obtain ⟨H, hH⟩ : ∃ H, H = √((c2 * sin ω) ^ 2 + N ^ 2) := ⟨_, rfl⟩
   obtain ⟨P, hP⟩ : ∃ P : Start ℝ × Array ℝ → Prop, P = fun r => 0 ≤ r.1.sig12 →
       (0 ≤ c2 * c1 + s2 * s1 ∧ s2 * c1 - c2 * s1 < 1 / 2 ∧ c2 * lam < 1 / 2) ∧ H < g.etol2 ∧
-      r.1.sig12 = Complex.arg ⟨s1 * s2 + c1 * c2 * cos ω, H⟩ ∧ r.1.dnm = D ∧ r.1.salp1 = c2 * sin ω / H ∧ r.1.calp1 = N / H ∧
-      r.1.salp2 = c1 * sin ω / √((c1 * sin ω) ^ 2 + M ^ 2) ∧ r.1.calp2 = M / √((c1 * sin ω) ^ 2 + M ^ 2) := ⟨_, rfl⟩
+      r.1.sig12 = Complex.arg ⟨s1 * s2 + c1 * c2 * cos ω, H⟩ ∧ r.1.dnm = D ∧ (0 < c2 * sin ω → r.1.salp1 = c2 * sin ω / H ∧ r.1.calp1 = N / H ∧
+      r.1.salp2 = c1 * sin ω / √((c1 * sin ω) ^ 2 + M ^ 2) ∧ r.1.calp2 = M / √((c1 * sin ω) ^ 2 + M ^ 2)) := ⟨_, rfl⟩
   have no (x y sa ca dnm : ℝ) (b : Array ℝ) :
       P (if ¬ x ≤ 0 then ({ sig12 := -1, salp1 := (norm2 x y).1, calp1 := (norm2 x y).2, salp2 := sa, calp2 := ca, dnm := dnm }, b)
         else ({ sig12 := -1, salp1 := 1, calp1 := 0, salp2 := sa, calp2 := ca, dnm := dnm }, b)) := by
@@ -65,10 +65,14 @@ theorem z6_start_short (g : Geodesic ℝ) (s1 c1 d1 s2 c2 d2 lam sl cl D ω : �
     by_cases sh : (0 ≤ c2 * c1 + s2 * s1 ∧ s2 * c1 - c2 * s1 < 1 / 2) ∧ c2 * lam < 1 / 2
     · simp only [sh, calp, calp', ← hH, and_self, true_and, ↓reduceIte]
       by_cases sm : H < g.etol2
-      · simp only [sm, not_le.mpr east, not_false_eq_true, ↓reduceIte]
+      · simp only [sm, ↓reduceIte]
         rw [hP]
-        intro _
-        refine ⟨⟨sh.1.1, sh.1.2, sh.2⟩, sm, rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> simp only [norm2, id_run, id_pure, num_hypot, num_div, ← hH]
+        split_ifs with no
+        · intro _
+          exact ⟨⟨sh.1.1, sh.1.2, sh.2⟩, sm, rfl, rfl, fun east => absurd east (not_lt.mpr no)⟩
+        · intro _
+          refine ⟨⟨sh.1.1, sh.1.2, sh.2⟩, sm, rfl, rfl, fun _ => ⟨?_, ?_, ?_, ?_⟩⟩ <;>
+            simp only [norm2, id_run, id_pure, num_hypot, num_div, ← hH]
       · simp only [sm, ↓reduceIte]
         clear hP
         repeat' first
@@ -89,7 +93,7 @@ theorem z6_solution_arc (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d s1 c1 s2 c2 x1
     (hd : (ang_diff lon1 lon2).1 = d) (hs : sin (|d| * (π / 180)) ≠ 0) (hp : far lat1 lat2 * south lat1 lat2 ≠ -90)
     (e1 : sincosdx (far lat1 lat2 * south lat1 lat2) = (x1, y1)) (e2 : sincosdx (near lat1 lat2 * south lat1 lat2) = (x2, y2))
     (n1 : norm2 (x1 * g.f1) y1 = (s1, c1)) (n2 : norm2 (x2 * g.f1) y2 = (s2, c2)) (m1 : max (tiny : ℝ) c1 = c1) (m2 : max (tiny : ℝ) c2 = c2)
-    (s10 : s1 < 0) (a1 : c2 = c1 → (if s2 < 0 then -|s1| else |s1|) = s2) (a2 : |s2| = -s1 → c1 = c2)
+    (off : ¬ (s1 = 0 ∧ (g.f ≤ 0 ∨ g.f * 180 ≤ 180 - |d|))) (a1 : c2 = c1 → (if s2 < 0 then -|s1| else |s1|) = s2) (a2 : |s2| = -s1 → c1 = c2)
     (short : (g.inverse_start s1 c1 √(1 + g.ep2 * (s1 * s1)) s2 c2 √(1 + g.ep2 * (s2 * s2)) (|d| * (π / 180)) (sin (|d| * (π / 180)))
       (cos (|d| * (π / 180))) #[0, 0, 0, 0, 0, 0, 0]).1.sig12 ≥ 0) :
     let st := g.inverse_start s1 c1 √(1 + g.ep2 * (s1 * s1)) s2 c2 √(1 + g.ep2 * (s2 * s2)) (|d| * (π / 180)) (sin (|d| * (π / 180)))
@@ -120,6 +124,8 @@ theorem z6_solution_arc (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d s1 c1 s2 c2 x1
   have mx' (x y : ℝ) : Num.max x y = max x y := rfl
   have c5 : ¬ (1 : ℝ) < 0 := by norm_num
   have c6 : (-1 : ℝ) < 0 := by norm_num
+  have h180 : (HD : ℝ) = 180 := by simp [HD]; norm_num
+  have off' := eq_false off
   intro st sol W
   have hst : st = g.inverse_start s1 c1 √(1 + g.ep2 * (s1 * s1)) s2 c2 √(1 + g.ep2 * (s2 * s2)) (|d| * (π / 180)) (sin (|d| * (π / 180)))
       (cos (|d| * (π / 180))) #[0, 0, 0, 0, 0, 0, 0] := rfl
@@ -139,7 +145,8 @@ theorem z6_solution_arc (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d s1 c1 s2 c2 x1
     simp only [id_run, id_pure, id_bind, w1, w2, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte, ad, lf1, lf2, ang_round_eq,
       isNeg, isNan, or_false, num_abs, num_lt, num_mul, c, zero_lit, one_lit, l4, c5, c6, decide_eq_true_eq, so, mul_zero, zero_mul, ab, sc, e1, e2,
           n1, n2,
-      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, s10.ne, and_false, false_and, not_false_eq_true,
+      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, off', h180, num_sub, sub_zero, num_ge, num_le,
+          ge_iff_le, true_and, and_false, false_and, not_false_eq_true,
       num_add, num_sqrt, sq', dg, z7] at hsol
     have pick : sol.s12 = st.1.sig12 * g.b * st.1.dnm ∧ sol.salp1 = st.1.salp2 * (if d < 0 then -1 else 1) ∧
         sol.calp1 = -(st.1.calp2 * south lat1 lat2) ∧ sol.salp2 = st.1.salp1 * (if d < 0 then -1 else 1) ∧ sol.calp2 =
@@ -172,7 +179,8 @@ theorem z6_solution_arc (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d s1 c1 s2 c2 x1
     simp only [id_run, id_pure, id_bind, w1, w2, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte, ad, lf1, lf2, ang_round_eq,
       isNeg, isNan, or_false, num_abs, num_lt, num_mul, c, zero_lit, one_lit, l4, c5, c6, decide_eq_true_eq, so, mul_zero, zero_mul, ab, sc, e1, e2,
           n1, n2,
-      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, s10.ne, and_false, false_and, not_false_eq_true,
+      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, off', h180, num_sub, sub_zero, num_ge, num_le,
+          ge_iff_le, true_and, and_false, false_and, not_false_eq_true,
       num_add, num_sqrt, sq', dg, z7] at hsol
     have pick : sol.s12 = st.1.sig12 * g.b * st.1.dnm ∧ sol.salp1 = st.1.salp1 * (if d < 0 then -1 else 1) ∧
         sol.calp1 = st.1.calp1 * south lat1 lat2 ∧ sol.salp2 = st.1.salp2 * (if d < 0 then -1 else 1) ∧ sol.calp2 = st.1.calp2 * south lat1 lat2 := by

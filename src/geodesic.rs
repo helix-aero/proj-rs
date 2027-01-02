@@ -1261,8 +1261,8 @@ impl Geodesic {
                     calp1 = (calp1a + calp1b) / 2.0;
                     norm2(&mut salp1, &mut calp1);
                     tripn = false;
-                    tripb = (salp1a - salp1).abs() + (calp1a - calp1) < TOLB
-                        || (salp1 - salp1b).abs() + (calp1 - calp1b) < TOLB;
+                    tripb = (salp1a - salp1).abs() + (calp1a - calp1).abs() < TOLB
+                        || (salp1 - salp1b).abs() + (calp1 - calp1b).abs() < TOLB;
                     numit += 1;
                 };
                 // verus-mirror:end geodesic_inverse_solution_loop
@@ -2408,7 +2408,7 @@ impl Polygon {
 }
 
 /// `DEG_TO_RAD` of PROJ.
-const DEG_TO_RAD: f64 = 0.017_453_292_519_943_296;
+const DEG_TO_RAD: f64 = std::f64::consts::PI / 180.0;
 
 /// Radians to degrees with PROJ's `DEG_TO_RAD`.
 pub(crate) fn degrees(radians: f64) -> f64 {

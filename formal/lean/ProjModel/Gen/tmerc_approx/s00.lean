@@ -91,7 +91,7 @@ deriving Inhabited
   let d := (x * (Num.sqrt con)) / self.k0
   let ds := d * d
   let phi_poly := (1385.0 : α) + (t2 * ((3633.0 : α) + (t2 * ((4095.0 : α) + ((1575.0 : α) * t2)))))
-  let phi_mid := (((61.0 : α) + (t2 * (((90.0 : α) - ((252.0 : α) * n)) + ((45.0 : α) * t2)))) + ((46.0 : α) * n)) - ((ds * (Gen.tmerc_approx.FC8 (α := α) : α)) * phi_poly)
+  let phi_mid := (((61.0 : α) + (t2 * (((90.0 : α) - ((252.0 : α) * n)) + (t2 * ((45.0 : α) - ((90.0 : α) * n)))))) + ((46.0 : α) * n)) - ((ds * (Gen.tmerc_approx.FC8 (α := α) : α)) * phi_poly)
   let phi_inner := (((5.0 : α) + (t2 * ((3.0 : α) - ((9.0 : α) * n)))) + (n * ((1.0 : α) - ((4.0 : α) * n)))) - ((ds * (Gen.tmerc_approx.FC6 (α := α) : α)) * phi_mid)
   phi := phi - (((((con * t) * ds) / ((1.0 : α) - self.es)) * (Gen.tmerc_approx.FC2 (α := α) : α)) * ((1.0 : α) - ((ds * (Gen.tmerc_approx.FC4 (α := α) : α)) * phi_inner)))
   let lam_poly := (61.0 : α) + (t2 * ((662.0 : α) + (t2 * ((1320.0 : α) + ((720.0 : α) * t2)))))

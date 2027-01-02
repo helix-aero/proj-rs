@@ -21,9 +21,15 @@ private theorem cauchy (a1 a2 a3 b1 b2 b3 : ℝ) :
     (a1 * b1 + a2 * b2 + a3 * b3) ^ 2 ≤ (a1 ^ 2 + a2 ^ 2 + a3 ^ 2) * (b1 ^ 2 + b2 ^ 2 + b3 ^ 2) := by
   nlinarith [sq_nonneg (a1 * b2 - a2 * b1), sq_nonneg (a1 * b3 - a3 * b1), sq_nonneg (a2 * b3 - a3 * b2)]
 
-/-- No place of a height is above the horizontal plane of another place of the same height, down to `a (1 - es)` under the ellipsoid. -/
-theorem z6_same_height (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 ≤ e.es) (h1 : e.es < 1) (lam phi lam' phi' z : ℝ)
-    (hz : -(e.a * (1 - e.es)) ≤ z) : rise lam phi (above e lam' phi' z) (above e lam phi z) ≤ 0 := by
+/-- The cosine of the angle between two verticals. -/
+noncomputable def turn (lam phi lam' phi' : ℝ) : ℝ := cos phi * cos lam * (cos phi' * cos lam') + cos phi * sin lam * (cos phi' * sin lam') +
+    sin phi * sin phi'
+
+/-- A place is under the horizontal plane of another place of the same height by the smallest radius of curvature times the versine of the angle of
+the verticals at least. -/
+theorem z6_same_height_turn (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 ≤ e.es) (h1 : e.es < 1) (lam phi lam' phi' z : ℝ) :
+    rise lam phi (above e lam' phi' z) (above e lam phi z) ≤ -((e.a * (1 - e.es) + z) * (1 - turn lam phi lam' phi')) := by
+  unfold turn
   have v2 := sq_sqrt (x3_e_w h0 h1 phi).le
   have v0 := sqrt_pos.mpr (x3_e_w h0 h1 phi)
   have w2 := sq_sqrt (x3_e_w h0 h1 phi').le
@@ -74,9 +80,6 @@ theorem z6_same_height (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 
     have : (v - (1 - E)) ^ 2 - (v ^ 2 / w - (1 - E)) * (w - (1 - E)) = (1 - E) * (v - w) ^ 2 / w := by field_simp; ring
     have : 0 ≤ (1 - E) * (v - w) ^ 2 / w := by positivity
     linarith
-  have K1 : c * c' * C + s * s' ≤ 1 := by
-    nlinarith [sq_nonneg (c * s' * C - c' * s), sq_nonneg (c * c' * C + s * s' - 1), mul_nonneg (sq_nonneg (c * s')) (sub_nonneg.mpr C1),
-      mul_nonneg (sq_nonneg (c * c')) (sub_nonneg.mpr C1)]
   have key : c * cos lam * ((a / w + z) * c' * cos lam' - (a / v + z) * c * cos lam) +
       c * sin lam * ((a / w + z) * c' * sin lam' - (a / v + z) * c * sin lam) +
       s * ((a / w * (1 - E) + z) * s' - (a / v * (1 - E) + z) * s) =
@@ -87,7 +90,8 @@ theorem z6_same_height (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 
     linear_combination (-(a / v + z) * c ^ 2) * l1 - r - z * p1
   rw [key]
   have := mul_nonneg ha.le (sub_nonneg.mpr T)
-  have := mul_nonneg (by linarith : 0 ≤ a * (1 - E) + z) (sub_nonneg.mpr K1)
+  have : c * cos lam * (c' * cos lam') + c * sin lam * (c' * sin lam') + s * s' = c * c' * C + s * s' := by rw [hC]; ring
+  rw [this]
   linarith
 
 /-- Two verticals make a cosine of at most 1. -/
@@ -99,6 +103,14 @@ private theorem verticals (lam phi lam' phi' : ℝ) :
     linear_combination cos b ^ 2 * sin_sq_add_cos_sq a + sin_sq_add_cos_sq b
   rw [u, u, one_mul] at h
   exact h
+
+/-- No place of a height is above the horizontal plane of another place of the same height, down to `a (1 - es)` under the ellipsoid. -/
+theorem z6_same_height (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 ≤ e.es) (h1 : e.es < 1) (lam phi lam' phi' z : ℝ)
+    (hz : -(e.a * (1 - e.es)) ≤ z) : rise lam phi (above e lam' phi' z) (above e lam phi z) ≤ 0 := by
+  have t := z6_same_height_turn e ha h0 h1 lam phi lam' phi' z
+  have := mul_nonneg (by linarith : 0 ≤ e.a * (1 - e.es) + z) (sub_nonneg.mpr (abs_le.mp (verticals lam phi lam' phi')).2)
+  unfold turn at t
+  linarith
 
 /-- A place of another height rises above the horizontal plane of a place by the difference of the heights at most. -/
 theorem z6_other_height (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 ≤ e.es) (h1 : e.es < 1) (lam phi h lam' phi' h' : ℝ)
@@ -219,90 +231,5 @@ theorem z6_foot (e : Gen.ellipsoid.Ellipsoid ℝ) (ha : 0 < e.a) (h0 : 0 ≤ e.e
       rw [← Nw]; linear_combination N ^ 2 * sin_sq_add_cos_sq phi
     linarith
   · rw [x3_e_above, e1, e2, ← hx, ← hy]
-
-private theorem earthlike {e : Gen.ellipsoid.Ellipsoid ℝ} (v : e.Valid) (h : e.es ≤ 1 / 100) : X3Bowring.Earthlike e := by
-  have f : 1 - e.es = (1 - e.f) ^ 2 := by rw [v.es_f]; ring
-  refine ⟨v.a, by rw [v.es]; exact sq_nonneg _, h, ?_, eq_one_div_of_mul_eq_one_left v.ra⟩
-  rw [f, sqrt_sq (by linarith [v.f1])]; ring
-
-/-- `nsper +ellipsoidal`, `0 ≤ es ≤ 1/100`, the eye and the place at the height 0 or above, whatever `+lon_0`, `+pm`, `+over` and `+lon_wrap`: the way back
-of a drawn place answers the place of a point `q` of the line of sight of the place, at the same height within `1e-7` m, with the height and the time exact.
-When `q` is not inside the ellipsoid and is off its axis, the longitude answered is the one of `q`, the latitude is within `es³ h² a / (a + h)³` rad of it, and
-if `q` and the place both see the eye at a height above their horizon of sine `k` or more, they are at most `(1e-7 + 4 es³ h² a / (a + h)²) / k` metres apart:
-there is no other place to answer. For `k = 0.01` and `h ≤ 10` km, 2 mm on the Earth. -/
-theorem z6_perspective_back (frame : Gen.engine.Frame ℝ) (h h0' : ℝ) (o : nsper.Perspective ℝ) (hb : nsper.Perspective.new frame h h0' = .ok o)
-    (v : frame.earth.Valid) (small : frame.earth.es ≤ 1 / 100) (hm : frame.to_meter * frame.fr_meter = 1) (hv : frame.vto_meter * frame.vfr_meter = 1)
-    (he : 0 ≤ h0' + h) (c d e : Gen.engine.Coord ℝ) (hz : 0 ≤ c.z) (lam phi : ℝ)
-    (hp : Gen.engine.prepare_forward frame c.x c.y = .ok (lam, phi)) (ok : o.forward c = .ok d) (back : o.inverse d = .ok e) :
-    ∃ (q : V) (lam' phi' found s : ℝ), q - above frame.earth lam phi c.z = s • (eyeOf o - above frame.earth lam phi c.z) ∧
-      Gen.engine.cartesian_to_geodetic frame.earth q.1 q.2.1 q.2.2 = (lam', phi', found) ∧ |found - c.z| < 1e-7 ∧
-      (e.x, e.y) = Gen.engine.finish_angular frame lam' phi' ∧ e.z = c.z ∧ e.t = c.t ∧
-      (¬ Inside frame.earth q → (q.1 ≠ 0 ∨ q.2.1 ≠ 0) → ∃ psi hq, q = above frame.earth lam' psi hq ∧ 0 ≤ hq ∧
-        |phi' - psi| ≤ frame.earth.es ^ 3 * hq ^ 2 * frame.earth.a / (frame.earth.a + hq) ^ 3 ∧
-        ∀ k, 0 < k → 2.0e-6 ≤ cos psi → k * √(apart (above frame.earth lam phi c.z) (eyeOf o)) ≤ rise lam phi (eyeOf o) (above frame.earth lam phi c.z) →
-          k * √(apart q (eyeOf o)) ≤ rise lam' psi (eyeOf o) q →
-          √(apart (above frame.earth lam phi c.z) q) ≤
-            (1e-7 + 4 * frame.earth.es ^ 3 * hq ^ 2 * frame.earth.a / (frame.earth.a + hq) ^ 2) / k) := by
-  have E := earthlike v small
-  have f1 : frame.earth.es < 1 := by linarith
-  obtain ⟨-, fr, -⟩ := x3_perspective_eye frame h h0' o hb
-  obtain ⟨-, unit, -, -⟩ := nsper.Perspective.pa_new_unit frame h h0' o hb
-  have oh : o.h = h := by
-    have hb' := hb
-    unfold nsper.Perspective.new at hb'
-    num_at hb'
-    split at hb'
-    · cases hb'
-    simp only [Except.ok.injEq] at hb'
-    rw [← hb']
-  have low := ((x3_perspective_drawn_iff frame h h0' o hb v.a E.es0 f1 (by rw [v.es_f]; ring) he c hz lam phi hp).mp ⟨d, ok⟩).1
-  have central := nsper.Perspective.pa_forward_central o unit (by rw [fr]; exact hm) c d lam phi (above frame.earth lam phi c.z).1
-    (above frame.earth lam phi c.z).2.1 (above frame.earth lam phi c.z).2.2 (by rw [fr]; exact hp) (by rw [fr]; rfl) ok
-  simp only at central
-  have zt : frame.vto_meter * d.z - frame.z0 = c.z ∧ d.t = c.t := by
-    have ok' := ok
-    unfold nsper.Perspective.forward at ok'
-    rw [fr] at ok'
-    simp only [hp] at ok'
-    num_at ok'
-    split at ok'
-    · cases ok'
-    simp only [Except.ok.injEq] at ok'
-    rw [← ok']
-    exact ⟨by linear_combination (c.z + frame.z0) * hv, rfl⟩
-  have ray := nsper.Perspective.pa_inverse_on_ray o d e back
-  simp only [fr] at ray central
-  rw [zt.1, zt.2] at ray
-  obtain ⟨along, lam', phi', found, cart, near, out, ez, -, et⟩ := ray
-  obtain ⟨c1, c2, c3⟩ := central (by unfold level at low; rw [oh]; exact low.ne)
-  rw [c1, c2, c3] at cart
-  generalize o.h / (o.h - (((above frame.earth lam phi c.z).1 - Rs.idx o.origin 0) * o.cos_phi0 +
-    ((above frame.earth lam phi c.z).2.2 - Rs.idx o.origin 2) * o.sin_phi0)) = m at *
-  obtain ⟨q, hq⟩ : ∃ q : V, q = above frame.earth lam phi c.z + (1 - along * m) • (eyeOf o - above frame.earth lam phi c.z) := ⟨_, rfl⟩
-  have q1 : q.1 = Rs.idx o.viewpoint 0 + along * (Rs.idx o.viewpoint 0 + m * ((above frame.earth lam phi c.z).1 - Rs.idx o.viewpoint 0) - Rs.idx o.viewpoint 0) := by
-    rw [hq]; simp only [eyeOf, Prod.fst_add, Prod.smul_fst, Prod.fst_sub, smul_eq_mul]; ring
-  have q2 : q.2.1 = Rs.idx o.viewpoint 1 + along * (Rs.idx o.viewpoint 1 + m * ((above frame.earth lam phi c.z).2.1 - Rs.idx o.viewpoint 1) - Rs.idx o.viewpoint 1) := by
-    rw [hq]; simp only [eyeOf, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Prod.fst_sub, Prod.snd_sub, smul_eq_mul]; ring
-  have q3 : q.2.2 = Rs.idx o.viewpoint 2 + along * (Rs.idx o.viewpoint 2 + m * ((above frame.earth lam phi c.z).2.2 - Rs.idx o.viewpoint 2) - Rs.idx o.viewpoint 2) := by
-    rw [hq]; simp only [eyeOf, Prod.snd_add, Prod.smul_snd, Prod.snd_sub, smul_eq_mul]; ring
-  rw [← q1, ← q2, ← q3] at cart
-  have line : q - above frame.earth lam phi c.z = (1 - along * m) • (eyeOf o - above frame.earth lam phi c.z) := by rw [hq, add_sub_cancel_left]
-  refine ⟨q, lam', phi', found, _, line, cart, near, out, ez, et, fun outside axis => ?_⟩
-  obtain ⟨l, psi, H, l1, l2, p1, H0, foot⟩ := z6_foot frame.earth v.a E.es0 (by linarith) q outside axis
-  have b := X3Bowring.x3_cart_any_height frame.earth E l psi H l1 l2 p1 (by linarith [v.a])
-  simp only at b
-  rw [show Gen.engine.geodetic_to_cartesian frame.earth l psi H = q from foot.symm, cart] at b
-  obtain ⟨b1, b2, b3⟩ := b
-  simp only at b1 b2 b3
-  subst b1
-  refine ⟨psi, H, foot, H0, b2, fun k k0 away s1 s2 => ?_⟩
-  have deep : ∀ t, 0 ≤ t → -(frame.earth.a * (1 - frame.earth.es)) ≤ t := fun t t0 => by nlinarith [v.a]
-  rw [foot] at line s2 ⊢
-  refine (z6_one_sight frame.earth v.a E.es0 f1 lam phi c.z lam' psi H _ k (eyeOf o) (deep _ hz) (deep _ H0) k0 line s1 s2).trans ?_
-  gcongr
-  have b3 := b3 away
-  have t := abs_sub_le H found c.z
-  rw [abs_sub_comm H found] at t
-  linarith
 
 end ProjModel.X3Eye

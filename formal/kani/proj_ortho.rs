@@ -38,9 +38,7 @@ kernels_never_panic! {
 }
 
 kernels_never_panic! {
-    #[kani::stub(adjlon, crate::kani_support::any_of_one)]
-    #[kani::stub(f64::sqrt, crate::kani_support::any_of_one)]
-    #[kani::unwind(21)]
+    #[kani::unwind(4)]
     ortho_oblique_inverse_never_panics_every_f64 => any_inverse(&Ortho {
         mode: Mode::Oblique,
         ..kani::any()

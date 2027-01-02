@@ -48,7 +48,7 @@ theorem z6_start_east (g : Geodesic ℝ) (s1 c1 d1 s2 c2 d2 lam sl cl : ℝ) {c 
 
 noncomputable section
 
-/-- What the rounds of the solver leave. -/
+/-- What the rounds of the solver leave, with the two ends of the last bracket of azimuths. -/
 structure Rounds where
   lam : Lambda ℝ
   salp1 : ℝ
@@ -56,6 +56,10 @@ structure Rounds where
   ca : Array ℝ
   numit : ℤ
   tripb : Bool
+  salp1a : ℝ
+  calp1a : ℝ
+  salp1b : ℝ
+  calp1b : ℝ
 
 /-- The rounds of `inverse_solution`, from a first azimuth. -/
 def rounds (self : Geodesic ℝ) (sbet1 cbet1 dn1 sbet2 cbet2 dn2 slam12 clam12 salp1' calp1' : ℝ) (ca' : Array ℝ) : Rounds := Id.run do
@@ -110,10 +114,11 @@ def rounds (self : Geodesic ℝ) (sbet1 cbet1 dn1 sbet2 cbet2 dn2 slam12 clam12 
     salp1 := t'21
     calp1 := t'22
     tripn := false
-    tripb := (decide (((Num.abs (salp1a - salp1)) + (calp1a - calp1)) < (Gen.geodesic.TOLB (α := ℝ) : ℝ))) ||
-        (decide (((Num.abs (salp1 - salp1b)) + (calp1 - calp1b)) < (Gen.geodesic.TOLB (α := ℝ) : ℝ)))
+    tripb := (decide (((Num.abs (salp1a - salp1)) + (Num.abs (calp1a - calp1))) < (Gen.geodesic.TOLB (α := ℝ) : ℝ))) ||
+        (decide (((Num.abs (salp1 - salp1b)) + (Num.abs (calp1 - calp1b))) < (Gen.geodesic.TOLB (α := ℝ) : ℝ)))
     numit := numit + (1 : Int)
-  return { lam := t'14, salp1 := salp1, calp1 := calp1, ca := ca, numit := numit, tripb := tripb }
+  return { lam := t'14, salp1 := salp1, calp1 := calp1, ca := ca, numit := numit, tripb := tripb,
+           salp1a := salp1a, calp1a := calp1a, salp1b := salp1b, calp1b := calp1b }
 
 end
 

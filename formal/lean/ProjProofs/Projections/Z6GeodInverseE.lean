@@ -124,13 +124,13 @@ theorem Link.signs {f sb1 cb1 sa1 ca1 sb2 cb2 sa2 ca2 s L σ w : ℝ} (h : Link 
   · simpa using k
   · simpa using k.west
 
-/-- The frame of the solver: the farther place in the south, both off the poles. -/
+/-- The frame of the solver: the farther place in the south, or on the equator, both off the poles. -/
 theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 1 / 100) (lat1 lat2 : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) :
+    :
     farS g lat1 lat2 = south lat1 lat2 * sinReduced (1 - f) (far lat1 lat2) ∧ farC g lat1 lat2 = cosReduced (1 - f) (far lat1 lat2) ∧
       nearS g lat1 lat2 = south lat1 lat2 * sinReduced (1 - f) (near lat1 lat2) ∧ nearC g lat1 lat2 = cosReduced (1 - f) (near lat1 lat2) ∧
-      farS g lat1 lat2 < 0 ∧ 0 < farC g lat1 lat2 ∧ 0 < nearC g lat1 lat2 ∧ farC g lat1 lat2 ^ 2 + farS g lat1 lat2 ^ 2 = 1 ∧
+      farS g lat1 lat2 ≤ 0 ∧ 0 < farC g lat1 lat2 ∧ 0 < nearC g lat1 lat2 ∧ farC g lat1 lat2 ^ 2 + farS g lat1 lat2 ^ 2 = 1 ∧
       nearC g lat1 lat2 ^ 2 + nearS g lat1 lat2 ^ 2 = 1 ∧ |nearS g lat1 lat2| ≤ -farS g lat1 lat2 ∧ far lat1 lat2 * south lat1 lat2 ≠ -90 ∧
       norm2 (sin (far lat1 lat2 * south lat1 lat2 * (π / 180)) * g.f1) (cos (far lat1 lat2 * south lat1 lat2 * (π / 180))) =
           (farS g lat1 lat2, farC g lat1 lat2) ∧
@@ -138,7 +138,8 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
         (nearS g lat1 lat2, nearC g lat1 lat2) ∧ max (tiny : ℝ) (farC g lat1 lat2) = farC g lat1 lat2 ∧ max (tiny : ℝ) (nearC g lat1 lat2) =
             nearC g lat1 lat2 ∧
       (nearC g lat1 lat2 = farC g lat1 lat2 → (if nearS g lat1 lat2 < 0 then -|farS g lat1 lat2| else |farS g lat1 lat2|) = nearS g lat1 lat2) ∧
-      (|nearS g lat1 lat2| = -farS g lat1 lat2 → farC g lat1 lat2 = nearC g lat1 lat2) := by
+      (|nearS g lat1 lat2| = -farS g lat1 lat2 → farC g lat1 lat2 = nearC g lat1 lat2) ∧
+      (¬ (lat1 = 0 ∧ lat2 = 0) → farS g lat1 lat2 < 0) := by
   have g0 : 0 < 1 - f := by linarith [(abs_le.mp hf).2]
   have t0 : (0 : ℝ) < tiny := by
     unfold tiny
@@ -150,7 +151,7 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
   have F90 : |far lat1 lat2| ≤ 90 := by rcases hff with h | h <;> rw [h] <;> assumption
   have cF : (tiny : ℝ) ≤ cosReduced (1 - f) (far lat1 lat2) := by rcases hff with h | h <;> rw [h] <;> assumption
   have cN : (tiny : ℝ) ≤ cosReduced (1 - f) (near lat1 lat2) := by rcases hnn with h | h <;> rw [h] <;> assumption
-  have f0 : far lat1 lat2 ≠ 0 := by
+  have f0 (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) : far lat1 lat2 ≠ 0 := by
     intro z
     rw [z, abs_zero] at nf
     have nz := abs_eq_zero.mp (le_antisymm nf (abs_nonneg _))
@@ -173,10 +174,16 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
     unfold cosReduced at this
     by_contra z
     exact absurd this (not_lt.mpr (div_nonpos_of_nonpos_of_nonneg (not_lt.mp z) (sqrt_nonneg _)))
-  have sF : σ * sinReduced (1 - f) (far lat1 lat2) < 0 := by
+  have sF : σ * sinReduced (1 - f) (far lat1 lat2) ≤ 0 := by
     rw [← rF1, fn]
     unfold sinReduced
-    have p1 := abs_pos.mpr f0
+    have p0 := abs_nonneg (far lat1 lat2)
+    refine div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos g0.le ?_) (sqrt_nonneg _)
+    exact sin_nonpos_of_nonpos_of_neg_pi_le (by nlinarith) (by nlinarith [pi_pos])
+  have sN (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) : σ * sinReduced (1 - f) (far lat1 lat2) < 0 := by
+    rw [← rF1, fn]
+    unfold sinReduced
+    have p1 := abs_pos.mpr (f0 hne)
     have : sin (-|far lat1 lat2| * (π / 180)) < 0 := sin_neg_of_neg_of_neg_pi_lt (by nlinarith) (by nlinarith [pi_pos])
     refine div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg g0 this) (sqrt_pos.mpr ?_)
     have := sq_pos_of_neg (mul_neg_of_pos_of_neg g0 this)
@@ -185,7 +192,7 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
   have C1 : farC g lat1 lat2 = cosReduced (1 - f) (far lat1 lat2) := by unfold farC; rw [hf1]
   have S2 : nearS g lat1 lat2 = σ * sinReduced (1 - f) (near lat1 lat2) := by unfold nearS; rw [hf1, hσ]
   have C2 : nearC g lat1 lat2 = cosReduced (1 - f) (near lat1 lat2) := by unfold nearC; rw [hf1]
-  rw [← S1] at sF
+  rw [← S1] at sF sN
   rw [← C1] at cF uF rF2
   rw [← C2] at cN uN rN2
   rw [← S1] at rF1
@@ -193,7 +200,7 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
   have u1 : farC g lat1 lat2 ^ 2 + farS g lat1 lat2 ^ 2 = 1 := by rw [S1, mul_pow, σσ, one_mul]; exact uF
   have u2 : nearC g lat1 lat2 ^ 2 + nearS g lat1 lat2 ^ 2 = 1 := by rw [S2, mul_pow, σσ, one_mul]; exact uN
   have le : |nearS g lat1 lat2| ≤ -farS g lat1 lat2 := by
-    rw [← abs_of_neg sF, S1, S2, abs_mul, abs_mul, σa, one_mul, one_mul]; exact ordr
+    rw [← abs_of_nonpos sF, S1, S2, abs_mul, abs_mul, σa, one_mul, one_mul]; exact ordr
   have p1 := lt_of_lt_of_le t0 cF
   have p2 := lt_of_lt_of_le t0 cN
   have hp : far lat1 lat2 * south lat1 lat2 ≠ -90 := by
@@ -205,7 +212,7 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
   rw [← hσ]
   refine ⟨S1, C1, S2, C2, sF, p1, p2, u1, u2, le, by rw [hσ]; exact hp, by rw [z6_reduced_norm, hf1, rF1, rF2], by
       rw [z6_reduced_norm, hf1, rN1, rN2],
-    max_eq_right cF, max_eq_right cN, fun c => ?_, fun c => ?_⟩
+    max_eq_right cF, max_eq_right cN, fun c => ?_, fun c => ?_, sN⟩
   · have e : |nearS g lat1 lat2| = |farS g lat1 lat2| := (sq_eq_sq_iff_abs_eq_abs _ _).mp (by rw [c] at u2; linarith)
     rw [← e]; split_ifs with w
     · rw [abs_of_neg w, neg_neg]
@@ -214,27 +221,34 @@ theorem z6_frame (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 
     exact (pow_left_inj₀ p1.le p2.le two_ne_zero).mp (by linarith)
 
 set_option maxHeartbeats 1000000 in
-/-- **What `inverse_solution` answers is an arc of geodesic**, by the series of the program: for two places off the poles, not both on the equator,
-whose longitudes differ by `d` degrees, `d` neither 0 nor 180, when the solver does not take the line for a short one. Its azimuth at the first
-place, its length and its azimuth at the second place belong to one arc, that goes from the first latitude exactly to the second, and whose
-difference of longitude is `d` plus what the answer `missed`. And `missed` is under `8 * 2^-52` rad, unless the solver gave up. -/
+/-- **What `inverse_solution` answers is an arc of geodesic**, by the series of the program: for two places off the poles, both on the equator only
+if the solver does not go along it and does not end due east, whose longitudes differ by `d` degrees, `d` neither 0 nor 180, when the solver does
+not take the line for a short one. Its azimuth at the first place, its length and its azimuth at the second place belong to one arc, that goes from
+the first latitude exactly to the second, and whose difference of longitude is `d` plus what the answer `missed`. And `missed` is under `8 * 2^-52`
+rad, unless the solver gave up. -/
 theorem z6_solution_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 lat2 lon2 d : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| < 180) (long : ¬ ShortLine g lat1 lat2 d) :
+    (hne : lat1 = 0 ∧ lat2 = 0 → ¬ (f ≤ 0 ∨ f * 180 ≤ 180 - |d|) ∧ (solved g lat1 lat2 d).calp1 ≠ 0) (hd : (ang_diff lon1 lon2).1 = d)
+    (d0 : d ≠ 0) (d1 : |d| < 180) (long : ¬ ShortLine g lat1 lat2 d) :
     let sol := g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ))
     Link f (sinReduced (1 - f) lat1) (cosReduced (1 - f) lat1) sol.salp1 sol.calp1 (sinReduced (1 - f) lat2)
         (cosReduced (1 - f) lat2) sol.salp2 sol.calp2
         (sol.s12 / (a * (1 - f))) ((|d| * (π / 180) + missed g lat1 lon1 lat2 lon2) * (if d < 0 then -1 else 1)) ∧
-      0 ≤ sol.s12 ∧ (|missed g lat1 lon1 lat2 lon2| < 8 * 2 ^ (-52 : ℤ) ∨ GaveUp g lat1 lat2 d) := by
+      0 ≤ sol.s12 ∧ (|missed g lat1 lon1 lat2 lon2| < 8 * 2 ^ (-52 : ℤ) ∨ GaveUp g lat1 lat2 d) ∧
+      missed g lat1 lon1 lat2 lon2 = (solved g lat1 lat2 d).lam.lam12 := by
   intro sol
   have g0 : 0 < 1 - f := by linarith [(abs_le.mp hf).2]
   have dg : (0 : ℝ) < π / 180 := by positivity
   have hs : 0 < sin (|d| * (π / 180)) := sin_pos_of_pos_of_lt_pi (mul_pos (abs_pos.mpr d0) dg) (by nlinarith)
-  obtain ⟨S1, C1, S2, C2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2 hne
+  obtain ⟨S1, C1, S2, C2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2, neg⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2
   obtain ⟨σs, -, -⟩ := z6_south_sign lat1 lat2
+  have off : ¬ (farS g lat1 lat2 = 0 ∧ (g.f ≤ 0 ∨ g.f * 180 ≤ 180 - |d|)) := by
+    rw [hg.flat]
+    rintro ⟨z, y⟩
+    exact (hne (by by_contra q; exact (neg q).ne z)).1 y
   obtain ⟨q1, q2, q3⟩ := z6_solution_rounds g lat1 lon1 lat2 lon2 d (farS g lat1 lat2) (farC g lat1 lat2) (nearS g lat1 lat2)
       (nearC g lat1 lat2) _ _ _ _
-    h1 h2 hd hs.ne' hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 sF a1 a2 long
+    h1 h2 hd hs.ne' hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 off a1 a2 long
   obtain ⟨σ, hσ⟩ : ∃ σ, σ = south lat1 lat2 := ⟨_, rfl⟩
   rw [← hσ] at σs S1 S2
   have σσ : σ ^ 2 = 1 := by rcases σs with h | h <;> rw [h] <;> norm_num
@@ -249,15 +263,16 @@ theorem z6_solution_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 
     _ = (solved g lat1 lat2 d).lam.calp2 * _ at q3
   change (begun g lat1 lat2 d).2.size = 7 ∧ 0 < (begun g lat1 lat2 d).1.salp1 ∧ (begun g lat1 lat2 d).1.salp1 ^ 2 +
       (begun g lat1 lat2 d).1.calp1 ^ 2 = 1 at east
-  have lk := fun (sa ca : ℝ) (sl : Slope) (c : Array ℝ) (s0 : 0 < sa) (o : sa ^ 2 + ca ^ 2 = 1) (hc : c.size = 7) =>
+  have lk := fun (sa ca : ℝ) (sl : Slope) (c : Array ℝ) (nz : farS g lat1 lat2 ≠ 0 ∨ ca ≠ 0) (s0 : 0 < sa) (o : sa ^ 2 + ca ^ 2 = 1)
+      (hc : c.size = 7) =>
     z6_lambda_link g a f hg hf (farS g lat1 lat2) (farC g lat1 lat2) (nearS g lat1 lat2) (nearC g lat1 lat2)
       √(1 + g.ep2 * (farS g lat1 lat2 * farS g lat1 lat2)) √(1 + g.ep2 * (nearS g lat1 lat2 * nearS g lat1 lat2)) sa ca
-          (|d| * (π / 180)) sl c hc sF p1 p2 u1 u2
+          (|d| * (π / 180)) sl c hc sF nz p1 p2 u1 u2
       le s0 o
   have fin := z6_rounds_end g (farS g lat1 lat2) (farC g lat1 lat2) √(1 + g.ep2 * (farS g lat1 lat2 * farS g lat1 lat2)) (nearS g lat1 lat2)
     (nearC g lat1 lat2) √(1 + g.ep2 * (nearS g lat1 lat2 * nearS g lat1 lat2)) (sin (|d| * (π / 180)))
         (cos (|d| * (π / 180))) _ _ east.1 east.2.1 east.2.2
-    (fun sa ca sl c s0 o hc => (lk sa ca sl c s0 o hc).1)
+    (fun sa ca sl c s0 o hc => z6_lambda_size g a f hg _ _ _ _ _ _ _ _ _ _ sl hc)
   change 0 < (solved g lat1 lat2 d).salp1 ∧ (solved g lat1 lat2 d).salp1 ^ 2 + (solved g lat1 lat2 d).calp1 ^ 2 = 1 ∧
       (solved g lat1 lat2 d).ca.size = 7 ∧
     (∃ (slope : Slope) (c' : Array ℝ), c'.size = 7 ∧ (solved g lat1 lat2 d).lam = (g.lambda12 (farS g lat1 lat2) (farC g lat1 lat2)
@@ -266,7 +281,11 @@ theorem z6_solution_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 
       (solved g lat1 lat2 d).salp1 (solved g lat1 lat2 d).calp1 (sin (|d| * (π / 180))) (cos (|d| * (π / 180))) slope c').1) ∧
     (|(solved g lat1 lat2 d).lam.lam12| < 8 * 2 ^ (-52 : ℤ) ∨ GaveUp g lat1 lat2 d) at fin
   obtain ⟨r1, r2, r3, ⟨sl, c', r4, r5⟩, r6⟩ := fin
-  obtain ⟨-, v1, v2⟩ := lk _ _ sl c' r1 r2 r4
+  have nz : farS g lat1 lat2 ≠ 0 ∨ (solved g lat1 lat2 d).calp1 ≠ 0 := by
+    by_cases q : lat1 = 0 ∧ lat2 = 0
+    · exact Or.inr (hne q).2
+    · exact Or.inl (neg q).ne
+  obtain ⟨-, v1, v2⟩ := lk _ _ sl c' nz r1 r2 r4
   rw [← r5] at v1 v2
   obtain ⟨v3, far0⟩ := v2 (farC g lat1 lat2, nearC g lat1 lat2) _ r3
   have W1 : (if d < 0 then (-1 : ℝ) else 1) = 1 ∨ (if d < 0 then (-1 : ℝ) else 1) = -1 := by split_ifs <;> simp
@@ -289,7 +308,7 @@ theorem z6_solution_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 
     · obtain ⟨z1, z2, -, -⟩ := q3 c
       rw [if_neg c, if_neg c, z1, z2, ← hσ, abs_mul, W2, mul_one, abs_of_pos r1]
       rw [show (solved g lat1 lat2 d).calp1 * σ * σ = (solved g lat1 lat2 d).calp1 by linear_combination (solved g lat1 lat2 d).calp1 * σσ]
-  rw [miss]
+  rw [and_congr_right_iff.mpr fun _ => and_congr_right_iff.mpr fun _ => and_iff_left miss, miss]
   have s0 : 0 ≤ sol.s12 := by
     simp only [sol]; rw [q1]; exact mul_nonneg far0 (by rw [hg.polar]; exact (mul_pos ha g0).le)
   refine ⟨?_, s0, r6⟩
@@ -309,14 +328,16 @@ theorem z6_solution_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 
     rw [fe, ne] at v4
     exact v4
 
-/-- **The inverse problem, then the direct one.** On every ellipsoid with `|f| ≤ 1/100`, oblate or prolate, for two places off the poles, not both
-on the equator, whose longitudes differ by `d` degrees, `d` neither 0 nor 180, when the solver does not take the line for a short one: with `(s,
-az)` the answer of `inverse`, `direct` from the first place answers the second latitude within `245 |n|^7` rad and, when its cosine is `25000 |n|^7`
-or more, the second longitude, by whole turns, within `|missed| + 250 |n|^7 / cos` rad (`n = f / (2 - f)`; `n^7` is `4e-20` on the Earth). `missed`
-is one evaluation of `lambda12` at the azimuth answered, and is under `8 * 2^-52`, that is `1.8e-15`, unless the solver gave up. -/
+/-- **The inverse problem, then the direct one.** On every ellipsoid with `|f| ≤ 1/100`, oblate or prolate, for two places off the poles, both on
+the equator only if the solver does not go along it and does not end due east, whose longitudes differ by `d` degrees, `d` neither 0 nor 180, when
+the solver does not take the line for a short one: with `(s, az)` the answer of `inverse`, `direct` from the first place answers the second latitude
+within `245 |n|^7` rad and, when its cosine is `25000 |n|^7` or more, the second longitude, by whole turns, within `|missed| + 250 |n|^7 / cos` rad
+(`n = f / (2 - f)`; `n^7` is `4e-20` on the Earth). `missed` is one evaluation of `lambda12` at the azimuth answered, and is under `8 * 2^-52`, that
+is `1.8e-15`, unless the solver gave up. -/
 theorem z6_geodesic_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 lat2 lon2 d : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| < 180) (long : ¬ ShortLine g lat1 lat2 d)
+    (hne : lat1 = 0 ∧ lat2 = 0 → ¬ (f ≤ 0 ∨ f * 180 ≤ 180 - |d|) ∧ (solved g lat1 lat2 d).calp1 ≠ 0) (hd : (ang_diff lon1 lon2).1 = d)
+    (d0 : d ≠ 0) (d1 : |d| < 180) (long : ¬ ShortLine g lat1 lat2 d)
     (s az la lo : ℝ) (there : g.inverse lat1 lon1 lat2 lon2 = (s, az)) (again : g.direct lat1 lon1 az s = (la, lo)) :
     |(la - lat2) * (π / 180)| ≤ 245 * |f / (2 - f)| ^ 7 ∧
       (25000 * |f / (2 - f)| ^ 7 ≤ cos (lat2 * (π / 180)) → ∃ k : ℤ,
@@ -326,7 +347,7 @@ theorem z6_geodesic_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a
   have t0 : (0 : ℝ) < tiny := by
     unfold tiny
     exact sqrt_pos.mpr (by set_option exponentiation.threshold 400 in norm_num [num_ofScientific])
-  obtain ⟨lk, -, out⟩ := z6_solution_link g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hne hd d0 d1 long
+  obtain ⟨lk, -, out, -⟩ := z6_solution_link g a f hg ha hf lat1 lon1 lat2 lon2 d h1 h2 c1 c2 hne hd d0 d1 long
   have u := lk.unit (x3_d_reduced_one g0.ne') (lt_of_lt_of_le t0 c1)
   obtain ⟨sol, hsol⟩ : ∃ sol, sol = g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ)) := ⟨_, rfl⟩
   have e : g.inverse lat1 lon1 lat2 lon2 = (sol.s12, atan2dx sol.salp1 sol.calp1) := by rw [hsol]; rfl

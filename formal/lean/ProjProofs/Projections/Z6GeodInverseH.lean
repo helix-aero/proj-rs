@@ -15,14 +15,14 @@ theorem z6_flat_third {f : ℝ} (hf : |f| ≤ 1 / 100) : |f| ≤ 201 / 100 * |f 
   rw [abs_div, abs_of_pos (show 0 < 2 - f by linarith), mul_div_assoc', le_div_iff₀ (by linarith)]
   nlinarith [abs_nonneg f]
 
-set_option maxHeartbeats 1000000 in
-/-- **The short line of `inverse_start`**, when the longitudes differ by 178 degrees at most: the azimuths it answers are those of an arc of
-geodesic between the two latitudes, its length is that of the arc within `3e-14 |f| + |n|^7` half-axes, and the difference of longitude is the one
-asked, as near once multiplied by the cosine of the second reduced latitude. The solver takes this way only under `7e-8` rad of arc, half a metre on
-the Earth. -/
+set_option maxHeartbeats 3000000 in
+/-- **The short line of `inverse_start`**, when the longitudes differ by `180 (1 - 1e-16)` degrees at most: the azimuths it answers are those of an
+arc of geodesic between the two latitudes, its length is that of the arc within `3e-14 |f| + |n|^7` half-axes, and the difference of longitude is
+the one asked, as near once multiplied by the cosine of the second reduced latitude. The solver takes this way only under `7e-8` rad of arc, half a
+metre on the Earth. -/
 theorem z6_short_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.etol2 ≤ 7e-8) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 lat2 lon2 d : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| ≤ 178) (short : ShortLine g lat1 lat2 d) :
+    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| ≤ 180 * (1 - 1e-16)) (short : ShortLine g lat1 lat2 d) :
     let sol := g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ))
     0 ≤ sol.s12 ∧ ∃ s' L', Link f (sinReduced (1 - f) lat1) (cosReduced (1 - f) lat1) sol.salp1 sol.calp1 (sinReduced (1 - f) lat2)
         (cosReduced (1 - f) lat2)
@@ -34,10 +34,11 @@ theorem z6_short_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.e
   have dg : (0 : ℝ) < π / 180 := by positivity
   have dpos := abs_pos.mpr d0
   have hs : 0 < sin (|d| * (π / 180)) := sin_pos_of_pos_of_lt_pi (mul_pos dpos dg) (by nlinarith [pi_pos])
-  obtain ⟨S1, C1, S2, C2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2 hne
+  obtain ⟨S1, C1, S2, C2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2, neg⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2
+  have sF := neg hne
   obtain ⟨σs, -, -⟩ := z6_south_sign lat1 lat2
   obtain ⟨q1, q2, q3⟩ := z6_solution_arc g lat1 lon1 lat2 lon2 d (farS g lat1 lat2) (farC g lat1 lat2) (nearS g lat1 lat2) (nearC g lat1 lat2) _ _ _ _
-    h1 h2 hd hs.ne' hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 sF a1 a2 short
+    h1 h2 hd hs.ne' hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 (fun q => sF.ne q.1) a1 a2 short
   change _ = (begun g lat1 lat2 d).1.sig12 * g.b * (begun g lat1 lat2 d).1.dnm at q1
   change _ → _ = (begun g lat1 lat2 d).1.salp2 * _ ∧ _ = -((begun g lat1 lat2 d).1.calp2 * _) ∧ _ = (begun g lat1 lat2 d).1.salp1 * _ ∧
     _ = -((begun g lat1 lat2 d).1.calp1 * _) at q2
@@ -80,18 +81,14 @@ theorem z6_short_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.e
   obtain ⟨ω, hω⟩ : ∃ ω, ω = |d| * (π / 180) / (g.f1 * D) := ⟨_, rfl⟩
   have hω' : (1 - f) * D * ω = |d| * (π / 180) := by rw [hω, hg.axes]; exact mul_div_cancel₀ _ Dpos.ne'
   have o0 : 0 < ω := by rw [hω, hg.axes]; positivity
-  have o1 : ω < π := by
-    rw [hω, hg.axes, div_lt_iff₀ Dpos]
-    nlinarith [pi_pos]
-  have so := sin_pos_of_pos_of_lt_pi o0 o1
   have st := z6_start_short g S C √(1 + g.ep2 * (S * S)) S' C' √(1 + g.ep2 * (S' * S')) (|d| * (π / 180)) (sin (|d| * (π / 180)))
       (cos (|d| * (π / 180)))
-    D ω #[0, 0, 0, 0, 0, 0, 0] hD hω (mul_pos cN so)
+    D ω #[0, 0, 0, 0, 0, 0, 0] hD hω
   have same : g.inverse_start S C √(1 + g.ep2 * (S * S)) S' C' √(1 + g.ep2 * (S' * S')) (|d| * (π / 180)) (sin (|d| * (π / 180)))
       (cos (|d| * (π / 180)))
     #[0, 0, 0, 0, 0, 0, 0] = begun g lat1 lat2 d := by rw [hS, hC, hS', hC']; rfl
   simp only [same] at st
-  obtain ⟨⟨z1, z2, z3⟩, z4, z5, z6, z7, z8, z9, z10⟩ := st short
+  obtain ⟨⟨z1, z2, z3⟩, z4, z5, z6, zz⟩ := st short
   rw [← hS] at sF
   rw [← hS, ← hC] at u1
   rw [← hS', ← hC'] at u2
@@ -111,6 +108,8 @@ theorem z6_short_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.e
     rw [hH]; congr 1
     linear_combination (C ^ 2 * S' ^ 2 - S ^ 2 * C' ^ 2) * uo + sin ω ^ 2 * (-C ^ 2 * u2 + C' ^ 2 * u1)
   have H0 : 0 ≤ H := by rw [hH]; exact sqrt_nonneg _
+  rw [← hH] at z4 z5 zz
+  have H7 : H ≤ 7e-8 := z4.le.trans et
   have Z0 : 7 / 10 ≤ Z := by
     have b1 : 0 ≤ S' * C - C' * S := by
       have := mul_le_mul le cFN cF.le (by linarith)
@@ -129,10 +128,66 @@ theorem z6_short_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.e
       mul_le_mul (mul_le_mul_of_nonneg_right cFN cN.le) (by linarith) (by linarith [cos_le_one ω]) (by positivity)
     rw [hZ]
     linarith
-  rw [← hH] at z4 z5 z7 z8
+  have o1 : ω < π := by
+    rcases le_or_gt (cos ω) 0 with q | q
+    · have CH : C' ^ 2 ≤ H ^ 2 := by
+        have a1 : Z ≤ S * S' := by rw [hZ]; linarith [mul_nonpos_of_nonneg_of_nonpos (mul_pos cF cN).le q]
+        have a2 : Z ^ 2 ≤ S' ^ 2 := by
+          have : Z ^ 2 ≤ (S * S') ^ 2 := by gcongr
+          rw [mul_pow] at this
+          have q : S ^ 2 * S' ^ 2 = S' ^ 2 - C ^ 2 * S' ^ 2 := by linear_combination S' ^ 2 * u1
+          linarith [mul_nonneg (sq_nonneg C) (sq_nonneg S')]
+        linarith
+      have HH : H ^ 2 ≤ 7e-8 ^ 2 := by gcongr
+      have CC : C ^ 2 ≤ C' ^ 2 := by gcongr
+      have one : 1 - m ≤ 5e-15 := by
+        have e : (1 - m) * ((S + S') ^ 2 + (C + C') ^ 2) = (C + C') ^ 2 := by rw [hm]; field_simp; ring
+        have b1 : (C + C') ^ 2 ≤ 2 * C ^ 2 + 2 * C' ^ 2 := by linarith [sq_nonneg (C - C')]
+        have b2 : 0 ≤ S * S' := by
+          by_contra z
+          have : Z < 0 := by rw [hZ]; linarith [mul_nonpos_of_nonneg_of_nonpos (mul_pos cF cN).le q]
+          linarith
+        have b3 : 398 / 100 ≤ (S + S') ^ 2 + (C + C') ^ 2 := by
+          have a3 : Z ≤ S * S' := by rw [hZ]; linarith [mul_nonpos_of_nonneg_of_nonpos (mul_pos cF cN).le q]
+          have a4 : 999 / 1000 ≤ Z := (pow_le_pow_iff_left₀ (by norm_num) (by linarith) two_ne_zero).mp (by norm_num at HH ⊢; linarith)
+          linarith [mul_pos cF cN]
+        have b4 := mul_le_mul_of_nonneg_left b3 (show 0 ≤ 1 - m by linarith)
+        norm_num at HH ⊢
+        linarith
+      have big : 1 - 6e-17 ≤ (1 - f) * D := by
+        have root : 0 ≤ 1 + ep * m := by
+          have := abs_le.mp (eps.trans (mul_le_mul_of_nonneg_left hf (by norm_num)))
+          rw [← hep] at this
+          linarith [mul_nonneg M0 (show 0 ≤ ep + 3 / 100 by linarith [this.1])]
+        have e : ((1 - f) * D) ^ 2 = 1 - (1 - m) * (1 - (1 - f) ^ 2) := by
+          rw [mul_pow, hD', ← hep, ← hm, sq_sqrt root]; linear_combination m * gg
+        have b5 : (1 - m) * (1 - (1 - f) ^ 2) ≤ 5e-15 * (2 / 100) := by
+          rcases le_total 0 (1 - (1 - f) ^ 2) with w | w
+          · exact mul_le_mul one (by nlinarith) w (by norm_num)
+          · exact (mul_nonpos_of_nonneg_of_nonpos (by linarith) w).trans (by norm_num)
+        refine (pow_le_pow_iff_left₀ (by norm_num) (by positivity) two_ne_zero).mp ?_
+        rw [e]; norm_num at b5 ⊢; linarith
+      rw [hω, hg.axes, div_lt_iff₀ Dpos]
+      have b6 : |d| * (π / 180) ≤ π * (1 - 1e-16) := by
+        have := mul_le_mul_of_nonneg_right d1 dg.le
+        linarith
+      have b7 := mul_le_mul_of_nonneg_left big pi_pos.le
+      have := pi_pos
+      norm_num at b6 b7 ⊢
+      linarith
+    · by_contra z
+      have b5 : ω * (99 / 100) ≤ π := by
+        have b6 : |d| * (π / 180) ≤ π := by
+          have := mul_le_mul_of_nonneg_right d1 dg.le
+          have := pi_pos
+          norm_num at *; linarith
+        linarith [mul_le_mul_of_nonneg_left gD1 o0.le]
+      have := cos_neg_of_pi_div_two_lt_of_lt (x := ω) (by linarith [pi_pos]) (by linarith [pi_pos])
+      linarith
+  have so := sin_pos_of_pos_of_lt_pi o0 o1
+  obtain ⟨z7, z8, z9, z10⟩ := zz (mul_pos cN so)
   rw [H'] at z9 z10
   rw [← hZ] at z5
-  have H7 : H ≤ 7e-8 := z4.le.trans et
   obtain ⟨s', L', lk, l1, l2, l3, l4⟩ := z6_short_arc hf sF cF cN u1 u2 o0 o1 hZ Z0 hH z5 (H7.trans (by norm_num)) hD'
   rw [← z7, ← z8, ← z9, ← z10] at lk
   obtain ⟨σ, hσ⟩ : ∃ σ, σ = (begun g lat1 lat2 d).1.sig12 := ⟨_, rfl⟩
@@ -219,7 +274,7 @@ theorem z6_azimuth {x y : ℝ} (u : x ^ 2 + y ^ 2 = 1) : sin (atan2dx x y * (π 
 theorem z6_short_there_and_back (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (et : g.etol2 ≤ 7e-8) (ha : 0 < a) (hf : |f| ≤ 1 / 100)
     (lat1 lon1 lat2 lon2 d : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| ≤ 178) (short : ShortLine g lat1 lat2 d)
+    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (d0 : d ≠ 0) (d1 : |d| ≤ 180 * (1 - 1e-16)) (short : ShortLine g lat1 lat2 d)
     (s az la lo : ℝ) (there : g.inverse lat1 lon1 lat2 lon2 = (s, az)) (again : g.direct lat1 lon1 az s = (la, lo)) :
     0 ≤ s ∧ |(la - lat2) * (π / 180)| ≤ 247 * |f / (2 - f)| ^ 7 + 4e-14 * |f| ∧
       (26000 * |f / (2 - f)| ^ 7 + 4e-12 * |f| ≤ cos (lat2 * (π / 180)) → ∃ k : ℤ,

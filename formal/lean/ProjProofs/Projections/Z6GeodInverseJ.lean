@@ -16,7 +16,7 @@ theorem z6_solution_meridian (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d κ S s1 c
     (hd : (ang_diff lon1 lon2).1 = d) (hs : sin (|d| * (π / 180)) = 0) (hc : cos (|d| * (π / 180)) = κ) (hp : far lat1 lat2 * south lat1 lat2 ≠ -90)
     (e1 : sincosdx (far lat1 lat2 * south lat1 lat2) = (x1, y1)) (e2 : sincosdx (near lat1 lat2 * south lat1 lat2) = (x2, y2))
     (n1 : norm2 (x1 * g.f1) y1 = (s1, c1)) (n2 : norm2 (x2 * g.f1) y2 = (s2, c2)) (m1 : max (tiny : ℝ) c1 = c1) (m2 : max (tiny : ℝ) c2 = c2)
-    (s10 : s1 < 0) (a1 : c2 = c1 → (if s2 < 0 then -|s1| else |s1|) = s2) (a2 : |s2| = -s1 → c1 = c2)
+    (a1 : c2 = c1 → (if s2 < 0 then -|s1| else |s1|) = s2) (a2 : |s2| = -s1 → c1 = c2)
     (hS : S = Complex.arg ⟨κ * c1 * c2 + s1 * s2, max 0 (κ * c1 * s2 - s1 * c2)⟩)
     (hl : l = (g.lengths g.n S ⟨s1, κ * c1, √(1 + g.ep2 * (s1 * s1))⟩ ⟨s2, c2, √(1 + g.ep2 * (s2 * s2))⟩ (c1, c2) 3 #[0, 0, 0, 0, 0, 0, 0]).1)
     (l1 : 0 ≤ l.s12b) (l2 : 0 ≤ l.m12b) :
@@ -65,7 +65,7 @@ theorem z6_solution_meridian (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d κ S s1 c
     simp only [id_run, id_pure, id_bind, w1, w2, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte, ad, lf1, lf2, ang_round_eq,
       isNeg, isNan, or_false, num_abs, num_lt, num_mul, c, zero_lit, one_lit, l4, c5, c6, decide_eq_true_eq, so, mul_zero, zero_mul, ab, sc, e1, e2,
           n1, n2,
-      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, s10.ne, and_false, false_and, not_false_eq_true,
+      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, and_false, false_and, not_false_eq_true,
       num_add, num_sqrt, num_sub, sq', dg, z7, hc, or_true, Bool.or_true, decide_true, num_atan2, one_mul, add_zero, three] at hsol
     have pick : sol.s12 = (if S < 3 * tiny then 0 else l.s12b) * g.b ∧ sol.salp1 = 0 * (if d < 0 then -1 else 1) ∧
         sol.calp1 = -(1 * south lat1 lat2) ∧ sol.salp2 = 0 * (if d < 0 then -1 else 1) ∧ sol.calp2 = -(κ * south lat1 lat2) := by
@@ -101,7 +101,7 @@ theorem z6_solution_meridian (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d κ S s1 c
     simp only [id_run, id_pure, id_bind, w1, w2, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte, ad, lf1, lf2, ang_round_eq,
       isNeg, isNan, or_false, num_abs, num_lt, num_mul, c, zero_lit, one_lit, l4, c5, c6, decide_eq_true_eq, so, mul_zero, zero_mul, ab, sc, e1, e2,
           n1, n2,
-      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, s10.ne, and_false, false_and, not_false_eq_true,
+      mx', m1, m2, num_eq, num_copysign, num_neg, q90, hp, hs, Bool.or_false, w3, w4, w5, w6, and_false, false_and, not_false_eq_true,
       num_add, num_sqrt, num_sub, sq', dg, z7, hc, or_true, Bool.or_true, decide_true, num_atan2, one_mul, add_zero, three] at hsol
     have pick : sol.s12 = (if S < 3 * tiny then 0 else l.s12b) * g.b ∧ sol.salp1 = 0 * (if d < 0 then -1 else 1) ∧
         sol.calp1 = κ * south lat1 lat2 ∧ sol.salp2 = 0 * (if d < 0 then -1 else 1) ∧ sol.calp2 = 1 * south lat1 lat2 := by
@@ -129,22 +129,66 @@ theorem z6_solution_meridian (g : Geodesic ℝ) (lat1 lon1 lat2 lon2 d κ S s1 c
           split_ifs <;> simp
     exact ⟨pick.1, fun h => absurd h c, fun _ => pick.2⟩
 
+/-- The latitude that a line answers when it ends exactly at a pole. -/
+def AtPole (L : GeodesicLine ℝ) (s la : ℝ) : Prop :=
+  let t := s / (L.b * (1.0 + L.a1m1))
+  let sig := t - (-(sin_series (L.stau1 * cos t + L.ctau1 * sin t) (L.ctau1 * cos t - L.stau1 * sin t) L.c1pa
+    (N_SERIES (α := ℝ))) - L.b11)
+  let ssig2 := L.ssig1 * cos sig + L.csig1 * sin sig
+  let csig2 := L.csig1 * cos sig - L.ssig1 * sin sig
+  √(L.salp0 ^ 2 + (L.calp0 * csig2) ^ 2) = 0 → la = atan2dx (L.calp0 * ssig2) (L.f1 * tiny)
+
+set_option maxHeartbeats 800000 in
+theorem z6_direct_at_pole (g : Geodesic ℝ) (lat1 lon1 azi1 s : ℝ) (hf : ¬ (0.01 : ℝ) < |g.f|) :
+    AtPole (GeodesicLine.plain g lat1 lon1 azi1) s (g.direct lat1 lon1 azi1 s).1 := by
+  have hcaps := (x3_l_start g lat1 lon1 azi1).1
+  have flat := (x3_l_start g lat1 lon1 azi1).2.1
+  rw [x3_l_direct]
+  obtain ⟨L, hL⟩ : ∃ L, L = GeodesicLine.plain g lat1 lon1 azi1 := ⟨_, rfl⟩
+  rw [← hL] at hcaps flat ⊢
+  rw [← flat] at hf
+  obtain ⟨om, n1, n2, y1, y2, n3, n4⟩ := x3_l_only 392 384 (Or.inr ⟨rfl, rfl⟩)
+  have arc : ¬ Rs.bitAnd 0 (GEOD_ARCMODE (α := ℝ)) ≠ 0 := by
+    show ¬ Rs.bitAnd 0 1 ≠ 0; decide
+  have din : Rs.bitAnd 35723 (Rs.bitAnd (GEOD_DISTANCE_IN (α := ℝ)) (OUT_ALL (α := ℝ))) ≠ 0 := by
+    show Rs.bitAnd 35723 (Rs.bitAnd (Rs.bitOr (Rs.bitOr (Rs.shl 1 11) (Rs.shl 1 0)) (Rs.shl 1 1)) 32640) ≠ 0
+    decide
+  have az : Rs.bitAnd 384 (GEOD_AZIMUTH (α := ℝ)) = 0 := by show Rs.bitAnd 384 (Rs.shl 1 9) = 0; decide
+  have arcF : ¬ (false = true) := by simp
+  have nu : ¬ Rs.bitAnd 0 (GEOD_LONG_UNROLL (α := ℝ)) ≠ 0 := by
+    show ¬ Rs.bitAnd 0 (Rs.shl 1 15) ≠ 0; decide
+  unfold AtPole
+  intro t sig ssig2 csig2 hne
+  show (L.genposition 0 s 392).lat2 = _
+  obtain ⟨p, hp⟩ : ∃ p, p = L.genposition 0 s 392 := ⟨_, rfl⟩
+  rw [← hp]
+  simp only [csig2, ssig2, sig, t] at hne ⊢
+  clear csig2 ssig2 sig t
+  unfold GeodesicLine.genposition at hp
+  simp -zeta -zetaHave only [id_run, id_pure, hcaps, om, arc, decide_false, din, not_false_eq_true, not_true_eq_false, or_true,
+    or_false, false_or, ite_false, ite_true, arcF, n1, n2, y1, y2, n3, n4, nu, num_abs, num_gt, hf, Bool.false_eq_true, ne_eq, az] at hp
+  simp only [id_run, id_pure, hcaps, om, arc, decide_false, din, not_false_eq_true, not_true_eq_false, or_true,
+    or_false, false_or, ite_false, ite_true, arcF, n1, n2, y1, y2, n3, n4, nu, num_abs, num_gt, hf, num_add, num_mul,
+    num_div, num_sub, num_neg, num_sin, num_cos, num_sqrt, num_hypot, num_eq, zero_lit, Bool.false_eq_true, ne_eq, hne, az] at hp
+  rw [hp]
+
 set_option maxHeartbeats 1000000 in
-/-- What `direct` computes along a meridian. -/
+/-- What `direct` computes along a meridian, and its latitude if it ends exactly at a pole. -/
 theorem z6_direct_meridian (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 azi1 s t1 : ℝ)
     (hl : |lat1| ≤ 90) (hc : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (hz : sin (azi1 * (π / 180)) = 0) (h2 : sinReduced (1 - f) lat1 = sin t1)
     (h3 : cosReduced (1 - f) lat1 * cos (azi1 * (π / 180)) = cos t1) :
     let e := third (1 ^ 2 * (f * (2 - f) / (1 - f) ^ 2))
     let τ := t1 + series (C1 e) t1 + s / A1 e
     let u := τ + series (C1p e) τ
-    cos u ≠ 0 → (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).1 = atan2dx (sin u) ((1 - f) * |cos u|) ∧
-      ∃ k : ℤ, (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).2 * (π / 180) = lon1 * (π / 180) + (if 0 < cos u * cos t1 then 0 else π) + 2 * π * k := by
-  intro e τ u cu
+    (cos u = 0 → (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).1 = atan2dx (sin u) ((1 - f) * tiny)) ∧
+      (cos u ≠ 0 → (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).1 = atan2dx (sin u) ((1 - f) * |cos u|) ∧
+      ∃ k : ℤ, (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).2 * (π / 180) = lon1 * (π / 180) + (if 0 < cos u * cos t1 then 0 else π) + 2 * π * k) := by
+  intro e τ u
   have g0 : 0 < 1 - f := by linarith [(abs_le.mp hf).2]
   have n1 := z6_third_small hf
   have N : Arc (1 - f) (f * (2 - f) / (1 - f) ^ 2) 0 1 := ⟨g0, by field_simp; ring, by norm_num⟩
   have h : ¬ (0.01 : ℝ) < |g.f| := by rw [hg.flat]; norm_num at hf ⊢; exact hf
-  have hr := x3_l_directly g lat1 lon1 azi1 (a * (1 - f) * s) h
+  have hr := And.intro (z6_direct_at_pole g lat1 lon1 azi1 (a * (1 - f) * s) h) (x3_l_directly g lat1 lon1 azi1 (a * (1 - f) * s) h)
   obtain ⟨L, hL⟩ : ∃ L, L = GeodesicLine.plain g lat1 lon1 azi1 := ⟨_, rfl⟩
   obtain ⟨caps, lf, lf1, lb, llon⟩ := x3_l_start g lat1 lon1 azi1
   obtain ⟨k1, k2, k3, k4, k5, k6⟩ := x3_l_known g lat1 lon1 azi1 hl (by rw [hg.axes]; exact hc)
@@ -191,7 +235,7 @@ theorem z6_direct_meridian (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha 
     exact ⟨rfl, rfl⟩
   have A0 : 0 < A1 e := by linarith [(x3_j_size small n1 t1).2.2.1]
   have pos := hr
-  simp only [AtDistance, lonOut] at pos
+  simp only [AtPole, AtDistance, lonOut] at pos
   have ht : a * (1 - f) * s / (L.b * (1.0 + L.a1m1)) = s / A1 e := by
     rw [lb, one_lit, m1, q3]
     field_simp
@@ -202,7 +246,11 @@ theorem z6_direct_meridian (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha 
   rw [hu] at pos
   have root : √((0 : ℝ) ^ 2 + (1 * cos u) ^ 2) = |cos u| := by rw [one_mul, zero_pow two_ne_zero, zero_add, sqrt_sq_eq_abs]
   rw [root] at pos
-  replace pos := pos (abs_ne_zero.mpr cu)
+  refine ⟨fun cu => ?_, fun cu => ?_⟩
+  · have := pos.1 (abs_eq_zero.mpr cu)
+    rw [lf1, one_mul] at this
+    exact this
+  replace pos := pos.2 (abs_ne_zero.mpr cu)
   rw [lf1, llon, one_mul, a3c, k5, k6] at pos
   simp only [Prod.mk.injEq] at pos
   refine ⟨pos.1, ?_⟩

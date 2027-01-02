@@ -42,14 +42,14 @@ theorem Mer.back {f sb1 cb1 q sb2 cb2 κ s δ : ℝ} (hκ : κ = 1 ∨ κ = -1) 
   rw [cos_pi_sub, h2]; linear_combination (cb1 * q) * κκ
 
 set_option maxHeartbeats 1000000 in
-/-- **What `inverse_solution` answers on a meridian**: two places off the poles, not both on the equator, of the same longitude or of opposite
-longitudes; then the sum of the tangents of the latitudes must be at least 1/4, that is the second place must not be near the antipode of the first.
-The azimuth is north or south, and the length is that of the arc of meridian. -/
+/-- **What `inverse_solution` answers on a meridian**: two places off the poles, of the same longitude or of opposite longitudes; then, on a prolate
+ellipsoid, the sum of the tangents of the latitudes must be at least 1/4, that is the second place must not be near the antipode of the first. The
+azimuth is north or south, and the length is that of the arc of meridian. -/
 theorem z6_meridian_arc (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g.n = f / (2 - f)) (ha : 0 < a) (hf : |f| ≤ 1 / 100)
     (lat1 lon1 lat2 lon2 d κ : ℝ)
     (h1 : |lat1| ≤ 90) (h2 : |lat2| ≤ 90) (c1 : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (c2 : (tiny : ℝ) ≤ cosReduced (1 - f) lat2)
-    (hne : ¬ (lat1 = 0 ∧ lat2 = 0)) (hd : (ang_diff lon1 lon2).1 = d) (hκ : d = 0 ∧ κ = 1 ∨ |d| = 180 ∧ κ = -1)
-    (anti : κ = -1 → 1 / 4 ≤ |tan (lat1 * (π / 180)) + tan (lat2 * (π / 180))|) :
+    (hd : (ang_diff lon1 lon2).1 = d) (hκ : d = 0 ∧ κ = 1 ∨ |d| = 180 ∧ κ = -1)
+    (anti : κ = -1 → 0 ≤ f ∨ 1 / 4 ≤ |tan (lat1 * (π / 180)) + tan (lat2 * (π / 180))|) :
     let sol := g.inverse_solution lat1 lon1 lat2 lon2 (GEOD_DISTANCE (α := ℝ))
     0 ≤ sol.s12 ∧ sol.salp1 = 0 ∧ (sol.calp1 = 1 ∨ sol.calp1 = -1) ∧
       Mer f (sinReduced (1 - f) lat1) (cosReduced (1 - f) lat1) sol.calp1 (sinReduced (1 - f) lat2) (cosReduced (1 - f) lat2) κ
@@ -62,7 +62,7 @@ theorem z6_meridian_arc (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g
     · rw [h, k, show (180 : ℝ) * (π / 180) = π by ring]; exact ⟨sin_pi, cos_pi⟩
   have hκ' : κ = 1 ∨ κ = -1 := by rcases hκ with ⟨-, k⟩ | ⟨-, k⟩ <;> simp [k]
   have κκ : κ ^ 2 = 1 := by rcases hκ' with h | h <;> rw [h] <;> norm_num
-  obtain ⟨S1, K1, S2, K2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2 hne
+  obtain ⟨S1, K1, S2, K2, sF, p1, p2, u1, u2, le, hp, n1, n2, m1, m2, a1, a2, -⟩ := z6_frame g a f hg hf lat1 lat2 h1 h2 c1 c2
   obtain ⟨σs, -, -⟩ := z6_south_sign lat1 lat2
   obtain ⟨S, hS⟩ : ∃ S, S = farS g lat1 lat2 := ⟨_, rfl⟩
   obtain ⟨C, hC⟩ : ∃ C, C = farC g lat1 lat2 := ⟨_, rfl⟩
@@ -95,7 +95,7 @@ theorem z6_meridian_arc (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g
     exact ⟨b1, b2⟩
   have σ0 : 0 ≤ σ := by rw [hσ]; exact Complex.arg_nonneg_iff.mpr (le_max_left _ _)
   have σ1 : σ ≤ π := by rw [hσ]; exact Complex.arg_le_pi _
-  obtain ⟨t1, st1, ct1⟩ := x3_j_unit (y := S) (x := κ * C) (Or.inl sF.ne)
+  obtain ⟨t1, st1, ct1⟩ := x3_j_unit (y := S) (x := κ * C) (Or.inr (mul_ne_zero (by rcases hκ' with h | h <;> rw [h] <;> norm_num) p1.ne'))
   have u1' : S ^ 2 + (κ * C) ^ 2 = 1 := by linear_combination C ^ 2 * κκ + u1
   simp only [norm2, id_run, id_pure, num_hypot, num_div, u1', sqrt_one, div_one] at st1 ct1
   obtain ⟨t2, ht2⟩ : ∃ t2, t2 = t1 + σ := ⟨_, rfl⟩
@@ -112,14 +112,21 @@ theorem z6_meridian_arc (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g
   have grow := z6_length_grows le_rfl small t1 t2 (by linarith)
   have l10 : 0 ≤ l.s12b := by rw [l1]; linarith
   have l2 : 0 ≤ l.m12b := by
-    obtain ⟨J, j1, j2⟩ := z6_lengths_reduced g small t1 t2 √(1 + g.ep2 * (sin t1 * sin t1)) √(1 + g.ep2 * (sin t2 * sin t2)) (by linarith) (C, cos t2)
+    obtain ⟨J, j1, jp, j2⟩ := z6_lengths_reduced g small t1 t2 √(1 + g.ep2 * (sin t1 * sin t1)) √(1 + g.ep2 * (sin t2 * sin t2)) (by linarith)
+        (C, cos t2)
       (c := #[0, 0, 0, 0, 0, 0, 0]) rfl
     rw [hl']
-    rw [gap] at j1
+    rw [gap] at j1 jp
     refine le_of_le_of_eq ?_ j2.symm
     rw [st1, ct1, st2, ct2, hg.second]
     refine z6_reduced_positive hf (z6_ep_small hf) sF p1 p2 u1 u2 le hκ' σ0 σ1 tr.2 tr.1 j1 fun k => ?_
-    have an := anti k
+    rcases anti k with f0 | an
+    · rcases le_or_gt σ (29 / 10) with w | w
+      · exact Or.inr (Or.inl w)
+      · refine Or.inl (jp (div_nonneg f0 (by linarith [(abs_le.mp hf).2])) (by linarith) ?_)
+        rw [← sin_pi_sub, abs_of_nonneg (sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith))]
+        exact (sin_le (by linarith)).trans (by linarith [pi_lt_d2])
+    refine Or.inr (Or.inr ?_)
     have T (x : ℝ) (c : 0 < cosReduced (1 - f) x) : sinReduced (1 - f) x = cosReduced (1 - f) x * ((1 - f) * tan (x * (π / 180))) := by
       have D : 0 < cos (x * (π / 180)) := by
         unfold cosReduced at c
@@ -150,7 +157,7 @@ theorem z6_meridian_arc (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (gn : g
     have := mul_le_mul_of_nonneg_left q (mul_pos p1 p2).le
     linarith
   obtain ⟨q1, q2, q3⟩ := z6_solution_meridian g lat1 lon1 lat2 lon2 d κ σ S C S' C' _ _ _ _ l
-    h1 h2 hd sc.1 sc.2 hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 sF a1 a2 hσ hl l10 l2
+    h1 h2 hd sc.1 sc.2 hp (x3_d_sincosdx_eq _) (x3_d_sincosdx_eq _) n1 n2 m1 m2 a1 a2 hσ hl l10 l2
   have t0 : (0 : ℝ) < tiny ∧ (tiny : ℝ) ≤ 1e-100 := by
     unfold tiny
     refine ⟨sqrt_pos.mpr (by set_option exponentiation.threshold 400 in norm_num [num_ofScientific]), ?_⟩

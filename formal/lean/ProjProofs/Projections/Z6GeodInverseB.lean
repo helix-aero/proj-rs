@@ -76,12 +76,22 @@ theorem z6_lengths_distance (g : Geodesic ℝ) {e : ℝ} (e1 : 1 - e ≠ 0) (t1 
   unfold seriesLength
   ring
 
+theorem z6_lambda_size (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (s1 c1 d1 s2 c2 d2 sa ca sl cl : ℝ) (slope : Slope) {c : Array ℝ}
+    (hc : c.size = 7) :
+    (g.lambda12 s1 c1 d1 s2 c2 d2 sa ca sl cl slope c).2.size = 7 := by
+  have hs (e : ℝ) := (z6_c3f_seven hg e hc).1
+  have size (e : ℝ) (x1 x2 : Sig ℝ) (y : ℝ) (z : ℝ × ℝ) (w : ℤ) := z6_lengths_size g e y x1 x2 z w (hs e)
+  unfold Geodesic.lambda12
+  simp only [id_run, id_pure, id_bind, apply_ite Prod.snd, apply_ite Array.size, size, hs, ite_self]
+
 set_option maxHeartbeats 2000000 in
-/-- **`lambda12` follows the line.** Between a place south of the equator and a place not farther from the equator, both off the poles, for any
-azimuth toward the east, the numbers of `lambda12` and the length of `lengths` are those of the arc that leaves the first place in this azimuth and
-goes up to the latitude of the second: its difference of longitude is the one asked, `lam`, plus the residual `lam12`. -/
+/-- **`lambda12` follows the line.** Between a place south of the equator, or on it if the azimuth is not due east, and a place not farther from the
+equator, both off the poles, for any azimuth toward the east, the numbers of `lambda12` and the length of `lengths` are those of the arc that leaves
+the first place in this azimuth and goes up to the latitude of the second: its difference of longitude is the one asked, `lam`, plus the residual
+`lam12`. -/
 theorem z6_lambda_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f| ≤ 1 / 100) (s1 c1 s2 c2 d1 d2 sa1 ca1 lam : ℝ) (slope : Slope)
-    (c : Array ℝ) (hc : c.size = 7) (s10 : s1 < 0) (c10 : 0 < c1) (c20 : 0 < c2) (u1 : c1 ^ 2 + s1 ^ 2 = 1) (u2 : c2 ^ 2 + s2 ^ 2 = 1)
+    (c : Array ℝ) (hc : c.size = 7) (s10 : s1 ≤ 0) (nz : s1 ≠ 0 ∨ ca1 ≠ 0) (c10 : 0 < c1) (c20 : 0 < c2) (u1 : c1 ^ 2 + s1 ^ 2 = 1)
+        (u2 : c2 ^ 2 + s2 ^ 2 = 1)
     (le : |s2| ≤ -s1) (sa0 : 0 < sa1) (ua : sa1 ^ 2 + ca1 ^ 2 = 1) :
     let r := g.lambda12 s1 c1 d1 s2 c2 d2 sa1 ca1 (sin lam) (cos lam) slope c
     r.2.size = 7 ∧ r.1.lam12 = (g.lambda12 s1 c1 1 s2 c2 1 sa1 ca1 (sin lam) (cos lam) Slope.Skip #[0, 0, 0, 0, 0, 0, 0]).1.lam12 ∧
@@ -95,10 +105,10 @@ theorem z6_lambda_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f
   have ca2 : ca ^ 2 = ca1 ^ 2 + (sa1 * s1) ^ 2 := by rw [hca]; exact sq_sqrt (by positivity)
   have ca0 : 0 < ca := by
     rw [hca]; refine sqrt_pos.mpr ?_
-    have := sq_pos_of_ne_zero (mul_pos_of_neg_of_neg (neg_neg_of_pos sa0) s10).ne'
-    have e : (-sa1 * s1) ^ 2 = (sa1 * s1) ^ 2 := by ring
-    rw [e] at this
-    linarith [sq_nonneg ca1]
+    rcases nz with z | z
+    · linarith [sq_nonneg ca1, sq_pos_of_ne_zero (mul_ne_zero sa0.ne' z)]
+    · linarith [sq_nonneg (sa1 * s1), sq_pos_of_ne_zero z]
+  have cz : (s1 = 0 ∧ ca1 = 0) = False := eq_false fun h => nz.elim (fun z => z h.1) fun z => z h.2
   have one : sa ^ 2 + ca ^ 2 = 1 := by rw [hsa, ca2]; linear_combination sa1 ^ 2 * u1 + ua
   have N := z6_numbers hf one sp.ne'
   have s22 : s2 ^ 2 ≤ s1 ^ 2 := by rw [← sq_abs s2, ← neg_sq s1]; exact pow_le_pow_left₀ (abs_nonneg _) le 2
@@ -129,7 +139,7 @@ theorem z6_lambda_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f
     simp only [norm2, id_run, id_pure, num_hypot, num_div, n1, sqrt_sq ca0.le]
   have m2 : norm2 s2 (ca2' * c2) = (s2 / ca, ca2' * c2 / ca) := by
     simp only [norm2, id_run, id_pure, num_hypot, num_div, n2, sqrt_sq ca0.le]
-  obtain ⟨t1, st1, ct1⟩ := x3_j_unit (y := s1) (x := ca1 * c1) (Or.inl s10.ne)
+  obtain ⟨t1, st1, ct1⟩ := x3_j_unit (y := s1) (x := ca1 * c1) (nz.imp id fun z => mul_ne_zero z c10.ne')
   obtain ⟨t2', st2', ct2'⟩ := x3_j_unit (y := s2) (x := ca2' * c2) (by
     by_contra q
     rw [not_or, not_not, not_not] at q
@@ -243,13 +253,13 @@ theorem z6_lambda_link (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (hf : |f
     have size (x1 x2 : Sig ℝ) (y : ℝ) (z : ℝ × ℝ) (w : ℤ) := z6_lengths_size g e y x1 x2 z w hs
     refine ⟨(g.lambda12 s1 c1 d1 s2 c2 d2 sa1 ca1 (sin lam) (cos lam) sl b).1.dlam12, ?_, ?_⟩
     · unfold Geodesic.lambda12
-      simp only [id_run, id_pure, id_bind, num_eq, zero_lit, s10.ne, false_and, ↓reduceIte, num_mul, num_hypot, cap, num_div, num_abs, num_neg,
+      simp only [id_run, id_pure, id_bind, num_eq, zero_lit, cz, ↓reduceIte, num_mul, num_hypot, cap, num_div, num_abs, num_neg,
         num_lt, num_add, num_sub, num_sqrt, sq', ← hsa, ← hsa2, ← hca2, m1, m2, num_max, mx1, add_zero, num_atan2, ← hsig, om.1, om.2, mx2, ← heta,
         one_lit, l2, sqc, hg.second, hg.flat, th, h3, x3_r_a3f hg]
       simp only [← st1, ← ct1, ← st2, ← ct2, z6_series5_seven]
       split_ifs <;> rfl
     · unfold Geodesic.lambda12
-      simp only [id_run, id_pure, id_bind, num_eq, zero_lit, s10.ne, false_and, ↓reduceIte, num_mul, num_hypot, cap, num_div, num_abs, num_neg,
+      simp only [id_run, id_pure, id_bind, num_eq, zero_lit, cz, ↓reduceIte, num_mul, num_hypot, cap, num_div, num_abs, num_neg,
         num_lt, num_add, num_sub, num_sqrt, sq', one_lit, l2, sqc, hg.second, th, apply_ite Prod.snd, apply_ite Array.size, size, hs, ite_self]
   obtain ⟨dl, r1, r2⟩ := form d1 d2 slope c hc
   obtain ⟨dl', r1', -⟩ := form 1 1 Slope.Skip #[0, 0, 0, 0, 0, 0, 0] rfl

@@ -816,7 +816,7 @@ deriving Inhabited
           salp1 := t'21
           calp1 := t'22
           tripn := false
-          tripb := (decide (((Num.abs (salp1a - salp1)) + (calp1a - calp1)) < (Gen.geodesic.TOLB (α := α) : α))) || (decide (((Num.abs (salp1 - salp1b)) + (calp1 - calp1b)) < (Gen.geodesic.TOLB (α := α) : α)))
+          tripb := (decide (((Num.abs (salp1a - salp1)) + (Num.abs (calp1a - calp1))) < (Gen.geodesic.TOLB (α := α) : α))) || (decide (((Num.abs (salp1 - salp1b)) + (Num.abs (calp1 - calp1b))) < (Gen.geodesic.TOLB (α := α) : α)))
           numit := numit + (1 : Int)
         let lam := t'14
         salp2 := lam.salp2
@@ -932,7 +932,7 @@ deriving Inhabited
   (let solution := Gen.geodesic.Geodesic.inverse_solution (α := α) self lat1 lon1 lat2 lon2 (Gen.geodesic.GEOD_DISTANCE (α := α) : Int); (solution.s12, (Gen.geodesic.atan2dx (α := α)) solution.salp1 solution.calp1))
 
 @[nospecialize] def Gen.geodesic.DEG_TO_RAD {α : Type} [Num α] : α :=
-  (0.017453292519943296 : α)
+  (Num.pi : α) / (180.0 : α)
 
 @[nospecialize] def Gen.geodesic.degrees {α : Type} [Num α] (radians : α) : α :=
   radians / (Gen.geodesic.DEG_TO_RAD (α := α) : α)

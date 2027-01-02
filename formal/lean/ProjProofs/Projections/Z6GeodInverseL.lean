@@ -150,6 +150,139 @@ theorem z6_meridian_lat {g sa ca u t2 cb2 r K : ℝ} (g1 : 99 / 100 ≤ g) (g2 :
   calc _ ≤ 315 / 200 * (101 / 98 * (K + |sa|)) := mul_le_mul (by linarith [pi_lt_d2]) q (by positivity) (by norm_num)
     _ ≤ _ := by linarith
 
+/-- The latitude answered near a pole, on a meridian: `x0` is the cosine that the program takes, `cb2` the cosine of the place. -/
+theorem z6_meridian_lat_any {g u t2 x0 K : ℝ} (g1 : 99 / 100 ≤ g) (g2 : g ≤ 101 / 100) (hx : 0 < x0) (ht : 0 < |cos t2|)
+    (x0u : |(x0 - |cos u|)| ≤ 1e-99)
+    (near : |u - t2| ≤ K) (small : K ≤ 1 / 100) :
+    |arctan (sin u / (g * x0)) - arctan (sin t2 / (g * |cos t2|))| ≤ 331 / 100 * K + 1e-98 := by
+  have g0 : 0 < g := by linarith
+  have K0 := (abs_nonneg _).trans near
+  have cb := abs_cos_le_one t2
+  have cu := abs_cos_le_one u
+  have xu := abs_le.mp x0u
+  have cc := (abs_abs_sub_abs_le_abs_sub (cos u) (cos t2)).trans ((abs_cos_sub_cos_le u t2).trans near)
+  have ss := (abs_sin_sub_sin_le u t2).trans near
+  have c1 : 999 / 1000 ≤ cos (u - t2) := by
+    have := one_sub_sq_div_two_le_cos (x := u - t2)
+    have q : (u - t2) ^ 2 ≤ (1 / 100) ^ 2 := by rw [← sq_abs]; gcongr; linarith
+    linarith
+  have dot : 999 / 1000 ≤ |cos u| * |cos t2| + sin u * sin t2 := by
+    rw [cos_sub] at c1
+    rw [← abs_mul]; linarith [le_abs_self (cos u * cos t2)]
+  have prod : |cos u| * |cos t2| ≤ 1 := by
+    calc _ ≤ (1 : ℝ) * 1 := mul_le_mul cu cb (abs_nonneg _) one_pos.le
+      _ = 1 := one_mul 1
+  have gg : (99 / 100) ^ 2 ≤ g ^ 2 := by gcongr
+  have front : 0 ≤ g * x0 * (g * |cos t2|) + sin u * sin t2 := by
+    have q0 : |cos u| * |cos t2| - 1e-99 ≤ x0 * |cos t2| := by
+      have := mul_le_mul_of_nonneg_right (show |cos u| - 1e-99 ≤ x0 by linarith [xu.1]) ht.le
+      have := mul_le_mul_of_nonneg_left cb (show (0 : ℝ) ≤ 1e-99 by norm_num)
+      linarith
+    have q1 := mul_le_mul_of_nonneg_right gg (mul_pos hx ht).le
+    have q2 : 0 ≤ x0 * |cos t2| := (mul_pos hx ht).le
+    norm_num at q0 q1
+    linarith
+  have D : (97 / 100 : ℝ) ≤ √((g * x0) ^ 2 + sin u ^ 2) * √((g * |cos t2|) ^ 2 + sin t2 ^ 2) := by
+    have d1 : 989 / 1000 ≤ √((g * x0) ^ 2 + sin u ^ 2) := by
+      refine le_sqrt_of_sq_le ?_
+      have a1 : |cos u| ^ 2 - 2e-99 ≤ x0 ^ 2 := by
+        rcases le_or_gt |cos u| 1e-99 with w | w
+        · have h1 : |cos u| ^ 2 ≤ 1 * 1e-99 := by rw [pow_two]; exact mul_le_mul cu w (abs_nonneg _) one_pos.le
+          linarith [sq_nonneg x0]
+        · have : (|cos u| - 1e-99) ^ 2 ≤ x0 ^ 2 := by
+            refine pow_le_pow_left₀ (by linarith) (by linarith [xu.1]) 2
+          linarith
+      have := mul_le_mul_of_nonneg_right gg (sq_nonneg x0)
+      rw [mul_pow]
+      rw [sq_abs] at a1
+      norm_num at a1
+      linarith [sin_sq_add_cos_sq u, sq_nonneg (sin u)]
+    have d2 : 99 / 100 ≤ √((g * |cos t2|) ^ 2 + sin t2 ^ 2) := by
+      refine le_sqrt_of_sq_le ?_
+      have := mul_le_mul_of_nonneg_right gg (sq_nonneg |cos t2|)
+      rw [mul_pow]
+      rw [sq_abs] at this ⊢
+      linarith [sin_sq_add_cos_sq t2, sq_nonneg (sin t2)]
+    have := mul_le_mul d1 d2 (by norm_num) (sqrt_nonneg _)
+    linarith
+  refine (z6_angle_near (mul_pos g0 hx) (mul_pos g0 ht) (by norm_num) D front).trans ?_
+  have cross : |sin u * (g * |cos t2|) - sin t2 * (g * x0)| ≤ 101 / 100 * (2 * K + 1e-99) := by
+    have e : sin u * (g * |cos t2|) - sin t2 * (g * x0) =
+        g * (-(sin u * (|cos u| - |cos t2|)) + |cos u| * (sin u - sin t2) - sin t2 * (x0 - |cos u|)) := by ring
+    have a1 : |-(sin u * (|cos u| - |cos t2|))| ≤ K := by
+      rw [abs_neg, abs_mul]
+      calc _ ≤ 1 * K := mul_le_mul (abs_sin_le_one _) cc (abs_nonneg _) one_pos.le
+        _ = K := one_mul K
+    have a2 : |(|cos u|) * (sin u - sin t2)| ≤ K := by
+      rw [abs_mul, abs_abs]
+      calc _ ≤ 1 * K := mul_le_mul cu ss (abs_nonneg _) one_pos.le
+        _ = K := one_mul K
+    have a3 : |sin t2 * (x0 - |cos u|)| ≤ 1e-99 := by
+      rw [abs_mul]
+      calc _ ≤ 1 * 1e-99 := mul_le_mul (abs_sin_le_one _) x0u (abs_nonneg _) one_pos.le
+        _ = _ := one_mul _
+    rw [e, abs_mul, abs_of_pos g0]
+    exact mul_le_mul g2 ((abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add a1 a2)) a3) |>.trans (by linarith)) (abs_nonneg _)
+        (by norm_num)
+  have q : |sin u * (g * |cos t2|) - sin t2 * (g * x0)| / (97 / 100) ≤ 101 / 97 * (2 * K + 1e-99) := by rw [div_le_iff₀ (by norm_num)]; linarith
+  calc _ ≤ 315 / 200 * (101 / 97 * (2 * K + 1e-99)) := mul_le_mul (by linarith [pi_lt_d2]) q (by positivity) (by norm_num)
+    _ ≤ _ := by norm_num; linarith
+
+/-- `direct` along an arc of meridian, the latitude alone, wherever the arc ends, up to the pole. -/
+theorem z6_meridian_direct_lat (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 azi1 lat2 q κ s δ : ℝ)
+    (hl : |lat1| ≤ 90) (hc : (tiny : ℝ) ≤ cosReduced (1 - f) lat1) (hl2 : |lat2| ≤ 90) (hc2 : 0 < cosReduced (1 - f) lat2)
+    (hz : sin (azi1 * (π / 180)) = 0) (hq : cos (azi1 * (π / 180)) = q) (q1 : q = 1 ∨ q = -1) (hκ : κ = 1 ∨ κ = -1)
+    (h : Mer f (sinReduced (1 - f) lat1) (cosReduced (1 - f) lat1) q (sinReduced (1 - f) lat2) (cosReduced (1 - f) lat2) κ s δ) (δ1 : δ ≤ 1 / 1000) :
+    |((g.direct lat1 lon1 azi1 (a * (1 - f) * s)).1 - lat2) * (π / 180)| ≤ 795 * |f / (2 - f)| ^ 7 + 4 * δ + 1e-98 := by
+  obtain ⟨t1, t2, e1, e2, e3, e4, e5, e6⟩ := h
+  obtain ⟨f0, f1⟩ := abs_le.mp hf
+  have g0 : 0 < 1 - f := by linarith
+  have small := z6_third_small hf
+  have t0 : (0 : ℝ) < tiny ∧ (tiny : ℝ) ≤ 1e-100 := by
+    unfold tiny
+    refine ⟨sqrt_pos.mpr (by set_option exponentiation.threshold 400 in norm_num [num_ofScientific]), ?_⟩
+    exact sqrt_le_iff.mpr ⟨by norm_num, by set_option exponentiation.threshold 400 in norm_num [num_ofScientific]⟩
+  obtain ⟨e, he⟩ : ∃ e, e = f / (2 - f) := ⟨_, rfl⟩
+  have key := z6_direct_meridian g a f hg ha hf lat1 lon1 azi1 s t1 hl hc hz e1.symm (by rw [hq, e2])
+  simp only [z6_third_flat hf] at key
+  rw [← he] at key e6 small ⊢
+  have A2 := (x3_j_size le_rfl small t1).2.2.1
+  have A0 : 0 < A1 e := by linarith
+  have δ0 := (abs_nonneg _).trans e6
+  have tau : |t1 + series (C1 e) t1 + s / A1 e - (t2 + series (C1 e) t2)| ≤ 100 / 99 * δ := by
+    have : t1 + series (C1 e) t1 + s / A1 e - (t2 + series (C1 e) t2) = (s - (seriesLength e t2 - seriesLength e t1)) / A1 e := by
+      unfold seriesLength; field_simp; ring
+    rw [this, abs_div, abs_of_pos A0, div_le_iff₀ A0]
+    nlinarith
+  have back := z6_arc_back le_rfl small tau
+  obtain ⟨u, hu⟩ : ∃ u, u = t1 + series (C1 e) t1 + s / A1 e + series (C1p e) (t1 + series (C1 e) t1 + s / A1 e) := ⟨_, rfl⟩
+  rw [← hu] at back key
+  have n0 : 0 ≤ |e| ^ 7 := by positivity
+  have n1 : |e| ^ 7 ≤ (1 / 100) ^ 7 := by gcongr
+  have cb : |cos t2| = cosReduced (1 - f) lat2 := by
+    rw [e4, abs_mul, abs_of_pos hc2, abs_mul]
+    rcases q1 with h | h <;> rcases hκ with h' | h' <;> rw [h, h'] <;> norm_num
+  have out : ∃ x0, 0 < x0 ∧ |(x0 - |cos u|)| ≤ 1e-99 ∧ (g.direct lat1 lon1 azi1 (a * (1 - f) * s)).1 = atan2dx (sin u) ((1 - f) * x0) := by
+    by_cases cu : cos u = 0
+    · refine ⟨tiny, t0.1, ?_, key.1 cu⟩
+      rw [cu, abs_zero, sub_zero, abs_of_pos t0.1]; exact t0.2.trans (by norm_num)
+    · exact ⟨|cos u|, abs_pos.mpr cu, by rw [sub_self, abs_zero]; norm_num, (key.2 cu).1⟩
+  obtain ⟨x0, x1, x2, x3⟩ := out
+  have la : lat2 * (π / 180) = arctan (sin t2 / ((1 - f) * cosReduced (1 - f) lat2)) := by
+    have u2 := x3_d_reduced_one (lat := lat2) g0.ne'
+    have hB : cosReduced (1 - f) lat2 = cosB 0 1 (arcsin (sinReduced (1 - f) lat2)) := by
+      unfold cosB
+      rw [one_mul, zero_pow two_ne_zero, zero_add, sqrt_sq_eq_abs, cos_arcsin, abs_of_nonneg (sqrt_nonneg _),
+        show 1 - sinReduced (1 - f) lat2 ^ 2 = cosReduced (1 - f) lat2 ^ 2 by linarith, sqrt_sq hc2.le]
+    have sb : -1 ≤ sinReduced (1 - f) lat2 ∧ sinReduced (1 - f) lat2 ≤ 1 :=
+      abs_le.mp (abs_le_of_sq_le_sq (by linarith [sq_nonneg (cosReduced (1 - f) lat2)]) one_pos.le)
+    have := (z6_lat_back (sa := 0) (ca := 1) g0 hl2 hc2 (by rw [sin_arcsin sb.1 sb.2, one_mul]) hB).1
+    rw [this]; unfold latAt
+    rw [← hB, sin_arcsin sb.1 sb.2, one_mul, e3]
+  rw [sub_mul, x3, z6_atan2dx_right (mul_pos g0 x1), la, ← cb]
+  refine (z6_meridian_lat_any (by linarith) (by linarith) x1 (by rw [cb]; exact hc2) x2 back (by linarith)).trans ?_
+  linarith
+
 /-- `direct` along an arc of meridian, over a length that is its length within `δ`: the latitude within `395 |n|^7 + 175/100 δ` rad, and the
 longitude of the start, or the opposite one over a pole, exactly. -/
 theorem z6_meridian_direct (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha : 0 < a) (hf : |f| ≤ 1 / 100) (lat1 lon1 azi1 lat2 q κ s δ : ℝ)
@@ -195,7 +328,7 @@ theorem z6_meridian_direct (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha 
   have qq : q * q = 1 := by rcases q1 with h | h <;> rw [h] <;> norm_num
   have cup : 0 < cos u * (q * κ) := by linarith
   have cu0 : cos u ≠ 0 := by intro z; rw [z, zero_mul] at cup; exact lt_irrefl _ cup
-  obtain ⟨d1, k, d2⟩ := key cu0
+  obtain ⟨d1, k, d2⟩ := key.2 cu0
   have B : cosB 0 1 u = |cos u| := by unfold cosB; rw [one_mul, zero_pow two_ne_zero, zero_add, sqrt_sq_eq_abs]
   constructor
   · have la : lat2 * (π / 180) = arctan (sin t2 / ((1 - f) * cosReduced (1 - f) lat2)) := by

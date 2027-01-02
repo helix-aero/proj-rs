@@ -2455,7 +2455,7 @@ theorem x3_geodesic_direct (g : Geodesic ℝ) (a f : ℝ) (hg : Made g a f) (ha 
 /-- `aeqd` on the ellipsoid, read from the map: the point `(x, y) = d (sin t, cos t)`, in half-axes, is given the place at the
 true distance `d` of the centre along the ellipsoid, on the geodesic that leaves the centre in the azimuth `t`
 (or that geodesic ends exactly at a pole). `degrees` and
-`radians` are those of the program, whose constant is `π / 180` to `3e-19` of the angle. -/
+`radians` are those of the program, with `π / 180` for a degree. -/
 theorem x3_aeqd_true_distances (o : Gen.projections.aeqd.Aeqd ℝ) (g : Geodesic ℝ) (f x y : ℝ) (hg : Made g 1 f) (ho : o.geodesic = some g)
     (hf : |f| ≤ 1 / 100) (hp : |degrees o.phi0| ≤ 90) (hc : (tiny : ℝ) ≤ cosReduced (1 - f) (degrees o.phi0))
     (far : 1.0e-10 ≤ √(x ^ 2 + y ^ 2)) :
