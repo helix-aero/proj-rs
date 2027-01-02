@@ -49,6 +49,7 @@ where
 {
     type Item = Result<C, ProjError>;
 
+    // verus-mirror:start convert_iter_next
     fn next(&mut self) -> Option<Self::Item> {
         loop {
             if let Some(item) = self.out.next() {
@@ -68,6 +69,7 @@ where
             }
         }
     }
+    // verus-mirror:end convert_iter_next
 }
 
 impl<I, C, F> ConvertIter<'_, I, C, F>
@@ -77,6 +79,7 @@ where
     F: CoordinateType,
 {
     /// Convert the next block of input. `false` once the input is spent.
+    // verus-mirror:start convert_iter_refill
     fn refill(&mut self) -> bool {
         self.small_next = 0;
         self.small_len = 0;
@@ -123,4 +126,5 @@ where
         };
         true
     }
+    // verus-mirror:end convert_iter_refill
 }

@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use rusqlite::OptionalExtension;
 
@@ -353,8 +354,6 @@ fn bbox_matches(geometry: Geometry, query: &Query) -> bool {
     if !query.all && query.bbox.is_none() {
         return true;
     }
-    // The box of the grid, for the test of `--bbox`. A world-wide grid spans all longitudes,
-    // and a grid east of 180 is moved west by 360 when the window starts before -180.
     let (west, east, south, north) = match geometry {
         Geometry::Absent => return query.all,
         Geometry::Unusable => return false,
@@ -373,35 +372,35 @@ fn bbox_matches(geometry: Geometry, query: &Query) -> bool {
             east,
             north,
         } => {
-            let shift = query.bbox.is_some_and(|bbox| bbox.west < -180.0) && east > 180.0;
             if query.all {
                 return true;
             }
-            if shift {
-                (west - 360.0, east - 360.0, south, north)
-            } else {
-                (west, east, south, north)
-            }
+            (west, east, south, north)
         }
     };
     let Some(bbox) = query.bbox else {
         return false;
     };
-    match query.spatial_test {
-        SpatialTest::Intersects => {
-            bbox.west < east && west < bbox.east && bbox.south < north && south < bbox.north
+    // `projsync.cpp` compares the longitudes as they are written, so a grid of 177 to 185 is not
+    // found from -180 to -178.
+    [0.0, -360.0, 360.0].into_iter().any(|turn| {
+        let (west, east) = (west + turn, east + turn);
+        match query.spatial_test {
+            SpatialTest::Intersects => {
+                bbox.west < east && west < bbox.east && bbox.south < north && south < bbox.north
+            }
+            SpatialTest::Contains => {
+                west >= bbox.west && south >= bbox.south && east <= bbox.east && north <= bbox.north
+            }
         }
-        SpatialTest::Contains => {
-            west >= bbox.west && south >= bbox.south && east <= bbox.east && north <= bbox.north
-        }
-    }
+    })
 }
 
 /// The path of a file of `url`: its last component, without a query string.
 #[must_use]
 pub fn file_name_of(url: &str) -> Option<&str> {
     let without_query = url.split('?').next()?;
-    let name = without_query.rsplit('/').next()?;
+    let name = without_query.rsplit(['/', '\\']).next()?;
     (!name.is_empty() && name != "." && name != "..").then_some(name)
 }
 
@@ -425,6 +424,8 @@ pub fn is_download_needed(target_dir: &Path, url: &str) -> bool {
     }
 }
 
+static DOWNLOADS: AtomicU64 = AtomicU64::new(0);
+
 /// Download `url` into `target_dir` under its file name, and record it in the database of
 /// `target_dir` (`proj_download_file`). The file is written under a temporary name first.
 ///
@@ -439,10 +440,18 @@ pub fn download(target_dir: &Path, url: &str) -> Result<PathBuf, DownloadError> 
     let fetched = crate::network::http_get_validated(url).ok_or_else(failed)?;
     fs::create_dir_all(target_dir).map_err(|_| failed())?;
     let destination = target_dir.join(name);
-    let temporary = target_dir.join(format!(".{name}.download"));
-    fs::write(&temporary, &fetched.body).map_err(|_| failed())?;
-    if destination.is_file() {
-        let _removed = fs::remove_file(&destination);
+    // A name of its own for each download: another process or thread may download the same file.
+    let count = DOWNLOADS.fetch_add(1, Ordering::Relaxed);
+    let temporary = target_dir.join(format!(".{name}.{}.{count}.download", std::process::id()));
+    if fs::write(&temporary, &fetched.body).is_err() {
+        let _removed = fs::remove_file(&temporary);
+        return Err(failed());
+    }
+    // The database is locked from the rename to the record: two downloads of the file at once would
+    // leave the record of one for the file of the other.
+    let cache = DiskChunkCache::open(&target_dir.join(network_cache::DEFAULT_FILE_NAME));
+    if let Some(cache) = &cache {
+        let _forgotten = cache.forget_download(url);
     }
     if fs::rename(&temporary, &destination).is_err() {
         let _removed = fs::remove_file(&temporary);
@@ -454,7 +463,7 @@ pub fn download(target_dir: &Path, url: &str) -> Result<PathBuf, DownloadError> 
         last_modified: fetched.last_modified,
         etag: fetched.etag,
     };
-    if let Some(cache) = DiskChunkCache::open(&target_dir.join(network_cache::DEFAULT_FILE_NAME)) {
+    if let Some(cache) = cache {
         let _recorded = cache.set_download_properties(url, &props);
     }
     Ok(destination)
@@ -488,6 +497,7 @@ fn version_pair(text: &str) -> Option<(i64, i64)> {
 }
 
 /// The leading integer of `text`, as C `atoi`: optional sign, then digits, else 0.
+// verus-mirror:start projsync_atoi
 fn atoi(text: &str) -> i64 {
     let trimmed = text.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {
@@ -497,6 +507,7 @@ fn atoi(text: &str) -> i64 {
     let number: String = digits.chars().take_while(char::is_ascii_digit).collect();
     number.parse::<i64>().map_or(0, |value| sign * value)
 }
+// verus-mirror:end projsync_atoi
 
 fn member<'a>(members: &'a [(String, Json)], key: &str) -> Option<&'a Json> {
     members
@@ -572,6 +583,7 @@ fn geometry_of(geometry: Option<&Json>) -> Geometry {
 
 /// The box of a MultiPolygon: the polygon boxes merged, with a polygon that starts at -180
 /// moved to 180 when the set has polygons on both sides of the antimeridian.
+// verus-mirror:start sync_multipolygon_bounds
 fn multipolygon_bounds(polygons: &[Json]) -> Vec<f64> {
     let mut found_minus_180 = false;
     let mut found_plus_180 = false;
@@ -607,9 +619,11 @@ fn multipolygon_bounds(polygons: &[Json]) -> Vec<f64> {
     }
     merged
 }
+// verus-mirror:end sync_multipolygon_bounds
 
 /// The box of the coordinates of `json`, `get_bbox` in `projsync.cpp`: a point gives a degenerate
 /// box, a list of arrays gives the union of the boxes of its arrays that have one.
+// verus-mirror:start sync_get_bbox
 fn get_bbox(json: &Json) -> Vec<f64> {
     let Json::Array(items) = json else {
         return Vec::new();
@@ -637,6 +651,7 @@ fn get_bbox(json: &Json) -> Vec<f64> {
     }
     result
 }
+// verus-mirror:end sync_get_bbox
 
 /// A JSON value, as far as the index needs it.
 #[derive(Clone, Debug, PartialEq)]
@@ -651,6 +666,7 @@ enum Json {
 
 impl Json {
     /// Parse a whole document: one value, surrounded by white space.
+    // verus-mirror:start sync_parse
     fn parse(text: &str) -> Result<Json, String> {
         let mut parser = Reader {
             bytes: text.as_bytes(),
@@ -664,6 +680,7 @@ impl Json {
         }
         Ok(value)
     }
+    // verus-mirror:end sync_parse
 }
 
 struct Reader<'a> {
@@ -672,6 +689,7 @@ struct Reader<'a> {
     position: usize,
 }
 
+// verus-mirror:start sync_reader
 impl Reader<'_> {
     fn error(&self, what: &str) -> String {
         format!(
@@ -884,10 +902,16 @@ impl Reader<'_> {
         let digits = self
             .bytes
             .get(self.position..self.position + 4)
-            .ok_or_else(|| self.error("short unicode escape"))?;
+            .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+            .ok_or_else(|| self.error("bad unicode escape"))?;
         let text = std::str::from_utf8(digits).map_err(|_| self.error("bad unicode escape"))?;
         let value = u32::from_str_radix(text, 16).map_err(|_| self.error("bad unicode escape"))?;
         self.position += 4;
         Ok(value)
     }
 }
+// verus-mirror:end sync_reader
+
+#[cfg(kani)]
+#[path = "../formal/kani/projsync.rs"]
+mod kani_proofs;

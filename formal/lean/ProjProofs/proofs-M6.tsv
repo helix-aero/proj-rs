@@ -1,0 +1,184 @@
+file	item	theorem	says
+src/datadir.rs	user_directory_from	ProjModel.M6Datadir.m6_user_directory_env	`PROJ_USER_WRITABLE_DIRECTORY` wins over everything, as it is written, on every system. An empty value counts as none
+src/datadir.rs	user_directory_from	ProjModel.M6Datadir.m6_user_directory_unix	Without that variable, on Linux: `XDG_DATA_HOME`, else `HOME/.local/share` when `HOME` can be written, else `/tmp`; then `/proj`. `writable` is asked about `HOME` only
+src/datadir.rs	user_directory_from	ProjModel.M6Datadir.m6_user_directory_windows	On Windows: `LOCALAPPDATA`, else `TEMP`, else `c:/users`; neither `HOME` nor `XDG_DATA_HOME` counts
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_exists	What the search gives exists: every place is tried before it is answered
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_path	A path (`/x`, `./x`, `../x`, `c:/x`) is looked for where it says, and nowhere else
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_home	`~/x` is looked for in the home directory only; without one it is not found
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_search_paths	With search paths set by the caller, a plain name is looked for there only, in their order: the environment, the user directory and the current directory are not read
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_finder	The file finder of the caller, when it answers, is the only one asked: a file it names and that is not there is not looked for elsewhere
+src/datadir.rs	Lookup::find	ProjModel.M6Datadir.m6_find_proj_data	`PROJ_DATA` closes the search: with no search path and no user directory, a plain name is in one of its directories, never beside the program nor in the current directory
+src/datadir.rs	Lookup::find, Lookup::hermetic	ProjModel.M6Datadir.m6_find_hermetic	A hermetic context with no directory of its own finds no plain name: not even in the current directory
+src/datadir.rs	Lookup::of, Lookup::hermetic	ProjModel.M6Datadir.m6_lookup_hermetic	A hermetic context reads neither `HOME` nor `PROJ_DATA`, nor what is beside the program
+src/datadir.rs	Lookup::directories	ProjModel.M6Datadir.m6_directories	The directories listed are the search paths when there are some; else the user directory, then those of `PROJ_DATA` without their quotes, or else the ones beside the program and of the build
+src/datadir.rs	split_list	ProjModel.M6Datadir.m6_split_list	`PROJ_DATA` is cut at each `:`: directories with no `:` in their name come back in their order, empty ones too
+src/datadir.rs	strip_quotes	ProjModel.M6Datadir.m6_strip_quotes	Quotes around a directory are taken off, both at once; what they hold is kept as it is, spaces and quotes included
+src/datadir.rs	strip_quotes	ProjModel.M6Datadir.m6_strip_quotes_plain	A directory that does not start with a quote is kept
+src/datadir.rs	is_dir_char	ProjModel.M6Datadir.m6_is_dir_char	What ends a directory name: the end of the text or `/`. A `\` does not, on Linux
+src/network.rs	cache_file_name	ProjModel.M6NetNames.m6_cache_file_name_safe	The name of the copy on disk of a remote file is the name of one file: never empty, `.` or `..`, with no `/`, no `\` and no zero in it, so that no address can write outside of the directory of the copies
+src/network.rs	cache_file_name	ProjModel.M6NetNames.m6_cache_file_name_dots	An address with a `..` between two separators has no copy on disk
+src/network.rs	join_endpoint	ProjModel.M6NetNames.m6_join_endpoint	An address and a file are joined with one `/`; nothing is joined when one of the two is empty, or when the file has a zero in it
+src/network.rs	plain_name	ProjModel.M6NetNames.m6_plain_name	A plain name is a non-empty one with no `/` and no `\`
+src/network.rs	bare_short_name	ProjModel.M6NetNames.m6_bare_short_name	A short name is a plain one without `.tif`
+src/network.rs	old_grid_filename, proj_grid_filename	ProjModel.M6NetNames.m6_rename_plain	No name is renamed that holds a separator or an address: the database is asked for plain names only
+src/network.rs	truthy	ProjModel.M6NetNames.m6_truthy	A setting is on for `on`, `yes` and `true`, in any case; any other word, `1` included, is off
+src/network.rs	only_best_from_env	ProjModel.M6NetNames.m6_only_best_from_env	`PROJ_ONLY_BEST_DEFAULT` decides only when it is set and not empty
+src/network.rs	content_range_total	ProjModel.M6NetNames.m6_content_range_total	The size read from `Content-Range` fits 64 bits, and there is none without a `/`
+src/network.rs	remote_url_in	ProjModel.M6NetNames.m6_remote_url_in	A path is never looked for on the network, and an address is used as it is
+src/network.rs	build_url	ProjModel.M6NetNames.m6_build_url	An address or an explicit path is kept as it is
+src/network.rs	build_url	ProjModel.M6NetNames.m6_build_url_plain	A plain name without a zero goes after the address of the server when that one is not empty, one `/` between
+src/network.rs	apply_ini	ProjModel.M6NetContext.m6_ini_keeps	`proj.ini` changes only the network, the address of the server, the rule of the best operation, and the size, the life and the use of the copies; and none of the first three when the environment has set it
+src/network.rs	apply_ini	ProjModel.M6NetContext.m6_ini_sound	Whatever `proj.ini` says, a size of the copies that was none (no limit) or a megabyte at least stays so, and their life still fits 32 bits
+src/network.rs	GridContext::load_with	ProjModel.M6NetContext.m6_load_endpoint	A loaded context always has an address to download from, whatever the environment and `proj.ini` say
+src/network.rs	GridContext::load_with	ProjModel.M6NetContext.m6_load_network	When `PROJ_NETWORK` is set and not empty, it alone says whether the network is on, whatever `proj.ini` says
+src/network.rs	GridContext::load_with	ProjModel.M6NetContext.m6_load_endpoint_env	`PROJ_NETWORK_ENDPOINT` wins over `cdn_endpoint` of `proj.ini`
+src/network.rs	GridContext::load_with	ProjModel.M6NetContext.m6_load_keeps	What the caller gives is kept: its search paths and its directory; a loaded context is never hermetic, has no callback, and its copies are limited to nothing or to a megabyte at least
+src/network.rs	GridContext::reading_callbacks	ProjModel.M6NetContext.m6_reading_callbacks	A context reads a remote file with the callbacks of the caller when there are some, the network off included; with the ones of the crate when the network is on; else not at all
+src/network.rs	GridContext::writable_directory	ProjModel.M6NetContext.m6_writable_directory	A hermetic context writes only in a directory it was given; any other one has always a place to write
+src/network.rs	GridContext::chunk_cache	ProjModel.M6NetContext.m6_chunk_cache	No copy is kept when the copies are off, nor by a hermetic context with neither a file nor a directory for them; else there is one, with the limits of the context
+src/network.rs	suspended	ProjModel.M6NetContext.m6_suspended	Suspending the network changes nothing else, and never turns it on
+src/network.rs	decide_download	ProjModel.M6NetDecide.m6_decide_download	Nothing is asked from the network when it is off, nor for a file that is on the disk, nor for one that has no address
+src/network.rs	remote_url_in, build_url, cache_file_name_for	ProjModel.M6NetDecide.m6_explicit	A path written as such is never looked for on the network; an address is asked as it is, and its copy has the name of the address
+src/network.rs	GridContext::cache_settings, GridContext::chunk_cache, GridContext::cache_directory	ProjModel.M6NetDecide.m6_cache_settings	The file of the copies that is told is the one that is used, when the copies are on and there is a place for them
+src/network.rs	GridContext::hermetic, GridContext::defaults, GridContext::is_hermetic	ProjModel.M6NetDecide.m6_hermetic	A context that is closed starts with the network off, tells that it is closed, and gives no directory of its own; the paths it was given are the ones it has
+src/network.rs	GridContext::set_cache_dir, GridContext::clear_cache_dir, GridContext::set_callbacks, GridContext::network_possible, GridContext::push_search_path, GridContext::set_ca_bundle, GridContext::clear_file_finder, GridContext::has_explicit_user_directory	ProjModel.M6NetDecide.m6_setters	Giving a directory then taking it away leaves none; giving callbacks opens the network; a path is added after the others
+src/network.rs	is_file_with	ProjModel.M6NetDecide.m6_is_file_with	A file is looked for with the functions of the caller when there are some, on the disk else
+src/network.rs	open_remote_grid_with	ProjModel.M6NetDecide.m6_open_nothing	With the network off no remote grid is opened
+src/network_chunks.rs	ChunkCache::set_properties	ProjModel.M6Chunks.m6_set_properties	New validators for a file drop its chunks, the same ones keep them; the other files keep theirs either way
+src/network_chunks.rs	ChunkCache::store	ProjModel.M6Chunks.m6_store_others	Storing data for a file touches no chunk of another one and no validators
+src/network_chunks.rs	ChunkCache::store, ChunkCache::get	ProjModel.M6Chunks.m6_store_get	One chunk of 1 to 16384 bytes stored at an index that fits 64 bits is the one read back at that index; the other chunks of the file stay
+src/network_chunks.rs	RemoteFile::release, RemoteFile::drop	ProjModel.M6Chunks.m6_release	Letting the connection go keeps what is known of the file, and doing it twice is doing it once
+src/network_chunks.rs	RemoteFile::short_reply	ProjModel.M6Chunks.m6_short_reply	The first short reply is only counted. From the second on, a file whose version is known is said to have changed
+src/network_chunks.rs	RemoteFile::read_at	ProjModel.M6Chunks.m6_read_at_nothing	Nothing is asked of the network for no byte, nor from the end of a file whose size is known
+src/network_chunks.rs	RemoteFile::cached	ProjModel.M6Chunks.m6_cached	What a chunk in memory says: the bytes kept, when the validators in memory are those of the file; a refusal and the new validators when they are others and the file had some
+src/network_chunks.rs	RemoteReader::window_read	ProjModel.M6Chunks.m6_window_read	A new reader starts at the first byte without a window. A window set is served from the position, never more bytes than asked, and reading it does not move the reader
+src/network_chunks.rs	RemoteReader::new, RemoteReader::set_window	ProjModel.M6Chunks.m6_reader	A reader starts at the place it is given, and moving its window changes the window only
+src/network_chunks.rs	RemoteFile::observe	ProjModel.M6Remote.m6_observe	A reply that does not tell the size changes nothing; one that does gives the file its size and its version, and the file is said to have changed exactly when it had another version before, or was already said to have
+src/network_chunks.rs	RemoteFile::read_whole_once	ProjModel.M6Remote.m6_read_whole_once	A file read as a whole is never empty, has exactly the size that was told, and is no longer than allowed
+src/network_chunks.rs	RemoteFile::size, RemoteFile::has_changed, RemoteFile::url	ProjModel.M6Remote.m6_accessors	What a file tells of itself: its size, whether it has changed, its address
+src/network_chunks.rs	RemoteFile::new	ProjModel.M6Remote.m6_new	A file whose version is already known when it is opened has the size of that version, and has not changed
+src/proj.rs	ProjBuilder::set_search_paths	ProjModel.M6ProjBuilder.m6_set_search_paths	A search path goes after the ones already there; only a path with a zero in it is refused, and it changes nothing
+src/proj.rs	ProjBuilder::set_ca_bundle_path	ProjModel.M6ProjBuilder.m6_set_ca_bundle_path	The certificates: a path with a zero in it is refused, any other one is read back as it was given, and an empty path too
+src/proj.rs	ProjBuilder::set_user_writable_directory	ProjModel.M6ProjBuilder.m6_set_user_writable_directory	The writable directory changes only when it could be created; else the builder is not given back
+src/proj.rs	ProjBuilder::set_user_directory_path	ProjModel.M6ProjBuilder.m6_user_directory_path	The directory set by the caller is the one read back, until it is cleared: then a hermetic context has none, and any other one has that of the user
+src/proj.rs	ProjBuilder::enable_network, ProjBuilder::network_enabled	ProjModel.M6ProjBuilder.m6_enable_network	The network is on or off as asked, always; the answer is 1 only when it is on and something can read the network (callbacks given by the caller, in the model built without the download feature)
+src/proj.rs	ProjBuilder::grid_cache_enable, ProjBuilder::set_grid_cache_enabled	ProjModel.M6ProjBuilder.m6_grid_cache_enable	The two ways to turn the copies on and off do the same
+src/proj.rs	ProjBuilder::clear_grid_cache	ProjModel.M6ProjBuilder.m6_clear_grid_cache_off	With the copies off, there is nothing to clear: no file is touched, and it is not an error
+src/proj.rs	ProjBuilder::grid_cache_path, ProjBuilder::set_grid_cache_path	ProjModel.M6ProjBuilder.m6_grid_cache_path	The file of the copies is the one set; its life and size do not move it
+src/proj.rs	ProjBuilder::set_grid_cache_ttl	ProjModel.M6ProjBuilder.m6_grid_cache_ttl_never	`Never` is a life of -1 second, for which no copy expires
+src/proj.rs	ProjBuilder::set_grid_cache_max_size_mb	ProjModel.M6ProjBuilder.m6_grid_cache_max_size	The size of the copies in megabytes; `none` is no limit, and with 0 a limit, when there is one, is above zero
+src/proj.rs	ProjBuilder::set_file_finder, ProjBuilder::clear_file_finder	ProjModel.M6ProjBuilder.m6_file_finder	A file finder set and then cleared leaves the builder without one, and the rest as it was
+src/proj.rs	ProjBuilder::replace_search_paths	ProjModel.M6ProjBuilder.m6_replace_search_paths	`replace_search_paths` forgets the paths added before
+src/proj.rs	ProjBuilder::set_network_callbacks	ProjModel.M6ProjBuilder.m6_set_network_callbacks	Callbacks of the caller come with an empty memory of chunks: what other callbacks read is not served
+src/proj.rs	option_value	ProjModel.M6ProjFacade.m6_option_value	The value of an option is what follows its name, whatever the case the name is written in
+src/proj.rs	crs_to_crs_options	ProjModel.M6ProjFacade.m6_options_none	Without options the request is the default one: no `over`, no authority, no epoch
+src/proj.rs	crs_to_crs_options	ProjModel.M6ProjFacade.m6_options_accuracy	Whatever the options, an accuracy kept in the request is not below zero (a negative one asks for nothing), and the options never give an epoch
+src/proj.rs	Direction::opposite	ProjModel.M6ProjFacade.m6_direction	The opposite of a direction, taken twice, is the direction
+src/proj.rs	Proj::degree_input	ProjModel.M6ProjFacade.m6_degree_input	What a direction reads in degrees is what the other one gives in degrees
+src/proj.rs	Proj::area_set_bbox	ProjModel.M6ProjFacade.m6_area_set	Only an operation between two known CRS takes an area; nothing else of the object changes
+src/proj.rs	built	ProjModel.M6ProjFacade.m6_built	An object built says its CRS are known exactly when it was selected between two CRS
+src/proj.rs	Proj::alternatives_force_over	ProjModel.M6ProjFacade.m6_alternatives_force_over	One answer of `force_over` per candidate, all the same as that of the object; none for the other objects
+src/proj.rs	Proj::as_proj_string	ProjModel.M6ProjFacade.m6_as_proj_string	A PROJ string is given exactly by an operation written as one
+src/proj.rs	Proj::is_equivalent_to	ProjModel.M6ProjFacade.m6_equivalent	Two operations written as PROJ strings, or two CRS, are equivalent only when their definitions are the same text. That is reflexive and symmetric, and a CRS is never equivalent to an operation
+src/proj/raw.rs	Proj::is_transform	ProjModel.M6ProjFacade.m6_equivalent	Two operations written as PROJ strings, or two CRS, are equivalent only when their definitions are the same text. That is reflexive and symmetric, and a CRS is never equivalent to an operation
+src/proj.rs	Proj::coordinate_metadata_create, Proj::coordinate_metadata_get_epoch	ProjModel.M6ProjFacade.m6_metadata	An epoch is only given to a CRS, and it is the one read back; the rest of the CRS is kept
+src/proj.rs	Proj::source_crs, Proj::target_crs, Proj::last_used_operation	ProjModel.M6ProjFacade.m6_not_a_pair	The names, CRS and swaps of a pair are only given by an operation selected between two CRS
+src/proj/raw.rs	Proj::single_operation, Proj::pair_axis_swaps, Proj::normalized_description, Proj::normalized_time, Proj::last_used_iso	ProjModel.M6ProjFacade.m6_not_a_pair	The names, CRS and swaps of a pair are only given by an operation selected between two CRS
+src/proj.rs	ProjError::fmt	ProjModel.M6ProjFacade.m6_error_text	Each error writes a sentence, after what the text already held, and never fails
+src/errno.rs	ProjError::code	ProjModel.M6ProjFacade.m6_error_code	The number of an error is one of PROJ: never zero, in the range of operations, transformations or the network
+src/proj.rs	Proj::facade_error	ProjModel.M6ProjFacade.m6_facade_error	A failure of the network is told as such whatever was asked; the others name what was asked
+src/proj.rs	Proj::map_xyzt, Proj::map_xyz, Proj::map_f64, Proj::convert_xyz, Proj::convert_xyzt, Proj::has_inverse, Proj::degree_output, Proj::def	ProjModel.M6ProjMap.m6_single	An object that is one CRS converts nothing: every conversion is refused, it has no inverse and no definition, it is not `noop`; the version without errors gives the value of a failure for the three coordinates
+src/proj/bounds.rs	Proj::map_or_inf, Proj::is_noop	ProjModel.M6ProjMap.m6_single	An object that is one CRS converts nothing: every conversion is refused, it has no inverse and no definition, it is not `noop`; the version without errors gives the value of a failure for the three coordinates
+src/proj/raw.rs	Proj::trans_coord	ProjModel.M6ProjMap.m6_single	An object that is one CRS converts nothing: every conversion is refused, it has no inverse and no definition, it is not `noop`; the version without errors gives the value of a failure for the three coordinates
+src/proj.rs	Proj::map_xyzt	ProjModel.M6ProjMap.m6_map_xyzt	The conversion of the public object is the one of the operation it holds: same answer, and an error where it has one, told as one of the network or with the word of the caller
+src/proj/raw.rs	Proj::trans_coord	ProjModel.M6ProjMap.m6_map_xyzt	The conversion of the public object is the one of the operation it holds: same answer, and an error where it has one, told as one of the network or with the word of the caller
+src/proj.rs	Proj::convert_xyz, Proj::convert_xyzt, Proj::map_f64	ProjModel.M6ProjMap.m6_conversions	The conversions of two, three and four coordinates agree: those that are not given are 0
+src/proj/bounds.rs	Proj::map_or_inf	ProjModel.M6ProjMap.m6_map_or_inf	The version without errors gives the converted point when there is one
+src/proj.rs	Proj::factors	ProjModel.M6ProjMap.m6_factors_pair	A pair of CRS has no scale factors: they are refused, wherever the point is
+src/proj.rs	Proj::area_of_use	ProjModel.M6ProjMap.m6_area_of_use	Only an object that is one CRS has an area of use
+src/proj.rs	Proj::def, Proj::definition_in_authority_order	ProjModel.M6ProjMap.m6_definition	An object without a text has no definition, and one that is not a pair of CRS has the same definition in both orders of the axes
+src/proj.rs	Proj::coordoperation_create_inverse	ProjModel.M6ProjMap.m6_create_inverse	Only a pipeline can be turned round as a whole: a pair of CRS, one CRS, and an operation without its steps are refused
+src/proj.rs	is_epsg	ProjModel.M6ProjMap.m6_is_epsg	A name `authority:code` is one of EPSG when the authority is, whatever the case of its letters and the space around the name, and the code has only digits
+src/proj_iso.rs	bare_tokens	ProjModel.M6IsoText.words_join	The words of a text written by the crate are the ones it was written with
+src/proj_iso.rs	drop_leading_swap	ProjModel.M6IsoText.drop_leading	The first step axisswap order=2,1 of a proj=pipeline step list is removed, the other steps are kept
+src/proj_iso.rs	drop_trailing_swap	ProjModel.M6IsoText.drop_trailing	The last step axisswap order=2,1 is removed, the steps before it are kept
+src/proj_iso.rs	visualization_definition, with_authority_swaps	ProjModel.M6IsoText.m6_swaps_round_trip	The text of a pipeline in the authority's order is the one in the normalised order with an axis swap at each end where the latitude or the northing is first: taking the swaps off gives the normalised text back
+src/proj_iso.rs	with_epoch_steps	ProjModel.M6IsoText.with_steps	For a proj=pipeline text of clean words: a step proj=set v_4=first is put at the start and one with the last year at the end, the other words are kept
+src/proj_iso.rs	with_epoch_steps, without_epoch_steps	ProjModel.M6IsoText.m6_epoch_round_trip	The `set` steps an epoch adds at both ends of a pipeline of clean words with at least one step are found again, with their years (without white space), and the pipeline without them
+src/proj_iso.rs	IsoPipeline::is_alternatives, IsoPipeline::single_operation, IsoPipeline::operation_name, IsoPipeline::alternative_count, IsoPipeline::current_item, IsoPipeline::description	ProjModel.M6IsoParts.m6_route	A pair is either one operation or a list of candidates: only the first has a name and an operation of its own, only the second counts its candidates and has a current one
+src/proj_iso.rs	IsoPipeline::definition_text, IsoPipeline::reported_definition, IsoPipeline::authority_definition, IsoPipeline::description, IsoPipeline::normalized_description	ProjModel.M6IsoParts.m6_deferred	A pair with several candidates, none used yet and none to report, has the text of a choice not made, with no error, in both orders of the axes; and the name of its normalized form is not marked
+src/proj_iso.rs	IsoPipeline::is_switched, IsoPipeline::axis_swaps, IsoPipeline::normalized_description	ProjModel.M6IsoParts.m6_axis_swaps	The two swaps of a pair tell if it is changed by a normalization, and the name of a pair that is not changed is kept
+src/proj_iso.rs	is_switched	ProjModel.M6IsoParts.m6_is_switched_comm	The order of the two sides does not matter to know if a pair is changed by a normalization
+src/proj_iso.rs	IsoPipeline::degree_output	ProjModel.M6IsoParts.m6_degree_output	The answer is in degrees when the side it lands on is geographic, in both directions
+src/proj_iso.rs	Side::of, is_geographic, is_horizontal	ProjModel.M6IsoParts.m6_side_of	A geographic CRS is a horizontal one; its side says it is geographic, and swaps exactly when its axes must be
+src/proj_iso.rs	step_error	ProjModel.M6IsoParts.m6_step_error	A pair without operation is a point out of the grids; the error of a step is kept
+src/projsync.rs	Bbox::new	ProjModel.M6Projsync.m6_bbox_new	A query box is moved by whole turns: a box that does not cross the antimeridian keeps its width, one that does (east below west, both inside a turn) gets the width it has across it. The latitudes are kept
+src/projsync.rs	Bbox::new	ProjModel.M6Projsync.m6_bbox_idempotent	Making a box of a box already made changes nothing (west between -540 and 540)
+src/projsync.rs	bbox_matches	ProjModel.M6Projsync.m6_bbox_matches_all	With `--all`, only an unreadable area is left aside, and a world wide file when these are excluded. Without `--all` and without a box, every file is kept
+src/projsync.rs	bbox_matches	ProjModel.M6Projsync.m6_contains_intersects	Over the reals, for a file whose area is a true box: what the query contains, it also intersects
+src/projsync.rs	member	ProjModel.M6Projsync.m6_member	A key given twice in an object of `files.geojson` has its last value; a key that is not there has none
+src/projsync.rs	file_name_of	ProjModel.M6Projsync.m6_file_name_safe	The name of the file written on disk for an address: never empty, `.` or `..`, with no `/`, no `\` and no `?` in it, so that no address can write outside of the directory asked for
+src/projsync.rs	version_pair	ProjModel.M6Projsync.m6_version_pair	A version is read from a text exactly when there is a dot in it
+src/projsync.rs	select	ProjModel.M6Projsync.m6_select_unversioned	When no version of the data is known, every decision is to keep a file: one of the index, that has a source and whose area the query accepts
+src/projsync.rs	geometry_of	ProjModel.M6ProjsyncIndex.m6_geometry_of	A file without an area, or whose area is no object, has none; an area without its list of coordinates or without its kind cannot be used
+src/projsync.rs	geometry_of	ProjModel.M6ProjsyncIndex.m6_geometry_world	An area is said to be the world only when it is wider than 359 degrees and higher than 179
+src/projsync.rs	entry_of	ProjModel.M6ProjsyncIndex.m6_entry_of	An entry is read only from an object that has properties and a name; the name and the area are those written
+src/projsync.rs	is_download_needed	ProjModel.M6ProjsyncIndex.m6_is_download_needed	An address that names no file is always to be downloaded, so that the caller fails on it instead of skipping it; so is a file that is not on the disk
+src/projsync.rs	DownloadError::fmt, IndexError::fmt	ProjModel.M6ProjsyncIndex.m6_errors	The errors name the address that was asked for, and the text of the reader
+src/projsync.rs	Reader::literal	ProjModel.M6ProjsyncIndex.m6_literal	A word that is read is there, and the reader moves past it and keeps its text; the value is the one of the word
+src/projsync.rs	Reader::hex4	ProjModel.M6ProjsyncIndex.m6_hex4	An escape of four digits moves the reader by four, inside of the text, which it does not change
+src/crs.rs	authority_code	ProjModel.M6CrsText.m6_authority_code	A code read from `EPSG:n` is a whole number of 32 bits, whatever the case of the authority; another authority has none
+src/crs.rs	param_number	ProjModel.M6CrsText.m6_param_number	A parameter without a unit is taken as it is; a unit of a kind that is not known is refused
+src/crs.rs	column_text, column_text_opt, column_f64, column_f64_opt, column_i64, column_i64_opt	ProjModel.M6CrsRows.m6_column_null	A cell with nothing in it, or with bytes that are no text, has no value, whatever is asked for; asked for as compulsory it is an error
+src/crs.rs	column_i64, column_text, column_f64	ProjModel.M6CrsRows.m6_column_exact	A whole number is read as it is, as a whole number and as a text; a real one is read as it is, as a real
+src/crs.rs	column_i64	ProjModel.M6CrsRows.m6_column_i64_real	A real number is only read as a whole one when it has no fraction
+src/crs.rs	u32_code	ProjModel.M6CrsRows.m6_u32_code	A code is accepted exactly when it fits in 32 bits, and is kept as it is
+src/crs.rs	with_linear_unit	ProjModel.M6CrsRows.m6_with_linear_unit	A definition that tells its unit, when it is not the metre, is left as it is
+src/crs.rs	to_metres, to_scale	ProjModel.M6CrsSteps.m6_to_metres_scale	A length without a factor is refused, a scale without one is already a scale; with a factor both are multiplied
+src/crs.rs	ellipsoid_clause	ProjModel.M6CrsSteps.m6_ellipsoid_clause	The figure of the Earth in a step: the inverse flattening when it is positive, else the small axis, else a sphere
+src/crs.rs	param_use	ProjModel.M6CrsSteps.m6_param_use	The word of the parameters most used, for every method: the false origin, the scale and the second parallel always have the same; the latitude of the origin, the first parallel, the longitude and the azimuth have another one for the methods listed
+src/crs.rs	method_spec	ProjModel.M6CrsSteps.m6_method_spec_sphere	Only one projection is computed on a sphere of the size of the Earth: the one of the web maps; its code is 1024
+src/crs.rs	epsg_pipeline	ProjModel.M6CrsSteps.m6_epsg_pipeline	A pair of the short way is refused when one of the two is not an EPSG code
+src/engine.rs	Params::hide, Params::lookup	ProjModel.M6Engine.m6_hide	A hidden key is no longer found, a repeated one neither; every other key is still found with the value it had
+src/engine.rs	Params::listing, Params::hide	ProjModel.M6Engine.m6_listing	`hide` keeps the list of the words as it was written: same texts, same marks
+src/engine.rs	Params::flag, Params::is_on, Params::text, Params::number, Params::radians	ProjModel.M6Engine.m6_absent	A key that is not in the definition is not on, has no text, no number and no angle, and this is no error
+src/engine.rs	Params::flag, Params::text, Params::contains	ProjModel.M6Engine.m6_present	A key is present exactly when it has a text, and exactly when it is a flag
+src/engine.rs	Params::number, Params::radians	ProjModel.M6Engine.m6_empty	A key written with nothing after it is the number 0 and the angle 0
+src/engine.rs	Params::number	ProjModel.M6Engine.m6_number	A number read from a definition is finite, or it is the 0 of an empty text; one with a `_` in it is refused
+src/engine.rs	Params::radians	ProjModel.M6Engine.m6_radians	An angle read from a definition is finite, or it is the 0 of an empty text
+src/engine.rs	prime_meridian	ProjModel.M6Engine.m6_prime_meridian	No `+pm`: Greenwich. An empty one is refused
+src/engine.rs	append_default_ellipsoid	ProjModel.M6Engine.m6_default_ellipsoid	A definition that gives its own size or shape is left as it is; another one gets `+ellps=GRS80`, out of sight
+src/engine.rs	kind_in, kind_out	ProjModel.M6EngineOps.m6_kinds	What goes in one way goes out the other way: the kind of the input of a step read backwards is that of its output
+src/engine.rs	Operation::set_context, Operation::context	ProjModel.M6EngineOps.m6_set_context	Changing the context changes nothing else: same step, same parameters; the last one given is the one that stays
+src/engine.rs	check_keys, own_keys	ProjModel.M6EngineOps.m6_check_keys	An accepted definition of a known operation holds no key that is not a general one, one of the operation, or, for `ob_tran`, one of the projection it turns; an operation that is not in the list is not checked
+src/api/error.rs	Error::fmt	ProjModel.M6Api.m6_error_text	Each error writes a sentence, after what the text already held, and never fails
+src/api/error.rs	Error::code	ProjModel.M6Api.m6_error_code	No error of the interface has the number zero, which means success
+src/api/error.rs	Error::from_TransformError	ProjModel.M6Api.m6_from_transform	Two failures of a point give the same error only when they are the same, or when both say that the coordinate is not a valid one
+src/api/catalog.rs	CrsFilter::authority	ProjModel.M6Api.m6_filter_authority	An empty authority filters nothing; the other settings are kept
+src/api/catalog.rs	CrsFilter::kinds	ProjModel.M6Api.m6_filter_kinds	The kinds of a filter are those it was given, whatever their order and their repeats
+src/api/catalog.rs	CrsFilter::keeps	ProjModel.M6Api.m6_filter_keeps	What a filter keeps: a deprecated CRS only when asked for, a CRS of a kind asked for, or of any kind when none is
+src/api/catalog.rs	CrsFilter::keeps, CrsFilter::new	ProjModel.M6Api.m6_filter_new	A new filter keeps every CRS that is not deprecated
+src/api/catalog.rs	entry_from_row	ProjModel.M6Api.m6_entry	An entry has an area only when the four bounds are known, and no empty name of area
+src/api/transformer.rs	TransformerBuilder::build	ProjModel.M6Api.m6_build_keeps	What the caller asks is what is built: CRS, area, ballpark, order of the axes and backend; in the order of the authority unless asked otherwise
+src/api/transformer.rs	TransformerBuilder::build, TransformerBuilder::normalize_axis_order	ProjModel.M6Api.m6_build_gis	Asking for longitude first changes nothing but the order
+src/api/transformer.rs	Transformer::last_used_operation	ProjModel.M6Api.m6_last_used	The last operation told for one route: the one built, always; for a route without its grid, none
+src/api/context.rs	ContextBuilder::build, ContextBuilder::network, ContextBuilder::endpoint	ProjModel.M6Api.m6_context_builder	The network and the address set on a builder are the ones the context gives
+src/api/context.rs	Context::default, Context::cache, Context::network	ProjModel.M6Api.m6_context_default	A context asked for without a word neither uses the network nor keeps what it downloads
+src/context.rs	Context::set_database, Context::set_auxiliary_database_paths, Context::set_init_rules	ProjModel.M6Api.m6_context_settings	The settings of a context are read back as they were given, each one alone
+src/api/point.rs	Point::new, Point::xyz, Point::xyzt	ProjModel.M6Api.m6_point	A point made of two or three coordinates has no time (an infinite one); the third is zero when it is not given
+src/api/crs.rs	Crs::from_user_input	ProjModel.M6ApiCrs.m6_from_user_input	An empty text, or one with nothing but space, is refused, and so is one with a zero in it; a CRS that is made keeps the context it was asked in
+src/api/crs.rs	Crs::to_proj_string, Crs::to_projjson, Crs::to_wkt	ProjModel.M6ApiCrs.m6_exports_without_database	Without its database a CRS is written in no form: the three exports give the error of the database
+src/api/crs.rs	Crs::database, Crs::to_proj_string, Crs::to_projjson	ProjModel.M6ApiCrs.m6_export_errors	Every failure of an export is told as one of an export
+src/api/crs.rs	WktVersion::convention	ProjModel.M6ApiCrs.m6_wkt_versions	Two versions of WKT are never written with the same rules
+src/api/crs.rs	Crs::area_of_use, Crs::area_name	ProjModel.M6ApiCrs.m6_area_of_use	A CRS without a domain has no name of area and no area; an area that is given is the one of the first domain, with its four sides at their place
+src/api/crs.rs	Crs::kind	ProjModel.M6ApiCrs.m6_kind	The kind of a CRS is that of the object it holds; a geodetic CRS is geographic or geocentric as the one inside of it
+src/api/transformer.rs	Transformer::builder	ProjModel.M6ApiCrs.m6_builder	A builder starts with the axes of the authority, no area, and the approximate operations allowed
+src/api/transformer.rs	OperationInfo	ProjModel.M6ApiCrs.m6_operation_beq	Over the reals, two operations are said to be equal exactly when all that is told of them is the same
+src/engine.rs	Params::integer	ProjModel.M6EngineText.m6_integer	A key that is not there has no whole number, and this is no error; a text with anything but digits in it (a sign, a dot, a space) is refused
+src/engine.rs	TransformError::fmt	ProjModel.M6EngineText.m6_transform_error	Each failure of a point has its own sentence, put after what the text already held
+src/engine.rs	Params::keys, Params::entries, Params::pairs	ProjModel.M6EngineText.m6_keys_entries	The keys and the pairs told of a definition are of the same visible words, in the same order
+src/datadir.rs	Lookup::searchpath	ProjModel.M6EngineText.m6_searchpath	With search paths set by the caller, the text of the search path is made of them alone, the empty ones left out
+src/api/transformer.rs	TransformerBuilder::area_of_interest, TransformerBuilder::only_best	ProjModel.M6EngineText.m6_builder_settings	The area and the rule of the best operation given to a builder are kept, and the order they are given in does not matter
+src/proj_iso.rs	IsoPipeline::has_inverse	ProjModel.M6Settings.m6_has_inverse	A pair is said to have no inverse only when the inverse of the point (0, 0) fails for that reason: any other failure, a point out of the domain for one, does not tell it
+src/proj.rs	ProjBuilder::set_init_rules, ProjBuilder::set_file_api, ProjBuilder::search_paths, ProjBuilder::clear_user_writable_directory	ProjModel.M6Settings.m6_builder_rest	The rules of `+init` and the functions for the files are kept by the builder, and touch neither its paths nor its network; taking the writable directory away leaves the paths
+src/engine.rs	Operation::angular_input, Operation::angular_output	ProjModel.M6EngineOps.m6_angular	The input of an operation is an angle one way exactly when its output is the other way

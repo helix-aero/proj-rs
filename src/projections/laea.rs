@@ -204,7 +204,7 @@ impl Laea {
             }
             Mode::South => phi -= FRAC_PI_2,
         }
-        let lam = if y == 0.0 && matches!(self.mode, Mode::Equator | Mode::Oblique) {
+        let lam = if x == 0.0 && y == 0.0 {
             0.0
         } else {
             x.atan2(y)
@@ -254,6 +254,10 @@ impl Laea {
                 ab
             }
         };
+        // Past the antipode PROJ gives a NaN latitude.
+        if ab.abs() > 1.0 + EPS10 {
+            return Err(TransformError::OutsideDomain);
+        }
         let beta = if ab.abs() >= 1.0 {
             if ab > 0.0 {
                 FRAC_PI_2
@@ -368,3 +372,7 @@ pub(crate) fn build(
     }
     Ok(Some(classic_step(frame, kernel)))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_laea.rs"]
+mod kani_proofs;

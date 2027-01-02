@@ -6,6 +6,175 @@ rest is outside semver.
 
 ## Unreleased
 
+- **PROJ-RS now goes its own way.** Where PROJ 9.9.1 is wrong, PROJ-RS gives the right answer. The list, with both values, is
+  [docs/PROJ-9.9.1-DEFECTS.md](docs/PROJ-9.9.1-DEFECTS.md). Results that change on official systems:
+  - `EPSG:31300` (Belge Lambert 72) and the EPSG method 9803: 745 m. `EPSG:31370` was right.
+  - EPSG method 9838, vertical perspective on the ellipsoid: 410 m. New `+proj=nsper +ellipsoidal [+h_0=]`.
+  - `EPSG:9311` and `EPSG:8044`/`8045` read back from their own WKT1 or PROJ string: 2.1 km, or the axes reversed. `EPSG:9311` has
+    no `WKT1_ESRI` form any more.
+  - `EPSG:5400` and ten deprecated operations between a height and a depth, by their code: the axis is reversed.
+  - Factors (`proj -S`, `-V`) of the Paris Lambert zones, `healpix` and `rhealpix`.
+- Corrected projections: `laea`, `aeqd`, `ccon`, `lcca`, `geos`, `krovak` on another ellipsoid than Bessel, `tmerczoned`, `som`,
+  `lsat`, `misrsom`, `omerc` at 90 degrees, `tpeqd`, `bipc`, `gs48`, `lee_os`, `mil_os`, `alsk`, `gs50`, `weren`, `putp4p`, `somerc`,
+  `tissot`, `imw_p`, `peirce_q`, `hammer`, `moll`, `robin`, `poly`, `mbt_fps`, `hatano`, `+R_C` with `+lat_0`.
+- `wag5` has the factor 0.8855 of Wagner V on the latitude, which PROJ leaves out: on the unit sphere `10 40` is at 0.1417 0.7456,
+  not 0.1370 0.8350. The inverse refuses a point beyond its poles.
+- An operation refuses an infinite easting, northing, longitude, latitude or height, of either sign, in both directions: `echo "1000 abc" | cct -I
+  +proj=merc` gave 90 degrees north, and `+proj=cart` gave `90 nan nan`. PROJ refuses plus infinity and gives the south pole for minus infinity.
+  A missing height, which PROJ writes as an infinity, still passes through `unitconvert` and `axisswap`.
+- `unitconvert` refuses a date out of its calendar: a decimal year beyond 10000, a modified Julian date beyond 1e8 days, a `yyyymmdd` whose year is
+  not between -10000 and 1000000. It gave the time 0, which is a real date, as PROJ does. A missing time still passes.
+- `tmerc +approx` and `utm +approx` come back to the latitude 7 µm closer at 3 degrees from the central meridian, 0.5 mm closer at 6: a term
+  of the series was missing in the inverse, as in PROJ 9.9.1.
+- `ortho` on an ellipsoid, oblique: the inverse is a formula instead of an iteration. It answers for every point inside the outline of the Earth, and for
+  no other.
+- `nsper +ellipsoidal` draws a point in the air as long as the Earth does not hide it. It refused a point just beyond its own horizon, though the
+  viewpoint saw it. Its inverse gives the nearer of two places of one height on the same line of sight, and finds a place higher than the viewpoint.
+  The inverse always answers for a place well in view, from any distance.
+- The inverse of a projection gives a latitude between the poles, or refuses the point. 42 projections went on past the edge of their map: `echo
+  "0 12000000" | cct -I +proj=gall +R=6371000` gave 95.6 degrees, and `eqc +R=1` gives 1718 degrees for `0 30` in PROJ. A latitude found within
+  1e-9 rad (6 mm) beyond a pole is the pole.
+- With the network on, `cs2cs` and the C API no longer search again without the grids that are not on disk: with `--only-best`, or by default, the height
+  came out unchanged for 20 official pairs (`EPSG:8251` to `EPSG:6663`: 2549.470 m instead of 2570.404 m).
+- The ballpark change of height is a candidate again between a height and a system reached through another version of it
+  (`EPSG:8251` to `EPSG:6663`): a point outside the area had no operation.
+- The inverse of `vertoffset` with a slope along the longitude gives the height back on the other side of the antimeridian and with
+  `+lon_wrap`, with or without `+over`. It was wrong by the slope over a whole turn, as in PROJ. The meridian opposite `+lon_0` has one height,
+  the one of +180 degrees, whether it is written -180 or 180 (except with `+over` and no `+lon_wrap`, where they are two longitudes).
+- `A.is_equivalent_to(B)` and `B.is_equivalent_to(A)` always agree, for any two CRSs or operations, in the three criteria, with the database
+  or without it. A tolerance is relative to the larger of the two values, names are read in both orders, and with
+  `ExceptAxisOrder` a CRS with `+lon_wrap` or `+over` is not equivalent to one without, whichever comes first.
+- A velocity GeoTIFF cut in the middle of its metadata, of its nodata value or of its keys is refused: it was read without the scale.
+- A text no longer stops the program: an accent in the name of a datum, `cct -d 70000`, 2,000 nested OGC URLs or suffixes of a name, `proj -d`
+  with a count too large. They are refused, or read.
+- The indentation of a WKT, PROJJSON or PROJ text is 255 spaces per level at most: a width without bound stopped the program.
+- A damaged grid file is refused before its sizes are trusted: GTX, NTv1, NTv2, GeoTIFF. A size could overflow, or ask for more memory than
+  the file can fill. Grids nested 100,000 deep no longer overflow the stack. Nor does the cell number of a velocity
+  grid whose step is close to 0.
+- `tmerczoned` refuses a longitude or an easting too far to have a zone: it answered with zone 1. A NaN coordinate stays NaN in every projection.
+- `aeqd +guam` on a sphere uses the formulas of the sphere, as in PROJ: it stopped the program.
+- `affine` refuses a matrix whose determinant overflows when it is inverted, and `unitconvert` keeps a missing time as it is: PROJ gives 0 in both cases.
+- `projinfo -s A B`, `projinfo -t A B` and a third positional argument are refused, as in PROJ, as is a `--bbox` that is not finite.
+- `projsync` takes the name of a file after the last `/` or `\`: an address could name a file in another directory on Windows.
+- The inverse of `igh`, `igh_o`, `imoll` and `imoll_o` gives the south pole back instead of refusing it.
+- A WKT text nested without end no longer overflows the stack: 16 levels, as in PROJ.
+- Twenty-five CRSs that PROJ accepts and cannot compute work: the EPSG methods 9817, 9826, 9828 and 9830 (`EPSG:2218` in Greenland, `EPSG:22700`
+  in the Levant, `EPSG:5017` in Portugal, `EPSG:2985` in Antarctica).
+- `calcofi`, `nzmg` and `s2` take a latitude less than 1e-12 radian beyond the south pole as the pole, as they did in the north.
+- `proj_pj_info` gives `proj=noop` for two CRSs that differ by the order of their axes, once normalised for visualisation, as in PROJ. It
+  gave `proj=axisswap`; the coordinates were right.
+- GPU: the shader without `fma` is tried when the driver refuses the one with it, and no longer only when its result is wrong. A block of
+  points is never larger than the buffers of the device.
+- `proj-rs serve` refuses a request with two different `Content-Length`: it kept the last one.
+- `nicol` refuses a point more than 90 degrees from its central meridian: the map is a disk that covers a hemisphere, and two places had
+  one image.
+- A compressed block of a GeoTIFF read by `defmodel` is refused when its Adler-32 checksum does not agree: a damaged file was read
+  without a word.
+- `projinfo` reads an operation given as text with `-k operation`, and the URN of an operation, a datum, an ensemble, an ellipsoid or a
+  prime meridian.
+- PROJJSON: a transformation from or to an engineering CRS, or with a reference epoch (EPSG parameter 1049), is read.
+- A form feed between two words of a `tinshift` or `defmodel` file is refused: JSON has four blanks (RFC 8259).
+- `urn:ogc:def:coordinateOperation,` with operations that do not follow each other is refused: they were joined all the same.
+- A compound CRS whose parts are not a horizontal then a vertical CRS (or any spatial CRS then a temporal or parametric one) is refused, as
+  in PROJ: two vertical CRSs gave two geoid corrections.
+- `cct` reads an operation by its URN, its name in any case, its PROJJSON, and by a code of any authority.
+- A name with square brackets, such as `ETRS89-BEL [BEREF2011]`, is no longer taken for WKT.
+- `EPSG:10778` is written with its last step reversed, as it runs. `EPSG:9731`, `EPSG:10146`, `EPSG:12091` and `EPSG:12092` are written with
+  the CRSs their steps start from and lead to, as in PROJ.
+- PROJJSON is written for a projected CRS on planetocentric latitudes (`IAU_2015:19987` and the 1,767 others of the planets), and its WKT1 has the unit of its base.
+- The PROJ string of a CRS of ESRI or IGNF has the `+towgs84` of its EPSG transformation: `ESRI:102581` was written without its 360 m shift.
+- `gie` takes the operation of a `crs_src`, `crs_dst` pair as `proj_create_crs_to_crs` does. NAD27 to WGS 84 used the row of Panama everywhere
+  (274 m in Canada), and the first geocentric step had the flattening of the target. `CrsPipeline::create` refuses a pair with several operations.
+- PROJJSON without a member that PROJ asks for (a name, a coordinate system, an abbreviation, a number for a parameter) is refused: it was
+  read with `unnamed`, or with a default.
+- `projinfo --authority` applies to the operations between two CRSs: it was read and not used.
+- The PROJ string of `IGNF:RGAF09UTM20`, of the compound CRSs built on it and of `ESRI:104015` has its null `+towgs84`, as in PROJ.
+- Two units with one name and two lengths are no longer equal: PROJ compares the names alone.
+- A geocentric CRS of the IGNF to another datum: the operation PROJ chooses was not found. `IGNF:RGSPM06` to
+  `IGNF:STPM50UTM21` was 0.7 m away, and `IGNF:IGN72` to `IGNF:RGNCLAM` changed the height by 239 m.
+- Two compound CRS with projected parts and no known change of height go through the CRS of their datums: `EPSG:10499` to
+  `IGNF:ED50UTM31.NGF84` was 135 m away, and `IGNF:WGS72UTM32.IGN78C` to `EPSG:10500` 13 m without the IGN78C grid.
+- Two areas that only touch at the antimeridian no longer intersect.
+- `EPSG:7421` to `IGNF:ED50G.IGN69` works: the sort of its operations stopped the program.
+- `ESRI:102066`: the prime meridian of Ferro was ignored, 1300 km away. A CRS read from a WKT or a PROJJSON that gives a known datum
+  another prime meridian had the same error.
+- `ESRI:102096` and `ESRI:102237` (Palau, Pohnpei) use the registered transformation: their datum was not recognised, up to 390 m away.
+- `EPSG:31461`, `EPSG:21817` and the other CRS whose extent has no box take the operation of the best accuracy.
+- A WKT1 of a polar projection has the meridians of its axes, and an unknown Esri datum keeps its name.
+- The WKT1 of a PROJ projection that WKT cannot name (`IGNF:MILLER`) carries its PROJ string.
+- `ESRI:102470` to `ESRI:102489` (South Africa, transverse Mercator of scale -1) work: no operation could be created with them.
+- `+towgs84` is written without a run of nines at the fifteenth digit (`EPSG:9332`).
+- A remote grid whose first reply was cut is read whole: its start was kept as the first chunk, in `cache.db` too, and the grid never worked
+  again.
+- `gie` ends with 255 when 255 tests or more fail: 256 failures gave the code of a success, as in PROJ.
+- A chunked HTTP reply without its last chunk is refused, and so is a chunk of an impossible size, which stopped the program. A redirect to
+  `//host/path` goes to that host, a redirect to a relative path (`grid.tif`, `../grid.tif`, `?v=2`) is followed (RFC 3986), and the `Host` header of an IPv6 address has its brackets.
+  Any 2xx answer of a proxy opens its tunnel: only 200 did.
+- `proj-rs serve`: `12 30'` or `48° 51 24` is refused, some of its numbers having no unit: it was read as 1230 minutes. The code of a CRS
+  comes first in a search in any case. A request whose `Content-Length` is no number is refused: it was read as empty.
+- `proj-rs-bench` and `proj-rs-gpu-bench` see a result that is not a number: the check of the results let it pass.
+- `cct` refuses `+init=epsg:` and `+init=IGNF:`, as in PROJ: they name a CRS, not an operation.
+- A pipeline that swaps the axes before Krovak, and not after it, is no longer read as the south-west Krovak CRS.
+- PROJJSON: an axis without a direction and a `\u` without four hexadecimal digits are refused.
+- `cs2cs`, `Proj::new_known_crs` and the C API apply a third axis that points down, `+axis=end`: the height had the opposite sign.
+- A WKT or PROJJSON number too large for a double, `inf` and `nan` are refused, as in PROJ: a CRS was read with an infinite longitude, and
+  its PROJJSON was not JSON.
+- PROJJSON: control characters are escaped when written and refused when read, `\ud83d\ude00` is read as one character, and
+  `projinfo --single-line` applies.
+- A rotated geographic CRS keeps `+towgs84` and `+nadgrids` in its PROJ string, and `+pm` in a form that can be read back.
+- A derived vertical CRS is dynamic when its base is: its coordinate metadata takes an epoch.
+- Corrected operations: `hgridshift` and `gridshift` next to a node without data, the north edge of CTable2 grids, the edges of
+  `tinshift` triangles, dates before 1859 in `unitconvert`, `molodensky` at a pole, `+f` and `+rf` beside `+ellps` in `cs2cs`.
+- `wink2` within 0.08 degrees of a pole took the pole for the point: up to 97 km.
+- A rotated geographic CRS with `+nadgrids` is rotated back before its grid is read, and its datum is named after its shift.
+- `+init=file:key`: the words of the dictionary come before those of the caller, a definition that is a pipeline is read inside a
+  step, and `+inv` applies to it, as in PROJ.
+- The inverse of `+proj=deformation` converges to the point instead of moving away from it: 0.13 mm for a century of the NKG
+  velocities.
+- A geographic CRS whose longitude is counted westwards is no longer read as eastwards towards a longitude-first CRS: `cs2cs` to `OGC:CRS84`
+  gave 3°W for 3°E.
+- A method without identifier has the EPSG code of its name everywhere, as in PROJ: Krovak and Transverse Mercator (South Orientated) read from a
+  WKT2 or a PROJJSON without identifiers gave coordinates of the opposite sign or order, and grid transformations were refused.
+- A datum named in a WKT without identifier is found when the database defines its ellipsoid by the other parameter (NTF, NAD27): its shift
+  was lost without a message.
+- `cs2cs` prints a geographic CRS given as WKT or PROJJSON in degrees, as PROJ does, and takes the base CRS of a projected one given alone.
+- Helmert constructors use the EPSG method of geographic 3D CRSs, and refuse a geocentric CRS paired with another kind.
+- `projsync --bbox` finds a grid that crosses the antimeridian from either side.
+- `projinfo -o SQL` gives two new usages two codes.
+- Angular units other than degree and grad are written in the exported steps, and a source axis order such as `2,-1` is inverted.
+- A CRS derived by the affine method (EPSG:9624) or its 3D form from a projected CRS is converted, instead of being refused.
+- PROJJSON: a parametric unit keeps its kind, a code or a version that is not a JSON number is written as a string, and a datum
+  without its coordinate system keeps its semi-minor axis and the unit of its meridian.
+- PROJJSON: a conversion whose name and method both begin by `Inverse of ` is read as an inverse, as in PROJ.
+- `+proj=deformation` refuses a point whose horizontal velocity needs a node without data, no longer mixes the GTX marker -88.8888
+  into the vertical velocity, applies the scale and offset of a GeoTIFF, and reads CTable2 grids up to their north edge.
+- GeoTIFF grids: a predictor on uncompressed data is ignored, as in libtiff, a reversed `FillOrder` is refused, and blanks around a
+  GDAL scale are accepted.
+- Two concatenated operations whose steps run in opposite directions are no longer taken for one another when CRSs are compared.
+- `projinfo` reads any WKT or PROJJSON object: ellipsoid, datum, ensemble, operation, `COORDINATEMETADATA`. The accuracy of an
+  operation read from WKT is kept as written, and the steps of a PROJJSON concatenated operation are put in the right direction.
+- `cct EPSG:<code>` of an operation that is not a Helmert shift returned the point unchanged.
+- The inverse of `hgridshift` near the border of a subgrid was wrong, without an error: the search went on in the parent grid from
+  the wrong place (1.995 44.5 instead of 2.985 45.5 on a test file). It stopped at the first guess at the border between two files
+  of `+grids`, and so did `gridshift`. Both go on in the next grid, as in PROJ 9.9.1.
+- `+datum=WGS84` or `+datum=NAD83` with another ellipsoid (`+ellps=intl`, `+a`, `+R`) changes the ellipsoid of the points, as
+  `cct` and `proj_create` do: with `+ellps=intl` they were 130 m off in the plane and 200 m in height. `proj` still ignores the
+  datum. `+datum=GRS80`, which PROJ does not know, is refused.
+  With `+datum=NAD83` the points go through the datum shift, as in PROJ, and no longer through the GPU kernel. The factors of a
+  definition with a datum shift no longer depend on it, nor on `+units`.
+- `+geoc` was wrong by up to several kilometres on `alsk`, `gs50`, `bertin1953` and `peirce_q`, and ignored by the inverse of
+  `calcofi`. `+lon_wrap` was ignored on `geoc`, `geogoffset`, `vertoffset` and `unitconvert`.
+- `gridshift`: a node without height in a 3D grid gave a height shift of 0; the point is now refused. The inverse of `gridshift`
+  and `hgridshift` stops at the same iteration as PROJ, and keeps the height when it falls back at a grid edge.
+- A pipeline that starts or ends with `unitconvert` in grads (NTF Paris, Voirol, Madagascar) was read as degrees by `cct`, 4580 km
+  off. A step without a unit takes the one of its neighbours in the order of PROJ, and the pipelines that PROJ refuses for
+  mismatched units are refused.
+- `+omit_fwd` and `+omit_inv` were exchanged when `+inv` stands on the header of the pipeline: the step ran in the wrong direction.
+- `+rf` between 0.5 and 1 is refused, and `+R_lat_a` and `+R_lat_g` win over `+R_C`, as in PROJ.
+- Two dynamic datums of the same name and epoch but of different deformation models are no longer one datum: the operation
+  between them is a ballpark, not a null offset at 0 m.
+- `Transformation::create_coordinate_frame_rotation` between geocentric CRS was refused, and the time-dependent Helmert
+  constructors gave them the 2D method. `Extent::is_equivalent_to` compares the heights and the dates, not only their number.
 - The embedded `proj.db` takes 830 KB less in a program, and creating a pair of CRS takes a third less
   time (`EPSG:4326` to `EPSG:2154`: 18.6 to 12.6 ms for the whole process). The pages of a table share
   a dictionary, and an index finds an object by its alias.

@@ -53,6 +53,7 @@ impl Lanes3 for Inverse {
     }
 }
 
+// verus-mirror:start cart_forward
 pub(super) fn forward(
     step: &CartStep,
     coords: &mut [Coord],
@@ -95,7 +96,9 @@ pub(super) fn forward(
         }
     }
 }
+// verus-mirror:end cart_forward
 
+// verus-mirror:start cart_inverse
 pub(super) fn inverse(
     step: &CartStep,
     coords: &mut [Coord],
@@ -138,7 +141,7 @@ pub(super) fn inverse(
             }
             let mut latitude = phi[slot];
             if frame.geoc {
-                latitude = geographic_to_geocentric(latitude, frame.earth.one_es());
+                latitude = geographic_to_geocentric(latitude, frame.factor_one_es);
             }
             *coord = Coord {
                 x: lon,
@@ -149,6 +152,7 @@ pub(super) fn inverse(
         }
     }
 }
+// verus-mirror:end cart_inverse
 
 #[cfg(simd_lanes)]
 mod vector {

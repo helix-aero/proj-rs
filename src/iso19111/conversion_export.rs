@@ -99,7 +99,7 @@ impl Conversion {
     }
 }
 
-/// Axis-order reversal, a vertical unit change, and height-depth reversal.
+/// Affine and similarity methods, axis-order reversal, a vertical unit change, and height-depth reversal.
 /// Other methods are projections and return `false`.
 fn export_body(
     conversion: &Conversion,
@@ -107,9 +107,17 @@ fn export_body(
     target: Option<&Crs>,
     formatter: &mut PipelineFormatter,
 ) -> Result<bool, FactoryError> {
-    match conversion.method().code() {
+    match conversion.method().epsg_text() {
         "9621" => {
             super::transform_export::similarity_steps(
+                conversion.method().name(),
+                conversion.parameters(),
+                formatter,
+            );
+            Ok(true)
+        }
+        "9624" => {
+            super::transform_export::affine_steps(
                 conversion.method().name(),
                 conversion.parameters(),
                 formatter,
@@ -152,6 +160,14 @@ fn export_body(
                 })
                 .unwrap_or(0.0);
             change_vertical_unit_by_factor(factor, formatter);
+            Ok(true)
+        }
+        _ if conversion.method().name() == super::transform_export::METHOD_AFFINE_3D => {
+            super::transform_export::affine_3d_steps(
+                conversion.method().name(),
+                conversion.parameters(),
+                formatter,
+            );
             Ok(true)
         }
         _ => Ok(false),

@@ -7,8 +7,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame, IoKind, PipelineStack,
-    Step, TransformError, UnitProjection,
+    geographic_to_geocentric, prepare_forward, refuse_infinite, Coord, CreateError, Frame, IoKind,
+    PipelineStack, Step, TransformError, UnitProjection,
 };
 use crate::merc::Mercator;
 
@@ -37,6 +37,7 @@ struct WebMercStep {
 }
 
 impl WebMercStep {
+    // verus-mirror:start webmerc_forward_chunk
     fn forward_chunk(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         let count = coords.len();
         let frame = &self.frame;
@@ -47,7 +48,7 @@ impl WebMercStep {
             if failed.is_some() {
                 continue;
             }
-            if coord.x.is_nan() || coord.y.is_nan() {
+            if coord.x.is_nan() || coord.y.is_nan() || refuse_infinite(*coord).is_err() {
                 use_scalar[slot] = true;
                 continue;
             }
@@ -81,7 +82,9 @@ impl WebMercStep {
             };
         }
     }
+    // verus-mirror:end webmerc_forward_chunk
 
+    // verus-mirror:start webmerc_inverse_chunk
     fn inverse_chunk(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         let count = coords.len();
         let frame = &self.frame;
@@ -102,7 +105,8 @@ impl WebMercStep {
             if failed.is_some() {
                 continue;
             }
-            if !lam[slot].is_finite() || !phi[slot].is_finite() {
+            let placed = refuse_infinite(*coord).is_ok();
+            if !placed || !lam[slot].is_finite() || !phi[slot].is_finite() {
                 match self.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),
@@ -111,7 +115,7 @@ impl WebMercStep {
             }
             let mut latitude = phi[slot];
             if frame.geoc {
-                latitude = geographic_to_geocentric(latitude, frame.earth.one_es());
+                latitude = geographic_to_geocentric(latitude, frame.factor_one_es);
             }
             *coord = Coord {
                 x: adjlon(lam[slot] + frame.from_greenwich + frame.lam0),
@@ -121,6 +125,7 @@ impl WebMercStep {
             };
         }
     }
+    // verus-mirror:end webmerc_inverse_chunk
 }
 
 impl Step for WebMercStep {
@@ -198,19 +203,23 @@ impl Step for WebMercStep {
         self.scalar.lower_gpu(way, program)
     }
 
+    // verus-mirror:start webmerc_forward
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coords, failed) in coords.chunks_mut(CHUNK).zip(failed.chunks_mut(CHUNK)) {
             self.forward_chunk(coords, failed);
         }
     }
+    // verus-mirror:end webmerc_forward
 
+    // verus-mirror:start webmerc_inverse
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coords, failed) in coords.chunks_mut(CHUNK).zip(failed.chunks_mut(CHUNK)) {
             self.inverse_chunk(coords, failed);
         }
     }
+    // verus-mirror:end webmerc_inverse
 }
 
 #[cfg(test)]

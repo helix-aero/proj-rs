@@ -8,7 +8,7 @@
 //! The series are `pj_auxlat_coeffs` from PROJ 9.9 `src/latitudes.cpp`
 //! (Karney, order 6). `aasin` / `aacos` / `asqrt` follow `src/aasincos.cpp`.
 
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, PI};
 
 /// `atanh` de la libm de glibc, comme PROJ (`fmath::atanh_libm`, au bit près, sans appel C) : le
 /// `f64::atanh` de Rust diffère d'un ulp sur un tiers des entrées.
@@ -90,6 +90,17 @@ pub(crate) fn asqrt(v: f64) -> f64 {
     }
 }
 
+/// The longitude of an inverse, kept within half a turn of the central meridian. A rounding past
+/// the edge meridian is brought back to it; anything further is off the map.
+pub(crate) fn half_turn(lam: f64) -> Result<f64, ()> {
+    const EDGE: f64 = 1e-9;
+    if lam.abs() <= PI + EDGE {
+        Ok(lam.clamp(-PI, PI))
+    } else {
+        Err(())
+    }
+}
+
 /// `atan2` that returns 0 when both arguments are tiny.
 #[must_use]
 pub(crate) fn aatan2(n: f64, d: f64) -> f64 {
@@ -122,6 +133,7 @@ pub(crate) fn phi2(ts: f64, e: f64) -> Result<f64, ()> {
 }
 
 /// `tan φ` from `sinh ψ`, GeographicLib's `tauf` as ported in `phi2.cpp`.
+// verus-mirror:start projmath_sinhpsi2tanphi
 pub(crate) fn sinhpsi2tanphi(taup: f64, e: f64) -> Result<f64, ()> {
     let rooteps = f64::EPSILON.sqrt();
     let tol = rooteps / 10.0;
@@ -154,6 +166,7 @@ pub(crate) fn sinhpsi2tanphi(taup: f64, e: f64) -> Result<f64, ()> {
     }
     Ok(tau)
 }
+// verus-mirror:end projmath_sinhpsi2tanphi
 
 /// Snyder `m`, `cos φ / sqrt(1 − e² sin² φ)`.
 #[must_use]
@@ -397,6 +410,10 @@ const PTRS: [usize; 37] = [
     0, 0, 0, 0, 12, 33, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 66, 66, 66, 66, 87, 87,
     108, 108, 108, 129, 129, 129, 150, 150, 150, 150, 150, 150,
 ];
+
+#[cfg(kani)]
+#[path = "../formal/kani/projmath.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

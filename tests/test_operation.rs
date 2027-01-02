@@ -1032,10 +1032,9 @@ fn operation_lcc2sp_belgium_export() {
         6.0,
     )
     .expect("belgium");
-    assert_eq!(
-        proj(&conv),
-        "+proj=lcc +lat_0=1 +lon_0=2 +lat_1=3 +lat_2=4 +x_0=5 +y_0=6"
-    );
+    // PROJ writes an ordinary `+proj=lcc` here, without the turn of 29.2985 seconds. The turn depends on
+    // the ellipsoid, which a conversion alone does not have.
+    assert!(conv.export_to_proj_string().is_err());
     assert_eq!(
         wkt2(&conv),
         "\

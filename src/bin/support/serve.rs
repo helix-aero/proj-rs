@@ -20,18 +20,40 @@ use proj_rs::{
 const PAGE: &str = include_str!("serve.html");
 const DEFAULT_PORT: u16 = 8765;
 /// A batch body: 1,000,000 lines of `x y z` fit in it.
+// verus-mirror:start serve_max_body
 const MAX_BODY: usize = 64 << 20;
+// verus-mirror:end serve_max_body
 const GRID_EXTENSIONS: &[&str] = &[
     "tif", "tiff", "gtx", "gsb", "byn", "ct2", "lla", "json", "gvb",
 ];
 
 struct State {
+    /// The directories and the server, not the conversions: see [`Built`].
     offline: Context,
-    online: Context,
     catalog: Vec<CrsEntry>,
-    transformers: Mutex<HashMap<(String, String, Network), Arc<Transformer>>>,
+    built: Mutex<Built>,
     /// Size, modification time and JSON of each grid file already described.
     grids: Mutex<HashMap<PathBuf, (u64, u64, String)>>,
+}
+
+/// The contexts of the conversions and what they built. A context keeps what it found of the grids:
+/// a download starts both afresh.
+struct Built {
+    offline: Context,
+    online: Context,
+    downloads: u64,
+    transformers: HashMap<(String, String, Network), Arc<Transformer>>,
+}
+
+impl Built {
+    fn new(env: &Context) -> Self {
+        Self {
+            offline: context_like(env, Network::Disabled),
+            online: context_like(env, Network::Enabled),
+            downloads: 0,
+            transformers: HashMap::new(),
+        }
+    }
 }
 
 fn context_like(env: &Context, network: Network) -> Context {
@@ -56,19 +78,30 @@ impl State {
             .list(&CrsFilter::new())
             .unwrap_or_default();
         Self {
+            built: Mutex::new(Built::new(&env)),
             offline: context_like(&env, Network::Disabled),
-            online: context_like(&env, Network::Enabled),
             catalog,
-            transformers: Mutex::new(HashMap::new()),
             grids: Mutex::default(),
         }
     }
 
-    fn context(&self, network: Network) -> &Context {
-        match network {
-            Network::Enabled => &self.online,
-            _ => &self.offline,
-        }
+    fn built(&self) -> std::sync::MutexGuard<'_, Built> {
+        self.built
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Forgets what the conversions found of the grids, once one is downloaded.
+    #[cfg(feature = "network")]
+    fn grids_changed(&self) {
+        let mut built = self.built();
+        // verus-mirror:start serve_grids_changed
+        let downloads = built.downloads + 1;
+        *built = Built {
+            downloads,
+            ..Built::new(&self.offline)
+        };
+        // verus-mirror:end serve_grids_changed
     }
 
     fn transformer(
@@ -78,30 +111,34 @@ impl State {
         network: Network,
     ) -> Result<Arc<Transformer>, String> {
         let key = (src.to_owned(), dst.to_owned(), network);
-        if let Some(t) = self
-            .transformers
-            .lock()
-            .ok()
-            .and_then(|m| m.get(&key).cloned())
-        {
-            return Ok(t);
-        }
-        let ctx = self.context(network);
-        let source = Crs::from_user_input(ctx, src).map_err(|e| format!("{src} : {e}"))?;
-        let target = Crs::from_user_input(ctx, dst).map_err(|e| format!("{dst} : {e}"))?;
-        let built = Transformer::builder(&source, &target)
+        let (ctx, downloads) = {
+            let built = self.built();
+            if let Some(known) = built.transformers.get(&key) {
+                return Ok(Arc::clone(known));
+            }
+            let ctx = match network {
+                Network::Enabled => &built.online,
+                _ => &built.offline,
+            };
+            (ctx.clone(), built.downloads)
+        };
+        let source = Crs::from_user_input(&ctx, src).map_err(|e| format!("{src} : {e}"))?;
+        let target = Crs::from_user_input(&ctx, dst).map_err(|e| format!("{dst} : {e}"))?;
+        let transformer = Transformer::builder(&source, &target)
             .normalize_axis_order()
             .build()
             .map_err(|e| e.to_string())?;
-        let built = Arc::new(built);
-        if let Ok(mut map) = self.transformers.lock() {
-            map.insert(key, Arc::clone(&built));
+        let transformer = Arc::new(transformer);
+        let mut built = self.built();
+        if built.downloads == downloads {
+            built.transformers.insert(key, Arc::clone(&transformer));
         }
-        Ok(built)
+        Ok(transformer)
     }
 }
 
 pub(crate) fn run(args: &[String]) -> ExitCode {
+    // verus-mirror:start serve_run_arguments
     let mut port = DEFAULT_PORT;
     let mut open = false;
     let mut it = args.iter();
@@ -127,6 +164,7 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
             }
         }
     }
+    // verus-mirror:end serve_run_arguments
     let listener = match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => l,
         Err(e) => {
@@ -203,12 +241,16 @@ fn handle(state: &State, stream: &TcpStream) {
         return;
     }
     let mut line = String::new();
-    let mut length = 0_usize;
+    let mut length: Option<usize> = None;
     let mut expects_continue = false;
     while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
-                length = value.trim().parse().unwrap_or(0);
+                let told = value.trim().parse().unwrap_or(usize::MAX);
+                length = match length {
+                    Some(before) if before != told => Some(usize::MAX),
+                    _ => Some(told),
+                };
             } else if name.eq_ignore_ascii_case("expect") {
                 expects_continue = value.trim().eq_ignore_ascii_case("100-continue");
             }
@@ -223,6 +265,7 @@ fn handle(state: &State, stream: &TcpStream) {
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let params = parse_query(query);
+    let length = length.unwrap_or(0);
     let reply = match method {
         "GET" => route(state, path, &params),
         "POST" if path == "/api/transform/batch" && length <= MAX_BODY => {
@@ -395,7 +438,8 @@ fn crs_list(state: &State, p: &HashMap<String, String>) -> String {
             js(e.area_name.as_deref().unwrap_or("")),
             bbox_json(e.area_of_use)
         );
-        let is_exact = words.len() == 1 && (code.to_lowercase() == words[0] || e.code == words[0]);
+        let is_exact = words.len() == 1
+            && (code.to_lowercase() == words[0] || e.code.to_lowercase() == words[0]);
         if is_exact {
             exact.push(item);
         } else {
@@ -595,16 +639,20 @@ fn angle(text: &str) -> Option<f64> {
             c => c,
         })
         .collect();
+    // verus-mirror:start serve_hemisphere_first
     if let Some(first) = s.chars().next().filter(|c| HEMISPHERES.contains(*c)) {
         s = format!("{}{first}", s[1..].trim());
     }
+    // verus-mirror:end serve_hemisphere_first
     if !s.contains(['d', 'D', '\'', '"']) {
+        // verus-mirror:start serve_hemisphere_last
         let (groups, hemisphere) = match s.chars().last() {
             Some(c) if HEMISPHERES.contains(c) => {
                 (s[..s.len() - 1].trim().to_owned(), c.to_string())
             }
             _ => (s.clone(), String::new()),
         };
+        // verus-mirror:end serve_hemisphere_last
         let parts: Vec<&str> = groups.split_whitespace().collect();
         if parts.is_empty() || parts.len() > 3 {
             return None;
@@ -616,9 +664,21 @@ fn angle(text: &str) -> Option<f64> {
             .collect::<String>();
         s.push_str(&hemisphere);
     }
+    if has_unsigned_group(&s) {
+        return None;
+    }
     let s = s.replace(' ', "");
     let (radians, end) = proj_rs::dms::dmstor_with_end(s.as_bytes());
     (end == s.len() && radians.is_finite()).then(|| radians.to_degrees())
+}
+
+/// Whether a blank stands between two numbers: `12 30'` does not say what 12 is.
+fn has_unsigned_group(text: &str) -> bool {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    words.windows(2).any(|pair| {
+        pair[0].ends_with(|c: char| c.is_ascii_digit() || c == '.')
+            && pair[1].starts_with(|c: char| c.is_ascii_digit() || c == '.')
+    })
 }
 
 fn millis(d: Duration) -> String {
@@ -715,6 +775,7 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
             errors.clear();
             points = parse_batch(body, epoch, &mut errors).0;
         }
+        // verus-mirror:start serve_batch_lines
         let lines = valid
             .iter()
             .enumerate()
@@ -735,10 +796,13 @@ fn batch(state: &State, p: &HashMap<String, String>, body: &str) -> Reply {
                 }
             }
         }
+        // verus-mirror:end serve_batch_lines
     }
     let transformed = started.elapsed();
 
+    // verus-mirror:start serve_batch_room
     let mut out = Vec::with_capacity(valid.len() * 24);
+    // verus-mirror:end serve_batch_room
     let mut dense = points.iter();
     for ok in &valid {
         let q = if *ok { dense.next().copied() } else { None };
@@ -895,8 +959,10 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
         clippy::as_conversions,
         reason = "180 / step is between 90 and 1800"
     )]
+    // verus-mirror:start serve_geoid_size
     let h = (180.0 / step).round() as usize;
     let (w, rows) = (2 * h, h + 1);
+    // verus-mirror:end serve_geoid_size
     let step = 180.0 / num_f64(h);
     let mut builder = ProjBuilder::new();
     let _ = builder.enable_network(false);
@@ -910,6 +976,7 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
         Err(e) => return error(&format!("{name} is not a vertical grid: {e}")),
     };
     // `vgridshift` forward on a height 0 gives the shift of the grid, `N` in metres.
+    // verus-mirror:start serve_geoid_values
     let values: Vec<f32> = (0..rows * w)
         .map(|i| {
             let lon = (-180.0 + step * num_f64(i % w)).to_radians();
@@ -918,6 +985,7 @@ fn geoid(state: &State, p: &HashMap<String, String>) -> Reply {
                 .map_or(f32::NAN, |(_, _, z)| undulation(z))
         })
         .collect();
+    // verus-mirror:end serve_geoid_values
     let finite = || values.iter().copied().filter(|v| v.is_finite());
     let min = finite().fold(f32::INFINITY, f32::min);
     let max = finite().fold(f32::NEG_INFINITY, f32::max);
@@ -1052,9 +1120,7 @@ fn download_grid(state: &State, p: &HashMap<String, String>) -> Reply {
     let url = format!("{}/{name}", state.offline.endpoint().trim_end_matches('/'));
     match proj_rs::projsync::download(&dir, &url) {
         Ok(path) => {
-            if let Ok(mut map) = state.transformers.lock() {
-                map.clear();
-            }
+            state.grids_changed();
             json(format!("{{\"path\":{}}}", js(&path.display().to_string())))
         }
         Err(e) => error(&format!("download of {} failed", e.url())),
@@ -1080,6 +1146,7 @@ fn parse_query(query: &str) -> HashMap<String, String> {
         .collect()
 }
 
+// verus-mirror:start serve_percent_decode
 fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -1088,6 +1155,7 @@ fn percent_decode(text: &str) -> String {
         let hex = (bytes[i] == b'%' && i + 2 < bytes.len())
             .then(|| std::str::from_utf8(&bytes[i + 1..i + 3]).ok())
             .flatten()
+            .filter(|h| !h.starts_with('+'))
             .and_then(|h| u8::from_str_radix(h, 16).ok());
         match (bytes[i], hex) {
             (_, Some(b)) => {
@@ -1101,6 +1169,7 @@ fn percent_decode(text: &str) -> String {
     }
     String::from_utf8_lossy(&out).into_owned()
 }
+// verus-mirror:end serve_percent_decode
 
 fn js(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
@@ -1141,6 +1210,7 @@ mod tests {
         assert_eq!(q["q"], "lambert 93");
         assert_eq!(q["x"], "1,5");
         assert_eq!(q["flag"], "");
+        assert_eq!(parse_query("x=%+5")["x"], "% 5");
     }
 
     #[test]
@@ -1190,6 +1260,10 @@ mod tests {
         assert_eq!(angle("Paris"), None);
         assert_eq!(angle(""), None);
         assert_eq!(angle("1 2 3 4"), None);
+        for unclear in ["12 30'", "48° 51 24", "48 51' 24", "48d 51 24 N"] {
+            assert_eq!(angle(unclear), None, "{unclear}");
+        }
+        close("48° 51' 24\" N", paris);
     }
 
     /// A 1-degree Earth grid of the small vertical test grid: the route answers a binary body
@@ -1207,9 +1281,8 @@ mod tests {
             .build();
         let state = State {
             offline: context_like(&ctx, Network::Disabled),
-            online: context_like(&ctx, Network::Disabled),
             catalog: Vec::new(),
-            transformers: Mutex::new(HashMap::new()),
+            built: Mutex::new(Built::new(&ctx)),
             grids: Mutex::default(),
         };
         let q = |g: &str| parse_query(&format!("grid={g}&step=1"));

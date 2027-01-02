@@ -49,6 +49,8 @@ use super::model::{
     Transformation, UnitKind, UnitOfMeasure, VerticalCRS, VerticalCS, VerticalReferenceFrame,
 };
 
+pub(super) const MAX_INDENTATION: usize = 255;
+
 /// WKT dialect.
 ///
 /// `Wkt2_2015` is `GEODCRS`. `Wkt2_2019` is `GEOGCRS` for a geographic CRS.
@@ -260,9 +262,9 @@ impl WktFormatter {
         self
     }
 
-    /// Spaces per indentation level. PROJ's default is 4.
+    /// Spaces per indentation level, 255 at most. PROJ's default is 4.
     pub fn set_indentation_width(&mut self, width: usize) -> &mut Self {
-        self.indent_width = width;
+        self.indent_width = width.min(MAX_INDENTATION);
         self
     }
 
@@ -342,9 +344,11 @@ impl WktFormatter {
             self.result.push_str(keyword);
             self.result.push('[');
         }
+        // verus-mirror:start wkt_open_node
         self.indent_level += 1;
         self.stack_has_child.push(false);
         self.stack_empty.push(keyword.is_empty());
+        // verus-mirror:end wkt_open_node
         let parent_has_id = *self.stack_has_id.last().unwrap_or(&false);
         let top_id = self.output_id.first().copied().unwrap_or(true);
         let next_id = if !self.id_on_top_only
@@ -379,6 +383,7 @@ impl WktFormatter {
         self.end_node();
     }
 
+    // verus-mirror:start wkt_end_node
     fn end_node(&mut self) {
         self.stack_has_id.pop();
         self.output_id.pop();
@@ -389,6 +394,7 @@ impl WktFormatter {
             self.result.push(']');
         }
     }
+    // verus-mirror:end wkt_end_node
 
     fn write_indent(&mut self) {
         let width = self
@@ -870,7 +876,7 @@ fn export_geocentric(
 ) -> Result<(), FactoryError> {
     if formatter.esri {
         return Err(FactoryError::Format(
-            "a geocentric CRS is not supported in WKT1 Esri".to_owned(),
+            "Geocentric CRS not supported in WKT1_ESRI".to_owned(),
         ));
     }
     let keyword = if formatter.wkt2 { "GEODCRS" } else { "GEOCCS" };
@@ -917,11 +923,25 @@ fn export_spherical(
     formatter: &mut WktFormatter,
 ) -> Result<(), FactoryError> {
     let keyword = if formatter.wkt2 { "GEODCRS" } else { "GEOGCS" };
+    let mut name = identified.name.clone();
+    if formatter.esri {
+        name = esri_geographic_name(identified, cs.axes().len(), formatter);
+    } else if !formatter.wkt2 && identified.deprecated {
+        name.push_str(" (deprecated)");
+    }
     formatter.start_node(keyword, node_from_ids(&identified.identifiers));
-    formatter.add_quoted(&identified.name);
+    formatter.add_quoted(&name);
+    let unit = cs.axes().first().map(Axis::unit);
+    formatter.axis_angular.extend(unit.cloned());
     export_geodetic_anchor(datum, ensemble, formatter);
     if let Some(meridian) = geodetic_meridian(datum, ensemble) {
         export_prime_meridian(meridian, formatter);
+    }
+    if let Some(unit) = unit {
+        formatter.axis_angular.pop();
+        if !formatter.wkt2 {
+            formatter.export_unit(unit, None);
+        }
     }
     export_cs(&CoordinateSystem::Spherical(cs.clone()), formatter);
     formatter.base_usage(identified);
@@ -963,6 +983,13 @@ fn export_projected(crs: &ProjectedCRS, formatter: &mut WktFormatter) -> Result<
             .starts_with("Popular Visualisation CRS / Mercator")
     {
         return export_popular_visualisation_projected(crs, formatter);
+    }
+    if formatter.esri && loses_authalic_sphere(crs) {
+        return Err(FactoryError::Format(
+            "WKT1:ESRI cannot tell the Lambert azimuthal equal-area projection of the authalic \
+             sphere (EPSG:1027) from the one of the ellipsoid"
+                .to_owned(),
+        ));
     }
     let keyword = if formatter.wkt2 { "PROJCRS" } else { "PROJCS" };
     let mut name = crs.identified.name.clone();
@@ -1046,12 +1073,10 @@ fn export_projected(crs: &ProjectedCRS, formatter: &mut WktFormatter) -> Result<
         }
     }
     let previous = formatter.output_axis;
-    if previous == OutputAxisRule::Wkt1GdalEpsgStyle {
-        let east_north =
-            axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
-        if east_north {
-            formatter.output_axis = OutputAxisRule::Yes;
-        }
+    if previous == OutputAxisRule::Wkt1GdalEpsgStyle
+        && writes_wkt1_axes(axes, crs.conversion.method())
+    {
+        formatter.output_axis = OutputAxisRule::Yes;
     }
     export_cs(
         &CoordinateSystem::Cartesian(crs.coordinate_system.clone()),
@@ -1117,12 +1142,10 @@ fn export_popular_visualisation_projected(
         formatter.export_unit(unit, None);
     }
     let previous = formatter.output_axis;
-    if previous == OutputAxisRule::Wkt1GdalEpsgStyle {
-        let east_north =
-            axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
-        if east_north {
-            formatter.output_axis = OutputAxisRule::Yes;
-        }
+    if previous == OutputAxisRule::Wkt1GdalEpsgStyle
+        && writes_wkt1_axes(axes, crs.conversion.method())
+    {
+        formatter.output_axis = OutputAxisRule::Yes;
     }
     export_cs(
         &CoordinateSystem::Cartesian(crs.coordinate_system.clone()),
@@ -1140,14 +1163,48 @@ fn export_popular_visualisation_projected(
     Ok(())
 }
 
+/// Whether WKT1 GDAL writes the axes of a projected CRS: easting then northing, or axes to the west
+/// or the south, which change the sign of the coordinates, unless the method already says so.
+fn writes_wkt1_axes(axes: &[Axis], method: &OperationMethod) -> bool {
+    let east_north =
+        axes.len() >= 2 && axes[0].direction() == "east" && axes[1].direction() == "north";
+    let implied = || {
+        lookup_method(method)
+            .and_then(|mapped| mapped.proj_aux)
+            .is_some_and(|aux| aux.starts_with("axis="))
+    };
+    east_north || (super::projstring::reversed_axes(axes).is_some() && !implied())
+}
+
+/// EPSG 1027, the Lambert azimuthal equal-area projection of the authalic sphere, on an ellipsoid.
+/// WKT1 has one name for it and for the projection of the ellipsoid.
+fn loses_authalic_sphere(crs: &ProjectedCRS) -> bool {
+    let method = crs.conversion.method();
+    method.epsg_number() == 1027
+        && crs
+            .base_crs()
+            .ellipsoid()
+            .is_some_and(|ellipsoid| !ellipsoid.is_sphere())
+}
+
 /// WKT1 `EXTENSION["PROJ4", ...]` for a PROJ string the conversion cannot carry.
 fn projected_proj4_extension(crs: &ProjectedCRS) -> Option<String> {
     let approx = matches!(
         crs.conversion.identified.proj_method_override.as_deref(),
         Some("tmerc approx" | "utm approx")
     );
-    if crs.identified.extension_proj4.is_none() && !approx {
+    let custom = crs.conversion.method().name().starts_with("PROJ ")
+        && crs.identified.extension_proj4.is_none();
+    if crs.identified.extension_proj4.is_none() && !approx && !custom && !loses_authalic_sphere(crs)
+    {
         return None;
+    }
+    if custom {
+        let text = crs.export_to_proj_string().ok()?;
+        return Some(
+            text.replace(" +units=m ", " ")
+                .replace(" +no_defs +type=crs", " +wktext +no_defs"),
+        );
     }
     let text = crs.export_to_proj_string().ok()?;
     Some(text.replace(" +type=crs", ""))
@@ -1484,7 +1541,7 @@ fn export_bound(crs: &BoundCRS, formatter: &mut WktFormatter) -> Result<(), Fact
                 return exported;
             }
         }
-        if hub_is_wgs84(crs.target_crs()) && transformation.method().code() == "9615" {
+        if hub_is_wgs84(crs.target_crs()) && transformation.method().epsg_text() == "9615" {
             if let Some(grid) = transformation.nadgrids_filename() {
                 formatter.hdatum_grid = Some(grid.to_owned());
                 let exported = export_crs(&crs.source, formatter);
@@ -1882,6 +1939,20 @@ fn export_ensemble_as_datum(ensemble: &DatumEnsemble, formatter: &mut WktFormatt
     }
 }
 
+/// Whether the ESRI authority has one vertical datum of that name.
+fn is_esri_vertical_datum(name: &str, formatter: &WktFormatter) -> bool {
+    formatter.db.as_ref().is_some_and(|db| {
+        AuthorityFactory::create(db, "ESRI")
+            .create_objects_from_name(
+                name,
+                &[ObjectType::VerticalReferenceFrame],
+                NameMatch::Exact,
+                2,
+            )
+            .is_ok_and(|found| found.len() == 1)
+    })
+}
+
 fn export_vertical_datum(datum: &VerticalReferenceFrame, formatter: &mut WktFormatter) {
     if formatter.wkt2 && formatter.keywords_2019 {
         if let Some(epoch) = datum.frame_epoch {
@@ -1912,7 +1983,7 @@ fn export_vertical_datum(datum: &VerticalReferenceFrame, formatter: &mut WktForm
     if !formatter.wkt2 && formatter.esri {
         if let Some(alias) = esri_alias(&datum.identified, "vertical_datum", formatter) {
             name = alias;
-        } else {
+        } else if !is_esri_vertical_datum(&name, formatter) {
             name = morph_name_to_esri(&name);
         }
     }
@@ -2305,7 +2376,7 @@ fn export_interpolation_code(
     else {
         return Ok(());
     };
-    let (name, parameter_code) = if conversion.method.code == "1046" {
+    let (name, parameter_code) = if conversion.method.epsg_text() == "1046" {
         ("EPSG code for Horizontal CRS", "1037")
     } else {
         ("EPSG code for Interpolation CRS", "1048")
@@ -2327,7 +2398,7 @@ fn export_interpolation_code(
 fn omitted_zero_parameter(conversion: &Conversion, parameter: &Parameter) -> bool {
     let zero =
         matches!(&parameter.value, ParameterValue::Measure(measure) if measure.si_value() == 0.0);
-    match (conversion.method.code.as_str(), parameter.code.as_str()) {
+    match (conversion.method.epsg_text(), parameter.code.as_str()) {
         ("1028" | "1029", "8801") => zero,
         ("9838", "8806" | "8807") => zero,
         _ => false,
@@ -2349,8 +2420,8 @@ fn export_conversion_wkt1(
     formatter.output_unit.push(false);
     formatter.output_id.push(false);
     if formatter.esri {
-        let sphere = base_shape == BaseShape::Sphere && conversion.method.code == "1026";
-        let code = conversion.method.code.parse::<i32>().unwrap_or(0);
+        let sphere = base_shape == BaseShape::Sphere && conversion.method.epsg_text() == "1026";
+        let code = conversion.method.epsg_text().parse::<i32>().unwrap_or(0);
         let (name, code) = if sphere {
             ("Mercator (variant A)", 9804)
         } else {
@@ -2363,7 +2434,7 @@ fn export_conversion_wkt1(
             return Ok(());
         }
     }
-    if conversion.method.code == "1024" {
+    if conversion.method.epsg_text() == "1024" {
         formatter.start_node("PROJECTION", NodeId::Absent);
         formatter.add_quoted("Mercator_1SP");
         formatter.end_node();
@@ -2387,8 +2458,8 @@ fn export_conversion_wkt1(
             parameter_number(conversion, "8807")?,
         )?;
     } else {
-        if conversion.method.code == "9804"
-            || (base_shape == BaseShape::Sphere && conversion.method.code == "1026")
+        if conversion.method.epsg_text() == "9804"
+            || (base_shape == BaseShape::Sphere && conversion.method.epsg_text() == "1026")
         {
             let latitude = parameter_number(conversion, "8801").unwrap_or(0.0);
             if latitude != 0.0 {
@@ -2397,7 +2468,10 @@ fn export_conversion_wkt1(
                 ));
             }
         }
-        if !formatter.esri && base_shape == BaseShape::Sphere && conversion.method.code == "1026" {
+        if !formatter.esri
+            && base_shape == BaseShape::Sphere
+            && conversion.method.epsg_text() == "1026"
+        {
             formatter.start_node("PROJECTION", NodeId::Absent);
             formatter.add_quoted("Mercator_1SP");
             formatter.end_node();
@@ -2447,7 +2521,7 @@ fn export_conversion_wkt1(
         // A WKT1 Hotine without a rectified grid angle gets the azimuth as its
         // angle, as PROJ writes it for GDAL.
         if !formatter.esri
-            && matches!(conversion.method.code.as_str(), "9812" | "9815")
+            && matches!(conversion.method.epsg_text(), "9812" | "9815")
             && !conversion
                 .parameters
                 .iter()
@@ -2765,10 +2839,12 @@ fn export_concatenated(
         formatter.add_quoted(version);
         formatter.end_node();
     }
+    // verus-mirror:start wkt_concatenated_usage
     let disabled = usize::from(!concatenated.identified.domains.is_empty());
     formatter.usage_disabled += disabled;
     let exported = export_concatenated_body(concatenated, source, target, formatter);
     formatter.usage_disabled -= disabled;
+    // verus-mirror:end wkt_concatenated_usage
     exported?;
     if let Some(text) = concatenated.accuracy_text() {
         formatter.start_node("OPERATIONACCURACY", NodeId::Absent);
@@ -2818,6 +2894,7 @@ fn export_source_and_target(
     let can_export_id = formatter.wkt2
         && formatter.keywords_2019
         && !(formatter.id_on_top_only && top_has_id(formatter));
+    // verus-mirror:start wkt_source_and_target_usage
     formatter.usage_disabled += usage_disabled;
     let mut result = Ok(());
     for (keyword, crs) in [("SOURCECRS", source), ("TARGETCRS", target)] {
@@ -2840,6 +2917,7 @@ fn export_source_and_target(
     }
     formatter.usage_disabled -= usage_disabled;
     result
+    // verus-mirror:end wkt_source_and_target_usage
 }
 
 fn export_transformation(
@@ -2950,7 +3028,7 @@ fn export_interpolation_parameter(
     if code == 0 {
         return Ok(());
     }
-    let horizontal = transformation.method.code() == "1046";
+    let horizontal = transformation.method.epsg_text() == "1046";
     let (name, param_code) = if horizontal {
         ("EPSG code for Horizontal CRS", "1037")
     } else {
@@ -3320,23 +3398,15 @@ fn wkt1_parameter_name(
 ) -> Option<String> {
     if let Some(method) = method {
         let code = parameter.code.parse::<i32>().unwrap_or(0);
-        let found = if code != 0 {
-            method
-                .params
-                .iter()
-                .find(|param| param.epsg_code == code)
-                .or_else(|| {
-                    method
-                        .params
-                        .iter()
-                        .find(|param| names_match(param.wkt2_name, &parameter.name))
+        let params = || method.params.iter();
+        let found = params()
+            .find(|param| code != 0 && param.epsg_code == code)
+            .or_else(|| params().find(|param| names_match(param.wkt2_name, &parameter.name)))
+            .or_else(|| {
+                params().find(|param| {
+                    super::equiv::are_equivalent_parameters(param.wkt2_name, &parameter.name)
                 })
-        } else {
-            method
-                .params
-                .iter()
-                .find(|param| names_match(param.wkt2_name, &parameter.name))
-        };
+            });
         if let Some(param) = found {
             return param.wkt1_name.map(str::to_owned);
         }
@@ -3372,17 +3442,18 @@ fn write_wkt1_parameter(
     Ok(())
 }
 
+// verus-mirror:start wkt_morph_name_to_esri
 fn morph_name_to_esri(name: &str) -> String {
-    for suffix in ["(m)", "(ftUS)", "(E-N)", "(N-E)"] {
-        if let Some(prefix) = name.strip_suffix(suffix) {
-            let mut morphed = morph_name_to_esri(prefix);
-            morphed.push_str(suffix);
-            return morphed;
-        }
+    let mut body = name;
+    while let Some(prefix) = ["(m)", "(ftUS)", "(E-N)", "(N-E)"]
+        .iter()
+        .find_map(|suffix| body.strip_suffix(suffix))
+    {
+        body = prefix;
     }
     let mut out = String::new();
     let mut underscore = false;
-    for ch in name.chars() {
+    for ch in body.chars() {
         if ch == '+' || ch == '-' || ch.is_ascii_alphanumeric() {
             if underscore && !out.is_empty() {
                 out.push('_');
@@ -3393,8 +3464,10 @@ fn morph_name_to_esri(name: &str) -> String {
             underscore = true;
         }
     }
+    out.push_str(&name[body.len()..]);
     out
 }
+// verus-mirror:end wkt_morph_name_to_esri
 
 fn is_integer_code(code: &str) -> bool {
     !code.is_empty() && code.chars().all(|ch| ch.is_ascii_digit())
@@ -3429,6 +3502,7 @@ fn format_number(value: f64, formatter: &WktFormatter) -> String {
 
 /// `printf("%.Pg")`: `precision` significant digits, trailing zeros removed.
 pub(crate) fn format_g(value: f64, precision: usize) -> String {
+    // verus-mirror:start wkt_format_g_digits
     let precision = precision.max(1);
     let negative = value.is_sign_negative();
     let abs = value.abs();
@@ -3446,6 +3520,7 @@ pub(crate) fn format_g(value: f64, precision: usize) -> String {
         let fraction = usize::try_from(fraction).unwrap_or(0);
         format!("{abs:.fraction$}")
     };
+    // verus-mirror:end wkt_format_g_digits
     strip_trailing_zeros(&mut body);
     if negative {
         let mut signed = String::from("-");
@@ -3480,6 +3555,7 @@ fn strip_trailing_zeros(text: &mut String) {
     }
 }
 
+// verus-mirror:start wkt_strip_fixed
 fn strip_fixed(text: &mut String) {
     if text.contains('.') {
         while text.ends_with('0') {
@@ -3490,3 +3566,4 @@ fn strip_fixed(text: &mut String) {
         }
     }
 }
+// verus-mirror:end wkt_strip_fixed

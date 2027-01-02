@@ -7,6 +7,7 @@
 #![allow(clippy::pedantic, reason = "the radius iteration follows lcca.cpp")]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::Meridian;
 
 const DEL_TOL: f64 = 1e-12;
@@ -73,7 +74,9 @@ impl Kernel for Lcca {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let x = x / self.k0;
         let y = y / self.k0;
-        let theta = x.atan2(self.r0 - y);
+        // The radius is negative south of the equator, and both arguments carry its sign.
+        let side = self.r0.signum();
+        let theta = (side * x).atan2(side * (self.r0 - y));
         let dr = y - x * (0.5 * theta).tan();
         let lam = theta / self.cone;
         let mut distance = dr;
@@ -90,6 +93,10 @@ impl Kernel for Lcca {
         if !converged {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((lam, self.meridian.inverse(distance + self.m0)))
+        on_globe(lam, self.meridian.inverse(distance + self.m0))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_lcca.rs"]
+mod kani_proofs;

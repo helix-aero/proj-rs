@@ -144,7 +144,7 @@ impl Kernel for Igh {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let y90 = self.dy0 + 2.0_f64.sqrt();
         let d40 = deg(40.0);
-        let zone = if y > y90 + EPS || y < -y90 + EPS {
+        let zone = if y > y90 + EPS || y < -y90 - EPS {
             None
         } else if y >= PHI_B {
             Some(usize::from(x > -d40))
@@ -265,7 +265,7 @@ impl Kernel for IghO {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let y90 = self.dy0 + 2.0_f64.sqrt();
-        let index = if y > y90 + EPS || y < -y90 + EPS {
+        let index = if y > y90 + EPS || y < -y90 - EPS {
             None
         } else if y >= PHI_B {
             Some(if x <= deg(-90.0) {
@@ -394,7 +394,7 @@ impl Kernel for Imoll {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let y90 = 2.0_f64.sqrt();
-        if y > y90 + EPS || y < -y90 + EPS {
+        if y > y90 + EPS || y < -y90 - EPS {
             return Err(TransformError::OutsideDomain);
         }
         let index = if y >= 0.0 {
@@ -490,7 +490,7 @@ impl Kernel for ImollO {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let y90 = 2.0_f64.sqrt();
-        if y > y90 + EPS || y < -y90 + EPS {
+        if y > y90 + EPS || y < -y90 - EPS {
             return Err(TransformError::OutsideDomain);
         }
         let index = if y >= 0.0 {
@@ -548,3 +548,7 @@ pub(crate) fn build(
     };
     Ok(Some(built))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_interrupt.rs"]
+mod kani_proofs;

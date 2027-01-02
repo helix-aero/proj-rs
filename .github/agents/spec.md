@@ -10,7 +10,7 @@ Lis `.github/agents/common.md`. Suis le playbook **Multi-phase plan** de poteto-
 3. Lance `cs2cs` ou `projinfo` de PROJ 9.9.1 pour obtenir les valeurs attendues des cas de test. Colle les commandes et leurs sorties.
 4. Écris la spec en commentaire de l'issue, avec ces titres dans cet ordre :
    - `## Objectif` : le but et le plus petit changement qui l'atteint.
-   - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.1.
+   - `## Comportement attendu` : les cas, avec les valeurs de PROJ 9.9.1, ou la valeur juste et sa preuve quand PROJ se trompe.
    - `## Tests à écrire d'abord` : fichier, nom du test, ce qu'il affirme.
    - `## Unités de travail` : les lots numérotés `U1`, `U2`…, un lot = une PR, chacun avec son contrôle, et le graphe de leurs dépendances en bloc ` ```mermaid ` (`flowchart TD`). Ne nomme pas les branches : l'implémentation les nomme `claude/issue-<n>-u<k>-<sujet>`.
    - `## Hors périmètre`.

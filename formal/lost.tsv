@@ -1,0 +1,45 @@
+function	callee	argument	kind	what the Rust does
+bin.bench_main.billion.proj_rs	proj.Proj.convert_array	buffer'3	unread	the bench keeps the length of the answer only
+bin.bench_main.check_same_output	proj.Proj.convert_array	ours	unread	`expect` stops the bench
+bin.bench_main.facade_cases	proj.Proj.convert_array	buffer	again	the buffer is copied from the points again before each run
+bin.bench_main.gpu_cases	proj.Proj.convert_array_gpu	buffer	again	the case is skipped
+bin.bench_main.gpu_cases	proj.Proj.convert_array_gpu	buffer'9	again	the buffer is copied from the points again before each run
+bin.gpu_bench_main.cpu	proj.Proj.project_array	points	unread	the bench keeps the length of the answer only
+bin.gpu_bench_main.main	proj.Proj.convert_array_gpu_in	result	again	the case is reported as not covered and left
+bin.cs2cs.Engine.apply	iso19111.alternatives.Alternatives.forward_logged	lines	differs	the lines logged before the refusal are kept and printed; the model has none of them (`tests/proj_debug_log.rs`)
+proj_iso.IsoPipeline.run	iso19111.alternatives.Alternatives.transform_logged	log	differs	the lines logged before the refusal are kept and printed; the model has none of them (`tests/proj_debug_log.rs`)
+bin.serve.batch	api.transformer.Transformer.forward_slice	points	again	the points are read from the request again, then converted one by one
+bin.serve.geoid	proj.ProjBuilder.enable_network	builder	unchanged	the call never fails
+bin.serve.geoid	proj.ProjBuilder.set_search_paths	builder	unread	the request is refused
+engine.failure_log.pipeline_failure	step.inner.forward_in_pipeline	stack	unread	the search for the failing step ends there
+engine.failure_log.pipeline_failure	step.inner.inverse_in_pipeline	stack	unread	the search for the failing step ends there
+geo_impl.convert_array	proj.Proj.convert_array	pairs	differs	the slice is partly converted, as its documentation says; the error is given back (`tests/convert_array_batch.rs`)
+outside.GeoMultiPoint.transform	geo_impl.convert_array	points	differs	the slice is partly converted, as its documentation says; the error is given back (`tests/convert_array_batch.rs`)
+gpu.array.cpu_block	proj.Proj.fill_array	window	differs	after `FloatConversion` the points that fit are converted and the call goes on, as the documentation of `convert_array` says; the model keeps the input of the whole block
+iso19111.wkt.export_bound	rec'	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.export_concatenated	rec'	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.export_popular_visualisation_projected	iso19111.wkt.export_geocentric	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.export_popular_visualisation_projected	iso19111.wkt.export_spherical	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.export_popular_visualisation_projected	rec'	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.export_source_and_target	rec'	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+iso19111.wkt.niche.export_deriving_conversion	iso19111.wkt.export_conversion	formatter	unread	the setting made for this node is taken off, then the error is given back: the text begun is never read
+proj.proj_export.as_wkt	iso19111.model.Crs.export_to_wkt	formatter	unread	the formatter is of this call and is dropped with the error
+projinfo.wkt	iso19111.model.Crs.export_to_wkt	formatter	unread	the formatter is of this call and is dropped with the error
+projinfo.wkt	iso19111.model.Datum.export_to_wkt	formatter	unread	the formatter is of this call and is dropped with the error
+projinfo.wkt	iso19111.model.DatumEnsemble.export_to_wkt	formatter	unread	the formatter is of this call and is dropped with the error
+projinfo.wkt	iso19111.model.Ellipsoid.export_to_wkt	formatter	unread	the formatter is of this call and is dropped with the error
+iso19111.wkt_import.WktParser.base_projected_cs	iso19111.wkt_import.WktParser.build_id	self	differs	an `ID` of less than two parts leaves a warning in the parser when it is lenient, and the CRS is read without it; the model forgets the warning
+iso19111.wkt_import.WktParser.geocentric_cs_of_base_id	iso19111.wkt_import.WktParser.build_id	self	differs	an `ID` of less than two parts leaves a warning in the parser when it is lenient, and the CRS is read without it; the model forgets the warning
+iso19111.wkt_import.WktParser.build_bound	iso19111.wkt_import.WktParser.build_properties_without_name	self	differs	an `ID` of less than two parts leaves a warning in the parser when it is lenient, and the CRS is read without it; the model forgets the warning
+projinfo.read_wkt	iso19111.wkt_import.WktParser.create_from_wkt	parser	unread	the parser is dropped with the error
+network.fetch_with_callbacks	network_chunks.RemoteFile.first_chunk	file	differs	the file is closed: a handle opened before the failure is given back (`formal/tla/ChunkCache.tla`, `tests/network_file_versions.rs`)
+network.open_remote_grid_with	network_chunks.RemoteFile.first_chunk	file	differs	the file is closed: a handle opened before the failure is given back (`formal/tla/ChunkCache.tla`, `tests/network_file_versions.rs`)
+network_chunks.RemoteFile.read_whole_once	network_chunks.RemoteFile.first_chunk	self	differs	a file that changed on the server is marked, and `read_whole` starts again; the model gives up at once (`tests/network_file_versions.rs`, `formal/tla/Reload.tla`)
+network_chunks.RemoteFile.read_whole_once	network_chunks.RemoteFile.read_at	self	differs	a file that changed on the server is marked, and `read_whole` starts again; the model gives up at once (`tests/network_file_versions.rs`, `formal/tla/Reload.tla`)
+projections.gridshift.read_grid	network_chunks.RemoteFile.first_chunk	remote	differs	the file is closed: a handle opened before the failure is given back (`formal/tla/ChunkCache.tla`, `tests/network_file_versions.rs`)
+network_download.write_download	network_download.fetch	out	unread	the temporary file begun is removed
+proj.Proj.convert_array_gpu_in	gpu.device.Session.send	session	differs	no block is sent after the refusal; those in flight are received, the rest is converted by the processor
+proj.convert_iter.ConvertIter.refill	proj.Proj.convert_array	converted	again	each point is converted again from the originals, kept apart
+projections.gridshift.geotiff.load_images	projections.gridshift.geotiff.ifd.read_ifd	decoder	unread	the reading of the images ends there with those already read
+projections.gridshift.geotiff.load_lazy_images	projections.gridshift.geotiff.ifd.read_ifd	decoder	unread	the reading of the images ends there with those already read
+projections.gridshift.geotiff.load_lazy_images_written	projections.gridshift.geotiff.ifd.read_ifd	decoder	unread	the reading of the images ends there with those already read

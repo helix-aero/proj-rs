@@ -50,6 +50,8 @@ const METRE_PER_YEAR: f64 = 1.0 / YEAR;
 const FOOT: f64 = 0.3048;
 const US_FOOT: f64 = 0.304_800_609_601_219_241_184;
 
+/// `PROJ_WKT2_NAME_METHOD_3D_AFFINE_PARAMETRIC_TRANSFORMATION`, which has no EPSG code.
+pub(super) const METHOD_AFFINE_3D: &str = "3D Affine parametric transformation";
 const METHOD_AFFINE: i32 = 9624;
 const METHOD_SIMILARITY: i32 = 9621;
 const METHOD_AXIS_ORDER_REVERSAL_2D: i32 = 9843;
@@ -352,7 +354,7 @@ fn export_forward(
     if code == METHOD_AFFINE {
         return affine(operation, formatter);
     }
-    if operation.method().name() == "3D Affine parametric transformation" {
+    if operation.method().name() == METHOD_AFFINE_3D {
         return affine_3d(operation, formatter);
     }
     if code == METHOD_SIMILARITY {
@@ -676,10 +678,10 @@ fn horizontal_grid_shift(
     };
     let method = operation.method().name();
     let source = source
-        .and_then(extract_geographic)
+        .and_then(shifted_side)
         .ok_or_else(|| geographic_required(method))?;
     let target = target
-        .and_then(extract_geographic)
+        .and_then(shifted_side)
         .ok_or_else(|| geographic_required(method))?;
     let grid = formatter.grid_name(&file);
     // `methodName.find(GENERAL_SHIFT_GTIFF)`, and the NADCON5 EPSG methods.
@@ -693,7 +695,7 @@ fn horizontal_grid_shift(
     }
     let inverse = formatter.grid_is_inverse(&file);
     formatter.start_inversion();
-    angular_unit_and_axis_swap(source.coordinate_system().axes(), formatter)?;
+    source.export(formatter)?;
     formatter.stop_inversion();
     if inverse {
         formatter.start_inversion();
@@ -709,7 +711,7 @@ fn horizontal_grid_shift(
         } else {
             code == METHOD_NADCON5_3D
         };
-        if three_d && source.coordinate_system().axes().len() == 2 {
+        if three_d && source.axes.len() == 2 {
             formatter.add_flag("no_z_transform");
         }
     } else {
@@ -719,8 +721,37 @@ fn horizontal_grid_shift(
     if inverse {
         formatter.stop_inversion();
     }
-    angular_unit_and_axis_swap(target.coordinate_system().axes(), formatter)?;
+    target.export(formatter)?;
     Ok(true)
+}
+
+/// One side of a horizontal grid shift: its axes, and the rotation of a derived geographic CRS.
+struct ShiftedSide {
+    pole: Option<String>,
+    axes: Vec<Axis>,
+}
+
+impl ShiftedSide {
+    fn export(&self, formatter: &mut PipelineFormatter) -> Result<(), FactoryError> {
+        if let Some(pole) = &self.pole {
+            formatter.ingest_proj_string(pole);
+        }
+        angular_unit_and_axis_swap(&self.axes, formatter)
+    }
+}
+
+fn shifted_side(crs: &Crs) -> Option<ShiftedSide> {
+    if let Some(geographic) = extract_geographic(crs) {
+        return Some(ShiftedSide {
+            pole: None,
+            axes: geographic.coordinate_system().axes().to_vec(),
+        });
+    }
+    let (derived, _) = derived_geographic(crs)?;
+    Some(ShiftedSide {
+        pole: Some(super::projstring::derived_pole_step(derived)?),
+        axes: derived_axes(derived),
+    })
 }
 
 /// `vgridshift` for a geographic 3D to gravity-related height method (`Geog3D to GravityRelatedHeight`),
@@ -1365,18 +1396,7 @@ fn unimplemented(operation: &Transformation) -> FactoryError {
 
 /// The EPSG method code, or 0 when the method has no EPSG identifier.
 fn epsg_method_code(operation: &Transformation) -> i32 {
-    let method = operation.method();
-    let identified = if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    };
-    if identified != 0 {
-        return identified;
-    }
-    // `OperationMethod::getEPSGCode`: a method without an EPSG identifier takes the code
-    // of its name.
-    super::parammap::method_by_name(method.name()).map_or(0, |known| known.epsg_code)
+    operation.method().epsg_number()
 }
 
 /// The measure of the parameter with EPSG code `code`, as PROJ's
@@ -1423,8 +1443,8 @@ fn measure_in(parameters: &[Parameter], code: i32) -> Option<&Measure> {
     })
 }
 
-fn measure_by_name<'a>(operation: &'a Transformation, name: &str) -> Option<&'a Measure> {
-    operation.parameters().iter().find_map(|parameter| {
+fn measure_named<'a>(parameters: &'a [Parameter], name: &str) -> Option<&'a Measure> {
+    parameters.iter().find_map(|parameter| {
         if names_match(parameter.name(), name) {
             match parameter.value() {
                 ParameterValue::Measure(measure) => Some(measure),
@@ -1434,11 +1454,6 @@ fn measure_by_name<'a>(operation: &'a Transformation, name: &str) -> Option<&'a 
             None
         }
     })
-}
-
-/// `parameterValueMeasure(code).value()`: the value in its own unit, zero when absent.
-fn raw_value(operation: &Transformation, code: i32) -> f64 {
-    measure_by_code(operation, code).map_or(0.0, Measure::value)
 }
 
 /// `parameterValueNumericAsSI(code)`: the SI value, zero when absent.
@@ -1455,35 +1470,56 @@ fn affine(
     operation: &Transformation,
     formatter: &mut PipelineFormatter,
 ) -> Result<(), FactoryError> {
-    formatter.add_step("affine");
-    formatter.add_number("xoff", raw_value(operation, 8623));
-    formatter.add_number("s11", raw_value(operation, 8624));
-    formatter.add_number("s12", raw_value(operation, 8625));
-    formatter.add_number("yoff", raw_value(operation, 8639));
-    formatter.add_number("s21", raw_value(operation, 8640));
-    formatter.add_number("s22", raw_value(operation, 8641));
+    affine_steps(operation.method().name(), operation.parameters(), formatter);
     Ok(())
+}
+
+/// The affine step of EPSG:9624, a conversion's or a transformation's: the values in the unit of the grid.
+pub(super) fn affine_steps(
+    method_name: &str,
+    parameters: &[Parameter],
+    formatter: &mut PipelineFormatter,
+) {
+    let raw = |code| measure_of_method(method_name, parameters, code).map_or(0.0, Measure::value);
+    formatter.add_step("affine");
+    formatter.add_number("xoff", raw(8623));
+    formatter.add_number("s11", raw(8624));
+    formatter.add_number("s12", raw(8625));
+    formatter.add_number("yoff", raw(8639));
+    formatter.add_number("s21", raw(8640));
+    formatter.add_number("s22", raw(8641));
 }
 
 fn affine_3d(
     operation: &Transformation,
     formatter: &mut PipelineFormatter,
 ) -> Result<(), FactoryError> {
-    let named = |name: &str| measure_by_name(operation, name).map_or(0.0, Measure::value);
+    affine_3d_steps(operation.method().name(), operation.parameters(), formatter);
+    Ok(())
+}
+
+/// The affine step of the 3D method of PROJ, a conversion's or a transformation's: the values in
+/// the units of the CRSs.
+pub(super) fn affine_3d_steps(
+    method_name: &str,
+    parameters: &[Parameter],
+    formatter: &mut PipelineFormatter,
+) {
+    let raw = |code| measure_of_method(method_name, parameters, code).map_or(0.0, Measure::value);
+    let named = |name: &str| measure_named(parameters, name).map_or(0.0, Measure::value);
     formatter.add_step("affine");
-    formatter.add_number("xoff", raw_value(operation, 8623));
-    formatter.add_number("s11", raw_value(operation, 8624));
-    formatter.add_number("s12", raw_value(operation, 8625));
+    formatter.add_number("xoff", raw(8623));
+    formatter.add_number("s11", raw(8624));
+    formatter.add_number("s12", raw(8625));
     formatter.add_number("s13", named("A3"));
-    formatter.add_number("yoff", raw_value(operation, 8639));
-    formatter.add_number("s21", raw_value(operation, 8640));
-    formatter.add_number("s22", raw_value(operation, 8641));
+    formatter.add_number("yoff", raw(8639));
+    formatter.add_number("s21", raw(8640));
+    formatter.add_number("s22", raw(8641));
     formatter.add_number("s23", named("B3"));
     formatter.add_number("zoff", named("C0"));
     formatter.add_number("s31", named("C1"));
     formatter.add_number("s32", named("C2"));
     formatter.add_number("s33", named("C3"));
-    Ok(())
 }
 
 fn similarity(
@@ -1584,8 +1620,10 @@ pub(super) fn axis_order_reversal(
     ) else {
         return Ok(());
     };
+    // verus-mirror:start transform_first_units
     let source_unit = source.coordinate_system().axes()[0].unit();
     let target_unit = target.coordinate_system().axes()[0].unit();
+    // verus-mirror:end transform_first_units
     if !units_equivalent(source_unit, target_unit) {
         formatter.add_step("unitconvert");
         formatter.add_param("xy_in", &unit_text(source_unit));
@@ -1596,12 +1634,11 @@ pub(super) fn axis_order_reversal(
 
 /// `UnitOfMeasure::_isEquivalentTo` with the equivalent criterion.
 fn units_equivalent(left: &UnitOfMeasure, right: &UnitOfMeasure) -> bool {
-    let left_si = left.conversion_to_si();
-    (left_si - right.conversion_to_si()).abs() <= 1e-10 * left_si.abs()
+    super::equiv::close_si(left.conversion_to_si(), right.conversion_to_si(), 1e-10)
 }
 
 /// The PROJ name of a unit, or its factor when PROJ has no name for it.
-fn unit_text(unit: &UnitOfMeasure) -> String {
+pub(super) fn unit_text(unit: &UnitOfMeasure) -> String {
     proj_unit_name(unit).map_or_else(|| proj_number(unit.conversion_to_si()), str::to_owned)
 }
 
@@ -1664,12 +1701,7 @@ fn invalid_geographic_geocentric() -> FactoryError {
 
 /// EPSG method code of a conversion, or 0 when the method has no EPSG identifier.
 pub(super) fn conversion_method_code(conversion: &super::model::Conversion) -> i32 {
-    let method = conversion.method();
-    if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    }
+    conversion.method().epsg_number()
 }
 
 /// `Geographic2D offsets` (9619) or `Geographic3D offsets` (9660).
@@ -1821,14 +1853,19 @@ pub(super) fn vertical_offset(
 ) -> Result<(), FactoryError> {
     let (source, target) = vertical_pair(source, target)?;
     formatter.start_inversion();
-    linear_unit_convert(source, formatter);
+    linear_unit_convert(source.unit(), formatter);
     formatter.stop_inversion();
+    // The offset is counted along the axis of the target: a height becomes the depth `offset - h`.
+    if source.direction() != target.direction() {
+        formatter.add_step("axisswap");
+        formatter.add_param("order", "1,2,-3");
+    }
     let offset = measure_in(parameters, 8603).map_or(0.0, Measure::si_value);
     if offset != 0.0 {
         formatter.add_step("geogoffset");
         formatter.add_number("dh", offset);
     }
-    linear_unit_convert(target, formatter);
+    linear_unit_convert(target.unit(), formatter);
     Ok(())
 }
 
@@ -1849,7 +1886,7 @@ pub(super) fn vertical_offset_and_slope(
     // `parameterValueNumeric(code, unit)` and `parameterValueNumericAsSI(code)` over `parameters`.
     let si = |code: i32| measure_in(parameters, code).map_or(0.0, Measure::si_value);
     formatter.start_inversion();
-    linear_unit_convert(source, formatter);
+    linear_unit_convert(source.unit(), formatter);
     formatter.stop_inversion();
     formatter.add_step("vertoffset");
     formatter.add_number("lat_0", si(8617) / degree);
@@ -1857,7 +1894,7 @@ pub(super) fn vertical_offset_and_slope(
     formatter.add_number("dh", si(8603));
     formatter.add_number("slope_lat", si(8730) / ARC_SECOND);
     formatter.add_number("slope_lon", si(8731) / ARC_SECOND);
-    linear_unit_convert(target, formatter);
+    linear_unit_convert(target.unit(), formatter);
     Ok(())
 }
 
@@ -1979,7 +2016,7 @@ pub(super) fn change_vertical_unit_by_factor(factor: f64, formatter: &mut Pipeli
 fn vertical_pair<'a>(
     source: Option<&'a Crs>,
     target: Option<&'a Crs>,
-) -> Result<(&'a UnitOfMeasure, &'a UnitOfMeasure), FactoryError> {
+) -> Result<(&'a Axis, &'a Axis), FactoryError> {
     let (source, target) = match (source, target) {
         (Some(Crs::Compound(source_crs)), Some(Crs::Compound(target_crs)))
             if source_crs.components().first().is_some_and(|left| {
@@ -1996,7 +2033,7 @@ fn vertical_pair<'a>(
         }
         other => other,
     };
-    match (vertical_unit(source), vertical_unit(target)) {
+    match (vertical_axis(source), vertical_axis(target)) {
         (Some(source), Some(target)) => Ok((source, target)),
         _ => Err(FactoryError::Format(
             "Can apply Vertical offset only to VerticalCRS".to_owned(),
@@ -2004,17 +2041,13 @@ fn vertical_pair<'a>(
     }
 }
 
-/// The unit of a vertical CRS, a derived vertical CRS included (`DerivedVerticalCRS` is a
+/// The axis of a vertical CRS, a derived vertical CRS included (`DerivedVerticalCRS` is a
 /// `VerticalCRS` in PROJ, so `dynamic_cast<const crs::VerticalCRS *>` accepts it).
-fn vertical_unit(crs: Option<&Crs>) -> Option<&UnitOfMeasure> {
+fn vertical_axis(crs: Option<&Crs>) -> Option<&Axis> {
     match crs {
-        Some(Crs::Vertical(vertical)) => Some(vertical.coordinate_system().axis().unit()),
+        Some(Crs::Vertical(vertical)) => Some(vertical.coordinate_system().axis()),
         Some(Crs::Derived(derived)) if derived.kind() == super::niche::DerivedKind::Vertical => {
-            derived
-                .coordinate_system()
-                .axes()
-                .first()
-                .map(|axis| axis.unit())
+            derived.coordinate_system().axes().first().copied()
         }
         _ => None,
     }
@@ -2715,12 +2748,11 @@ fn longitude_rotation(
 /// `Ellipsoid::_isEquivalentTo` with the equivalent criterion: the same
 /// semi-major axis and inverse flattening, names aside.
 fn ellipsoids_equivalent(left: &Ellipsoid, right: &Ellipsoid) -> bool {
-    let (a, b) = (
+    super::equiv::close_si(
         left.semi_major_axis().si_value(),
         right.semi_major_axis().si_value(),
-    );
-    let (f, g) = (left.inverse_flattening(), right.inverse_flattening());
-    (a - b).abs() <= 1e-10 * a.abs() && (f - g).abs() <= 1e-10 * f.abs()
+        1e-10,
+    ) && super::equiv::close_si(left.inverse_flattening(), right.inverse_flattening(), 1e-10)
 }
 
 /// `GeodeticCRS::addAxisSwap`: `order` when the first two axes are not east, north.

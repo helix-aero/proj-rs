@@ -25,8 +25,8 @@ pub(super) fn lazy_layout<R: Read + Seek>(
     let compression = optional_u32(decoder, Tag::Compression)?.unwrap_or(1);
     let predictor = optional_u32(decoder, Tag::Predictor)?.unwrap_or(1);
     let reading = match (compression, predictor) {
-        (1, 1) => Reading::Raw,
-        (1 | 8 | 32_946, 1..=3) => Reading::Decoded,
+        (1, _) => Reading::Raw,
+        (8 | 32_946, 1..=3) => Reading::Decoded,
         _ => match coded_of(compression, predictor, bits, format) {
             Some(coded) => Reading::Coded(coded),
             None => return Ok(None),

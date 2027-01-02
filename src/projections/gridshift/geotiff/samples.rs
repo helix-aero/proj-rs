@@ -8,6 +8,7 @@ use tiff::decoder::{Decoder, DecodingResult};
 use crate::projections::gridshift::tiles::Storage;
 use crate::projections::tiff_codec::ByteOrder;
 
+// verus-mirror:start decode_samples
 pub(super) fn decode_samples<R: Read + Seek>(
     decoder: &mut Decoder<R>,
     width: u32,
@@ -64,7 +65,9 @@ pub(super) fn decode_samples<R: Read + Seek>(
     }
     Ok(dest)
 }
+// verus-mirror:end decode_samples
 
+// verus-mirror:start place_chunk
 pub(super) fn place(
     dest: &mut [f32],
     width: usize,
@@ -121,6 +124,7 @@ pub(super) fn place(
     }
     Ok(())
 }
+// verus-mirror:end place_chunk
 
 /// The samples of an uncompressed tile, as `f32`. `format` and `bits` are the image's
 /// `SampleFormat` and `BitsPerSample`, already checked by [`supported_sample`].
@@ -224,6 +228,10 @@ pub(super) fn f32_from_f64(value: f64) -> f32 {
         value as f32
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../../formal/kani/grid_samples.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

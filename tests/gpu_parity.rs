@@ -8,6 +8,10 @@
 //! have none. `PROJ_GPU_REQUIRED=1` turns that into a failure; `lavapipe` (Mesa's software
 //! Vulkan) is enough to run them.
 #![cfg(feature = "gpu")]
+#![allow(
+    clippy::print_stderr,
+    reason = "the missing adapter and the measured gaps are read in the test log"
+)]
 
 mod common;
 

@@ -262,6 +262,10 @@ pub(crate) fn build(
     }
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sphere_ops.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

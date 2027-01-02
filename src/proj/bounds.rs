@@ -397,6 +397,7 @@ fn simple_max(data: &[f64]) -> f64 {
 }
 
 /// Nearest index before `index` whose value is not infinite, wrapping around.
+// verus-mirror:start bounds_find_previous_index
 fn find_previous_index(index: usize, data: &[f64]) -> usize {
     let last = data.len() - 1;
     let mut previous = if index == 0 { last } else { index - 1 };
@@ -405,11 +406,13 @@ fn find_previous_index(index: usize, data: &[f64]) -> usize {
     }
     previous
 }
+// verus-mirror:end bounds_find_previous_index
 
 /// Minimum of a closed ring of longitudes, taking the antimeridian into account.
 ///
 /// Two neighbours more than 200° apart mean the ring crossed the antimeridian.
 /// Four such jumps mean the ring wraps the globe. See PROJ `antimeridian_min`.
+// verus-mirror:start bounds_antimeridian_min
 fn antimeridian_min(data: &[f64]) -> f64 {
     let mut positive_min = HUGE;
     let mut min_value = HUGE;
@@ -449,9 +452,11 @@ fn antimeridian_min(data: &[f64]) -> f64 {
         min_value
     }
 }
+// verus-mirror:end bounds_antimeridian_min
 
 /// Maximum of a closed ring of longitudes, taking the antimeridian into account.
 /// See [`antimeridian_min`]; PROJ `antimeridian_max`.
+// verus-mirror:start bounds_antimeridian_max
 fn antimeridian_max(data: &[f64]) -> f64 {
     let mut negative_max = -HUGE;
     let mut max_value = -HUGE;
@@ -494,6 +499,7 @@ fn antimeridian_max(data: &[f64]) -> f64 {
         max_value
     }
 }
+// verus-mirror:end bounds_antimeridian_max
 
 #[expect(
     clippy::cast_precision_loss,
@@ -503,3 +509,7 @@ fn antimeridian_max(data: &[f64]) -> f64 {
 fn index_f64(index: usize) -> f64 {
     index as f64
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_bounds.rs"]
+mod kani_proofs;

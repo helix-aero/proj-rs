@@ -105,6 +105,7 @@ pub fn dmstor(text: &[u8]) -> f64 {
 /// `proj_dmstor(text, &end)`: the angle in radians, and the number of bytes
 /// read, which is where PROJ's `end` pointer stops.
 #[must_use]
+// verus-mirror:start dms_dmstor_with_end
 pub fn dmstor_with_end(text: &[u8]) -> (f64, usize) {
     let bytes = text;
     let mut start = 0;
@@ -182,8 +183,10 @@ pub fn dmstor_with_end(text: &[u8]) -> (f64, usize) {
     }
     (value, start + pos)
 }
+// verus-mirror:end dms_dmstor_with_end
 
 /// `proj_strtod` of PROJ: C's `strtod`, cut at the first `d` or `D`.
+// verus-mirror:start dms_strtod_before_d
 fn strtod_before_d(text: &[u8]) -> (f64, usize) {
     let cut = text
         .iter()
@@ -191,11 +194,13 @@ fn strtod_before_d(text: &[u8]) -> (f64, usize) {
         .unwrap_or(text.len());
     strtod(&text[..cut])
 }
+// verus-mirror:end dms_strtod_before_d
 
 /// C's `strtod` for decimal text: leading blanks, a sign, digits with an optional
 /// point, and an optional exponent. Returns the value and the number of bytes
 /// read, which is zero when no digit was found.
 #[must_use]
+// verus-mirror:start dms_strtod
 pub fn strtod(text: &[u8]) -> (f64, usize) {
     let mut i = 0;
     while text.get(i).is_some_and(u8::is_ascii_whitespace) {
@@ -240,6 +245,7 @@ pub fn strtod(text: &[u8]) -> (f64, usize) {
         .unwrap_or(0.0);
     (value, i)
 }
+// verus-mirror:end dms_strtod
 
 /// `proj_rtodms2` of PROJ: an angle in radians as degrees, minutes and seconds.
 ///
@@ -249,6 +255,7 @@ pub fn strtod(text: &[u8]) -> (f64, usize) {
 /// PROJ's removal of trailing zeros then works on what remains. A `max_len` of
 /// zero gives an empty text.
 #[must_use]
+// verus-mirror:start dms_rtodms
 pub fn rtodms(angle: f64, sign: DmsSign, format: DmsFormat, max_len: usize) -> String {
     if max_len == 0 {
         return String::new();
@@ -278,6 +285,7 @@ pub fn rtodms(angle: f64, sign: DmsSign, format: DmsFormat, max_len: usize) -> S
     prefix.push_str(&String::from_utf8_lossy(&body));
     prefix
 }
+// verus-mirror:end dms_rtodms
 
 /// The letter a sign writes; a NUL letter writes none, as PROJ's zero does.
 fn letter_of(letter: char) -> Option<char> {
@@ -304,7 +312,9 @@ fn degrees_text(value: f64, letter: Option<char>, format: DmsFormat, room: usize
     let deg = c_int((r / 60.0).floor());
     let suffix = letter.map(String::from).unwrap_or_default();
     if format.width == DmsWidth::Fixed {
+        // verus-mirror:start dms_degrees_text_width
         let width = fract + 2 + usize::from(fract > 0);
+        // verus-mirror:end dms_degrees_text_width
         let seconds = if sec.is_finite() {
             format!("{sec:0width$.fract$}")
         } else {
@@ -385,6 +395,10 @@ fn trim_seconds(bytes: &mut Vec<u8>, suffix_len: usize) {
         bytes.extend_from_slice(&tail);
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/dms.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

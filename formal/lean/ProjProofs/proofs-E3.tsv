@@ -1,0 +1,50 @@
+file	item	theorem	says
+src/proj/bounds.rs	cmin,cmax	ProjModel.Gen.proj.bounds.BoundsB.cmin_cmax	over the reals they are min and max
+src/proj/bounds.rs	pole_in_box	ProjModel.Gen.proj.bounds.BoundsB.pole_in_box_iff	true exactly when the back transform of the pole (longitude 0, in the output axis order) lies strictly inside the box
+src/proj/bounds.rs	find_previous_index	ProjModel.Gen.proj.bounds.BoundsB.find_previous_index_spec	for 0 <= index < len <= 1000000 the answer is in bounds, and its value is not HUGE unless it is index itself (the walk went all round)
+src/proj/bounds.rs	find_previous_index	ProjModel.Gen.proj.bounds.BoundsB.find_previous_index_adjacent	when the circular predecessor is not HUGE it is the answer
+src/proj/bounds.rs	map_all	ProjModel.Gen.proj.bounds.BoundsB.map_all_pointwise	on columns of equal length, every place j of the three results is forward of place j of the inputs, lengths kept
+src/proj/bounds.rs	simple_min	ProjModel.Gen.proj.bounds.BoundsB.simple_min_spec	on a non-empty array: one of the values and below all of them (real order; HUGE is just a number here)
+src/proj/bounds.rs	simple_max	ProjModel.Gen.proj.bounds.BoundsB.simple_max_spec	on a non-empty array: one of the values; if some value is not HUGE the answer is not HUGE and bounds every non-HUGE value
+src/proj/bounds.rs	Proj::bounds	ProjModel.Gen.proj.BoundsP.densify_refused	densify_pts < 0 or > 10000 is an error, whatever the object
+src/proj/bounds.rs	Proj::bounds	ProjModel.Gen.proj.BoundsP.noop_box	for densify_pts in 0..=10000 and a no-op transform the box comes back unchanged
+src/proj/bounds.rs	Proj::bounds	ProjModel.Gen.proj.BoundsP.single_refused	a single CRS is refused (densify_pts in range)
+src/proj/bounds.rs	Proj::bounds	ProjModel.Gen.proj.BoundsP.geographic_densify_refused	densify_pts 0 or 1 with a geographic output is refused when the transform is not a no-op nor a single CRS
+src/proj/bounds.rs	walk,latitude_error	ProjModel.Gen.proj.bounds.BoundsP.walk_latitude_refused	geographic input with max < min on the latitude axis (y if lon-lat, x if lat-lon) is refused with "latitude max < latitude min."
+src/gie_api.rs	check_factor_range	ProjModel.Gen.gie_api.BoundsF.check_factor_range_iff	ok iff |lat| - pi/2 <= 1e-12 and |lon| <= 10 (radians), else InvalidCoord
+src/gie_api.rs	inside_pole	ProjModel.Gen.gie_api.BoundsF.inside_pole_spec	for h <= pi/2 the result is within pi/2 - h, equals lat when lat already is, and keeps its side (a negative lat gives a negative result unless h = pi/2)
+src/gie_api.rs	pj_deriv	ProjModel.Gen.gie_api.BoundsF.pj_deriv_refused	OutsideDomain when phi+h is beyond a pole, or phi-h is and the first point had an image
+src/gie_api.rs	pj_deriv	ProjModel.Gen.gie_api.BoundsF.pj_deriv_central	with an image everywhere and |phi+h|, |phi-h| <= pi/2: the four central differences [x_l, y_p, x_p, y_l] over 4h
+src/gie_api.rs	pj_deriv	ProjModel.Gen.gie_api.BoundsF.pj_deriv_quadratic	exact partial derivatives for any map quadratic in (lam, phi), h != 0, both latitudes within the poles
+src/gie_api.rs	xy_dist	ProjModel.Gen.gie_api.BoundsF.xy_dist_spec	symmetric, zero iff x and y agree (z, t ignored), triangle inequality
+src/gie_api.rs	Operation::factors_in_metres	ProjModel.Gen.gie_api.BoundsF.factors_in_metres_refused	an out-of-range lon or lat is InvalidCoord before any evaluation
+src/gie_api.rs	unit_factors	ProjModel.Gen.gie_api.BoundsF.unit_factors_refused	an out-of-range lon or lat is InvalidCoord before any evaluation
+src/gie_api.rs	factors_from_derivatives	ProjModel.Gen.gie_api.BoundsT.factors_spec	cos lat > 0, sphere or (one_es > 0, 1 - es sin^2 > 0), positive Jacobian: answers; a*b = s, a^2+b^2 = h^2+k^2, 0 < b <= a, 0 < s <= h k, theta' = asin(normalised Jacobian) independent of es, omega = 2 asin((a-b)/(a+b)), convergence = -atan2(x_p, y_p)
+src/gie_api.rs	factors_from_derivatives	ProjModel.Gen.gie_api.BoundsT.factors_conformal	sphere, Cauchy-Riemann derivatives not both zero, cos lat > 0: h = k = a = b, s = k^2, omega = 0, theta' = pi/2
+src/engine.rs	Step::forward_batch	ProjModel.Gen.engine.BoundsB.step_forward_batch	default batch method of a step (not the overrides), equal lengths: each point not already failed gets the single forward's answer or error, failed ones are untouched
+src/engine.rs	Step::inverse_batch	ProjModel.Gen.engine.BoundsB.step_inverse_batch	same for the default inverse batch method
+src/engine.rs	Classic::forward_batch	ProjModel.Gen.engine.Classic.forward_batch_scalar	without a vector kernel, point by point the single forward (equal lengths)
+src/engine.rs	Classic::inverse_batch	ProjModel.Gen.engine.Classic.inverse_batch_scalar	without a vector kernel, point by point the single inverse (equal lengths)
+src/engine.rs	Pipeline::forward_batch	ProjModel.Gen.engine.Pipeline.forward_batch_stacked	a pipeline that needs its stack and has no batch stack plan: point by point the single forward (equal lengths)
+src/engine.rs	Pipeline::inverse_batch	ProjModel.Gen.engine.Pipeline.inverse_batch_stacked	same for the inverse
+src/gie_api.rs	Operation::transform_array	ProjModel.Gen.engine.BoundsA.transform_array_spec	ok iff every point succeeds, each then replaced by its image; Uniform e iff some point fails and all failures are e; Mixed only when two failures differ (the contents of the array on error are not stated)
+src/proj/bounds.rs	walk	ProjModel.Gen.proj.bounds.BoundsW.walk_projected_holds_edges	projected input and output, 2D box, densify >= 0, not geocentric: walk answers, and the box holds in x and y the image of all 4(densify+1) edge points (lower bounds always, upper bounds where the value is not HUGE)
+src/proj/bounds.rs	antimeridian_min	ProjModel.Gen.proj.bounds.BoundsR.antimeridian_min_narrow	non-empty ring, every value below HUGE and all pairs less than 200 degrees apart (no antimeridian crossing): the answer is the ordinary minimum
+src/proj/bounds.rs	antimeridian_max	ProjModel.Gen.proj.bounds.BoundsR.antimeridian_max_narrow	same with every value strictly between -HUGE and HUGE: the answer is the ordinary maximum
+src/engine.rs	to_degrees_chunk	ProjModel.Gen.engine.BoundsM.to_degrees_chunk_spec	each place below both lengths holds radians * 180/pi, the rest and the length unchanged
+src/gie_api.rs	Operation::factors_in_metres	ProjModel.Gen.engine.BoundsM.factors_scale_free	a != 0, m != 0, range ok, forward = a*(X,Y)/m everywhere: the factors are those of (X,Y), independent of a and of the output unit
+src/proj/bounds.rs	walk	ProjModel.Gen.proj.bounds.BoundsN.walk_pole	projected input, geographic lon-lat output, 2D, not geocentric, the back transform puts a pole strictly inside the box: lon_min <= -180, lon_max >= 180 and the pole latitude reached (the north one when both are inside); exactly -180/180/90 (or -90) when every image is within [-180,180]x[-90,90]
+src/proj/bounds.rs	antimeridian_min	ProjModel.Gen.proj.bounds.BoundsC.antimeridian_min_crossing	ring east..., places p..q-1 west (0 < p < q < len), then east: same side within 200 degrees, every east value >= 200 above every west one, values and differences below HUGE: the west bound is the smallest eastern value
+src/proj/bounds.rs	antimeridian_max	ProjModel.Gen.proj.bounds.BoundsC.antimeridian_max_crossing	same ring and hypotheses: the east bound is the largest western value
+src/proj/bounds.rs	Proj::bounds	ProjModel.Gen.proj.BoundsP.bounds_is_walk	densify 0..=10000, not single, not no-op, neither side in degrees: bounds is the box walk of this transform and its opposite, lon-lat both sides, never geocentric
+src/projections/webmerc_batch.rs	WebMercStep::forward_chunk	ProjModel.Gen.projections.webmerc_batch.BoundsWM.forward_chunk_failures	equal column lengths: lengths kept; a point already failed or refused by prepare_forward keeps its coordinates and ends with that failure, whatever the vector kernel answers
+src/gie.rs	scaled_tolerance	ProjModel.Gen.gie.BoundsG.scaled_tolerance_units	given the number and suffix read: km, m, mm, um, deg, rad each scale by their factor to metres
+src/gie.rs	deviation	ProjModel.Gen.gie.BoundsG.deviation_cartesian	not angular output and not a degree CRS pair: the 3D distance; zero iff x, y, z agree
+src/engine.rs	geocentric_to_geographic	ProjModel.Gen.engine.BoundsG.geocentric_to_geographic_spec	one_es > 0: if |phi| <= pi/2 - 1e-9 and one_es != 1, tan(result)*one_es = tan phi and |result| < pi/2; if |phi| is beyond that bound or one_es = 1, phi unchanged
+src/engine.rs	kinds_compatible	ProjModel.Gen.engine.BoundsG.kinds_compatible_spec	true iff equal or one is Any; symmetric and reflexive
+src/engine.rs	shape_in_range	ProjModel.Gen.engine.BoundsG.shape_in_range_iff	accepted iff 0 <= v < 1
+src/engine.rs	meter_ratio	ProjModel.Gen.engine.BoundsG.meter_ratio_spec	text with '/': zero or unreadable denominator refused; else numerator (0 if unreadable) over denominator
+src/projections/webmerc_batch.rs	WebMercStep::inverse_chunk	ProjModel.Gen.projections.webmerc_batch.BoundsWM.inverse_chunk_failures	equal column lengths: lengths kept and a point already failed keeps its coordinates and its failure
+src/engine.rs	step_kinds	ProjModel.Gen.engine.BoundsG.step_kinds_known	when every step declares a unit on one side at least, the units of the chain are those the steps declare
+src/engine.rs	step_kinds	ProjModel.Gen.engine.BoundsG.step_kinds_reverse	same condition: steps reversed and each inversion flipped, every place reads what it wrote and writes what it read
+src/engine.rs	tmerc_algo	ProjModel.Gen.engine.BoundsG.tmerc_algo_no_algo	no algo key: Evenden when approx is on, else Exact

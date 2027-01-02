@@ -910,7 +910,9 @@ impl Writer<'_> {
         let mut authorities = self.allowed.to_vec();
         authorities.push(auth.to_owned());
         let mut components_id: Vec<(String, String)> = Vec::new();
+        // verus-mirror:start insert_components_loop
         for (position, component) in [first, second].into_iter().enumerate() {
+            // verus-mirror:end insert_components_loop
             // PROJ keeps the last authority whose best match has an identifier.
             let mut found: Option<(String, String)> = None;
             for authority in &authorities {
@@ -931,9 +933,11 @@ impl Writer<'_> {
                 Some(known) => known,
                 None => {
                     let object = AuthorityObject::Crs(component.clone());
+                    // verus-mirror:start insert_component_position
                     let component_code = self.part_code(&object, auth, || {
                         format!("COMPONENT_{code}_{}", position + 1)
                     })?;
+                    // verus-mirror:end insert_component_position
                     self.crs(component, auth, &component_code)?;
                     (auth.to_owned(), component_code)
                 }
@@ -1141,7 +1145,9 @@ impl Writer<'_> {
         }
         let mut lookup_authorities = vec![auth.to_owned()];
         lookup_authorities.extend(self.allowed.iter().cloned());
+        // verus-mirror:start insert_usages_loop
         for (position, domain) in domains.iter().enumerate() {
+            // verus-mirror:end insert_usages_loop
             let (scope_auth, scope_code) = match domain.scope() {
                 Some(scope) => {
                     let mut params = vec![scope.to_owned()];
@@ -1158,7 +1164,12 @@ impl Writer<'_> {
                     match rows.first().map(Vec::as_slice) {
                         Some([row_auth, row_code, ..]) => (row_auth.clone(), row_code.clone()),
                         _ => {
-                            let scope_code = format!("SCOPE_{table}_{code}");
+                            let scope_code = find_free_code(
+                                self.db,
+                                "scope",
+                                auth,
+                                &format!("SCOPE_{table}_{code}"),
+                            )?;
                             self.push(format!(
                                 "INSERT INTO scope VALUES('{}','{}','{}',0);",
                                 quote(auth),
@@ -1198,7 +1209,12 @@ impl Writer<'_> {
                     match rows.first().map(Vec::as_slice) {
                         Some([row_auth, row_code, ..]) => (row_auth.clone(), row_code.clone()),
                         _ => {
-                            let extent_code = format!("EXTENT_{table}_{code}");
+                            let extent_code = find_free_code(
+                                self.db,
+                                "extent",
+                                auth,
+                                &format!("EXTENT_{table}_{code}"),
+                            )?;
                             let description = domain
                                 .description()
                                 .filter(|text| !text.is_empty())
@@ -1220,10 +1236,12 @@ impl Writer<'_> {
                 }
                 _ => ("PROJ".to_owned(), "EXTENT_UNKNOWN".to_owned()),
             };
+            // verus-mirror:start insert_usage_position
             if domains.len() > 1 {
                 usage_code.push('_');
                 usage_code.push_str(&(position + 1).to_string());
             }
+            // verus-mirror:end insert_usage_position
             self.push(format!(
                 "INSERT INTO usage VALUES('{}','{}','{table}','{}','{}','{}','{}','{}','{}');",
                 quote(auth),
@@ -1360,6 +1378,7 @@ pub fn suggests_code_for(
 
 /// `atoi`: the optional sign and the digits at the start of `text`, after its
 /// leading white space; `0` when there are none.
+// verus-mirror:start insert_atoi
 fn atoi(text: &str) -> i64 {
     let text = text.trim_start();
     let (negative, digits) = match text.strip_prefix('-') {
@@ -1380,6 +1399,7 @@ fn atoi(text: &str) -> i64 {
         value
     }
 }
+// verus-mirror:end insert_atoi
 
 fn same_system(candidate: &CoordinateSystem, system: &CoordinateSystem) -> bool {
     let owned =

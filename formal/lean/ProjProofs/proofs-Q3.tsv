@@ -1,0 +1,93 @@
+file	item	theorem	says
+src/projinfo.rs	projinfo::Options::parse	ProjModel.Q3Args.q3_options_parse	a command line that is read: each dialect once in the fixed order, PROJ and WKT2:2019 without -o, all seven with -o all, at most two positionals, the first is the code and the source, the second the target
+src/projinfo.rs	projinfo::classify_dialect	ProjModel.Q3Projinfo.q3_classify_dialect	dialect names are read without case or surrounding space; a simplified WKT is refused
+src/projinfo.rs	projinfo::classify_kind	ProjModel.Q3Projinfo.q3_classify_kind	the kinds of -k, case aside, and no other
+src/projinfo.rs	projinfo::dialect_header, projinfo::export_label	ProjModel.Q3Projinfo.q3_dialect_names	two dialects never share a header nor a label
+src/projinfo.rs	projinfo::proj_lines, projinfo::wkt_lines	ProjModel.Q3Projinfo.q3_lines	one line exactly with --single-line, in PROJ and WKT alike
+src/projinfo.rs	projinfo::build_crs, projinfo::promoted_metadata	ProjModel.Q3Projinfo.q3_build_crs	without --3d (and, for a CRS, without axis normalisation) the CRS described is the one read
+src/projinfo.rs	projinfo::Scope::admits	ProjModel.Q3Projinfo.q3_scope_admits	with an extent a CRS is kept only when its four bounds are known and lie in it, or meet it with intersects
+src/projinfo.rs	projinfo::candidate_area	ProjModel.Q3Projinfo.q3_candidate_area	--bbox wins over --area and gives its four numbers; no area exactly when neither is given
+src/projinfo.rs	projinfo::without_final_newline	ProjModel.Q3Projinfo.q3_without_final_newline	at most one newline is taken off the end, nothing else
+src/projinfo.rs	projinfo::cut_at_dash	ProjModel.Q3Projinfo.q3_cut_at_dash	the result is a prefix of the text
+src/projinfo.rs	projinfo::create_crs	ProjModel.Q3Projinfo.q3_create_crs	an answer is a CRS, the one read from the text
+src/projinfo.rs	projinfo::described	ProjModel.Q3Projinfo.q3_described	refused exactly for a parametric or temporal datum and a dated CRS
+src/projinfo.rs	projinfo::promote_by_name, projinfo::promote, projinfo::is_3d	ProjModel.Q3Projinfo.q3_promote_by_name	of two CRSs at most one is made 3D, only when the other is 3D and it is not
+src/projinfo.rs	projinfo::proj_based_text	ProjModel.Q3Projinfo.q3_proj_based_text	given only for a conversion without source and target CRS
+src/projinfo.rs	projinfo::proj_text, projinfo::wkt	ProjModel.Q3Projinfo.q3_text_kinds	only a CRS, an ellipsoid or an operation has a PROJ text; only these, a datum or an ensemble have a WKT
+src/projinfo.rs	projinfo::sql_text	ProjModel.Q3Projinfo.q3_sql_text	SQL is written only with --output-id
+src/projinfo.rs	projinfo::read_dated, projinfo::looks_like_json	ProjModel.Q3Projinfo.q3_read_dated	a dated CRS is looked for only in a text with @ or in JSON
+src/projinfo.rs	projinfo::run_with_callback	ProjModel.Q3Projinfo.q3_run_with_callback	the callback never changes the status of the run
+src/projinfo.rs	projinfo::searchpaths	ProjModel.Q3Projinfo.q3_searchpaths	no path listed is empty
+src/projinfo.rs	projinfo::output_block	ProjModel.Q3Warn.q3_output_block	warnings already there stay first; without an error none is added
+src/projinfo.rs	projinfo::missing_grids	ProjModel.Q3Warn.q3_missing_grids	warnings are kept; an answer adds none
+src/projinfo.rs	projinfo::read_wkt	ProjModel.Q3Warn.q3_read_wkt	warnings are kept, none added with -q; nothing is read exactly when the text is not WKT
+src/projinfo.rs	projinfo::render	ProjModel.Q3Warn.q3_render	warnings given stay first and in order, in an answer and in an error alike
+src/projinfo.rs	projinfo::render_metadata	ProjModel.Q3Warn.q3_render_metadata	warnings given stay first and in order
+src/projinfo.rs	projinfo::load_side	ProjModel.Q3Warn.q3_load_side	warnings given stay first and in order, in an answer and in an error alike
+src/projinfo.rs	projinfo::describe	ProjModel.Q3Warn.q3_describe	warnings given stay first and in order, in an answer and in an error alike
+src/projinfo.rs	projinfo::candidates	ProjModel.Q3Warn.q3_candidates	warnings given stay first and in order, in an answer and in an error alike
+src/projinfo.rs	projinfo::execute	ProjModel.Q3Warn.q3_execute	every run, whether it answers or ends on an error, gives the warnings it was given first, none lost, none moved
+src/projinfo.rs	projinfo::operation_object	ProjModel.Q3Objects.q3_operation_object	JSON and WKT are read as without -k; else an answer is the database operation of authority:code with PROJ grid names, the reading without -k of a text with a colon or an equals sign, or a name
+src/projinfo.rs	projinfo::create_default	ProjModel.Q3Objects.q3_create_default	weak: only for a text the engine reads as an operation: the answer is that operation or a refusal, never a CRS or a name
+src/projinfo.rs	projinfo::looks_like_wkt	ProjModel.Q3Objects.q3_looks_like_wkt	exactly: a non-empty keyword of letters and _ before the first bracket
+src/projinfo.rs	projinfo::operation_heading	ProjModel.Q3Objects.q3_operation_heading	identifier, name, accuracy, area in this order; ballpark and time words exactly when they apply; a word on grids only when they are checked
+src/projinfo.rs	projinfo::vertical_suggestions	ProjModel.Q3Objects.q3_vertical_suggestions	every suggestion is the escaped name of a vertical CRS of the database list, not deprecated, with bounds; nothing written when there is none
+src/iso19111/insert.rs	iso19111::insert::Writer::existing	ProjModel.Q3Insert.q3_existing	an object is reused only when equivalent to the one of the database, read under this code or found by name in an allowed authority
+src/iso19111/insert.rs	iso19111::insert::Writer::coordinate_system	ProjModel.Q3Insert.q3_coordinate_system	every answer: EPSG:6499 for one axis, or a system of the database with same type, axes and units, nothing written; or a code under the authority of the owner (that it is new is not stated)
+src/iso19111/insert.rs	iso19111::insert::Writer::datum_ensemble	ProjModel.Q3Insert.q3_datum_ensemble	an ensemble written has a member, unless it is there already and nothing is written
+src/iso19111/insert.rs	iso19111::insert::Writer::geodetic	ProjModel.Q3Insert.q3_geodetic	weak: a geodetic CRS written has a datum or an ensemble
+src/iso19111/insert.rs	iso19111::insert::Writer::vertical_crs	ProjModel.Q3Insert.q3_vertical_crs	weak: a vertical CRS written has a datum or an ensemble
+src/iso19111/insert.rs	iso19111::insert::Writer::compound_crs	ProjModel.Q3Insert.q3_compound_crs	a compound CRS written has exactly two components
+src/iso19111/insert.rs	iso19111::insert::Writer::crs	ProjModel.Q3Insert.q3_crs	if anything is written the CRS is geographic, geodetic, projected, vertical, compound or bound
+src/iso19111/insert.rs	iso19111::insert::insert_statements, iso19111::insert::InsertSession::statements_for, iso19111::insert::Writer::object	ProjModel.Q3Insert.q3_insert_statements	the statements are all those of a writer that starts from none; kinds that cannot be inserted are refused
+src/iso19111/insert.rs	iso19111::insert::in_list	ProjModel.Q3Insert.q3_in_list	the condition on n authorities has n places
+src/iso19111/json.rs	iso19111::json::read_user_object, iso19111::json::create_user_object	ProjModel.Q3Json.q3_read_user_object_trim	space around the text never changes what is read
+src/iso19111/json.rs	iso19111::json::read_user_object	ProjModel.Q3Json.q3_read_user_object_json	PROJJSON is refused without a database
+src/iso19111/json.rs	iso19111::json::create_from_user_input, iso19111::json::create_from_user_input_with_init_rules	ProjModel.Q3Json.q3_create_from_user_input	a CRS is given only when the text is read as a CRS
+src/iso19111/json.rs	iso19111::json::create_from_user_input_with_optional_database	ProjModel.Q3Json.q3_create_with_optional_database	a CRS is given exactly when the text is read as a CRS, and it is that one, with or without a database
+src/iso19111/json.rs	iso19111::json::create_object_from_user_input_with_init_rules, iso19111::json::create_object_from_user_input	ProjModel.Q3Json.q3_create_object	without @ the trimmed text read as an object; with one, the whole text or a CRS dated by what follows the first @
+src/iso19111/json.rs	iso19111::json::dated_crs	ProjModel.Q3Json.q3_dated_crs	the date is a number, and the result is built from this CRS and it
+src/iso19111/json.rs	iso19111::json::wkt_object	ProjModel.Q3Json.q3_wkt_object	refused exactly for a lone identifier and an unknown node
+src/iso19111/json.rs	iso19111::json::wkt_user_object	ProjModel.Q3Json.q3_wkt_user_object	an answer is an object of the WKT parser that wkt_object accepts
+src/iso19111/json.rs	iso19111::json::object_from_name, iso19111::json::authority_object_name	ProjModel.Q3Json.q3_object_from_name	a compound name or an object the database finds; found approximately, its name is shorter than twice the text
+src/iso19111/json.rs	iso19111::json::ensemble_members_by_name	ProjModel.Q3Json.q3_ensemble_members	the members are those of one ensemble found for the name, or none
+src/iso19111/json.rs	iso19111::json::crs_from_urn_combination	ProjModel.Q3Json.q3_urn_combination	the result is a compound CRS, or the one that the reader of derived CRSs gives for the parts between commas
+src/iso19111/json.rs	iso19111::json::read_urn_object	ProjModel.Q3Json.q3_read_urn_object	the answer is one that the reader gives for some authority; which one is not stated
+src/iso19111/json.rs	iso19111::json::auto_from_urn	ProjModel.Q3Json.q3_auto_from_urn	only an OGC code AUTO... gives a text, which begins by AUTO:
+src/iso19111/json.rs	iso19111::json::proj_based_operation_of_text	ProjModel.Q3Json.q3_operation_of_text	an operation read is a conversion and the text has no init=
+src/iso19111/projstring.rs	iso19111::projstring::keys_read_by_proj	ProjModel.Q3ProjString.q3_keys_read	parameters are only removed, never added or changed; a text with steps keeps them all
+src/iso19111/projstring.rs	iso19111::projstring::proj_string_refusal	ProjModel.Q3ProjString.q3_proj_string_refusal	a text from which the engine makes an operation is not refused
+src/iso19111/projstring.rs	iso19111::projstring::crs_from_proj_string	ProjModel.Q3ProjString.q3_crs_from_proj_string	a CRS given is a vertical one read from units, or its text is not refused by the engine
+src/iso19111/projstring.rs	iso19111::projstring::pipeline_reads_as_operation	ProjModel.Q3ProjString.q3_reads_as_operation	only for a pipeline refused as a CRS for being unsupported
+src/iso19111/projstring.rs	iso19111::projstring::derived_geographic_ob_tran, iso19111::projstring::proj_based_projected	ProjModel.Q3ProjString.q3_proj_based	an answer is a derived CRS, and a projected one, in this order
+src/iso19111/projstring.rs	iso19111::projstring::ob_tran_geographic_step	ProjModel.Q3ProjString.q3_ob_tran_step	a step is written only for a geographic ob_tran whose PROJ text is known
+src/iso19111/projstring.rs	iso19111::projstring::geographic_steps	ProjModel.Q3ProjString.q3_geographic_steps	no step exactly when neither CRS has axes to swap or angles to convert
+src/iso19111/projstring.rs	iso19111::projstring::geographic_axis_order, iso19111::projstring::projected_axis_order	ProjModel.Q3ProjString.q3_no_swap	east then north is never swapped
+src/iso19111/projstring.rs	iso19111::projstring::geocentric_steps	ProjModel.Q3ProjString.q3_geocentric_steps	an answer needs a geographic source with the same ellipsoid and prime meridian
+src/iso19111/projstring.rs	iso19111::projstring::inverted_spherical_steps	ProjModel.Q3ProjString.q3_spherical_steps	an answer needs a first axis in degrees or grads
+src/iso19111/projstring.rs	iso19111::projstring::derived_geographic_steps	ProjModel.Q3ProjString.q3_derived_steps	steps only for a derived geographic CRS and a source that has a geographic CRS
+src/iso19111/projstring.rs	iso19111::projstring::topocentric_steps	ProjModel.Q3ProjString.q3_topocentric_steps	steps only for methods 9836 and 9837; the second needs a geographic source
+src/iso19111/projstring.rs	iso19111::projstring::ensemble_as_datum_token	ProjModel.Q3ProjString.q3_ensemble_token	the token is the one of the geodetic datum the ensemble stands for
+src/iso19111/projstring.rs	iso19111::projstring::recognized	ProjModel.Q3ProjString.q3_recognized	kind geographic only: a key kept is a global one, geoid_crs beside geoidgrids, or approx with tmerc or utm; never wktext
+src/iso19111/projstring.rs	iso19111::projstring::krovak_from_pipeline	ProjModel.Q3Export.q3_krovak_needs_a_step	weak: without a step there is no Krovak pipeline
+src/iso19111/projstring.rs	iso19111::projstring::topocentric_crs	ProjModel.Q3Export.q3_topocentric_crs	a projected CRS over a geocentric one with the name and datum of the base, three axes in the unit given
+src/iso19111/projstring.rs	iso19111::model::ProjectedCRS::conversion_proj_string	ProjModel.Q3Export.q3_conversion_text,ProjModel.Q3Export.q3_negative_scale	The string that needs the ellipsoid (Belgian Lambert, polar stereographic variant C) first, then the approximate tmerc when asked for, else the text of the conversion; a tmerc of negative scale on axes east, north is written with the scale made positive and +axis=wsu
+src/iso19111/projstring.rs	iso19111::projstring::operation_proj_string	ProjModel.Q3Export.q3_operation_text	weak: refused when its steps are, for the same reason
+src/iso19111/projfam.rs	iso19111::projfam::spherical_method_code	ProjModel.Q3Small.q3_spherical_method_code	only on a sphere: 1027 for laea, 1029 for eqc
+src/iso19111/projfam.rs	iso19111::projfam::default_value	ProjModel.Q3Small.q3_default_value	exactly for lat_0 of peirce_q
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::equivalent_text	ProjModel.Q3Small.q3_equivalent_text	the text is written in the list beside an equivalent name
+src/iso19111/esri_parammap.rs	iso19111::esri_parammap::parse_esri_number	ProjModel.Q3Small.q3_parse_esri_number	the trimmed text is read, and one that is no number is refused
+src/iso19111/proj_crs.rs	iso19111::proj_crs::title, iso19111::proj_crs::title_or_unknown	ProjModel.Q3Small.q3_title	a title is not empty and is the one written; the name is never empty
+src/iso19111/proj_crs.rs	iso19111::proj_crs::titled_datum, iso19111::proj_crs::grid_datum	ProjModel.Q3Small.q3_named_datum	weak: the datum is unchanged when no key gives a shape or datum= names it
+src/iso19111/conversion_export.rs	iso19111::conversion_export::horizontal_component	ProjModel.Q3Small.q3_horizontal_component	the CRS itself when not compound, else its first component, or the source of that one when bound
+src/iso19111/pipeline.rs	iso19111::pipeline::push_param	ProjModel.Q3Small.q3_push_param	the token goes to the last step, the others are unchanged; nothing without a step
+src/iso19111/ctor.rs	iso19111::ctor::method_epsg_code	ProjModel.Q3Small.q3_method_epsg_code	a code is the one of the method of this name, never 0
+src/iso19111/ctor.rs	iso19111::model::ProjectedCRS::with_approx_tmerc, iso19111::model::ProjectedCRS::with_approx_utm	ProjModel.Q3Small.q3_with_override	only the name of the PROJ method written changes
+src/proj_info.rs	proj_info::bare_tokens	ProjModel.Q3Facade.q3_bare_tokens	type=crs is never left, and each token is a word of the text without its +
+src/proj_info.rs	proj_info::has_no_defs	ProjModel.Q3Facade.q3_has_no_defs	exactly when no_defs is a token
+src/proj_info.rs	proj_info::has_shape, proj_info::keeps_pipeline	ProjModel.Q3Facade.q3_has_shape	exactly when one token has one of the listed keys
+src/proj_info.rs	proj_info::crs_area_of_use	ProjModel.Q3Facade.q3_crs_area_of_use	an area is given only with its four bounds, those of the first usage of the CRS read
+src/proj_iso.rs	proj_iso::engineering_axes	ProjModel.Q3Facade.q3_engineering_axes	only an engineering CRS with a Cartesian system has some, and it is horizontal
+src/proj_iso.rs	proj_iso::swaps_for_visualization	ProjModel.Q3Facade.q3_swaps_for_visualization	exactly when the horizontal part of the CRS has an order to swap
+src/proj_iso.rs	proj_iso::is_step_list	ProjModel.Q3Facade.q3_is_step_list	exactly for a concatenated operation that is not one PROJ text
+src/iso19111/coordinate_metadata.rs	iso19111::coordinate_metadata::CoordinateMetadata::create_without_epoch	ProjModel.Q3Facade.q3_without_epoch	refused exactly for a CRS that needs an epoch; else the CRS is kept, without one

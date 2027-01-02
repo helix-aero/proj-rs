@@ -149,6 +149,10 @@ fn positive_param(params: &Params, key: &'static str) -> Result<f64, CreateError
     }
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_hourglass.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::CreateError;

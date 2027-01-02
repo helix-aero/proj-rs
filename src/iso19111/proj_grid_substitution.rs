@@ -634,12 +634,7 @@ fn file_value(transformation: &Transformation, code: i32, name: &str) -> Option<
 
 /// The EPSG method code, or 0 when the method has no EPSG identifier.
 fn epsg_method_code(transformation: &Transformation) -> i32 {
-    let method = transformation.method();
-    if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    }
+    transformation.method().epsg_number()
 }
 
 impl DatabaseContext {

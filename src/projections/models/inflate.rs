@@ -4,6 +4,7 @@
 
 #![allow(clippy::pedantic, reason = "the bit loops follow RFC 1951")]
 
+// verus-mirror:start inflate
 const MAX_BITS: usize = 15;
 const MAX_OUT: usize = 32 * 1024 * 1024;
 
@@ -217,7 +218,8 @@ fn inflate_codes(bits: &mut Bits<'_>, lit: &Huff, dist: &Huff, out: &mut Vec<u8>
     }
 }
 
-fn inflate_blocks(data: &[u8]) -> Option<Vec<u8>> {
+/// The bytes of the blocks and where the stream goes on after them.
+fn inflate_blocks(data: &[u8]) -> Option<(Vec<u8>, usize)> {
     let mut bits = Bits::new(data);
     let mut out = Vec::new();
     let (fixed_lit, fixed_dist) = fixed_pair()?;
@@ -251,12 +253,26 @@ fn inflate_blocks(data: &[u8]) -> Option<Vec<u8>> {
             _ => return None,
         }
         if last == 1 {
-            return Some(out);
+            return Some((out, bits.pos));
         }
     }
 }
 
+/// Checksum of RFC 1950, section 8.2.
+fn adler32(data: &[u8]) -> u32 {
+    let mut low = 1u32;
+    let mut high = 0u32;
+    for &byte in data {
+        low = (low + u32::from(byte)) % 65521;
+        high = (high + low) % 65521;
+    }
+    high * 65536 + low
+}
+
+// verus-mirror:end inflate
+
 /// Inflate a zlib stream (RFC 1950), as stored by GeoTIFF compression 8.
+// verus-mirror:start zlib_decode
 pub(super) fn zlib_decode(data: &[u8]) -> Option<Vec<u8>> {
     if data.len() < 6 {
         return None;
@@ -266,5 +282,58 @@ pub(super) fn zlib_decode(data: &[u8]) -> Option<Vec<u8>> {
     if (cmf * 256 + flg) % 31 != 0 || cmf & 0x0f != 8 || flg & 0x20 != 0 {
         return None;
     }
-    inflate_blocks(&data[2..])
+    let (out, used) = inflate_blocks(&data[2..])?;
+    let start = used.checked_add(2)?;
+    let stored = data.get(start..start.checked_add(4)?)?;
+    let sum = u32::from_be_bytes([stored[0], stored[1], stored[2], stored[3]]);
+    (sum == adler32(&out)).then_some(out)
+}
+// verus-mirror:end zlib_decode
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/inflate.rs"]
+mod kani_proofs;
+
+#[cfg(test)]
+mod tests {
+    use super::zlib_decode;
+
+    /// `zlib.compress(b"proj " * 6 + b"grid", 0)` and `zlib.compress(b"proj " * 6 + b"grid", 9)` of Python.
+    fn streams() -> [Vec<u8>; 2] {
+        let mut stored = vec![120, 1, 1, 34, 0, 221, 255];
+        stored.extend_from_slice(b"proj proj proj proj proj proj grid");
+        stored.extend_from_slice(&[225, 81, 12, 201]);
+        let packed = vec![
+            120, 218, 43, 40, 202, 207, 82, 40, 192, 69, 164, 23, 101, 166, 0, 0, 225, 81, 12, 201,
+        ];
+        [stored, packed]
+    }
+
+    #[test]
+    fn a_stream_is_read_when_its_checksum_agrees() {
+        for stream in streams() {
+            assert_eq!(
+                zlib_decode(&stream).as_deref(),
+                Some(&b"proj proj proj proj proj proj grid"[..])
+            );
+            for cut in 1..=4 {
+                assert_eq!(zlib_decode(&stream[..stream.len() - cut]), None);
+            }
+        }
+    }
+
+    #[test]
+    fn a_changed_bit_never_changes_the_bytes_read() {
+        for stream in streams() {
+            for place in 2..stream.len() {
+                for bit in 0..8 {
+                    let mut wrong = stream.clone();
+                    wrong[place] ^= 1 << bit;
+                    if let Some(read) = zlib_decode(&wrong) {
+                        assert_eq!(read, b"proj proj proj proj proj proj grid", "{place} {bit}");
+                    }
+                }
+            }
+        }
+    }
 }

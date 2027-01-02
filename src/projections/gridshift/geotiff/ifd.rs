@@ -83,6 +83,9 @@ pub(super) fn read_ifd<R: Read + Seek>(
     } else {
         Storage::Chunky
     };
+    if optional_u32(decoder, Tag::FillOrder)?.unwrap_or(1) != 1 {
+        return Err(IfdFail::Invalid);
+    }
     let (compression, predictor) = codec_tags(decoder)?;
     let samples = match mode {
         _ if is_undecoded(compression) => Samples::Undecoded,
@@ -169,3 +172,7 @@ fn supported_sample(format: u32, bits: u32) -> bool {
         (1, 16) | (1, 32) | (2, 16) | (2, 32) | (3, 32) | (3, 64)
     )
 }
+
+#[cfg(kani)]
+#[path = "../../../../formal/kani/tiff_types.rs"]
+mod kani_proofs;

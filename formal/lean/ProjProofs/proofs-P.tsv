@@ -1,0 +1,6 @@
+file	item	theorem	says
+src/iso19111/geodetic_ops.rs	latitude_first	ProjModel.AxisReversal.latitude_first_cases	true only for axes north, east (and up), false only for east, north (and up)
+src/iso19111/geodetic_ops.rs	axis_reversal_between	ProjModel.AxisReversal.reversal_only_north_east	only between north, east and east, north, a height upwards apart: never with an axis that points west or south
+src/iso19111/model.rs	OperationMethod::epsg_text	ProjModel.MethodCode.epsg_text_cases	the code when there is one, else the code of the name
+src/iso19111/model.rs	OperationMethod::epsg_number	ProjModel.MethodCode.epsg_number_by_name	if the name is known under a non-zero number, that number for a method without EPSG identifier, and for one whose identifier is that number
+src/iso19111/wkt_import.rs	iso19111::wkt_import::as_f64	ProjModel.FiniteNumbers.as_f64_finite	a number read in a node is finite, and never a quoted text; over the reals every number is finite, so the first half says something for doubles only

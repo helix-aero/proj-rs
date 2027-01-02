@@ -79,19 +79,20 @@ attendait `54.0` / `11.3372291667` à `1e-9` près ; il échoue avec `NoOperatio
 
 ## Écarts relevés dans le code, non mesurés (ouverts)
 
-1. Relance sous réseau (`src/iso19111/select.rs`, condition `if policy != BestPolicy::Discard && …`).
+1. **Corrigé le 2027-01-01.** Relance sous réseau (`src/iso19111/select.rs`, condition `if policy != BestPolicy::Discard && …`).
    PROJ ne relance jamais avec DISCARD quand le réseau est actif :
    `mayNeedToReRunWithDiscardMissing = (errorIf || warnIf) && !network` (`crs_to_crs.cpp:609-611`).
    Le port relance dès qu'aucun candidat non approximatif n'est instanciable. Essayé : ajouter
    `!network_enabled` à la condition ne change pas le cas ci-dessus, car les candidats de grille sont
-   instanciables avec le réseau et la relance n'a pas lieu. Pas de cas mesuré ; non corrigé.
+   instanciables avec le réseau et la relance n'a pas lieu. Mesuré depuis : `EPSG:8251` vers `EPSG:6663`, où toutes les candidates
+   ont une étape approchée ; la hauteur restait à 2549,470 au lieu de 2570,404. `!network` est ajouté à la condition.
 2. Filtre disque en DISCARD sous réseau (`select.rs`, `BestPolicy::Discard => discard_missing(ranked)`).
    PROJ n'applique pas ce filtre quand le réseau est actif (`KNOWN_AVAILABLE`). Déjà noté dans
    `docs/PORTING-cs2cs-grid-policy.md`, « Deviations and open points ». Le banc n'en montre aucun effet :
    `--only-best=no` ON est identique partout, sauf le point du cas ci-dessus.
-3. Candidat unique sous `Warn` avec réseau (`select.rs`, `if policy != BestPolicy::Warn || instantiable`).
+3. **Corrigé le 2027-01-01.** Candidat unique sous `Warn` avec réseau (`select.rs`, `if policy != BestPolicy::Warn || instantiable`).
    Avec réseau, PROJ rend le candidat unique sans contrôle (`crs_to_crs.cpp:617-660`, `!mayNeedToReRun`).
-   Le port vérifie l'instanciabilité sur le disque. Non mesuré ; à vérifier avant de conclure.
+   Le port vérifiait l'instanciabilité sur le disque ; il rend maintenant le candidat, comme PROJ.
 
 ## Tests
 

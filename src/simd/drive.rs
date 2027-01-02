@@ -52,6 +52,7 @@ impl<V: Vector<N>, K: Lanes, const N: usize> pulp::NullaryFnOnce for Groups<'_, 
 }
 
 #[inline(always)]
+// verus-mirror:start simd_groups
 fn groups<V: Vector<N>, K: Lanes, const N: usize>(
     tok: V::Token,
     kernel: &K,
@@ -81,6 +82,7 @@ fn groups<V: Vector<N>, K: Lanes, const N: usize>(
     }
     scalar(kernel, a_tail, b_tail, oa_tail, ob_tail);
 }
+// verus-mirror:end simd_groups
 
 /// [`run_simd`] pour un noyau à trois entrées et trois sorties.
 pub(super) fn run3_simd<V: Vector<N>, K: Lanes3, const N: usize>(
@@ -123,6 +125,7 @@ impl<V: Vector<N>, K: Lanes3, const N: usize> pulp::NullaryFnOnce for Groups3<'_
 }
 
 #[inline(always)]
+// verus-mirror:start simd_groups3
 fn groups3<V: Vector<N>, K: Lanes3, const N: usize>(
     tok: V::Token,
     kernel: &K,
@@ -163,3 +166,8 @@ fn groups3<V: Vector<N>, K: Lanes3, const N: usize>(
         [oa_tail, ob_tail, oc_tail],
     );
 }
+// verus-mirror:end simd_groups3
+
+#[cfg(kani)]
+#[path = "../../formal/kani/simd_drive.rs"]
+mod kani_proofs;

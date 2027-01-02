@@ -10,10 +10,12 @@
     reason = "cofactors and the arcsecond constant follow affine.cpp and vertoffset.cpp"
 )]
 
+use std::f64::consts::{PI, TAU};
+
 use crate::angle::adjlon;
 use crate::engine::{
-    geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame, IoKind, Params, Step,
-    TransformError,
+    geographic_to_geocentric, prepare_forward, wrap_longitude, Coord, CreateError, Frame, IoKind,
+    Params, Step, TransformError,
 };
 
 /// `DEG_TO_RAD` in `proj_internal.h` (`0.017453292519943296`), divided by 3600.
@@ -197,7 +199,7 @@ fn inverse_coeffs(forward: &Coeffs) -> Option<Coeffs> {
     let big_h = -(a * f - c * d);
     let big_i = a * e - b * d;
     let det = a * big_a + b * big_b + c * big_c;
-    if det == 0.0 || forward.tscale == 0.0 {
+    if det == 0.0 || !det.is_finite() || forward.tscale == 0.0 {
         return None;
     }
     Some(Coeffs {
@@ -256,7 +258,7 @@ impl Affine {
             t: coord.t,
         });
         Ok(Coord {
-            x: shifted.x,
+            x: wrap_longitude(self.frame.lon_wrap, shifted.x),
             y: shifted.y,
             z: self.frame.vfr_meter * (shifted.z + self.frame.z0),
             t: shifted.t,
@@ -319,9 +321,23 @@ impl Step for Affine {
     }
 }
 
+/// The meridian opposite `+lon_0` is -180 or 180 degrees away: one of the two for both directions.
+fn one_name(lam: f64) -> f64 {
+    if lam < 1e-12 - PI {
+        lam + TAU
+    } else {
+        lam
+    }
+}
+
 impl VertOffset {
     /// `get_forward_offset`. `lam` is already relative to `lon_0`.
     fn offset(&self, phi: f64, lam: f64) -> f64 {
+        let lam = if self.frame.lon_wrap.is_some() || !self.frame.over {
+            one_name(adjlon(lam))
+        } else {
+            lam
+        };
         self.zoff
             + self.slope_lat * self.rho0 * (phi - self.frame.phi0)
             + self.slope_lon * self.nu0 * lam * phi.cos()
@@ -335,7 +351,7 @@ impl Step for VertOffset {
         // `fwd_prepare` subtracted `lam0`. The kernel adds it back and leaves
         // `from_greenwich` subtracted. `fwd_finalize` then scales Z.
         Ok(Coord {
-            x: lam + self.frame.lam0,
+            x: wrap_longitude(self.frame.lon_wrap, lam + self.frame.lam0),
             y: phi,
             z: self.frame.vfr_meter * (z + self.frame.z0),
             t: coord.t,
@@ -344,7 +360,10 @@ impl Step for VertOffset {
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let z = self.frame.vto_meter * coord.z - self.frame.z0;
-        let lam = coord.x - self.frame.lam0;
+        let mut lam = coord.x - self.frame.lam0;
+        if !self.frame.over {
+            lam = adjlon(lam);
+        }
         let phi = coord.y;
         let z = z - self.offset(phi, lam);
         let (lam, phi) = finish_angular(&self.frame, lam, phi);
@@ -376,10 +395,14 @@ fn finish_angular(frame: &Frame, mut lam: f64, mut phi: f64) -> (f64, f64) {
         lam = adjlon(lam);
     }
     if frame.geoc {
-        phi = geographic_to_geocentric(phi, frame.earth.one_es());
+        phi = geographic_to_geocentric(phi, frame.factor_one_es);
     }
     (lam, phi)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_affine.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

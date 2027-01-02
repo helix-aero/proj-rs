@@ -86,6 +86,17 @@ struct HttpTarget {
     path: String,
 }
 
+impl HttpTarget {
+    /// The host as a URL writes it: an IPv6 address stands in brackets (RFC 3986, 3.2.2).
+    fn uri_host(&self) -> String {
+        if self.host.contains(':') {
+            format!("[{}]", self.host)
+        } else {
+            self.host.clone()
+        }
+    }
+}
+
 fn parse_http_url(url: &str) -> Option<HttpTarget> {
     let (https, rest) = if let Some(rest) = url.strip_prefix("https://") {
         (true, rest)
@@ -141,15 +152,57 @@ fn split_host_port(authority: &str, default_port: u16) -> Option<(String, u16)> 
 }
 
 fn resolve_location(current: &HttpTarget, location: &str) -> Option<String> {
+    let location = location.split_once('#').map_or(location, |(head, _)| head);
     if is_http(location) {
         return Some(location.to_owned());
     }
-    let path = location.strip_prefix('/')?;
     let scheme = if current.https { "https" } else { "http" };
+    if location.starts_with("//") {
+        return Some(format!("{scheme}:{location}"));
+    }
+    let base = current
+        .path
+        .split_once('?')
+        .map_or(current.path.as_str(), |(path, _)| path);
+    let (path, query) = match location.split_once('?') {
+        Some((path, query)) => (path, format!("?{query}")),
+        None => (location, String::new()),
+    };
+    let first_segment = path.split_once('/').map_or(path, |(first, _)| first);
+    if first_segment.contains(':') {
+        return None;
+    }
+    let path = if location.is_empty() {
+        current.path.clone()
+    } else if path.is_empty() {
+        base.to_owned()
+    } else if path.starts_with('/') {
+        without_dot_segments(path)
+    } else {
+        let folder = base.rsplit_once('/').map_or("", |(folder, _)| folder);
+        without_dot_segments(&format!("{folder}/{path}"))
+    };
     Some(format!(
-        "{scheme}://{}:{}/{}",
-        current.host, current.port, path
+        "{scheme}://{}:{}{path}{query}",
+        current.uri_host(),
+        current.port,
     ))
+}
+
+/// The path without its `.` and `..` segments (RFC 3986, 5.2.4). The path starts with `/`.
+fn without_dot_segments(path: &str) -> String {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut folder = false;
+    for segment in path.split('/').skip(1) {
+        folder = matches!(segment, "." | "..");
+        if segment == ".." {
+            kept.pop();
+        } else if segment != "." {
+            kept.push(segment);
+        }
+    }
+    let end = if folder && !kept.is_empty() { "/" } else { "" };
+    format!("/{}{end}", kept.join("/"))
 }
 
 pub(crate) struct HttpReply {
@@ -234,10 +287,11 @@ fn bypasses_proxy(host: &str) -> bool {
 fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> {
     let request = format!(
         "CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: proj-rs\r\n\r\n",
-        host = target.host,
+        host = target.uri_host(),
         port = target.port
     );
     io_step(stream.write_all(request.as_bytes()))?;
+    // verus-mirror:start network_open_tunnel_loop
     let mut head = Vec::new();
     let mut byte = [0_u8; 1];
     while !head.ends_with(b"\r\n\r\n") {
@@ -250,12 +304,13 @@ fn open_tunnel(mut stream: TcpStream, target: &HttpTarget) -> Option<TcpStream> 
         }
         head.push(byte[0]);
     }
+    // verus-mirror:end network_open_tunnel_loop
     let status_line = std::str::from_utf8(&head).ok()?.lines().next()?;
     let status = status_line.split_whitespace().nth(1)?;
     if matches!(status, "429" | "500" | "502" | "503" | "504") {
         note_transient();
     }
-    (status == "200").then_some(stream)
+    (status.len() == 3 && status.starts_with('2')).then_some(stream)
 }
 
 fn read_http(
@@ -264,9 +319,9 @@ fn read_http(
     range: Option<&str>,
 ) -> Option<HttpReply> {
     let host = if (target.https && target.port == 443) || (!target.https && target.port == 80) {
-        target.host.clone()
+        target.uri_host()
     } else {
-        format!("{}:{}", target.host, target.port)
+        format!("{}:{}", target.uri_host(), target.port)
     };
     let range = range.map_or_else(String::new, |range| format!("Range: {range}\r\n"));
     let request = format!(
@@ -290,6 +345,7 @@ fn read_http(
     Some(reply)
 }
 
+// verus-mirror:start http_split_reply
 fn split_http(raw: &[u8]) -> Option<HttpReply> {
     let end = raw.windows(4).position(|mark| mark == b"\r\n\r\n")?;
     let header_text = std::str::from_utf8(&raw[..end]).ok()?;
@@ -320,28 +376,35 @@ fn split_http(raw: &[u8]) -> Option<HttpReply> {
         body,
     })
 }
+// verus-mirror:end http_split_reply
 
+// verus-mirror:start http_decode_chunks
 fn decode_chunks(mut bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    while !bytes.is_empty() {
+    loop {
         let line_end = bytes.windows(2).position(|mark| mark == b"\r\n")?;
         let size_text = std::str::from_utf8(&bytes[..line_end]).ok()?;
-        let size = usize::from_str_radix(size_text.split(';').next()?.trim(), 16).ok()?;
+        let digits = size_text.split(';').next()?.trim();
+        if digits.starts_with('+') {
+            return None;
+        }
+        let size = usize::from_str_radix(digits, 16).ok()?;
         bytes = &bytes[line_end + 2..];
         if size == 0 {
-            break;
+            return Some(out);
         }
-        if bytes.len() < size + 2 {
+        if bytes.len() < size {
             return None;
         }
         out.extend_from_slice(&bytes[..size]);
-        if &bytes[size..size + 2] != b"\r\n" {
+        bytes = &bytes[size..];
+        if !bytes.starts_with(b"\r\n") {
             return None;
         }
-        bytes = &bytes[size + 2..];
+        bytes = &bytes[2..];
     }
-    Some(out)
 }
+// verus-mirror:end http_decode_chunks
 
 pub(crate) fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
     headers

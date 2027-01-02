@@ -190,6 +190,7 @@ fn chomp(line: &str) -> &str {
 }
 
 /// Whether a line opens the section `section`: `<section>` at its start.
+// verus-mirror:start info_opens_section
 fn opens_section(line: &str, section: &str) -> bool {
     let bytes = line.as_bytes();
     let n = section.len();
@@ -197,10 +198,12 @@ fn opens_section(line: &str, section: &str) -> bool {
         && bytes.get(n + 1) == Some(&b'>')
         && bytes.get(1..=n) == Some(section.as_bytes())
 }
+// verus-mirror:end info_opens_section
 
 /// The text of the `<section>` of an init file, as PROJ's `get_init_string` reads
 /// it. It starts after the header and runs to the next `<`. The lines of the
 /// section are joined by blanks, after `chomp`.
+// verus-mirror:start info_section_text
 fn section_text(bytes: &[u8], section: &str) -> Option<String> {
     let text = String::from_utf8_lossy(bytes);
     let mut lines = text.lines().map(chomp);
@@ -221,6 +224,7 @@ fn section_text(bytes: &[u8], section: &str) -> Option<String> {
     }
     Some(buffer)
 }
+// verus-mirror:end info_section_text
 
 /// The value of `key` in the text of a section: `key=value` items, with or
 /// without a leading `+`. The first item with the key wins, as `pj_param` does.

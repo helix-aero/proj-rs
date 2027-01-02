@@ -88,6 +88,7 @@ fn has_suffix(name: &str, suffix: &str) -> bool {
         .ends_with(suffix)
 }
 
+// verus-mirror:start tin_parse_json
 fn parse_json(text: &str) -> Option<Tin> {
     let root = json::parse(text)?.as_object()?.clone();
     if json::req_str(&root, "file_type")? != "triangulation_file" {
@@ -225,6 +226,7 @@ fn parse_json(text: &str) -> Option<Tin> {
         fallback,
     })
 }
+// verus-mirror:end tin_parse_json
 
 #[expect(
     clippy::cast_possible_truncation,
@@ -323,6 +325,7 @@ fn load_gpkg(bytes: &[u8]) -> Result<Tin, CreateError> {
         } else {
             0
         };
+    // verus-mirror:start tin_load_gpkg
     let stored = 2 + if horizontal { 2 } else { 0 } + if vertical { 1 } else { 0 };
     let mut statement = connection
         .prepare(&select)
@@ -393,6 +396,7 @@ fn load_gpkg(bytes: &[u8]) -> Result<Tin, CreateError> {
         fallback,
     })
 }
+// verus-mirror:end tin_load_gpkg
 
 fn vertex_sql(horizontal: bool, vertical: bool, source_z: bool, offset_z: bool) -> String {
     let mut sql = String::from("SELECT fid, geom");
@@ -410,13 +414,16 @@ fn vertex_sql(horizontal: bool, vertical: bool, source_z: bool, offset_z: bool) 
     sql
 }
 
+// verus-mirror:start tin_lookup_fid
 fn lookup_fid(map: &[(i64, usize)], fid: i64) -> Result<usize, CreateError> {
     map.iter()
         .find(|(key, _)| *key == fid)
         .map(|(_, index)| *index)
         .ok_or(CreateError::IllegalValue("file"))
 }
+// verus-mirror:end tin_lookup_fid
 
+// verus-mirror:start tin_gpkg_xy
 fn gpkg_xy(blob: &[u8]) -> Option<(f64, f64)> {
     if blob.len() < 8 || blob[0] != b'G' || blob[1] != b'P' {
         return None;
@@ -436,6 +443,7 @@ fn gpkg_xy(blob: &[u8]) -> Option<(f64, f64)> {
     let y = f64_bytes(blob.get(wkb + 13..wkb + 21)?, little)?;
     Some((x, y))
 }
+// verus-mirror:end tin_gpkg_xy
 
 fn f64_bytes(bytes: &[u8], little: bool) -> Option<f64> {
     let mut raw = [0u8; 8];
@@ -605,10 +613,13 @@ impl TinShiftEvaluator {
 }
 
 impl Tin {
+    // verus-mirror:start tin_vertex
     fn vertex(&self, index: usize, column: usize) -> f64 {
         self.vertices[index * self.columns + column]
     }
+    // verus-mirror:end tin_vertex
 
+    // verus-mirror:start tin_apply
     fn apply(&self, x: f64, y: f64, z: f64, forward: bool) -> Option<(f64, f64, f64)> {
         let (l1, l2, l3, triangle) = find_triangle(self, x, y, forward)?;
         let [i1, i2, i3] = triangle;
@@ -641,8 +652,10 @@ impl Tin {
         };
         Some((x_out, y_out, z_out))
     }
+    // verus-mirror:end tin_apply
 }
 
+// verus-mirror:start tin_find_triangle
 fn find_triangle(tin: &Tin, x: f64, y: f64, forward: bool) -> Option<(f64, f64, f64, [usize; 3])> {
     let col_x = if tin.horizontal && !forward { 2 } else { 0 };
     let col_y = if tin.horizontal && !forward { 3 } else { 1 };
@@ -690,7 +703,9 @@ fn find_triangle(tin: &Tin, x: f64, y: f64, forward: bool) -> Option<(f64, f64, 
     let (l1, l2, l3) = barycentric(tin, triangle, col_x, col_y, x, y, false)?;
     Some((l1, l2, l3, triangle))
 }
+// verus-mirror:end tin_find_triangle
 
+// verus-mirror:start tin_barycentric
 fn barycentric(
     tin: &Tin,
     triangle: [usize; 3],
@@ -714,11 +729,12 @@ fn barycentric(
     let l1 = ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) / det;
     let l2 = ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) / det;
     let l3 = 1.0 - l1 - l2;
-    if inside && !(l1 >= -EPS && l1 <= 1.0 + EPS && l2 >= -EPS && l2 <= 1.0 + EPS && l3 >= 0.0) {
+    if inside && !(l1 >= -EPS && l1 <= 1.0 + EPS && l2 >= -EPS && l2 <= 1.0 + EPS && l3 >= -EPS) {
         return None;
     }
     Some((l1, l2, l3))
 }
+// verus-mirror:end tin_barycentric
 
 fn squared(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
     let dx = x1 - x2;
@@ -736,3 +752,7 @@ fn dist_segment(x: f64, y: f64, x1: f64, y1: f64, x2: f64, y2: f64, dist12: f64)
         squared(x, y, x1 + t * (x2 - x1), y1 + t * (y2 - y1))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/tinshift.rs"]
+mod kani_proofs;

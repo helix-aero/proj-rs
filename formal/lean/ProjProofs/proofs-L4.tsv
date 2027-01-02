@@ -1,0 +1,82 @@
+file	item	theorem	says
+src/iso19111/introsort.rs	Sorter::introsort_loop	ProjModel.Gen.iso19111.introsort.introsort_loop_spec	recursion included, asymmetric less, under 1e6 elements: loses nothing, touches nothing out of its range, and each element from the 17th on has one before it that it is not less than
+src/iso19111/introsort.rs	Sorter::partial_sort	ProjModel.Gen.iso19111.introsort.partial_sort_guarded	asymmetric less: every place but the first has one before it, in the range, that it is not less than
+src/iso19111/introsort.rs	Sorter::adjust_heap	ProjModel.Gen.iso19111.introsort.adjust_heap_root	from the root, two elements or more, asymmetric less: the new root is not less than some other element of the heap
+src/iso19111/introsort.rs	Sorter::make_heap	ProjModel.Gen.iso19111.introsort.make_heap_root	two elements or more, asymmetric less: the root is not less than some other element of the heap
+src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_perm	asymmetric less, under 1e6 elements, no hypothesis left on the loop: every index once
+src/iso19111/introsort.rs	sorted_indices	ProjModel.Gen.iso19111.introsort.sorted_indices_sorts	strict weak order, under 1e6 elements: every index once, and none is less than one before it
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_keeps_all	under 1e6 candidates: the same candidates come back, each as many times
+src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_deep	the recursion is never more than three calls deep, for any two boxes
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_deep	the recursion is never more than three calls deep, for any two boxes
+src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_comm	symmetric, for any two boxes
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_comm	symmetric, for any two boxes
+src/iso19111/model.rs	BoundingBox::intersection	ProjModel.Gen.iso19111.model.BoundingBox.intersection_comm	symmetric, for any two boxes
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_iff_overlap	yes exactly when overlap gives a box, for any two boxes
+src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_sound	valid boxes: the common box is valid and all its points are in both, antimeridian included (it may leave out a second common part)
+src/iso19111/model.rs	BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.overlap_of_contains	valid boxes, one containing the other, which has some width: the common box is the smaller one, unchanged
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_of_contains	valid boxes: one that contains another of some width intersects it
+src/iso19111/model.rs	BoundingBox::intersects	ProjModel.Gen.iso19111.model.BoundingBox.intersects_iff_points	valid boxes: yes exactly when they share a latitude, edges in, and a longitude, edges out
+src/iso19111/model.rs	BoundingBox::intersects,BoundingBox::overlap	ProjModel.Gen.iso19111.model.BoundingBox.intersects_seam	w..-180 and 180..e only touch at the antimeridian: they do not intersect, no more than w..180 and -180..e
+src/iso19111/equiv.rs	conversion_equivalent,conversion_equivalent_for	ProjModel.Gen.iso19111.equiv.conversion_strict_all	under Strict the four functions that call each other all give one comparison: names, method codes, parameters in order; the recursion ends for any two conversions
+src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.conversion_strict_comm	symmetric, for any two conversions
+src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.conversion_strict_refl	a conversion is equivalent to itself, no hypothesis
+src/iso19111/equiv.rs	Conversion::is_equivalent_to	ProjModel.Gen.iso19111.equiv.conversion_strict_ignores	does not look at the two CRS nor at the inverted mark: the name alone tells a conversion from its inverse
+src/iso19111/equiv.rs	transformation_equivalent	ProjModel.Gen.iso19111.equiv.transformation_refl	a transformation is equivalent to itself, no hypothesis
+src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_comm	symmetric, for any two operations, concatenations in concatenations included
+src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_refl	an operation is equivalent to itself, concatenations at most a million deep
+src/iso19111/equiv.rs	operations_equivalent	ProjModel.Gen.iso19111.equiv.operations_equivalent_directions	two concatenations it takes for one another have as many steps, each in the same direction
+src/iso19111/buildop.rs	ConcatenatedOperation::is_equivalent_to	ProjModel.Gen.iso19111.equiv.concatenated_needs_reverse	two equivalent concatenations have as many steps, in the same directions
+src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.is_equivalent_kind	every criterion: two equivalent operations are of one kind (conversion, transformation, concatenation)
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_comm	symmetric, for any two projected CRS
+src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_crs_strict_comm	symmetric, for any two vertical CRS
+src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.engineering_strict_comm	symmetric, no hypothesis
+src/iso19111/equiv.rs	Crs::is_equivalent_to,CompoundCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.crs_is_equivalent_to_comm	symmetric, for any two CRS, compound, bound and derived ones included at any depth, static or dynamic
+src/iso19111/buildop.rs	OperationMethod::is_equivalent_to_with	ProjModel.Gen.iso19111.model.method_strict_comm	Strict: symmetric, for any two methods
+src/iso19111/buildop.rs	OperationMethod::is_equivalent_to_with	ProjModel.Gen.iso19111.model.method_strict_refl	Strict: a method is equivalent to itself
+src/iso19111/buildop.rs	parameter_equivalent	ProjModel.Gen.iso19111.model.parameter_strict_comm	Strict: symmetric, for any two parameters
+src/iso19111/buildop.rs	parameter_equivalent	ProjModel.Gen.iso19111.model.parameter_strict_refl	Strict: a parameter is equivalent to itself (over the reals, no NaN)
+src/iso19111/buildop.rs	Transformation::is_equivalent_to	ProjModel.Gen.iso19111.model.transformation_is_equivalent_comm	symmetric, for any two transformations
+src/iso19111/buildop.rs	CoordinateOperation::is_equivalent_to	ProjModel.Gen.iso19111.model.operation_is_equivalent_to_comm	symmetric, for any two operations, at any depth
+src/iso19111/buildop/transformations.rs	Transformation::negate_values	ProjModel.Gen.iso19111.model.negate_values_spec	changes the sign of every measure and nothing else
+src/iso19111/buildop.rs	Transformation::invert_unit_factor	ProjModel.Gen.iso19111.model.invert_unit_factor_spec	any number of parameters: each measure becomes the reciprocal of its SI value (0 for 0), nothing else moves
+src/iso19111/buildop.rs	Transformation::inverse	ProjModel.Gen.iso19111.model.transformation_inverse_eq	every field of the result in closed form, for a method that is not a PROJ string
+src/iso19111/buildop.rs	Transformation::inverse	ProjModel.Gen.iso19111.model.transformation_inverse_twice	the inverse of the inverse is the transformation, but for the name, the identifiers and the accuracy of EPSG:9601; not for PROJ strings, nor one built from exports, nor one already an inverse, nor one numbered 1069 by its name under another code
+src/iso19111/buildop.rs	Conversion::inverse	ProjModel.Gen.iso19111.model.conversion_inverse_marks	a conversion with no inverse method of its own: same method and parameters, mark flipped, CRS exchanged, epochs dropped
+src/iso19111/buildop.rs	Conversion::inverse_by_method	ProjModel.Gen.iso19111.model.inverse_by_method_none	none for a conversion already marked as an inverse
+src/iso19111/buildop.rs	Conversion::inverse	ProjModel.Gen.iso19111.model.conversion_inverse_twice	the inverse of the inverse is the conversion, but for the name, the identifiers and the lost epochs, when it has no inverse method of its own
+src/iso19111/buildop.rs	CoordinateOperation::inverse	ProjModel.Gen.iso19111.model.inverse_deep_enough	an operation of n nested concatenations is inverted in 2n+1 levels of calls: the recursion ends
+src/iso19111/buildop.rs	ConcatenatedOperation::inverse	ProjModel.Gen.iso19111.model.concatenated_inverse_steps	the inverses of the steps, last one first, each with its own direction (under 500 000 deep)
+src/iso19111/buildop.rs	ConcatenatedOperation::inverse	ProjModel.Gen.iso19111.model.concatenated_inverse_twice	twice: the same steps in the same order and directions, each inverted twice, between the same two CRS (under 500 000 deep)
+src/iso19111/crs_ops.rs	Crs::extract_geographic_crs	ProjModel.Gen.iso19111.model.Crs.geographic_is_horizontal	a CRS that holds a geographic one is horizontal, no hypothesis
+src/iso19111/crs_ops.rs	Crs::extract_vertical_crs	ProjModel.Gen.iso19111.model.Crs.vertical_not_horizontal	no compound in it: a CRS that holds a vertical one is not horizontal and holds no geographic one
+src/iso19111/model.rs	Crs::geodetic_frame	ProjModel.Gen.iso19111.model.Crs.frame_of_geographic	no compound in it: the datum is the one of the geographic CRS it holds
+src/iso19111/model.rs	Crs::is_horizontal	ProjModel.Gen.iso19111.model.Crs.is_horizontal_enough	n layers of compound, bound and derived CRS are read in n+1 levels of calls: the recursion ends
+src/iso19111/crs_ops.rs	Crs::extract_geographic_crs	ProjModel.Gen.iso19111.model.Crs.extract_geographic_enough	n layers are read in n+2 levels of calls: the recursion ends
+src/iso19111/crs_ops.rs	Crs::extract_vertical_crs	ProjModel.Gen.iso19111.model.Crs.extract_vertical_enough	n layers are read in n+1 levels of calls: the recursion ends
+src/iso19111/model.rs	Crs::is_horizontal	ProjModel.Gen.iso19111.model.Crs.compound_parts	a compound is horizontal when a component is, and gives the geographic and vertical CRS of the first component that has one
+src/iso19111/crs_ops.rs	Crs::extract_geographic_crs,Crs::extract_vertical_crs	ProjModel.Gen.iso19111.model.Crs.compound_parts	a compound is horizontal when a component is, and gives the geographic and vertical CRS of the first component that has one
+src/iso19111/compound.rs	flat_operations	ProjModel.Gen.iso19111.compound.flat_operations_no_concatenation	every operation of the flat list is a conversion or a transformation, never a concatenation
+src/iso19111/compound.rs	has_identifiers	ProjModel.Gen.iso19111.compound.has_identifiers_of_single	true as soon as one of the single operations of the flat list has an identifier (one direction only)
+src/iso19111/model.rs	CoordinateOperation::has_ballpark_transformation	ProjModel.Gen.iso19111.model.has_ballpark_iff	concatenations at most a million deep: true exactly when a transformation of the flat list is marked ballpark or has ballpark in its name
+src/iso19111/select.rs	collect_grids	ProjModel.Gen.iso19111.select.collect_grids_appends	concatenations at most a million deep: keeps the names received and adds after them those given from an empty list
+src/iso19111/select.rs	collect_file_parameters	ProjModel.Gen.iso19111.select.collect_file_parameters_appends	concatenations at most a million deep: keeps the names received and adds after them those given from an empty list
+src/iso19111/normalize.rs	normalized_crs	ProjModel.Gen.iso19111.normalize.normalized_settled	when a system is given, its axes do not ask to be exchanged
+src/iso19111/normalize.rs	normalized_crs	ProjModel.Gen.iso19111.normalize.normalized_twice	normalising a normalised system gives the same system, name included
+src/iso19111/normalize.rs	normalized_crs	ProjModel.Gen.iso19111.normalize.normalized_some	bound systems at most a million deep: a system is always given, never None
+src/iso19111/normalize.rs	normalize::reversed	ProjModel.Gen.iso19111.normalize.reversed_deep	a system that asks for the exchange can be reversed, and the reversed one does not ask any more, for every depth of the model
+src/iso19111/crs_ops.rs	Crs::alter_geodetic_crs	ProjModel.Gen.iso19111.model.Crs.alter_geodetic_twice	geographic, geodetic, projected and derived projected systems: altering twice is altering once with the last geodetic system
+src/iso19111/crs_ops.rs	Crs::alter_geodetic_crs,geodetic_anchor	ProjModel.Gen.iso19111.model.Crs.alter_geodetic_anchor	same systems: the datum and ensemble of the result are those of the geodetic system given
+src/iso19111/bound.rs	extract_geographic	ProjModel.Gen.iso19111.model.Crs.extract_geographic_agree	when it finds a geographic system, Crs::extract_geographic_crs finds the same one
+src/iso19111/crs_ops.rs	geodetic_anchor	ProjModel.Gen.iso19111.model.Crs.anchor_of_geographic	no compound inside: when a geographic system is extracted, the anchor is its datum and ensemble
+src/iso19111/crs_ops.rs	cartesian_with_unit	ProjModel.Gen.iso19111.crs_ops.cartesian_with_unit_spec	each axis whose unit is linear takes the new unit; the other axes, their number and the identification do not change
+src/iso19111/crs_ops.rs	cartesian_with_unit	ProjModel.Gen.iso19111.crs_ops.cartesian_with_unit_twice	first unit linear: two units one after the other give the same as the last one alone
+src/iso19111/model.rs	Crs::alter_id	ProjModel.Gen.iso19111.model.Crs.alter_id_spec	the identifier given is the only one left, and the name does not change
+src/iso19111/normalize.rs	ends_to_switch	ProjModel.Gen.iso19111.normalize.normalized_ends	no end to switch between two normalised systems
+src/iso19111/normalize.rs	ends_to_switch,has_no_horizontal_axes	ProjModel.Gen.iso19111.normalize.ends_follow	when exactly one end has no horizontal axes, both ends are switched or neither is
+src/iso19111/equiv.rs	Crs::is_equivalent_to,CompoundCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.crs_is_equivalent_to_refl	a system is equivalent to itself if each part has a datum (deformation model name under 400 000 characters) or an ensemble, nested under 500 000 deep; a bound one also needs its transformation equivalent to itself
+src/iso19111/equiv.rs	geographic_equivalent	ProjModel.Gen.iso19111.model.geographic_without_datum	Strict: a geographic system with neither datum nor ensemble is equivalent to none, not even itself
+src/iso19111/equiv.rs	geodetic_equivalent,geodetic_anchor_equivalent	ProjModel.Gen.iso19111.model.geodetic_strict_refl	Strict: a geodetic system with a datum or an ensemble is equivalent to itself
+src/iso19111/equiv.rs	ProjectedCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.projected_strict_refl	a projected system whose base has a datum or an ensemble is equivalent to itself
+src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.vertical_strict_refl	a vertical system with a datum or an ensemble is equivalent to itself
+src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to	ProjModel.Gen.iso19111.model.engineering_strict_refl	equivalent to itself, no hypothesis
+src/iso19111/model.rs	BoundingBox::crosses_antimeridian	ProjModel.Gen.iso19111.model.BoundingBox.crosses_iff	its west bound is east of its east bound, and it has some width on one side of the antimeridian

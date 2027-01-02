@@ -75,3 +75,7 @@ impl Kernel for Patterson {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_patterson.rs"]
+mod kani_proofs;

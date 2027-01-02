@@ -8,7 +8,7 @@
 
 use super::buildop::AxisOrderReversal;
 use super::compound::compute_metadata_unchecked;
-use super::equiv::{geodetic_frame, same_geodetic_datum};
+use super::equiv::{geodetic_frame, same_geodetic_datum, Equivalence};
 use super::factory::{
     crs_extent, world_extent, CoordinateOperationContext, CoordinateOperationFactory,
 };
@@ -130,19 +130,23 @@ pub(super) fn inverse_operation_name(
 /// `Inverse of`, or the forward name when it already is one. A name that joins
 /// steps is quoted, as `createPropertiesForInverse` quotes it.
 fn prefixed_inverse_name(name: &str) -> String {
-    if name.contains(" + ") {
+    let quoted = name
+        .strip_prefix("Inverse of '")
+        .and_then(|rest| rest.strip_suffix('\''))
+        .filter(|inner| !inner.contains("' + "));
+    if let Some(forward) = quoted {
+        forward.to_owned()
+    } else if name.contains(" + ") {
         format!("Inverse of '{name}'")
-    } else if let Some(rest) = name.strip_prefix("Inverse of ") {
-        let quoted = rest
-            .strip_prefix('\'')
-            .and_then(|inner| inner.strip_suffix('\''));
-        quoted.unwrap_or(rest).to_owned()
+    } else if let Some(forward) = name.strip_prefix("Inverse of ") {
+        forward.to_owned()
     } else {
         format!("Inverse of {name}")
     }
 }
 
 /// The inverse of a conversion name that is itself a join of steps.
+// verus-mirror:start geodetic_inverse_joined_name
 fn inverse_joined_name(name: &str) -> String {
     const INVERSE_OF: &str = "Inverse of ";
     const AXIS_2D: &str = "axis order change (2D)";
@@ -192,6 +196,7 @@ fn inverse_joined_name(name: &str) -> String {
     }
     result
 }
+// verus-mirror:end geodetic_inverse_joined_name
 
 /// `buildOpName`: the CRS names, qualified by their kind when they are equal.
 pub(super) fn build_op_name(op_type: &str, source: &Crs, target: &Crs) -> String {
@@ -450,6 +455,11 @@ fn prime_meridian_offset(source: &Crs, target: &Crs) -> Option<Measure> {
     })
 }
 
+/// Whether the longitudes of the two CRS are counted from one meridian.
+pub(super) fn same_prime_meridian(left: &Crs, right: &Crs) -> bool {
+    prime_meridian_si(left) == prime_meridian_si(right)
+}
+
 fn prime_meridian_si(crs: &Crs) -> f64 {
     geodetic_frame(crs).map_or(0.0, |frame| frame.prime_meridian().longitude().si_value())
 }
@@ -458,7 +468,8 @@ fn same_ellipsoid(source: &Crs, target: &Crs) -> bool {
     let (Some(left), Some(right)) = (geodetic_frame(source), geodetic_frame(target)) else {
         return false;
     };
-    left.ellipsoid().is_equivalent_to(right.ellipsoid())
+    left.ellipsoid()
+        .is_equivalent_to_with(right.ellipsoid(), Equivalence::Equivalent)
 }
 
 fn vertical_unit(crs: &GeographicCRS) -> f64 {
@@ -468,11 +479,19 @@ fn vertical_unit(crs: &GeographicCRS) -> f64 {
         .map_or(1.0, |axis| axis.unit().conversion_to_si())
 }
 
-/// The axis directions as `lat/lon` order: `Some(true)` for latitude first.
+/// `EllipsoidalCS::axisOrder`: `Some(true)` for latitude north then longitude east,
+/// `Some(false)` for the other order, each with an optional height up. `None` for an axis that
+/// points another way, which a swap alone does not bring back.
 fn latitude_first(crs: &GeographicCRS) -> Option<bool> {
-    match crs.coordinate_system().axes().first()?.direction() {
-        "north" | "south" => Some(true),
-        "east" | "west" => Some(false),
+    let directions: Vec<&str> = crs
+        .coordinate_system()
+        .axes()
+        .iter()
+        .map(Axis::direction)
+        .collect();
+    match directions.as_slice() {
+        ["north", "east"] | ["north", "east", "up"] => Some(true),
+        ["east", "north"] | ["east", "north", "up"] => Some(false),
         _ => None,
     }
 }
@@ -552,9 +571,9 @@ pub(super) fn geographic_to_geographic(
             .with_endpoints(source, target);
             return Ok(vec![CoordinateOperation::Conversion(conversion)]);
         }
-        return Ok(vec![CoordinateOperation::Transformation(
-            geodetic_proj_based(source, target)?,
-        )]);
+        let mut operation = geodetic_proj_based(source, target)?;
+        operation.ballpark = !same_datum;
+        return Ok(vec![CoordinateOperation::Transformation(operation)]);
     }
 
     if same_datum && axis_reversal {
@@ -565,9 +584,9 @@ pub(super) fn geographic_to_geographic(
     let steps: Vec<CoordinateOperation> = if same_ellipsoid(source, target)
         && source_pm != target_pm
     {
-        vec![CoordinateOperation::Transformation(longitude_rotation(
-            &name, source, target, &offset,
-        )?)]
+        let mut rotation = longitude_rotation(&name, source, target, &offset)?;
+        rotation.ballpark = !same_datum;
+        vec![CoordinateOperation::Transformation(rotation)]
     } else if source_pm == 0.0 && target_pm != 0.0 {
         let mut altered = altered_prime_meridian(target, source, right)?;
         altered.identified.domains = vec![world_extent()];
@@ -709,4 +728,28 @@ fn geodetic_proj_based(source: &Crs, target: &Crs) -> Result<Transformation, Fac
     )?;
     operation.identified.domains = vec![world_extent()];
     Ok(operation)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prefixed_inverse_name;
+
+    /// Found by the proofs of `formal/lean`: the quotes piled up.
+    #[test]
+    fn a_name_inverted_twice_is_itself() {
+        for (name, inverse) in [
+            ("A", "Inverse of A"),
+            ("A + B", "Inverse of 'A + B'"),
+            ("A + d'Ivoire", "Inverse of 'A + d'Ivoire'"),
+            (
+                "Inverse of 'A + B' + Inverse of 'C + D'",
+                "Inverse of 'Inverse of 'A + B' + Inverse of 'C + D''",
+            ),
+        ] {
+            assert_eq!(prefixed_inverse_name(name), inverse);
+        }
+        for name in ["A", "A + B", "A + d'Ivoire", "Inverse of A + B"] {
+            assert_eq!(prefixed_inverse_name(&prefixed_inverse_name(name)), name);
+        }
+    }
 }

@@ -13,6 +13,7 @@ pub(super) struct GdalFields {
     pub(super) offset: Vec<f64>,
 }
 
+// verus-mirror:start gdal_parse
 pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
     let mut meta = BTreeMap::new();
     let mut scale = Vec::new();
@@ -40,7 +41,9 @@ pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
                     scale.resize(spp, 1.0);
                     offset.resize(spp, 0.0);
                 }
-                if let (Ok(number), Ok(slot)) = (value.parse::<f64>(), usize::try_from(sample)) {
+                if let (Ok(number), Ok(slot)) =
+                    (value.trim().parse::<f64>(), usize::try_from(sample))
+                {
                     if role == "offset" {
                         offset[slot] = number;
                     } else {
@@ -58,13 +61,16 @@ pub(super) fn parse_gdal(text: &str, spp: usize) -> GdalFields {
         offset,
     }
 }
+// verus-mirror:end gdal_parse
 
+// verus-mirror:start gdal_attr
 fn attr<'a>(tag: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("{key}=\"");
     let start = tag.find(&needle)? + needle.len();
     let end = tag[start..].find('"')? + start;
     Some(&tag[start..end])
 }
+// verus-mirror:end gdal_attr
 
 pub(super) fn parse_nodata(text: &str) -> Option<f32> {
     let text = text.trim_matches(|ch: char| ch == '\0' || ch.is_whitespace());

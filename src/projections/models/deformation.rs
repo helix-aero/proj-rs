@@ -185,12 +185,12 @@ impl Deformation {
     }
 }
 
+// verus-mirror:start deformation_reverse
 fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64), TransformError> {
     let delta = step.shift(input)?;
-    let z0 = delta.2;
     let mut x = input.x - dt * delta.0;
     let mut y = input.y - dt * delta.1;
-    let mut z = input.z + dt * delta.2;
+    let mut z = input.z - dt * delta.2;
     let mut left = 10i32;
     loop {
         let at = Coord {
@@ -202,17 +202,18 @@ fn reverse(step: &Deformation, input: Coord, dt: f64) -> Result<(f64, f64, f64),
         let delta = step.shift(at)?;
         let dif_x = x + dt * delta.0 - input.x;
         let dif_y = y + dt * delta.1 - input.y;
-        let dif_z = z - dt * delta.2 - input.z;
-        x += dif_x;
-        y += dif_y;
-        z += dif_z;
+        let dif_z = z + dt * delta.2 - input.z;
+        x -= dif_x;
+        y -= dif_y;
+        z -= dif_z;
         left -= 1;
-        if left == 0 || dif_x.hypot(dif_y) <= TOL {
+        if left == 0 || dif_x.hypot(dif_y).hypot(dif_z) <= TOL {
             break;
         }
     }
-    Ok((x, y, input.z - dt * z0))
+    Ok((x, y, z))
 }
+// verus-mirror:end deformation_reverse
 
 fn sample_horizontal(grids: &[Grid], lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
     let grid = pick(grids, lam, phi)?;
@@ -269,8 +270,8 @@ fn hgrid_interpolate(
         } else {
             return Err(TransformError::OutsideGrid);
         }
-    } else if ix + 1 >= i32_width(grid.width) {
-        if ix + 1 == i32_width(grid.width) && frct_x < 10.0 * REL {
+    } else if ix >= i32_width(grid.width) - 1 {
+        if ix == i32_width(grid.width) - 1 && frct_x < 10.0 * REL {
             ix -= 1;
             frct_x = 1.0;
         } else {
@@ -284,8 +285,8 @@ fn hgrid_interpolate(
         } else {
             return Err(TransformError::OutsideGrid);
         }
-    } else if iy + 1 >= i32_width(grid.height) {
-        if iy + 1 == i32_width(grid.height) && frct_y < 10.0 * REL {
+    } else if iy >= i32_width(grid.height) - 1 {
+        if iy == i32_width(grid.height) - 1 && frct_y < 10.0 * REL {
             iy -= 1;
             frct_y = 1.0;
         } else {
@@ -294,14 +295,15 @@ fn hgrid_interpolate(
     }
     let ix = index(ix)?;
     let iy = index(iy)?;
-    let s00 = node(grid, ix, iy, east_band, north_band)?;
-    let s10 = node(grid, ix + 1, iy, east_band, north_band)?;
-    let s01 = node(grid, ix, iy + 1, east_band, north_band)?;
-    let s11 = node(grid, ix + 1, iy + 1, east_band, north_band)?;
+    let corner = |x, y, weight| node(grid, x, y, (east_band, north_band), weight);
     let m10 = frct_x * (1.0 - frct_y);
     let m11 = frct_x * frct_y;
     let m01 = (1.0 - frct_x) * frct_y;
     let m00 = (1.0 - frct_x) * (1.0 - frct_y);
+    let s00 = corner(ix, iy, m00)?;
+    let s10 = corner(ix + 1, iy, m10)?;
+    let s01 = corner(ix, iy + 1, m01)?;
+    let s11 = corner(ix + 1, iy + 1, m11)?;
     Ok((
         m00 * s00.0 + m10 * s10.0 + m01 * s01.0 + m11 * s11.0,
         m00 * s00.1 + m10 * s10.1 + m01 * s01.1 + m11 * s11.1,
@@ -312,19 +314,19 @@ fn node(
     grid: &Grid,
     x: usize,
     y: usize,
-    east_band: usize,
-    north_band: usize,
+    bands: (usize, usize),
+    weight: f64,
 ) -> Result<(f64, f64), TransformError> {
-    Ok((
-        f64::from(
-            grid.value(x, y, east_band)
-                .ok_or(TransformError::OutsideGrid)?,
-        ),
-        f64::from(
-            grid.value(x, y, north_band)
-                .ok_or(TransformError::OutsideGrid)?,
-        ),
-    ))
+    if weight == 0.0 {
+        return Ok((0.0, 0.0));
+    }
+    let known = |band| {
+        grid.value(x, y, band)
+            .filter(|value| !grid.is_missing(*value))
+            .map(f64::from)
+            .ok_or(TransformError::OutsideGrid)
+    };
+    Ok((known(bands.0)?, known(bands.1)?))
 }
 
 fn sample_vertical(grids: &[Grid], lam: f64, phi: f64) -> Result<f64, TransformError> {
@@ -358,27 +360,19 @@ fn sample_vertical(grids: &[Grid], lam: f64, phi: f64) -> Result<f64, TransformE
     };
     let fx = grid_x - dim(ix);
     let fy = grid_y - dim(iy);
-    let a = f64::from(grid.value(ix, iy, 0).ok_or(TransformError::OutsideGrid)?);
-    let b = f64::from(grid.value(ix2, iy, 0).ok_or(TransformError::OutsideGrid)?);
-    let c = f64::from(grid.value(ix, iy2, 0).ok_or(TransformError::OutsideGrid)?);
-    let d = f64::from(grid.value(ix2, iy2, 0).ok_or(TransformError::OutsideGrid)?);
-    if nodata(a) && nodata(b) && nodata(c) && nodata(d) {
-        return Err(TransformError::OutsideGrid);
-    }
+    let a = grid.value(ix, iy, 0).ok_or(TransformError::OutsideGrid)?;
+    let b = grid.value(ix2, iy, 0).ok_or(TransformError::OutsideGrid)?;
+    let c = grid.value(ix, iy2, 0).ok_or(TransformError::OutsideGrid)?;
+    let d = grid.value(ix2, iy2, 0).ok_or(TransformError::OutsideGrid)?;
     let w00 = (1.0 - fx) * (1.0 - fy);
     let w10 = fx * (1.0 - fy);
     let w01 = (1.0 - fx) * fy;
     let w11 = fx * fy;
     let mut value = 0.0;
     let mut weight = 0.0;
-    for (valid, sample, sample_weight) in [
-        (!nodata(a), a, w00),
-        (!nodata(b), b, w10),
-        (!nodata(c), c, w01),
-        (!nodata(d), d, w11),
-    ] {
-        if valid {
-            value += sample * sample_weight;
+    for (sample, sample_weight) in [(a, w00), (b, w10), (c, w01), (d, w11)] {
+        if !grid.is_missing(sample) {
+            value += f64::from(sample) * sample_weight;
             weight += sample_weight;
         }
     }
@@ -386,10 +380,6 @@ fn sample_vertical(grids: &[Grid], lam: f64, phi: f64) -> Result<f64, TransformE
         return Err(TransformError::OutsideGrid);
     }
     Ok(value / weight)
-}
-
-fn nodata(value: f64) -> bool {
-    value > 1000.0 || value < -1000.0 || value == -88.888_80
 }
 
 fn pick(grids: &[Grid], lam: f64, phi: f64) -> Result<&Grid, TransformError> {
@@ -447,4 +437,39 @@ fn dim_i(value: i32) -> f64 {
 )]
 fn i32_width(value: usize) -> i32 {
     value as i32
+}
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/deformation.rs"]
+mod kani_proofs;
+
+#[cfg(test)]
+mod tests {
+    use super::super::grid::Missing;
+    use super::*;
+
+    #[test]
+    fn a_horizontal_node_without_data_is_not_mixed_in() {
+        let grid = Grid {
+            width: 2,
+            height: 2,
+            samples: 2,
+            values: vec![1.0, 2.0, -9999.0, 2.0, 1.0, 2.0, 1.0, 2.0],
+            west: 0.0,
+            south: 0.0,
+            east: 1.0,
+            north: 1.0,
+            res_x: 1.0,
+            res_y: 1.0,
+            geographic: true,
+            desc: vec![String::new(), String::new()],
+            unit: vec![String::new(), String::new()],
+            missing: Missing::Tiff(Some(-9999.0)),
+        };
+        assert_eq!(
+            hgrid_interpolate(&grid, 0.5, 0.5, 0, 1),
+            Err(TransformError::OutsideGrid)
+        );
+        assert_eq!(hgrid_interpolate(&grid, 0.0, 0.5, 0, 1), Ok((1.0, 2.0)));
+    }
 }

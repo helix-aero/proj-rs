@@ -219,3 +219,7 @@ fn aasin(value: f64) -> Result<f64, TransformError> {
     }
     Ok(value.asin())
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_chamb.rs"]
+mod kani_proofs;

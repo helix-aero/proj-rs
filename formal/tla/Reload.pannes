@@ -1,0 +1,4 @@
+WatchChange | Terminates | passes_watch does not ask has_changed
+BoundReloads | Terminates | with_reloads has no bound, as in PROJ
+KeepOut | OneVersion | a tile of the new version enters the old set: another thread finds nothing missing and mixes both
+ErrorChecks | NotLost | a tile that does not decode returns before has_changed is asked: the grid is never loaded again

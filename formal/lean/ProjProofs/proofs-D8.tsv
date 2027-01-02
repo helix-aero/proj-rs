@@ -1,0 +1,68 @@
+file	item	theorem	says
+src/projections/polyhedral.rs	orient_matrix, mat_vec	ProjModel.Gen.projections.polyhedral.orient_undone	the second matrix of orient_matrix undoes the first, for any three angles
+src/projections/polyhedral.rs	orient_matrix, mat_vec, dot	ProjModel.Gen.projections.polyhedral.orient_dot	the orientation matrix keeps scalar products (it is orthogonal), for any three angles
+src/projections/polyhedral.rs	orient_up	ProjModel.Gen.projections.polyhedral.orient_up_unit	the up vector of the net is a unit vector
+src/projections/polyhedral.rs	rigid, apply	ProjModel.Gen.projections.polyhedral.rigid_first	rigid sends the first polygon vertex to the first net vertex, third coordinate 0
+src/projections/polyhedral.rs	rigid, apply	ProjModel.Gen.projections.polyhedral.rigid_second	for net vertices in the plane z = 0, when the shared edge has the same non-zero length in polygon and net, its second end lands on the second net vertex
+src/projections/polyhedral.rs	angle	ProjModel.Gen.projections.polyhedral.angle_cos	on unit vectors the cosine of angle(a,b) is their scalar product
+src/projections/polyhedral.rs	slerp	ProjModel.Gen.projections.polyhedral.slerp_unit	between unit vectors with sin(angle) non-zero, slerp stays on the unit sphere for every t
+src/projections/polyhedral.rs	Poly::to_cart, Poly::to_lonlat	ProjModel.Gen.projections.polyhedral.lonlat_round_trip	sphere, orientation built by orient_matrix: to_lonlat(to_cart(lam,phi)) = (lam,phi) for |phi| < pi/2, cos(phi) >= 2e-50 and -pi < lam <= pi
+src/projections/polyhedral.rs	aasin	ProjModel.Gen.projections.polyhedral.aasin_refusal	refused exactly beyond 1.00000000000001
+src/projections/polyhedral.rs	snyder_fwd	ProjModel.Gen.projections.polyhedral.snyder_fwd_corner	the first corner of a sphere triangle goes to the first corner of the net triangle
+src/projections/polyhedral.rs	snyder_inv	ProjModel.Gen.projections.polyhedral.snyder_inv_corners	on a net triangle that is not flat, its three corners go back to the three sphere corners
+src/projections/polyhedral.rs	aatan2	ProjModel.Gen.projections.polyhedral.aatan2_range	always a longitude in (-pi, pi]
+src/projections/polyhedral.rs	centroid	ProjModel.Gen.projections.polyhedral.centroid_mean	for a non-empty face of at most 65535 vertices indexing 3-vectors, the centroid is the mean of the vertices
+src/projections/polyhedral.rs	find_triangle	ProjModel.Gen.projections.polyhedral.find_triangle_inside	the returned index is inside the array and the direction has a positive scalar product with the first corner of that triangle
+src/projections/polyhedral.rs	Poly::inverse	ProjModel.Gen.projections.polyhedral.inverse_outside_net	a point outside every net triangle (a barycentric coordinate below -1e-10 in each) is refused
+src/lcc.rs	Lcc::from_radians	ProjModel.Gen.lcc.Lcc.from_radians_fields	a built cone keeps lam0, and off the poles rho0 is the radius of the parallel phi0
+src/lcc.rs	Lcc::try_new, Lcc::forward, Lcc::forward_rad	ProjModel.Gen.lcc.Lcc.origin	the origin (lon0, lat0) goes exactly to the false origin (x0, y0), |lon0| <= 180, lat0 off the poles
+src/lcc.rs	Lcc::forward_rad	ProjModel.Gen.lcc.Lcc.latitude_refusal	InvalidLatitude exactly beyond 90 degrees + 1e-12 rad
+src/lcc.rs	Lcc::fwd_unit	ProjModel.Gen.lcc.Lcc.fwd_unit_refusal	refused exactly within 1e-10 of the pole the cone opens away from
+src/lcc.rs	Lcc::inv_unit	ProjModel.Gen.lcc.Lcc.apex	for k0 != 0, the apex of the cone comes back as its pole with longitude 0
+src/lcc.rs	lcc::msfn	ProjModel.Gen.lcc.msfn_bounds	cos(phi) <= msfn <= 1 for |phi| <= pi/2 and 0 <= es < 1
+src/merc.rs	Mercator::try_sphere	ProjModel.Gen.merc.try_sphere_iff	accepted exactly for radius > 0 and k0 != 0, with the meridian stored in radians
+src/merc.rs	Mercator::try_ellipsoid	ProjModel.Gen.merc.try_ellipsoid_iff	accepted exactly for k0 != 0, with a and e of the ellipsoid
+src/merc.rs	Mercator::project, Mercator::fwd_unit	ProjModel.Gen.merc.project_sphere	sphere: x = a k0 lam + x0, y = a k0 arsinh(tan phi) + y0 for |phi| < 90 deg (at the pole the real model has tan = 0, unlike floats)
+src/merc.rs	Mercator::forward_rad_over, Mercator::inverse_over, Mercator::inv_unit	ProjModel.Gen.merc.sphere_round_trip_any_lon	sphere with a, k0 != 0: inverse_over(forward_rad_over(p)) = p (in degrees) for every longitude, latitude off the poles
+src/merc.rs	Mercator::web, Mercator::forward, Mercator::forward_rad	ProjModel.Gen.merc.web_forward	Web Mercator is R lambda, R arsinh(tan phi) with R = 6378137, |lon| <= 180, |lat| < 90
+src/fmath.rs	fmath::estrin9	ProjModel.Gen.fmath.estrin9_eq	the Estrin scheme is the degree 8 polynomial of its nine coefficients
+src/fmath.rs	fmath::estrin6	ProjModel.Gen.fmath.estrin6_eq	the Estrin scheme is the degree 5 polynomial of its six coefficients
+src/fmath.rs	fmath::atanh_libm	ProjModel.Gen.fmath.atanh_libm_eq	it is the mathematical atanh for 2^-28 <= |x| < 1
+src/fmath.rs	fmath::atanh_small	ProjModel.Gen.fmath.atanh_small_odd	odd, and answers on the same domain for x and -x
+src/projmath.rs	projmath::aatan2	ProjModel.Gen.projmath.aatan2_range	always an angle in (-pi, pi]
+src/projmath.rs	projmath::polyval	ProjModel.Gen.projmath.polyval_eq	for n inside the coefficient array and below the loop fuel, the Horner loop is the sum p0 + p1 x + ... + pn x^n
+src/projections/tmerczoned.rs	Zoned::forward, Zoned::inverse	ProjModel.Gen.projections.tmerczoned.Zoned.back	inverse(forward(p)) = p, with 2 pi added to a negative longitude, if tmerc comes back, the zone index is positive and below 2^31-1, the zone easting is under half the spacing, and no other zone claims the point
+src/projections/interrupted.rs	equal_gore_count	ProjModel.Gen.projections.interrupted.equal_gore_count_iff	accepted exactly for 0 <= N with floor(N) <= 1e6, and gives floor(N) gores
+src/projections/interrupt.rs	shift_to	ProjModel.Gen.projections.interrupt.shift_to_glues	after shift_to the two lobes agree on the abscissa across the seam, for distinct indices in range
+src/projections/ob_tran.rs	ob_tran::asin_checked	ProjModel.Gen.projections.ob_tran.asin_checked_refusal	refused exactly beyond 1.00000000000001
+src/projections/ob_tran.rs	ob_tran::asin_clamped	ProjModel.Gen.projections.ob_tran.asin_clamped_of_clamp	after the clamp to [-1, 1] it never fails
+src/projections/ob_tran.rs	ob_tran::atan2_small	ProjModel.Gen.projections.ob_tran.atan2_small_range	always an angle in (-pi, pi]
+src/tmerc.rs	Tmerc::try_new	ProjModel.Gen.tmerc.try_new_iff	accepted exactly for k0 != 0, angles converted to radians
+src/tmerc.rs	Tmerc::utm	ProjModel.Gen.tmerc.utm_constants	false easting 500 km, false northing 0 north and 10000 km south
+src/tmerc.rs	Tmerc::forward_rad	ProjModel.Gen.tmerc.latitude_refused	every latitude beyond 90 degrees + 1e-12 rad is refused as InvalidLatitude
+src/tmerc_approx.rs	ApproxTmerc::try_new	ProjModel.Gen.tmerc_approx.try_new_iff	accepted exactly for k0 > 0, angles converted to radians
+src/projections/polyhedral.rs	quadruple	ProjModel.Gen.projections.polyhedral.quadruple_on_both	the result is orthogonal to a x b and to c x d: it lies in the planes of both great circles
+src/projections/polyhedral.rs	vector_difference	ProjModel.Gen.projections.polyhedral.vector_difference_chord	for unit vectors it is half the chord between them
+src/projections/polyhedral.rs	face_to_bary, bary_to_face	ProjModel.Gen.projections.polyhedral.bary_point_back	on a face that is not flat, bary_to_face(face_to_bary(p)) = p
+src/projections/polyhedral.rs	polygon_area	ProjModel.Gen.projections.polyhedral.polygon_area_triangle	for a triangle it is half the absolute cross product of two sides, in the (x, y) plane of the net
+src/projections/interrupt.rs	Imoll::inverse	ProjModel.Gen.projections.interrupt.Imoll.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 - 1e-10 are refused
+src/projections/interrupt.rs	ImollO::inverse	ProjModel.Gen.projections.interrupt.ImollO.inverse_band	ordinates above sqrt2 + 1e-10 or below -sqrt2 - 1e-10 are refused
+src/projections/interrupt.rs	Igh::inverse	ProjModel.Gen.projections.interrupt.Igh.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) - 1e-10 are refused
+src/projections/interrupt.rs	IghO::inverse	ProjModel.Gen.projections.interrupt.IghO.inverse_band	ordinates above dy0 + sqrt2 + 1e-10 or below -(dy0 + sqrt2) - 1e-10 are refused
+src/projections/polyhedral.rs	slerp	ProjModel.Gen.projections.polyhedral.slerp_speed	for unit vectors with sin(angle) != 0, the scalar product of a and slerp(a,b,t) is cos(t * angle)
+src/projections/polyhedral.rs	to_cart	ProjModel.Gen.projections.polyhedral.to_cart_unit	unit vector for every orientation built by orient_matrix
+src/projections/ob_tran.rs	ObTran::rotate_transverse	ProjModel.Gen.projections.ob_tran.rotate_transverse_round_trip	inverse after forward gives (lam, phi) for |phi| < pi/2, lam in (-pi, pi], away from the 1e-50 threshold of atan2_small
+src/projections/interrupted.rs	gore_sizes	ProjModel.Gen.projections.interrupted.gore_sizes_nonempty	an accepted gore list is never empty
+src/projmath.rs	asqrt	ProjModel.Gen.projmath.asqrt_eq_sqrt	equals the real square root (0 for negative arguments)
+src/projmath.rs	aasin	ProjModel.Gen.projmath.aasin_refusal	refused exactly beyond ONE_TOL with |v| >= 1
+src/projmath.rs	aacos	ProjModel.Gen.projmath.aacos_range	an accepted result is in [0, pi]
+src/projmath.rs	AuxLat::index	ProjModel.Gen.projmath.AuxLat.index_injective	indices are below 6 and distinct
+src/fmath.rs	asinh	ProjModel.Gen.fmath.asinh_odd	odd, in the series branch and in the library branch
+src/projections/interrupt.rs	pick_imoll	ProjModel.Gen.projections.interrupt.pick_imoll_mem	always one of the six lobes
+src/projections/interrupt.rs	pick_imoll_o	ProjModel.Gen.projections.interrupt.pick_imoll_o_mem	always one of the six lobes
+src/projections/polyhedral.rs	sph_area	ProjModel.Gen.projections.polyhedral.sph_area_rotate	unchanged by a cyclic permutation of the corners
+src/projections/polyhedral.rs	lerp	ProjModel.Gen.projections.polyhedral.lerp_ends	gives a at 0 and b at 1
+src/lcc.rs	Cone::lambert93	ProjModel.Gen.lcc.Lcc.lambert93_origin	on any ellipsoid for which the Lambert-93 cone builds, (3, 46.5) goes to (700000, 6600000)
+src/tmerc_approx.rs	ApproxTmerc::forward, from_radians	ProjModel.Gen.tmerc_approx.ApproxTmerc.origin	for |lam0| <= pi and |phi0| <= pi/2, (lam0, phi0) goes to (x0, y0) on every ellipsoid
+src/projections/polyhedral.rs	Poly::forward, project_net	ProjModel.Gen.projections.polyhedral.forward_refusal	refuses exactly when no face contains the direction, with OutsideDomain
+src/tmerc.rs	Tmerc::forward_rad, fwd_unit	ProjModel.Gen.tmerc.Tmerc.central_meridian_straight	for |lam0| <= pi and |phi| <= pi/2, every point of the central meridian has easting x0

@@ -550,7 +550,7 @@ pub(crate) fn export_operation(
         // A bare axis-order change has no CRS to read units from, so PROJ writes the swap alone
         // (singleoperation.cpp:3479-3500 with null CRS). Its inverse is the same swap.
         CoordinateOperation::Conversion(conversion)
-            if matches!(conversion.method().code(), "9843" | "9844") =>
+            if matches!(conversion.method().epsg_text(), "9843" | "9844") =>
         {
             let mut formatter = super::pipeline::PipelineFormatter::default();
             super::transform_export::axis_order_reversal(None, None, &mut formatter)?;
@@ -588,7 +588,7 @@ fn export(
         // order=2,1` is its own inverse and the pipeline cleanup drops the `+inv` (io.cpp:8938).
         // The pair is the caller's, read in the direction of the operation.
         CoordinateOperation::Conversion(conversion)
-            if matches!(conversion.method().code(), "9843" | "9844") =>
+            if matches!(conversion.method().epsg_text(), "9843" | "9844") =>
         {
             let mut formatter = super::pipeline::PipelineFormatter::default();
             if conversion.inverted {
@@ -679,27 +679,22 @@ fn pseudo_area_of(operation: Option<BoundingBox>, extents: &SortExtents) -> f64 
     let Some(operation) = operation else {
         return 0.0;
     };
-    let bbox_of = |domain: Option<&ObjectDomain>| domain.and_then(ObjectDomain::bounding_box);
     let area_of = |bbox: Option<BoundingBox>| bbox.map_or(0.0, |bbox| bbox.pseudo_area());
-    if let Some(area) = bbox_of(extents.area.as_ref()) {
-        return area_of(operation.extent_intersection(&area));
+    let meet = |domain: &Option<ObjectDomain>| {
+        let domain = domain.as_ref()?;
+        let bbox = domain.bounding_box();
+        (bbox.is_some() || domain.area().is_some())
+            .then(|| bbox.and_then(|bbox| operation.extent_intersection(&bbox)))
+    };
+    if let Some(met) = meet(&extents.area) {
+        return area_of(met);
     }
-    let source = bbox_of(extents.source.as_ref());
-    let target = bbox_of(extents.target.as_ref());
-    match (source, target) {
-        (Some(source), Some(target)) => {
-            let x = operation.extent_intersection(&source);
-            let y = operation.extent_intersection(&target);
-            let both = match (x, y) {
-                (Some(x), Some(y)) => x
-                    .extent_intersection(&y)
-                    .map_or(0.0, |bbox| bbox.pseudo_area()),
-                _ => 0.0,
-            };
-            area_of(x) + area_of(y) - both
+    match (meet(&extents.source), meet(&extents.target)) {
+        (Some(x), Some(y)) => {
+            let both = x.zip(y).and_then(|(x, y)| x.extent_intersection(&y));
+            area_of(x) + area_of(y) - area_of(both)
         }
-        (Some(source), None) => area_of(operation.extent_intersection(&source)),
-        (None, Some(target)) => area_of(operation.extent_intersection(&target)),
+        (Some(met), None) | (None, Some(met)) => area_of(met),
         (None, None) => operation.pseudo_area(),
     }
 }
@@ -967,9 +962,12 @@ fn grid_descriptions(
     Ok(found)
 }
 
-fn step_count(operation: &CoordinateOperation) -> usize {
+/// `getStepCount`: a `PROJBasedOperation` is one step, whatever steps the port keeps in it.
+pub(super) fn step_count(operation: &CoordinateOperation) -> usize {
     match operation {
-        CoordinateOperation::Concatenated(concatenated) => concatenated.steps().len(),
+        CoordinateOperation::Concatenated(concatenated) if concatenated.proj_based.is_none() => {
+            concatenated.steps().len()
+        }
         _ => 1,
     }
 }
@@ -1078,9 +1076,7 @@ fn precedes(a: &Characteristics, b: &Characteristics) -> bool {
         return a.xyz_gridshift;
     }
     if a.etrs_pair && b.etrs_pair {
-        if b.uses_etrs89_generic && !b.uses_etrf2000 && a.uses_etrf2000 && !a.uses_etrs89_generic {
-            return true;
-        }
+        // `SortFunction` has the mirror test too, on a condition that is never true.
         if a.uses_etrs89_generic && !a.uses_etrf2000 && b.uses_etrf2000 && !b.uses_etrs89_generic {
             return false;
         }
@@ -1108,9 +1104,11 @@ fn ballpark_similarity(a: &str, b: &str) -> Option<bool> {
     let from_of = |name: &str| {
         let start = name.find(BALLPARK_GEOGRAPHIC_OFFSET)? + BALLPARK_GEOGRAPHIC_OFFSET.len();
         let rest = name[start..].strip_prefix(" from ")?;
+        // verus-mirror:start select_ballpark_names
         let split = rest.find(" to ")?;
         let (from, after) = rest.split_at(split);
         let after = &after[" to ".len()..];
+        // verus-mirror:end select_ballpark_names
         let to = match after.find(" + ") {
             Some(end) => &after[..end],
             None => after,
@@ -1137,11 +1135,10 @@ fn ntf_preference(a: &str, b: &str) -> Option<bool> {
         ),
     ];
     for (first, second) in PAIRS {
-        if a.contains(first) && b.contains(second) {
-            return Some(true);
-        }
-        if a.contains(second) && b.contains(first) {
-            return Some(false);
+        let a_first = a.contains(first) && b.contains(second);
+        let b_first = a.contains(second) && b.contains(first);
+        if a_first != b_first {
+            return Some(a_first);
         }
     }
     None
@@ -1173,6 +1170,7 @@ pub(crate) fn sort_candidates(
 
 /// `std::sort(res.begin(), res.end(), SortFunction(map))`: the permutation of libstdc++ on
 /// `precedes`, whose ties come out in that algorithm's order, not in the registry order.
+// verus-mirror:start select_sort
 fn sort(
     candidates: Vec<(CoordinateOperation, Characteristics)>,
 ) -> Vec<(CoordinateOperation, Characteristics)> {
@@ -1186,6 +1184,7 @@ fn sort(
         .filter_map(|index| slots[index].take())
         .collect()
 }
+// verus-mirror:end select_sort
 
 /// What `proj_create_crs_to_crs` makes of a pair under a [`BestPolicy`].
 #[derive(Debug)]
@@ -1365,7 +1364,8 @@ pub fn select_alternatives_for_crs(
     let extents = sort_extents(&context, &source_crs, &target_crs);
     // `proj_create_crs_to_crs` asks KNOWN_AVAILABLE unless ONLY_BEST=NO with the network off
     // (DISCARD), and the sort then does not look at the disk (`crs_to_crs.cpp:566-573`).
-    let discards = policy == BestPolicy::Discard && !grids.enabled;
+    let network = grids.enabled;
+    let discards = policy == BestPolicy::Discard && !network;
     let availability = if discards {
         GridAvailabilityUse::UseForSorting
     } else {
@@ -1397,7 +1397,7 @@ pub fn select_alternatives_for_crs(
     if let [(operation, characteristics)] = ranked.as_slice() {
         let grids = proj_grids(operation, db).unwrap_or_else(|_| grid_names(operation));
         let instantiable = characteristics.exportable && grids.iter().all(|grid| grid_serves(grid));
-        if policy != BestPolicy::Warn || instantiable || engineering_end {
+        if policy != BestPolicy::Warn || network || instantiable || engineering_end {
             let best = single_operation(operation, characteristics, db, &source_crs, &target_crs)?;
             return Ok(Selection::Single(best));
         }
@@ -1445,6 +1445,7 @@ pub fn select_alternatives_for_crs(
     };
     let mut prepared = preparer.prepare(&ranked);
     if policy != BestPolicy::Discard
+        && !network
         && !prepared
             .iter()
             .any(|item| !item.approximate && item.instantiable)
@@ -1674,7 +1675,8 @@ pub(crate) fn facade_candidates(
     // KNOWN_AVAILABLE does not look at the disk; ONLY_BEST=NO with the network off sorts on it
     // and drops what misses. With the network on PROJ asks KNOWN_AVAILABLE whatever ONLY_BEST is
     // (`crs_to_crs.cpp:566-573`).
-    let discards = policy == BestPolicy::Discard && !grids.enabled;
+    let network = grids.enabled;
+    let discards = policy == BestPolicy::Discard && !network;
     let availability = if discards {
         GridAvailabilityUse::UseForSorting
     } else {
@@ -1716,6 +1718,7 @@ pub(crate) fn facade_candidates(
         // Only the default policy may rerun the search, so only it needs the grids here.
         if characteristics.exportable
             && (policy != BestPolicy::Warn
+                || network
                 || engineering_end
                 || grids.iter().all(|grid| gridpath::known_available(grid)))
         {
@@ -1777,6 +1780,7 @@ pub(crate) fn facade_candidates(
     // list that are not ballpark steps come first, then the rerun's. A rerun that finds nothing
     // leaves the first list as it is. ONLY_BEST=NO has discarded them already.
     if policy != BestPolicy::Discard
+        && !network
         && !prepared
             .iter()
             .any(|item| !item.approximate && item.instantiable)
@@ -2213,7 +2217,9 @@ pub(super) fn reproject_box(
     const STEPS: u32 = 20;
     let step_lon = (east - west) / f64::from(STEPS);
     let step_lat = (north - south) / f64::from(STEPS);
+    // verus-mirror:start select_sample_room
     let mut samples = Vec::with_capacity(4 * (usize::try_from(STEPS).unwrap_or(0) + 1));
+    // verus-mirror:end select_sample_room
     for j in 0..=STEPS {
         let lon = west + f64::from(j) * step_lon;
         let lat = south + f64::from(j) * step_lat;
@@ -2240,3 +2246,7 @@ pub(super) fn reproject_box(
     }
     bounds
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/select_order.rs"]
+mod kani_proofs;

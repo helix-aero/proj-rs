@@ -83,8 +83,8 @@ impl Extent {
     pub fn is_equivalent_to(&self, other: &Self) -> bool {
         self.description == other.description
             && self.geographic == other.geographic
-            && self.vertical.len() == other.vertical.len()
-            && self.temporal.len() == other.temporal.len()
+            && self.vertical == other.vertical
+            && self.temporal == other.temporal
     }
 
     /// `Extent::contains`: the geographic elements contain the other's. Only one element on each

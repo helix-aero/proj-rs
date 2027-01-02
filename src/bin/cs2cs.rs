@@ -19,6 +19,7 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
+use proj_rs::height_axis::HeightAxis;
 use proj_rs::iso19111::{
     add_type_crs_if_needed, best_pipeline_logged_with_authority,
     create_from_user_input_with_init_rules, create_object_from_user_input_with_init_rules,
@@ -128,6 +129,8 @@ fn command(argv: Vec<String>) -> ExitCode {
     } else {
         geoid_without_height(&build_source, &build_target)
     };
+    let (source_height, build_source) = HeightAxis::split(&build_source);
+    let (target_height, build_target) = HeightAxis::split(&build_target);
     let filter = CandidateFilter {
         accuracy: opts.accuracy,
         ballpark: if opts.allow_ballpark {
@@ -196,6 +199,7 @@ fn command(argv: Vec<String>) -> ExitCode {
     let job = Job {
         engine: &engine,
         style: &style,
+        heights: (source_height, target_height),
         echo: opts.echo,
         reverse_out: opts.reverse_out,
         error_text: &opts.error_text,
@@ -254,6 +258,8 @@ struct Job<'a> {
     dst_to_degrees: f64,
     /// `--s_epoch`, else `--t_epoch`. It replaces the input time, as PROJ's `set v_4` does.
     epoch: Option<f64>,
+    /// The third axes of the source and of the target.
+    heights: (HeightAxis, HeightAxis),
 }
 
 fn read_buf<R: BufRead>(reader: R, job: &Job<'_>, stdout: &mut impl Write) -> ExitCode {
@@ -314,13 +320,20 @@ fn emit_line(line: &str, slot: LineSlot, job: &Job<'_>, stdout: &mut impl Write)
         Drawn::Failed(parsed.z)
     } else {
         let t = job.epoch.unwrap_or(parsed.t);
-        match job.engine.apply(parsed.x, parsed.y, parsed.z, t) {
-            Ok((x, y, z)) => Drawn::Value(x * job.dst_to_degrees, y * job.dst_to_degrees, z),
+        let z = job.heights.0.apply(parsed.z);
+        match job.engine.apply(parsed.x, parsed.y, z, t) {
+            Ok((x, y, z)) => Drawn::Value(
+                x * job.dst_to_degrees,
+                y * job.dst_to_degrees,
+                job.heights.1.apply(z),
+            ),
             Err(_) => Drawn::Failed(f64::INFINITY),
         }
     };
+    // verus-mirror:start cs2cs_emit_line_cut
     let cut = parsed.tail;
     let text = render_point(job, drawn, &logical[..cut], &logical[cut..]);
+    // verus-mirror:end cs2cs_emit_line_cut
     let _ = writeln!(stdout, "{text}");
 }
 
@@ -553,9 +566,7 @@ enum BuildPath {
     Iso,
     /// (2) Two PROJ strings, `SidePair::open`.
     SidePair,
-    /// (3) The legacy EPSG pipeline builder, `CrsPipeline::create`.
-    LegacyEpsg,
-    /// (4) The facade, `Proj::new_known_crs`.
+    /// (3) The facade, `Proj::new_known_crs`.
     Facade,
 }
 
@@ -564,7 +575,6 @@ impl BuildPath {
         match self {
             Self::Iso => "iso",
             Self::SidePair => "side-pair",
-            Self::LegacyEpsg => "legacy-epsg",
             Self::Facade => "facade",
         }
     }
@@ -733,15 +743,6 @@ fn build_engine(
                 iso,
             })
             .map_err(InitError::Cause);
-    }
-    if epsg_token(source) && epsg_token(target) {
-        if let Ok(pipe) = CrsPipeline::create(source, target) {
-            return Ok(BuiltEngine {
-                engine: Engine::Pipe(pipe),
-                path: BuildPath::LegacyEpsg,
-                iso,
-            });
-        }
     }
     let catalog = Catalog::open();
     let swap_in = catalog.layout(source).lat_first;
@@ -1306,6 +1307,7 @@ enum AxisOrder {
     Reversed,
 }
 
+// verus-mirror:start cs2cs_parse_point
 fn parse_point(line: &str, text: AxisText, order: AxisOrder) -> Parsed {
     let (x, i1) = read_axis(line, 0, text);
     let (y, i2) = read_axis(line, i1, text);
@@ -1335,6 +1337,7 @@ fn parse_point(line: &str, text: AxisText, order: AxisOrder) -> Parsed {
         bad,
     }
 }
+// verus-mirror:end cs2cs_parse_point
 
 fn program_name(argv: &[String]) -> String {
     let exe = argv.first().map_or("cs2cs", String::as_str);
@@ -1436,6 +1439,7 @@ struct Options {
     files: Vec<String>,
 }
 
+// verus-mirror:start cs2cs_parse
 fn parse(prog: &str, args: &[String]) -> Result<Options, AppError> {
     let mut opts = Options {
         inverse: prog.starts_with("inv"),
@@ -1561,12 +1565,14 @@ fn parse(prog: &str, args: &[String]) -> Result<Options, AppError> {
     }
     Ok(opts)
 }
+// verus-mirror:end cs2cs_parse
 
 enum Cluster {
     Stay,
     List,
 }
 
+// verus-mirror:start cs2cs_cluster
 fn cluster(
     arg: &str,
     i: &mut usize,
@@ -1657,6 +1663,7 @@ fn cluster(
     }
     Ok(Cluster::Stay)
 }
+// verus-mirror:end cs2cs_cluster
 
 fn atoi(text: &str) -> i32 {
     let bytes = text.as_bytes();
@@ -2009,6 +2016,9 @@ impl Catalog {
                 ..self.layout(text)
             };
         }
+        if let Some(crs) = object_text(def) {
+            return side_of(&crs);
+        }
         if let Some(name) = explicit_proj(def) {
             return layout_from_proj(&name, def);
         }
@@ -2063,9 +2073,11 @@ impl Catalog {
         kind: &str,
         depth: u8,
     ) -> Side {
+        // verus-mirror:start cs2cs_layout_depth
         if depth > 4 {
             return Side::other();
         }
+        // verus-mirror:end cs2cs_layout_depth
         let dynamic = datum_is_dynamic(db, auth, code);
         let lat_first = first_axis_north_or_south(db, auth, code);
         if kind.starts_with("geographic") {
@@ -2097,8 +2109,10 @@ impl Catalog {
             // Its horizontal part still decides which axis comes first, for the facade boundary.
             if let Some((horiz_auth, horiz_code)) = compound_horizontal(db, auth, code) {
                 if let Ok(horiz_kind) = query_type(db, &horiz_auth, &horiz_code) {
+                    // verus-mirror:start cs2cs_layout_below
                     let horizontal =
                         self.layout_of_type(db, &horiz_auth, &horiz_code, &horiz_kind, depth + 1);
+                    // verus-mirror:end cs2cs_layout_below
                     return Side {
                         layout: Layout::Other,
                         dynamic: horizontal.dynamic,
@@ -2135,6 +2149,16 @@ impl Catalog {
     }
 
     fn geographic_base(&self, def: &str) -> Option<String> {
+        if let Some(crs) = object_text(def) {
+            let proj_rs::unstable::Crs::Projected(projected) = crs else {
+                return None;
+            };
+            return proj_rs::unstable::Crs::Geodetic(projected.base_crs().clone())
+                .export_to_wkt(&mut proj_rs::iso19111::WktFormatter::create(
+                    proj_rs::iso19111::WktConvention::Wkt2_2019,
+                ))
+                .ok();
+        }
         if explicit_proj(def).is_some() {
             return Some(synthesize_longlat(def));
         }
@@ -2172,6 +2196,57 @@ impl Catalog {
                 Err(fail_plain(1, message))
             }
         }
+    }
+}
+
+/// The CRS a WKT or PROJJSON text describes, `None` for any other text.
+fn object_text(def: &str) -> Option<proj_rs::unstable::Crs> {
+    let text = def.trim();
+    if !text.ends_with([']', '}', ')']) || explicit_proj(def).is_some() {
+        return None;
+    }
+    let db = proj_rs::DatabaseContext::create().ok()?;
+    proj_rs::create_from_user_input(text, &db).ok()
+}
+
+/// The side of a CRS object, read as `instantiate_crs` reads it: a geographic CRS is one whose first
+/// axis is named latitude or longitude.
+fn side_of(crs: &proj_rs::unstable::Crs) -> Side {
+    use proj_rs::unstable::Crs;
+    let axes = match crs {
+        Crs::Bound(bound) => return side_of(bound.source_crs()),
+        Crs::Projected(_) => {
+            return Side {
+                layout: Layout::Projected,
+                ..Side::other()
+            };
+        }
+        Crs::Geographic(geographic) => geographic.coordinate_system().axes().to_vec(),
+        Crs::Geodetic(geodetic) => geodetic
+            .coordinate_system()
+            .axes()
+            .into_iter()
+            .cloned()
+            .collect(),
+        _ => return Side::other(),
+    };
+    let Some(axis) = axes.first() else {
+        return Side::other();
+    };
+    let name = axis.name().to_lowercase();
+    let lat_first = name.contains("latitude");
+    if !lat_first && !name.contains("longitude") {
+        return Side::other();
+    }
+    let to_degrees = axis.unit().conversion_to_si().to_degrees();
+    Side {
+        layout: if (to_degrees - 1.0).abs() < 1e-9 {
+            Layout::DegreeLongLat
+        } else {
+            Layout::AngularLongLat { to_degrees }
+        },
+        dynamic: false,
+        lat_first,
     }
 }
 
@@ -2705,7 +2780,7 @@ fn parse_num_fmt(fmt: &str) -> Option<NumFmt> {
 
 fn format_number(fmt: &NumFmt, value: f64) -> String {
     let precision = fmt.precision.unwrap_or(6);
-    let upper = matches!(fmt.spec, b'E' | b'F' | b'G');
+    let upper = matches!(fmt.spec, b'E'..=b'G');
     if value.is_nan() {
         let body = if upper { "NAN" } else { "nan" };
         return pad_number(body, fmt);
@@ -2747,6 +2822,7 @@ fn format_number(fmt: &NumFmt, value: f64) -> String {
     pad_number(&body, fmt)
 }
 
+// verus-mirror:start cs2cs_pad_number
 fn pad_number(body: &str, fmt: &NumFmt) -> String {
     let Some(width) = fmt.width.filter(|width| *width > 0) else {
         return body.to_owned();
@@ -2765,9 +2841,12 @@ fn pad_number(body: &str, fmt: &NumFmt) -> String {
         format!("{body:0>width$}")
     }
 }
+// verus-mirror:end cs2cs_pad_number
 
 fn rtodms(degrees: f64, pos: char, neg: char, fract: i32, form: SecondForm) -> String {
+    // verus-mirror:start cs2cs_second_decimals
     let fract = fract.clamp(0, 8);
+    // verus-mirror:end cs2cs_second_decimals
     let res = 10f64.powi(fract);
     let res60 = res * 60.0;
     let mut radians = degrees.to_radians();
@@ -2797,7 +2876,9 @@ fn rtodms(degrees: f64, pos: char, neg: char, fract: i32, form: SecondForm) -> S
     };
     let fract_usize = usize::try_from(fract).unwrap_or(0);
     if matches!(form, SecondForm::Fixed) {
+        // verus-mirror:start cs2cs_second_width
         let sec_width = fract_usize + 2 + usize::from(fract > 0);
+        // verus-mirror:end cs2cs_second_width
         let sec_text = zero_pad(&format!("{sec:.fract_usize$}"), sec_width);
         prefixed.push_str(&format!("{deg}d{min:02}'{sec_text}\"{sign_text}"));
     } else if sec != 0.0 {
@@ -2819,6 +2900,7 @@ fn zero_pad(text: &str, width: usize) -> String {
     }
 }
 
+// verus-mirror:start cs2cs_strip_fraction_zeros
 fn strip_fraction_zeros(text: &str) -> String {
     let Some(dot) = text.find('.') else {
         return text.to_owned();
@@ -2833,6 +2915,7 @@ fn strip_fraction_zeros(text: &str) -> String {
     }
     text[..end].to_owned()
 }
+// verus-mirror:end cs2cs_strip_fraction_zeros
 
 fn float_to_i32(value: f64) -> i32 {
     if !value.is_finite() {
@@ -2857,6 +2940,7 @@ fn float_to_i32(value: f64) -> i32 {
 
 const DEGREE_SCALE: [f64; 3] = [1.0, 1.0 / 60.0, 1.0 / 3600.0];
 
+// verus-mirror:start cs2cs_read_axis
 fn read_axis(text: &str, start: usize, kind: AxisText) -> (f64, usize) {
     match kind {
         AxisText::Dms => dmstor_degrees(text, start),
@@ -2876,7 +2960,9 @@ fn read_number_consumed(text: &str, start: usize) -> bool {
     let (_, _, consumed) = strtod_full(text, start);
     consumed
 }
+// verus-mirror:end cs2cs_read_axis
 
+// verus-mirror:start cs2cs_dmstor_degrees
 fn dmstor_degrees(text: &str, start: usize) -> (f64, usize) {
     let bytes = text.as_bytes();
     let mut i = start;
@@ -2902,7 +2988,9 @@ fn dmstor_degrees(text: &str, start: usize) -> (f64, usize) {
     let (value, used) = parse_dms_token(token);
     (value, token_start + used.min(token.len()))
 }
+// verus-mirror:end cs2cs_dmstor_degrees
 
+// verus-mirror:start cs2cs_parse_dms_token
 fn parse_dms_token(token: &str) -> (f64, usize) {
     let bytes = token.as_bytes();
     let mut s = 0;
@@ -2962,6 +3050,7 @@ fn parse_dms_token(token: &str) -> (f64, usize) {
     }
     (value * sign, s)
 }
+// verus-mirror:end cs2cs_parse_dms_token
 
 enum DmsMark {
     Unit { which: i32, adv: usize },
@@ -2969,6 +3058,7 @@ enum DmsMark {
     Plain,
 }
 
+// verus-mirror:start cs2cs_dms_marker
 fn dms_marker(bytes: &[u8], s: usize) -> DmsMark {
     if s >= bytes.len() {
         return DmsMark::Plain;
@@ -2990,11 +3080,15 @@ fn dms_marker(bytes: &[u8], s: usize) -> DmsMark {
     }
     DmsMark::Plain
 }
+// verus-mirror:end cs2cs_dms_marker
 
+// verus-mirror:start cs2cs_is_hemisphere
 fn is_hemisphere(byte: u8) -> bool {
     matches!(byte, b'N' | b'n' | b'E' | b'e' | b'S' | b's' | b'W' | b'w')
 }
+// verus-mirror:end cs2cs_is_hemisphere
 
+// verus-mirror:start cs2cs_strtod_full
 fn strtod_full(text: &str, start: usize) -> (f64, usize, bool) {
     let bytes = text.as_bytes();
     let mut i = start;
@@ -3013,7 +3107,9 @@ fn strtod_full(text: &str, start: usize) -> (f64, usize, bool) {
     }
     (value, i + width, true)
 }
+// verus-mirror:end cs2cs_strtod_full
 
+// verus-mirror:start cs2cs_strtod_strict
 fn strtod_strict(text: &str) -> (f64, usize) {
     let bytes = text.as_bytes();
     let mut i = 0;
@@ -3056,7 +3152,9 @@ fn strtod_strict(text: &str) -> (f64, usize) {
     let value = text[..i].parse::<f64>().unwrap_or(f64::INFINITY);
     (value, i)
 }
+// verus-mirror:end cs2cs_strtod_strict
 
+// verus-mirror:start cs2cs_parse_inf_nan
 fn parse_inf_nan(text: &str) -> Option<(f64, usize)> {
     let lower = text.to_ascii_lowercase();
     let (sign, rest, sign_len) = if let Some(rest) = lower.strip_prefix('-') {
@@ -3078,6 +3176,11 @@ fn parse_inf_nan(text: &str) -> Option<(f64, usize)> {
     }
     None
 }
+// verus-mirror:end cs2cs_parse_inf_nan
+
+#[cfg(kani)]
+#[path = "../../formal/kani/bin_cs2cs.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

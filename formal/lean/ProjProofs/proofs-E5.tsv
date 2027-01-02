@@ -1,0 +1,70 @@
+file	item	theorem	says
+src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_known_is_most_accurate	a chosen candidate of known accuracy is at least as accurate as every eligible, non-offshore candidate of known accuracy
+src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_never_replaces_known_by_unknown	if the first eligible candidate has a known accuracy, the choice has a known one, no worse
+src/iso19111/alternatives.rs	Alternatives::pick	ProjModel.Gen.iso19111.alternatives.pick_none	if nothing is chosen, no candidate of the list covers the point while not excluded and, when asked, instantiable
+src/iso19111/alternatives.rs	Alternatives::transform	ProjModel.Gen.iso19111.alternatives.transform_answer	an Ok answer is the pipeline of the candidate suggest chose or of the first grid-free one, a change of candidate is logged; under Error only the first choice or the fallback
+src/iso19111/alternatives.rs	normalize_longitude	ProjModel.Gen.iso19111.alternatives.normalize_turns	the answer differs from the longitude by whole turns
+src/iso19111/alternatives.rs	normalize_longitude	ProjModel.Gen.iso19111.alternatives.normalize_range	in [-180, 180] for every longitude from -540 up
+src/iso19111/alternatives.rs	normalize_longitude	ProjModel.Gen.iso19111.alternatives.normalize_id	a longitude in [-180, 180] is returned as is
+src/iso19111/alternatives.rs	normalize_longitude	ProjModel.Gen.iso19111.alternatives.normalize_far_west	-1000 degrees gives -280, outside [-180, 180]
+src/iso19111/alternatives.rs	remainder_longitude	ProjModel.Gen.iso19111.alternatives.remainder_spec	whole turns away; in [-180, 180) from -180 up, in (-540, -180] below
+src/iso19111/alternatives.rs	Alternatives::covers, inside	ProjModel.Gen.iso19111.alternatives.covers_plain_iff	plain source: covered exactly when in the box, possibly after normalising the longitude in an admitted axis order
+src/iso19111/alternatives.rs	Alternatives::covers	ProjModel.Gen.iso19111.alternatives.covers_geocentric_iff	geocentric source: covered exactly when the box is the world or holds the converted point
+src/iso19111/alternatives.rs	Alternatives::new	ProjModel.Gen.iso19111.alternatives.new_state	a new list has no current candidate and no failure; the warning is pending only under Warn
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_approx	at equal exportability an approximate (ballpark) operation never goes before one that is not
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_known_accuracy	with the six first tests equal, unknown accuracy never goes before known accuracy
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_grids_available	after exportable, approximate, ballpark vertical and null: available grids go first
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_area	six first tests equal, both accuracies known, larger area positive: the larger area goes first even if less accurate
+src/iso19111/select.rs	precedes	ProjModel.Gen.iso19111.select.precedes_more_accurate	six first tests equal, both accuracies known, equal positive areas: the more accurate goes first
+src/iso19111/select.rs	discard_missing	ProjModel.Gen.iso19111.select.discard_missing_spec	keeps exactly the candidates with available grids, in order
+src/iso19111/select.rs	CandidateFilter::keeps	ProjModel.Gen.iso19111.select.keeps_spec	a kept candidate has an accuracy in [0, limit] for a non-zero limit and no ballpark when forbidden (get_accuracy and has_ballpark are opaque in the model)
+src/iso19111/compound.rs	accuracy_sum	ProjModel.Gen.iso19111.compound.accuracy_sum_spec	a sum is given only when every non-conversion operation has an accuracy, and it is their sum (conversions count 0)
+src/iso19111/compound.rs	ballpark_scale	ProjModel.Gen.iso19111.compound.ballpark_scale_spec	unit ratio, negated exactly for up against down; refused exactly for a zero destination unit
+src/iso19111/compound.rs	improves	ProjModel.Gen.iso19111.compound.improves_trans	a strict order: transitive and never both ways
+src/iso19111/compound.rs	flatten_steps	ProjModel.Gen.iso19111.compound.flatten_steps_spec	concatenations without a PROJ-based form are replaced by their oriented steps, the rest is kept in order (one level)
+src/iso19111/compound.rs	is_etrs89_ensemble_pair	ProjModel.Gen.iso19111.compound.etrs89_ensemble_pair_bound	if taken: largest <= 0.1, both outer CRS names start with ETRS89-, the middle one is ETRS89 or starts with ETRF
+src/api/transformer.rs	to_coord	ProjModel.Gen.api.transformer.to_coord_spec	refused exactly when x, y or z is not finite or t is NaN; else the asked swap, infinite t read as 0 (any Num)
+src/api/transformer.rs	from_coord, to_coord	ProjModel.Gen.api.transformer.from_to_coord	the same swap in and out gives the point back, time included (any Num)
+src/api/transformer.rs	from_coord	ProjModel.Gen.api.transformer.from_coord_no_time	a point with no time (infinite t) comes out with none
+src/api/transformer.rs	Transformer::swaps	ProjModel.Gen.api.transformer.swaps_mirror	no swap in the authority order; the inverse swaps are the forward ones exchanged
+src/api/transformer.rs	Transformer::run	ProjModel.Gen.api.transformer.run_spec	an Ok answer comes from a finite point, through map, with the swaps of the direction
+src/proj_iso.rs	Side::in_pipeline_order	ProjModel.Gen.proj_iso.in_pipeline_order_involutive	over the reals: applying it twice gives the coordinate back; z changes sign exactly when the third axis points down, t never moves
+src/proj_iso.rs	Times::new	ProjModel.Gen.proj_iso.times_new_spec	none exactly without epoch; points move to the epoch only when one side has one; no years for an unswapped pair
+src/proj_iso.rs	IsoPipeline::at_epoch	ProjModel.Gen.proj_iso.at_epoch_spec	only the time changes, to the epoch of the pair when it has one
+src/proj_iso.rs	IsoPipeline::map_undated	ProjModel.Gen.proj_iso.map_undated_spec	for an Ok answer: source order applied going in and target order going out, exchanged for the inverse
+src/proj_iso.rs	IsoPipeline::run	ProjModel.Gen.proj_iso.run_alternatives	with alternatives an Ok answer is the one of transform: no error becomes an answer
+src/proj_iso.rs	IsoPipeline::run	ProjModel.Gen.proj_iso.run_single	an Ok answer of a single operation is that of its forward or inverse
+src/proj_iso.rs	IsoPipeline::map_dated	ProjModel.Gen.proj_iso.map_dated_spec	for an Ok answer: the point is moved to the epoch and the answer time is the normalised year when there is one
+src/iso19111/geodetic_ops.rs	geographic_offset	ProjModel.Gen.iso19111.geodetic_ops.geographic_offset_spec	an Ok offset has accuracy 0 only for the same datum, else none and the ballpark name (any Num)
+src/iso19111/geodetic_ops.rs	geocentric_translation	ProjModel.Gen.iso19111.geodetic_ops.geocentric_translation_spec	an Ok translation has accuracy 0 only for the same datum, else none and a ballpark name (any Num)
+src/iso19111/geodetic_ops.rs	axis_reversal_between	ProjModel.Gen.iso19111.geodetic_ops.axis_reversal_between_spec	only for non-equivalent systems with one latitude-first and the other longitude-first
+src/iso19111/bound.rs	single_towgs84_candidate	ProjModel.Gen.iso19111.bound.single_towgs84_spec	a transformation is returned exactly when the list holds one usable non-ballpark Helmert, and it is that one
+src/iso19111/bound.rs	towgs84_slot	ProjModel.Gen.iso19111.bound.towgs84_slot_iff	slot k in 0..7 exactly for EPSG parameter 8605+k
+src/iso19111/crs_ops.rs	relabel_linear	ProjModel.Gen.iso19111.crs_ops.relabel_linear_spec	rewrites only a linear measure in another unit; name and code kept, value kept or converted
+src/iso19111/crs_ops.rs	replace_linear_axis	ProjModel.Gen.iso19111.crs_ops.replace_linear_axis_spec	only a linear axis changes unit; direction kept
+src/iso19111/select.rs	first_instantiable	ProjModel.Gen.iso19111.select.first_instantiable_spec	at most one candidate, from the ranked list, and one whenever the list is not empty
+src/iso19111/alternatives.rs	Alternatives::suggest	ProjModel.Gen.iso19111.alternatives.suggest_in_list	on a list whose box grids are not built: the index is inside the list, covers the point, not excluded, instantiable when asked
+src/iso19111/alternatives.rs	Alternatives::is_equivalent_to	ProjModel.Gen.iso19111.alternatives.is_equivalent_to_spec	true implies same length and, item by item, same name, boxes, accuracy and definition
+src/iso19111/alternatives.rs	Alternatives::transform	ProjModel.Gen.iso19111.alternatives.transform_refuses	when suggest finds no candidate and no item is grid-free, the point is refused with NoOperation
+src/proj_iso.rs	reported_candidate	ProjModel.Gen.proj_iso.reported_candidate_spec	a report comes from an item of the list that is the only one or the only instantiable one, with its operation and string
+src/proj_iso.rs	sides	ProjModel.Gen.proj_iso.sides_vertical	when one CRS is vertical both sides are read the same way
+src/iso19111/compound.rs	horizontal_axes_reversed	ProjModel.Gen.iso19111.compound.horizontal_axes_reversed_symm	symmetric in its two arguments
+src/iso19111/geodetic_ops.rs	prime_meridian_offset	ProjModel.Gen.iso19111.geodetic_ops.prime_meridian_offset_same_unit	both frames present and both meridians in the same unit: source minus target longitude
+src/iso19111/geodetic_ops.rs	prime_meridian_offset	ProjModel.Gen.iso19111.geodetic_ops.prime_meridian_offset_no_frame	none when either side has no geodetic frame
+src/iso19111/select.rs	pseudo_area_of	ProjModel.Gen.iso19111.select.pseudo_area_of_spec	0 without an operation; with an area of interest that has a box, the area of the intersection (0 if none)
+src/iso19111/select.rs	lat_or_northing_first	ProjModel.Gen.iso19111.select.lat_or_northing_first_spec	true only for a geographic or projected CRS whose first axis points north or south
+src/iso19111/select.rs	sort	ProjModel.Gen.iso19111.select.sort_perm_of_loop	fewer than 1000000 candidates, IF the introsort loop only permutes (Kept) and leaves each place from 16 on not preceding some earlier one: sort permutes the candidates
+src/api/transformer.rs	Transformer::map	ProjModel.Gen.api.transformer.map_unavailable	with an Unavailable route every point is refused with MissingGrid, both directions
+src/api/transformer.rs	Transformer::map_slice	ProjModel.Gen.api.transformer.map_slice_unavailable	with an Unavailable route: MissingGrid for a non-empty slice, Ok for an empty one
+src/api/transformer.rs	TransformerBuilder::select	ProjModel.Gen.api.transformer.select_unavailable	an Unavailable route is only built when the policy is not Error
+src/iso19111/select.rs	creation_warning	ProjModel.Gen.iso19111.select.creation_warning_spec	an Ok answer leaves the log unchanged when false, adds exactly one line when true
+src/proj_iso.rs	IsoPipeline::normalized_time	ProjModel.Gen.proj_iso.normalized_time_spec	a reported year is the normalized epoch of the side reached
+src/proj_iso.rs	IsoPipeline::added_years	ProjModel.Gen.proj_iso.added_years_spec	years are given only when both normalized epochs exist
+src/proj_iso.rs	IsoPipeline::map_batch	ProjModel.Gen.proj_iso.map_batch_alternatives	with a route of alternatives: each place below both lengths is one map of its point, failed points untouched, errors recorded, lengths kept
+src/iso19111/alternatives.rs	Alternatives::current_item	ProjModel.Gen.iso19111.alternatives.current_item_mem	the current item is in the list, at the kept index
+src/iso19111/alternatives.rs	Alternatives::nearby	ProjModel.Gen.iso19111.alternatives.nearby_none	without a point, or when the point of that direction is read as geocentric, no grid of boxes is used
+src/iso19111/alternatives.rs	log_failure	ProjModel.Gen.iso19111.alternatives.log_failure_spec	adds at most one line
+src/iso19111/bound.rs	several_unrelated_domains	ProjModel.Gen.iso19111.bound.several_unrelated_domains_count	false for at most one domain, true for more than two
+src/iso19111/alternatives.rs	Alternatives::is_equivalent_to	ProjModel.Gen.iso19111.alternatives.is_equivalent_to_symm	symmetric
+src/proj_iso.rs	IsoPipeline::is_equivalent_to	ProjModel.Gen.proj_iso.pipeline_is_equivalent_to_spec	symmetric; true only between two pipelines with the same kind of route
+src/proj_iso.rs	proj_iso::with_height_axes	ProjModel.Gen.proj_iso.with_height_axes_spec	the definition is changed only when an axis points down: the height is turned before the first step for the source, after the last one for the target

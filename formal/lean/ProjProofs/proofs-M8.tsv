@@ -1,0 +1,228 @@
+file	item	theorem	says
+src/iso19111/pipeline.rs	Param::is,Param::keyed	ProjModel.M8PipeSmall.m8_param_is	a parameter is k=v exactly when key and value are equal; a keyed one has that key
+src/iso19111/pipeline.rs	identity_unitconvert	ProjModel.M8PipeSmall.m8_identity_unitconvert	true exactly for a unitconvert with only xy_in and xy_out, both of the same value
+src/iso19111/pipeline.rs	is_order	ProjModel.M8PipeSmall.m8_is_order	an axisswap step has the given order exactly when it is an axisswap with that one parameter
+src/iso19111/pipeline.rs	epoch_then_omit_fwd,omit_inv_then_epoch	ProjModel.M8PipeSmall.m8_epoch_rules	the exact parameters of the pairs of steps on the epoch that the two rules accept
+src/iso19111/pipeline.rs	xy_pair_cancels	ProjModel.M8PipeSmall.m8_xy_pair_cancels	true exactly when the two steps hold only the two keys, in that order, with the two values crossed
+src/iso19111/pipeline.rs	xy_pair_cancels	ProjModel.M8PipeSmall.m8_xy_pair_cancels_symm	the rule gives the same answer in the two orders
+src/iso19111/pipeline.rs	xyz_pair_cancels	ProjModel.M8PipeSmall.m8_xyz_pair_cancels	the same for xy and z units, steps of 4 parameters each
+src/iso19111/pipeline.rs	unitconvert_xyz_keys	ProjModel.M8PipeSmall.m8_unitconvert_xyz_keys	the four keys in their order, for a step of 4 parameters
+src/iso19111/pipeline.rs	same_params	ProjModel.M8PipeSmall.m8_same_params	two steps have the same parameters exactly when the lists are equal
+src/iso19111/pipeline.rs	same_keys	ProjModel.M8PipeSmall.m8_same_keys	two steps with the same parameters have the same keys
+src/iso19111/pipeline.rs	same_keys	ProjModel.M8PipeSmall.m8_same_keys_size	false for two steps with different numbers of parameters
+src/iso19111/pipeline.rs	one_param_same_key,one_param_only	ProjModel.M8PipeSmall.m8_one_param	symmetric; true implies one parameter in each step
+src/iso19111/pipeline.rs	back_up	ProjModel.M8PipeSmall.m8_back_up	one step back, never below 1, for an index up to 2^64
+src/iso19111/pipeline.rs	delete_pair	ProjModel.M8PipeSmall.m8_delete_pair	the pair of steps leaves, the others stay in order
+src/iso19111/pipeline.rs	merge_into_cur	ProjModel.M8PipeSmall.m8_merge_into_cur	the first step of the pair leaves, the second takes the merged parameters, the others stay
+src/iso19111/pipeline.rs	keep_z_only	ProjModel.M8PipeSmall.m8_keep_z_only	equal z units: the pair leaves; else the second step keeps only z_in and z_out
+src/iso19111/pipeline.rs	zero_helmert	ProjModel.M8PipeSmall.m8_zero_helmert	true implies 3 or 8 parameters, x, y, z equal to 0, and with 8 also the rotations and the scale
+src/iso19111/pipeline.rs	needs_pipeline	ProjModel.M8PipeSmall.m8_needs_pipeline	false exactly for a step that is not inverted and has neither omit_fwd nor omit_inv
+src/iso19111/pipeline.rs	pattern_step,flag	ProjModel.M8PipeSmall.m8_pattern_step	the parameters are the given keys without values; no pipeline is needed when neither omit key is there
+src/iso19111/pipeline.rs	rotations_cancel_opposite_direction	ProjModel.M8PipeSmall.m8_rotations_same_convention	two steps with the same value of convention are refused
+src/iso19111/crs_ops.rs	geographic_angular_unit	ProjModel.M8EachAxis.m8_geographic_angular_unit	every angular axis takes the unit, the others stay; name, datum kept, identifiers dropped
+src/iso19111/crs_ops.rs	geographic_linear_unit	ProjModel.M8EachAxis.m8_geographic_linear_unit	every linear axis takes the unit, the others stay; name, datum kept, identifiers dropped
+src/iso19111/crs_ops.rs	engineering_linear_unit	ProjModel.M8EachAxis.m8_engineering_linear_unit	Cartesian and vertical systems: linear axes take the unit; any other system is left alone
+src/iso19111/pipeline.rs	ingest_proj_string	ProjModel.M8EachAxis.m8_ingest_proj_string	the parsed steps go after those already there; with approximate tmerc, each parsed step goes through mark_approx
+src/iso19111/compound.rs	is_null_offset	ProjModel.M8Names.m8_is_null_offset	the prefix Null geographic offset, and no " + " in the name
+src/iso19111/select.rs	is_null_transformation	ProjModel.M8Names.m8_is_null_transformation	one of four prefixes, and no " + " in the name
+src/iso19111/select.rs	is_null_transformation	ProjModel.M8Names.m8_null_offset_is_null	every null offset of compound.rs is a null transformation for the selection
+src/iso19111/compound.rs	is_synthesized_ballpark,is_ballpark_vertical	ProjModel.M8Names.m8_synthesized_ballpark	a synthesized vertical ballpark is a ballpark vertical transformation
+src/iso19111/compound.rs	qualifier	ProjModel.M8Names.m8_qualifier	the same text as geodetic_ops::qualifier
+src/iso19111/geodetic_ops.rs	qualifier	ProjModel.M8Names.m8_qualifier_values	one of four texts
+src/iso19111/compound.rs	op_name	ProjModel.M8Names.m8_op_name	the same text as geodetic_ops::build_op_name
+src/iso19111/geodetic_ops.rs	build_op_name	ProjModel.M8Names.m8_build_op_name	different names: "X from A to B" without qualifier
+src/iso19111/geodetic_ops.rs	build_op_name	ProjModel.M8Names.m8_build_op_name_same	same name and same qualifier on both sides: no qualifier is written
+src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_twice	for a name without " + ", not starting with Inverse of or a quote: inverting twice gives the name back
+src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_joined	a name with " + " that is not a quoted inverse is quoted after Inverse of
+src/iso19111/geodetic_ops.rs	prefixed_inverse_name	ProjModel.M8Names.m8_prefixed_inverse_joined_twice	a joined name, not itself a quoted inverse and without ' + : inverting twice gives the name back
+src/iso19111/select.rs	ballpark_similarity	ProjModel.M8Names.m8_ballpark_similarity	swapping the two names gives the opposite answer, or none
+src/iso19111/select.rs	ntf_preference	ProjModel.M8Names.m8_ntf_preference	the names swapped give the opposite answer, and none when there was none, whatever the names
+src/iso19111/identify.rs	prefer	ProjModel.M8Names.m8_prefer	swapping the arguments reverses the order; equal arguments are equal
+src/iso19111/identify.rs	insignificant	ProjModel.M8Names.m8_insignificant	for non-empty names, depends only on the name in lower case
+src/iso19111/select.rs	endpoint_url	ProjModel.M8Names.m8_endpoint_url	only an address of the PROJ CDN moves, with one slash added when the endpoint has none; an empty endpoint changes nothing
+src/iso19111/select.rs	proj_steps	ProjModel.M8Names.m8_proj_steps	a string without +proj=pipeline counts for 1 step
+src/iso19111/select.rs	step_count	ProjModel.M8Names.m8_step_count	the steps of a concatenation, one for any other operation, also for one made of its PROJ string; never negative
+src/iso19111/compound.rs	cgvd_transition	ProjModel.M8CompoundOps.m8_cgvd_transition	true only from CGVD28 height with an HT2 grid to the CGVD2013a height of the same year, itself without geoid model
+src/iso19111/compound.rs	get_remarks	ProjModel.M8CompoundOps.m8_get_remarks	operations without remarks give empty remarks
+src/iso19111/compound.rs	with_remarks	ProjModel.M8CompoundOps.m8_with_remarks	only a concatenation changes, in its remarks; the name stays; twice is once
+src/iso19111/compound.rs	set_crss_update_inverse	ProjModel.M8CompoundOps.m8_set_crss_single	a conversion or a transformation changes only its two ends
+src/iso19111/compound.rs	with_endpoints	ProjModel.M8CompoundOps.m8_set_crss_concatenated	a concatenation keeps its name, accuracy, number of steps and middle steps, and takes the two ends
+src/iso19111/compound.rs	is_same_datum_unit_change	ProjModel.M8CompoundOps.m8_same_datum_unit_change	method 1069 and no ballpark in the lower-case name
+src/iso19111/compound.rs	is_transformation_step	ProjModel.M8CompoundOps.m8_transformation_step	a transformation, not 9602 by its code or its name, not a point motion
+src/iso19111/compound.rs	geographic_datum_name,vertical_datum_name	ProjModel.M8CompoundOps.m8_datum_names	the name of the datum, else of the ensemble, else none
+src/iso19111/compound.rs	vertical_si	ProjModel.M8CompoundOps.m8_vertical_si	the factor of the third axis, 1 with two axes; equal to geodetic_ops::vertical_unit
+src/iso19111/geodetic_ops.rs	vertical_unit	ProjModel.M8CompoundOps.m8_vertical_si	the factor of the third axis, 1 with two axes; equal to compound::vertical_si
+src/iso19111/compound.rs	vertical_metre_crs,vertical_metre_name	ProjModel.M8CompoundOps.m8_vertical_metre_crs	datum kept, no geoid model, no identifier, unit metre; an empty name gives unnamed
+src/iso19111/compound.rs	datum_names_used	ProjModel.M8CompoundOps.m8_datum_names_used	without a transformation step, no datum name
+src/iso19111/compound.rs	null_offset	ProjModel.M8CompoundOps.m8_null_offset	an answer implies two geographic CRS on the same datum
+src/iso19111/compound.rs	geographic_height_change	ProjModel.M8CompoundOps.m8_geographic_height_change	an answer implies two geographic CRS, same datum, same axis order, different height units
+src/iso19111/compound.rs	is_gtiff_shift	ProjModel.M8CompoundOps.m8_is_gtiff_shift	never a concatenation; a conversion by its method name; a transformation whose method name says so
+src/iso19111/compound.rs	compatible_transformations	ProjModel.M8CompoundOps.m8_compatible_transformations	true when the first operation has no transformation step
+src/iso19111/compound.rs	vertical_geog_synthesized	ProjModel.M8CompoundOps.m8_vertical_geog_synthesized	none without a vertical CRS at one end
+src/iso19111/compound.rs	same_datum_derived_vertical	ProjModel.M8CompoundOps.m8_same_datum_derived_vertical	an answer implies a derived vertical CRS, and is a conversion
+src/iso19111/compound.rs	kept_steps,has_nontrivial_transformation	ProjModel.M8CompoundOps.m8_kept_steps	one operation is kept as it is; an empty list has no transformation; one operation without ballpark has one
+src/iso19111/compound.rs	vertical_ballpark	ProjModel.M8CompoundOps.m8_vertical_ballpark	refused when both datum names are equal, for a name other than Ellipsoid
+src/iso19111/compound.rs	skip_horizontal_context	ProjModel.M8CompoundOps.m8_skip_horizontal	only the guards change; twice is once
+src/iso19111/proj_grid_substitution.rs	epsg_method_code	ProjModel.M8GridSubstitution.m8_epsg_method_code	the EPSG number of the method, by its identifier or its name
+src/iso19111/proj_grid_substitution.rs	file_value	ProjModel.M8GridSubstitution.m8_file_value_sound	the file is the value of a parameter of the operation with that EPSG code or that name
+src/iso19111/proj_grid_substitution.rs	file_value	ProjModel.M8GridSubstitution.m8_file_value_code	a first parameter with the EPSG code gives the file, whatever its name
+src/iso19111/proj_grid_substitution.rs	similar_operation	ProjModel.M8GridSubstitution.m8_similar_operation	what is kept and what is reset, field by field
+src/iso19111/proj_grid_substitution.rs	similar_method	ProjModel.M8GridSubstitution.m8_similar_method	the method without its parameters
+src/iso19111/proj_grid_substitution.rs	gtiff_horizontal	ProjModel.M8GridSubstitution.m8_gtiff_horizontal	one file parameter; GENERAL_SHIFT_GTIFF for 1074 and 1075, HORIZONTAL_SHIFT_GTIFF otherwise
+src/iso19111/proj_grid_substitution.rs	geocentric_grid,geoid_model,point_motion_grid,vertical_grid	ProjModel.M8GridSubstitution.m8_other_method	an operation of another method is not substituted, and that is not an error
+src/iso19111/proj_grid_substitution.rs	single_file_grid,velocity_grids,horizontal_grid	ProjModel.M8GridSubstitution.m8_no_epsg_method	method code 0: no substitution
+src/iso19111/proj_grid_substitution.rs	geocentric_grid,geoid_model,vertical_grid	ProjModel.M8GridSubstitution.m8_no_file	an operation without parameters is not substituted
+src/iso19111/convmethod.rs	deg_to_rad,rad_to_deg	ProjModel.M8Convmethod.m8_deg_rad	inverse of each other over the reals
+src/iso19111/convmethod.rs	angle_value,length_value,degree,metre	ProjModel.M8Convmethod.m8_angle_length	degrees and metres; SI values are the radians and the metres
+src/iso19111/convmethod.rs	measure,si	ProjModel.M8Convmethod.m8_measure	a missing parameter is 0 in the given unit; a stored one is given as it is
+src/iso19111/convmethod.rs	lcc_1sp_to_2sp_f	ProjModel.M8Convmethod.m8_lcc_zero	over the reals, zero exactly for the constant K of that latitude, when the power is not 0
+src/iso19111/convmethod.rs	lcc_1sp_to_2sp_f	ProjModel.M8Convmethod.m8_lcc_pole	over the reals, zero at the pole for n not 0; does not depend on the sign of K
+src/iso19111/crs_ops.rs	same_measure_unit	ProjModel.M8Convmethod.m8_same_measure_unit	over the reals, same name and factors within 1e-12; reflexive and symmetric
+src/iso19111/crs_ops.rs	operation_has_towgs84	ProjModel.M8Convmethod.m8_operation_has_towgs84	only a transformation
+src/iso19111/crs_ops.rs	named_wgs84	ProjModel.M8Convmethod.m8_named_wgs84	the exact name of the datum or of the ensemble
+src/iso19111/alternatives.rs	Alternatives::is_empty,Alternatives::len	ProjModel.M8Alternatives.m8_len	empty exactly when the length is 0; never negative
+src/iso19111/alternatives.rs	Alternatives::clone	ProjModel.M8Alternatives.m8_clone	a copy is equal to the original
+src/iso19111/alternatives.rs	Alternatives::current_index	ProjModel.M8Alternatives.m8_current_index	the stored index, unless it is the reserved value
+src/iso19111/alternatives.rs	Alternatives::warned_at_creation,Alternatives::creation_log	ProjModel.M8Alternatives.m8_warned_at_creation	the line goes at the end of the creation log, nothing else changes
+src/iso19111/alternatives.rs	Alternatives::save_state,Alternatives::lat_or_northing_first	ProjModel.M8Alternatives.m8_save_state	current choice and last failure; a new set has neither, and an empty log
+src/iso19111/alternatives.rs	Alternatives::axes,Alternatives::box_point	ProjModel.M8Alternatives.m8_box_point	source side forward, target side inverse; plain axes give x and y
+src/iso19111/alternatives.rs	Alternatives::box_point	ProjModel.M8Alternatives.m8_box_point_geocentric	a geocentric point that does not convert has no place in the boxes
+src/iso19111/alternatives.rs	Alternatives::transform_logged,Alternatives::forward_logged,Alternatives::forward,Alternatives::inverse	ProjModel.M8Alternatives.m8_transform_logged	the same result and the same error as transform; the plain ones drop the log
+src/iso19111/alternatives.rs	Item::pipeline	ProjModel.M8Alternatives.m8_item_pipeline	the operation already built is given; without it and without a definition, none
+src/iso19111/alternatives.rs	apply,LogLine::debug,LogLine::error	ProjModel.M8Alternatives.m8_apply	apply follows the direction; the log lines carry the text
+src/iso19111/identify.rs	as_geodetic,to_crs	ProjModel.M8Identify.m8_as_geodetic	as_geodetic reads back what to_crs wrote
+src/iso19111/identify.rs	axis_order,has_implicit_cs	ProjModel.M8Identify.m8_axis_order	implicit exactly for a geographic CRS with an implicit coordinate system
+src/iso19111/identify.rs	geodetic_type	ProjModel.M8Identify.m8_geodetic_type	the text for each kind of CRS
+src/iso19111/identify.rs	owning_frame,frame_name	ProjModel.M8Identify.m8_owning_frame	the datum first; without datum or ensemble, no frame and an empty name
+src/iso19111/identify.rs	datum_equivalent_loose	ProjModel.M8Identify.m8_datum_equivalent_loose	true implies a frame on both sides
+src/iso19111/identify.rs	latitude_longitude_base	ProjModel.M8Identify.m8_latitude_longitude_base	an answer implies two axes, east then north; it swaps them and keeps name, datum and unit
+src/iso19111/identify.rs	promoted_properties	ProjModel.M8Identify.m8_promoted_properties	name kept, identifiers and scopes dropped, exact remarks
+src/iso19111/identify.rs	easting_northing_metre	ProjModel.M8Identify.m8_easting_northing_metre	true implies east then north, both named metre
+src/iso19111/identify.rs	sort_compound_hits	ProjModel.M8Identify.m8_sort_compound_hits	a permutation, confidence never going up
+src/iso19111/identify.rs	sort_projected_hits	ProjModel.M8Identify.m8_sort_projected_hits	a permutation, confidence never going up
+src/iso19111/select.rs	horizontal_crs	ProjModel.M8Select.m8_horizontal_crs	the first of two components, else the CRS itself
+src/iso19111/select.rs	reproject_box	ProjModel.M8Select.m8_reproject_box	over the reals, the whole world becomes unbounded; without an operation the box is unchanged
+src/iso19111/select.rs	degree_order	ProjModel.M8Select.m8_degree_order	(false, false) for a CRS that is not geographic
+src/iso19111/select.rs	is_engineering	ProjModel.M8Select.m8_is_engineering	an engineering CRS or one derived from it
+src/iso19111/select.rs	etrs_pair	ProjModel.M8Select.m8_etrs_pair	never a conversion; a transformation with both ends, by the prefix ETRS89- of the two names
+src/iso19111/select.rs	lon_lat_base	ProjModel.M8Select.m8_lon_lat_base	geographic or projected on a geographic base: same ellipsoid, Greenwich, longitude then latitude in degrees
+src/iso19111/select.rs	reference_base	ProjModel.M8Select.m8_reference_base	a geocentric CRS is its own reference
+src/iso19111/select.rs	grid_names,proj_grid_names,proj_grids	ProjModel.M8Select.m8_grid_names	a conversion asks for no grid
+src/iso19111/geodetic_ops.rs	BallparkRule::same_datum	ProjModel.M8GeodeticOps.m8_same_datum	true only for ByDatum true
+src/iso19111/geodetic_ops.rs	is_geocentric	ProjModel.M8GeodeticOps.m8_is_geocentric	exactly the geocentric CRS
+src/iso19111/geodetic_ops.rs	is_spherical_planetocentric	ProjModel.M8GeodeticOps.m8_is_spherical_planetocentric	true implies a spherical CRS with two axes
+src/iso19111/geodetic_ops.rs	geographic_axes	ProjModel.M8GeodeticOps.m8_geographic_axes	the number of axes, none for a CRS that is not geographic
+src/iso19111/geodetic_ops.rs	same_ellipsoid,prime_meridian_si	ProjModel.M8GeodeticOps.m8_no_frame	without a datum: not the same ellipsoid, meridian 0
+src/iso19111/geodetic_ops.rs	same_ellipsoid,prime_meridian_si	ProjModel.M8GeodeticOps.m8_same_ellipsoid	with a datum on both sides: the comparison of the ellipsoids, the longitude of the meridian
+src/iso19111/geodetic_ops.rs	geocentric_intermediate	ProjModel.M8GeodeticOps.m8_geocentric_intermediate	refused for a CRS that is not geodetic; else longitude, latitude, height on the same datum
+src/iso19111/geodetic_ops.rs	axis_order_change	ProjModel.M8GeodeticOps.m8_axis_order_change	a result is a conversion between the two CRS
+src/iso19111/geodetic_ops.rs	geodetic_proj_based,forced_geographic_geocentric	ProjModel.M8GeodeticOps.m8_proj_based	no parameter, the two ends, world domain; forced: the same marked as ballpark
+src/iso19111/geodetic_ops.rs	inverse_operation_name	ProjModel.M8GeodeticOps.m8_inverse_operation_name	without a source CRS, a named transformation or concatenation goes through prefixed_inverse_name
+src/iso19111/normalize.rs	normalize_for_visualization	ProjModel.M8Normalize.m8_normalize_unchanged	nothing to swap at either end: the operation is unchanged
+src/iso19111/normalize.rs	normalize_for_visualization	ProjModel.M8Normalize.m8_normalize_no_crs	without its two CRS, no answer
+src/iso19111/normalize.rs	operation_crs_pair	ProjModel.M8Normalize.m8_operation_crs_pair	both ends or nothing, for a conversion and a transformation
+src/iso19111/normalize.rs	must_axis_order_be_switched	ProjModel.M8Normalize.m8_must_switch	the axes of the CRS itself; never for a vertical or a bound CRS
+src/iso19111/normalize.rs	reversal_step	ProjModel.M8Normalize.m8_reversal_step	EPSG 15498 without parameters between the two CRS, not reversed
+src/iso19111/normalize.rs	concatenated_of,remarks_of	ProjModel.M8Normalize.m8_concatenated_of	steps, ends, name with suffix, accuracy, remarks, domains, identifiers
+src/iso19111/normalize.rs	reversed_projected	ProjModel.M8Normalize.m8_reversed_projected	with two axes or more: the first two change places, base and projection stay, twice gives the axes back
+src/iso19111/normalize.rs	reversed_derived_projected	ProjModel.M8Normalize.m8_reversed_derived_projected	only a Cartesian system changes; the base stays
+src/iso19111/pipeline.rs	PipelineFormatter::grid_name,PipelineFormatter::grid_is_inverse	ProjModel.M8PipeBuild.m8_grid_unknown	a grid that is not listed keeps its name and is not inverted
+src/iso19111/pipeline.rs	PipelineFormatter::grid_name,PipelineFormatter::grid_is_inverse,PipelineFormatter::with_grid_names	ProjModel.M8PipeBuild.m8_grid_known	one entry: its PROJ name and its direction
+src/iso19111/pipeline.rs	PipelineFormatter::set_optimize_units,PipelineFormatter::with_grid_steps,PipelineFormatter::with_tmerc	ProjModel.M8PipeBuild.m8_settings	one field changes, the rest stays
+src/iso19111/pipeline.rs	PipelineFormatter::finish,ProjStringLayout::from_ProjLines	ProjModel.M8PipeBuild.m8_finish	finish_layout on one line, or lines of 80 with an indentation of 2
+src/iso19111/pipeline.rs	helmert_sum	ProjModel.M8PipeBuild.m8_helmert_sum_inverse	over the reals, a translation and its inverse sum to 0 when the three values exist
+src/iso19111/pipeline.rs	helmert_sum	ProjModel.M8PipeBuild.m8_helmert_sum_comm	over the reals, the order does not matter
+src/iso19111/proj_grid_substitution.rs	substitute_proj_alternative_grid_names	ProjModel.M8GridSubstitution.m8_substitute_none	method code 0, no point motion, no gravity-related target: no substitution, and no error
+src/iso19111/convmethod.rs	Conversion::is_equivalent_to_with_source,method_code	ProjModel.M8Convmethod.m8_equivalent_with_source	only adds to is_equivalent_to_with; adds nothing for Strict or when the first conversion has no numeric method code
+src/iso19111/identify.rs	GeographicCRS::demote_to_2d	ProjModel.M8Promote.m8_geographic_demote	unchanged unless 3 axes; without a database, first two axes, same name and datum, no identifier
+src/iso19111/identify.rs	GeographicCRS::promote_to_3d_with_db,promoted_properties	ProjModel.M8Promote.m8_geographic_promote	unchanged unless 2 axes; without a database, one ellipsoidal height in metres is added, same datum
+src/iso19111/identify.rs	GeographicCRS::promote_to_3d_with_db,GeographicCRS::demote_to_2d	ProjModel.M8Promote.m8_geographic_round_trip	without a database, 2 axes to 3 and back: the same axes and datum
+src/iso19111/identify.rs	GeographicCRS::promote_to_3d_with_axis	ProjModel.M8Promote.m8_geographic_promote_axis	2 axes, no database: the given axis becomes the third one, same datum
+src/iso19111/identify.rs	ProjectedCRS::promote_with_base,ProjectedCRS::promote_to_3d,ProjectedCRS::demote_to_2d	ProjModel.M8Promote.m8_projected	other numbers of axes are left alone; promote_with_base takes the base and adds a height in the unit of the first axis
+src/iso19111/identify.rs	ProjectedCRS::demote_to_2d	ProjModel.M8Promote.m8_projected_demote	3 axes: the first two, the same projection, the name alone
+src/iso19111/identify.rs	DerivedProjectedCRS::promote_to_3d	ProjModel.M8Promote.m8_derived_projected	Cartesian system: 2 axes completed, 3 reduced, the others left alone; the conversion stays
+src/iso19111/crs_ops.rs	DerivedProjectedCRS::demote_to_2d	ProjModel.M8Promote.m8_derived_projected	Cartesian system: 2 axes completed, 3 reduced, the others left alone; the conversion stays
+src/iso19111/identify.rs	EngineeringCRS::promote_to_3d,EngineeringCRS::promote_to_3d_with_axis,EngineeringCRS::demote_to_2d	ProjModel.M8Promote.m8_engineering	2 axes: Up is added in the unit of the first axis; reduced again, the two axes and the datum are back
+src/iso19111/crs_ops.rs	demote_bound,promote_bound	ProjModel.M8Promote.m8_bound	a transformation without TOWGS84: hub and transformation unchanged
+src/iso19111/crs_ops.rs	demote_operation,promote_operation	ProjModel.M8Promote.m8_operation	a transformation keeps method, parameters, accuracy and the presence of its ends; other operations unchanged
+src/iso19111/crs_ops.rs	promote_derived_geographic,demote_derived_geographic	ProjModel.M8Promote.m8_derived_geographic	ellipsoidal system: 2 axes completed, 3 reduced, the others left alone; name and conversion stay
+src/iso19111/crs_ops.rs	Crs::demote_to_2d,Crs::strip_vertical_component	ProjModel.M8Promote.m8_crs_demote	compound: its first component; vertical: unchanged; geographic: GeographicCRS::demote_to_2d
+src/iso19111/crs_ops.rs	Crs::promote_to_3d	ProjModel.M8Promote.m8_crs_promote	without a database: vertical and compound unchanged; geographic: promote_to_3d_with_db
+src/iso19111/crs_ops.rs	Crs::is_dynamic_with	ProjModel.M8Promote.m8_is_dynamic_with	is_dynamic, or WGS 84 when it is asked to be treated as dynamic
+src/iso19111/crs_ops.rs	Crs::alter_cs_angular_unit	ProjModel.M8Promote.m8_alter_angular	only a geographic CRS changes
+src/iso19111/compound.rs	chain	ProjModel.M8Chain.m8_chain	one operation as it is; otherwise joined names, forward steps, first source, last target, the extent given
+src/iso19111/compound.rs	compute_metadata	ProjModel.M8Chain.m8_compute_metadata	none exactly when there is no common extent and the context refuses that
+src/iso19111/compound.rs	get_accuracy	ProjModel.M8Chain.m8_get_accuracy	0 for a conversion, the stored value, or -1 for a transformation without any
+src/iso19111/compound.rs	is_noop	ProjModel.M8Chain.m8_is_noop	false for a conversion
+src/iso19111/compound.rs	concatenate_vertical_steps	ProjModel.M8Chain.m8_concatenate_vertical	a concatenation goes from the vertical CRS to the geographic CRS given
+src/iso19111/compound.rs	bound_cancels	ProjModel.M8Chain.m8_bound_cancels	true implies a bound CRS, geographic source and hub, geographic target
+src/iso19111/compound.rs	horizontal_only	ProjModel.M8Chain.m8_horizontal_only	a horizontal CRS that is not geographic: no candidate, no error
+src/iso19111/compound.rs	proj_based_operation	ProjModel.M8Chain.m8_proj_based_operation	a result has the name, ends and steps given, all forward
+src/iso19111/compound.rs	promote_with_axis	ProjModel.M8Chain.m8_promote_with_axis	3 axes: the third is replaced by the given one, or by an ellipsoidal height in metres
+src/iso19111/identify.rs	names_alias	ProjModel.M8IdentifySmall.m8_names_alias	equal names, or unknown on one side: true for any database
+src/iso19111/identify.rs	datum_names_match	ProjModel.M8IdentifySmall.m8_datum_names_match	the same name: true for any database
+src/iso19111/identify.rs	db_equivalent,frame_matches,ellipsoid_name_is_crs_name	ProjModel.M8IdentifySmall.m8_no_frame_db	without a datum on one side: false
+src/iso19111/identify.rs	compatible_authority	ProjModel.M8IdentifySmall.m8_compatible_authority	at least one identifier, and the authority among them unless none is asked
+src/iso19111/identify.rs	alias_from_identifier	ProjModel.M8IdentifySmall.m8_alias_from_identifier	a datum without identifier: false
+src/iso19111/identify.rs	identify_by_code	ProjModel.M8IdentifySmall.m8_identify_by_code	an answer has confidence 100 or 25
+src/iso19111/identify.rs	hardcoded_match	ProjModel.M8IdentifySmall.m8_hardcoded_match	an answer is EPSG 4326, 4267 or 4269, of the same name, with confidence 100
+src/iso19111/identify.rs	to_bound,to_bound_with,identify_proj_string	ProjModel.M8IdentifySmall.m8_to_bound	name of the source, hub and transformation given; a conversion gives no PROJ string
+src/iso19111/identify.rs	frames_match	ProjModel.M8IdentifySmall.m8_frames_match	exactly the five conditions: names, epochs, motion models, ellipsoids, meridians
+src/iso19111/identify.rs	identify_utm_zone	ProjModel.M8IdentifySmall.m8_identify_utm_zone	none for a factory of another authority than EPSG, or unless exactly one base was identified
+src/iso19111/identify.rs	CompoundCRS::identify_with,BoundCRS::identify_with,Crs::identify_with	ProjModel.M8IdentifySmall.m8_identify_without_database	without a factory, no answer for a compound or a bound CRS; never one for an engineering CRS
+src/iso19111/crs_ops.rs	relabel_linear	ProjModel.M8UnitsParams.m8_relabel_linear	a changed parameter was a length and keeps its name and code; without a length, none
+src/iso19111/crs_ops.rs	Conversion::alter_parameters_linear_unit,ProjectedCRS::alter_parameters_linear_unit	ProjModel.M8UnitsParams.m8_alter_parameters	a conversion without a length is unchanged; the projected CRS keeps base, axes and name, and loses its identifiers
+src/iso19111/crs_ops.rs	Crs::alter_cs_linear_unit	ProjModel.M8UnitsParams.m8_alter_linear	2-axis geographic unchanged; bound keeps hub and transformation; projected and vertical change only axes and identifiers
+src/iso19111/crs_ops.rs	BoundCRS::base_crs_with_canonical_bound_crs	ProjModel.M8UnitsParams.m8_canonical_bound	geographic source: the bound CRS is recorded, all the rest stays
+src/iso19111/select.rs	base_to_crs,geodetic_to_crs	ProjModel.M8UnitsParams.m8_base_to_crs	vertical and geocentric CRS: no operation, no error
+src/iso19111/select.rs	geocentric_to_lon_lat	ProjModel.M8UnitsParams.m8_geocentric_to_lon_lat	a CRS that is not geodetic is refused with a message
+src/iso19111/select.rs	missing_grid_message	ProjModel.M8UnitsParams.m8_missing_grid_message	all grids available: only the sentence on the operation
+src/iso19111/select.rs	export_operation	ProjModel.M8UnitsParams.m8_export_operation	a conversion without source CRS, that is not an axis reversal, is refused with its name
+src/iso19111/select.rs	CoordinateOperation::is_proj_instantiable,CoordinateOperation::grids_needed,CoordinateOperation::grids_needed_at	ProjModel.M8UnitsParams.m8_not_instantiable	no PROJ string: not instantiable; grids_needed is grids_needed_at with an empty endpoint
+src/iso19111/compound.rs	compound_point_motion	ProjModel.M8Gates.m8_compound_point_motion	not two compound CRS, or no two different epochs: no candidate
+src/iso19111/compound.rs	geog_to_compound	ProjModel.M8Gates.m8_geog_to_compound	target not compound or source not geographic: no candidate
+src/iso19111/compound.rs	vertical_pivot	ProjModel.M8Gates.m8_vertical_pivot	not two vertical CRS, or already inside this search: no candidate
+src/iso19111/compound.rs	nad83_csrs_v7_epoch_hack	ProjModel.M8Gates.m8_nad83_hack	source not geographic or an epoch missing: does not apply
+src/iso19111/geodetic_ops.rs	spherical_planetocentric_operations	ProjModel.M8Gates.m8_spherical	source not spherical: no candidate
+src/iso19111/compound.rs	vertical_geog_fallback	ProjModel.M8Gates.m8_vertical_geog_fallback	no vertical CRS on either side: no candidate
+src/iso19111/compound.rs	vertical_to_vertical	ProjModel.M8Gates.m8_vertical_to_vertical	a result implies two vertical CRS; same datum: a conversion between them; other datum: a transformation
+src/iso19111/compound.rs	compound_to_compound	ProjModel.M8Gates2.m8_compound_to_compound	not two compound CRS with as many components: no candidate
+src/iso19111/compound.rs	compound_to_geog3d,bound_compound_to_geog3d	ProjModel.M8Gates2.m8_compound_to_geog3d	source not a compound of two components, or target not geographic: no candidate
+src/iso19111/compound.rs	bound_horizontal_and_vertical_to_other_datum	ProjModel.M8Gates2.m8_bound_both	source not a compound of two components: does not apply
+src/iso19111/compound.rs	geog_to_vertical_alternative,geog_to_vertical_intermediate	ProjModel.M8Gates2.m8_geog_to_vertical	no geographic CRS, no vertical CRS, or no vertical datum: no candidate
+src/iso19111/compound.rs	geoid_vertical	ProjModel.M8Gates2.m8_geoid_vertical	no vertical CRS, or no geographic CRS, among the two: no candidate
+src/iso19111/compound.rs	interpolation_geographic,interpolation_geographic_2d	ProjModel.M8Gates2.m8_interpolation	none for a conversion
+src/iso19111/geodetic_ops.rs	geographic_to_geographic	ProjModel.M8Gates2.m8_geographic_to_geographic	no offset between the prime meridians: no candidate
+src/iso19111/compound.rs	proj_based_horiz_vertical	ProjModel.M8Gates2.m8_proj_based_horiz_vertical	a result has the two ends; a null horizontal step is left out of the name
+src/iso19111/compound.rs	combine	ProjModel.M8Steps.m8_combine	target not geographic: none
+src/iso19111/compound.rs	horizontal_null_vertical	ProjModel.M8Steps.m8_horizontal_null_vertical	a result has the two ends and the two names joined
+src/iso19111/compound.rs	proj_based_horiz_vertical_horiz	ProjModel.M8Steps.m8_horiz_vertical_horiz	a result has the two ends and records the three operations and the interpolation CRS
+src/iso19111/compound.rs	update_step_end	ProjModel.M8Steps.m8_update_step_end	the direction stays; a step whose two ends are unknown is unchanged
+src/iso19111/select.rs	export	ProjModel.M8Steps.m8_export	not a conversion: the result does not depend on the CRS asked for
+src/iso19111/compound.rs	get_accuracy_of_steps	ProjModel.M8Loops.m8_get_accuracy_of_steps	over the reals, fewer than 1000000 operations: -1 or not negative
+src/iso19111/identify.rs	search_by_datum_code	ProjModel.M8Loops.m8_search_by_datum_code	keeps the answers given; each new one has confidence 70
+src/iso19111/identify.rs	search_by_ellipsoid	ProjModel.M8Loops.m8_search_by_ellipsoid	keeps the answers given; each new one has confidence 60
+src/iso19111/identify.rs	search_by_datum_or_ellipsoid	ProjModel.M8Loops.m8_search_by_datum_or_ellipsoid	keeps the answers given; each new one has confidence 70 or 60; none without a datum
+src/iso19111/identify.rs	sort_hits	ProjModel.M8Last.m8_sort_hits	a permutation of the answers, the confidence never goes up along the list
+src/iso19111/crs_ops.rs	BoundCRS::from_towgs84	ProjModel.M8Last.m8_from_towgs84_count	other than 3 or 7 values: refused
+src/iso19111/crs_ops.rs	BoundCRS::from_towgs84	ProjModel.M8Last.m8_from_towgs84	geographic CRS, 3 or 7 values: the CRS is kept whole, the hub is EPSG:4326, the parameters are the Helmert ones
+src/iso19111/geodetic_ops.rs	geographic_geocentric_conversion	ProjModel.M8Last.m8_geographic_geocentric	a result links the two CRS given
+src/iso19111/identify.rs	Crs::is_equivalent_to_db	ProjModel.M8Last.m8_equivalent_db	compound CRS of other sizes: false; projected against vertical: as without the database
+src/iso19111/compound.rs	horiz_vertical_horiz_checked	ProjModel.M8Last.m8_horiz_checked	two horizontal steps that are not null, no common extent, context that asks for one: none
+src/iso19111/compound.rs	through_crs	ProjModel.M8Small.m8_through_crs	no way from the source to the third CRS (and no error): the list given is unchanged
+src/iso19111/geodetic_ops.rs	geodetic_operations	ProjModel.M8Small.m8_geodetic_operations	source neither geographic nor geocentric: no candidate; geocentric to geographic, one datum: a result is exactly one conversion between them
+src/iso19111/identify.rs	effective_operation	ProjModel.M8Small.m8_effective_operation	the operation of the step, inverted when the step is reversed
+src/iso19111/identify.rs	geodetic_equivalent_with_database	ProjModel.M8Small.m8_geodetic_equivalent	left CRS not geographic: the database does not matter
+src/iso19111/select.rs	grid_serves	ProjModel.M8Small.m8_grid_serves	a name with a leading @ is always accepted
+src/iso19111/select.rs	FacadeRequest::default_options	ProjModel.M8Small.m8_default_options	warn, any authority, no epoch
+src/iso19111/crs_ops.rs	anchor_of_geodetic	ProjModel.M8Small.m8_anchor	the datum, then the ensemble
+src/iso19111/compound.rs	model_operations	ProjModel.M8Small.m8_model_operations	no identifier, name not beginning with PROJ: looked for by name in the registry
+src/iso19111/compound.rs	interpolation_legs	ProjModel.M8Small.m8_interpolation_legs	no operation of the second leg is a GeoTIFF shift
+src/iso19111/select.rs	grid_descriptions	ProjModel.M8Grids.m8_grid_descriptions	each grid described was asked for, and none is described twice
+src/iso19111/identify.rs	add_projected_candidate	ProjModel.M8Grids.m8_add_projected_candidate	the candidate goes last with the confidence returned, after the earlier answers or alone
+src/iso19111/compound.rs	two_steps	ProjModel.M8Grids.m8_two_steps	unchanged answers and mark, or a mark that improves on the one given
+src/iso19111/geodetic_ops.rs	geographic_geocentric_different_datum	ProjModel.M8Rest.m8_geographic_geocentric_reverse	source not geocentric: the operations of the other direction, each inverted, in the same order
+src/iso19111/compound.rs	compute_metadata_unchecked	ProjModel.M8Rest.m8_metadata_one	one operation comes back as it is
+src/iso19111/crs_ops.rs	Crs::promote_to_3d_as	ProjModel.M8Rest.m8_promote_as	a vertical and a compound CRS are unchanged
+src/iso19111/compound.rs	geoid_vertical_non_metre_geographic	ProjModel.M8Rest.m8_geoid_non_metre	no operation in metres: no candidate
+src/iso19111/geodetic_ops.rs	geocentric_translation	ProjModel.M8Rest.m8_geocentric_translation	a result between two CRS of one datum has accuracy 0

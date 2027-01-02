@@ -8,6 +8,8 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
+use crate::projmath::aasin;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 fn step<K: Kernel + 'static>(frame: &Frame, kernel: K) -> Box<dyn crate::engine::Step> {
@@ -40,6 +42,7 @@ impl Kernel for Sconic {
         let rho = match self.kind {
             ConicKind::Murd2 => self.rho_c + (self.sig - phi).tan(),
             ConicKind::Pconic => self.c2 * (self.c1 - (phi - self.sig).tan()),
+            ConicKind::Tissot => tissot_radius(self.n, self.rho_c, phi)?,
             _ => self.rho_c - phi,
         };
         lam *= self.n;
@@ -58,9 +61,24 @@ impl Kernel for Sconic {
         let phi = match self.kind {
             ConicKind::Pconic => (self.c1 - rho / self.c2).atan() + self.sig,
             ConicKind::Murd2 => self.sig - (rho - self.rho_c).atan(),
+            ConicKind::Tissot => {
+                let sine = 0.5 * (self.rho_c - self.n * rho * rho);
+                aasin(sine).map_err(|()| TransformError::OutsideDomain)?
+            }
             _ => self.rho_c - rho,
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
+    }
+}
+
+/// Radius of a parallel on Tissot's equal-area conic, `sqrt((rho_c - 2 sin phi) / n)`, with the
+/// sign of the cone constant.
+fn tissot_radius(n: f64, rho_c: f64, phi: f64) -> Result<f64, TransformError> {
+    let square = (rho_c - 2.0 * phi.sin()) / n;
+    if square >= 0.0 {
+        Ok(square.sqrt().copysign(n))
+    } else {
+        Err(TransformError::OutsideDomain)
     }
 }
 
@@ -87,7 +105,8 @@ fn sconic(frame: &Frame, params: &Params, kind: ConicKind) -> Result<Sconic, Cre
             let n = sig.sin();
             let cs = del.cos();
             let rho_c = n / cs + cs / n;
-            let rho_0 = ((rho_c - 2.0 * phi0.sin()) / n).sqrt();
+            let rho_0 =
+                tissot_radius(n, rho_c, phi0).map_err(|_| CreateError::IllegalValue("lat_0"))?;
             (n, rho_c, rho_0, 0.0, 0.0)
         }
         ConicKind::Murd1 => {
@@ -151,6 +170,54 @@ fn aitoff_forward(lam: f64, phi: f64) -> (f64, f64) {
     (2.0 * cos_phi * sin_half_lam * scale, sin_phi * scale)
 }
 
+const EPSILON: f64 = 1e-12;
+
+/// Up to 11 steps of Newton's method towards the point that Winkel Tripel draws at `(x, y)`.
+fn wintri_newton(
+    cosphi1: f64,
+    x: f64,
+    y: f64,
+    mut lam: f64,
+    mut phi: f64,
+) -> Result<(f64, f64), TransformError> {
+    for _iter in 0..11 {
+        let sl = (lam * 0.5).sin();
+        let cl = (lam * 0.5).cos();
+        let sp = phi.sin();
+        let cp = phi.cos();
+        let mut d = cp * cl;
+        let c = 1.0 - d * d;
+        let denom = c.powf(1.5);
+        if denom == 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
+        d = d.acos() / denom;
+        let mut f1 = 2.0 * d * c * cp * sl;
+        let mut f2 = d * c * sp;
+        let mut f1p = 2.0 * (sl * cl * sp * cp / c - d * sp * sl);
+        let mut f1l = cp * cp * sl * sl / c + d * cp * cl * sp * sp;
+        let mut f2p = sp * sp * cl / c + d * sl * sl * cp;
+        let mut f2l = 0.5 * (sp * cp * sl / c - d * sp * cp * cp * sl * cl);
+        f1 = 0.5 * (f1 + lam * cosphi1);
+        f2 = 0.5 * (f2 + phi);
+        f1p *= 0.5;
+        f1l = 0.5 * (f1l + cosphi1);
+        f2p = 0.5 * (f2p + 1.0);
+        f2l *= 0.5;
+        f1 -= x;
+        f2 -= y;
+        let det = f1p * f2l - f2p * f1l;
+        let dl = ((f2 * f1p - f1 * f2p) / det) % PI;
+        let dp = (f1 * f2l - f2 * f1l) / det;
+        phi -= dp;
+        lam -= dl;
+        if dp.abs() <= EPSILON && dl.abs() <= EPSILON {
+            break;
+        }
+    }
+    Ok((lam, phi))
+}
+
 struct Aitoff {
     wintri: bool,
     cosphi1: f64,
@@ -182,7 +249,6 @@ impl Kernel for Aitoff {
             let lam = 2.0 * (half_x * sin_alpha).atan2(alpha * alpha.cos());
             return Ok((lam, phi));
         }
-        const EPSILON: f64 = 1e-12;
         if x.abs() < EPSILON && y.abs() < EPSILON {
             return Ok((0.0, 0.0));
         }
@@ -190,41 +256,7 @@ impl Kernel for Aitoff {
         let mut phi = y;
         let mut lam = x;
         for _round in 0..21 {
-            for _iter in 0..11 {
-                let sl = (lam * 0.5).sin();
-                let cl = (lam * 0.5).cos();
-                let sp = phi.sin();
-                let cp = phi.cos();
-                let mut d = cp * cl;
-                let c = 1.0 - d * d;
-                let denom = c.powf(1.5);
-                if denom == 0.0 {
-                    return Err(TransformError::OutsideDomain);
-                }
-                d = d.acos() / denom;
-                let mut f1 = 2.0 * d * c * cp * sl;
-                let mut f2 = d * c * sp;
-                let mut f1p = 2.0 * (sl * cl * sp * cp / c - d * sp * sl);
-                let mut f1l = cp * cp * sl * sl / c + d * cp * cl * sp * sp;
-                let mut f2p = sp * sp * cl / c + d * sl * sl * cp;
-                let mut f2l = 0.5 * (sp * cp * sl / c - d * sp * cp * cp * sl * cl);
-                f1 = 0.5 * (f1 + lam * cosphi1);
-                f2 = 0.5 * (f2 + phi);
-                f1p *= 0.5;
-                f1l = 0.5 * (f1l + cosphi1);
-                f2p = 0.5 * (f2p + 1.0);
-                f2l *= 0.5;
-                f1 -= x;
-                f2 -= y;
-                let det = f1p * f2l - f2p * f1l;
-                let dl = ((f2 * f1p - f1 * f2p) / det) % PI;
-                let dp = (f1 * f2l - f2 * f1l) / det;
-                phi -= dp;
-                lam -= dl;
-                if dp.abs() <= EPSILON && dl.abs() <= EPSILON {
-                    break;
-                }
-            }
+            (lam, phi) = wintri_newton(cosphi1, x, y, lam, phi)?;
             if phi > FRAC_PI_2 {
                 phi -= 2.0 * (phi - FRAC_PI_2);
             }
@@ -238,7 +270,7 @@ impl Kernel for Aitoff {
                 break;
             }
         }
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -300,3 +332,7 @@ pub(crate) fn build(
     };
     Ok(Some(step(frame, sconic(frame, params, kind)?)))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sphere3.rs"]
+mod kani_proofs;

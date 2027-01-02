@@ -1,12 +1,10 @@
 //! Space Oblique Mercator, including the MISR and Landsat specializations.
 //!
-//! PROJ overwrites `lam0` with the ascending longitude. The kernel receives
-//! longitude already reduced by `lon_0`, so it applies the remaining shift
-//! `asc_lon - lon_0`.
+//! PROJ overwrites `lam0` with the ascending longitude.
 
 #![allow(
     clippy::pedantic,
-    reason = "the series and the iteration follow som.cpp, including its exit tests"
+    reason = "the series and the iteration follow som.cpp"
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
@@ -14,13 +12,14 @@ use crate::projmath::aasin;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 const TOL: f64 = 1e-7;
+/// Two places of the map closer than this, in units of the semi-major axis, are the same.
+const SAME_POINT: f64 = 1e-5;
 const DEG: f64 = 0.017_453_292_519_943_296;
 const TWOPI: f64 = 6.283_185_307_179_586_476_93;
 const PI_HALFPI: f64 = 4.712_388_980_384_689_857_69;
 const TWOPI_HALFPI: f64 = 7.853_981_633_974_483_096_16;
 
 struct Som {
-    shift: f64,
     a2: f64,
     a4: f64,
     b: f64,
@@ -80,7 +79,7 @@ fn seraz0(
 }
 
 impl Som {
-    fn new(asc: f64, alf: f64, p22: f64, rlm: f64, frame: &Frame) -> Self {
+    fn new(alf: f64, p22: f64, rlm: f64, frame: &Frame) -> Self {
         let mut ca = alf.cos();
         if ca.abs() < 1e-9 {
             ca = 1e-9;
@@ -117,7 +116,6 @@ impl Som {
         }
         seraz0(&mut series, 90.0, 1.0, p22, sa, ca, t, w, q, xj);
         Self {
-            shift: asc - frame.lam0,
             a2: series.a2 / 30.0,
             a4: series.a4 / 60.0,
             b: series.b / 30.0,
@@ -138,60 +136,9 @@ impl Som {
             rone_es,
         }
     }
-}
 
-impl Kernel for Som {
-    fn forward(&self, lam: f64, mut phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = lam - self.shift;
-        if phi > FRAC_PI_2 {
-            phi = FRAC_PI_2;
-        } else if phi < -FRAC_PI_2 {
-            phi = -FRAC_PI_2;
-        }
-        let mut lampp = if phi >= 0.0 { FRAC_PI_2 } else { PI_HALFPI };
-        let tanphi = phi.tan();
-        let mut lamt;
-        let mut lamdp;
-        let mut l;
-        let mut nn = 0;
-        loop {
-            let lamtp = lam + self.p22 * lampp;
-            let cl = lamtp.cos();
-            let fac = if cl < 0.0 {
-                lampp + lampp.sin() * FRAC_PI_2
-            } else {
-                lampp - lampp.sin() * FRAC_PI_2
-            };
-            let mut sav = lampp;
-            l = 50;
-            loop {
-                lamt = lam + self.p22 * sav;
-                let c = lamt.cos();
-                let lamt_sin = if c.abs() < TOL { lamt - TOL } else { lamt };
-                let xlam = (self.one_es * tanphi * self.sa + lamt_sin.sin() * self.ca) / c;
-                lamdp = xlam.atan() + fac;
-                if (sav.abs() - lamdp.abs()).abs() < TOL {
-                    break;
-                }
-                sav = lamdp;
-                l -= 1;
-                if l < 0 {
-                    break;
-                }
-            }
-            nn += 1;
-            if l == 0 || nn >= 3 || (lamdp > self.rlm && lamdp < self.rlm2) {
-                break;
-            }
-            if lamdp <= self.rlm {
-                lampp = TWOPI_HALFPI;
-            } else if lamdp >= self.rlm2 {
-                lampp = FRAC_PI_2;
-            }
-        }
-        if l == 0 {
-            return Err(TransformError::OutsideDomain);
-        }
+    /// The map place of latitude `phi`, `lamt` from the node of the orbit, seen at the transformed longitude `lamdp`.
+    fn place(&self, phi: f64, lamt: f64, lamdp: f64) -> Result<(f64, f64), TransformError> {
         let sp = phi.sin();
         let phidp = aasin(
             (self.one_es * self.ca * sp - self.sa * phi.cos() * lamt.sin())
@@ -211,11 +158,73 @@ impl Kernel for Som {
         let y = self.c1 * sd + self.c3 * (lamdp * 3.0).sin() + tanph * self.xj / d;
         Ok((x, y))
     }
+}
+
+impl Kernel for Som {
+    fn forward(&self, lam: f64, mut phi: f64) -> Result<(f64, f64), TransformError> {
+        if phi > FRAC_PI_2 {
+            phi = FRAC_PI_2;
+        } else if phi < -FRAC_PI_2 {
+            phi = -FRAC_PI_2;
+        }
+        let mut lampp = if phi >= 0.0 { FRAC_PI_2 } else { PI_HALFPI };
+        let tanphi = phi.tan();
+        // verus-mirror:start som_forward_loops
+        let mut lamt;
+        let mut lamdp;
+        let mut converged;
+        let mut nn = 0;
+        loop {
+            let lamtp = lam + self.p22 * lampp;
+            let cl = lamtp.cos();
+            let fac = if cl < 0.0 {
+                lampp + lampp.sin() * FRAC_PI_2
+            } else {
+                lampp - lampp.sin() * FRAC_PI_2
+            };
+            let mut sav = lampp;
+            converged = false;
+            let mut left = 51;
+            loop {
+                lamt = lam + self.p22 * sav;
+                let c = lamt.cos();
+                let lamt_sin = if c.abs() < TOL { lamt - TOL } else { lamt };
+                let xlam = (self.one_es * tanphi * self.sa + lamt_sin.sin() * self.ca) / c;
+                lamdp = xlam.atan() + fac;
+                if (sav.abs() - lamdp.abs()).abs() < TOL {
+                    converged = true;
+                    break;
+                }
+                sav = lamdp;
+                left -= 1;
+                if left == 0 {
+                    break;
+                }
+            }
+            nn += 1;
+            if !converged || nn >= 3 || (lamdp > self.rlm && lamdp < self.rlm2) {
+                break;
+            }
+            if lamdp <= self.rlm {
+                lampp = TWOPI_HALFPI;
+            } else if lamdp >= self.rlm2 {
+                lampp = FRAC_PI_2;
+            }
+        }
+        // verus-mirror:end som_forward_loops
+        if !converged {
+            return Err(TransformError::OutsideDomain);
+        }
+        self.place(phi, lamt, lamdp)
+    }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        // verus-mirror:start som_inverse_loop
         let mut lamdp = x / self.b;
         let mut s;
         let mut nn = 50;
+        #[cfg_attr(kani, kani::loop_invariant(0 < nn && nn <= 50))]
+        #[cfg_attr(kani, kani::loop_decreases(nn))]
         loop {
             let sav = lamdp;
             let sd = lamdp.sin();
@@ -234,6 +243,7 @@ impl Kernel for Som {
                 break;
             }
         }
+        // verus-mirror:end som_inverse_loop
         let sl = lamdp.sin();
         let fac = ((1.0 + s * s / self.xj / self.xj).sqrt()
             * (y - self.c1 * sl - self.c3 * (lamdp * 3.0).sin()))
@@ -257,13 +267,23 @@ impl Kernel for Som {
         let sign = if lamt >= 0.0 { 1.0 } else { -1.0 };
         let scl = if lamdp.cos() >= 0.0 { 1.0 } else { -1.0 };
         lamt -= FRAC_PI_2 * (1.0 - scl) * sign;
-        let lam = lamt - self.p22 * lamdp + self.shift;
+        let lam = lamt - self.p22 * lamdp;
         let phi = if self.sa.abs() < TOL {
             aasin(spp / (self.one_es * self.one_es + self.es * sppsq).sqrt())
                 .map_err(|()| TransformError::OutsideDomain)?
         } else {
             ((lamdp.tan() * lamt.cos() - self.ca * lamt.sin()) / (self.one_es * self.sa)).atan()
         };
+        // Far from the track the iteration can settle on a point of another place of the map. Before the start of the
+        // track and after its end, the forward draws the point one revolution away.
+        let (back_x, back_y) = if lamdp > self.rlm && lamdp < self.rlm2 {
+            self.forward(lam, phi)?
+        } else {
+            self.place(phi, lamt, lamdp)?
+        };
+        if (back_x - x).hypot(back_y - y) > SAME_POINT {
+            return Err(TransformError::OutsideDomain);
+        }
         Ok((lam, phi))
     }
 }
@@ -345,8 +365,13 @@ pub(crate) fn build(
         }
         _ => return Ok(None),
     };
-    Ok(Some(classic_step(
-        frame,
-        Som::new(asc, alf, p22, rlm, frame),
-    )))
+    let placed = Frame {
+        lam0: asc,
+        ..frame.clone()
+    };
+    Ok(Some(classic_step(&placed, Som::new(alf, p22, rlm, frame))))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_som.rs"]
+mod kani_proofs;

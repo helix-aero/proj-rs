@@ -43,7 +43,7 @@ fn operation_vertical_perspective_export_no_topocentric_height_and_false_easting
             .expect("nsper");
     assert_eq!(
         conv.export_to_proj_string().expect("PROJ"),
-        "+proj=nsper +lat_0=1 +lon_0=2 +h=4 +x_0=0 +y_0=0"
+        "+proj=nsper +ellipsoidal +lat_0=1 +lon_0=2 +h=4 +x_0=0 +y_0=0"
     );
     // False easting and false northing are not exported when they are 0.
     let wkt = conv

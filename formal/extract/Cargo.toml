@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "proj-formal-extract"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "AGPL-3.0-only"
+description = "Translates the numeric Rust code of proj-rs to Lean 4 (formal/README.md)."
+
+[dependencies]
+syn = { version = "2.0.117", features = ["full", "extra-traits", "visit", "visit-mut"] }
+quote = "1"
+proc-macro2 = { version = "1", features = ["span-locations"] }

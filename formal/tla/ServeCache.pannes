@@ -1,0 +1,3 @@
+ClearMap | SeesGrid | a download does not empty the map
+ClearLast | SeesGrid | the map is emptied before the grid is installed
+Generation | SeesGrid | a transformer built before the download is inserted after the clear

@@ -422,6 +422,10 @@ fn clenshaw_complex(
     (r * hr - i * hi, r * hi + i * hr)
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/tmerc.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -55,6 +55,8 @@ pub(crate) use plan::{Affine, StackOp};
 mod nkg;
 
 // `+towgs84`, `+nadgrids`, `+geoidgrids`, and `+axis` around a classic step.
+#[path = "projections/framed.rs"]
+mod framed;
 #[path = "projections/legacy.rs"]
 mod legacy;
 
@@ -375,6 +377,7 @@ impl Params {
 
     /// Append a token to the list, at the end, as PROJ's expansions do. A hidden token is
     /// listed but not read. Returns its position.
+    // verus-mirror:start engine_params_append
     fn append(&mut self, text: &str, visible: bool) -> usize {
         let (key, value) = match text.split_once('=') {
             Some((key, value)) => (key, Some(value.to_owned())),
@@ -383,6 +386,7 @@ impl Params {
         self.items.push(Item::new(key, value, text, visible));
         self.items.len() - 1
     }
+    // verus-mirror:end engine_params_append
 
     /// Drop every token of `key`: the `init` that an expansion replaces.
     fn remove(&mut self, key: &str) {
@@ -427,22 +431,55 @@ impl Params {
         self.read(key).is_some()
     }
 
-    /// Raw text after `=`.
+    /// A boolean key, PROJ's `pj_param` type `b`: true for `+key`, `+key=T` and `+key=t`, false when it
+    /// is absent and for any other value.
     #[must_use]
-    pub(crate) fn text(&self, key: &str) -> Option<&str> {
-        self.read(key).and_then(|item| item.value.as_deref())
+    pub(crate) fn is_on(&self, key: &str) -> bool {
+        self.switch(key).unwrap_or(false)
     }
 
-    /// Numeric parameter, underscores allowed.
+    /// [`Self::is_on`] where PROJ refuses the operation when the value is neither `T` nor `F`: its
+    /// `errno` is still set at the end of the creation.
     ///
     /// # Errors
     ///
-    /// [`CreateError::IllegalValue`] when the text is not a number.
+    /// [`CreateError::Rejected`] with `PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE`.
+    pub(crate) fn switch(&self, key: &str) -> Result<bool, CreateError> {
+        let Some(item) = self.read(key) else {
+            return Ok(false);
+        };
+        match item.value.as_deref().unwrap_or("").as_bytes().first() {
+            None | Some(b'T' | b't') => Ok(true),
+            Some(b'F' | b'f') => Ok(false),
+            Some(_) => Err(CreateError::rejected(
+                crate::errno::PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE,
+                "",
+            )),
+        }
+    }
+
+    /// Raw text after `=`, empty for a key without a value (`pj_param` type `s`).
+    #[must_use]
+    pub(crate) fn text(&self, key: &str) -> Option<&str> {
+        self.read(key)
+            .map(|item| item.value.as_deref().unwrap_or(""))
+    }
+
+    /// Numeric parameter. A key without a value is 0 (`pj_atof`).
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::IllegalValue`] when the text is not a number. PROJ reads the number the text
+    /// begins with, or 0: `1_000` is 1 there.
     pub(crate) fn number(&self, key: &str) -> Result<Option<f64>, CreateError> {
         let Some(text) = self.text(key) else {
             return Ok(None);
         };
+        if text.is_empty() {
+            return Ok(Some(0.0));
+        }
         proj_number(text)
+            .filter(|value| value.is_finite() && !text.contains('_'))
             .map(Some)
             .ok_or(CreateError::IllegalValue(leak_key(key)))
     }
@@ -457,15 +494,17 @@ impl Params {
             return Ok(None);
         };
         let text = text.trim();
-        // PROJ `r` suffix: the number is already in radians.
-        if let Some(stem) = text.strip_suffix(['r', 'R']) {
-            return proj_number(stem.trim())
-                .map(Some)
-                .ok_or(CreateError::IllegalValue(leak_key(key)));
+        if text.is_empty() {
+            return Ok(Some(0.0));
         }
-        parse_dms_degrees(text)
-            .map(|deg| Some(deg.to_radians()))
-            .ok_or(CreateError::IllegalValue(leak_key(key)))
+        let (value, end) = crate::dms::dmstor_with_end(text.as_bytes());
+        // PROJ ignores what follows the angle. Here only these marks of minutes may.
+        let rest = text.as_bytes().get(end..).unwrap_or_default();
+        if matches!(rest, b"" | b"m" | b"M" | b"mn" | b"r") && value.is_finite() {
+            Ok(Some(value))
+        } else {
+            Err(CreateError::IllegalValue(leak_key(key)))
+        }
     }
 
     /// Integer parameter.
@@ -477,10 +516,8 @@ impl Params {
         let Some(text) = self.text(key) else {
             return Ok(None);
         };
-        if !text
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || byte == b'+' || byte == b'-')
-        {
+        // `pj_param` type `i` takes digits only: a sign is refused too.
+        if !text.bytes().all(|byte| byte.is_ascii_digit()) {
             return Err(CreateError::IllegalValue(leak_key(key)));
         }
         let Some(value) = self.number(key)? else {
@@ -564,10 +601,24 @@ pub(crate) struct Frame {
     pub from_greenwich: f64,
     /// Longitude wrap centre, radians. `None` keeps the principal range.
     pub lon_wrap: Option<f64>,
+    pub prepare: Prepare,
+}
+
+/// `skip_fwd_prepare` and `skip_inv_prepare`: `unitconvert` sets them, and `skip_prep_fin`
+/// (`create.cpp`) on each step that emulates `cs2cs` around another one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Prepare {
+    Run,
+    Skip,
 }
 
 impl Frame {
     fn from_params(params: &Params) -> Result<Self, CreateError> {
+        if let Some(axis) = params.text("axis") {
+            if axis.len() != 3 || !axis.bytes().all(|letter| b"ewnsud".contains(&letter)) {
+                return Err(CreateError::illegal("Invalid value for axis"));
+            }
+        }
         let earth = earth_from_params(params)?;
         let lam0 = params.radians("lon_0")?.unwrap_or(0.0);
         let phi0 = params.radians("lat_0")?.unwrap_or(0.0);
@@ -592,7 +643,7 @@ impl Frame {
             (to_meter, 1.0 / to_meter)
         };
         let from_greenwich = prime_meridian(params)?;
-        let earth = spherify(params, earth, phi0)?;
+        let earth = spherify(params, earth)?;
         let factor_es =
             if crate::projections::forces_sphere_factors(params.text("proj").unwrap_or("")) {
                 0.0
@@ -623,43 +674,83 @@ impl Frame {
             fr_meter: 1.0 / to_meter,
             vto_meter,
             vfr_meter,
-            over: params.flag("over"),
-            geoc: params.flag("geoc"),
+            over: params.is_on("over"),
+            // `pj_geocentric_latitude` looks at `P->es`, which some setups set to 0.
+            geoc: params.is_on("geoc") && factor_es != 0.0,
             from_greenwich,
             lon_wrap,
+            prepare: Prepare::Run,
         })
     }
 }
 
+/// The operations that need no ellipsoid (`need_ellps` of `proj_internal.h`).
+const WITHOUT_ELLIPSOID: &[&str] = &[
+    "affine",
+    "axisswap",
+    "geocent",
+    "geogoffset",
+    "gridshift",
+    "helmert",
+    "hgridshift",
+    "molobadekas",
+    "noop",
+    "pipeline",
+    "pop",
+    "push",
+    "set",
+    "unitconvert",
+    "vgridshift",
+    "xyzgridshift",
+];
+
+/// The ellipsoid of `pj_init`: that of `pj_ellipsoid`, or the WGS84 one for an operation that needs
+/// none and has no size.
 fn earth_from_params(params: &Params) -> Result<Ellipsoid, CreateError> {
-    // `pj_ellipsoid` reads `R` before `ellps`, and does not read `ellps` when `R` is there.
-    let ellps = if params.flag("R") {
-        None
-    } else {
-        params.text("ellps")
-    };
-    let mut earth = if let Some(name) = ellps {
-        named_ellipsoid(name)?
-    } else if !has_size(params) {
-        Ellipsoid::grs80()
-    } else {
-        Ellipsoid::try_from_a_es(6_378_137.0, 0.0).expect("unit sphere axes are valid")
-    };
+    let earth = given_ellipsoid(params);
+    let name = params.text("proj").unwrap_or("");
+    if earth.is_err() && WITHOUT_ELLIPSOID.contains(&name) && !has_size(params) {
+        let f = 1.0 / 298.257_223_563;
+        return Ellipsoid::try_from_a_es(6_378_137.0, f * (2.0 - f)).map_err(ell_err);
+    }
+    earth
+}
+
+/// Whether `pj_ellipsoid` leaves a size (`P->a != 0`), even when an error follows it.
+fn has_size(params: &Params) -> bool {
+    let given = |key: &str| matches!(params.number(key), Ok(Some(size)) if size != 0.0);
+    if params.flag("R") {
+        return given("R");
+    }
+    let named = params
+        .text("ellps")
+        .is_some_and(|name| named_ellipsoid(name).is_ok());
+    named || given("a")
+}
+
+/// `pj_ellipsoid`.
+fn given_ellipsoid(params: &Params) -> Result<Ellipsoid, CreateError> {
+    // `R` overrules everything, `ellps` included.
     if params.flag("R") {
         let radius = params.number("R")?.unwrap_or(0.0);
-        earth = Ellipsoid::try_from_a_es(radius, 0.0).map_err(ell_err)?;
-    } else if params.flag("a") {
-        let a = params.number("a")?.unwrap_or(0.0);
-        let es = shape_es(params, earth.es(), a)?;
-        earth = Ellipsoid::try_from_a_es(a, es).map_err(ell_err)?;
-    } else if has_shape(params) {
-        let es = shape_es(params, earth.es(), earth.a())?;
-        earth = Ellipsoid::try_from_a_es(earth.a(), es).map_err(ell_err)?;
+        return Ellipsoid::try_from_a_es(radius, 0.0).map_err(ell_err);
     }
-    if earth.a() <= 0.0 {
+    let named = if let Some(name) = params.text("ellps") {
+        named_ellipsoid(name)?
+    } else if !DEFAULTS_INHIBITED.iter().any(|key| params.flag(key)) {
+        Ellipsoid::grs80()
+    } else if params.flag("a") {
+        // A sphere, to which `a` gives a size.
+        Ellipsoid::try_from_a_es(1.0, 0.0).map_err(ell_err)?
+    } else {
+        return Err(CreateError::NoShape);
+    };
+    let a = params.number("a")?.unwrap_or(named.a());
+    if a.is_nan() || a <= 0.0 {
         return Err(CreateError::NoShape);
     }
-    Ok(earth)
+    let es = shape_es(params, named.es(), a)?;
+    Ellipsoid::try_from_a_es(a, es).map_err(ell_err)
 }
 
 fn shape_in_range(value: f64) -> bool {
@@ -672,21 +763,9 @@ fn shape_in_range(value: f64) -> bool {
     }
 }
 
-fn has_size(params: &Params) -> bool {
-    params.flag("R") || params.flag("a") || params.flag("ellps") || params.flag("b")
-}
-
-fn has_shape(params: &Params) -> bool {
-    params.flag("rf")
-        || params.flag("f")
-        || params.flag("es")
-        || params.flag("e")
-        || params.flag("b")
-}
-
 fn shape_es(params: &Params, previous_es: f64, previous_a: f64) -> Result<f64, CreateError> {
     if let Some(rf) = params.number("rf")? {
-        if rf <= 0.0 {
+        if rf <= 1.0 {
             return Err(CreateError::NoShape);
         }
         let f = 1.0 / rf;
@@ -733,7 +812,7 @@ fn ell_err(error: EllipsoidError) -> CreateError {
     }
 }
 
-fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, CreateError> {
+fn spherify(params: &Params, earth: Ellipsoid) -> Result<Ellipsoid, CreateError> {
     let es = earth.es();
     let a = earth.a();
     let b = earth.b();
@@ -747,11 +826,6 @@ fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, C
         (a * b).sqrt()
     } else if params.flag("R_h") {
         2.0 * a * b / (a + b)
-    } else if params.flag("R_C") {
-        // PROJ spherifies before it reads lat_0, so the conformal radius is
-        // taken at latitude 0 and equals the semi-minor axis.
-        let _ = phi0;
-        a * (1.0 - es).sqrt()
     } else if params.flag("R_lat_a") || params.flag("R_lat_g") {
         // `ellps_spherification` walks R_A, R_V, R_a, R_g, R_h, R_lat_a,
         // R_lat_g, R_C and keeps the first hit. R_lat_a wins over R_lat_g.
@@ -761,6 +835,10 @@ fn spherify(params: &Params, earth: Ellipsoid, phi0: f64) -> Result<Ellipsoid, C
             ("R_lat_g", LatitudeMean::Geometric)
         };
         latitude_radius(params, a, es, key, kind)?
+    } else if params.flag("R_C") {
+        // The geometric mean of the two radii of curvature at `lat_0`.
+        let sine = params.radians("lat_0")?.unwrap_or(0.0).sin();
+        a * (1.0 - es).sqrt() / (1.0 - es * sine * sine)
     } else {
         return Ok(earth);
     };
@@ -811,17 +889,14 @@ fn latitude_radius(
 }
 
 enum DatumShift {
-    /// Ellipsoid only. WGS84 and NAD83 stay this way: a zero `towgs84` on
-    /// GRS80 would otherwise run a cartesian conversion.
-    None,
     Towgs84(&'static str),
     Nadgrids(&'static str),
 }
 
 fn datum_record(name: &str) -> Option<(&'static str, DatumShift)> {
     Some(match name {
-        "WGS84" => ("WGS84", DatumShift::None),
-        "NAD83" | "GRS80" => ("GRS80", DatumShift::None),
+        "WGS84" => ("WGS84", DatumShift::Towgs84("0,0,0")),
+        "NAD83" => ("GRS80", DatumShift::Towgs84("0,0,0")),
         "GGRS87" => ("GRS80", DatumShift::Towgs84("-199.87,74.79,246.62")),
         "NAD27" => (
             "clrk66",
@@ -885,16 +960,12 @@ fn expand_datum(params: &mut Params) -> Result<(), CreateError> {
         let visible = !params.contains("ellps");
         params.append(&format!("ellps={ellps}"), visible);
         match shift {
-            // PROJ's table gives these datums `towgs84=0,0,0`: listed, and no shift applied.
-            DatumShift::None => {
-                params.append("towgs84=0,0,0", false);
-            }
             DatumShift::Towgs84(text) => {
-                let visible = !params.contains("towgs84") && !params.contains("nadgrids");
+                let visible = !params.contains("towgs84");
                 params.append(&format!("towgs84={text}"), visible);
             }
             DatumShift::Nadgrids(text) => {
-                let visible = !params.contains("nadgrids") && !params.contains("towgs84");
+                let visible = !params.contains("nadgrids");
                 params.append(&format!("nadgrids={text}"), visible);
             }
         }
@@ -903,14 +974,15 @@ fn expand_datum(params: &mut Params) -> Result<(), CreateError> {
     Ok(())
 }
 
+/// The keys that keep `ellps=GRS80` from being the default.
+const DEFAULTS_INHIBITED: &[&str] = &["no_defs", "datum", "ellps", "a", "b", "rf", "f", "e", "es"];
+
 /// `append_default_ellipsoid_to_paralist`: without `no_defs`, a datum, an ellipsoid or a shape,
 /// `ellps=GRS80` is appended, listed but not visible. `pj_ellipsoid` reads it, unless `R` is
 /// there to overrule it.
+// verus-mirror:start engine_default_ellipsoid
 fn append_default_ellipsoid(params: &mut Params) {
-    let given = ["no_defs", "datum", "ellps", "a", "b", "rf", "f", "e", "es"]
-        .iter()
-        .any(|key| params.flag(key));
-    if given {
+    if DEFAULTS_INHIBITED.iter().any(|key| params.flag(key)) {
         return;
     }
     let index = params.append("ellps=GRS80", false);
@@ -918,6 +990,7 @@ fn append_default_ellipsoid(params: &mut Params) {
         params.items[index].mark_used();
     }
 }
+// verus-mirror:end engine_default_ellipsoid
 
 fn named_ellipsoid(name: &str) -> Result<Ellipsoid, CreateError> {
     let Some((_, _, first, second, rf)) = PJ_ELLPS.iter().find(|(id, ..)| *id == name) else {
@@ -1015,14 +1088,12 @@ fn prime_meridian(params: &Params) -> Result<f64, CreateError> {
         ("oslo", "10d43'22.5\"E"),
         ("copenhagen", "12d34'40.35\"E"),
     ];
-    let text = MERIDIANS
-        .iter()
-        .find(|(id, _)| *id == name)
-        .map(|(_, def)| *def)
-        .unwrap_or(name);
-    parse_dms_degrees(text)
-        .map(|deg| deg.to_radians())
-        .ok_or_else(|| CreateError::illegal("Invalid value for pm"))
+    match MERIDIANS.iter().find(|(id, _)| *id == name) {
+        Some((_, text)) => parse_dms_degrees(text).map(f64::to_radians),
+        None if name.is_empty() => None,
+        None => params.radians("pm").ok().flatten(),
+    }
+    .ok_or_else(|| CreateError::illegal("Invalid value for pm"))
 }
 
 /// What a step reads or writes. Pipelines refuse to join different kinds.
@@ -1204,6 +1275,7 @@ pub(crate) trait Step: Send + Sync {
     /// # Panics
     ///
     /// Panics when the two slices differ in length.
+    // verus-mirror:start step_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -1215,12 +1287,14 @@ pub(crate) trait Step: Send + Sync {
             }
         }
     }
+    // verus-mirror:end step_forward_batch
 
     /// Inverse on a slice, in place. Same contract as [`Self::forward_batch`].
     ///
     /// # Panics
     ///
     /// Panics when the two slices differ in length.
+    // verus-mirror:start step_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -1232,6 +1306,7 @@ pub(crate) trait Step: Send + Sync {
             }
         }
     }
+    // verus-mirror:end step_inverse_batch
 }
 
 /// A built operation.
@@ -1244,6 +1319,7 @@ pub struct Operation {
     context: std::sync::Arc<Context>,
     /// What `proj -v` lists; shared, like the context.
     parameters: std::sync::Arc<[ParamUse]>,
+    reads_height: bool,
 }
 
 /// Whether creation refuses a key that no projection reads. PROJ accepts such a key.
@@ -1353,6 +1429,7 @@ impl Operation {
                 name: std::sync::Arc::from("pipeline"),
                 context: std::sync::Arc::new(Context::new()),
                 parameters: std::sync::Arc::from(Vec::new()),
+                reads_height: true,
             });
         }
         let mut params = Params::parse(definition)?;
@@ -1369,12 +1446,20 @@ impl Operation {
             });
         }
         if name == "pipeline" {
+            let pipeline = build_pipeline(definition, over, unknown)?;
+            let reads_height = pipeline.steps.iter().any(|step| reads_height(&step.name));
             return Ok(Self {
-                step: std::sync::Arc::from(build_pipeline(definition, over, unknown)?),
+                step: std::sync::Arc::from(pipeline),
                 name: std::sync::Arc::from("pipeline"),
                 context: std::sync::Arc::new(Context::new()),
                 parameters: std::sync::Arc::from(Vec::new()),
+                reads_height,
             });
+        }
+        if datum == DatumMode::Shift && has_word(definition, &["inv", "omit_fwd", "omit_inv"]) {
+            // `PROJStringParser` makes it the one step of a pipeline; `proj` ignores it.
+            let definition = format!("+proj=pipeline +step {definition}");
+            return Self::create_with(&definition, datum, over, unknown);
         }
         if over == ForceOver::Yes {
             params.append("over", true);
@@ -1394,14 +1479,35 @@ impl Operation {
         if name.is_empty() {
             return Err(CreateError::MissingArgument("proj"));
         }
-        let frame = Frame::from_params(&params)?;
+        let mut frame = Frame::from_params(&params)?;
+        if datum == DatumMode::Shift && params.flag("break_cs2cs_recursion") {
+            frame.prepare = Prepare::Skip;
+        }
         let step = finish_step(&name, &params, &frame, unknown)?;
         Ok(Self {
             step,
             name: std::sync::Arc::from(name.as_str()),
             context: std::sync::Arc::new(Context::new()),
             parameters: std::sync::Arc::from(params.listing()),
+            reads_height: reads_height(&name),
         })
+    }
+
+    /// An infinite longitude, latitude, easting or northing is no place. A missing height is
+    /// `HUGE_VAL` in PROJ, and passes through an operation that only changes units and axes.
+    fn refuse_no_place(&self, coord: Coord) -> Result<(), TransformError> {
+        refuse_infinite(Coord {
+            z: if self.reads_height { coord.z } else { 0.0 },
+            ..coord
+        })
+    }
+
+    fn refuse_no_places(&self, coords: &[Coord], failed: &mut [Option<TransformError>]) {
+        for (coord, failed) in coords.iter().zip(failed.iter_mut()) {
+            if failed.is_none() {
+                *failed = self.refuse_no_place(*coord).err();
+            }
+        }
     }
 
     /// The context of this operation, PROJ's `P->ctx`. A new operation holds the process
@@ -1428,6 +1534,7 @@ impl Operation {
     ///
     /// [`TransformError`] from the underlying step.
     pub fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        self.refuse_no_place(coord)?;
         self.step.forward(coord)
     }
 
@@ -1437,6 +1544,7 @@ impl Operation {
     ///
     /// [`TransformError`] from the underlying step.
     pub fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        self.refuse_no_place(coord)?;
         self.step.inverse(coord)
     }
 
@@ -1473,6 +1581,7 @@ impl Operation {
         coords: &mut [Coord],
         failed: &mut [Option<TransformError>],
     ) {
+        self.refuse_no_places(coords, failed);
         self.step.forward_batch(coords, failed);
     }
 
@@ -1482,7 +1591,15 @@ impl Operation {
         coords: &mut [Coord],
         failed: &mut [Option<TransformError>],
     ) {
+        self.refuse_no_places(coords, failed);
         self.step.inverse_batch(coords, failed);
+    }
+
+    /// Whether the inverse direction exists (`has_inverse` of `proj_pj_info`). No grid is read.
+    #[must_use]
+    pub fn has_inverse(&self) -> bool {
+        let probe = crate::network::with_inverse_probe(|| self.inverse(Coord::xy(0.0, 0.0)));
+        !matches!(probe, Err(TransformError::NoInverse))
     }
 
     /// Whether this direction reads longitude and latitude.
@@ -1589,12 +1706,20 @@ fn finish_step(
     frame: &Frame,
     unknown: UnknownKeys,
 ) -> Result<SharedStep, CreateError> {
-    let inner = build_step(name, params, frame)?;
+    let wrapped = legacy::applies(params, frame);
+    // The geocentric latitude is read before the datum shift, which the wrapper holds.
+    let geodetic = (wrapped && frame.geoc).then(|| Frame {
+        geoc: false,
+        ..frame.clone()
+    });
+    let inner_frame = geodetic.as_ref().unwrap_or(frame);
+    let inner = build_step(name, params, inner_frame)?;
     if unknown == UnknownKeys::Refuse {
         check_keys(name, params)?;
     }
-    if legacy::applies(name, params) {
-        legacy::wrap(inner, params, frame)
+    let inner = framed::wrap(name, inner, inner_frame);
+    if wrapped {
+        legacy::wrap(name, inner, params, frame)
     } else {
         Ok(inner)
     }
@@ -1613,18 +1738,26 @@ fn build_step(name: &str, params: &Params, frame: &Frame) -> Result<SharedStep, 
     Err(CreateError::UnknownProj(name.to_owned()))
 }
 
-fn check_keys(name: &str, params: &Params) -> Result<(), CreateError> {
-    let extra = catalogue()
+fn own_keys(name: &str) -> Option<&'static [&'static str]> {
+    catalogue()
         .iter()
         .find(|spec| spec.name == name)
         .map(|spec| spec.keys)
         .or_else(|| datum_ops::extra_keys(name))
-        .or_else(|| crate::projections::extra_keys(name));
-    let Some(extra) = extra else {
+        .or_else(|| crate::projections::extra_keys(name))
+}
+
+fn check_keys(name: &str, params: &Params) -> Result<(), CreateError> {
+    let Some(extra) = own_keys(name) else {
         return Ok(());
     };
+    let rotated = if name == "ob_tran" {
+        params.text("o_proj").and_then(own_keys).unwrap_or(&[])
+    } else {
+        &[]
+    };
     for key in params.keys() {
-        if GLOBAL_KEYS.contains(&key) || extra.contains(&key) {
+        if GLOBAL_KEYS.contains(&key) || extra.contains(&key) || rotated.contains(&key) {
             continue;
         }
         return Err(CreateError::UnknownParameter(key.to_owned()));
@@ -1680,6 +1813,7 @@ pub(crate) const GLOBAL_KEYS: &[&str] = &[
     "towgs84",
     "nadgrids",
     "geoidgrids",
+    "break_cs2cs_recursion",
 ];
 
 const CATALOGUE: &[Built] = &[
@@ -1820,7 +1954,14 @@ enum TmercAlgo {
 }
 
 fn tmerc_algo(params: &Params) -> Result<TmercAlgo, CreateError> {
-    if params.flag("approx") {
+    // Without `+algo`, `getAlgoFromParams` clears the error a bad `+approx` or `+south` left.
+    let approx = if params.flag("algo") {
+        params.switch("south")?;
+        params.switch("approx")?
+    } else {
+        params.is_on("approx")
+    };
+    if approx {
         return Ok(TmercAlgo::Evenden);
     }
     match params.text("algo") {
@@ -1984,17 +2125,19 @@ fn build_utm(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateErro
             .map_err(|_| invalid_zone())?
             .ok_or_else(invalid_zone)?,
         None => {
+            // verus-mirror:start engine_build_utm_zone
             let index = ((adjlon(frame.lam0) + PI) * 30.0 / PI).floor();
             (0..60_i32)
                 .rev()
                 .find(|&zone| f64::from(zone) <= index)
                 .unwrap_or(0)
                 + 1
+            // verus-mirror:end engine_build_utm_zone
         }
     };
     let zone = u32::try_from(zone).map_err(|_| invalid_zone())?;
     let zone = UtmZone::try_new(zone).map_err(|_| invalid_zone())?;
-    let hemisphere = if params.flag("south") {
+    let hemisphere = if params.is_on("south") {
         Hemisphere::South
     } else {
         Hemisphere::North
@@ -2160,6 +2303,13 @@ pub(crate) trait UnitForward: Send + Sync {
     ///
     /// [`TransformError::OutsideDomain`] when the point has no image.
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError>;
+
+    /// `P->inv`, the other way.
+    ///
+    /// # Errors
+    ///
+    /// [`TransformError::OutsideDomain`] or [`TransformError::NoInverse`].
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError>;
 }
 
 /// A projection as `pj_factors` sees it: its frame and its unit forward.
@@ -2212,6 +2362,10 @@ impl<K: Kernel + 'static> UnitForward for Classic<K> {
 
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         self.kernel.forward(lam, phi)
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        self.kernel.inverse(x, y)
     }
 }
 
@@ -2288,6 +2442,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let (lam, phi) = prepare_forward(&self.frame, coord.x, coord.y)?;
         let (x, y) = self.kernel.forward(lam, phi)?;
         Ok(Coord {
@@ -2307,6 +2462,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
                 t: coord.t,
             });
         }
+        refuse_infinite(coord)?;
         let x = (self.frame.to_meter * coord.x - self.frame.x0) * self.frame.earth.ra();
         let y = (self.frame.to_meter * coord.y - self.frame.y0) * self.frame.earth.ra();
         let (mut lam, mut phi) = self.kernel.inverse(x, y)?;
@@ -2315,7 +2471,7 @@ impl<K: Kernel + 'static> Step for Classic<K> {
             lam = adjlon(lam);
         }
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         Ok(Coord {
             x: lam,
@@ -2404,7 +2560,7 @@ pub(crate) fn latitude_gate(lat: f64) -> Result<f64, TransformError> {
             return Err(TransformError::InvalidCoord);
         }
         Ok(FRAC_PI_2)
-    } else if lat - FRAC_PI_2 < -EPS_LAT {
+    } else if lat + FRAC_PI_2 < -EPS_LAT {
         Err(TransformError::InvalidCoord)
     } else {
         Ok(-FRAC_PI_2)
@@ -2420,6 +2576,9 @@ pub(crate) fn prepare_forward(
     if !lon.is_finite() || !lat.is_finite() {
         return Err(TransformError::NonFinite);
     }
+    if frame.prepare == Prepare::Skip {
+        return Ok((lon, lat));
+    }
     lat = latitude_gate(lat)?;
     if lon.abs() > PI {
         if lon.abs() > 10.0 {
@@ -2430,13 +2589,26 @@ pub(crate) fn prepare_forward(
         }
     }
     if frame.geoc {
-        lat = geocentric_to_geographic(lat, frame.earth.one_es());
+        lat = geocentric_to_geographic(lat, frame.factor_one_es);
     }
     lon = (lon - frame.from_greenwich) - frame.lam0;
     if !frame.over {
         lon = adjlon(lon);
     }
     Ok((lon, lat))
+}
+
+/// `skip_fwd_prepare` and `skip_inv_prepare` are set on `unitconvert` and `axisswap` alone.
+fn reads_height(name: &str) -> bool {
+    !matches!(name, "unitconvert" | "axisswap")
+}
+
+/// `fwd_prepare` and `inv_prepare` refuse `HUGE_VAL`; `-HUGE_VAL` is refused here too.
+pub(crate) fn refuse_infinite(coord: Coord) -> Result<(), TransformError> {
+    if coord.x.is_infinite() || coord.y.is_infinite() || coord.z.is_infinite() {
+        return Err(TransformError::OutsideDomain);
+    }
+    Ok(())
 }
 
 /// `fwd_finalize` for radian output: `center + adjlon(lam - center)`.
@@ -2457,7 +2629,7 @@ pub(crate) fn finish_angular(frame: &Frame, mut lam: f64, mut phi: f64) -> (f64,
         lam = adjlon(lam);
     }
     if frame.geoc {
-        phi = geographic_to_geocentric(phi, frame.earth.one_es());
+        phi = geographic_to_geocentric(phi, frame.factor_one_es);
     }
     (lam, phi)
 }
@@ -2521,12 +2693,14 @@ struct LccBatch(Lcc);
 
 impl ProjectedBatch for LccBatch {
     fn forward(&self, lon_rad: &[f64], lat_rad: &[f64], east: &mut [f64], north: &mut [f64]) {
+        // verus-mirror:start lcc_batch_forward
         let (mut lon_deg, mut lat_deg) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
         to_degrees_chunk(lon_rad, &mut lon_deg);
         to_degrees_chunk(lat_rad, &mut lat_deg);
         let count = lon_rad.len();
         self.0
             .forward_batch(&lon_deg[..count], &lat_deg[..count], east, north);
+        // verus-mirror:end lcc_batch_forward
     }
 
     fn inverse(&self, east: &[f64], north: &[f64], lon_deg: &mut [f64], lat_deg: &mut [f64]) {
@@ -2539,12 +2713,14 @@ struct MercBatch(Mercator);
 
 impl ProjectedBatch for MercBatch {
     fn forward(&self, lon_rad: &[f64], lat_rad: &[f64], east: &mut [f64], north: &mut [f64]) {
+        // verus-mirror:start merc_batch_forward
         let (mut lon_deg, mut lat_deg) = ([0.0; BATCH_CHUNK], [0.0; BATCH_CHUNK]);
         to_degrees_chunk(lon_rad, &mut lon_deg);
         to_degrees_chunk(lat_rad, &mut lat_deg);
         let count = lon_rad.len();
         self.0
             .forward_batch(&lon_deg[..count], &lat_deg[..count], east, north);
+        // verus-mirror:end merc_batch_forward
     }
 
     fn inverse(&self, east: &[f64], north: &[f64], lon_deg: &mut [f64], lat_deg: &mut [f64]) {
@@ -2578,6 +2754,15 @@ where
     I: Fn(Projected) -> Result<Geographic, ProjectionError> + Send + Sync,
 {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        if coord.x.is_nan() || coord.y.is_nan() {
+            return Ok(Coord {
+                x: f64::NAN,
+                y: f64::NAN,
+                z: coord.z,
+                t: coord.t,
+            });
+        }
+        refuse_infinite(coord)?;
         // `pm=` is subtracted before the kernel, as in `fwd_prepare`.
         // The latitude gate of `fwd_prepare` applies to every forward projection.
         let lat = latitude_gate(coord.y)?;
@@ -2591,6 +2776,7 @@ where
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        refuse_infinite(coord)?;
         let geographic = (self.inverse_xy)(Projected {
             east: self.frame.to_meter * coord.x,
             north: self.frame.to_meter * coord.y,
@@ -2648,7 +2834,7 @@ impl Step for CartStep {
             lam = adjlon(lam);
         }
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         Ok(Coord {
             x: lam,
@@ -2700,6 +2886,11 @@ impl UnitForward for CartStep {
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         let (x, y, _) = geodetic_to_cartesian(self.frame.earth, lam, phi, 0.0);
         Ok((x, y))
+    }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        let (lam, phi, _) = cartesian_to_geodetic(self.frame.earth, x, y, 0.0);
+        Ok((lam, phi))
     }
 }
 
@@ -2789,6 +2980,10 @@ impl UnitForward for GeocentIdentity {
     fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         Ok((lam, phi))
     }
+
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        Ok((x, y))
+    }
 }
 
 impl Step for GeocentIdentity {
@@ -2805,7 +3000,7 @@ impl Step for GeocentIdentity {
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let mut phi = self.frame.to_meter * coord.y;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = self.frame.to_meter * coord.x + self.frame.from_greenwich + self.frame.lam0;
         if !self.frame.over {
@@ -2857,7 +3052,7 @@ impl Step for LongLat {
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
         let mut phi = coord.y;
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = coord.x + self.frame.from_greenwich + self.frame.lam0;
         if !self.frame.over {
@@ -2894,7 +3089,10 @@ struct PipeStep {
 }
 
 struct Pipeline {
-    /// The steps as the definition lists them: the units of the pipeline come from these.
+    /// The units of the first step and of the last one (`step_kinds`).
+    reads: IoKind,
+    writes: IoKind,
+    /// The steps as the definition lists them.
     steps: Vec<PipeStep>,
     /// What runs, forward and inverse (`plan`): the steps with their affine runs folded.
     forward_plan: Vec<plan::Exec>,
@@ -2957,6 +3155,7 @@ impl Step for Pipeline {
     /// once. A `push` or `pop` runs over the slice too (`plan::BatchStack`). A pipeline whose
     /// stack is read by another kind of step, or whose pushes and pops do not pair up (the stack
     /// then carries values from one point to the next), sends the points through one at a time.
+    // verus-mirror:start pipeline_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         if self.uses_stack && !self.batch_stack_forward {
             for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -2971,7 +3170,9 @@ impl Step for Pipeline {
         }
         plan::run_batch(&self.forward_plan, coords, failed);
     }
+    // verus-mirror:end pipeline_forward_batch
 
+    // verus-mirror:start pipeline_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         if self.uses_stack && !self.batch_stack_inverse {
             for (coord, failed) in coords.iter_mut().zip(failed) {
@@ -2986,22 +3187,14 @@ impl Step for Pipeline {
         }
         plan::run_batch(&self.inverse_plan, coords, failed);
     }
+    // verus-mirror:end pipeline_inverse_batch
 
     fn input_kind(&self) -> IoKind {
-        self.steps
-            .iter()
-            .map(|step| kind_in(step.inverted, step.inner.as_ref()))
-            .find(|kind| *kind != IoKind::Any)
-            .unwrap_or(IoKind::Projected)
+        self.reads
     }
 
     fn output_kind(&self) -> IoKind {
-        self.steps
-            .iter()
-            .rev()
-            .map(|step| kind_out(step.inverted, step.inner.as_ref()))
-            .find(|kind| *kind != IoKind::Any)
-            .unwrap_or(IoKind::Projected)
+        self.writes
     }
 
     fn distance_ellipsoid(&self) -> (f64, f64) {
@@ -3015,6 +3208,7 @@ fn build_pipeline(
     unknown: UnknownKeys,
 ) -> Result<Pipeline, CreateError> {
     let parts = split_pipeline(definition);
+    // verus-mirror:start engine_pipeline_header
     if !parts[0].contains("proj=pipeline") || step_precedes_pipeline(definition) {
         return Err(CreateError::Syntax(
             "+step found outside pipeline".to_owned(),
@@ -3028,6 +3222,7 @@ fn build_pipeline(
     }
     // `pipeline.cpp:439-452`: the header may not name an operation.
     let header = proj_words::words(&parts[0]);
+    // verus-mirror:end engine_pipeline_header
     let header_words: Vec<&str> = header
         .iter()
         .map(|word| word.trim_start_matches('+'))
@@ -3050,6 +3245,8 @@ fn build_pipeline(
         ));
     }
     let mut header_params = Params::parse(&parts[0])?;
+    header_params.switch("over")?;
+    header_params.switch("geoc")?;
     if over == ForceOver::Yes {
         // Each step inherits the header's parameters below, so every projection step gets `over`.
         header_params.append("over", true);
@@ -3074,10 +3271,9 @@ fn build_pipeline(
             }
         }
         prepare_params(&mut step_params)?;
-        let inverted = step_params.flag("inv");
-        // Presence, not the value. PROJ's `bomit_fwd` is the same test.
-        let omit_fwd = step_params.flag("omit_fwd");
-        let omit_inv = step_params.flag("omit_inv");
+        let inverted = has_inv(chunk);
+        let omit_fwd = step_params.switch("omit_fwd")?;
+        let omit_inv = step_params.switch("omit_inv")?;
         let name = step_params.text("proj").unwrap_or("").to_owned();
         if name == "pipeline" {
             return Err(CreateError::Syntax(
@@ -3099,12 +3295,11 @@ fn build_pipeline(
     }
     // `+inv` on the pipeline inverts the whole chain: reverse order and toggle
     // each step. A step that already carries `+inv` is toggled back.
-    // `omit_fwd` / `omit_inv` name a direction of that chain, so they swap.
-    if header_params.flag("inv") {
+    // `omit_fwd` and `omit_inv` name the direction the caller asks for: they stay.
+    if has_inv(&parts[0]) {
         steps.reverse();
         for step in &mut steps {
             step.inverted = !step.inverted;
-            std::mem::swap(&mut step.omit_fwd, &mut step.omit_inv);
         }
     }
     if steps.is_empty() {
@@ -3125,11 +3320,9 @@ fn build_pipeline(
         }
     }
     let uses_stack = steps.iter().any(|step| step.inner.needs_pipeline_stack());
-    for (index, pair) in steps.windows(2).enumerate() {
-        if !kinds_compatible(
-            kind_out(pair[0].inverted, pair[0].inner.as_ref()),
-            kind_in(pair[1].inverted, pair[1].inner.as_ref()),
-        ) {
+    let kinds = step_kinds(&steps);
+    for (index, pair) in kinds.windows(2).enumerate() {
+        if !kinds_compatible(pair[0].1, pair[1].0) {
             return Err(CreateError::rejected(
                 crate::errno::PROJ_ERR_INVALID_OP_WRONG_SYNTAX,
                 format!(
@@ -3147,12 +3340,25 @@ fn build_pipeline(
         batch_stack_inverse: plan::stack_balanced(&inverse_plan),
         forward_plan,
         inverse_plan,
+        reads: kinds.first().map_or(IoKind::Any, |kind| kind.0),
+        writes: kinds.last().map_or(IoKind::Any, |kind| kind.1),
         steps,
         stack: Mutex::new(PipelineStack::new()),
         uses_stack,
         a: frame.earth.a(),
         es: frame.earth.es(),
     })
+}
+
+/// The word `inv` alone: `inv=F` is another word to PROJ.
+fn has_inv(definition: &str) -> bool {
+    has_word(definition, &["inv"])
+}
+
+fn has_word(definition: &str, wanted: &[&str]) -> bool {
+    proj_words::words(definition)
+        .iter()
+        .any(|word| wanted.contains(&word.trim_start_matches('+')))
 }
 
 fn step_precedes_pipeline(definition: &str) -> bool {
@@ -3174,6 +3380,34 @@ fn step_precedes_pipeline(definition: &str) -> bool {
 
 fn kinds_compatible(left: IoKind, right: IoKind) -> bool {
     left == IoKind::Any || right == IoKind::Any || left == right
+}
+
+/// What each step reads and writes. A step without a unit on both sides takes the one of the step after it, else of the step
+/// before it (`pipeline.cpp:571-609`). One that has a unit on a single side, as `unitconvert` from grads to radians, keeps the
+/// other side unknown.
+fn step_kinds(steps: &[PipeStep]) -> Vec<(IoKind, IoKind)> {
+    const UNKNOWN: (IoKind, IoKind) = (IoKind::Any, IoKind::Any);
+    let mut kinds: Vec<(IoKind, IoKind)> = steps
+        .iter()
+        .map(|step| {
+            let inner = step.inner.as_ref();
+            (
+                kind_in(step.inverted, inner),
+                kind_out(step.inverted, inner),
+            )
+        })
+        .collect();
+    for index in (1..kinds.len()).rev() {
+        if kinds[index - 1] == UNKNOWN {
+            kinds[index - 1] = (kinds[index].0, kinds[index].0);
+        }
+    }
+    for index in 1..kinds.len() {
+        if kinds[index] == UNKNOWN {
+            kinds[index] = (kinds[index - 1].1, kinds[index - 1].1);
+        }
+    }
+    kinds
 }
 
 fn kind_in(inverted: bool, step: &dyn Step) -> IoKind {
@@ -3238,6 +3472,7 @@ pub fn xyz_dist(left: Coord, right: Coord) -> f64 {
 
 /// Read a PROJ number. Underscores between digits are ignored.
 #[must_use]
+// verus-mirror:start engine_proj_number
 pub(crate) fn proj_number(text: &str) -> Option<f64> {
     let text = text.trim();
     if text.is_empty() {
@@ -3286,11 +3521,15 @@ pub(crate) fn proj_number(text: &str) -> Option<f64> {
             _ => break,
         }
     }
-    if !saw_digit {
+    // C's `strtod` reads `0x10` as 16.
+    let digits = filtered.trim_start_matches(['+', '-']);
+    let hexadecimal = digits.starts_with("0x") || digits.starts_with("0X");
+    if !saw_digit || hexadecimal {
         return None;
     }
     filtered[..end].parse().ok()
 }
+// verus-mirror:end engine_proj_number
 
 /// Decimal degrees, including a DMS suffix. The sign of a trailing hemisphere wins.
 #[must_use]
@@ -3298,6 +3537,7 @@ pub(crate) fn parse_dms_degrees(text: &str) -> Option<f64> {
     assemble_dms(text.trim())
 }
 
+// verus-mirror:start engine_assemble_dms
 fn assemble_dms(text: &str) -> Option<f64> {
     let (signed, rest) = take_number(text.trim())?;
     let sign = if signed.is_sign_negative() { -1.0 } else { 1.0 };
@@ -3337,6 +3577,7 @@ fn assemble_dms(text: &str) -> Option<f64> {
     }
     Some(degrees * sign)
 }
+// verus-mirror:end engine_assemble_dms
 
 fn hemisphere_only(signed: f64, rest: &str) -> Option<f64> {
     hemisphere(rest).map(|hemi| signed.abs() * hemi)
@@ -3351,6 +3592,7 @@ fn hemisphere(text: &str) -> Option<f64> {
     }
 }
 
+// verus-mirror:start engine_take_number
 fn take_number(text: &str) -> Option<(f64, &str)> {
     let trimmed = text.trim_start();
     let offset = text.len() - trimmed.len();
@@ -3396,6 +3638,7 @@ fn take_number(text: &str) -> Option<(f64, &str)> {
     let value = proj_number(&trimmed[..end])?;
     Some((value, &text[offset + end..]))
 }
+// verus-mirror:end engine_take_number
 
 /// Parse one gie coordinate token list into up to four values.
 ///
@@ -3403,6 +3646,7 @@ fn take_number(text: &str) -> Option<(f64, &str)> {
 ///
 /// Returns nothing when fewer than two numbers are present. Callers treat that
 /// as a malformed expectation.
+// verus-mirror:start engine_parse_gie_coord
 pub fn parse_gie_coord(text: &str) -> Option<(Coord, usize)> {
     let mut coord = Coord {
         x: 0.0,
@@ -3448,6 +3692,7 @@ pub fn parse_gie_coord(text: &str) -> Option<(Coord, usize)> {
         Some((coord, count))
     }
 }
+// verus-mirror:end engine_parse_gie_coord
 
 /// Build a classic step from a kernel. Projection modules use this.
 pub(crate) fn classic_step<K: Kernel + 'static>(frame: &Frame, kernel: K) -> Box<dyn Step> {
@@ -3467,6 +3712,10 @@ pub(crate) fn classic_step_batch<K: Kernel + 'static>(
 pub(crate) use crate::projmath::{
     authalic_inverse as authalic_lat_inverse, authalic_q, msfn as proj_msfn,
 };
+
+#[cfg(kani)]
+#[path = "../formal/kani/engine.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {
@@ -3656,7 +3905,7 @@ mod tests {
     }
 
     #[test]
-    fn r_lat_matches_ellipsoid_gie_and_r_c_ignores_lat_0() {
+    fn r_lat_matches_ellipsoid_gie_and_r_c_reads_lat_0() {
         let point = Coord::xy(12.0_f64.to_radians(), 55.0_f64.to_radians());
         let arithmetic = Operation::create("+proj=merc +ellps=GRS80 +R_lat_a=60").expect("R_lat_a");
         let got = arithmetic.forward(point).expect("forward");
@@ -3676,8 +3925,15 @@ mod tests {
         let sample = Coord::xy(2.0_f64.to_radians(), 49.0_f64.to_radians());
         let origin = at_origin.forward(sample).expect("origin");
         let shifted = at_45.forward(sample).expect("lat_0");
-        assert!((origin.x - shifted.x).abs() < 1e-6);
-        assert!((origin.y - shifted.y).abs() < 1e-6);
+        // The conformal sphere has the radius sqrt(M N): the semi-minor axis at the equator, more
+        // at 45 degrees. PROJ computes it before it reads `lat_0`, and always takes the equator.
+        let (a, rf) = (6_378_137.0_f64, 298.257_223_563_f64);
+        let es = (2.0 - 1.0 / rf) / rf;
+        let at_equator = a * (1.0 - es).sqrt();
+        let growth = 1.0 / (1.0 - 0.5 * es);
+        assert!((origin.x - 2.0_f64.to_radians() * at_equator).abs() < 1e-6);
+        assert!((shifted.x - origin.x * growth).abs() < 1e-6);
+        assert!((shifted.y - origin.y * growth).abs() < 1e-6);
     }
 
     #[test]

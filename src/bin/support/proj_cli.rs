@@ -110,6 +110,7 @@ pub(crate) fn run(argv: Vec<String>) -> ExitCode {
             }
         }
     } else {
+        // verus-mirror:start proj_run_text
         let mut pos = 0;
         while let Some(line) = next_line(&input, &mut pos) {
             if line.first() == Some(&options.tag()) {
@@ -120,6 +121,7 @@ pub(crate) fn run(argv: Vec<String>) -> ExitCode {
             }
             output.extend_from_slice(&record(&line, &options, &job, &mut error_seen));
         }
+        // verus-mirror:end proj_run_text
     }
     let _ = stdout.write_all(&output);
     ExitCode::SUCCESS
@@ -192,6 +194,7 @@ fn to_array(bytes: &[u8]) -> [u8; 8] {
 }
 
 /// `atoi` of PROJ's `-d` argument: optional sign and leading digits, 0 otherwise.
+// verus-mirror:start proj_atoi
 fn atoi(text: &str) -> i64 {
     let trimmed = text.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {
@@ -203,6 +206,7 @@ fn atoi(text: &str) -> i64 {
         .unwrap_or(digits.len());
     digits[..end].parse::<i64>().map_or(0, |value| sign * value)
 }
+// verus-mirror:end proj_atoi
 
 /// The factor of `-m`: `1/x` or `1:x` gives `1/x`, otherwise the number itself. `atof` gives 0
 /// for text that is no number, and PROJ refuses 0.
@@ -266,6 +270,7 @@ enum Monitor {
 }
 
 impl Options {
+    // verus-mirror:start proj_parse
     fn parse(args: &[String], direction: Direction) -> Result<Self, String> {
         let mut options = Self {
             inverse: direction == Direction::Inverse,
@@ -333,7 +338,11 @@ impl Options {
                             let digits = args
                                 .get(index)
                                 .ok_or_else(|| "missing argument for -d".to_owned())?;
-                            options.oform = Some(format!("%.{}f", atoi(digits)));
+                            let format = format!("%.{}f", atoi(digits));
+                            if format_number(&format, 0.0).is_none() {
+                                return Err(format!("invalid format string {format}"));
+                            }
+                            options.oform = Some(format);
                             // `proj.cpp` ends the switches of this argument here.
                             break;
                         }
@@ -391,6 +400,7 @@ impl Options {
         }
         Ok(options)
     }
+    // verus-mirror:end proj_parse
 
     fn tag(&self) -> u8 {
         self.tag.unwrap_or(b'#')
@@ -570,6 +580,7 @@ impl Job {
 
 /// The output of one input line: the coordinates, then the factors, then the
 /// rest of the line, as `proj.cpp` writes them.
+// verus-mirror:start proj_record
 fn record(line: &[u8], options: &Options, job: &Job, error_seen: &mut bool) -> Vec<u8> {
     let mut s = 0;
     let (first, used) = if options.inverse {
@@ -603,6 +614,7 @@ fn record(line: &[u8], options: &Options, job: &Job, error_seen: &mut bool) -> V
     out.extend_from_slice(&line[s..]);
     out
 }
+// verus-mirror:end proj_record
 
 /// One point after `proj.cpp`'s transformation: its coordinates, or `None` for a point that
 /// cannot be projected, and the text of its factors when `-S` is on.
@@ -730,6 +742,7 @@ fn binary_out(measure: &Measure) -> [u8; 16] {
 
 /// `fgets` with `MAX_LINE`: a line is read up to its newline or `MAX_LINE - 1`
 /// bytes. A longer line is cut there and given a newline, and its rest is skipped.
+// verus-mirror:start proj_next_line
 fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     let rest = input.get(*pos..)?;
     if rest.is_empty() {
@@ -752,6 +765,7 @@ fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     }
     Some(line)
 }
+// verus-mirror:end proj_next_line
 
 /// PROJ string of the projected CRS `text` names, and its axes. A compound CRS
 /// stands for its horizontal part. The datum is not changed: input longitude is
@@ -774,3 +788,7 @@ fn projected_definition(text: &str) -> Result<(String, CrsAxes), String> {
         .map_err(|error| error.to_string())?;
     Ok((definition, CrsAxes::of(projected)))
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/bin_proj_cli.rs"]
+mod kani_proofs;

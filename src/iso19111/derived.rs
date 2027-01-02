@@ -96,6 +96,7 @@ fn derived_to(
 /// (`src/iso19111/operation/concatenatedoperation.cpp:700-732`): a step followed by the
 /// inverse of itself, the two CRS meeting, cancels. Repeated until nothing cancels, and the
 /// last two steps are never cancelled, as PROJ bails out at two.
+// verus-mirror:start derived_remove_inverse
 pub(super) fn remove_consecutive_inverse(
     steps: Vec<CoordinateOperation>,
 ) -> Vec<CoordinateOperation> {
@@ -131,6 +132,7 @@ pub(super) fn remove_consecutive_inverse(
         .map(|index| steps[index].clone())
         .collect()
 }
+// verus-mirror:end derived_remove_inverse
 
 /// The intersection of the steps' extents, as `getExtent` takes it. The outer `None` is an
 /// empty intersection. A step without an extent is skipped.

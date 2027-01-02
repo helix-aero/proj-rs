@@ -1,20 +1,23 @@
 //! TIFF LZW (`Compression` 5), for the chunks that the shift grids read. The `tiff` crate of this
 //! build has no LZW reader (its `lzw` feature is off, and enabling it would add a crate).
 
+// verus-mirror:start lzw
 const CLEAR: u16 = 256;
 const END: u16 = 257;
 const FIRST: usize = 258;
 const TABLE: usize = 4096;
+// verus-mirror:end lzw
 
 /// Decodes the LZW codes of one chunk into exactly `expected` bytes. A stream that ends without its
 /// end code is accepted; any other stream that does not give `expected` bytes is refused.
+// verus-mirror:start lzw_decode
 pub(crate) fn decode(input: &[u8], expected: usize) -> Result<Vec<u8>, ()> {
     let mut codes = Codes {
         bytes: input,
         bit: 0,
     };
     let mut table = Table::new();
-    let mut out = Vec::with_capacity(expected);
+    let mut out = Vec::with_capacity(expected.min(input.len().saturating_mul(TABLE)));
     let mut width = 9;
     let mut previous: Option<u16> = None;
     while let Some(code) = codes.read(width) {
@@ -56,9 +59,11 @@ pub(crate) fn decode(input: &[u8], expected: usize) -> Result<Vec<u8>, ()> {
         Err(())
     }
 }
+// verus-mirror:end lzw_decode
 
 /// The LZW table: each entry is a string of its `prefix` entry and one byte, `last`, kept with the
 /// first byte of its string and its length.
+// verus-mirror:start lzw_table
 struct Table {
     prefix: Vec<u16>,
     last: Vec<u8>,
@@ -103,8 +108,10 @@ impl Table {
         }
     }
 }
+// verus-mirror:end lzw_table
 
 /// The codes of a stream, most significant bit first.
+// verus-mirror:start lzw_codes
 struct Codes<'a> {
     bytes: &'a [u8],
     bit: usize,
@@ -126,6 +133,11 @@ impl Codes<'_> {
         Some(value)
     }
 }
+// verus-mirror:end lzw_codes
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/tiff_lzw.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

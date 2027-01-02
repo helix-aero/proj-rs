@@ -2220,3 +2220,7 @@ pub(crate) fn build(
         Airocean::new(horizontal, earth.a(), earth.b(), earth.es()),
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_airocean.rs"]
+mod kani_proofs;

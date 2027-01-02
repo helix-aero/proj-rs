@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 mod niche;
 use super::factory::{AuthorityFactory, DatabaseContext, NameMatch};
+use super::model::{may_be_joined, NOT_ALLOWED_PARTS};
 use super::model::{
     Axis, BoundCRS, CartesianCS, CompoundCRS, ConcatenatedOperation, ConcatenatedStep, Conversion,
     CoordinateOperation, CoordinateSystem, Crs, Datum, DatumEnsemble, Ellipsoid, EllipsoidalCS,
@@ -124,10 +125,12 @@ fn ci_eq(left: &str, right: &str) -> bool {
     left.eq_ignore_ascii_case(right)
 }
 
+// verus-mirror:start wkt_ci_starts
 fn ci_starts(text: &str, prefix: &str) -> bool {
     text.len() >= prefix.len()
         && text.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
 }
+// verus-mirror:end wkt_ci_starts
 
 fn ci_contains(text: &str, needle: &str) -> bool {
     text.to_ascii_lowercase()
@@ -228,6 +231,7 @@ fn escape_quoted(value: &str) -> String {
     }
 }
 
+// verus-mirror:start wkt_import_skip_space
 fn skip_space(text: &str, mut index: usize) -> usize {
     while text[index..]
         .chars()
@@ -238,7 +242,9 @@ fn skip_space(text: &str, mut index: usize) -> usize {
     }
     index
 }
+// verus-mirror:end wkt_import_skip_space
 
+// verus-mirror:start wkt_import_parse_node
 fn parse_node(
     text: &str,
     index_start: usize,
@@ -341,6 +347,7 @@ fn parse_node(
     }
     Ok((node, index + 1))
 }
+// verus-mirror:end wkt_import_parse_node
 
 fn strip_quotes(node: &WktNode) -> String {
     let value = node.value.as_str();
@@ -357,7 +364,9 @@ fn as_f64(node: &WktNode) -> Result<f64, FactoryError> {
         return Err(invalid(format!("not a number: {text}")));
     }
     text.parse::<f64>()
-        .map_err(|_| invalid(format!("not a number: {text}")))
+        .ok()
+        .filter(|number| number.is_finite())
+        .ok_or_else(|| invalid(format!("not a number: {text}")))
 }
 
 struct Props {
@@ -400,6 +409,7 @@ impl Props {
         // when the WKT node itself has no `EXTENSION["PROJ4"]`.
         const PREFIX: &str = "PROJ CRS string: ";
         if identified.extension_proj4.is_none() {
+            // verus-mirror:start wkt_extension_in_remarks
             if let Some(start) = identified.remarks.find(PREFIX) {
                 let rest = &identified.remarks[start + PREFIX.len()..];
                 let end = rest.find(". ").unwrap_or(rest.len());
@@ -408,6 +418,7 @@ impl Props {
                     identified.extension_proj4 = Some(extension);
                 }
             }
+            // verus-mirror:end wkt_extension_in_remarks
         }
         identified
     }
@@ -752,6 +763,7 @@ impl WktParser {
             || ci_eq(&root.value, "TRF")
         {
             let mut meridian = greenwich();
+            // verus-mirror:start wkt_meridian_after_datum
             index = skip_space(wkt, index);
             if wkt[index..].starts_with(',') {
                 index = skip_space(wkt, index + 1);
@@ -760,6 +772,7 @@ impl WktParser {
                     meridian = self.build_prime_meridian(&node, UnitOfMeasure::degree())?;
                 }
             }
+            // verus-mirror:end wkt_meridian_after_datum
             return self.build_geodetic_datum(&root, meridian, None);
         }
         if (ci_eq(&root.value, "GEOGCS") || ci_eq(&root.value, "PROJCS"))
@@ -769,9 +782,11 @@ impl WktParser {
             let Some(horizontal) = horizontal.crs().cloned() else {
                 return Err(invalid("horizontal component is not a CRS"));
             };
+            // verus-mirror:start wkt_vertical_after
             index = skip_space(wkt, index);
             index = skip_space(wkt, index + 1);
             let (vertical_node, _) = parse_node(wkt, index, 0)?;
+            // verus-mirror:end wkt_vertical_after
             if let Some(geographic) = horizontal_geographic(&horizontal) {
                 self.compound_geographic_name = Some(geographic.name().to_owned());
                 self.compound_geographic = Some(geographic);
@@ -866,6 +881,7 @@ impl WktParser {
         Ok(WktObject::CoordinateMetadata(metadata))
     }
 
+    // verus-mirror:start wkt_vertcs_follows
     fn vertcs_follows(&self, wkt: &str, mut index: usize) -> bool {
         index = skip_space(wkt, index);
         if !wkt[index..].starts_with(',') {
@@ -874,6 +890,7 @@ impl WktParser {
         index = skip_space(wkt, index + 1);
         ci_starts(&wkt[index..], "VERTCS")
     }
+    // verus-mirror:end wkt_vertcs_follows
 
     fn recover(&mut self, message: impl Into<String>) -> Result<(), FactoryError> {
         let message = message.into();
@@ -1029,6 +1046,7 @@ impl WktParser {
         // Before PROJ 9.5 the synthesized ID of a UTM south CONVERSION was wrong.
         if ci_eq(&parent.value, "CONVERSION") && ci_eq(&code_space, "EPSG") {
             if let Some(name) = parent.children.first().map(strip_quotes) {
+                // verus-mirror:start wkt_utm_south_code
                 let prefix = "UTM zone ";
                 if name.len() > prefix.len()
                     && name.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
@@ -1042,6 +1060,7 @@ impl WktParser {
                         code = (16100 + zone).to_string();
                     }
                 }
+                // verus-mirror:end wkt_utm_south_code
             }
         }
         let mut version_kept = None;
@@ -1064,9 +1083,11 @@ impl WktParser {
         Ok(identifier)
     }
 
+    // verus-mirror:start wkt_build_properties
     fn build_properties(&mut self, node: &WktNode) -> Result<Props, FactoryError> {
         self.properties(node, NameInNode::Present)
     }
+    // verus-mirror:end wkt_build_properties
 
     fn build_properties_without_name(&mut self, node: &WktNode) -> Result<Props, FactoryError> {
         self.properties(node, NameInNode::Absent)
@@ -1089,6 +1110,7 @@ impl WktParser {
         }
         let mut name = String::new();
         let mut deprecated = false;
+        // verus-mirror:start wkt_name_of_node
         if name_in_node == NameInNode::Present {
             if node.children.is_empty() {
                 return Err(invalid(format!(
@@ -1097,11 +1119,13 @@ impl WktParser {
                 )));
             }
             name = strip_quotes(&node.children[0]);
+            // verus-mirror:end wkt_name_of_node
             if let Some(stripped) = name.strip_suffix(" (deprecated)") {
                 name = stripped.to_owned();
                 deprecated = true;
             }
             if identifiers.is_empty() {
+                // verus-mirror:start wkt_code_in_name
                 if let Some(pos) = name.find(" (EPSG ID ") {
                     if name.ends_with(')') {
                         let code = name[pos + " (EPSG ID ".len()..name.len() - 1].to_owned();
@@ -1109,6 +1133,7 @@ impl WktParser {
                         identifiers.push(Identifier::new("EPSG", code));
                     }
                 }
+                // verus-mirror:end wkt_code_in_name
             }
             if ci_eq(&node.value, "GEOGCS") {
                 if let Some(rest) = name.strip_prefix("GCS_") {
@@ -1535,19 +1560,19 @@ impl WktParser {
         let Some(ellipsoid_node) = node.child(&["ELLIPSOID", "SPHEROID"]) else {
             return Err(invalid("missing ELLIPSOID"));
         };
+        // verus-mirror:start wkt_datum_name
         let mut props = self.build_properties(node)?;
         let raw_name = strip_quotes(&node.children[0]);
+        // verus-mirror:end wkt_datum_name
         let mut name_set = false;
         let mut name_has_meridian = false;
         let esri_datum = raw_name.starts_with("D_") || self.esri;
         if raw_name == "WGS_1984" {
             props.name = "World Geodetic System 1984".to_owned();
             name_set = true;
-        } else if let Some(stripped) = raw_name.strip_suffix(" ensemble") {
-            if !stripped.is_empty() {
-                props.name = stripped.to_owned();
-                name_set = true;
-            }
+        } else if let Some(former) = former_datum_name(&raw_name) {
+            props.name = former.to_owned();
+            name_set = true;
         }
         if !name_set && (raw_name.starts_with("D_") || self.esri) {
             self.esri = true;
@@ -1583,8 +1608,11 @@ impl WktParser {
                             }
                         }
                         (official, auth, code)
-                    } else if let Some(rest) = raw_name.strip_prefix("D_") {
-                        (rest.replace('_', " "), String::new(), String::new())
+                    } else if let Some(found) = raw_name
+                        .strip_prefix("D_")
+                        .and_then(|rest| self.db.as_ref()?.geodetic_datum_equivalent(rest))
+                    {
+                        found
                     } else {
                         (raw_name.clone(), String::new(), String::new())
                     }
@@ -1665,6 +1693,7 @@ impl WktParser {
         if towgs84.children.len() != 3 && towgs84.children.len() != 7 {
             return Err(invalid("Invalid TOWGS84 node"));
         }
+        // verus-mirror:start wkt_import_read_towgs84
         let mut values = Vec::new();
         for child in &towgs84.children {
             values.push(as_f64(child).map_err(|_| invalid("Invalid TOWGS84 node"))?);
@@ -1672,6 +1701,7 @@ impl WktParser {
         while values.len() < 7 {
             values.push(0.0);
         }
+        // verus-mirror:end wkt_import_read_towgs84
         if let Some(db) = &self.db {
             if let Ok(mut seven) = <[f64; 7]>::try_from(values.as_slice()) {
                 db.to_wgs84_autocorrect_wrong_values(&mut seven)?;
@@ -1803,6 +1833,7 @@ impl WktParser {
             greenwich()
         };
         let angular = angular.unwrap_or_else(|| meridian.longitude.unit().clone());
+        // verus-mirror:start wkt_geodetic_crs_name
         if self.esri {
             if let Some((official, _, _)) =
                 self.alias(&strip_quotes(&node.children[0]), "geodetic_crs")
@@ -1810,6 +1841,7 @@ impl WktParser {
                 props.name = official;
             }
         }
+        // verus-mirror:end wkt_geodetic_crs_name
         let datum = if let Some(datum_node) = datum_node {
             match self.build_geodetic_datum(datum_node, meridian.clone(), dynamic)? {
                 WktObject::GeodeticDatum(datum) => Some(datum),
@@ -2183,6 +2215,7 @@ impl WktParser {
             other => other,
         };
         let mut axes = Vec::new();
+        // verus-mirror:start wkt_axis_orders
         for (index, axis_node) in parent.children_named("AXIS").into_iter().enumerate() {
             let frame = if ci_eq(parent_name, "GEOCCS") {
                 AxisFrame::Geocentric
@@ -2191,6 +2224,7 @@ impl WktParser {
             };
             axes.push(self.build_axis(axis_node, fallback.clone(), unit_kind, frame, index + 1)?);
         }
+        // verus-mirror:end wkt_axis_orders
         if ci_eq(cs_type, "ellipsoidal") {
             if axes.len() != 2 && axes.len() != 3 {
                 return Err(invalid("buildCS: invalid CS axis count for ellipsoidal"));
@@ -2321,6 +2355,7 @@ impl WktParser {
         order: usize,
     ) -> Result<Axis, FactoryError> {
         let geocentric = frame == AxisFrame::Geocentric;
+        // verus-mirror:start wkt_axis_words
         if node.children.len() < 2 {
             return Err(invalid("not enough children in AXIS node"));
         }
@@ -2344,6 +2379,7 @@ impl WktParser {
         let (mut axis_name, mut abbreviation) = split_axis(&designation);
         let dir_token = node.children[1].value.as_str();
         let mut direction = canonical_direction(dir_token);
+        // verus-mirror:end wkt_axis_words
         if axis_name.is_empty() {
             if direction.as_deref() == Some("geocentricX") && abbreviation == "X" {
                 axis_name = "Geocentric X".to_owned();
@@ -2398,6 +2434,7 @@ impl WktParser {
             None if unit_kind == UnitKind::None => UnitOfMeasure::new("", 0.0, UnitKind::None),
             None => return Err(invalid("buildCS: missing UNIT")),
         };
+        // verus-mirror:start wkt_axis_meridian
         let meridian = if let Some(meridian) = node.child(&["MERIDIAN"]) {
             if meridian.children.is_empty() {
                 return Err(invalid("not enough children in MERIDIAN node"));
@@ -2408,6 +2445,7 @@ impl WktParser {
             Some(Meridian {
                 longitude: Measure {
                     value: as_f64(&meridian.children[0])?,
+                    // verus-mirror:end wkt_axis_meridian
                     unit: angle_unit,
                 },
             })
@@ -2792,7 +2830,7 @@ impl WktParser {
                 .first()
                 .map(|axis| axis.unit.clone())
                 .unwrap_or_else(UnitOfMeasure::metre);
-            if conversion.method.code == "9819" {
+            if conversion.method.epsg_text() == "9819" {
                 coordinate_system = CartesianCS {
                     identified: Identified::default(),
                     axes: vec![
@@ -2800,7 +2838,7 @@ impl WktParser {
                         Axis::new("Westing", "", "west", unit),
                     ],
                 };
-            } else if conversion.method.code == "9808" {
+            } else if conversion.method.epsg_text() == "9808" {
                 coordinate_system = CartesianCS {
                     identified: Identified::default(),
                     axes: vec![
@@ -3532,6 +3570,9 @@ impl WktParser {
                 return Ok(WktObject::Crs(promoted));
             }
         }
+        if !may_be_joined(&components[0], &components[1]) {
+            return Err(invalid(NOT_ALLOWED_PARTS));
+        }
         let horizontal = components.iter().filter(|crs| crs.is_horizontal()).count();
         let compound = if horizontal > 1 {
             CompoundCRS {
@@ -3690,9 +3731,9 @@ impl WktParser {
         }
         let accuracy = node
             .child(&["OPERATIONACCURACY"])
-            .and_then(|accuracy| accuracy.children.first())
-            .map(as_f64)
-            .transpose()?;
+            .and_then(|accuracy| accuracy.children.first());
+        let accuracy_text = accuracy.map(|accuracy| accuracy.value.clone());
+        let accuracy = accuracy.map(as_f64).transpose()?;
         Ok(Transformation {
             identified: props.identified(),
             method: OperationMethod {
@@ -3714,7 +3755,7 @@ impl WktParser {
             target,
             interpolation,
             accuracy,
-            accuracy_text: None,
+            accuracy_text,
             version: props.version,
             point_motion: false,
             forward: None,
@@ -3776,14 +3817,19 @@ impl WktParser {
         if let (Some(source), Some(target)) = (&source, &target) {
             fix_steps(source, target, &mut steps);
         }
+        let accuracy = node
+            .child(&["OPERATIONACCURACY"])
+            .and_then(|accuracy| accuracy.children.first());
+        let accuracy_text = accuracy.map(|accuracy| accuracy.value.clone());
+        let accuracy = accuracy.map(as_f64).transpose()?;
         let interpolation = super::buildop::concatenation_interpolation_of_steps(&steps);
         Ok(ConcatenatedOperation {
             identified: props.identified(),
             steps,
             source,
             target,
-            accuracy: None,
-            accuracy_text: None,
+            accuracy,
+            accuracy_text,
             version: props.version,
             computed_name: false,
             source_epoch: None,
@@ -3817,8 +3863,9 @@ fn remove_inverse_of(props: &mut Props) {
 /// first ([`fix_axis_order_ends`]), and the intermediate conversions are set by
 /// [`fix_intermediate_conversion`]. The height-depth branch of the last step (EPSG:7987) is not
 /// ported yet.
-fn fix_steps(source: &Crs, target: &Crs, steps: &mut [ConcatenatedStep]) {
+pub(super) fn fix_steps(source: &Crs, target: &Crs, steps: &mut [ConcatenatedStep]) {
     fix_axis_order_ends(source, target, steps);
+    // verus-mirror:start steps_fix_places
     let last = steps.len() - 1;
     for index in 0..steps.len() {
         if matches!(
@@ -3844,6 +3891,7 @@ fn fix_steps(source: &Crs, target: &Crs, steps: &mut [ConcatenatedStep]) {
             .checked_sub(1)
             .and_then(|previous| steps[previous].operation.target_crs())
             .cloned();
+        // verus-mirror:end steps_fix_places
         let CoordinateOperation::Conversion(conversion) = &mut steps[index].operation else {
             continue;
         };
@@ -3930,7 +3978,7 @@ fn is_bare_axis_order_reversal(operation: &CoordinateOperation) -> bool {
         CoordinateOperation::Conversion(conversion) => {
             conversion.source_crs().is_none()
                 && conversion.target_crs().is_none()
-                && matches!(conversion.method().code(), "9843" | "9844")
+                && matches!(conversion.method().epsg_text(), "9843" | "9844")
         }
         _ => false,
     }
@@ -3941,6 +3989,7 @@ fn is_bare_axis_order_reversal(operation: &CoordinateOperation) -> bool {
 /// geographic one is inverted instead. The EPSG:7989 name check of PROJ issue 4116 inverts the
 /// next step when its name says it runs the other way, and then takes that step's source as its
 /// target.
+// verus-mirror:start steps_fix_intermediate
 fn fix_intermediate_conversion(steps: &mut [ConcatenatedStep], index: usize) {
     if !matches!(steps[index].operation, CoordinateOperation::Conversion(_)) {
         return;
@@ -3977,6 +4026,7 @@ fn fix_intermediate_conversion(steps: &mut [ConcatenatedStep], index: usize) {
         set_operation_crss(&mut steps[index].operation, left, next_source);
     }
 }
+// verus-mirror:end steps_fix_intermediate
 
 /// `setCRSsUpdateInverse` of an operation: a conversion takes the pair, other kinds keep theirs.
 fn set_operation_crss(operation: &mut CoordinateOperation, source: Crs, target: Crs) {
@@ -3995,6 +4045,7 @@ fn is_geographic_crs(crs: &Crs) -> bool {
 
 /// `ConcatenatedOperation::fixSteps`, for a transformation step: it is reversed when its
 /// target matches the CRS the previous step ends on, and its source does not.
+// verus-mirror:start steps_fix_direction
 pub(crate) fn fix_transformation_direction(
     source: &Crs,
     steps: &mut [ConcatenatedStep],
@@ -4021,9 +4072,10 @@ pub(crate) fn fix_transformation_direction(
         steps[index].operation = steps[index].operation.inverse();
     }
 }
+// verus-mirror:end steps_fix_direction
 
 /// `areCRSMoreOrLessEquivalent`: the same single identifier, or an equivalent CRS.
-fn are_more_or_less_equivalent(left: &Crs, right: &Crs) -> bool {
+pub(super) fn are_more_or_less_equivalent(left: &Crs, right: &Crs) -> bool {
     let (left_ids, right_ids) = (left.identifiers(), right.identifiers());
     if let ([l], [r]) = (left_ids, right_ids) {
         if l.code() == r.code() && l.code_space() == r.code_space() {
@@ -4500,6 +4552,7 @@ fn optional_number(node: &WktNode, keyword: &str) -> Result<Option<f64>, Factory
     Ok(Some(as_f64(&child.children[0])?))
 }
 
+// verus-mirror:start wkt_split_axis
 fn split_axis(designation: &str) -> (String, String) {
     if let Some(open) = designation.rfind(" (") {
         if designation.ends_with(')') {
@@ -4531,6 +4584,7 @@ fn split_axis(designation: &str) -> (String, String) {
     };
     (name, abbreviation)
 }
+// verus-mirror:end wkt_split_axis
 
 fn normalize_axis(name: &str) -> String {
     let mut chars = name.chars();
@@ -4659,7 +4713,7 @@ fn easting_northing(unit: UnitOfMeasure) -> CartesianCS {
 /// a pole as latitude of origin, variant B takes the sign of its standard
 /// parallel.
 fn polar_pole_cs(conversion: &Conversion, cs: &CartesianCS) -> Option<CartesianCS> {
-    let (lat_code, pole_only) = match conversion.method.code.as_str() {
+    let (lat_code, pole_only) = match conversion.method.epsg_text() {
         // 9810 polar stereographic and 9820 Lambert azimuthal equal area.
         "9810" | "9820" => ("8801", true),
         "9829" => ("8832", false),
@@ -4676,21 +4730,18 @@ fn polar_pole_cs(conversion: &Conversion, cs: &CartesianCS) -> Option<CartesianC
     if pole_only && (degrees.abs() - 90.0).abs() >= 1e-10 {
         return None;
     }
-    let direction = if degrees > 0.0 {
-        "south"
-    } else if degrees < 0.0 {
-        "north"
-    } else {
-        return None;
-    };
     let unit = cs.axes.first()?.unit.clone();
-    Some(CartesianCS {
-        identified: Identified::default(),
-        axes: vec![
-            Axis::new("Easting", "E", direction, unit.clone()),
-            Axis::new("Northing", "N", direction, unit),
-        ],
-    })
+    if degrees > 0.0 {
+        Some(CartesianCS::create_north_pole_easting_south_northing_south(
+            unit,
+        ))
+    } else if degrees < 0.0 {
+        Some(CartesianCS::create_south_pole_easting_north_northing_north(
+            unit,
+        ))
+    } else {
+        None
+    }
 }
 
 fn guess_parameter_unit(
@@ -4898,6 +4949,7 @@ fn latitude_near_pole(parameters: &[Parameter]) -> bool {
 /// An exact WKT1 name wins over an alias, so `latitude_of_center` is not taken
 /// by an earlier `latitude_of_origin` parameter. A code of 0 still takes the
 /// WKT2 name (`getMappingFromWKT1`).
+// verus-mirror:start wkt_bind_parameters
 fn bind_wkt1_parameters<'a>(
     method_params: Option<&'a [super::parammap::ParamMap]>,
     parameters: &[Parameter],
@@ -4941,6 +4993,7 @@ fn bind_wkt1_parameters<'a>(
     }
     chosen
 }
+// verus-mirror:end wkt_bind_parameters
 
 fn parameter(name: &str, code: &str, value: f64, unit: &UnitOfMeasure) -> Parameter {
     Parameter {
@@ -4988,6 +5041,18 @@ pub(crate) fn helmert_parameters(values: &[f64]) -> Vec<Parameter> {
             parameter(name, code, *value, &unit)
         })
         .collect()
+}
+
+/// The name EPSG gave to a datum before it made it an ensemble.
+fn former_datum_name(ensemble: &str) -> Option<&'static str> {
+    match ensemble {
+        "World Geodetic System 1984 ensemble" => Some("World Geodetic System 1984"),
+        "European Terrestrial Reference System 1989 ensemble" => {
+            Some("European Terrestrial Reference System 1989")
+        }
+        "Greenland Reference 1996 ensemble" => Some("Greenland 1996"),
+        _ => None,
+    }
 }
 
 /// `EXTENSION["PROJ4_GRIDS", filename]` on a datum node.
@@ -5177,6 +5242,7 @@ fn wkt1_parameter(name: &str) -> Option<(&'static str, &'static str, UnitKind)> 
 
 /// The geoid model a LAS WKT1 vertical CRS name embeds, following the USGS LAS
 /// conventions: `NAVD88 - Geoid03 (Feet)` gives `Geoid03`.
+// verus-mirror:start wkt_las_geoid_name
 fn las_geoid_name(name: &str, compound_geographic: Option<&str>) -> Option<String> {
     for prefix in [
         "NAVD88 - ",
@@ -5206,6 +5272,7 @@ fn las_geoid_name(name: &str, compound_geographic: Option<&str>) -> Option<Strin
     }
     None
 }
+// verus-mirror:end wkt_las_geoid_name
 
 fn guess_dialect(input: &str) -> WktDialect {
     let wkt = input.trim_start_matches([' ', '\t', '\r', '\n']);
@@ -5284,6 +5351,7 @@ fn guess_dialect(input: &str) -> WktDialect {
         "BASEGEODCRS",
         "BASEGEOGCRS",
     ];
+    // verus-mirror:start wkt_dialect_keyword
     for keyword in WKT2 {
         if ci_starts(wkt, keyword) {
             let rest = &wkt[keyword.len()..];
@@ -5294,6 +5362,7 @@ fn guess_dialect(input: &str) -> WktDialect {
         }
     }
     WktDialect::NotWkt
+    // verus-mirror:end wkt_dialect_keyword
 }
 
 trait BoundEdit {
@@ -5328,3 +5397,7 @@ impl AuthorityFactory {
         self.projected_crs_from_definition(code)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/wkt_import.rs"]
+mod kani_proofs;

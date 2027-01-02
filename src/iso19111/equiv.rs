@@ -67,13 +67,18 @@ impl GeographicCRS {
         if !(same_official || frame_names_equivalent_by_db(&left, &right, db)) {
             return false;
         }
-        let mut renamed = other.clone();
+        self.is_equivalent_to_with(&other.with_datum_name(left.name()), criterion)
+            || other.is_equivalent_to_with(&self.with_datum_name(right.name()), criterion)
+    }
+
+    fn with_datum_name(&self, name: &str) -> Self {
+        let mut renamed = self.clone();
         if let Some(datum) = renamed.datum.as_mut() {
-            datum.identified.name = left.name().to_owned();
+            datum.identified.name = name.to_owned();
         } else if let Some(ensemble) = renamed.ensemble.as_mut() {
-            ensemble.identified.name = left.name().to_owned();
+            ensemble.identified.name = name.to_owned();
         }
-        self.is_equivalent_to_with(&renamed, criterion)
+        renamed
     }
 
     /// `other` is `None` when the value is not a geographic CRS.
@@ -172,7 +177,8 @@ pub(crate) fn same_geodetic_datum(left: &Crs, right: &Crs) -> bool {
 /// datums of two geodetic CRS are equivalent under the `EQUIVALENT` criterion, where a datum
 /// name may be an alias of the official name of the datum identifier, or of the other datum's.
 /// The names are compared as `IdentifiedObject::_isEquivalentTo` does, then the prime meridian and
-/// the ellipsoid (`GeodeticReferenceFrame::isEquivalentToNoExactTypeCheck`, datum.cpp:1572).
+/// the ellipsoid (`GeodeticReferenceFrame::isEquivalentToNoExactTypeCheck`, datum.cpp:1572), and
+/// the epoch and the deformation model of two dynamic datums.
 pub(crate) fn same_geodetic_datum_with_database(
     left: &Crs,
     right: &Crs,
@@ -181,18 +187,33 @@ pub(crate) fn same_geodetic_datum_with_database(
     let (Some(left), Some(right)) = (geodetic_frame(left), geodetic_frame(right)) else {
         return false;
     };
-    if (left.identified.name == "unknown") != (right.identified.name == "unknown") {
-        return false;
-    }
-    let names = equivalent_name(left.name(), right.name())
-        || frame_names_equivalent_by_db(&left, &right, db);
-    names
+    (left.identified.name == "unknown") == (right.identified.name == "unknown")
+        && frames_equivalent_with_database(&left, &right, db)
+}
+
+/// `GeodeticReferenceFrame::_isEquivalentTo` with the `EQUIVALENT` criterion and the database.
+pub(crate) fn frames_equivalent_with_database(
+    left: &GeodeticReferenceFrame,
+    right: &GeodeticReferenceFrame,
+    db: &super::factory::DatabaseContext,
+) -> bool {
+    (equivalent_name(left.name(), right.name()) || frame_names_equivalent_by_db(left, right, db))
         && ellipsoid_equivalent_criterion(
             left.ellipsoid(),
             right.ellipsoid(),
             Equivalence::Equivalent,
         )
-        && meridian_equivalent(left.prime_meridian(), right.prime_meridian())
+        && meridian_equivalent_criterion(
+            left.prime_meridian(),
+            right.prime_meridian(),
+            Equivalence::Equivalent,
+        )
+        && epoch_equivalent(
+            left.frame_reference_epoch(),
+            right.frame_reference_epoch(),
+            Equivalence::Equivalent,
+        )
+        && models_equivalent(geodetic_motion(left), geodetic_motion(right))
 }
 
 fn frame_of(
@@ -383,6 +404,7 @@ fn frame_names_equivalent_by_db(
             || alias_names_equivalent(this_name, other_name, db)
             || alias_names_equivalent(other_name, this_name, db)
     };
+    // verus-mirror:start equiv_frame_names
     let this_prefixed = starts_with_ci(this.name(), "D_");
     let other_prefixed = starts_with_ci(other.name(), "D_");
     if this_prefixed && !other_prefixed {
@@ -395,6 +417,7 @@ fn frame_names_equivalent_by_db(
     } else {
         compare(this.name(), other.name())
     }
+    // verus-mirror:end equiv_frame_names
 }
 
 /// `compareFromThisName` (datum.cpp:1673): `other_name` is an alias of the datum `this_name`.
@@ -409,11 +432,13 @@ fn alias_names_equivalent(
 }
 
 /// ASCII case-insensitive `starts_with`, as `ci_starts_with`.
+// verus-mirror:start equiv_starts_with_ci
 fn starts_with_ci(text: &str, prefix: &str) -> bool {
     text.as_bytes()
         .get(..prefix.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
 }
+// verus-mirror:end equiv_starts_with_ci
 
 impl GeodeticCRS {
     /// `isEquivalentTo` with `criterion`.
@@ -693,11 +718,10 @@ fn operations_equivalent(left: &CoordinateOperation, right: &CoordinateOperation
         (CoordinateOperation::Concatenated(left), CoordinateOperation::Concatenated(right)) => {
             same_name(left.name(), right.name())
                 && left.steps().len() == right.steps().len()
-                && left
-                    .steps()
-                    .iter()
-                    .zip(right.steps())
-                    .all(|(left, right)| operations_equivalent(left.operation(), right.operation()))
+                && left.steps().iter().zip(right.steps()).all(|(left, right)| {
+                    left.is_reverse() == right.is_reverse()
+                        && operations_equivalent(left.operation(), right.operation())
+                })
         }
         _ => false,
     }
@@ -734,9 +758,12 @@ fn geographic_equivalent(
     {
         return true;
     }
-    // `GeographicCRS::_isEquivalentTo` (crs.cpp:3264-3290) retries with `left` rebuilt on swapped
-    // axes, which drops its PROJ4 extension: only an extension of `right` still counts.
-    if criterion != Equivalence::ExceptAxisOrder || right.identified.extension_proj4.is_some() {
+    // `GeographicCRS::_isEquivalentTo` (crs.cpp:3264-3290) retries on swapped axes when `right` has no
+    // PROJ4 extension, without a look at the one of `left`: its answer depends on the order.
+    if criterion != Equivalence::ExceptAxisOrder
+        || left.identified.extension_proj4.is_some()
+        || right.identified.extension_proj4.is_some()
+    {
         return false;
     }
     let mut swapped: Vec<Axis> = right.coordinate_system().axes().to_vec();
@@ -861,6 +888,7 @@ fn vertical_anchor(left: &VerticalCRS, right: &VerticalCRS) -> bool {
         (Some(left), Some(right), _, _) => {
             same_name(left.name(), right.name())
                 && same_epoch(left.frame_reference_epoch(), right.frame_reference_epoch())
+                && models_equivalent(vertical_motion(left), vertical_motion(right))
         }
         (None, None, Some(left), Some(right)) => ensemble_equivalent(left, right),
         _ => false,
@@ -886,6 +914,7 @@ fn frame_equivalent_by(
             right.frame_reference_epoch(),
             criterion,
         )
+        && models_equivalent(geodetic_motion(left), geodetic_motion(right))
         && if criterion == Equivalence::Strict {
             // The CRS layer compares the ellipsoids of its frames by exact SI values, as before
             // the criteria were ported (the unit names and the parameter presence are not read).
@@ -933,6 +962,7 @@ fn never_alias(_: &str, _: &str) -> bool {
 
 /// `GeodeticReferenceFrame::hasEquivalentNameToUsingAlias` without a database: an `unknown` name
 /// matches any name, and an Esri `D_` prefix on one side is ignored (cf. PROJ issue 4514).
+// verus-mirror:start equiv_datum_alias
 fn datum_alias_equivalent(this: &str, other: &str) -> bool {
     let same_or_unknown = |a: &str, b: &str| a == b || a == "unknown" || b == "unknown";
     match (has_prefix_ci(this, "D_"), has_prefix_ci(other, "D_")) {
@@ -947,11 +977,14 @@ fn datum_alias_equivalent(this: &str, other: &str) -> bool {
         _ => same_or_unknown(this, other),
     }
 }
+// verus-mirror:end equiv_datum_alias
 
+// verus-mirror:start equiv_has_prefix_ci
 fn has_prefix_ci(text: &str, prefix: &str) -> bool {
     text.get(..prefix.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
 }
+// verus-mirror:end equiv_has_prefix_ci
 
 /// The frame epochs of two frames for `criterion`. Only two dynamic frames compare their epochs,
 /// so one epoch alone is ignored, except under the strict criterion, where the frame types must
@@ -984,6 +1017,31 @@ fn vertical_equivalent(
             right.frame_reference_epoch(),
             criterion,
         )
+        && models_equivalent(vertical_motion(left), vertical_motion(right))
+}
+
+/// The deformation model of a dynamic frame, empty when it names none, and `None` for a static
+/// frame.
+pub(super) fn geodetic_motion(frame: &GeodeticReferenceFrame) -> Option<&str> {
+    frame
+        .frame_reference_epoch()
+        .map(|_| frame.deformation_model().unwrap_or(""))
+}
+
+/// [`geodetic_motion`] for a vertical frame.
+fn vertical_motion(frame: &VerticalReferenceFrame) -> Option<&str> {
+    frame
+        .frame_reference_epoch()
+        .map(|_| frame.deformation_model().unwrap_or(""))
+}
+
+/// The end of `Dynamic*ReferenceFrame::_isEquivalentTo` (datum.cpp:1800 and :2499): two dynamic
+/// frames name the same deformation model.
+pub(super) fn models_equivalent(left: Option<&str>, right: Option<&str>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => equivalent_name_bigger_differences(left, right),
+        _ => true,
+    }
 }
 
 impl VerticalCRS {
@@ -1041,8 +1099,8 @@ pub(crate) fn ellipsoid_equivalent_criterion(
     if !strict && (left.name() == CLARKE_1880_MOD || right.name() == CLARKE_1880_MOD) {
         let major = left.semi_major_axis().si_value();
         let flattening = left.inverse_flattening();
-        return (major - right.semi_major_axis().si_value()).abs() < 1e-8 * major.abs()
-            && (flattening - right.inverse_flattening()).abs() < 1e-5 * flattening.abs();
+        return close_si(major, right.semi_major_axis().si_value(), 1e-8)
+            && close_si(flattening, right.inverse_flattening(), 1e-5);
     }
     if !measure_equivalent(left.semi_major_axis(), right.semi_major_axis(), criterion) {
         return false;
@@ -1088,13 +1146,14 @@ fn measure_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) -
     }
 }
 
-/// Two SI values equal to `max_relative_error` of the first one. Infinite values are equal when
-/// they have the same sign, as `Measure::_isEquivalentTo` does.
-fn close_si(left: f64, right: f64, max_relative_error: f64) -> bool {
+/// Two SI values equal to `max_relative_error` of the larger one, so that the order of the two does not
+/// count (`Measure::_isEquivalentTo` takes the first one). Infinite values are equal when they have the
+/// same sign.
+pub(super) fn close_si(left: f64, right: f64, max_relative_error: f64) -> bool {
     if left.is_infinite() && right.is_infinite() {
         return left * right > 0.0;
     }
-    (left - right).abs() <= max_relative_error * left.abs()
+    (left - right).abs() <= max_relative_error * left.abs().max(right.abs())
 }
 
 /// Two datum ensembles are equivalent when their names are. PROJ's `DatumEnsemble` has no
@@ -1181,12 +1240,12 @@ fn axes_direction_and_unit(left: &CoordinateSystem, right: &CoordinateSystem) ->
     std::mem::discriminant(left) == std::mem::discriminant(right)
         && left_axes.len() == right_axes.len()
         && left_axes.iter().zip(right_axes).all(|(left, right)| {
-            let (left_si, right_si) = (
-                left.unit().conversion_to_si(),
-                right.unit().conversion_to_si(),
-            );
             left.direction() == right.direction()
-                && (left_si - right_si).abs() <= 1e-10 * left_si.abs()
+                && close_si(
+                    left.unit().conversion_to_si(),
+                    right.unit().conversion_to_si(),
+                    1e-10,
+                )
         })
 }
 
@@ -1237,12 +1296,12 @@ fn cs_axes_match_for(left: &[Axis], right: &[Axis], criterion: Equivalence) -> b
     }
     left.len() == right.len()
         && left.iter().zip(right).all(|(left, right)| {
-            let (left_si, right_si) = (
-                left.unit().conversion_to_si(),
-                right.unit().conversion_to_si(),
-            );
             left.direction() == right.direction()
-                && (left_si - right_si).abs() <= 1e-10 * left_si.abs()
+                && close_si(
+                    left.unit().conversion_to_si(),
+                    right.unit().conversion_to_si(),
+                    1e-10,
+                )
         })
 }
 
@@ -1280,6 +1339,7 @@ fn projected_conversion_equivalent(
     }
     conversion_equivalent_for(own, other, Equivalence::Equivalent)
         || own.is_equivalent_to_with_source(other, left.base_crs(), Equivalence::Equivalent)
+        || own.is_equivalent_to_with_source(other, right.base_crs(), Equivalence::Equivalent)
 }
 
 fn conversion_equivalent(left: &Conversion, right: &Conversion) -> bool {
@@ -1294,8 +1354,8 @@ fn conversion_equivalent_for(
     criterion: Equivalence,
 ) -> bool {
     if criterion != Equivalence::Strict
-        && left.method().code() != right.method().code()
-        && spherical_method_pair(left.method().code(), right.method().code())
+        && left.method().epsg_text() != right.method().epsg_text()
+        && spherical_method_pair(left.method().epsg_text(), right.method().epsg_text())
     {
         return spherical_pair_parameters_match(left, right);
     }
@@ -1370,10 +1430,11 @@ fn same_name(left: &str, right: &str) -> bool {
     left.eq_ignore_ascii_case(right)
 }
 
-/// `Identifier::isEquivalentName`: case-insensitive, ignoring space, `_`, `-`,
-/// `/`, parentheses, `.`, `&`, and `,`, and writing accented letters as ASCII.
+/// `Identifier::isEquivalentName` without its bigger differences: case-insensitive, ignoring
+/// space, `_`, `-`, `/`, parentheses, `.`, `&`, and `,`, writing accented letters as ASCII, and
+/// reading `19dd` as `dd`.
 pub fn equivalent_name(left: &str, right: &str) -> bool {
-    folded_name(left) == folded_name(right)
+    equivalent_name_with(left, right, NameComparison::Exact)
 }
 
 /// The two comparisons of `Identifier::isEquivalentName`: with or without its bigger differences.
@@ -1460,36 +1521,42 @@ pub fn equivalent_name_bigger_differences(left: &str, right: &str) -> bool {
 
 /// `Identifier::isEquivalentName(left, right, biggerDifferencesAllowed)` (`metadata.cpp`). The
 /// reading of `19dd` as `dd` is in both comparisons; `zone`, `height` and `north`/`south` are
-/// read only in the bigger one.
+/// read only in the bigger one. The reading in step of PROJ depends on which name comes first, here the
+/// names are read in both orders: `A` is `B` when `B` is `A`.
 pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComparison) -> bool {
+    // C reads the names of PROJ: they end at the first NUL.
+    let left: Vec<char> = left.chars().take_while(|ch| *ch != '\0').collect();
+    let right: Vec<char> = right.chars().take_while(|ch| *ch != '\0').collect();
+    read_in_step(&left, &right, comparison) || read_in_step(&right, &left, comparison)
+}
+
+fn read_in_step(a: &[char], b: &[char], comparison: NameComparison) -> bool {
     let bigger = comparison == NameComparison::BiggerDifferences;
-    let a: Vec<char> = left.chars().collect();
-    let b: Vec<char> = right.chars().collect();
     let at = |text: &[char], idx: usize| text.get(idx).copied().unwrap_or('\0');
     let (mut i, mut j) = (0usize, 0usize);
     let (mut last_a, mut last_b) = ('\0', '\0');
     while i < a.len() || j < b.len() {
-        let mut ca = lower_ascii(at(&a, i));
-        let mut cb = lower_ascii(at(&b, j));
-        if ca == ' ' && at(&a, i + 1) == '+' && at(&a, i + 2) == ' ' && at(&a, i + 3) != '\0' {
+        let mut ca = lower_ascii(at(a, i));
+        let mut cb = lower_ascii(at(b, j));
+        if ca == ' ' && at(a, i + 1) == '+' && at(a, i + 2) == ' ' && at(a, i + 3) != '\0' {
             i += 3;
             continue;
         }
-        if cb == ' ' && at(&b, j + 1) == '+' && at(&b, j + 2) == ' ' && at(&b, j + 3) != '\0' {
+        if cb == ' ' && at(b, j + 1) == '+' && at(b, j + 2) == ' ' && at(b, j + 3) != '\0' {
             j += 3;
             continue;
         }
-        if matches_at(&a, i, "_IntlFeet")
-            && at(&a, i + 9) == '\0'
-            && matches_at(&b, j, "_Feet")
-            && at(&b, j + 5) == '\0'
+        if matches_at(a, i, "_IntlFeet")
+            && at(a, i + 9) == '\0'
+            && matches_at(b, j, "_Feet")
+            && at(b, j + 5) == '\0'
         {
             return true;
         }
-        if matches_at(&a, i, "_Feet")
-            && at(&a, i + 5) == '\0'
-            && matches_at(&b, j, "_IntlFeet")
-            && at(&b, j + 9) == '\0'
+        if matches_at(a, i, "_Feet")
+            && at(a, i + 5) == '\0'
+            && matches_at(b, j, "_IntlFeet")
+            && at(b, j + 9) == '\0'
         {
             return true;
         }
@@ -1503,9 +1570,9 @@ pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComp
         }
         if ca == '1'
             && !last_a.is_ascii_digit()
-            && at(&a, i + 1) == '9'
-            && is_digit_at(&a, i + 2)
-            && is_digit_at(&a, i + 3)
+            && at(a, i + 1) == '9'
+            && is_digit_at(a, i + 2)
+            && is_digit_at(a, i + 3)
         {
             i += 2;
             last_a = '9';
@@ -1513,30 +1580,30 @@ pub(crate) fn equivalent_name_with(left: &str, right: &str, comparison: NameComp
         }
         if cb == '1'
             && !last_b.is_ascii_digit()
-            && at(&b, j + 1) == '9'
-            && is_digit_at(&b, j + 2)
-            && is_digit_at(&b, j + 3)
+            && at(b, j + 1) == '9'
+            && is_digit_at(b, j + 2)
+            && is_digit_at(b, j + 3)
         {
             j += 2;
             last_b = '9';
             continue;
         }
         if bigger {
-            let zone_a = skip_word(ca, &a, &mut i, "zone");
-            let zone_b = skip_word(cb, &b, &mut j, "zone");
+            let zone_a = skip_word(ca, a, &mut i, "zone");
+            let zone_b = skip_word(cb, b, &mut j, "zone");
             if zone_a || zone_b {
                 continue;
             }
-            let height_a = skip_word(ca, &a, &mut i, "height");
-            let height_b = skip_word(cb, &b, &mut j, "height");
+            let height_a = skip_word(ca, a, &mut i, "height");
+            let height_b = skip_word(cb, b, &mut j, "height");
             if height_a || height_b {
                 continue;
             }
-            if !shorten_word(ca, &a, &mut i, "north") {
-                shorten_word(ca, &a, &mut i, "south");
+            if !shorten_word(ca, a, &mut i, "north") {
+                shorten_word(ca, a, &mut i, "south");
             }
-            if !shorten_word(cb, &b, &mut j, "north") {
-                shorten_word(cb, &b, &mut j, "south");
+            if !shorten_word(cb, b, &mut j, "north") {
+                shorten_word(cb, b, &mut j, "south");
             }
         }
         if let Some(replacement) = accent_ascii(ca) {
@@ -1770,13 +1837,12 @@ pub(crate) fn ellipsoid_parameters_match(left: &Ellipsoid, right: &Ellipsoid) ->
     let other = right.inverse_flattening();
     // `Ellipsoid::_isEquivalentTo` (datum.cpp:1112): "Clarke 1880 mod." is compared laxly.
     if left.name() == "Clarke 1880 mod." || right.name() == "Clarke 1880 mod." {
-        return (major - other_major).abs() < 1e-8 * major.abs()
-            && (flattening - other).abs() < 1e-5 * flattening.abs();
+        return close_si(major, other_major, 1e-8) && close_si(flattening, other, 1e-5);
     }
-    if (major - other_major).abs() > 1e-10 * major.abs() {
+    if !close_si(major, other_major, 1e-10) {
         return false;
     }
-    let scale = flattening.abs().max(1.0);
+    let scale = flattening.abs().max(other.abs()).max(1.0);
     (flattening - other).abs() <= 1e-10 * scale
 }
 
@@ -1806,10 +1872,13 @@ pub(crate) fn directions_and_units(left: &[Axis], right: &[Axis]) -> bool {
 }
 
 fn direction_and_unit(left: &Axis, right: &Axis) -> bool {
-    let scale = left.unit().conversion_to_si().abs();
     left.direction() == right.direction()
         && left.unit().kind() == right.unit().kind()
-        && (left.unit().conversion_to_si() - right.unit().conversion_to_si()).abs() <= 1e-10 * scale
+        && close_si(
+            left.unit().conversion_to_si(),
+            right.unit().conversion_to_si(),
+            1e-10,
+        )
 }
 
 pub(crate) fn same_epoch(left: Option<f64>, right: Option<f64>) -> bool {
@@ -1834,9 +1903,29 @@ fn proj_extensions_equivalent(left: &str, right: &str) -> bool {
     options(left) == options(right)
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/equiv_words.rs"]
+mod kani_proofs;
+
+#[cfg(kani)]
+#[path = "../../formal/kani/equiv_order.rs"]
+mod kani_order;
+
 #[cfg(test)]
 mod bigger_differences_tests {
-    use super::equivalent_name_bigger_differences;
+    use super::{close_si, equivalent_name_bigger_differences};
+
+    #[test]
+    fn the_order_of_two_names_or_values_does_not_count() {
+        for (left, right) in [("x _IntlFeet", "x_Feet"), ("x_Feet", "x _IntlFeet")] {
+            assert!(equivalent_name_bigger_differences(left, right), "{left}");
+        }
+        let (near, far) = (1.0 - 2f64.powi(-10), 1.0);
+        assert!(close_si(far, near, 2f64.powi(-10)));
+        assert!(close_si(near, far, 2f64.powi(-10)));
+        assert!(!close_si(near, far, 2f64.powi(-11)));
+        assert!(!close_si(far, near, 2f64.powi(-11)));
+    }
 
     #[test]
     fn height_and_zone_words_are_ignored() {

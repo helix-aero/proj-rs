@@ -1,0 +1,55 @@
+file	item	theorem	says
+src/projections/conversions.rs	is_leap_year	ProjModel.Gen.projections.conversions.is_leap_year_period	leap years repeat every 400 years
+src/projections/conversions.rs	clamped_month	ProjModel.Gen.projections.conversions.clamped_month_spec	month 0 is January, any other value outside 1..12 is December; the result is always in 1..12
+src/projections/conversions.rs	days_in_month,days_in_year	ProjModel.Gen.projections.conversions.monthStart_13	the twelve months add up to the days of the year
+src/projections/conversions.rs	civil_to_mjd	ProjModel.Gen.projections.conversions.civil_eq	a real date from year -1e6 to 1e6 is the day number of the Gregorian calendar, 1858-11-17 being 0
+src/projections/conversions.rs	floor_i32	ProjModel.Gen.projections.conversions.floor_i32_spec	the floor when it fits an i32, else 0 (over the reals)
+src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.civil_of_day	the date of the day of a real date is that date
+src/projections/conversions.rs	mjd_to_civil	ProjModel.Gen.projections.conversions.day_of_civil	every day within 3e8 of the origin has a real date, and that date is that day
+src/projections/conversions.rs	TimeUnit::to_mjd,TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.gps_week_to_mjd	GPS week w is MJD 44244+7w, never refused, and the two conversions undo each other
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_inverse_swaps	converting back is converting with the two units swapped
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_round_trip	when each unit is absent, mjd or gps_week: both conversions succeed and the time comes back
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_kept	a time that is not finite is kept, both ways, whatever the units, and never refused
+src/projections/conversions.rs	TimeUnit::parse	ProjModel.Gen.projections.conversions.parse_iff	each time unit has one spelling and nothing else is accepted
+src/projections/conversions.rs	parse_time	ProjModel.Gen.projections.conversions.parse_time_ok_iff	succeeds exactly when the key is absent (not flagged) or names a time unit
+src/projections/conversions.rs	same_family	ProjModel.Gen.projections.conversions.same_family_ok_iff	refused exactly when both units are named and one is linear, the other angular
+src/projections/conversions.rs	resolve_unit	ProjModel.Gen.projections.conversions.resolve_unit_ok_iff	accepted exactly: a name of the table, or text that reads as a non-zero number (over the reals)
+src/projections/conversions.rs	take_scale	ProjModel.Gen.projections.conversions.take_scale_ne_zero	a scale that is taken is never zero
+src/projections/conversions.rs	UnitConvert::create	ProjModel.Gen.projections.conversions.UnitConvert.create_spec	a built unitconvert has non-zero factors, the frame's lam0, from_greenwich, z0, vfr_meter, over, geoc and lon_wrap, and the time units parse_time read
+src/projections/conversions.rs	UnitConvert::create	ProjModel.Gen.projections.conversions.UnitConvert.create_factors	each factor is input unit over output unit (1 when absent), the angle kinds are those of the horizontal units
+src/projections/conversions.rs	UnitConvert::create	ProjModel.Gen.projections.conversions.UnitConvert.create_mixed_refused	a linear horizontal unit against an angular one is an error
+src/projections/conversions.rs	linear_proj_unit,named_units	ProjModel.Gen.projections.conversions.linear_proj_unit_table	the factor of every linear unit of the table is recognised as that unit
+src/projections/conversions.rs	angular_proj_unit,named_units	ProjModel.Gen.projections.conversions.angular_proj_unit_table	the factor of every angular unit of the table is recognised as that unit
+src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conversions.linear_proj_unit_sound	an id is answered only for a factor within 1e-10, relative, of a linear unit of that id
+src/projections/conversions.rs	linear_proj_unit	ProjModel.Gen.projections.conversions.linear_proj_unit_none_iff	no id exactly when no linear unit is within the tolerance
+src/projections/conversions.rs	angular_proj_unit	ProjModel.Gen.projections.conversions.angular_proj_unit_none_iff	no id exactly when no angular unit is within the tolerance
+src/projections/conversions.rs	decimalyear_to_mjd,mjd_to_decimalyear	ProjModel.Gen.projections.conversions.decimalyear_guards	no answer exactly beyond ±10000 years for the first, beyond ±1e8 days for the second
+src/projections/conversions.rs	mjd_to_yyyymmdd	ProjModel.Gen.projections.conversions.mjd_to_yyyymmdd_far	no answer exactly beyond 1e8 days on either side
+src/projections/conversions.rs	yyyymmdd_to_mjd	ProjModel.Gen.projections.conversions.yyyymmdd_to_mjd_far	no answer exactly when the year, the floor of the number over 10000, is outside -10000 to 1000000
+src/projections/conversions.rs	TimeUnit::to_mjd	ProjModel.Gen.projections.conversions.TimeUnit.to_mjd_none_iff	any unit: no day exactly for a time out of the calendar of the unit (never for mjd and gps_week)
+src/projections/conversions.rs	TimeUnit::leave_mjd	ProjModel.Gen.projections.conversions.TimeUnit.leave_mjd_none_iff	any unit: no time exactly for a day out of the calendar of the unit (never for mjd and gps_week)
+src/projections/conversions.rs	convert_time,convert_time_inverse	ProjModel.Gen.projections.conversions.convert_time_ok_iff	any two units, over the reals: a time is converted exactly when the first unit gives it a day and the second can write that day, rounded first for a date; every other time is refused
+src/projections/conversions.rs	UnitConvert::forward,UnitConvert::inverse,UnitConvert::convert	ProjModel.Gen.projections.conversions.UnitConvert.refused_iff	both ways, any factors and frame: a point is refused exactly when its time is
+src/projections/conversions.rs	PushPop::stack_op	ProjModel.Gen.projections.conversions.stack_op_matches	the stack operation told to the planner has the step's components and direction
+src/projections/conversions.rs	PushPop::forward_in_pipeline	ProjModel.Gen.projections.conversions.push_then_pop	push then pop restores the selected components and leaves the others and the stacks
+src/projections/conversions.rs	PushPop::inverse_in_pipeline	ProjModel.Gen.projections.conversions.push_inverse_is_pop	push run backward is pop run forward, and conversely
+src/projections/conversions.rs	optional_number	ProjModel.Gen.projections.conversions.optional_number_ok	when it succeeds, a value is present exactly when the key is flagged
+src/projections/conversions.rs	Set::create	ProjModel.Gen.projections.conversions.set_create_present	a built set overrides component i exactly when +v_i is present
+src/projections/affine.rs	affine_from	ProjModel.Gen.projections.affine.affine_from_spec	a built affine is in raw units and its inverse is inverse_coeffs of its own matrix
+src/projections/affine.rs	geogoffset_from	ProjModel.Gen.projections.affine.geogoffset_from_spec	identity matrix both ways, dlon and dlat from arcseconds to radians, dh in metres, no time shift
+src/projections/affine.rs	Affine::forward_angular,Affine::inverse_angular,finish_angular,geogoffset_from	ProjModel.Gen.projections.affine.geogoffset_round_trip	inverse of forward is the point, for a built geogoffset without +lon_wrap in a preparing geographic frame with reciprocal vertical unit factors, |lon|<pi-1e-12, |lat|<=pi/2
+src/projections/affine.rs	vertoffset_from	ProjModel.Gen.projections.affine.vertoffset_from_spec	the radii are the meridional and prime-vertical radii of curvature at lat_0, slopes in radians
+src/projections/axisswap.rs	axisswap::build	ProjModel.Gen.projections.axisswap.build_wellFormed	whatever the parameters, a built axisswap is a signed permutation of 2 to 4 axes and its swap shortcut is only taken for order=2,1
+src/projections/axisswap.rs	AxisSwap::affine	ProjModel.Gen.projections.axisswap.AxisSwap.affine_faithful	the affine form is the step itself, both ways, under AxisSwap.Valid (the conditions build_wellFormed establishes)
+src/projections/spheroid.rs	Geoc::forward,Geoc::inverse	ProjModel.Gen.projections.spheroid.Geoc.round_trip	the whole point comes back without +lon_wrap, in a preparing geographic frame with reciprocal vertical unit factors and one_es>0, |lon|<pi-1e-12, latitudes on both sides within pi/2-1e-9
+src/projections/plan.rs	Affine::apply	ProjModel.Gen.engine.plan.Affine.apply_eq	each output component is the source component times its factor, for a well-formed affine
+src/projections/plan.rs	Affine::scale	ProjModel.Gen.engine.plan.Affine.scale_apply	x and y by one factor, z by the other, t kept
+src/projections/plan.rs	plan::flush	ProjModel.Gen.engine.plan.flush_run	appending the pending affine runs it after the plan; dropping an identity changes nothing
+src/projections/plan.rs	set_axis,axis_of	ProjModel.Gen.engine.plan.axis_of_set_axis	reading after writing gives the written value at that place and the old ones elsewhere
+src/projections/plan.rs	run_in_pipeline	ProjModel.Gen.engine.plan.run_push_set_pop	push, set, pop of the same components, run by the plan: the saved components come back, the others keep what set wrote, the stacks end as they began
+src/projections/affine.rs	affine_from	ProjModel.Gen.projections.affine.affine_from_entries	every matrix entry and offset of a built affine comes from its own key, the diagonal and tscale defaulting to 1
+src/projections/plan.rs	stack_balanced	ProjModel.Gen.engine.plan.stack_balanced_push_pop	push then pop of the same components is accepted; a lone push or lone pop of any selected component is refused
+src/projections/plan.rs	BatchStack::apply	ProjModel.Gen.engine.plan.batch_push_pop	batch push then pop of one component, no failed point, equal batch sizes: point k gets the component point k had, and the stacks are as before
+src/projections/plan.rs	run_batch	ProjModel.Gen.engine.plan.run_batch_affine	for one affine entry: each point not failed is mapped as apply does, failed points and failures are untouched (equal sizes)
+src/projections/axisswap.rs	axisswap::build	ProjModel.Gen.projections.axisswap.build_order_xor_axis	+order and +axis together, or neither, are refused
+src/projections/axisswap.rs	axisswap::build	ProjModel.Gen.projections.axisswap.build_axis_length	an +axis that is not three characters is refused

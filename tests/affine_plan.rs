@@ -3,6 +3,9 @@
 //! before they were folded: the same errors, the same text of the definition, the values to the
 //! last bits of a product of two factors. `tests/affine_plan/golden.txt` holds what the code that
 //! ran every step gave for a few hundred chains, forward and inverted.
+//! It was taken again after the units of a chain and the `omit_*` flags were ported from PROJ 9.9.1: each chain was run
+//! through `cct` 9.9.1 as well. What still differs there: a turn of 360 degrees, a global `+inv` over steps with units, which
+//! PROJ refuses, and a `+z_0` that PROJ drops when it cancels two steps.
 //!
 //! Set `AFFINE_PLAN_CAPTURE=<file>` to write the transcript instead of checking it.
 

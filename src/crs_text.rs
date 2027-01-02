@@ -483,6 +483,7 @@ fn scale_quantity(value: f64, quantity: Quantity, factor: f64) -> Result<f64, St
     }
 }
 
+// verus-mirror:start crs_text_format_number
 fn format_number(value: f64) -> String {
     let mut text = format!("{value:.15}");
     if let Some(dot) = text.find('.') {
@@ -492,6 +493,7 @@ fn format_number(value: f64) -> String {
     }
     text
 }
+// verus-mirror:end crs_text_format_number
 
 struct Node {
     keyword: String,
@@ -558,21 +560,26 @@ fn numbers_of(node: &Node) -> Vec<f64> {
         .collect()
 }
 
+const MAX_WKT_LEVELS: usize = 16;
+
+// verus-mirror:start crs_parse_wkt
 fn parse_wkt(text: &str) -> Result<Node, String> {
     let mut parser = WktParser { text, index: 0 };
-    let node = parser.node()?;
+    let node = parser.node(0)?;
     parser.skip();
     if parser.index != parser.text.len() {
         return Err("WKT has trailing text".to_owned());
     }
     Ok(node)
 }
+// verus-mirror:end crs_parse_wkt
 
 struct WktParser<'a> {
     text: &'a str,
     index: usize,
 }
 
+// verus-mirror:start crs_wkt_parser
 impl<'a> WktParser<'a> {
     fn skip(&mut self) {
         while self.text[self.index..]
@@ -595,7 +602,7 @@ impl<'a> WktParser<'a> {
         Some(ch)
     }
 
-    fn node(&mut self) -> Result<Node, String> {
+    fn node(&mut self, level: usize) -> Result<Node, String> {
         self.skip();
         let start = self.index;
         while self.text[self.index..]
@@ -627,7 +634,7 @@ impl<'a> WktParser<'a> {
             return Ok(Node { keyword, values });
         }
         loop {
-            values.push(self.item()?);
+            values.push(self.item(level + 1)?);
             self.skip();
             match self.peek() {
                 Some(',') => {
@@ -643,10 +650,13 @@ impl<'a> WktParser<'a> {
         Ok(Node { keyword, values })
     }
 
-    fn item(&mut self) -> Result<Item, String> {
+    fn item(&mut self, level: usize) -> Result<Item, String> {
+        if level == MAX_WKT_LEVELS {
+            return Err("WKT has too many nesting levels".to_owned());
+        }
         match self.peek() {
             Some('"') => Ok(Item::String(self.string()?)),
-            Some(ch) if ch.is_ascii_alphabetic() => Ok(Item::Node(self.node()?)),
+            Some(ch) if ch.is_ascii_alphabetic() => Ok(Item::Node(self.node(level)?)),
             Some(ch) if ch.is_ascii_digit() || ch == '-' || ch == '+' || ch == '.' => {
                 Ok(Item::Number(self.number()?))
             }
@@ -729,10 +739,13 @@ impl<'a> WktParser<'a> {
             }
         }
         self.text[start..self.index]
-            .parse()
-            .map_err(|_| "WKT number is not finite".to_owned())
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite())
+            .ok_or_else(|| "WKT number is not finite".to_owned())
     }
 }
+// verus-mirror:end crs_wkt_parser
 
 #[derive(Clone)]
 pub(crate) enum Value {
@@ -791,8 +804,10 @@ impl Value {
     }
 }
 
+// verus-mirror:start crs_parse_json
 pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     let mut parser = JsonParser {
+        text,
         bytes: text.as_bytes(),
         index: 0,
     };
@@ -803,12 +818,15 @@ pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     }
     Ok(value)
 }
+// verus-mirror:end crs_parse_json
 
 struct JsonParser<'a> {
+    text: &'a str,
     bytes: &'a [u8],
     index: usize,
 }
 
+// verus-mirror:start crs_json_parser
 impl<'a> JsonParser<'a> {
     fn skip(&mut self) {
         while self
@@ -933,42 +951,56 @@ impl<'a> JsonParser<'a> {
                         b'n' => out.push('\n'),
                         b'r' => out.push('\r'),
                         b't' => out.push('\t'),
-                        b'u' => {
-                            let hex = self
-                                .bytes
-                                .get(self.index..self.index + 4)
-                                .ok_or_else(|| "PROJJSON string escape is short".to_owned())?;
-                            self.index += 4;
-                            let text = std::str::from_utf8(hex)
-                                .map_err(|_| "PROJJSON string escape is not hex".to_owned())?;
-                            let code = u32::from_str_radix(text, 16)
-                                .map_err(|_| "PROJJSON string escape is not hex".to_owned())?;
-                            let ch = char::from_u32(code).ok_or_else(|| {
-                                "PROJJSON string escape is not a character".to_owned()
-                            })?;
-                            out.push(ch);
-                        }
+                        b'u' => out.push(self.unicode_escape()?),
                         _ => return Err("PROJJSON string escape is not valid".to_owned()),
                     }
                 }
+                0..=0x1f => return Err("PROJJSON string has a control character".to_owned()),
                 0x20..=0x7e => out.push(char::from(byte)),
                 _ => {
                     self.index -= 1;
-                    let rest = std::str::from_utf8(
-                        self.bytes
-                            .get(self.index..)
-                            .ok_or_else(|| "PROJJSON string is not closed".to_owned())?,
-                    )
-                    .map_err(|_| "PROJJSON string is not UTF-8".to_owned())?;
-                    let ch = rest
-                        .chars()
-                        .next()
-                        .ok_or_else(|| "PROJJSON string is not closed".to_owned())?;
+                    let ch = self
+                        .text
+                        .get(self.index..)
+                        .and_then(|rest| rest.chars().next())
+                        .ok_or_else(|| "PROJJSON string is not UTF-8".to_owned())?;
                     out.push(ch);
                     self.index += ch.len_utf8();
                 }
             }
         }
+    }
+
+    fn unicode_escape(&mut self) -> Result<char, String> {
+        let first = self.hex4()?;
+        let code = if (0xd800..0xdc00).contains(&first) {
+            if self.bytes.get(self.index..self.index + 2) != Some(b"\\u") {
+                return Err("PROJJSON string escape is a lone surrogate".to_owned());
+            }
+            self.index += 2;
+            let second = self.hex4()?;
+            if !(0xdc00..0xe000).contains(&second) {
+                return Err("PROJJSON string escape is a lone surrogate".to_owned());
+            }
+            0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00)
+        } else {
+            first
+        };
+        char::from_u32(code).ok_or_else(|| "PROJJSON string escape is not a character".to_owned())
+    }
+
+    fn hex4(&mut self) -> Result<u32, String> {
+        let digits = self
+            .bytes
+            .get(self.index..self.index + 4)
+            .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))
+            .ok_or_else(|| "PROJJSON string escape is not four digits".to_owned())?;
+        let text = std::str::from_utf8(digits)
+            .map_err(|_| "PROJJSON string escape is not hex".to_owned())?;
+        let value = u32::from_str_radix(text, 16)
+            .map_err(|_| "PROJJSON string escape is not hex".to_owned())?;
+        self.index += 4;
+        Ok(value)
     }
 
     fn number(&mut self) -> Result<Value, String> {
@@ -1010,8 +1042,15 @@ impl<'a> JsonParser<'a> {
         let text = std::str::from_utf8(&self.bytes[start..self.index])
             .map_err(|_| "PROJJSON number is not UTF-8".to_owned())?;
         let value = text
-            .parse()
-            .map_err(|_| "PROJJSON number is not finite".to_owned())?;
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite())
+            .ok_or_else(|| "PROJJSON number is not finite".to_owned())?;
         Ok(Value::Number(value))
     }
 }
+// verus-mirror:end crs_json_parser
+
+#[cfg(kani)]
+#[path = "../formal/kani/crs_text.rs"]
+mod kani_proofs;

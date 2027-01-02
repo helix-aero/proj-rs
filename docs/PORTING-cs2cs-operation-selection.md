@@ -9,7 +9,7 @@ defaults in `c_api.cpp` (setters at 8214–8320).
 
 The Rust side is `best_pipeline` in `src/iso19111/select.rs`, called from
 `build_engine` in `src/bin/cs2cs.rs` (`select_pipeline`). The old path
-(`CrsPipeline`, `Proj::new_known_crs`) is kept as the fallback.
+(`Proj::new_known_crs`) is kept as the fallback.
 
 ## Behaviour of the new path
 
@@ -69,10 +69,20 @@ lose its result to a failed selection.
   ballpark-offset rule can disagree with the name-length rule), and `sort_by`
   may panic on such a comparator, so the sort is an insertion sort.
 
+## Open differences
+
+For two compound CRS with projected horizontal parts and a ballpark vertical change, PROJ calls `createOperationsFromDatabase`
+on the horizontal parts. The port reads the direct operations and the datum pivot (`registry_operations`), not the search
+through a third CRS nor the step of the datum ensembles. No pair is known where that changes a result.
+
 ## Preserved quirks
 
 - The ETRF2000 hub rule in `SortFunction` tests `!uses_ETRF2000` twice, as
-  PROJ does; the first clause is therefore never true. It is ported as written.
+  PROJ does; the first clause is therefore never true, and the port leaves it out. The port once
+  had the clause PROJ meant to write: ETRS89-ALB [KRGJSH 2014] to ETRS89-ALB [2008] then took the
+  ETRF2000 hub (`tests/etrs89_pairs.rs`).
+- Two areas that only touch have an intersection one ULP wide (`GeographicBoundingBox::create`), not
+  an empty one: `hasTooSmallAreas` then looks for more pivots (Hungary to Czechia).
 - A `Conversion` candidate is the deriving conversion, exported by
   `operation_proj_string`, which writes the pipeline for a north-east geographic
   source. Its accuracy is 0.

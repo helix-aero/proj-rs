@@ -1515,7 +1515,7 @@ pub(crate) fn mercator_variant_b(
     conversion: &Conversion,
     squared_eccentricity: Option<f64>,
 ) -> Result<Option<Conversion>, FactoryError> {
-    if conversion.method.code != "9804" {
+    if conversion.method.epsg_text() != "9804" {
         return Ok(None);
     }
     let Some(e2) = squared_eccentricity else {
@@ -1746,6 +1746,7 @@ struct RowScore {
 
 /// Score one ESRI row. `None` when a fixed parameter is present with another value.
 /// Injected defaults stay in `present` for later rows, as the C++ map does.
+// verus-mirror:start esri_score_row
 fn score_esri_row(mapping: &EsriMethod, present: &mut Vec<(String, String)>) -> Option<RowScore> {
     let mut hits = 0_i32;
     let mut misses = 0_i32;
@@ -1769,6 +1770,7 @@ fn score_esri_row(mapping: &EsriMethod, present: &mut Vec<(String, String)>) -> 
     }
     Some(RowScore { hits, misses })
 }
+// verus-mirror:end esri_score_row
 
 fn esri_param_name(param: &EsriParam) -> &str {
     match param {
@@ -1802,6 +1804,7 @@ fn set_alias(alias: &mut Vec<(&str, &str)>, wkt2: &'static str, esri: &'static s
     }
 }
 
+// verus-mirror:start esri_set_param
 fn set_param(present: &mut Vec<(String, String)>, name: &str, value: &str) {
     if let Some(index) = position_ci(present, name) {
         present[index].1 = value.to_owned();
@@ -1809,6 +1812,7 @@ fn set_param(present: &mut Vec<(String, String)>, name: &str, value: &str) {
         present.push((name.to_owned(), value.to_owned()));
     }
 }
+// verus-mirror:end esri_set_param
 
 fn position_ci(present: &[(String, String)], name: &str) -> Option<usize> {
     present

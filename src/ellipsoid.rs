@@ -340,6 +340,10 @@ fn third_flattening(e: f64) -> f64 {
     t * t
 }
 
+#[cfg(kani)]
+#[path = "../formal/kani/ellipsoid.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::*;

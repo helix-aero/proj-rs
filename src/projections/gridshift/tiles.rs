@@ -36,6 +36,7 @@ impl Samples {
     /// The sample `sample` of pixel `(x, y)`, in a raster `width` pixels wide with `spp` samples
     /// per pixel. `None` outside the raster, or in a chunk that is not read yet: the chunk is then
     /// noted for [`with_tiles`].
+    // verus-mirror:start samples_get
     pub(super) fn get(
         &self,
         x: usize,
@@ -64,15 +65,19 @@ impl Samples {
                     .map(|values| values.get(inside).copied());
                 match read {
                     Some(value) => value,
-                    None => {
-                        note_missing(lazy, chunk);
-                        None
-                    }
+                    None => kept(lazy, chunk).map_or_else(
+                        || {
+                            note_missing(lazy, chunk);
+                            None
+                        },
+                        |values| values.get(inside).copied(),
+                    ),
                 }
             }
             Self::Undecoded => Some(f32::INFINITY),
         }
     }
+    // verus-mirror:end samples_get
 }
 
 /// How the samples of an image are cut in the file.
@@ -157,6 +162,7 @@ pub(super) struct Geometry {
 impl Geometry {
     /// The cut of an image of `size` pixels into chunks of `tile` pixels. A strip's height is
     /// clamped to the image: a single strip may be `RowsPerStrip` = 2^32 - 1.
+    // verus-mirror:start geometry_new
     pub(super) fn new(
         size: (u32, u32),
         tile: (u32, u32),
@@ -204,8 +210,10 @@ impl Geometry {
             storage,
         })
     }
+    // verus-mirror:end geometry_new
 
     /// The number of chunks of the image, all planes together.
+    // verus-mirror:start geometry_chunk_count
     pub(super) fn chunk_count(&self) -> Result<usize, ()> {
         let planes = match self.storage {
             Storage::Chunky => 1,
@@ -213,9 +221,11 @@ impl Geometry {
         };
         self.per_plane.checked_mul(planes).ok_or(())
     }
+    // verus-mirror:end geometry_chunk_count
 
     /// The chunk that holds sample `sample` of pixel `(x, y)`, and the position of the sample in
     /// that chunk.
+    // verus-mirror:start geometry_locate
     pub(super) fn locate(&self, x: usize, y: usize, sample: usize) -> Option<(usize, usize)> {
         if sample >= self.spp {
             return None;
@@ -243,14 +253,18 @@ impl Geometry {
             )),
         }
     }
+    // verus-mirror:end geometry_locate
 
     /// The chunk of `chunk` within its plane.
+    // verus-mirror:start geometry_plane_tile
     pub(super) fn plane_tile(&self, chunk: usize) -> usize {
         chunk % self.per_plane
     }
+    // verus-mirror:end geometry_plane_tile
 
     /// The width and the height of the pixels of the chunk `tile` of a plane that are in the image:
     /// a whole tile, or less at the right and bottom edges. A strip is the image width.
+    // verus-mirror:start geometry_data_dims
     pub(super) fn data_dims(&self, tile: usize) -> (usize, usize) {
         let col = tile % self.across;
         let row = tile / self.across;
@@ -264,9 +278,11 @@ impl Geometry {
             .min(self.tile_h);
         (width, height)
     }
+    // verus-mirror:end geometry_data_dims
 
     /// The number of samples a raw read of the chunk holds: a whole tile, or for a strip the rows
     /// that the image has in it.
+    // verus-mirror:start geometry_expected_len
     pub(super) fn expected_len(&self, tile: usize) -> usize {
         match self.layout {
             Layout::Tiles => self.tile_w * self.tile_h * self.chunk_spp,
@@ -276,6 +292,7 @@ impl Geometry {
             }
         }
     }
+    // verus-mirror:end geometry_expected_len
 }
 
 /// What [`decode_coded`] needs of a chunk: its length in samples, and how its samples are laid out.
@@ -317,6 +334,9 @@ pub(super) fn decode_coded(bytes: &[u8], coded: Coded, chunk: Chunk) -> Result<V
     Ok(values)
 }
 
+/// The decoded samples of a chunk, shared by its image and the points that needed it read.
+type Values = Arc<[f32]>;
+
 /// One image of a TIFF, whose chunks are read on first need.
 pub(super) struct LazyIfd {
     file: Arc<Mutex<GridFile>>,
@@ -329,7 +349,7 @@ pub(super) struct LazyIfd {
     places: Vec<(u64, u64)>,
     /// The decoded samples of each chunk, while it is held. A chunk holds its rows `tile_w` pixels
     /// apart, `chunk_spp` samples per pixel.
-    tiles: Vec<Mutex<Option<Box<[f32]>>>>,
+    tiles: Vec<Mutex<Option<Values>>>,
     /// The chunks held, oldest read first, within [`CHUNK_BUDGET`].
     resident: Mutex<Resident>,
 }
@@ -350,6 +370,7 @@ pub(super) struct Resident {
 impl Resident {
     /// Notes `chunk`, just read, of `bytes` decoded bytes, and gives the chunks to drop so that the
     /// image stays within `budget`. The chunk just read is never dropped: a point needs it.
+    // verus-mirror:start resident_admit
     pub(super) fn admit(&mut self, chunk: usize, bytes: usize, budget: usize) -> Vec<usize> {
         self.order.push_back((chunk, bytes));
         self.bytes += bytes;
@@ -363,11 +384,13 @@ impl Resident {
         }
         dropped
     }
+    // verus-mirror:end resident_admit
 }
 
 impl LazyIfd {
     pub(super) fn new(file: Arc<Mutex<GridFile>>, image: ImageTiles) -> Result<Self, ()> {
-        let image = chop_single_strip(image)?;
+        let file_size = file.lock().unwrap_or_else(PoisonError::into_inner).size();
+        let image = chop_single_strip(image, file_size)?;
         let geo = Geometry::new(
             image.size,
             image.tile,
@@ -419,30 +442,38 @@ impl LazyIfd {
 
     /// Reads chunk `chunk` from the file, unless it is held already. The read is the chunk's whole
     /// byte count, from its offset. Past [`CHUNK_BUDGET`], the oldest chunks read are dropped.
-    pub(super) fn load(&self, chunk: usize) -> Result<(), ()> {
+    ///
+    /// The samples of a chunk read once the file has changed are not held: this image is of the
+    /// file as it was, and another thread may be reading it.
+    pub(super) fn load(&self, chunk: usize) -> Result<Values, ()> {
         let cell = self.tiles.get(chunk).ok_or(())?;
-        if cell
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_some()
-        {
-            return Ok(());
+        if let Some(held) = &*cell.lock().unwrap_or_else(PoisonError::into_inner) {
+            return Ok(Arc::clone(held));
         }
         let values = match self.reading {
             Reading::Raw => self.read_raw(chunk)?,
             Reading::Decoded => self.read_decoded(chunk)?,
             Reading::Coded(coded) => self.read_coded(chunk, coded)?,
         };
+        // verus-mirror:start tiles_loaded_bytes
         let bytes = values.len() * std::mem::size_of::<f32>();
+        // verus-mirror:end tiles_loaded_bytes
+        let values: Values = values.into();
+        {
+            let mut file = self.lock();
+            file.chunk_read();
+            if file.has_changed() {
+                return Ok(values);
+            }
+        }
         {
             let mut held = cell.lock().unwrap_or_else(PoisonError::into_inner);
             // A concurrent load of the same chunk gives the same samples: the first one is kept.
-            if held.is_some() {
-                return Ok(());
+            if let Some(first) = &*held {
+                return Ok(Arc::clone(first));
             }
-            *held = Some(values.into_boxed_slice());
+            *held = Some(Arc::clone(&values));
         }
-        self.lock().chunk_read();
         let dropped = self
             .resident
             .lock()
@@ -453,7 +484,7 @@ impl LazyIfd {
                 *cell.lock().unwrap_or_else(PoisonError::into_inner) = None;
             }
         }
-        Ok(())
+        Ok(values)
     }
 
     /// The bytes of chunk `chunk` in the file, as one read.
@@ -478,7 +509,9 @@ impl LazyIfd {
         let bytes = self.chunk_bytes(index)?;
         let chunk = Chunk {
             len: self.geo.expected_len(self.geo.plane_tile(index)),
+            // verus-mirror:start tiles_row_samples
             row_samples: self.geo.tile_w * self.geo.chunk_spp,
+            // verus-mirror:end tiles_row_samples
             chunk_spp: self.geo.chunk_spp,
             bits: self.bits,
             format: self.format,
@@ -512,9 +545,11 @@ impl LazyIfd {
         // the image's: `tiff` 0.10.3 takes the bottom padding of a tile of a planar image from the
         // chunk index, not from its row within the plane, so a partial tile of a plane after the
         // first comes back with its padding rows. The rows of the image come first.
+        // verus-mirror:start tiles_whole_rows
         if row_len == 0 || values.len() < rows_len || values.len() % row_len != 0 {
             return Err(());
         }
+        // verus-mirror:end tiles_whole_rows
         let stride = self.geo.tile_w.checked_mul(self.geo.chunk_spp).ok_or(())?;
         let mut out = vec![0.0_f32; stride.checked_mul(data_h).ok_or(())?];
         for (row, source) in values.chunks_exact(row_len).take(data_h).enumerate() {
@@ -529,10 +564,13 @@ impl LazyIfd {
 /// libtiff's size of a strip it cuts from a single uncompressed strip (`STRIP_SIZE_DEFAULT`).
 const STRIP_SIZE_DEFAULT: u64 = 8192;
 
+/// Past this number of strips, libtiff cuts a strip only when the file holds what they need.
+const UNCHECKED_STRIPS: u32 = 1_000_000;
+
 /// The strips libtiff reads of an image stored as one uncompressed chunky strip: it cuts the strip
 /// into strips of about 8 KiB, whole rows (`ChopUpSingleUncompressedStrip`, libtiff 4.7). PROJ reads
 /// a point's strip through libtiff, so the bytes asked of a remote file are the same.
-fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
+fn chop_single_strip(mut image: ImageTiles, file_size: Option<u64>) -> Result<ImageTiles, ()> {
     let &[(offset, count)] = image.places.as_slice() else {
         return Ok(image);
     };
@@ -556,25 +594,76 @@ fn chop_single_strip(mut image: ImageTiles) -> Result<ImageTiles, ()> {
     if rows >= image.tile.1 {
         return Ok(image);
     }
+    offset.checked_add(count).ok_or(())?;
     let strips = image.size.1.div_ceil(rows);
-    let mut left = count;
-    let mut at = offset;
-    image.places = (0..strips)
-        .map(|_| {
-            let bytes = strip_bytes.min(left);
-            let place = (if bytes == 0 { 0 } else { at }, bytes);
-            at += bytes;
-            left -= bytes;
-            place
-        })
-        .collect();
+    let held = file_size.is_some_and(|size| {
+        offset < size && u64::from(strips - 1).saturating_mul(strip_bytes) <= size - offset
+    });
+    if strips > UNCHECKED_STRIPS && !held {
+        return Ok(image);
+    }
+    image.places = strip_places(offset, count, strip_bytes, strips);
     image.tile.1 = rows;
     Ok(image)
 }
 
+// verus-mirror:start strip_places
+fn strip_places(offset: u64, count: u64, strip_bytes: u64, strips: u32) -> Vec<(u64, u64)> {
+    let mut left = count;
+    let mut at = offset;
+    let mut places = Vec::new();
+    for _ in 0..strips {
+        let bytes = strip_bytes.min(left);
+        places.push((if bytes == 0 { 0 } else { at }, bytes));
+        at += bytes;
+        left -= bytes;
+    }
+    places
+}
+// verus-mirror:end strip_places
+
 thread_local! {
     /// The chunks that the current pass of a point found missing.
     static MISSING: RefCell<Vec<(Arc<LazyIfd>, usize)>> = const { RefCell::new(Vec::new()) };
+
+    /// The chunks read for the current point. Its image may drop them before the point is done:
+    /// for a chunk that the point needs too, or that another thread reads.
+    static KEPT: RefCell<Vec<(Arc<LazyIfd>, usize, Values)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn kept(lazy: &Arc<LazyIfd>, chunk: usize) -> Option<Values> {
+    KEPT.with(|kept| {
+        kept.borrow()
+            .iter()
+            .find(|(of, index, _)| *index == chunk && Arc::ptr_eq(of, lazy))
+            .map(|(_, _, values)| Arc::clone(values))
+    })
+}
+
+fn keep(lazy: Arc<LazyIfd>, chunk: usize, values: Values) {
+    KEPT.with(|kept| kept.borrow_mut().push((lazy, chunk, values)));
+}
+
+/// The state of the point around a nested one, given back when the nested one is done.
+struct Outer(
+    Vec<(Arc<LazyIfd>, usize)>,
+    Vec<(Arc<LazyIfd>, usize, Values)>,
+);
+
+impl Outer {
+    fn enter() -> Self {
+        Self(
+            take_missing(),
+            KEPT.with(|kept| std::mem::take(&mut *kept.borrow_mut())),
+        )
+    }
+}
+
+impl Drop for Outer {
+    fn drop(&mut self) {
+        MISSING.with(|missing| *missing.borrow_mut() = std::mem::take(&mut self.0));
+        KEPT.with(|kept| *kept.borrow_mut() = std::mem::take(&mut self.1));
+    }
 }
 
 fn note_missing(lazy: &Arc<LazyIfd>, chunk: usize) {
@@ -595,10 +684,8 @@ const MAX_PASSES: usize = 16;
 pub(super) fn with_tiles<T>(
     body: impl Fn() -> Result<T, TransformError>,
 ) -> Result<T, TransformError> {
-    let outer = take_missing();
-    let answer = passes(&body);
-    MISSING.with(|missing| *missing.borrow_mut() = outer);
-    answer
+    let _outer = Outer::enter();
+    passes(&body)
 }
 
 /// [`with_tiles`] for a read of samples that is not a transform, such as a grid's `value_at`.
@@ -617,8 +704,13 @@ fn passes<T>(body: &impl Fn() -> Result<T, TransformError>) -> Result<T, Transfo
             return answer;
         }
         for (lazy, chunk) in missing {
-            lazy.load(chunk)
+            let values = lazy
+                .load(chunk)
                 .map_err(|()| TransformError::NetworkUnavailable)?;
+            if lazy.has_changed() {
+                return Err(TransformError::NetworkUnavailable);
+            }
+            keep(lazy, chunk, values);
         }
     }
     Err(TransformError::NetworkUnavailable)
@@ -630,10 +722,8 @@ fn passes<T>(body: &impl Fn() -> Result<T, TransformError>) -> Result<T, Transfo
 pub(super) fn with_tiles_watch<T>(
     body: impl Fn() -> Result<T, TransformError>,
 ) -> (Result<T, TransformError>, bool) {
-    let outer = take_missing();
-    let answer = passes_watch(&body);
-    MISSING.with(|missing| *missing.borrow_mut() = outer);
-    answer
+    let _outer = Outer::enter();
+    passes_watch(&body)
 }
 
 /// [`passes`], which reports a change once the chunks of the pass are read: PROJ finishes the
@@ -650,10 +740,15 @@ fn passes_watch<T>(
         }
         let mut changed = false;
         for (lazy, chunk) in missing {
-            if lazy.load(chunk).is_err() {
-                return (Err(TransformError::NetworkUnavailable), false);
-            }
+            let Ok(values) = lazy.load(chunk) else {
+                // The bytes of the new file at the place of the old chunk may not decode.
+                return (
+                    Err(TransformError::NetworkUnavailable),
+                    changed || lazy.has_changed(),
+                );
+            };
             changed |= lazy.has_changed();
+            keep(lazy, chunk, values);
         }
         if changed {
             return (Err(TransformError::NetworkUnavailable), true);
@@ -661,6 +756,10 @@ fn passes_watch<T>(
     }
     (Err(TransformError::NetworkUnavailable), false)
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/tiles.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

@@ -88,6 +88,7 @@ impl BoxIndex {
                     ..=cell(bounds.max_y, min_y, y_scale, ROWS_F),
             )
         };
+        // verus-mirror:start box_index_lists
         let mut offsets = vec![0_usize; COLUMNS * ROWS + 1];
         for (bounds, _) in boxes.iter().filter(|(bounds, _)| !is_empty(bounds)) {
             let (columns, rows) = span(bounds);
@@ -115,6 +116,7 @@ impl BoxIndex {
                 }
             }
         }
+        // verus-mirror:end box_index_lists
         Self {
             min_x,
             min_y,
@@ -130,6 +132,7 @@ impl BoxIndex {
     /// The candidates that may cover `(x, y)`, or `None` when the grid cannot tell and the whole
     /// list must be scanned: a NaN, or a longitude the box test would normalise for a box read
     /// as longitude and latitude.
+    // verus-mirror:start box_index_candidates
     pub(super) fn candidates(&self, x: f64, y: f64) -> Option<&[usize]> {
         if x.is_nan() || y.is_nan() {
             return None;
@@ -144,4 +147,9 @@ impl BoxIndex {
         let slot = row * COLUMNS + column;
         Some(&self.entries[self.offsets[slot]..self.offsets[slot + 1]])
     }
+    // verus-mirror:end box_index_candidates
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/alternatives_index.rs"]
+mod kani_proofs;

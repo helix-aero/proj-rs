@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use crate::angle::adjlon;
 use crate::engine::{
-    cartesian_to_geodetic, Coord, CreateError, Frame, IoKind, Params, Step, TransformError,
+    cartesian_to_geodetic, Coord, CreateError, Frame, IoKind, Params, Prepare, Step, TransformError,
 };
 use crate::grid_file::{GridFile, LocalFile};
 use tiles::{with_tiles_watch, Samples};
@@ -147,6 +147,7 @@ struct Node {
 }
 
 impl Node {
+    // verus-mirror:start node_value
     fn value(&self, sample: usize, x: i32, y: i32) -> Option<f32> {
         if x < 0 || y < 0 || x >= self.width || y >= self.height || sample >= self.spp {
             return None;
@@ -169,6 +170,7 @@ impl Node {
         }
         Some(raw)
     }
+    // verus-mirror:end node_value
 
     fn nodata_value(&self, value: f32) -> bool {
         self.nodata.is_some_and(|nodata| value == nodata) || value.is_nan()
@@ -392,6 +394,7 @@ struct Horizontal {
     t_final: f64,
     a: f64,
     es: f64,
+    prepare: Prepare,
 }
 
 struct Vertical {
@@ -401,6 +404,7 @@ struct Vertical {
     t_final: f64,
     a: f64,
     es: f64,
+    prepare: Prepare,
 }
 
 /// The grid sets of a step, which are loaded again when a grid file changes while it is open:
@@ -491,6 +495,7 @@ fn horizontal(params: &Params, frame: &Frame, grids: &str) -> Result<Horizontal,
         t_final: parse_t_final(params)?,
         a: frame.earth.a(),
         es: frame.earth.es(),
+        prepare: frame.prepare,
     })
 }
 
@@ -503,6 +508,7 @@ fn vertical(params: &Params, frame: &Frame, grids: &str) -> Result<Vertical, Cre
         t_final: parse_t_final(params)?,
         a: frame.earth.a(),
         es: frame.earth.es(),
+        prepare: frame.prepare,
     })
 }
 
@@ -690,7 +696,7 @@ fn open_horizontal(name: &str) -> Result<GridSet, Fail> {
 }
 
 fn is_ctable2(bytes: &[u8]) -> bool {
-    bytes.len() >= 10 && &bytes[..10] == b"CTABLE V2."
+    bytes.starts_with(b"CTABLE V2")
 }
 
 fn open_vertical(name: &str) -> Result<GridSet, Fail> {
@@ -759,7 +765,7 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
     let Some(mut remote) = crate::network_chunks::callback_file(name) else {
         return read_local(name);
     };
-    let head = match remote.read_at(0, crate::network_chunks::CHUNK_SIZE) {
+    let head = match remote.first_chunk() {
         Ok(head) => head,
         Err(error) => {
             // The read of a grid the callbacks should serve opens it as `NetworkFile::open`
@@ -774,6 +780,10 @@ fn read_grid(name: &str) -> Result<Source, Fail> {
         if let Ok(Some(ifds)) = geotiff::load_lazy(&file) {
             return Ok(Source::Tiles(ifds));
         }
+    } else if !(ntv2::is_ntv2(&head) || ntv1::is_ntv1(&head) || is_ctable2(&head) || gtx_name(name))
+    {
+        // No reader takes it: PROJ looks at the header before it reads the file.
+        return Err(Fail::Invalid);
     }
     let bytes = lock_file(&file)
         .read_whole(crate::network::MAX_GRID_BYTES)
@@ -1001,6 +1011,7 @@ impl GridSet {
         Ok(set)
     }
 
+    // verus-mirror:start gridset_from_gtx
     fn from_gtx(bytes: &[u8]) -> Result<Self, Fail> {
         if bytes.len() < 40 {
             return Err(Fail::Invalid);
@@ -1026,7 +1037,11 @@ impl GridSet {
         let width_us = usize::try_from(columns).map_err(|_| Fail::Invalid)?;
         let height_us = usize::try_from(rows).map_err(|_| Fail::Invalid)?;
         let count = width_us.checked_mul(height_us).ok_or(Fail::Invalid)?;
-        let data = bytes.get(40..40 + count * 4).ok_or(Fail::Invalid)?;
+        let end = count
+            .checked_mul(4)
+            .and_then(|size| size.checked_add(40))
+            .ok_or(Fail::Invalid)?;
+        let data = bytes.get(40..end).ok_or(Fail::Invalid)?;
         let mut samples = Vec::with_capacity(count);
         for index in 0..count {
             let mut value = be_f32(data, index * 4)?;
@@ -1072,9 +1087,11 @@ impl GridSet {
         }
         Ok(set)
     }
+    // verus-mirror:end gridset_from_gtx
 
+    // verus-mirror:start gridset_from_ctable2
     fn from_ctable2(bytes: &[u8]) -> Result<Self, Fail> {
-        if bytes.len() < 160 || &bytes[..10] != b"CTABLE V2." {
+        if bytes.len() < 160 || !is_ctable2(bytes) {
             return Err(Fail::Invalid);
         }
         let west = le_f64(bytes, 96)?;
@@ -1107,9 +1124,8 @@ impl GridSet {
             samples.push(le_f32(data, index * 8)?);
             samples.push(le_f32(data, index * 8 + 4)?);
         }
-        // PROJ sets north from `(height - 1) * resX`, not `resY`.
         let east = west + res_x * (f64::from(width) - 1.0);
-        let north = south + res_x * (f64::from(height) - 1.0);
+        let north = south + res_y * (f64::from(height) - 1.0);
         let extent = Extent::try_new(Domain::Geographic, west, south, east, north, res_x, res_y)
             .map_err(|()| Fail::Invalid)?;
         let mut set = Self::fresh();
@@ -1144,7 +1160,9 @@ impl GridSet {
         }
         Ok(set)
     }
+    // verus-mirror:end gridset_from_ctable2
 
+    // verus-mirror:start gridset_insert
     fn insert(&mut self, mut node: Node, attach: Attach) {
         let own_type = node.own_meta(-1, "TYPE");
         node.inherit = if own_type.is_empty() {
@@ -1187,42 +1205,54 @@ impl GridSet {
             self.note_root(id);
         }
     }
+    // verus-mirror:end gridset_insert
 
+    // verus-mirror:start gridset_note_root
     fn note_root(&mut self, id: usize) {
         if self.first_root.is_none() {
             self.first_root = Some(id);
         }
     }
+    // verus-mirror:end gridset_note_root
 
+    // verus-mirror:start gridset_nest
     fn nest(&mut self, parent: usize, id: usize) {
         let extent = self.nodes[id].extent;
-        let host = self.nodes[parent]
+        let mut place = parent;
+        while let Some(child) = self.nodes[place]
             .children
             .iter()
             .copied()
-            .find(|&child| self.nodes[child].extent.contains(extent));
-        if let Some(child) = host {
-            self.nest(child, id);
-        } else {
-            self.nodes[parent].children.push(id);
+            .find(|&child| self.nodes[child].extent.contains(extent))
+        {
+            place = child;
         }
+        self.nodes[place].children.push(id);
     }
+    // verus-mirror:end gridset_nest
 
+    // verus-mirror:start gridset_find_name
     fn find_name(&self, name: &str, skip: usize) -> Option<usize> {
         self.nodes
             .iter()
             .enumerate()
             .find_map(|(index, node)| (index != skip && node.grid_name == name).then_some(index))
     }
+    // verus-mirror:end gridset_find_name
 
+    // verus-mirror:start gridset_local_type
     fn local_type(&self, id: usize) -> String {
         self.nodes[id].own_meta(-1, "TYPE")
     }
+    // verus-mirror:end gridset_local_type
 
+    // verus-mirror:start gridset_kind_of
     fn kind_of(&self, id: usize) -> String {
         self.meta_of(id, -1, "TYPE")
     }
+    // verus-mirror:end gridset_kind_of
 
+    // verus-mirror:start gridset_meta_of
     fn meta_of(&self, id: usize, sample: i32, key: &str) -> String {
         let own = self.nodes[id].own_meta(sample, key);
         if !own.is_empty() {
@@ -1233,7 +1263,9 @@ impl GridSet {
         }
         String::new()
     }
+    // verus-mirror:end gridset_meta_of
 
+    // verus-mirror:start gridset_locate
     fn locate(&self, x: f64, y: f64, eps_mode: Eps) -> Option<Hit> {
         if self.null {
             return Some(Hit::Null);
@@ -1249,7 +1281,9 @@ impl GridSet {
         }
         None
     }
+    // verus-mirror:end gridset_locate
 
+    // verus-mirror:start gridset_locate_type
     fn locate_type(&self, kind: &str, x: f64, y: f64) -> Option<Hit> {
         if self.null {
             return Some(Hit::Null);
@@ -1264,19 +1298,32 @@ impl GridSet {
         }
         None
     }
+    // verus-mirror:end gridset_locate_type
 
+    // verus-mirror:start gridset_deepest
     fn deepest(&self, id: usize, x: f64, y: f64, eps_mode: Eps) -> usize {
+        let mut place = id;
+        while let Some(child) = self.child_at(place, x, y, eps_mode) {
+            place = child;
+        }
+        place
+    }
+    // verus-mirror:end gridset_deepest
+
+    // verus-mirror:start gridset_child_at
+    fn child_at(&self, id: usize, x: f64, y: f64, eps_mode: Eps) -> Option<usize> {
         for &child in &self.nodes[id].children {
             let eps = match eps_mode {
                 Eps::Horizontal => self.nodes[child].extent.epsilon(),
                 Eps::Strict => 0.0,
             };
             if point_in(self.nodes[child].extent, x, y, eps) {
-                return self.deepest(child, x, y, eps_mode);
+                return Some(child);
             }
         }
-        id
+        None
     }
+    // verus-mirror:end gridset_child_at
 }
 
 #[derive(Clone, Copy)]
@@ -1347,6 +1394,7 @@ fn point_in(extent: Extent, x: f64, y: f64, eps: f64) -> bool {
 }
 
 fn classify(sets: &[GridSet]) -> Result<Model, CreateError> {
+    // verus-mirror:start gridshift_classify_kinds
     let mut has_h = false;
     let mut has_3d = false;
     let mut has_ellip = false;
@@ -1393,6 +1441,7 @@ fn classify(sets: &[GridSet]) -> Result<Model, CreateError> {
     if verticals > 1 {
         return Err(CreateError::file("Unsupported mix of grid types."));
     }
+    // verus-mirror:end gridshift_classify_kinds
     let (main, _main_is_geog3d) = if has_3d {
         ("GEOGRAPHIC_3D_OFFSET", true)
     } else if !has_h {
@@ -1450,6 +1499,7 @@ fn parse_offset(text: &str) -> Result<f64, CreateError> {
         .map_err(|_| CreateError::file("Invalid offset value"))
 }
 
+// verus-mirror:start grid_find_horizontal
 fn find_horizontal(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     for set in sets {
         if let Some(hit) = set.locate(x, y, Eps::Horizontal) {
@@ -1461,7 +1511,9 @@ fn find_horizontal(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     }
     None
 }
+// verus-mirror:end grid_find_horizontal
 
+// verus-mirror:start grid_find_vertical
 fn find_vertical(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     for set in sets {
         if let Some(hit) = set.locate(x, y, Eps::Strict) {
@@ -1473,7 +1525,9 @@ fn find_vertical(sets: &[GridSet], x: f64, y: f64) -> Option<Located<'_>> {
     }
     None
 }
+// verus-mirror:end grid_find_vertical
 
+// verus-mirror:start grid_find_typed
 fn find_typed<'a>(sets: &'a [GridSet], kind: &str, x: f64, y: f64) -> Option<Located<'a>> {
     for set in sets {
         if let Some(hit) = set.locate_type(kind, x, y) {
@@ -1485,9 +1539,25 @@ fn find_typed<'a>(sets: &'a [GridSet], kind: &str, x: f64, y: f64) -> Option<Loc
     }
     None
 }
+// verus-mirror:end grid_find_typed
 
 fn in_window(t_final: f64, t_epoch: f64, t: f64) -> bool {
     t_final == 0.0 || t_epoch == 0.0 || (t < t_epoch && t_final > t_epoch)
+}
+
+/// The point as the kernel reads it: `fwd_prepare` checks its range, `inv_prepare` and a step that
+/// `create.cpp` opens without preparation do not. `inv_finalize` brings the longitude back.
+fn enter(prepare: Prepare, way: Way, coord: Coord) -> Result<Coord, TransformError> {
+    let finite = coord.x.is_finite() && coord.y.is_finite() && coord.z.is_finite();
+    match way {
+        _ if !finite => Err(TransformError::NonFinite),
+        _ if prepare == Prepare::Skip => Ok(coord),
+        Way::Forward => geographic_in(coord),
+        Way::Inverse => Ok(Coord {
+            x: adjlon(coord.x),
+            ..coord
+        }),
+    }
 }
 
 fn geographic_in(coord: Coord) -> Result<Coord, TransformError> {
@@ -1548,6 +1618,7 @@ fn round_factor(raw: f32, factor: f64) -> f64 {
     f64::from(f32_from_f64(f64::from(raw) * factor))
 }
 
+// verus-mirror:start snap_index
 fn snap_index(index: i32, fraction: f64, limit: i32) -> Option<(i32, f64)> {
     if index < 0 {
         if index == -1 && fraction > 1.0 - 10.0 * REL {
@@ -1565,11 +1636,16 @@ fn snap_index(index: i32, fraction: f64, limit: i32) -> Option<(i32, f64)> {
         Some((index, fraction))
     }
 }
+// verus-mirror:end snap_index
 
+// verus-mirror:start h_corner
 fn h_corner(node: &Node, x: i32, y: i32) -> Option<(f64, f64)> {
     let spec = node.horizontal.as_ref()?;
     let lat = node.value(spec.lat, x, y)?;
     let lon = node.value(spec.lon, x, y)?;
+    if node.nodata_value(lat) || node.nodata_value(lon) {
+        return None;
+    }
     let lat_r = round_factor(lat, spec.to_radian);
     let mut lon_r = round_factor(lon, spec.to_radian);
     if !spec.positive_east {
@@ -1577,7 +1653,9 @@ fn h_corner(node: &Node, x: i32, y: i32) -> Option<(f64, f64)> {
     }
     Some((lon_r, lat_r))
 }
+// verus-mirror:end h_corner
 
+// verus-mirror:start h_interpolate
 fn h_interpolate(node: &Node, east: f64, north: f64) -> Option<(f64, f64)> {
     let x = east / node.extent.res_x;
     let y = north / node.extent.res_y;
@@ -1605,6 +1683,7 @@ fn h_interpolate(node: &Node, east: f64, north: f64) -> Option<(f64, f64)> {
         west * lat00 + east_w * lat10 + north_w * lat01 + north_e * lat11,
     ))
 }
+// verus-mirror:end h_interpolate
 
 fn h_normalize(extent: Extent, lon: f64, lat: f64) -> (f64, f64) {
     let eps = extent.epsilon();
@@ -1651,6 +1730,7 @@ struct Plan {
     bilinear: bool,
 }
 
+// verus-mirror:start gridshift_plan_for
 fn plan_for(set: &GridSet, id: usize, kind: &str, interp: &Interp, height: Height) -> Option<Plan> {
     let node = &set.nodes[id];
     let projected = !node.extent.geographic;
@@ -1748,7 +1828,9 @@ fn plan_for(set: &GridSet, id: usize, kind: &str, interp: &Interp, height: Heigh
         bilinear,
     })
 }
+// verus-mirror:end gridshift_plan_for
 
+// verus-mirror:start sample_raw
 fn sample_raw(node: &Node, sample: usize, x: i32, y: i32) -> Option<f64> {
     let value = node.value(sample, x, y)?;
     if node.nodata_value(value) {
@@ -1756,7 +1838,9 @@ fn sample_raw(node: &Node, sample: usize, x: i32, y: i32) -> Option<f64> {
     }
     Some(f64::from(value))
 }
+// verus-mirror:end sample_raw
 
+// verus-mirror:start g_interpolate
 fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Option<Shift> {
     let node = &set.nodes[id];
     let extent = node.extent;
@@ -1768,8 +1852,22 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
     let mut fy = y - f64::from(iy);
     (ix, fx) = snap_index(ix, fx, node.width)?;
     (iy, fy) = snap_index(iy, fy, node.height)?;
+    if let (None, Some(sample)) = (plan.x.and(plan.y), plan.z) {
+        let complete =
+            (iy..=iy + 1).all(|y| (ix..=ix + 1).all(|x| sample_raw(node, sample, x, y).is_some()));
+        if !complete {
+            let z = remaining_corners(node, sample, (ix, iy), (fx, fy))?;
+            return Some(Shift { x: 0.0, y: 0.0, z });
+        }
+    }
     if plan.bilinear {
-        return Some(g_bilinear(node, ix, iy, fx, fy, plan));
+        return g_shift(plan, |sample| {
+            let v00 = sample_raw(node, sample, ix, iy)?;
+            let v10 = sample_raw(node, sample, ix + 1, iy)?;
+            let v01 = sample_raw(node, sample, ix, iy + 1)?;
+            let v11 = sample_raw(node, sample, ix + 1, iy + 1)?;
+            Some(bilinear(fx, fy, v00, v10, v01, v11))
+        });
     }
     if (fx <= 0.5 && ix > 0) || ix + 2 == node.width {
         ix -= 1;
@@ -1779,52 +1877,63 @@ fn g_interpolate(set: &GridSet, id: usize, xy: (f64, f64), plan: &Plan) -> Optio
         iy -= 1;
         fy += 1.0;
     }
-    g_biquad(node, ix, iy, fx, fy, plan)
-}
-
-fn g_bilinear(node: &Node, ix: i32, iy: i32, fx: f64, fy: f64, plan: &Plan) -> Shift {
-    let take = |sample: usize| -> Option<f64> {
-        let v00 = sample_raw(node, sample, ix, iy)?;
-        let v10 = sample_raw(node, sample, ix + 1, iy)?;
-        let v01 = sample_raw(node, sample, ix, iy + 1)?;
-        let v11 = sample_raw(node, sample, ix + 1, iy + 1)?;
-        Some(bilinear(fx, fy, v00, v10, v01, v11))
-    };
-    let mut shift = Shift {
-        x: plan.x.and_then(take).unwrap_or(f64::NAN),
-        y: plan.y.and_then(take).unwrap_or(f64::NAN),
-        z: plan.z.and_then(take).unwrap_or(0.0),
-    };
-    if plan.x.is_none() {
-        shift.x = 0.0;
-    }
-    if plan.y.is_none() {
-        shift.y = 0.0;
-    }
-    finish_shift(shift, plan)
-}
-
-fn g_biquad(node: &Node, ix: i32, iy: i32, fx: f64, fy: f64, plan: &Plan) -> Option<Shift> {
-    let take = |sample: usize| -> Option<f64> {
+    g_shift(plan, |sample| {
         let mut rows = [0.0; 3];
-        for row in 0..3 {
-            let y = iy + row;
+        for (value, y) in rows.iter_mut().zip(iy..iy + 3) {
             let x0 = sample_raw(node, sample, ix, y)?;
             let x1 = sample_raw(node, sample, ix + 1, y)?;
             let x2 = sample_raw(node, sample, ix + 2, y)?;
-            rows[usize::try_from(row).ok()?] = quadratic(fx, x0, x1, x2);
+            *value = quadratic(fx, x0, x1, x2);
         }
         Some(quadratic(fy, rows[0], rows[1], rows[2]))
+    })
+}
+// verus-mirror:end g_interpolate
+
+/// A height next to a node without data: the bilinear weights of the nodes that have some, as in
+/// `vgridshift`. `None` when no node counts.
+// verus-mirror:start remaining_corners
+fn remaining_corners(
+    node: &Node,
+    sample: usize,
+    (ix, iy): (i32, i32),
+    (fx, fy): (f64, f64),
+) -> Option<f64> {
+    let corners = [
+        (ix, iy, (1.0 - fx) * (1.0 - fy)),
+        (ix + 1, iy, fx * (1.0 - fy)),
+        (ix, iy + 1, (1.0 - fx) * fy),
+        (ix + 1, iy + 1, fx * fy),
+    ];
+    let mut sum = 0.0;
+    let mut total = 0.0;
+    for (x, y, weight) in corners {
+        if let Some(value) = sample_raw(node, sample, x, y) {
+            sum += value * weight;
+            total += weight;
+        }
+    }
+    (total > 0.0).then_some(sum / total)
+}
+// verus-mirror:end remaining_corners
+
+/// The shift of a plan, where `take` interpolates one sample: `None` when a node it needs has no
+/// data.
+// verus-mirror:start g_shift
+fn g_shift(plan: &Plan, take: impl Fn(usize) -> Option<f64>) -> Option<Shift> {
+    let (Some(x), Some(y)) = (plan.x, plan.y) else {
+        return Some(Shift {
+            x: 0.0,
+            y: 0.0,
+            z: match plan.z {
+                Some(sample) => take(sample)?,
+                None => 0.0,
+            },
+        });
     };
     let shift = Shift {
-        x: match plan.x {
-            Some(sample) => take(sample)?,
-            None => 0.0,
-        },
-        y: match plan.y {
-            Some(sample) => take(sample)?,
-            None => 0.0,
-        },
+        x: take(x)?,
+        y: take(y)?,
         z: match plan.z {
             Some(sample) => take(sample)?,
             None => 0.0,
@@ -1832,6 +1941,7 @@ fn g_biquad(node: &Node, ix: i32, iy: i32, fx: f64, fy: f64, plan: &Plan) -> Opt
     };
     Some(finish_shift(shift, plan))
 }
+// verus-mirror:end g_shift
 
 fn finish_shift(mut shift: Shift, plan: &Plan) -> Shift {
     if plan.x.is_some() && plan.y.is_some() && !plan.easting {
@@ -1860,10 +1970,13 @@ fn wrap_mod(value: f64, width: f64) -> f64 {
     (once + width) % width
 }
 
+// verus-mirror:start grid_v_sample
 fn v_sample(node: &Node, lon: f64, lat: f64) -> Result<f64, TransformError> {
     bilinear_sample(node, node.vertical.unwrap_or(0), lon, lat)
 }
+// verus-mirror:end grid_v_sample
 
+// verus-mirror:start bilinear_sample
 fn bilinear_sample(node: &Node, sample: usize, lon: f64, lat: f64) -> Result<f64, TransformError> {
     let extent = node.extent;
     if !extent.geographic {
@@ -1940,6 +2053,7 @@ fn bilinear_sample(node: &Node, sample: usize, lon: f64, lat: f64) -> Result<f64
     }
     Ok(sum / weight)
 }
+// verus-mirror:end bilinear_sample
 
 impl Step for Horizontal {
     fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
@@ -1970,23 +2084,24 @@ impl Step for Horizontal {
 }
 
 impl Horizontal {
+    // verus-mirror:start horizontal_apply
     fn apply(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         if !sets.is_empty() && sets.iter().all(|set| set.null) {
             return Ok(coord);
         }
-        let coord = geographic_in(coord)?;
+        let coord = enter(self.prepare, way, coord)?;
         if sets.is_empty() {
             return Ok(coord);
         }
         let Some(located) = find_horizontal(sets, coord.x, coord.y) else {
             return Err(TransformError::OutsideGrid);
         };
-        let Located::At(set, mut id) = located else {
+        let Located::At(mut set, mut id) = located else {
             return Ok(coord);
         };
         let (mut east, mut north) = h_normalize(set.nodes[id].extent, coord.x, coord.y);
-        let Some((mut dlon, mut dlat)) = h_interpolate(&set.nodes[id], east, north) else {
+        let Some((dlon, dlat)) = h_interpolate(&set.nodes[id], east, north) else {
             return Err(TransformError::OutsideGrid);
         };
         if !inverse {
@@ -2000,45 +2115,40 @@ impl Horizontal {
         let mut guess_e = east - dlon;
         let mut guess_n = north - dlat;
         let mut left = MAX_ITER;
-        let mut failed = false;
         while left > 0 {
             match h_interpolate(&set.nodes[id], guess_e, guess_n) {
                 None => {
                     let lon = guess_e + set.nodes[id].extent.west;
                     let lat = guess_n + set.nodes[id].extent.south;
                     let Some(Located::At(next, next_id)) = find_horizontal(sets, lon, lat) else {
-                        failed = true;
                         break;
                     };
                     if next_id == id && std::ptr::eq(next, set) {
-                        failed = true;
                         break;
                     }
-                    if !std::ptr::eq(next, set) {
-                        failed = true;
-                        break;
-                    }
+                    set = next;
                     id = next_id;
-                    (east, north) = h_normalize(set.nodes[id].extent, coord.x, coord.y);
+                    let extent = set.nodes[id].extent;
+                    guess_e = lon - extent.west;
+                    guess_n = lat - extent.south;
+                    (east, north) = h_normalize(extent, coord.x, coord.y);
+                    left -= 1;
                 }
                 Some((shift_e, shift_n)) => {
-                    dlon = shift_e;
-                    dlat = shift_n;
                     let dif_e = guess_e + shift_e - east;
                     let dif_n = guess_n + shift_n - north;
                     guess_e -= dif_e;
                     guess_n -= dif_n;
+                    left -= 1;
                     if dif_e * dif_e + dif_n * dif_n <= TOL2 {
                         break;
                     }
                 }
             }
-            left -= 1;
         }
         if left == 0 {
             return Err(TransformError::OutsideGrid);
         }
-        let _ = (failed, dlon, dlat);
         let extent = set.nodes[id].extent;
         Ok(Coord {
             x: adjlon(guess_e + extent.west),
@@ -2047,6 +2157,7 @@ impl Horizontal {
             t: coord.t,
         })
     }
+    // verus-mirror:end horizontal_apply
 }
 
 impl Step for Vertical {
@@ -2082,12 +2193,13 @@ impl Vertical {
         with_reloads(&self.sets, |sets| self.shift(sets, coord, way))
     }
 
+    // verus-mirror:start vertical_shift
     fn shift(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         if !in_window(self.t_final, self.t_epoch, coord.t) {
             return Ok(coord);
         }
-        let coord = geographic_in(coord)?;
+        let coord = enter(self.prepare, way, coord)?;
         if sets.is_empty() {
             return Ok(coord);
         }
@@ -2110,6 +2222,7 @@ impl Vertical {
             t: coord.t,
         })
     }
+    // verus-mirror:end vertical_shift
 }
 
 impl Step for Generic {
@@ -2144,6 +2257,7 @@ impl Step for Generic {
 }
 
 impl Generic {
+    // verus-mirror:start generic_apply
     fn apply(&self, sets: &[GridSet], coord: Coord, way: Way) -> Result<Coord, TransformError> {
         let coord = if self.model.space == Domain::Projected {
             if !coord.x.is_finite() || !coord.y.is_finite() || !coord.z.is_finite() {
@@ -2151,7 +2265,7 @@ impl Generic {
             }
             coord
         } else {
-            geographic_in(coord)?
+            enter(Prepare::Run, way, coord)?
         };
         if sets.is_empty() || self.model.main.is_empty() {
             return Err(TransformError::OutsideGrid);
@@ -2185,7 +2299,9 @@ impl Generic {
         }
         Ok(out)
     }
+    // verus-mirror:end generic_apply
 
+    // verus-mirror:start generic_one
     fn one(
         &self,
         sets: &[GridSet],
@@ -2197,10 +2313,10 @@ impl Generic {
     ) -> Result<Coord, TransformError> {
         let inverse = matches!(way, Way::Inverse);
         let vertical_only = matches!(pass, Pass::Vertical);
-        let Located::At(set, mut id) = located else {
+        let Located::At(mut set, mut id) = located else {
             return Ok(coord);
         };
-        let plan = plan_for(set, id, kind, &self.model.interpolation, self.model.height)
+        let mut plan = plan_for(set, id, kind, &self.model.interpolation, self.model.height)
             .ok_or(TransformError::OutsideGrid)?;
         let mut extent = set.nodes[id].extent;
         let (mut nx, mut ny) = normalize_xy(extent, coord.x, coord.y);
@@ -2233,17 +2349,30 @@ impl Generic {
             while left > 0 {
                 match g_interpolate(set, id, (guess_x, guess_y), &plan) {
                     None => {
+                        shift.z = 0.0;
                         let Some(Located::At(next, next_id)) =
                             find_typed(sets, kind, guess_x, guess_y)
                         else {
                             break;
                         };
-                        if !std::ptr::eq(*set, next) || next_id == id {
+                        if next_id == id && std::ptr::eq(set, next) {
                             break;
                         }
+                        let Some(next_plan) = plan_for(
+                            next,
+                            next_id,
+                            kind,
+                            &self.model.interpolation,
+                            self.model.height,
+                        ) else {
+                            break;
+                        };
+                        set = next;
                         id = next_id;
+                        plan = next_plan;
                         extent = set.nodes[id].extent;
                         (nx, ny) = normalize_xy(extent, coord.x, coord.y);
+                        left -= 1;
                     }
                     Some(next) => {
                         if !next.x.is_finite() {
@@ -2254,12 +2383,12 @@ impl Generic {
                         shift = next;
                         guess_x -= dif_x;
                         guess_y -= dif_y;
+                        left -= 1;
                         if dif_x * dif_x + dif_y * dif_y <= TOL2 {
                             break;
                         }
                     }
                 }
-                left -= 1;
             }
             if left == 0 {
                 return Err(TransformError::OutsideGrid);
@@ -2277,49 +2406,62 @@ impl Generic {
             t: coord.t,
         })
     }
+    // verus-mirror:end generic_one
 }
 
+// verus-mirror:start gs_le_f64
 fn le_f64(bytes: &[u8], offset: usize) -> Result<f64, Fail> {
     let slice = bytes.get(offset..offset + 8).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 8];
     raw.copy_from_slice(slice);
     Ok(f64::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_f64
 
+// verus-mirror:start gs_le_f32
 fn le_f32(bytes: &[u8], offset: usize) -> Result<f32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(f32::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_f32
 
+// verus-mirror:start gs_le_i32
 fn le_i32(bytes: &[u8], offset: usize) -> Result<i32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(i32::from_le_bytes(raw))
 }
+// verus-mirror:end gs_le_i32
 
+// verus-mirror:start gs_be_f64
 fn be_f64(bytes: &[u8], offset: usize) -> Result<f64, Fail> {
     let slice = bytes.get(offset..offset + 8).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 8];
     raw.copy_from_slice(slice);
     Ok(f64::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_f64
 
+// verus-mirror:start gs_be_f32
 fn be_f32(bytes: &[u8], offset: usize) -> Result<f32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(f32::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_f32
 
+// verus-mirror:start gs_be_i32
 fn be_i32(bytes: &[u8], offset: usize) -> Result<i32, Fail> {
     let slice = bytes.get(offset..offset + 4).ok_or(Fail::Invalid)?;
     let mut raw = [0_u8; 4];
     raw.copy_from_slice(slice);
     Ok(i32::from_be_bytes(raw))
 }
+// verus-mirror:end gs_be_i32
 
 struct XyzShift {
     sets: GridSets,
@@ -2392,6 +2534,7 @@ fn translation_bands(node: &Node) -> (usize, usize, usize) {
     (x_band, y_band, z_band)
 }
 
+// verus-mirror:start grid_delta
 fn grid_delta(
     shift: &XyzShift,
     sets: &[GridSet],
@@ -2413,6 +2556,7 @@ fn grid_delta(
         bilinear_sample(node, z_band, lam, phi)? * scale,
     ))
 }
+// verus-mirror:end grid_delta
 
 fn direct_xyz(
     shift: &XyzShift,
@@ -2512,6 +2656,10 @@ impl Step for XyzShift {
         (self.a, self.es)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/gridshift.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

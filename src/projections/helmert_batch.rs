@@ -148,6 +148,7 @@ impl Lanes3 for Inverse {
 }
 
 /// Un morceau de points à la fois : en mètres vers le noyau, puis les unités de sortie.
+// verus-mirror:start helmert_run
 pub(super) fn run(
     fixed: Fixed,
     forward: bool,
@@ -185,6 +186,11 @@ pub(super) fn run(
         }
     }
 }
+// verus-mirror:end helmert_run
+
+#[cfg(kani)]
+#[path = "../../formal/kani/helmert_batch.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 #[path = "helmert_batch_tests.rs"]

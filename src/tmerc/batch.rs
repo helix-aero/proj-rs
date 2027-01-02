@@ -86,6 +86,7 @@ mod vector {
 
     /// `gatg` : la série de Clenshaw réelle, coefficients `p1`.
     #[inline(always)]
+    // verus-mirror:start batch_gatg
     fn gatg<V: Vector<N>, const N: usize>(
         tok: V::Token,
         p1: &[f64; ORDER],
@@ -106,9 +107,11 @@ mod vector {
         }
         h.mul_add(sin_2b, b)
     }
+    // verus-mirror:end batch_gatg
 
     /// `clenshaw_complex` : la série de Clenshaw complexe, coefficients `a`.
     #[inline(always)]
+    // verus-mirror:start batch_clenshaw
     fn clenshaw_complex<V: Vector<N>, const N: usize>(
         tok: V::Token,
         a: &[f64; ORDER],
@@ -136,6 +139,7 @@ mod vector {
         i = cos_arg_r * sinh_arg_i;
         ((-i).mul_add(hi, r * hr), r.mul_add(hi, i * hr))
     }
+    // verus-mirror:end batch_clenshaw
 
     /// [`Tmerc::forward`] sur `N` points.
     #[inline(always)]

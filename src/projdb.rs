@@ -325,8 +325,10 @@ pub(crate) struct SessionGuard;
 pub(crate) fn session() -> SessionGuard {
     let first = SESSION.with(|session| {
         let mut session = session.borrow_mut();
+        // verus-mirror:start projdb_enter_session
         session.depth += 1;
         session.depth == 1
+        // verus-mirror:end projdb_enter_session
     });
     if first {
         if let Ok(Some(shared)) = shared_read_only() {
@@ -340,7 +342,9 @@ impl Drop for SessionGuard {
     fn drop(&mut self) {
         let released = SESSION.with(|session| {
             let mut session = session.borrow_mut();
+            // verus-mirror:start projdb_leave_session
             session.depth -= 1;
+            // verus-mirror:end projdb_leave_session
             (session.depth == 0)
                 .then(|| (session.primary.take(), std::mem::take(&mut session.spares)))
         });

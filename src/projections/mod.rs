@@ -23,6 +23,7 @@ mod eqc;
 mod eqdc;
 mod generic_inverse;
 mod geos;
+mod globe;
 mod gnom;
 mod gridshift;
 pub use gridshift::public::{
@@ -169,6 +170,7 @@ pub(crate) fn forces_sphere_factors(name: &str) -> bool {
             | "apian"
             | "august"
             | "bacon"
+            | "bertin1953"
             | "bipc"
             | "boggs"
             | "cc"
@@ -229,6 +231,7 @@ pub(crate) fn forces_sphere_factors(name: &str) -> bool {
             | "ortel"
             | "patterson"
             | "pconic"
+            | "peirce_q"
             | "putp1"
             | "putp2"
             | "putp3"

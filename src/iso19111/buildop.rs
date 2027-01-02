@@ -129,23 +129,30 @@ impl OperationMethod {
                 .zip(&other.parameters)
                 .all(|(left, right)| left.is_equivalent_to_with(right, criterion));
         }
-        let mut used = vec![false; other.parameters.len()];
-        for parameter in &self.parameters {
-            let Some(index) = other
-                .parameters
-                .iter()
-                .enumerate()
-                .position(|(index, other)| {
-                    !used[index] && parameter.is_equivalent_to_with(other, criterion)
-                })
-            else {
-                return false;
-            };
-            used[index] = true;
-        }
-        true
+        each_parameter_is_in(&self.parameters, &other.parameters, criterion)
+            && each_parameter_is_in(&other.parameters, &self.parameters, criterion)
     }
 }
+
+/// Each parameter of `left` has an equivalent one of its own in `right`.
+// verus-mirror:start method_equivalent
+fn each_parameter_is_in(
+    left: &[OperationParameter],
+    right: &[OperationParameter],
+    criterion: Equivalence,
+) -> bool {
+    let mut used = vec![false; right.len()];
+    for parameter in left {
+        let Some(index) = right.iter().enumerate().position(|(index, other)| {
+            !used[index] && parameter.is_equivalent_to_with(other, criterion)
+        }) else {
+            return false;
+        };
+        used[index] = true;
+    }
+    true
+}
+// verus-mirror:end method_equivalent
 
 impl ParameterValue {
     /// `isEquivalentTo` with the strict criterion.
@@ -355,8 +362,7 @@ impl Transformation {
     #[must_use]
     pub fn inverse(&self) -> Self {
         let mut inverse = self.clone();
-        let changes_unit =
-            !self.inverted && self.method.code_space() == "EPSG" && self.method.code() == "1069";
+        let changes_unit = !self.inverted && self.method.epsg_number() == 1069;
         if let Some(forward) = inverse.forward.take() {
             inverse.version = forward.version;
             inverse.accuracy_text = forward.accuracy_text;
@@ -372,7 +378,7 @@ impl Transformation {
             if changes_unit {
                 inverse.invert_unit_factor();
             }
-            if self.method.code() == "9601" {
+            if self.method.epsg_text() == "9601" {
                 inverse.set_accuracy_zero();
             }
         }
@@ -381,7 +387,7 @@ impl Transformation {
             inverse.negate_values();
         } else if let Some(text) = self.method.proj_based_text() {
             inverse.method = OperationMethod::proj_based(&super::pipeline::inverted_string(text));
-        } else if !changes_unit && !self.point_motion && self.method.code() != "9602" {
+        } else if !changes_unit && !self.point_motion && self.method.epsg_text() != "9602" {
             inverse.inverted = !self.inverted;
         }
         std::mem::swap(&mut inverse.source, &mut inverse.target);
@@ -465,10 +471,9 @@ fn helmert_parameters_match(left: &Transformation, right: &Transformation) -> bo
     let (Ok(Some(left)), Ok(Some(right))) = (left.towgs84_strict(), right.towgs84_strict()) else {
         return false;
     };
-    left.iter().zip(right).all(|(left, right)| {
-        let difference = (left - right).abs();
-        difference <= 1e-10 * left.abs()
-    })
+    left.iter()
+        .zip(right)
+        .all(|(left, right)| super::equiv::close_si(*left, right, 1e-10))
 }
 
 /// The code space of an inverse operation's identifier: `EPSG` becomes `INVERSE(EPSG)`,
@@ -603,10 +608,7 @@ impl Conversion {
     /// `unitconvert` of `exportToPROJStringChangeVerticalUnit`, singleoperation.cpp:3564).
     /// `None` for the other methods.
     fn vertical_unit_proj_string(&self) -> Option<String> {
-        if self.method.code_space() != "EPSG" {
-            return None;
-        }
-        let code: i32 = self.method.code().parse().ok()?;
+        let code = self.method.epsg_number();
         let mut formatter = super::pipeline::PipelineFormatter::with_grid_names(Vec::new());
         match code {
             1068 => {
@@ -635,10 +637,10 @@ impl Conversion {
     /// so it is written as a forward step. `None` for the other methods, and for a conversion
     /// that is already an inverse.
     fn inverse_by_method(&self) -> Option<Self> {
-        if self.inverted || self.method.code_space() != "EPSG" {
+        if self.inverted {
             return None;
         }
-        let code: i32 = self.method.code().parse().ok()?;
+        let code = self.method.epsg_number();
         // `createAxisOrderReversal` again (conversion.cpp:2732-2738): a fresh conversion, with
         // its own name and identifier, not an `Inverse of` one.
         if code == 9843 || code == 9844 {
@@ -1084,26 +1086,15 @@ fn values_equivalent(left: &[Parameter], right: &[Parameter], criterion: Equival
                 .zip(right)
                 .all(|(left, right)| parameter_equivalent(left, right, criterion));
     }
-    match one_way_parameters(left, right, criterion) {
-        None => false,
-        Some(false) => true,
-        Some(true) => one_way_parameters(right, left, criterion).is_some(),
-    }
+    one_way_parameters(left, right, criterion) && one_way_parameters(right, left, criterion)
 }
 
 /// `SingleOperation::_isEquivalentTo` for parameter lists, one direction.
 ///
-/// Returns `None` on a mismatch, and `Some(found_missing)` otherwise. Under
-/// `Equivalent`, a parameter missing on the other side is accepted when it is the
-/// neutral value (1 for a scale, 0 otherwise). A missing parameter makes the caller
-/// run the reverse pass.
-fn one_way_parameters(
-    left: &[Parameter],
-    right: &[Parameter],
-    criterion: Equivalence,
-) -> Option<bool> {
+/// Under `Equivalent`, a parameter missing on the other side is accepted when it is the
+/// neutral value (1 for a scale, 0 otherwise).
+fn one_way_parameters(left: &[Parameter], right: &[Parameter], criterion: Equivalence) -> bool {
     let mut used = vec![false; right.len()];
-    let mut found_missing = left.len() != right.len();
     for parameter in left {
         let mut equivalent = false;
         let mut same_name_different_value = false;
@@ -1125,11 +1116,10 @@ fn one_way_parameters(
             continue;
         }
         if same_name_different_value || !neutral_parameter(parameter) {
-            return None;
+            return false;
         }
-        found_missing = true;
     }
-    Some(found_missing)
+    true
 }
 
 fn parameter_equivalent(left: &Parameter, right: &Parameter, criterion: Equivalence) -> bool {
@@ -1173,16 +1163,17 @@ fn measures_equivalent(left: &Measure, right: &Measure, criterion: Equivalence) 
         return left_si.is_sign_positive() == right_si.is_sign_positive();
     }
     let difference = left_si - right_si;
-    if difference.abs() <= 2e-10 * left_si.abs() {
+    let tolerance = 2e-10 * left_si.abs().max(right_si.abs());
+    if difference.abs() <= tolerance {
         return true;
     }
     // Under `Equivalent`, an angle equals the same angle a whole turn away:
     // `-3` and `357` degrees describe one Hotine azimuth (PROJ test
     // `hotine_oblique_mercator_variant_A_export_equivalent_modulo_360`).
-    if left.unit().kind() == UnitKind::Angular {
+    if left.unit().kind() == UnitKind::Angular && right.unit().kind() == UnitKind::Angular {
         let turns = (difference / std::f64::consts::TAU).round();
         let residual = difference - turns * std::f64::consts::TAU;
-        return residual.abs() <= 2e-10 * left_si.abs().max(right_si.abs());
+        return residual.abs() <= tolerance;
     }
     false
 }
@@ -1301,6 +1292,7 @@ fn validate_method_parameters(method: &OperationMethod, parameters: &[Parameter]
             mapped.epsg_code
         ));
     }
+    // verus-mirror:start method_matched_parameters
     let mut matched = vec![false; parameters.len()];
     for param in mapped.params {
         let found = parameters.iter().position(|have| {
@@ -1346,6 +1338,7 @@ fn validate_method_parameters(method: &OperationMethod, parameters: &[Parameter]
         if matched[index] {
             continue;
         }
+        // verus-mirror:end method_matched_parameters
         let have_code = have.code.parse::<i32>().unwrap_or(0);
         let known = mapped.params.iter().any(|param| {
             (param.epsg_code != 0 && have_code == param.epsg_code)
@@ -1379,8 +1372,8 @@ impl super::model::Conversion {
         if values_equivalent(&self.parameters, &other.parameters, criterion) {
             return true;
         }
-        self.method.code == "9802"
-            && other.method.code == "9802"
+        self.method.epsg_text() == "9802"
+            && other.method.epsg_text() == "9802"
             && lcc2sp_parallels_swapped(self, other)
     }
 
@@ -1474,6 +1467,104 @@ impl super::model::Conversion {
     /// The method cannot be written as a PROJ string.
     pub fn export_to_proj_string_approx_tmerc(&self) -> Result<String, FactoryError> {
         self.export_to_proj_inner(TmercExport::Approximate)
+    }
+
+    /// The conversion of a transverse Mercator whose scale is negative and whose origin is not
+    /// shifted, with the opposite scale: `None` for any other. Esri writes the westing and
+    /// southing systems of South Africa so (`ESRI:102470`), and `+k` has to be positive.
+    pub(crate) fn with_positive_scale(&self) -> Option<Self> {
+        let scale = self.measure_of_code(8805)?.si_value();
+        if self.inverted
+            || self.method.epsg_number() != 9807
+            || scale >= 0.0
+            || self.numeric_si(8806) != 0.0
+            || self.numeric_si(8807) != 0.0
+        {
+            return None;
+        }
+        let mut positive = self.clone();
+        for parameter in &mut positive.parameters {
+            if let ParameterValue::Measure(measure) = &mut parameter.value {
+                if measure.unit.kind == super::model::UnitKind::Scale {
+                    measure.value = -measure.value;
+                }
+            }
+        }
+        Some(positive)
+    }
+
+    /// The PROJ string of a method whose numbers depend on `ellipsoid`: [`Self::belgian_lambert_on`]
+    /// or [`Self::polar_stereographic_c_on`]. `None` for any other method.
+    pub(crate) fn on_ellipsoid(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        self.belgian_lambert_on(ellipsoid)
+            .or_else(|| self.polar_stereographic_c_on(ellipsoid))
+    }
+
+    /// `Polar Stereographic (variant C)`, EPSG 9830: variant B with its false origin on the
+    /// standard parallel, `a cos(phi) / sqrt(1 - e2 sin2(phi))` from the pole (guidance note 7-2,
+    /// 3.3.1). PROJ does not know the method.
+    fn polar_stereographic_c_on(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        if self.inverted || self.method.epsg_number() != 9830 {
+            return None;
+        }
+        let es = super::esri_parammap::squared_eccentricity(ellipsoid);
+        let latitude = self.numeric_degrees(8832);
+        let (sine, cosine) = latitude.to_radians().sin_cos();
+        let radius =
+            ellipsoid.semi_major_axis().si_value() * cosine / (1.0 - es * sine * sine).sqrt();
+        let (pole, northing) = if latitude >= 0.0 {
+            (90.0, self.numeric_si(8827) + radius)
+        } else {
+            (-90.0, self.numeric_si(8827) - radius)
+        };
+        let mut parts = vec!["+proj=stere".to_owned()];
+        push_number(&mut parts, "lat_0", pole);
+        push_number(&mut parts, "lat_ts", latitude);
+        push_number(&mut parts, "lon_0", self.numeric_degrees(8833));
+        push_number(&mut parts, "x_0", self.numeric_si(8826));
+        push_number(&mut parts, "y_0", northing);
+        Some(parts.join(" "))
+    }
+
+    /// `Lambert Conic Conformal (2SP Belgium)`, EPSG 9803, on `ellipsoid`: `None` for any other
+    /// method. The map is turned by 29.2985 seconds. Its angle is `n` times the longitude from the
+    /// origin, `n` the constant of the cone: the turn is a shift of that origin by `1/n` of it,
+    /// which `+proj=lcc` can carry. PROJ forgets it, 745 m away.
+    pub(crate) fn belgian_lambert_on(&self, ellipsoid: &super::model::Ellipsoid) -> Option<String> {
+        const TURN: f64 = 29.2985 / 3600.0;
+        if self.inverted || self.method.epsg_number() != 9803 {
+            return None;
+        }
+        let es = super::esri_parammap::squared_eccentricity(ellipsoid);
+        let e = es.sqrt();
+        // `(m, t)` of the guidance note 7-2.
+        let terms = |code: i32| {
+            let phi = self.numeric_degrees(code).to_radians();
+            let sine = phi.sin();
+            let m = phi.cos() / (1.0 - es * sine * sine).sqrt();
+            let half = (std::f64::consts::FRAC_PI_4 - 0.5 * phi).tan();
+            let t = half / ((1.0 - e * sine) / (1.0 + e * sine)).powf(0.5 * e);
+            (m, t)
+        };
+        let (m1, t1) = terms(8823);
+        let (m2, t2) = terms(8824);
+        let cone = if (t1 - t2).abs() > 1e-12 {
+            (m1 / m2).ln() / (t1 / t2).ln()
+        } else {
+            self.numeric_degrees(8823).to_radians().sin()
+        };
+        let mut parts = vec!["+proj=lcc".to_owned()];
+        push_number(&mut parts, "lat_0", self.numeric_degrees(8821));
+        push_number(
+            &mut parts,
+            "lon_0",
+            self.numeric_degrees(8822) + TURN / cone,
+        );
+        push_number(&mut parts, "lat_1", self.numeric_degrees(8823));
+        push_number(&mut parts, "lat_2", self.numeric_degrees(8824));
+        push_number(&mut parts, "x_0", self.numeric_si(8826));
+        push_number(&mut parts, "y_0", self.numeric_si(8827));
+        Some(parts.join(" "))
     }
 
     fn export_to_proj_inner(&self, approx_tmerc: TmercExport) -> Result<String, FactoryError> {
@@ -1629,6 +1720,19 @@ impl super::model::Conversion {
                 self.method.name()
             )));
         };
+        if matches!(code, 9803 | 9830) {
+            return self
+                .source_crs()
+                .and_then(super::projstring::geographic_of)
+                .and_then(super::model::GeographicCRS::ellipsoid)
+                .and_then(|ellipsoid| self.on_ellipsoid(ellipsoid))
+                .ok_or_else(|| {
+                    FactoryError::Format(format!(
+                        "{} needs the ellipsoid of its CRS",
+                        mapped.wkt2_name
+                    ))
+                });
+        }
         let mut parts = vec![format!("+proj={proj_name}")];
         if approx_tmerc == TmercExport::Approximate && (code == 9807 || code == 1111) {
             parts.push("+approx".to_owned());
@@ -1654,9 +1758,17 @@ impl super::model::Conversion {
             {
                 continue;
             }
-            let value = self.proj_value(param);
+            let value = match (code, param.epsg_code) {
+                // Guidance note 7-2: the false values add to the westing and the southing, where
+                // `+axis=` turns them with the map.
+                (9826 | 9828, 8806) | (9828, 8807) => 0.0 - self.proj_value(param),
+                _ => self.proj_value(param),
+            };
+            if param.epsg_code == 8836 && value == 0.0 {
+                continue;
+            }
             push_number(&mut parts, proj_name, value);
-            if code == 9801 && proj_name == "lat_1" {
+            if matches!(code, 9801 | 9826) && proj_name == "lat_1" {
                 push_number(&mut parts, "lat_0", value);
             }
         }
@@ -1743,7 +1855,10 @@ impl super::model::Conversion {
 
     fn proj_ob_tran_string(&self) -> Option<String> {
         let rest = self.method.name().strip_prefix("PROJ ob_tran o_proj=")?;
-        let mut parts = vec![format!("+proj=ob_tran +o_proj={rest}")];
+        let mut words = rest.split(' ').filter(|word| !word.is_empty());
+        let rotated = words.next()?;
+        let mut parts = vec![format!("+proj=ob_tran +o_proj={rotated}")];
+        parts.extend(words.map(|word| format!("+{word}")));
         for parameter in &self.parameters {
             let measure = measure_ref(&parameter.value)?;
             let degrees = measure.convert_to(&super::model::UnitOfMeasure::degree());
@@ -2021,6 +2136,7 @@ impl super::model::Conversion {
         zone: i32,
         hemisphere: UtmHemisphere,
     ) -> Result<Self, FactoryError> {
+        // verus-mirror:start buildop_create_utm_hemisphere
         if !(1..=60).contains(&zone) {
             return Err(FactoryError::Invalid("Invalid zone number".to_owned()));
         }
@@ -2038,6 +2154,7 @@ impl super::model::Conversion {
             props.code_space = Some("EPSG".to_owned());
             props.code = Some((base + zone).to_string());
         }
+        // verus-mirror:end buildop_create_utm_hemisphere
         let longitude = f64::from(zone) * 6.0 - 183.0;
         let northing = match hemisphere {
             UtmHemisphere::North => 0.0,
@@ -3197,6 +3314,7 @@ fn long_lengths(longitude: f64, false_easting: f64, false_northing: f64) -> Vec<
 
 /// A pipeline step whose `+proj` is itself `pipeline` is rejected by PROJ.
 fn reject_nested_pipeline(text: &str) -> Result<(), FactoryError> {
+    // verus-mirror:start buildop_reject_nested
     let mut pipelines = 0;
     let mut saw_step = false;
     for token in text.split_whitespace() {
@@ -3214,6 +3332,7 @@ fn reject_nested_pipeline(text: &str) -> Result<(), FactoryError> {
         }
     }
     Ok(())
+    // verus-mirror:end buildop_reject_nested
 }
 
 /// Direction of a PROJ-based conversion's stored string.
@@ -3261,7 +3380,7 @@ fn lcc2sp_parallels_swapped(
     left: &super::model::Conversion,
     right: &super::model::Conversion,
 ) -> bool {
-    let near = |a: f64, b: f64| (a - b).abs() <= 2e-10 * a.abs();
+    let near = |a: f64, b: f64| super::equiv::close_si(a, b, 2e-10);
     near(left.numeric_degrees(8823), right.numeric_degrees(8824))
         && near(left.numeric_degrees(8824), right.numeric_degrees(8823))
         && [8821, 8822, 8826, 8827]
@@ -3426,3 +3545,7 @@ fn point_motion_name(name: &str, source: Option<f64>, target: Option<f64>) -> St
         super::json::rounded_epoch_in_decimal_year(target)
     )
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/buildop_order.rs"]
+mod kani_order;

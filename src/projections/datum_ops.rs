@@ -179,7 +179,7 @@ pub(crate) fn towgs84_values(text: &str) -> Result<[f64; 7], CreateError> {
         let Some(value) = proj_number(piece) else {
             return Err(CreateError::IllegalValue("towgs84"));
         };
-        if !value.is_finite() {
+        if !value.is_finite() || piece.contains('_') {
             return Err(CreateError::IllegalValue("towgs84"));
         }
         values[index] = value;
@@ -275,7 +275,12 @@ fn helmert(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateError>
     let mut rz_arc = optional_number(params, "rz")?;
     let mut scale = 0.0;
     if params.flag("towgs84") {
-        let packed = towgs84_values(params.text("towgs84").unwrap_or(""))?;
+        // `pj_datum_set` leaves the shift at zero when there are grids.
+        let packed = if params.flag("nadgrids") {
+            [0.0; 7]
+        } else {
+            towgs84_values(params.text("towgs84").unwrap_or(""))?
+        };
         tx = packed[0];
         ty = packed[1];
         tz = packed[2];
@@ -365,7 +370,8 @@ fn molobadekas(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateEr
     // `no_rotation` stays 0 in `PJ_TRANSFORMATION(molobadekas)`, so `convention` is mandatory.
     let convention = convention_of(params, false)?;
     let scale = optional_number(params, "s")?;
-    if !scale.is_finite() {
+    // At -1e6 the inverse would divide by zero, as for `helmert`.
+    if !scale.is_finite() || scale <= -1.0e6 {
         return Err(CreateError::IllegalValue("s"));
     }
     let px = optional_number(params, "px")?;
@@ -561,6 +567,7 @@ impl Step for EpochShift {
         Ok(self.apply(coord, Sense::Inverse))
     }
 
+    // verus-mirror:start epoch_forward_batch
     fn forward_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         match self.fixed {
@@ -577,7 +584,9 @@ impl Step for EpochShift {
             }
         }
     }
+    // verus-mirror:end epoch_forward_batch
 
+    // verus-mirror:start epoch_inverse_batch
     fn inverse_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
         assert_eq!(coords.len(), failed.len(), "one slot per point");
         match self.fixed {
@@ -594,6 +603,7 @@ impl Step for EpochShift {
             }
         }
     }
+    // verus-mirror:end epoch_inverse_batch
 
     fn input_kind(&self) -> IoKind {
         match self.law {
@@ -758,6 +768,24 @@ fn meridian(a: f64, es: f64, phi: f64) -> f64 {
 }
 
 impl Molodensky {
+    /// The change of longitude at `axis_distance` metres from the axis of rotation. The formula is
+    /// a first-order one: a point nearer to the axis than the shift itself has no valid answer.
+    fn longitude_shift(
+        &self,
+        slam: f64,
+        clam: f64,
+        axis_distance: f64,
+    ) -> Result<f64, TransformError> {
+        let shift = self.dx.hypot(self.dy);
+        if shift == 0.0 {
+            return Ok(0.0);
+        }
+        if axis_distance.abs() <= shift {
+            return Err(TransformError::OutsideDomain);
+        }
+        Ok((-self.dx * slam + self.dy * clam) / axis_distance)
+    }
+
     fn deltas(&self, lam: f64, phi: f64, height: f64) -> Result<(f64, f64, f64), TransformError> {
         let earth = self.frame.earth;
         let a = earth.a();
@@ -780,11 +808,7 @@ impl Molodensky {
                     return Err(TransformError::OutsideDomain);
                 }
                 dphi /= dphi_denom;
-                let dlam_denom = (nu + height) * cphi;
-                if dlam_denom == 0.0 {
-                    return Err(TransformError::OutsideDomain);
-                }
-                let dlam = (-self.dx * slam + self.dy * clam) / dlam_denom;
+                let dlam = self.longitude_shift(slam, clam, (nu + height) * cphi)?;
                 let dh = self.dx * cphi * clam + self.dy * cphi * slam + self.dz * sphi
                     - (a / nu) * self.da
                     + nu * (1.0 - f) * sphi * sphi * self.df;
@@ -796,11 +820,7 @@ impl Molodensky {
                     + self.dz * cphi
                     + adffda * (2.0 * phi).sin())
                     / meridian(a, es, phi);
-                let dlam_denom = prime_vertical(a, es, phi) * cphi;
-                if dlam_denom == 0.0 {
-                    return Err(TransformError::OutsideDomain);
-                }
-                let dlam = (-self.dx * slam + self.dy * clam) / dlam_denom;
+                let dlam = self.longitude_shift(slam, clam, prime_vertical(a, es, phi) * cphi)?;
                 let dh = self.dx * cphi * clam + self.dy * cphi * slam + self.dz * sphi - self.da
                     + adffda * sphi * sphi;
                 (dphi, dlam, dh)
@@ -894,6 +914,10 @@ impl Kernel for WebMerc {
         Ok((x, phi))
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_datum_ops.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod tests {

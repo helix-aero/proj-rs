@@ -7,6 +7,8 @@
 //! of `classify_dialect`; `WKT_ALL` and the `_SIMPLIFIED` forms are an error. A
 //! source/target operation is not a CRS export.
 
+use crate::iso19111::{DerivedKind, UserObject};
+
 const RELEASE: &str = "Rel. 9.9.1, December 15th, 2026";
 
 /// Stack of the thread that runs the command. The operation factory nests a dozen calls whose
@@ -366,6 +368,7 @@ enum SpatialTest {
 
 impl Options {
     fn parse(args: &[String]) -> Result<Self, String> {
+        // verus-mirror:start projinfo_parse_arguments
         let mut help = false;
         let mut version = false;
         let mut quiet = false;
@@ -376,7 +379,6 @@ impl Options {
         let mut wkt1_esri = false;
         let mut json = false;
         let mut saw_format = false;
-        let mut code = None;
         let mut source = None;
         let mut target = None;
         let mut single_line = false;
@@ -603,18 +605,28 @@ impl Options {
                 return Err(format!("unrecognized option {arg}"));
             } else {
                 positionals.push(arg.to_owned());
-                if source.is_none() {
-                    source = Some(arg.to_owned());
-                } else if target.is_none() {
-                    target = Some(arg.to_owned());
-                } else {
-                    return Err(format!("Too many parameters: {}", positionals[1]));
-                }
-                if code.is_none() {
-                    code = Some(arg.to_owned());
-                }
             }
             index += 1;
+        }
+        // verus-mirror:end projinfo_parse_arguments
+        let code = positionals.first().cloned();
+        match positionals.as_slice() {
+            [] => {}
+            [first, second] if source.is_none() && target.is_none() => {
+                source = Some(first.clone());
+                target = Some(second.clone());
+            }
+            [_, second, ..] => return Err(format!("Too many parameters: {second}")),
+            [only] => match (&source, &target) {
+                (None, None) => source = Some(only.clone()),
+                (Some(_), None) => {
+                    return Err("Source CRS specified, but missing target CRS".to_owned())
+                }
+                (None, Some(_)) => {
+                    return Err("Target CRS specified, but missing source CRS".to_owned())
+                }
+                (Some(_), Some(_)) => return Err("Unused extra value".to_owned()),
+            },
         }
         let mut dialects = Vec::new();
         if !saw_format {
@@ -865,6 +877,7 @@ fn complete_shell(
                 continue;
             }
             let mut name = info.name;
+            // verus-mirror:start projinfo_name_after_sign
             if last == "+" || last == "/" {
                 if let Some(pos) = name.find(last.as_str()) {
                     if name.as_bytes().get(pos + 1) == Some(&b' ') {
@@ -872,6 +885,7 @@ fn complete_shell(
                     }
                 }
             }
+            // verus-mirror:end projinfo_name_after_sign
             words.push(escape_space(&name));
         }
         if !words.is_empty() {
@@ -1146,11 +1160,13 @@ fn parse_bbox(text: &str) -> Result<crate::BoundingBox, String> {
             "Incorrect number of values for option --bbox: {text}"
         ));
     }
-    let values: Vec<f64> = text
+    let values = text
         .split(',')
         .map(|value| value.trim().parse::<f64>())
         .collect::<Result<_, _>>()
-        .map_err(|_| format!("Invalid value for option --bbox: {text}"))?;
+        .ok()
+        .filter(|values: &Vec<f64>| values.iter().all(|value| value.is_finite()))
+        .ok_or_else(|| format!("Invalid value for option --bbox: {text}"))?;
     let [west, south, east, north] = values.as_slice() else {
         return Err(format!("Invalid value for option --bbox: {text}"));
     };
@@ -1215,7 +1231,9 @@ fn candidates(
     }
     let grid_check = summary_grid_check(options);
     let mut out = format!("Candidate operations found: {}\n{note}", operations.len());
+    // verus-mirror:start projinfo_operation_loop
     for (index, operation) in operations.into_iter().enumerate() {
+        // verus-mirror:end projinfo_operation_loop
         let heading = operation_heading(&db, &operation, grid_check);
         if options.summary {
             out.push_str(&format!("{heading}\n"));
@@ -1225,9 +1243,11 @@ fn candidates(
             out.push('\n');
         }
         let object = crate::AuthorityObject::Operation(operation);
+        // verus-mirror:start projinfo_operation_number
         out.push_str(&format!(
             "-------------------------------------\nOperation No. {}:\n\n{heading}\n\n{}\n",
             index + 1,
+            // verus-mirror:end projinfo_operation_number
             render(&object, &db, options, warnings)?
         ));
     }
@@ -1312,7 +1332,7 @@ fn candidate_operations(
         SpatialTest::Contains => crate::SpatialCriterion::StrictContainment,
         SpatialTest::Intersects => crate::SpatialCriterion::PartialIntersection,
     };
-    let mut context = crate::CoordinateOperationContext::create(db, "");
+    let mut context = crate::CoordinateOperationContext::create(db, options.authorities.join(","));
     context
         .set_area_of_interest(area.cloned())
         .set_spatial_criterion(criterion)
@@ -1346,7 +1366,7 @@ fn candidate_operations(
         (None, Some(to)) => factory.create_operations_to_metadata(source, to, &context),
         (None, None) => factory.create_operations(source, target, &context),
     };
-    operations.map_err(|error| error.to_string())
+    operations.map_err(|error| format!("createOperations() failed with: {error}"))
 }
 
 fn proj_lines(options: &Options) -> crate::ProjLines {
@@ -1355,6 +1375,14 @@ fn proj_lines(options: &Options) -> crate::ProjLines {
     } else {
         crate::ProjLines::Multi
     }
+}
+
+fn json_format(options: &Options) -> crate::iso19111::JsonFormat {
+    crate::iso19111::JsonFormat::with_lines(if options.single_line {
+        crate::iso19111::JsonLines::Single
+    } else {
+        crate::iso19111::JsonLines::Multi
+    })
 }
 
 fn wkt_lines(options: &Options) -> crate::WktLines {
@@ -1402,13 +1430,20 @@ fn load_side(
     };
     let text = text.as_deref().unwrap_or("");
     let label = format!("{label} CRS");
-    if let Some(crs) = read_wkt(db, text, options, warnings) {
-        let crs = crs.map_err(|error| unreadable(&label, text, &error))?;
-        return Ok((build_crs(db, crs, options), epoch));
+    let mut dated = None;
+    if let Some(object) = read_wkt(db, text, options, warnings) {
+        match object.map_err(|error| unreadable(&label, text, &error))? {
+            UserObject::Crs(crs) => {
+                return Ok((build_crs(db, crs, options), epoch));
+            }
+            UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+            _ => return Err(not_a_crs(&label)),
+        }
     }
-    if let Some(metadata) =
-        read_dated(db, text).map_err(|error| unreadable(&label, text, &error))?
-    {
+    if dated.is_none() {
+        dated = read_dated(db, text).map_err(|error| unreadable(&label, text, &error))?;
+    }
+    if let Some(metadata) = dated {
         if epoch.is_some() {
             return Err(format!("{label}: applying epoch to a non-CRS object"));
         }
@@ -1417,9 +1452,7 @@ fn load_side(
     }
     match crate::iso19111::proj_based_operation_of_text(text) {
         Some(Ok(_)) => {
-            return Err(format!(
-                "{label} string is not a CRS or a CoordinateMetadata"
-            ));
+            return Err(not_a_crs(&label));
         }
         Some(Err(error)) => return Err(unreadable(&label, text, &reason(&error))),
         None => {}
@@ -1429,16 +1462,20 @@ fn load_side(
     Ok((build_crs(db, crs, options), epoch))
 }
 
-/// The coordinate metadata a `CRS@epoch` text names, `None` for any other text.
+fn not_a_crs(label: &str) -> String {
+    format!("{label} string is not a CRS or a CoordinateMetadata")
+}
+
+/// The coordinate metadata a `CRS@epoch` or a PROJJSON text names, `None` for any other text.
 fn read_dated(
     db: &crate::DatabaseContext,
     text: &str,
 ) -> Result<Option<crate::iso19111::CoordinateMetadata>, String> {
-    if !text.contains('@') {
+    if !text.contains('@') && !looks_like_json(text) {
         return Ok(None);
     }
     match crate::iso19111::create_object_from_user_input(text, db) {
-        Ok(crate::iso19111::UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
+        Ok(UserObject::CoordinateMetadata(metadata)) => Ok(Some(metadata)),
         Ok(_) => Ok(None),
         Err(error) => Err(reason(&error)),
     }
@@ -1466,7 +1503,7 @@ fn read_wkt(
     text: &str,
     options: &Options,
     warnings: &mut Warnings,
-) -> Option<Result<crate::iso19111::Crs, String>> {
+) -> Option<Result<UserObject, String>> {
     if crate::WktParser::guess_dialect(text) == crate::WktDialect::NotWkt {
         return None;
     }
@@ -1487,12 +1524,32 @@ fn read_wkt(
             warnings.push_bytes(line);
         }
     }
-    Some(
-        object
-            .crs()
-            .cloned()
-            .ok_or_else(|| "WKT is not a CRS".to_owned()),
-    )
+    Some(crate::iso19111::wkt_object(object).map_err(|error| reason(&error)))
+}
+
+/// The object `outputObject` writes. A temporal or a parametric datum has no output here.
+fn described(object: UserObject) -> Result<crate::AuthorityObject, String> {
+    Ok(match object {
+        UserObject::Crs(crs) => crate::AuthorityObject::Crs(crs),
+        UserObject::GeodeticDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Geodetic(datum))
+        }
+        UserObject::VerticalDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Vertical(datum))
+        }
+        UserObject::EngineeringDatum(datum) => {
+            crate::AuthorityObject::Datum(crate::iso19111::Datum::Engineering(datum))
+        }
+        UserObject::Ensemble(ensemble) => crate::AuthorityObject::DatumEnsemble(ensemble),
+        UserObject::PrimeMeridian(meridian) => crate::AuthorityObject::PrimeMeridian(meridian),
+        UserObject::Ellipsoid(ellipsoid) => crate::AuthorityObject::Ellipsoid(ellipsoid),
+        UserObject::Operation(operation) => crate::AuthorityObject::Operation(operation),
+        UserObject::ParametricDatum(_)
+        | UserObject::TemporalDatum(_)
+        | UserObject::CoordinateMetadata(_) => {
+            return Err("this kind of object is not described".to_owned());
+        }
+    })
 }
 
 /// The CRS as `buildObject` leaves it: promoted to 3D by `--3d`, then given
@@ -1639,14 +1696,27 @@ fn describe(
     context: Option<&crate::context::Context>,
 ) -> Result<String, String> {
     let db = database(context)?;
-    if matches!(options.kind, None | Some(ObjectKind::Crs)) && !looks_like_wkt(text) {
-        let metadata = read_dated(&db, text).map_err(|error| unreadable(INPUT, text, &error))?;
-        if let Some(metadata) = metadata {
+    let mut read = None;
+    if matches!(options.kind, None | Some(ObjectKind::Crs)) {
+        let failed = |error: String| unreadable(INPUT, text, &error);
+        let mut dated = None;
+        match read_wkt(&db, text, options, warnings) {
+            Some(object) => match object.map_err(failed)? {
+                UserObject::CoordinateMetadata(metadata) => dated = Some(metadata),
+                other => read = Some(described(other).map_err(failed)?),
+            },
+            None => dated = read_dated(&db, text).map_err(failed)?,
+        }
+        if let Some(metadata) = dated {
             let metadata = promoted_metadata(&db, metadata, options);
             return Ok(render_metadata(&metadata, &db, options, warnings));
         }
     }
-    let object = match build_object(&db, text, options.kind, options, warnings)? {
+    let object = match read {
+        Some(object) => object,
+        None => build_object(&db, text, options.kind)?,
+    };
+    let object = match object {
         crate::AuthorityObject::Crs(crs) => {
             crate::AuthorityObject::Crs(build_crs(&db, crs, options))
         }
@@ -1664,16 +1734,7 @@ fn build_object(
     db: &crate::DatabaseContext,
     text: &str,
     kind: Option<ObjectKind>,
-    options: &Options,
-    warnings: &mut Warnings,
 ) -> Result<crate::AuthorityObject, String> {
-    if matches!(kind, None | Some(ObjectKind::Crs)) {
-        if let Some(crs) = read_wkt(db, text, options, warnings) {
-            return crs
-                .map(crate::AuthorityObject::Crs)
-                .map_err(|error| unreadable(INPUT, text, &error));
-        }
-    }
     match kind {
         Some(ObjectKind::Operation) => operation_object(db, text),
         Some(kind @ (ObjectKind::Ellipsoid | ObjectKind::Datum | ObjectKind::Ensemble)) => {
@@ -1707,11 +1768,14 @@ fn build_object(
 }
 
 /// The coordinate operation `text` names, with `-k operation`: `AUTH:code` is
-/// read as a URN, and a name is searched.
+/// read as a URN, a name is searched, and any other text is read as without `-k`.
 fn operation_object(
     db: &crate::DatabaseContext,
     text: &str,
 ) -> Result<crate::AuthorityObject, String> {
+    if looks_like_json(text) || crate::iso19111::opens_as_wkt(text) {
+        return create_default(db, text);
+    }
     let tokens: Vec<&str> = text.split(':').collect();
     if let [authority, code] = tokens.as_slice() {
         return crate::AuthorityFactory::create(db, *authority)
@@ -1719,17 +1783,21 @@ fn operation_object(
             .map(crate::AuthorityObject::Operation)
             .map_err(|error| unreadable(INPUT, text, &reason(&error)));
     }
-    if text.contains(':') {
-        return Err(
-            "-k operation is not supported yet: coordinate operations are not described".to_owned(),
-        );
+    if text.contains([':', '=']) {
+        return create_default(db, text);
     }
     named_object(db, text, ObjectKind::Operation)
 }
 
 /// Text that can only be an object name: no WKT, PROJ string, JSON, or `AUTH:code`.
 fn name_like(text: &str) -> bool {
-    !text.contains([':', '[', '{', '=']) && !text.trim_start().starts_with('+')
+    !text.contains([':', '{', '='])
+        && !crate::iso19111::opens_as_wkt(text.trim_start())
+        && !text.trim_start().starts_with('+')
+}
+
+fn looks_like_json(text: &str) -> bool {
+    text.trim_start().starts_with('{')
 }
 
 /// Whether `text` opens with a WKT keyword and `[`.
@@ -1755,6 +1823,15 @@ fn create_default(
         return operation
             .map(crate::AuthorityObject::Operation)
             .map_err(|error| unreadable(INPUT, text, &reason(&error)));
+    }
+    if looks_like_json(text)
+        || crate::iso19111::opens_as_wkt(text)
+        || text.starts_with("urn:ogc:def:")
+    {
+        return crate::iso19111::create_object_from_user_input(text, db)
+            .map_err(|error| reason(&error))
+            .and_then(described)
+            .map_err(|error| unreadable(INPUT, text, &error));
     }
     match crate::create_from_user_input(text, db) {
         Ok(crs) => Ok(crate::AuthorityObject::Crs(crs)),
@@ -1916,7 +1993,7 @@ fn render(
             Dialect::Wkt1Gdal | Dialect::Wkt1Esri if is_conversion(object) => Ok(None),
             Dialect::Proj => proj_text(object, db, proj_lines(options)),
             Dialect::ProjJson => object
-                .export_to_json_with(db, &crate::iso19111::JsonFormat::default())
+                .export_to_json_with(db, &json_format(options))
                 .map(Some)
                 .map_err(|error| error.to_string()),
             Dialect::Sql => sql_text(object, db, options).map(Some),
@@ -2013,8 +2090,8 @@ fn render_metadata(
                 formatter.set_lines(wkt_lines(options));
                 metadata.export_to_wkt(&mut formatter)
             }
-            None => crate::iso19111::UserObject::CoordinateMetadata(metadata.clone())
-                .export_to_json(db, &crate::iso19111::JsonFormat::default()),
+            None => UserObject::CoordinateMetadata(metadata.clone())
+                .export_to_json(db, &json_format(options)),
         };
         blocks.extend(output_block(
             dialect,
@@ -2145,6 +2222,20 @@ fn proj_text(
     lines: crate::ProjLines,
 ) -> Result<Option<String>, String> {
     match object {
+        crate::AuthorityObject::Crs(
+            crate::iso19111::Crs::Engineering(_)
+            | crate::iso19111::Crs::DerivedProjected(_)
+            | crate::iso19111::Crs::Temporal(_)
+            | crate::iso19111::Crs::Parametric(_),
+        ) => Ok(None),
+        crate::AuthorityObject::Crs(crate::iso19111::Crs::Derived(crs))
+            if matches!(
+                crs.kind(),
+                DerivedKind::Engineering | DerivedKind::Parametric | DerivedKind::Temporal
+            ) =>
+        {
+            Ok(None)
+        }
         crate::AuthorityObject::Crs(crs) => crs
             .create_bound_crs_to_wgs84_if_possible(db)
             .export_to_proj_string()

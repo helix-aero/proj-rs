@@ -6,7 +6,7 @@
 //! with a number is `add_number`, with a string `add_param`, and without a value
 //! `add_flag`. `setCurrentStepInverted(true)` is `invert_last_step`.
 
-use super::{PipelineFormatter, ProjLines};
+use super::{Pipeline, PipelineFormatter, ProjLines};
 
 fn print(fmt: PipelineFormatter) -> String {
     fmt.finish(ProjLines::Single)
@@ -725,4 +725,58 @@ fn io_projstringformatter_krovak_east_north_to_krovak() {
          +alpha=30.2881397527778 +k=0.9999 +x_0=0 +y_0=0 +ellps=bessel",
     );
     assert_ne!(print(fmt), "+proj=axisswap +order=-2,-1");
+}
+
+/// `PROJStringFormatter::stopInversion`: a step left out of one direction is left out of the other
+/// once the pipeline runs backwards.
+#[test]
+fn inverse_swaps_the_omitted_directions() {
+    let pipeline = Pipeline::parse(
+        "+proj=pipeline +step +proj=affine +xoff=1 +omit_inv +step +proj=affine +yoff=5",
+    );
+    assert_eq!(
+        pipeline.inverse().render(ProjLines::Single.into()),
+        "+proj=pipeline +step +inv +proj=affine +yoff=5 +step +inv +proj=affine +xoff=1 +omit_fwd"
+    );
+}
+
+/// The texts `projinfo -o PROJ --single-line` of PROJ 9.9.1 gives for these pipelines.
+#[test]
+fn flags_and_lists_the_simplification_keeps() {
+    let twice = "+proj=pipeline +step +proj=helmert +towgs84=100,200,300 \
+                 +convention=position_vector +step +proj=helmert +towgs84=100,200,300 \
+                 +convention=position_vector";
+    for (text, want) in [
+        (
+            "+proj=affine +xoff=1 +omit_fwd",
+            "+proj=pipeline +step +proj=affine +xoff=1 +omit_fwd",
+        ),
+        (
+            "+proj=pipeline +step +proj=set +v_4=2020 +omit_inv +step +proj=set +v_4=2020 \
+             +step +proj=affine +xoff=1",
+            "+proj=pipeline +step +proj=set +v_4=2020 +step +proj=affine +xoff=1",
+        ),
+        (twice, twice),
+    ] {
+        let pipeline = Pipeline::parse(text);
+        assert_eq!(pipeline.render(ProjLines::Single.into()), want);
+    }
+}
+
+/// A projection followed by the inverse of the same one with other axes is not a swap of axes: only the
+/// inverse followed by the projection is.
+#[test]
+fn a_projection_then_an_inverse_is_not_an_axis_swap() {
+    for (first, second) in [("+axis=swu ", ""), ("", "+axis=swu ")] {
+        let chain = |one: &str, two: &str| {
+            let mut fmt = PipelineFormatter::default();
+            fmt.ingest_proj_string(&format!(
+                "+proj=pipeline +step {one}+proj=tmerc {first}+ellps=GRS80 \
+                 +step {two}+proj=tmerc {second}+ellps=GRS80"
+            ));
+            print(fmt)
+        };
+        assert_eq!(chain("+inv ", ""), "+proj=axisswap +order=-2,-1");
+        assert_ne!(chain("", "+inv "), "+proj=axisswap +order=-2,-1");
+    }
 }

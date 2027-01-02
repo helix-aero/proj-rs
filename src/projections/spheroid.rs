@@ -11,8 +11,8 @@
 
 use crate::angle::adjlon;
 use crate::engine::{
-    geocentric_to_geographic, geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame,
-    IoKind, Params, Step, TransformError,
+    geocentric_to_geographic, geographic_to_geocentric, prepare_forward, wrap_longitude, Coord,
+    CreateError, Frame, IoKind, Params, Step, TransformError,
 };
 
 /// `+proj=geoc` takes only the global ellipsoid and frame keys.
@@ -54,7 +54,7 @@ impl Step for Geoc {
         let (lam, phi) = prepare_forward(&self.frame, coord.x, coord.y)?;
         let phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
         Ok(Coord {
-            x: lam,
+            x: wrap_longitude(self.frame.lon_wrap, lam),
             y: phi,
             z: self.frame.vfr_meter * (coord.z + self.frame.z0),
             t: coord.t,
@@ -68,7 +68,7 @@ impl Step for Geoc {
         let mut phi = geocentric_to_geographic(coord.y, self.frame.earth.one_es());
         // `inv_finalize` applies `+geoc` after the kernel, so both flags cancel.
         if self.frame.geoc {
-            phi = geographic_to_geocentric(phi, self.frame.earth.one_es());
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
         }
         let mut lam = coord.x + self.frame.from_greenwich + self.frame.lam0;
         if !self.frame.over {
@@ -104,6 +104,10 @@ fn nan_plane(coord: Coord) -> Coord {
     }
 }
 
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_spheroid.rs"]
+mod kani_proofs;
+
 #[cfg(test)]
 mod tests {
     use super::{build, Frame};
@@ -129,6 +133,7 @@ mod tests {
             geoc: false,
             from_greenwich: 0.0,
             lon_wrap: None,
+            prepare: crate::engine::Prepare::Run,
         }
     }
 

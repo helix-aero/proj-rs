@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 
 struct Urban {
     phi0: f64,
@@ -75,7 +76,7 @@ impl Kernel for Urban {
         let phi = self.phi0 + y / self.d_coeff - self.b_coeff * ratio * ratio;
         let sinphi = phi.sin();
         let lam = x / (self.c_coeff * nu(self.es, sinphi) * phi.cos());
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -86,3 +87,7 @@ fn nu(es: f64, sinphi: f64) -> f64 {
 fn rho(es: f64, sinphi: f64) -> f64 {
     (1.0 - es) / (1.0 - es * sinphi * sinphi).powf(1.5)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_col_urban.rs"]
+mod kani_proofs;

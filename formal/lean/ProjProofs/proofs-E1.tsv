@@ -1,0 +1,42 @@
+file	item	theorem	says
+src/geodesic.rs	acc_add	ProjModel.Gen.geodesic.acc_add_pair	over the reals acc_add leaves the whole sum s0+s1+y in word 0 and zero in word 1
+src/geodesic.rs	acc_sum	ProjModel.Gen.geodesic.acc_sum_pair	over the reals acc_sum is s0+s1+y
+src/geodesic.rs	acc_rem	ProjModel.Gen.geodesic.acc_rem_pair	over the reals acc_rem leaves remainder_by(s0,y)+s1 in word 0 and zero in word 1
+src/geodesic.rs	area_reduce_acc,area_reduce	ProjModel.Gen.geodesic.area_reduce_acc_eq	over the reals, on an accumulator with zero low word, both reductions answer the same area
+src/geodesic.rs	Polygon::new	ProjModel.Gen.geodesic.polygon_new_empty	a new polygon has no point, no crossing, and is a polyline exactly when asked
+src/geodesic.rs	Polygon::add_point	ProjModel.Gen.geodesic.add_point_step	adds one point, which becomes the last; the first call also sets the first point; the kind is kept
+src/geodesic.rs	Polygon::add_point	ProjModel.Gen.geodesic.add_point_perimeter	after the first point the perimeter grows by the s12 gen_inverse gives from the last point (zero low word)
+src/geodesic.rs	Polygon::add_edge	ProjModel.Gen.geodesic.add_edge_step	nothing changes before the first point; after it one more point, and on a zero low word the perimeter grows by exactly s (over the reals)
+src/geodesic.rs	Polygon::test_point	ProjModel.Gen.geodesic.test_point_eq_compute	over the reals test_point equals compute after add_point, for a polygon with zero low words (all built from new) and num >= 0
+src/geodesic.rs	Polygon::test_edge	ProjModel.Gen.geodesic.test_edge_eq_compute	over the reals test_edge equals compute after add_edge, when there is at least one point (zero low words)
+src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.compute_short	under two points: perimeter 0, area 0 (none for a polyline)
+src/geodesic.rs	Polygon::compute	ProjModel.Gen.geodesic.compute_perimeter	from two points, on a zero low word, the perimeter is the accumulated length plus the closing geodesic (polygon) or alone (polyline)
+src/geodesic.rs	Geodesic::polygon_area	ProjModel.Gen.geodesic.polygon_area_perimeter	for two points or more the perimeter is the sum of the gen_inverse edge lengths of the closed polygon
+src/geodesic.rs	degrees,radians	ProjModel.Gen.geodesic.degrees_radians	over the reals degrees and radians undo each other
+src/geodesic.rs	radians	ProjModel.Gen.geodesic.radians_near_pi	over the reals radians d is exactly d*pi/180
+src/geodesic.rs	lat_fix	ProjModel.Gen.geodesic.lat_fix_spec	|lat| <= 90 is kept, anything else becomes NaN
+src/geodesic.rs	transit	ProjModel.Gen.geodesic.transit_spec	for longitudes in (-180,180) less than 180 apart: 1 if lon1<0<=lon2, -1 if lon2<0<=lon1, else 0
+src/geodesic.rs	transit_direct	ProjModel.Gen.geodesic.transit_direct_spec	for any reals: parity of floor(lon2/360) minus parity of floor(lon1/360)
+src/geodesic.rs	area_reduce	ProjModel.Gen.geodesic.area_reduce_spec	for area0 > 0: result in (-area0/2,area0/2] or [0,area0) and congruent mod area0 to +-(area + area0/2 if crossings odd)
+src/geodesic.rs	polyvalx	ProjModel.Gen.geodesic.polyvalx_eq	Horner sum of p[0..n] with p[0] the top coefficient, for n+1 under the loop fuel
+src/geodesic.rs	polyvalx	ProjModel.Gen.geodesic.polyvalx_neg	a negative degree gives 0
+src/geodesic.rs	a1m1f	ProjModel.Gen.geodesic.a1m1f_eq	A1-1 as the order 6 rational function of eps
+src/geodesic.rs	a2m1f	ProjModel.Gen.geodesic.a2m1f_eq	A2-1 as the order 6 rational function of eps
+src/geodesic.rs	fourier	ProjModel.Gen.geodesic.fourier_eq	for an 18 entry table and a 7 entry output: entries 1..6 are eps^l P_l(eps^2)/d_l, entry 0 kept
+src/geodesic.rs	c1f	ProjModel.Gen.geodesic.c1f_eq	the six C1 coefficients as polynomials in eps (7 entry array)
+src/geodesic.rs	c2f	ProjModel.Gen.geodesic.c2f_eq	the six C2 coefficients as polynomials in eps (7 entry array)
+src/geodesic.rs	c1pf	ProjModel.Gen.geodesic.c1pf_eq	the six C1' coefficients as polynomials in eps (7 entry array)
+src/geodesic.rs	Geodesic::a3_coefficients	ProjModel.Gen.geodesic.a3_coefficients_eq	a3x becomes six explicit polynomials in n; nothing else changes (table of size 6)
+src/geodesic.rs	Geodesic::c3_coefficients	ProjModel.Gen.geodesic.c3_coefficients_eq	c3x becomes 15 explicit polynomials in n; nothing else changes (table of size 15)
+src/geodesic.rs	Geodesic::c4_coefficients	ProjModel.Gen.geodesic.c4_coefficients_eq	c4x becomes 21 explicit polynomials in n; nothing else changes (table of size 21)
+src/geodesic.rs	Geodesic::new	ProjModel.Gen.geodesic.geodesic_new_fields	new stores a, f, f1, e2, ep2, n, b, c2 by their formulas and the three coefficient tables at n = f/(2-f)
+src/geodesic.rs	Geodesic::new,Geodesic::ellipsoid_area	ProjModel.Gen.geodesic.geodesic_new_sphere	f = 0: area 4*pi*a^2, c2 = a^2, b = a, n = ep2 = 0
+src/geodesic.rs	Geodesic::a3f	ProjModel.Gen.geodesic.a3f_eq	a3f is the degree 5 polynomial in eps with coefficients a3x, highest first
+src/geodesic.rs	Geodesic::a3f	ProjModel.Gen.geodesic.a3f_new	for a new ellipsoid, A3 as an explicit polynomial in eps and n
+src/geodesic.rs	GeodesicLine::plain,GeodesicLine::new,GeodesicLine::start	ProjModel.Gen.geodesic.plain_line_sphere	sphere (f=0,f1=1,ep2=0,b=a), |lat|<=90 with cos(lat)>=tiny: start constants of the line are those of the great circle (salp0, calp0, sigma1, somg1, comg1)
+src/geodesic.rs	GeodesicLine::plain	ProjModel.Gen.geodesic.plain_line_caps	a line made with caps 0 has capabilities 35723 (distance input, latitude, longitude, azimuth, unroll)
+src/geodesic.rs	GeodesicLine::position_azimuth,GeodesicLine::genposition	ProjModel.Gen.geodesic.position_sphere	over the reals, sphere, start off the poles, destination not at a pole: latitude, azimuth and longitude of the great circle direct problem at arc s/a (longitude reduced to [-180,180])
+src/geod.rs	geod::Geod::line,geod::Line::position	ProjModel.Gen.geodesic.geod_line_position_sphere	over the reals, geod line+position on a sphere, start and destination off the poles: great circle latitude (arcsin form) and azimuth
+src/geodesic.rs	Geodesic::lengths	ProjModel.Gen.geodesic.lengths_distance	want = distance only, end points given as (sin,cos) of sigma1, sigma2: s12b = (1+A1m1)(sig12 + B1(sig2) - B1(sig1)), B1 the sine series of c1f
+src/geodesic.rs	Geodesic::lengths	ProjModel.Gen.geodesic.lengths_distance_add	want = distance only, sig12 = the difference of the sigmas: distances along one geodesic (same eps) add up over consecutive arcs
+src/geodesic.rs	Geodesic::lengths	ProjModel.Gen.geodesic.lengths_sphere	eps = 0, dn = 1, ep2 = 0, end points (sin,cos) of sigma, want all, zero work array: s12b = sig12, m0 = 0, m12b = sin(sig2-sig1), M12 = M21 = cos(sig2-sig1)

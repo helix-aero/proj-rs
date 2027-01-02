@@ -110,10 +110,9 @@ impl SearchCache {
 
     /// Mark a miss, before it reads the database.
     pub(super) fn ticket(&self) -> Ticket {
-        Ticket(
-            self.active()
-                .then(|| self.generation.load(Ordering::Acquire)),
-        )
+        // The generation first: a search that ends after this makes the ticket worthless.
+        let generation = self.generation.load(Ordering::Acquire);
+        Ticket(self.active().then_some(generation))
     }
 
     /// Keep the `rows` that `sql` with `params` read, if the cache is open and has room.
@@ -130,6 +129,7 @@ impl SearchCache {
         if rows.len() > MAX_ROWS {
             return;
         }
+        // verus-mirror:start search_cache_charge
         let size = size_of_rows(rows) + params.iter().map(String::len).sum::<usize>();
         let mut state = self.state();
         if self.generation.load(Ordering::Acquire) != generation
@@ -145,6 +145,7 @@ impl SearchCache {
                 state.rows.entry(sql.into()).or_default()
             }
         };
+        // verus-mirror:end search_cache_charge
         by_params.insert(params.into(), rows.to_vec());
     }
 
@@ -195,6 +196,7 @@ impl SearchCache {
     }
 }
 
+// verus-mirror:start search_cache_size_of_rows
 fn size_of_rows(rows: &[Vec<Cell>]) -> usize {
     rows.iter()
         .map(|row| {
@@ -212,3 +214,4 @@ fn size_of_rows(rows: &[Vec<Cell>]) -> usize {
         })
         .sum()
 }
+// verus-mirror:end search_cache_size_of_rows

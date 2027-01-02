@@ -1,0 +1,6 @@
+Compare | NoSilentMix | observe does not compare a reply with the properties of the url
+Forget | CacheCoherent | a change does not drop the chunks of the url (forget_chunks)
+OwnCompare | NoSilentMix | a reply is compared with the properties shared by the url, not with those this file was opened with: once another file has seen the change, this one never does
+HitCheck | NoSilentMix | a chunk of the new version stored by another file is served without a check (PROJ too)
+StoreCheck | CacheCoherent | observe and store take the lock twice: a chunk of the old version is stored under the new properties (PROJ too)
+WholeCheck | WholeOneVersion | a file read whole (gsb, gtx, ct2) across a change is used, `changed` is not asked

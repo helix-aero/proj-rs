@@ -1,0 +1,3 @@
+file	item	harness	bounds	says
+src/compat.rs	compat::next_up	the_next_number_up_is_the_least_above	every f64, NaN, infinities and subnormals included	no overflow of the bits; the answer is above and no number stands between; NaN and infinity come back as they are
+src/compat.rs	compat::next_down,compat::next_up	the_next_number_down_is_the_greatest_below	every f64, NaN, infinities and subnormals included	the same the other way

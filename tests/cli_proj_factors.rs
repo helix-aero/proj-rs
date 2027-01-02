@@ -203,12 +203,14 @@ const CASES: &[Case] = &[
                  -961110.53\t3185432.85\t<1.00209 0.99791 1 0.239759 1.00209 0.99791>\n",
     },
     Case {
+        // The area scale is 3 pi / 8 everywhere. PROJ divides by the radius of the authalic sphere
+        // in place of the semi-major axis, and writes 1.18074.
         name: "rhealpix_default_ellps",
         args: &["-S", "+proj=rhealpix", "+north_square=1", "+south_square=2"],
         input: "10.657782218 41.046693782\n26.336828942 -31.566692498\n-22.666876625 12.088698817\n",
-        stdout: "1185092.65\t4916211.20\t<0.891769 1.32404 1.18074 22.4993 1.32404 0.891769>\n\
-                 2928525.06\t-3916375.21\t<1.00695 1.17259 1.18074 8.71715 1.17259 1.00695>\n\
-                 -2520444.52\t1565159.57\t<1.15472 1.02253 1.18074 6.9618 1.15472 1.02253>\n",
+        stdout: "1185092.65\t4916211.20\t<0.890772 1.32256 1.1781 22.4993 1.32256 0.890772>\n\
+                 2928525.06\t-3916375.21\t<1.00582 1.17128 1.1781 8.71715 1.17128 1.00582>\n\
+                 -2520444.52\t1565159.57\t<1.15343 1.02139 1.1781 6.9618 1.15343 1.02139>\n",
     },
 ];
 
@@ -257,6 +259,9 @@ fn proj_factors_match_reference_output() {
 /// One row per case: `kind|name|extra args|three points|expected stdout`. `kind` is `sphere`
 /// (PROJ's setup sets `P->es = 0`) or `ellipsoid` (a control that must keep the ellipsoid).
 /// Points are `lon lat` joined by `;`; the expected lines are joined by the two characters `\n`.
+/// Outputs of `proj -S` of PROJ. `gs48` and `lee_os` are its answers with `+R=`: with an ellipsoid it
+/// keeps the eccentricity it should drop. `bipc` is the answer of proj-rs, conformal as it must be.
+/// `wag5` is computed from the formulas of Snyder and Voxland: PROJ leaves out the 0.8855 of the latitude.
 const SPHERE_CASES: &str = include_str!("cli_proj_factors/sphere.tsv");
 
 /// The x and y columns are compared in metres, the factor column by the factor rule.

@@ -15,7 +15,7 @@ use super::model::{
     VerticalCRS,
 };
 use super::parammap::{method_by_code, MethodMap, ParamMap, OTHER_METHODS, PROJECTION_METHODS};
-use super::pipeline::proj_number;
+use super::pipeline::{g15, proj_number};
 use super::proj_crs;
 use super::projfam;
 use super::wkt::format_g;
@@ -189,7 +189,9 @@ impl GeodeticCRS {
             Self::Geographic(crs) => Ok(geographic_proj(crs, extras)),
             Self::Geocentric(crs) => crs.export_with(extras),
             Self::Spherical(_) => Err(FactoryError::Format(
-                "a spherical CRS has no PROJ string in this build".to_owned(),
+                "GeodeticCRS::exportToPROJString() not supported on spherical planetocentric \
+                 coordinate systems"
+                    .to_owned(),
             )),
         }
     }
@@ -199,11 +201,28 @@ impl ProjectedCRS {
     /// The PROJ string of the deriving conversion, with the `tmerc approx` or `utm approx` method
     /// override of a `+approx` CRS (`Conversion::_exportToPROJString`, `projMethodOverride`).
     fn conversion_proj_string(&self) -> Result<String, FactoryError> {
-        match self.conversion.identified.proj_method_override.as_deref() {
-            Some("tmerc approx" | "utm approx") => self
-                .deriving_conversion()
-                .export_to_proj_string_approx_tmerc(),
-            _ => self.deriving_conversion().export_to_proj_string(),
+        if let Some(ellipsoid) = self.base_crs().ellipsoid() {
+            if let Some(text) = self.deriving_conversion().on_ellipsoid(ellipsoid) {
+                return Ok(text);
+            }
+        }
+        let export = |conversion: &Conversion| match self
+            .conversion
+            .identified
+            .proj_method_override
+            .as_deref()
+        {
+            Some("tmerc approx" | "utm approx") => conversion.export_to_proj_string_approx_tmerc(),
+            _ => conversion.export_to_proj_string(),
+        };
+        let axes = self.coordinate_system().axes();
+        let east_north =
+            matches!(axes, [x, y, ..] if x.direction() == "east" && y.direction() == "north");
+        match self.conversion.with_positive_scale() {
+            Some(positive) if east_north => {
+                Ok(export(&positive)?.replacen(" +lat_0=", " +axis=wsu +lat_0=", 1))
+            }
+            _ => export(&self.conversion),
         }
     }
 }
@@ -245,7 +264,7 @@ impl Crs {
             Self::Vertical(crs) => Ok(vertical_proj(crs, extras)),
             Self::Bound(crs) => export_bound(crs, None, None),
             Self::Compound(crs) => export_compound(crs, None),
-            Self::Derived(crs) => derived_geographic_proj(crs),
+            Self::Derived(crs) => derived_geographic_proj(crs, extras),
             _ => Err(FactoryError::Format(
                 "this CRS kind has no PROJ string export".to_owned(),
             )),
@@ -329,6 +348,14 @@ impl ProjectedCRS {
                 .collect::<Vec<_>>()
                 .join(" ");
         }
+        // The order of the axes is the user's affair, their direction is not: without `+axis`, a
+        // string of a CRS counted to the west or the south would give the opposite sign.
+        if !text.contains(" +axis=") && !text.contains(" +czech") {
+            if let Some(axis) = reversed_axes(self.coordinate_system().axes()) {
+                let end = text.find(" +").unwrap_or(text.len());
+                text.insert_str(end, &format!(" +axis={axis}"));
+            }
+        }
         text.push(' ');
         text.push_str(&crs_datum_clause(self.base_crs(), extras));
         if let Some(unit) = self.coordinate_system().axes().first().map(Axis::unit) {
@@ -344,11 +371,13 @@ impl ProjectedCRS {
 
     /// Westing then southing axes, which `+czech` names on a Krovak method.
     fn has_west_south_axes(&self) -> bool {
-        matches!(self.deriving_conversion().method().code(), "9819" | "1042")
-            && matches!(
-                self.coordinate_system().axes(),
-                [first, second] if first.direction() == "west" && second.direction() == "south"
-            )
+        matches!(
+            self.deriving_conversion().method().epsg_text(),
+            "9819" | "1042"
+        ) && matches!(
+            self.coordinate_system().axes(),
+            [first, second] if first.direction() == "west" && second.direction() == "south"
+        )
     }
 
     /// The pseudo-Mercator method (EPSG 1024) as PROJ writes it: `+proj=merc` on
@@ -357,7 +386,7 @@ impl ProjectedCRS {
     fn pseudo_mercator_proj(&self) -> Option<String> {
         let conversion = self.deriving_conversion();
         let method = conversion.method();
-        let pseudo = method.code_space() == "EPSG" && method.code() == "1024";
+        let pseudo = method.epsg_number() == 1024;
         if !pseudo
             && !conversion
                 .name()
@@ -744,13 +773,13 @@ pub(crate) fn spherical_omits_geoc(spherical: &SphericalGeodeticCRS) -> bool {
 fn geographic_steps(source: &GeographicCRS, target: &GeographicCRS) -> Vec<String> {
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(source) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_to_radians(source) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     if let Some(step) = radians_to_angular(target) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     if let Some(order) = geographic_axis_order(target) {
         steps.push(format!("+proj=axisswap +order={order}"));
@@ -830,7 +859,7 @@ fn derived_geographic_steps(
     };
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(geographic) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_unit_step(geographic) {
         steps.push(step);
@@ -950,19 +979,15 @@ fn topocentric_steps(
 ) -> Result<Option<Vec<String>>, FactoryError> {
     let conversion = projected.deriving_conversion();
     let method = conversion.method();
-    let code = if method.code_space() == "EPSG" {
-        method.code()
-    } else {
-        ""
-    };
+    let code = method.epsg_number();
     let ellipsoid = projected.base_crs().ellipsoid().map(ellipsoid_proj);
     let mut topocentric = String::from("+proj=topocentric");
     let mut steps = Vec::new();
     match code {
-        "9836" => {
+        9836 => {
             topocentric = conversion.export_to_proj_string()?;
         }
-        "9837" => {
+        9837 => {
             let Some(geographic) = geographic_of(source) else {
                 return Err(FactoryError::Format(
                     "Export of Geographic/Topocentric conversion to a PROJ string requires an \
@@ -971,25 +996,10 @@ fn topocentric_steps(
                 ));
             };
             if let Some(order) = geographic_axis_order(geographic) {
-                steps.push(format!("+proj=axisswap +order={order}"));
+                steps.push(source_axis_swap(&order));
             }
-            let degrees = geographic
-                .coordinate_system()
-                .axes()
-                .first()
-                .is_some_and(|axis| {
-                    angular_proj_unit(axis.unit().conversion_to_si()) == Some("deg")
-                });
-            if degrees {
-                let height = if geographic.coordinate_system().axes().len() == 3 {
-                    " +z_in=m"
-                } else {
-                    ""
-                };
-                let height_out = if height.is_empty() { "" } else { " +z_out=m" };
-                steps.push(format!(
-                    "+proj=unitconvert +xy_in=deg{height} +xy_out=rad{height_out}"
-                ));
+            if let Some(step) = angular_unit_step(geographic) {
+                steps.push(step);
             }
             let mut cart = String::from("+proj=cart");
             if let Some(ellipsoid) = &ellipsoid {
@@ -1053,13 +1063,8 @@ fn linear_out_name(unit: &UnitOfMeasure) -> String {
 /// `None` when they already are. A third axis is converted from its unit into
 /// metres, which is the height the projection consumes.
 fn angular_unit_step(geographic: &GeographicCRS) -> Option<String> {
-    let axes = geographic.coordinate_system().axes();
-    let xy_in = match angular_proj_unit(axes.first()?.unit().conversion_to_si())? {
-        "deg" => "deg",
-        "grad" => "grad",
-        _ => return None,
-    };
-    match axes.get(2) {
+    let xy_in = angular_text(geographic)?;
+    match geographic.coordinate_system().axes().get(2) {
         Some(height) => Some(format!(
             "+proj=unitconvert +xy_in={xy_in} +z_in={} +xy_out=rad +z_out=m",
             linear_out_name(height.unit())
@@ -1068,54 +1073,35 @@ fn angular_unit_step(geographic: &GeographicCRS) -> Option<String> {
     }
 }
 
+/// The unit of the longitudes and latitudes as `unitconvert` reads it: its PROJ name, else its
+/// factor. `None` for radians, which need no conversion.
+fn angular_text(geographic: &GeographicCRS) -> Option<String> {
+    let unit = geographic.coordinate_system().axes().first()?.unit();
+    let text = super::transform_export::unit_text(unit);
+    (text != "rad").then_some(text)
+}
+
 /// The `unitconvert` step that turns the geographic axes into radians, or
 /// `None` when they already are. The geocentric path leaves a height axis to
 /// the `cart` step.
-fn angular_to_radians(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=deg +xy_out=rad"),
-        "grad" => Some("+proj=unitconvert +xy_in=grad +xy_out=rad"),
-        _ => None,
-    }
+fn angular_to_radians(geographic: &GeographicCRS) -> Option<String> {
+    angular_text(geographic).map(|unit| format!("+proj=unitconvert +xy_in={unit} +xy_out=rad"))
 }
 
 /// Degrees or grads into radians, with the metre height PROJ's cart step expects.
-fn angular_z_to_radians(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m"),
-        "grad" => Some("+proj=unitconvert +xy_in=grad +z_in=m +xy_out=rad +z_out=m"),
-        _ => None,
-    }
+fn angular_z_to_radians(geographic: &GeographicCRS) -> Option<String> {
+    let height = geographic
+        .coordinate_system()
+        .axes()
+        .get(2)
+        .map_or_else(|| "m".to_owned(), |axis| linear_out_name(axis.unit()));
+    angular_text(geographic)
+        .map(|unit| format!("+proj=unitconvert +xy_in={unit} +z_in={height} +xy_out=rad +z_out=m"))
 }
 
 /// Radians into the angular unit of `geographic`. A radian axis needs no step.
-fn radians_to_angular(geographic: &GeographicCRS) -> Option<&'static str> {
-    match angular_proj_unit(
-        geographic
-            .coordinate_system()
-            .axes()
-            .first()?
-            .unit()
-            .conversion_to_si(),
-    )? {
-        "deg" => Some("+proj=unitconvert +xy_in=rad +xy_out=deg"),
-        "grad" => Some("+proj=unitconvert +xy_in=rad +xy_out=grad"),
-        _ => None,
-    }
+fn radians_to_angular(geographic: &GeographicCRS) -> Option<String> {
+    angular_text(geographic).map(|unit| format!("+proj=unitconvert +xy_in=rad +xy_out={unit}"))
 }
 
 /// Geographic source to a geocentric target: axis swap, degrees to radians,
@@ -1137,10 +1123,10 @@ fn geocentric_steps(source: &Crs, target: &GeocentricCRS) -> Result<Vec<String>,
     }
     let mut steps = Vec::new();
     if let Some(order) = geographic_axis_order(geographic) {
-        steps.push(format!("+proj=axisswap +order={order}"));
+        steps.push(source_axis_swap(&order));
     }
     if let Some(step) = angular_z_to_radians(geographic) {
-        steps.push(step.to_owned());
+        steps.push(step);
     }
     let mut cart = String::from("+proj=cart");
     if let Some(datum) = target.datum() {
@@ -1224,18 +1210,21 @@ pub(crate) fn projected_axis_order(crs: &ProjectedCRS) -> Option<String> {
 
 /// The trailing swap of a projected CRS in its conversion export. A method whose `proj_aux` is
 /// `axis=` writes its own axis order (`+axis=wsu`), so no swap follows it (conversion.cpp
-/// 4285-4313 sets `bAxisSpecFound`, read by crs.cpp 4768).
+/// 4285-4313 sets `bAxisSpecFound`, read by crs.cpp 4768). The methods PROJ does not know, with
+/// `+axis=wnu` and `+axis=wsu`, write the westing first: a CRS that has it second needs the swap.
 fn trailing_axis_order(projected: &ProjectedCRS) -> Option<String> {
-    let writes_axis = projected
+    let method = projected
         .deriving_conversion()
         .method()
-        .code()
+        .epsg_text()
         .parse::<i32>()
         .ok()
         .and_then(method_by_code)
-        .is_some_and(|method| method.proj_aux.is_some_and(|aux| aux.starts_with("axis=")));
-    if writes_axis {
-        None
+        .filter(|method| method.proj_aux.is_some_and(|aux| aux.starts_with("axis=")));
+    if let Some(method) = method {
+        let axes = projected.coordinate_system().axes();
+        let west_second = axes.get(1).is_some_and(|axis| axis.direction() == "west");
+        (matches!(method.epsg_code, 9826 | 9828) && west_second).then(|| "2,1".to_owned())
     } else {
         projected_axis_order(projected)
     }
@@ -1266,6 +1255,23 @@ pub(crate) fn axes_order(axes: &[Axis]) -> Option<String> {
     }
 }
 
+/// The `+axis=` value of two horizontal axes when one of them points to the west or the south.
+/// `None` for a polar grid, whose axes both point north or both south along two meridians.
+pub(crate) fn reversed_axes(axes: &[Axis]) -> Option<&'static str> {
+    let [first, second, ..] = axes else {
+        return None;
+    };
+    Some(match (first.direction(), second.direction()) {
+        ("west", "north") => "wnu",
+        ("west", "south") => "wsu",
+        ("east", "south") => "esu",
+        ("north", "west") => "nwu",
+        ("south", "west") => "swu",
+        ("south", "east") => "seu",
+        _ => return None,
+    })
+}
+
 fn axis_slot(direction: &str) -> Option<&'static str> {
     match direction {
         "east" => Some("1"),
@@ -1278,11 +1284,15 @@ fn axis_slot(direction: &str) -> Option<&'static str> {
 
 /// `DerivedGeographicCRS::_exportToPROJString`: a pole-rotation conversion, then
 /// the base datum, `+no_defs` and `+type=crs`. Other derived kinds stay unexported.
-fn derived_geographic_proj(crs: &super::niche::DerivedCRS) -> Result<String, FactoryError> {
+fn derived_geographic_proj(
+    crs: &super::niche::DerivedCRS,
+    extras: &ProjExtras<'_>,
+) -> Result<String, FactoryError> {
     if crs.kind() != super::niche::DerivedKind::Geographic {
-        return Err(FactoryError::Format(
-            "this CRS kind has no PROJ string export".to_owned(),
-        ));
+        return Err(FactoryError::Format(format!(
+            "Derived{:?}CRS cannot be exported to PROJ string",
+            crs.kind()
+        )));
     }
     let Some(step) = crs
         .deriving_conversion()
@@ -1297,7 +1307,7 @@ fn derived_geographic_proj(crs: &super::niche::DerivedCRS) -> Result<String, Fac
         FactoryError::Format("DerivedGeographicCRS cannot be exported to PROJ string".to_owned())
     })?;
     let mut text = step;
-    let datum = crs_datum_clause(&base, &ProjExtras::default());
+    let datum = crs_datum_clause(&base, extras);
     if !datum.is_empty() {
         text.push(' ');
         text.push_str(&datum);
@@ -1333,14 +1343,14 @@ fn crs_datum_clause(crs: &GeodeticCRS, extras: &ProjExtras<'_>) -> String {
 }
 
 fn towgs84_clause(values: &[f64; 7]) -> String {
-    let numbers: Vec<String> = values.iter().map(|value| format_g(*value, 15)).collect();
+    let numbers: Vec<String> = values.iter().copied().map(proj_number).collect();
     format!("+towgs84={}", numbers.join(","))
 }
 
 fn linear_unit_clause(unit: &UnitOfMeasure) -> String {
     match linear_proj_unit(unit.conversion_to_si()) {
         Some(id) => format!("+units={id}"),
-        None => format!("+to_meter={}", format_g(unit.conversion_to_si(), 15)),
+        None => format!("+to_meter={}", g15(unit.conversion_to_si())),
     }
 }
 
@@ -1493,7 +1503,7 @@ fn vertical_proj(crs: &VerticalCRS, extras: &ProjExtras<'_>) -> String {
     let unit = crs.coordinate_system().axis().unit();
     parts.push(match proj_unit_name(unit) {
         Some(name) => format!("+vunits={name}"),
-        None => format!("+vto_meter={}", format_g(unit.conversion_to_si(), 15)),
+        None => format!("+vto_meter={}", g15(unit.conversion_to_si())),
     });
     parts.push("+no_defs".to_owned());
     parts.push("+type=crs".to_owned());
@@ -1535,12 +1545,16 @@ fn datum_code_token(datum: &GeodeticReferenceFrame) -> Option<&'static str> {
     if datum.prime_meridian().longitude().si_value().abs() >= 1e-12 {
         return None;
     }
-    match (datum.name(), ellps) {
-        ("World Geodetic System 1984", "WGS84") => Some("WGS84"),
-        ("North American Datum 1927", "clrk66") => Some("NAD27"),
-        ("North American Datum 1983", "GRS80") => Some("NAD83"),
-        _ => None,
-    }
+    [
+        ("World Geodetic System 1984", "WGS84", "WGS84"),
+        ("North American Datum 1927", "clrk66", "NAD27"),
+        ("North American Datum 1983", "GRS80", "NAD83"),
+    ]
+    .into_iter()
+    .find(|(name, shape, _)| {
+        *shape == ellps && super::equiv::equivalent_name_bigger_differences(datum.name(), name)
+    })
+    .map(|(_, _, token)| token)
 }
 
 fn ensemble_code_token(ensemble: &DatumEnsemble) -> Option<&'static str> {
@@ -1782,14 +1796,14 @@ fn krovak_from_pipeline(tokens: &[(String, String)]) -> Result<Option<Crs>, Fact
             continue;
         }
         if is_south_west_swap(step) {
-            if swap_to_south_west {
+            if swap_to_south_west || projection.is_none() {
                 return Ok(None);
             }
             swap_to_south_west = true;
             continue;
         }
         if matches!(name, "krovak" | "mod_krovak") {
-            if projection.is_some() {
+            if projection.is_some() || step.iter().any(|(key, _)| key == "inv") {
                 return Ok(None);
             }
             projection = Some(step.clone());
@@ -2402,7 +2416,18 @@ pub(super) fn datum_from_proj(
         }
         let base_ellipsoid = base.ellipsoid();
         a = base_ellipsoid.semi_major_axis().si_value();
-        if !datum.is_empty() {
+        // A shape written beside `+ellps` or `+datum` replaces the one of the named ellipsoid, as
+        // it does when the string is read as an operation.
+        let mut own_shape = [b_text, rf_text, f_text, e_text, es_text]
+            .iter()
+            .any(|text| !text.is_empty());
+        // `+proj=ortho +f=0` names the spherical method on the ellipsoid of the CRS.
+        if token(tokens, "proj") == "ortho" && f_text == "0" {
+            own_shape = false;
+        }
+        if own_shape {
+            // The shape is read below.
+        } else if !datum.is_empty() {
             rf = base_ellipsoid.inverse_flattening();
         } else if let Some(minor) = base_ellipsoid.semi_minor_axis() {
             b = minor.si_value();
@@ -3031,7 +3056,15 @@ pub(super) fn projected_from_proj_string(tokens: &[(String, String)]) -> Result<
     // The only method of a PROJ name applies without its flag: `+proj=mill` is `+R_A`
     // (io.cpp:11911-11942).
     let only = match methods.as_slice() {
-        [only] if only.proj_aux.is_some() => Some(*only),
+        // `nsper` without `+ellipsoidal` is the spherical projection: EPSG 9838 only on a sphere.
+        [only]
+            if only.proj_aux.is_some()
+                && (only.epsg_code != 9838
+                    || aux_selects(only, tokens)
+                    || datum.ellipsoid().is_sphere()) =>
+        {
+            Some(*only)
+        }
         _ => None,
     };
     let Some(method) = forced.or(only).or_else(|| {
@@ -3444,7 +3477,7 @@ fn proj_based_projected(tokens: &[(String, String)]) -> Result<Crs, FactoryError
 }
 
 fn proj_based_shell(tokens: &[(String, String)]) -> Result<ProjectedCRS, FactoryError> {
-    let datum = datum_from_proj(tokens)?;
+    let datum = proj_crs::grid_datum(datum_from_proj(tokens)?, tokens);
     let unit = bound_import::build_unit(tokens, "units", "to_meter")?;
     let (method_name, parameters) = proj_based_method(tokens);
     let mut conversion = Conversion::create_with_method(&method_name, "", "", parameters);
@@ -3716,6 +3749,7 @@ pub(crate) fn pipeline_reads_as_operation(definition: &str) -> bool {
 /// A recognized shape is a geographic, projected, or geocentric CRS. Anything
 /// else is a PROJ-based operation, which this function refuses: the caller
 /// asked for a CRS.
+// verus-mirror:start projstring_pipeline_crs
 fn pipeline_crs(definition: &str) -> Result<Crs, FactoryError> {
     let parsed = parse_pipeline(definition)
         .ok_or_else(|| FactoryError::Invalid(UNSUPPORTED_PIPELINE_CRS.to_owned()))?;
@@ -3801,6 +3835,7 @@ fn pipeline_crs(definition: &str) -> Result<Crs, FactoryError> {
     }
     Err(FactoryError::Invalid(UNSUPPORTED_PIPELINE_CRS.to_owned()))
 }
+// verus-mirror:end projstring_pipeline_crs
 
 struct PipelineProj {
     proj: usize,
@@ -3871,6 +3906,7 @@ fn geographic_from_pipeline(
     }))
 }
 
+// verus-mirror:start projstring_projected
 fn projected_from_pipeline(steps: &[PipeStep], hits: PipelineProj) -> Result<Crs, FactoryError> {
     let step = &steps[hits.proj];
     // A prime meridian on only the projection step is that step's `+pm`.
@@ -3919,8 +3955,10 @@ fn projected_from_pipeline(steps: &[PipeStep], hits: PipelineProj) -> Result<Crs
     }
     Ok(crs)
 }
+// verus-mirror:end projstring_projected
 
 /// The unitconvert or axisswap that belongs to the projected CRS, not its base.
+// verus-mirror:start projstring_projected_index
 fn projected_index(first: Option<usize>, second: Option<usize>, anchor: usize) -> Option<usize> {
     if first.is_some_and(|index| index < anchor) {
         second
@@ -3928,6 +3966,7 @@ fn projected_index(first: Option<usize>, second: Option<usize>, anchor: usize) -
         first
     }
 }
+// verus-mirror:end projstring_projected_index
 
 fn apply_projected_unit(crs: &mut Crs, step: &PipeStep) -> Result<(), FactoryError> {
     let xy_in = step_value(step, "xy_in");
@@ -3966,6 +4005,7 @@ fn apply_projected_swap(crs: &mut Crs, step: &PipeStep) -> Result<(), FactoryErr
     Ok(())
 }
 
+// verus-mirror:start projstring_angular_unit
 fn angular_unit(
     steps: &[PipeStep],
     i_step: usize,
@@ -3994,7 +4034,9 @@ fn angular_unit(
         _ => UnitOfMeasure::degree(),
     })
 }
+// verus-mirror:end projstring_angular_unit
 
+// verus-mirror:start projstring_swap_order
 fn swap_order(steps: &[PipeStep], index: Option<usize>) -> Result<Option<String>, FactoryError> {
     let Some(index) = index else {
         return Ok(None);
@@ -4011,6 +4053,7 @@ fn swap_order(steps: &[PipeStep], index: Option<usize>) -> Result<Option<String>
     }
     Ok(Some(order.to_owned()))
 }
+// verus-mirror:end projstring_swap_order
 
 /// Geographic axes are longitude and latitude. Projected axes are easting and northing.
 #[derive(Clone, Copy, PartialEq, Eq)]

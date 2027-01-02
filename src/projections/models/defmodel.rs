@@ -108,6 +108,7 @@ pub fn decimal_year_from_iso8601(text: &str) -> Result<f64, DefmodelError> {
     })
 }
 
+// verus-mirror:start defmodel_date
 fn iso8601_to_decimal_year(text: &str) -> Option<f64> {
     let bytes = text.as_bytes();
     if bytes.len() != 20
@@ -160,6 +161,7 @@ fn iso8601_to_decimal_year(text: &str) -> Option<f64> {
     };
     Some(f64::from(year) + seconds / length)
 }
+// verus-mirror:end defmodel_date
 
 /// The bounding box of a spatial extent, in the units of the file (degrees
 /// for a geographic CRS).
@@ -1262,7 +1264,10 @@ impl<P: GridProvider> Evaluator<P> {
         if self.geographic {
             // `1e300 - 2π == 1e300` and `inf - 2π == inf`: past this bound the loops never end.
             // PROJ's `fwd_prepare` already refuses |lam| > 10 radians before this code runs.
-            if !(x.abs() <= MAX_WRAPPED_LONGITUDE) {
+            if !(x.abs() <= MAX_WRAPPED_LONGITUDE)
+                || model_bounds.minx > MAX_WRAPPED_LONGITUDE
+                || model_bounds.maxx < -MAX_WRAPPED_LONGITUDE
+            {
                 return None;
             }
             while x < model_bounds.minx - eps {
@@ -1668,3 +1673,7 @@ impl Step for Model {
         (self.a, self.es)
     }
 }
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/defmodel.rs"]
+mod kani_proofs;

@@ -81,12 +81,7 @@ fn starts_with_ci(text: &str, prefix: &str) -> bool {
 
 /// The EPSG method code, or 0 when the method has no EPSG identifier.
 fn epsg_method_code(transformation: &Transformation) -> i32 {
-    let method = transformation.method();
-    if method.code_space() == "EPSG" {
-        method.code().parse().unwrap_or(0)
-    } else {
-        0
-    }
+    transformation.method().epsg_number()
 }
 
 /// `Transformation::isGeographic3DToGravityRelatedHeight` with `allowInverse` false.
@@ -95,11 +90,7 @@ pub(super) fn is_gravity_related_height(transformation: &Transformation) -> bool
     if starts_with_ci(method.name(), "Geographic3D to GravityRelatedHeight") {
         return true;
     }
-    method.code_space() == "EPSG"
-        && method
-            .code()
-            .parse::<i32>()
-            .is_ok_and(|code| GRAVITY_RELATED_HEIGHT_METHODS.contains(&code))
+    GRAVITY_RELATED_HEIGHT_METHODS.contains(&method.epsg_number())
 }
 
 pub(super) fn geoid_file_parameter(transformation: &Transformation) -> Option<&str> {
@@ -114,6 +105,7 @@ pub(super) fn geoid_file_parameter(transformation: &Transformation) -> Option<&s
 }
 
 /// The index, in the seven `+towgs84` values, of a Helmert parameter.
+// verus-mirror:start bound_towgs84_slot
 fn towgs84_slot(parameter: &Parameter) -> Option<usize> {
     match parameter.epsg_code() {
         8605 => Some(0),
@@ -126,6 +118,7 @@ fn towgs84_slot(parameter: &Parameter) -> Option<usize> {
         _ => None,
     }
 }
+// verus-mirror:end bound_towgs84_slot
 
 impl Transformation {
     /// `getTOWGS84Parameters(false)`: the seven `+towgs84` values, or `None`.
@@ -159,6 +152,7 @@ impl Transformation {
         } else {
             1.0
         };
+        // verus-mirror:start bound_towgs84_table
         let mut params = [0.0_f64; 7];
         let mut found = [false; 7];
         for parameter in self.parameters() {
@@ -180,6 +174,7 @@ impl Transformation {
         }
         let translations = found[..3].iter().all(|value| *value);
         let complete = translations && (!seven || found[3..].iter().all(|value| *value));
+        // verus-mirror:end bound_towgs84_table
         if complete {
             Ok(Some(params))
         } else {
@@ -327,10 +322,17 @@ impl Crs {
             .identifiers()
             .first()
             .map_or_else(String::new, |identifier| identifier.code_space().to_owned());
-        if let Self::Vertical(_) = self {
-            return vertical_bound(self, db, &authority);
+        for allowed in super::factory::candidate_authorities(db, "", &authority, "EPSG")? {
+            let bound = if let Self::Vertical(_) = self {
+                vertical_bound(self, db, &allowed)
+            } else {
+                horizontal_bound(self, db, &allowed)
+            };
+            if let Ok(Some(bound)) = bound {
+                return Ok(Some(bound));
+            }
         }
-        horizontal_bound(self, db, &authority)
+        Ok(None)
     }
 }
 
@@ -390,7 +392,7 @@ fn horizontal_bound(
             return Ok(None);
         }
         let operations = candidate_operations(db, crs, &hub, authority, geodetic_extent(crs, db))?;
-        return Ok(single_towgs84_candidate(operations)
+        return Ok(single_towgs84_candidate(crs, operations)
             .map(|transformation| bind(crs, hub, transformation)));
     }
     let Some(geographic) = extract_geographic(crs) else {
@@ -407,17 +409,22 @@ fn horizontal_bound(
     let hub = Crs::Geographic(GeographicCRS::epsg_4326());
     let source = Crs::Geographic(geographic.clone());
     let operations = candidate_operations(db, &source, &hub, authority, geodetic_extent(crs, db))?;
-    Ok(single_towgs84_candidate(operations).map(|transformation| bind(crs, hub, transformation)))
+    Ok(single_towgs84_candidate(crs, operations)
+        .map(|transformation| bind(crs, hub, transformation)))
 }
 
 /// The one candidate with `+towgs84` parameters, as `createBoundCRSToWGS84IfPossible` takes it
 /// (crs.cpp:690-779): the first one counts, and a second one with parameters gives none.
 /// Ballpark geographic offsets and transformations without `+towgs84` do not count.
-fn single_towgs84_candidate(operations: Vec<CoordinateOperation>) -> Option<Transformation> {
+// verus-mirror:start bound_single_towgs84_candidate
+fn single_towgs84_candidate(
+    crs: &Crs,
+    operations: Vec<CoordinateOperation>,
+) -> Option<Transformation> {
     let mut count = 0_usize;
     let mut candidate = None;
     for operation in operations {
-        let Some(transformation) = helmert_for_towgs84(operation) else {
+        let Some(transformation) = helmert_for_towgs84(crs, operation) else {
             continue;
         };
         if transformation.name().starts_with("Ballpark geo") {
@@ -437,6 +444,7 @@ fn single_towgs84_candidate(operations: Vec<CoordinateOperation>) -> Option<Tran
         _ => None,
     }
 }
+// verus-mirror:end bound_single_towgs84_candidate
 
 /// A CRS whose datum is known: `datumNonNull()->nameStr() != "unknown"` of crs.cpp:662.
 fn has_known_datum(crs: &Crs) -> bool {
@@ -453,11 +461,12 @@ fn has_known_datum(crs: &Crs) -> bool {
     }
 }
 
-/// A Helmert transformation, or the Helmert that follows a longitude rotation.
+/// A Helmert transformation, or the Helmert that follows a longitude rotation, or, for a derived
+/// `crs`, a conversion.
 ///
 /// EPSG:4807 is that concatenation: the prime-meridian shift is written on the
 /// geographic CRS, and `+towgs84` comes from the second step.
-fn helmert_for_towgs84(operation: CoordinateOperation) -> Option<Transformation> {
+fn helmert_for_towgs84(crs: &Crs, operation: CoordinateOperation) -> Option<Transformation> {
     match operation {
         CoordinateOperation::Transformation(transformation) => Some(transformation),
         CoordinateOperation::Concatenated(concatenated) => {
@@ -465,14 +474,20 @@ fn helmert_for_towgs84(operation: CoordinateOperation) -> Option<Transformation>
             if steps.len() != 2 {
                 return None;
             }
-            let longitude_rotation = match steps[0].operation() {
+            let derived = matches!(
+                crs,
+                Crs::Projected(_) | Crs::Derived(_) | Crs::DerivedProjected(_)
+            );
+            let accounted_for = match steps[0].operation() {
                 CoordinateOperation::Transformation(transformation) => {
-                    transformation.method().code() == "9601"
+                    transformation.method().epsg_text() == "9601"
                 }
-                CoordinateOperation::Conversion(conversion) => conversion.method().code() == "9601",
+                CoordinateOperation::Conversion(conversion) => {
+                    derived || conversion.method().epsg_text() == "9601"
+                }
                 CoordinateOperation::Concatenated(_) => false,
             };
-            if !longitude_rotation {
+            if !accounted_for {
                 return None;
             }
             match steps[1].operation() {

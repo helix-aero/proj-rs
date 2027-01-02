@@ -164,5 +164,5 @@ ok 415cdd8bd2980e17 c1511bbfe63e6f00
 ok 40158c7f13962267 404a13dcaf9b6ece
 ok c065d658c005da5a c04a362b2f17de2f
 ok 40159b767501abb4 404a15032bfbd8e8
-ok 40618a26a8bf7594 c04a36081c857876
+err The conversion failed with the following error: point is outside the projection domain
 ok 4015aa6f619b8fdd 404a1629990c2383

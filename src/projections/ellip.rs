@@ -12,7 +12,17 @@ use crate::engine::{
     classic_step, classic_step_batch, CreateError, Frame, Kernel, Params, TransformError,
 };
 use crate::projmath::{phi2, tsfn};
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+
+/// The angle of sine `sine` on the side of the pole that the sign of `cosine` gives.
+fn asin_side(sine: f64, cosine: f64) -> Result<f64, TransformError> {
+    let angle = asin_or(sine)?;
+    Ok(if cosine < 0.0 {
+        PI.copysign(angle) - angle
+    } else {
+        angle
+    })
+}
 
 fn asin_or(value: f64) -> Result<f64, TransformError> {
     crate::projmath::aasin(value).map_err(|()| TransformError::OutsideDomain)
@@ -48,7 +58,8 @@ impl Kernel for Somerc {
         let lamp = self.c * lam;
         let cp = phip.cos();
         let phipp = asin_or(self.cosp0 * phip.sin() - self.sinp0 * cp * lamp.cos())?;
-        let lampp = asin_or(cp * lamp.sin() / phipp.cos())?;
+        let side = self.sinp0 * phip.sin() + self.cosp0 * cp * lamp.cos();
+        let lampp = asin_side(cp * lamp.sin() / phipp.cos(), side)?;
         Ok((
             self.kr * lampp,
             self.kr * (FRAC_PI_4 + 0.5 * phipp).tan().ln(),
@@ -60,7 +71,8 @@ impl Kernel for Somerc {
         let lampp = x / self.kr;
         let cp = phipp.cos();
         let mut phip = asin_or(self.cosp0 * phipp.sin() + self.sinp0 * cp * lampp.cos())?;
-        let lamp = asin_or(cp * lampp.sin() / phip.cos())?;
+        let side = self.cosp0 * cp * lampp.cos() - self.sinp0 * phipp.sin();
+        let lamp = asin_side(cp * lampp.sin() / phip.cos(), side)?;
         let con = (self.k - (FRAC_PI_4 + 0.5 * phip).tan().ln()) / self.c;
         let mut guard = 6;
         while guard != 0 {
@@ -185,3 +197,7 @@ pub(crate) fn build(
     };
     Ok(Some(built))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_ellip.rs"]
+mod kani_proofs;

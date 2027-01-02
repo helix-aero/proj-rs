@@ -1,0 +1,3 @@
+DropRecords | SeesFile | projsync::download does not touch the records of the contexts of the server
+DropAfter | SeesFile | invalidate runs before the download: a lookup during it, from another thread or from the progress callback, records the grid as absent for good (PROJ too)
+InsertCheck | SeesFile | get, look and insert are three steps: "absent", seen before the download, is inserted after the drop

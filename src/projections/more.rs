@@ -8,6 +8,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::{msfn, Meridian};
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -174,6 +175,7 @@ impl Kernel for NatEarth {
         let max_y = 0.8707 * 0.52 * PI;
         y = y.clamp(-max_y, max_y);
         let mut yc = y;
+        // verus-mirror:start natearth_inverse_loop
         let mut guard = 100;
         while guard != 0 {
             let y2 = yc * yc;
@@ -190,9 +192,10 @@ impl Kernel for NatEarth {
         if guard == 0 {
             return Err(TransformError::OutsideDomain);
         }
+        // verus-mirror:end natearth_inverse_loop
         let y2 = yc * yc;
         let lam = x / (A0 + y2 * (A1 + y2 * (A2 + y2 * y2 * y2 * (A3 + y2 * A4))));
-        Ok((lam, yc))
+        on_globe(lam, yc)
     }
 }
 
@@ -236,6 +239,7 @@ impl Kernel for NatEarth2 {
         let max_y = 0.847_19 * 0.535_117_535_153_096 * PI;
         y = y.clamp(-max_y, max_y);
         let mut yc = y;
+        // verus-mirror:start natearth2_inverse_loop
         let mut guard = 100;
         while guard != 0 {
             let y2 = yc * yc;
@@ -252,6 +256,7 @@ impl Kernel for NatEarth2 {
         if guard == 0 {
             return Err(TransformError::OutsideDomain);
         }
+        // verus-mirror:end natearth2_inverse_loop
         let y2 = yc * yc;
         let y4 = y2 * y2;
         let y6 = y2 * y4;
@@ -330,9 +335,14 @@ impl Kernel for Poly {
             if guard == 0 {
                 return Err(TransformError::OutsideDomain);
             }
+            if phi.abs() > FRAC_PI_2 {
+                return Err(TransformError::OutsideDomain);
+            }
             let c = phi.sin();
-            let lam = (x * phi.tan() * (1.0 - self.es * c * c).sqrt()).asin() / c;
-            Ok((lam, phi))
+            let inverse_radius = phi.tan() * (1.0 - self.es * c * c).sqrt();
+            let turn =
+                (x * inverse_radius).atan2(1.0 - (y - meridian.forward(phi)) * inverse_radius);
+            Ok((turn / c, phi))
         } else {
             let y = self.phi0 + y;
             if y.abs() <= 1e-10 {
@@ -354,7 +364,11 @@ impl Kernel for Poly {
                     return Err(TransformError::OutsideDomain);
                 }
             }
-            Ok(((x * phi.tan()).asin() / phi.sin(), phi))
+            if phi.abs() > FRAC_PI_2 {
+                return Err(TransformError::OutsideDomain);
+            }
+            let turn = (x * phi.tan()).atan2(1.0 - (y - phi) * phi.tan());
+            Ok((turn / phi.sin(), phi))
         }
     }
 }
@@ -444,6 +458,10 @@ struct Nicol;
 impl Kernel for Nicol {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         const EPS: f64 = 1e-10;
+        let pole = (phi.abs() - FRAC_PI_2).abs() < EPS;
+        if lam.abs() > FRAC_PI_2 + EPS && !pole {
+            return Err(TransformError::OutsideDomain);
+        }
         if lam.abs() < EPS {
             return Ok((0.0, phi));
         }
@@ -453,7 +471,7 @@ impl Kernel for Nicol {
         if (lam.abs() - FRAC_PI_2).abs() < EPS {
             return Ok((lam * phi.cos(), FRAC_PI_2 * phi.sin()));
         }
-        if (phi.abs() - FRAC_PI_2).abs() < EPS {
+        if pole {
             return Ok((0.0, phi));
         }
         let tb = FRAC_PI_2 / lam - lam / FRAC_PI_2;
@@ -630,3 +648,7 @@ pub(crate) fn build(
     };
     Ok(Some(built))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_more.rs"]
+mod kani_proofs;

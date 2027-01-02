@@ -1,7 +1,8 @@
 # Roadmap
 
-The reference is the latest PROJ release, **PROJ 9.9.1**. A new PROJ release
-opens a lot that diffs the ported sources and moves the reference again.
+PROJ-RS goes its own way: a bug that PROJ has too is fixed here, and what PROJ does not have may be added
+([CONTRIBUTING.md](CONTRIBUTING.md#proj-is-a-reference-not-a-model)). PROJ stays the reference for comparison, today **PROJ
+9.9.1**. A new PROJ release opens a lot that reads what it adds and fixes, and takes what concerns us.
 
 Each row is a lot: one pull request, one topic, one `docs/PORTING-*.md` sheet
 when the lot translates C or C++. Only the maintainer merges (see
@@ -64,7 +65,7 @@ The numbers in this table are computed from the ledgers by
 refreshes them after a lot.
 
 Anything under "What is left" is open to the community. Claim it in an issue
-before opening the PR, stay on PROJ 9.9 behavior, ship a `docs/PORTING-*.md`,
+before opening the PR, prove any difference with PROJ 9.9, ship a `docs/PORTING-*.md`,
 and update the matching ledger (`tests/gie/passing.txt`,
 `docs/UNPORTED-UNIT.md` or `docs/UNPORTED-CLI.md`).
 
@@ -100,7 +101,8 @@ PROJ 9.9 describes its behavior in `test/gie/*.gie`: declarative files
   updated, so every lot commits its progress.
 - **Failed is not skipped.** A case whose operation builds but whose result is
   off is a failure and blocks the PR. Tolerances are the ones in the `.gie`
-  file, never loosened.
+  file, never loosened. The cases whose value is a defect of PROJ are named in
+  `CORRECTED` (`tests/gie_run.rs`) and must differ from it.
 - `bench/record.sh` also writes the pass count to `bench/history.jsonl`, so
   speed and coverage are tracked together.
 - `builtins.gie` passes in full: 2,597 / 2,597.

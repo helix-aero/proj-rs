@@ -26,10 +26,13 @@ pub(super) struct NtvGrid {
     pub parent_name: String,
 }
 
+// verus-mirror:start is_ntv2
 pub(super) fn is_ntv2(bytes: &[u8]) -> bool {
     bytes.len() >= 48 + 7 && bytes.starts_with(b"NUM_OREC") && &bytes[48..55] == b"GS_TYPE"
 }
+// verus-mirror:end is_ntv2
 
+// verus-mirror:start ntv2_load
 pub(super) fn load(bytes: &[u8]) -> Result<Vec<NtvGrid>, ()> {
     if bytes.len() < HEADER || &bytes[56..63] != b"SECONDS" {
         return Err(());
@@ -78,11 +81,12 @@ pub(super) fn load(bytes: &[u8]) -> Result<Vec<NtvGrid>, ()> {
             .map_err(|_| ())?
             .checked_mul(16)
             .ok_or(())?;
-        if bytes.len() < cursor + bytes_len {
+        let end = cursor.checked_add(bytes_len).ok_or(())?;
+        if bytes.len() < end {
             return Err(());
         }
-        let data = &bytes[cursor..cursor + bytes_len];
-        cursor += bytes_len;
+        let data = &bytes[cursor..end];
+        cursor = end;
         let cols_us = usize::try_from(columns).map_err(|_| ())?;
         let rows_us = usize::try_from(rows).map_err(|_| ())?;
         let mut samples = vec![0.0_f32; rows_us * cols_us * 2];
@@ -108,6 +112,7 @@ pub(super) fn load(bytes: &[u8]) -> Result<Vec<NtvGrid>, ()> {
     }
     Ok(grids)
 }
+// verus-mirror:end ntv2_load
 
 fn seconds_to_rad(seconds: f32) -> f32 {
     f32_from_f64(f64::from(seconds) * ARCSEC_TO_RAD)
@@ -140,6 +145,7 @@ fn latin8(bytes: &[u8]) -> String {
     bytes.iter().copied().map(char::from).collect()
 }
 
+// verus-mirror:start ntv2_read_u32
 fn read_u32(bytes: &[u8], order: Order) -> u32 {
     let mut buf = [0_u8; 4];
     buf.copy_from_slice(&bytes[..4]);
@@ -148,7 +154,9 @@ fn read_u32(bytes: &[u8], order: Order) -> u32 {
         Order::Big => u32::from_be_bytes(buf),
     }
 }
+// verus-mirror:end ntv2_read_u32
 
+// verus-mirror:start ntv2_read_f64
 fn read_f64(bytes: &[u8], order: Order) -> f64 {
     let mut buf = [0_u8; 8];
     buf.copy_from_slice(&bytes[..8]);
@@ -157,7 +165,9 @@ fn read_f64(bytes: &[u8], order: Order) -> f64 {
         Order::Big => f64::from_be_bytes(buf),
     }
 }
+// verus-mirror:end ntv2_read_f64
 
+// verus-mirror:start ntv2_read_f32_at
 fn read_f32_at(bytes: &[u8], index: usize, order: Order) -> Result<f32, ()> {
     let start = index.checked_mul(4).ok_or(())?;
     let end = start + 4;
@@ -171,3 +181,8 @@ fn read_f32_at(bytes: &[u8], index: usize, order: Order) -> Result<f32, ()> {
         Order::Big => f32::from_be_bytes(buf),
     })
 }
+// verus-mirror:end ntv2_read_f32_at
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/ntv2.rs"]
+mod kani_proofs;

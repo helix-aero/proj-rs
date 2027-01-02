@@ -25,9 +25,11 @@ mod libproj_timer;
 
 const GIE_PASSES: &str = include_str!("../../tests/gie/passing.txt");
 /// Catalogue transforms use a short grid. The historical cases stay at [`N`].
+// verus-mirror:start bench_sizes
 const CATALOGUE_N: usize = 128;
 
 const N: usize = 1_000_000;
+// verus-mirror:end bench_sizes
 const REPEATS: usize = 11;
 const TRIALS: usize = 3;
 
@@ -46,6 +48,7 @@ fn grid(seed: u64, lon: (f64, f64), lat: (f64, f64)) -> (Vec<f64>, Vec<f64>) {
         let u = ((state >> 11) as f64) / 9_007_199_254_740_992.0;
         u
     };
+    // verus-mirror:start bench_grid_points
     (0..N)
         .map(|_| {
             (
@@ -54,12 +57,15 @@ fn grid(seed: u64, lon: (f64, f64), lat: (f64, f64)) -> (Vec<f64>, Vec<f64>) {
             )
         })
         .unzip()
+    // verus-mirror:end bench_grid_points
 }
 
+// verus-mirror:start bench_median
 fn median(values: &mut [f64]) -> f64 {
     values.sort_by(f64::total_cmp);
     values[values.len() / 2]
 }
+// verus-mirror:end bench_median
 
 fn time_stable(count: usize, mut run: impl FnMut()) -> f64 {
     let mut trials = [0.0; TRIALS];
@@ -416,9 +422,11 @@ fn gpu_cases() -> Vec<(String, f64)> {
 }
 
 fn catalogue_cases() -> Vec<(String, f64)> {
+    // verus-mirror:start bench_catalogue_points
     let (lon, lat) = grid(5, (2.0, 4.0), (43.0, 48.0));
     let lon = &lon[..CATALOGUE_N];
     let lat = &lat[..CATALOGUE_N];
+    // verus-mirror:end bench_catalogue_points
     PORTED
         .iter()
         .map(|name| {
@@ -534,8 +542,14 @@ fn check_same_output(
     let worst = ours
         .iter()
         .zip(libproj_out)
-        .map(|(a, b)| (a.0 - b.0).abs().max((a.1 - b.1).abs()))
-        .fold(0.0_f64, f64::max);
+        .flat_map(|(a, b)| [(a.0 - b.0).abs(), (a.1 - b.1).abs()])
+        .fold(0.0_f64, |worst, gap| {
+            if gap.is_nan() || gap > worst {
+                gap
+            } else {
+                worst
+            }
+        });
     eprintln!("{name}: largest coordinate difference with libproj {worst:.3e}");
     let degrees = to == "EPSG:4326" || to == "EPSG:4267";
     let tolerance = if degrees { 1e-6 } else { 1e-2 };

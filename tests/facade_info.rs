@@ -80,10 +80,8 @@ fn definitions_follow_libproj() {
 
 #[test]
 fn a_definition_proj_does_not_name_is_an_error() {
-    // PROJ 9.8.1 `proj_create` of this datum is error 1027. The facade refuses
-    // it instead of returning the input.
-    let proj = Proj::new("+proj=longlat +datum=GRS80").expect("created");
-    assert!(matches!(proj.def(), Err(ProjError::Definition)));
+    // PROJ 9.9.1 `proj_create` of this datum is error 1027 (`Unknown value for datum`).
+    assert!(Proj::new("+proj=longlat +datum=GRS80").is_err());
 }
 
 #[test]
@@ -190,4 +188,29 @@ fn area_of_use_of_a_proj_string_is_still_an_error() {
         proj.area_of_use(),
         Err(ProjError::UnknownAreaOfUse)
     ));
+}
+
+/// `proj_pj_info` of PROJ 9.9.1 on the pair of `proj_create_crs_to_crs`, before and after
+/// `proj_normalize_for_visualization`.
+#[test]
+fn a_pair_that_only_swaps_its_axes_is_a_noop_once_normalized() {
+    for (from, to) in [
+        ("EPSG:4326", "OGC:CRS84"),
+        ("OGC:CRS84", "EPSG:4326"),
+        ("OGC:CRS84h", "EPSG:4979"),
+        ("EPSG:4269", "OGC:CRS83"),
+    ] {
+        let pair = Proj::new_known_crs(from, to, None).expect("the pair");
+        assert_eq!(
+            pair.def().expect("a definition"),
+            "proj=noop ellps=GRS80",
+            "{from} {to}"
+        );
+        assert_eq!(
+            pair.definition_in_authority_order().expect("a definition"),
+            "proj=axisswap order=2,1 ellps=GRS80",
+            "{from} {to}"
+        );
+        assert_eq!(pair.convert((3.0, 45.0)).expect("a point"), (3.0, 45.0));
+    }
 }

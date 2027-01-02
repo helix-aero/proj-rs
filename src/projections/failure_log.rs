@@ -4,7 +4,7 @@
 //! (`unitconvert`, `axisswap`, a pipeline) and reads radians on its left is checked. The line is
 //! worked out after a failure, by running the steps again, so a point that succeeds costs nothing.
 
-use super::{Coord, IoKind, PipeStep, PipelineStack, Step, EPS_LAT};
+use super::{latitude_gate, Coord, IoKind, PipeStep, PipelineStack, Step};
 use std::f64::consts::{FRAC_PI_2, PI};
 
 /// What `fwd_prepare` does with a point.
@@ -23,12 +23,7 @@ fn gate(coord: Coord) -> Gate {
         if coord.x == f64::INFINITY || coord.y == f64::INFINITY {
             return Gate::Silent;
         }
-        let beyond = if coord.y > 0.0 {
-            coord.y - FRAC_PI_2 > EPS_LAT
-        } else {
-            coord.y - FRAC_PI_2 < -EPS_LAT
-        };
-        if beyond {
+        if latitude_gate(coord.y).is_err() {
             return Gate::Logged("Invalid latitude");
         }
     }
@@ -50,6 +45,7 @@ fn skips_prepare(name: &str) -> bool {
 /// The left units of each step once a pipeline has replaced `PJ_IO_UNITS_WHATEVER` with those of
 /// its neighbours (`pipeline.cpp:581-610`): a step whose two sides are `Any` takes the left side
 /// of the step after it, then the right side of the step before it.
+// verus-mirror:start failure_resolved_lefts
 fn resolved_lefts(steps: &[PipeStep]) -> Vec<IoKind> {
     let mut units: Vec<(IoKind, IoKind)> = steps
         .iter()
@@ -84,9 +80,11 @@ fn resolved_lefts(steps: &[PipeStep]) -> Vec<IoKind> {
     }
     units.into_iter().map(|unit| unit.0).collect()
 }
+// verus-mirror:end failure_resolved_lefts
 
 /// The line of a pipeline whose run refused `coord`: the steps run again one by one, each first
 /// through `fwd_prepare` when it applies. `None` when no step logs.
+// verus-mirror:start failure_pipeline
 pub(super) fn pipeline_failure(
     steps: &[PipeStep],
     coord: Coord,
@@ -124,6 +122,7 @@ pub(super) fn pipeline_failure(
     }
     None
 }
+// verus-mirror:end failure_pipeline
 
 /// The line of a single operation named `name` that refused `coord` in its forward direction.
 pub(super) fn operation_failure(name: &str, step: &dyn Step, coord: Coord) -> Option<String> {

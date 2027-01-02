@@ -99,3 +99,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_lagrng.rs"]
+mod kani_proofs;

@@ -1,0 +1,7 @@
+TempFile | Whole | the bytes go straight to the installed name
+ShortCheck | Whole | a short reply is accepted as a piece
+RecordLast | RecordHonest | the record is stored before the rename, and the process dies in between
+UniqueTemp | Whole | one temporary name for all the processes (`.<name>.download`); network_download.rs has a name of its own
+RenameOver | Kept | the installed file is removed before the rename (PROJ too)
+PieceVersion | OneVersion | the validators of the ranged replies after the first are not looked at (PROJ too)
+RecordLock | RecordHonest | rename and record are two steps: the record of one version for the file of the other (PROJ too)

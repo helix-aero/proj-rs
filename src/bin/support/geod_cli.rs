@@ -160,6 +160,7 @@ impl Options {
     }
 }
 
+// verus-mirror:start geod_parse_args
 fn parse_args(
     args: &[String],
     options: &mut Options,
@@ -231,6 +232,7 @@ fn parse_args(
     }
     Ok(())
 }
+// verus-mirror:end geod_parse_args
 
 /// The arc or geodesic mode of `geod_set`, once its start point is set.
 enum Mode {
@@ -509,6 +511,7 @@ fn number_text(format: &str, value: f64) -> String {
 
 /// `process`: each line of `input`, as `fgets` reads it, is one record.
 /// A line that starts with the tag is copied.
+// verus-mirror:start geod_process
 fn process(input: &[u8], options: &Options, calc: &mut Calc) -> Vec<u8> {
     let mut out = Vec::new();
     let mut pos = 0;
@@ -527,9 +530,11 @@ fn process(input: &[u8], options: &Options, calc: &mut Calc) -> Vec<u8> {
     }
     out
 }
+// verus-mirror:end geod_process
 
 /// Reads one record and computes its geodesic. Returns the offset where the
 /// values stop, so that the rest of the line can be copied after them.
+// verus-mirror:start geod_parse_record
 fn parse_record(line: &[u8], options: &Options, calc: &mut Calc) -> usize {
     let mut s = 0;
     let take_angle = |s: &mut usize| {
@@ -561,6 +566,7 @@ fn parse_record(line: &[u8], options: &Options, calc: &mut Calc) -> usize {
     }
     s
 }
+// verus-mirror:end geod_parse_record
 
 /// The values one record writes, before the rest of its line.
 fn record_text(options: &Options, calc: &Calc) -> String {
@@ -583,6 +589,7 @@ fn record_text(options: &Options, calc: &Calc) -> String {
 /// `fgets` with `MAXLINE`: a line is read up to its newline, or `MAX_LINE - 1`
 /// bytes. A longer line is cut there and given a newline, and the rest of it
 /// is skipped up to the next newline.
+// verus-mirror:start geod_next_line
 fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     let rest = input.get(*pos..)?;
     if rest.is_empty() {
@@ -605,3 +612,8 @@ fn next_line(input: &[u8], pos: &mut usize) -> Option<Vec<u8>> {
     }
     Some(line)
 }
+// verus-mirror:end geod_next_line
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/bin_geod_cli.rs"]
+mod kani_proofs;

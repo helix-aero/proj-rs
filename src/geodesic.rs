@@ -154,6 +154,7 @@ fn remainder_turn(x: f64) -> f64 {
 
 /// `remquo(x, 90)`: the remainder `x - 90 n` (`n` nearest `x / 90`, a tie to the even one) and
 /// the two low bits of `n`. Exact for the same reason as [`remainder_turn`].
+// verus-mirror:start geodesic_remquo_quarter
 fn remquo_quarter(x: f64) -> (f64, u32) {
     let r2 = x % TD;
     let a = r2.abs();
@@ -175,6 +176,7 @@ fn remquo_quarter(x: f64) -> (f64, u32) {
     };
     (r, low)
 }
+// verus-mirror:end geodesic_remquo_quarter
 
 fn ang_normalize(x: f64) -> f64 {
     let y = remainder_turn(x);
@@ -238,6 +240,7 @@ fn sincosde(x: f64, t: f64) -> (f64, f64) {
     sincos_quadrant(ang_round(r + t), q, x)
 }
 
+// verus-mirror:start geodesic_atan2dx
 fn atan2dx(y: f64, x: f64) -> f64 {
     let (mut x, mut y) = (x, y);
     let mut q = 0;
@@ -258,6 +261,7 @@ fn atan2dx(y: f64, x: f64) -> f64 {
     }
     ang
 }
+// verus-mirror:end geodesic_atan2dx
 
 /// `y = sum(c[i] sin(2 i x))` for `i` from 1 to `n`, by Clenshaw summation. `c[0]` is unused.
 fn sin_series(sinx: f64, cosx: f64, c: &[f64], n: usize) -> f64 {
@@ -1197,6 +1201,7 @@ impl Geodesic {
                 omg12 = lam12 / (self.f1 * dnm);
             } else {
                 // Newton's method on lambda12(alp1) - lam12 = 0, with a bracketing range.
+                // verus-mirror:start geodesic_inverse_solution_loop
                 let mut numit = 0_u32;
                 let (mut salp1a, mut calp1a, mut salp1b, mut calp1b) = (tiny(), 1.0, tiny(), -1.0);
                 let mut tripn = false;
@@ -1256,10 +1261,11 @@ impl Geodesic {
                     calp1 = (calp1a + calp1b) / 2.0;
                     norm2(&mut salp1, &mut calp1);
                     tripn = false;
-                    tripb = (salp1a - salp1).abs() + (calp1a - calp1) < TOLB
-                        || (salp1 - salp1b).abs() + (calp1 - calp1b) < TOLB;
+                    tripb = (salp1a - salp1).abs() + (calp1a - calp1).abs() < TOLB
+                        || (salp1 - salp1b).abs() + (calp1 - calp1b).abs() < TOLB;
                     numit += 1;
                 };
+                // verus-mirror:end geodesic_inverse_solution_loop
                 salp2 = lam.salp2;
                 calp2 = lam.calp2;
                 let l = self.lengths(
@@ -2061,6 +2067,7 @@ fn acc_rem(s: &mut [f64; 2], y: f64) {
 }
 
 /// `transit`: 1 or -1 when the edge crosses the prime meridian eastward or westward, else 0.
+// verus-mirror:start geodesic_transit
 fn transit(lon1: f64, lon2: f64) -> i32 {
     // The longitude difference the way the inverse problem computes it.
     let lon12 = ang_diff(lon1, lon2).0;
@@ -2074,13 +2081,16 @@ fn transit(lon1: f64, lon2: f64) -> i32 {
         0
     }
 }
+// verus-mirror:end geodesic_transit
 
 /// `transitdirect`: the parity of `floor(lon2 / 360) - floor(lon1 / 360)`, computed exactly.
+// verus-mirror:start geodesic_transit_direct
 fn transit_direct(lon1: f64, lon2: f64) -> i32 {
     let lon1 = remainder_by(lon1, 2.0 * TD);
     let lon2 = remainder_by(lon2, 2.0 * TD);
     i32::from(!(lon2 >= 0.0 && lon2 < TD)) - i32::from(!(lon1 >= 0.0 && lon1 < TD))
 }
+// verus-mirror:end geodesic_transit_direct
 
 /// `areareduceA`: the area of a closed polygon, from its accumulator.
 fn area_reduce_acc(
@@ -2180,6 +2190,7 @@ impl Polygon {
     }
 
     /// `geod_polygon_addpoint`: the next vertex, in degrees.
+    // verus-mirror:start geodesic_polygon_add_point
     pub fn add_point(&mut self, g: &Geodesic, lat: f64, lon: f64) {
         if self.num == 0 {
             self.lat0 = lat;
@@ -2199,9 +2210,11 @@ impl Polygon {
         }
         self.num += 1;
     }
+    // verus-mirror:end geodesic_polygon_add_point
 
     /// `geod_polygon_addedge`: the next vertex given by an azimuth and a distance from the last
     /// one. Nothing happens before the first point.
+    // verus-mirror:start geodesic_polygon_add_edge
     pub fn add_edge(&mut self, g: &Geodesic, azi: f64, s: f64) {
         if self.num == 0 {
             return;
@@ -2217,9 +2230,11 @@ impl Polygon {
         self.lon = end.lon2;
         self.num += 1;
     }
+    // verus-mirror:end geodesic_polygon_add_edge
 
     /// `geod_polygon_compute`: the area and perimeter of the polygon closed on its first point.
     #[must_use]
+    // verus-mirror:start geodesic_polygon_compute
     pub fn compute(
         &self,
         g: &Geodesic,
@@ -2263,9 +2278,11 @@ impl Polygon {
             perimeter,
         }
     }
+    // verus-mirror:end geodesic_polygon_compute
 
     /// `geod_polygon_testpoint`: what [`Polygon::compute`] gives if the point were added.
     #[must_use]
+    // verus-mirror:start geodesic_polygon_test_point
     pub fn test_point(
         &self,
         g: &Geodesic,
@@ -2323,10 +2340,12 @@ impl Polygon {
             perimeter,
         }
     }
+    // verus-mirror:end geodesic_polygon_test_point
 
     /// `geod_polygon_testedge`: what [`Polygon::compute`] gives if the edge were added. With no
     /// starting point the result is `NaN` and `num` is 0.
     #[must_use]
+    // verus-mirror:start geodesic_polygon_test_edge
     pub fn test_edge(
         &self,
         g: &Geodesic,
@@ -2385,10 +2404,11 @@ impl Polygon {
             perimeter,
         }
     }
+    // verus-mirror:end geodesic_polygon_test_edge
 }
 
 /// `DEG_TO_RAD` of PROJ.
-const DEG_TO_RAD: f64 = 0.017_453_292_519_943_296;
+const DEG_TO_RAD: f64 = std::f64::consts::PI / 180.0;
 
 /// Radians to degrees with PROJ's `DEG_TO_RAD`.
 pub(crate) fn degrees(radians: f64) -> f64 {
@@ -2399,3 +2419,7 @@ pub(crate) fn degrees(radians: f64) -> f64 {
 pub(crate) fn radians(degrees: f64) -> f64 {
     degrees * DEG_TO_RAD
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/geodesic.rs"]
+mod kani_proofs;

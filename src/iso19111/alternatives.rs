@@ -260,7 +260,6 @@ const NO_CURRENT: usize = usize::MAX;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PointState {
     current: Option<usize>,
-    warn: bool,
     last_failure: Option<&'static str>,
 }
 
@@ -367,16 +366,19 @@ impl Alternatives {
     pub(crate) fn save_state(&self) -> PointState {
         PointState {
             current: self.current_index(),
-            warn: self.warn.load(Ordering::Relaxed),
             last_failure: self.last_failure_value(),
         }
     }
 
-    /// Puts back a state of [`Self::save_state`], after a probe that is not a `proj_trans`.
-    pub(crate) fn restore_state(&self, state: PointState) {
+    /// Puts back a state of [`Self::save_state`], after a probe that is not a `proj_trans` and that
+    /// logged `log`. The warning is pending again only when the probe took it: another thread may
+    /// have logged it in the meantime.
+    pub(crate) fn restore_state(&self, state: PointState, log: &[LogLine]) {
         self.current
             .store(state.current.unwrap_or(NO_CURRENT), Ordering::Relaxed);
-        self.warn.store(state.warn, Ordering::Relaxed);
+        if log.iter().any(|line| line.text.ends_with(WARN_SUFFIX)) {
+            self.warn.store(true, Ordering::Relaxed);
+        }
         *self.lock_last_failure() = state.last_failure;
     }
 
@@ -563,6 +565,7 @@ impl Alternatives {
     }
 
     /// The greedy choice among `candidates`, which are in increasing index order.
+    // verus-mirror:start alternatives_pick
     fn pick(
         &self,
         candidates: impl Iterator<Item = usize>,
@@ -624,6 +627,7 @@ impl Alternatives {
         }
         best
     }
+    // verus-mirror:end alternatives_pick
 
     /// `proj_trans` (forward) for one point, `trans.cpp:233-346`, without the log lines.
     ///
@@ -696,6 +700,7 @@ impl Alternatives {
             } else {
                 Instantiability::Any
             };
+        // verus-mirror:start alternatives_retries
         let mut excluded: [Option<usize>; 2] = [None, None];
         for retry in 0..=2 {
             let Some(best) = self.suggest(point, &excluded, instantiability, way) else {
@@ -755,6 +760,7 @@ impl Alternatives {
             }
             excluded[retry] = Some(best);
         }
+        // verus-mirror:end alternatives_retries
         // `trans.cpp:308-342`: the first candidate that names no grid, with no retry. A candidate
         // whose PROJ string could not be built stays in PROJ's list as an object that cannot run,
         // so taking it fails the point (EPSG:10644 to EPSG:11069, a unit mismatch in its string).
@@ -803,6 +809,10 @@ fn apply(operation: &Operation, coord: Coord, way: Direction) -> Result<Coord, T
         Direction::Inverse => operation.inverse(coord),
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/alternatives.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod equivalence_tests;

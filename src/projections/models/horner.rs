@@ -73,18 +73,23 @@ pub(super) fn keys() -> &'static [&'static str] {
 }
 
 /// Number of real coefficients of a polynomial of `order`: `(n+1)(n+2)/2`.
+// verus-mirror:start horner_real_count
 fn real_count(order: u32) -> usize {
     let n = index(order);
     (n + 1) * (n + 2) / 2
 }
+// verus-mirror:end horner_real_count
 
 /// Number of complex coefficient pairs: `2n+2` reals.
+// verus-mirror:start horner_complex_count
 fn complex_count(order: u32) -> usize {
     2 * index(order) + 2
 }
+// verus-mirror:end horner_complex_count
 
 /// `parse_coefs` of `horner.cpp`: `None` when the key is absent. Each value is a
 /// number, comma separated, and the list must hold `count` values.
+// verus-mirror:start horner_coefficients
 fn coefficients(params: &Params, key: &str, count: usize) -> Result<Option<Vec<f64>>, CreateError> {
     let Some(text) = params.text(key) else {
         return Ok(None);
@@ -102,10 +107,13 @@ fn coefficients(params: &Params, key: &str, count: usize) -> Result<Option<Vec<f
     }
     Ok(Some(values))
 }
+// verus-mirror:end horner_coefficients
 
+// verus-mirror:start horner_pair
 fn pair(params: &Params, key: &str) -> Result<Option<(f64, f64)>, CreateError> {
     Ok(coefficients(params, key, 2)?.map(|v| (v[0], v[1])))
 }
+// verus-mirror:end horner_pair
 
 pub(super) fn build(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, CreateError> {
     let Some(degree) = params.integer("deg")? else {
@@ -187,6 +195,7 @@ pub(super) fn build(params: &Params, frame: &Frame) -> Result<Box<dyn Step>, Cre
 
 /// Double Horner sum of `gen_pol`: the real pair `(E, N)` at offset `(e, n)`.
 /// `order_offset` skips the lowest orders, as the iterative inverse needs.
+// verus-mirror:start horner_double_real_eval
 fn double_real_eval(
     order: u32,
     cx: &[f64],
@@ -220,8 +229,10 @@ fn double_real_eval(
     }
     (big_e, big_n)
 }
+// verus-mirror:end horner_double_real_eval
 
 /// One-dimensional Horner sum of `gen_pol` on the coefficients `cx` at `x`.
+// verus-mirror:start horner_single_real_eval
 fn single_real_eval(order: u32, cx: &[f64], x: f64, order_offset: u32) -> f64 {
     let sz = index(order) + 1;
     let mut ix = sz;
@@ -235,8 +246,10 @@ fn single_real_eval(order: u32, cx: &[f64], x: f64, order_offset: u32) -> f64 {
     }
     u
 }
+// verus-mirror:end horner_single_real_eval
 
 /// Complex Horner sum: coefficients are `(Cn0 + i Ce0, Cn1 + i Ce1, ...)`.
+// verus-mirror:start horner_complex_eval
 fn complex_eval(order: u32, c: &[f64], e: f64, n: f64, order_offset: u32) -> (f64, f64) {
     let sz = complex_count(order);
     let beg = index(order_offset) * 2;
@@ -254,14 +267,18 @@ fn complex_eval(order: u32, c: &[f64], e: f64, n: f64, order_offset: u32) -> (f6
     }
     (big_e, big_n)
 }
+// verus-mirror:end horner_complex_eval
 
 /// Complex division `a / b`, textbook form.
+// verus-mirror:start horner_cdiv
 fn cdiv(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
     let d = b.0 * b.0 + b.1 * b.1;
     ((a.0 * b.0 + a.1 * b.1) / d, (a.1 * b.0 - a.0 * b.1) / d)
 }
+// verus-mirror:end horner_cdiv
 
 impl Polynomials {
+    // verus-mirror:start horner_in_range
     fn in_range(&self, n: f64, e: f64) -> Result<(), TransformError> {
         if n.abs() > self.range || e.abs() > self.range {
             Err(TransformError::OutsideDomain)
@@ -269,8 +286,10 @@ impl Polynomials {
             Ok(())
         }
     }
+    // verus-mirror:end horner_in_range
 
     /// `real_default_impl` and `complex_default_impl` (the direct polynomial).
+    // verus-mirror:start horner_direct
     fn direct(&self, forward: bool, u: f64, v: f64) -> Result<(f64, f64), TransformError> {
         let origin = if forward {
             self.fwd_origin
@@ -301,8 +320,10 @@ impl Polynomials {
         };
         Ok(double_real_eval(self.order, cx, cy, e, n, 0))
     }
+    // verus-mirror:end horner_direct
 
     /// `real_iterative_inverse_impl`: Newton on the forward polynomial.
+    // verus-mirror:start horner_iterative_real
     fn iterative_real(&self, u: f64, v: f64) -> Result<(f64, f64), TransformError> {
         self.in_range(v, u)?;
         let r = self.real.as_ref().ok_or(TransformError::NoInverse)?;
@@ -330,8 +351,10 @@ impl Polynomials {
         }
         Ok((x0 + self.fwd_origin.0, y0 + self.fwd_origin.1))
     }
+    // verus-mirror:end horner_iterative_real
 
     /// `complex_iterative_inverse_impl`: Newton on the complex forward polynomial.
+    // verus-mirror:start horner_iterative_complex
     fn iterative_complex(&self, u: f64, v: f64) -> Result<(f64, f64), TransformError> {
         self.in_range(v, u)?;
         let c = self.complex.as_ref().ok_or(TransformError::NoInverse)?;
@@ -362,6 +385,7 @@ impl Polynomials {
         }
         Ok((big_e + self.fwd_origin.0, big_n + self.fwd_origin.1))
     }
+    // verus-mirror:end horner_iterative_complex
 }
 
 impl Step for Horner {
@@ -411,6 +435,12 @@ impl Step for Horner {
 }
 
 /// A polynomial order or offset as an index. Orders are at most 10000.
+// verus-mirror:start horner_index
 fn index(value: u32) -> usize {
     usize::try_from(value).unwrap_or(usize::MAX)
 }
+// verus-mirror:end horner_index
+
+#[cfg(kani)]
+#[path = "../../../formal/kani/horner.rs"]
+mod kani_proofs;

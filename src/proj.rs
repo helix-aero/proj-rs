@@ -1186,13 +1186,11 @@ impl Proj {
         match &self.body {
             Body::Single => false,
             Body::Iso(pipeline) => pipeline.has_inverse(),
-            Body::Native(op) => {
-                let probe = crate::network::with_inverse_probe(|| op.inverse(Xyzt::xy(0.0, 0.0)));
-                !matches!(probe, Err(StepError::NoInverse))
-            }
+            Body::Native(op) => op.has_inverse(),
         }
     }
 
+    // verus-mirror:start proj_fill_array
     pub(crate) fn fill_array<'a, C, F>(
         &self,
         points: &'a mut [C],
@@ -1257,11 +1255,13 @@ impl Proj {
             None => Ok(points),
         }
     }
+    // verus-mirror:end proj_fill_array
 
     /// A slice under [`SMALL_BATCH`] points, one point at a time and no allocation. The contract
     /// is the one of the single block of [`Self::fill_array`]: the first failing point gives the
     /// error and nothing is written, a value that does not fit the slice type leaves its point
     /// as it was and is reported at the end.
+    // verus-mirror:start proj_fill_small
     fn fill_small<'a, C, F>(
         &self,
         points: &'a mut [C],
@@ -1298,6 +1298,7 @@ impl Proj {
             None => Ok(points),
         }
     }
+    // verus-mirror:end proj_fill_small
 
     /// The program the GPU runs for this transform in `way`, or `None` when a step has no GPU
     /// kernel or the transform picks its operation per point.
@@ -1389,6 +1390,14 @@ impl Proj {
             Report::Projection => ProjError::Projection(message),
             Report::Conversion => ProjError::Conversion(message),
         }
+    }
+}
+
+impl std::str::FromStr for Proj {
+    type Err = ProjCreateError;
+
+    fn from_str(definition: &str) -> Result<Self, Self::Err> {
+        Self::new(definition)
     }
 }
 
@@ -1839,7 +1848,9 @@ impl ProjBuilder {
                 .filter(|value| !value.is_empty())
                 .and_then(|value| value.trim().parse::<u64>().ok())
                 .filter(|bytes| *bytes > 0),
+            // verus-mirror:start proj_grid_cache_size
             Some(mb) => Some(u64::from(mb) * 1024 * 1024),
+            // verus-mirror:end proj_grid_cache_size
         };
         Ok(())
     }
@@ -2191,3 +2202,7 @@ impl Proj {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "../formal/kani/proj.rs"]
+mod kani_proofs;

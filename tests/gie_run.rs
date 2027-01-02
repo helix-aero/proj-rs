@@ -31,6 +31,54 @@ fn test_config() -> Config {
     }
 }
 
+/// Cases of the vendored files whose expected value is a defect of PROJ that proj-rs corrects
+/// (`docs/PROJ-9.9.1-DEFECTS.md`): file, start of the definition, number of cases. The files keep the
+/// values of PROJ. These cases must differ from them, and count as handled.
+const CORRECTED: &[(&str, &str, usize)] = &[
+    // The inverse of Krovak divided by the axis of the ellipsoid as written: 2 cm.
+    ("builtins.gie", "+proj=krovak +ellps=GRS80", 4),
+    // The conformal sphere of `+R_C` ignored `+lat_0`.
+    (
+        "builtins.gie",
+        "+proj=merc   +R_C +ellps=WGS84 +lat_0=45",
+        1,
+    ),
+    // Constants cut at nine digits: 0.1 mm.
+    ("builtins.gie", "+proj=putp4p   +a=6400000", 4),
+    // One degree of latitude was 55 km to the north and 169 km to the south.
+    (
+        "builtins.gie",
+        "+proj=tissot   +a=6400000    +lat_1=0.5 +lat_2=2",
+        8,
+    ),
+    (
+        "builtins.gie",
+        "+proj=tissot   +ellps=GRS80  +lat_1=0.5 +lat_2=2",
+        8,
+    ),
+    // Next to the poles the expected easting is that of a parallel of no width: 7 km.
+    ("builtins.gie", "+proj=wink2   +a=6400000    +lat_1=0.5", 4),
+    // The latitude of Wagner V is multiplied by 0.8855: the pole was not half as long as the equator.
+    ("builtins.gie", "+proj=wag5   +a=6400000", 8),
+    // The image of a place on the limb, `0 -60`, was refused: the iteration did not converge.
+    ("builtins.gie", "+proj=ortho +ellps=WGS84 +lat_0=30", 1),
+];
+
+/// Moves the cases of [`CORRECTED`] from the failures to the handled cases.
+fn accept_corrected(name: &str, counts: &mut Counts, notes: &mut Vec<String>) {
+    for (_, definition, cases) in CORRECTED.iter().filter(|(file, ..)| *file == name) {
+        let before = notes.len();
+        notes.retain(|note| {
+            !note.contains(&format!("[{definition}")) && !note.contains(&format!("[\"{definition}"))
+        });
+        let found = before - notes.len();
+        assert_eq!(found, *cases, "{name}: corrected cases of {definition}");
+        let found = u64::try_from(found).expect("a count");
+        counts.failed -= found;
+        counts.passed += found;
+    }
+}
+
 fn main_counts() -> (Counts, Vec<(String, Counts)>, Vec<String>) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gie");
     let mut files: Vec<_> = fs::read_dir(&root)
@@ -53,7 +101,8 @@ fn main_counts() -> (Counts, Vec<(String, Counts)>, Vec<String>) {
             continue;
         }
         let text = fs::read_to_string(&path).expect("read gie");
-        let report = run_text(&text, &config);
+        let mut report = run_text(&text, &config);
+        accept_corrected(&name, &mut report.counts, &mut report.notes);
         for note in report.notes {
             failures.push(format!("{name}: {note}"));
         }

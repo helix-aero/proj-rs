@@ -1,0 +1,16 @@
+file	item	harness	bounds	says
+src/projections/airocean.rs	Airocean::forward	the_face_of_a_place_is_one_of_the_tables_every_f64	every f64: coordinates and stored matrices, NaN included; whether a place is in a face is any answer; C library functions give any value; unwind 25	no panic: the face found is one of the 23
+src/projections/airocean.rs	Airocean::inverse	the_face_of_a_point_of_the_map_is_one_of_the_tables_every_f64	the same	no panic: the face found is one of the 23
+src/projections/chamb.rs	chamb::build	the_three_stations_of_chamb_are_joined_in_a_ring_every_f64	any frame, any answer of Params::radians for the six angles, any distance and azimuth between two stations; C library functions give any value; unwind 6	no panic
+src/proj/bounds.rs	bounds::simple_min,bounds::simple_max	the_least_and_the_greatest_of_a_side_are_two_of_its_values_every_f64	1 to 4 values, NaN and infinities included; the callers give at least one value	the answer is one of the values, bit for bit
+src/projections/helmert_batch.rs	helmert_batch::Forward::lanes,helmert_batch::Inverse::lanes	the_lanes_of_a_helmert_read_inside_its_matrix_every_f64	any constants and coordinates, lanes of two	no panic
+src/projections/plan.rs	plan::Affine::apply	a_folded_step_reads_the_four_axes_whatever_its_order_every_f64	any four source axes, even out of range, any factors, one point	no panic: an axis is read modulo 4
+src/projections/polyhedral.rs	polyhedral::centroid	the_middle_of_a_face_is_read_from_its_corners_every_f64	4 vertices, faces of 0 to 4 corners, each one a vertex; unwind 6	no panic
+src/projections/polyhedral.rs	polyhedral::face_reference	the_middle_of_a_face_is_read_from_its_triangles_every_f64	0 to 4 triangles, a face whose fan starts inside them, as the caller asks; unwind 6	no panic, a fan that ends past the last triangle included
+src/geodesic.rs	Geodesic::lengths,geodesic::a1m1f,geodesic::a2m1f	the_lengths_are_read_inside_their_tables_every_f64	any constants, any points, any wanted lengths; the sine series gives any value (the_series_of_a_line_are_read_inside_their_tables_every_f64); unwind 9	no panic
+src/iso19111/alternatives_index.rs	alternatives_index::cell	a_cell_is_in_the_grid_whatever_the_box_every_f64	every f64, NaN and infinities included	the column is under 48 and the row under 24
+src/simd/math.rs	math::patch_lanes,math::patch2_lanes	a_patch_takes_the_lanes_it_is_told_and_no_other_every_f64	any two lanes, any marks	a marked lane takes the value of the scalar function, the other keeps its bits
+src/bin/cs2cs.rs	cs2cs::raw_words	the_words_of_a_definition_are_cut_inside_it	a text of 4 bytes, any UTF-8; unwind 6	no panic: each word is cut between two characters; two words at most
+src/bin/support/geod_cli.rs	geod_cli::integer	the_whole_number_of_a_geod_option_is_cut_inside_it	a text of 4 bytes, any UTF-8; unwind 7	no panic, a value between -999 and 9999
+src/bin/support/proj_cli.rs	proj_cli::atoi	the_whole_number_of_an_option_is_cut_inside_it	a text of 4 bytes, any UTF-8; unwind 7	no panic, a value between -999 and 9999
+src/bin/support/proj_cli.rs	proj_cli::scale_argument	a_scale_is_a_finite_number_other_than_zero_every_f64	a text of 4 bytes, any UTF-8; c_strtod reads any number, NaN included; unwind 6	no panic; a scale that is accepted is finite and is not zero

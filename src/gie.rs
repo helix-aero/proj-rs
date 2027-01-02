@@ -6,9 +6,9 @@
 //! is a failure. The `gie` binary and the vendored-suite test both call
 //! [`run_text`].
 
+use crate::iso19111::{AlternativeError, Alternatives, BestOperation, Selection};
 use crate::{
-    lpz_dist, parse_gie_coord, xyz_dist, CreateError, CrsPipeline, Operation,
-    StepError as TransformError, Xyzt,
+    lpz_dist, parse_gie_coord, xyz_dist, CreateError, Operation, StepError as TransformError, Xyzt,
 };
 use std::path::PathBuf;
 
@@ -65,6 +65,8 @@ enum Readiness {
 struct OpState {
     readiness: Readiness,
     operation: Option<Operation>,
+    /// The operations of a pair that has several: the accepted point chooses.
+    candidates: Option<Alternatives>,
     definition: String,
     inverse: bool,
     tolerance: f64,
@@ -80,6 +82,7 @@ struct OpState {
     config: Config,
 }
 
+// verus-mirror:start gie_run_gie
 fn run_gie(text: &str, config: &Config) -> (Counts, Vec<String>) {
     let mut counts = Counts::default();
     let mut notes = Vec::new();
@@ -87,6 +90,7 @@ fn run_gie(text: &str, config: &Config) -> (Counts, Vec<String>) {
         config: config.clone(),
         readiness: Readiness::Unsupported,
         operation: None,
+        candidates: None,
         definition: String::new(),
         inverse: false,
         tolerance: 5e-4,
@@ -160,6 +164,7 @@ fn run_gie(text: &str, config: &Config) -> (Counts, Vec<String>) {
     flush(&mut pending, &mut state, &mut counts, &mut notes);
     (counts, notes)
 }
+// verus-mirror:end gie_run_gie
 
 fn dispatch(
     tag: &str,
@@ -179,6 +184,7 @@ fn dispatch(
             state.swap_xy = false;
             state.crs_src.clear();
             state.crs_dst.clear();
+            state.candidates = None;
             match Operation::create(args) {
                 Ok(operation) => {
                     state.operation = Some(operation);
@@ -245,6 +251,58 @@ fn dispatch(
     }
 }
 
+struct CrsTransform {
+    operation: Option<Operation>,
+    candidates: Option<Alternatives>,
+    lat_or_northing_first: bool,
+}
+
+/// `proj_create_crs_to_crs` of a `crs_src`, `crs_dst` pair.
+fn crs_transform(source: &str, target: &str) -> Result<CrsTransform, CreateError> {
+    match crate::crs::epsg_selection(source, target)? {
+        Selection::Single(BestOperation::Pipeline {
+            definition,
+            lat_or_northing_first,
+            ..
+        }) => Ok(CrsTransform {
+            operation: Some(Operation::create(&definition)?),
+            candidates: None,
+            lat_or_northing_first,
+        }),
+        Selection::Single(BestOperation::MissingGrid { .. } | BestOperation::Refused { .. }) => {
+            Err(CreateError::Unsupported("grid"))
+        }
+        Selection::Several(candidates) => Ok(CrsTransform {
+            operation: None,
+            lat_or_northing_first: candidates.lat_or_northing_first(),
+            candidates: Some(candidates),
+        }),
+    }
+}
+
+/// The operation that serves the accepted point.
+fn operation_of(state: &OpState) -> Result<&Operation, TransformError> {
+    let Some(candidates) = &state.candidates else {
+        return state.operation.as_ref().ok_or(TransformError::NoInverse);
+    };
+    let answer = if state.inverse {
+        candidates.inverse(state.accepted)
+    } else {
+        candidates.forward(state.accepted)
+    };
+    answer.map_err(|error| match error {
+        AlternativeError::MissingGrid(_) | AlternativeError::NoOperation => {
+            TransformError::OutsideDomain
+        }
+        AlternativeError::Network => TransformError::NetworkUnavailable,
+        AlternativeError::Fallback(error) => error,
+    })?;
+    candidates
+        .current_item()
+        .and_then(|item| item.pipeline(None))
+        .ok_or(TransformError::OutsideDomain)
+}
+
 fn open_crs(state: &mut OpState) {
     if state.crs_src.is_empty() || state.crs_dst.is_empty() {
         return;
@@ -258,11 +316,13 @@ fn open_crs(state: &mut OpState) {
     state.crs_pair = false;
     state.swap_xy = false;
     state.definition = format!("{source} -> {target}");
-    match CrsPipeline::create(&source, &target) {
+    state.candidates = None;
+    match crs_transform(&source, &target) {
         Ok(built) => {
             state.swap_xy = built.lat_or_northing_first;
             state.crs_pair = true;
-            state.operation = Some(built.operation);
+            state.operation = built.operation;
+            state.candidates = built.candidates;
             state.readiness = Readiness::Ready;
         }
         Err(
@@ -324,6 +384,7 @@ fn deviation(
     xyz_dist(expected, got)
 }
 
+// verus-mirror:start gie_score_expect
 fn score_expect(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Vec<String>) {
     if state.skip_rest || matches!(state.readiness, Readiness::Unsupported) {
         counts.skipped += 1;
@@ -355,8 +416,12 @@ fn score_expect(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Ve
         notes.push(format!("rejected [{}] expected {args}", state.definition));
         return;
     }
-    let Some(operation) = state.operation.as_ref() else {
+    let Ok(operation) = operation_of(state) else {
         counts.failed += 1;
+        notes.push(format!(
+            "transform failed [{}] expected {args}",
+            state.definition
+        ));
         return;
     };
     let Some((expected, dims)) = parse_gie_coord(args) else {
@@ -400,13 +465,15 @@ fn score_expect(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Ve
         ));
     }
 }
+// verus-mirror:end gie_score_expect
 
+// verus-mirror:start gie_score_roundtrip
 fn score_roundtrip(args: &str, state: &OpState, counts: &mut Counts, notes: &mut Vec<String>) {
     if state.skip_rest || !matches!(state.readiness, Readiness::Ready) {
         counts.skipped += 1;
         return;
     }
-    let Some(operation) = state.operation.as_ref() else {
+    let Ok(operation) = operation_of(state) else {
         counts.skipped += 1;
         return;
     };
@@ -475,6 +542,7 @@ fn score_roundtrip(args: &str, state: &OpState, counts: &mut Counts, notes: &mut
         notes.push(format!("roundtrip deviation {distance} m > {tolerance} m"));
     }
 }
+// verus-mirror:end gie_score_roundtrip
 
 #[expect(
     clippy::fn_params_excessive_bools,
@@ -489,7 +557,7 @@ fn step(operation: &Operation, inverse: bool, coord: Xyzt) -> Result<Xyzt, Trans
 }
 
 fn transform(state: &OpState) -> Result<Xyzt, TransformError> {
-    let operation = state.operation.as_ref().ok_or(TransformError::NoInverse)?;
+    let operation = operation_of(state)?;
     let inverse = state.inverse;
     let input = if operation.angular_input(inverse) {
         deg_to_rad(state.accepted)
@@ -539,6 +607,7 @@ fn scaled_tolerance(args: &str) -> Option<f64> {
     Some(number * scale)
 }
 
+// verus-mirror:start gie_take_tolerance_number
 fn take_tolerance_number(text: &str) -> Option<(f64, &str)> {
     let mut end = 0;
     let bytes = text.as_bytes();
@@ -582,6 +651,7 @@ fn take_tolerance_number(text: &str) -> Option<(f64, &str)> {
     let value = text[..end].replace('_', "").parse().ok()?;
     Some((value, &text[end..]))
 }
+// verus-mirror:end gie_take_tolerance_number
 
 fn strip_comment(line: &str) -> &str {
     line.split('#').next().unwrap_or(line)
@@ -618,6 +688,7 @@ fn split_tag(line: &str) -> (String, String) {
         "crs_dst",
         "use_proj4_init_rules",
     ];
+    // verus-mirror:start gie_split_tag
     for tag in TAGS {
         if line == *tag
             || line.starts_with(&format!("{tag} "))
@@ -627,6 +698,7 @@ fn split_tag(line: &str) -> (String, String) {
         }
     }
     (String::new(), line.to_owned())
+    // verus-mirror:end gie_split_tag
 }
 
 /// Whether a `require_grid` name is present. Network on passes any name. Otherwise

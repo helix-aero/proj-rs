@@ -89,6 +89,7 @@ pub(super) fn suggested_forward(
             .map(|lonlat| (lonlat.x, lonlat.y)),
         SourceKind::Geographic(_) | SourceKind::Projected(_) => Some((coord.0, coord.1)),
     };
+    // verus-mirror:start suggest_best
     let mut best: Option<usize> = None;
     let mut best_accuracy = f64::MAX;
     for (position, candidate) in candidates.iter().enumerate() {
@@ -114,6 +115,7 @@ pub(super) fn suggested_forward(
         }
     }
     Ok(best.map(|position| candidates[position].index))
+    // verus-mirror:end suggest_best
 }
 
 /// The kind of the source. `None` when the source has no geodetic base to be read from, or the
@@ -278,3 +280,7 @@ fn normalize_longitude(mut x: f64) -> f64 {
     }
     x
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/suggest.rs"]
+mod kani_proofs;

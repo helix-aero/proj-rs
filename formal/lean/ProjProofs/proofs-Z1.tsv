@@ -1,0 +1,38 @@
+file	item	theorem	says
+src/engine.rs	engine::wrap_longitude	ProjModel.z1_wrap_turns	any +lon_wrap or none: the longitude written is the one computed, a whole number of turns away
+src/engine.rs	engine::wrap_longitude	ProjModel.z1_wrap_inside	a longitude less than half a turn from +lon_wrap is written unchanged
+src/engine.rs	engine::wrap_longitude	ProjModel.z1_wrap_one_name	two longitudes whole turns apart and both less than half a turn from +lon_wrap are equal: in the turn of the wrap a place has one longitude
+src/engine.rs	engine::wrap_longitude	ProjModel.z1_leave_frame	the longitude that leaves a frame, moved by any number of turns, comes back as it entered, |lon| < pi - 1e-12, no +over
+src/projections/affine.rs	Affine::forward, Affine::inverse	ProjModel.z1_geogoffset_round_trip	geogoffset as built, any +lon_wrap: inverse(forward(p)) = p, height and time included, for |lon| < pi - 1e-12, |lat| <= pi/2, no +over, no +geoc
+src/projections/affine.rs	affine::geogoffset_from, Affine::forward, Affine::inverse	ProjModel.z1_geogoffset_final	+proj=geogoffset from its parameters, any +lon_wrap: inverse(forward(p)) = p under the same conditions
+src/projections/spheroid.rs	Geoc::forward, Geoc::inverse	ProjModel.z1_geoc_round_trip	geoc, any +lon_wrap: inverse(forward(p)) = p when both latitudes are more than 1e-9 rad from the poles, |lon| < pi - 1e-12, no +over
+src/projections/conversions.rs	UnitConvert::forward, UnitConvert::inverse	ProjModel.z1_unitconvert_round_trip	not from radians, no time units, any +lon_wrap: the point comes back up to whole turns of its longitude, and exactly when that longitude is less than half a turn from the wrap
+src/projections/conversions.rs	conversions::build, UnitConvert::forward, UnitConvert::inverse	ProjModel.z1_unitconvert_final	+proj=unitconvert from its parameters, any accepted units and any +lon_wrap: the same
+src/projections/datum_ops.rs	datum_ops::molodensky	ProjModel.z1_molodensky_null_round_trip	molodensky with a null shift, standard or abridged, any +lon_wrap: where both ways answer the point comes back
+src/projections/framed.rs	Framed::forward, Framed::inverse	ProjModel.z1_framed_round_trip	a grid or a deformation in its frame, any +lon_wrap: the inverse undoes the forward as soon as the bare step finds its point back from any turn of the longitude
+src/engine.rs	Pipeline::forward, Pipeline::inverse	ProjModel.z1_units_axes_pipeline_round_trip	any number of axisswap and unitconvert steps, any +lon_wrap on the conversions to radians: every point is answered, and comes back when the longitudes it takes are in the turns of the wraps
+src/engine.rs	Pipeline::forward, Pipeline::inverse	ProjModel.z1_push_unitconvert_pop	push +v_3, unitconvert with any +lon_wrap, pop +v_3: the longitude comes out in the turn of the wrap, the height unchanged; the inverse gives the point back when its longitude was in that turn
+src/iso19111/equiv.rs	datum_alias_equivalent	ProjModel.Gen.iso19111.equiv.z1_datum_alias_comm	two datum names, Esri prefix D_ and unknown included: same answer in both orders
+src/iso19111/equiv.rs	names_equivalent_with	ProjModel.Gen.iso19111.equiv.z1_names_comm	two names of any kind, in the three criteria: same answer in both orders as soon as the aliases have the same answer in both orders
+src/iso19111/equiv.rs	datum_name_equivalent	ProjModel.Gen.iso19111.equiv.z1_datum_name_comm	two datum names, three criteria: same answer in both orders
+src/iso19111/equiv.rs	object_name_equivalent	ProjModel.Gen.iso19111.equiv.z1_object_name_comm	two object names, three criteria: same answer in both orders
+src/iso19111/equiv.rs	epoch_equivalent	ProjModel.Gen.iso19111.equiv.z1_epoch_comm	two epochs, three criteria: same answer in both orders
+src/iso19111/equiv.rs	measure_equivalent	ProjModel.Gen.iso19111.equiv.z1_measure_comm	two measures, three criteria: same answer in both orders, at the edge of the tolerance included
+src/iso19111/equiv.rs	ellipsoid_equivalent_criterion	ProjModel.Gen.iso19111.equiv.z1_ellipsoid_comm	two ellipsoids, "Clarke 1880 mod." included, three criteria: same answer in both orders
+src/iso19111/equiv.rs	frame_equivalent_by	ProjModel.Gen.iso19111.equiv.z1_frame_comm	two geodetic datums, static or dynamic, three criteria: same answer in both orders
+src/iso19111/equiv.rs	vertical_equivalent	ProjModel.Gen.iso19111.equiv.z1_vertical_comm	two vertical datums, three criteria: same answer in both orders
+src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.z1_axes_comm	two lists of axes, three criteria: same answer in both orders
+src/iso19111/equiv.rs	cs_axes_match_for	ProjModel.Gen.iso19111.equiv.z1_reverse_other_side	two axes, outside Strict: exchanging those of one list or those of the other gives the same answer
+src/iso19111/equiv.rs	geodetic_anchor_equivalent	ProjModel.Gen.iso19111.equiv.z1_geodetic_anchor_comm	the datums or ensembles of two geocentric or spherical CRS, three criteria: same answer in both orders
+src/iso19111/equiv.rs	geographic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geographic_comm	two geographic CRS, three criteria, with or without a PROJ.4 extension: same answer in both orders
+src/iso19111/equiv.rs	geodetic_equivalent	ProjModel.Gen.iso19111.equiv.z1_geodetic_comm	two geodetic CRS of any of the three kinds, three criteria: same answer in both orders
+src/engine.rs	engine::prepare_forward	ProjModel.z1_prepare_turns	without +over, a longitude and the same one whole turns away, both within 10 rad, enter a frame as the same point, away from the meridian opposite to the central one
+src/engine.rs	Classic::forward	ProjModel.z1_classic_turns	hence any projection gives them the same point, or the same error
+src/engine.rs	CartStep::forward	ProjModel.z1_cart_turns	hence cart gives them the same geocentric point
+src/engine.rs	Pipeline::forward	ProjModel.z1_wrap_then_projection	unitconvert to radians with a +lon_wrap of at most 392 degrees, then any projection: the pipeline gives what it gives without the wrap
+src/iso19111/equiv.rs	axes_direction_and_unit	ProjModel.Gen.iso19111.equiv.z1_axes_direction_comm	two coordinate systems by the directions and units of their axes: same answer in both orders
+src/iso19111/equiv.rs	ellipsoid_parameters_match	ProjModel.Gen.iso19111.equiv.z1_ellipsoid_parameters_comm	two ellipsoids by their two parameters, "Clarke 1880 mod." included: same answer in both orders
+src/iso19111/buildop.rs	measures_equivalent	ProjModel.Gen.iso19111.equiv.z1_values_comm	two values of a parameter, two angles up to a turn: same answer in both orders
+src/iso19111/buildop.rs	helmert_parameters_match	ProjModel.Gen.iso19111.equiv.z1_helmert_comm	two transformations by their seven parameters: same answer in both orders
+src/iso19111/equiv.rs	VerticalCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z1_vertical_crs_comm	two vertical CRS, three criteria: same answer in both orders
+src/iso19111/equiv.rs	EngineeringCRS::is_equivalent_to_with	ProjModel.Gen.iso19111.equiv.z1_engineering_crs_comm	two engineering CRS, three criteria: same answer in both orders

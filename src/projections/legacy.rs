@@ -5,7 +5,10 @@
 //! Forward order is the one in `src/fwd.cpp`: horizontal datum, geoid, the
 //! projection, then axis order. Inverse is `src/inv.cpp`.
 
-use crate::engine::{Coord, CreateError, Frame, IoKind, Operation, Params, Step, TransformError};
+use crate::engine::{
+    geographic_to_geocentric, prepare_forward, Coord, CreateError, Frame, IoKind, Operation,
+    Params, Prepare, Step, TransformError,
+};
 use crate::Ellipsoid;
 
 type SharedStep = std::sync::Arc<dyn Step>;
@@ -22,41 +25,32 @@ pub(super) struct Legacy {
     datum: Option<DatumCart>,
     vertical: Option<SharedStep>,
     axis: Option<SharedStep>,
+    prepare: Prepare,
+    /// `fwd_prepare` up to the datum shift: the range of the angles, `over` and `geoc`.
+    entry: Frame,
     in_kind: IoKind,
     out_kind: IoKind,
     a: f64,
     es: f64,
 }
 
-pub(super) fn applies(name: &str, params: &Params) -> bool {
-    if matches!(
-        name,
-        "helmert"
-            | "hgridshift"
-            | "vgridshift"
-            | "gridshift"
-            | "xyzgridshift"
-            | "cart"
-            | "geocent"
-            | "axisswap"
-            | "molodensky"
-            | "molobadekas"
-            | "push"
-            | "pop"
-            | "set"
-            | "unitconvert"
-            | "deformation"
-            | "defmodel"
-            | "tinshift"
-            | "affine"
-            | "noop"
-    ) {
+pub(super) fn applies(params: &Params, frame: &Frame) -> bool {
+    if params.flag("break_cs2cs_recursion") {
         return false;
     }
-    params.flag("towgs84")
+    changes_datum(params, frame)
         || params.flag("nadgrids")
         || params.flag("geoidgrids")
         || swapped(params)
+}
+
+/// `cs2cs_emulation_setup` (`create.cpp`) ignores a zero `+towgs84` on the WGS84 ellipsoid.
+fn changes_datum(params: &Params, frame: &Frame) -> bool {
+    if !params.flag("towgs84") {
+        return false;
+    }
+    let shift = super::datum_ops::towgs84_values(params.text("towgs84").unwrap_or(""));
+    !(wgs84_earth(frame.earth) && shift.is_ok_and(|shift| shift.iter().all(|value| *value == 0.0)))
 }
 
 fn swapped(params: &Params) -> bool {
@@ -64,6 +58,7 @@ fn swapped(params: &Params) -> bool {
 }
 
 pub(super) fn wrap(
+    name: &str,
     inner: SharedStep,
     params: &Params,
     frame: &Frame,
@@ -73,17 +68,13 @@ pub(super) fn wrap(
         if grids.is_empty() {
             return Err(CreateError::IllegalValue("nadgrids"));
         }
-        // A name with white space is quoted, as `pj_mkparam_ws` reads it back.
-        let grids = if grids.contains(char::is_whitespace) {
-            format!("\"{grids}\"")
-        } else {
-            grids.to_owned()
-        };
-        Some(open(&format!("+proj=hgridshift +grids={grids}"))?)
+        Some(open(&format!("+proj=hgridshift +grids={}", quoted(grids)))?)
     } else {
         None
     };
-    let datum = if horizontal.is_none() && params.flag("towgs84") {
+    // PROJ makes no WGS84 cart for `geocent` (`create.cpp`) and hands angles to the Helmert step:
+    // its `+towgs84` is left out here.
+    let datum = if horizontal.is_none() && params.flag("towgs84") && name != "geocent" {
         datum_cart(params, frame)?
     } else {
         None
@@ -93,7 +84,7 @@ pub(super) fn wrap(
         if grids.is_empty() {
             return Err(CreateError::IllegalValue("geoidgrids"));
         }
-        Some(open(&format!("+proj=vgridshift +grids={grids}"))?)
+        Some(open(&format!("+proj=vgridshift +grids={}", quoted(grids)))?)
     } else {
         None
     };
@@ -106,6 +97,10 @@ pub(super) fn wrap(
     } else {
         None
     };
+    if name == "axisswap" {
+        // It skips the preparation and the finalization, but its grids must exist.
+        return Ok(inner);
+    }
     let in_kind = inner.input_kind();
     let out_kind = inner.output_kind();
     let (a, es) = inner.distance_ellipsoid();
@@ -115,6 +110,16 @@ pub(super) fn wrap(
         datum,
         vertical,
         axis,
+        prepare: if name == "unitconvert" {
+            Prepare::Skip
+        } else {
+            Prepare::Run
+        },
+        entry: Frame {
+            lam0: 0.0,
+            from_greenwich: 0.0,
+            ..frame.clone()
+        },
         in_kind,
         out_kind,
         a,
@@ -123,7 +128,16 @@ pub(super) fn wrap(
 }
 
 fn open(definition: &str) -> Result<SharedStep, CreateError> {
-    Ok(Operation::create(definition)?.step)
+    Ok(Operation::create(&format!("{definition} +break_cs2cs_recursion"))?.step)
+}
+
+/// A name with white space is quoted, as `pj_mkparam_ws` reads it back.
+fn quoted(grids: &str) -> String {
+    if grids.contains(char::is_whitespace) {
+        format!("\"{grids}\"")
+    } else {
+        grids.to_owned()
+    }
 }
 
 fn datum_cart(params: &Params, frame: &Frame) -> Result<Option<DatumCart>, CreateError> {
@@ -142,29 +156,13 @@ fn datum_cart(params: &Params, frame: &Frame) -> Result<Option<DatumCart>, Creat
     };
     Ok(Some(DatumCart {
         wgs84: open("+proj=cart +ellps=WGS84")?,
-        local: open(&local_cart(params, frame))?,
+        local: open(&format!(
+            "+proj=cart +a={} +es={}",
+            frame.earth.a(),
+            frame.earth.es()
+        ))?,
         helmert,
     }))
-}
-
-fn local_cart(params: &Params, frame: &Frame) -> String {
-    if let Some(name) = params.text("ellps") {
-        return format!("+proj=cart +ellps={name}");
-    }
-    let earth = frame.earth;
-    if earth.flattening() == 0.0 {
-        format!("+proj=cart +R={}", number(earth.a()))
-    } else {
-        format!(
-            "+proj=cart +a={} +rf={}",
-            number(earth.a()),
-            number(1.0 / earth.flattening())
-        )
-    }
-}
-
-fn number(value: f64) -> String {
-    format!("{value:.16}")
 }
 
 fn wgs84_earth(earth: Ellipsoid) -> bool {
@@ -200,7 +198,29 @@ impl Legacy {
         Ok(coord)
     }
 
+    /// The Helmert step of a Cartesian input (`fwd_prepare`): no grid, no change of ellipsoid.
+    fn cartesian_helmert(&self) -> Option<&SharedStep> {
+        self.datum
+            .as_ref()
+            .and_then(|datum| datum.helmert.as_ref())
+            .filter(|_| self.prepare == Prepare::Run && self.in_kind == IoKind::Cartesian)
+    }
+
     fn before_inner(&self, mut coord: Coord) -> Result<Coord, TransformError> {
+        if let Some(helmert) = self.cartesian_helmert() {
+            return helmert.inverse(coord);
+        }
+        if self.prepare == Prepare::Skip || self.in_kind != IoKind::Angular {
+            return Ok(coord);
+        }
+        if coord.x.is_nan() || coord.y.is_nan() {
+            return Ok(Coord {
+                x: f64::NAN,
+                y: f64::NAN,
+                ..coord
+            });
+        }
+        (coord.x, coord.y) = prepare_forward(&self.entry, coord.x, coord.y)?;
         coord = self.datum_forward(coord)?;
         if let Some(vertical) = &self.vertical {
             coord = vertical.forward(coord)?;
@@ -209,14 +229,27 @@ impl Legacy {
     }
 
     fn after_inner(&self, mut coord: Coord) -> Result<Coord, TransformError> {
+        if self.in_kind != IoKind::Angular {
+            return Ok(coord);
+        }
         if let Some(vertical) = &self.vertical {
             coord = vertical.inverse(coord)?;
         }
-        self.datum_inverse(coord)
+        coord = self.datum_inverse(coord)?;
+        if self.entry.geoc {
+            coord.y = geographic_to_geocentric(coord.y, self.entry.factor_one_es);
+        }
+        Ok(coord)
+    }
+
+    /// The axis step of the inverse direction (`inv_prepare`).
+    fn axis_back(&self) -> Option<&SharedStep> {
+        self.axis.as_ref().filter(|_| self.prepare == Prepare::Run)
     }
 }
 
 /// The default of `Step::forward_batch`, for a step that holds the pipeline stack.
+// verus-mirror:start legacy_one_by_one
 fn one_by_one(
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
@@ -231,10 +264,26 @@ fn one_by_one(
         }
     }
 }
+// verus-mirror:end legacy_one_by_one
 
 impl Legacy {
     /// `datum_forward` and the vertical grid over a slice, step by step.
     fn before_inner_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
+        if let Some(helmert) = self.cartesian_helmert() {
+            return helmert.inverse_batch(coords, failed);
+        }
+        if self.prepare == Prepare::Skip || self.in_kind != IoKind::Angular {
+            return;
+        }
+        for (coord, failed) in coords.iter_mut().zip(failed.iter_mut()) {
+            if failed.is_some() || coord.x.is_nan() || coord.y.is_nan() {
+                continue;
+            }
+            match prepare_forward(&self.entry, coord.x, coord.y) {
+                Ok((x, y)) => (coord.x, coord.y) = (x, y),
+                Err(error) => *failed = Some(error),
+            }
+        }
         if let Some(horizontal) = &self.horizontal {
             horizontal.inverse_batch(coords, failed);
         } else if let Some(datum) = &self.datum {
@@ -251,6 +300,9 @@ impl Legacy {
 
     /// The vertical grid and `datum_inverse` over a slice, step by step.
     fn after_inner_batch(&self, coords: &mut [Coord], failed: &mut [Option<TransformError>]) {
+        if self.in_kind != IoKind::Angular {
+            return;
+        }
         if let Some(vertical) = &self.vertical {
             vertical.inverse_batch(coords, failed);
         }
@@ -262,6 +314,11 @@ impl Legacy {
                 helmert.forward_batch(coords, failed);
             }
             datum.wgs84.inverse_batch(coords, failed);
+        }
+        if self.entry.geoc {
+            for coord in coords.iter_mut() {
+                coord.y = geographic_to_geocentric(coord.y, self.entry.factor_one_es);
+            }
         }
     }
 }
@@ -284,7 +341,7 @@ impl Step for Legacy {
         if self.inner.needs_pipeline_stack() {
             return one_by_one(coords, failed, |coord| self.inverse(coord));
         }
-        if let Some(axis) = &self.axis {
+        if let Some(axis) = self.axis_back() {
             axis.inverse_batch(coords, failed);
         }
         self.inner.inverse_batch(coords, failed);
@@ -301,7 +358,7 @@ impl Step for Legacy {
     }
 
     fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
-        let coord = if let Some(axis) = &self.axis {
+        let coord = if let Some(axis) = self.axis_back() {
             axis.inverse(coord)?
         } else {
             coord
@@ -319,6 +376,15 @@ impl Step for Legacy {
 
     fn distance_ellipsoid(&self) -> (f64, f64) {
         (self.a, self.es)
+    }
+
+    fn output_to_metre(&self) -> f64 {
+        self.inner.output_to_metre()
+    }
+
+    /// `pj_deriv` differentiates `P->fwd`, which knows neither the datum nor the axis order.
+    fn unit_projection(&self) -> Option<crate::engine::UnitProjection<'_>> {
+        self.inner.unit_projection()
     }
 
     /// A geoid grid sets the height. A datum shift on its own is 2D and does not.
@@ -350,7 +416,7 @@ impl Step for Legacy {
         coord: Coord,
         stack: &mut crate::engine::PipelineStack,
     ) -> Result<Coord, TransformError> {
-        let coord = if let Some(axis) = &self.axis {
+        let coord = if let Some(axis) = self.axis_back() {
             axis.inverse(coord)?
         } else {
             coord

@@ -11,10 +11,12 @@
 )]
 
 use crate::angle::adjlon;
-use crate::engine::{Coord, CreateError, Frame, IoKind, Params, Step, TransformError};
+use crate::engine::{
+    geographic_to_geocentric, latitude_gate, Coord, CreateError, Frame, IoKind, Params, Step,
+    TransformError, UnitForward, UnitProjection,
+};
 use std::f64::consts::{FRAC_PI_2, PI};
 
-const EPS_LAT: f64 = 1e-12;
 const EPSLN: f64 = 1e-10;
 const SEC5_TO_RAD: f64 = 0.484_813_681_109_535_993_589_914_102_3;
 const RAD_TO_SEC5: f64 = 2.062_648_062_470_963_551_564_733_573;
@@ -57,17 +59,12 @@ pub(crate) fn build(
     })))
 }
 
-impl Step for Nzmg {
-    fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
-        if coord.x.is_nan() || coord.y.is_nan() {
-            return Ok(Coord {
-                x: f64::NAN,
-                y: f64::NAN,
-                z: coord.z,
-                t: coord.t,
-            });
-        }
-        let (lam, phi) = geographic(&self.frame, coord.x, coord.y, self.lam0)?;
+impl UnitForward for Nzmg {
+    fn lam0(&self) -> f64 {
+        self.lam0
+    }
+
+    fn unit_forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
         let scaled = (phi - self.phi0) * RAD_TO_SEC5;
         let point = zpoly1(
             Complex {
@@ -76,25 +73,10 @@ impl Step for Nzmg {
             },
             &BF,
         );
-        Ok(Coord {
-            x: self.frame.fr_meter * (AXIS * point.im + FALSE_EASTING),
-            y: self.frame.fr_meter * (AXIS * point.re + FALSE_NORTHING),
-            z: self.frame.vfr_meter * (coord.z + self.frame.z0),
-            t: coord.t,
-        })
+        Ok((point.im, point.re))
     }
 
-    fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
-        if coord.x.is_nan() || coord.y.is_nan() {
-            return Ok(Coord {
-                x: f64::NAN,
-                y: f64::NAN,
-                z: coord.z,
-                t: coord.t,
-            });
-        }
-        let x = (self.frame.to_meter * coord.x - FALSE_EASTING) / AXIS;
-        let y = (self.frame.to_meter * coord.y - FALSE_NORTHING) / AXIS;
+    fn unit_inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut point = Complex { re: y, im: x };
         let mut converged = false;
         for _ in 0..20 {
@@ -117,11 +99,56 @@ impl Step for Nzmg {
         if !converged {
             return Err(TransformError::OutsideDomain);
         }
-        let mut lam = point.im + self.frame.from_greenwich + self.lam0;
+        Ok((point.im, self.phi0 + horner(point.re, &TPHI) * SEC5_TO_RAD))
+    }
+}
+
+impl Step for Nzmg {
+    fn unit_projection(&self) -> Option<UnitProjection<'_>> {
+        Some(UnitProjection {
+            frame: &self.frame,
+            forward: self,
+        })
+    }
+
+    fn forward(&self, coord: Coord) -> Result<Coord, TransformError> {
+        if coord.x.is_nan() || coord.y.is_nan() {
+            return Ok(Coord {
+                x: f64::NAN,
+                y: f64::NAN,
+                z: coord.z,
+                t: coord.t,
+            });
+        }
+        let (lam, phi) = geographic(&self.frame, coord.x, coord.y, self.lam0)?;
+        let (x, y) = self.unit_forward(lam, phi)?;
+        Ok(Coord {
+            x: self.frame.fr_meter * (AXIS * x + FALSE_EASTING),
+            y: self.frame.fr_meter * (AXIS * y + FALSE_NORTHING),
+            z: self.frame.vfr_meter * (coord.z + self.frame.z0),
+            t: coord.t,
+        })
+    }
+
+    fn inverse(&self, coord: Coord) -> Result<Coord, TransformError> {
+        if coord.x.is_nan() || coord.y.is_nan() {
+            return Ok(Coord {
+                x: f64::NAN,
+                y: f64::NAN,
+                z: coord.z,
+                t: coord.t,
+            });
+        }
+        let x = (self.frame.to_meter * coord.x - FALSE_EASTING) / AXIS;
+        let y = (self.frame.to_meter * coord.y - FALSE_NORTHING) / AXIS;
+        let (lam, mut phi) = self.unit_inverse(x, y)?;
+        if self.frame.geoc {
+            phi = geographic_to_geocentric(phi, self.frame.factor_one_es);
+        }
+        let mut lam = lam + self.frame.from_greenwich + self.lam0;
         if !self.frame.over {
             lam = adjlon(lam);
         }
-        let phi = self.phi0 + horner(point.re, &TPHI) * SEC5_TO_RAD;
         Ok(Coord {
             x: lam,
             y: phi,
@@ -152,18 +179,7 @@ fn geographic(
     if !lon.is_finite() || !lat.is_finite() {
         return Err(TransformError::NonFinite);
     }
-    if lat.abs() > FRAC_PI_2 {
-        if lat > 0.0 {
-            if lat - FRAC_PI_2 > EPS_LAT {
-                return Err(TransformError::InvalidCoord);
-            }
-            lat = FRAC_PI_2;
-        } else if lat - FRAC_PI_2 < -EPS_LAT {
-            return Err(TransformError::InvalidCoord);
-        } else {
-            lat = -FRAC_PI_2;
-        }
-    }
+    lat = latitude_gate(lat)?;
     if lon.abs() > PI && lon.abs() > 10.0 {
         return Err(TransformError::InvalidCoord);
     }
@@ -279,3 +295,7 @@ const TPHI: [f64; 9] = [
     0.003_94,
     -0.001_3,
 ];
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_nzmg.rs"]
+mod kani_proofs;

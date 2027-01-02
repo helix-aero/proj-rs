@@ -1,0 +1,24 @@
+projdb::take_spare	the spare it takes stays in the session of the thread
+projdb_exe::register	the VFS is given back: whether SQLite takes it is not in the model
+log_channel::log_error	what the sink of the thread is called with is given back, the sink is not called
+network::not_opened	what the sink of the thread is called with is given back, the sink is not called
+network::look_up_before_open	the name that is looked up is given back
+network::create_for_write	what is written later does not go back to the file API
+iso19111::insert::InsertSession::drop	what the statements do to the database is not kept
+iso19111::factory::DatabaseContext::query	the rows read are not kept: the cache is behind a lock
+context::update_default	the settings after the change are given back, from the first ones
+grid_info::GridInfoCache::get	the records after the read are in `read`
+proj::Proj::fill_array	after an error the points converted before it are not given back
+network_chunks::RemoteFile::properties_from_disk	the version read from the disk does not join the memory the files share
+network_chunks::RemoteFile::short_reply	the memory the files share is not emptied
+bin::cs2cs::Engine::apply	between two points the candidate in use and the warnings already given are not kept; after a failure the lines logged before it are not given
+bin::gie::run_with	what is written on the standard output or in the file of -o is not given back
+bin::cct::run_with	what is written in the file of -o is not given back
+iso19111::shared::Scope::drop	the list of the thread is not shortened
+iso19111::factory::DatabaseContext::flush_statements_written	the connection is given back also when its lock is taken
+gpu::device::Session::drop	the pool is given back, the context does not keep it
+gpu::device::GpuContext::shared	the context is a new one each time: the first one is not kept
+bin::serve::run	what each caller is told is in `served`
+bin::bench_main::libproj_facade_linked	the program that times the C library is not waited for at the end
+bin::bench_main::billion::seconds	the points after the last pass are given back with the time
+bin::gpu_bench_main::cpu_times	the images of the last passes are given back with the times

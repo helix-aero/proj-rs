@@ -21,6 +21,7 @@ exclude = [
     "/CLAUDE.md",
     "/.github",
     "/bench",
+    "/formal",
     "/tools",
     "/tests/parity",
     "/data/proj.db",

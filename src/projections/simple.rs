@@ -11,6 +11,7 @@
 )]
 
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
+use crate::projections::globe::on_globe;
 use crate::projmath::{aasin, asqrt};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
@@ -63,7 +64,7 @@ impl Kernel for Mill {
         Ok((lam, (FRAC_PI_4 + phi * 0.4).tan().ln() * 1.25))
     }
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        Ok((x, 2.5 * ((0.8 * y).exp().atan() - FRAC_PI_4)))
+        on_globe(x, 2.5 * ((0.8 * y).exp().atan() - FRAC_PI_4))
     }
 }
 
@@ -76,7 +77,7 @@ impl Kernel for Gall {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         const RXF: f64 = 1.414_213_562_373_095_048_80;
         const RYF: f64 = 0.585_786_437_626_904_951_19;
-        Ok((RXF * x, 2.0 * (y * RYF).atan()))
+        on_globe(RXF * x, 2.0 * (y * RYF).atan())
     }
 }
 
@@ -90,7 +91,7 @@ impl Kernel for Eck1 {
         const FC: f64 = 0.921_317_731_923_561_278_02;
         const RP: f64 = 0.318_309_886_183_790_671_54;
         let phi = y / FC;
-        Ok((x / (FC * (1.0 - RP * phi.abs())), phi))
+        on_globe(x / (FC * (1.0 - RP * phi.abs())), phi)
     }
 }
 
@@ -136,7 +137,7 @@ impl Kernel for Eck5 {
         const RXF: f64 = 2.267_508_027_238_226_391_37;
         const RYF: f64 = 1.133_754_013_619_113_195_68;
         let phi = RYF * y;
-        Ok((RXF * x / (1.0 + phi.cos()), phi))
+        on_globe(RXF * x / (1.0 + phi.cos()), phi)
     }
 }
 
@@ -229,7 +230,7 @@ impl Kernel for Crast {
         const RYM: f64 = 0.325_735_007_935_279_947_72;
         const THIRD: f64 = 0.333_333_333_333_333_333;
         let phi = 3.0 * (y * RYM).asin();
-        Ok((x * RXM / (2.0 * ((phi + phi) * THIRD).cos() - 1.0), phi))
+        on_globe(x * RXM / (2.0 * ((phi + phi) * THIRD).cos() - 1.0), phi)
     }
 }
 
@@ -248,7 +249,7 @@ impl Kernel for Fahey {
         } else {
             x / (0.819_152 * remain.sqrt())
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -288,7 +289,7 @@ impl Kernel for FoucS {
             }
         };
         let v = phi.cos();
-        Ok((x * (self.n + self.n1 * v) / v, phi))
+        on_globe(x * (self.n + self.n1 * v) / v, phi)
     }
 }
 
@@ -302,12 +303,10 @@ impl Kernel for EckFamily {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / self.cy;
         let denom = self.cx * (self.a + asqrt(1.0 - self.b * phi * phi));
-        let lam = if denom == 0.0 {
-            f64::INFINITY
-        } else {
-            x / denom
-        };
-        Ok((lam, phi))
+        if denom == 0.0 {
+            return Err(TransformError::OutsideDomain);
+        }
+        on_globe(x / denom, phi)
     }
 }
 
@@ -318,7 +317,7 @@ impl Kernel for Wag3 {
     }
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         const TWOTHIRD: f64 = 0.666_666_666_666_666_666_666_7;
-        Ok((x / (self.cx * (TWOTHIRD * y).cos()), y))
+        on_globe(x / (self.cx * (TWOTHIRD * y).cos()), y)
     }
 }
 
@@ -327,7 +326,7 @@ impl Kernel for Wink1 {
         Ok((0.5 * lam * (self.cosphi1 + phi.cos()), phi))
     }
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        Ok((2.0 * x / (self.cosphi1 + y.cos()), y))
+        on_globe(2.0 * x / (self.cosphi1 + y.cos()), y)
     }
 }
 
@@ -347,7 +346,7 @@ impl Kernel for Wag2 {
         const C_P2: f64 = 0.885_50;
         let phi = y / C_Y;
         let lam = x / (C_X * phi.cos());
-        Ok((lam, asin_proj(phi.sin() / C_P1)? / C_P2))
+        on_globe(lam, asin_proj(phi.sin() / C_P1)? / C_P2)
     }
 }
 
@@ -562,3 +561,7 @@ pub(crate) fn build(
     };
     Ok(Some(step))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_simple.rs"]
+mod kani_proofs;

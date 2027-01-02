@@ -725,7 +725,7 @@ fn operation_vertical_perspective_export() {
         .expect("vp");
     assert_eq!(
         proj(&conv),
-        "+proj=nsper +lat_0=1 +lon_0=2 +h=4 +x_0=5 +y_0=6"
+        "+proj=nsper +ellipsoidal +lat_0=1 +lon_0=2 +h_0=3 +h=4 +x_0=5 +y_0=6"
     );
     assert_eq!(
         wkt2(&conv),

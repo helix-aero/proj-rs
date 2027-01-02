@@ -1,3 +1,74 @@
 # Écarts connus de la suite de parité (tests/parity.rs).
 # Colonnes : clé « id:ligne », cause courte, renvoi à une fiche.
 # Un écart listé ne fait pas échouer ; un écart nouveau ou disparu oui.
+cs2cs-option-3d-0009:2	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0009:4	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0009:5	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+cs2cs-option-3d-0009:6	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:1	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:2	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:3	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:4	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:5	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0008:6	rhealpix : facteurs pris sur la sphère authalique par PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:1	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:2	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:3	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:4	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:5	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-factors-0015:6	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0020:5	ccon : point au-delà du sommet du cône, PROJ le dessine ailleurs	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:1	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:2	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:3	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:4	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:5	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0051:6	gs48 : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:4	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0069:6	krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:1	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:2	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:3	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:4	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:5	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0078:6	lee_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:1	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:2	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:3	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:4	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:5	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0087:6	mil_os : PROJ garde l'excentricité de l'ellipsoïde sur la sphère	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0090:4	mod_krovak côté du pôle du cône : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:4	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0099:5	nicol à plus de 90° du méridien central : PROJ replie l'autre hémisphère sur le disque	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:1	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:2	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:3	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:4	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:5	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0116:6	putp4p : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0130:6	somerc au-delà de 90° : PROJ replie la moitié lointaine	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:1	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:2	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:3	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:4	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:5	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0138:6	tissot : PROJ prend le rayon d'un autre cône	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:1	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:2	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:3	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:4	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:5	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0157:6	wag5 : PROJ oublie le facteur 0,8855 de la latitude	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0161:1	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0161:4	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0161:5	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-fwd-0161:6	weren : constante 5√2/8 tronquée à neuf chiffres dans PROJ	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0005:4	alsk : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0005:5	alsk : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:1	gs48 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:3	gs48 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:4	gs48 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:5	gs48 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0040:6	gs48 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md
+proj-inv-0041:2	gs50 : l'inverse de PROJ divise par le demi-grand axe demandé	docs/PROJ-9.9.1-DEFECTS.md

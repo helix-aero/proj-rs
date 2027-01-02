@@ -7,8 +7,8 @@
 //! which it inlines.
 
 use super::{
-    adjlon, geographic_to_geocentric, prepare_forward, Coord, Frame, ProjectedBatch, Step,
-    TransformError, BATCH_CHUNK,
+    adjlon, geographic_to_geocentric, prepare_forward, refuse_infinite, Coord, Frame,
+    ProjectedBatch, Step, TransformError, BATCH_CHUNK,
 };
 
 /// A step with a vector path: its frame, its scalar form and the vector kernel.
@@ -19,6 +19,7 @@ pub(super) struct Vectorized<'a> {
 }
 
 /// The forward of `step` over `coords`.
+// verus-mirror:start classic_forward
 pub(super) fn forward(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -32,7 +33,9 @@ pub(super) fn forward(
         forward_chunk(step, coords, failed);
     }
 }
+// verus-mirror:end classic_forward
 
+// verus-mirror:start classic_forward_chunk
 fn forward_chunk(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -47,8 +50,7 @@ fn forward_chunk(
         if failed.is_some() {
             continue;
         }
-        // A NaN input has its own answer in the scalar step.
-        if coord.x.is_nan() || coord.y.is_nan() {
+        if coord.x.is_nan() || coord.y.is_nan() || refuse_infinite(*coord).is_err() {
             scalar[slot] = true;
             continue;
         }
@@ -82,8 +84,10 @@ fn forward_chunk(
         };
     }
 }
+// verus-mirror:end classic_forward_chunk
 
 /// The inverse of `step` over `coords`.
+// verus-mirror:start classic_inverse
 pub(super) fn inverse(
     step: &Vectorized<'_>,
     coords: &mut [Coord],
@@ -112,7 +116,8 @@ pub(super) fn inverse(
             if failed.is_some() {
                 continue;
             }
-            if !lon[slot].is_finite() || !lat[slot].is_finite() {
+            let placed = refuse_infinite(*coord).is_ok();
+            if !placed || !lon[slot].is_finite() || !lat[slot].is_finite() {
                 match step.scalar.inverse(*coord) {
                     Ok(out) => *coord = out,
                     Err(error) => *failed = Some(error),
@@ -123,7 +128,7 @@ pub(super) fn inverse(
             let lam = adjlon(lon[slot].to_radians() + frame.from_greenwich + frame.lam0);
             let mut phi = lat[slot].to_radians();
             if frame.geoc {
-                phi = geographic_to_geocentric(phi, frame.earth.one_es());
+                phi = geographic_to_geocentric(phi, frame.factor_one_es);
             }
             *coord = Coord {
                 x: lam,
@@ -134,8 +139,10 @@ pub(super) fn inverse(
         }
     }
 }
+// verus-mirror:end classic_inverse
 
 /// `step` on each point of `coords`, for a kernel without a vector path.
+// verus-mirror:start classic_one_by_one
 pub(super) fn one_by_one(
     coords: &mut [Coord],
     failed: &mut [Option<TransformError>],
@@ -151,3 +158,8 @@ pub(super) fn one_by_one(
         }
     }
 }
+// verus-mirror:end classic_one_by_one
+
+#[cfg(kani)]
+#[path = "../../formal/kani/classic_batch.rs"]
+mod kani_proofs;

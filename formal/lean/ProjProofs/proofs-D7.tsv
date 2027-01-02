@@ -1,0 +1,48 @@
+file	item	theorem	says
+src/projections/sterea.rs	sterea::build	ProjModel.Gen.projections.sterea.build_built	0 <= e < 1, origin away from the poles, k0 > 0: the step built holds every field of Sterea.Built, the hypothesis of Sterea.round_trip
+src/projections/sterea.rs	gauss_ini	ProjModel.Gen.projections.sterea.gauss_ini_values	0 <= e < 1, origin away from the poles: gauss_ini answers, with c >= 1, k > 0, the latitude of the origin on the Gauss sphere and the radius
+src/projections/sterea.rs	gauss_ini, Gauss::forward	ProjModel.Gen.projections.sterea.gauss_ini_origin	0 <= e < 1, origin away from the poles and outside the south-pole branch: the latitude of origin goes exactly to the chi that gauss_ini returns
+src/projections/stere.rs	stere::build, origin_stere	ProjModel.Gen.projections.stere.build_sphere	sphere, |lat_ts| and |lat_0| <= pi/2, k0 > 0: build holds the constants Stere.sphere_round_trip assumes, in all four modes
+src/projections/stere.rs	stere::build, origin_stere	ProjModel.Gen.projections.stere.build_ellipsoid	ellipsoid, e^2 <= 1/51, |lat_ts| and |lat_0| <= pi/2, k0 > 0, an origin within 1e-10 of the equator being on it: build holds the constants Stere.ellipsoid_round_trip assumes
+src/projections/stere.rs	origin_ups, stere::build	ProjModel.Gen.projections.stere.build_ups	ellipsoid: ups is polar (South exactly with +south), lam0 = 0, false origin 2000 km, scale constant of k0 = 0.994, positive
+src/projections/ellip.rs	Gstmerc::inverse, Gstmerc::forward	ProjModel.Gen.projections.ellip.Gstmerc.back	n1, n2 != 0, |n1 lam| < pi/2, tsfn of the latitude asked positive and phi2 of it answering phi': the inverse gives lam exactly and latitude -phi' (phi2 of tsfn at -phi)
+src/projections/ellip.rs	Gstmerc::forward, Gstmerc::inverse	ProjModel.Gen.projections.ellip.Gstmerc.round_trip_sphere	sphere, n1, n2 != 0, |n1 lam| < pi/2, |phi| < pi/2, |tan phi| < 2^27: inverse(forward(p)) = p exactly
+src/projections/ellip.rs	ellip::build	ProjModel.Gen.projections.ellip.build_gstmerc	0 <= es < 1, k0 != 0, origin away from the poles: n1 >= 1, n2 != 0 and the origin goes to (0, 0)
+src/projections/aeqd.rs	Aeqd::forward_sphere, Aeqd::inverse_sphere	ProjModel.Gen.projections.aeqd.Aeqd.round_trip_polar	sphere, both polar aspects, lon in (-pi, pi], |lat| < pi/2, image at least EPS10 from (0, 0): inverse(forward(p)) = p
+src/projections/laea.rs	laea::build	ProjModel.Gen.projections.laea.build_equator	ellipsoid with es = e^2, 0 <= e < 1, lat_0 = 0: the equatorial kernel built has sinb1 = 0, positive qp, rq, dd and xmf = rq dd, ymf = rq/dd
+src/projections/laea.rs	Laea::forward_ellipsoid, Laea::inverse_ellipsoid	ProjModel.Gen.projections.laea.Laea.equator_cosb1_unused	the equatorial ellipsoidal forward and inverse give the same results whatever cosb1 holds
+src/projections/laea.rs	Laea::forward_ellipsoid, Laea::inverse_ellipsoid	ProjModel.Gen.projections.laea.Laea.equator_round_trip	equatorial ellipsoid, sinb1 = 0, positive qp, rq, dd, xmf = rq dd, ymf = rq/dd (as build stores), lon in (-pi, pi], |authalic lat| < pi/2, point at least EPS10 from the origin after dd scaling: longitude exact, latitude the authalic inverse
+src/projections/gnom.rs	gnom::build	ProjModel.Gen.projections.gnom.build_built	sphere, |lat_0| <= pi/2: build gives Gnom.Built, the hypothesis of Gnom.round_trip
+src/projections/ortho.rs	ortho::build	ProjModel.Gen.projections.ortho.build_built	k0 != 0, |lat_0| <= pi/2: build gives Ortho.Built; spherical code exactly when es <= 0
+src/projections/cass.rs	cass::build	ProjModel.Gen.projections.cass.build_stores	no meridian series and m0 = 0 on the sphere, the series of n and its value at lat_0 on the ellipsoid
+src/projections/krovak.rs	krovak::build	ProjModel.Gen.projections.krovak.build_built	krovak and mod_krovak, |lat_0| < pi/2 and k_0 > 0 when given: every field of Krovak.Built, on the Bessel ellipsoid whatever the one asked
+src/projections/nzmg.rs	horner	ProjModel.Gen.projections.nzmg.horner_tables	horner is the polynomial sum of c_k v^(k+1) on TPHI and TPSI
+src/projections/nzmg.rs	nzmg::build	ProjModel.Gen.projections.nzmg.build_origin	nzmg is built with its origin at 173 E, 41 S
+src/projections/nzmg.rs	Nzmg::unit_inverse	ProjModel.Gen.projections.nzmg.Nzmg.inverse_origin	the inverse of (0, 0) is exactly the origin (0, phi0)
+src/projections/nzmg.rs	Nzmg::unit_inverse	ProjModel.Gen.projections.nzmg.Nzmg.unit_inverse_exit	an answer is one Newton step of length <= 1e-10 for the series at y + ix, then TPHI for the latitude
+src/projections/rouss.rs	rouss::build, Rouss::forward	ProjModel.Gen.projections.rouss.build_origin	(0, lat_0) goes exactly to (0, 0)
+src/projections/rouss.rs	Rouss::forward	ProjModel.Gen.projections.rouss.Rouss.forward_neg	symmetric about the central meridian: easting odd, northing even in the longitude
+src/projections/omerc.rs	omerc::build	ProjModel.Gen.projections.omerc.build_built	0 <= es < 1, |lat_0| < pi/2, k_0 > 0: on every path (alpha, gamma, two points) the step built satisfies Omerc.Built, the hypothesis of Omerc.back
+src/projections/aeqd.rs	aeqd::build	ProjModel.Gen.projections.aeqd.build_sphere	sphere without +guam, |lat_0| <= pi/2: build satisfies Aeqd.BuiltSphere; polar aspect only within 1e-10 of a pole
+src/projections/laea.rs	laea::build	ProjModel.Gen.projections.laea.build_sphere	sphere, |lat_0| <= pi/2: build satisfies Laea.BuiltSphere in all four modes
+src/projections/calcofi.rs	Calcofi::unit_forward	ProjModel.Gen.projections.calcofi.Calcofi.sphere_refused	sphere: refused exactly within 1e-10 of a pole
+src/projections/calcofi.rs	Calcofi::unit_forward	ProjModel.Gen.projections.calcofi.Calcofi.sphere_origin	sphere: the point O is line 80, station 60 exactly
+src/projections/som.rs	som::build	ProjModel.Gen.projections.som.build_misrsom	misrsom: accepted exactly for path 1..233, with the inclination, period and ascending node of that path
+src/projections/som.rs	som::build	ProjModel.Gen.projections.som.build_lsat_accepts	lsat: a step is built only for a satellite 1..5 and a path 1..251 (satellites 1-3) or 1..233
+src/projections/som.rs	som::require_range	ProjModel.Gen.projections.som.require_range_iff	keeps the value exactly when it lies in the closed interval
+src/projections/laea.rs	laea::build	ProjModel.Gen.projections.laea.build_polar	ellipsoid, lat_0 = +-90: build satisfies Laea.BuiltEllipsoid, the hypothesis of Laea.ellipsoid_polar
+src/projections/cass.rs	Cass::forward_ellipsoid	ProjModel.Gen.projections.cass.Cass.central_meridian	ellipsoid, lam = 0: x = 0 and y is the meridian distance minus m0, with the cubic term when +hyperbolic
+src/projections/cass.rs	cass::build, Cass::forward_ellipsoid	ProjModel.Gen.projections.cass.build_origin	ellipsoid: (0, lat_0) goes to (0, 0)
+src/projections/cass.rs	Cass::forward, Cass::forward_ellipsoid	ProjModel.Gen.projections.cass.Cass.forward_neg	both forms: easting odd, northing even in the longitude
+src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.oblique_refused	sphere oblique: refused exactly when 1 + cos z <= 1e-10, next to the antipode of the origin
+src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.north_refused	sphere north polar: refused exactly within 1e-8 of the south pole
+src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.north_pole	sphere north polar: the north pole is (0, 0)
+src/projections/nzmg.rs	nzmg::geographic	ProjModel.Gen.projections.nzmg.geographic_refused	refused as InvalidCoord exactly when |lat| > pi/2 + 1e-12 (the same at both poles) or |lon| > 10
+src/projections/calcofi.rs	Calcofi::unit_inverse	ProjModel.Gen.projections.calcofi.Calcofi.inverse_origin	line 80, station 60 inverts to the point O exactly
+src/projections/ortho.rs	ortho::clamp_asin	ProjModel.Gen.projections.ortho.clamp_asin_eq	equals the arcsine clamped to [-1, 1]
+src/projections/mod_ster.rs	mod_ster::aasin	ProjModel.Gen.projections.mod_ster.aasin_eq	refused exactly beyond ONE_TOL, otherwise the clamped arcsine
+src/projections/krovak.rs	krovak::correction	ProjModel.Gen.projections.krovak.correction_complex	the correction is a complex polynomial in xr + i yr; the degree 4 term has real and imaginary parts exchanged (as EPSG 1042)
+src/projections/mod_ster.rs	ModSter::inverse	ProjModel.Gen.projections.mod_ster.ModSter.inverse_origin	at least 2 series coefficients (at most the loop fuel), the first not zero: the inverse of (0, 0) is (0, lat_0)
+src/projections/rouss.rs	Rouss::inverse	ProjModel.Gen.projections.rouss.Rouss.inverse_neg	changing the sign of x changes the sign of the longitude only, errors included
+src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.south_refused	sphere south polar: refused exactly within 1e-8 of the north pole
+src/projections/stere.rs	Stere::forward_sphere	ProjModel.Gen.projections.stere.Stere.south_pole	sphere south polar: the south pole is (0, 0)

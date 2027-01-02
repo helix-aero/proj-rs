@@ -11,8 +11,9 @@
 
 use super::generic_inverse::generic_inverse_2d;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
-use crate::projmath::{aasin, aatan2, Meridian};
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+use crate::projections::globe::on_globe;
+use crate::projmath::{aasin, half_turn, Meridian};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
 fn asin_or(value: f64) -> Result<f64, TransformError> {
     aasin(value).map_err(|()| TransformError::OutsideDomain)
@@ -69,7 +70,7 @@ impl Kernel for Sts {
         } else {
             lam *= c;
         }
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -114,13 +115,32 @@ impl Kernel for Moll {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let mut phi = asin_or(y / self.c_y)?;
-        let lam = x / (self.c_x * phi.cos());
-        if lam.abs() < PI {
-            phi += phi;
-            Ok((lam, asin_or((phi + phi.sin()) / self.c_p)?))
-        } else {
-            Err(TransformError::OutsideDomain)
+        let lam =
+            half_turn(x / (self.c_x * phi.cos())).map_err(|()| TransformError::OutsideDomain)?;
+        phi += phi;
+        Ok((lam, asin_or((phi + phi.sin()) / self.c_p)?))
+    }
+}
+
+struct WagnerV {
+    moll: Moll,
+}
+
+const WAGNER_V_LATITUDE: f64 = 0.885_5;
+
+impl Kernel for WagnerV {
+    fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
+        self.moll.forward(lam, WAGNER_V_LATITUDE * phi)
+    }
+
+    fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
+        const EDGE: f64 = 1e-9;
+        let (lam, reduced) = self.moll.inverse(x, y)?;
+        let phi = reduced / WAGNER_V_LATITUDE;
+        if phi.abs() > FRAC_PI_2 + EDGE {
+            return Err(TransformError::OutsideDomain);
         }
+        Ok((lam, phi.clamp(-FRAC_PI_2, FRAC_PI_2)))
     }
 }
 
@@ -203,14 +223,20 @@ impl Kernel for Hammer {
     }
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
-        let z = (1.0 - 0.25 * self.w * self.w * x * x - 0.25 * y * y).sqrt();
-        if (2.0 * z * z - 1.0).abs() < 1e-10 {
+        let x = x / self.m;
+        let y = y / self.rm;
+        let z = (1.0 - 0.25 * x * x - 0.25 * y * y).sqrt();
+        if z.is_nan() {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((
-            aatan2(self.w * x * z, 2.0 * z * z - 1.0) / self.w,
-            asin_or(z * y)?,
-        ))
+        let phi = asin_or(z * y)?;
+        let (sine, cosine) = (x * z, 2.0 * z * z - 1.0);
+        if sine.hypot(cosine) < 1e-10 {
+            return Ok((0.0, phi));
+        }
+        let lam =
+            half_turn(sine.atan2(cosine) / self.w).map_err(|()| TransformError::OutsideDomain)?;
+        Ok((lam, phi))
     }
 }
 
@@ -218,7 +244,26 @@ struct Wink2 {
     cosphi1: f64,
 }
 
-fn wink2_xy(cosphi1: f64, lam: f64, phi: f64) -> (f64, f64) {
+/// The root `theta` of `2 theta + sin(2 theta) = PI sin(lat)` next to the pole, where the equation
+/// in `theta` is ill-conditioned. With `u = PI - 2 theta` it is `u - sin(u) = 2 PI sin^2(colat / 2)`.
+fn wink2_polar_angle(lat: f64) -> f64 {
+    let half = (0.5 * (FRAC_PI_2 - lat)).sin();
+    let c = 2.0 * PI * half * half;
+    let mut u = (6.0 * c).cbrt();
+    for _ in 0..4 {
+        if u == 0.0 {
+            break;
+        }
+        let s = u * u;
+        let tail = 1.0 - s / 20.0 * (1.0 - s / 42.0 * (1.0 - s / 72.0 * (1.0 - s / 110.0)));
+        let chord = (0.5 * u).sin();
+        u -= (u * s / 6.0 * tail - c) / (2.0 * chord * chord);
+    }
+    FRAC_PI_2 - 0.5 * u
+}
+
+fn wink2_xy(cosphi1: f64, lam: f64, lat: f64) -> (f64, f64) {
+    let phi = lat;
     let y_lin = phi * (2.0 / PI);
     let k = PI * phi.sin();
     let mut phi = phi * 1.8;
@@ -232,7 +277,8 @@ fn wink2_xy(cosphi1: f64, lam: f64, phi: f64) -> (f64, f64) {
         guard -= 1;
     }
     if guard == 0 {
-        phi = if phi < 0.0 { -FRAC_PI_2 } else { FRAC_PI_2 };
+        let theta = wink2_polar_angle(lat.abs());
+        phi = if lat < 0.0 { -theta } else { theta };
     } else {
         phi *= 0.5;
     }
@@ -291,7 +337,7 @@ impl Kernel for Loxim {
                 x * (t.tan() / self.tanphi1).ln() / y
             }
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -308,9 +354,12 @@ impl Kernel for Putp3 {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / PUTP3_C;
-        Ok((x / (PUTP3_C * (1.0 - self.a * phi * phi)), phi))
+        on_globe(x / (PUTP3_C * (1.0 - self.a * phi * phi)), phi)
     }
 }
+
+/// `5 sqrt(2) / 8`.
+const PUTP4_SINE: f64 = 0.883_883_476_483_184_4;
 
 struct Putp4 {
     c_x: f64,
@@ -319,9 +368,9 @@ struct Putp4 {
 
 impl Kernel for Putp4 {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let mut phi = asin_or(0.883_883_476 * phi.sin())?;
+        let mut phi = asin_or(PUTP4_SINE * phi.sin())?;
         let mut x = self.c_x * lam * phi.cos();
-        phi *= 0.333_333_333_333_333;
+        phi /= 3.0;
         x /= phi.cos();
         Ok((x, self.c_y * phi.sin()))
     }
@@ -331,7 +380,7 @@ impl Kernel for Putp4 {
         let mut lam = x * phi.cos() / self.c_x;
         phi *= 3.0;
         lam /= phi.cos();
-        Ok((lam, asin_or(1.131_370_85 * phi.sin())?))
+        Ok((lam, asin_or(phi.sin() / PUTP4_SINE)?))
     }
 }
 
@@ -353,10 +402,10 @@ impl Kernel for Putp5 {
 
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let phi = y / PUTP5_C;
-        Ok((
+        on_globe(
             x / (PUTP5_C * (self.a - self.b * (1.0 + PUTP5_D * phi * phi).sqrt())),
             phi,
-        ))
+        )
     }
 }
 
@@ -460,7 +509,7 @@ impl Kernel for GnSinu {
                 } else {
                     y
                 };
-                Ok((x / (c_x * (m + y.cos())), phi))
+                on_globe(x / (c_x * (m + y.cos())), phi)
             }
             GnKind::Ellipsoid { es, meridian } => {
                 let phi = meridian.inverse(y);
@@ -473,7 +522,7 @@ impl Kernel for GnSinu {
                 } else {
                     return Err(TransformError::OutsideDomain);
                 };
-                Ok((lam, phi))
+                on_globe(lam, phi)
             }
         }
     }
@@ -508,6 +557,9 @@ impl Kernel for Hatano {
                 break;
             }
             guard -= 1;
+        }
+        if guard == 0 {
+            return Err(TransformError::OutsideDomain);
         }
         phi *= 0.5;
         Ok((
@@ -569,6 +621,9 @@ impl Kernel for MbtFps {
             }
             guard -= 1;
         }
+        if guard == 0 {
+            return Err(TransformError::OutsideDomain);
+        }
         let t = phi / C2;
         Ok((C_X * lam * (1.0 + 3.0 * phi.cos() / t.cos()), C_Y * t.sin()))
     }
@@ -616,7 +671,7 @@ impl Kernel for NellH {
         } else {
             2.0 * x / (1.0 + phi.cos())
         };
-        Ok((lam, phi))
+        on_globe(lam, phi)
     }
 }
 
@@ -755,7 +810,7 @@ impl Kernel for Times {
     fn inverse(&self, x: f64, y: f64) -> Result<(f64, f64), TransformError> {
         let t = y / 1.707_11;
         let s2 = (FRAC_PI_4 * t).sin().powi(2);
-        Ok((x / (0.744_82 - 0.345_88 * s2), 2.0 * t.atan()))
+        on_globe(x / (0.744_82 - 0.345_88 * s2), 2.0 * t.atan())
     }
 }
 
@@ -860,10 +915,12 @@ pub(crate) fn build(
         "wag4" => moll_from_p(frame, PI / 3.0),
         "wag5" => step(
             frame,
-            Moll {
-                c_x: 0.909_77,
-                c_y: 1.650_14,
-                c_p: 3.008_96,
+            WagnerV {
+                moll: Moll {
+                    c_x: 0.909_77,
+                    c_y: 1.650_14,
+                    c_p: 3.008_96,
+                },
             },
         ),
         "tobmerc" => step(frame, Tobmerc { k0: frame.k0 }),
@@ -929,15 +986,15 @@ pub(crate) fn build(
         "putp4p" => step(
             frame,
             Putp4 {
-                c_x: 0.874_038_744,
-                c_y: 3.883_251_825,
+                c_x: 2.0 * (0.6 / PI).sqrt(),
+                c_y: 2.0 * (1.2 * PI).sqrt(),
             },
         ),
         "weren" => step(
             frame,
             Putp4 {
                 c_x: 1.0,
-                c_y: 4.442_882_938,
+                c_y: PI * SQRT_2,
             },
         ),
         "putp5" => step(frame, Putp5 { a: 2.0, b: 1.0 }),
@@ -1082,3 +1139,7 @@ pub(crate) fn build(
     };
     Ok(Some(built))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_sphere2.rs"]
+mod kani_proofs;

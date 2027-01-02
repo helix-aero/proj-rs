@@ -12,6 +12,8 @@
     clippy::too_many_arguments,
     reason = "PROJ sources are transcribed with their coefficients and branches"
 )]
+#![cfg_attr(kani, recursion_limit = "1024")]
+#![cfg_attr(kani, feature(proc_macro_hygiene, stmt_expr_attributes))]
 #![allow(
     rustdoc::private_intra_doc_links,
     rustdoc::bare_urls,
@@ -21,8 +23,8 @@
 //! PROJ-RS — [PROJ](https://github.com/OSGeo/PROJ) in Rust: coordinate conversion, map projections and
 //! CRS transformations (EPSG codes, WGS 84, UTM, datum shifts, grids), with no libproj to install.
 //!
-//! The result of a transformation is the one PROJ 9.9.0 gives, to the tolerance of
-//! `docs/PARITY.md`. EPSG codes resolve from the `proj.db` built into the crate. An unknown
+//! The result of a transformation is the one PROJ 9.9 gives, to the tolerance of
+//! `docs/PARITY.md`, except where PROJ is wrong: `docs/PROJ-9.9.1-DEFECTS.md` lists those cases. EPSG codes resolve from the `proj.db` built into the crate. An unknown
 //! method or a missing grid is an error at creation, never a wrong coordinate.
 //!
 //! This page is the **stable surface** of the crate: [`Context`], [`Crs`], [`Transformer`]
@@ -90,11 +92,16 @@ pub mod gpu;
 mod grid_file;
 mod grid_info;
 mod gridpath;
+#[doc(hidden)]
+pub mod height_axis;
 mod helmert;
 #[doc(hidden)]
 pub mod info;
 #[doc(hidden)]
 pub mod iso19111;
+#[cfg(kani)]
+#[path = "../formal/kani/support.rs"]
+mod kani_support;
 mod lcc;
 #[doc(hidden)]
 pub mod listing;
@@ -132,6 +139,9 @@ pub mod tinshift {
     };
 }
 mod file_api;
+#[cfg(test)]
+#[path = "../formal/oracle/cases.rs"]
+mod formal_cases;
 mod network;
 #[cfg(feature = "network")]
 mod network_builtin;

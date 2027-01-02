@@ -261,25 +261,26 @@ impl GpuContext {
         .map_err(|error| GpuError::Device(error.to_string()))?;
         // An error no scope catches lands here, not in a panic: the call that finds it sends
         // its points to the CPU.
-        let failure = Arc::new(Mutex::new(None));
-        let sink = Arc::clone(&failure);
+        let failures = Arc::new(Mutex::new(Failures::default()));
+        let sink = Arc::clone(&failures);
         device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
-            sink.lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .get_or_insert(error.to_string());
+            let mut failures = sink.lock().unwrap_or_else(PoisonError::into_inner);
+            // verus-mirror:start gpu_count_failure
+            failures.count += 1;
+            // verus-mirror:end gpu_count_failure
+            failures.last = error.to_string();
         }));
         let limits = device.limits();
-        let chunk_points = options
-            .chunk_points
-            .min(
-                usize::try_from(limits.max_storage_buffer_binding_size).unwrap_or(usize::MAX)
-                    / POINT,
-            )
-            .min(
-                usize::try_from(limits.max_compute_workgroups_per_dimension).unwrap_or(usize::MAX)
-                    * GROUP,
-            )
-            .max(GROUP);
+        let chunk_points = fitting_points(
+            options.chunk_points,
+            limits.max_storage_buffer_binding_size,
+            limits.max_compute_workgroups_per_dimension,
+        );
+        if chunk_points == 0 {
+            return Err(GpuError::Unusable(
+                "the storage buffers of the device do not hold one point".to_owned(),
+            ));
+        }
         let order: &[Precision] = if want_f64 {
             &[Precision::Float64, Precision::DoubleFloat]
         } else {
@@ -294,7 +295,7 @@ impl GpuContext {
                 0 => std::thread::available_parallelism().map_or(1, |cores| cores.get().min(4)),
                 threads => threads,
             },
-            failure,
+            failures,
         };
         let mut refused = Vec::new();
         for &precision in order {
@@ -388,6 +389,8 @@ impl GpuContext {
     ) -> Result<Session<'_>, String> {
         let capacity = capacity.clamp(1, self.chunk_points);
         let need = Room::of(program, capacity);
+        let before = self.link.failures();
+        // verus-mirror:start gpu_session_loop
         let mut kept = std::mem::take(&mut *self.pool());
         let mut taken = Vec::with_capacity(slots);
         while taken.len() < slots {
@@ -399,14 +402,29 @@ impl GpuContext {
             slot.load(&self.link, program);
             taken.push(slot);
         }
+        // verus-mirror:end gpu_session_loop
         Ok(Session {
             context: self,
+            before,
             instructions: u32::try_from(program.instructions.len()).map_err(|e| e.to_string())?,
             capacity,
             free: taken,
         })
     }
 }
+
+/// The points of a block: `asked`, one workgroup at least, within the bytes a buffer binds and the
+/// workgroups of a dispatch. Zero when a buffer does not hold a point.
+// verus-mirror:start gpu_fitting_points
+fn fitting_points(asked: usize, binding_size: u64, workgroups: u32) -> usize {
+    let bytes = usize::try_from(binding_size).unwrap_or(usize::MAX);
+    let groups = usize::try_from(workgroups).unwrap_or(usize::MAX);
+    asked
+        .max(GROUP)
+        .min(bytes / POINT)
+        .min(groups.saturating_mul(GROUP))
+}
+// verus-mirror:end gpu_fitting_points
 
 /// The device and what every transfer needs to know about it.
 struct Link {
@@ -415,21 +433,34 @@ struct Link {
     precision: Precision,
     transfer: Transfer,
     threads: usize,
-    /// The first error no scope caught, see [`GpuContext::with_options`].
-    failure: Arc<Mutex<Option<String>>>,
+    /// The errors no scope caught, see [`GpuContext::with_options`].
+    failures: Arc<Mutex<Failures>>,
+}
+
+/// The errors a device reported. An error does not say which work it is of, so every session open
+/// when it comes takes it as its own.
+#[derive(Default)]
+struct Failures {
+    count: u64,
+    last: String,
 }
 
 impl Link {
-    /// The error the device reported since the last call of this, if any.
-    fn failed(&self) -> Result<(), String> {
-        match self
-            .failure
+    /// The errors so far, for a later [`Self::failed`].
+    fn failures(&self) -> u64 {
+        self.failures
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .take()
-        {
-            Some(why) => Err(why),
-            None => Ok(()),
+            .count
+    }
+
+    /// The error the device reported past the first `before`, if any.
+    fn failed(&self, before: u64) -> Result<(), String> {
+        let failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
+        if failures.count > before {
+            Err(failures.last.clone())
+        } else {
+            Ok(())
         }
     }
 
@@ -451,8 +482,9 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
         Precision::DoubleFloat => &[Product::Fma, Product::Dekker],
         Precision::Float64 => &[Product::Dekker],
     };
-    let mut refused = String::new();
+    let mut refused = Vec::new();
     for &product in products {
+        let before = link.failures();
         let module = link
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -474,19 +506,28 @@ fn build(link: &Link) -> Result<wgpu::ComputePipeline, String> {
             // The self-check first: the interpreter is compiled once, with the product that
             // passed.
             let canary = make("canary");
-            link.failed()?;
-            if !double_float_exact(link, &canary)? {
-                refused = format!(
-                    "two_sum or two_prod ({product:?}) is not exact: the driver reassociates"
-                );
+            let exact = link
+                .failed(before)
+                .and_then(|()| double_float_exact(link, &canary));
+            let why = match exact {
+                Ok(true) => None,
+                Ok(false) => {
+                    Some("two_sum or two_prod is not exact: the driver reassociates".to_owned())
+                }
+                Err(why) => Some(why),
+            };
+            if let Some(why) = why {
+                refused.push(format!("{product:?}: {why}"));
                 continue;
             }
         }
         let pipeline = make("main");
-        link.failed()?;
-        return Ok(pipeline);
+        match link.failed(before) {
+            Ok(()) => return Ok(pipeline),
+            Err(why) => refused.push(format!("{product:?}: {why}")),
+        }
     }
-    Err(refused)
+    Err(refused.join("; "))
 }
 
 /// The self-check of the double-float: `two_sum(1, 2^-30)` must be `(1, 2^-30)` and
@@ -497,12 +538,13 @@ fn double_float_exact(link: &Link, canary: &wgpu::ComputePipeline) -> Result<boo
         instructions: vec![[u32::MAX, 0, 0, 0]],
         constants: vec![0.0],
     };
+    let before = link.failures();
     let mut slot = Slot::new(link, canary, Room::of(&program, 2))?;
     slot.load(link, &program);
     let tiny = 2f64.powi(-30);
     let step = 1.0 + 2f64.powi(-12);
     let flight = slot.send(link, 1, &|_| [1.0 + tiny, step], 1)?;
-    let (_, got) = flight.receive(link, |bytes| {
+    let (_, got) = flight.receive(link, before, |bytes| {
         bytes
             .first_chunk()
             .map(|point| decode(link.precision, point))
@@ -520,6 +562,7 @@ struct Room {
 }
 
 impl Room {
+    // verus-mirror:start gpu_room_of
     fn of(program: &Encoded, points: usize) -> Self {
         // A constant is 8 bytes in either precision: an `f64`, or two `f32`.
         Self {
@@ -528,6 +571,7 @@ impl Room {
             program: (program.instructions.len() * 16).max(PROGRAM_BYTES),
         }
     }
+    // verus-mirror:end gpu_room_of
 
     fn holds(self, need: Self) -> bool {
         self.points >= need.points && self.params >= need.params && self.program >= need.program
@@ -632,6 +676,7 @@ fn encode(precision: Precision, [a, b]: [f64; 2]) -> [u8; POINT] {
 
 /// The point of 16 bytes of the device.
 #[inline]
+// verus-mirror:start gpu_decode
 pub(crate) fn decode(precision: Precision, bytes: &[u8; POINT]) -> [f64; 2] {
     let (words, _) = bytes.as_chunks::<4>();
     match precision {
@@ -648,6 +693,7 @@ pub(crate) fn decode(precision: Precision, bytes: &[u8; POINT]) -> [f64; 2] {
         }
     }
 }
+// verus-mirror:end gpu_decode
 
 /// Points under which a block is written and read on the calling thread: starting a thread costs
 /// more than it saves.
@@ -664,6 +710,7 @@ pub(crate) fn share(threads: usize, count: usize) -> usize {
 /// `link`. The threads write plain memory: a view of device memory does not cross threads.
 fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sync), count: usize) {
     let precision = link.precision;
+    // verus-mirror:start gpu_fill
     let write = |part: &mut [u8], from: usize| {
         for (i, slot) in part.as_chunks_mut::<POINT>().0.iter_mut().enumerate() {
             slot.copy_from_slice(&encode(precision, source(from + i)));
@@ -679,13 +726,17 @@ fn fill(link: &Link, bytes: &mut [u8], source: &(impl Fn(usize) -> [f64; 2] + Sy
             scope.spawn(move || write(bytes, part * share));
         }
     });
+    // verus-mirror:end gpu_fill
 }
 
 impl Slot {
     fn new(link: &Link, pipeline: &wgpu::ComputePipeline, room: Room) -> Result<Self, String> {
         use wgpu::BufferUsages as U;
+        let before = link.failures();
         let device = &link.device;
+        // verus-mirror:start gpu_slot_size
         let bytes = room.points * POINT;
+        // verus-mirror:end gpu_slot_size
         let direct = link.transfer == Transfer::Mapped;
         let params = buffer(device, room.params, U::STORAGE | U::COPY_DST);
         let instructions = buffer(device, room.program, U::STORAGE | U::COPY_DST);
@@ -716,7 +767,7 @@ impl Slot {
                 entry(5, &status),
             ],
         });
-        link.failed()?;
+        link.failed(before)?;
         Ok(Self {
             room,
             params,
@@ -737,6 +788,7 @@ impl Slot {
     }
 
     /// Memory of the slot: the buffers of the device, and the block in the device format.
+    // verus-mirror:start gpu_slot_bytes
     fn bytes(&self) -> usize {
         let copies = if self.read.is_some() { 3 } else { 2 };
         self.room.points * POINT * copies
@@ -744,6 +796,7 @@ impl Slot {
             + self.room.program
             + self.scratch.capacity()
     }
+    // verus-mirror:end gpu_slot_bytes
 
     /// The constants and the instructions of `program`.
     fn load(&mut self, link: &Link, program: &Encoded) {
@@ -782,9 +835,11 @@ impl Slot {
         source: &(impl Fn(usize) -> [f64; 2] + Sync),
         count: usize,
     ) -> Result<(), String> {
+        // verus-mirror:start gpu_slot_write
         let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
         self.scratch.resize(count * POINT, 0);
         fill(link, &mut self.scratch, source, count);
+        // verus-mirror:end gpu_slot_write
         if link.transfer == Transfer::Mapped {
             if let Some(answer) = self.remap.take() {
                 // The request went out with the last dispatch of this slot, which is over.
@@ -841,8 +896,10 @@ impl Slot {
             }
         }
         if let Some(read) = &self.read {
+            // verus-mirror:start gpu_copy_back_size
             let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
             encoder.copy_buffer_to_buffer(&self.output, 0, read, 0, size);
+            // verus-mirror:end gpu_copy_back_size
         }
         encoder.copy_buffer_to_buffer(&self.status, 0, &self.status_read, 0, 16);
         let submission = link
@@ -851,7 +908,9 @@ impl Slot {
             .ok_or("the device refused the dispatch")?;
         if link.transfer == Transfer::Mapped {
             // Answered when this dispatch is over: the input is then ready for the next block.
+            // verus-mirror:start gpu_remap_size
             let whole = u64::try_from(self.room.points * POINT).map_err(|e| e.to_string())?;
+            // verus-mirror:end gpu_remap_size
             self.remap = Some(map(&self.input, wgpu::MapMode::Write, whole));
         }
         Ok(submission)
@@ -867,8 +926,10 @@ impl Slot {
     ) -> Result<Flight, String> {
         self.write(link, source, count)?;
         let submission = self.dispatch(link, instructions, count, 1)?;
+        // verus-mirror:start gpu_sent_size
         let size = u64::try_from(count * POINT).map_err(|e| e.to_string())?;
         let data = map(
+            // verus-mirror:end gpu_sent_size
             self.read.as_ref().unwrap_or(&self.output),
             wgpu::MapMode::Read,
             size,
@@ -895,14 +956,16 @@ pub(crate) struct Flight {
 
 impl Flight {
     /// Waits for the block and gives its points to `read`, or `None` when the shader flagged a
-    /// point it does not decide. The slot comes back for the next block.
+    /// point it does not decide. The slot comes back for the next block. An error the device
+    /// reported past the first `before` fails the block.
     fn receive<T>(
         self,
         link: &Link,
+        before: u64,
         read: impl FnOnce(&[u8]) -> T,
     ) -> Result<(Slot, Option<T>), String> {
         link.wait(Some(self.submission))?;
-        link.failed()?;
+        link.failed(before)?;
         mapped(&self.data)?;
         mapped(&self.flag)?;
         let slot = self.slot;
@@ -912,7 +975,9 @@ impl Flight {
                 .slice(..)
                 .get_mapped_range()
                 .map_err(|error| error.to_string())?;
+            // verus-mirror:start gpu_flag_read
             view[..4] != [0; 4]
+            // verus-mirror:end gpu_flag_read
         };
         slot.status_read.unmap();
         let source = slot.read.as_ref().unwrap_or(&slot.output);
@@ -942,6 +1007,8 @@ pub(crate) enum Block {
 /// One conversion: its program, and the slots its blocks travel in.
 pub(crate) struct Session<'a> {
     context: &'a GpuContext,
+    /// [`Link::failures`] when the session began.
+    before: u64,
     instructions: u32,
     capacity: usize,
     free: Vec<Slot>,
@@ -984,7 +1051,7 @@ impl Session<'_> {
         flight: Flight,
         read: impl FnOnce(&[u8]),
     ) -> Result<Block, String> {
-        let (slot, done) = flight.receive(&self.context.link, read)?;
+        let (slot, done) = flight.receive(&self.context.link, self.before, read)?;
         self.free.push(slot);
         Ok(match done {
             Some(()) => Block::Done,
@@ -999,17 +1066,19 @@ impl Session<'_> {
         points: &[[f64; 2]],
         repeats: u32,
     ) -> Result<f64, String> {
+        // verus-mirror:start gpu_time_dispatches
         if points.len() > self.capacity {
             return Err("block larger than the session".to_owned());
         }
         let link = &self.context.link;
         let mut slot = self.free.pop().ok_or("no free slot")?;
         slot.write(link, &|i| points[i], points.len())?;
+        // verus-mirror:end gpu_time_dispatches
         let start = std::time::Instant::now();
         let submission = slot.dispatch(link, self.instructions, points.len(), repeats)?;
         link.wait(Some(submission))?;
         let seconds = start.elapsed().as_secs_f64();
-        link.failed()?;
+        link.failed(self.before)?;
         self.free.push(slot);
         Ok(seconds)
     }

@@ -1,0 +1,34 @@
+file	item	theorem	says
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj,iso19111::projstring::sphere	ProjProofs.BuildK3.radius_wins	+R wins over +datum, +ellps, +a and every shape key: both semi-axes equal R, a given +pm is kept (+pm and R parse)
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj,iso19111::projstring::identified_ellipsoid	ProjProofs.BuildK3.two_axes	without +R/+datum/+ellps, +a>0 and +b give exactly these semi-axes, other shape keys ignored; a given +pm is kept
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	ProjProofs.BuildK3.inverse_flattening_given	without +R/+datum/+ellps/+b, +a>0 +rf give b = a(1-1/rf), a sphere if rf = 0
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj,iso19111::projstring::inverse_flattening_of	ProjProofs.BuildK3.flattening_given	without +R/+datum/+ellps/+b/+rf, +a>0 +f give b = a(1-f)
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	ProjProofs.BuildK3.squared_eccentricity_given	without +R/+datum/+ellps/+b/+rf/+f/+e, +a>0 +es<=1 give b = a sqrt(1-es), so e^2 of the built ellipsoid is es
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	ProjProofs.BuildK3.eccentricity_given	without +R/+datum/+ellps/+b/+rf/+f, +a>0 +e give b = a sqrt(1-e^2) (real-number model; meaningful only for |e| <= 1, the float asin is NaN beyond)
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj,iso19111::projstring::sphere	ProjProofs.BuildK3.a_alone	without +R/+datum/+ellps and any shape key, +a>0 is a sphere of radius a
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj	ProjProofs.BuildK3.shape_without_a_refused	without +R/+datum/+ellps/+a, any of +b/+rf/+f/+e/+es is refused with '<key> found, but a missing'
+src/iso19111/projstring.rs	iso19111::projstring::datum_from_proj,iso19111::projstring::override_meridian	ProjProofs.BuildK3.no_shape_is_wgs84	without any ellipsoid key the frame has the WGS 84 a and 1/f, and +pm replaces its prime meridian
+src/iso19111/projstring.rs	iso19111::projstring::apply_projected_unit	ProjProofs.BuildK3.projected_unit_applied	two-axis projected CRS, xy_in=m and a readable xy_out: every linear axis takes that unit, the rest is unchanged
+src/iso19111/projstring.rs	iso19111::projstring::apply_projected_unit	ProjProofs.BuildK3.projected_unit_refused	a unitconvert after a projection with xy_in other than m, or no xy_out, is refused
+src/iso19111/projstring.rs	iso19111::projstring::unit_from_xy_out,iso19111::projstring::linear_unit_clause	ProjProofs.BuildK3.units_round_trip	km, m, ft and us-ft read from xy_out are written back as the same +units=
+src/iso19111/projstring.rs	iso19111::projstring::swap_order	ProjProofs.BuildK3.swap_order_accepts	a given axisswap step is accepted iff it is not inverted and order has at least two entries (entries not checked here)
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.merc_variant	+merc is read as EPSG 9805 when +lat_ts is present, else 9804
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.lcc_one_parallel	+lcc with +lat_0, +lat_1 (both parsing) and no +lat_2: 9801 iff the two are equal, else 1102
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.lcc_two_parallels	any other +lcc: 1051 iff +k/+k_0 parses to a number other than 1, else 9802
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.omerc_variant	+omerc: +no_rot forces nothing, +no_uoff/+no_off gives 9812, else two points force nothing and the rest is 9815
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.stere_oblique	+stere with a +lat_0 at least 1e-10 degree from a pole forces no method
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.stere_polar	polar +stere without +k/+k_0: 9829 with +lat_ts, else 9810
+src/iso19111/projstring.rs	iso19111::projstring::forced_method_code	ProjProofs.BuildK3.krovak_axes	krovak/mod_krovak is forced only for +axis=swu without +czech, or +czech without +axis
+src/iso19111/projstring.rs	iso19111::projstring::apply_projected_swap,iso19111::projstring::axis_pair,iso19111::projstring::axis_for_slot	ProjProofs.BuildK3.projected_swap_applied	non-inverted axisswap with exactly two entries among 1,-1,2,-2 on a projected CRS with a first axis: axes follow the order, sign gives west/south, unit of the former first axis
+src/iso19111/projstring.rs	iso19111::projstring::parameter_default	ProjProofs.BuildK3.krovak_defaults	krovak/mod_krovak, when projfam gives no default: 49.5, 24.8333, 30.2881, 78.5, 0.9999 for EPSG 8811, 8833, 1036, 8818, 8819
+src/iso19111/projstring.rs	iso19111::projstring::parameter_default	ProjProofs.BuildK3.omerc_gamma_is_alpha	omerc gamma, when projfam gives no default and +alpha parses: gamma = alpha
+src/iso19111/projstring.rs	iso19111::projstring::parameter_default	ProjProofs.BuildK3.plain_default	any other parameter without projfam default (not omerc gamma, not krovak): 1 for a scale, else 0
+src/iso19111/projstring.rs	iso19111::projstring::prime_meridian_from_proj,iso19111::projstring::prime_meridian_named	ProjProofs.BuildK3.pm_angle_kept	a non-empty +pm that angular_value reads gives that longitude in degrees, sign included
+src/iso19111/projstring.rs	iso19111::projstring::prime_meridian_from_proj	ProjProofs.BuildK3.pm_unknown_refused	a +pm that is no angle, not paris and not in the table is refused
+src/iso19111/projstring.rs	iso19111::projstring::frame_from_ellipsoid,iso19111::projstring::meridian_for	ProjProofs.BuildK3.frame_meridian	a given meridian is kept; else Greenwich on Earth, Reference meridian at 0 on another body; ellipsoid unchanged
+src/iso19111/projstring.rs	iso19111::projstring::guess_body,iso19111::projstring::guess_body_in	ProjProofs.BuildK3.body_by_radius	without a database: Earth iff |a - 6375000| < 0.007*6375000
+src/iso19111/projstring.rs	iso19111::projstring::named_datum	ProjProofs.BuildK3.table_datum	a +datum found in PROJ's table (not WGS84/NAD83/NAD27), with 1/f != 0 and a datum code: table a, 1/f, EPSG datum code, given +pm
+src/iso19111/projstring.rs	iso19111::projstring::named_datum,iso19111::projstring::named_ellipsoid_datum	ProjProofs.BuildK3.unknown_names_refused	an unknown +datum or +ellps name is refused
+src/iso19111/buildop.rs	Conversion::inverse_by_method	ProjProofs.BuildK3.vertical_unit_inverse	forward EPSG 1069 with a factor measure of non-zero SI value: the inverse is a 1069 whose factor is its reciprocal
+src/iso19111/buildop.rs	Conversion::inverse_by_method	ProjProofs.BuildK3.vertical_unit_zero	forward EPSG 1069 with factor 0: no inverse conversion of that method
+src/iso19111/buildop.rs	Transformation::invert_unit_factor	ProjProofs.BuildK3.unit_factor_inverted	a transformation with one measure parameter: it becomes the reciprocal of its SI value (0 stays 0) as a scale

@@ -56,3 +56,7 @@ pub(crate) fn generic_inverse_2d(
     }
     Err(TransformError::OutsideDomain)
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_generic_inverse.rs"]
+mod kani_proofs;

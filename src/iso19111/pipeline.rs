@@ -11,7 +11,7 @@
 //! Values are written without quoting, which is enough for the numbers and
 //! names an operation produces.
 
-use super::wkt::format_g;
+use super::wkt::{format_g, MAX_INDENTATION};
 
 #[cfg(test)]
 mod tests;
@@ -48,7 +48,7 @@ pub enum ProjStringLayout {
     Single,
     /// One step per line, `MULTILINE=YES`.
     Multi {
-        /// Spaces before each `+step` line, `INDENTATION_WIDTH`.
+        /// Spaces before each `+step` line, `INDENTATION_WIDTH`, 255 at most.
         indentation_width: usize,
         /// Longest line before a parameter moves to the next line, `MAX_LINE_LENGTH`.
         max_line_length: usize,
@@ -141,9 +141,11 @@ impl PipelineFormatter {
         self.grid_steps
     }
 
+    // verus-mirror:start pipeline_push_omit_z
     pub(crate) fn push_omit_z_unit_conversion(&mut self) {
         self.omit_z_unit_depth += 1;
     }
+    // verus-mirror:end pipeline_push_omit_z
 
     pub(crate) fn pop_omit_z_unit_conversion(&mut self) {
         self.omit_z_unit_depth = self.omit_z_unit_depth.saturating_sub(1);
@@ -153,9 +155,11 @@ impl PipelineFormatter {
         self.omit_z_unit_depth > 0
     }
 
+    // verus-mirror:start pipeline_push_omit_horizontal
     pub(crate) fn push_omit_horizontal_in_vertical(&mut self) {
         self.omit_horizontal_depth += 1;
     }
+    // verus-mirror:end pipeline_push_omit_horizontal
 
     pub(crate) fn pop_omit_horizontal_in_vertical(&mut self) {
         self.omit_horizontal_depth = self.omit_horizontal_depth.saturating_sub(1);
@@ -249,26 +253,24 @@ impl PipelineFormatter {
     }
 
     /// Everything added until [`Self::stop_inversion`] runs backwards.
+    // verus-mirror:start pipeline_start_inversion
     pub(crate) fn start_inversion(&mut self) {
         self.inversions.push(self.steps.len());
     }
+    // verus-mirror:end pipeline_start_inversion
 
+    // verus-mirror:start pipeline_stop_inversion
     pub(crate) fn stop_inversion(&mut self) {
         let Some(start) = self.inversions.pop() else {
             return;
         };
         for step in &mut self.steps[start..] {
             step.inverted = !step.inverted;
-            for param in &mut step.params {
-                if param.is("omit_fwd", "") {
-                    "omit_inv".clone_into(&mut param.key);
-                } else if param.is("omit_inv", "") {
-                    "omit_fwd".clone_into(&mut param.key);
-                }
-            }
+            swap_omitted_directions(step);
         }
         self.steps[start..].reverse();
     }
+    // verus-mirror:end pipeline_stop_inversion
 
     pub(crate) fn set_optimize_units(&mut self) {
         self.optimize_units = true;
@@ -290,10 +292,13 @@ impl PipelineFormatter {
 
     /// The pattern rewrites of PROJ's `PROJStringFormatter`, run until none applies: grid
     /// push/pop, the axis and unit moves around `push`, and the Krovak `axis=swu` merge.
+    // verus-mirror:start pipeline_rewrite_patterns
     fn rewrite_patterns(&mut self) {
         while rewrite_once(&mut self.steps) {}
     }
+    // verus-mirror:end pipeline_rewrite_patterns
 
+    // verus-mirror:start pipeline_drop_noops
     fn drop_noops(&mut self) {
         let mut index = 0;
         while index < self.steps.len() {
@@ -317,6 +322,7 @@ impl PipelineFormatter {
             index += 1;
         }
     }
+    // verus-mirror:end pipeline_drop_noops
 
     fn normalize_inverses(&mut self) {
         for step in self.steps.iter_mut().filter(|step| step.inverted) {
@@ -324,6 +330,7 @@ impl PipelineFormatter {
         }
     }
 
+    // verus-mirror:start pipeline_merge_adjacent
     fn merge_adjacent(&mut self) {
         let mut cur = 1;
         while cur < self.steps.len() {
@@ -333,20 +340,27 @@ impl PipelineFormatter {
             };
         }
     }
+    // verus-mirror:end pipeline_merge_adjacent
 
     fn render(self, layout: ProjStringLayout) -> String {
+        // verus-mirror:start pipeline_render_layout
         let (multi, indentation, max_line_length) = match layout {
             ProjStringLayout::Single => (false, 0, usize::MAX),
             ProjStringLayout::Multi {
                 indentation_width,
                 max_line_length,
-            } => (true, indentation_width, max_line_length),
+            } => (
+                true,
+                indentation_width.min(MAX_INDENTATION),
+                max_line_length,
+            ),
         };
+        // verus-mirror:end pipeline_render_layout
         let mut result = String::new();
         // Columns before each `+step` line: the `INDENTATION_WIDTH` under `+proj=pipeline`.
         let mut indent = 0;
         if self.steps.len() > 1
-            || self.steps.first().is_some_and(|step| step.inverted)
+            || self.steps.first().is_some_and(needs_pipeline)
             || !self.globals.is_empty()
         {
             result.push_str("+proj=pipeline");
@@ -386,12 +400,14 @@ impl PipelineFormatter {
                     kv.push('=');
                     kv.push_str(&param.value);
                 }
+                // verus-mirror:start pipeline_render_cut
                 if multi && line.len() + kv.len() > max_line_length {
                     if !result.is_empty() {
                         result.push('\n');
                     }
                     result.push_str(&line);
                     line = " ".repeat(indent + "+step ".len());
+                // verus-mirror:end pipeline_render_cut
                 } else if !line.is_empty() {
                     line.push(' ');
                 }
@@ -441,6 +457,7 @@ impl Pipeline {
             .map(|step| {
                 let mut inverse = step.clone();
                 inverse.inverted = !step.inverted;
+                swap_omitted_directions(&mut inverse);
                 if inverse.inverted && matches!(step.name.as_str(), "push" | "pop") {
                     inverse.name = if step.name == "push" { "pop" } else { "push" }.to_owned();
                     inverse.inverted = false;
@@ -461,6 +478,17 @@ impl Pipeline {
     }
 }
 
+fn swap_omitted_directions(step: &mut Step) {
+    for param in &mut step.params {
+        if param.is("omit_fwd", "") {
+            "omit_inv".clone_into(&mut param.key);
+        } else if param.is("omit_inv", "") {
+            "omit_fwd".clone_into(&mut param.key);
+        }
+    }
+}
+
+// verus-mirror:start pipeline_zero_helmert
 fn zero_helmert(params: &[Param]) -> bool {
     let count = params.len();
     if count != 3 && count != 8 {
@@ -476,7 +504,9 @@ fn zero_helmert(params: &[Param]) -> bool {
                 && params[6].is("s", "0")
                 && params[7].keyed("convention")))
 }
+// verus-mirror:end pipeline_zero_helmert
 
+// verus-mirror:start pipeline_identity_unitconvert
 fn identity_unitconvert(step: &Step) -> bool {
     step.name == "unitconvert"
         && step.params.len() == 2
@@ -484,8 +514,10 @@ fn identity_unitconvert(step: &Step) -> bool {
         && step.params[1].keyed("xy_out")
         && step.params[0].value == step.params[1].value
 }
+// verus-mirror:end pipeline_identity_unitconvert
 
 /// Rewrites an inverted step that PROJ can print without `+inv`.
+// verus-mirror:start pipeline_normalize_inverse
 fn normalize_inverse(step: &mut Step) {
     let count = step.params.len();
     match step.name.as_str() {
@@ -520,6 +552,7 @@ fn normalize_inverse(step: &mut Step) {
         _ => {}
     }
 }
+// verus-mirror:end pipeline_normalize_inverse
 
 /// `PROJStringFormatter::getUsedGridNames` of a PROJ string: the names in the `grids` and
 /// `file` parameters of its steps, each split at commas, without repeats and sorted.
@@ -644,18 +677,21 @@ fn split_param(token: &str) -> Param {
     }
 }
 
+// verus-mirror:start pipeline_unitconvert_xyz_keys
 fn unitconvert_xyz_keys(params: &[Param]) -> bool {
     params[0].keyed("xy_in")
         && params[1].keyed("z_in")
         && params[2].keyed("xy_out")
         && params[3].keyed("z_out")
 }
+// verus-mirror:end pipeline_unitconvert_xyz_keys
 
 /// Applies the first rule that matches the pair `(cur - 1, cur)`.
 ///
 /// Returns the index to resume at, or `None` when no rule applies.
 /// One rewrite of the PROJ formatter's pattern passes, applied at the first position that
 /// matches. `true` when the steps changed.
+// verus-mirror:start pipeline_rewrite_once
 fn rewrite_once(steps: &mut Vec<Step>) -> bool {
     (1..steps.len()).any(|cur| {
         rewrite_krovak_swu(steps, cur)
@@ -663,11 +699,15 @@ fn rewrite_once(steps: &mut Vec<Step>) -> bool {
             || rewrite_push_axes_units(steps, cur)
     })
 }
+// verus-mirror:end pipeline_rewrite_once
 
+// verus-mirror:start pipeline_rewrite_krovak_swu
 fn rewrite_krovak_swu(steps: &mut Vec<Step>, cur: usize) -> bool {
     let prev = cur - 1;
     let (p, c) = (&steps[prev], &steps[cur]);
-    if p.inverted == c.inverted || p.name != c.name {
+    // From one projected CRS to the other. The other way round, the projection comes first and the
+    // two steps are not a swap of axes.
+    if !p.inverted || c.inverted || p.name != c.name {
         return false;
     }
     let (sw, en) = if p.params.len() == c.params.len() + 1 {
@@ -695,7 +735,9 @@ fn rewrite_krovak_swu(steps: &mut Vec<Step>, cur: usize) -> bool {
     steps.remove(prev);
     true
 }
+// verus-mirror:end pipeline_rewrite_krovak_swu
 
+// verus-mirror:start pipeline_rewrite_grid_push_pop
 fn rewrite_grid_push_pop(steps: &mut Vec<Step>, cur: usize) -> bool {
     let (Some(prev), Some(next)) = (cur.checked_sub(1), steps.get(cur + 1)) else {
         return false;
@@ -718,9 +760,11 @@ fn rewrite_grid_push_pop(steps: &mut Vec<Step>, cur: usize) -> bool {
     steps.insert(prev, pattern_step("push", &["v_1", "v_2"]));
     true
 }
+// verus-mirror:end pipeline_rewrite_grid_push_pop
 
 /// `axisswap` / `unitconvert` / `push` moves: a `push` is pulled in front of the axis and
 /// unit steps that surround a `vgridshift`, and the repeated steps are dropped.
+// verus-mirror:start pipeline_rewrite_push_axes_units
 fn rewrite_push_axes_units(steps: &mut Vec<Step>, cur: usize) -> bool {
     let Some(prev) = cur.checked_sub(1) else {
         return false;
@@ -793,6 +837,7 @@ fn rewrite_push_axes_units(steps: &mut Vec<Step>, cur: usize) -> bool {
     }
     false
 }
+// verus-mirror:end pipeline_rewrite_push_axes_units
 
 fn flag(key: &str) -> Param {
     Param {
@@ -809,6 +854,7 @@ fn pattern_step(name: &str, flags: &[&str]) -> Step {
     }
 }
 
+// verus-mirror:start pipeline_adjacent_rule
 fn adjacent_rule(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     let prev = cur - 1;
     let len = steps.len();
@@ -893,7 +939,7 @@ fn adjacent_rule(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     }
     if plain && p.name == "set" && c.name == "set" && omit_inv_then_epoch(p, c) {
         steps.remove(prev);
-        return Some(prev);
+        return Some(prev.max(1));
     }
 
     if p.name == "cart"
@@ -952,9 +998,11 @@ fn adjacent_rule(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
 
     None
 }
+// verus-mirror:end pipeline_adjacent_rule
 
 /// The `unitconvert` rules of `PROJStringFormatter::toString` for the pair
 /// `(cur - 1, cur)`: a pair that cancels, or a pair folded into one step.
+// verus-mirror:start pipeline_unitconvert_rewrite
 fn unitconvert_rewrite(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     let prev = cur - 1;
     let (p, c) = (&steps[prev], &steps[cur]);
@@ -969,10 +1017,12 @@ fn unitconvert_rewrite(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     }
     unitconvert_merge(steps, cur)
 }
+// verus-mirror:end pipeline_unitconvert_rewrite
 
 /// Folds the `xy` and `z` parts of two adjacent `unitconvert` steps into one,
 /// or drops the `xy` part when it cancels. Each rule is one case of PROJ's
 /// `unitconvert` merges in `PROJStringFormatter::toString`.
+// verus-mirror:start pipeline_unitconvert_merge
 fn unitconvert_merge(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     let prev = cur - 1;
     let (p, c) = (&steps[prev], &steps[cur]);
@@ -1060,15 +1110,19 @@ fn unitconvert_merge(steps: &mut Vec<Step>, cur: usize) -> Option<usize> {
     }
     None
 }
+// verus-mirror:end pipeline_unitconvert_merge
 
 /// Replaces the parameters of `prev + 1` by `merged` and removes `prev`.
+// verus-mirror:start pipeline_merge_into_cur
 fn merge_into_cur(steps: &mut Vec<Step>, prev: usize, merged: Vec<Param>) -> usize {
     steps[prev + 1].params = merged;
     steps.remove(prev);
     back_up(prev)
 }
+// verus-mirror:end pipeline_merge_into_cur
 
 /// A `z` conversion that remains once the `xy` part of the pair cancels.
+// verus-mirror:start pipeline_keep_z_only
 fn keep_z_only(steps: &mut Vec<Step>, prev: usize, z_in: String, z_out: String) -> usize {
     if z_in == z_out {
         return delete_pair(steps, prev);
@@ -1085,22 +1139,39 @@ fn keep_z_only(steps: &mut Vec<Step>, prev: usize, z_in: String, z_out: String) 
     ];
     merge_into_cur(steps, prev, merged)
 }
+// verus-mirror:end pipeline_keep_z_only
 
 /// Removes `prev` and `cur`. Returns the index to resume at, as PROJ does.
+// verus-mirror:start pipeline_delete_pair
 fn delete_pair(steps: &mut Vec<Step>, prev: usize) -> usize {
     steps.drain(prev..=prev + 1);
     back_up(prev)
 }
+// verus-mirror:end pipeline_delete_pair
 
+// verus-mirror:start pipeline_back_up
 fn back_up(position: usize) -> usize {
     position.saturating_sub(1).max(1)
 }
+// verus-mirror:end pipeline_back_up
 
+/// A step alone is written without `+proj=pipeline`, unless a flag of a pipeline step is on it.
+fn needs_pipeline(step: &Step) -> bool {
+    step.inverted
+        || step
+            .params
+            .iter()
+            .any(|param| param.keyed("omit_fwd") || param.keyed("omit_inv"))
+}
+
+// verus-mirror:start pipeline_one_param_only
 fn one_param_only(step: &Step) -> bool {
     step.params.len() == 1
 }
+// verus-mirror:end pipeline_one_param_only
 
 /// `set v_4=X` followed by `set v_4=X +omit_fwd` (io.cpp:9461-9473).
+// verus-mirror:start pipeline_epoch_then_omit_fwd
 fn epoch_then_omit_fwd(p: &Step, c: &Step) -> bool {
     p.params.len() == 1
         && c.params.len() == 2
@@ -1109,8 +1180,10 @@ fn epoch_then_omit_fwd(p: &Step, c: &Step) -> bool {
         && c.params[1].is("omit_fwd", "")
         && p.params[0].value == c.params[0].value
 }
+// verus-mirror:end pipeline_epoch_then_omit_fwd
 
 /// `set v_4=X +omit_inv` followed by `set v_4=X` (io.cpp:9475-9487).
+// verus-mirror:start pipeline_omit_inv_then_epoch
 fn omit_inv_then_epoch(p: &Step, c: &Step) -> bool {
     p.params.len() == 2
         && c.params.len() == 1
@@ -1119,15 +1192,21 @@ fn omit_inv_then_epoch(p: &Step, c: &Step) -> bool {
         && p.params[1].is("omit_inv", "")
         && p.params[0].value == c.params[0].value
 }
+// verus-mirror:end pipeline_omit_inv_then_epoch
 
+// verus-mirror:start pipeline_one_param_same_key
 fn one_param_same_key(p: &Step, c: &Step) -> bool {
     p.params.len() == 1 && c.params.len() == 1 && p.params[0].key == c.params[0].key
 }
+// verus-mirror:end pipeline_one_param_same_key
 
+// verus-mirror:start pipeline_is_order
 fn is_order(step: &Step, order: &str) -> bool {
     step.name == "axisswap" && step.params.len() == 1 && step.params[0].is("order", order)
 }
+// verus-mirror:end pipeline_is_order
 
+// verus-mirror:start pipeline_xy_pair_cancels
 fn xy_pair_cancels(p: &Step, c: &Step, in_key: &str, out_key: &str) -> bool {
     p.params.len() == 2
         && c.params.len() == 2
@@ -1138,7 +1217,9 @@ fn xy_pair_cancels(p: &Step, c: &Step, in_key: &str, out_key: &str) -> bool {
         && c.params[0].value == p.params[1].value
         && c.params[1].value == p.params[0].value
 }
+// verus-mirror:end pipeline_xy_pair_cancels
 
+// verus-mirror:start pipeline_xyz_pair_cancels
 fn xyz_pair_cancels(p: &Step, c: &Step) -> bool {
     p.params[0].keyed("xy_in")
         && c.params[0].keyed("xy_in")
@@ -1153,9 +1234,11 @@ fn xyz_pair_cancels(p: &Step, c: &Step) -> bool {
         && c.params[2].value == p.params[0].value
         && c.params[3].value == p.params[1].value
 }
+// verus-mirror:end pipeline_xyz_pair_cancels
 
 /// Sum of the translations of two three-parameter Helmert steps, with the
 /// sign of each step's inversion. `None` when a translation is missing.
+// verus-mirror:start pipeline_helmert_sum
 fn helmert_sum(p: &Step, c: &Step) -> Option<[f64; 3]> {
     let sign_p = if p.inverted { -1.0 } else { 1.0 };
     let sign_c = if c.inverted { -1.0 } else { 1.0 };
@@ -1167,6 +1250,7 @@ fn helmert_sum(p: &Step, c: &Step) -> Option<[f64; 3]> {
     }
     Some(sum)
 }
+// verus-mirror:end pipeline_helmert_sum
 
 fn value_of(step: &Step, key: &str) -> Option<f64> {
     step.params
@@ -1203,9 +1287,17 @@ fn rotations_cancel_same_direction(p: &Step, c: &Step) -> bool {
         if matches!(param.key.as_str(), "convention" | "t_epoch" | "t_obs") {
             param.value == other
         } else {
-            param.value.parse::<f64>().ok() == other.parse::<f64>().ok().map(|v| -v)
+            opposite(&param.value, other)
         }
     })
+}
+
+/// Two numbers that are each other's opposite. A list, such as `towgs84=1,2,3`, is not a number.
+fn opposite(left: &str, right: &str) -> bool {
+    match (left.parse::<f64>(), right.parse::<f64>()) {
+        (Ok(left), Ok(right)) => left == -right,
+        _ => false,
+    }
 }
 
 /// Two Helmert steps with opposite inversions cancel when the translations and
@@ -1220,9 +1312,7 @@ fn rotations_cancel_opposite_direction(p: &Step, c: &Step) -> bool {
             .unwrap_or("");
         match param.key.as_str() {
             "convention" => param.value != other,
-            "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => {
-                param.value.parse::<f64>().ok() == other.parse::<f64>().ok().map(|v| -v)
-            }
+            "rx" | "ry" | "rz" | "drx" | "dry" | "drz" => opposite(&param.value, other),
             _ => param.value == other,
         }
     })

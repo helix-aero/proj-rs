@@ -813,6 +813,8 @@ tests:
   in: 16.33 48.20
   out: |
     595710.3731286	5357598.4645652 0.0000000
+# PROJ writes -9985.16336453 for the first point: 60 cm apart on the ground, the two points are 19970 km
+# apart on its map, because it loses the sign of `u` at 90 degrees from the centre.
 - comment: Test omerc sensitivity with locations 90d from origin (#114)
   args: >
     +proj=latlong +ellps=WGS84 +to
@@ -821,7 +823,7 @@ tests:
     56.958381652832 72.8798
     56.9584 72.8798
   out: |
-    -9985.16336453	-227.67701050 0.00000000
+    9985.16323828	-227.67701050 0.00000000
     9985.16263662	-227.67701050 0.00000000
 - comment: Test omerc differences between poles (#190) - north pole
   args: >

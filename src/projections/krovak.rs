@@ -8,10 +8,10 @@
 
 #![allow(clippy::pedantic, reason = "formulae follow PROJ krovak.cpp")]
 
-use crate::angle::adjlon;
 use crate::engine::{classic_step, CreateError, Frame, Kernel, Params, TransformError};
 use crate::projmath::{auxlat_coeffs, auxlat_convert, AuxLat};
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use crate::Ellipsoid;
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 const BESSEL_A: f64 = 6_377_397.155;
 const BESSEL_ES: f64 = 0.006_674_372_230_614;
@@ -66,10 +66,6 @@ struct Krovak {
     e: f64,
     x0: f64,
     y0: f64,
-    shift: f64,
-    over: bool,
-    /// `a_bessel / a` of the caller's frame.
-    scale: f64,
     sin_ad: f64,
     cos_ad: f64,
     sin_s0: f64,
@@ -84,20 +80,18 @@ struct Krovak {
     cgb: [f64; 6],
 }
 
-impl Krovak {
-    fn relative(&self, lam: f64) -> f64 {
-        let lam = lam - self.shift;
-        if self.over {
-            lam
-        } else {
-            adjlon(lam)
-        }
+/// The angle of sine `sine`, beyond 90 degrees when `cosine` is negative.
+fn asin_side(sine: f64, cosine: f64) -> f64 {
+    let angle = sine.clamp(-1.0, 1.0).asin();
+    if cosine < 0.0 {
+        PI.copysign(angle) - angle
+    } else {
+        angle
     }
 }
 
 impl Kernel for Krovak {
     fn forward(&self, lam: f64, phi: f64) -> Result<(f64, f64), TransformError> {
-        let lam = self.relative(lam);
         let gfi = ((1.0 + self.e * phi.sin()) / (1.0 - self.e * phi.sin()))
             .powf(self.alpha * self.e / 2.0);
         let u = 2.0
@@ -107,7 +101,10 @@ impl Kernel for Krovak {
         if s.cos() < 1e-12 {
             return Ok((0.0, 0.0));
         }
-        let d = (u.cos() * deltav.sin() / s.cos()).asin();
+        let d = asin_side(
+            u.cos() * deltav.sin() / s.cos(),
+            self.cos_ad * u.cos() * deltav.cos() - self.sin_ad * u.sin(),
+        );
         let eps = self.n * d;
         let rho = self.rho_num / (s / 2.0 + FRAC_PI_4).tan().powf(self.n);
         let mut x = rho * eps.cos();
@@ -124,13 +121,10 @@ impl Kernel for Krovak {
             x = -x - 2.0 * self.x0 / BESSEL_A;
             y = -y - 2.0 * self.y0 / BESSEL_A;
         }
-        Ok((x * self.scale, y * self.scale))
+        Ok((x, y))
     }
 
     fn inverse(&self, mut x: f64, mut y: f64) -> Result<(f64, f64), TransformError> {
-        // `inv.cpp` scales by the original `ra`, captured before this setup
-        // replaces `a` with Bessel. The forward path multiplies by the new
-        // `a`. The kernel therefore sees different units in the two directions.
         if self.easting_northing {
             x = -x - 2.0 * self.x0 / BESSEL_A;
             y = -y - 2.0 * self.y0 / BESSEL_A;
@@ -152,7 +146,10 @@ impl Kernel for Krovak {
             2.0 * (((self.rho0 / rho).powf(self.inv_n) * self.tan_s0).atan() - FRAC_PI_4)
         };
         let u = (self.cos_ad * s.sin() - self.sin_ad * s.cos() * d.cos()).asin();
-        let deltav = (s.cos() * d.sin() / u.cos()).asin();
+        let deltav = asin_side(
+            s.cos() * d.sin() / u.cos(),
+            self.cos_ad * s.cos() * d.cos() + self.sin_ad * s.sin(),
+        );
         let lam = -deltav / self.alpha;
         let tan_chi = self.k_pow * (u / 2.0 + FRAC_PI_4).tan().powf(self.inv_alpha);
         let chi = 2.0 * tan_chi.atan() - FRAC_PI_2;
@@ -160,7 +157,7 @@ impl Kernel for Krovak {
         if !phi.is_finite() {
             return Err(TransformError::OutsideDomain);
         }
-        Ok((lam + self.shift, phi))
+        Ok((lam, phi))
     }
 }
 
@@ -220,8 +217,18 @@ pub(crate) fn build(
     let n = S0.sin();
     let tan_s0 = (S0 / 2.0 + FRAC_PI_4).tan();
     let rho0 = k0 * n0 / S0.tan();
+    // The cone is defined on Bessel 1841 whatever ellipsoid is written: both directions and the
+    // factors use it.
+    let bessel = Ellipsoid::try_from_a_es(BESSEL_A, BESSEL_ES).expect("Bessel 1841 is valid");
+    let placed = Frame {
+        lam0,
+        earth: bessel,
+        factor_es: bessel.es(),
+        factor_one_es: bessel.one_es(),
+        ..frame.clone()
+    };
     Ok(Some(classic_step(
-        frame,
+        &placed,
         Krovak {
             alpha,
             k,
@@ -232,9 +239,6 @@ pub(crate) fn build(
             e,
             x0: frame.x0,
             y0: frame.y0,
-            shift: lam0 - frame.lam0,
-            over: frame.over,
-            scale: BESSEL_A / frame.earth.a(),
             sin_ad: ad.sin(),
             cos_ad: ad.cos(),
             sin_s0: n,
@@ -247,3 +251,7 @@ pub(crate) fn build(
         },
     )))
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/proj_krovak.rs"]
+mod kani_proofs;

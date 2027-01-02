@@ -1,0 +1,6 @@
+file	item	ends	because
+src/bin/support/serve.rs	bin::serve::headers	outside	each turn reads a header line; the client ends them, or is silent for 10 s. A client that never stops is not cut off
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::query_written	outside	each turn takes a row of the answer of SQLite
+src/iso19111/factory.rs	iso19111::factory::layout_rows	outside	each turn takes a row of the answer of SQLite
+src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_images	outside	each turn reads an image of the file; the crate `tiff` refuses a file whose images go round
+src/projections/gridshift/geotiff/mod.rs	projections::gridshift::geotiff::load_lazy_images_written	outside	each turn reads an image of the file; the crate `tiff` refuses a file whose images go round

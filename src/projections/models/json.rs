@@ -5,7 +5,9 @@
 
 use std::collections::BTreeMap;
 
+// verus-mirror:start json_depth
 const MAX_DEPTH: usize = 64;
+// verus-mirror:end json_depth
 
 #[derive(Clone, Debug)]
 #[expect(
@@ -51,6 +53,7 @@ impl Value {
     }
 }
 
+// verus-mirror:start json_parse
 pub(super) fn parse(text: &str) -> Option<Value> {
     let mut parser = Parser {
         bytes: text.as_bytes(),
@@ -66,7 +69,9 @@ pub(super) fn parse(text: &str) -> Option<Value> {
     }
     Some(value)
 }
+// verus-mirror:end json_parse
 
+// verus-mirror:start json_parser
 struct Parser<'a> {
     bytes: &'a [u8],
     index: usize,
@@ -77,7 +82,7 @@ impl<'a> Parser<'a> {
         while self
             .bytes
             .get(self.index)
-            .is_some_and(u8::is_ascii_whitespace)
+            .is_some_and(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
         {
             self.index += 1;
         }
@@ -142,7 +147,10 @@ impl<'a> Parser<'a> {
                         b'r' => out.push('\r'),
                         b't' => out.push('\t'),
                         b'u' => {
-                            let hex = self.bytes.get(self.index..self.index + 4)?;
+                            let hex = self
+                                .bytes
+                                .get(self.index..self.index + 4)
+                                .filter(|digits| digits.iter().all(u8::is_ascii_hexdigit))?;
                             self.index += 4;
                             let text = std::str::from_utf8(hex).ok()?;
                             let code = u32::from_str_radix(text, 16).ok()?;
@@ -153,15 +161,14 @@ impl<'a> Parser<'a> {
                 }
                 0x20..=0x7e => out.push(char::from(byte)),
                 _ => {
-                    // Continue a UTF-8 sequence that started on this byte.
-                    self.index -= 1;
-                    let rest = std::str::from_utf8(self.bytes.get(self.index..)?).ok()?;
-                    let ch = rest.chars().next()?;
+                    let start = self.index - 1;
+                    let sequence = self.bytes.get(start..start + sequence_len(byte))?;
+                    let ch = std::str::from_utf8(sequence).ok()?.chars().next()?;
                     if ch == '"' || ch == '\\' || u32::from(ch) < 0x20 {
                         return None;
                     }
                     out.push(ch);
-                    self.index += ch.len_utf8();
+                    self.index = start + sequence.len();
                 }
             }
         }
@@ -255,6 +262,19 @@ impl<'a> Parser<'a> {
         }
     }
 }
+// verus-mirror:end json_parser
+
+/// The bytes of the UTF-8 sequence that `first` begins (RFC 3629, section 3).
+// verus-mirror:start json_sequence_len
+fn sequence_len(first: u8) -> usize {
+    match first {
+        0..=0x7f => 1,
+        0x80..=0xdf => 2,
+        0xe0..=0xef => 3,
+        _ => 4,
+    }
+}
+// verus-mirror:end json_sequence_len
 
 pub(super) fn arr<'a>(map: &'a BTreeMap<String, Value>, key: &str) -> Option<&'a [Value]> {
     map.get(key)?.as_array()

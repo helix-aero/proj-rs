@@ -1,0 +1,81 @@
+file	item	index	read	given	from
+src/iso19111/compound.rs	iso19111::compound::geog_to_vertical_intermediate	2	2	2	the query
+src/iso19111/compound.rs	iso19111::compound::vertical_pivot	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::collect_geodetic_crs	2	2	2	both callers ask `auth_name, code`
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::concatenated	15	9	9	`row` is of the operation; `step`, of the second query, is read up to its third and last column
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs	7	6	6	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_compound_crs_from_existing	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_conversion	5	5	48	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_coordinate_metadata	6	4	4	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_coordinate_operation_typed	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_coordinate_reference_system	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_coordinate_system	7	5	6	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_datum	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_datum_ensemble	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_derived_projected_crs_from_columns	9	9	9	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_ellipsoid	10	8	8	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_ellipsoid_from_existing	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_engineering_crs	6	6	6	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_engineering_datum	8	5	5	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_extent	5	5	5	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_prime_meridian	5	5	5	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_from_columns	10	9	9	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_projected_crs_from_existing	7	3	3	`row[2]` is of the first query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_unit_of_measure	3	3	3	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::create_vertical_crs	6	6	6	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::derived_projected_crs_from_definition	4	3	3	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::ensemble_members	2	2	2	both callers ask `member_auth_name, member_code`
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::geodetic_crs	13	9	9	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::geodetic_datum	18	12	12	`row` is of the first query; the second is read by `ensemble_members`
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::geographic_crs_from_name	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_authority_codes	1	1	1	every text of `ObjectType::sql` asks the code
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_celestial_body_list	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_crs_info_list	13	12	12	`SELECT *` of a union of 12 columns, which SQLite wants of one width
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_description_text	3	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_geoid_models	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_point_motion_operations_for	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::get_unit_list	8	7	7	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::grid_parameter	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::grid_transformation	25	22	34	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::helmert	58	46	46	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::identify_body_from_semi_major_axis	1	1	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::list_area_of_use_from_name	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::name_rows	5	5	6	the outer SELECT names 6 columns
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::official_name_from_alias	7	4	4	`row[3]` is of the query of four columns, `OBJECTS_OF_ALIAS` is read up to its third and last
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::official_rows	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::other_transformation	22	18	72	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::proj_method_operation	5	9	72	the line of `other_transformation`
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::projected_crs_from_definition	4	3	3	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::usages	6	6	6	the query
+src/iso19111/factory.rs	iso19111::factory::AuthorityFactory::vertical_datum	15	8	8	`row` is of the first query; the second is read by `ensemble_members`
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::alias_from_official_name	2	2	2	both queries give `auth_name, code`
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::aliases	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::authorities	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::authority_and_version	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::database_structure	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::ellipsoid_bodies_named	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::ensemble_by_name	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::geodetic_datum_by_folded_name	8	6	6	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::geodetic_datum_equivalent	9	3	3	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::get_aliases	3	2	2	`row[1]` is of the first query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::has_single_esri_name	1	1	1	`COUNT(*)`
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::is_stripped_embedded_image	1	1	1	`count(*)`
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::look_for_grid_uncached	10	9	9	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::metadata	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::non_deprecated_codes	5	3	3	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::object_name	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::official_from_alias	7	4	4	three columns of `OBJECTS_OF_ALIAS`, then four of the union
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::proj_grid_alternative	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::single_epsg_geodetic_datum	2	2	2	`row[1]` is of the second query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::single_esri_projected_code	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::versioned_authorities_from_name	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::DatabaseContext::versioned_authority	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::candidate_authorities	1	1	1	the query
+src/iso19111/factory.rs	iso19111::factory::crs_codes_intermediate_operations	24	20	20	16 columns, then 4 in both branches
+src/iso19111/factory.rs	iso19111::factory::crs_with_same_datum	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::datum_based_intermediate_operations	10	11	11	the situation, then 10 columns
+src/iso19111/factory.rs	iso19111::factory::geoid_model_operations	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::grid_name_operations	2	2	2	the query
+src/iso19111/factory.rs	iso19111::factory::operations_between	22	16	16	the query
+src/iso19111/factory.rs	iso19111::factory::superseded_by_listed	5	5	5	the query
+src/iso19111/proj_grid_substitution.rs	iso19111::factory::DatabaseContext::proj_grid_alternative_format	3	3	3	the query

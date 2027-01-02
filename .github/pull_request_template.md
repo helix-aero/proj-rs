@@ -4,7 +4,7 @@
 
 ## Behavior against PROJ 9.9.1
 
-<!-- What PROJ does, observable behavior and failures included. Where the expected values come from (sources, tests, CLI yaml). -->
+<!-- What PROJ does, observable behavior and failures included. Where the expected values come from (sources, tests, CLI yaml, or an independent computation where PROJ is wrong). -->
 
 ## Cases closed and reopened
 
@@ -12,7 +12,7 @@
 
 ## Deviations
 
-<!-- Deliberate differences from PROJ and quirks kept, each with its reason. "None" if none. -->
+<!-- Deliberate differences from PROJ, each with its proof, and quirks kept. "None" if none. -->
 
 ## Commands run
 

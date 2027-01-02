@@ -434,7 +434,8 @@ impl BoundingBox {
         }
     }
 
-    /// `GeographicBoundingBox::intersects`, with the antimeridian rules of PROJ.
+    /// `GeographicBoundingBox::intersects`, with the antimeridian rules of PROJ. Boxes that only
+    /// touch along a meridian do not intersect, the antimeridian included.
     #[must_use]
     pub fn intersects(&self, other: &Self) -> bool {
         let (w, e) = (self.west, self.east);
@@ -442,17 +443,17 @@ impl BoundingBox {
         if self.north < other.south || self.south > other.north {
             return false;
         }
-        if w == -180.0 && e == 180.0 && ow > oe {
+        if w == -180.0 && e == 180.0 && other.crosses_antimeridian() {
             return true;
         }
-        if ow == -180.0 && oe == 180.0 && w > e {
+        if ow == -180.0 && oe == 180.0 && self.crosses_antimeridian() {
             return true;
         }
         if w <= e {
             if ow <= oe {
                 return w.max(ow) < e.min(oe);
             }
-            if ow > 180.0 || oe < -180.0 {
+            if ow.is_nan() || oe.is_nan() || ow > 180.0 || oe < -180.0 {
                 return false;
             }
             let east_part = Self {
@@ -470,7 +471,11 @@ impl BoundingBox {
         if ow <= oe {
             return other.intersects(self);
         }
-        true
+        w.max(ow) < 180.0 || e.min(oe) > -180.0 || w.min(ow) < e.max(oe)
+    }
+
+    fn crosses_antimeridian(&self) -> bool {
+        self.west > self.east && (self.west < 180.0 || self.east > -180.0)
     }
 
     /// `getPseudoArea`: the integral of cos(latitude) over the box, with longitudes in degrees.
@@ -486,8 +491,15 @@ impl BoundingBox {
     /// `GeographicBoundingBox::intersection` (metadata.cpp:423-493), with the antimeridian rules
     /// of PROJ: a box that crosses the antimeridian is split and its larger part is kept. `None`
     /// when the boxes are disjoint, or when their longitudes overlap by no positive width.
+    ///
+    /// Boxes that only touch give a line or a point, widened as [`Self::create`] does.
     #[must_use]
     pub fn intersection(&self, other: &Self) -> Option<Self> {
+        let common = self.overlap(other)?;
+        Self::create(common.west, common.south, common.east, common.north).ok()
+    }
+
+    fn overlap(&self, other: &Self) -> Option<Self> {
         let (w, e, s, n) = (self.west, self.east, self.south, self.north);
         let (ow, oe, os, on) = (other.west, other.east, other.south, other.north);
 
@@ -497,12 +509,12 @@ impl BoundingBox {
         }
 
         // Check world coverage of this box, and the other box overlapping the antimeridian
-        if w == -180.0 && e == 180.0 && ow > oe {
+        if w == -180.0 && e == 180.0 && other.crosses_antimeridian() {
             return Some(Self::new(ow, s.max(os), oe, n.min(on)));
         }
 
         // Check world coverage of the other box, and this box overlapping the antimeridian
-        if ow == -180.0 && oe == 180.0 && w > e {
+        if ow == -180.0 && oe == 180.0 && self.crosses_antimeridian() {
             return Some(Self::new(w, s.max(os), e, n.min(on)));
         }
 
@@ -515,13 +527,13 @@ impl BoundingBox {
             }
 
             // Bail out on longitudes not in [-180,180]
-            if ow > 180.0 || oe < -180.0 {
+            if ow.is_nan() || oe.is_nan() || ow > 180.0 || oe < -180.0 {
                 return None;
             }
 
             // Return the larger of the two parts of the multipolygon
-            let inter1 = self.intersection(&Self::new(ow, os, 180.0, on));
-            let inter2 = self.intersection(&Self::new(-180.0, os, oe, on));
+            let inter1 = self.overlap(&Self::new(ow, os, 180.0, on));
+            let inter2 = self.overlap(&Self::new(-180.0, os, oe, on));
             return match (inter1, inter2) {
                 (None, inter2) => inter2,
                 (inter1, None) => inter1,
@@ -537,9 +549,14 @@ impl BoundingBox {
 
         // This box crosses the antimeridian
         if ow <= oe {
-            return other.intersection(self);
+            return other.overlap(self);
         }
-        Some(Self::new(w.max(ow), s.max(os), e.min(oe), n.min(on)))
+        let (res_w, res_e) = (w.max(ow), e.min(oe));
+        if res_w < 180.0 || res_e > -180.0 {
+            return Some(Self::new(res_w, s.max(os), res_e, n.min(on)));
+        }
+        let (res_w, res_e) = (w.min(ow), e.max(oe));
+        (res_w < res_e).then(|| Self::new(res_w, s.max(os), res_e, n.min(on)))
     }
 
     /// `Extent::intersection` of two single boxes (metadata.cpp:889-910): a box that contains the
@@ -724,10 +741,12 @@ pub enum UnitKind {
     Unknown,
 }
 
-/// `UnitOfMeasure::operator==`: units are the same when they have the same name.
+/// Units are the same when they have the same name and the same length, to 1e-10: texts write a
+/// factor with 12 to 17 digits. `UnitOfMeasure::operator==` of PROJ compares the names alone.
 impl PartialEq for UnitOfMeasure {
     fn eq(&self, other: &Self) -> bool {
-        self.name == other.name
+        let scale = self.factor.abs().max(other.factor.abs());
+        self.name == other.name && (self.factor - other.factor).abs() <= 1e-10 * scale
     }
 }
 
@@ -2440,6 +2459,31 @@ impl OperationMethod {
         &self.code
     }
 
+    /// The authority code, or without one the EPSG code of the method of that name, as
+    /// `OperationMethod::getEPSGCode`. Empty for a method that is not in the maps.
+    pub(crate) fn epsg_text(&self) -> &str {
+        if self.code.is_empty() {
+            super::parammap::method_code_by_name(&self.name)
+        } else {
+            &self.code
+        }
+    }
+
+    /// `OperationMethod::getEPSGCode`: the EPSG identifier, or the code of the name, or 0.
+    pub(crate) fn epsg_number(&self) -> i32 {
+        let identified = if self.code_space == "EPSG" {
+            self.code.parse().unwrap_or(0)
+        } else {
+            0
+        };
+        if identified != 0 {
+            return identified;
+        }
+        super::parammap::method_code_by_name(&self.name)
+            .parse()
+            .unwrap_or(0)
+    }
+
     /// The one identifier, when a code is set.
     #[must_use]
     pub fn identifiers(&self) -> Vec<Identifier> {
@@ -4001,7 +4045,87 @@ pub struct CompoundCRS {
     pub(crate) components: Vec<Crs>,
 }
 
+/// The message of `CompoundCRS::create` for parts that [`may_be_joined`] refuses.
+pub(crate) const NOT_ALLOWED_PARTS: &str = "components of the compound CRS do not belong to one of the allowed combinations of http://docs.opengeospatial.org/as/18-005r5/18-005r5.html#34";
+
+/// What a CRS is as a part of a compound CRS.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PartKind {
+    Horizontal,
+    Geodetic,
+    Engineering,
+    Vertical,
+    Temporal,
+    Parametric,
+    Compound,
+}
+
+/// The kind of the CRS and the number of its axes. A bound CRS counts as its source.
+fn part_kind(crs: &Crs) -> (PartKind, usize) {
+    let crs = match crs {
+        Crs::Bound(bound) => bound.source_crs(),
+        other => other,
+    };
+    match crs {
+        Crs::Geographic(geographic) => (
+            PartKind::Horizontal,
+            geographic.coordinate_system.axes.len(),
+        ),
+        Crs::Projected(projected) => (PartKind::Horizontal, projected.coordinate_system.axes.len()),
+        Crs::DerivedProjected(derived) => {
+            (PartKind::Horizontal, derived.coordinate_system.axes().len())
+        }
+        Crs::Engineering(engineering) => (
+            PartKind::Engineering,
+            engineering.coordinate_system.axes().len(),
+        ),
+        Crs::Derived(derived) => {
+            let axes = derived.coordinate_system.axes().len();
+            let kind = match derived.base_crs() {
+                Crs::Geographic(_) => PartKind::Horizontal,
+                Crs::Engineering(_) => PartKind::Engineering,
+                Crs::Vertical(_) => PartKind::Vertical,
+                Crs::Temporal(_) => PartKind::Temporal,
+                Crs::Parametric(_) => PartKind::Parametric,
+                _ => PartKind::Geodetic,
+            };
+            (kind, axes)
+        }
+        Crs::Vertical(_) => (PartKind::Vertical, 1),
+        Crs::Temporal(_) => (PartKind::Temporal, 1),
+        Crs::Parametric(_) => (PartKind::Parametric, 1),
+        Crs::Geodetic(_) | Crs::Bound(_) => (PartKind::Geodetic, 3),
+        Crs::Compound(_) => (PartKind::Compound, 3),
+    }
+}
+
+/// `CompoundCRS::create` (`crs.cpp`), after ISO 19111, 9.4: whether `second` may follow `first`.
+pub(crate) fn may_be_joined(first: &Crs, second: &Crs) -> bool {
+    let (first, axes) = part_kind(first);
+    let (second, second_axes) = part_kind(second);
+    let is_height =
+        second == PartKind::Vertical || (second == PartKind::Engineering && second_axes == 1);
+    let is_spatial = matches!(
+        first,
+        PartKind::Horizontal | PartKind::Geodetic | PartKind::Engineering | PartKind::Vertical
+    );
+    (first == PartKind::Horizontal && axes == 2 && is_height)
+        || (first == PartKind::Engineering && axes <= 2 && second == PartKind::Vertical)
+        || (is_spatial && matches!(second, PartKind::Temporal | PartKind::Parametric))
+}
+
 impl CompoundCRS {
+    /// [`Self::create`] for the parts that a text names: the first two have to be one of the
+    /// combinations of ISO 19111.
+    pub(crate) fn of_text(name: &str, components: Vec<Crs>) -> Result<Self, FactoryError> {
+        if let [first, second, ..] = components.as_slice() {
+            if !may_be_joined(first, second) {
+                return Err(FactoryError::Invalid(NOT_ALLOWED_PARTS.to_owned()));
+            }
+        }
+        Self::create(name, components)
+    }
+
     /// Build a compound CRS. An empty name becomes the component names joined
     /// with ` + `.
     ///
@@ -4449,6 +4573,7 @@ impl Crs {
             Self::Vertical(crs) => crs.datum(),
             Self::Compound(crs) => crs.components().iter().find_map(Self::vertical_frame),
             Self::Bound(crs) => crs.source_crs().vertical_frame(),
+            Self::Derived(crs) => crs.base_crs().vertical_frame(),
             _ => None,
         }
     }
@@ -4605,6 +4730,10 @@ pub(crate) fn ensemble_name_as_datum(name: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+#[cfg(kani)]
+#[path = "../../formal/kani/bounding_box.rs"]
+mod kani_proofs;
 
 #[cfg(test)]
 mod next_after_tests {

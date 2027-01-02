@@ -1,0 +1,84 @@
+file	item	theorem	says
+src/projections/adams.rs	aacos	ProjModel.Gen.projections.adams.pb_aacos	over the reals: the arc cosine, flagged as an error exactly when |v| > 1.00000000000001
+src/projections/adams.rs	aasin	ProjModel.Gen.projections.adams.pb_aasin	over the reals: the arc sine, flagged as an error exactly when |v| > 1.00000000000001
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_ws1_neg_lam	adams_ws1: the opposite longitude gives the opposite x and the same y, or the same refusal
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_ws1_neg_phi	adams_ws1: the opposite latitude gives the opposite y and the same x, or the same refusal
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_ws2_neg_lam	adams_ws2: the opposite longitude gives the opposite x and the same y, or the same refusal
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_ws2_neg_phi	adams_ws2: the opposite latitude gives the opposite y and the same x, or the same refusal
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_hemi_neg_lam	adams_hemi: symmetry in longitude
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_hemi_neg_phi	adams_hemi: symmetry in latitude, |phi| <= pi/2
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_pole	adams_ws1 and ws2: every longitude >= 0 gives the same point at the pole
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_refused_iff	adams_ws1 and ws2 refuse exactly when |tan(phi/2)| > 1.00000000000001
+src/projections/adams.rs	Adams::forward	ProjModel.Gen.projections.adams.Adams.pb_never_refused	adams_ws1 and ws2 answer for every longitude and every |phi| <= pi/2
+src/projections/adams.rs	Adams::inverse,ws2_inverse	ProjModel.Gen.projections.adams.Adams.pb_ws2_inverse_range	an answer of the adams_ws2 inverse has |lam| <= pi and |phi| <= pi/2
+src/projections/peirce.rs	aacos	ProjModel.Gen.projections.peirce.pb_aacos	over the reals: the arc cosine, flagged as an error exactly when |v| > 1.00000000000001
+src/projections/peirce.rs	aasin	ProjModel.Gen.projections.peirce.pb_aasin	over the reals: the arc sine, flagged as an error exactly when |v| > 1.00000000000001
+src/projections/peirce.rs	conformal	ProjModel.Gen.projections.peirce.pb_quarter_turn	a quarter turn of longitude is a quarter turn of the map, for the same latitude
+src/projections/peirce.rs	conformal	ProjModel.Gen.projections.peirce.pb_conformal_neg_lam	symmetry in longitude
+src/projections/peirce.rs	conformal	ProjModel.Gen.projections.peirce.pb_conformal_neg_phi	the southern hemisphere is drawn over the northern one: phi and -phi give the same raw point
+src/projections/peirce.rs	conformal	ProjModel.Gen.projections.peirce.pb_conformal_pole	the pole is the origin for every longitude, without error
+src/projections/peirce.rs	PeirceQ::forward	ProjModel.Gen.projections.peirce.PeirceQ.pb_refused_iff	refused exactly for shape north with phi < -1e-9 and shape south with phi > -1e-9
+src/projections/peirce.rs	PeirceQ::forward	ProjModel.Gen.projections.peirce.PeirceQ.pb_north_quarter_turn	shape north: a quarter turn of longitude is a quarter turn of the map
+src/projections/peirce.rs	diamond_start	ProjModel.Gen.projections.peirce.pb_diamond_start	the exact answer (the pole) is given only at the origin; elsewhere the start is a longitude and latitude in range
+src/projections/peirce.rs	square_start	ProjModel.Gen.projections.peirce.pb_square_start	|x| <= 5: the exact answer (the pole) is given only at the origin; elsewhere the start is a longitude and latitude in range
+src/projections/peirce.rs	PeirceQ::inverse	ProjModel.Gen.projections.peirce.PeirceQ.pb_inverse_ok	an answer has |lam| <= pi, |phi| <= pi/2, and forward sends it within 1e-10 of (x, y) (shape square: |x| <= 5)
+src/projections/ob_tran.rs	pole	ProjModel.Gen.projections.ob_tran.pb_pole_two_points	pole given by two points (no o_alpha, no o_lat_p): it is a quarter turn from both (null scalar products)
+src/projections/ob_tran.rs	pole	ProjModel.Gen.projections.ob_tran.pb_pole_azimuth	pole given by a centre and o_alpha: a quarter turn from the centre, in the direction the azimuth asks; azimuths under the 1e-50 threshold excluded
+src/projections/models/horner.rs	single_real_eval	ProjModel.Gen.projections.models.horner.pb_single_real_eval	order <= 10000: the plain sum of c_i x^i, on a table that holds the order
+src/projections/models/horner.rs	double_real_eval	ProjModel.Gen.projections.models.horner.pb_double_real_eval	order <= 1000: the two triangular sums row by row, every index inside its table
+src/projections/models/horner.rs	single_real_eval,double_real_eval	ProjModel.Gen.projections.models.horner.pb_secant	1 <= order <= 1000: polynomial = constant + e * single + n * double, so the linear system the iterative inverse solves is the equation of the polynomial
+src/projections/rouss.rs	Mdist::forward	ProjModel.Gen.projections.rouss.Mdist.pb_forward_eq	closed form of the meridian arc series, table of n + 1 <= 1001 entries
+src/projections/rouss.rs	Mdist::forward	ProjModel.Gen.projections.rouss.Mdist.pb_forward_neg	the arc is an odd function of the latitude, for any table
+src/projections/rouss.rs	Mdist::forward	ProjModel.Gen.projections.rouss.Mdist.pb_forward_add_pi	half a turn adds pi * E, for any table
+src/projections/rouss.rs	Mdist::forward	ProjModel.Gen.projections.rouss.Mdist.pb_forward_pole	0 at the equator and pi/2 * E at the pole, for any table
+src/projections/rouss.rs	Mdist::new,Mdist::forward	ProjModel.Gen.projections.rouss.Mdist.pb_sphere	null eccentricity: the arc is the latitude
+src/projections/affine.rs	inverse_coeffs,apply_forward,apply_reverse	ProjModel.Gen.projections.affine.pb_reverse_forward	when inverse_coeffs gives a matrix, reverse undoes forward on the four coordinates
+src/projections/affine.rs	inverse_coeffs,apply_forward,apply_reverse	ProjModel.Gen.projections.affine.pb_forward_reverse	when inverse_coeffs gives a matrix, forward undoes reverse on the four coordinates
+src/projections/affine.rs	inverse_coeffs	ProjModel.Gen.projections.affine.pb_inverse_inverse	the inverse of the inverse is the matrix itself, when the first exists
+src/projections/qsc.rs	equat_theta	ProjModel.Gen.projections.qsc.pb_equat_theta	phi >= 1e-10: |theta| <= pi/4 and (x, y) is phi in the direction theta plus the quarter turns of the area
+src/projections/interrupt.rs	covers	ProjModel.Gen.projections.interrupt.pb_covers_iff	the bounds, each widened by 1e-10
+src/projections/interrupt.rs	seam	ProjModel.Gen.projections.interrupt.pb_seam_close	for a map K-Lipschitz in longitude within 1e-10 of the seam, the two sides match within K * 1e-10
+src/projections/interrupt.rs	seam	ProjModel.Gen.projections.interrupt.pb_seam_linear	for a map linear in longitude the seam is exact
+src/projections/interrupt.rs	IghO::new	ProjModel.Gen.projections.interrupt.IghO.pb_new	twelve lobes, each with its central meridian at its own longitude; dy0 north or south for the Mollweide ones, nothing for the others
+src/projections/interrupt.rs	IghO::forward,IghO::inverse	ProjModel.Gen.projections.interrupt.IghO.pb_round_trip_low	igh_o, |phi| <= 40d44'11.8" - 1e-9, |lam| <= 180 degrees: the inverse gives back the point exactly
+src/projections/tmerczoned.rs	Zoned::longitude	ProjModel.Gen.projections.tmerczoned.Zoned.pb_longitude	undoes the shift to the central meridian of the zone, lam - (zone - 0.5) * width
+src/projections/tmerczoned.rs	Zoned::inverse_in	ProjModel.Gen.projections.tmerczoned.Zoned.pb_inverse_in_shift	the same easting read k zones further answers the same latitude, k zone widths further
+src/projections/polyhedral.rs	length	ProjModel.Gen.projections.polyhedral.pb_length	square root of the scalar product of the vector with itself
+src/projections/polyhedral.rs	length,scale	ProjModel.Gen.projections.polyhedral.pb_length_scale	scaling by k multiplies the length by |k|
+src/projections/polyhedral.rs	dot,add,scale	ProjModel.Gen.projections.polyhedral.pb_dot_linear	the scalar product is linear
+src/projections/polyhedral.rs	add,sub	ProjModel.Gen.projections.polyhedral.pb_sub_add	sub undoes add, and add undoes sub, on three coordinates
+src/projections/polyhedral.rs	conway	ProjModel.Gen.projections.polyhedral.pb_conway_dual	the dual solid has the same triangles with their corners in the opposite order
+src/projections/airocean.rs	mat_mul,apply	ProjModel.Gen.projections.airocean.pb_mat_mul	applying the product is applying one after the other, when the last row of the right one is 0 0 0 1
+src/projections/airocean.rs	in_face	ProjModel.Gen.projections.airocean.pb_in_face_scale	a point and its image by a scaling k > 0 are in the same faces
+src/projections/airocean.rs	in_face	ProjModel.Gen.projections.airocean.pb_in_face_corners	a face with a determinant <= 0 holds its three corners
+src/projections/som.rs	seraz0	ProjModel.Gen.projections.som.pb_seraz0_add	the series accumulate: starting from s adds s to the terms started from zero
+src/projections/som.rs	seraz0	ProjModel.Gen.projections.som.pb_seraz0_mult	the terms are proportional to the weight
+src/projections/som.rs	seraz0	ProjModel.Gen.projections.som.pb_seraz0_neg	even in the longitude, whatever the series already hold
+src/projections/som.rs	Som::forward	ProjModel.Gen.projections.som.Som.pb_forward_clamp	a latitude past a pole is projected as the pole
+src/projections/som.rs	Som::inverse	ProjModel.Gen.projections.som.Som.pb_inverse_checked	an answer is a point that forward, or its last stage place at this latitude, sends within 1e-5 (unit ellipsoid) of (x, y)
+src/projections/spilhaus.rs	conformal_lat,conformal_lat_inverse	ProjModel.Gen.projections.spilhaus.pb_conformal_lat_sphere	null eccentricity: the latitude itself, both ways
+src/projections/spilhaus.rs	conformal_lat	ProjModel.Gen.projections.spilhaus.pb_conformal_lat_neg	odd in the latitude
+src/projections/spilhaus.rs	conformal_lat	ProjModel.Gen.projections.spilhaus.pb_conformal_lat_range	e <> 0: strictly between -pi/2 and pi/2
+src/projections/spilhaus.rs	adams_ws2_forward	ProjModel.Gen.projections.spilhaus.pb_adams_refused_iff	refused exactly when |tan(phi/2)| > 1.00000000000001
+src/projections/spilhaus.rs	adams_ws2_forward	ProjModel.Gen.projections.spilhaus.pb_adams_neg_lam	symmetry in longitude
+src/projections/interrupted.rs	layout	ProjModel.Gen.projections.interrupted.pb_layout	accepted sizes have a sum other than 0; gore i takes 2 pi s_i / total after the gores to its west, its centre is its middle, the last border is pi + 1. Negative sizes are not refused
+src/projections/hourglass.rs	Hourglass::forward	ProjModel.Gen.projections.hourglass.Hourglass.pb_forward_neg_lam	symmetry in longitude
+src/projections/hourglass.rs	Hourglass::forward	ProjModel.Gen.projections.hourglass.Hourglass.pb_forward_neg_phi	sphere, phi <> 0: symmetry in latitude
+src/projections/hourglass.rs	Hourglass::forward	ProjModel.Gen.projections.hourglass.Hourglass.pb_forward_equator	sphere, n > 0: the whole equator is the origin
+src/projections/hourglass.rs	Hourglass::inverse	ProjModel.Gen.projections.hourglass.Hourglass.pb_inverse_range	an answer has |phi| <= pi/2 on a sphere, and |lam| <= (2k - 1) pi + 1e-7 with +outinvalid=k, k >= 1
+src/projections/hourglass.rs	positive_param	ProjModel.Gen.projections.hourglass.pb_positive_param	an accepted value is > 0
+src/geodesic.rs	ang_round	ProjModel.Gen.geodesic.pb_ang_round	over the reals the rounding of small angles is the identity
+src/geodesic.rs	GeodesicLine::genposition	ProjModel.Gen.geodesic.GeodesicLine.pb_genposition_end	a position does not depend on the end (a13, s13) stored in the line
+src/geodesic.rs	GeodesicLine::set_distance	ProjModel.Gen.geodesic.GeodesicLine.pb_set_distance	stores the distance and the arc genposition gives for it, and changes nothing else in the line
+src/geodesic.rs	GeodesicLine::set_arc	ProjModel.Gen.geodesic.GeodesicLine.pb_set_arc	stores the arc, and the distance genposition gives when the line can compute one; changes nothing else in the line
+src/geodesic.rs	GeodesicLine::set_distance,GeodesicLine::set_arc	ProjModel.Gen.geodesic.GeodesicLine.pb_set_last	set_distance after set_distance or set_arc is set_distance alone: the first end is forgotten
+src/geodesic.rs	GeodesicLine::gen_set_distance	ProjModel.Gen.geodesic.GeodesicLine.pb_gen_set_distance	set_arc when the arc flag is up, set_distance otherwise, whatever the other flags
+src/geodesic.rs	Geodesic::inverse_line	ProjModel.Gen.geodesic.Geodesic.pb_inverse_line_arc	the line ends at the arc inverse_solution found, whatever the capabilities
+src/projections/calcofi.rs	mercator	ProjModel.Gen.projections.calcofi.pb_mercator_neg	on a sphere the Mercator ordinate is odd in the latitude
+src/projections/datum_ops.rs	rotation_matrix,matvec	ProjModel.Gen.engine.datum_ops.pb_matvec_exact	+exact: the product by the matrix keeps the scalar product of two vectors, for every angle and both conventions
+src/projections/interrupted.rs	layout	ProjModel.Gen.projections.interrupted.pb_layout_order	sizes all > 0: the gores follow one another from west to east, each centre strictly between the border before it and its own
+src/projections/interrupted.rs	Interrupted::forward,Interrupted::inverse	ProjModel.Gen.projections.interrupted.Interrupted.pb_round_trip	ra * a = 1, a base projection that comes back at this point, the same gore found on the ground and on the map, longitude between its borders: the point comes back exactly
+src/projections/healpix.rs	pnpoly	ProjModel.Gen.projections.healpix.pb_pnpoly_band	a point at an ordinate the outline crosses once to its east, along a vertical edge, is inside
+src/projections/healpix.rs	in_image,pnpoly	ProjModel.Gen.projections.healpix.pb_in_image_band	|x| <= pi and |y| < pi/4 is in the image of healpix, and of rhealpix for all polar squares
+src/geodesic.rs	Geodesic::c3f	ProjModel.Gen.geodesic.Geodesic.pb_c3f	for a 15 entry c3x and a 6 entry output: entry l in 1..5 is eps^l times the polynomial of degree 5 - l read in c3x in order, entry 0 kept
+src/geodesic.rs	Geodesic::c4f	ProjModel.Gen.geodesic.Geodesic.pb_c4f	for a 21 entry c4x and a 6 entry output: entry l in 0..5 is eps^l times the polynomial of degree 5 - l read in c4x in order

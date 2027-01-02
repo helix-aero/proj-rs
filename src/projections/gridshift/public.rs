@@ -399,6 +399,7 @@ impl<'a> Grid<'a> {
     /// the last pixel, and when the tile holding it cannot be read. The null
     /// grid returns zero for any index.
     #[must_use]
+    // verus-mirror:start public_value_at
     pub fn value_at(&self, x: usize, y: usize, sample: usize) -> Option<f32> {
         let Some(node) = self.node() else {
             return Some(0.0);
@@ -407,6 +408,7 @@ impl<'a> Grid<'a> {
         let y = i32::try_from(y).ok()?;
         read_samples(|| node.value(sample, x, y))
     }
+    // verus-mirror:end public_value_at
 
     /// Fill `out` with the samples of a block of pixels, in the order row by
     /// row, then column, then sample. `out` must hold at least
@@ -415,6 +417,7 @@ impl<'a> Grid<'a> {
     /// `None` when the block or a sample index is out of range, or when `out`
     /// is too short.
     #[must_use]
+    // verus-mirror:start public_values_at
     pub fn values_at(
         &self,
         x_start: usize,
@@ -433,6 +436,9 @@ impl<'a> Grid<'a> {
             return Some(Nodata::Absent);
         };
         let mut nodata = Nodata::Absent;
+        if needed == 0 {
+            return Some(nodata);
+        }
         let mut index = 0;
         for dy in 0..y_count {
             for dx in 0..x_count {
@@ -448,6 +454,7 @@ impl<'a> Grid<'a> {
         }
         Some(nodata)
     }
+    // verus-mirror:end public_values_at
 
     /// The longitude and latitude shift of a pixel, in radians, with the
     /// plain convention. See [`Self::horizontal_value_at`].

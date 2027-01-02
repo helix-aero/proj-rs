@@ -200,10 +200,11 @@ fn derived_wkt_refusal(kind: DerivedKind) -> &'static str {
 
 /// A unit change or a height/depth reversal only: WKT1 writes the derived vertical CRS
 /// as a plain vertical CRS.
+// verus-mirror:start wkt_niche_simple_vertical_derivation
 fn simple_vertical_derivation(crs: &DerivedCRS) -> bool {
     let mut current = crs;
     loop {
-        let code = current.conversion.method.code.as_str();
+        let code = current.conversion.method.epsg_text();
         if !matches!(code, "1069" | "1104" | "1068") {
             return false;
         }
@@ -213,12 +214,15 @@ fn simple_vertical_derivation(crs: &DerivedCRS) -> bool {
         }
     }
 }
+// verus-mirror:end wkt_niche_simple_vertical_derivation
 
 fn vertical_view(crs: &DerivedCRS) -> VerticalCRS {
+    // verus-mirror:start wkt_niche_vertical_view
     let mut innermost = crs.base_crs();
     while let Crs::Derived(next) = innermost {
         innermost = next.base_crs();
     }
+    // verus-mirror:end wkt_niche_vertical_view
     let (datum, ensemble) = match innermost {
         Crs::Vertical(base) => (base.datum.clone(), base.ensemble.clone()),
         _ => (None, None),

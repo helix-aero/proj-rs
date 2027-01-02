@@ -14,6 +14,7 @@
 use std::sync::OnceLock;
 
 use crate::engine::{Coord, Operation, TransformError};
+use crate::height_axis::HeightAxis;
 use crate::iso19111::{
     facade_candidates, must_axis_order_be_switched, same_datum_noop, set_step_years, with_epochs,
     AlternativeError, Alternatives, Axis, CoordinateOperation, CoordinateSystem, Crs,
@@ -39,6 +40,7 @@ enum Lead {
 struct Side {
     lead: Lead,
     geographic: bool,
+    height: HeightAxis,
 }
 
 impl Side {
@@ -46,6 +48,7 @@ impl Side {
     const VERTICAL: Self = Self {
         lead: Lead::LonOrEasting,
         geographic: false,
+        height: HeightAxis::Up,
     };
 
     fn of(crs: &Crs) -> Self {
@@ -57,23 +60,31 @@ impl Side {
         Self {
             lead,
             geographic: is_geographic(crs),
+            height: HeightAxis::Up,
         }
     }
 
+    fn with_height(self, height: HeightAxis) -> Self {
+        Self { height, ..self }
+    }
+
     /// The coordinate with its first two axes in pipeline order: latitude or northing
-    /// first when this side writes that axis first. The swap is its own inverse, so one
-    /// function serves both directions.
+    /// first when this side writes that axis first, and its third axis up. The change is its own
+    /// inverse, so one function serves both directions.
+    // verus-mirror:start iso_in_pipeline_order
     fn in_pipeline_order(self, coord: Coord) -> Coord {
+        let z = self.height.apply(coord.z);
         match self.lead {
             Lead::LatOrNorthing => Coord {
                 x: coord.y,
                 y: coord.x,
-                z: coord.z,
+                z,
                 t: coord.t,
             },
-            Lead::LonOrEasting => coord,
+            Lead::LonOrEasting => Coord { z, ..coord },
         }
     }
+    // verus-mirror:end iso_in_pipeline_order
 }
 
 /// What a pair transforms with: one operation, or the candidates `proj_trans` chooses from point
@@ -156,7 +167,27 @@ struct Reported {
 /// `over` is set on every candidate, as `crs_to_crs.cpp:671` and `:743` set `op.pj->over`:
 /// each projection of the candidate's pipeline then keeps its longitudes
 /// (`Operation::create_over`).
+///
+/// A third axis down (`+axis=end`), which the CRS of a PROJ string does not keep, is read here and
+/// kept on its side of the pair.
 pub(crate) fn iso_pipeline_at(
+    from: &str,
+    to: &str,
+    over: ForceOver,
+    request: &FacadeRequest,
+) -> Option<IsoPipeline> {
+    let (source_height, from) = HeightAxis::split(from);
+    let (target_height, to) = HeightAxis::split(to);
+    let pipeline = upward_pipeline_at(&from, &to, over, request)?;
+    Some(IsoPipeline {
+        source: pipeline.source.with_height(source_height),
+        target: pipeline.target.with_height(target_height),
+        ..pipeline
+    })
+}
+
+/// [`iso_pipeline_at`] for two CRS whose third axis is up.
+fn upward_pipeline_at(
     from: &str,
     to: &str,
     over: ForceOver,
@@ -615,22 +646,23 @@ impl IsoPipeline {
             Some((first, last)) => with_epoch_steps(&text, (first, last)),
             None => text,
         };
+        let heights = |text: String| with_height_axes(text, self.source, self.target);
         if order == AxisOrder::Authority {
-            return Ok(dated(finish(&authority())?, &years));
+            return Ok(heights(dated(finish(&authority())?, &years)));
         }
         if years.is_some() && self.is_switched() && !is_step_list(operation) {
             // The operation is one step of the normalized one and keeps its own `set` steps,
             // which PROJ's formatter does not simplify with the swaps around them.
             let inner = dated(finish(&authority())?, &years);
-            return Ok(dated(
+            return Ok(heights(dated(
                 with_authority_swaps(&inner, self.source, self.target),
                 &years,
-            ));
+            )));
         }
-        Ok(dated(
+        Ok(heights(dated(
             finish(&visualized)?,
             &years.or_else(|| self.added_years()),
-        ))
+        )))
     }
 
     /// One point in `way` direction, facade order on both sides. The third axis passes
@@ -694,6 +726,7 @@ impl IsoPipeline {
     ///
     /// A single operation takes the slice at once, so its vector steps see all the points. The
     /// candidates of `proj_trans` are chosen per point, so they go one at a time.
+    // verus-mirror:start iso_map_batch
     pub(crate) fn map_batch(
         &self,
         coords: &mut [Coord],
@@ -739,6 +772,7 @@ impl IsoPipeline {
             }
         }
     }
+    // verus-mirror:end iso_map_batch
 
     /// The GPU program of a single operation with the axis swap of each side, as
     /// [`Self::map_batch`] applies them. `false` for a transform that picks its operation per
@@ -841,9 +875,10 @@ impl IsoPipeline {
             Route::Alternatives(alternatives) => Some(alternatives.save_state()),
             Route::Single(_) => None,
         };
-        let probe = self.run(Coord::xy(0.0, 0.0), Direction::Inverse, &mut Vec::new());
+        let mut log = Vec::new();
+        let probe = self.run(Coord::xy(0.0, 0.0), Direction::Inverse, &mut log);
         if let (Route::Alternatives(alternatives), Some(saved)) = (&self.route, saved) {
-            alternatives.restore_state(saved);
+            alternatives.restore_state(saved, &log);
         }
         !matches!(probe, Err(PairError::Step(TransformError::NoInverse)))
     }
@@ -863,14 +898,24 @@ fn is_step_list(operation: &CoordinateOperation) -> bool {
     matches!(operation, CoordinateOperation::Concatenated(list) if !list.is_proj_based())
 }
 
+/// The text of a pair that only swaps its two horizontal axes.
+const LONE_SWAP: [&str; 2] = ["proj=axisswap", "order=2,1"];
+
+/// The text of a pair that changes nothing.
+const LONE_NOOP: &str = "proj=noop";
+
 /// The PROJ string `proj_normalize_for_visualization` leaves in `proj_pj_info`.
 ///
 /// A side whose first axis is latitude or northing contributes
 /// `step proj=axisswap order=2,1` at that end of the authority pipeline. The
 /// normalized object drops those steps. Measured on PROJ 9.8.1: `EPSG:4326` to
-/// `EPSG:3857` loses the leading swap and keeps the unit conversion and `webmerc`.
+/// `EPSG:3857` loses the leading swap and keeps the unit conversion and `webmerc`. A pair that
+/// only swaps the axes (`EPSG:4326` to `OGC:CRS84`) has nothing left: `proj=noop`.
 fn visualization_definition(definition: &str, source: Side, target: Side) -> String {
     let mut tokens = bare_tokens(definition);
+    if tokens == LONE_SWAP && source.lead != target.lead {
+        return LONE_NOOP.to_owned();
+    }
     if source.lead == Lead::LatOrNorthing {
         tokens = drop_leading_swap(tokens);
     }
@@ -891,8 +936,11 @@ enum AxisOrder {
 
 /// The swaps `proj_create_crs_to_crs` puts at the ends of a pipeline: `axisswap order=2,1` first
 /// when the source writes latitude first, last when the target does. A text that is not a
-/// pipeline has none: PROJ gives `proj=noop` for a pair with no axis to swap.
+/// pipeline has none, but for `proj=noop` between two sides of different orders.
 fn with_authority_swaps(visualized: &str, source: Side, target: Side) -> String {
+    if visualized == LONE_NOOP && source.lead != target.lead {
+        return LONE_SWAP.join(" ");
+    }
     let tokens = bare_tokens(visualized);
     if tokens.first().map(String::as_str) != Some("proj=pipeline") {
         return visualized.to_owned();
@@ -907,6 +955,22 @@ fn with_authority_swaps(visualized: &str, source: Side, target: Side) -> String 
         out.extend(swap.map(str::to_owned));
     }
     out.join(" ")
+}
+
+/// `definition` between the steps that turn the third axis of a side that points down.
+fn with_height_axes(definition: String, source: Side, target: Side) -> String {
+    if (source.height, target.height) == (HeightAxis::Up, HeightAxis::Up) {
+        return definition;
+    }
+    let turned = |side: Side| match side.height {
+        HeightAxis::Up => "",
+        HeightAxis::Down => " step proj=axisswap order=1,2,-3",
+    };
+    let steps = match definition.strip_prefix("proj=pipeline ") {
+        Some(steps) => steps.to_owned(),
+        None => format!("step {definition}"),
+    };
+    format!("proj=pipeline{} {steps}{}", turned(source), turned(target))
 }
 
 fn bare_tokens(definition: &str) -> Vec<String> {

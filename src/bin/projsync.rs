@@ -77,6 +77,7 @@ pub(crate) fn run_with(argv: Vec<String>) -> ExitCode {
 }
 
 /// Read the options. `Err` is the exit code after the message is printed.
+// verus-mirror:start projsync_parse
 fn parse(args: &[String]) -> Result<Options, ExitCode> {
     let mut options = Options::default();
     let mut bbox: Option<Bbox> = None;
@@ -154,6 +155,7 @@ fn parse(args: &[String]) -> Result<Options, ExitCode> {
     }
     Ok(options)
 }
+// verus-mirror:end projsync_parse
 
 /// `--bbox west,south,east,north`. A wrong count or a number that does not parse is a usage
 /// error.

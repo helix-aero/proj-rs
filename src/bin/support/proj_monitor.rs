@@ -10,6 +10,7 @@ use super::{Job, Options};
 
 /// `pr_list`: a `#`, then each parameter as ` +text`. A parameter that would pass column 72 starts
 /// a new `#` line. `n` counts the columns as `pr_list` does, which leaves out the `+`.
+// verus-mirror:start monitor_push_list
 fn push_list<'a>(out: &mut String, items: impl Iterator<Item = &'a ParamUse>) {
     const LINE_LEN: usize = 72;
     out.push('#');
@@ -28,6 +29,7 @@ fn push_list<'a>(out: &mut String, items: impl Iterator<Item = &'a ParamUse>) {
         out.push('\n');
     }
 }
+// verus-mirror:end monitor_push_list
 
 /// `pj_pr_list`: the description of the projection, the parameters that were read, then those
 /// that were not.
@@ -87,6 +89,7 @@ pub(super) fn figure(job: &Job, options: &Options) -> String {
 /// reverses it; otherwise the direction of the command). The text after the two numbers is
 /// printed before the block. A tag line is copied. A point that cannot be projected, or whose
 /// factors cannot be computed, is reported on `errors` and skipped.
+// verus-mirror:start monitor_verbose_lines
 pub(super) fn verbose_lines(
     input: &[u8],
     options: &Options,
@@ -143,14 +146,17 @@ pub(super) fn verbose_lines(
         out.extend_from_slice(block.as_bytes());
     }
 }
+// verus-mirror:end monitor_verbose_lines
 
 /// The two numbers at the start of a line, read by `read`, and what follows them. Inverse input
 /// is plain numbers (`c_strtod`), forward input is degrees, minutes and seconds (`dmstor`).
+// verus-mirror:start monitor_read_pair
 fn read_pair(text: &[u8], read: fn(&[u8]) -> (f64, usize)) -> (f64, f64, &[u8]) {
     let (first, used) = read(text);
     let (second, more) = read(&text[used..]);
     (first, second, &text[used + more..])
 }
+// verus-mirror:end monitor_read_pair
 
 /// The labelled block of one point, at longitude and latitude `lam`, `phi` (radians) and
 /// coordinates `x`, `y`. `None` when the factors cannot be computed.

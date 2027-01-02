@@ -8,8 +8,7 @@ Sheet for the path tracer (`PROJ_RS_TRACE_PATH`, `src/bin/cs2cs.rs`). It lists, 
 |---|---|---|---|
 | 1 | `iso` | `select_pipeline` / `select_pipeline_filtered` over `best_pipeline_with` | no area, no PROJ string on either side |
 | 2 | `side-pair` | `SidePair::open` | both sides are PROJ strings (`+proj=`, `+init=`) |
-| 3 | `legacy-epsg` | `CrsPipeline::create` | both sides are EPSG tokens and path (1) failed |
-| 4 | `facade` | `Proj::new_known_crs` | every other case: an area, a PROJ string on one side only, or a failed (3) |
+| 3 | `facade` | `Proj::new_known_crs` | every other case: a PROJ string on one side only, or a failed (1) |
 
 The trace is printed once per run on stderr, only when `PROJ_RS_TRACE_PATH` is set. The line for path (1) carries no status; a later path carries `iso=not-tried` or `iso=failed: <error>`.
 
@@ -23,15 +22,14 @@ Each case ran against `target/debug/cs2cs` built from commit `efa913c` with `PRO
 |---|---:|---:|
 | `iso` (1) | 39 | 11 |
 | `side-pair` (2) | 90 | 0 |
-| `legacy-epsg` (3) | 0 | 0 |
-| `facade` (4) | 8 | 0 |
+| `facade` (3) | 8 | 0 |
 | no engine (argument error or filter) | 6 | 0 |
 
-Pairs that depend on (3): **0**. Pairs that depend on (4): **8** yaml cases (ids 129, 130, 131, 132, 133, 134, 135, 142), and **0** agree pairs. Path (3) never built an engine in this set: every EPSG pair that reached it was served by the ISO path first, and the EPSG pairs that the ISO path could not serve (`EPSG:4746` to `EPSG:4978`) did not pass `CrsPipeline::create` either. That builder's error is not logged, so its cause is not known here.
+Pairs that depend on (3): **8** yaml cases (ids 129, 130, 131, 132, 133, 134, 135, 142), and **0** agree pairs. A former path, the EPSG pipeline builder of `CrsPipeline::create`, served no case and is gone: it chose the datum operation without looking at its area.
 
 ## Why path (1) did not serve a yaml case
 
-- **PROJ-string side (`not tried`)**: the gate `!projish(source) && !projish(target)` in `build_engine` skips path (1). 90 cases (both sides PROJ strings) are on path (2) for this reason, and 2 (one side a PROJ string) on path (4).
+- **PROJ-string side (`not tried`)**: the gate `!projish(source) && !projish(target)` in `build_engine` skips path (1). 90 cases (both sides PROJ strings) are on path (2) for this reason, and 2 (one side a PROJ string) on path (3).
 - **ISO error**: path (1) ran and failed. The error text is in the table below.
 - **Filter removes every candidate**: `--accuracy` or `--no-ballpark` leave no operation; the cs2cs error is `cause: (null)` (no engine, rc 3, as PROJ).
 - **Argument error**: `-W` out of range; no engine, rc 1.
@@ -200,7 +198,7 @@ Pairs that depend on (3): **0**. Pairs that depend on (4): **8** yaml cases (ids
 | EPSG:26946 -> EPSG:2230 | 1 | iso | built |
 | EPSG:4326 -> EPSG:2230 | 1 | iso | built |
 
-The agree test also calls `Proj::new_known_crs` (path (4) as the facade) on each pair as its facade check. That call runs its own selection and is not traced by `cs2cs`; it is out of this sheet's scope.
+The agree test also calls `Proj::new_known_crs` (path (3)) on each pair as its facade check. That call runs its own selection and is not traced by `cs2cs`; it is out of this sheet's scope.
 
 ## Note on the EPSG:4746 to EPSG:4978 cases
 
