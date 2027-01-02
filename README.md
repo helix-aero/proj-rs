@@ -131,7 +131,7 @@ cannot say more than the tests do.
 
 ## How fast
 
-Speed, size on disk and peak memory of the same conversions, proj-rs against PROJ 9.9.1 on Linux x86-64, with the speed also on ARM (Apple M1, Linux ARM). The speed is measured by the CI; the size and the memory on a 4-vCPU cloud VM. Every number comes from a measurement file, [`bench/history.jsonl`](bench/history.jsonl) for the speed and [`bench/footprint.json`](bench/footprint.json) for the size and the memory, and the pictures and tables are drawn from them.
+Speed, size on disk and peak memory of the same conversions, proj-rs against PROJ 9.9.1 on Linux x86-64, with the speed also on ARM (Apple M1, Linux ARM). All of it is measured on CI runners. Every number comes from a measurement file, [`bench/history.jsonl`](bench/history.jsonl) for the speed and [`bench/footprint.json`](bench/footprint.json) for the size and the memory, and the pictures and tables are drawn from them.
 
 What the speed rests on: the batch path above, a pipeline that folds its axis-swap and unit steps into one
 ([`docs/PORTING-affine-plan.md`](docs/PORTING-affine-plan.md)), and, for the memory, a `proj.db` that is read from the
@@ -146,11 +146,11 @@ executable instead of being copied ([`docs/PORTING-memory.md`](docs/PORTING-memo
 <!-- bench-compare:end -->
 
 <!-- bench-how-fast:start -->
-These numbers are proj-rs 1.4.0's, measured by the CI.
+These numbers are proj-rs 1.5.0's, measured by the CI.
 
-On a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core, proj-rs is 3.0× faster than PROJ 9.9.1's `libproj` on average over the ten cases of the cards above (geometric mean of the ratios; faster in every case, from 1.1× to 7.1×). One point at a time, proj-rs is 1.7× faster on average, from 1.1× to 7.1×. On a slice of points, it is 5.3× faster on average, from 4.4× to 6.5×. This is one machine: the ratios on another CPU, or on a build of libproj with other flags, will differ. The batch kernels take the AVX2 path, which every x86-64 CPU has since 2013 (Intel) and 2015 (AMD). An AVX-512 path, behind the opt-in `avx512` Cargo feature, is not in these numbers.
+On a GitHub Actions runner (Linux x86-64, AMD EPYC 7763, 4 vCPU), the process pinned to one core, proj-rs is 2.8× faster than PROJ 9.9.1's `libproj` on average over the ten cases of the cards above (geometric mean of the ratios; faster in every case, from 1.1× to 6.1×). One point at a time, proj-rs is 1.6× faster on average, from 1.1× to 6.1×. On a slice of points, it is 4.9× faster on average, from 4.1× to 6.1×. This is one machine: the ratios on another CPU, or on a build of libproj with other flags, will differ. The batch kernels take the AVX2 path, which every x86-64 CPU has since 2013 (Intel) and 2015 (AMD). An AVX-512 path, behind the opt-in `avx512` Cargo feature, is not in these numbers.
 
-The two cards above show the ten cases, case by case. Line of Dec 22 12:55 UTC at commit `67716a4`, the best of 5 runs for each case. Both sides convert the same points, and the bench stops if their outputs differ. With no grid, NAD27 → WGS 84 is PROJ's ballpark offset on both sides, a change of units and axis order with no datum shift, which proj-rs applies as one step. What exactly is compared, and how to rerun it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+The two cards above show the ten cases, case by case. Line of Jan 2 04:34 UTC at commit `3599a72`, the best of 5 runs for each case. Both sides convert the same points, and the bench stops if their outputs differ. With no grid, NAD27 → WGS 84 is PROJ's ballpark offset on both sides, a change of units and axis order with no datum shift, which proj-rs applies as one step. What exactly is compared, and how to rerun it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 <details>
 <summary><b>Bare projections against libproj, and the ten slowest operations</b></summary>
@@ -162,23 +162,23 @@ Bare projections, forward, from `+proj=` strings (no CRS lookup), one point at a
 | Projection | PROJ 9.9.1 | proj-rs |
 |---|---:|---:|
 | UTM 31 forward, `+proj=utm` | 158 ns | 112 ns (1.4× faster) |
-| Lambert-93 forward, `+proj=lcc` | 127 ns | 80.9 ns (1.6× faster) |
-| Web Mercator forward, `+proj=merc` | 98.3 ns | 63.9 ns (1.5× faster) |
+| Lambert-93 forward, `+proj=lcc` | 127 ns | 81.1 ns (1.6× faster) |
+| Web Mercator forward, `+proj=merc` | 98.4 ns | 64 ns (1.5× faster) |
 
 Ten slowest operations of the catalogue (same line, a 128-point grid, no libproj column):
 
 | Operation | ns/point |
 |---|---:|
-| `gnom` | 660.2 |
-| `aeqd` | 658.8 |
-| `lsat` | 594.6 |
-| `misrsom` | 575.4 |
-| `dsea` | 511.0 |
-| `isea` | 423.3 |
-| `ivea` | 420.5 |
-| `tsea` | 398.0 |
-| `chamb` | 320.0 |
-| `spilhaus` | 315.8 |
+| `gnom` | 665.0 |
+| `aeqd` | 659.0 |
+| `lsat` | 597.2 |
+| `misrsom` | 578.9 |
+| `dsea` | 513.1 |
+| `ivea` | 419.5 |
+| `isea` | 417.9 |
+| `tsea` | 395.0 |
+| `chamb` | 320.5 |
+| `spilhaus` | 314.3 |
 
 </details>
 
@@ -188,49 +188,49 @@ The same ten cases on Apple M1 and Neoverse N2, two GitHub Actions runners (a vi
 
 | Conversion | Call | PROJ 9.9.1, Apple M1 | proj-rs, Apple M1 | PROJ 9.9.1, Neoverse N2 | proj-rs, Neoverse N2 |
 |---|---|---:|---:|---:|---:|
-| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert` | 105 ns | 66.6 ns (1.6× faster) | 108 ns | 81.1 ns (1.3× faster) |
-| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert_array` | 109 ns | 34.6 ns (3.2× faster) | 109 ns | 50.2 ns (2.2× faster) |
-| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert` | 121 ns | 94.6 ns (1.3× faster) | 141 ns | 120 ns (1.2× faster) |
-| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert_array` | 122 ns | 35.5 ns (3.4× faster) | 143 ns | 55 ns (2.6× faster) |
-| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert` | 65.1 ns | 48.3 ns (1.3× faster) | 84 ns | 74.9 ns (1.1× faster) |
-| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert_array` | 65.4 ns | 20.6 ns (3.2× faster) | 85.7 ns | 36.8 ns (2.3× faster) |
-| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert` | 307 ns | 299 ns (about the same, 1.03×) | 374 ns | 291 ns (1.3× faster) |
-| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert_array` | 307 ns | 101 ns (3.0× faster) | 376 ns | 137 ns (2.7× faster) |
-| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert` | 199 ns | 20.1 ns (9.9× faster) | 241 ns | 33.4 ns (7.2× faster) |
-| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert_array` | 199 ns | 23.3 ns (8.6× faster) | 242 ns | 35.5 ns (6.8× faster) |
+| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert` | 105 ns | 68.6 ns (1.5× faster) | 108 ns | 85.1 ns (1.3× faster) |
+| WGS 84 → RGF93 / Lambert-93 (EPSG:4326 → 2154) | `convert_array` | 105 ns | 35.4 ns (3.0× faster) | 109 ns | 52.8 ns (2.1× faster) |
+| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert` | 131 ns | 99.7 ns (1.3× faster) | 141 ns | 123 ns (1.1× faster) |
+| WGS 84 → WGS 84 / UTM 31N (EPSG:4326 → 32631) | `convert_array` | 121 ns | 33.2 ns (3.6× faster) | 142 ns | 57.3 ns (2.5× faster) |
+| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert` | 65.2 ns | 44.9 ns (1.5× faster) | 83.9 ns | 77.2 ns (1.1× faster) |
+| WGS 84 → Web Mercator (EPSG:4326 → 3857) | `convert_array` | 65.5 ns | 22.3 ns (2.9× faster) | 85.5 ns | 39.1 ns (2.2× faster) |
+| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert` | 307 ns | 290 ns (1.1× faster) | 374 ns | 298 ns (1.3× faster) |
+| RGF93 / Lambert-93 → WGS 84 / UTM 31N (EPSG:2154 → 32631) | `convert_array` | 307 ns | 90.8 ns (3.4× faster) | 375 ns | 139 ns (2.7× faster) |
+| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert` | 199 ns | 21.6 ns (9.2× faster) | 241 ns | 35.7 ns (6.7× faster) |
+| NAD27 → WGS 84 (EPSG:4267 → 4326) | `convert_array` | 199 ns | 21.9 ns (9.1× faster) | 242 ns | 36.1 ns (6.7× faster) |
 
-On Apple M1, proj-rs is 2.7× faster than PROJ 9.9.1 on average over the ten cases (the slowest case is about the same, 1.03×, the fastest 9.9× faster); line of Dec 22 12:46 UTC at commit `67716a4`, the best of 5 runs.
+On Apple M1, proj-rs is 2.8× faster than PROJ 9.9.1 on average over the ten cases (faster in every case, from 1.1× to 9.2×); line of Jan 2 04:31 UTC at commit `3599a72`, the best of 5 runs.
 
-On Neoverse N2, proj-rs is 2.3× faster than PROJ 9.9.1 on average over the ten cases (faster in every case, from 1.1× to 7.2×); line of Dec 22 12:46 UTC at commit `67716a4`, the best of 5 runs.
+On Neoverse N2, proj-rs is 2.2× faster than PROJ 9.9.1 on average over the ten cases (faster in every case, from 1.1× to 6.7×); line of Jan 2 05:02 UTC at commit `3599a72`, the best of 5 runs.
 <!-- bench-how-fast:end -->
 
 ### Size and memory
 
 <!-- bench-footprint:start -->
-The same conversion, EPSG:4326 to EPSG:2154, measured on one machine (Linux x86-64, glibc, Intel(R) Xeon(R) Processor @ 2.30GHz), proj-rs against PROJ 9.9.1.
+The same conversion, EPSG:4326 to EPSG:2154, measured on one machine (Linux x86-64, glibc, AMD EPYC 7763 64-Core Processor), proj-rs against PROJ 9.9.1.
 
 <img src="bench/cards/size.png" alt="Size on disk of a program that converts EPSG:4326 to 2154: proj-rs next to PROJ 9.9.1, minimal and with TIFF and curl" width="100%">
 
 <img src="bench/cards/memory.png" alt="Peak resident memory of five scenarios, proj-rs next to PROJ 9.9.1" width="100%">
 
-On disk, a Rust program with proj-rs is 2.5× smaller than a C program with PROJ 9.9.1 built as in the speed comparison, and 4.9× smaller than one with a PROJ built with TIFF and curl, with `proj.db` compressed page by page (2.2 MiB, `data/proj.pages`) inside and no library other than the C library. With the `network` feature (the HTTPS grid download, TLS from the system), 5.7 MiB of OpenSSL included, it is still 2.8× smaller than the PROJ with curl. The code of proj-rs alone is 5.8 MiB; an empty Rust program is 0.3 MiB.
+On disk, a Rust program with proj-rs is 2.4× smaller than a C program with PROJ 9.9.1 built as in the speed comparison, and 4.8× smaller than one with a PROJ built with TIFF and curl, with `proj.db` compressed page by page (2.2 MiB, `data/proj.pages`) inside and no library other than the C library. With the `network` feature (the HTTPS grid download, TLS from the system), 5.7 MiB of OpenSSL included, it is still 2.8× smaller than the PROJ with curl. The code of proj-rs alone is 5.9 MiB; an empty Rust program is 0.3 MiB.
 
-In memory, proj-rs peaks lower than PROJ 9.9.1 in every one of the 5 scenarios of the card, from 1.2× to 1.9× less; creating the transform takes 1.6× less memory.
+In memory, proj-rs peaks lower than PROJ 9.9.1 in every one of the 5 scenarios of the card, from 1.2× to 2.0× less; creating the transform takes 1.5× less memory.
 
 <details>
 <summary><b>Size and memory, component by component</b></summary>
 
 <br>
 
-Size on disk, after `strip --strip-unneeded`. A program is counted with every shared library `ldd` lists for it, except the C library and the unwinder (libc, libm, libdl, libpthread, librt, libutil, libgcc_s), on both sides. Dec 22 10:50 UTC, commit `6919ff7`.
+Size on disk, after `strip --strip-unneeded`. A program is counted with every shared library `ldd` lists for it, except the C library and the unwinder (libc, libm, libdl, libpthread, librt, libutil, libgcc_s), on both sides. Jan 2 04:50 UTC, commit `3599a72`.
 
 | Install | Program and library | proj.db | Other shared libraries | of which OpenSSL | of which libcurl | Total, stripped | Total, as built |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | PROJ 9.9.1, C program + libproj, TIFF and curl off | 4.7 MiB | 11.1 MiB | 3.9 MiB | none | none | **19.6 MiB** | 20.6 MiB |
 | PROJ 9.9.1, C program + libproj, TIFF and curl on | 4.7 MiB | 11.1 MiB | 23.1 MiB | 5.7 MiB | 0.7 MiB | **38.9 MiB** | 39.9 MiB |
-| proj-rs as libproj, same C program + libproj of capi/ | 7.2 MiB | 2.2 MiB | 0.0 MiB | none | none | **9.4 MiB** | 10.4 MiB |
-| proj-rs, Rust program, proj.db inside | 5.8 MiB | 2.2 MiB | 0.0 MiB | none | none | **8.0 MiB** | 8.8 MiB |
-| proj-rs, feature network, Rust program, HTTPS grid download | 5.9 MiB | 2.2 MiB | 5.7 MiB | 5.7 MiB | none | **13.8 MiB** | 14.6 MiB |
+| proj-rs as libproj, same C program + libproj of capi/ | 7.3 MiB | 2.2 MiB | 0.0 MiB | none | none | **9.5 MiB** | 10.5 MiB |
+| proj-rs, Rust program, proj.db inside | 5.9 MiB | 2.2 MiB | 0.0 MiB | none | none | **8.1 MiB** | 8.9 MiB |
+| proj-rs, feature network, Rust program, HTTPS grid download | 5.9 MiB | 2.2 MiB | 5.7 MiB | 5.7 MiB | none | **13.9 MiB** | 14.7 MiB |
 
 OpenSSL is `libssl` plus `libcrypto`, already inside the third column. proj-rs links it only with the `network` feature, for its HTTPS grid download, and takes it from the system (`native-tls`); PROJ pulls it through libcurl, when built with curl, together with the other libraries of curl (`libnghttp2`, `libssh`, `libgssapi_krb5`, `libldap`, `libgnutls` and more), which count in the third column but not in the libcurl column.
 
@@ -242,15 +242,15 @@ Shared libraries counted in the third column:
 - proj-rs, Rust program, proj.db inside: none.
 - proj-rs, feature network, Rust program, HTTPS grid download: `libssl.so.3`, `libcrypto.so.3`.
 
-The Rust program is 8.0 MiB stripped, of which 2.2 MiB is the embedded `proj.db`; the empty Rust program of the same toolchain is 0.3 MiB. The code of proj-rs thus adds 5.5 MiB, SQLite and the TIFF reader included.
+The Rust program is 8.1 MiB stripped, of which 2.2 MiB is the embedded `proj.db`; the empty Rust program of the same toolchain is 0.3 MiB. The code of proj-rs thus adds 5.5 MiB, SQLite and the TIFF reader included.
 
 | Peak resident memory | PROJ 9.9.1 | PROJ 9.9.1, TIFF and curl | proj-rs C library | proj-rs (Rust) |
 |---|---:|---:|---:|---:|
-| process start, nothing created | 5.9 MiB | 13.0 MiB | 2.5 MiB | 3.1 MiB |
-| create the 4326 → 2154 transform | 14.8 MiB | 22.0 MiB | 10.1 MiB | 9.5 MiB |
-| create + 1,000,000 points, one at a time | 14.8 MiB | 22.0 MiB | 10.1 MiB | 9.5 MiB |
-| create + 1,000,000 points, one array | 29.9 MiB | 37.1 MiB | 25.3 MiB | 24.6 MiB |
-| 4267 → 4326 (several candidates) + 1,000,000 points, one at a time | 16.5 MiB | 23.7 MiB | 10.9 MiB | 10.2 MiB |
+| process start, nothing created | 5.7 MiB | 11.9 MiB | 2.5 MiB | 2.9 MiB |
+| create the 4326 → 2154 transform | 14.8 MiB | 21.0 MiB | 10.3 MiB | 9.6 MiB |
+| create + 1,000,000 points, one at a time | 14.8 MiB | 21.0 MiB | 10.3 MiB | 9.6 MiB |
+| create + 1,000,000 points, one array | 29.9 MiB | 36.2 MiB | 25.4 MiB | 24.8 MiB |
+| 4267 → 4326 (several candidates) + 1,000,000 points, one at a time | 16.4 MiB | 22.7 MiB | 11.0 MiB | 10.3 MiB |
 
 | Peak heap (valgrind massif) | PROJ 9.9.1 | PROJ 9.9.1, TIFF and curl | proj-rs C library | proj-rs (Rust) |
 |---|---:|---:|---:|---:|

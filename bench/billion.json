@@ -1,1 +1,1 @@
-{"date":"2026-12-22T11:13:46Z","commit":"6919ff7","machine":"gha-ubuntu-24.04-x86_64","result":{"points":1000000000,"chunk":1000000,"pair":"EPSG:4326 to EPSG:2154","convert_s":118.059,"convert_array_s":34.111,"libproj_convert_s":147.686,"libproj_convert_array_s":145.992}}
+{"date":"2027-01-02T04:42:05Z","commit":"3599a72","machine":"gha-ubuntu-24.04-x86_64","result":{"points":1000000000,"chunk":1000000,"pair":"EPSG:4326 to EPSG:2154","convert_s":117.764,"convert_array_s":36.236,"libproj_convert_s":149.323,"libproj_convert_array_s":145.837}}
