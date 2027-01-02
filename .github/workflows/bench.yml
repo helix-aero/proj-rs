@@ -43,17 +43,22 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, pin: taskset -c 2 }
-          - { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, pin: taskset -c 2 }
-          - { os: macos-latest, machine: gha-macos-arm64-m1, pin: "" }
+          - { os: ubuntu-24.04, machine: gha-ubuntu-24.04-x86_64, cpu: EPYC 7763, pin: taskset -c 2 }
+          - { os: ubuntu-24.04-arm, machine: gha-ubuntu-24.04-arm64, cpu: Neoverse-N2, pin: taskset -c 2 }
+          - { os: macos-latest, machine: gha-macos-arm64-m1, cpu: Apple M1, pin: "" }
       fail-fast: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
+      # The ARM runner has no Chrome. The cards are drawn from the artifacts, with tools/bench/cards.py.
+      CHROME_PATH: "true"
       BENCH_MACHINE: ${{ matrix.machine }}
       BENCH_ROUNDS: "5"
       PROJ_RS_LIBPROJ_DIR: ${{ github.workspace }}/target/proj-reference/build/lib
     steps:
+      # A runner name covers several CPUs and a machine of the history is one: on another CPU, stop and run it again.
+      - run: (lscpu || sysctl -n machdep.cpu.brand_string) | grep '${{ matrix.cpu }}'
+        shell: bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -63,8 +68,6 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cmake libsqlite3-dev sqlite3 libtiff-dev libcurl4-openssl-dev valgrind
       - run: tools/build-reference.sh
-      # The names of the machines stand for one CPU each (docs/BENCHMARK.md): check it before keeping a line.
-      - run: lscpu | grep 'Model name' || sysctl -n machdep.cpu.brand_string
       - run: ${{ matrix.pin }} sh bench/record.sh
       - if: matrix.machine == 'gha-ubuntu-24.04-x86_64'
         run: |
