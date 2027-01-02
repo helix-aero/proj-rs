@@ -1,7 +1,7 @@
 use super::*;
 
 #[kani::proof]
-fn a_cell_is_in_the_grid() {
+fn a_cell_of_a_finite_value_is_in_the_grid() {
     let (value, origin, scale): (f64, f64, f64) = kani::any();
     kani::assume(value.is_finite() && origin.abs() <= EXTENT_LIMIT);
     kani::assume(scale.is_finite() && scale >= 0.0);

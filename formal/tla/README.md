@@ -30,14 +30,18 @@ When a defect is fixed in the Rust, rename its constant without `Fix_` and move 
 | `Reload` | `gridshift/mod.rs`: `GridSets`, `with_reloads`; `tiles.rs`: `passes_watch`, `load` | an answer uses one version; a change does not make a point fail; every point ends (liveness) | 2 threads, 2 tiles, 2 versions back and forth, 2 reloads |
 | `SearchCache` | `iso19111/search_cache.rs`; `factory.rs`: `query`, `lock`, `lock_for_write`, `write_batch`, `SearchScope` | a query sees the writes that returned before it; an idle cache is empty | 2 readers, 2 queries each, 1 writer, 2 writes |
 | `ConnLocks` | `projdb.rs`: `with_db`, `Session`, `take_spare`, `give_back`, `shared_read_only`; `factory.rs`: `lock`, `lock_for_write`, `flush_statements` | no deadlock; a connection serves one read at a time; spares only in a session | 2 threads, 2 contexts, 3 nested reads |
-| `Download` | `network_download.rs`: `is_download_needed`, `download`, `write_download`, `store_record`; `projsync.rs`: `is_download_needed`, `download` | installed file whole, of one version, never lost; a current record describes the file | 2 processes, 2 pieces, 2 versions, 1 crash |
+| `Download` | `network_download.rs`: `is_download_needed`, `download`, `write_download`, `put_in_place`; `network_cache.rs`: `forget_download`, `set_download_properties`; `projsync.rs`: `is_download_needed`, `download` | installed file whole, of one version, never lost; a current record describes the file | 2 processes, 2 pieces, 2 versions, 1 crash |
 | `GridRecords` | `grid_info.rs`; `factory.rs`: `grid_lookup`; `network_download.rs`: `download`; `bin/support/serve.rs`: `download_grid` | a lookup after a download finds the grid | 2 threads, 2 lookups each, 1 download |
 | `Alternatives` | `iso19111/alternatives.rs`: `transform`, `save_state`, `restore_state`; `proj_iso.rs`: `has_inverse` | one warning per transformer; one answer per point, whatever came before; no point refused that a candidate serves | 2 threads, 2 points each, 1 probe, 4 candidates |
 | `GpuFailure` | `gpu/device.rs`: `Link::failed`, `session`, `send`, `receive`, `Drop for Session`; `gpu/array.rs`: `convert_array_gpu_in` | points come from the session's own dispatch; a slot has one user; no pooled slot in flight | 2 threads, 2 sessions each, 3 slots |
 | `ServeCache` | `bin/support/serve.rs`: `State::transformer`, `download_grid` | a request after a download uses its grid | 2 threads, 2 requests each, 2 downloads |
 
 A change in a function of the second column makes the model stale until it is read again: check that
-each action still has its lock, its order and its test. Nothing detects this automatically.
+each action still has its lock, its order and its test. `sources.tsv` holds the second column with a
+print of the code that was read, and `sources.py --check`, in the CI, refuses a function that has
+changed since. Once the model is read again, corrected and passed by TLC, `sources.py --read MODEL`
+notes the new code. It proves that the code is the one noted, not that somebody read it: say in the
+pull request what you compared. A function called by these and not listed is not watched.
 
 `ConnLocks` also states a rule of the code: the body of a `with_db` never uses a `DatabaseContext`.
 The connection of a thread is behind a `Mutex` that is not re-entrant, and `HELD` protects `with_db`

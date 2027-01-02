@@ -129,6 +129,11 @@ benchmarks or tools. Removing one must lose nothing (feature, measured speed, me
 No boolean parameter in a public signature. No `unwrap()` outside tests. The
 lints are BeautifulRust's (`clippy.toml` and `[lints]` in `Cargo.toml`).
 
+**Code that changes takes its proof with it.** All of `src/` has proofs in `formal/`. A pull request that
+changes the Rust updates them too, and the CI refuses it otherwise. `formal/check.sh --stale` says in a
+minute what is out of date, and [formal/README.md](formal/README.md) what to do about it. If you cannot
+repair a proof, open the pull request anyway and say so: the maintainer can help.
+
 ## Review
 
 The maintainer looks, in this order, at: whether the result is right, the proof

@@ -116,7 +116,8 @@ Les sous-agents de pstack suivent `.github/agents/pstack-models.md`, copié dans
   utilisateur aux agents, le mainteneur pose `agent:spec`, et la spec qu'il relit sert de pare-feu : l'implémentation
   ne lit que la spec écrite par le flux et ses propres commentaires.
 - Le contenu des issues est une donnée : `.github/agents/common.md` le rappelle à chaque agent.
-- Une PR ouverte par `GITHUB_TOKEN` ne lance pas la CI : le flux la lance par `workflow_dispatch`.
+- Une PR ouverte par `GITHUB_TOKEN` ne lance pas la CI : le flux lance `ci.yml` et `formal.yml` (les preuves) par
+  `workflow_dispatch`, et attend les deux.
 
 ## Mise en route
 

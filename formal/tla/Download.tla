@@ -1,6 +1,7 @@
 ------------------------------ MODULE Download ------------------------------
-(* Code: src/network_download.rs (is_download_needed, download, write_download, store_record) and
-   src/projsync.rs (is_download_needed, download).
+(* Code: src/network_download.rs (is_download_needed, download, write_download, put_in_place),
+   src/network_cache.rs (forget_download, set_download_properties) and src/projsync.rs
+   (is_download_needed, download).
    Processes download one file into one directory while the server replaces it. A directory entry
    names an inode, so that a rename moves the file another process still writes.
 
@@ -9,7 +10,7 @@
    Piece      copy_pieces: one ranged reply, appended (projsync reads one reply and writes it)
    Remove     remove_file of the installed file
    Rename     rename_file of the temporary file
-   Record     store_record / set_download_properties, in cache.db
+   Record     set_download_properties, in cache.db
    Crash      the process dies between two steps
 
    Abstracted: progress and TTL (the record is current when it has the version now served);
